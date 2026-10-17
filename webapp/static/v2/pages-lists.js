@@ -181,18 +181,14 @@
     return UI.row({ avatar: d.client_name || 'Giao dịch', label: d.client_name || 'Giao dịch', sub: sub, pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') });
   }
   function sumMoney(list) { return list.reduce(function (a, d) { return a + n0(d.commission_vnd); }, 0); }
-  /** 6 tháng gần nhất kết thúc ở tháng đang xem. Tháng hiện tại dùng dữ liệu đã có, 5 tháng trước gọi GET /api/deals?month=. */
+  /** 6 tháng gần nhất, trả về từ cũ đến mới bởi GET /api/deals?months=6. */
   function monthSeries(cur) {
-    var m = /^(\d{4})-(\d{2})$/.exec(String(cur.month || '')); if (!m) return Promise.resolve([]);
-    var y = +m[1], mo = +m[2], months = [];
-    for (var i = 5; i >= 0; i--) {
-      var mm = mo - i, yy = y; while (mm < 1) { mm += 12; yy--; }
-      months.push({ key: yy + '-' + (mm < 10 ? '0' : '') + mm, label: 'T' + mm, cur: i === 0 });
-    }
-    return Promise.all(months.map(function (x) {
-      if (x.cur) return Promise.resolve(n0(cur.month_total));
-      return API.deals(x.key).then(function (d) { return n0(d.month_total); }, function (e) { if (e && e.status === 401) throw e; return null; });
-    })).then(function (vals) { return months.map(function (x, i) { return { label: x.label, cur: x.cur, vnd: vals[i] }; }); });
+    return API.deals(null, 6).then(function (data) {
+      return (data.by_month || []).map(function (row) {
+        var m = /^(\d{4})-(\d{2})$/.exec(String(row.month || ''));
+        return { label: m ? 'T' + (+m[2]) : '', cur: row.month === cur.month, vnd: n0(row.paid_commission_vnd) };
+      });
+    });
   }
   App.route('/deals', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Hoa hồng', '<div data-list></div>');
@@ -217,13 +213,12 @@
       onData: function (data) {
         var chart = list.querySelector('[data-chart]'); if (!chart) return;
         UI.load(chart, function () { return monthSeries(data); }, function (series) {
-          var total = 0, failed = 0; series.forEach(function (s) { if (s.vnd === null) failed++; else total += s.vnd; });
-          var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Hoa hồng deal đã trả phí sàn theo tháng</b><span class="tn-hint">tổng ' + UI.fmtMoney(total) + (failed ? ' (chưa đủ)' : '') + '</span></div>';
-          if (failed) h += '<div class="tn-hint" role="status" style="margin-top:4px">Chưa đủ: ' + failed + ' tháng không tải được (cột nét đứt), tổng chỉ gồm các tháng còn lại.</div>';
-          if (!total && !failed) return h + UI.note('wallet', 'Chưa có deal nào đã trả phí sàn trong 6 tháng gần nhất.') + '</div>';
+          var total = 0; series.forEach(function (s) { total += s.vnd; });
+          var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Hoa hồng deal đã trả phí sàn theo tháng</b><span class="tn-hint">tổng ' + UI.fmtMoney(total) + '</span></div>';
+          if (!total) return h + UI.note('wallet', 'Chưa có deal nào đã trả phí sàn trong 6 tháng gần nhất.') + '</div>';
           return h + UI.bars(series.map(function (s) {
-            return { label: s.label, cur: s.cur, err: s.vnd === null, value: (s.vnd || 0) / 1e6, text: UI.fmtMoney(s.vnd).replace(' tr', '') };
-          }), 'Hoa hồng deal đã trả phí sàn mỗi tháng, tổng ' + UI.fmtMoney(total) + (failed ? ', chưa đủ ' + failed + ' tháng lỗi' : '')) + '</div>';
+            return { label: s.label, cur: s.cur, value: s.vnd / 1e6, text: UI.fmtMoney(s.vnd).replace(' tr', '') };
+          }), 'Hoa hồng deal đã trả phí sàn mỗi tháng, tổng ' + UI.fmtMoney(total)) + '</div>';
         }, { what: 'biểu đồ hoa hồng', skeleton: UI.skWrap(UI.skCard(60)), errorHtml: UI.blockError });
       }
     });

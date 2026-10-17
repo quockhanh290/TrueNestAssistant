@@ -79,7 +79,7 @@
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },
 
-    /** GET /api/today -> { date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending} }
+    /** GET /api/today -> { date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function () { return request('GET', '/api/today'); },
     /** GET /api/post/<id>?lang=vi -> { lang, text, ... } */
@@ -102,8 +102,13 @@
     clients: function (status) { return request('GET', '/api/clients', status ? { status: status } : null); },
     /** GET /api/viewings -> { viewings: [...] } (chỉ lịch sắp tới) */
     viewings: function () { return request('GET', '/api/viewings'); },
-    /** GET /api/deals -> { month, month_total, closed: [...], negotiating: [...] } */
-    deals: function (month) { return request('GET', '/api/deals', month ? { month: month } : null); },
+    /** GET /api/deals -> { month, month_total, closed: [...], negotiating: [...] }; months=1..12 -> { by_month } */
+    deals: function (month, months) {
+      var params = {};
+      if (month) params.month = month;
+      if (months) params.months = months;
+      return request('GET', '/api/deals', Object.keys(params).length ? params : null);
+    },
 
     /** GET /api/client/<id>/matches?include_stale=1 -> { client:{id,name,budget_min,budget_max,bedrooms,district,property_type},
      *  items:[listing_summary + match_score (0-100, đã nhân hệ số độ mới), savings_vnd, age_days, freshness_label], hidden:{hard:{...}, stale:n} } */

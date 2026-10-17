@@ -1,7 +1,7 @@
 /* TrueNest v2 - trang chính (hub), dựng theo UI/mock3-home-2026-10-17.html với dữ liệu thật.
  * Thứ tự: lời chào -> "Hôm nay" (ba ô số + lịch xem trong ngày) -> lối tắt -> khách cần theo dõi -> tổng quan (vòng trạng thái căn,
  * cột lịch xem 7 ngày tới) -> các dòng mục dẫn vào trang con.
- * Dữ liệu: GET /api/today (khối chính), /api/profile (tên, gói), /api/listings?limit=1 (status_counts cho vòng tròn),
+ * Dữ liệu: GET /api/today (khối chính + status_counts cho vòng tròn), /api/profile (tên, gói),
  * /api/viewings (cột 7 ngày), /api/deals (tổng hoa hồng tháng; chỉ để điền chữ ở dòng Hoa hồng).
  * Mỗi khối có đủ bốn trạng thái: đang tải (khung xương cùng bố cục) / rỗng / lỗi mạng có Thử lại / hết phiên 401 (không Thử lại).
  * Không có thanh đáy, không có nút nổi, không dùng MainButton (docs/design/navigation-2026-10-17.md mục 4, 5).
@@ -160,29 +160,26 @@
     // Dòng Hoa hồng giữ chữ 'tháng này', chưa hiện số: máy chủ chưa trả received_at nên chưa có số hoa hồng đã nhận thật.
 
     /* nạp từng khối */
-    var seq = { today: 0, ovl: 0, ovv: 0 };
+    var seq = { today: 0, ovv: 0 };
     function loadToday() {
       var my = ++seq.today;
       zT.innerHTML = UI.sec('Hôm nay') + skTiles() + '<div style="margin-top:10px">' + skRows(2) + '</div>';
       zF.innerHTML = '';
+      zL.innerHTML = UI.sec('Tổng quan') + '<div class="tn-card tn-chart tn-chart--row" role="status" aria-label="Đang tải">' + UI.sb('88px', 88, 'border-radius:50%;flex:none') + '<div class="tn-legend">' + UI.sb('100%', 14) + UI.sb('100%', 14) + UI.sb('100%', 14) + '</div></div>';
       API.today().then(function (d) {
         if (my !== seq.today) return;
         counts = d.counts || null;
         g.date = d.date || ''; g.urgent = (d.followups || []).filter(function (f) { return f.urgency === 'urgent'; }).length;
         zT.innerHTML = todayHtml(d);
         zF.innerHTML = followupsHtml(d);
+        zL.innerHTML = donutHtml(d);
         paintGreet(); paintMenus();
       }, function (e) {
         if (my !== seq.today) return;
         zT.innerHTML = UI.sec('Hôm nay') + UI.blockError(e);
         zF.innerHTML = '';
+        zL.innerHTML = UI.sec('Tổng quan') + UI.blockError(e);
       });
-    }
-    function loadOvl() {
-      var my = ++seq.ovl;
-      zL.innerHTML = UI.sec('Tổng quan') + '<div class="tn-card tn-chart tn-chart--row" role="status" aria-label="Đang tải">' + UI.sb('88px', 88, 'border-radius:50%;flex:none') + '<div class="tn-legend">' + UI.sb('100%', 14) + UI.sb('100%', 14) + UI.sb('100%', 14) + '</div></div>';
-      API.listings({ limit: 1 }).then(function (d) { if (my === seq.ovl) zL.innerHTML = donutHtml(d); },
-        function (e) { if (my === seq.ovl) zL.innerHTML = UI.sec('Tổng quan') + UI.blockError(e); });
     }
     function loadOvv() {
       var my = ++seq.ovv;
@@ -190,13 +187,13 @@
       API.viewings().then(function (d) { if (my === seq.ovv) zV.innerHTML = barsHtml(d); },
         function (e) { if (my === seq.ovv) zV.innerHTML = '<div style="margin-top:10px">' + UI.blockError(e) + '</div>'; });
     }
-    var LOADERS = { today: loadToday, ovl: loadOvl, ovv: loadOvv };
+    var LOADERS = { today: loadToday, ovl: loadToday, ovv: loadOvv };
     el.addEventListener('click', function (ev) {
       var r = ev.target.closest('[data-retry]'); if (!r) return;
       var z = r.closest('[data-zone]'); if (!z) return;
       UI.haptic(); LOADERS[z.getAttribute('data-zone')]();
     });
-    loadToday(); loadOvl(); loadOvv();
+    loadToday(); loadOvv();
     return { buttons: function () { return {}; }, onShow: function () { /* làm mới khi quay lại trang chính sau khi đổi dữ liệu */ } };
   });
 })();
