@@ -10,10 +10,10 @@ Two sections, printed per broker (sending via the bot is wired separately):
 Usage: python followup_reminder.py [--dry-run]
 """
 import argparse
-import datetime
 import time
 
 import db
+from db import vntime
 
 
 def _fmt_price(v):
@@ -65,7 +65,7 @@ def _feedback_map(v):
 
 def _viewing_block(v):
     """One viewing -> lines with per-listing feedback."""
-    d = datetime.datetime.fromtimestamp(v["scheduled_at"])
+    d = vntime.from_ts(v["scheduled_at"])
     lines = [f"  🏠 Đã xem ngày {d.day}/{d.month}:"]
     fb = _feedback_map(v)
     for i, lid in enumerate(v.get("listing_ids") or [], 1):

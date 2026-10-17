@@ -11,8 +11,7 @@ import argparse
 import datetime
 
 import db
-
-VN_TZ = datetime.timezone(datetime.timedelta(hours=7))
+from db import vntime
 
 
 def _broker_name(b):
@@ -28,8 +27,8 @@ def _short_loc(lid):
 
 
 def _day_bounds():
-    now_vn = datetime.datetime.now(VN_TZ)
-    start = datetime.datetime.combine(now_vn.date(), datetime.time.min, VN_TZ)
+    now_vn = vntime.now()
+    start = datetime.datetime.combine(now_vn.date(), datetime.time.min, vntime.VN_TZ)
     return int(start.timestamp()), int((start + datetime.timedelta(days=1)).timestamp())
 
 
@@ -51,7 +50,7 @@ def brief_broker(b, day_start, day_end):
     print("📅 Hôm nay:")
     if viewings:
         for v in viewings:
-            d = datetime.datetime.fromtimestamp(v["scheduled_at"], VN_TZ)
+            d = vntime.from_ts(v["scheduled_at"])
             cname = v.get("client_name") or "khách"
             lids = v.get("listing_ids") or []
             locs = ", ".join(_short_loc(lid) for lid in lids[:3])

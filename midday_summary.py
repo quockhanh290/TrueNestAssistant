@@ -11,8 +11,8 @@ import json
 import time
 
 import db
+from db import vntime
 
-VN_TZ = datetime.timezone(datetime.timedelta(hours=7))
 NOON_HOUR = 12
 
 
@@ -21,9 +21,9 @@ def _broker_name(b):
 
 
 def _bounds():
-    now_vn = datetime.datetime.now(VN_TZ)
+    now_vn = vntime.now()
     midnight = datetime.datetime.combine(now_vn.date(), datetime.time.min,
-                                         VN_TZ)
+                                         vntime.VN_TZ)
     noon = midnight + datetime.timedelta(hours=NOON_HOUR)
     end = midnight + datetime.timedelta(days=1)
     return (int(midnight.timestamp()), int(noon.timestamp()),
@@ -75,7 +75,7 @@ def summarize_broker(b, midnight, noon, day_end):
     print("\n⏳ Chiều còn:")
     if afternoon:
         for v in afternoon:
-            d = datetime.datetime.fromtimestamp(v["scheduled_at"], VN_TZ)
+            d = vntime.from_ts(v["scheduled_at"])
             cname = v.get("client_name") or "khách"
             print(f"• {d.strftime('%Hh')}: dẫn {cname} xem"
                   f" {len(v.get('listing_ids') or [])} căn")

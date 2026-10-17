@@ -36,7 +36,7 @@ def main():
         loc = p.get("building_name") or p.get("district") or "?"
         price = p.get("price_vnd")
         price_s = f"{price / 1_000_000:g}tr" if price else "?"
-        days = int((time.time() - l["updated_at"]) / 86400)
+        days = int((time.time() - (l["confirmed_at"] if l.get("confirmed_at") is not None else l["updated_at"])) / 86400)
         name = l.get("display_name") or l.get("username") or "anh"
         print(f"--- to user_id={l['broker_id']} ({name}) listing={l['id']} ---")
         print(f"💡 Tin này đã {days} ngày rồi:")

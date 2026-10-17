@@ -10,6 +10,7 @@ import time
 
 import config
 import db
+from db import vntime
 
 
 def main():
@@ -26,9 +27,8 @@ def main():
         print("No upcoming viewings.")
         return
 
-    import datetime
     for v in due:
-        d = datetime.datetime.fromtimestamp(v["scheduled_at"])
+        d = vntime.from_ts(v["scheduled_at"])
         mins = int((v["scheduled_at"] - time.time()) / 60)
         cname = v.get("client_name") or "khách"
         listing_txt = ""

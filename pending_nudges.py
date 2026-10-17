@@ -11,9 +11,10 @@ separately):
 Usage: python pending_nudges.py [--dry-run]
 """
 import argparse
-import datetime
+import time
 
 import db
+from db import vntime
 
 
 def _broker_name(b):
@@ -33,7 +34,7 @@ def section_unfeedbacked():
     for b, v in rows:
         name = _broker_name(b)
         cname = v.get("client_name") or "khách"
-        d = datetime.datetime.fromtimestamp(v["scheduled_at"])
+        d = vntime.from_ts(v["scheduled_at"])
         print(f"--- to user_id={b['user_id']} ({name}) ---")
         print(f"Ngày {d.day}/{d.month} anh dẫn {cname} xem nhà mà chưa nhập"
               f" feedback. Khách nói sao ạ?  [vw:fb:{v['id']}]")
@@ -49,7 +50,7 @@ def section_idle_clients():
         name = _broker_name(b)
         for c in idle:
             cname = c.get("name") or "(chưa có tên)"
-            d = datetime.datetime.fromtimestamp(c["created_at"])
+            d = vntime.from_ts(c["created_at"])
             print(f"--- to user_id={b['user_id']} ({name}) ---")
             print(f"{cname} thêm từ ngày {d.day}/{d.month} rồi mà anh chưa"
                   f" gửi tin nào. Gửi ngay không?"
@@ -69,7 +70,7 @@ def section_unseen_responses():
         for r in unseen:
             c = db.get_client(r["client_id"])
             cname = (c.get("name") if c else None) or "khách"
-            d = datetime.datetime.fromtimestamp(r["latest_at"])
+            d = vntime.from_ts(r["latest_at"])
             print(f"--- to user_id={b['user_id']} ({name}) ---")
             print(f"Yêu cầu tìm nhà cho {cname} đã có {r['n_resp']} phản hồi"
                   f" từ ngày {d.day}/{d.month} mà anh chưa xem."
@@ -104,7 +105,6 @@ def section_stale_listings():
     the total count). The sender delivers it with inline buttons; taps
     route to stale:* callbacks in feat_stale.py (stateless).
     """
-    import time as _time
     any_out = False
     stale = db.stale_listings(older_than_days=7,
                               statuses=("submitted", "uncertain"))
@@ -133,7 +133,7 @@ def section_stale_listings():
             loc = p.get("building_name") or p.get("district") or "?"
             price = p.get("price_vnd")
             price_s = f"{price / 1_000_000:g}tr" if price else "?/tháng"
-            days = int((_time.time() - l["updated_at"]) / 86400)
+            days = int((time.time() - (l["confirmed_at"] if l.get("confirmed_at") is not None else l["updated_at"])) / 86400)
             lines.append(f"{i}. 🏠 {br_s} {loc}, {price_s}"
                          f" — {days} ngày chưa update")
             lines.append(f"   [{i} ✅ -> stale:ok:{l['id']}]"
