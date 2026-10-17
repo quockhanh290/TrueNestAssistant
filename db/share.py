@@ -95,6 +95,42 @@ def list_share_pages(broker_id, path=None):
         conn.close()
 
 
+def get_share_page_any(token, path=None):
+    """Return a link even when expired/cancelled (internal status only)."""
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT * FROM share_pages WHERE token = ?", (token,)).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        d["listing_ids"] = json.loads(d["listing_ids"] or "[]")
+        return d
+
+
+def cancel_share_page(token, broker_id, path=None):
+    """Cancel a broker-owned public link but retain it for the retention job."""
+    now = _now()
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE share_pages SET expires_at = ?, cancelled_at = ?"
+            " WHERE token = ? AND broker_id = ? AND cancelled_at IS NULL",
+            (now, now, token, broker_id),
+        )
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def purge_expired_share_bookings(now=None, path=None):
+    """Remove anonymous public bookings 90 days after their link expired."""
+    cutoff = (now if now is not None else _now()) - 90 * 86400
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "DELETE FROM share_bookings WHERE token IN ("
+            "SELECT token FROM share_pages WHERE expires_at <= ?"
+            " AND client_id IS NULL)", (cutoff,))
+        conn.commit()
+        return cur.rowcount
+
+
 def create_share_booking(token, broker_id, name, phone, listing_id=None,
                          preferred_date="", note="", path=None):
     """Viewing request from a public share page. Returns booking id."""
@@ -135,7 +171,8 @@ def list_share_bookings(token=None, broker_id=None, path=None):
         conn.close()
 
 
-REPORT_REASONS = ("rented", "price_wrong", "photo_wrong", "address_wrong")
+REPORT_REASONS = ("rented", "price_wrong", "photo_wrong", "address_wrong",
+                  "amenity_wrong")
 
 
 REPORT_REASON_VI = {
@@ -143,6 +180,7 @@ REPORT_REASON_VI = {
     "price_wrong": "Giá không đúng",
     "photo_wrong": "Ảnh không đúng thực tế",
     "address_wrong": "Địa chỉ sai",
+    "amenity_wrong": "Tiện ích không đúng thực tế",
 }
 
 
@@ -225,6 +263,39 @@ def mark_report_reviewed(report_id, path=None):
         )
         conn.commit()
         conn.close()
+
+
+def dismiss_listing_report(report_id, path=None):
+    """Admin dismisses a queued public report; no penalty is created."""
+    mark_report_reviewed(report_id, path=path)
+
+
+def approve_listing_report_penalty(report_id, path=None):
+    """Apply one admin-approved strike for a queued report, never at POST."""
+    from .refresh import flag_false_refresh
+    conn = connect(path)
+    try:
+        _migrate_listing_reports(conn)
+        row = conn.execute("SELECT * FROM listing_reports WHERE id = ?", (report_id,)).fetchone()
+        if not row or row["reviewed"]:
+            return None
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO report_penalties"
+            " (token, listing_id, report_id, reason, created_at, broker_id)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (row["token"], row["listing_id"], row["id"], row["reason"], _now(), row["broker_id"]),
+        )
+        if cur.rowcount != 1:
+            return None
+        conn.commit()
+    finally:
+        conn.close()
+    result = flag_false_refresh(row["listing_id"], path=path)
+    if not result:
+        return None
+    mark_report_penalty_applied(report_id, result, path=path)
+    mark_report_reviewed(report_id, path=path)
+    return result
 
 
 def list_unreviewed_reports(limit=50, path=None):

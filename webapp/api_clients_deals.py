@@ -12,6 +12,68 @@ from db.validate import choice
 from utils import CLIENT_STATUS_LABEL
 
 
+def parse_text_api(kind, text):
+    """R10 parser endpoint. Parsers are pure and this function never writes."""
+    if not isinstance(text, str) or len(text) > 5000:
+        return {"error": "bad_text"}, 400
+    if kind == "listing":
+        import parser as listing_parser
+        import schema
+        parsed = listing_parser.parse_listing(text)
+        fields = parsed["fields"]
+        score, _ = schema.quality_score(fields, 0)
+        return {"fields": fields, "missing": parsed["missing"], "quality_score": score}, 200
+    if kind == "client":
+        from feat_clients import parse_client_freetext
+        parsed = parse_client_freetext(text)
+        return {"fields": parsed, "urgency": parsed["urgency"]}, 200
+    return {"error": "bad_kind", "field": "kind"}, 400
+
+
+def premium_status_api(broker_id):
+    """R14, deliberately avoiding get_tier's expiry downgrade write."""
+    b = db.get_broker(broker_id) or {}
+    tier = b.get("tier") or "free"
+    expires = b.get("tier_expires_at")
+    if tier not in db.TIER_ORDER or (expires and expires < time.time()):
+        tier = "free"
+    pending = db.get_pending_premium_request(broker_id)
+    trials = {}
+    for feature, limit in db.TRIAL_LIMITS.items():
+        if db.TIER_ORDER.get(tier, 0) >= db.TIER_ORDER[db.TRIAL_TIER[feature]]:
+            remaining = -1
+        else:
+            remaining = max(0, limit - db.get_trial_usage(broker_id, feature))
+        trials[feature] = {"remaining": remaining, "limit": limit}
+    plans = [{"tier": name, "price_vnd": price, "benefits": []}
+             for name, price in db.TIER_PRICE_VND.items()]
+    return {"tier": tier, "tier_expires_at": expires,
+            "pending": ({k: pending.get(k) for k in ("id", "tier", "created_at")}
+                        if pending else None), "trials": trials, "plans": plans}, 200
+
+
+def templates_api(broker_id, client_id=None, listing_id=None):
+    """R15: owned context is optional; an unowned query is ignored."""
+    from feat_templates import TPL_BUILTINS, _fill_tpl
+    broker = db.get_broker(broker_id) or {}
+    client = db.get_client(client_id) if client_id else None
+    if not client or client.get("broker_id") != broker_id:
+        client = None
+    listing = db.get_listing(listing_id) if listing_id else None
+    if not listing or listing.get("broker_id") != broker_id:
+        listing = None
+    items = []
+    for _key, (name, content) in TPL_BUILTINS.items():
+        items.append({"id": None, "name": name, "content": content,
+                      "filled": _fill_tpl(content, broker, client, listing), "builtin": True})
+    for template in db.list_templates(broker_id):
+        content = template.get("content") or ""
+        items.append({"id": template["id"], "name": template.get("name") or "",
+                      "content": content, "filled": _fill_tpl(content, broker, client, listing),
+                      "builtin": False})
+    return {"items": items}, 200
+
+
 # ---------------------------------------------------------------- referral
 
 def get_referral_api(broker_id):
@@ -56,12 +118,22 @@ def _client_summary(c):
     }
 
 
-def list_clients_api(broker_id, status=None):
+def list_clients_api(broker_id, status=None, q=None):
     """GET /api/clients — broker's clients, urgency-first."""
     if status is not None:
         choice(status, "status", db.CLIENT_STATUSES)
-    clients = db.list_clients(broker_id, status=status, limit=100)
-    return {"clients": [_client_summary(c) for c in clients]}, 200
+    clients = db.list_clients(broker_id, status=status, limit=10000)
+    if q:
+        needle = q.lower()
+        clients = [c for c in clients if needle in " ".join(
+            (c.get("name") or "", c.get("phone") or "")).lower()]
+    next_viewings = db.client_next_viewings(broker_id)
+    items = []
+    for c in clients:
+        item = _client_summary(c)
+        item["next_viewing"] = next_viewings.get(c["id"])
+        items.append(item)
+    return {"clients": items, "status_counts": db.client_status_counts(broker_id)}, 200
 
 
 def get_client_api(broker_id, client_id):
@@ -78,6 +150,29 @@ def get_client_api(broker_id, client_id):
     out["property_type"] = c.get("property_type")
     out["sent_listings"] = c.get("sent_listings") or []
     out["viewed_listings"] = c.get("viewed_listings") or []
+    def listing_id(value):
+        return value.get("id") if isinstance(value, dict) else value
+
+    listing_ids = [listing_id(v) for v in
+                   out["sent_listings"] + out["viewed_listings"]]
+    titles = db.listing_titles(broker_id, listing_ids)
+    def listing_item(value, sent=False):
+        lid = listing_id(value)
+        if lid not in titles:
+            return None
+        item = {"id": lid, "title": _listing_title(titles.get(lid, {})),
+                "price_vnd": (titles.get(lid, {}).get("parsed") or {}).get("price_vnd"),
+                "status": titles.get(lid, {}).get("status")}
+        if sent and isinstance(value, dict) and "sent_at" in value:
+            item["sent_at"] = value["sent_at"]
+        return item
+    out["sent_listings"] = [item for item in
+                            (listing_item(v, sent=True) for v in out["sent_listings"])
+                            if item]
+    out["viewed_listings"] = [item for item in
+                              (listing_item(v) for v in out["viewed_listings"])
+                              if item]
+    out["notes_list"] = [line for line in (c.get("notes") or "").splitlines() if line]
     # viewings for this client
     try:
         vws = db.client_viewings(client_id)
@@ -87,6 +182,8 @@ def get_client_api(broker_id, client_id):
                 "scheduled_at": v.get("scheduled_at"),
                 "status": v.get("status"),
                 "listing_ids": v.get("listing_ids") or [],
+                "listing_titles": [_listing_title(db.listing_titles(broker_id, v.get("listing_ids") or {}).get(lid, {}))
+                                   for lid in v.get("listing_ids") or []],
                 "notes": v.get("notes") or "",
             }
             for v in vws[:20]
@@ -180,9 +277,23 @@ def create_viewing_api(broker_id, data):
     return {"id": vid}, 200
 
 
-def list_viewings_api(broker_id, upcoming_only=True):
+def _listing_title(row):
+    p = row.get("parsed") or {}
+    rooms = p.get("bedrooms")
+    prefix = "Studio" if p.get("property_type") == "studio" else (f"{int(rooms)}PN" if rooms is not None else "")
+    return f"{prefix} {p.get('building_name') or p.get('district') or ''}".strip()
+
+
+def list_viewings_api(broker_id, scope="upcoming"):
     """GET /api/viewings — broker's viewings."""
-    vws = db.list_viewings(broker_id, upcoming_only=upcoming_only, limit=50)
+    if scope not in ("upcoming", "past", "all"):
+        return {"error": "bad_scope", "field": "scope"}, 400
+    vws = db.list_viewings(broker_id, upcoming_only=(scope == "upcoming"), limit=10000)
+    if scope == "past":
+        now = time.time()
+        vws = [v for v in vws if v.get("status") != "scheduled" or (v.get("scheduled_at") or 0) < now]
+    ids = [lid for v in vws for lid in (v.get("listing_ids") or [])]
+    listings = db.listing_titles(broker_id, ids)
     return {"viewings": [
         {
             "id": v["id"],
@@ -192,6 +303,9 @@ def list_viewings_api(broker_id, upcoming_only=True):
             "scheduled_at": v.get("scheduled_at"),
             "status": v.get("status"),
             "notes": v.get("notes") or "",
+            "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],
+            "address": [((listings[lid].get("parsed") or {}).get("street"))
+                        for lid in v.get("listing_ids") or [] if lid in listings],
         }
         for v in vws
     ]}, 200
@@ -236,9 +350,14 @@ def list_deals_api(broker_id, month=None):
             "listing_id": d.get("listing_id") or "",
             "commission_vnd": amt,
             "paid": paid,
+            "fee_paid": paid,
+            "platform_fee_vnd": None,
             "notes": d.get("notes") or "",
             "closed_at": d.get("closed_at"),
         }
+        listing = db.get_listing(d.get("listing_id")) if d.get("listing_id") else None
+        item["listing_title"] = (_listing_title({"parsed": listing.get("parsed") or {}})
+                                 if listing and listing.get("broker_id") == broker_id else None)
         if paid:
             closed.append(item)
             total += amt
@@ -307,7 +426,9 @@ def get_profile_api(broker_id):
         "name": b.get("display_name") or b.get("username") or "",
         "phone": b.get("phone") or "",
         "pronoun": b.get("pronoun") or "anh",
-        "tier": db.get_tier(broker_id),
+        "tier": ("free" if (b.get("tier_expires_at") and b["tier_expires_at"] < time.time())
+                 else (b.get("tier") if b.get("tier") in db.TIER_ORDER else "free")),
+        "tier_expires_at": b.get("tier_expires_at"),
         "score": score.get("score"),
         "completeness": score.get("completeness"),
         "freshness": score.get("freshness"),

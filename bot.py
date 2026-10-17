@@ -50,6 +50,7 @@ import feat_notify
 import feat_premium
 import feat_referral
 import feat_sendclient
+import feat_shares
 import hints
 from utils import (
     MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -64,6 +65,8 @@ from utils import (
 )
 
 logging.basicConfig(level=logging.INFO)
+# httpx INFO includes full Bot API URLs (and therefore the bot token).
+logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("linh")
 
 HELP_TEXT = (
@@ -621,6 +624,26 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_write.handle_edit_post(update, ctx, ep, text)
         return
 
+    # A newly started client flow wins over any stale listing prompt.  Client
+    # entry points clear stale steps as well; this is the router backstop.
+    if ctx.user_data.get("active_text_flow") == "clients":
+        addc = ctx.user_data.get("adding_client")
+        if addc:
+            await feat_clients._handle_add_client(update, ctx, addc, text)
+            return
+        addn = ctx.user_data.get("adding_note")
+        if addn:
+            await feat_clients._handle_add_note(update, ctx, addn, text)
+            return
+        ced = ctx.user_data.get("editing_client")
+        if ced:
+            await feat_clients._handle_edit_client(update, ctx, ced, text)
+            return
+        er = ctx.user_data.get("client_extra_req")
+        if er:
+            await feat_clients._handle_extra_req(update, ctx, er, text)
+            return
+
     # 0c. confirming a draft summary? typed text = correction (or "đúng rồi")
     confirming = ctx.user_data.get("confirming")
     if confirming:
@@ -1066,6 +1089,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("rpt:unpen:"):
         # admin /baocao "Gỡ phạt" (admin check inside)
         await feat_metrics.baocao_unpen_cb(update, ctx)
+    elif data.startswith("rpt:pen:") or data.startswith("rpt:dismiss:"):
+        await feat_metrics.baocao_decide_cb(update, ctx)
+    elif data.startswith("share:cancel:"):
+        await feat_shares.share_cancel_cb(update, ctx)
+    elif data.startswith("share:confirm:"):
+        await feat_shares.share_confirm_cb(update, ctx)
     elif data.startswith("rf:"):
         if not feat_premium.requires_tier(update.callback_query.from_user.id,
                                           "refresh"):
@@ -1364,6 +1393,7 @@ def main():
     app.add_handler(CommandHandler("matchstats", feat_match.cmd_matchstats))
     app.add_handler(CommandHandler("metrics", feat_metrics.cmd_metrics))
     app.add_handler(CommandHandler("baocao", feat_metrics.cmd_baocao))
+    app.add_handler(CommandHandler("shares", feat_shares.cmd_shares))
     app.add_handler(CommandHandler("skip", feat_listings.cmd_skip_photo_delete))
     app.add_handler(CommandHandler("huy", feat_listings.cmd_cancel_addphoto))
     app.add_handler(CommandHandler("thongbao", feat_notify.cmd_thongbao))
@@ -1384,6 +1414,8 @@ def main():
         except Exception as e:
             log.warning("outbox poller failed: %s", e)
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
+    app.job_queue.run_daily(feat_shares.purge_expired_share_bookings_job,
+                            time=feat_shares.retention_job_time(), name="purge_share_bookings")
     log.info("Linh is running…")
     app.run_polling()
 

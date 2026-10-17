@@ -70,14 +70,13 @@ def listing_summary(row):
         "status": row.get("status"),
         "photo_count": photo_count,
         "photo_urls": list(row.get("photo_urls") or []),
-        "has_post": bool(db.get_saved_post_langs(row["id"])),
+        "has_post": bool(db._parse_saved_post(row.get("saved_post"))),
         "created_at": row.get("created_at"),
         "updated_at": row.get("updated_at"),
         # last time the broker confirmed it is still available (freshness);
         # updated_at moves on any edit (17/10/2026)
         "confirmed_at": db.confirmed_ts(row),
         "quality_score": score,
-        "ai_scored": True,
         "amenities": p.get("amenities") or [],
         "highlights": p.get("highlights") or [],
     }
@@ -116,7 +115,7 @@ def listing_detail(row):
         "missing_fields": row.get("missing_fields") or [],
         "quality_score": score,
         "quality_missing": missing,
-        "ai_scored": True,
+        "quality_breakdown": master_schema.quality_breakdown(p, photo_count)[1],
         "schema_version": "1.0",
     })
     return d
@@ -167,9 +166,13 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         filters["district"] = district
 
     if filters:
-        rows = db.search_listings(broker_id, filters, limit=200, offset=0)
+        candidate_total = db.count_search(broker_id, filters)
+        rows = db.search_listings(broker_id, filters,
+                                  limit=candidate_total, offset=0)
     else:
-        rows = db.list_broker_listings(broker_id, limit=200, offset=0)
+        candidate_total = db.count_broker_listings(broker_id)
+        rows = db.list_broker_listings(broker_id, limit=candidate_total,
+                                       offset=0)
 
     items = []
     for r in rows:
@@ -193,17 +196,66 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         if min_area and (not area or area < min_area):
             continue
 
-        items.append(listing_summary(r))
-
-    if q:
-        ql = q.lower()
-        items = [i for i in items if ql in i["title"].lower()]
+        summary = listing_summary(r)
+        if q:
+            ql = q.lower()
+            searchable = " ".join(str(p.get(k) or "") for k in
+                                    ("building_name", "street", "district"))
+            if ql not in (summary["title"] + " " + searchable).lower():
+                continue
+        items.append(summary)
 
     total = len(items)
     items = items[offset:offset + limit]
     return {"items": items, "total": total,
             "limit": limit, "offset": offset,
+            "status_counts": db.listing_status_counts(broker_id),
             "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
+
+
+def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
+    """R1: the same cross-broker scorer powers the broker's own inventory."""
+    import feat_match
+    client = db.get_client(client_id)
+    if not client or client.get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    rows = db.list_broker_listings(broker_id, limit=10000, offset=0)
+    eligible, failed = feat_match.filter_hard_criteria(rows, client)
+    stale = 0
+    candidates = []
+    for row in eligible:
+        age, _emoji, label, mult, tier = freshness_info(row)
+        if tier == "stale" and not include_stale:
+            stale += 1
+            continue
+        candidates.append((row, round(feat_match.score_match(row, client) * mult, 1),
+                           int(age), label))
+    candidates.sort(key=lambda x: x[1], reverse=True)
+    items = []
+    for row, score, age, label in candidates[:limit]:
+        item = listing_summary(row)
+        item.update({"match_score": score,
+                     "savings_vnd": max(0, (client.get("budget_max") or 0) -
+                                        (item.get("price_vnd") or 0)),
+                     "age_days": age, "freshness_label": label})
+        items.append(item)
+    wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "district", "property_type")
+    return {"client": {k: client.get(k) for k in wanted}, "items": items,
+            "hidden": {"hard": failed, "stale": stale}}, 200
+
+
+def get_listing_clients(broker_id, listing_id, limit=20):
+    import feat_match
+    row = db.get_listing(listing_id)
+    if not row or row.get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    clients = [c for c in db.list_clients(broker_id, limit=10000)
+               if c.get("status") not in db.CLOSED_CLIENT_STATUSES]
+    items = [{"id": c["id"], "name": c.get("name") or "", "status": c.get("status"),
+              "urgency": c.get("urgency"),
+              "match_score": round(feat_match.score_match(row, c), 1)} for c in clients]
+    items.sort(key=lambda x: x["match_score"], reverse=True)
+    return {"count": len(items), "items": items[:limit]}, 200
 
 
 def get_listing(broker_id, listing_id):
@@ -438,10 +490,14 @@ def create_share(broker_id, listing_ids, title="", client_id=None):
             "listing_count": len(valid)}, 200
 
 
-def list_shares(broker_id):
+def list_shares(broker_id, client_id=None):
     """GET /api/shares — broker's share pages with views + bookings."""
+    if client_id:
+        client = db.get_client(client_id)
+        if not client or client.get("broker_id") != broker_id:
+            return {"error": "not_found"}, 404
     out = []
-    for p in db.list_share_pages(broker_id):
+    for p in db.share_pages_for_client(broker_id, client_id=client_id):
         bookings = db.list_share_bookings(token=p["token"])
         out.append({
             "token": p["token"],
@@ -450,11 +506,42 @@ def list_shares(broker_id):
             "listing_count": len(p["listing_ids"]),
             "view_count": p["view_count"],
             "booking_count": len(bookings),
-            "bookings": bookings,
+            "client_name": p.get("client_name") or None,
             "created_at": p["created_at"],
             "expires_at": p["expires_at"],
         })
     return {"shares": out}, 200
+
+
+def get_share(broker_id, token):
+    page = db.share_detail(broker_id, token)
+    if not page:
+        return {"error": "not_found"}, 404
+    listings = []
+    for lid in page["listing_ids"]:
+        row = db.get_listing(lid)
+        if row and row.get("broker_id") == broker_id:
+            listings.append(listing_summary(row))
+    return {"token": token, "title": page.get("title") or "",
+            "client": ({"id": page["client_id"], "name": page.get("client_name") or ""}
+                       if page.get("client_id") else None),
+            "listings": listings, "view_count": page.get("view_count") or 0,
+            "created_at": page.get("created_at"), "expires_at": page.get("expires_at"),
+            "active": not bool(page.get("cancelled_at")) and page.get("expires_at", 0) >= __import__('time').time(),
+            "bookings": page["bookings"]}, 200
+
+
+def list_share_bookings(broker_id):
+    out = []
+    for booking in db.broker_share_bookings(broker_id):
+        p = booking.pop("listing_parsed")
+        out.append({"id": booking["id"], "token": booking["token"],
+                    "link": f"{config.WEBAPP_URL.rstrip('/')}/s/{booking['token']}",
+                    "listing_id": booking.get("listing_id"), "listing_title": _title(p),
+                    "name": booking.get("name") or "", "phone": booking.get("phone") or "",
+                    "preferred_date": booking.get("preferred_date") or "", "note": booking.get("note") or "",
+                    "created_at": booking.get("created_at"), "share_view_count": booking.get("view_count") or 0})
+    return {"items": out}, 200
 
 
 # ---------------------------------------------------------------- propose flow
@@ -802,11 +889,10 @@ def get_today(broker_id):
 
     # -- counts: same db calls (and limits) as the single APIs
     counts = {
-        "listings": len(db.list_broker_listings(broker_id, limit=200,
-                                                offset=0)),
-        "clients": len(db.list_clients(broker_id, status=None, limit=100)),
+        "listings": sum(db.listing_status_counts(broker_id).values()),
+        "clients": sum(db.client_status_counts(broker_id).values()),
         "viewings_upcoming": len(db.list_viewings(
-            broker_id, upcoming_only=True, limit=50)),
+            broker_id, upcoming_only=True, limit=10000)),
         "xbroker_pending": len(db.list_open_xbroker_requests(
             exclude_broker_id=broker_id)),
     }

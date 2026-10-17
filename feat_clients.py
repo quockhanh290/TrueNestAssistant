@@ -156,6 +156,11 @@ def _clients_back_kb(page, s, u):
 
 async def cmd_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    # /clients explicitly starts a client flow.  Do not leave an earlier
+    # listing question ahead of its next pasted client message in on_text.
+    from utils import clear_pending_steps
+    clear_pending_steps(ctx, u.id)
+    ctx.user_data["active_text_flow"] = "clients"
     db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
     await _send_client_list(update.message, u.id, page=0, s="a", u_="a",
@@ -400,7 +405,10 @@ async def client_add_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     pn = get_pronoun(q.from_user.id)
-    ctx.user_data.pop("adding_client", None)
+    # Explicit flow switch: stale listing prompts must not take a pasted lead.
+    from utils import clear_pending_steps
+    clear_pending_steps(ctx, q.from_user.id)
+    ctx.user_data["active_text_flow"] = "clients"
     await q.edit_message_text(
         f"Anh đã có thông tin khách viết sẵn chưa ạ?\n"
         f"(vd: copy từ Zalo/chat với khách rồi gửi em)",
@@ -1010,6 +1018,9 @@ async def client_note_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = await require_owned_client(q, ctx, uid, client_id, "adding_note")
     if not c:
         return
+    from utils import clear_pending_steps
+    clear_pending_steps(ctx, uid)
+    ctx.user_data["active_text_flow"] = "clients"
     ctx.user_data["adding_note"] = {"client_id": client_id}
     await q.edit_message_text(
         f"Ghi chú cho <b>{client_html(c.get('name'))}</b>:\n"
@@ -1157,6 +1168,9 @@ async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                          f"{_client_req_summary(c)}. Nhập nhu cầu mới "
                          "(vd: 2PN Sơn Trà dưới 15tr):"),
     }
+    from utils import clear_pending_steps
+    clear_pending_steps(ctx, uid)
+    ctx.user_data["active_text_flow"] = "clients"
     ctx.user_data["editing_client"] = {"client_id": client_id, "field": field}
     await q.edit_message_text(
         prompts.get(field, "Nhập giá trị mới:"),
@@ -1716,7 +1730,9 @@ async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     db.link_listing(client_id, listing_id, broker_id=uid)
     p = l["parsed"]
     broker = db.get_broker(uid) or {}
-    contact = broker.get("phone") or p.get("primary_phone") or ""
+    # A listing's contact is owner-only data.  This message may use only the
+    # broker's explicitly saved number, never the listing fallback.
+    contact = broker.get("phone") or ""
     br = p.get("bedrooms")
     br_s = "Studio" if br == 0.0 else (f"{int(br)}PN" if br else "")
     addr_bits = [b for b in (p.get("building_name"), p.get("street"),

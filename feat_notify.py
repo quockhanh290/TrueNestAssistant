@@ -166,6 +166,19 @@ async def notify_new_booking(ctx, broker_id, booking):
     """
     import html
 
+    if booking.get("kind") == "amenity_report":
+        lst = db.get_listing(booking.get("listing_id")) or {}
+        p = lst.get("parsed") or {}
+        title = html.escape(str(p.get("building_name") or p.get("district") or "tin"))
+        try:
+            await ctx.bot.send_message(
+                chat_id=broker_id,
+                text=("⚠️ <b>Khách báo tiện ích chưa đúng</b>\n\n"
+                      f"🏠 {title}\nHãy kiểm tra và sửa tin nếu cần."),
+                parse_mode="HTML")
+        except Exception as e:
+            log.warning("amenity report notify failed: %s", e)
+        return
     prefs = db.get_notify_prefs(broker_id)
     if not prefs.get("notify_booking", True):
         return

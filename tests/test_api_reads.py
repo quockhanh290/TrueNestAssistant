@@ -1,0 +1,207 @@
+"""Read-route contracts: enrichment, ownership, and no database writes."""
+import time
+import json
+import unittest
+from urllib.parse import quote
+from unittest.mock import patch
+
+import test_flows
+import db
+from test_backend_hardening import HTTPCase, A, B, snapshot
+import api
+import api_clients_deals as api2
+import server
+
+
+class TestReadRoutes(HTTPCase):
+    def test_enriched_reads_and_booking_list_are_owned_and_side_effect_free(self):
+        ids = self.world()
+        db.update_broker(A, tier="pro", tier_expires_at=time.time() - 1)
+        db.create_share_booking(ids[A]["share"], A, "Lan", "0901",
+                                listing_id=ids[A]["listing"],
+                                preferred_date="2026-10-18", note="Buổi chiều")
+        before = snapshot(self.path)
+        calls = [
+            ("GET", "/api/today"),
+            ("GET", "/api/listings?q=" + quote("Sơn")),
+            ("GET", f"/api/listing/{ids[A]['listing']}"),
+            ("GET", "/api/clients?q=Khach"),
+            ("GET", f"/api/client/{ids[A]['client']}"),
+            ("GET", f"/api/shares?client_id={ids[A]['client']}"),
+            ("GET", "/api/viewings?scope=all"),
+            ("GET", "/api/deals"),
+            ("GET", "/api/profile"),
+            ("GET", f"/api/share/{ids[A]['share']}"),
+            ("GET", "/api/share-bookings"),
+            ("GET", f"/api/client/{ids[A]['client']}/matches"),
+            ("GET", f"/api/listing/{ids[A]['listing']}/clients"),
+            ("POST", "/api/listings/parse"),
+            ("POST", "/api/clients/parse"),
+            ("GET", "/api/templates"),
+            ("GET", "/api/premium/status"),
+        ]
+        for method, path in calls:
+            body = {"text": "2PN Sơn Trà 10tr"} if path.endswith("listings/parse") else (
+                {"text": "Lan 0901 cần 2PN 10tr"} if path.endswith("clients/parse") else None)
+            status, data = self.req(method, path, body)
+            self.assertEqual(status, 200, (method, path, data))
+            self.assertEqual(snapshot(self.path), before, (method, path))
+        status, data = self.req("GET", "/api/share-bookings")
+        self.assertEqual(data["items"][0]["note"], "Buổi chiều")
+        self.assertEqual(data["items"][0]["share_view_count"], 0)
+
+    def test_new_owned_read_paths_hide_another_brokers_data(self):
+        ids = self.world()
+        for path in (f"/api/client/{ids[A]['client']}/matches",
+                     f"/api/listing/{ids[A]['listing']}/clients",
+                     f"/api/share/{ids[A]['share']}",
+                     f"/api/shares?client_id={ids[A]['client']}"):
+            before = snapshot(self.path)
+            status, data = self.req("GET", path, broker=B)
+            self.assertEqual(status, 404, (path, data))
+            self.assertEqual(snapshot(self.path), before, path)
+
+    def test_match_scores_are_the_cross_broker_score_and_empty_is_an_empty_list(self):
+        ids = self.world()
+        import feat_match
+        row = db.get_listing(ids[A]["listing"])
+        client = db.get_client(ids[A]["client"])
+        status, data = self.req("GET", f"/api/client/{ids[A]['client']}/matches?include_stale=1")
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data["items"][0]["match_score"], feat_match.score_match(row, client))
+        db.update_client(ids[A]["client"], status="cancelled")
+        status, data = self.req("GET", f"/api/listing/{ids[A]['listing']}/clients")
+        self.assertEqual((status, data["items"]), (200, []))
+
+    def test_unauthenticated_new_reads_stay_json_401(self):
+        status, data = self.req("GET", "/api/templates", auth=False)
+        self.assertEqual((status, data), (401, {"error": "unauthorized"}))
+
+    def test_client_sent_listing_dict_is_enriched_over_http(self):
+        ids = self.world()
+        db.record_sent_listings(ids[A]["client"], [ids[A]["listing"]], broker_id=A)
+        # The pre-fix reader deduplicated the dict itself and the real HTTP
+        # handler converted its TypeError into a 500.
+        def old_listing_titles(_broker, listing_ids):
+            list(dict.fromkeys(x for x in listing_ids if x))
+            return {}
+
+        def old_client_api(broker_id, client_id):
+            client = db.get_client(client_id)
+            db.listing_titles(broker_id, client.get("sent_listings") or [])
+            return {}, 200
+
+        with patch.object(db, "listing_titles", side_effect=old_listing_titles), \
+             patch.object(api2, "get_client_api", side_effect=old_client_api):
+            old_status, _ = self.req("GET", f"/api/client/{ids[A]['client']}")
+        self.assertEqual(old_status, 500)
+        status, data = self.req("GET", f"/api/client/{ids[A]['client']}")
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data["sent_listings"][0]["id"], ids[A]["listing"])
+        self.assertEqual(data["sent_listings"][0]["title"], "2PN Sơn Trà")
+        self.assertIn("sent_at", data["sent_listings"][0])
+
+    def test_listings_total_matches_home_count_above_200(self):
+        self.world()
+        for _ in range(205):
+            db.create_listing(A, status="submitted",
+                              parsed={"price_vnd": 10_000_000, "bedrooms": 2})
+        status, listings = self.req("GET", "/api/listings?limit=1")
+        self.assertEqual(status, 200, listings)
+        status, home = self.req("GET", "/api/today")
+        self.assertEqual(status, 200, home)
+        self.assertEqual(listings["total"], sum(listings["status_counts"].values()))
+        self.assertEqual(listings["total"], home["counts"]["listings"])
+        status, filtered = self.req("GET", "/api/listings?bedrooms=2&limit=1")
+        self.assertEqual(status, 200, filtered)
+        self.assertEqual(filtered["total"], listings["total"])
+
+    def test_matches_keep_old_order_and_summarize_only_the_page(self):
+        ids = self.world()
+        for n in range(40):
+            db.create_listing(A, status="submitted",
+                              parsed={"price_vnd": 8_000_000 + n,
+                                      "bedrooms": 2, "district": "Sơn Trà"})
+        client = db.get_client(ids[A]["client"])
+        import feat_match
+        old = []
+        for row in feat_match.filter_hard_criteria(
+                db.list_broker_listings(A, limit=10000), client)[0]:
+            age, _emoji, label, mult, tier = api.freshness_info(row)
+            if tier != "stale":
+                old.append((row["id"], round(feat_match.score_match(row, client) * mult, 1)))
+        old.sort(key=lambda item: item[1], reverse=True)
+        calls = 0
+        original = api.listing_summary
+
+        def counted(row):
+            nonlocal calls
+            calls += 1
+            return original(row)
+
+        with patch.object(api, "listing_summary", side_effect=counted):
+            status, data = self.req("GET", f"/api/client/{ids[A]['client']}/matches?limit=7")
+        self.assertEqual(status, 200, data)
+        self.assertEqual([x["id"] for x in data["items"]], [x[0] for x in old[:7]])
+        self.assertEqual(calls, 7)
+        row = db.get_listing(ids[A]["listing"])
+        self.assertEqual(api.listing_summary(row)["has_post"],
+                         bool(db.get_saved_post_langs(row["id"])))
+
+    def test_match_and_listing_client_bad_or_nonpositive_limit(self):
+        ids = self.world()
+        for path in (f"/api/client/{ids[A]['client']}/matches?limit=abc",
+                     f"/api/listing/{ids[A]['listing']}/clients?limit=abc"):
+            status, data = self.req("GET", path)
+            self.assertEqual((status, data["error"]), (400, "bad_request"), data)
+        status, data = self.req("GET", f"/api/client/{ids[A]['client']}/matches?limit=0")
+        self.assertEqual(status, 200, data)
+        self.assertLessEqual(len(data["items"]), 30)
+
+    def test_every_get_list_route_hides_broker_a_data_and_detects_owner_mutations(self):
+        ids = self.world()
+        db.update_client(ids[A]["client"], name="Only-A-Client", phone="0900-A")
+        db.update_broker(A, display_name="Only-A-Broker")
+        db.create_share_booking(ids[A]["share"], A, "Only-A-Booking", "0900-A",
+                                listing_id=ids[A]["listing"])
+        db.create_template(B, "context", "{client_name} {client_phone}")
+        secrets = {str(A), ids[A]["listing"], ids[A]["client"], ids[A]["share"],
+                   "Only-A-Client", "Only-A-Broker", "Only-A-Booking", "0900-A"}
+        routes = [r for r in server.ROUTES
+                  if r.method == "GET" and not r.public and not r.params]
+        self.assertTrue(routes, "GET list-route matrix must not be empty")
+
+        def path_for(route):
+            if route.pattern == "/api/templates":
+                return f"{route.pattern}?client_id={ids[A]['client']}&listing_id={ids[A]['listing']}"
+            return route.pattern
+
+        def assert_clean():
+            for route in routes:
+                status, data = self.req("GET", path_for(route), broker=B)
+                self.assertNotEqual(status, 500, (route.pattern, data))
+                payload = json.dumps(data, ensure_ascii=False)
+                for secret in secrets:
+                    self.assertNotIn(secret, payload, (route.pattern, secret, data))
+
+        assert_clean()
+        real_bookings = db.broker_share_bookings
+        with patch.object(db, "broker_share_bookings", side_effect=lambda _broker: real_bookings(A)):
+            with self.assertRaises(AssertionError):
+                assert_clean()
+        real_shares = db.share_pages_for_client
+        with patch.object(db, "share_pages_for_client",
+                          side_effect=lambda _broker, client_id=None: real_shares(A, client_id)):
+            with self.assertRaises(AssertionError):
+                assert_clean()
+        a_client = db.get_client(ids[A]["client"])
+        real_client = api2.db.get_client
+
+        def unchecked_client(client_id):
+            if client_id == ids[A]["client"]:
+                return {**a_client, "broker_id": B}
+            return real_client(client_id)
+
+        with patch.object(api2.db, "get_client", side_effect=unchecked_client):
+            with self.assertRaises(AssertionError):
+                assert_clean()

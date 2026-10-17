@@ -21,6 +21,7 @@ from test_high_fixes import AdminMixin, PendingMixin, ADMIN, DAY  # noqa: E402
 
 import config  # noqa: E402
 import db  # noqa: E402
+from db import share as share_db  # noqa: E402
 import feat_deals  # noqa: E402
 import feat_metrics  # noqa: E402
 import parser as listing_parser  # noqa: E402
@@ -258,15 +259,12 @@ class BaocaoMixin:
         return q
 
     def penalised_report(self, uid, title="Monarchy <b>x</b>"):
-        """A share-page report that caused a strike, as the pipeline does."""
+        """A share-page report whose strike was approved in /baocao."""
         l = self.listing(uid, building_name=title)
         token = db.create_share_page(uid, [l["id"]])
         db.log_refresh_claim(l["id"], uid, "available")
         rid = db.create_listing_report(token, l["id"], uid, "rented")
-        self.assertTrue(db.reserve_report_penalty(token, l["id"], rid,
-                                                  "rented"))
-        result = db.flag_false_refresh(l["id"])
-        db.mark_report_penalty_applied(rid, result)
+        self.assertIsNotNone(share_db.approve_listing_report_penalty(rid))
         return rid, token
 
 

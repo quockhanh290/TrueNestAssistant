@@ -26,6 +26,7 @@ from test_flows import (  # noqa: E402
 import bot  # noqa: E402
 import config  # noqa: E402
 import db  # noqa: E402
+from db import share as share_db  # noqa: E402
 import feat_premium  # noqa: E402
 
 DAY = 86400
@@ -168,7 +169,7 @@ class TestVietnamTime(LinhFlowTest):
 
 # ===================================================== 3. share-link penalty
 class TestShareReportPenalty(LinhFlowTest):
-    """A public share link must not be able to stack penalties."""
+    """Only a /baocao admin approval can turn a public report into a strike."""
 
     def _setup(self, n_listings=1):
         uid = self.broker(tier="pro")
@@ -177,10 +178,6 @@ class TestShareReportPenalty(LinhFlowTest):
             db.log_refresh_claim(l["id"], uid, "available")
         token = db.create_share_page(uid, [l["id"] for l in ls])
         return uid, ls, token
-
-    async def run_outbox(self):
-        import feat_match
-        await feat_match.process_outbox_notifications(self.ctx(0))
 
     def strikes(self, uid):
         conn = sqlite3.connect(os.environ["BOT_DB_PATH"])
@@ -191,37 +188,35 @@ class TestShareReportPenalty(LinhFlowTest):
         finally:
             conn.close()
 
-    async def test_repeated_reports_from_one_link_penalize_once(self):
-        from webapp import share
+    def report(self, token, listing):
+        return db.create_listing_report(token, listing["id"],
+                                        db.get_share_page(token)["broker_id"],
+                                        "rented")
+
+    def test_report_alone_does_not_penalize(self):
         uid, ls, token = self._setup()
-        for _ in range(3):
-            body, status = share.handle_report(
-                token, {"listing_id": ls[0]["id"], "reason": "rented"})
-            self.assertEqual(status, 200)       # the client still gets OK
-        await self.run_outbox()
+        self.assertIsNotNone(self.report(token, ls[0]))
+        self.assertEqual(self.strikes(uid), 0)
+        self.assertIsNone(db.get_refresh_cooldown(uid))
+
+    def test_admin_approving_several_reports_from_one_link_penalizes_once(self):
+        uid, ls, token = self._setup()
+        report_ids = [self.report(token, ls[0]) for _ in range(3)]
+        results = [share_db.approve_listing_report_penalty(report_id)
+                   for report_id in report_ids]
+        self.assertIsNotNone(results[0])
+        self.assertEqual(results[1:], [None, None])
         self.assertEqual(self.strikes(uid), 1)
         self.assertIsNone(db.get_refresh_cooldown(uid))
 
-    async def test_one_link_cannot_ban_by_reporting_every_listing(self):
-        from webapp import share
-        uid, ls, token = self._setup(n_listings=3)
-        for l in ls:
-            share.handle_report(token, {"listing_id": l["id"],
-                                        "reason": "rented"})
-        await self.run_outbox()
-        self.assertEqual(self.strikes(uid), 1)
-        self.assertIsNone(db.get_refresh_cooldown(uid))
-
-    async def test_reports_from_different_links_still_penalize(self):
-        """The penalty mechanism itself stays: three separate links whose
-        reports contradict a fresh 'available' claim still add up to a ban."""
-        from webapp import share
+    def test_three_different_links_approved_by_admin_lead_to_ban(self):
         uid, ls, _ = self._setup()
+        results = []
         for _ in range(3):
             tok = db.create_share_page(uid, [ls[0]["id"]])
-            share.handle_report(tok, {"listing_id": ls[0]["id"],
-                                      "reason": "rented"})
-        await self.run_outbox()
+            results.append(share_db.approve_listing_report_penalty(
+                self.report(tok, ls[0])))
+        self.assertTrue(all(results))
         self.assertEqual(self.strikes(uid), 3)
         self.assertIsNotNone(db.get_refresh_cooldown(uid))
 
@@ -376,6 +371,9 @@ class TestErrorHandler(LinhFlowTest):
 
         class FakeJobQueue:
             def run_repeating(self, *a, **k):
+                pass
+
+            def run_daily(self, *a, **k):
                 pass
 
         class FakeApp:

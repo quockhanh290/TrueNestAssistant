@@ -9,11 +9,36 @@ import json
 import os
 import re
 import sys
+import threading
+import time
+from collections import defaultdict, deque
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
 import market  # noqa: E402
 import schema as master_schema  # noqa: E402
+from db import share as share_db  # noqa: E402
+
+_RATE_WINDOW = 10 * 60
+_RATE_MAX = 3
+_rate_hits = defaultdict(deque)
+_rate_lock = threading.Lock()
+
+
+def _rate_limited(kind, token, client_ip):
+    """Limit each public POST by both share link and client IP."""
+    now = time.monotonic()
+    keys = ((kind, "link", token), (kind, "ip", client_ip or "unknown"))
+    with _rate_lock:
+        queues = [_rate_hits[key] for key in keys]
+        for queue in queues:
+            while queue and queue[0] <= now - _RATE_WINDOW:
+                queue.popleft()
+        if any(len(queue) >= _RATE_MAX for queue in queues):
+            return True
+        for queue in queues:
+            queue.append(now)
+    return False
 
 
 def _esc(v):
@@ -242,6 +267,12 @@ def render_share_page(token):
     """(html, status). Public — no auth."""
     page = db.get_share_page(token, bump_view=True)
     if not page:
+        old = share_db.get_share_page_any(token)
+        if old and old.get("cancelled_at"):
+            return _error_page(
+                "Liên kết không còn hiệu lực",
+                "Hãy liên hệ môi giới để nhận link mới."
+            ), 410
         return _error_page(
             "Không tìm thấy trang này",
             "Liên kết có thể đã hết hạn hoặc không đúng. Hãy liên hệ môi giới để nhận link mới."
@@ -305,9 +336,12 @@ def _error_page(heading, sub):
       <div class="footer"><b>🏠 TrueNest</b></div></div>""")
 
 
-def handle_booking(token, data):
+def handle_booking(token, data, client_ip=None):
     """POST /s/<token>/book — {listing_id,name,phone,preferred_date,note}."""
     page = db.get_share_page(token, bump_view=False)
+    if page and _rate_limited("booking", token, client_ip):
+        return {"error": "rate_limited",
+                "error_vi": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút."}, 429
     if not page:
         return {"error": "invalid_token",
                 "error_vi": "Trang này đã hết hạn."}, 404
@@ -343,7 +377,7 @@ def handle_booking(token, data):
     return {"ok": True, "booking_id": bid}, 200
 
 
-def handle_report(token, data):
+def handle_report(token, data, client_ip=None):
     """POST /s/<token>/report — client reports incorrect listing.
 
     Body: {listing_id, reason}. Auto-checks against recent refresh claims;
@@ -351,6 +385,9 @@ def handle_report(token, data):
     triggers the false-refresh penalty pipeline.
     """
     page = db.get_share_page(token, bump_view=False)
+    if page and _rate_limited("report", token, client_ip):
+        return {"error": "rate_limited",
+                "error_vi": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút."}, 429
     if not page:
         return {"error": "invalid_token",
                 "error_vi": "Trang này đã hết hạn."}, 404
@@ -364,34 +401,16 @@ def handle_report(token, data):
     if not rid:
         return {"error": "invalid_reason",
                 "error_vi": "Lý do không hợp lệ."}, 400
-    # Anti-abuse: the link is public and unauthenticated, so one link may
-    # cause at most ONE automatic strike (any listing, any number of POSTs).
-    # Every report is still stored for admin review; only the automatic
-    # penalty is limited. Different links still add up as before.
-    # Auto-match: rented report + recent 'available' refresh claim
-    # -> probable false refresh -> penalize (Khanh 2026-10-16)
-    if reason == "rented":
-        claim = db.check_report_against_refresh(listing_id)
-        if claim and db.reserve_report_penalty(token, listing_id, rid,
-                                               reason):
-            try:
-                db.queue_notification(
-                    "false_refresh_suspect", None,
-                    {"listing_id": listing_id,
-                     "report_id": rid,
-                     "broker_id": page["broker_id"]})
-            except Exception:
-                pass
-    # Amenity fraud: client reports false amenities/highlights
-    # -> same penalty track as false refresh (Khanh 2026-10-16)
-    elif reason == "amenity_wrong" and db.reserve_report_penalty(
-            token, listing_id, rid, reason):
+    # C-Q1/C-Q2: public reports only enter the review queue.  They never
+    # invoke the false-refresh penalty pipeline automatically.
+    if reason == "amenity_wrong":
         try:
+            # Reuse the broker's real-time notification transport.  The
+            # payload kind makes feat_notify render a report, never a booking.
             db.queue_notification(
-                "false_amenity_suspect", None,
-                {"listing_id": listing_id,
-                 "report_id": rid,
-                 "broker_id": page["broker_id"]})
+                "booking_created", None,
+                {"kind": "amenity_report", "listing_id": listing_id,
+                 "report_id": rid, "broker_id": page["broker_id"]})
         except Exception:
             pass
     return {"ok": True, "report_id": rid}, 200

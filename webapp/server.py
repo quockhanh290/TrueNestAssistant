@@ -29,6 +29,7 @@ Error contract (17/10/2026, for every /api and /s route):
 """
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import sys
@@ -213,8 +214,9 @@ class Route:
 
 
 class Req:
-    def __init__(self, broker, params, query, body):
+    def __init__(self, broker, params, query, body, client_ip=None):
         self.broker, self.p, self.q, self.body = broker, params, query, body
+        self.client_ip = client_ip
 
 
 def _get_listings(r):
@@ -245,19 +247,32 @@ def _get_listings(r):
         ids=ids)
 
 
+def _limit(query, default):
+    try:
+        value = int(query.get("limit", default))
+    except (TypeError, ValueError):
+        raise BadRequest({"error": "bad_request", "field": "limit"}) from None
+    return min(value, 100) if value > 0 else default
+
+
 ROUTES = [
     # ---- public
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(r.p["token"]),
           public=True, html=True),
     Route("POST", "/s/{token}/book",
-          lambda r: share.handle_booking(r.p["token"], r.body), public=True),
+          lambda r: share.handle_booking(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
-          lambda r: share.handle_report(r.p["token"], r.body), public=True),
+          lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
+    Route("POST", "/api/listings/parse",
+          lambda r: api2.parse_text_api("listing", r.body.get("text"))),
     Route("GET", "/api/listing/{listing}",
           lambda r: api.get_listing(r.broker, r.p["listing"])),
+    Route("GET", "/api/listing/{listing}/clients",
+           lambda r: api.get_listing_clients(r.broker, r.p["listing"],
+                                             limit=_limit(r.q, 20))),
     Route("PUT", "/api/listing/{listing}",
           lambda r: api.update_listing(r.broker, r.p["listing"],
                                        _obj(r.body, "fields"))),
@@ -279,7 +294,10 @@ ROUTES = [
           lambda r: api.get_trial(r.broker, r.p["feature"])),
     Route("POST", "/api/trial/{feature}/use",
           lambda r: api.use_trial(r.broker, r.p["feature"])),
-    Route("GET", "/api/shares", lambda r: api.list_shares(r.broker)),
+    Route("GET", "/api/shares", lambda r: api.list_shares(r.broker, r.q.get("client_id"))),
+    Route("GET", "/api/share/{share}",
+          lambda r: api.get_share(r.broker, r.p["share"])),
+    Route("GET", "/api/share-bookings", lambda r: api.list_share_bookings(r.broker)),
     Route("POST", "/api/share",
           lambda r: api.create_share(r.broker, r.body.get("listing_ids"),
                                      title=r.body.get("title", ""),
@@ -295,9 +313,15 @@ ROUTES = [
     Route("GET", "/api/today", lambda r: api.get_today(r.broker)),
     # ---- clients, viewings, deals, profile
     Route("GET", "/api/clients",
-          lambda r: api2.list_clients_api(r.broker, status=r.q.get("status"))),
+          lambda r: api2.list_clients_api(r.broker, status=r.q.get("status"), q=r.q.get("q"))),
     Route("POST", "/api/clients",
           lambda r: api2.create_client_api(r.broker, r.body)),
+    Route("POST", "/api/clients/parse",
+          lambda r: api2.parse_text_api("client", r.body.get("text"))),
+    Route("GET", "/api/client/{client}/matches",
+          lambda r: api.get_client_matches(r.broker, r.p["client"],
+                                           include_stale=r.q.get("include_stale") == "1",
+                                            limit=_limit(r.q, 30))),
     Route("GET", "/api/client/{client}",
           lambda r: api2.get_client_api(r.broker, r.p["client"])),
     Route("PUT", "/api/client/{client}",
@@ -306,13 +330,17 @@ ROUTES = [
     Route("POST", "/api/client/{client}/notes",
           lambda r: api2.add_client_note_api(r.broker, r.p["client"],
                                              r.body.get("note"))),
-    Route("GET", "/api/viewings", lambda r: api2.list_viewings_api(r.broker)),
+    Route("GET", "/api/viewings", lambda r: api2.list_viewings_api(
+          r.broker, scope=r.q.get("scope", "upcoming"))),
     Route("POST", "/api/viewings",
           lambda r: api2.create_viewing_api(r.broker, r.body)),
     Route("GET", "/api/deals",
           lambda r: api2.list_deals_api(r.broker, month=r.q.get("month"))),
     Route("POST", "/api/deals", lambda r: api2.create_deal_api(r.broker, r.body)),
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
+    Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
+    Route("GET", "/api/templates", lambda r: api2.templates_api(
+          r.broker, r.q.get("client_id"), r.q.get("listing_id"))),
     Route("PUT", "/api/profile",
           lambda r: api2.update_profile_api(r.broker, _obj(r.body, "fields"))),
     Route("GET", "/api/notify/prefs",
@@ -368,6 +396,17 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(data, dict):
             raise BadRequest({"error": "body_must_be_object"})
         return data
+
+    def _client_ip(self):
+        """Return the tunnel-provided visitor IP only for loopback peers."""
+        peer = self.client_address[0]
+        try:
+            is_loopback = ipaddress.ip_address(peer).is_loopback
+        except ValueError:
+            is_loopback = False
+        if is_loopback:
+            return self.headers.get("CF-Connecting-IP") or peer
+        return peer
 
     def _auth(self, query):
         """Return broker_id or None. Demo mode (WEBAPP_DEV=1 only) bypasses
@@ -457,7 +496,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(401, {"error": "unauthorized"})
                 if not _ownership_ok(route, broker_id, params, body):
                     return self._json(404, {"error": "not_found"})
-            data, code = route.fn(Req(broker_id, params, query, body))
+            data, code = route.fn(Req(broker_id, params, query, body,
+                                      self._client_ip()))
             if route.html:
                 return self._send(code, data, "text/html; charset=utf-8")
             return self._json(code, data)

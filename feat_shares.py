@@ -1,0 +1,56 @@
+"""Broker controls and retention job for public share links."""
+import datetime
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import ContextTypes
+
+from db import share as share_db
+from db import vntime
+
+
+async def cmd_shares(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    uid = update.effective_user.id
+    pages = share_db.list_share_pages(uid)
+    if not pages:
+        await update.message.reply_text("Chưa có trang chia sẻ nào.")
+        return
+    rows = []
+    for page in pages[:20]:
+        label = page.get("title") or page["token"][:8]
+        if page.get("cancelled_at"):
+            label += " (đã huỷ)"
+        rows.append([InlineKeyboardButton(
+            f"Huỷ link: {label[:42]}", callback_data=f"share:cancel:{page['token']}")])
+    await update.message.reply_text("Các link đã chia sẻ:", reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def share_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    token = (q.data or "").split(":", 2)[-1]
+    await q.edit_message_text(
+        "Huỷ link này? Người mở link sẽ chỉ thấy thông báo trung tính.",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("Xác nhận huỷ", callback_data=f"share:confirm:{token}"),
+            InlineKeyboardButton("Giữ link", callback_data="menu:back"),
+        ]]),
+    )
+
+
+async def share_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    token = (q.data or "").split(":", 2)[-1]
+    if not share_db.cancel_share_page(token, q.from_user.id):
+        await q.edit_message_text("Link không còn hiệu lực hoặc không thuộc về anh/chị.")
+        return
+    await q.edit_message_text("Đã huỷ link. Người mở link sẽ thấy thông báo trung tính.")
+
+
+async def purge_expired_share_bookings_job(ctx):
+    share_db.purge_expired_share_bookings()
+
+
+def retention_job_time():
+    """03:15 wall time in Vietnam, independent of the host timezone."""
+    return datetime.time(hour=3, minute=15, tzinfo=vntime.VN_TZ)

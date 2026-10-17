@@ -118,6 +118,8 @@ async def cmd_metrics(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 REPORTS_SHOWN = 20
 _UNPEN_PREFIX = "rpt:unpen:"
+_PEN_PREFIX = "rpt:pen:"
+_DISMISS_PREFIX = "rpt:dismiss:"
 
 
 def _is_admin(uid):
@@ -167,9 +169,15 @@ def _baocao_message():
     text = "\n\n".join(lines)
     if len(text) > 4000:          # Telegram's limit is 4096
         text = text[:3990].rsplit("\n\n", 1)[0] + "\n\n…"
-    kb = [[InlineKeyboardButton(f"↩️ Gỡ phạt #{int(r['id'])}",
-                                callback_data=f"{_UNPEN_PREFIX}{int(r['id'])}")]
-          for r in reports if r.get("penalty") == "applied"]
+    kb = []
+    for r in reports:
+        rid = int(r["id"])
+        if not r.get("reviewed"):
+            kb.append([InlineKeyboardButton(f"⚠️ Phạt #{rid}", callback_data=f"{_PEN_PREFIX}{rid}"),
+                       InlineKeyboardButton(f"✅ Bỏ qua #{rid}", callback_data=f"{_DISMISS_PREFIX}{rid}")])
+        elif r.get("penalty") == "applied":
+            kb.append([InlineKeyboardButton(f"↩️ Gỡ phạt #{rid}",
+                                            callback_data=f"{_UNPEN_PREFIX}{rid}")])
     return text, (InlineKeyboardMarkup(kb) if kb else None)
 
 
@@ -208,3 +216,29 @@ async def baocao_unpen_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         f" <code>{html.escape(str(res['broker_id']))}</code>:"
         f" còn {int(res['false_count'])} lượt phạt.{tail}",
         parse_mode="HTML")
+
+
+async def baocao_decide_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Admin decides a queued public report: penalise or dismiss."""
+    from db import share as share_db
+    q = update.callback_query
+    if not _is_admin(q.from_user.id):
+        await q.answer("Không có quyền.", show_alert=True)
+        return
+    try:
+        _, action, raw_id = (q.data or "").split(":", 2)
+        report_id = int(raw_id)
+    except (TypeError, ValueError):
+        await q.answer()
+        return
+    if action == "dismiss":
+        share_db.dismiss_listing_report(report_id)
+        await q.answer("Đã bỏ qua báo cáo.")
+    elif action == "pen":
+        result = share_db.approve_listing_report_penalty(report_id)
+        if not result:
+            await q.answer("Báo cáo đã xử lý hoặc không thể phạt.", show_alert=True)
+            return
+        await q.answer("Đã phạt môi giới.")
+    else:
+        await q.answer()
