@@ -112,7 +112,6 @@ def _plans_text(uid, pn):
         f"• Quản lý tin/khách cơ bản\n"
         f"• Chọn tin thủ công cho khách\n"
         f"• Viết bài Việt + Anh\n"
-        f"• Nhắc follow-up\n"
     )
     # Pro
     mark = " ✅ <i>(đang dùng)</i>" if tier == "pro" else ""

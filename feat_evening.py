@@ -64,7 +64,7 @@ async def eve_later(update, ctx):
     await q.answer()
     n = len(db.list_checklist(q.from_user.id))
     await q.edit_message_text(
-        f"Ok, {n} việc này mai 8h em nhắc lại nhé 😴",
+        f"Ok, {n} việc này được để lại cho ngày mai nhé 😴",
         reply_markup=MENU_KB)
 
 
@@ -76,7 +76,7 @@ async def eve_done(update, ctx):
     pn = get_pronoun(uid)
     db.clear_checklist(uid)
     await q.edit_message_text(
-        f"Ngủ ngon {pn}! Mai 8h em nhắc tiếp 😴",
+        f"Ngủ ngon {pn}! Hẹn gặp lại ngày mai nhé 😴",
         reply_markup=MENU_KB)
 
 

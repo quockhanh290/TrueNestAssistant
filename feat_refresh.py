@@ -38,7 +38,7 @@ async def rf_action(update, ctx):
     act, _, listing_id = rest.partition(":")
     if act == "skip" or not listing_id:
         ctx.user_data.pop("refresh_discount", None)
-        await q.edit_message_text("Ok ạ, em sẽ nhắc lại sau 👋",
+        await q.edit_message_text(f"Ok ạ, khi nào cần {pn} cập nhật sau nhé 👋",
                                   reply_markup=MENU_KB)
         return
     l = db.get_listing(listing_id)

@@ -30,7 +30,7 @@ HINTS = {
     "viewings": (
         "📅 <b>Lịch xem nhà</b>\n\n"
         "Đặt lịch xem nhà với khách ở đây.\n"
-        "Em sẽ nhắc trước giờ hẹn để anh không quên."
+        "Lịch xem được lưu để tiện theo dõi."
     ),
     "deals": (
         "💰 <b>Hoa hồng</b>\n\n"
