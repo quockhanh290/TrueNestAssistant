@@ -8,7 +8,8 @@ from .core import connect
 def listing_status_counts(broker_id, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute("SELECT status, COUNT(*) AS n FROM tg_listings "
-                            "WHERE broker_id=? GROUP BY status", (broker_id,)).fetchall()
+                            "WHERE broker_id=? AND status != 'deleted' GROUP BY status",
+                            (broker_id,)).fetchall()
         return {r["status"]: r["n"] for r in rows}
 
 

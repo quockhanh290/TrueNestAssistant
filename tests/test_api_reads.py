@@ -106,6 +106,9 @@ class TestReadRoutes(HTTPCase):
         for _ in range(205):
             db.create_listing(A, status="submitted",
                               parsed={"price_vnd": 10_000_000, "bedrooms": 2})
+        for _ in range(3):
+            db.create_listing(A, status="deleted",
+                              parsed={"price_vnd": 10_000_000, "bedrooms": 2})
         status, listings = self.req("GET", "/api/listings?limit=1")
         self.assertEqual(status, 200, listings)
         status, home = self.req("GET", "/api/today")
@@ -115,6 +118,39 @@ class TestReadRoutes(HTTPCase):
         status, filtered = self.req("GET", "/api/listings?bedrooms=2&limit=1")
         self.assertEqual(status, 200, filtered)
         self.assertEqual(filtered["total"], listings["total"])
+        status, deleted = self.req("GET", "/api/listings?status=deleted")
+        self.assertEqual(status, 200, deleted)
+        self.assertEqual(deleted["total"], 3)
+        self.assertTrue(all(x["status"] == "deleted" for x in deleted["items"]))
+        self.assertNotIn("deleted", deleted["status_counts"])
+
+    def test_propose_get_is_read_only_and_release_is_idempotent_and_owned(self):
+        self.world()
+        client_id = db.create_client(A, name="No eligible listings",
+                                     requirements={"max_price": 1})
+        request_id = db.create_match_request(A, client_id, "2PN dưới 1đ")
+        db.add_match_response(request_id, A)
+
+        before = snapshot(self.path)
+        status, data = self.req("GET", f"/api/propose/{request_id}")
+        self.assertEqual(status, 200, data)
+        self.assertTrue(data["can_release"])
+        self.assertFalse(data["slot_released"])
+        self.assertEqual(snapshot(self.path), before)
+
+        before_b = snapshot(self.path)
+        for method, path in (("GET", f"/api/propose/{request_id}"),
+                             ("POST", f"/api/propose/{request_id}/release")):
+            status, data = self.req(method, path, broker=B)
+            self.assertEqual(status, 404, data)
+            self.assertEqual(snapshot(self.path), before_b)
+
+        status, data = self.req("POST", f"/api/propose/{request_id}/release", {})
+        self.assertEqual((status, data), (200, {"released": True}))
+        after_release = snapshot(self.path)
+        status, data = self.req("POST", f"/api/propose/{request_id}/release", {})
+        self.assertEqual((status, data), (200, {"released": False}))
+        self.assertEqual(snapshot(self.path), after_release)
 
     def test_matches_keep_old_order_and_summarize_only_the_page(self):
         ids = self.world()

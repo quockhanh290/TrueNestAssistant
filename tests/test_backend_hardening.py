@@ -109,8 +109,10 @@ class DBCase(unittest.TestCase):
             did = db.create_deal(uid, client_id=cid, listing_id=lid,
                                  commission_vnd=5_000_000)
             tok = db.create_share_page(uid, [lid], client_id=cid)
+            rid = db.create_match_request(uid, cid, "2PN Sơn Trà")
+            db.add_match_response(rid, uid, listing_ids=[lid])
             ids[uid] = {"listing": lid, "client": cid, "viewing": vid,
-                        "deal": did, "share": tok}
+                        "deal": did, "share": tok, "request": rid}
         return ids
 
 

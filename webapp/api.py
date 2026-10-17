@@ -138,7 +138,8 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         items = []
         for lid in ids:
             row = db.get_listing(lid)
-            if row and row.get("broker_id") == broker_id:
+            if (row and row.get("broker_id") == broker_id
+                    and row.get("status") != "deleted"):
                 items.append(listing_summary(row))
         return {"items": items, "total": len(items),
                 "limit": limit, "offset": 0,
@@ -170,9 +171,11 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         rows = db.search_listings(broker_id, filters,
                                   limit=candidate_total, offset=0)
     else:
-        candidate_total = db.count_broker_listings(broker_id)
-        rows = db.list_broker_listings(broker_id, limit=candidate_total,
-                                       offset=0)
+        # Keep the unfiltered inventory view aligned with search_listings():
+        # deleted records are an audit trail, not mini-app inventory.
+        candidate_total = db.count_search(broker_id, {})
+        rows = db.search_listings(broker_id, {}, limit=candidate_total,
+                                  offset=0)
 
     items = []
     for r in rows:
@@ -650,23 +653,10 @@ def get_propose(broker_id, request_id):
         scored.append(item)
     scored.sort(key=lambda x: x["match_score"], reverse=True)
 
-    # Slot reopening (Khanh 2026-10-16): if this broker reserved a slot but
-    # hard-filtering leaves 0 eligible listings AND they haven't submitted,
-    # release the slot so waitlisted brokers get a second chance.
-    slot_released = False
-    if has_slot and not already_submitted and not scored and not expired:
-        if db.release_empty_slot(request_id, broker_id):
-            slot_released = True
-            has_slot = False
-            # Queue channel notification for the bot to send
-            db.queue_notification(
-                "slot_reopened",
-                request_id=request_id,
-                payload={
-                    "summary": req.get("requirements_summary") or "",
-                    "released_broker_id": broker_id,
-                },
-            )
+    # Releasing is an explicit POST action.  Keep slot_released for clients
+    # that already consume this response shape; a GET never changes it.
+    can_release = bool(has_slot and not already_submitted and not scored
+                       and not expired)
 
     return {
         "request": {
@@ -680,7 +670,8 @@ def get_propose(broker_id, request_id):
             "status": req.get("status"),
         },
         "has_slot": has_slot,
-        "slot_released": slot_released,
+        "slot_released": False,
+        "can_release": can_release,
         "propose_cooldown_until": db.get_refresh_cooldown(broker_id),
         "already_submitted": already_submitted,
         "listings": scored,
@@ -689,6 +680,29 @@ def get_propose(broker_id, request_id):
         "stale_ids": stale_ids,
         "max_listings": db.PROPOSE_MAX_LISTINGS,
     }, 200
+
+
+def release_propose_slot(broker_id, request_id):
+    """POST /api/propose/<request_id>/release — release an empty held slot."""
+    data, code = get_propose(broker_id, request_id)
+    if code != 200:
+        return data, code
+    if not data["can_release"]:
+        return {"released": False}, 200
+
+    if not db.release_empty_slot(request_id, broker_id):
+        return {"released": False}, 200
+
+    req = db.get_propose_request(request_id)
+    db.queue_notification(
+        "slot_reopened",
+        request_id=request_id,
+        payload={
+            "summary": req.get("requirements_summary") or "",
+            "released_broker_id": broker_id,
+        },
+    )
+    return {"released": True}, 200
 
 
 def get_xbroker_requests(broker_id):
