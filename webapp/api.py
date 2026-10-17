@@ -222,7 +222,9 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
     client = db.get_client(client_id)
     if not client or client.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
-    rows = db.list_broker_listings(broker_id, limit=10000, offset=0)
+    rows = [row for row in db.list_broker_listings(broker_id, limit=10000,
+                                                    offset=0)
+            if row.get("status") != "deleted"]
     eligible, failed = feat_match.filter_hard_criteria(rows, client)
     stale = 0
     candidates = []
@@ -244,6 +246,7 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
         items.append(item)
     wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "district", "property_type")
     return {"client": {k: client.get(k) for k in wanted}, "items": items,
+            "total": len(candidates),
             "hidden": {"hard": failed, "stale": stale}}, 200
 
 
@@ -613,7 +616,9 @@ def get_propose(broker_id, request_id):
     # (Khanh 2026-10-16: no bypass, prevents irrelevant submissions).
     # Then freshness-filtered: >30-day listings are excluded like a hard
     # filter; 7-30 day listings get a match-score multiplier (Khanh 2026-10-16).
-    rows = db.list_broker_listings(broker_id, limit=200, offset=0)
+    rows = [row for row in db.list_broker_listings(broker_id, limit=200,
+                                                    offset=0)
+            if row.get("status") != "deleted"]
     eligible, failed_summary = feat_match.filter_hard_criteria(rows, client)
     fresh_rows, stale_ids = [], []
     for r in eligible:

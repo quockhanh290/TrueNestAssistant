@@ -184,6 +184,36 @@ class TestReadRoutes(HTTPCase):
         self.assertEqual(api.listing_summary(row)["has_post"],
                          bool(db.get_saved_post_langs(row["id"])))
 
+    def test_matches_report_total_before_limit(self):
+        ids = self.world()
+        for _ in range(105):
+            db.create_listing(A, status="submitted",
+                              parsed={"price_vnd": 10_000_000, "bedrooms": 2,
+                                      "district": "Sơn Trà"})
+
+        status, data = self.req(
+            "GET", f"/api/client/{ids[A]['client']}/matches?limit=100")
+        self.assertEqual(status, 200, data)
+        self.assertEqual(len(data["items"]), 100)
+        self.assertEqual(data["total"], 106)
+
+    def test_deleted_listings_are_excluded_from_matches_and_propose_counts(self):
+        ids = self.world()
+        deleted_id = db.create_listing(
+            A, status="deleted",
+            parsed={"price_vnd": 10_000_000, "bedrooms": 2, "district": "Sơn Trà"})
+
+        status, matches = self.req(
+            "GET", f"/api/client/{ids[A]['client']}/matches?include_stale=1")
+        self.assertEqual(status, 200, matches)
+        self.assertNotIn(deleted_id, [item["id"] for item in matches["items"]])
+        self.assertNotIn("status", matches["hidden"]["hard"])
+
+        status, propose = self.req("GET", f"/api/propose/{ids[A]['request']}")
+        self.assertEqual(status, 200, propose)
+        self.assertNotIn(deleted_id, [item["id"] for item in propose["listings"]])
+        self.assertNotIn("status", propose["failed_summary"])
+
     def test_match_and_listing_client_bad_or_nonpositive_limit(self):
         ids = self.world()
         for path in (f"/api/client/{ids[A]['client']}/matches?limit=abc",
