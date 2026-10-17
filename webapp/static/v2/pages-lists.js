@@ -1,99 +1,128 @@
-/* TrueNest v2 - các trang con dạng danh sách (đọc dữ liệu từ API đã có, chưa có form sửa):
+/* TrueNest v2 - các trang con dạng danh sách, dựng bằng bộ thành phần tn-* (ui2.js) theo chuẩn UI/mock3-*:
  *   Khách (+ chi tiết khách), Lịch xem, Hoa hồng, Trang đã chia sẻ, Liên kết broker, Hồ sơ.
- * Mỗi danh sách có đủ bốn trạng thái qua UI.load: đang tải / rỗng / lỗi mạng (có Thử lại) / 401 (không có Thử lại).
+ * Mỗi màn có đủ bốn trạng thái qua UI.load: đang tải (khung xương cùng bố cục) / rỗng / lỗi mạng (có Thử lại) / 401 (không có Thử lại).
+ * Màn nào có khối phụ (biểu đồ 6 tháng, khách đặt xem, giới thiệu) thì khối đó tự có bốn trạng thái gọn trong thẻ.
  * Trường dùng (webapp/api.py, webapp/api_clients_deals.py):
- *   clients  -> id, name, phone, status, status_vi, urgency, req_summary, notes
- *   viewings -> id, client_id, client_name, listing_ids, scheduled_at (epoch giây), status, notes
- *   deals    -> month, month_total, closed[], negotiating[] (client_name, listing_id, commission_vnd, paid, closed_at, notes)
- *   shares   -> token, title, listing_count, view_count, booking_count, created_at, expires_at
+ *   clients  -> id, name, phone, status, status_vi, urgency, req_summary, notes, next_viewing
+ *   client   -> + budget_min/max, bedrooms, district, property_type, move_in_date, pets, lease_months, sent_listings[], viewed_listings[], viewings[]
+ *   viewings -> id, client_id, client_name, listing_ids, listing_titles[], address[], scheduled_at (epoch giây), status, notes
+ *   deals    -> month, month_total, closed[], negotiating[] (client_name, listing_title, commission_vnd, paid, closed_at, notes); ?month=YYYY-MM cho từng tháng
+ *   shares   -> token, title, client_name, listing_count, view_count, booking_count, created_at, expires_at
  *   xbroker  -> requests[] (id, summary, urgency, response_count, max_responders, district, bedrooms, budget_max), trial
- *   profile  -> name, phone, tier, score, completeness, freshness, stats{total_listings, active_listings, rented_listings, share_views}
+ *   profile  -> name, phone, tier, tier_expires_at, score, completeness, freshness, stats{active_listings, rented_listings, share_views}
  */
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
 
-  function head(title) {
-    return '<header class="page-head"><h1>' + esc(title) + '</h1><span class="count-pill" data-count aria-live="polite" hidden></span></header>';
-  }
-  function setCount(el, text) { var p = el.querySelector('[data-count]'); if (p) { p.textContent = text || ''; p.hidden = !text; } }
-
-  /** Dựng trang danh sách: cfg = { title, what, load, render(data)->html, count(data)->text, empty (html) }. */
-  function listPage(pattern, cfg) {
-    App.route(pattern, function (ctx) {
-      ctx.el.innerHTML = '<div class="content">' + head(cfg.title) + '<div class="list" data-list></div></div>';
-      UI.load(ctx.el.querySelector('[data-list]'), cfg.load, cfg.render, {
-        what: cfg.what, empty: cfg.empty, skeletonH: cfg.skeletonH,
-        onData: function (d) { setCount(ctx.el, cfg.count ? cfg.count(d) : ''); },
-        onError: function () { setCount(ctx.el, ''); }
-      });
-      return { buttons: function () { return {}; } };
-    });
-  }
-  function callBtn(phone) {
-    return phone ? '<button type="button" class="row-card__call" data-call="' + esc(phone) + '">' + I.phone(16) + esc(phone) + '</button>' : '<span></span>';
-  }
-  function bindCalls(el) {
-    el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-call]'); if (!b) return;
-      PF.haptic.tap();
-      if (!UI.callPhone(b.getAttribute('data-call'))) UI.toast('Không có số điện thoại');
-    });
+  function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
+  function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function gap(inner) { return '<div style="margin-top:14px">' + inner + '</div>'; }
+  function listSkeleton(tiles, rows, kind) { return UI.skWrap((tiles ? UI.skTiles(tiles) : '') + gap(UI.skRows(rows, kind))); }
+  function copyLink(v) {
+    var nav = window.navigator;
+    if (nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(v).then(function () { PF.haptic.success(); UI.toast('Đã sao chép liên kết'); }, function () { UI.toast(v); });
+    else UI.toast(v);
   }
 
   /* ---------- Khách ---------- */
-  var URGENCY = { urgent: ['Gấp', 'pill--bad'], low: ['Thấp', ''] };
+  var CLIENT_ST = { new: 'open', viewing: 'soon', rented: 'rented', closed: 'rented', lost: 'rented' };
+  function clientStatusPill(c) { return UI.pill(c.status_vi || c.status || 'Khách', CLIENT_ST[c.status] || 'rented'); }
+
   App.route('/clients', function (ctx) {
-    ctx.el.innerHTML = '<div class="content">' + head('Khách') + '<div class="list" data-list></div></div>';
+    ctx.el.innerHTML = UI.tnPage('Khách', '<div data-list></div>');
     var list = ctx.el.querySelector('[data-list]');
-    bindCalls(list);
+    UI.bindCalls(list);
     UI.load(list, function () { return API.clients(); }, function (data) {
       var cs = data.clients || [];
       if (!cs.length) return '';
-      return cs.map(function (c) {
-        var u = URGENCY[c.urgency];
-        var h = '<article class="card row-card"><a class="row-card__link" href="/v2/clients/' + esc(encodeURIComponent(c.id)) + '" data-go="/clients/' + esc(encodeURIComponent(c.id)) + '">' +
-          '<div class="row-card__top"><h2 class="row-card__name">' + esc(c.name) + '</h2><span class="pill">' + esc(c.status_vi || c.status) + '</span></div>';
-        if (c.req_summary && c.req_summary !== '—') h += '<p class="row-card__sub">' + esc(c.req_summary) + '</p>';
-        if (c.notes) h += '<p class="row-card__sub">' + esc(c.notes) + '</p>';
-        h += '</a><div class="row-card__meta">' + callBtn(c.phone) + (u ? '<span class="pill ' + u[1] + '">' + u[0] + '</span>' : '') + '</div></article>';
-        return h;
-      }).join('');
+      var nowSec = Date.now() / 1000;
+      var urgent = cs.filter(function (c) { return c.urgency === 'urgent'; }).length;
+      var booked = cs.filter(function (c) { return Number(c.next_viewing) > nowSec; }).length;
+      var h = '<div class="tn-tiles" style="margin-top:12px">' +
+        UI.statTile({ icon: 'users', acc: 'blue', label: 'Khách', value: cs.length, hint: 'đang theo dõi' }) +
+        UI.statTile({ icon: 'alert', acc: 'red', label: 'Khách gấp', value: urgent, hint: urgent ? 'cần liên hệ sớm' : 'không có khách gấp' }) +
+        UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Có lịch xem', value: booked, hint: booked ? 'sắp tới' : 'chưa có lịch' }) + '</div>';
+      h += UI.countLine('<b>' + cs.length + ' khách</b>', UI.softLink('/clients/new', 'plus', 'Thêm khách'));
+      return h + UI.rows(cs.map(function (c) {
+        var sub = [clean(c.req_summary) || clean(c.notes)];
+        if (Number(c.next_viewing) > nowSec) sub.push('hẹn xem ' + UI.fmtDateTime(c.next_viewing));
+        return UI.rowAct({
+          to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: sub.filter(Boolean).join(' · '),
+          pill: (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent') : '') + clientStatusPill(c)
+        }, UI.callBtn(c.phone, c.name));
+      }));
     }, {
-      what: 'danh sách khách', skeletonH: 96,
+      what: 'danh sách khách', skeleton: listSkeleton(3, 6, 'av'),
       empty: UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách đầu tiên bằng cách gửi yêu cầu của khách cho bot.',
-        '<a class="add" href="/v2/clients/new" data-go="/clients/new">' + I.plus(16) + 'Thêm khách</a>'),
-      onData: function (d) { setCount(ctx.el, (d.clients || []).length ? d.clients.length + ' khách' : ''); },
-      onError: function () { setCount(ctx.el, ''); }
+        '<a class="tn-btn" href="/v2/clients/new" data-go="/clients/new">' + I.plus(16) + 'Thêm khách</a>')
     });
     return { buttons: function () { return {}; } };
   });
 
   /* ---------- Chi tiết khách (chỉ đọc) ---------- */
+  var VIEW_ST = { scheduled: ['Đã hẹn', 'soon'], done: ['Đã xem', 'open'], cancelled: ['Đã huỷ', 'urgent'] };
+  var PTYPE = { apartment: 'Căn hộ', studio: 'Studio', house: 'Nhà phố', villa: 'Biệt thự', room: 'Phòng trọ' };
+  function bedLabel(n) { return n === null || n === undefined || n === '' ? '' : (Number(n) === 0 ? 'Studio' : n + 'PN'); }
+  function budgetText(c) {
+    var lo = n0(c.budget_min), hi = n0(c.budget_max);
+    function tr(v) { return UI.fmtPrice(v).replace(' tr', ''); }
+    if (lo && hi) return { v: tr(lo) + ' – ' + tr(hi), u: 'tr' };
+    if (hi) return { v: '≤ ' + tr(hi), u: 'tr' };
+    if (lo) return { v: '≥ ' + tr(lo), u: 'tr' };
+    return null;
+  }
+  function clientSkeleton() {
+    return UI.skWrap('<div class="tn-card tn-id">' + '<div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('75%', 14, 'margin-top:8px') + '</div></div>' +
+      UI.sb('40%', 30, 'margin-top:14px') + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap(UI.skTiles(3)) + gap(UI.skRows(2, 'time')));
+  }
   App.route('/clients/:id', function (ctx) {
     var id = ctx.params.id;
     var loaded = false;
-    ctx.el.innerHTML = '<div class="content"><div data-body class="stack"></div></div>';
+    ctx.el.innerHTML = UI.tnPage('Khách', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
-    bindCalls(body);
+    UI.bindCalls(body);
     UI.load(body, function () { return API.client(id); }, function (c) {
-      var u = URGENCY[c.urgency];
-      var h = '<header class="page-head"><h1>' + esc(c.name) + '</h1><span class="pill">' + esc(c.status_vi || c.status || '') + '</span>' + (u ? '<span class="pill ' + u[1] + '">' + u[0] + '</span>' : '') + '</header>';
-      h += '<div class="card row-card">';
-      if (c.req_summary && c.req_summary !== '—') h += '<p class="row-card__sub">Yêu cầu: ' + esc(c.req_summary) + '</p>';
-      else if (c.requirements_raw) h += '<p class="row-card__sub">' + esc(c.requirements_raw) + '</p>';
-      if (c.notes) h += '<p class="row-card__sub">' + esc(c.notes) + '</p>';
-      h += '<div class="row-card__meta">' + callBtn(c.phone) + '</div></div>';
-      var vs = c.viewings || [];
-      h += '<h2 class="section-label">Lịch xem (' + vs.length + ')</h2>';
-      if (!vs.length) h += '<p class="row-card__sub">Chưa có lịch xem nào với khách này.</p>';
-      h += vs.map(function (v) {
-        var st = VIEW_ST[v.status] || [v.status || '', ''];
-        return '<div class="card row-card"><div class="row-card__top"><h3 class="row-card__name">' + esc(UI.fmtDateTime(v.scheduled_at)) + '</h3><span class="pill ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
-          ((v.listing_ids || []).length ? '<p class="row-card__sub">' + v.listing_ids.length + ' căn</p>' : '') + (v.notes ? '<p class="row-card__sub">' + esc(v.notes) + '</p>' : '') + '</div>';
-      }).join('');
+      var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.district);
+      var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t"><h1>' + esc(c.name || 'Khách') + '</h1>' +
+        '<div class="tn-id__pills">' + clientStatusPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
+      h += '<div class="tn-id__bud"><div><div class="tn-hint">Ngân sách thuê / tháng</div>' +
+        (bud ? '<div class="tn-price tn-id__big">' + esc(bud.v) + ' <small>' + bud.u + '</small></div>' : '<div class="tn-price tn-price--none">Chưa rõ ngân sách</div>') + '</div>' +
+        (dist ? '<span class="tn-tg tn-tg--hl">' + I.pin(12) + esc(dist) + '</span>' : '') + '</div>';
+      h += c.phone
+        ? '<div class="tn-id__tel"><span>' + I.phone(16) + '<span class="tn-id__num">' + esc(c.phone) + '</span></span><button type="button" class="tn-btn tn-btn--soft" data-call="' + esc(c.phone) + '">' + I.phone(16) + 'Gọi</button></div>'
+        : '<div class="tn-id__tel tn-id__tel--none">' + I.phone(16) + '<span>Chưa có số điện thoại</span></div>';
+      h += '</div>';
+
+      h += '<div class="tn-tiles" style="margin-top:12px">' +
+        UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: vs.length, hint: vs.length ? 'đã đặt cho khách' : 'chưa có lịch' }) +
+        UI.statTile({ icon: 'share', acc: 'teal', label: 'Căn đã gửi', value: sent, hint: sent ? 'qua trang chia sẻ' : 'chưa gửi căn nào' }) +
+        UI.statTile({ icon: 'eye', acc: 'orange', label: 'Căn đã xem', value: seen, hint: seen ? 'khách đã đi xem' : 'chưa đi xem' }) + '</div>';
+
+      var needs = [
+        ['bed', 'blue', 'Phòng ngủ', bedLabel(c.bedrooms)],
+        ['pin', 'orange', 'Khu vực', dist],
+        ['building', 'purple', 'Loại nhà', PTYPE[c.property_type] || clean(c.property_type)],
+        ['calendar', 'green', 'Dọn vào', clean(c.move_in_date)],
+        ['tag', 'red', 'Thú cưng', c.pets === true ? 'Có' : c.pets === false ? 'Không' : clean(c.pets)],
+        ['clock', 'teal', 'Hợp đồng', c.lease_months ? c.lease_months + ' tháng' : '']
+      ].filter(function (x) { return x[3]; }).map(function (x) { return { icon: x[0], acc: x[1], label: x[2], value: String(x[3]) }; });
+      if (needs.length) h += UI.sec('Nhu cầu') + UI.specGrid(needs);
+      var req = clean(c.req_summary) || clean(c.requirements_raw);
+      if (req || clean(c.notes)) {
+        h += UI.sec('Yêu cầu và ghi chú') + '<div class="tn-card tn-text">' + (req ? '<p>' + esc(req) + '</p>' : '') + (clean(c.notes) ? '<p class="tn-text__n">' + esc(c.notes) + '</p>' : '') + '</div>';
+      }
+      h += UI.sec('Lịch xem', '<span class="tn-sec__n">' + vs.length + '</span>');
+      if (!vs.length) h += '<div class="tn-card">' + UI.note('calendar', 'Chưa có lịch xem nào với khách này.') + '</div>';
+      else h += UI.rows(vs.map(function (v) {
+        var st = VIEW_ST[v.status] || [v.status || '', 'rented'], titles = v.listing_titles || [], nl = (v.listing_ids || []).length;
+        var label = titles[0] || (nl ? nl + ' căn' : 'Buổi xem');
+        var sub = [titles.length > 1 ? '+' + (titles.length - 1) + ' căn khác' : '', clean(v.notes)].filter(Boolean).join(' · ');
+        return UI.row({ time: UI.splitDT(v.scheduled_at), label: label, sub: sub, pill: UI.pill(st[0], st[1]) });
+      }));
       return h;
-    }, { what: 'thông tin khách', skeletonN: 2, skeletonH: 110, onData: function () { loaded = true; App.refreshChrome(); } });
+    }, { what: 'thông tin khách', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
     return {
       buttons: function () {
         return loaded ? { main: { text: 'Căn hợp với khách', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } } } : {};
@@ -102,144 +131,214 @@
   });
 
   /* ---------- Lịch xem ---------- */
-  var VIEW_ST = { scheduled: ['Đã hẹn', ''], done: ['Đã xem', 'pill--good'], cancelled: ['Đã huỷ', 'pill--bad'] };
-  listPage('/viewings', {
-    title: 'Lịch xem', what: 'lịch xem', skeletonH: 84,
-    load: function () { return API.viewings(); },
-    count: function (d) { var n = (d.viewings || []).length; return n ? n + ' lịch' : ''; },
-    empty: UI.emptyState('calendar', 'Chưa có lịch xem sắp tới', 'Đặt lịch từ thẻ căn hoặc từ trang chi tiết căn.',
-      '<a class="add add--quiet" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>'),
-    render: function (data) {
-      return (data.viewings || []).map(function (v) {
-        var st = VIEW_ST[v.status] || [v.status || '', ''];
-        var n = (v.listing_ids || []).length;
-        var inner = '<div class="row-card__top"><h2 class="row-card__name">' + esc(v.client_name || 'Khách') + '</h2><span class="pill ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
-          '<p class="row-card__sub">' + I.calendar(13, ' style="vertical-align:-2px;margin-right:4px"') + esc(UI.fmtDateTime(v.scheduled_at)) + (n ? ' · ' + n + ' căn' : '') + '</p>' +
-          (v.notes ? '<p class="row-card__sub">' + esc(v.notes) + '</p>' : '');
-        return v.client_id
-          ? '<a class="card row-card" href="/v2/clients/' + esc(encodeURIComponent(v.client_id)) + '" data-go="/clients/' + esc(encodeURIComponent(v.client_id)) + '">' + inner + '</a>'
-          : '<article class="card row-card">' + inner + '</article>';
-      }).join('');
-    }
+  App.route('/viewings', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Lịch xem', '<div data-list></div>');
+    var list = ctx.el.querySelector('[data-list]');
+    UI.load(list, function () { return API.viewings(); }, function (data) {
+      var vs = (data.viewings || []).slice().sort(function (a, b) { return Number(a.scheduled_at) - Number(b.scheduled_at); });
+      if (!vs.length) return '';
+      var nowSec = Date.now() / 1000, today = UI.dayKey(nowSec), week = 0, todayN = 0, nextToday = null;
+      vs.forEach(function (v) {
+        var t = Number(v.scheduled_at);
+        if (t < nowSec + 7 * 86400) week++;
+        if (UI.dayKey(t) === today) { todayN++; if (!nextToday && t > nowSec) nextToday = v; }
+      });
+      var h = '<div class="tn-tiles" style="margin-top:12px">' +
+        UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Hôm nay · sắp tới', value: todayN, hint: nextToday ? 'kế tiếp ' + UI.splitDT(nextToday.scheduled_at).t : 'chưa có lịch' }) +
+        UI.statTile({ icon: 'clock', acc: 'blue', label: '7 ngày tới', value: week, hint: 'buổi sắp tới' }) +
+        UI.statTile({ icon: 'eye', acc: 'teal', label: 'Tất cả sắp tới', value: vs.length, hint: 'lịch đã hẹn' }) + '</div>';
+      h += UI.countLine('<b>' + vs.length + ' lịch</b> sắp tới', UI.softLink('/viewings/new', 'calendarPlus', 'Đặt lịch'));
+      var groups = [], idx = {};
+      vs.forEach(function (v) {
+        var k = UI.dayKey(Number(v.scheduled_at));
+        if (!(k in idx)) { idx[k] = groups.length; groups.push({ k: k, items: [] }); }
+        groups[idx[k]].items.push(v);
+      });
+      groups.forEach(function (g) {
+        h += UI.sec(UI.fmtDay(g.k) + (g.k === today ? ' · Hôm nay' : ''), '<span class="tn-sec__n">' + g.items.length + ' buổi</span>');
+        h += UI.rows(g.items.map(function (v) {
+          var st = VIEW_ST[v.status] || [v.status || '', 'rented'], titles = v.listing_titles || [], nl = (v.listing_ids || []).length;
+          var sub = [titles[0] ? titles[0] + (titles.length > 1 ? ' +' + (titles.length - 1) : '') : (nl ? nl + ' căn' : ''), clean(v.notes)].filter(Boolean).join(' · ');
+          return UI.row({
+            to: v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '', time: { t: UI.splitDT(v.scheduled_at).t, s: UI.splitDT(v.scheduled_at).s },
+            label: v.client_name || 'Khách', sub: sub, pill: UI.pill(st[0], st[1])
+          });
+        }));
+      });
+      h += UI.sec('Biểu đồ') + UI.weekBars(vs);
+      return h;
+    }, {
+      what: 'lịch xem', skeleton: listSkeleton(3, 4, 'time'),
+      empty: UI.emptyState('calendar', 'Chưa có lịch xem sắp tới', 'Đặt lịch từ thẻ căn hoặc từ trang chi tiết căn.',
+        '<a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>')
+    });
+    return { buttons: function () { return {}; } };
   });
 
   /* ---------- Hoa hồng ---------- */
-  function dealCard(d) {
-    var sub = [UI.fmtDate(d.closed_at), d.notes].filter(Boolean).join(' · ');
-    return '<article class="card row-card"><div class="row-card__top"><h3 class="row-card__name">' + esc(d.client_name || 'Giao dịch') + '</h3>' +
-      '<span class="pill ' + (d.paid ? 'pill--good' : 'pill--warn') + '">' + UI.fmtMoney(d.commission_vnd) + '</span></div>' +
-      (sub ? '<p class="row-card__sub">' + esc(sub) + '</p>' : '') + '</article>';
+  function dealRow(d) {
+    var sub = [clean(d.listing_title), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
+    return UI.row({ avatar: d.client_name || 'Giao dịch', label: d.client_name || 'Giao dịch', sub: sub, pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') });
   }
-  listPage('/deals', {
-    title: 'Hoa hồng', what: 'hoa hồng', skeletonH: 84,
-    load: function () { return API.deals(); },
-    count: function (d) { return UI.fmtMoney(d.month_total); },
-    render: function (data) {
+  function sumMoney(list) { return list.reduce(function (a, d) { return a + n0(d.commission_vnd); }, 0); }
+  /** 6 tháng gần nhất kết thúc ở tháng đang xem. Tháng hiện tại dùng dữ liệu đã có, 5 tháng trước gọi GET /api/deals?month=. */
+  function monthSeries(cur) {
+    var m = /^(\d{4})-(\d{2})$/.exec(String(cur.month || '')); if (!m) return Promise.resolve([]);
+    var y = +m[1], mo = +m[2], months = [];
+    for (var i = 5; i >= 0; i--) {
+      var mm = mo - i, yy = y; while (mm < 1) { mm += 12; yy--; }
+      months.push({ key: yy + '-' + (mm < 10 ? '0' : '') + mm, label: 'T' + mm, cur: i === 0 });
+    }
+    return Promise.all(months.map(function (x) {
+      if (x.cur) return Promise.resolve(n0(cur.month_total));
+      return API.deals(x.key).then(function (d) { return n0(d.month_total); }, function (e) { if (e && e.status === 401) throw e; return null; });
+    })).then(function (vals) { return months.map(function (x, i) { return { label: x.label, cur: x.cur, vnd: vals[i] }; }); });
+  }
+  App.route('/deals', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Hoa hồng', '<div data-list></div>');
+    var list = ctx.el.querySelector('[data-list]');
+    UI.load(list, function () { return API.deals(); }, function (data) {
       var closed = data.closed || [], pending = data.negotiating || [];
       var m = String(data.month || '').split('-');
-      var label = m.length === 2 ? 'Hoa hồng đã nhận tháng ' + m[1] + '/' + m[0] : 'Hoa hồng đã nhận tháng này';
-      var h = '<div class="card sum-card"><p class="sum-card__label">' + esc(label) + '</p><p class="sum-card__value">' + UI.fmtMoney(data.month_total) + '</p></div>';
+      // paid = môi giới đã trả 20% phí sàn cho TrueNest (admin duyệt biên lai), KHÔNG phải đã nhận hoa hồng từ chủ nhà (received_at chưa có).
+      var label = 'Hoa hồng các deal đã trả phí sàn · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
+      var h = '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
       if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Giao dịch được ghi nhận qua bot sẽ hiện ở đây.');
-      if (closed.length) h += '<h2 class="section-label">Đã thanh toán (' + closed.length + ')</h2>' + closed.map(dealCard).join('');
-      if (pending.length) h += '<h2 class="section-label">Chưa thanh toán (' + pending.length + ')</h2>' + pending.map(dealCard).join('');
+      h += '<div class="tn-tiles tn-tiles--2" style="margin-top:8px">' +
+        UI.statTile({ icon: 'check', acc: 'green', label: 'Đã trả phí sàn', value: closed.length, hint: 'hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
+        UI.statTile({ icon: 'clock', acc: 'orange', label: 'Còn nợ phí sàn', value: pending.length, hint: 'hoa hồng ' + UI.fmtMoney(sumMoney(pending)) }) + '</div>';
+      h += UI.sec('6 tháng gần nhất', '<span class="tn-sec__n">triệu đồng</span>') + '<div data-chart>' + UI.skWrap(UI.skCard(60)) + '</div>';
+      if (closed.length) h += UI.sec('Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + UI.rows(closed.map(dealRow));
+      if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + UI.rows(pending.map(dealRow));
       return h;
-    },
-    empty: UI.emptyState('wallet', 'Chưa có giao dịch', 'Giao dịch được ghi nhận qua bot sẽ hiện ở đây.')
+    }, {
+      what: 'hoa hồng', skeleton: UI.skWrap(UI.skCard(40) + gap(UI.skTiles(2)) + gap(UI.skRows(4, 'av'))),
+      empty: UI.emptyState('wallet', 'Chưa có giao dịch', 'Giao dịch được ghi nhận qua bot sẽ hiện ở đây.'),
+      onData: function (data) {
+        var chart = list.querySelector('[data-chart]'); if (!chart) return;
+        UI.load(chart, function () { return monthSeries(data); }, function (series) {
+          var total = 0, failed = 0; series.forEach(function (s) { if (s.vnd === null) failed++; else total += s.vnd; });
+          var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Hoa hồng deal đã trả phí sàn theo tháng</b><span class="tn-hint">tổng ' + UI.fmtMoney(total) + (failed ? ' (chưa đủ)' : '') + '</span></div>';
+          if (failed) h += '<div class="tn-hint" role="status" style="margin-top:4px">Chưa đủ: ' + failed + ' tháng không tải được (cột nét đứt), tổng chỉ gồm các tháng còn lại.</div>';
+          if (!total && !failed) return h + UI.note('wallet', 'Chưa có deal nào đã trả phí sàn trong 6 tháng gần nhất.') + '</div>';
+          return h + UI.bars(series.map(function (s) {
+            return { label: s.label, cur: s.cur, err: s.vnd === null, value: (s.vnd || 0) / 1e6, text: UI.fmtMoney(s.vnd).replace(' tr', '') };
+          }), 'Hoa hồng deal đã trả phí sàn mỗi tháng, tổng ' + UI.fmtMoney(total) + (failed ? ', chưa đủ ' + failed + ' tháng lỗi' : '')) + '</div>';
+        }, { what: 'biểu đồ hoa hồng', skeleton: UI.skWrap(UI.skCard(60)), errorHtml: UI.blockError });
+      }
+    });
+    return { buttons: function () { return {}; } };
   });
 
   /* ---------- Trang đã chia sẻ ---------- */
   App.route('/shares', function (ctx) {
-    ctx.el.innerHTML = '<div class="content">' + head('Trang đã chia sẻ') + '<div class="list" data-list></div>' +
-      '<h2 class="section-label">Khách đặt xem qua trang chia sẻ</h2><div class="list" data-bk></div></div>';
+    ctx.el.innerHTML = UI.tnPage('Trang đã chia sẻ', '<div data-list></div>' + UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div>');
     var list = ctx.el.querySelector('[data-list]'), bk = ctx.el.querySelector('[data-bk]');
     UI.bindCalls(bk);
-    UI.load(bk, function () { return API.shareBookings(); }, function (data) { return UI.bookingCards(data.items); }, {
-      what: 'khách đặt xem', skeletonN: 2, skeletonH: 84,
-      empty: UI.emptyState('calendar', 'Chưa có khách đặt xem', 'Khi khách đặt lịch từ trang chia sẻ, họ hiện ở đây.')
+    UI.load(bk, function () { return API.shareBookings(); }, function (data) { return UI.bookingRows(data.items); }, {
+      what: 'khách đặt xem', skeleton: UI.skWrap(UI.skRows(2, 'av')), errorHtml: UI.blockError,
+      empty: '<div class="tn-card">' + UI.note('calendar', 'Chưa có khách đặt xem. Khi khách đặt lịch từ trang chia sẻ, họ hiện ở đây.') + '</div>'
     });
     list.addEventListener('click', function (e) {
       var b = e.target.closest('[data-share]'); if (!b) return;
       PF.haptic.tap();
       var url = PF.absUrl('/s/' + b.getAttribute('data-token'));
       if (b.getAttribute('data-share') === 'open') PF.openLink('/s/' + b.getAttribute('data-token'));
-      else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { PF.haptic.success(); UI.toast('Đã sao chép liên kết'); }, function () { UI.toast(url); });
-      else UI.toast(url);
+      else copyLink(url);
     });
     UI.load(list, function () { return API.shares(); }, function (data) {
-      return (data.shares || []).map(function (s) {
-        var h = '<article class="card row-card"><div class="row-card__top"><h2 class="row-card__name">' + esc(s.title || 'Trang chia sẻ') + '</h2><span class="pill">' + (Number(s.listing_count) || 0) + ' căn</span></div>';
-        h += '<p class="row-card__sub">' + (Number(s.view_count) || 0) + ' lượt xem · ' + (Number(s.booking_count) || 0) + ' lượt đặt lịch' + (s.created_at ? ' · ' + esc(UI.fmtDate(s.created_at)) : '') + '</p>';
-        h += '<div class="acts acts--flat"><button type="button" class="act act--call" data-share="open" data-token="' + esc(s.token) + '">' + I.share(18) + 'Mở trang</button>' +
-          '<button type="button" class="act" data-share="copy" data-token="' + esc(s.token) + '">' + I.link(18) + 'Sao chép liên kết</button></div></article>';
-        return h;
-      }).join('');
+      var ss = data.shares || [];
+      if (!ss.length) return '';
+      var views = 0, books = 0;
+      ss.forEach(function (s) { views += n0(s.view_count); books += n0(s.booking_count); });
+      var h = '<div class="tn-tiles" style="margin-top:12px">' +
+        UI.statTile({ icon: 'nodes', acc: 'teal', label: 'Trang', value: ss.length, hint: 'đã chia sẻ' }) +
+        UI.statTile({ icon: 'eye', acc: 'blue', label: 'Lượt xem', value: views, hint: 'tất cả trang' }) +
+        UI.statTile({ icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch', value: books, hint: 'từ khách xem trang' }) + '</div>';
+      h += UI.countLine('<b>' + ss.length + ' trang</b>');
+      return h + '<div class="tn-list">' + ss.map(function (s) {
+        var tok = esc(s.token);
+        return '<article class="tn-card tn-sh"><div class="tn-sh__top">' + UI.tile('nodes', 'teal', 36, 20) +
+          '<div class="tn-sh__t"><b>' + esc(s.title || 'Trang chia sẻ') + '</b><span class="tn-hint">' + esc([s.client_name ? 'cho ' + s.client_name : '', s.created_at ? 'tạo ' + UI.fmtDate(s.created_at) : ''].filter(Boolean).join(' · ') || ' ') + '</span></div>' +
+          UI.pill(n0(s.listing_count) + ' căn', 'open') + '</div>' +
+          '<div class="tn-sh__st"><span>' + I.eye(14) + '<b>' + n0(s.view_count) + '</b> lượt xem</span><span>' + I.calendarPlus(14) + '<b>' + n0(s.booking_count) + '</b> đặt lịch</span></div>' +
+          '<div class="tn-sh__act"><button type="button" class="tn-btn tn-btn--soft" data-share="open" data-token="' + tok + '">' + I.share(16) + 'Mở trang</button>' +
+          '<button type="button" class="tn-btn tn-btn--soft" data-share="copy" data-token="' + tok + '">' + I.link(16) + 'Sao chép liên kết</button></div></article>';
+      }).join('') + '</div>';
     }, {
-      what: 'các trang đã chia sẻ', skeletonH: 110,
+      what: 'các trang đã chia sẻ', skeleton: UI.skWrap(UI.skTiles(3) + gap(UI.skCard(40)) + gap(UI.skCard(40))),
       empty: UI.emptyState('share', 'Chưa chia sẻ trang nào', 'Bấm Chia sẻ trên thẻ căn để tạo trang gửi cho khách.',
-        '<a class="add add--quiet" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>'),
-      onData: function (d) { var n = (d.shares || []).length; setCount(ctx.el, n ? n + ' trang' : ''); },
-      onError: function () { setCount(ctx.el, ''); }
+        '<a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>')
     });
     return { buttons: function () { return {}; } };
   });
 
   /* ---------- Liên kết broker ---------- */
   App.route('/xbroker', function (ctx) {
-    ctx.el.innerHTML = '<div class="content">' + head('Liên kết broker') + '<div class="list" data-list></div></div>';
+    ctx.el.innerHTML = UI.tnPage('Liên kết broker', '<div data-list></div>');
     var list = ctx.el.querySelector('[data-list]');
     UI.load(list, function () { return API.xbroker(); }, function (data) {
       var rs = data.requests || [];
       if (!rs.length) return '';
-      var h = '';
-      if (data.trial && data.trial.allowed === false) h += '<p class="notice">Đã hết lượt thử tính năng này. Cần gói Max để trả lời yêu cầu.</p>';
-      return h + rs.map(function (r) {
-        var urgent = r.urgency === 'urgent';
-        var bits = [];
+      var urgent = rs.filter(function (r) { return r.urgency === 'urgent'; }).length;
+      var open = rs.filter(function (r) { return n0(r.response_count) < n0(r.max_responders); }).length;
+      var h = '<div class="tn-tiles" style="margin-top:12px">' +
+        UI.statTile({ icon: 'link', acc: 'blue', label: 'Yêu cầu', value: rs.length, hint: 'từ broker khác' }) +
+        UI.statTile({ icon: 'alert', acc: 'red', label: 'Gấp', value: urgent, hint: urgent ? 'cần trả lời sớm' : 'không có yêu cầu gấp' }) +
+        UI.statTile({ icon: 'users', acc: 'green', label: 'Còn chỗ', value: open, hint: 'chưa đủ người trả lời' }) + '</div>';
+      if (data.trial && data.trial.allowed === false) h += '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.note('lock', 'Đã hết lượt thử tính năng này. Cần gói Max để trả lời yêu cầu.') + '</div>';
+      h += UI.countLine('<b>' + rs.length + ' yêu cầu</b>');
+      return h + UI.rows(rs.map(function (r) {
+        var urg = r.urgency === 'urgent', bits = [];
         if (r.bedrooms !== null && r.bedrooms !== undefined && r.bedrooms !== '') bits.push(Number(r.bedrooms) === 0 ? 'Studio' : r.bedrooms + 'PN');
         if (r.budget_max) bits.push('đến ' + UI.fmtPrice(r.budget_max));
         if (r.district) bits.push(r.district);
-        return '<a class="card row-card" href="/v2/xbroker/' + esc(encodeURIComponent(r.id)) + '" data-go="/xbroker/' + esc(encodeURIComponent(r.id)) + '"><div class="row-card__top"><h2 class="row-card__name">' + esc(r.summary || bits.join(' · ') || 'Yêu cầu') + '</h2>' +
-          (urgent ? '<span class="pill pill--bad">Gấp</span>' : '') + '</div>' +
-          (r.summary && bits.length ? '<p class="row-card__sub">' + esc(bits.join(' · ')) + '</p>' : '') +
-          '<p class="row-card__sub">' + (Number(r.response_count) || 0) + '/' + (Number(r.max_responders) || 0) + ' broker đã trả lời</p></a>';
-      }).join('');
+        var title = clean(r.summary) || bits.join(' · ') || 'Yêu cầu';
+        var sub = [r.summary && bits.length ? bits.join(' · ') : '', n0(r.response_count) + '/' + n0(r.max_responders) + ' broker đã trả lời'].filter(Boolean).join(' · ');
+        return UI.row({ to: '/xbroker/' + encodeURIComponent(r.id), icon: 'link', acc: urg ? 'red' : 'blue', label: title, sub: sub, pill: urg ? UI.pill('Gấp', 'urgent') : '' });
+      }));
     }, {
-      what: 'yêu cầu từ broker khác', skeletonH: 96,
-      empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Khi broker khác cần tìm căn, yêu cầu sẽ hiện ở đây.'),
-      onData: function (d) { var n = (d.requests || []).length; setCount(ctx.el, n ? n + ' yêu cầu' : ''); },
-      onError: function () { setCount(ctx.el, ''); }
+      what: 'yêu cầu từ broker khác', skeleton: listSkeleton(3, 4, 'tile'),
+      empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Khi broker khác cần tìm căn, yêu cầu sẽ hiện ở đây.')
     });
     return { buttons: function () { return {}; } };
   });
 
-  /* ---------- Hồ sơ và gói dịch vụ: ba khối, mỗi khối tự có bốn trạng thái ---------- */
+  /* ---------- Hồ sơ và gói dịch vụ: hai khối tải riêng (hồ sơ, giới thiệu), cài đặt luôn hiện ---------- */
   var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
+  function bar3(label, pct) { return '<div class="tn-lg2"><span>' + esc(label) + '</span><b>' + esc(pct == null ? '—' : Math.round(pct) + '%') + '</b></div>' + UI.meter(pct == null ? 0 : pct, label); }
   App.route('/profile', function (ctx) {
-    ctx.el.innerHTML = '<div class="content">' + head('Hồ sơ') +
-      '<div data-b="me"></div><h2 class="section-label">Giới thiệu bạn bè</h2><div data-b="ref"></div>' +
-      '<h2 class="section-label">Cài đặt</h2><div class="group" data-b="prefs"></div></div>';
+    ctx.el.innerHTML = UI.tnPage('Hồ sơ', '<div data-b="me" style="padding-top:12px"></div>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div>' + UI.sec('Cài đặt') + '<div data-b="prefs"></div>');
     var q = function (k) { return ctx.el.querySelector('[data-b=' + k + ']'); };
     UI.load(q('me'), function () { return API.profile(); }, function (p) {
-      var s = p.stats || {};
-      function stat(n, label) { return '<div>' + esc(n == null ? 0 : n) + '<small>' + esc(label) + '</small></div>'; }
-      return '<div class="card row-card"><div class="row-card__top"><h2 class="row-card__name">' + esc(p.name || 'Môi giới') + '</h2><span class="pill">' + esc(TIER[p.tier] || p.tier || '') + '</span></div>' +
-        (p.phone ? '<p class="row-card__sub">' + esc(p.phone) + '</p>' : '') +
-        '<p class="row-card__sub">Điểm uy tín <b class="num">' + (p.score == null ? '—' : esc(p.score)) + '</b></p></div>' +
-        '<div class="stats">' + stat(s.active_listings, 'Căn còn trống') + stat(s.rented_listings, 'Căn đã thuê') + stat(s.share_views, 'Lượt xem trang chia sẻ') + '</div>';
-    }, { what: 'hồ sơ', skeletonN: 2, skeletonH: 96 });
+      var s = p.stats || {}, score = p.score == null ? null : Math.round(n0(p.score));
+      var key = score == null ? 'rest' : score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
+      var exp = p.tier && p.tier !== 'free' && p.tier_expires_at ? ' · đến ' + UI.fmtDate(p.tier_expires_at) : '';
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(p.name || 'Môi giới', 56) + '<div class="tn-id__t"><h1>' + esc(p.name || 'Môi giới') + '</h1>' +
+        '<div class="tn-id__pills">' + UI.pill('Gói ' + (TIER[p.tier] || p.tier || ''), 'open') + '</div><div class="tn-hint">' + esc((p.phone || 'Chưa có số điện thoại') + exp) + '</div></div></div></div>';
+      h += UI.sec('Điểm uy tín') + '<div class="tn-card tn-chart tn-chart--row">' +
+        UI.donut({ segs: [{ key: key, v: score || 0 }, { key: 'rest', v: Math.max(100 - (score || 0), 0) }], center: score == null ? '—' : score, centerLabel: '/100', aria: 'Điểm uy tín ' + (score == null ? 'chưa có' : score + ' trên 100') }) +
+        '<div class="tn-legend tn-legend--bars">' + bar3('Tin đầy đủ', p.completeness == null ? null : n0(p.completeness)) + bar3('Độ mới của tin', p.freshness == null ? null : n0(p.freshness)) + '</div></div>';
+      h += '<div class="tn-tiles" style="margin-top:10px">' +
+        UI.statTile({ icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: n0(s.active_listings), hint: 'trên ' + n0(s.total_listings) + ' căn' }) +
+        UI.statTile({ icon: 'check', acc: 'green', label: 'Căn đã thuê', value: n0(s.rented_listings), hint: 'đã chốt' }) +
+        UI.statTile({ icon: 'eye', acc: 'purple', label: 'Lượt xem', value: n0(s.share_views), hint: 'trang chia sẻ' }) + '</div>';
+      return h;
+    }, { what: 'hồ sơ', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div></div>' + gap(UI.skCard(60)) + gap(UI.skTiles(3))) });
     UI.load(q('ref'), function () { return API.referral(); }, function (r) {
-      return '<div class="card row-card"><p class="row-card__sub">Đã mời ' + (Number(r.invited) || 0) + ' · đủ điều kiện ' + (Number(r.qualified) || 0) + '/' + (Number(r.needed) || 0) + '</p>' +
-        (r.link ? '<div class="row-card__meta"><button type="button" class="row-card__call" data-copy="' + esc(r.link) + '">' + I.link(16) + 'Sao chép liên kết mời</button></div>' : '') + '</div>';
-    }, { what: 'thông tin giới thiệu', skeletonN: 1, skeletonH: 72 });
-    q('prefs').innerHTML =
-      '<a class="row" href="/v2/profile/notifications" data-go="/profile/notifications"><span class="ic">' + I.alert(22) + '</span><span class="lb">Cài đặt thông báo</span><span class="chev">' + I.chevron(18) + '</span></a>' +
-      '<a class="row" href="/v2/profile/upgrade" data-go="/profile/upgrade"><span class="ic">' + I.tag(22) + '</span><span class="lb">Nâng cấp gói</span><span class="chev">' + I.chevron(18) + '</span></a>';
+      var inv = n0(r.invited), ok = n0(r.qualified), need = n0(r.needed);
+      return '<div class="tn-card tn-ref"><div class="tn-ref__top">' + UI.tile('userPlus', 'orange', 36, 20) + '<div class="tn-ref__t"><b>Mời bạn bè dùng TrueNest</b><span class="tn-hint">Đã mời ' + inv + ' · đủ điều kiện ' + ok + '/' + need + '</span></div></div>' +
+        UI.meter(need ? ok / need * 100 : 0, 'Tiến độ giới thiệu') +
+        (r.link ? '<button type="button" class="tn-btn tn-btn--soft tn-ref__btn" data-copy="' + esc(r.link) + '">' + I.link(16) + 'Sao chép liên kết mời</button>' : '') + '</div>';
+    }, { what: 'thông tin giới thiệu', skeleton: UI.skWrap(UI.skCard(30)), errorHtml: UI.blockError });
+    q('prefs').innerHTML = UI.rows([
+      UI.row({ to: '/profile/notifications', icon: 'alert', acc: 'orange', label: 'Cài đặt thông báo' }),
+      UI.row({ to: '/profile/upgrade', icon: 'tag', acc: 'green', label: 'Nâng cấp gói' })
+    ]);
     ctx.el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-copy]'); if (!b) return;
       PF.haptic.tap();
-      var v = b.getAttribute('data-copy');
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function () { PF.haptic.success(); UI.toast('Đã sao chép liên kết'); }, function () { UI.toast(v); });
-      else UI.toast(v);
+      copyLink(b.getAttribute('data-copy'));
     });
     return { buttons: function () { return {}; } };
   });

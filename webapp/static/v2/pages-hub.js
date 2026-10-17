@@ -1,121 +1,202 @@
-/* TrueNest v2 - trang chính (hub): "Hôm nay", ba lối tắt, các dòng mục dẫn vào trang con.
- * Dữ liệu "Hôm nay" lấy từ GET /api/today qua api2.js. Mỗi khối tự có trạng thái riêng
- * (đang tải / chưa có dữ liệu / lỗi mạng / hết phiên); khi route chưa có (404) KHÔNG bịa số.
- * Không có thanh đáy, không có nút nổi, không dùng MainButton (xem docs/design/navigation-2026-10-17.md mục 4, 5).
+/* TrueNest v2 - trang chính (hub), dựng theo UI/mock3-home-2026-10-17.html với dữ liệu thật.
+ * Thứ tự: lời chào -> "Hôm nay" (ba ô số + lịch xem trong ngày) -> lối tắt -> khách cần theo dõi -> tổng quan (vòng trạng thái căn,
+ * cột lịch xem 7 ngày tới) -> các dòng mục dẫn vào trang con.
+ * Dữ liệu: GET /api/today (khối chính), /api/profile (tên, gói), /api/listings?limit=1 (status_counts cho vòng tròn),
+ * /api/viewings (cột 7 ngày), /api/deals (tổng hoa hồng tháng; chỉ để điền chữ ở dòng Hoa hồng).
+ * Mỗi khối có đủ bốn trạng thái: đang tải (khung xương cùng bố cục) / rỗng / lỗi mạng có Thử lại / hết phiên 401 (không Thử lại).
+ * Không có thanh đáy, không có nút nổi, không dùng MainButton (docs/design/navigation-2026-10-17.md mục 4, 5).
  */
 (function () {
   'use strict';
-  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, I = UI.ICON, esc = UI.esc;
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, esc = UI.esc;
 
-  function chev() { return '<span class="chev">' + I.chevron(18) + '</span>'; }
-  function link(path, inner, cls) {
-    return '<a class="row' + (cls ? ' ' + cls : '') + '" href="/v2' + path + '" data-go="' + path + '">' + inner + '</a>';
-  }
-  function menuRow(path, icon, label, opts) {
-    opts = opts || {};
-    return link(path,
-      '<span class="ic">' + I[icon](22) + '</span><span class="lb">' + esc(label) + (opts.sub ? '<small>' + esc(opts.sub) + '</small>' : '') + '</span>' +
-      (opts.badge ? '<span class="badge-n" aria-label="' + esc(opts.badge) + ' đang chờ">' + esc(opts.badge) + '</span>' : '') +
-      (opts.val ? '<span class="val">' + esc(opts.val) + '</span>' : '') + chev());
+  var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
+  var SHOW_VIEWINGS = 4, SHOW_FOLLOWUPS = 3;
+
+  function dayPart(hhmm) {
+    var h = parseInt(String(hhmm).slice(0, 2), 10);
+    return h < 12 ? 'Sáng' : h < 18 ? 'Chiều' : 'Tối';
   }
 
-  /* ---------- "Hôm nay": từng khối ---------- */
-  function sub(title, right, first) {
-    return '<div class="sub' + (first ? ' sub--first' : '') + '"><span>' + esc(title) + '</span><span>' + esc(right || '') + '</span></div>';
+  /* ---------- khung xương cùng bố cục ---------- */
+  function skTiles() {
+    var one = '<div class="tn-card tn-nt"><div class="tn-nh">' + UI.sb('28px', 28, 'border-radius:9px') + UI.sb('60%', 12) + '</div>' + UI.sb('30%', 30) + UI.sb('70%', 12) + '</div>';
+    return '<div class="tn-tiles" role="status" aria-label="Đang tải">' + one + one + one + '</div>';
   }
-  function note(iconName, text, retry) {
-    return '<div class="blk-note">' + I[iconName](18) + '<span>' + text + '</span>' + (retry ? '<button type="button" class="linkbtn" data-retry>Thử lại</button>' : '') + '</div>';
-  }
-  function blockState(kind, title, e) {
-    var inner;
-    if (kind === 'loading') inner = '<div class="skels skels--tight" role="status" aria-label="Đang tải"><div class="skel skel--row"></div><div class="skel skel--row"></div></div>';
-    else if (e && e.status === 401) inner = note('lock', 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot.');
-    else if (e && (e.status === 404)) inner = note('alert', 'Chưa có dữ liệu');
-    else inner = note('alert', 'Không tải được. Kiểm tra mạng rồi thử lại.', true);
-    return sub(title, '', title === 'Lịch xem') + inner;
+  function skRows(n) {
+    var out = '';
+    for (var i = 0; i < n; i++) out += '<div class="tn-row tn-row--time tn-row--plain">' + UI.sb('46px', 30) + '<span class="tn-row__lb">' + UI.sb('55%', 14) + UI.sb('75%', 12, 'margin-top:6px') + '</span></div>';
+    return '<div class="tn-rows">' + out + '</div>';
   }
 
-  function viewingsBlock(d) {
-    var list = d.viewings || [];
-    var h = sub('Lịch xem', list.length ? list.length + ' buổi' : '', true);
-    if (!list.length) return h + note('calendar', 'Hôm nay chưa có buổi xem nào.');
-    return h + list.map(function (v) {
-      var to = v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '/viewings';
-      return link(to, '<span class="t">' + esc(v.time || '') + '</span><span class="lb">' + esc(v.client_name || 'Khách') +
-        (v.listing_title ? '<small>' + esc(v.listing_title) + '</small>' : '') + '</span>' + chev());
-    }).join('');
+  /* ---------- khối "Hôm nay" ---------- */
+  function todayHtml(d) {
+    // Buổi xem trong ngày từ /api/today gồm mọi trạng thái; bỏ buổi đã huỷ. "Sắp tới" = đã hẹn và chưa tới giờ: cùng định nghĩa với cột 7 ngày và ô Lịch xem.
+    var vs = (d.viewings || []).filter(function (v) { return v.status !== 'cancelled'; }), fu = d.followups || [], stale = d.stale_listings || {};
+    var nowSec = Date.now() / 1000;
+    var next = null, nUpcoming = 0;
+    vs.forEach(function (v) {
+      if (v.status === 'scheduled' && Number(v.scheduled_at) >= nowSec) { nUpcoming++; if (!next) next = v; }
+    });
+    var urgent = fu.filter(function (f) { return f.urgency === 'urgent'; }).length;
+    var nStale = Number(stale.count) || 0;
+
+    var h = UI.sec('Hôm nay', UI.secLink('/viewings', 'Xem lịch'));
+    h += '<div class="tn-tiles">' +
+      UI.statTile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Buổi xem hôm nay', value: vs.length, hint: vs.length ? 'còn ' + nUpcoming + ' sắp tới' : 'chưa có lịch' }) +
+      UI.statTile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Cần theo dõi', value: fu.length, hint: urgent ? urgent + ' khách gấp' : 'không có khách gấp' }) +
+      UI.statTile({ to: '/listings', icon: 'refresh', acc: 'teal', label: 'Cần làm mới', value: nStale, hint: nStale ? 'quá ' + (stale.window_days || UI.STALE_DAYS) + ' ngày' : 'đều còn mới' }) + '</div>';
+
+    h += '<div class="tn-rows" style="margin-top:10px">';
+    if (!vs.length) {
+      h += UI.note('calendar', 'Hôm nay chưa có buổi xem nào.');
+    } else {
+      h += vs.slice(0, SHOW_VIEWINGS).map(function (v) {
+        return UI.row({
+          to: v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '/viewings',
+          time: { t: v.time || '', s: dayPart(v.time) }, label: v.client_name || 'Khách', sub: v.listing_title || '',
+          pill: next && v.id === next.id ? UI.pill('Sắp tới', 'soon') : ''
+        });
+      }).join('');
+      if (vs.length > SHOW_VIEWINGS) h += UI.row({ to: '/viewings', label: 'Xem tất cả ' + vs.length + ' buổi', plain: true });
+    }
+    return h + '</div>';
   }
-  function followupsBlock(d) {
-    var list = d.followups || [];
-    var h = sub('Khách cần theo dõi', list.length ? list.length + ' người' : '');
-    if (!list.length) return h + note('users', 'Chưa có khách nào cần theo dõi.');
-    return h + list.map(function (f) {
-      var urgent = f.urgency === 'urgent';
-      var days = Number(f.days_since_update);
-      var line = urgent ? f.summary : (isFinite(days) && f.days_since_update !== null ? days + ' ngày chưa cập nhật' : f.summary);
-      return link('/clients/' + encodeURIComponent(f.id), '<span class="lb">' + esc(f.name || 'Khách') + (line ? '<small>' + esc(line) + '</small>' : '') + '</span>' +
-        (urgent ? '<span class="chip-urgent">Gấp</span>' : '') + chev());
-    }).join('');
+
+  function followupsHtml(d) {
+    var fu = d.followups || [];
+    var h = UI.sec('Khách cần theo dõi', fu.length > SHOW_FOLLOWUPS ? UI.secLink('/clients', 'Xem tất cả ' + fu.length) : '');
+    if (!fu.length) return h + '<div class="tn-rows">' + UI.note('users', 'Chưa có khách nào cần theo dõi.') + '</div>';
+    return h + UI.rows(fu.slice(0, SHOW_FOLLOWUPS).map(function (f) {
+      var urgent = f.urgency === 'urgent', days = Number(f.days_since_update);
+      var line = urgent ? UI.cleanLabel(f.summary) : (isFinite(days) && f.days_since_update !== null ? days + ' ngày chưa cập nhật' : UI.cleanLabel(f.summary));
+      return UI.row({ to: '/clients/' + encodeURIComponent(f.id), avatar: f.name || 'Khách', label: f.name || 'Khách', sub: line, pill: urgent ? UI.pill('Gấp', 'urgent') : '' });
+    }));
   }
-  function staleBlock(d) {
-    var s = d.stale_listings || {};
-    var n = Number(s.count) || 0;
-    var h = sub('Căn cần làm mới', n ? n + ' căn' : '');
-    if (!n) return h + note('building', 'Không có căn nào quá hạn xác nhận.');
-    return h + link('/listings', '<span class="ic ic--warn">' + I.alert(22) + '</span><span class="lb">Quá ' + esc(s.window_days || 7) + ' ngày chưa xác nhận còn trống</span>' + chev());
+
+  /* ---------- tổng quan ---------- */
+  function donutHtml(d) {
+    var c = d.status_counts || {};
+    function n(k) { return Number(c[k]) || 0; }
+    // Mọi trạng thái trừ "đã xoá" (máy chủ đã loại), để tổng vòng = số ở dòng "Căn hộ". "Còn trống" = submitted, đúng bộ lọc nhanh cùng tên ở danh sách.
+    var segs = [
+      { key: 'open', v: n('submitted'), label: 'Còn trống' },
+      { key: 'open', v: n('active'), label: 'Đang đăng' },
+      { key: 'soon', v: n('draft') + n('pending_info') + n('uncertain'), label: 'Bổ sung' },
+      { key: 'soon', v: n('negotiating'), label: 'Đang thương lượng' },
+      { key: 'soon', v: n('deposited'), label: 'Đã cọc' },
+      { key: 'rented', v: n('rented'), label: 'Đã thuê' },
+      { key: 'rented', v: n('expired'), label: 'Hết hạn' }
+    ].filter(function (x) { return x.v > 0; });
+    var total = segs.reduce(function (a, s) { return a + s.v; }, 0);
+    var h = UI.sec('Tổng quan');
+    if (!total) return h + '<div class="tn-card">' + UI.note('building', 'Chưa có căn nào để thống kê.') + '</div>';
+    var aria = total + ' căn: ' + segs.filter(function (s) { return s.v; }).map(function (s) { return s.v + ' ' + s.label.toLowerCase(); }).join(', ');
+    return h + '<div class="tn-card tn-chart tn-chart--row">' + UI.donut({ segs: segs, center: total, centerLabel: 'căn', aria: aria }) + UI.legend(segs) + '</div>';
   }
+  function barsHtml(d) { return '<div style="margin-top:10px">' + UI.weekBars(d.viewings) + '</div>'; }   // cột 7 ngày dùng chung với màn Lịch xem
 
   /* ---------- dựng trang ---------- */
   App.route('/', function (ctx) {
     var el = ctx.el;
     el.innerHTML =
-      '<div class="content hub">' +
+      '<div class="tn-page">' +
       '<h1 class="sr-only">TrueNest</h1>' +
-      '<section aria-label="Hôm nay"><div class="h2">Hôm nay <small id="today-date"></small></div>' +
-      '<div class="group" id="today"><div data-b="viewings"></div><div data-b="followups"></div><div data-b="stale"></div></div></section>' +
-      '<div class="shortcuts">' +
-      '<a class="sc" href="/v2/listings/new" data-go="/listings/new">' + I.plus(22) + 'Thêm căn</a>' +
-      '<a class="sc" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(22) + 'Thêm khách</a>' +
-      '<a class="sc" href="/v2/viewings/new" data-go="/viewings/new">' + I.calendarPlus(22) + 'Đặt lịch xem</a></div>' +
-      '<div class="group" id="menu-main"></div>' +
-      '<div class="group" id="menu-more"></div>' +
-      '<div class="group" id="menu-acct"></div>' +
-      '<div class="foot">@truenest_bot</div></div>';
+      '<div id="greet"></div>' +
+      '<div id="z-today" data-zone="today"></div>' +
+      UI.sec('Lối tắt') +
+      '<div class="tn-tiles">' +
+      UI.shortcut({ to: '/listings/new', icon: 'plus', acc: 'blue', label: 'Thêm căn' }) +
+      UI.shortcut({ to: '/clients/new', icon: 'userPlus', acc: 'orange', label: 'Thêm khách' }) +
+      UI.shortcut({ to: '/viewings/new', icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch xem' }) + '</div>' +
+      '<div id="z-fu"></div>' +
+      '<div id="z-ovl" data-zone="ovl"></div>' +
+      '<div id="z-ovv" data-zone="ovv"></div>' +
+      UI.sec('Quản lý') +
+      '<div id="menus"></div>' +
+      '<div class="tn-foot">@truenest_bot</div></div>';
+    var $ = function (id) { return el.querySelector('#' + id); };
+    var zT = $('z-today'), zF = $('z-fu'), zL = $('z-ovl'), zV = $('z-ovv'), greet = $('greet'), menusEl = $('menus');
 
-    var blocks = { viewings: el.querySelector('[data-b=viewings]'), followups: el.querySelector('[data-b=followups]'), stale: el.querySelector('[data-b=stale]') };
-    var titles = { viewings: 'Lịch xem', followups: 'Khách cần theo dõi', stale: 'Căn cần làm mới' };
-
-    function menus(counts) {
-      counts = counts || {};
-      function n(v) { return (typeof v === 'number') ? String(v) : ''; }
-      el.querySelector('#menu-main').innerHTML =
-        menuRow('/listings', 'building', 'Căn hộ', { val: n(counts.listings) }) +
-        menuRow('/clients', 'users', 'Khách', { val: n(counts.clients) }) +
-        menuRow('/viewings', 'calendar', 'Lịch xem', { val: typeof counts.viewings_upcoming === 'number' ? counts.viewings_upcoming + ' sắp tới' : '' }) +
-        menuRow('/deals', 'wallet', 'Hoa hồng', { val: 'tháng này' });
-      el.querySelector('#menu-more').innerHTML =
-        menuRow('/shares', 'share', 'Trang đã chia sẻ') +
-        menuRow('/xbroker', 'link', 'Liên kết broker', { badge: counts.xbroker_pending > 0 ? String(counts.xbroker_pending) : '' }) +
-        menuRow('/tools', 'wrench', 'Công cụ', { sub: 'Mẫu tin nhắn, bộ marketing' });
-      el.querySelector('#menu-acct').innerHTML =
-        menuRow('/profile', 'user', 'Hồ sơ và gói dịch vụ') + menuRow('/help', 'help', 'Hướng dẫn');
+    /* lời chào */
+    var g = { ready: false, name: '', date: '', tier: '', urgent: 0 };
+    function paintGreet() {
+      if (!g.ready) {
+        greet.innerHTML = '<div class="tn-greet" role="status" aria-label="Đang tải"><span class="tn-skb" style="width:46px;height:46px;border-radius:50%"></span><div class="tn-greet__t">' + UI.sb('45%', 18) + UI.sb('70%', 12, 'margin-top:6px') + '</div></div>';
+        return;
+      }
+      var words = String(g.name || '').trim().split(/\s+/), first = words[words.length - 1] || '';
+      var sub = [g.date ? UI.fmtDay(g.date) : '', g.tier ? 'Gói ' + (TIER[g.tier] || g.tier) : ''].filter(Boolean).join(' · ');
+      greet.innerHTML = '<div class="tn-greet">' + UI.avatar(g.name || 'TrueNest', 46) + '<div class="tn-greet__t"><b>' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</b><div class="tn-hint">' + esc(sub || ' ') + '</div></div>' +
+        (g.urgent ? UI.pill(g.urgent + ' khách gấp', 'urgent', 'alert') : '') + '</div>';
     }
-    menus(null);   // các dòng mục luôn hiện, kể cả khi "Hôm nay" chưa tải được
+    paintGreet();
+    API.profile().then(function (p) { g.name = p.name || ''; g.tier = p.tier || ''; g.ready = true; paintGreet(); },
+      function () { g.ready = true; paintGreet(); });
 
-    function run() {
-      Object.keys(blocks).forEach(function (k) { blocks[k].innerHTML = blockState('loading', titles[k]); });
+    /* các dòng mục */
+    var counts = null, dealsVal = 'tháng này', tierVal = '';
+    function paintMenus() {
+      var c = counts || {};
+      function n(v) { return typeof v === 'number' ? String(v) : ''; }
+      menusEl.innerHTML =
+        UI.rows([
+          UI.row({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn hộ', val: n(c.listings) }),
+          UI.row({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách', val: n(c.clients) }),
+          UI.row({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', val: typeof c.viewings_upcoming === 'number' ? c.viewings_upcoming + ' sắp tới' : '' }),
+          UI.row({ to: '/deals', icon: 'card', acc: 'green', label: 'Hoa hồng', val: dealsVal })
+        ]) +
+        UI.rows([
+          UI.row({ to: '/shares', icon: 'nodes', acc: 'teal', label: 'Trang đã chia sẻ' }),
+          UI.row({ to: '/xbroker', icon: 'link', acc: 'red', label: 'Liên kết broker', badge: c.xbroker_pending > 0 ? String(c.xbroker_pending) : '' }),
+          UI.row({ to: '/tools', icon: 'grid', acc: 'orange', label: 'Công cụ', sub: 'Mẫu tin nhắn, bộ marketing' })
+        ]) +
+        UI.rows([
+          UI.row({ to: '/profile', icon: 'user', acc: 'blue', label: 'Hồ sơ và gói dịch vụ', val: g.tier ? (TIER[g.tier] || g.tier) : tierVal }),
+          UI.row({ to: '/help', icon: 'help', acc: 'purple', label: 'Hướng dẫn' })
+        ]);
+    }
+    paintMenus();   // các dòng mục luôn hiện, kể cả khi "Hôm nay" chưa tải được
+    // Dòng Hoa hồng giữ chữ 'tháng này', chưa hiện số: máy chủ chưa trả received_at nên chưa có số hoa hồng đã nhận thật.
+
+    /* nạp từng khối */
+    var seq = { today: 0, ovl: 0, ovv: 0 };
+    function loadToday() {
+      var my = ++seq.today;
+      zT.innerHTML = UI.sec('Hôm nay') + skTiles() + '<div style="margin-top:10px">' + skRows(2) + '</div>';
+      zF.innerHTML = '';
       API.today().then(function (d) {
-        el.querySelector('#today-date').textContent = UI.fmtDay(d.date);
-        blocks.viewings.innerHTML = viewingsBlock(d);
-        blocks.followups.innerHTML = followupsBlock(d);
-        blocks.stale.innerHTML = staleBlock(d);
-        menus(d.counts);
+        if (my !== seq.today) return;
+        counts = d.counts || null;
+        g.date = d.date || ''; g.urgent = (d.followups || []).filter(function (f) { return f.urgency === 'urgent'; }).length;
+        zT.innerHTML = todayHtml(d);
+        zF.innerHTML = followupsHtml(d);
+        paintGreet(); paintMenus();
       }, function (e) {
-        Object.keys(blocks).forEach(function (k) { blocks[k].innerHTML = blockState('error', titles[k], e); });
+        if (my !== seq.today) return;
+        zT.innerHTML = UI.sec('Hôm nay') + UI.blockError(e);
+        zF.innerHTML = '';
       });
     }
-    el.addEventListener('click', function (ev) { if (ev.target.closest('[data-retry]')) { UI.haptic(); run(); } });
-    run();
+    function loadOvl() {
+      var my = ++seq.ovl;
+      zL.innerHTML = UI.sec('Tổng quan') + '<div class="tn-card tn-chart tn-chart--row" role="status" aria-label="Đang tải">' + UI.sb('88px', 88, 'border-radius:50%;flex:none') + '<div class="tn-legend">' + UI.sb('100%', 14) + UI.sb('100%', 14) + UI.sb('100%', 14) + '</div></div>';
+      API.listings({ limit: 1 }).then(function (d) { if (my === seq.ovl) zL.innerHTML = donutHtml(d); },
+        function (e) { if (my === seq.ovl) zL.innerHTML = UI.sec('Tổng quan') + UI.blockError(e); });
+    }
+    function loadOvv() {
+      var my = ++seq.ovv;
+      zV.innerHTML = '<div class="tn-card tn-chart" style="margin-top:10px" role="status" aria-label="Đang tải">' + UI.sb('50%', 16) + UI.sb('100%', 60, 'margin-top:12px') + '</div>';
+      API.viewings().then(function (d) { if (my === seq.ovv) zV.innerHTML = barsHtml(d); },
+        function (e) { if (my === seq.ovv) zV.innerHTML = '<div style="margin-top:10px">' + UI.blockError(e) + '</div>'; });
+    }
+    var LOADERS = { today: loadToday, ovl: loadOvl, ovv: loadOvv };
+    el.addEventListener('click', function (ev) {
+      var r = ev.target.closest('[data-retry]'); if (!r) return;
+      var z = r.closest('[data-zone]'); if (!z) return;
+      UI.haptic(); LOADERS[z.getAttribute('data-zone')]();
+    });
+    loadToday(); loadOvl(); loadOvv();
     return { buttons: function () { return {}; }, onShow: function () { /* làm mới khi quay lại trang chính sau khi đổi dữ liệu */ } };
   });
 })();
