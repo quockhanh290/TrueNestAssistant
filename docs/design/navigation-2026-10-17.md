@@ -10,7 +10,7 @@ Tài liệu nền: `docs/research/tma-design-2026-10-17.md` (viết tắt "tài 
 
 1. Bỏ thanh tab dưới. Một **trang chính** gồm ba phần: "Hôm nay", ba lối tắt, rồi danh sách các mục dạng dòng có mũi tên `›`. Mỗi mục dẫn vào một trang con; trang con dẫn vào trang chi tiết. Quay lại hoàn toàn nhờ nút Quay lại của Telegram.
 2. Kiểm kê được **28 điểm đến** gom thành **9 nhóm** (mục 2). Thanh tab chỉ chứa 4–5 mục nên 20 điểm đến không có chỗ; trang chính chứa được cả 28 (qua 9 dòng: 7 mục và 2 dòng phụ).
-3. Mọi hành động thường dùng (13 hành động, mục 3.3) cách trang chính **tối đa 2 chạm**. Ba hành động ít dùng (sửa căn, sửa bài đăng, ghi chú khách) là 3 chạm.
+3. Mọi hành động thường dùng (13 hành động, mục 3.3) cách trang chính **tối đa 2 chạm**, trừ Căn hợp với khách (3 chạm, vi phạm; xem mục 12). Ba hành động ít dùng (sửa căn, sửa bài đăng, ghi chú khách) là 3 chạm.
 4. Cái giá phải trả: chuyển giữa hai mục cùng cấp (Căn hộ sang Khách) mất 2 chạm thay vì 1. Tôi bù bằng lối tắt chéo (mục 6). **Tần suất chuyển mục chưa có dữ liệu** (mục 8.3), nên đây là đánh đổi có chủ đích, chưa phải đã chứng minh.
 5. Phần "Hôm nay" dựng được một phần bằng API đã có; **hai trong ba khối thiếu API đúng nghĩa** (mục 4).
 6. Phải sửa luật A3 trong `CLAUDE.md` (mục 9): luật hiện tại giả định có tab dưới.
@@ -110,7 +110,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 ├─ Trang đã chia sẻ                   /v2/shares               s
 │   └─ (Tạo trang chia sẻ)            /v2/shares/new           (từ chọn nhiều căn)
 ├─ Liên kết broker                    /v2/xbroker              x
-│   └─ Đề xuất căn                    /v2/xbroker/<req>        x_<req>
+│   └─ Đề xuất căn                    /v2/xbroker/<id>         x_<id>
 ├─ Công cụ                            /v2/tools
 │   ├─ Mẫu tin nhắn                   /v2/tools/templates
 │   └─ Bộ marketing                   /v2/tools/marketing
@@ -123,6 +123,8 @@ Trang chính (hub)                     /v2/                     startapp=h
 ```
 
 Đích ngoài mini app: `/s/<token>` (trang công khai cho khách, đã có).
+
+Khối "Khách đặt xem qua trang chia sẻ" nằm ở cuối Trang đã chia sẻ và cuối chi tiết căn; không phải màn riêng (2 chạm).
 
 **Quy tắc chạm:** trang chính, trang con, trang chi tiết = 3 tầng. "Chạm" = số lần bấm để màn của hành động hiện ra (form, bộ chọn chat, hộp xác nhận); chạm chọn trong hộp của Telegram không tính.
 
@@ -148,11 +150,11 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 10 | Đổi trạng thái căn (đã thuê / còn trống) | Căn hộ, rồi chạm nhãn trạng thái trên thẻ để mở hộp chọn | 2 |
 | 11 | Xem hoa hồng tháng này | Hoa hồng | 1 |
 | 12 | Trả lời yêu cầu liên broker | Liên kết broker (huy hiệu số đang chờ), rồi bấm yêu cầu | 2 |
-| 13 | Căn hợp với một khách | Khách, rồi nút trên thẻ khách | 2 |
+| 13 | Căn hợp với một khách | Khách, rồi thẻ khách, rồi MainButton "Căn hợp với khách" | 3 |
 
 Ít dùng, 3 chạm: sửa căn (Căn hộ, thẻ, Sửa), mở/sửa bài đăng, thêm ghi chú cho khách (Khách, thẻ, ô ghi chú). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
-**Độ sâu tối đa tới hành động thường dùng: 2 chạm.** Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
+**Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
 
 ---
 
@@ -191,7 +193,7 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Chi tiết căn | `/v2/listings/<id>` | `l_<id>` | hiện | "Gửi cho khách" | "Đặt lịch xem" |
 | Sửa căn | `.../<id>/edit` | không | hiện | "Lưu thay đổi" (tắt khi chưa đổi gì) | ẩn |
 | Thêm căn | `/v2/listings/new` | `new_l` | hiện | "Lưu căn" | ẩn |
-| Bài đăng | `.../<id>/post` | không | hiện | "Lưu bài đăng" | "Sao chép" |
+| Bài đăng | `/v2/listings/<id>/post` | không | hiện | ẩn (chưa có lưu) | "Sao chép" |
 | Khách (danh sách) | `/v2/clients` | `c` | hiện | ẩn | ẩn |
 | Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem" |
 | Căn hợp với khách | `.../<id>/matches` | không | hiện | "Gửi N căn đã chọn" | ẩn |
@@ -202,11 +204,11 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Ghi nhận hoa hồng | `/v2/deals/new` | không | hiện | "Lưu hoa hồng" | ẩn |
 | Trang đã chia sẻ | `/v2/shares` | `s` | hiện | ẩn | ẩn |
 | Liên kết broker | `/v2/xbroker` | `x` | hiện | ẩn | ẩn |
-| Đề xuất căn | `/v2/xbroker/<req>` | `x_<req>` | hiện | "Gửi đề xuất (N căn)" | ẩn |
+| Đề xuất căn | `/v2/xbroker/<id>` | `x_<id>` | hiện | ẩn (chỉ xem) | ẩn |
 | Công cụ | `/v2/tools` | không | hiện | ẩn | ẩn |
 | Hồ sơ | `/v2/profile` | `p` | hiện | "Lưu" chỉ khi có thay đổi | ẩn |
-| Cài đặt thông báo | `.../notifications` | không | hiện | ẩn (công tắc lưu ngay) | ẩn |
-| Nâng cấp gói | `.../upgrade` | không | hiện | "Gửi yêu cầu nâng cấp" | ẩn |
+| Cài đặt thông báo | `/v2/profile/notifications` | không | hiện | ẩn (công tắc lưu ngay) | ẩn |
+| Nâng cấp gói | `/v2/profile/upgrade` | không | hiện | ẩn (chỉ xem; yêu cầu gửi qua lệnh /premium trong bot) | ẩn |
 | Hướng dẫn | `/v2/help` | không | hiện | ẩn | ẩn |
 
 Ghi chú:
@@ -337,3 +339,20 @@ Thứ tự theo phụ thuộc. Đã có gate chung của `CLAUDE.md` (không hex
 - Ảnh 390px (nhân đôi mật độ): `01-hub.png`, `02-listings.png`, `03-listing-detail.png`, `04-state-1..4.png`; `04-list-states.png` là ảnh ghép bốn trạng thái.
 - Khung sọc xám có nhãn "Telegram vẽ" = phần Telegram vẽ (header, nút Main/Secondary). Mọi thứ còn lại là phần ta vẽ.
 - Giới hạn của mockup: chỉ có chủ đề tối (tokens chưa có theme sáng, đã nêu ở tài liệu nghiên cứu 3.2); ảnh căn là khung giả; số liệu và tên là mẫu.
+
+---
+
+## 12. Vi phạm luật ≤ 2 chạm (17/10/2026)
+
+Luật: mọi hành động thường dùng cách trang chính tối đa 2 chạm (mục 3.3). Đếm theo route thật trong `webapp/static/v2/pages-more.js` [đã xác minh]:
+
+| Hành động | Đường đi hiện tại | Chạm |
+|---|---|---|
+| Căn hợp với khách | Khách → chi tiết khách → MainButton "Căn hợp với khách" → `/v2/clients/<id>/matches` | 3 |
+| Bài đăng của căn | Căn hộ → chi tiết căn → ô Bài đăng → `/v2/listings/<id>/post` | 3 |
+
+Đề xuất sửa, **chưa làm, chờ chủ dự án quyết**:
+- Căn hợp với khách: thêm dòng "Căn hợp" trên thẻ khách ở danh sách khách (2 chạm).
+- Bài đăng: thêm nút Bài đăng trên thẻ căn ở danh sách căn (2 chạm).
+
+Cổng kiểm khi sửa: đếm lại bảng này, rồi cập nhật mục 3.3 và mục 5.
