@@ -170,6 +170,8 @@
     if (m) {
       var id = m[2];
       if (m[1] === 'l' && /^[0-9a-f]{12}$/.test(id)) id = 'tg:' + id;   // mã căn là "tg:" + 12 ký tự hex; ':' không dùng được trong startapp
+      if (m[1] === 'x' && /^[0-9a-f]{12}$/.test(id)) id = 'mr:' + id;
+      if (m[1] === 'c' && /^[0-9a-f]{12}$/.test(id)) id = 'cli:' + id;
       return { l: '/listings/', c: '/clients/', x: '/xbroker/' }[m[1]] + id;
     }
     return '';

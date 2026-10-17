@@ -72,6 +72,7 @@
   /* ---------- Chi tiết khách (chỉ đọc) ---------- */
   App.route('/clients/:id', function (ctx) {
     var id = ctx.params.id;
+    var loaded = false;
     ctx.el.innerHTML = '<div class="content"><div data-body class="stack"></div></div>';
     var body = ctx.el.querySelector('[data-body]');
     bindCalls(body);
@@ -92,8 +93,12 @@
           ((v.listing_ids || []).length ? '<p class="row-card__sub">' + v.listing_ids.length + ' căn</p>' : '') + (v.notes ? '<p class="row-card__sub">' + esc(v.notes) + '</p>' : '') + '</div>';
       }).join('');
       return h;
-    }, { what: 'thông tin khách', skeletonN: 2, skeletonH: 110 });
-    return { buttons: function () { return {}; } };
+    }, { what: 'thông tin khách', skeletonN: 2, skeletonH: 110, onData: function () { loaded = true; App.refreshChrome(); } });
+    return {
+      buttons: function () {
+        return loaded ? { main: { text: 'Căn hợp với khách', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } } } : {};
+      }
+    };
   });
 
   /* ---------- Lịch xem ---------- */
@@ -144,8 +149,14 @@
 
   /* ---------- Trang đã chia sẻ ---------- */
   App.route('/shares', function (ctx) {
-    ctx.el.innerHTML = '<div class="content">' + head('Trang đã chia sẻ') + '<div class="list" data-list></div></div>';
-    var list = ctx.el.querySelector('[data-list]');
+    ctx.el.innerHTML = '<div class="content">' + head('Trang đã chia sẻ') + '<div class="list" data-list></div>' +
+      '<h2 class="section-label">Khách đặt xem qua trang chia sẻ</h2><div class="list" data-bk></div></div>';
+    var list = ctx.el.querySelector('[data-list]'), bk = ctx.el.querySelector('[data-bk]');
+    UI.bindCalls(bk);
+    UI.load(bk, function () { return API.shareBookings(); }, function (data) { return UI.bookingCards(data.items); }, {
+      what: 'khách đặt xem', skeletonN: 2, skeletonH: 84,
+      empty: UI.emptyState('calendar', 'Chưa có khách đặt xem', 'Khi khách đặt lịch từ trang chia sẻ, họ hiện ở đây.')
+    });
     list.addEventListener('click', function (e) {
       var b = e.target.closest('[data-share]'); if (!b) return;
       PF.haptic.tap();
@@ -187,10 +198,10 @@
         if (r.bedrooms !== null && r.bedrooms !== undefined && r.bedrooms !== '') bits.push(Number(r.bedrooms) === 0 ? 'Studio' : r.bedrooms + 'PN');
         if (r.budget_max) bits.push('đến ' + UI.fmtPrice(r.budget_max));
         if (r.district) bits.push(r.district);
-        return '<article class="card row-card"><div class="row-card__top"><h2 class="row-card__name">' + esc(r.summary || bits.join(' · ') || 'Yêu cầu') + '</h2>' +
+        return '<a class="card row-card" href="/v2/xbroker/' + esc(encodeURIComponent(r.id)) + '" data-go="/xbroker/' + esc(encodeURIComponent(r.id)) + '"><div class="row-card__top"><h2 class="row-card__name">' + esc(r.summary || bits.join(' · ') || 'Yêu cầu') + '</h2>' +
           (urgent ? '<span class="pill pill--bad">Gấp</span>' : '') + '</div>' +
           (r.summary && bits.length ? '<p class="row-card__sub">' + esc(bits.join(' · ')) + '</p>' : '') +
-          '<p class="row-card__sub">' + (Number(r.response_count) || 0) + '/' + (Number(r.max_responders) || 0) + ' broker đã trả lời</p></article>';
+          '<p class="row-card__sub">' + (Number(r.response_count) || 0) + '/' + (Number(r.max_responders) || 0) + ' broker đã trả lời</p></a>';
       }).join('');
     }, {
       what: 'yêu cầu từ broker khác', skeletonH: 96,
@@ -206,7 +217,7 @@
   App.route('/profile', function (ctx) {
     ctx.el.innerHTML = '<div class="content">' + head('Hồ sơ') +
       '<div data-b="me"></div><h2 class="section-label">Giới thiệu bạn bè</h2><div data-b="ref"></div>' +
-      '<h2 class="section-label">Thông báo</h2><div data-b="prefs"></div></div>';
+      '<h2 class="section-label">Cài đặt</h2><div class="group" data-b="prefs"></div></div>';
     var q = function (k) { return ctx.el.querySelector('[data-b=' + k + ']'); };
     UI.load(q('me'), function () { return API.profile(); }, function (p) {
       var s = p.stats || {};
@@ -220,11 +231,9 @@
       return '<div class="card row-card"><p class="row-card__sub">Đã mời ' + (Number(r.invited) || 0) + ' · đủ điều kiện ' + (Number(r.qualified) || 0) + '/' + (Number(r.needed) || 0) + '</p>' +
         (r.link ? '<div class="row-card__meta"><button type="button" class="row-card__call" data-copy="' + esc(r.link) + '">' + I.link(16) + 'Sao chép liên kết mời</button></div>' : '') + '</div>';
     }, { what: 'thông tin giới thiệu', skeletonN: 1, skeletonH: 72 });
-    UI.load(q('prefs'), function () { return API.notifyPrefs(); }, function (d) {
-      return '<div class="group">' + (d.prefs || []).map(function (p) {
-        return '<div class="row"><span class="lb">' + esc(p.label) + '</span><span class="val">' + (p.enabled ? 'Bật' : 'Tắt') + '</span></div>';
-      }).join('') + '</div>';
-    }, { what: 'cài đặt thông báo', skeletonN: 1, skeletonH: 120 });
+    q('prefs').innerHTML =
+      '<a class="row" href="/v2/profile/notifications" data-go="/profile/notifications"><span class="ic">' + I.alert(22) + '</span><span class="lb">Cài đặt thông báo</span><span class="chev">' + I.chevron(18) + '</span></a>' +
+      '<a class="row" href="/v2/profile/upgrade" data-go="/profile/upgrade"><span class="ic">' + I.tag(22) + '</span><span class="lb">Nâng cấp gói</span><span class="chev">' + I.chevron(18) + '</span></a>';
     ctx.el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-copy]'); if (!b) return;
       PF.haptic.tap();

@@ -92,6 +92,7 @@
     userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6"></path><path d="M16 11h6"></path>',
     help: '<circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path>',
     doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M8 13h8"></path><path d="M8 17h5"></path>',
+    check: '<path d="M20 6 9 17l-5-5"></path>',
     alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>'
   };
   var ICON = {};
@@ -166,6 +167,30 @@
     return { reload: run };
   }
 
+  /** Danh sách khách đặt xem từ trang chia sẻ (GET /api/share-bookings, items[]). opts.hideListing: bỏ dòng tên căn. Nút gọi là [data-call]. */
+  function bookingCards(items, opts) {
+    opts = opts || {};
+    return (items || []).map(function (b) {
+      var sub = [];
+      if (!opts.hideListing && b.listing_title && b.listing_title !== '—') sub.push(b.listing_title);
+      if (b.preferred_date) sub.push('muốn xem ' + b.preferred_date);
+      var h = '<article class="card row-card"><div class="row-card__top"><h3 class="row-card__name">' + esc(b.name || 'Khách') + '</h3>' +
+        (b.created_at ? '<span class="pill">' + esc(fmtDate(b.created_at)) + '</span>' : '') + '</div>';
+      if (sub.length) h += '<p class="row-card__sub">' + esc(sub.join(' · ')) + '</p>';
+      if (b.note) h += '<p class="row-card__sub">' + esc(b.note) + '</p>';
+      if (b.phone) h += '<div class="row-card__meta"><button type="button" class="row-card__call" data-call="' + esc(b.phone) + '">' + ICON.phone(16) + esc(b.phone) + '</button></div>';
+      return h + '</article>';
+    }).join('');
+  }
+  /** Bấm [data-call] trong el thì gọi số (một lần cho mỗi el). */
+  function bindCalls(el) {
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-call]'); if (!b) return;
+      PF().haptic.tap();
+      if (!callPhone(b.getAttribute('data-call'))) toast('Không có số điện thoại');
+    });
+  }
+
   function callPhone(phone) { return PF().openTel(phone); }
 
   /* ---------- bốn trạng thái: tải / rỗng / lỗi mạng / hết phiên (401) ---------- */
@@ -195,7 +220,7 @@
   root.TrueNestUI = {
     esc: esc,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago,
-    ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone,
+    ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bookingCards: bookingCards, bindCalls: bindCalls,
     skeleton: skeleton, load: load, msg: msg, errorState: errorState, emptyState: emptyState
   };
 })(window);

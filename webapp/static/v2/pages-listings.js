@@ -345,9 +345,10 @@
       if (kv.length) h += '<div class="kv">' + kv.map(function (x) { return '<div>' + esc(x[0]) + '<b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>';
       h += '<div class="countbar countbar--start"><span class="st st--' + st.cls + '">' + esc(st.label) + '</span>' + (when ? '<span>' + esc(when) + '</span>' : '') + '</div>';
       h += '<div class="tiles tiles--2"><button type="button" class="tile" data-tile="call" aria-label="Gọi chủ nhà">' + I.phone(22) + 'Gọi</button>' +
-        '<button type="button" class="tile" data-tile="post"' + (d.has_post ? '' : ' disabled') + ' aria-label="Bài đăng">' + I.doc(22) + 'Bài đăng</button></div>';
+        '<button type="button" class="tile" data-tile="post" aria-label="Bài đăng">' + I.doc(22) + 'Bài đăng</button></div>';
       if ((d.highlights || []).length) h += '<div class="group group--pad"><div class="sub sub--flat"><span>Điểm nổi bật</span></div><ul class="plain">' +
         d.highlights.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+      h += '<h2 class="section-label">Khách đặt xem qua trang chia sẻ</h2><div class="list" data-bk></div>';
       return h;
     }
     body.addEventListener('click', function (e) {
@@ -355,19 +356,21 @@
       if (t) {
         PF.haptic.tap();
         if (t.getAttribute('data-tile') === 'call') { t.disabled = true; callListing(id, function () { t.disabled = false; }); }
-        else UI.sheet('Bài đăng', function (b, sh) {
-          b.innerHTML = UI.skeleton(2, 56);
-          API.post(id, 'vi').then(function (r) {
-            b.innerHTML = '<pre class="post-text">' + esc(r.text || '') + '</pre><div class="sheet__actions"><button type="button" class="btn btn--primary" id="p-copy">Sao chép</button></div>';
-            b.querySelector('#p-copy').addEventListener('click', function () {
-              if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.text || '').then(function () { PF.haptic.success(); sh.close(); UI.toast('Đã sao chép bài đăng'); });
-            });
-          }, function (er) { b.innerHTML = UI.errorState(er, 'bài đăng'); });
-        });
+        else App.go('/listings/' + encodeURIComponent(id) + '/post');
       }
     });
     UI.load(body, function () { return API.listing(id); }, render,
-      { what: 'căn này', skeletonN: 2, skeletonH: 160, onData: function (d) { listing = d; App.refreshChrome(); } });
+      { what: 'căn này', skeletonN: 2, skeletonH: 160, onData: function (d) {
+        listing = d; App.refreshChrome();
+        var bk = body.querySelector('[data-bk]'); if (!bk) return;
+        UI.bindCalls(bk);
+        UI.load(bk, function () {
+          return API.shareBookings().then(function (r) { return { items: (r.items || []).filter(function (b) { return b.listing_id === d.id; }) }; });
+        }, function (r) { return UI.bookingCards(r.items, { hideListing: true }); }, {
+          what: 'khách đặt xem', skeletonN: 1, skeletonH: 84,
+          empty: UI.emptyState('calendar', 'Chưa có khách đặt xem căn này', 'Khi khách đặt lịch từ trang chia sẻ có căn này, họ hiện ở đây.')
+        });
+      } });
     return {
       buttons: function () {
         if (!listing) return {};

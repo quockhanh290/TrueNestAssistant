@@ -105,6 +105,24 @@
     /** GET /api/deals -> { month, month_total, closed: [...], negotiating: [...] } */
     deals: function (month) { return request('GET', '/api/deals', month ? { month: month } : null); },
 
+    /** GET /api/client/<id>/matches?include_stale=1 -> { client:{id,name,budget_min,budget_max,bedrooms,district,property_type},
+     *  items:[listing_summary + match_score (0-100, đã nhân hệ số độ mới), savings_vnd, age_days, freshness_label], hidden:{hard:{...}, stale:n} } */
+    clientMatches: function (id, includeStale) { return request('GET', '/api/client/' + seg(id) + '/matches', includeStale ? { include_stale: '1', limit: 100 } : { limit: 100 }); },
+    /** GET /api/listing/<id>/clients -> { count, items:[{id,name,status,urgency,match_score}] } (khách còn mở, xếp theo điểm khớp) */
+    listingClients: function (id) { return request('GET', '/api/listing/' + seg(id) + '/clients'); },
+    /** GET /api/share-bookings -> { items:[{id,token,link,listing_id,listing_title,name,phone,preferred_date,note,created_at,share_view_count}] } */
+    shareBookings: function () { return request('GET', '/api/share-bookings'); },
+    /** GET /api/propose/<request_id> -> { request, has_slot, slot_released:false, can_release, propose_cooldown_until, already_submitted, listings[], failed_summary, stale_count, max_listings }. Chỉ đọc, không có tác dụng phụ. */
+    propose: function (requestId) { return request('GET', '/api/propose/' + seg(requestId)); },
+    /** POST /api/propose/<request_id>/release -> { released }. */
+    releasePropose: function (requestId) { return request('POST', '/api/propose/' + seg(requestId) + '/release'); },
+    /** GET /api/premium/status -> { tier, tier_expires_at, pending:{id,tier,created_at}|null, trials:{feature:{remaining,limit}}, plans:[{tier,price_vnd,benefits[]}] } */
+    premiumStatus: function () { return request('GET', '/api/premium/status'); },
+    /** GET /api/trial/<feature> -> { feature, allowed, remaining (-1 = không giới hạn), limit, required_tier } */
+    trial: function (feature) { return request('GET', '/api/trial/' + seg(feature)); },
+    /** PUT /api/notify/prefs { pref, enabled } -> { ok, pref, enabled }. (Mã máy chủ đọc khoá "enabled", không phải "value" như đặc tả.) */
+    setNotifyPref: function (pref, enabled) { return request('PUT', '/api/notify/prefs', null, { pref: pref, enabled: !!enabled }); },
+
     /** POST /api/viewings { client_id, client_name, listing_ids, scheduled_at (epoch giây), notes } */
     createViewing: function (body) { return request('POST', '/api/viewings', null, body); },
     /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count } */
