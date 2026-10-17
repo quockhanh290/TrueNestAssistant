@@ -48,17 +48,24 @@ def _norm(text):
     return text.lower()
 
 
+def _parse_number(num):
+    """Read decimal or consistently-grouped thousands separators."""
+    if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", num):
+        return float(num.replace(",", "").replace(".", ""))
+    return float(num.replace(",", "."))
+
+
 def parse_price(text):
     """12tr, 12 triệu, 12,000,000, 12.000.000, $500 -> VND float."""
     t = _norm(text)
     # "12tr" / "12 tr" / "12triệu" / "12 triệu"
     m = re.search(
-        r"(\d+(?:[.,]\d+)?)\s*(?:triệu|trieuj|mil|tr)"
+        r"(\d+(?:[.,]\d+)?)\s*(?:triệu\b|trieu\b|trieuj\b|mil\b|củ\b|tr(?![^\W\d_]))"
         r"(?:(\d{1,3})(?!\d|[^\W\d_])| (\d{1,3})(?=$|[^\w\s]|\r?\n))?",
         t,
     )
     if m:
-        value = float(m.group(1).replace(",", ".")) * 1_000_000
+        value = _parse_number(m.group(1)) * 1_000_000
         trailing = m.group(2) or m.group(3)
         if trailing:
             value += int(trailing) * 10 ** (6 - len(trailing))
@@ -66,7 +73,7 @@ def parse_price(text):
     # "$500" / "500$" / "500 usd"
     m = re.search(r"\$\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:usd|\$)", t)
     if m:
-        val = float((m.group(1) or m.group(2)).replace(",", "."))
+        val = _parse_number(m.group(1) or m.group(2))
         return val * 25_000, "medium"  # rough USD->VND
     # "Rent: 18,500,000" / "rent 18500000" (English prefix)
     m = re.search(r"(?:rent|price)\s*[:\-]?\s*(\d[\d.,]{5,})", t)
@@ -77,10 +84,10 @@ def parse_price(text):
     if m:
         return float(m.group(1).replace(",", "").replace(".", "")), "medium"
     # "18,500,000 VND/month" / "18,500,000 VND" / "18.5M VND"
-    m = re.search(r"(\d{1,3}(?:[.,]\d{3})+)\s*(?:vnd|vnđ|đồng)?\s*(?:/month|/mo|/tháng|/thang)?", t)
+    m = re.search(r"(\d{1,3}(?:[.,]\d{3})+)(?!\s*m2\b)\s*(?:vnd|vnđ|đồng)?\s*(?:/month|/mo|/tháng|/thang)?", t)
     if m:
         return float(m.group(1).replace(",", "").replace(".", "")), "medium"
-    m = re.search(r"(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|vnd|/tháng|/thang)?", t)
+    m = re.search(r"(\d{1,3}(?:[.,]\d{3})+)(?!\s*m2\b)\s*(?:đ|vnd|/tháng|/thang)?", t)
     if m:
         return float(m.group(1).replace(",", "").replace(".", "")), "medium"
     return None, None
@@ -138,9 +145,12 @@ def parse_bathrooms(text):
 
 def parse_area(text):
     t = _norm(text)
-    m = re.search(r"(\d+(?:[.,]\d+)?)\s*m2", t)
+    m = re.search(r"(\d[\d.,]*)\s*m2\b", t)
     if m:
-        return float(m.group(1).replace(",", ".")), "high"
+        try:
+            return _parse_number(m.group(1)), "high"
+        except ValueError:
+            pass
     return None, None
 
 
@@ -295,7 +305,7 @@ def parse_availability(text):
 def parse_deposit_lease(text):
     t = _norm(text)
     out = {}
-    m = re.search(r"cọc\s*(\d+)", t)
+    m = re.search(r"cọc\s*(\d+)\s*(?:tháng|thang|th)\b", t)
     if m:
         out["deposit_months"] = (int(m.group(1)), "high")
     m = re.search(r"(?:hđ|hợp đồng|hop dong)\s*(\d+)\s*(?:-\s*(\d+))?\s*tháng", t)

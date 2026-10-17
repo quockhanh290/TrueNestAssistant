@@ -195,7 +195,7 @@ def clean_text(raw):
 # ---------------------------------------------------------------- 2. normalize_phone
 
 def normalize_phone(text):
-    """Extract Vietnamese mobile numbers, normalized to 0xxxxxxxxx.
+    """Extract valid Vietnamese mobiles and landlines without truncating.
 
     Handles: o/O between digits (O9O5 -> 0905), teencode spacing
     ("0 9 0 . 5 . . ."), +84 / 84 prefixes. Returns deduplicated list.
@@ -205,17 +205,21 @@ def normalize_phone(text):
         return []
     # letter o/O adjacent to a digit is a disguised zero
     t = re.sub(r"(?<=\d)[oO]|[oO](?=\d)", "0", text)
-    # candidate: leading 0 / +84 / 84, then 9 more digits with separators
-    pat = re.compile(r"(?:\+?84|0)(?:[\s.\-–—_~*]*\d){9}")
+    # Candidate: a domestic 0 or international 84 prefix, followed by the
+    # 9--10 digits needed for a mobile (10 total) or 02 landline (11 total).
+    # The final guard also rejects an extra digit separated by punctuation.
+    separators = r"[\s.\-–—_~*]*"
+    pat = re.compile(
+        rf"(?<!\d)(?:\+?84|0)(?:{separators}\d){{9,10}}(?!{separators}\d)"
+    )
     found = []
     for m in pat.finditer(t):
         digits = re.sub(r"\D", "", m.group(0))
-        if digits.startswith("84") and len(digits) == 11:
+        if digits.startswith("84"):
             digits = "0" + digits[2:]
-        elif digits.startswith("84") and len(digits) == 12:
-            # +84 captured without plus: 84905123456 -> 11 digits
-            digits = "0" + digits[2:]
-        if re.fullmatch(r"0\d{9}", digits) and digits not in found:
+        valid_mobile = re.fullmatch(r"0(?:3|5|7|8|9)\d{8}", digits)
+        valid_landline = re.fullmatch(r"02\d{9}", digits)
+        if (valid_mobile or valid_landline) and digits not in found:
             found.append(digits)
     return found
 
