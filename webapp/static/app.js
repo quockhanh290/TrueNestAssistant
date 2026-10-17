@@ -441,6 +441,7 @@
 
   // ---------- edit view ----------
   var editReturnTo = null;  // {view: "propose", requestId} or null
+  var originalDescription = "";
   function openEdit(id, returnTo) {
     currentId = id;
     editReturnTo = returnTo || null;
@@ -459,7 +460,8 @@
       document.getElementById("f-furnished").value = d.furnishing || "";
       document.getElementById("f-pet").value =
         d.pet_friendly === true ? "1" : d.pet_friendly === false ? "0" : "";
-      document.getElementById("f-desc").value = d.raw_text || "";
+      originalDescription = d.description || "";
+      document.getElementById("f-desc").value = originalDescription;
       show("view-edit");
     }).catch(function () { toast("Không tải được thông tin"); });
   }
@@ -483,12 +485,13 @@
       district: document.getElementById("f-district").value.trim(),
       deposit: document.getElementById("f-deposit").value.trim(),
       furnished: document.getElementById("f-furnished").value,
-      description: document.getElementById("f-desc").value.trim(),
     };
     var br = document.getElementById("f-bedrooms").value;
     fields.bedrooms = br === "" ? null : parseFloat(br);
     var pet = document.getElementById("f-pet").value;
     fields.pet_friendly = pet === "" ? null : pet === "1";
+    var description = document.getElementById("f-desc").value.trim();
+    if (description !== originalDescription.trim()) fields.description = description;
     // drop empty strings (keep nulls for numeric clears)
     Object.keys(fields).forEach(function (k) {
       if (fields[k] === "") fields[k] = null;

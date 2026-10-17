@@ -314,14 +314,31 @@ async def _handle_add_deal(update, ctx, ad, text):
     # and an ambiguous reply ("7.500.000k", "15") is asked again instead
     # of being booked as a shortened number.
     val = money.parse_money(text)
-    if not val:
+    # Let the shared validator give its precise retry prompt for zero instead
+    # of treating it as an unreadable amount.
+    if val is None and re.fullmatch(r"0+(?:[.,]0+)?(?:\s*(?:k|nghìn|ngàn|nghin|ngan))?", t):
+        val = 0
+    if val is None:
         await update.message.reply_text(
             "Em chưa hiểu số tiền, anh nhập lại giúp em nhé?"
             " (vd: 15tr, 15tr5, 500k, 1,5 tỷ)")
         return True
-    result = write_core.record_deal(
-        uid, client_id=ad.get("client_id"), client_name=ad.get("client_name") or "",
-        listing_id=ad.get("listing_id"), commission_vnd=val)
+    try:
+        result = write_core.record_deal(
+            uid, client_id=ad.get("client_id"), client_name=ad.get("client_name") or "",
+            listing_id=ad.get("listing_id"), commission_vnd=val)
+    except db.FieldError as exc:
+        if exc.reason == "must_be_positive":
+            message = "Hoa hồng phải lớn hơn 0, anh nhập lại giúp em nhé."
+        elif exc.reason == "out_of_range":
+            message = "Hoa hồng chỉ trong khoảng 100 nghìn đến 5 tỷ, anh nhập lại giúp em nhé."
+        elif exc.reason == "price_maybe_millions":
+            suggested = f"{exc.suggested_value / 1_000_000:g}" if exc.suggested_value else ""
+            message = f"Ý anh là {suggested} triệu?"
+        else:
+            message = "Số hoa hồng chưa đúng, anh nhập lại giúp em nhé."
+        await update.message.reply_text(message)
+        return True
     deal_id = result.get("deal_id")
     if not deal_id:
         ctx.user_data.pop("adding_deal", None)

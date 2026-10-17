@@ -14,6 +14,56 @@ import server
 
 
 class TestReadRoutes(HTTPCase):
+    def test_profile_home_and_listings_all_exclude_deleted_listing_counts(self):
+        self.world()
+        for _ in range(3):
+            db.create_listing(A, status="deleted", parsed={"price_vnd": 10_000_000})
+        status, profile = self.req("GET", "/api/profile")
+        self.assertEqual(status, 200, profile)
+        status, home = self.req("GET", "/api/today")
+        self.assertEqual(status, 200, home)
+        status, listings = self.req("GET", "/api/listings?limit=1")
+        self.assertEqual(status, 200, listings)
+        self.assertEqual(profile["stats"]["total_listings"], listings["total"])
+        self.assertEqual(home["counts"]["listings"], listings["total"])
+        self.assertEqual(home["status_counts"], listings["status_counts"])
+
+    def test_today_status_counts_equal_listings_status_counts(self):
+        self.world()
+        db.create_listing(A, status="negotiating", parsed={"price_vnd": 11_000_000})
+        db.create_listing(A, status="deleted", parsed={"price_vnd": 12_000_000})
+        _, today = self.req("GET", "/api/today")
+        _, listings = self.req("GET", "/api/listings?limit=1")
+        self.assertEqual(today["status_counts"], listings["status_counts"])
+
+    def test_deals_months_uses_one_summary_and_matches_month_responses(self):
+        import datetime as dt
+        from db import vntime
+        self.world()
+        now = vntime.now()
+        current = dt.datetime(now.year, now.month, 10)
+        previous = dt.datetime(now.year if now.month > 1 else now.year - 1,
+                               now.month - 1 if now.month > 1 else 12, 10)
+        paid = db.create_deal(A, client_name="paid", commission_vnd=2_000_000,
+                              closed_at=vntime.to_ts(current))
+        db.mark_deal_paid(paid)
+        db.create_deal(A, client_name="owed", commission_vnd=3_000_000,
+                       closed_at=vntime.to_ts(previous))
+        status, data = self.req("GET", "/api/deals?months=2")
+        self.assertEqual(status, 200, data)
+        self.assertEqual(len(data["by_month"]), 2)
+        for row in data["by_month"]:
+            status, single = self.req("GET", "/api/deals?month=" + row["month"])
+            self.assertEqual(status, 200, single)
+            self.assertEqual(row["paid_count"], len(single["closed"]))
+            self.assertEqual(row["paid_commission_vnd"], single["month_total"])
+            self.assertEqual(row["owed_count"], len(single["negotiating"]))
+            self.assertEqual(row["owed_commission_vnd"], sum(
+                d["commission_vnd"] for d in single["negotiating"]))
+        for invalid in ("0", "13", "x"):
+            status, body = self.req("GET", "/api/deals?months=" + invalid)
+            self.assertEqual((status, body["error"]), (400, "bad_field"))
+
     def test_enriched_reads_and_booking_list_are_owned_and_side_effect_free(self):
         ids = self.world()
         db.update_broker(A, tier="pro", tier_expires_at=time.time() - 1)

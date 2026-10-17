@@ -140,6 +140,7 @@ from .viewings import (
 from .deals import (
     count_listings_created,
     create_deal,
+    deal_month_summaries,
     deal_exists,
     deals_closed_between,
     delete_deal,
@@ -423,6 +424,7 @@ __all__ = [
     "viewings_between",
     "count_listings_created",
     "create_deal",
+    "deal_month_summaries",
     "deal_exists",
     "deals_closed_between",
     "delete_deal",

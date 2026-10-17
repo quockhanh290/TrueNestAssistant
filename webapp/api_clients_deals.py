@@ -328,13 +328,49 @@ def list_viewings_api(broker_id, scope="upcoming"):
 
 # ---------------------------------------------------------------- deals / commission
 
-def list_deals_api(broker_id, month=None):
+def list_deals_api(broker_id, month=None, months=None):
     """GET /api/deals — deals with monthly summary.
 
     month: "YYYY-MM" or None for current month.
     """
     import datetime as _dt
     from db import vntime
+    if months is not None:
+        try:
+            months = int(months)
+        except (TypeError, ValueError):
+            return {"error": "bad_field", "field": "months"}, 400
+        if not 1 <= months <= 12:
+            return {"error": "bad_field", "field": "months"}, 400
+        now = vntime.now()
+        end_month = _dt.datetime(now.year, now.month, 1)
+        start_year = end_month.year
+        start_month = end_month.month - months + 1
+        while start_month <= 0:
+            start_year -= 1
+            start_month += 12
+        start_month_dt = _dt.datetime(start_year, start_month, 1)
+        next_month = end_month.month + 1
+        next_year = end_month.year + (1 if next_month > 12 else 0)
+        next_month = 1 if next_month > 12 else next_month
+        by_month = db.deal_month_summaries(
+            broker_id, vntime.to_ts(start_month_dt),
+            vntime.to_ts(_dt.datetime(next_year, next_month, 1)))
+        rows = {row["month"]: row for row in by_month}
+        result = []
+        for offset in range(months - 1, -1, -1):
+            m = end_month.month - offset
+            y = end_month.year
+            while m <= 0:
+                y -= 1
+                m += 12
+            key = f"{y:04d}-{m:02d}"
+            result.append(rows.get(key, {"month": key, "paid_count": 0,
+                                         "paid_commission_vnd": 0,
+                                         "owed_count": 0,
+                                         "owed_commission_vnd": 0}))
+        return {"by_month": result}, 200
+
     # month boundaries are Vietnam midnights, not the host's
     if month:
         try:
@@ -422,7 +458,9 @@ def get_profile_api(broker_id):
     score = utils.broker_profile_score(broker_id)
     stats = {}
     try:
-        listings = db.list_broker_listings(broker_id, limit=10000, offset=0)
+        listings = db.list_broker_listings(
+            broker_id, limit=10000, offset=0,
+            statuses=tuple(s for s in db.LISTING_STATUSES if s != "deleted"))
         stats["total_listings"] = len(listings)
         stats["active_listings"] = len(
             [l for l in listings if l.get("status") in ("submitted",)])

@@ -913,8 +913,9 @@ def get_today(broker_id):
     stale = sum(1 for l in active if (db.confirmed_ts(l) or 0) < cutoff)
 
     # -- counts: same db calls (and limits) as the single APIs
+    status_counts = db.listing_status_counts(broker_id)
     counts = {
-        "listings": sum(db.listing_status_counts(broker_id).values()),
+        "listings": sum(status_counts.values()),
         "clients": sum(db.client_status_counts(broker_id).values()),
         "viewings_upcoming": len(db.list_viewings(
             broker_id, upcoming_only=True, limit=10000)),
@@ -926,5 +927,6 @@ def get_today(broker_id):
         "viewings": viewings,
         "followups": followups,
         "stale_listings": {"count": stale, "window_days": window},
+        "status_counts": status_counts,
         "counts": counts,
     }, 200
