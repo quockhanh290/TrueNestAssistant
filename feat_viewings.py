@@ -11,6 +11,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import write_core
 from db import vntime
 import parser as listing_parser
 from normalize import normalize_phone
@@ -362,12 +363,10 @@ async def vw_confirm(update, ctx):
     # the picked date/time is a Vietnam wall clock, not the host's
     dt = datetime.datetime.strptime(sched["date"] + sched["time"],
                                     "%Y%m%d%H%M")
-    vid = db.create_viewing(uid, client_id=sched.get("client_id"),
-                            client_name=sched.get("client_name") or "",
-                            listing_ids=sched["listing_ids"],
-                            scheduled_at=vntime.to_ts(dt))
-    if sched.get("client_id"):
-        db.touch_contact(sched["client_id"], broker_id=uid)
+    result = write_core.schedule_viewing(
+        uid, client_id=sched.get("client_id"),
+        client_name=sched.get("client_name") or "", listing_ids=sched["listing_ids"],
+        scheduled_at=vntime.to_ts(dt), fill_client_name=False)
     n = len(sched["listing_ids"])
     await q.edit_message_text(
         f"Đã đặt lịch xem {n} căn ✓",

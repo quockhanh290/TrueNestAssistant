@@ -14,6 +14,7 @@ from telegram.ext import ContextTypes
 import config
 import db
 import feat_premium
+import write_core
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -499,7 +500,14 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                                          chat_id, uid,
                                          reply_to_message_id)
             return False
-    db.set_listing_status(listing_id, "submitted", changed_by="bot")
+    # Intake has already asked at most MAX_MISSING_QUESTIONS.  Do not reopen
+    # that gate here: HEAD submitted after those answers even if, for example,
+    # a third missing field (photos) remained unasked.
+    result = write_core.submit_listing(uid, listing_id, changed_by="bot",
+                                       duplicate_action="new",
+                                       check_missing=False)
+    if not result.get("submitted"):
+        return False
     # Referral auto-check: if this broker was invited and now qualifies,
     # run fraud checks and credit the inviter (Khanh 2026-10-16).
     try:
@@ -507,17 +515,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
         await on_listing_submitted(ctx, uid)
     except Exception:
         log.warning("referral auto-check failed", exc_info=True)
-    # auto-generate Vietnamese FB post and save with the listing.
-    # Silent — broker sees it in the ✍️ write menu. Other languages
-    # are generated on demand from there.
-    from feat_write import generate_post  # lazy: avoid cycle
-    try:
-        post_vi = generate_post(l, "vi")
-        if post_vi and post_vi.strip():
-            db.save_post(listing_id, post_vi.strip(), "vi")
-    except Exception:
-        log.warning("auto-generate vi post failed for %s", listing_id,
-                    exc_info=True)
+    # Vietnamese post generation/storage is now part of write_core.
     # Upload photos to R2 in the background so the web app can display
     # them. Non-blocking — the bot responds immediately; failures are
     # logged and the listing still works via Telegram file_id.

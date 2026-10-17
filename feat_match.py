@@ -908,15 +908,42 @@ async def process_outbox_notifications(ctx):
                             parse_mode="HTML")
                     except Exception as e2:
                         log.warning("premium request DM failed: %s", e2)
+            elif n["ntype"] == "referral_check":
+                broker_id = (n.get("payload") or {}).get("broker_id")
+                if broker_id:
+                    import feat_referral
+                    await feat_referral.on_listing_submitted(ctx, broker_id)
+            elif n["ntype"] == "deal_fee_instructions":
+                payload = n.get("payload") or {}
+                broker_id, deal_id = payload.get("broker_id"), payload.get("deal_id")
+                deal = db.get_deal(deal_id) if deal_id else None
+                if broker_id and deal and deal.get("broker_id") == broker_id:
+                    import feat_payment
+                    await ctx.bot.send_message(
+                        chat_id=broker_id,
+                        text=feat_payment.payment_instructions_text(deal),
+                        parse_mode="HTML")
+                elif broker_id and deal:
+                    log.warning("outbox %s dropped: deal %s belongs to another broker",
+                                n.get("id"), deal_id)
+            else:
+                log.error("outbox notification %s has unknown kind %r; dropping",
+                          n.get("id"), n.get("ntype"))
         except Exception as e:
             log.warning("outbox notification %s failed (dropped): %s",
                         n.get("id"), e)
         finally:
-            # Mark done regardless of type/outcome (unknown types dropped)
+            # Mark done regardless of type/outcome. Unknown kinds are logged
+            # once and dropped so 20 bad rows cannot starve the queue.
             try:
                 db.mark_notification_sent(n["id"])
             except Exception as e3:
                 log.warning("outbox mark %s failed: %s", n.get("id"), e3)
+    # Continue with the next oldest page in this dispatcher tick.  In
+    # particular, a page of now-dropped unknown rows must not delay a valid
+    # twenty-first notification until the next poll.
+    if db.pop_unsent_notifications(limit=1):
+        await process_outbox_notifications(ctx)
 
 
 async def match_pick_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

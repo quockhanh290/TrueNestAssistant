@@ -12,6 +12,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import write_core
 from feat_clients import client_html, require_owned_client
 from db import money, vntime
 import parser as listing_parser
@@ -318,26 +319,22 @@ async def _handle_add_deal(update, ctx, ad, text):
             "Em chưa hiểu số tiền, anh nhập lại giúp em nhé?"
             " (vd: 15tr, 15tr5, 500k, 1,5 tỷ)")
         return True
-    deal_id = db.create_deal(uid, client_id=ad.get("client_id"),
-                             client_name=ad.get("client_name") or "",
-                             listing_id=ad.get("listing_id"),
-                             commission_vnd=val)
+    result = write_core.record_deal(
+        uid, client_id=ad.get("client_id"), client_name=ad.get("client_name") or "",
+        listing_id=ad.get("listing_id"), commission_vnd=val)
+    deal_id = result.get("deal_id")
     if not deal_id:
         ctx.user_data.pop("adding_deal", None)
         await update.message.reply_text(
             "Deal này đã được lưu trước đó rồi ạ.", reply_markup=MENU_KB)
         return True
-    c = db.get_client(ad["client_id"], broker_id=uid) \
-        if ad.get("client_id") else None
-    if c and c["status"] != "rented":
-        db.update_client(ad["client_id"], broker_id=uid, status="rented")
     ctx.user_data.pop("adding_deal", None)
     await update.message.reply_text(
         f"Đã lưu deal ✓ Hoa hồng {fmt_price(val)} 🎉",
         reply_markup=MENU_KB)
     # Ask for the platform fee transfer + receipt photo.
     import feat_payment  # lazy: avoid cycle
-    deal = db.get_deal(deal_id)
+    deal = result.get("deal")
     if deal:
         await update.message.reply_text(
             feat_payment.payment_instructions_text(deal),

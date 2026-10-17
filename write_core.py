@@ -1,0 +1,131 @@
+"""Pure write workflows shared by Telegram and the mini app.
+
+This module deliberately has no Telegram imports and performs no I/O other
+than the database writes that make up the workflows.
+"""
+import logging
+
+import config
+import db
+
+
+log = logging.getLogger(__name__)
+
+
+def _critical_missing(listing):
+    parsed = listing.get("parsed") or {}
+    missing = []
+    if not parsed.get("price_vnd"):
+        missing.append("price_vnd")
+    if not parsed.get("primary_phone"):
+        missing.append("primary_phone")
+    if not (listing.get("photo_file_ids") or []):
+        missing.append("photos")
+    return [m for m in missing if m in config.CRITICAL_FIELDS][:config.MAX_MISSING_QUESTIONS]
+
+
+def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=None,
+                   parsed=None, missing_fields=None, content_hash=None,
+                   changed_by="bot", duplicate_action="ask", duplicate_of=None,
+                   lenient=False, check_missing=True):
+    """Create/finalise a listing and return a plain description of the result.
+
+    ``ask`` leaves a detected duplicate draft untouched; ``new`` submits it;
+    ``link`` records the supplied original as ``duplicate_of`` and keeps the
+    draft, exactly like the Telegram duplicate button.
+    """
+    if listing_id is None:
+        listing_id = db.create_listing(
+            broker_id, raw_text=raw_text, photo_file_ids=photo_file_ids or [],
+            parsed=parsed or {}, missing_fields=missing_fields or [],
+            status="draft", content_hash=content_hash, lenient=lenient)
+        if lenient:
+            listing_id = listing_id[0]
+    listing = db.get_listing(listing_id)
+    if not listing or listing.get("broker_id") != broker_id:
+        return {"ok": False, "kind": "not_found"}
+
+    if check_missing:
+        retained = [m for m in listing.get("missing_fields", [])
+                    if m not in config.CRITICAL_FIELDS]
+        missing = _critical_missing(listing)
+        stored_missing = list(dict.fromkeys(retained + missing))
+        db.update_listing(listing_id, missing_fields=stored_missing)
+        if missing:
+            db.set_listing_status(listing_id, "pending_info", changed_by=changed_by)
+            return {"ok": True, "kind": "pending_info", "listing_id": listing_id,
+                    "missing_fields": missing, "submitted": False,
+                    "enqueue_referral_check": False}
+
+    exact = (db.find_exact_duplicate_by_hash(broker_id, listing.get("content_hash"),
+                                              exclude_id=listing_id)
+             if listing.get("content_hash") else None)
+    potential = None
+    if not exact:
+        matches = db.find_potential_duplicates(broker_id, listing.get("parsed") or {},
+                                               exclude_id=listing_id)
+        potential = matches[0] if matches else None
+    duplicate = exact or potential
+    if duplicate and duplicate_action == "ask":
+        return {"ok": True, "kind": "possible_duplicate", "listing_id": listing_id,
+                "duplicate": duplicate, "submitted": False,
+                "enqueue_referral_check": False}
+    if duplicate_action == "link":
+        target = duplicate_of or (duplicate.get("id") if duplicate else None)
+        if target:
+            db.update_listing(listing_id, duplicate_of=target)
+        return {"ok": True, "kind": "linked_duplicate", "listing_id": listing_id,
+                "duplicate_of": target, "submitted": False,
+                "enqueue_referral_check": False}
+    if duplicate_action not in ("new", "ask", "link"):
+        return {"ok": False, "kind": "bad_duplicate_action"}
+
+    db.set_listing_status(listing_id, "submitted", changed_by=changed_by)
+    post_saved = False
+    try:
+        from feat_write import generate_post
+        post = generate_post(db.get_listing(listing_id), "vi")
+        if post and post.strip():
+            db.save_post(listing_id, post.strip(), "vi")
+            post_saved = True
+    except Exception:
+        # Post generation has always been best-effort in the bot flow.
+        log.warning(
+            "auto-generate vi post failed for %s", listing_id, exc_info=True)
+    return {"ok": True, "kind": "submitted", "listing_id": listing_id,
+            "submitted": True, "post_saved": post_saved,
+            "enqueue_referral_check": True}
+
+
+def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=None,
+                     scheduled_at=None, notes="", fill_client_name=True):
+    """Create a viewing and record contact; never schedules reminders."""
+    client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    if client_id and not client:
+        return {"ok": False, "kind": "not_found"}
+    name = client_name or (client.get("name", "") if client and fill_client_name else "")
+    viewing_id = db.create_viewing(broker_id, client_id=client_id, client_name=name,
+                                   listing_ids=listing_ids or [], scheduled_at=scheduled_at,
+                                   notes=notes)
+    if client_id:
+        db.touch_contact(client_id, broker_id=broker_id)
+    return {"ok": bool(viewing_id), "kind": "scheduled" if viewing_id else "not_found",
+            "viewing_id": viewing_id, "client_name": name}
+
+
+def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
+                commission_vnd=None, closed_at=None, notes=""):
+    """Create a deal, close the client, and expose data for caller-owned UI."""
+    deal_id = db.create_deal(broker_id, client_id=client_id, client_name=client_name,
+                             listing_id=listing_id, commission_vnd=commission_vnd,
+                             closed_at=closed_at, notes=notes)
+    if not deal_id:
+        return {"ok": False, "kind": "duplicate_deal", "deal_id": None,
+                "enqueue_deal_fee_instructions": False}
+    client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    if client and client.get("status") != "rented":
+        db.update_client(client_id, broker_id=broker_id, status="rented")
+    deal = db.get_deal(deal_id)
+    return {"ok": True, "kind": "created", "deal_id": deal_id, "deal": deal,
+            "commission_vnd": commission_vnd,
+            "enqueue_deal_fee_instructions": True}
