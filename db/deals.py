@@ -5,7 +5,7 @@ from .listings import get_listing
 from .clients import list_clients
 import uuid
 
-from .validate import to_epoch, to_number
+from .validate import to_epoch, commission_money
 
 
 
@@ -40,7 +40,7 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                 commission_vnd=None, closed_at=None, notes="", path=None):
     now = _now()
     # "15tr5" goes through the same money reader as the bot's commission step
-    commission_vnd = to_number(commission_vnd, "commission_vnd", money=True)
+    commission_vnd = commission_money(commission_vnd)
     closed_at = to_epoch(closed_at, "closed_at")
     with closing(connect(path)) as conn:
         # Serialize the ownership/dedup check with the insert.  This protects

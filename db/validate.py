@@ -25,10 +25,59 @@ _FALSE = {"false", "0", "no", "off"}
 class FieldError(ValueError):
     """A value for `field` cannot be stored. reason: short machine word."""
 
-    def __init__(self, field, reason="bad_type"):
+    def __init__(self, field, reason="bad_type", suggested_value=None,
+                 fields=None):
         super().__init__(f"{field}: {reason}")
         self.field = field
         self.reason = reason
+        self.suggested_value = suggested_value
+        # Keep the original single-field attributes for bot callers, while
+        # allowing HTTP to report every independently-invalid form control.
+        self.fields = fields or [{"field": field, "reason": reason}]
+
+
+def combined_field_error(errors):
+    """Turn several FieldErrors into the backwards-compatible first error."""
+    first = errors[0]
+    return FieldError(first.field, first.reason, first.suggested_value,
+                      [{"field": e.field, "reason": e.reason}
+                       for e in errors])
+
+
+def client_money(value, field):
+    amount = to_number(value, field, money=True)
+    if amount is None:
+        return None
+    if 0 < amount < 1_000:
+        raise FieldError(field, "price_maybe_millions", int(amount * 1_000_000))
+    if not 1_000_000 <= amount <= 200_000_000:
+        raise FieldError(field, "out_of_range")
+    return amount
+
+
+def commission_money(value, field="commission_vnd"):
+    amount = to_number(value, field, money=True)
+    if amount is None:
+        raise FieldError(field, "required")
+    if amount <= 0:
+        raise FieldError(field, "must_be_positive")
+    if amount < 1_000:
+        raise FieldError(field, "price_maybe_millions", int(amount * 1_000_000))
+    if not 100_000 <= amount <= 5_000_000_000:
+        raise FieldError(field, "out_of_range")
+    return amount
+
+
+def iso_date(value, field):
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str):
+        raise FieldError(field, "bad_date")
+    try:
+        _dt.date.fromisoformat(value)
+    except ValueError:
+        raise FieldError(field, "bad_date") from None
+    return value
 
 
 def _is_num(v):

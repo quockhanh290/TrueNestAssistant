@@ -90,6 +90,7 @@ def listing_detail(row):
     score, missing = master_schema.quality_score(p, photo_count)
     d.update({
         "raw_text": row.get("raw_text", ""),
+        "description": p.get("description", ""),
         "address": p.get("street"),
         "building_name": p.get("building_name"),
         "furnishing": p.get("furnishing"),
@@ -280,7 +281,7 @@ EDITABLE_FIELDS = {
     "house_floors", "property_type", "furnishing", "furnished",
     "pet_friendly", "primary_phone", "deposit_months", "deposit",
     "available_from", "min_lease_months", "electricity_price",
-    "water_price", "description",
+    "water_price", "description", "private_note",
 }
 
 
@@ -294,8 +295,13 @@ def update_listing(broker_id, listing_id, fields):
     # float() could not read was skipped silently and the reply was 200.
     from db.listings import _check_parsed_value
     checked = {}
+    unknown = set(fields or {}) - EDITABLE_FIELDS
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(name, "unknown_field")
+                                    for name in sorted(unknown)])
     for name, value in (fields or {}).items():
-        if name in EDITABLE_FIELDS and name != "description":
+        if name in EDITABLE_FIELDS and name not in ("description", "private_note"):
             checked[name] = _check_parsed_value(name, value)
     updated = []
     for name, value in (fields or {}).items():

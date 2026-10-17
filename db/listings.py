@@ -139,10 +139,13 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
                "photo_phashes",
                "parsed", "missing_fields",
                "status", "view_count", "inquiry_count", "duplicate_of",
-               "content_hash", "saved_post"}
+               "content_hash", "saved_post", "private_note"}
     json_fields = {"photo_file_ids", "photo_urls", "photo_hashes",
                    "photo_phashes",
                    "parsed", "missing_fields"}
+    unknown = set(fields) - allowed
+    if unknown:
+        raise FieldError(sorted(unknown)[0], "unknown_field")
     if "status" in fields:
         choice(fields["status"], "status", LISTING_STATUSES)
     dropped = []
@@ -272,6 +275,18 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
     """
     if field == "description" and value is None:
         value = ""
+    if field == "private_note":
+        if not isinstance(value, str):
+            raise FieldError(field, "bad_text")
+        with closing(connect(path)) as conn:
+            row = conn.execute("SELECT private_note FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
+            if not row:
+                return False
+            now = _now()
+            _log_field_edit(conn, listing_id, field, row["private_note"], value, changed_by, now)
+            conn.execute("UPDATE tg_listings SET private_note = ?, updated_at = ? WHERE id = ?", (value, now, listing_id))
+            conn.commit()
+            return True
     value = _check_parsed_value(field, value)
     with closing(connect(path)) as conn:
         row = conn.execute(
@@ -291,10 +306,11 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
 
         if field == "description":
             _log_field_edit(conn, listing_id, "description",
-                            row["raw_text"], value, changed_by, now)
+                            parsed.get("description"), value, changed_by, now)
+            parsed["description"] = value
             conn.execute(
-                "UPDATE tg_listings SET raw_text = ?, updated_at = ? WHERE id = ?",
-                (value, now, listing_id),
+                "UPDATE tg_listings SET parsed = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(parsed, ensure_ascii=False), now, listing_id),
             )
             if _filled(value) and "description" in missing:
                 missing.remove("description")

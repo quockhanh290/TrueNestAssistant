@@ -60,6 +60,18 @@ def client_html(value):
     return html.escape(str(value or ""), quote=False)
 
 
+def _client_field_error_message(exc):
+    """A retryable Vietnamese prompt for validation on client bot flows."""
+    if exc.reason == "out_of_range":
+        return "Giá trị này ngoài khoảng cho phép: 1 triệu đến 200 triệu/tháng. Anh nhập lại nhé."
+    if exc.reason == "min_gt_max":
+        return "Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. Anh nhập lại giúp em nhé."
+    if exc.reason == "price_maybe_millions":
+        value = f"{exc.suggested_value / 1_000_000:g} triệu" if exc.suggested_value else ""
+        return f"Ý anh là {value}?"
+    return "Thông tin này chưa đúng, anh nhập lại giúp em nhé."
+
+
 async def require_owned_client(target, ctx, uid, client_id, *step_keys):
     """Return this broker's client or give the same opaque missing reply.
 
@@ -624,11 +636,18 @@ async def _handle_add_client(update, ctx, addc, text):
 
 
 async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
-    cid = db.create_client(
-        uid, name=addc.get("name", ""), phone=addc.get("phone", ""),
-        requirements_raw=addc.get("requirements_raw", ""),
-        requirements=addc.get("requirements") or {},
-        urgency=urgency)
+    try:
+        cid = db.create_client(
+            uid, name=addc.get("name", ""), phone=addc.get("phone", ""),
+            requirements_raw=addc.get("requirements_raw", ""),
+            requirements=addc.get("requirements") or {},
+            urgency=urgency)
+    except db.FieldError as exc:
+        addc["step"] = "req"
+        send = (update_or_msg.edit_message_text if hasattr(update_or_msg, "edit_message_text")
+                else update_or_msg.reply_text)
+        await send(_client_field_error_message(exc))
+        return
     ctx.user_data.pop("adding_client", None)
     urg_e = CLIENT_URGENCY_EMOJI.get(urgency, "🟡")
     text = (f"Em đã lưu khách <b>{client_html(addc.get('name'))}</b> "
@@ -719,11 +738,16 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
 
     if data == "clients:pasteok":
         # Save the client, then ask for extra requirements before matching.
-        cid = db.create_client(
-            uid, name=parsed.get("name", ""), phone=parsed.get("phone", ""),
-            requirements_raw=parsed.get("requirements_raw", ""),
-            requirements=parsed.get("requirements") or {},
-            urgency=parsed.get("urgency") or "normal")
+        try:
+            cid = db.create_client(
+                uid, name=parsed.get("name", ""), phone=parsed.get("phone", ""),
+                requirements_raw=parsed.get("requirements_raw", ""),
+                requirements=parsed.get("requirements") or {},
+                urgency=parsed.get("urgency") or "normal")
+        except db.FieldError as exc:
+            addc["step"] = "paste_confirm"
+            await q.message.reply_text(_client_field_error_message(exc))
+            return
         ctx.user_data.pop("adding_client", None)
         c = db.get_client(cid)
         ctx.user_data["client_extra_req"] = {"client_id": cid}
@@ -793,7 +817,11 @@ async def _handle_extra_req(update, ctx, er, text):
     new_raw = ((c.get("requirements_raw") or "") + "\n+ " + text.strip()
                ).strip()
     updates["requirements_raw"] = new_raw
-    db.update_client(cid, broker_id=uid, **updates)
+    try:
+        db.update_client(cid, broker_id=uid, **updates)
+    except db.FieldError as exc:
+        await update.message.reply_text(_client_field_error_message(exc))
+        return
     extra_keywords = list(hls) if hls else [text.strip()]
     ctx.user_data.pop("client_extra_req", None)
     c = db.get_client(cid, broker_id=uid)
@@ -1229,8 +1257,12 @@ async def _handle_edit_client(update, ctx, ced, text):
             db.update_client(client_id, broker_id=uid, phone=phones[0])
     elif field == "requirements":
         req = listing_parser.parse_query(t)
-        db.update_client(client_id, broker_id=uid, requirements_raw=t,
-                         requirements=req)
+        try:
+            db.update_client(client_id, broker_id=uid, requirements_raw=t,
+                             requirements=req)
+        except db.FieldError as exc:
+            await update.message.reply_text(_client_field_error_message(exc))
+            return
     ctx.user_data.pop("editing_client", None)
     c = db.get_client(client_id, broker_id=uid)
     await update.message.reply_text(

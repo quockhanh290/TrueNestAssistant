@@ -789,7 +789,8 @@ def _edit_current_text(l, field):
             return "Hiện tại: không nuôi pet."
         return "Hiện chưa ghi chính sách pet."
     if field == "description":
-        raw = (l.get("raw_text") or "").strip()
+        raw = ((l.get("parsed") or {}).get("description")
+               or l.get("raw_text") or "").strip()
         short = raw[:120] + ("…" if len(raw) > 120 else "")
         return f"Mô tả hiện tại: {short}" if raw else "Hiện chưa có mô tả."
     return ""

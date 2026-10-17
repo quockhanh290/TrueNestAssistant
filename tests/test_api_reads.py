@@ -127,7 +127,7 @@ class TestReadRoutes(HTTPCase):
     def test_propose_get_is_read_only_and_release_is_idempotent_and_owned(self):
         self.world()
         client_id = db.create_client(A, name="No eligible listings",
-                                     requirements={"max_price": 1})
+                                     requirements={"max_price": 1_000_000})
         request_id = db.create_match_request(A, client_id, "2PN dưới 1đ")
         db.add_match_response(request_id, A)
 

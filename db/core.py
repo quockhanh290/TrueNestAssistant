@@ -80,6 +80,9 @@ CREATE TABLE IF NOT EXISTS clients (
     viewed_listings TEXT NOT NULL DEFAULT '[]',
     sent_listings   TEXT NOT NULL DEFAULT '[]',
     client_choice   TEXT NOT NULL DEFAULT '',
+    move_in_date    TEXT,
+    pets            TEXT,
+    lease_months    INTEGER,
     created_at      REAL NOT NULL,
     updated_at      REAL NOT NULL,
     last_contact_at REAL
@@ -117,6 +120,7 @@ CREATE TABLE IF NOT EXISTS deals (
     listing_id     TEXT,
     commission_vnd REAL,
     paid           INTEGER NOT NULL DEFAULT 0,
+    received_at    REAL,
     closed_at      REAL NOT NULL,
     notes          TEXT NOT NULL DEFAULT '',
     created_at     REAL NOT NULL,
@@ -126,6 +130,12 @@ CREATE INDEX IF NOT EXISTS idx_deals_broker ON deals(broker_id);
 CREATE INDEX IF NOT EXISTS idx_deals_closed ON deals(closed_at);
 -- covers list_deals(): broker + closed_at range, ORDER BY closed_at DESC
 CREATE INDEX IF NOT EXISTS idx_deals_broker_closed ON deals(broker_id, closed_at);
+
+CREATE TABLE IF NOT EXISTS write_keys (
+    broker_id INTEGER NOT NULL, key TEXT NOT NULL, route TEXT NOT NULL,
+    body_hash TEXT NOT NULL, status_code INTEGER, response TEXT,
+    created_at REAL NOT NULL, PRIMARY KEY (broker_id, key)
+);
 
 CREATE TABLE IF NOT EXISTS templates (
     id         TEXT PRIMARY KEY,
@@ -277,6 +287,8 @@ def init_db(path=None):
         conn.executescript(SCHEMA)
         _migrate_brokers(conn)
         _migrate_clients(conn)
+        _migrate_deals_received_at(conn)
+        _migrate_listings_private_note(conn)
         _migrate_viewings(conn)
         _migrate_match_requests(conn)
         _migrate_match_responses(conn)
@@ -368,6 +380,9 @@ def _migrate_clients(conn):
             "ALTER TABLE clients ADD COLUMN client_choice"
             " TEXT NOT NULL DEFAULT ''"
         )
+    for col, ddl in (("move_in_date", "TEXT"), ("pets", "TEXT"), ("lease_months", "INTEGER")):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE clients ADD COLUMN {col} {ddl}")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_clients_urgency ON clients(urgency)"
     )
@@ -474,6 +489,18 @@ def _migrate_deals_paid(conn):
         conn.execute(
             "ALTER TABLE deals ADD COLUMN paid INTEGER NOT NULL DEFAULT 0"
         )
+
+
+def _migrate_deals_received_at(conn):
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(deals)")}
+    if "received_at" not in cols:
+        conn.execute("ALTER TABLE deals ADD COLUMN received_at REAL")
+
+
+def _migrate_listings_private_note(conn):
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "private_note" not in cols:
+        conn.execute("ALTER TABLE tg_listings ADD COLUMN private_note TEXT NOT NULL DEFAULT ''")
 
 
 def _migrate_listings_content_hash(conn):

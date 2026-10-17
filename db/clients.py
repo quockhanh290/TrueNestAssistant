@@ -5,7 +5,8 @@ import json
 import time
 import uuid
 
-from .validate import to_number
+from .validate import (to_number, client_money, iso_date, FieldError, choice,
+                       combined_field_error)
 
 
 
@@ -21,9 +22,7 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
                   status="new"):
     """Create a client. requirements is a parse_query-style filter dict.
     urgency: 'urgent' | 'normal' | 'low'."""
-    if urgency not in ("urgent", "normal", "low"):
-        urgency = "normal"
-    from .validate import choice
+    choice(urgency, "urgency", ("urgent", "normal", "low"))
     choice(status, "status", CLIENT_STATUSES)
     client_id = "cli:" + uuid.uuid4().hex[:12]
     now = _now()
@@ -32,13 +31,13 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
         conn.execute(
             "INSERT INTO clients (id, broker_id, name, phone, budget_min,"
             " budget_max, bedrooms, district, property_type, requirements_raw,"
-            " status, urgency, notes, viewed_listings, created_at, updated_at,"
+            " status, urgency, notes, move_in_date, pets, lease_months, viewed_listings, created_at, updated_at,"
             " last_contact_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '[]', ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, '[]', ?, ?, ?)",
             (client_id, broker_id, name, phone,
              r.get("min_price"), r.get("max_price"), r.get("bedrooms"),
              r.get("district"), r.get("property_type"), requirements_raw,
-             status, urgency, now, now, now),
+             status, urgency, r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), now, now, now),
         )
         conn.commit()
         conn.close()
@@ -49,11 +48,37 @@ def _typed_requirements(r):
     """min/max price as money ("15tr" -> 15e6), bedrooms as a number.
     FieldError (webapp -> 400) for anything unreadable, e.g. "2PN"."""
     r = dict(r)
+    errors = []
     for k, field in (("min_price", "budget_min"), ("max_price", "budget_max")):
         if k in r:
-            r[k] = to_number(r[k], field, money=True)
+            try:
+                r[k] = client_money(r[k], field)
+            except FieldError as e:
+                errors.append(e)
     if "bedrooms" in r:
-        r["bedrooms"] = to_number(r["bedrooms"], "bedrooms")
+        try:
+            r["bedrooms"] = to_number(r["bedrooms"], "bedrooms")
+        except FieldError as e:
+            errors.append(e)
+    if "move_in_date" in r:
+        try:
+            r["move_in_date"] = iso_date(r["move_in_date"], "move_in_date")
+        except FieldError as e:
+            errors.append(e)
+    if "pets" in r and (not isinstance(r["pets"], str) or len(r["pets"]) > 100):
+        errors.append(FieldError("pets", "bad_text"))
+    if "lease_months" in r:
+        try:
+            months = to_number(r["lease_months"], "lease_months")
+            if months is None or not months.is_integer() or not 1 <= months <= 60:
+                raise FieldError("lease_months", "out_of_range")
+            r["lease_months"] = int(months)
+        except FieldError as e:
+            errors.append(e)
+    if errors:
+        raise combined_field_error(errors)
+    if r.get("min_price") is not None and r.get("max_price") is not None and r["min_price"] > r["max_price"]:
+        raise FieldError("budget_min", "min_gt_max")
     return r
 
 
@@ -188,7 +213,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     requirement columns + requirements_raw."""
     allowed = {"name", "phone", "budget_min", "budget_max", "bedrooms",
                "district", "property_type", "requirements_raw", "status",
-               "urgency"}
+               "urgency", "notes", "move_in_date", "pets", "lease_months"}
     sets, vals = [], []
     if "requirements" in fields:
         r = fields.pop("requirements") or {}
@@ -197,17 +222,64 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         fields["bedrooms"] = r.get("bedrooms")
         fields["district"] = r.get("district")
         fields["property_type"] = r.get("property_type")
-    if "urgency" in fields and fields["urgency"] not in ("urgent", "normal",
-                                                         "low"):
-        fields["urgency"] = "normal"
+    unknown = set(fields) - allowed - {"requirements"}
+    if unknown:
+        unknown_errors = [FieldError(name, "unknown_field") for name in sorted(unknown)]
+        raise combined_field_error(unknown_errors)
+    errors = []
+    if "urgency" in fields:
+        try:
+            choice(fields["urgency"], "urgency", ("urgent", "normal", "low"))
+        except FieldError as e:
+            errors.append(e)
     if "status" in fields:
-        from .validate import choice
-        choice(fields["status"], "status", CLIENT_STATUSES)
+        try:
+            choice(fields["status"], "status", CLIENT_STATUSES)
+        except FieldError as e:
+            errors.append(e)
     for k in ("budget_min", "budget_max"):
         if k in fields:
-            fields[k] = to_number(fields[k], k, money=True)
+            try:
+                fields[k] = client_money(fields[k], k)
+            except FieldError as e:
+                errors.append(e)
     if "bedrooms" in fields:
-        fields["bedrooms"] = to_number(fields["bedrooms"], "bedrooms")
+        try:
+            fields["bedrooms"] = to_number(fields["bedrooms"], "bedrooms")
+        except FieldError as e:
+            errors.append(e)
+    if "move_in_date" in fields:
+        try:
+            fields["move_in_date"] = iso_date(fields["move_in_date"], "move_in_date")
+        except FieldError as e:
+            errors.append(e)
+    if "lease_months" in fields:
+        try:
+            months = to_number(fields["lease_months"], "lease_months")
+            if months is None:
+                fields["lease_months"] = None
+            elif not months.is_integer() or not 1 <= months <= 60:
+                raise FieldError("lease_months", "out_of_range")
+            else:
+                fields["lease_months"] = int(months)
+        except FieldError as e:
+            errors.append(e)
+    if "pets" in fields and fields["pets"] not in (None, "") and (not isinstance(fields["pets"], str) or len(fields["pets"]) > 100):
+        errors.append(FieldError("pets", "bad_text"))
+    if "pets" in fields and fields["pets"] in (None, ""):
+        fields["pets"] = None
+    if errors:
+        raise combined_field_error(errors)
+    # A partial update must still respect the other bound already in storage.
+    if "budget_min" in fields or "budget_max" in fields:
+        with closing(connect(path)) as conn:
+            row = conn.execute("SELECT budget_min, budget_max FROM clients WHERE id = ?",
+                               (client_id,)).fetchone()
+        if row:
+            lo = fields.get("budget_min", row["budget_min"])
+            hi = fields.get("budget_max", row["budget_max"])
+            if lo is not None and hi is not None and lo > hi:
+                raise FieldError("budget_min", "min_gt_max")
     for k, v in fields.items():
         if k not in allowed:
             continue

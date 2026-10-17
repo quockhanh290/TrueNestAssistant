@@ -164,7 +164,9 @@ def test_description_none_stores_empty_string(database):
     assert listings.update_listing_field(
         listing_id, "description", None, path=str(path)
     ) is True
-    assert db.get_listing(listing_id, path=str(path))["raw_text"] == ""
+    row = db.get_listing(listing_id, path=str(path))
+    assert row["parsed"]["description"] == ""
+    assert row["raw_text"] == "old"
 
 
 @pytest.mark.parametrize(

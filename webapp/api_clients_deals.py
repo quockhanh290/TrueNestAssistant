@@ -148,6 +148,9 @@ def get_client_api(broker_id, client_id):
     out["bedrooms"] = c.get("bedrooms")
     out["district"] = c.get("district")
     out["property_type"] = c.get("property_type")
+    out["move_in_date"] = c.get("move_in_date") or None
+    out["pets"] = c.get("pets") or None
+    out["lease_months"] = c.get("lease_months")
     out["sent_listings"] = c.get("sent_listings") or []
     out["viewed_listings"] = c.get("viewed_listings") or []
     def listing_id(value):
@@ -200,24 +203,29 @@ def create_client_api(broker_id, data):
     if not name:
         return {"error": "name_required",
                 "error_vi": "Vui lòng nhập tên khách"}, 400
+    allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
+               "budget_max", "bedrooms", "district", "property_type",
+               "move_in_date", "pets", "lease_months"}
+    unknown = set(data) - allowed
+    if unknown:
+        errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
+        from db.validate import combined_field_error
+        raise combined_field_error(errors)
     req = {}
-    try:
-        if data.get("budget_max"):
-            req["max_price"] = float(data["budget_max"])
-        if data.get("budget_min"):
-            req["min_price"] = float(data["budget_min"])
-    except (TypeError, ValueError):
-        pass
+    if data.get("budget_max") is not None:
+        req["max_price"] = data["budget_max"]
+    if data.get("budget_min") is not None:
+        req["min_price"] = data["budget_min"]
     br = data.get("bedrooms")
     if br not in (None, ""):
-        try:
-            req["bedrooms"] = float(br)
-        except (TypeError, ValueError):
-            pass
+        req["bedrooms"] = br
     if data.get("district"):
         req["district"] = data["district"].strip()
     if data.get("property_type"):
         req["property_type"] = data["property_type"].strip()
+    for key in ("move_in_date", "pets", "lease_months"):
+        if key in data:
+            req[key] = data[key]
     cid = db.create_client(
         broker_id,
         name=name,
@@ -225,7 +233,7 @@ def create_client_api(broker_id, data):
         requirements_raw=(data.get("requirements_raw") or "").strip(),
         requirements=req,
         urgency=data.get("urgency") or "normal",
-        status=data.get("status", "new"),
+        status="new",
     )
     return {"id": cid}, 200
 
@@ -237,11 +245,18 @@ def update_client_api(broker_id, client_id, fields):
         return {"error": "not_found"}, 404
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "notes", "budget_min", "budget_max",
-               "bedrooms", "district", "property_type"}
-    clean = {k: v for k, v in (fields or {}).items() if k in allowed}
+               "bedrooms", "district", "property_type", "move_in_date",
+               "pets", "lease_months"}
+    unknown = set(fields or {}) - allowed
+    if unknown:
+        errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
+        from db.validate import combined_field_error
+        raise combined_field_error(errors)
+    clean = dict(fields or {})
     if not clean:
         return {"error": "no_fields"}, 400
-    db.update_client(client_id, **clean)
+    if not db.update_client(client_id, broker_id=broker_id, **clean):
+        return {"error": "not_found"}, 404
     return {"ok": True}, 200
 
 

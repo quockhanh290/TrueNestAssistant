@@ -34,6 +34,7 @@ import json
 import os
 import sys
 import time
+from contextlib import closing
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -115,9 +116,10 @@ def validate_init_data(init_data, bot_token):
 
 # ---------------------------------------------------------------- errors
 class BadRequest(Exception):
-    def __init__(self, payload):
+    def __init__(self, payload, status=400):
         super().__init__(payload.get("error"))
         self.payload = payload
+        self.status = status
 
 
 def _obj(body, key):
@@ -146,6 +148,7 @@ OWNED_BODY_KEYS = {
     "viewing_id": "viewing",
     "deal_id": "deal",
     "share_token": "share",
+    "duplicate_of": "listing",
 }
 
 
@@ -190,9 +193,10 @@ class Route:
     (path parameter or body key) is checked before fn runs.
     """
 
-    def __init__(self, method, pattern, fn, public=False, html=False):
+    def __init__(self, method, pattern, fn, public=False, html=False, idempotent=False):
         self.method, self.pattern, self.fn = method, pattern, fn
         self.public, self.html = public, html
+        self.idempotent = idempotent
         self.segs = pattern.strip("/").split("/")
         self.params = [s[1:-1] for s in self.segs if s.startswith("{")]
 
@@ -363,7 +367,8 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "TrueNestWebApp/0.1"
 
     # -- helpers ------------------------------------------------------
-    def _send(self, status, body, ctype="application/json; charset=utf-8"):
+    def _send(self, status, body, ctype="application/json; charset=utf-8",
+              headers=None):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode()
         elif isinstance(body, str):
@@ -376,12 +381,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods",
                          "GET, PUT, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Telegram-Init-Data")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Telegram-Init-Data, Idempotency-Key")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, status, obj):
-        self._send(status, obj)
+    def _json(self, status, obj, headers=None):
+        self._send(status, obj, headers=headers)
 
     def _body(self):
         """The request body as a dict. Empty body -> {}. Not JSON, or JSON
@@ -393,6 +400,8 @@ class Handler(BaseHTTPRequestHandler):
             n = 0
         if not n:
             return {}
+        if self.command in ("POST", "PUT") and n > 64 * 1024:
+            raise BadRequest({"error": "too_large"}, status=413)
         raw = self.rfile.read(n)
         try:
             data = json.loads(raw.decode() or "{}")
@@ -421,20 +430,7 @@ class Handler(BaseHTTPRequestHandler):
                 return int(query.get("broker_id", "0")) or None
             except ValueError:
                 return None
-        # Accept init_data from query param (base64, Mini App) or header (legacy)
-        init_data = ""
-        b64 = query.get("init_data_b64", "")
-        if b64:
-            try:
-                import base64
-                # base64url -> standard base64
-                b64 = b64.replace("-", "+").replace("_", "/")
-                b64 += "=" * (-len(b64) % 4)
-                init_data = base64.b64decode(b64).decode("utf-8", "replace")
-            except Exception:
-                pass
-        if not init_data:
-            init_data = query.get("init_data", "") or self.headers.get("X-Telegram-Init-Data", "")
+        init_data = self.headers.get("X-Telegram-Init-Data", "")
         user = validate_init_data(init_data, BOT_TOKEN)
         if user:
             return user["id"]
@@ -460,10 +456,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._handle(method)
         except BadRequest as e:
-            self._json(400, e.payload)
+            self._json(e.status, e.payload)
         except db.FieldError as e:
-            self._json(400, {"error": "bad_field", "field": e.field,
-                             "reason": e.reason})
+            body = {"error": "bad_field", "field": e.field,
+                    "reason": e.reason,
+                    "fields": e.fields}
+            if e.suggested_value is not None:
+                body["suggested_value"] = e.suggested_value
+            self._json(400, body)
         except Exception:
             log.exception("%s %s failed", method, urlparse(self.path).path)
             if not self._headers_sent:
@@ -501,8 +501,54 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(401, {"error": "unauthorized"})
                 if not _ownership_ok(route, broker_id, params, body):
                     return self._json(404, {"error": "not_found"})
-            data, code = route.fn(Req(broker_id, params, query, body,
-                                      self._client_ip()))
+            claimed_key = False
+            if route.idempotent:
+                key = self.headers.get("Idempotency-Key", "")
+                if not key:
+                    return self._json(400, {"error": "idempotency_key_required"})
+                digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                # INSERT OR IGNORE is the claim: never SELECT then INSERT,
+                # since simultaneous requests would turn that race into 500.
+                while True:
+                    now = time.time()
+                    with closing(db.connect()) as conn:
+                        conn.execute("DELETE FROM write_keys WHERE created_at < ?", (now - 86400,))
+                        cur = conn.execute(
+                            "INSERT OR IGNORE INTO write_keys (broker_id,key,route,body_hash,created_at) VALUES (?,?,?,?,?)",
+                            (broker_id, key, route.pattern, digest, now))
+                        conn.commit()
+                        if cur.rowcount:
+                            claimed_key = True
+                            break
+                        row = conn.execute("SELECT route, body_hash, status_code, response, created_at FROM write_keys WHERE broker_id = ? AND key = ?", (broker_id, key)).fetchone()
+                        if row["route"] != route.pattern or row["body_hash"] != digest:
+                            return self._json(422, {"error": "key_reused"})
+                        if row["status_code"] is not None:
+                            return self._json(row["status_code"], json.loads(row["response"]),
+                                              {"Idempotent-Replay": "true"})
+                        if row["created_at"] >= now - 120:
+                            return self._json(409, {"error": "in_progress"})
+                        # A crashed request left this claim behind. Delete only
+                        # that stale, still-unfinished row, then race to claim.
+                        conn.execute("DELETE FROM write_keys WHERE broker_id = ? AND key = ? AND status_code IS NULL AND created_at < ?", (broker_id, key, now - 120))
+                        conn.commit()
+            try:
+                data, code = route.fn(Req(broker_id, params, query, body,
+                                          self._client_ip()))
+            except Exception:
+                if claimed_key:
+                    with closing(db.connect()) as conn:
+                        conn.execute("DELETE FROM write_keys WHERE broker_id = ? AND key = ? AND status_code IS NULL", (broker_id, key))
+                        conn.commit()
+                raise
+            if claimed_key and code >= 400:
+                with closing(db.connect()) as conn:
+                    conn.execute("DELETE FROM write_keys WHERE broker_id = ? AND key = ? AND status_code IS NULL", (broker_id, key))
+                    conn.commit()
+            elif claimed_key:
+                with closing(db.connect()) as conn:
+                    conn.execute("UPDATE write_keys SET status_code = ?, response = ? WHERE broker_id = ? AND key = ?", (code, json.dumps(data, ensure_ascii=False), broker_id, key))
+                    conn.commit()
             if route.html:
                 return self._send(code, data, "text/html; charset=utf-8")
             return self._json(code, data)
