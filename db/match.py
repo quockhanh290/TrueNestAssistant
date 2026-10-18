@@ -1,5 +1,5 @@
 """Broadcast matching, responses, propose flow."""
-from contextlib import closing
+from contextlib import closing, contextmanager
 from .core import connect, _now
 import config
 from .listings import count_broker_listings
@@ -226,8 +226,24 @@ def update_match_request(mr_id, path=None, **fields):
         conn.close()
 
 
-def close_match_request(mr_id, path=None):
-    update_match_request(mr_id, path=path, status="closed")
+def close_match_request(mr_id, reason="closed_by_owner", path=None):
+    """Close a request: status AND closed_reason (X7: the web list used to
+    read only closed_reason, so a bot-closed request stayed listed)."""
+    update_match_request(mr_id, path=path, status="closed",
+                         closed_reason=reason or "closed_by_owner")
+
+
+def request_by_group_message(group_message_id, path=None):
+    """The request behind a group message, whatever its status (the bot
+    answers a reply to a closed request with the shared refusal)."""
+    expire_old_requests(path=path)
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT * FROM match_requests WHERE group_message_id = ?"
+            " ORDER BY created_at DESC LIMIT 1",
+            (group_message_id,),
+        ).fetchone()
+        return dict(row) if row else None
 
 
 BROADCAST_EXPIRE_DAYS = 7  # broadcasts auto-close after this long
@@ -468,8 +484,8 @@ def set_match_request_expiry(request_id, seconds=PROPOSE_TIMEOUT_SECONDS,
 
 
 def check_broker_slot(request_id, broker_id, path=None):
-    """True if this broker has a reserved slot (response row exists or is
-    in the in-memory pending set managed by feat_match)."""
+    """True if this broker has a reserved slot (a response row exists; the
+    stored rows are the only slot record, round RX)."""
     with closing(connect(path)) as conn:
         row = conn.execute(
             "SELECT 1 FROM match_responses"
@@ -591,10 +607,10 @@ def count_active_reservations(request_id, path=None):
 
 
 def list_open_xbroker_requests(exclude_broker_id=None, limit=20, path=None):
-    """List broadcast requests that need cross-broker help.
+    """LEGACY reader, no caller left in the bot or the mini app.
 
-    Returns requests that are still open (not expired, not closed) where
-    the broker hasn't already responded. Used for the ?view=xbroker page.
+    It keeps the old filter (closed_reason only, own requests and full
+    requests included: X7, X8, X9).  Use ``list_requests_for``.
     """
     import time
     with closing(connect(path)) as conn:
@@ -650,3 +666,286 @@ def log_relay_message(request_id, responder_broker_id, sender_id, text,
         conn.commit()
         conn.close()
         return True
+
+
+# ---------------------------------------------------------------- round RX
+# One rule set for cross-broker slots, shared by the bot (group reply) and
+# the mini app (propose screen).  Owner decisions 18/10/2026:
+# - slots are counted from stored rows only (match_responses), atomically
+#   under BEGIN IMMEDIATE; the bot's in-memory pick list is gone (X3, X9);
+# - each held slot expires SLOT_HOLD_SECONDS after it was taken (its row's
+#   created_at) when no proposal was sent; the bot tick releases it and the
+#   holder plus the first waiting broker get "slot mở lại" (X10 answer A);
+# - one "open" definition by status (X7); fee debt and the 7-day propose
+#   ban refuse on both sides (X11); a listing not confirmed for more than
+#   60 days cannot be proposed (X5).
+
+SLOT_HOLD_SECONDS = PROPOSE_TIMEOUT_SECONDS   # 60 minutes per held slot
+OPEN_REQUEST_STATUSES = ("open", "matched")
+
+REFUSAL_TEXT_VI = {
+    "closed": "Yêu cầu này đã đóng rồi ạ.",
+    "expired": "Yêu cầu này đã hết hạn rồi ạ.",
+    "debt": ("Anh còn công nợ chưa thanh toán 💰\n"
+             "Anh up bill chuyển khoản vào chat riêng với em"
+             " để tiếp tục nhé!"),
+    "banned": ("Anh đang bị hạn chế đề xuất đến {until}"
+               " do báo sai trạng thái tin 3 lần."),
+    "no_slot": "Anh chưa giữ slot cho yêu cầu này.",
+    "slot_expired": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.",
+    "stale": ("Có căn đã quá 60 ngày chưa xác nhận còn trống."
+              " Anh xác nhận còn trống trước rồi đề xuất lại nhé."),
+}
+
+
+def _refusal(kind, **extra):
+    out = {"kind": kind}
+    out.update(extra)
+    text = REFUSAL_TEXT_VI.get(kind)
+    if text is not None:
+        out["text_vi"] = text.format(**{k: v for k, v in extra.items()
+                                        if isinstance(v, str)})
+    return out
+
+
+def request_open(request, now=None):
+    """The one definition of an open cross-broker request (X7).
+
+    Open = status open or matched, and younger than BROADCAST_EXPIRE_DAYS
+    (so a reader that has not run expire_old_requests agrees)."""
+    if not request or request.get("status") not in OPEN_REQUEST_STATUSES:
+        return False
+    now = _now() if now is None else now
+    created = request.get("created_at")
+    return created is None or created >= now - BROADCAST_EXPIRE_DAYS * 86400
+
+
+def _closed_kind(request):
+    """'expired' when the request closed by age, otherwise 'closed'."""
+    if request and (request.get("closed_reason") == "expired"
+                    or request.get("status") in OPEN_REQUEST_STATUSES):
+        return "expired"
+    return "closed"
+
+
+def _row_listing_ids(row):
+    try:
+        ids = json.loads((row or {}).get("listing_ids") or "[]")
+    except (ValueError, TypeError):
+        ids = []
+    return ids if isinstance(ids, list) else []
+
+
+def slot_expires_at(row):
+    """Expiry of a held, not yet proposed slot; None once proposed."""
+    if not row or _row_listing_ids(row):
+        return None
+    return (row.get("created_at") or 0) + SLOT_HOLD_SECONDS
+
+
+def _broker_refusal(broker_id, path=None):
+    """Fee debt, then the 7-day propose ban (X11): same order both sides."""
+    from .deals import has_unpaid_debt
+    from .refresh import get_refresh_cooldown
+    from . import vntime
+    if has_unpaid_debt(broker_id, path=path):
+        return _refusal("debt")
+    until = get_refresh_cooldown(broker_id, path=path)
+    if until:
+        return _refusal("banned", until=vntime.fmt(until, "%d/%m/%Y"),
+                        until_ts=until)
+    return None
+
+
+@contextmanager
+def _immediate(path):
+    """One BEGIN IMMEDIATE write transaction: COMMIT on a normal exit,
+    ROLLBACK on an exception; the connection is always closed."""
+    from .core import _migrate_match_waitlist
+    with closing(connect(path)) as conn:
+        _migrate_match_waitlist(conn)
+        conn.commit()
+        conn.isolation_level = None          # explicit transaction below
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield conn
+        except BaseException:
+            try:
+                conn.execute("ROLLBACK")
+            except Exception:
+                pass
+            raise
+        conn.execute("COMMIT")
+
+
+def _held_count(conn, request_id):
+    """Slots taken on a request: stored rows only (held or proposed)."""
+    return conn.execute(
+        "SELECT COUNT(*) c FROM match_responses WHERE request_id = ?",
+        (request_id,)).fetchone()["c"]
+
+
+def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
+    """Take one of MAX_RESPONDERS slots of a request for broker_id.
+
+    Returns {"kind": "held"|"already"|"full"|"closed"|"expired"|"own"|
+    "debt"|"banned", ...}.  "held" carries expires_at; "already" carries
+    submitted (bool); refusals carry text_vi.  "full" puts the broker on
+    the request's waitlist (the first one gets the reopen notice)."""
+    now = _now() if now is None else now
+    req = get_match_request(request_id, path=path)
+    if not req:
+        return _refusal("closed")
+    if req["broker_id"] == broker_id:
+        return {"kind": "own"}
+    if not request_open(req, now):
+        return _refusal(_closed_kind(req))
+    row = get_match_response(request_id, broker_id, path=path)
+    if row:
+        return {"kind": "already", "submitted": bool(_row_listing_ids(row))}
+    refusal = _broker_refusal(broker_id, path=path)
+    if refusal:
+        return refusal
+    with _immediate(path) as conn:
+        # Re-read inside the write lock: two replies at the same time can
+        # never both take the last slot.
+        req = conn.execute("SELECT * FROM match_requests WHERE id = ?",
+                           (request_id,)).fetchone()
+        if not req or not request_open(dict(req), now):
+            return _refusal(_closed_kind(dict(req) if req else None))
+        if conn.execute(
+                "SELECT 1 FROM match_responses WHERE request_id = ?"
+                " AND responder_broker_id = ?",
+                (request_id, broker_id)).fetchone():
+            return {"kind": "already", "submitted": False}
+        if _held_count(conn, request_id) >= MAX_RESPONDERS:
+            conn.execute(
+                "INSERT OR IGNORE INTO match_waitlist"
+                " (request_id, broker_id, asked_at) VALUES (?, ?, ?)",
+                (request_id, broker_id, now))
+            return {"kind": "full"}
+        conn.execute(
+            "INSERT INTO match_responses (id, request_id, responder_broker_id,"
+            " responder_username, listing_ids, match_scores, messages,"
+            " created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, '[]', '{}', '[]', ?, ?)",
+            ("mresp:" + uuid.uuid4().hex[:12], request_id, broker_id,
+             username, now, now))
+        conn.execute("DELETE FROM match_waitlist WHERE request_id = ?"
+                     " AND broker_id = ?", (request_id, broker_id))
+    bump_match_stats(broker_id, path=path)
+    return {"kind": "held", "expires_at": now + SLOT_HOLD_SECONDS}
+
+
+def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
+    """None when broker may send these listings for request, else
+    {"kind", "text_vi"}: closed | expired | debt | banned | no_slot |
+    slot_expired | stale (a listing not confirmed for more than 60 days,
+    the shared db.matching.freshness rule)."""
+    from . import matching
+    from .gate import usable_listing
+    now = _now() if now is None else now
+    if not request_open(request, now):
+        return _refusal(_closed_kind(request))
+    refusal = _broker_refusal(broker_id, path=path)
+    if refusal:
+        return refusal
+    row = get_match_response(request["id"], broker_id, path=path)
+    if not row:
+        return _refusal("no_slot")
+    expires = slot_expires_at(row)
+    if expires is not None and now >= expires:
+        return _refusal("slot_expired")
+    for listing_id in listing_ids or ():
+        listing = usable_listing(broker_id, listing_id)
+        if listing and matching.freshness(listing, now)["stale"]:
+            return _refusal("stale", listing_id=listing_id)
+    return None
+
+
+def count_submitted_responses(request_id, path=None):
+    """Responses that carry at least one proposed listing."""
+    return sum(1 for row in list_responses(request_id, path=path)
+               if _row_listing_ids(row))
+
+
+def list_requests_for(broker_id, limit=20, *, now=None, path=None):
+    """Requests broker_id can still take a slot on (X7, X8, X9, H3).
+
+    Open by request_open, not broker's own, not already answered by broker,
+    fewer than MAX_RESPONDERS slots taken.  The mini-app list and the home
+    count both read this function."""
+    now = _now() if now is None else now
+    expire_old_requests(path=path)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT mr.*, c.budget_min, c.budget_max, c.bedrooms, c.district,"
+            " c.property_type,"
+            " (SELECT COUNT(*) FROM match_responses x"
+            "  WHERE x.request_id = mr.id) AS response_count"
+            " FROM match_requests mr"
+            " LEFT JOIN clients c ON c.id = mr.client_id"
+            " WHERE mr.broker_id != ?"
+            " AND mr.id NOT IN (SELECT request_id FROM match_responses"
+            "  WHERE responder_broker_id = ?)"
+            " ORDER BY mr.created_at DESC",
+            (broker_id, broker_id),
+        ).fetchall()
+    out = [dict(r) for r in rows]
+    out = [r for r in out if request_open(r, now)
+           and r["response_count"] < MAX_RESPONDERS]
+    return out if limit is None else out[:max(0, int(limit))]
+
+
+def release_expired_slots(*, now=None, path=None):
+    """Delete every held slot of an open request taken SLOT_HOLD_SECONDS or
+    more ago with no proposal sent.  One transaction; each slot is returned
+    once: [{"request_id", "broker_id", "summary"}]."""
+    now = _now() if now is None else now
+    cutoff = now - SLOT_HOLD_SECONDS
+    released = []
+    with _immediate(path) as conn:
+        rows = conn.execute(
+            "SELECT msp.id AS response_id, msp.request_id,"
+            " msp.responder_broker_id, msp.listing_ids,"
+            " mr.status, mr.created_at, mr.requirements_summary"
+            " FROM match_responses msp"
+            " JOIN match_requests mr ON mr.id = msp.request_id"
+            " WHERE msp.created_at <= ?",
+            (cutoff,),
+        ).fetchall()
+        for r in rows:
+            d = dict(r)
+            if _row_listing_ids(d) or not request_open(d, now):
+                continue
+            conn.execute("DELETE FROM match_responses WHERE id = ?",
+                         (d["response_id"],))
+            released.append({"request_id": d["request_id"],
+                             "broker_id": d["responder_broker_id"],
+                             "summary": d.get("requirements_summary") or ""})
+    return released
+
+
+def next_waiter(request_id, exclude=(), *, now=None, path=None):
+    """Claim the first waiting broker not told yet (asking order), mark
+    them told, and return their id; None when nobody waits.  A broker who
+    holds a slot on the request now is skipped."""
+    now = _now() if now is None else now
+    skip = {int(x) for x in exclude if x is not None}
+    with _immediate(path) as conn:
+        rows = conn.execute(
+            "SELECT broker_id FROM match_waitlist w"
+            " WHERE w.request_id = ? AND w.notified_at IS NULL"
+            " AND w.broker_id NOT IN (SELECT responder_broker_id"
+            "  FROM match_responses WHERE request_id = ?)"
+            " ORDER BY w.asked_at ASC, w.broker_id ASC",
+            (request_id, request_id),
+        ).fetchall()
+        chosen = next((r["broker_id"] for r in rows
+                       if r["broker_id"] not in skip), None)
+        if chosen is not None:
+            conn.execute(
+                "UPDATE match_waitlist SET notified_at = ?"
+                " WHERE request_id = ? AND broker_id = ?",
+                (now, request_id, chosen))
+    return chosen

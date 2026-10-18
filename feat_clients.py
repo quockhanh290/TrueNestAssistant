@@ -1848,12 +1848,17 @@ LISTING_CLIENTS_LIMIT = 8
 
 def _listing_clients_content(uid, listing_id):
     """(text, kb) for "khách hợp với căn này" (C9), from the shared rule."""
-    result = matching.listing_clients(uid, {"id": listing_id},
-                                      limit=LISTING_CLIENTS_LIMIT)
     back = [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]
-    hidden = result.get("listing_hidden")
     if not db.gate.usable_listing(uid, listing_id):
         return "Tin này không còn nữa.", InlineKeyboardMarkup([back])
+    # Automatic matching needs Pro on bot and web (C7); same refusal as
+    # GET /api/listing/<id>/clients.
+    refusal = db.gate.feature_refusal(uid, "auto_match")
+    if refusal:
+        return refusal["text_vi"], InlineKeyboardMarkup([back])
+    result = matching.listing_clients(uid, {"id": listing_id},
+                                      limit=LISTING_CLIENTS_LIMIT)
+    hidden = result.get("listing_hidden")
     if hidden == "draft":
         return ("Căn này còn là tin nháp/chờ bổ sung nên chưa gửi khách được."
                 " Hoàn thiện tin trước rồi em tìm khách hợp nhé."), \

@@ -306,6 +306,7 @@ def init_db(path=None):
         _migrate_share_pages(conn)
         _migrate_outbox(conn)
         _migrate_match_notifications(conn)
+        _migrate_match_waitlist(conn)
         _migrate_broker_notify_prefs(conn)
         _migrate_refresh_reputation(conn)
         _migrate_refresh_log(conn)
@@ -710,7 +711,25 @@ def _migrate_match_notifications(conn):
     )
 
 
-NOTIFY_PREFS = ("notify_match", "notify_quality", "notify_trial", "notify_booking")
+def _migrate_match_waitlist(conn):
+    """Brokers told "full" for a cross-broker request, in asking order (X10).
+
+    When a held slot is released (by its holder on the web, or by the
+    60-minute expiry) the first broker here not told yet gets the "slot mở
+    lại" notice; notified_at makes that notice go out once.  Additive: a new
+    table, no existing row changes."""
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS match_waitlist (
+            request_id  TEXT NOT NULL,
+            broker_id   INTEGER NOT NULL,
+            asked_at    REAL NOT NULL,
+            notified_at REAL,
+            PRIMARY KEY (request_id, broker_id)
+        )"""
+    )
+
+
+NOTIFY_PREFS =("notify_match", "notify_quality", "notify_trial", "notify_booking")
 
 NOTIFY_PREF_LABELS = {
     "notify_match": "Lead phù hợp",

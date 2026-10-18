@@ -230,15 +230,6 @@ def _responder_candidates(broker_id, c):
     return matching.responder_candidates(broker_id, c)["items"]
 
 
-# Slots reserved while a responder is picking listings (request_id -> set).
-# Prevents a 4th broker grabbing a slot mid-pick; the DB record is only
-# created AFTER scoring passes.
-_pending_picks = {}
-
-
-def _pending_count(request_id):
-    return len(_pending_picks.get(request_id, set()))
-
 def _broadcast_text(req_summary, urgency, broker_label):
     """Group broadcast message. NEVER includes client name/phone."""
     urg_e = CLIENT_URGENCY_EMOJI.get(urgency or "normal", "🟡")
@@ -544,7 +535,7 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     r = db.get_match_request(mr_id) if mr_id else None
     if not r or r["broker_id"] != uid:
         return
-    db.close_match_request(mr_id)
+    db.close_match_request(mr_id, reason="closed_by_owner")
     # Best-effort: mark the group message closed so others stop replying.
     if config.BROKER_GROUP_ID and r.get("group_message_id"):
         try:
@@ -566,38 +557,6 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             InlineKeyboardButton("⬅️ Quay lại", callback_data=back)]]))
 
 
-def _parse_mpick_cb(data):
-    """mpick:toggle:mr:<hex>:tg:<hex> | mpick:send:mr:<hex> |
-    mpick:cancel:mr:<hex>. Both ids contain a colon."""
-    parts = data.split(":")
-    act = parts[1] if len(parts) > 1 else ""
-    mr_id = (parts[2] + ":" + parts[3]) if len(parts) > 3 else ""
-    listing_id = (parts[4] + ":" + parts[5]) if len(parts) > 5 else ""
-    return act, mr_id, listing_id
-
-
-def _picker_text_kb(pick):
-    """Render the listing picker (toggle up to 3)."""
-    cands = pick["candidates"]
-    sel = set(pick["selected"])
-    lines = [f"Chọn tối đa 3 tin phù hợp nhất để gửi"
-             f" ({len(sel)}/3 đã chọn):"]
-    kb = []
-    for i, cd in enumerate(cands):
-        mark = "✅" if cd["id"] in sel else "⬜"
-        lines.append(f"{mark} {i + 1}. {_listing_brief(cd['listing'])}"
-                     f" — khớp {cd['score']}%")
-        kb.append([InlineKeyboardButton(
-            f"{mark} Tin {i + 1}",
-            callback_data=f"mpick:toggle:{pick['request_id']}:{cd['id']}")])
-    kb.append([InlineKeyboardButton(
-        f"✅ Gửi {len(sel)} tin này",
-        callback_data=f"mpick:send:{pick['request_id']}")])
-    kb.append([InlineKeyboardButton(
-        "❌ Hủy", callback_data=f"mpick:cancel:{pick['request_id']}")])
-    return "\n".join(lines), InlineKeyboardMarkup(kb)
-
-
 async def _send_picker_dm(ctx, user_id, r, scored):
     """DM the responder a web app deep link to pick listings.
 
@@ -610,50 +569,14 @@ async def _send_picker_dm(ctx, user_id, r, scored):
         InlineKeyboardButton("📱 Chọn tin đề xuất",
                              web_app=WebAppInfo(url=url)),
     ]])
-    # Set expiry for the 1-hour submit window
-    db.set_match_request_expiry(r["id"])
+    # The 60-minute window is the slot's own (db.match.hold_slot sets it
+    # from the row; the bot tick releases it, X10).
     await ctx.bot.send_message(
         chat_id=user_id,
         text=(f"✅ Anh đã giữ slot! Em mở web app để chọn tin nhé.\n\n"
               f"Yêu cầu: [{req}]\n"
               f"⏰ Còn 60 phút để submit (tối đa 5 tin)"),
         reply_markup=kb)
-
-
-async def match_pick_toggle(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Toggle one listing in the responder's pick (max 3)."""
-    q = update.callback_query
-    await q.answer()
-    uid = q.from_user.id
-    _, mr_id, listing_id = _parse_mpick_cb(q.data)
-    pick = ctx.user_data.get("match_picking")
-    if not pick or pick["request_id"] != mr_id:
-        await q.edit_message_text(
-            "Phiên chọn tin đã hết hạn, anh reply lại trong nhóm nhé.")
-        return
-    sel = pick["selected"]
-    if listing_id in sel:
-        sel.remove(listing_id)
-    elif len(sel) >= 3:
-        await q.answer("Tối đa 3 tin thôi ạ!", show_alert=True)
-        return
-    else:
-        sel.append(listing_id)
-    text, kb = _picker_text_kb(pick)
-    await q.edit_message_text(text, reply_markup=kb)
-
-
-async def match_pick_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Responder cancels picking; frees the reserved slot."""
-    q = update.callback_query
-    await q.answer()
-    uid = q.from_user.id
-    _, mr_id, _ = _parse_mpick_cb(q.data)
-    ctx.user_data.pop("match_picking", None)
-    _pending_picks.get(mr_id, set()).discard(uid)
-    await q.edit_message_text(
-        "Dạ ok, em hủy rồi nhé. Anh có thể reply lại trong nhóm"
-        " bất cứ lúc nào.")
 
 
 async def _notify_new_response(ctx, r, n):
@@ -685,7 +608,9 @@ async def notify_matching_brokers(ctx, request_id):
     broker (except the requester and those who already reserved/submitted):
     - check notify_match preference
     - skip if already notified for this request (throttle)
-    - requester and responder both need auto_match (Pro)
+    - requester needs auto_match (Pro; posting needs Max anyway); the
+      receiver passes db.matching.receiver_may_get_lead (Pro, or free with
+      xbroker_match trial uses left: the notice says how many)
     - rank their inventory with db.matching.responder_candidates (the rule
       shared with the mini app: hard filters, floor, no drafts, not stale)
     - if >=1 passes, send DM with top matches + deep link to propose/xbroker
@@ -722,8 +647,11 @@ async def notify_matching_brokers(ctx, request_id):
             continue
         if db.was_notified(request_id, uid):
             continue
-        # Pro on the responder side too (owner, 18/10/2026).
-        if not db.gate.requires_tier(uid, "auto_match"):
+        # Receiver rule (owner, 18/10/2026, round RX): Pro as before; a
+        # free broker while xbroker_match trial uses remain, and the notice
+        # says how many; no use left, no notice.
+        may_receive, trial_left = matching.receiver_may_get_lead(uid)
+        if not may_receive:
             continue
         scored = [(item["listing"], item["score"])
                   for item in matching.responder_candidates(uid, c)["items"][:3]]
@@ -746,6 +674,8 @@ async def notify_matching_brokers(ctx, request_id):
                     f"🎯 Có lead mới phù hợp với tin của anh!\n\n"
                     f"Cần: {req_summary}\n\n"
                     f"Tin phù hợp:\n" + "\n".join(lines)
+                    + (LEAD_TRIAL_LEFT_TEXT.format(n=trial_left)
+                       if trial_left else "")
                 ),
                 reply_markup=InlineKeyboardMarkup([
                     [InlineKeyboardButton(
@@ -764,12 +694,52 @@ async def notify_matching_brokers(ctx, request_id):
     return sent
 
 
-async def process_outbox_notifications(ctx):
+# Round RX texts (X10 answer A, 18/10/2026).
+LEAD_TRIAL_LEFT_TEXT = "\n\n🎁 Anh còn {n} lượt dùng thử Match liên broker."
+SLOT_EXPIRED_HOLDER_TEXT = (
+    "⏰ Hết 60 phút mà anh chưa gửi đề xuất, slot đã mở lại cho người khác."
+    "\n\nYêu cầu: {summary}")
+SLOT_REOPENED_WAITER_TEXT = (
+    "📢 Slot mở lại rồi ạ!\n\nYêu cầu: {summary}\n\n"
+    "Anh reply lại tin gốc trong nhóm để giữ slot nhé 🤝")
+
+
+async def release_expired_slots_tick(ctx):
+    """Release every held slot past its 60 minutes without a proposal.
+
+    Runs at the start of each outbox tick (bot job queue, every 30 s): the
+    shared db.match.release_expired_slots deletes each slot once, the holder
+    gets SLOT_EXPIRED_HOLDER_TEXT here, and a slot_reopened row is queued so
+    the same tick tells the first waiting broker and the group."""
+    released = db.match.release_expired_slots()
+    for slot in released:
+        summary = slot.get("summary") or "yêu cầu này"
+        try:
+            await ctx.bot.send_message(
+                chat_id=slot["broker_id"],
+                text=SLOT_EXPIRED_HOLDER_TEXT.format(summary=summary))
+        except Exception as e:
+            log.warning("slot expiry notice to %s failed: %s",
+                        slot.get("broker_id"), e)
+        db.queue_notification(
+            "slot_reopened", request_id=slot["request_id"],
+            payload={"summary": slot.get("summary") or "",
+                     "released_broker_id": slot["broker_id"],
+                     "reason": "expired"})
+    return len(released)
+
+
+async def process_outbox_notifications(ctx, _release_expired=True):
     """Bot poller: send queued webapp notifications (e.g. slot reopened).
 
     Call periodically from the bot's job queue. Sends each unsent
     notification to the broker group channel, then marks it sent.
     """
+    if _release_expired:
+        try:
+            await release_expired_slots_tick(ctx)
+        except Exception as e:
+            log.warning("slot expiry tick failed: %s", e)
     # Every row popped here is marked done in `finally`, whatever happens:
     # delivered, nothing to deliver (dropped), or failed. The queue is read
     # oldest-first 20 at a time, so a row left unmarked would be re-read
@@ -780,25 +750,48 @@ async def process_outbox_notifications(ctx):
                 payload = n.get("payload") or {}
                 summary = payload.get("summary") or "yêu cầu này"
                 r = db.get_match_request(n["request_id"]) if n.get("request_id") else None
-                if not r or not config.BROKER_GROUP_ID:
-                    log.info("outbox %s dropped: slot_reopened without %s",
-                             n.get("id"),
-                             "request" if not r else "BROKER_GROUP_ID")
+                if not r or not db.match.request_open(r):
+                    log.info("outbox %s dropped: slot_reopened without an"
+                             " open request", n.get("id"))
                     continue  # `finally` still marks the row done
-                # Reply to the original broadcast message for context
-                group_msg_id = r.get("group_message_id")
-                await ctx.bot.send_message(
-                    chat_id=int(config.BROKER_GROUP_ID),
-                    text=(f"📢 Slot vừa mở lại!\n\n"
-                          f"Yêu cầu: {summary}\n\n"
-                          f"Ai có tin phù hợp thì reply tin gốc ngay nhé! 🤝"),
-                    reply_to_message_id=group_msg_id,
-                )
+                # The first broker told "full" gets the notice, once.
+                waiter = db.match.next_waiter(
+                    r["id"], exclude=(payload.get("released_broker_id"),))
+                if waiter:
+                    try:
+                        await ctx.bot.send_message(
+                            chat_id=waiter,
+                            text=SLOT_REOPENED_WAITER_TEXT.format(
+                                summary=summary))
+                    except Exception as e2:
+                        log.warning("slot reopen notice to %s failed: %s",
+                                    waiter, e2)
+                if config.BROKER_GROUP_ID:
+                    # Reply to the original broadcast message for context
+                    await ctx.bot.send_message(
+                        chat_id=int(config.BROKER_GROUP_ID),
+                        text=(f"📢 Slot vừa mở lại!\n\n"
+                              f"Yêu cầu: {summary}\n\n"
+                              f"Ai có tin phù hợp thì reply tin gốc ngay nhé! 🤝"),
+                        reply_to_message_id=r.get("group_message_id"),
+                    )
                 # Proactive: DM brokers with matching inventory about the reopen
                 try:
                     await notify_matching_brokers(ctx, n["request_id"])
                 except Exception as e2:
                     log.warning("proactive notify on reopen failed: %s", e2)
+            elif n["ntype"] == "propose_submitted":
+                # Web proposal (X6): the requester gets the old bot notice,
+                # the full summary once 3 responders have proposed.
+                r = db.get_match_request(n["request_id"]) if n.get("request_id") else None
+                if not r:
+                    log.info("outbox %s dropped: propose_submitted without"
+                             " a request", n.get("id"))
+                    continue
+                submitted = ((n.get("payload") or {}).get("n")
+                             or db.match.count_submitted_responses(r["id"]))
+                if submitted:
+                    await _notify_new_response(ctx, r, submitted)
             elif n["ntype"] == "booking_created":
                 # Real-time push: client booked via share page (Khanh 2026-10-16)
                 payload = n.get("payload") or {}
@@ -936,161 +929,88 @@ async def process_outbox_notifications(ctx):
     # particular, a page of now-dropped unknown rows must not delay a valid
     # twenty-first notification until the next poll.
     if db.pop_unsent_notifications(limit=1):
-        await process_outbox_notifications(ctx)
-
-
-async def match_pick_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Responder submits picks -> score them -> record only if >= 1 passes."""
-    q = update.callback_query
-    await q.answer()
-    uid = q.from_user.id
-    _, mr_id, _ = _parse_mpick_cb(q.data)
-    pick = ctx.user_data.get("match_picking")
-    if not pick or pick["request_id"] != mr_id:
-        await q.edit_message_text(
-            "Phiên chọn tin đã hết hạn, anh reply lại trong nhóm nhé.")
-        return
-    r = db.get_match_request(mr_id)
-    if not r or r["status"] not in ("open", "matched"):
-        ctx.user_data.pop("match_picking", None)
-        _pending_picks.get(mr_id, set()).discard(uid)
-        await q.edit_message_text("Yêu cầu này đã đóng rồi ạ.")
-        return
-    c = db.get_client(r["client_id"])
-    sel_ids = list(pick["selected"])
-    if not sel_ids:
-        await q.answer("Anh chọn ít nhất 1 tin nhé!", show_alert=True)
-        return
-    by_id = {cd["id"]: cd for cd in pick["candidates"]}
-    # Only the responder's own listings that pass the shared rule (hard
-    # filters, budget floor, no drafts, not stale), with the shared score.
-    allowed = ({item["listing"]["id"]: item["score"]
-                for item in matching.responder_candidates(uid, c)["items"]}
-               if c else {})
-    passed = [(lid, allowed[lid]) for lid in sel_ids
-              if lid in allowed and allowed[lid] >= MATCH_PASS_SCORE]
-    if not passed:
-        text, kb = _picker_text_kb(pick)
-        await q.edit_message_text(
-            f"⚠️ Các tin này chưa đủ khớp (cần ≥{MATCH_PASS_SCORE}đ)."
-            f" Anh chọn tin khác nhé.\n\n{text}",
-            reply_markup=kb)
-        return
-    listing_ids = [lid for lid, _ in passed]
-    match_scores = {lid: sc for lid, sc in passed}
-    ok, n = db.add_match_response(
-        mr_id, uid, q.from_user.username,
-        listing_ids=listing_ids, match_scores=match_scores)
-    ctx.user_data.pop("match_picking", None)
-    _pending_picks.get(mr_id, set()).discard(uid)
-    if not ok:
-        await q.edit_message_text("Em đã nhận tin của anh rồi nhé ✓")
-        return
-    await q.edit_message_text(
-        f"Em đã gửi {len(passed)} tin cho bên cần nhà rồi nhé ✓")
-    r = db.get_match_request(mr_id)
-    if r:
-        await _notify_new_response(ctx, r, n)
+        await process_outbox_notifications(ctx, _release_expired=False)
 
 
 async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Detect replies to broadcast messages, verify the replier's inventory,
-    and DM them a listing picker. The DB response record is only created
-    AFTER scoring passes (slot reserved via _pending_picks meanwhile)."""
+    """Detect replies to broadcast messages and hold a slot for the replier.
+
+    The slot rule is the shared db.match.hold_slot (stored rows only,
+    BEGIN IMMEDIATE, debt and 7-day ban refused, 60-minute hold): the
+    mini app reads the same row, so a slot released there is free here at
+    once (X3, X9, X11)."""
     msg = update.effective_message
     if not msg or not msg.reply_to_message:
         return
-    r = db.get_match_request_by_group_message(
-        msg.reply_to_message.message_id)
+    r = db.match.request_by_group_message(msg.reply_to_message.message_id)
     if not r:
         return
     replier = update.effective_user
-    if replier.id == r["broker_id"]:
-        return  # don't notify on own replies
-    if db.has_responded(r["id"], replier.id):
-        return  # already recorded: ignore silently
-    # Debt block: brokers with unpaid deals cannot reserve/submit.
-    if db.has_unpaid_debt(replier.id):
+
+    async def reply(text, **kw):
         try:
-            await msg.reply_text(
-                "Anh còn công nợ chưa thanh toán 💰\n"
-                "Anh up bill chuyển khoản vào chat riêng với em"
-                " để tiếp tục nhé!")
+            await msg.reply_text(text, **kw)
         except Exception as e:
-            log.warning("debt block reply failed: %s", e)
-        return
-    pend = _pending_picks.setdefault(r["id"], set())
-    if replier.id in pend:
-        try:
-            await msg.reply_text(
+            log.warning("group reply failed: %s", e)
+
+    result = db.match.hold_slot(r["id"], replier.id,
+                                getattr(replier, "username", None))
+    kind = result["kind"]
+    if kind == "own":
+        return  # don't answer the requester's own replies
+    if kind == "already":
+        if not result.get("submitted"):
+            await reply(
                 "Anh đang chọn tin rồi, check tin nhắn riêng với em nhé! 📩")
-        except Exception:
-            pass
+        return  # already proposed: ignore silently
+    if kind == "full":
+        # 4th+ responder -> tell them it's full, but point them to the
+        # cross-broker fallback (Khanh 2026-10-16).  They are on the
+        # waitlist: the first one gets the "slot mở lại" notice.
+        c = db.get_client(r["client_id"])
+        summary = _client_req_summary(c) if c else "yêu cầu này"
+        await reply(
+            "Đã hết slot cho yêu cầu này rồi ạ 😔\n\n"
+            "💡 Nhưng đừng bỏ cuộc! Có 2 cách vẫn còn cơ hội:\n"
+            "• Theo dõi kênh này — nếu người reserve không có tin"
+            " phù hợp, slot sẽ mở lại\n"
+            "• Dùng Match liên broker trong web app để tìm tin"
+            " từ broker khác\n\n"
+            f"Yêu cầu: {summary}",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "🔗 Mở match liên broker",
+                    web_app=WebAppInfo(url=webapp_url("/xbroker")),
+                ),
+            ]]),
+        )
         return
-    # 4th+ responder (recorded + in-pick) -> tell them it's full,
-    # but point them to the cross-broker fallback (Khanh 2026-10-16).
-    if db.count_responses(r["id"]) + len(pend) >= db.MAX_RESPONDERS:
-        try:
-            c = db.get_client(r["client_id"])
-            summary = _client_req_summary(c) if c else "yêu cầu này"
-            await msg.reply_text(
-                "Đã hết slot cho yêu cầu này rồi ạ 😔\n\n"
-                "💡 Nhưng đừng bỏ cuộc! Có 2 cách vẫn còn cơ hội:\n"
-                "• Theo dõi kênh này — nếu người reserve không có tin"
-                " phù hợp, slot sẽ mở lại\n"
-                "• Dùng Match liên broker trong web app để tìm tin"
-                " từ broker khác\n\n"
-                f"Yêu cầu: {summary}",
-                reply_markup=InlineKeyboardMarkup([[
-                    InlineKeyboardButton(
-                        "🔗 Mở match liên broker",
-                        web_app=WebAppInfo(url=webapp_url("/xbroker")),
-                    ),
-                ]]),
-            )
-        except Exception as e:
-            log.warning("full reply failed: %s", e)
+    if kind != "held":
+        # closed | expired | debt | banned: one shared text per kind
+        await reply(result.get("text_vi") or db.match.REFUSAL_TEXT_VI["closed"])
         return
-    # ---- inventory verification ----
+    # ---- inventory verification (slot held; give it back when empty) ----
     c = db.get_client(r["client_id"])
-    if not c:
-        return
-    candidates = _responder_candidates(replier.id, c)
+    candidates = _responder_candidates(replier.id, c) if c else []
     scored = [(item["listing"], item["score"]) for item in candidates]
     if not scored or scored[0][1] < MATCH_INVENTORY_MIN:
-        try:
-            await msg.reply_text(
-                "Anh chưa có tin nào phù hợp với yêu cầu này. "
-                "Anh gửi tin vào bot trước đã nhé! 📝")
-        except Exception as e:
-            log.warning("no-match reply failed: %s", e)
+        db.release_empty_slot(r["id"], replier.id)
+        await reply(
+            "Anh chưa có tin nào phù hợp với yêu cầu này. "
+            "Anh gửi tin vào bot trước đã nhé! 📝")
         return
-    # Reserve the slot, then DM the picker.
-    # Create DB row immediately so web app check_broker_slot() works
-    # (in-memory _pending_picks alone is invisible to the web app).
-    pend.add(replier.id)
-    try:
-        db.save_propose_response(r["id"], replier.id, [], {})
-    except Exception as e:
-        log.warning("reserve DB row failed: %s", e)
     try:
         await _send_picker_dm(ctx, replier.id, r, scored)
     except Exception as e:
         log.warning("picker DM failed: %s", e)
-        pend.discard(replier.id)
-        try:
-            await msg.reply_text(
-                "Em không nhắn riêng được cho anh. Anh mở chat riêng"
-                " với em và bấm /start trước nhé!")
-        except Exception:
-            pass
+        db.release_empty_slot(r["id"], replier.id)
+        await reply(
+            "Em không nhắn riêng được cho anh. Anh mở chat riêng"
+            " với em và bấm /start trước nhé!")
         return
-    try:
-        await msg.reply_text(
-            "Em đã gửi danh sách tin phù hợp vào tin nhắn riêng,"
-            " anh check nhé! 📩")
-    except Exception:
-        pass
+    await reply(
+        "Em đã gửi danh sách tin phù hợp vào tin nhắn riêng,"
+        " anh check nhé! 📩")
 
 
 async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

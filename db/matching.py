@@ -285,3 +285,19 @@ def responder_candidates(responder_id, request, *, limit=None, now=None):
         client = request or {}
     rows = list_broker_listings(responder_id, limit=1_000_000)
     return _rank(rows, client, limit, False, (), now)
+
+
+def receiver_may_get_lead(broker_id):
+    """(allowed, remaining) for the proactive "new lead" notice (round RX).
+
+    Posting a request needs Max, so only the RECEIVER side has a rule: Pro
+    (auto_match) receives as before, remaining None (no count); a free
+    broker receives while xbroker_match trial uses remain, and the notice
+    says how many; none left, no notice."""
+    from .trial import check_trial
+    if gate.requires_tier(broker_id, "auto_match"):
+        return True, None
+    allowed, remaining = check_trial(broker_id, "xbroker_match")
+    if not allowed or remaining == 0:
+        return False, 0
+    return True, remaining

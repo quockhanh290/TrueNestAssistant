@@ -903,7 +903,7 @@ _LEAVE_STEP_BUTTONS = frozenset({
     "clients:cancel", "deal:skip_auto", "mresp:cancel", "rf:skip:", "vw:no",
 })
 _LEAVE_STEP_PREFIXES = (
-    "menu:", "cms:", "editcancel:", "mpick:cancel:", "tpl:list:",
+    "menu:", "cms:", "editcancel:", "tpl:list:",
     "clients:list:", "vw:fbcancel:", "writeview:",
 )
 
@@ -1240,12 +1240,6 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_match.match_connect_decline(update, ctx)
     elif data == "mresp:cancel":
         await feat_match.match_relay_cancel(update, ctx)
-    elif data.startswith("mpick:toggle:"):
-        await feat_match.match_pick_toggle(update, ctx)
-    elif data.startswith("mpick:send:"):
-        await feat_match.match_pick_send(update, ctx)
-    elif data.startswith("mpick:cancel:"):
-        await feat_match.match_pick_cancel(update, ctx)
     elif data == "enrich:start":
         await feat_clients.enrich_start_cb(update, ctx)
     elif data == "enrich:later":

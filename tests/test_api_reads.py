@@ -119,6 +119,7 @@ class TestReadRoutes(HTTPCase):
 
     def test_match_scores_are_the_cross_broker_score_and_empty_is_an_empty_list(self):
         ids = self.world()
+        db.update_broker(A, tier="pro")  # RX/C7: matching needs Pro
         import db.matching as matching
         row = db.get_listing(ids[A]["listing"])
         client = db.get_client(ids[A]["client"])
@@ -212,6 +213,7 @@ class TestReadRoutes(HTTPCase):
 
     def test_matches_keep_shared_order_and_summarize_only_the_page(self):
         ids = self.world()
+        db.update_broker(A, tier="pro")  # RX/C7: matching needs Pro
         for n in range(40):
             db.create_listing(A, status="submitted",
                               parsed={"price_vnd": 8_000_000 + n,
@@ -239,6 +241,7 @@ class TestReadRoutes(HTTPCase):
 
     def test_matches_report_total_before_limit(self):
         ids = self.world()
+        db.update_broker(A, tier="pro")  # RX/C7: matching needs Pro
         for _ in range(105):
             db.create_listing(A, status="submitted",
                               parsed={"price_vnd": 10_000_000, "bedrooms": 2,
@@ -252,6 +255,7 @@ class TestReadRoutes(HTTPCase):
 
     def test_deleted_listings_are_excluded_from_matches_and_propose_counts(self):
         ids = self.world()
+        db.update_broker(A, tier="pro")  # RX/C7: matching needs Pro
         deleted_id = db.create_listing(
             A, status="deleted",
             parsed={"price_vnd": 10_000_000, "bedrooms": 2, "district": "Sơn Trà"})
@@ -269,6 +273,7 @@ class TestReadRoutes(HTTPCase):
 
     def test_match_and_listing_client_bad_or_nonpositive_limit(self):
         ids = self.world()
+        db.update_broker(A, tier="pro")  # RX/C7: matching needs Pro
         for path in (f"/api/client/{ids[A]['client']}/matches?limit=abc",
                      f"/api/listing/{ids[A]['listing']}/clients?limit=abc"):
             status, data = self.req("GET", path)
@@ -276,6 +281,18 @@ class TestReadRoutes(HTTPCase):
         status, data = self.req("GET", f"/api/client/{ids[A]['client']}/matches?limit=0")
         self.assertEqual(status, 200, data)
         self.assertLessEqual(len(data["items"]), 30)
+
+    def test_free_broker_gets_tier_required_on_both_matching_reads(self):
+        """RX/C7 (owner 18/10, Q5 = A). Mutation red: drop either web gate."""
+        ids = self.world()
+        db.update_broker(A, tier="free")
+        refusal = db.gate.feature_refusal(A, "auto_match")
+        for path in (f"/api/client/{ids[A]['client']}/matches",
+                     f"/api/listing/{ids[A]['listing']}/clients"):
+            status, data = self.req("GET", path)
+            self.assertEqual((status, data.get("kind"), data.get("error_vi")),
+                             (403, "tier_required", refusal["text_vi"]),
+                             (path, data))
 
     def test_every_get_list_route_hides_broker_a_data_and_detects_owner_mutations(self):
         ids = self.world()

@@ -375,9 +375,21 @@ def test_lead_notification_needs_pro_requester(match_db):
     assert ctx.sent == []
 
 
-def test_lead_notification_needs_pro_responder(match_db):
+def test_lead_notification_free_responder_needs_trial_uses_left(match_db):
+    """RX (owner 18/10): a free responder gets the lead while xbroker_match
+    trial uses remain, with the count; none left, no notice.
+    Mutation red: notify_matching_brokers ignores receiver_may_get_lead."""
     mr = _lead_request()
     _free(OTHER)
+    db.increment_trial_usage(OTHER, "xbroker_match")
+    ctx = _Ctx()
+    assert asyncio.run(feat_match.notify_matching_brokers(ctx, mr)) == 1
+    [msg] = ctx.sent
+    assert msg["chat_id"] == OTHER
+    assert msg["text"].endswith(
+        "\n\n🎁 Anh còn 2 lượt dùng thử Match liên broker.")
+    db.increment_trial_usage(OTHER, "xbroker_match")
+    db.increment_trial_usage(OTHER, "xbroker_match")
     ctx = _Ctx()
     assert asyncio.run(feat_match.notify_matching_brokers(ctx, mr)) == 0
     assert ctx.sent == []

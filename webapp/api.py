@@ -11,6 +11,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
 import db.matching as matching  # noqa: E402
+import db.match as xmatch  # noqa: E402
+import db.gate as gate  # noqa: E402
 import db.today as today  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
@@ -230,11 +232,24 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
             "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
 
 
+def _tier_refusal_body(refusal):
+    """403 body for a db.gate.feature_refusal payload (bot shows text_vi)."""
+    return {"error": refusal["kind"], "kind": refusal["kind"],
+            "feature": refusal["feature"],
+            "required_tier": refusal["required_tier"],
+            "error_vi": refusal["text_vi"]}
+
+
 def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
     """Return the shared matcher result, enriched for the mini-app cards."""
     client = db.get_client(client_id)
     if not client or client.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
+    # Owner decision 18/10/2026 (plan question 5 = A): automatic matching
+    # needs Pro on bot AND web; the bot shows the manual picker instead.
+    refusal = gate.feature_refusal(broker_id, "auto_match")
+    if refusal:
+        return _tier_refusal_body(refusal), 403
     result = matching.client_matches(
         broker_id, client, include_stale=include_stale, limit=limit)
     items = []
@@ -261,6 +276,10 @@ def get_listing_clients(broker_id, listing_id, limit=20):
     row = db.get_listing(listing_id)
     if not row or row.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
+    # Same Pro gate as the bot's lclients screen (C7: automatic matching).
+    refusal = gate.feature_refusal(broker_id, "auto_match")
+    if refusal:
+        return _tier_refusal_body(refusal), 403
     result = matching.listing_clients(broker_id, row, limit=limit)
     items = [{"id": candidate["client"]["id"],
               "name": candidate["client"].get("name") or "",
@@ -614,35 +633,22 @@ def list_share_bookings(broker_id):
 
 # ---------------------------------------------------------------- propose flow
 
-# Freshness tiers for propose flow (Khanh 2026-10-16, revised):
-# pushes brokers to keep listing status fresh. (max_age_days, emoji, label,
-# score_multiplier). Listings older than the last tier are excluded like a
-# hard filter and require re-verification.
-# Market reality: listings can legitimately sit 2-3 months, so 30-60d only
-# gets a 0.5 multiplier instead of being hidden.
-FRESHNESS_TIERS = [
-    (7, "🟢", "Mới", 1.0),
-    (14, "🟡", "Cần cập nhật", 0.9),
-    (30, "🟠", "Cũ", 0.7),
-    (60, "🔴", "Rất cũ", 0.5),
-]
-
-
 def freshness_info(row, now=None):
     """(age_days, emoji, label, multiplier, tier) for a listing row.
 
     Age is measured from confirmed_at (the broker's last "still available"
     confirmation; a price or photo edit does not count), falling back to
-    updated_at/created_at. Tier "stale" with multiplier 0 when age > 60 days.
+    updated_at/created_at.  Tiers and the stale cutoff come from the shared
+    rule ``db.matching.freshness`` (stale only when age > STALE_AFTER_DAYS),
+    so exactly 60.0 days is still "Rất cũ" on bot and web alike.
     """
     import time
     now = now if now is not None else time.time()
     ts = db.confirmed_ts(row) or now
     age_days = max(0.0, (now - ts) / 86400)
-    for max_age, emoji, label, mult in FRESHNESS_TIERS:
-        if age_days < max_age:
-            return age_days, emoji, label, mult, "fresh"
-    return age_days, "⛔", "Quá cũ", 0.0, "stale"
+    fresh = matching.freshness(row, now)
+    return (age_days, fresh["emoji"], fresh["label"], fresh["multiplier"],
+            "stale" if fresh["stale"] else "fresh")
 
 
 def get_propose(broker_id, request_id):
@@ -657,10 +663,16 @@ def get_propose(broker_id, request_id):
         return {"error": "not_found"}, 404
 
     now = time.time()
-    expires_at = req.get("expires_at")
-    expired = bool(expires_at and expires_at < now)
-
-    has_slot = db.check_broker_slot(request_id, broker_id)
+    # Each held slot has its own 60 minutes (X10): expires_at is THIS
+    # broker's slot expiry while it holds an unsent slot, None otherwise.
+    slot_row = db.get_match_response(request_id, broker_id)
+    has_slot = slot_row is not None
+    expires_at = xmatch.slot_expires_at(slot_row)
+    is_open = xmatch.request_open(req, now)
+    slot_expired = bool(expires_at is not None and now >= expires_at)
+    expired = (not is_open) or slot_expired
+    slot_minutes_left = (max(0, int((expires_at - now) // 60))
+                         if expires_at is not None else None)
     existing = db.get_propose_response(request_id, broker_id)
     already_submitted = existing["listing_ids"] if existing else []
 
@@ -710,9 +722,13 @@ def get_propose(broker_id, request_id):
             "urgency": req.get("urgency") or "normal",
             "expires_at": expires_at,
             "expired": expired,
+            "open": is_open,
             "status": req.get("status"),
         },
         "has_slot": has_slot,
+        "slot_expires_at": expires_at,
+        "slot_minutes_left": slot_minutes_left,
+        "slot_expired": slot_expired,
         "slot_released": False,
         "can_release": can_release,
         "propose_cooldown_until": db.get_refresh_cooldown(broker_id),
@@ -754,13 +770,18 @@ def release_propose_slot(broker_id, request_id):
     return {"released": True}, 200
 
 
+XBROKER_LIST_LIMIT = 20
+
+
 def get_xbroker_requests(broker_id):
     """GET /api/xbroker — open broadcast requests needing cross-broker help.
 
     Trial-gated: uses the existing xbroker_match trial (3 free → Max).
     """
     trial_ok, remaining = db.check_trial(broker_id, "xbroker_match")
-    reqs = db.list_open_xbroker_requests(exclude_broker_id=broker_id)
+    # One reader for this list and the home count (X7, X8, X9, H3): open by
+    # status, not own, not already answered, fewer than 3 slots taken.
+    reqs = xmatch.list_requests_for(broker_id, limit=XBROKER_LIST_LIMIT)
     items = []
     for r in reqs:
         items.append({
@@ -782,33 +803,16 @@ def get_xbroker_requests(broker_id):
 
 
 def submit_propose(broker_id, request_id, listing_ids):
-    """POST /api/propose/<request_id> — save broker's proposed listings."""
-    import time
+    """POST /api/propose/<request_id> — save broker's proposed listings.
 
-    # Reputation cooldown (Khanh 2026-10-16): 3 false refresh claims ->
-    # 7-day propose ban.
-    cooldown_until = db.get_refresh_cooldown(broker_id)
-    if cooldown_until:
-        from db import vntime
-        until = vntime.fmt(cooldown_until, "%d/%m/%Y")
-        return {"error": "propose_cooldown",
-                "error_vi": (
-                    "Anh đang bị hạn chế đề xuất đến " + until +
-                    " do báo sai trạng thái tin 3 lần.")}, 403
-
+    Refusals come from the shared db.match.propose_refusal (same kinds as
+    the bot's hold_slot): closed / expired 410, debt / banned 403, no_slot
+    403, slot_expired 410 ("expired", the slot's own 60 minutes), stale 422.
+    The first submission queues propose_submitted: the bot tells the
+    requester (X6)."""
     req = db.get_propose_request(request_id)
     if not req:
         return {"error": "not_found"}, 404
-
-    now = time.time()
-    if req.get("expires_at") and req["expires_at"] < now:
-        return {"error": "expired",
-                "error_vi": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo."}, 410
-
-    if not db.check_broker_slot(request_id, broker_id):
-        return {"error": "no_slot",
-                "error_vi": "Anh chưa giữ slot cho yêu cầu này."}, 403
-
     if not isinstance(listing_ids, list):
         return {"error": "bad_request"}, 400
     # Deduplicate, preserve order, cap at max
@@ -816,6 +820,18 @@ def submit_propose(broker_id, request_id, listing_ids):
     listing_ids = [lid for lid in listing_ids
                    if not (lid in seen or seen.add(lid))]
     listing_ids = listing_ids[:db.PROPOSE_MAX_LISTINGS]
+
+    refusal = xmatch.propose_refusal(broker_id, req, listing_ids)
+    if refusal:
+        kind = refusal["kind"]
+        error, status = {
+            "closed": ("closed", 410), "expired": ("closed", 410),
+            "debt": ("debt", 403), "banned": ("propose_cooldown", 403),
+            "no_slot": ("no_slot", 403), "slot_expired": ("expired", 410),
+            "stale": ("stale", 422),
+        }[kind]
+        return {"error": error, "kind": kind,
+                "error_vi": refusal["text_vi"]}, status
 
     # Validate ownership
     valid = []
@@ -843,7 +859,16 @@ def submit_propose(broker_id, request_id, listing_ids):
 
     scores = {lid: candidates_by_id[lid]["score"] for lid in valid}
 
+    before = db.get_propose_response(request_id, broker_id)
+    first = not (before and before.get("listing_ids"))
     db.save_propose_response(request_id, broker_id, valid, scores)
+    if first:
+        # n = proposals sent so far, frozen now: the bot's old 1/3, 2/3,
+        # full-summary sequence even when one tick drains several rows.
+        db.queue_notification("propose_submitted", request_id=request_id,
+                              payload={"responder_broker_id": broker_id,
+                                       "n": xmatch.count_submitted_responses(
+                                           request_id)})
     return {"ok": True, "submitted_count": len(valid),
             "submitted_ids": valid}, 200
 
@@ -939,8 +964,8 @@ def get_today(broker_id):
         "clients": sum(db.client_status_counts(broker_id).values()),
         "viewings_upcoming": len(db.list_viewings(
             broker_id, upcoming_only=True, limit=10000)),
-        "xbroker_pending": len(db.list_open_xbroker_requests(
-            exclude_broker_id=broker_id)),
+        "xbroker_pending": len(xmatch.list_requests_for(
+            broker_id, limit=XBROKER_LIST_LIMIT)),
     }
     return {
         "date": now_vn.strftime("%Y-%m-%d"),

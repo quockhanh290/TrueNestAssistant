@@ -88,6 +88,11 @@ class TestClientFlowFixes(LinhFlowTest):
                 self.assertNotIn("Khách Bí Mật", rendered)
                 self.assertNotIn("Hoa hồng", rendered)
 
+        # Tomorrow on the Vietnam calendar: the shared viewing window
+        # refuses a past time, which would hide the ownership refusal.
+        from datetime import timedelta
+        from db import vntime
+        day = (vntime.today() + timedelta(days=1)).strftime("%Y%m%d")
         session_callbacks = [
             ("send2client:toggle:%s" % listing["id"], "send2client",
              {"client_id": cid, "selected": [],
@@ -103,21 +108,21 @@ class TestClientFlowFixes(LinhFlowTest):
             ("send2client:nochoice", "send2client", {"client_id": cid}),
             ("send2client:chose:%s" % listing["id"], "send2client",
              {"client_id": cid, "followup": True}),
-            ("vw:date:20261020", "scheduling",
-             {"client_id": cid, "date": "20261020"}),
+            (f"vw:date:{day}", "scheduling",
+             {"client_id": cid, "date": day}),
             ("vw:time:0900", "scheduling",
-             {"client_id": cid, "date": "20261020"}),
+             {"client_id": cid, "date": day}),
             ("vw:lpick:toggle:%s" % listing["id"], "scheduling",
-             {"client_id": cid, "date": "20261020", "time": "0900",
+             {"client_id": cid, "date": day, "time": "0900",
               "listing_ids": []}),
             ("vw:lpick:done", "scheduling",
-             {"client_id": cid, "date": "20261020", "time": "0900",
+             {"client_id": cid, "date": day, "time": "0900",
               "listing_ids": [listing["id"]]}),
             ("vw:lpick:back", "scheduling",
-             {"client_id": cid, "date": "20261020", "time": "0900",
+             {"client_id": cid, "date": day, "time": "0900",
               "listing_ids": [listing["id"]]}),
             ("vw:ok", "scheduling",
-             {"client_id": cid, "date": "20261020", "time": "0900",
+             {"client_id": cid, "date": day, "time": "0900",
               "listing_ids": [listing["id"]]}),
             ("deal:ml:%s" % listing["id"], "deal_new",
              {"client_id": cid}),

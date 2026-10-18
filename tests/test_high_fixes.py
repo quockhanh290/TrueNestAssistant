@@ -123,13 +123,19 @@ class TestVietnamTime(LinhFlowTest):
         uid = self.broker(tier="pro")
         l = self.listing(uid, status="active")
         cid = db.create_client(uid, name="Khách A")
+        from db import vntime
+        # Tomorrow on the Vietnam calendar: the shared window refuses a
+        # time already past, so a fixed date would turn red once it passes.
+        day = vntime.today() + _dt.timedelta(days=1)
         self.ctx(uid).user_data["scheduling"] = {
             "client_id": cid, "client_name": "Khách A",
-            "listing_ids": [l["id"]], "date": "20261020", "time": "1500"}
+            "listing_ids": [l["id"]], "date": day.strftime("%Y%m%d"),
+            "time": "1500"}
         await self.cb(uid, "vw:ok")
         vs = db.list_viewings(uid, upcoming_only=False)
         self.assertEqual(len(vs), 1)
-        self.assertEqual(vs[0]["scheduled_at"], vn_epoch(2026, 10, 20, 15, 0))
+        self.assertEqual(vs[0]["scheduled_at"],
+                         vn_epoch(day.year, day.month, day.day, 15, 0))
 
     async def test_typed_viewing_time_is_read_as_vietnam_time(self):
         import feat_sendclient
@@ -782,19 +788,19 @@ class TestApproveTwice(AdminMixin, LinhFlowTest):
 
 class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
     async def test_leaving_a_step_keeps_a_reserved_match_slot_releasable(self):
-        import feat_match
-        uid = self.broker()
-        rid = "mr:test"
-        feat_match._pending_picks[rid] = {uid}
-        self.ctx(uid).user_data["match_picking"] = {
-            "request_id": rid, "selected": [], "candidates": []}
-        try:
-            await self.cb(uid, "menu:back")
-            await self.cb(uid, f"mpick:cancel:{rid}")
-            self.assertNotIn(uid, feat_match._pending_picks.get(rid, set()),
-                             "the reserved slot was never released")
-        finally:
-            feat_match._pending_picks.pop(rid, None)
+        # Round RX: the slot is a stored row (db.match.hold_slot), not an
+        # in-memory pick list, so leaving a bot step cannot lose it and the
+        # web release frees it.
+        requester, uid = self.broker(), self.broker()
+        cid = db.create_client(requester, name="Lead")
+        rid = db.create_match_request(requester, cid, "2PN Sơn Trà")
+        self.assertEqual(db.match.hold_slot(rid, uid)["kind"], "held")
+        await self.cb(uid, "menu:back")
+        self.assertTrue(db.check_broker_slot(rid, uid),
+                        "leaving a step dropped the reserved slot")
+        self.assertTrue(db.release_empty_slot(rid, uid),
+                        "the reserved slot was never released")
+        self.assertFalse(db.check_broker_slot(rid, uid))
 
     async def test_leaving_with_unsaved_drafts_says_so_and_can_reopen(self):
         uid = self.broker(phone="0905123456")
