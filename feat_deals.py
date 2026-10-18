@@ -70,7 +70,8 @@ def _deal_line(d):
                 p.get("building_name") or p.get("district") or "?")
             lst = f"🏠 {br_s} {loc} - "
     cname = client_html(d.get("client_name") or "?")
-    return (f"• {dt} - {lst}👤 {cname} - "
+    state = "✅" if d.get("paid") else ("⏳" if d.get("bill_sent_at") is not None else "🔴")
+    return (f"{state} {dt} - {lst}👤 {cname} - "
             f"{fmt_price(d.get('commission_vnd'))}")
 
 
@@ -111,6 +112,10 @@ async def _send_commission(msg_or_q, uid, yyyymm, edit):
     pm = (datetime.datetime(y, m - 1, 1) if m > 1
           else datetime.datetime(y - 1, 12, 1))
     kb = [
+        [InlineKeyboardButton("✏️ Sửa / xoá deal", callback_data=f"deal:ed:{d['id']}")]
+        for d in deals
+    ]
+    kb += [
         [InlineKeyboardButton("➕ Thêm deal mới", callback_data="deal:new")],
         [InlineKeyboardButton("◀ Tháng trước",
                               callback_data=f"cms:m:{pm.strftime('%Y%m')}"),
@@ -132,6 +137,228 @@ async def cms_nav(update, ctx):
     rest = q.data[len("cms:"):]
     yyyymm = _cur_yyyymm() if rest == "cur" else rest[2:]
     await _send_commission(q, update.effective_user.id, yyyymm, edit=True)
+
+
+_NOT_FOUND = "Deal này không còn nữa."
+_PAID = "Deal này đã trả phí sàn nên không sửa được. Cần chỉnh thì nhắn admin ạ."
+_BILL_PENDING = "Bill của deal này đang chờ admin duyệt, chờ admin xong hoặc nhắn admin ạ."
+
+# Keep callback codes and writable fields in one table.  The card renderer and
+# callback handler must never drift apart (notably ``amt`` versus ``am``).
+_EDIT_FIELDS = {
+    "commission_vnd": ("amt", "💵 Sửa số tiền"),
+    "closed_at": ("dt", "📅 Sửa ngày chốt"),
+    "notes": ("nt", "📝 Sửa ghi chú"),
+}
+
+
+def _edit_field_from_callback(code):
+    return next((field for field, (callback_code, _) in _EDIT_FIELDS.items()
+                 if callback_code == code), None)
+
+
+def _deal_listing_label(deal):
+    listing = db.get_listing(deal.get("listing_id")) if deal.get("listing_id") else None
+    parsed = (listing or {}).get("parsed") or {}
+    bedrooms = parsed.get("bedrooms")
+    room = "Studio" if bedrooms == 0 else (f"{int(bedrooms)}PN" if bedrooms else "căn")
+    return f"{room} {client_html(parsed.get('building_name') or parsed.get('district') or '?')}"
+
+
+def _deal_refusal(kind):
+    return {"not_found": _NOT_FOUND, "deal_paid": _PAID,
+            "bill_pending": _BILL_PENDING}.get(kind, _NOT_FOUND)
+
+
+async def _edit_or_reply(q, text, markup=None, html_mode=False):
+    await q.edit_message_text(text, reply_markup=markup,
+                              parse_mode="HTML" if html_mode else None)
+
+
+async def deal_edit_card(update, ctx):
+    q, uid = update.callback_query, update.callback_query.from_user.id
+    await q.answer()
+    deal_id = q.data[len("deal:ed:"):]
+    preview = write_core.preview_deal_edit(uid, deal_id, "notes", "")
+    if not preview["ok"]:
+        await _edit_or_reply(q, _deal_refusal(preview["kind"]), MENU_KB)
+        return
+    deal = preview["deal"]
+    text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(deal)}\n"
+            f"Hoa hồng: {fmt_price(deal.get('commission_vnd'))}\n"
+            f"Phí sàn: {fmt_price(__import__('feat_payment').platform_fee_for(deal.get('commission_vnd')))}\n"
+            f"Ngày chốt: {vntime.fmt(deal['closed_at'])}\n"
+            f"Ghi chú: {client_html(deal.get('notes') or '—')}")
+    amount_code, amount_label = _EDIT_FIELDS["commission_vnd"]
+    date_code, date_label = _EDIT_FIELDS["closed_at"]
+    notes_code, notes_label = _EDIT_FIELDS["notes"]
+    kb = InlineKeyboardMarkup([
+        [InlineKeyboardButton(amount_label, callback_data=f"deal:{amount_code}:{deal_id}"),
+         InlineKeyboardButton(date_label, callback_data=f"deal:{date_code}:{deal_id}")],
+        [InlineKeyboardButton(notes_label, callback_data=f"deal:{notes_code}:{deal_id}"),
+         InlineKeyboardButton("🗑 Xoá deal", callback_data=f"deal:del:{deal_id}")],
+        [InlineKeyboardButton("⬅️ Quay lại", callback_data="cms:cur")],
+    ])
+    await _edit_or_reply(q, text, kb, html_mode=True)
+
+
+async def deal_edit_field(update, ctx):
+    q, uid = update.callback_query, update.callback_query.from_user.id
+    await q.answer()
+    _, code, deal_id = q.data.split(":", 2)
+    field = _edit_field_from_callback(code)
+    if not field or db.owner_of("deal", deal_id) != uid:
+        await _edit_or_reply(q, _NOT_FOUND, MENU_KB)
+        return
+    ctx.user_data["editing_deal"] = {"deal_id": deal_id, "field": field}
+    prompt = {"commission_vnd": "Nhập số hoa hồng mới (vd: 15tr5):",
+              "closed_at": "Nhập ngày chốt mới (dd/mm/yyyy):",
+              "notes": "Nhập ghi chú mới:"}[field]
+    await _edit_or_reply(q, prompt, InlineKeyboardMarkup([[
+        InlineKeyboardButton("❌ Huỷ", callback_data="deal:nosave")]]))
+
+
+async def _handle_edit_deal(update, ctx, state, text):
+    """Typed edit step: validate and render preview; never writes here."""
+    uid = update.effective_user.id
+    try:
+        result = write_core.preview_deal_edit(uid, state["deal_id"], state["field"], text)
+    except db.FieldError as exc:
+        prompts = {"commission_vnd": "Số hoa hồng chưa đúng, anh nhập lại giúp em nhé.",
+                   "closed_at": "Ngày chưa đúng hoặc ở tương lai, anh nhập lại dd/mm/yyyy nhé.",
+                   "notes": "Ghi chú tối đa 500 ký tự, anh nhập lại giúp em nhé."}
+        await update.message.reply_text(prompts.get(exc.field, "Dữ liệu chưa đúng."))
+        return True
+    if not result["ok"]:
+        ctx.user_data.pop("editing_deal", None)
+        await update.message.reply_text(_deal_refusal(result["kind"]), reply_markup=MENU_KB)
+        return True
+    deal, value, field = result["deal"], result["value"], result["field"]
+    ctx.user_data["editing_deal"] = {"deal_id": deal["id"], "field": field, "value": value}
+    if field == "commission_vnd":
+        import feat_payment
+        body = (f"Hoa hồng: {fmt_price(deal['commission_vnd'])} → {fmt_price(value)}\n"
+                f"Phí sàn: {fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))} → "
+                f"{fmt_price(feat_payment.platform_fee_for(value))}")
+    elif field == "closed_at":
+        body = f"Ngày chốt: {vntime.fmt(deal['closed_at'])} → {vntime.fmt(value)}"
+    else:
+        body = "Ghi chú sẽ được cập nhật."
+    await update.message.reply_text(body + "\n\nLưu thay đổi này?",
+                                    reply_markup=InlineKeyboardMarkup([[
+                                        InlineKeyboardButton("✅ Lưu", callback_data="deal:save"),
+                                        InlineKeyboardButton("❌ Huỷ", callback_data="deal:nosave"),
+                                    ]]))
+    return True
+
+
+async def _notify_admin_from_audit(ctx, row):
+    if not config.ADMIN_TELEGRAM_ID:
+        return
+    snapshot = json.loads(row["snapshot"])
+    broker = db.get_broker(row["broker_id"]) or {}
+    who = html.escape(str(broker.get("display_name") or broker.get("username") or row["broker_id"]))
+    label = html.escape(str(snapshot.get("client_name") or "Khách"))
+    if row["action"] == "delete":
+        body = f"🗑 <b>ĐÃ XOÁ deal</b>\nBroker: {who}\nKhách: {label}"
+    else:
+        delta = int(row["fee_new"] or 0) - int(row["fee_old"] or 0)
+        body = (f"💵 <b>Đổi hoa hồng</b>\nBroker: {who}\nKhách: {label}\n"
+                f"{fmt_price(int(row['old_value']))} → {fmt_price(int(row['new_value']))}\n"
+                f"Phí sàn: {fmt_price(row['fee_old'])} → {fmt_price(row['fee_new'])} "
+                f"({delta:+,}đ)")
+    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID, body +
+                               f"\n{vntime.fmt(row['at'], '%H:%M %d/%m/%Y')}", parse_mode="HTML")
+
+
+async def deal_save_edit(update, ctx):
+    q, uid = update.callback_query, update.callback_query.from_user.id
+    await q.answer()
+    state = ctx.user_data.pop("editing_deal", None)
+    if not state or "value" not in state:
+        await _edit_or_reply(q, "Thay đổi này đã hết hạn.", MENU_KB)
+        return
+    try:
+        result = write_core.save_deal_edit(uid, state["deal_id"], uid, "bot",
+                                           state["field"], state["value"])
+    except db.DealConflictError as exc:
+        await _edit_or_reply(q, _deal_refusal(exc.code), MENU_KB)
+        return
+    if not result["ok"]:
+        await _edit_or_reply(q, _deal_refusal(result["kind"]), MENU_KB)
+        return
+    if state["field"] == "commission_vnd" and result["changed"]:
+        rows = db.audit_for_admin(0, uid)
+        await _notify_admin_from_audit(ctx, next(r for r in rows if r["deal_id"] == state["deal_id"] and r["field"] == "commission_vnd"))
+    await _edit_or_reply(q, "Đã sửa ✓", InlineKeyboardMarkup([[
+        InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
+
+
+async def deal_delete_ask(update, ctx):
+    q, uid = update.callback_query, update.callback_query.from_user.id
+    await q.answer()
+    deal_id = q.data[len("deal:del:"):]
+    result = write_core.preview_deal_edit(uid, deal_id, "notes", "")
+    if not result["ok"]:
+        await _edit_or_reply(q, _deal_refusal(result["kind"]), MENU_KB)
+        return
+    deal = result["deal"]
+    import feat_payment
+    await _edit_or_reply(q, f"Xoá deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(deal)}, "
+                          f"hoa hồng {fmt_price(deal['commission_vnd'])}?\nPhí sàn "
+                          f"{fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))} sẽ không còn phải trả, admin sẽ được báo.",
+                          InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xoá", callback_data=f"deal:delok:{deal_id}"),
+                                                 InlineKeyboardButton("❌ Giữ lại", callback_data=f"deal:ed:{deal_id}")]]), True)
+
+
+async def deal_delete_confirm(update, ctx):
+    q, uid = update.callback_query, update.callback_query.from_user.id
+    await q.answer()
+    deal_id = q.data[len("deal:delok:"):]
+    try:
+        result = write_core.cancel_deal_with_client_status(uid, deal_id, uid, "bot")
+    except db.DealConflictError as exc:
+        await _edit_or_reply(q, _deal_refusal(exc.code), MENU_KB)
+        return
+    if not result["ok"]:
+        await _edit_or_reply(q, _deal_refusal(result["kind"]), MENU_KB)
+        return
+    rows = db.audit_for_admin(0, uid)
+    await _notify_admin_from_audit(ctx, next(r for r in rows if r["deal_id"] == deal_id and r["action"] == "delete"))
+    if result["ask_client_status"]:
+        c = result["client"]
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("Đang đàm phán", callback_data=f"deal:st:{c['id']}:negotiating"),
+                                    InlineKeyboardButton("Đã cọc", callback_data=f"deal:st:{c['id']}:deposited")],
+                                   [InlineKeyboardButton("Giữ nguyên", callback_data=f"deal:st:{c['id']}:keep")]])
+        await _edit_or_reply(q, f"Đã xoá ✓\n\nKhách {client_html(c.get('name') or '?')} đang là Đã thuê. Đổi lại thành:", kb, True)
+    else:
+        await _edit_or_reply(q, "Đã xoá ✓", InlineKeyboardMarkup([[
+            InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
+
+
+async def deal_client_status_after_delete(update, ctx):
+    q, uid = update.callback_query, update.callback_query.from_user.id
+    await q.answer()
+    _, _, client_id, status = q.data.split(":", 3)
+    client = db.get_client(client_id, broker_id=uid)
+    if not client:
+        await _edit_or_reply(q, _NOT_FOUND, MENU_KB)
+        return
+    if status in ("negotiating", "deposited"):
+        db.update_client(client_id, broker_id=uid, status=status)
+        text = "Đã đổi trạng thái khách ✓"
+    else:
+        text = "Đã giữ nguyên trạng thái khách ✓"
+    await _edit_or_reply(q, text, InlineKeyboardMarkup([[
+        InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
+
+
+async def deal_cancel_edit(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    ctx.user_data.pop("editing_deal", None)
+    await _edit_or_reply(q, "Đã huỷ thay đổi.", InlineKeyboardMarkup([[
+        InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
 
 
 async def deal_new(update, ctx):

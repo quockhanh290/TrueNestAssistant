@@ -201,6 +201,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
         await ctx.bot.send_photo(chat_id=admin_id, photo=file_id,
                                  caption=caption, parse_mode="HTML",
                                  reply_markup=kb)
+        db.set_deal_bill_sent(deal["id"])
     except Exception as e:
         log.warning("forward receipt to admin failed: %s", e)
         try:
@@ -255,6 +256,7 @@ async def pay_reject_cb(update, ctx):
     if not deal:
         await q.edit_message_caption("Deal này không còn nữa.")
         return
+    db.clear_deal_bill_sent(deal_id)
     pn = get_pronoun(deal["broker_id"])
     await q.edit_message_caption(
         q.message.caption + "\n\n❌ <b>Chưa thấy tiền về</b>",

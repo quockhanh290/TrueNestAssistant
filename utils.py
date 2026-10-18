@@ -562,7 +562,7 @@ PENDING_STEP_KEYS = (
     # typed-text steps, in bot.on_text routing order
     "onboarding", "onboarding2", "editing_contact", "editing_post",
     "confirming", "confirming_queue", "awaiting", "editing",
-    "adding_client", "adding_note", "editing_client", "adding_deal",
+    "adding_client", "adding_note", "editing_client", "adding_deal", "editing_deal",
     "refresh_discount", "adding_template", "relaying", "client_extra_req",
     "viewing_feedback", "send2client", "guided", "adding_photos",
     "photo_delete",

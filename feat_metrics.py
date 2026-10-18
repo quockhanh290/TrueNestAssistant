@@ -126,6 +126,32 @@ def _is_admin(uid):
     return bool(config.ADMIN_TELEGRAM_ID) and uid == config.ADMIN_TELEGRAM_ID
 
 
+async def cmd_deallog(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Admin-only audit view for deal edits and deletions in the last 7 days."""
+    if not _is_admin(update.effective_user.id):
+        await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
+        return
+    rows = db.audit_for_admin(time.time() - WINDOW_DAYS * 86400)
+    if not rows:
+        await update.message.reply_text("📭 7 ngày qua chưa có sửa hoặc xoá deal.")
+        return
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["broker_id"], []).append(row)
+    lines = ["📒 <b>Nhật ký deal — 7 ngày</b>"]
+    for broker_id, entries in groups.items():
+        broker = db.get_broker(broker_id) or {}
+        name = html.escape(str(broker.get("display_name") or broker.get("username") or broker_id))
+        edits = sum(r["action"] == "edit" for r in entries)
+        deletes = sum(r["action"] == "delete" for r in entries)
+        delta = sum((r["fee_new"] or 0) - (r["fee_old"] or 0) for r in entries)
+        lines.append(f"\n👤 <b>{name}</b>: {edits} sửa, {deletes} xoá, chênh phí {delta:+,}đ")
+        for r in entries[:10]:
+            action = "ĐÃ XOÁ" if r["action"] == "delete" else f"{r['field']}: {r['old_value']} → {r['new_value']}"
+            lines.append(f"• {db.vntime.fmt(r['at'], '%H:%M %d/%m')} — {action}")
+    await update.message.reply_text("\n".join(lines)[:4000], parse_mode="HTML")
+
+
 def _short(s, n=40):
     s = str(s or "")
     return s if len(s) <= n else s[:n - 1] + "…"

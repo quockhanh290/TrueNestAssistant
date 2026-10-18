@@ -696,6 +696,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
 
     # 1b5. entering a deal commission?
+    editing_deal = ctx.user_data.get("editing_deal")
+    if editing_deal:
+        if await feat_deals._handle_edit_deal(update, ctx, editing_deal, text):
+            return
+
     ad = ctx.user_data.get("adding_deal")
     if ad:
         # False = not a commission answer; the step was released and the
@@ -1137,6 +1142,20 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_pick_listing(update, ctx)
         elif rest == "skip_auto":
             await feat_deals.deal_skip_auto(update, ctx)
+        elif rest.startswith("ed:"):
+            await feat_deals.deal_edit_card(update, ctx)
+        elif rest.startswith(("amt:", "dt:", "nt:")):
+            await feat_deals.deal_edit_field(update, ctx)
+        elif rest.startswith("delok:"):
+            await feat_deals.deal_delete_confirm(update, ctx)
+        elif rest.startswith("del:"):
+            await feat_deals.deal_delete_ask(update, ctx)
+        elif rest == "save":
+            await feat_deals.deal_save_edit(update, ctx)
+        elif rest == "nosave":
+            await feat_deals.deal_cancel_edit(update, ctx)
+        elif rest.startswith("st:"):
+            await feat_deals.deal_client_status_after_delete(update, ctx)
     elif data.startswith("cms:"):
         await feat_deals.cms_nav(update, ctx)
     elif data == "pay:receipt_yes":
@@ -1409,6 +1428,7 @@ def main():
     app.add_handler(CommandHandler("approve", feat_premium.cmd_approve))
     app.add_handler(CommandHandler("matchstats", feat_match.cmd_matchstats))
     app.add_handler(CommandHandler("metrics", feat_metrics.cmd_metrics))
+    app.add_handler(CommandHandler("deallog", feat_metrics.cmd_deallog))
     app.add_handler(CommandHandler("baocao", feat_metrics.cmd_baocao))
     app.add_handler(CommandHandler("shares", feat_shares.cmd_shares))
     app.add_handler(CommandHandler("skip", feat_listings.cmd_skip_photo_delete))

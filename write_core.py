@@ -3,10 +3,12 @@
 This module deliberately has no Telegram imports and performs no I/O other
 than the database writes that make up the workflows.
 """
+import datetime
 import logging
 
 import config
 import db
+from db.validate import commission_money
 
 
 log = logging.getLogger(__name__)
@@ -141,3 +143,75 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
     return {"ok": True, "kind": "created", "deal_id": deal_id, "deal": deal,
             "commission_vnd": commission_vnd,
             "enqueue_deal_fee_instructions": True}
+
+
+def deal_edit_value(field, value):
+    """Normalise one broker-facing deal edit value for both bot and web.
+
+    The database remains the final authority at commit time.  This helper is
+    deliberately shared so a preview cannot accept a value that the mini app
+    later interprets differently.
+    """
+    if field == "commission_vnd":
+        return commission_money(value)
+    if field == "notes":
+        if not isinstance(value, str) or len(value) > 500:
+            raise db.FieldError("notes", "bad_text")
+        return value
+    if field == "closed_at":
+        if not isinstance(value, str):
+            raise db.FieldError("closed_at", "bad_date")
+        text = value.strip()
+        try:
+            day = (datetime.date.fromisoformat(text) if "-" in text else
+                   datetime.datetime.strptime(text, "%d/%m/%Y").date())
+        except ValueError:
+            raise db.FieldError("closed_at", "bad_date") from None
+        if day > db.vntime.today():
+            raise db.FieldError("closed_at", "too_far")
+        return db.vntime.to_ts(datetime.datetime.combine(day, datetime.time.min))
+    raise db.FieldError(field, "unknown_field")
+
+
+def preview_deal_edit(broker_id, deal_id, field, value):
+    """Return an owned, unlocked deal and a validated, unsaved edit preview."""
+    if db.owner_of("deal", deal_id) != broker_id:
+        return {"ok": False, "kind": "not_found"}
+    deal = db.get_deal(deal_id)
+    if deal.get("paid"):
+        return {"ok": False, "kind": "deal_paid"}
+    if deal.get("bill_sent_at") is not None:
+        return {"ok": False, "kind": "bill_pending"}
+    return {"ok": True, "kind": "preview", "deal": deal, "field": field,
+            "value": deal_edit_value(field, value)}
+
+
+def save_deal_edit(broker_id, deal_id, actor_id, source, field, value):
+    """Commit one validated field and expose the DB conflict contract."""
+    result = db.update_deal(deal_id, broker_id, actor_id, source,
+                            **{field: deal_edit_value(field, value)})
+    if result is None:
+        return {"ok": False, "kind": "not_found"}
+    return {"ok": True, "kind": "saved", **result}
+
+
+def cancel_deal_with_client_status(broker_id, deal_id, actor_id, source):
+    """Delete a deal and say whether its rented client needs a status choice.
+
+    This is the common round-2b contract: callers render the question, while
+    this workflow owns the condition that makes the question necessary.
+    """
+    if db.owner_of("deal", deal_id) != broker_id:
+        return {"ok": False, "kind": "not_found"}
+    old = db.get_deal(deal_id)
+    result = db.cancel_deal(deal_id, broker_id, actor_id, source)
+    if result is None:
+        return {"ok": False, "kind": "not_found"}
+    client = (db.get_client(old.get("client_id"), broker_id=broker_id)
+              if old.get("client_id") else None)
+    has_other_deals = bool(old.get("client_id") and any(
+        d.get("client_id") == old["client_id"] for d in db.list_deals(broker_id)))
+    return {"ok": True, "kind": "deleted", "deal": old,
+            "ask_client_status": bool(client and client.get("status") == "rented"
+                                       and not has_other_deals),
+            "client": client, "client_has_other_deals": has_other_deals}
