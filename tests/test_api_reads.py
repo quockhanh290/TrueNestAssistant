@@ -11,6 +11,7 @@ from test_backend_hardening import HTTPCase, A, B, snapshot
 import api
 import api_clients_deals as api2
 import server
+from db.core import connect
 
 
 class TestReadRoutes(HTTPCase):
@@ -183,6 +184,13 @@ class TestReadRoutes(HTTPCase):
 
     def test_propose_get_is_read_only_and_release_is_idempotent_and_owned(self):
         self.world()
+        # This test exercises read/release mechanics, not the new debt gate.
+        with connect() as conn:
+            # The read/release contract below is independent of RS7's new
+            # upfront debt refusal, so clear both fixture brokers' fees.
+            conn.execute("UPDATE deals SET paid = 1 WHERE broker_id IN (?, ?)",
+                         (A, B))
+            conn.commit()
         client_id = db.create_client(A, name="No eligible listings",
                                      requirements={"max_price": 1_000_000})
         request_id = db.create_match_request(A, client_id, "2PN dưới 1đ")
@@ -255,6 +263,11 @@ class TestReadRoutes(HTTPCase):
 
     def test_deleted_listings_are_excluded_from_matches_and_propose_counts(self):
         ids = self.world()
+        # Keep the proposal screen reachable for this listing-filter contract;
+        # GET /api/propose now correctly refuses an unpaid broker.
+        with connect() as conn:
+            conn.execute("UPDATE deals SET paid = 1 WHERE broker_id = ?", (A,))
+            conn.commit()
         db.update_broker(A, tier="pro")  # RX/C7: matching needs Pro
         deleted_id = db.create_listing(
             A, status="deleted",

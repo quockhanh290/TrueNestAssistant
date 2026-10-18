@@ -693,7 +693,7 @@ REFUSAL_TEXT_VI = {
                " do báo sai trạng thái tin 3 lần."),
     "no_slot": "Anh chưa giữ slot cho yêu cầu này.",
     "slot_expired": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.",
-    "stale": ("Có căn đã quá 60 ngày chưa xác nhận còn trống."
+    "stale": ("Các căn {listing_titles} đã quá 60 ngày chưa xác nhận còn trống."
               " Anh xác nhận còn trống trước rồi đề xuất lại nhé."),
 }
 
@@ -734,6 +734,13 @@ def _row_listing_ids(row):
     except (ValueError, TypeError):
         ids = []
     return ids if isinstance(ids, list) else []
+
+
+def _listing_title(listing):
+    """Short, stable title used in the shared stale-proposal refusal."""
+    parsed = (listing or {}).get("parsed") or {}
+    return (parsed.get("title") or parsed.get("building_name")
+            or parsed.get("district") or (listing or {}).get("id") or "tin này")
 
 
 def slot_expires_at(row):
@@ -856,10 +863,13 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
     expires = slot_expires_at(row)
     if expires is not None and now >= expires:
         return _refusal("slot_expired")
+    stale_titles = []
     for listing_id in listing_ids or ():
         listing = usable_listing(broker_id, listing_id)
         if listing and matching.freshness(listing, now)["stale"]:
-            return _refusal("stale", listing_id=listing_id)
+            stale_titles.append(_listing_title(listing))
+    if stale_titles:
+        return _refusal("stale", listing_titles=", ".join(stale_titles))
     return None
 
 
@@ -870,11 +880,11 @@ def count_submitted_responses(request_id, path=None):
 
 
 def list_requests_for(broker_id, limit=20, *, now=None, path=None):
-    """Requests broker_id can still take a slot on (X7, X8, X9, H3).
+    """Open non-own requests, including this broker's held/submitted rows.
 
-    Open by request_open, not broker's own, not already answered by broker,
-    fewer than MAX_RESPONDERS slots taken.  The mini-app list and the home
-    count both read this function."""
+    Rows without this broker's response are shown only while a slot remains;
+    a held or answered row stays visible so the broker can return to it.
+    The mini-app list and home count use this same reader."""
     now = _now() if now is None else now
     expire_old_requests(path=path)
     with closing(connect(path)) as conn:
@@ -882,18 +892,36 @@ def list_requests_for(broker_id, limit=20, *, now=None, path=None):
             "SELECT mr.*, c.budget_min, c.budget_max, c.bedrooms, c.district,"
             " c.property_type,"
             " (SELECT COUNT(*) FROM match_responses x"
-            "  WHERE x.request_id = mr.id) AS response_count"
+            "  WHERE x.request_id = mr.id) AS response_count,"
+            " (SELECT listing_ids FROM match_responses mine"
+            "  WHERE mine.request_id = mr.id"
+            "    AND mine.responder_broker_id = ?) AS own_listing_ids,"
+            " (SELECT created_at FROM match_responses mine"
+            "  WHERE mine.request_id = mr.id"
+            "    AND mine.responder_broker_id = ?) AS own_slot_created_at"
             " FROM match_requests mr"
             " LEFT JOIN clients c ON c.id = mr.client_id"
             " WHERE mr.broker_id != ?"
-            " AND mr.id NOT IN (SELECT request_id FROM match_responses"
-            "  WHERE responder_broker_id = ?)"
             " ORDER BY mr.created_at DESC",
-            (broker_id, broker_id),
+            (broker_id, broker_id, broker_id),
         ).fetchall()
-    out = [dict(r) for r in rows]
-    out = [r for r in out if request_open(r, now)
-           and r["response_count"] < MAX_RESPONDERS]
+    out = []
+    for row in rows:
+        r = dict(row)
+        own_ids = _row_listing_ids({"listing_ids": r.pop("own_listing_ids")})
+        own_created = r.pop("own_slot_created_at")
+        has_slot = own_created is not None
+        answered = bool(own_ids)
+        expires_at = None if answered or not has_slot else own_created + SLOT_HOLD_SECONDS
+        r.update({
+            "has_slot": has_slot,
+            "answered": answered,
+            "slot_minutes_left": (max(0, int((expires_at - now) // 60))
+                                 if expires_at is not None else None),
+        })
+        if (request_open(r, now)
+                and (has_slot or r["response_count"] < MAX_RESPONDERS)):
+            out.append(r)
     return out if limit is None else out[:max(0, int(limit))]
 
 

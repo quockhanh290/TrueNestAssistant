@@ -330,6 +330,8 @@ ROUTES = [
     Route("POST", "/api/propose/{request}/release",
           lambda r: api.release_propose_slot(r.broker, r.p["request"])),
     Route("GET", "/api/xbroker", lambda r: api.get_xbroker_requests(r.broker)),
+    Route("POST", "/api/xbroker/{request}/hold",
+          lambda r: api.hold_xbroker_slot(r.broker, r.p["request"]), idempotent=True),
     Route("GET", "/api/today", lambda r: api.get_today(r.broker)),
     # ---- clients, viewings, deals, profile
     Route("GET", "/api/clients",

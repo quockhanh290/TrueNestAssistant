@@ -550,7 +550,11 @@ def create_share(broker_id, listing_ids, title="", client_id=None):
     """POST /api/share — create a Pro public share page and record the send."""
     import db.send_rules as send_rules
     if refusal := send_rules.send_refusal(broker_id, listing_ids, client_id):
-        return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, 402 if refusal["kind"] == "tier_required" else 400
+        out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
+        if refusal["kind"] == "tier_required":
+            out.update(feature=refusal["feature"],
+                       required_tier=refusal["required_tier"])
+        return out, 402 if refusal["kind"] == "tier_required" else 400
     valid = list(dict.fromkeys(listing_ids or []))
     if client_id:
         send_rules.record_sent_to_client(broker_id, client_id, valid, source="web")
@@ -653,6 +657,14 @@ def get_propose(broker_id, request_id):
     req = db.get_propose_request(request_id)
     if not req:
         return {"error": "not_found"}, 404
+
+    upfront_refusal = xmatch.propose_refusal(broker_id, req, [])
+    if upfront_refusal and upfront_refusal["kind"] in ("closed", "expired", "debt", "banned"):
+        kind = upfront_refusal["kind"]
+        error, status = {"closed": ("closed", 410), "expired": ("closed", 410),
+                         "debt": ("debt", 403), "banned": ("propose_cooldown", 403)}[kind]
+        return {"error": error, "kind": kind,
+                "error_vi": upfront_refusal["text_vi"]}, status
 
     now = time.time()
     # Each held slot has its own 60 minutes (X10): expires_at is THIS
@@ -786,12 +798,26 @@ def get_xbroker_requests(broker_id):
             "budget_max": r.get("budget_max"),
             "bedrooms": r.get("bedrooms"),
             "district": r.get("district"),
+            "has_slot": r["has_slot"],
+            "slot_minutes_left": r["slot_minutes_left"],
+            "answered": r["answered"],
         })
     return {
         "requests": items,
         "trial": {"allowed": trial_ok, "remaining": remaining,
                   "required_tier": "max"},
     }, 200
+
+
+def hold_xbroker_slot(broker_id, request_id):
+    """POST /api/xbroker/<request>/hold via the bot's shared slot owner."""
+    result = xmatch.hold_slot(request_id, broker_id)
+    kind = result["kind"]
+    if kind in ("held", "already", "full"):
+        return result, 200
+    status = 410 if kind in ("closed", "expired") else 403
+    return {"error": kind, "kind": kind,
+            "error_vi": result.get("text_vi", "")}, status
 
 
 def submit_propose(broker_id, request_id, listing_ids):
@@ -930,6 +956,7 @@ def get_today(broker_id):
             "listing_id": lid,
             "listing_title": title,
             "status": v.get("status"),
+            "status_label": db.viewings.status_label(v.get("status")),
         })
 
     # -- shared Today rules: urgent or quiet > 3 days since last contact

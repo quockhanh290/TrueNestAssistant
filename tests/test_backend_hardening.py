@@ -480,7 +480,8 @@ class TestOwnershipMatrix(HTTPCase):
         self.assertNotIn("request", server.OWNED_KINDS)
         rows = [r for r in server.ROUTES if "request" in r.params]
         self.assertEqual({r.pattern for r in rows}, {
-            "/api/propose/{request}", "/api/propose/{request}/release"})
+            "/api/propose/{request}", "/api/propose/{request}/release",
+            "/api/xbroker/{request}/hold"})
         self.assertEqual(self.REQUEST_ACCESS_ROWS,
                          ("creator", "slot_holder", "other_no_slot", "unknown"))
 

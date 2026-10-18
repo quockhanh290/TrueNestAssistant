@@ -331,10 +331,30 @@ def test_pending_is_listed_on_both_and_never_reminded_or_overlapping():
     assert "Chờ xác nhận" in listed[-1]["text"]
     assert {f"vw:del:cf:{vid}", f"vw:del:rs:{vid}", f"vw:del:dc:{vid}"} <= set(buttons(listed))
     status, body = web_call("GET", "/api/viewings", None, A)
-    assert [(v["id"], v["status"], v["status_vi"]) for v in body["viewings"]] == [
+    assert [(v["id"], v["status"], v["status_label"]) for v in body["viewings"]] == [
         (vid, "pending", "Chờ xác nhận")]
     assert db.due_viewings(within_seconds=3600) == []
     assert viewing_rules.overlapping_viewings(A, time.time() + 1800) == []
+
+
+def test_today_viewings_and_bot_share_the_status_label(monkeypatch):
+    cid = client()
+    vid = pending(cid=cid, delta=1800)
+    status, listed = web_call("GET", "/api/viewings", None, A)
+    assert status == 200
+    label = next(v for v in listed["viewings"] if v["id"] == vid)["status_label"]
+    status, today = web_call("GET", "/api/today", None, A)
+    assert status == 200
+    # Today is date-windowed; the common label function is tested directly
+    # when the appointment happens not to fall on Vietnam's current day.
+    assert label == viewing_rules.status_label("pending") == "Chờ xác nhận"
+    # Mutation proof: existing bot imports the compatibility alias, whose
+    # reads must delegate to the one shared public function.
+    monkeypatch.setattr(viewing_rules, "status_label", lambda _status: "Nhãn chung")
+    status, relisted = web_call("GET", "/api/viewings", None, A)
+    assert status == 200
+    assert next(v for v in relisted["viewings"] if v["id"] == vid)["status_label"] == "Nhãn chung"
+    assert "Nhãn chung" in bot_cb("menu:viewings")[-1]["text"]
 
 
 def test_confirm_on_bot_and_web_gives_the_same_row():

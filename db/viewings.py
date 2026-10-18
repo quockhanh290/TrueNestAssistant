@@ -15,11 +15,36 @@ VIEWING_STATUSES = ("scheduled", "pending", "done", "cancelled")
 # list, but it never counts for the overlap warning and never gets a
 # reminder: every reminder query reads status = 'scheduled' only.
 OPEN_VIEWING_STATUSES = ("scheduled", "pending")
-VIEWING_STATUS_LABEL = {"scheduled": "Đã hẹn", "pending": "Chờ xác nhận",
-                        "done": "Đã xem", "cancelled": "Đã huỷ"}
+_STATUS_LABELS = {"scheduled": "Đã hẹn", "pending": "Chờ xác nhận",
+                  "done": "Đã xem", "cancelled": "Đã huỷ"}
 # A scheduled viewing in the past without feedback is "awaiting feedback"
 # for this long, then it moves to "past".
 AWAITING_FEEDBACK_HOURS = 72
+
+
+def status_label(status):
+    """One public/bot label for a viewing status."""
+    return _STATUS_LABELS.get(status, status)
+
+
+class _StatusLabelAlias(dict):
+    """Legacy mapping whose reads still use the public label owner.
+
+    Bot screens in earlier rounds import ``VIEWING_STATUS_LABEL`` directly.
+    Keep that compatibility alias while ensuring their visible status labels
+    have the same owner as the web payloads.
+    """
+    def __getitem__(self, status):
+        return status_label(status)
+
+    def get(self, status, default=None):
+        label = status_label(status)
+        return default if label is None else label
+
+
+# Compatibility alias used by feat_viewings.py, feat_clients.py and existing
+# tests; new callers must use status_label().
+VIEWING_STATUS_LABEL = _StatusLabelAlias(_STATUS_LABELS)
 
 
 def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,

@@ -30,7 +30,7 @@ import db.matching as matching
 import feat_clients
 import feat_match
 from db.core import connect
-from parity_helpers import web_call
+from parity_helpers import snapshot, web_call
 from test_flows import MockChat, MockContext, MockMessage, MockUpdate, MockUser
 
 
@@ -167,6 +167,9 @@ def test_closed_request_is_refused_and_leaves_list_and_count(xdb):
     answers = _reply(xdb, B2)
     assert answers == [xmatch.REFUSAL_TEXT_VI["closed"]]
     assert _held(rid) == [B1]
+    status, data = web_call("GET", f"/api/propose/{rid}", None, B1)
+    assert (status, data.get("kind"), data.get("error_vi")) == (
+        410, "closed", xmatch.REFUSAL_TEXT_VI["closed"])
     # web: the holder's proposal is refused with the same kind
     status, data = _propose(B1, rid, _own(B1))
     assert (status, data.get("kind")) == (410, "closed"), data
@@ -179,16 +182,52 @@ def test_closed_request_is_refused_and_leaves_list_and_count(xdb):
     assert today["counts"]["xbroker_pending"] == before - 1
 
 
-def test_own_and_full_requests_are_not_listed_and_count_agrees(xdb):
+def test_own_requests_are_hidden_but_held_requests_stay_listed(xdb):
     rid = _request()
     _s, mine = web_call("GET", "/api/xbroker", None, REQUESTER)
     assert rid not in [r["id"] for r in mine["requests"]]          # X8
     for uid in (B1, B2, B3):
         _reply(xdb, uid)
-    _s, listed = web_call("GET", "/api/xbroker", None, B5)
-    assert rid not in [r["id"] for r in listed["requests"]]        # X9
-    _s, today = web_call("GET", "/api/today", None, B5)
-    assert today["counts"]["xbroker_pending"] == len(listed["requests"]) == 0
+    _s, held = web_call("GET", "/api/xbroker", None, B1)
+    item = next(r for r in held["requests"] if r["id"] == rid)
+    assert item["has_slot"] and not item["answered"]
+    assert item["slot_minutes_left"] is not None
+    _s, full = web_call("GET", "/api/xbroker", None, B5)
+    assert rid not in [r["id"] for r in full["requests"]]
+    _s, today = web_call("GET", "/api/today", None, B1)
+    assert today["counts"]["xbroker_pending"] == len(held["requests"]) == 1
+
+
+def test_web_hold_has_bot_slot_parity_and_is_idempotent(xdb):
+    """Mutation red: monkeypatch db.match.hold_slot to return closed."""
+    rid = _request()
+    status, held = web_call("POST", f"/api/xbroker/{rid}/hold", {}, B1)
+    assert (status, held["kind"]) == (200, "held")
+    after_hold = snapshot(["match_responses"])
+    assert _held(rid) == [B1]
+    status, again = web_call("POST", f"/api/xbroker/{rid}/hold", {}, B1)
+    assert (status, again["kind"], again["submitted"]) == (200, "already", False)
+    assert snapshot(["match_responses"]) == after_hold
+    # The real bot handler observes precisely the same stored slot.
+    assert any("Anh đang chọn tin" in text for text in _reply(xdb, B1))
+
+
+def test_web_hold_closed_has_the_bot_refusal_and_expired_slot_releases(xdb):
+    """Mutation red: monkeypatch db.match.hold_slot; this test turns red."""
+    rid = _request()
+    db.update_match_request(rid, status="closed", closed_reason="closed_by_owner")
+    status, web = web_call("POST", f"/api/xbroker/{rid}/hold", {}, B1)
+    assert (status, web["kind"], web["error_vi"]) == (
+        410, "closed", xmatch.REFUSAL_TEXT_VI["closed"])
+    assert _reply(xdb, B2) == [web["error_vi"]]
+
+    rid = _request()
+    assert web_call("POST", f"/api/xbroker/{rid}/hold", {}, B1)[1]["kind"] == "held"
+    _rewind_slot(rid, B1, 61)
+    _tick(xdb)
+    assert _held(rid) == []
+    status, reopened = web_call("POST", f"/api/xbroker/{rid}/hold", {}, B2)
+    assert (status, reopened["kind"]) == (200, "held")
 
 
 # ---------------------------------------------------------------- plan 4
@@ -228,6 +267,9 @@ def test_debt_and_ban_refuse_with_one_kind_on_both_sides(xdb, kind, apply):
         status, data = _propose(uid, rid, _own(uid))
         assert (status, data.get("kind")) == (403, kind), (uid, data)
         assert data["error_vi"] == expected["text_vi"]
+    status, data = web_call("GET", f"/api/propose/{rid}", None, B1)
+    assert (status, data.get("kind"), data.get("error_vi")) == \
+        (403, kind, expected["text_vi"])
 
 
 def test_listing_older_than_60_days_cannot_be_proposed(xdb):
@@ -236,6 +278,7 @@ def test_listing_older_than_60_days_cannot_be_proposed(xdb):
     old = _listing(B1, confirmed_days=90)
     status, data = _propose(B1, rid, [old])
     assert (status, data.get("kind")) == (422, "stale"), data
+    assert "Sơn Trà" in data["error_vi"]
     assert db.get_propose_response(rid, B1)["listing_ids"] == []
 
 

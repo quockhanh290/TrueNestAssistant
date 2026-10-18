@@ -64,6 +64,7 @@ def test_free_bot_and_web_refuse_send_without_changing_client_or_creating_share(
     status, body = web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid}, A)
     assert out[-1]["text"] == body["error_vi"] == send_rules.send_refusal(A, [lid], cid)["text_vi"]
     assert body["error"] == "tier_required" and status == 402
+    assert body["feature"] == "send2client" and body["required_tier"] == "pro"
     assert client_state(cid) == before and db.list_share_pages(A) == []
     # Mutation proof: making the shared gate succeed makes this test's refusal assertion red.
 

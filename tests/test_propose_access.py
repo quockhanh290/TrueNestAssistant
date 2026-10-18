@@ -66,7 +66,8 @@ class TestProposeAccess(HTTPCase):
         request_id, _ = self._request_with_slot()
         db.close_match_request(request_id)
         status, data = self.req("GET", "/api/propose/" + request_id, broker=B)
-        self.assertEqual(status, 200, data)  # deliberately unchanged contract
+        self.assertEqual((status, data.get("kind"), data.get("error_vi")), (
+            410, "closed", db.match.REFUSAL_TEXT_VI["closed"]))
 
         # Red-before proof: 94a3701's creator-only generic ownership gate
         # makes the slot holder's GET turn red, in this process only.
