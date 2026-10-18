@@ -14,7 +14,8 @@ from db import vntime
 import utils
 import config
 from db.validate import choice
-from utils import CLIENT_STATUS_LABEL
+from db import client_rules
+from db.client_rules import CLIENT_STATUS_LABEL
 
 
 def parse_text_api(kind, text):
@@ -76,6 +77,31 @@ def get_referral_api(broker_id):
 
 # ---------------------------------------------------------------- clients
 
+# Same question the bot asks before creating a duplicate (feat_clients).
+DUPLICATE_CLIENT_TEXT = ("Em thấy có khách đang mở trùng thông tin. "
+                         "Anh muốn dùng khách cũ hay vẫn tạo mới?")
+
+
+def _client_statuses():
+    """Writable statuses with the shared labels, for the mini app picker."""
+    return [{"status": s, "label": CLIENT_STATUS_LABEL[s]}
+            for s in client_rules._WRITABLE_STATUSES]
+
+
+def _client_field_error(exc):
+    """400 body for a client FieldError, with the bot's field-specific text."""
+    body = {"error": "bad_field", "field": exc.field, "reason": exc.reason,
+            "fields": exc.fields,
+            "error_vi": client_rules.client_error_text(exc.field, exc.reason)}
+    if exc.suggested_value is not None:
+        body["suggested_value"] = exc.suggested_value
+    return body, 400
+
+
+def _client_errors(errors):
+    from db.validate import combined_field_error
+    return _client_field_error(combined_field_error(errors))
+
 def _client_summary(c):
     """Compact dict for list views."""
     req = []
@@ -116,7 +142,8 @@ def list_clients_api(broker_id, status=None, q=None):
         item = _client_summary(c)
         item["next_viewing"] = next_viewings.get(c["id"])
         items.append(item)
-    return {"clients": items, "status_counts": db.client_status_counts(broker_id)}, 200
+    return {"clients": items, "status_counts": db.client_status_counts(broker_id),
+            "statuses": _client_statuses()}, 200
 
 
 def get_client_api(broker_id, client_id):
@@ -159,6 +186,7 @@ def get_client_api(broker_id, client_id):
                               (listing_item(v) for v in out["viewed_listings"])
                               if item]
     out["notes_list"] = [line for line in (c.get("notes") or "").splitlines() if line]
+    out["statuses"] = _client_statuses()
     # viewings for this client
     try:
         vws = db.client_viewings(client_id)
@@ -180,23 +208,36 @@ def get_client_api(broker_id, client_id):
 
 
 def create_client_api(broker_id, data):
-    """POST /api/clients — create a client."""
-    data = data or {}
-    if not isinstance(data.get("name", ""), str):
-        raise db.FieldError("name", "bad_type")
-    name = (data.get("name") or "").strip()
-    if not name:
-        raise db.FieldError("name", "required")
-    if len(name) > 100:
-        raise db.FieldError("name", "out_of_range")
+    """POST /api/clients — create a client.
+
+    A duplicate of an open client (same phone, else same name) is asked
+    about, never blocked: 409 duplicate_client with the candidates, unless
+    the body carries duplicate_action "new".
+    """
+    try:
+        return _create_client(broker_id, data or {})
+    except db.FieldError as exc:
+        return _client_field_error(exc)
+
+
+def _create_client(broker_id, data):
+    errors = client_rules.validate_client_fields(
+        {k: data[k] for k in ("name", "requirements_raw") if k in data},
+        creating=True)
+    if errors:
+        return _client_errors(errors)
+    name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "district", "property_type",
-               "move_in_date", "pets", "lease_months"}
+               "move_in_date", "pets", "lease_months", "duplicate_action"}
     unknown = set(data) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
         from db.validate import combined_field_error
         raise combined_field_error(errors)
+    duplicate_action = data.get("duplicate_action")
+    if duplicate_action is not None:
+        choice(duplicate_action, "duplicate_action", ("ask", "new"))
     req = {}
     if data.get("budget_max") is not None:
         req["max_price"] = data["budget_max"]
@@ -217,8 +258,6 @@ def create_client_api(broker_id, data):
         if key in data:
             req[key] = data[key]
     raw = (data.get("requirements_raw") or "").strip()
-    if len(raw) > 2000:
-        raise db.FieldError("requirements_raw", "out_of_range")
     if not isinstance(data.get("phone", ""), str):
         raise db.FieldError("phone", "bad_type")
     phone = (data.get("phone") or "").strip()
@@ -227,6 +266,17 @@ def create_client_api(broker_id, data):
         if not phones:
             raise db.FieldError("phone", "bad_phone")
         phone = phones[0]
+    if duplicate_action != "new":
+        duplicates = client_rules.find_duplicate_clients(broker_id, phone, name)
+        if duplicates:
+            return {"error": "duplicate_client", "error_vi": DUPLICATE_CLIENT_TEXT,
+                    "candidates": [{
+                        "id": c["id"], "name": c.get("name") or "—",
+                        "phone": c.get("phone") or "",
+                        "status": c.get("status"),
+                        "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"),
+                                                             c.get("status")),
+                    } for c in duplicates]}, 409
     cid = db.create_client(
         broker_id,
         name=name, phone=phone, requirements_raw=raw,
@@ -238,7 +288,19 @@ def create_client_api(broker_id, data):
 
 
 def update_client_api(broker_id, client_id, fields):
-    """PUT /api/client/<id> — update allowed fields."""
+    """PUT /api/client/<id> — update allowed fields.
+
+    Status goes through the shared rule: contact time moves only on a real
+    change, and ask_commission is true on a real change to contracted or
+    rented (the mini app then offers to record the commission).
+    """
+    try:
+        return _update_client(broker_id, client_id, fields)
+    except db.FieldError as exc:
+        return _client_field_error(exc)
+
+
+def _update_client(broker_id, client_id, fields):
     c = db.get_client(client_id)
     if not c or c.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
@@ -256,14 +318,14 @@ def update_client_api(broker_id, client_id, fields):
     clean = dict(fields or {})
     if not clean:
         return {"error": "no_fields"}, 400
+    errors = client_rules.validate_client_fields(
+        {k: v for k, v in clean.items()
+         if k == "name" or (k == "requirements_raw" and v is not None)},
+        creating=False)
+    if errors:
+        return _client_errors(errors)
     if "name" in clean:
-        if not isinstance(clean["name"], str):
-            raise db.FieldError("name", "bad_type")
-        clean["name"] = (clean["name"] or "").strip()
-        if not clean["name"]:
-            raise db.FieldError("name", "required")
-        if len(clean["name"]) > 100:
-            raise db.FieldError("name", "out_of_range")
+        clean["name"] = clean["name"].strip()
     if "phone" in clean:
         if not isinstance(clean["phone"], str):
             raise db.FieldError("phone", "bad_type")
@@ -273,19 +335,30 @@ def update_client_api(broker_id, client_id, fields):
             if not phones:
                 raise db.FieldError("phone", "bad_phone")
             clean["phone"] = phones[0]
-    if "requirements_raw" in clean and len((clean["requirements_raw"] or "")) > 2000:
-        raise db.FieldError("requirements_raw", "out_of_range")
     if "district" in clean:
         from db.validate import catalog_location
         clean["district"] = catalog_location(clean["district"], "district")
+    status = clean.pop("status", None)
+    if status is not None:
+        # Legacy "viewing" still reads, but is not written any more
+        # (same reason word as db.update_client).
+        if status == "viewing":
+            raise db.FieldError("status", "legacy_status")
+        choice(status, "status", client_rules._WRITABLE_STATUSES)
     changed = {k: v for k, v in clean.items() if c.get(k) != v}
-    if not changed:
-        return {"updated": [], "client": get_client_api(broker_id, client_id)[0]}, 200
-    if not db.update_client(client_id, broker_id=broker_id, **changed):
+    if changed and not db.update_client(client_id, broker_id=broker_id, **changed):
         return {"error": "not_found"}, 404
-    if "status" in changed:
-        db.touch_contact(client_id, broker_id=broker_id)
-    return {"updated": list(changed), "client": get_client_api(broker_id, client_id)[0]}, 200
+    updated = list(changed)
+    ask_commission = False
+    if status is not None:
+        result = client_rules.set_client_status(broker_id, client_id, status)
+        if not result["ok"]:
+            return {"error": "not_found"}, 404
+        if result["changed"]:
+            updated.append("status")
+        ask_commission = result["ask_commission"]
+    return {"updated": updated, "ask_commission": ask_commission,
+            "client": get_client_api(broker_id, client_id)[0]}, 200
 
 
 def add_client_note_api(broker_id, client_id, note):
@@ -293,11 +366,32 @@ def add_client_note_api(broker_id, client_id, note):
     c = db.get_client(client_id)
     if not c or c.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
-    note = (note or "").strip()
+    if note is None:
+        note = ""
+    errors = client_rules.validate_client_fields({"notes": note}, creating=False)
+    if errors:
+        return _client_errors(errors)
+    note = note.strip()
     if not note:
         return {"error": "empty"}, 400
-    db.add_note(client_id, note)
+    db.add_note(client_id, note, broker_id=broker_id)
     return {"ok": True}, 200
+
+
+def cancel_client_api(broker_id, client_id):
+    """POST /api/client/<id>/cancel — the web "delete": close as cancelled.
+
+    The row is kept (owner decision 18/10/2026), exactly like the bot.
+    Repeating it is harmless: the second call changes nothing.
+    """
+    c = db.get_client(client_id)
+    if not c or c.get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    result = client_rules.cancel_client(broker_id, client_id)
+    if not result["ok"]:
+        return {"error": "not_found"}, 404
+    return {"id": client_id, "cancelled": True, "changed": result["changed"],
+            "client": get_client_api(broker_id, client_id)[0]}, 200
 
 
 # ---------------------------------------------------------------- viewings

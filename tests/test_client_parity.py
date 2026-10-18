@@ -1,4 +1,4 @@
-"""RC1 shared/client-bot checks. Web assertions for RC1 part B are marked below."""
+"""RC1 shared/client checks: bot (part A) and web through the real server (part B)."""
 import asyncio
 from unittest.mock import patch
 
@@ -28,7 +28,7 @@ def test_plan_1_bot_name_limit_red_before():
     assert "100" in out[-1]["text"]
     assert db.count_clients(uid) == 0
     # RED before: monkeypatch validate_client_fields to return [] creates the row.
-    # PART B: POST /api/clients must assert (name, out_of_range), 400, no row.
+    # PART B: test_web_name_150_same_refusal_as_bot_and_no_row.
 
 
 def test_status_no_touch_and_commission_red_before():
@@ -40,7 +40,7 @@ def test_status_no_touch_and_commission_red_before():
     result = rules.set_client_status(uid, cid, "rented")
     assert result["changed"] and result["ask_commission"]
     # RED before: monkeypatch clients.touch_contact during same-status call raises.
-    # PART B: PUT rented returns ask_commission; repeated PUT preserves contact time.
+    # PART B: test_red_web_status_same_row_as_bot_touch_only_on_change.
 
 
 def test_merge_keeps_existing_budget_and_district_red_before():
@@ -55,7 +55,7 @@ def test_merge_keeps_existing_budget_and_district_red_before():
 def test_notes_limit_and_extras():
     assert rules.validate_client_fields({"notes": "x" * 4001}, creating=False)[0].field == "notes"
     assert rules.parse_client_extras("hợp đồng 12 tháng, có mèo")["lease_months"] == 12
-    # PART B: notes 4,001 chars must return 400 and leave notes unchanged.
+    # PART B: test_web_notes_limit_and_type_like_bot.
 
 
 def test_duplicates_broker_scope_and_cancel_red_before():
@@ -250,3 +250,187 @@ def test_red_delete_bot_uses_cancel_rule_and_keeps_row(monkeypatch):
     assert calls, "delete confirmation must use the cancellation rule"
     assert db.get_client(cid)["status"] == "cancelled"
     assert outbox[-1]["text"] == "Em đã chuyển khách sang Đã huỷ rồi ạ."
+
+
+# ---------------------------------------------------------------- RC1 PART B (web)
+# Every web call below goes through the real HTTP server (parity_helpers.web_call).
+# Mutation proofs run in process: a pytest plugin monkeypatches the web module's
+# view of the shared rules (web create skipping the duplicate lookup, web update
+# touching contact directly, web cancel deleting the row) and the named test fails.
+
+import config
+from parity_helpers import web_call
+
+# client_choice holds the per-broker setup listing id, not a status effect.
+_SKIP_ROW_KEYS = ("id", "broker_id", "created_at", "updated_at", "last_contact_at",
+                  "client_choice")
+
+
+def _stored(cid):
+    row = db.get_client(cid)
+    return {k: v for k, v in row.items() if k not in _SKIP_ROW_KEYS}
+
+
+def test_web_name_150_same_refusal_as_bot_and_no_row():
+    bot_uid, web_uid = broker(830), broker(831)
+
+    async def add(update, ctx):
+        await feat_clients._finish_add_client(update.message, ctx, bot_uid,
+            {"name": "x" * 150, "requirements": {}}, "normal", "anh")
+    out = asyncio.run(bot_call(add, bot_uid, text="go"))
+    bot_errors = rules.validate_client_fields({"name": "x" * 150}, creating=True)
+    status, body = web_call("POST", "/api/clients", {"name": "x" * 150}, web_uid)
+    assert status == 400, body
+    assert (body["field"], body["reason"]) == ("name", "out_of_range")
+    assert (bot_errors[0].field, bot_errors[0].reason) == (body["field"], body["reason"])
+    assert body["error_vi"] == out[-1]["text"] == rules.client_error_text("name", "out_of_range")
+    assert db.count_clients(bot_uid) == db.count_clients(web_uid) == 0
+
+
+def test_red_web_duplicate_phone_asks_like_bot_then_create_anyway():
+    """RED under mutation 'web create skips find_duplicate_clients'."""
+    bot_uid, web_uid = broker(832), broker(833)
+    bot_old = db.create_client(bot_uid, name="Khách cũ", phone="0905123456")
+    web_old = db.create_client(web_uid, name="Khách cũ", phone="0905123456")
+
+    outbox = _callback(bot_uid, "clientadd:urg:normal", lambda ctx: ctx.user_data.update(
+        adding_client=_guided_urgency_state("Khách mới", "+84 905 123 456")))
+    assert {"Dùng khách cũ", "Vẫn tạo mới"} <= set(_button_labels(outbox))
+
+    status, body = web_call("POST", "/api/clients",
+                            {"name": "Khách mới", "phone": "+84 905 123 456"}, web_uid)
+    assert status == 409, body
+    assert body["error"] == "duplicate_client"
+    assert body["error_vi"] == outbox[-1]["text"]
+    assert body["candidates"] == [{"id": web_old, "name": "Khách cũ",
+                                   "phone": "0905123456", "status": "new",
+                                   "status_vi": "Mới"}]
+    assert db.count_clients(bot_uid) == db.count_clients(web_uid) == 1
+
+    # Name only (no phone) is a duplicate too; another broker's client is not.
+    status, body = web_call("POST", "/api/clients", {"name": "khách cũ"}, web_uid)
+    assert (status, body.get("error")) == (409, "duplicate_client"), body
+    status, body = web_call("POST", "/api/clients",
+                            {"name": "Khách mới", "phone": "0905123456"}, broker(834))
+    assert status == 201, body
+
+    status, body = web_call("POST", "/api/clients",
+                            {"name": "Khách mới", "phone": "0905123456",
+                             "duplicate_action": "new"}, web_uid)
+    assert status == 201, body
+    assert db.count_clients(web_uid) == 2
+    _callback(bot_uid, "clientadd:urg:dup:new", lambda ctx: ctx.user_data.update(
+        adding_client={**_guided_urgency_state("Khách mới", "0905123456"),
+                       "duplicate_action": "ask", "duplicate_client_id": bot_old}))
+    assert db.count_clients(bot_uid) == 2
+
+    status, body = web_call("POST", "/api/clients",
+                            {"name": "Khách", "duplicate_action": "maybe"}, web_uid)
+    assert (status, body["field"], body["reason"]) == (400, "duplicate_action", "not_allowed")
+
+
+def _rented_ready(uid):
+    cid = db.create_client(uid, name="Lan")
+    lid = db.create_listing(uid, raw_text="2PN Sơn Trà", photo_file_ids=["photo"],
+                            parsed={"bedrooms": 2, "district": "Sơn Trà"},
+                            status="submitted")
+    db.record_client_choice(cid, lid, broker_id=uid)
+    return cid
+
+
+def test_red_web_status_same_row_as_bot_touch_only_on_change():
+    """RED under mutation 'web update calls touch_contact directly'."""
+    bot_uid, web_uid = broker(835), broker(836)
+    bot_cid, web_cid = _rented_ready(bot_uid), _rented_ready(web_uid)
+    bot_before = db.get_client(bot_cid)["last_contact_at"]
+    web_before = db.get_client(web_cid)["last_contact_at"]
+
+    outbox = _callback(bot_uid, f"client:setstatus:{bot_cid}:rented")
+    status, body = web_call("PUT", f"/api/client/{web_cid}",
+                            {"fields": {"status": "rented"}}, web_uid)
+    assert status == 200, body
+    assert any("Hoa hồng" in item["text"] for item in outbox)
+    assert body["ask_commission"] is True and body["updated"] == ["status"]
+    assert body["client"]["status_vi"] == "Đã thuê"
+    assert _stored(bot_cid) == _stored(web_cid)
+    assert db.get_client(bot_cid)["last_contact_at"] != bot_before
+    assert db.get_client(web_cid)["last_contact_at"] != web_before
+
+    bot_after = db.get_client(bot_cid)["last_contact_at"]
+    web_after = db.get_client(web_cid)["last_contact_at"]
+    _callback(bot_uid, f"client:setstatus:{bot_cid}:rented")
+    status, body = web_call("PUT", f"/api/client/{web_cid}",
+                            {"fields": {"status": "rented"}}, web_uid)
+    assert status == 200, body
+    assert (body["updated"], body["ask_commission"]) == ([], False)
+    assert db.get_client(bot_cid)["last_contact_at"] == bot_after
+    assert db.get_client(web_cid)["last_contact_at"] == web_after
+    assert _stored(bot_cid) == _stored(web_cid)
+
+    # A change to a non-commission status does not ask; contracted asks.
+    status, body = web_call("PUT", f"/api/client/{web_cid}",
+                            {"fields": {"status": "negotiating", "urgency": "urgent"}},
+                            web_uid)
+    assert status == 200, body
+    assert body["ask_commission"] is False
+    assert set(body["updated"]) == {"status", "urgency"}
+    status, body = web_call("PUT", f"/api/client/{web_cid}",
+                            {"fields": {"status": "contracted"}}, web_uid)
+    assert (status, body["ask_commission"]) == (200, True)
+
+
+def test_web_legacy_viewing_reads_but_cannot_be_written_and_labels_are_shared():
+    uid = broker(837)
+    cid = db.create_client(uid, name="Lan")
+    status, body = web_call("PUT", f"/api/client/{cid}",
+                            {"fields": {"status": "viewing"}}, uid)
+    assert (status, body["field"], body["reason"]) == (400, "status", "legacy_status")
+    assert db.get_client(cid)["status"] == "new"
+    import sqlite3
+    conn = sqlite3.connect(config.DB_PATH)  # an old row written before RC1
+    try:
+        conn.execute("UPDATE clients SET status = 'viewing' WHERE id = ?", (cid,))
+        conn.commit()
+    finally:
+        conn.close()
+    status, body = web_call("GET", f"/api/client/{cid}", None, uid)
+    assert status == 200 and body["status_vi"] == "Đang xem"
+    expected = [{"status": s, "label": rules.CLIENT_STATUS_LABEL[s]}
+                for s in db.CLIENT_STATUSES if s != "viewing"]
+    assert body["statuses"] == expected
+    status, body = web_call("GET", "/api/clients", None, uid)
+    assert body["statuses"] == expected
+    assert body["clients"][0]["status_vi"] == rules.CLIENT_STATUS_LABEL["viewing"]
+
+
+def test_web_notes_limit_and_type_like_bot():
+    uid = broker(838)
+    cid = db.create_client(uid, name="Lan")
+    db.add_note(cid, "Giữ nguyên")
+    before = db.get_client(cid)["notes"]
+    status, body = web_call("POST", f"/api/client/{cid}/notes", {"note": "x" * 4001}, uid)
+    assert (status, body["field"], body["reason"]) == (400, "notes", "out_of_range")
+    assert body["error_vi"] == rules.client_error_text("notes", "out_of_range")
+    assert "tối đa 4.000 ký tự" in body["error_vi"]
+    status, body = web_call("POST", f"/api/client/{cid}/notes", {"note": 5}, uid)
+    assert (status, body["field"], body["reason"]) == (400, "notes", "bad_type")
+    assert db.get_client(cid)["notes"] == before
+    status, body = web_call("POST", f"/api/client/{cid}/notes", {"note": "x" * 4000}, uid)
+    assert status == 200, body
+
+
+def test_red_web_cancel_keeps_row_and_is_idempotent():
+    """RED under mutation 'web delete removes the row'."""
+    uid, other = broker(839), broker(840)
+    cid = db.create_client(uid, name="Lan")
+    status, body = web_call("POST", f"/api/client/{cid}/cancel", {}, uid)
+    assert status == 200, body
+    assert (body["cancelled"], body["changed"]) == (True, True)
+    assert db.get_client(cid) is not None
+    assert db.get_client(cid)["status"] == "cancelled"
+    assert body["client"]["status_vi"] == "Đã huỷ"
+    status, body = web_call("POST", f"/api/client/{cid}/cancel", {}, uid)
+    assert (status, body["changed"]) == (200, False)
+    status, body = web_call("POST", f"/api/client/{cid}/cancel", {}, other)
+    assert status == 404
+    assert db.get_client(cid)["status"] == "cancelled"
