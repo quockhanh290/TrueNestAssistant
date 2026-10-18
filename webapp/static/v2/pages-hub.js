@@ -2,7 +2,7 @@
  * Thứ tự: lời chào -> "Hôm nay" (ba ô số + lịch xem trong ngày) -> lối tắt -> khách cần theo dõi -> tổng quan (vòng trạng thái căn,
  * cột lịch xem 7 ngày tới) -> các dòng mục dẫn vào trang con.
  * Dữ liệu: GET /api/today (khối chính + status_counts cho vòng tròn), /api/profile (tên, gói),
- * /api/viewings (cột 7 ngày), /api/deals (tổng hoa hồng tháng; chỉ để điền chữ ở dòng Hoa hồng).
+ * /api/viewings (cột 7 ngày; cần Pro, gói Free hiện lời mời nâng cấp của máy chủ), dòng Hoa hồng lấy month_summary.total_commission_vnd ngay trong /api/today.
  * Mỗi khối có đủ bốn trạng thái: đang tải (khung xương cùng bố cục) / rỗng / lỗi mạng có Thử lại / hết phiên 401 (không Thử lại).
  * Không có thanh đáy, không có nút nổi, không dùng MainButton (docs/design/navigation-2026-10-17.md mục 4, 5).
  */
@@ -55,7 +55,7 @@
         return UI.row({
           to: v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '/viewings',
           time: { t: v.time || '', s: dayPart(v.time) }, label: v.client_name || 'Khách', sub: v.listing_title || '',
-          pill: next && v.id === next.id ? UI.pill('Sắp tới', 'soon') : ''
+          pill: next && v.id === next.id ? UI.pill('Sắp tới', 'soon') : (v.status === 'pending' ? UI.pill('Chờ xác nhận', 'urgent', 'clock') : '')
         });
       }).join('');
       if (vs.length > SHOW_VIEWINGS) h += UI.row({ to: '/viewings', label: 'Xem tất cả ' + vs.length + ' buổi', plain: true });
@@ -135,7 +135,7 @@
       function () { g.ready = true; paintGreet(); });
 
     /* các dòng mục */
-    var counts = null, dealsVal = 'tháng này', tierVal = '';
+    var counts = null, dealsVal = 'tháng này', dealsSub = '', tierVal = '';
     function paintMenus() {
       var c = counts || {};
       function n(v) { return typeof v === 'number' ? String(v) : ''; }
@@ -144,7 +144,7 @@
           UI.row({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn hộ', val: n(c.listings) }),
           UI.row({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách', val: n(c.clients) }),
           UI.row({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', val: typeof c.viewings_upcoming === 'number' ? c.viewings_upcoming + ' sắp tới' : '' }),
-          UI.row({ to: '/deals', icon: 'card', acc: 'green', label: 'Hoa hồng', val: dealsVal })
+          UI.row({ to: '/deals', icon: 'card', acc: 'green', label: 'Hoa hồng', sub: dealsSub, val: dealsVal })
         ]) +
         UI.rows([
           UI.row({ to: '/shares', icon: 'nodes', acc: 'teal', label: 'Trang đã chia sẻ' }),
@@ -157,7 +157,14 @@
         ]);
     }
     paintMenus();   // các dòng mục luôn hiện, kể cả khi "Hôm nay" chưa tải được
-    // Dòng Hoa hồng giữ chữ 'tháng này', chưa hiện số: máy chủ chưa trả received_at nên chưa có số hoa hồng đã nhận thật.
+    /* Dòng Hoa hồng: số lấy từ month_summary.total_commission_vnd của GET /api/today = hoa hồng của MỌI giao dịch ghi trong tháng
+     * (kể cả đang chờ trả phí sàn), cùng số với đầu trang Hoa hồng. Không phải số "đã nhận": máy chủ chưa có ngày nhận tiền. */
+    function paintDeals(ms) {
+      if (!ms || ms.total_commission_vnd == null) return;
+      var mm = /^\d{4}-(\d{2})$/.exec(String(ms.month || ''));
+      dealsVal = UI.fmtMoney(ms.total_commission_vnd);
+      dealsSub = 'tháng ' + (mm ? parseInt(mm[1], 10) : 'này') + ' · mọi giao dịch ghi nhận';
+    }
 
     /* nạp từng khối */
     var seq = { today: 0, ovv: 0 };
@@ -168,7 +175,7 @@
       zL.innerHTML = UI.sec('Tổng quan') + '<div class="tn-card tn-chart tn-chart--row" role="status" aria-label="Đang tải">' + UI.sb('88px', 88, 'border-radius:50%;flex:none') + '<div class="tn-legend">' + UI.sb('100%', 14) + UI.sb('100%', 14) + UI.sb('100%', 14) + '</div></div>';
       API.today().then(function (d) {
         if (my !== seq.today) return;
-        counts = d.counts || null;
+        counts = d.counts || null; paintDeals(d.month_summary);
         g.date = d.date || ''; g.urgent = (d.followups || []).filter(function (f) { return f.urgency === 'urgent'; }).length;
         zT.innerHTML = todayHtml(d);
         zF.innerHTML = followupsHtml(d);

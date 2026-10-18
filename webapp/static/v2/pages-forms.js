@@ -371,7 +371,10 @@
       title: 'Đặt lịch xem', mainText: 'Đặt lịch', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
       sections: [
-        { title: 'Khách', fields: [{ name: 'client_id', label: 'Khách', type: 'client', required: true, placeholder: 'Chọn khách…' }] },
+        { title: 'Khách', fields: [
+          { name: 'client_id', label: 'Khách', type: 'client', placeholder: 'Chọn khách…' },
+          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: 'Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi anh có tạo không.' }
+        ] },
         { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
         { title: 'Thời gian (giờ Việt Nam)', fields: [
           { name: 'date', label: 'Ngày', type: 'date', required: true, min: today },
@@ -379,32 +382,54 @@
         ] },
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú cho buổi xem', type: 'textarea', optional: true, rows: 3 }] }
       ],
+      validate: function (v) {
+        var errs = {};
+        if (!v.client_id && !String(v.client_name || '').trim()) errs.client_id = 'Chọn khách trong danh sách, hoặc gõ tên khách bên dưới';
+        return errs;
+      },
       values: { client_id: pre.client_id || '', listing_ids: pre.listing_ids || [] },
       build: function (v) {
-        var b = { client_id: v.client_id, date: v.date, time: v.time };
+        var b = { date: v.date, time: v.time };
+        if (v.client_id) b.client_id = v.client_id; else b.client_name = String(v.client_name || '').trim();   // đã chọn hồ sơ thì không gửi tên gõ
         if (v.listing_ids && v.listing_ids.length) b.listing_ids = v.listing_ids;
         if (String(v.notes || '').trim()) b.notes = v.notes.trim();
         return b;
       },
       send: function (body, key) {
         var sel = ctx.el.querySelector('select[name="client_id"]');
-        if (sel && sel.selectedOptions[0]) clientName = sel.selectedOptions[0].text.split(' · ')[0];
+        if (sel && sel.selectedOptions[0] && sel.value) clientName = sel.selectedOptions[0].text.split(' · ')[0];
+        else clientName = body.client_name || clientName;
         return API.createViewing(body, key).then(function (r) { r._when = body.date + ' ' + body.time; return r; });
       },
+      onConflict: function (e, api) {
+        /* Gõ tên mà chưa chọn hồ sơ: máy chủ chưa đặt lịch, trả client_match / client_profile_required. Cùng hộp với form hoa hồng. */
+        if (e.status === 409 && (e.code === 'client_match' || e.code === 'client_profile_required')) {
+          F.clientMatchPrompt(api.bannerEl, { error: e, name: api.values().client_name, onPick: function (c) {
+            api.set('client_id', c.id); api.set('client_name', ''); if (c.name) clientName = c.name;
+            var typed = ctx.el.querySelector('[name="client_name"]'); if (typed) typed.value = '';
+            var cur = ctx.el.querySelector('select[name="client_id"]');
+            if (cur) Array.prototype.forEach.call(cur.options, function (o) { if (o.value === c.id && c.name) o.textContent = c.name; });
+            api.newKey(); api.submit();
+          } });
+          try { api.bannerEl.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
+          return true;
+        }
+        return false;
+      },
       renderDone: function (res) {
-        var warn = (res.warnings || []).length;
         var d = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(res._when || '');
+        /* Câu cảnh báo trùng giờ là của máy chủ (warning_vi), giữ nguyên văn. */
         return F.doneCard('calendarPlus', 'purple', 'Đã đặt lịch xem', '', '') +
           F.kv([['Khách', clientName], ['Ngày', d ? d[3] + '/' + d[2] + '/' + d[1] : ''], ['Giờ', d ? d[4] : '']]) +
-          (warn ? '<div class="tn-banner tn-banner--warn" role="status" data-warn>' + I.alert(20) + '<div class="tn-banner__t"><b>Trùng giờ</b>Có ' + warn + ' buổi xem khác trong khoảng 1 giờ quanh giờ này. Lịch đã được lưu.</div></div>' : '');
+          (res.warning_vi ? '<div class="tn-banner tn-banner--warn" role="status" data-warn>' + I.alert(20) + '<div class="tn-banner__t"><b>Trùng giờ</b>' + esc(res.warning_vi) + '</div></div>' : '');
       },
       afterDone: function (res, body) {
-        var box = body.querySelector('[data-warn] .tn-banner__t'); if (!box) return;
+        var box = body.querySelector('[data-warn] .tn-banner__t'); if (!box || !res.warning_vi) return;
         API.viewings().then(function (r) {
           var by = {}; (r.viewings || []).forEach(function (v) { by[v.id] = v; });
           var lines = (res.warnings || []).map(function (w) { var v = by[w.viewing_id]; return v ? esc((v.client_name || 'Khách') + ' · ' + UI.fmtDateTime(v.scheduled_at)) : ''; }).filter(Boolean);
-          if (lines.length) box.innerHTML = '<b>Trùng giờ</b>Lịch đã được lưu, nhưng gần giờ này anh còn: ' + lines.join('; ') + '.';
-        }, function () { /* giữ câu chung */ });
+          if (lines.length) box.innerHTML += '<br>' + lines.join('; ');
+        }, function () { /* giữ câu của máy chủ */ });
       },
       doneButtons: function (res, api) {
         return { main: { text: 'Xem lịch xem', onClick: function () { App.replace('/viewings'); } }, secondary: { text: 'Đặt lịch khác', onClick: function () { api.reset(); } } };

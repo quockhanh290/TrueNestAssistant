@@ -1,5 +1,6 @@
 /* TrueNest v2 - Công cụ và Mẫu tin nhắn (docs/design/templates-marketing-2026-10-18.md mục 2, 6, 7 lượt 3).
- *   /tools                          Công cụ: hai dòng (Mẫu tin nhắn, Bộ marketing "Sắp có" - chưa bấm được)   GET /api/templates (chỉ để đếm)
+ *   /tools                          Công cụ: hai dòng (Mẫu tin nhắn, Bài đăng sẵn)                            GET /api/templates (chỉ để đếm)
+ *   /tools/marketing                Bài đăng sẵn: thẻ căn có ảnh + ngôn ngữ đã có + Sao chép bài tiếng Việt   GET /api/posts
  *   /tools/templates                Danh sách mẫu: thanh ngữ cảnh, mẫu có sẵn, mẫu của bạn, nút Sao chép trên từng dòng
  *   /tools/templates/new            Thêm mẫu (MainButton "Lưu mẫu")                                           POST /api/templates
  *   /tools/templates/:key           Chi tiết mẫu: ô chữ lớn đã điền (sửa tay không lưu), MainButton "Sao chép tin"
@@ -147,7 +148,7 @@
   function toolRows(counts) {
     return UI.rows([
       UI.row({ to: '/tools/templates', icon: 'doc', acc: 'blue', label: 'Mẫu tin nhắn', sub: counts || 'Câu hay gửi cho khách, điền sẵn tên và căn' }),
-      UI.row({ icon: 'image', acc: 'purple', label: 'Bộ marketing', sub: 'Bài đăng sẵn từ căn của bạn. Đang được dựng cho ứng dụng này.', pill: UI.pill('Sắp có', 'soon') })
+      UI.row({ to: '/tools/marketing', icon: 'image', acc: 'purple', label: 'Bài đăng sẵn', sub: 'Bài đăng của các căn đang cho thuê, sao chép để đăng nhóm' })
     ]);
   }
   App.route('/tools', function (ctx) {
@@ -169,6 +170,60 @@
       buttons: function () { return {}; },
       onShow: function () { if (data && seen !== version) loader.reload(); }
     };
+  });
+
+  /* =====================================================================
+   * Bài đăng sẵn (GET /api/posts) - thay dòng "Bộ marketing / Sắp có"
+   *   items[]: listing_id, title, price (chữ "12 tr"), price_vnd, district, cover (ảnh công khai hoặc null), status, langs[] (vi trước), vi_text, confirmed_at.
+   *   Chạm thẻ -> màn Bài đăng của căn (/listings/:id/post, tạo / sửa / sao chép từng ngôn ngữ). Nút Sao chép lấy vi_text.
+   *   Không có MainButton (danh sách); đủ bốn trạng thái qua UI.load.
+   * ===================================================================== */
+  var LANG_TAG = { vi: 'VI', en: 'EN', ko: 'KO', zh: 'ZH', ru: 'RU' };
+  function postCard(p) {
+    var path = '/listings/' + encodeURIComponent(p.listing_id), langs = p.langs || [];
+    var photo = UI.listingPhoto({ id: p.listing_id, photo_urls: p.cover ? [p.cover] : [], photo_count: 0 }, 'tn-ph', UI.listingStatus({ status: p.status, confirmed_at: p.confirmed_at }), true);
+    var price = UI.fmtPrice(p.price_vnd) || clean(p.price);
+    var tags = langs.length ? '<span class="tn-pp__langs">' + langs.map(function (l, i) { return '<span class="tn-tg' + (i === 0 ? ' tn-tg--hl' : '') + '">' + esc(LANG_TAG[l] || String(l).toUpperCase()) + '</span>'; }).join('') + '</span>'
+      : '<span class="tn-pp__langs"><span class="tn-tg tn-tg--warn">Chưa có bài</span></span>';
+    var prev = p.vi_text ? '<span class="tn-row__sub" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:18px;white-space:normal">' + esc(p.vi_text) + '</span>' : '';
+    var act = p.vi_text
+      ? '<button type="button" class="tn-btn tn-btn--soft" data-copy="' + esc(p.listing_id) + '">' + I.link(16) + 'Sao chép bài tiếng Việt</button>'
+      : '<a class="tn-btn tn-btn--soft" href="/v2' + path + '/post" data-go="' + path + '/post">' + I.doc(16) + 'Tạo bài đăng</a>';
+    return '<article class="tn-card tn-sh tn-pp"><a class="tn-pk__main" href="/v2' + path + '/post" data-go="' + path + '/post">' + photo +
+      '<span class="tn-pk__b">' + (price ? '<span class="tn-price">' + esc(price) + ' <small>/tháng</small></span>' : '<span class="tn-price tn-price--none">Chưa có giá</span>') +
+      '<span class="tn-pk__t">' + esc(clean(p.title) || 'Căn chưa có tiêu đề') + '</span>' +
+      (p.district ? '<span class="tn-pk__f">' + I.pin(12) + esc(p.district) + '</span>' : '') + tags + '</span></a>' + prev +
+      '<div class="tn-sh__act tn-sh__act--1">' + act + '</div></article>';
+  }
+  function postSkeleton() {
+    var one = '<div class="tn-card tn-sh tn-pp"><div class="tn-pk__main">' + UI.sb('88px', 88, 'border-radius:10px;flex:none') + '<span class="tn-pk__b">' + UI.sb('40%', 20) + UI.sb('80%', 14) + UI.sb('50%', 12) + '</span></div>' + UI.sb('100%', 36) + '</div>';
+    return UI.skWrap('<div class="tn-list">' + one + one + one + '</div>');
+  }
+  App.route('/tools/marketing', function (ctx) {
+    var items = [];
+    ctx.el.innerHTML = UI.tnPage('Bài đăng sẵn', '<div data-body style="padding-top:12px"></div>');
+    UI.load(ctx.el.querySelector('[data-body]'), function () { return API.posts(); }, function (d) {
+      items = d.items || [];
+      if (!items.length) return '';
+      var withText = items.filter(function (p) { return p.vi_text; }).length;
+      return UI.countLine('<b>' + items.length + ' căn</b> · ' + withText + ' đã có bài tiếng Việt') +
+        '<div class="tn-list">' + items.map(postCard).join('') + '</div>';
+    }, {
+      what: 'bài đăng sẵn', skeleton: postSkeleton(),
+      empty: UI.emptyState('image', 'Chưa có căn nào để lên bài', 'Bài đăng chỉ có cho các căn đang cho thuê của bạn. Thêm căn, rồi tạo bài đăng cho căn đó.',
+        '<a class="tn-btn" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>')
+    });
+    ctx.el.addEventListener('click', function (ev) {
+      var cp = ev.target.closest('[data-copy]'); if (!cp) return;
+      var it = items.filter(function (x) { return x.listing_id === cp.getAttribute('data-copy'); })[0];
+      if (!it || !it.vi_text) return;
+      PF.haptic.tap();
+      PF.copyText(it.vi_text).then(function (ok) {
+        if (ok) { PF.haptic.success(); UI.toast('Đã sao chép bài đăng'); }
+        else { PF.haptic.error(); UI.toast('Không sao chép tự động được. Mở bài đăng rồi nhấn giữ vào chữ để sao chép.'); }
+      });
+    });
+    return { buttons: function () { return {}; } };
   });
 
   /* =====================================================================

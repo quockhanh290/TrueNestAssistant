@@ -30,7 +30,12 @@
   function shareListing(id, title, done) {
     API.createShare({ listing_ids: [id], title: title }).then(function (r) {
       if (done) done(); PF.haptic.success(); shareLink(r.url, title);
-    }, function (er) { if (done) done(); PF.haptic.error(); UI.toast(er.message || 'Không tạo được liên kết chia sẻ'); });
+    }, function (er) {
+      if (done) done(); PF.haptic.error();
+      /* Lời từ chối là của máy chủ (error_vi), nguyên văn. Gói chưa đủ (402 tier_required) thì kèm lối sang Nâng cấp gói. */
+      if (UI.isTier(er)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(er); body.addEventListener('click', function (e) { if (e.target.closest('[data-go]')) sh.close(); }); }); return; }
+      UI.toast(er.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' : (er.data && er.data.error_vi) || er.message || 'Không tạo được liên kết chia sẻ');
+    });
   }
   function callListing(id, done) {
     API.listing(id).then(function (d) {

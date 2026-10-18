@@ -73,7 +73,7 @@ Số đo [đã xác minh]: menu bot có **11 nút** (điều phối nói 10; tô
 | 24 | Giới thiệu bạn | A `referral` | Không có màn vẽ |
 | **Nhóm 8. Công cụ và trợ giúp** | | | |
 | 25 | Mẫu tin nhắn | B `menu:templates` | Chưa có API |
-| 26 | Bộ marketing | S07, S22 | Chưa có API |
+| 26 | Bài đăng sẵn (trước là "Bộ marketing") | S07, S22, A `GET /api/posts` | Đã có API từ 18/10/2026 (commit 660d9cc); màn `/v2/tools/marketing` dựng ở U1b phần 2 |
 | 27 | Hướng dẫn | B `menu:help` | Nội dung tĩnh |
 | **Nhóm 9. Quản trị** | | | |
 | 28 | Báo cáo quản trị | A `admin/reports` | Chỉ tài khoản quản trị thấy; không hiện trên trang chính cho người khác |
@@ -106,12 +106,12 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   ├─ Mẫu tin nhắn (dòng thường trong cụm "Thao tác", mở /v2/tools/templates với khách điền sẵn)
 │   │   └─ Huỷ khách (dòng đỏ cuối cụm "Thao tác", hộp xác nhận, khách sang Đã huỷ và vẫn xem lại được; không có xoá hẳn)
 │   └─ Thêm khách                     /v2/clients/new          new_c   (trùng khách: khối hỏi ngay trên form, mỗi khách trùng là một dòng mở được)
-├─ Lịch xem                           /v2/viewings             v
-│   └─ Đặt lịch xem                   /v2/viewings/new         new_v
+├─ Lịch xem (cần Pro)                 /v2/viewings             v       (U1b phần 2: khối "Chờ anh xác nhận" với Xác nhận / Đổi giờ / Từ chối, khối "Chưa ghi kết quả" với Đã xem / Khách không đến, lịch đã hẹn với Đã xem / Đổi giờ / Huỷ lịch; đổi giờ là hộp từ dưới lên, không thêm màn)
+│   └─ Đặt lịch xem                   /v2/viewings/new         new_v   (khách chọn hoặc gõ tên; trùng tên thì hỏi chọn hồ sơ trong form)
 ├─ Hoa hồng                           /v2/deals                d
 │   ├─ Chi tiết / sửa deal             /v2/deals/<id>            d_<id>
 │   └─ Ghi nhận hoa hồng              /v2/deals/new
-├─ Trang đã chia sẻ                   /v2/shares               s
+├─ Trang đã chia sẻ                   /v2/shares               s       (U1b phần 2: nhãn Đã huỷ / Hết hạn, nút Huỷ trang có hộp xác nhận)
 │   └─ (Tạo trang chia sẻ)            /v2/shares/new           (từ chọn nhiều căn)
 ├─ Liên kết broker                    /v2/xbroker              x
 │   └─ Đề xuất căn                    /v2/xbroker/<id>         x_<id>
@@ -120,7 +120,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   ├─ Chi tiết mẫu               /v2/tools/templates/<khoá>   (khoá chữ `chao`... hoặc mã `tpl:...`)
 │   │   ├─ Thêm mẫu                   /v2/tools/templates/new
 │   │   └─ Sửa mẫu riêng              /v2/tools/templates/<mã>/edit
-│   └─ Bộ marketing                   /v2/tools/marketing      (vòng 4; hiện dòng "Sắp có", chưa bấm được)
+│   └─ Bài đăng sẵn                   /v2/tools/marketing      (U1b phần 2, thay dòng "Bộ marketing / Sắp có"; thẻ căn có ảnh, nhãn ngôn ngữ, Sao chép bài tiếng Việt; chạm thẻ mở /v2/listings/<id>/post)
 ├─ Hồ sơ và gói dịch vụ               /v2/profile              p
 │   ├─ Sửa hồ sơ                      /v2/profile/edit
 │   ├─ Cài đặt thông báo              /v2/profile/notifications
@@ -178,6 +178,13 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 24 | Mở chi tiết mẫu để điền tay [giờ], [ngày] | Công cụ, Mẫu tin nhắn, dòng mẫu | 3 |
 | 25 | Thêm mẫu riêng | Công cụ, Mẫu tin nhắn, nút "Thêm mẫu" | 3 |
 | 26 | Xoá mẫu riêng | Công cụ, Mẫu tin nhắn, dòng mẫu, dòng "Xoá mẫu" (kèm hộp xác nhận) | 4 |
+| 33 | Xem lịch xem (cần Pro; gói Free thấy lời mời nâng cấp của máy chủ) (U1b phần 2) | Lịch xem | 1 |
+| 34 | Xác nhận / Đổi giờ / Từ chối một lịch khách đặt qua trang chia sẻ (U1b phần 2) | Lịch xem, nút trên thẻ lịch ("Từ chối" có hộp xác nhận Telegram, không tính chạm; "Đổi giờ" mở hộp từ dưới lên giống một form: 2 chạm tới hộp, rồi chọn ngày giờ và bấm "Đổi giờ" trong hộp như các bước trong form, cùng cách tính với hàng 16) | 2 (Xác nhận, Từ chối); 2 tới hộp Đổi giờ |
+| 35 | Ghi Đã xem / Khách không đến / Huỷ lịch cho một buổi xem (U1b phần 2) | Lịch xem, nút trên thẻ lịch (Khách không đến và Huỷ lịch có hộp xác nhận Telegram, không tính chạm) | 2 |
+| 36 | Huỷ một trang chia sẻ (U1b phần 2) | Trang đã chia sẻ, nút "Huỷ trang" trên thẻ (hộp xác nhận Telegram) | 2 |
+| 37 | Xem số hoa hồng tháng này (U1b phần 2) | Dòng "Hoa hồng" ngay trên trang chính (số lấy từ `month_summary` của `GET /api/today`) | 0 (xem), 1 (mở trang Hoa hồng) |
+| 38 | **Sao chép bài đăng sẵn của một căn** (U1b phần 2; **ĐANG CHỜ CHỦ DỰ ÁN DUYỆT ngoại lệ 3 chạm**) | Công cụ, Bài đăng sẵn, nút "Sao chép bài tiếng Việt" trên thẻ | 3 |
+| 39 | **Mở bài đăng của một căn từ danh sách Bài đăng sẵn** (U1b phần 2; **ĐANG CHỜ CHỦ DỰ ÁN DUYỆT ngoại lệ 3 chạm**, cùng nhóm với "Bài đăng của căn" ở mục 12) | Công cụ, Bài đăng sẵn, thẻ căn | 3 |
 
 Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, đã duyệt), gửi yêu cầu nâng cấp (hàng 32, đã duyệt), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
@@ -230,17 +237,18 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Thêm khách, đã lưu | cùng trang | không | hiện | "Xem khách" | "Thêm khách khác" |
 | Sửa khách | `.../clients/<id>/edit` | không | hiện | "Lưu thay đổi" (tắt khi chưa đổi gì) | ẩn |
 | Sửa khách, đã lưu | cùng trang | không | hiện | "Xong" | ẩn. Khi máy chủ trả `ask_commission` (trạng thái thật sự đổi sang Đã kí HĐ / Đã thuê): `showConfirm` "Ghi hoa hồng cho khách này?" trong Telegram; ngoài Telegram là khối trong nội dung với nút "Ghi hoa hồng" và "Để sau". Chọn có thì mở `/v2/deals/new` điền sẵn khách |
-| Lịch xem | `/v2/viewings` | `v` | hiện | ẩn | ẩn |
-| Đặt lịch xem | `/v2/viewings/new` | `new_v` | hiện | "Đặt lịch" | ẩn |
+| Lịch xem (cần Pro) | `/v2/viewings` | `v` | hiện | ẩn (mọi nút nằm trên từng thẻ lịch: chờ xác nhận = Xác nhận / Đổi giờ / Từ chối, lịch chờ đã quá giờ = Đổi giờ / Từ chối; lịch đã hẹn = Đã xem / Đổi giờ / Huỷ lịch; chưa ghi kết quả = Đã xem / Khách không đến) | ẩn. Gói Free: máy chủ trả 403 `tier_required`, màn hiện lời mời nâng cấp với câu `error_vi` nguyên văn. Cảnh báo trùng giờ (`warning_vi`) hiện nguyên văn trong khung "Lưu ý" ở đầu trang. Đổi giờ: hộp từ dưới lên (ngày, giờ Việt Nam) |
+| Đặt lịch xem | `/v2/viewings/new` | `new_v` | hiện | "Đặt lịch" | ẩn. Khách: chọn hồ sơ hoặc gõ tên; máy chủ trả 409 `client_match` / `client_profile_required` thì hiện hộp chọn hồ sơ dùng chung với form hoa hồng |
 | Đặt lịch xem, đã lưu | cùng trang | không | hiện | "Xem lịch xem" | "Đặt lịch khác" |
 | Hoa hồng | `/v2/deals` | `d` | hiện | ẩn | ẩn |
 | Chi tiết / sửa deal | `/v2/deals/<id>` | `d_<id>` | hiện | "Lưu thay đổi" (ẩn khi deal đã trả phí hoặc bill chờ duyệt) | ẩn |
 | Ghi nhận hoa hồng | `/v2/deals/new` | không | hiện | "Lưu hoa hồng" | ẩn |
 | Ghi nhận hoa hồng, đã lưu | cùng trang | không | hiện | "Xem hoa hồng" | "Ghi khoản khác" |
-| Trang đã chia sẻ | `/v2/shares` | `s` | hiện | ẩn | ẩn |
+| Trang đã chia sẻ | `/v2/shares` | `s` | hiện | ẩn (Mở trang, Sao chép, Huỷ trang nằm trên thẻ; trang đã huỷ / hết hạn mờ đi, có nhãn, không còn nút) | ẩn |
 | Liên kết broker | `/v2/xbroker` | `x` | hiện | ẩn | ẩn |
-| Đề xuất căn | `/v2/xbroker/<id>` | `x_<id>` | hiện | "Gửi N căn đề xuất" (ẩn khi chưa chọn căn nào; tắt khi đang gửi, khi chưa đổi gì so với lần đã gửi, hoặc khi hết hạn / chưa giữ chỗ / bị khoá) | ẩn. **0 chạm** từ nút trong bot (bot mở thẳng `/v2/xbroker/<id>`); từ trang chính 2 chạm (Liên kết broker, rồi yêu cầu), thêm chạm chọn từng căn và 1 chạm MainButton |
+| Đề xuất căn | `/v2/xbroker/<id>` | `x_<id>` | hiện | "Gửi N căn đề xuất" (ẩn khi chưa chọn căn nào; tắt khi đang gửi hoặc chưa đổi gì so với lần đã gửi; **không còn tự chặn theo hạn, giữ chỗ hay khoá**: máy chủ quyết và trả câu từ chối `error_vi`, hiện nguyên văn trong khung có tiêu đề theo loại: đã đóng, còn nợ phí sàn, tạm khoá, chưa giữ chỗ, hết giờ giữ chỗ, có căn quá cũ, không có căn hợp lệ; số phút giữ chỗ còn lại lấy từ `slot_minutes_left`) | ẩn. **0 chạm** từ nút trong bot (bot mở thẳng `/v2/xbroker/<id>`); từ trang chính 2 chạm (Liên kết broker, rồi yêu cầu), thêm chạm chọn từng căn và 1 chạm MainButton |
 | Công cụ | `/v2/tools` | không | hiện | ẩn | ẩn |
+| Bài đăng sẵn | `/v2/tools/marketing` | không | hiện | ẩn (danh sách; nút "Sao chép bài tiếng Việt" nằm trên thẻ) | ẩn |
 | Mẫu tin nhắn (danh sách) | `/v2/tools/templates` | `t` | hiện | ẩn (nút "Sao chép" và "Thêm mẫu" nằm trong nội dung) | ẩn |
 | Chi tiết mẫu | `/v2/tools/templates/<khoá>` | không | hiện | "Sao chép tin" | "Gửi qua Telegram" (SecondaryButton cần 7.10, thiếu thì nút thay trong nội dung; thiếu `openTelegramLink` 6.1 thì ẩn hẳn, chỉ còn Sao chép) |
 | Thêm mẫu | `/v2/tools/templates/new` | không | hiện | "Lưu mẫu" (tắt khi chưa gõ gì) | ẩn |
@@ -396,5 +404,7 @@ Luật: mọi hành động thường dùng cách trang chính tối đa 2 chạ
 - Bài đăng: thêm nút Bài đăng trên thẻ căn ở danh sách căn (2 chạm).
 
 Cổng kiểm khi sửa: đếm lại bảng này, rồi cập nhật mục 3.3 và mục 5.
+
+Chờ chủ dự án duyệt (U1b phần 2, 18/10/2026), chưa tự quyết: hai hành động 3 chạm của màn Bài đăng sẵn (hàng 38 sao chép bài và hàng 39 mở bài đăng của căn, đều qua Công cụ, Bài đăng sẵn). Đề xuất để về 2 chạm nếu chủ dự án muốn: thêm lối tắt "Bài đăng sẵn" trên trang chính, hoặc đưa dòng Bài đăng sẵn lên cùng cụm với Công cụ.
 
 Ngoại lệ thêm 18/10/2026 (Mẫu tin nhắn, `templates-marketing-2026-10-18.md` mục 9): mẫu đã điền cho một khách (3 chạm, chủ dự án chấp nhận ở Q7), mở chi tiết mẫu (3), thêm mẫu riêng (3), xoá mẫu riêng (4, kèm hộp xác nhận). Hai việc đầu tiên dùng thường xuyên nhất, sao chép mẫu (2 chạm) và xem các mẫu (2 chạm), vẫn trong luật.

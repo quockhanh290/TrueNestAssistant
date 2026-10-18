@@ -79,12 +79,13 @@
    * Căn hợp với khách
    * ===================================================================== */
   App.route('/clients/:id/matches', function (ctx) {
-    var id = ctx.params.id, sel = {}, items = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false;
-    ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-body style="padding-top:12px"></div>');
+    var id = ctx.params.id, sel = {}, items = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, sendKey = API.newKey();
+    ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
     function nSel() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
     function paintSel() {
+      sendKey = API.newKey(); showSendErr(null);   // lựa chọn đổi = lần gửi mới, mã mới; lời từ chối cũ không còn đúng
       Array.prototype.forEach.call(body.querySelectorAll('[data-pick]'), function (b) {
         b.setAttribute('aria-pressed', sel[b.getAttribute('data-pick')] ? 'true' : 'false');
       });
@@ -98,11 +99,11 @@
       if (sending) return;
       var ids = Object.keys(sel).filter(function (k) { return sel[k]; });
       if (!ids.length) return;
-      sending = true;
+      sending = true; showSendErr(null);
       App.refreshChrome();
       var title = 'Căn cho ' + (clientName || 'khách');
-      API.createShare({ listing_ids: ids, title: title, client_id: id }).then(function (r) {
-        sending = false;
+      API.createShare({ listing_ids: ids, title: title, client_id: id }, sendKey).then(function (r) {
+        sending = false; sendKey = API.newKey();
         App.refreshChrome();
         PF.haptic.success();
         if (!PF.openTelegramShare(r.url, title)) copyText(r.url, 'Đã sao chép liên kết trang chia sẻ');
@@ -110,8 +111,17 @@
         sending = false;
         App.refreshChrome();
         PF.haptic.error();
-        UI.toast(e.status === 402 ? 'Đã hết lượt thử gửi cho khách. Cần nâng cấp gói.' : (e.message || 'Không tạo được trang chia sẻ'));
+        showSendErr(e);
       });
+    }
+    /* Lời từ chối gửi là của máy chủ (db/send_rules: quá số căn cho một lần gửi, khách đã huỷ, tin không gửi được; tier_required): hiện nguyên văn, không tự đặt luật. */
+    function showSendErr(e) {
+      var box = ctx.el.querySelector('[data-senderr]'); if (!box) return;
+      if (!e) { box.innerHTML = ''; return; }
+      if (UI.isTier(e)) { box.innerHTML = '<div class="tn-card" role="alert" style="margin-bottom:10px">' + UI.tierPrompt(e) + '</div>'; return; }
+      var text = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Những căn đã chọn vẫn còn. Kiểm tra mạng rồi bấm gửi lại.' : ((e.data && e.data.error_vi) || e.message || 'Chưa gửi được. Thử lại sau ít phút.');
+      box.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>Chưa gửi được</b>' + esc(text) + '</div></div>';
+      try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
     }
 
     function render(d) {
@@ -407,9 +417,16 @@
    * ===================================================================== */
   App.route('/xbroker/:id', function (ctx) {
     var id = ctx.params.id, releasing = false, sending = false, handle = null;
-    var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '';
+    var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '', refusal = null;
     ctx.el.innerHTML = UI.tnPage('Đề xuất căn', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
+    /* Tiêu đề khung từ chối theo loại (kind) máy chủ trả; nội dung là câu error_vi của máy chủ. */
+    var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
+      no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
+    function refusalHtml() {
+      if (!refusal) return '';
+      return '<div class="tn-banner tn-banner--warn" role="alert" style="margin-top:10px">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(REFUSAL_TITLE[refusal.kind] || 'Chưa gửi được') + '</b>' + esc(refusal.text) + '</div></div>';
+    }
 
     function picked() { return Object.keys(sel).filter(function (k) { return sel[k]; }); }
     function changed() {
@@ -431,7 +448,7 @@
       sending = true; lastErr = '';
       App.refreshChrome();
       API.submitPropose(id, ids, key).then(function (r) {
-        sending = false;
+        sending = false; refusal = null;
         key = API.newKey();
         PF.haptic.success();
         UI.toast('Đã gửi ' + (r && r.submitted_count != null ? r.submitted_count : ids.length) + ' căn đề xuất');
@@ -439,10 +456,18 @@
       }, function (e) {
         sending = false;
         PF.haptic.error();
-        lastErr = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot.' : (e.message || 'Không gửi được đề xuất');
-        UI.toast(lastErr);
-        if (e.status === 403 || e.status === 410 || e.status === 404) handle.reload();   // chỗ giữ / hạn đã đổi: tải lại để thấy đúng
-        else { var er = body.querySelector('[data-err]'); if (er) { er.hidden = false; er.textContent = lastErr; } App.refreshChrome(); }
+        var d = e.data || {};
+        if (e.status === 401) lastErr = 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot.';
+        else if (e.status === 0) lastErr = 'Không kết nối được máy chủ. Những căn đã chọn vẫn còn. Kiểm tra mạng rồi bấm gửi lại.';
+        else lastErr = d.error_vi || e.message || 'Không gửi được đề xuất';
+        /* Máy chủ trả error + kind (closed, debt, propose_cooldown, no_slot, expired, stale, no_eligible); câu error_vi giữ nguyên văn. */
+        refusal = e.status > 0 && e.status !== 401 ? { kind: d.kind || d.error || '', text: lastErr } : null;
+        if (e.status === 403 || e.status === 410 || e.status === 404) handle.reload();   // chỗ giữ / hạn đã đổi: tải lại để thấy đúng (khung refusal được vẽ lại)
+        else {
+          var er = body.querySelector('[data-err]'); if (er) { er.hidden = false; er.textContent = lastErr; }
+          var rf = body.querySelector('[data-refusal]'); if (rf) { rf.innerHTML = refusalHtml(); try { rf.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ } }
+          UI.toast(lastErr); App.refreshChrome();
+        }
       });
     }
 
@@ -454,26 +479,24 @@
       sent = {}; sel = {};
       (d.already_submitted || []).forEach(function (x) { sent[x] = true; });
       items.forEach(function (l) { if (sent[l.id]) sel[l.id] = true; });
-      var cd = Number(d.propose_cooldown_until) || 0;
+      /* Không tự dựng luật chặn ở giao diện: máy chủ quyết (đóng, hết giờ giữ chỗ, chưa giữ chỗ, khoá, nợ phí, căn quá cũ) và trả câu từ chối riêng,
+       * hiện nguyên văn ở khung refusal khi gửi. Ở đây chỉ nêu các sự thật máy chủ trả về dưới dạng nhãn. */
+      var cd = Number(d.propose_cooldown_until) || 0, minsLeft = d.has_slot && !d.slot_expired && d.slot_minutes_left != null ? Number(d.slot_minutes_left) : null;
       blocked = '';
-      if (rq.expired) blocked = 'Hết giờ rồi ạ, yêu cầu này đã đóng.';
-      else if (cd > now) blocked = 'Tạm khoá đề xuất đến ' + UI.fmtDate(cd) + ' do báo sai trạng thái tin 3 lần.';
-      else if (!d.has_slot) blocked = 'Bạn chưa giữ chỗ cho yêu cầu này, hoặc chỗ đã chuyển cho người khác. Giữ chỗ trong bot rồi mở lại.';
       if (urg) pills += UI.pill('Gấp', 'urgent', 'alert');
-      if (rq.expired) pills += UI.pill('Đã hết hạn', 'urgent');
-      else if (rq.expires_at) {
-        var hrs = Math.max(0, Math.round((rq.expires_at - now) / 3600));
-        pills += UI.pill('Hết hạn sau ' + (hrs >= 48 ? Math.round(hrs / 24) + ' ngày' : hrs + ' giờ'), 'soon', 'clock');
-      }
-      if (d.has_slot) pills += UI.pill('Đang giữ chỗ', 'open', 'check');
-      else if (!rq.expired) pills += UI.pill('Chưa giữ chỗ', 'rented');
+      if (rq.open === false) pills += UI.pill('Yêu cầu đã đóng', 'urgent');
+      if (d.slot_expired) pills += UI.pill('Hết giờ giữ chỗ', 'urgent', 'clock');
+      else if (minsLeft !== null) pills += UI.pill('Còn ' + minsLeft + ' phút giữ chỗ', minsLeft <= 10 ? 'urgent' : 'soon', 'clock');
+      if (d.has_slot && !d.slot_expired) pills += UI.pill('Đang giữ chỗ', 'open', 'check');
+      else if (!d.has_slot && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
+      if (cd > now) pills += UI.pill('Tạm khoá đến ' + UI.fmtDate(cd), 'urgent', 'lock');
       var tags = needTags(rr), nSent = Object.keys(sent).length, ls = d.listings || [];
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t"><h1>' + esc(rq.summary || 'Yêu cầu từ broker khác') + '</h1>' +
         '<div class="tn-id__pills">' + pills + '</div></div></div>' + (tags.length ? tagsHtml(tags) : '') +
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
-        '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div></div></div>';
-      if (blocked) h += '<div class="tn-card tn-card--bad" style="margin-top:10px" role="alert">' + UI.note('lock', esc(blocked)) + '</div>';
-      if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này.' + (blocked ? '' : ' Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.')) + '</div>';
+        (minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
+      h += '<div data-refusal>' + refusalHtml() + '</div>';
+      if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
       if (!ls.length) {
         h += UI.emptyState('building', 'Bạn chưa có căn nào khớp', 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',

@@ -439,6 +439,16 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-sh__st b { color: var(--c-text); font-variant-numeric: tabular-nums; }
 .tn-sh__act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tn-sh__act .tn-btn { padding: 0 8px; font-size: 13px; }
+.tn-pp .tn-pk__main { padding: 0; }
+.tn-pp .tn-ph { width: 88px; min-height: 88px; }
+.tn-pp .tn-ph__stat { display: none; }
+.tn-pp .tn-ph__pc { left: 6px; right: auto; }
+.tn-pp__langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tn-sh__act--3 { grid-template-columns: 1fr 1fr 1fr; }
+.tn-sh__act--1 { grid-template-columns: 1fr; }
+.tn-sh__act .tn-btn[disabled] { opacity: 0.5; }
+.tn-sh.is-off .tn-sh__t b { color: var(--c-muted); }
+.tn-sh__sub { color: var(--c-text-3); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 
 /* Giới thiệu, điểm uy tín */
 .tn-ref { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }

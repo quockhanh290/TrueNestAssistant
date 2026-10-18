@@ -99,8 +99,8 @@
     today: function () { return request('GET', '/api/today'); },
     /** GET /api/post/<id>?lang=vi -> { lang, text, ... } */
     post: function (id, lang) { return request('GET', '/api/post/' + seg(id), { lang: lang || 'vi' }); },
-    /** GET /api/shares -> { shares: [{token,title,client_id,listing_count,view_count,booking_count,bookings,created_at,expires_at}] } */
-    shares: function () { return request('GET', '/api/shares'); },
+    /** GET /api/shares[?client_id=] -> { shares: [{token,title,client_id,client_name,listing_count,view_count,booking_count,created_at,expires_at,cancelled,expired}] } (404 khi khách không phải của mình) */
+    shares: function (clientId) { return request('GET', '/api/shares', clientId ? { client_id: clientId } : null); },
     /** GET /api/xbroker -> { requests: [{id,summary,urgency,response_count,max_responders,created_at,budget_max,bedrooms,district}], trial } */
     xbroker: function () { return request('GET', '/api/xbroker'); },
     /** GET /api/profile -> { name, phone, pronoun, tier, score, completeness, freshness, ..., stats } */
@@ -115,8 +115,9 @@
 
     /** GET /api/clients -> { clients: [...] } */
     clients: function (status) { return request('GET', '/api/clients', status ? { status: status } : null); },
-    /** GET /api/viewings -> { viewings: [...] } (chỉ lịch sắp tới) */
-    viewings: function () { return request('GET', '/api/viewings'); },
+    /** GET /api/viewings?scope=upcoming|past|all -> { viewings:[{id,client_id,client_name,listing_ids,scheduled_at,status,status_vi,notes,listing_titles,address}], awaiting_feedback:[...] }.
+     *  Cần gói Pro: 403 { error:'tier_required', error_vi, feature, required_tier }. */
+    viewings: function (scope) { return request('GET', '/api/viewings', scope ? { scope: scope } : null); },
     /** GET /api/deals -> { month, month_total (hoa hồng MỌI deal của tháng), fee_paid_vnd, fee_owed_vnd, closed: [đã trả phí sàn], negotiating: [còn nợ phí sàn] };
      *  months=1..12 -> { by_month:[{month,total_commission_vnd,fee_paid_vnd,fee_owed_vnd,paid_*,owed_*}] }. Gói Free: 403 { error:'tier_required', error_vi, feature, required_tier }. */
     deals: function (month, months) {
@@ -192,8 +193,25 @@
     /** PUT /api/post/<id> { lang, text } -> { lang, langs }. Lỗi 400 empty | bad_lang | tier_required, 404; đều có error_vi. */
     savePost: function (id, lang, text) { return request('PUT', '/api/post/' + seg(id), null, { lang: lang, text: text }); },
 
-    /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count } */
-    createShare: function (body) { return request('POST', '/api/share', null, body); },
+    /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count }. Idempotency-Key bắt buộc.
+     *  Lỗi: 402 tier_required | 400 (error_vi là câu của máy chủ: tối đa 4 căn, khách đã huỷ, tin không gửi được...). */
+    createShare: function (body, key) { return request('POST', '/api/share', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/share/<token>/cancel {} -> { cancelled:true } | 404. Idempotency-Key bắt buộc. */
+    cancelShare: function (token, key) { return request('POST', '/api/share/' + seg(token) + '/cancel', null, {}, { 'Idempotency-Key': key || newKey() }); },
+
+    /* ---------- vòng U1b phần 2: lịch xem có xác nhận, bài đăng sẵn ---------- */
+    /** POST /api/viewing/<id>/done {} -> { id, status, changed, viewing }. Lỗi 409 viewing_closed | not_found. */
+    doneViewing: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/done', null, {}, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/viewing/<id>/cancel { no_show? } -> { id, status, changed, viewing }. no_show=true: lưu Đã huỷ với lý do Khách không đến. */
+    cancelViewing: function (id, noShow, key) { return request('POST', '/api/viewing/' + seg(id) + '/cancel', null, noShow ? { no_show: true } : {}, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/viewing/<id>/confirm {} -> { id, status, changed, viewing, warnings?, warning_vi? }. Lỗi 400 bad_time (giờ đã qua), 409 not_pending | viewing_closed. */
+    confirmViewing: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/confirm', null, {}, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/viewing/<id>/reschedule { date:'YYYY-MM-DD', time:'HH:MM' (giờ VN) } -> { id, status:'scheduled', viewing, warnings?, warning_vi? }. */
+    rescheduleViewing: function (id, date, time, key) { return request('POST', '/api/viewing/' + seg(id) + '/reschedule', null, { date: date, time: time }, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/viewing/<id>/decline {} -> { id, status:'cancelled', viewing }. */
+    declineViewing: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/decline', null, {}, { 'Idempotency-Key': key || newKey() }); },
+    /** GET /api/posts -> { items:[{listing_id,title,price,price_vnd,district,cover,status,langs[],vi_text,confirmed_at}], total } */
+    posts: function () { return request('GET', '/api/posts'); },
 
     /* ---------- Mẫu tin nhắn (docs/design/templates-marketing-2026-10-18.md mục 3; webapp/api_templates.py) ---------- */
     /** GET /api/templates?client_id=&listing_id= -> { items:[{key,id,builtin,name,title,content,filled,blanks[],unknown[],updated_at?}],
