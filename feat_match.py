@@ -11,6 +11,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.matching as matching
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -223,29 +224,10 @@ def filter_hard_criteria(listings, requirements):
 
 
 def _responder_candidates(broker_id, c):
-    """Broad inventory fetch for a responder; score_match() ranks them.
-
-    Uses loose DB filters (price with 20% headroom, no district filter)
-    then narrows bedrooms to exact +/-1 in Python so scoring branches
-    (off-by-one, adjacent district) stay meaningful.
-    """
-    f = {"status": "active"}
-    bmin = _client_float(c, "budget_min")
-    bmax = _client_float(c, "budget_max")
-    if bmin:
-        f["min_price"] = bmin * 0.8
-    if bmax:
-        f["max_price"] = bmax * 1.2
-    listings = db.search_listings(broker_id, f, limit=50)
-    cb = _client_float(c, "bedrooms")
-    if cb is not None:
-        kept = []
-        for l in listings:
-            lb = _parsed_float(l, "bedrooms")
-            if lb is None or abs(lb - cb) <= 1:
-                kept.append(l)
-        listings = kept
-    return listings
+    """[{listing, score, raw_score, freshness}] for a responder, in the one
+    shared order (db.matching.responder_candidates: hard filters, budget
+    floor, no drafts, not stale -- X4)."""
+    return matching.responder_candidates(broker_id, c)["items"]
 
 
 # Slots reserved while a responder is picking listings (request_id -> set).
@@ -703,7 +685,9 @@ async def notify_matching_brokers(ctx, request_id):
     broker (except the requester and those who already reserved/submitted):
     - check notify_match preference
     - skip if already notified for this request (throttle)
-    - apply filter_hard_criteria() to their active listings
+    - requester and responder both need auto_match (Pro)
+    - rank their inventory with db.matching.responder_candidates (the rule
+      shared with the mini app: hard filters, floor, no drafts, not stale)
     - if >=1 passes, send DM with top matches + deep link to propose/xbroker
 
     Khanh 2026-10-16: bot must proactively notify when a broker has
@@ -724,6 +708,10 @@ async def notify_matching_brokers(ctx, request_id):
     except Exception:
         pass
     requester = r.get("broker_id")
+    # Automatic matching needs Pro on both sides (owner, 18/10/2026): a
+    # requester without auto_match gets no proactive lead DMs sent out.
+    if not db.gate.requires_tier(requester, "auto_match"):
+        return 0
     sent = 0
     for broker in db.list_brokers():
         uid = broker.get("user_id")
@@ -734,20 +722,13 @@ async def notify_matching_brokers(ctx, request_id):
             continue
         if db.was_notified(request_id, uid):
             continue
-        try:
-            listings = db.list_broker_listings(
-                uid, limit=200, statuses=("submitted", "active"))
-        except Exception:
+        # Pro on the responder side too (owner, 18/10/2026).
+        if not db.gate.requires_tier(uid, "auto_match"):
             continue
-        if not listings:
+        scored = [(item["listing"], item["score"])
+                  for item in matching.responder_candidates(uid, c)["items"][:3]]
+        if not scored:
             continue
-        passed, _ = filter_hard_criteria(listings, c)
-        if not passed:
-            continue
-        scored = sorted(
-            ((l, score_match(l, c)) for l in passed),
-            key=lambda t: t[1], reverse=True,
-        )[:3]
         lines = []
         for l, s in scored:
             p = l.get("parsed") or {}
@@ -981,14 +962,13 @@ async def match_pick_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.answer("Anh chọn ít nhất 1 tin nhé!", show_alert=True)
         return
     by_id = {cd["id"]: cd for cd in pick["candidates"]}
-    passed = []
-    for lid in sel_ids:
-        lst = db.get_listing(lid)
-        if not lst:
-            continue
-        sc = score_match(lst, c) if c else 0
-        if sc >= MATCH_PASS_SCORE:
-            passed.append((lid, sc))
+    # Only the responder's own listings that pass the shared rule (hard
+    # filters, budget floor, no drafts, not stale), with the shared score.
+    allowed = ({item["listing"]["id"]: item["score"]
+                for item in matching.responder_candidates(uid, c)["items"]}
+               if c else {})
+    passed = [(lid, allowed[lid]) for lid in sel_ids
+              if lid in allowed and allowed[lid] >= MATCH_PASS_SCORE]
     if not passed:
         text, kb = _picker_text_kb(pick)
         await q.edit_message_text(
@@ -1076,8 +1056,7 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not c:
         return
     candidates = _responder_candidates(replier.id, c)
-    scored = sorted(((l, score_match(l, c)) for l in candidates),
-                    key=lambda t: t[1], reverse=True)
+    scored = [(item["listing"], item["score"]) for item in candidates]
     if not scored or scored[0][1] < MATCH_INVENTORY_MIN:
         try:
             await msg.reply_text(

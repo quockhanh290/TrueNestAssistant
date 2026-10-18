@@ -11,6 +11,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.matching as matching
 import db.client_rules as client_rules
 import parser as listing_parser
 from normalize import normalize_phone
@@ -1380,21 +1381,6 @@ async def _handle_edit_client(update, ctx, ced, text):
 
 # ---- match listings ----
 
-def _client_to_search_filters(c):
-    f = {"status": "active"}  # only available listings
-    if c.get("bedrooms") is not None:
-        f["bedrooms"] = float(c["bedrooms"])
-    if c.get("budget_min"):
-        f["min_price"] = float(c["budget_min"])
-    if c.get("budget_max"):
-        f["max_price"] = float(c["budget_max"])
-    if c.get("district"):
-        f["district"] = c["district"]
-    if c.get("property_type"):
-        f["property_type"] = c["property_type"]
-    return f
-
-
 def _manual_picker_content(uid, client_id, c, pn):
     """(text, kb) for the Free-tier manual listing picker."""
     listings = db.search_listings(uid, {"status": "active"}, limit=10)
@@ -1450,43 +1436,6 @@ def _nomatch_content(uid, client_id, c, pn):
 
 def _strip_acc(s):
     return listing_parser._strip_accents(str(s or "").lower())
-
-
-def _rank_by_keywords(matches, extra_keywords):
-    """Stable re-rank: listings whose highlights contain any keyword first."""
-    if not extra_keywords:
-        return matches
-    kws = [_strip_acc(k) for k in extra_keywords if _strip_acc(k)]
-    if not kws:
-        return matches
-
-    def _score(l):
-        hls = (_strip_acc(h) for h in
-               (l.get("parsed") or {}).get("highlights") or [])
-        hls = list(hls)
-        return sum(1 for k in kws if any(k in h for h in hls))
-
-    return sorted(matches, key=_score, reverse=True)
-
-
-def _completeness_boost_key(l):
-    """Sort key: completeness-boosted rank. Higher completeness → higher rank.
-
-    Listings with score >= 80 get +20% boost, < 50 get -10% penalty.
-    This incentivizes brokers to fill in complete listing data.
-    """
-    try:
-        comp, _ = completeness_score(l)
-    except Exception:
-        comp = 50
-    # Use a synthetic base of 50 so boost/penalty applies even without
-    # a prior relevance score — higher completeness always ranks higher.
-    base = 50
-    if comp >= 80:
-        return base * 1.2
-    if comp < 50:
-        return base * 0.9
-    return base
 
 
 def is_high_completeness(l):
@@ -1547,18 +1496,51 @@ def _enrichment_warnings(uid, c, extra_keywords):
     return warns[:3]
 
 
-def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords):
-    """(text, kb, matches, warnings) for the Pro auto-match results."""
-    matches = db.search_listings(uid, _client_to_search_filters(c),
-                                 limit=limit)
-    matches = _rank_by_keywords(matches, extra_keywords)
-    # Completeness boost: complete listings rank higher (incentive loop)
-    matches = sorted(matches, key=_completeness_boost_key, reverse=True)
+def _match_hidden_lines_kb(uid, client_id, result):
+    """Lines + button rows telling the broker what the shared rule hid."""
+    lines, rows = [], []
+    drafts = result.get("hidden_draft_count") or 0
+    stale = result.get("hidden_stale_count") or 0
+    if drafts:
+        lines.append(
+            f"🛠 Có <b>{drafts}</b> căn nháp/chờ bổ sung hợp với khách nhưng "
+            "chưa gửi được. Hoàn thiện để gửi khách nhé.")
+        import feat_intake
+        if feat_intake._unsaved_drafts(uid):
+            rows.append([InlineKeyboardButton(
+                "📝 Hoàn thiện tin nháp", callback_data="drafts:resume")])
+        else:
+            rows.append([InlineKeyboardButton(
+                "📋 Mở tin của anh", callback_data="menu:list:0:s:t")])
+    if stale:
+        lines.append(
+            f"🕰 Đang ẩn <b>{stale}</b> căn quá {matching.STALE_AFTER_DAYS}"
+            " ngày chưa xác nhận còn trống.")
+        rows.append([InlineKeyboardButton(
+            "🕰 Hiện cả căn cũ", callback_data=f"client:match:{client_id}:old")])
+    return lines, rows
+
+
+def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
+                        result=None, include_stale=False):
+    """(text, kb, matches, warnings) for the Pro auto-match results.
+
+    Ranking is db.matching.client_matches (the one rule shared with the
+    mini app): hard filters, score everything, sort, then cut to ``limit``.
+    """
+    if result is None:
+        result = matching.client_matches(uid, c, include_stale=include_stale,
+                                         limit=limit,
+                                         keywords=extra_keywords or ())
+    items = result["items"]
+    matches = [item["listing"] for item in items]
+    hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id, result)
     kb = []
     for i, l in enumerate(matches, start=1):
         kb.append([InlineKeyboardButton(
             f"{i}. Gửi cho khách",
             callback_data=f"client:send:{client_id}:{l['id']}")])
+    kb.extend(hidden_rows)
     kb.append([InlineKeyboardButton(
         "👀 Xem khách",
         callback_data=f"client:{client_id}:0:a:a")])
@@ -1568,10 +1550,16 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords):
              f"với <b>{client_html(c.get('name'))}</b>:"]
     if extra_keywords:
         lines.append(f"🎯 Ưu tiên: {client_html(', '.join(extra_keywords))}")
-    for i, l in enumerate(matches, start=1):
+    for i, item in enumerate(items, start=1):
+        l = item["listing"]
         lines.append("")
         star = " ⭐" if is_high_completeness(l) else ""
-        lines.append(f"{i}. {client_html(listing_line(l))}{star}")
+        old = (f" ⛔ {item['freshness']['age_days']} ngày chưa xác nhận"
+               if item["freshness"]["stale"] else "")
+        lines.append(f"{i}. {client_html(listing_line(l))}{star}{old}")
+    if hidden_lines:
+        lines.append("")
+        lines.extend(hidden_lines)
     lines.append("")
     lines.append("Chọn tin để gửi cho khách nhé 👇")
     warnings = _enrichment_warnings(uid, c, extra_keywords)
@@ -1592,19 +1580,30 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords):
 
 async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
                               extra_keywords=None, deliver=None,
-                              show_enrich_prompt=True):
-    """Shared match core. deliver: async (text, kb) -> None."""
-    import feat_premium
-    if not feat_premium.requires_tier(uid, "auto_match"):
+                              show_enrich_prompt=True, include_stale=False):
+    """Shared match core. deliver: async (text, kb) -> None.
+
+    Automatic matching is a Pro feature (owner decision 18/10/2026, C7):
+    free brokers get the manual picker, as before.
+    """
+    if not db.gate.requires_tier(uid, "auto_match"):
         text, kb = _manual_picker_content(uid, client_id, c, pn)
         await deliver(text, kb)
         return
-    text, kb, matches, warnings = _match_hits_content(
-        uid, client_id, c, pn, limit, extra_keywords)
-    if not matches:
+    result = matching.client_matches(uid, c, include_stale=include_stale,
+                                     limit=limit,
+                                     keywords=extra_keywords or ())
+    if not result["items"]:
         text, kb = _nomatch_content(uid, client_id, c, pn)
+        hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id,
+                                                           result)
+        if hidden_lines:
+            text += "\n\n" + "\n".join(hidden_lines)
+            kb = InlineKeyboardMarkup(hidden_rows + list(kb.inline_keyboard))
         await deliver(text, kb)
         return
+    text, kb, matches, warnings = _match_hits_content(
+        uid, client_id, c, pn, limit, extra_keywords, result=result)
     if warnings and show_enrich_prompt:
         text += ("\n\nAnh có muốn cập nhật hàng của mình luôn không?\n"
                  "Để lần sau em match chuẩn hơn ạ! 💪")
@@ -1623,7 +1622,8 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
 
 
 async def _show_match_results(q, ctx, uid, client_id, c, pn, limit=8,
-                              extra_keywords=None, show_enrich_prompt=True):
+                              extra_keywords=None, show_enrich_prompt=True,
+                              include_stale=False):
     """Render inventory match results for a client.
 
     Pro: auto-match up to `limit` listings. Free: manual picker.
@@ -1635,7 +1635,8 @@ async def _show_match_results(q, ctx, uid, client_id, c, pn, limit=8,
                                   reply_markup=kb)
 
     await _run_match_and_show(ctx, uid, client_id, c, pn, limit,
-                              extra_keywords, _deliver, show_enrich_prompt)
+                              extra_keywords, _deliver, show_enrich_prompt,
+                              include_stale=include_stale)
 
 
 def _enrich_missing(l):
@@ -1839,17 +1840,74 @@ async def enrich_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await _enrich_finish(q, ctx, q.from_user.id)
 
 
+LISTING_CLIENTS_LIMIT = 8
+
+
+def _listing_clients_content(uid, listing_id):
+    """(text, kb) for "khách hợp với căn này" (C9), from the shared rule."""
+    result = matching.listing_clients(uid, {"id": listing_id},
+                                      limit=LISTING_CLIENTS_LIMIT)
+    back = [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]
+    hidden = result.get("listing_hidden")
+    if not db.gate.usable_listing(uid, listing_id):
+        return "Tin này không còn nữa.", InlineKeyboardMarkup([back])
+    if hidden == "draft":
+        return ("Căn này còn là tin nháp/chờ bổ sung nên chưa gửi khách được."
+                " Hoàn thiện tin trước rồi em tìm khách hợp nhé."), \
+            InlineKeyboardMarkup([back])
+    if hidden == "stale":
+        return (f"Căn này đã quá {matching.STALE_AFTER_DAYS} ngày chưa xác nhận"
+                " còn trống. Xác nhận còn trống trước rồi em tìm khách hợp nhé."), \
+            InlineKeyboardMarkup([back])
+    if hidden == "status":
+        return "Căn này không còn trống nên em không tìm khách cho căn này.", \
+            InlineKeyboardMarkup([back])
+    if not result["items"]:
+        return "Chưa có khách nào của anh hợp với căn này.", \
+            InlineKeyboardMarkup([back])
+    lines = [f"👥 <b>{result['total']}</b> khách hợp với căn này:"]
+    kb = []
+    for i, item in enumerate(result["items"], start=1):
+        c = item["client"]
+        lines.append("")
+        lines.append(f"{i}. <b>{client_html(c.get('name'))}</b> — "
+                     f"{client_html(_client_req_summary(c))} "
+                     f"(Match {int(item['score'])}%)")
+        kb.append([InlineKeyboardButton(
+            f"{i}. Gửi cho {c.get('name') or 'khách'}"[:60],
+            callback_data=f"client:send:{c['id']}:{listing_id}")])
+    kb.append(back)
+    return "\n".join(lines), InlineKeyboardMarkup(kb)
+
+
+async def listing_clients_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """callback: lclients:<listing_id> — clients matching one listing (C9).
+
+    Needs a route in bot.py and a button on the listing detail screen
+    (feat_listings.py); both are owned by another round (see RM report).
+    """
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    listing_id = q.data[len("lclients:"):]
+    text, kb = _listing_clients_content(uid, listing_id)
+    await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+
+
 async def client_match(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
     pn = get_pronoun(uid)
-    client_id, _ = parse_client_cb(q.data, "client:match")
+    client_id, rest = parse_client_cb(q.data, "client:match")
     c = await require_owned_client(q, ctx, uid, client_id)
     if not c:
         return
     await maybe_send_hint(q.message)
-    await _show_match_results(q, ctx, uid, client_id, c, pn, limit=5)
+    # "client:match:<cid>:old" = the [🕰 Hiện cả căn cũ] button.
+    include_stale = bool(rest and rest[0] == "old")
+    await _show_match_results(q, ctx, uid, client_id, c, pn, limit=5,
+                              include_stale=include_stale)
 
 
 async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

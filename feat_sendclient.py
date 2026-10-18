@@ -17,6 +17,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.matching as matching
 from db import vntime
 
 from utils import (
@@ -166,12 +167,10 @@ def _parse_s2c_cb(data):
 
 def _candidates(uid, client_id):
     """Pro: auto-matched; free: broker's active listings (like match flow)."""
-    import feat_premium
-    from feat_clients import _client_to_search_filters
     c = db.get_client(client_id)
-    if c and feat_premium.requires_tier(uid, "auto_match"):
-        matches = db.search_listings(
-            uid, _client_to_search_filters(c), limit=8)
+    if c and db.gate.requires_tier(uid, "auto_match"):
+        matches = [item["listing"] for item in matching.client_matches(
+            uid, c, limit=8)["items"]]
         if matches:
             return matches, True
     listings = db.search_listings(uid, {"status": "active"}, limit=10)
