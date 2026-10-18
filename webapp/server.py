@@ -58,6 +58,7 @@ from urllib.parse import urlencode, quote  # noqa: E402
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_templates  # noqa: E402
+import api_posts  # noqa: E402
 import share  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
@@ -389,6 +390,7 @@ ROUTES = [
           r.broker, r.p["template"], r.body)),
     Route("POST", "/api/template/{template}/delete", lambda r: api_templates.delete_template_api(
           r.broker, r.p["template"])),
+    Route("GET", "/api/posts", lambda r: api_posts.list_posts_api(r.broker)),
     Route("PUT", "/api/profile",
           lambda r: api2.update_profile_api(r.broker, _obj(r.body, "fields"))),
     Route("GET", "/api/notify/prefs",
