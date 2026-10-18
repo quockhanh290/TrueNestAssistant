@@ -29,6 +29,7 @@ from telegram.ext import (
 
 import config
 import db
+import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -601,9 +602,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_intake._disarm_web_photo_target(ctx, uid)
 
     # 0-. anti-spam: muted or banned users are blocked entirely
-    blocked, block_msg = db.is_muted_or_banned(uid)
-    if blocked:
-        await update.message.reply_text(block_msg, reply_markup=MENU_KB)
+    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    if refusal and refusal["kind"] == "banned":
+        await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
         return
 
     # 0. onboarding (phone/name collection) takes priority
@@ -629,6 +630,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # Processed immediately, no 5s wait.
     fwd_here = get_forward_source(update.message)
     if fwd_here:
+        refusal = listing_rules.listing_create_gate(uid, source="bot")
+        if refusal:
+            await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+            return
         await feat_intake.handle_forward_text(
             update, ctx, uid, text, fwd_here)
         return
@@ -826,18 +831,15 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             )
         return
     # Tier-based rate limit
-    tier = db.get_tier(uid)
-    hourly_limit = config.RATE_LIMITS_PER_HOUR.get(tier, 10)
-    recent_count = db.count_recent_listings(uid, hours=1)
-    if recent_count >= hourly_limit:
+    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    if refusal:
         # rate-limit breach → immediate strike (fully automatic)
         action = db.record_spam_violation(uid, "rate_limit")
         await natural_delay(update)
         await update.message.reply_text(
             db.spam_violation_message(
                 action, "rate_limit",
-                f"Gói {tier} tối đa {hourly_limit} tin/giờ,"
-                f" anh đã gửi {recent_count} tin"),
+                refusal["text_vi"]),
             reply_markup=MENU_KB,
         )
         return

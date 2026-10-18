@@ -60,7 +60,7 @@ def check_listing_limit(broker_id, path=None):
 
 def create_listing(broker_id, raw_text="", photo_file_ids=None,
                    parsed=None, missing_fields=None, status="draft",
-                   content_hash=None, path=None, lenient=False):
+                   content_hash=None, path=None, lenient=False, changed_by="broker"):
     """Create a listing.
 
     ``lenient`` is an explicit bot-only escape hatch for parser output: bad
@@ -95,8 +95,8 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None,
         )
         conn.execute(
             "INSERT INTO tg_events (listing_id, old_status, new_status, changed_by, created_at)"
-            " VALUES (?, NULL, ?, 'broker', ?)",
-            (listing_id, status, now),
+            " VALUES (?, NULL, ?, ?, ?)",
+            (listing_id, status, changed_by, now),
         )
         if status == "submitted":
             # created directly as submitted (no missing fields) — count it,

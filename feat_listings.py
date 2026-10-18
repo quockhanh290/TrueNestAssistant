@@ -10,6 +10,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import write_core
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -656,12 +657,14 @@ async def _commit_addphotos(uid, chat_id, ctx):
     listing = db.get_listing(pend["listing_id"])
     if not listing:
         return
-    photos = listing["photo_file_ids"] + pend["photos"]
+    result = write_core.attach_photos(uid, pend["listing_id"], pend["photos"], source="bot")
+    if result["kind"] == "not_found":
+        return
+    photos = db.get_listing(pend["listing_id"])["photo_file_ids"]
     raw = listing["raw_text"]
     if pend["captions"]:
         raw = (raw + "\n" + "\n".join(pend["captions"])).strip()
-    db.update_listing(pend["listing_id"], photo_file_ids=photos,
-                      raw_text=raw)
+    db.update_listing(pend["listing_id"], raw_text=raw)
     ctx.user_data.pop("adding_photos", None)
     try:
         await ctx.bot.send_message(

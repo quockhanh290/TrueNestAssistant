@@ -679,9 +679,11 @@ async def on_write_new(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    if db.count_recent_listings(uid, hours=1) >= config.RATE_LIMIT_PER_HOUR:
+    import db.listing_rules as listing_rules
+    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    if refusal:
         await q.edit_message_text(
-            f"Anh gửi nhiều quá rồi 😅 Tối đa {config.RATE_LIMIT_PER_HOUR} tin/giờ thôi ạ.",
+            refusal["text_vi"],
             reply_markup=MENU_KB,
         )
         return

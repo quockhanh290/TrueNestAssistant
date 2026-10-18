@@ -430,7 +430,7 @@ class TestForwardHandling(LinhFlowTest):
     async def test_duplicate_forward_suggests_not_blocks(self):
         uid = self.broker(phone="0905123456")
         # first forward (album+caption) → draft → confirm → submit
-        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr An Thượng",
+        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà",
                          forward_from_chat=self._fwd_chat("Kênh BĐS"))
         cfm1 = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm1)
@@ -438,7 +438,7 @@ class TestForwardHandling(LinhFlowTest):
         l1 = db.get_listing(cfm1["listing_id"])
         self.assertEqual(l1["status"], "submitted")
         # second identical forward → draft
-        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr An Thượng",
+        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà",
                          forward_from_chat=self._fwd_chat("Kênh BĐS"))
         cfm2 = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm2)
@@ -577,7 +577,7 @@ class TestHighlights(LinhFlowTest):
     async def test_highlights_extracted_and_appended(self):
         uid = self.broker(phone="0905123456")
         await self.text(
-            uid, "Cho thuê 2PN view biển trực diện, cách biển 3 phút đi bộ, "
+            uid, "Cho thuê 2PN Sơn Trà view biển trực diện, cách biển 3 phút đi bộ, "
                  "có hồ bơi vô cực, 15tr/tháng")
         await self.photo(uid, "h1")
         await self.fire_flush(uid)

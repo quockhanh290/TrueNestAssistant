@@ -193,8 +193,6 @@ def upload_photo_sync(file_id, bot_token):
     Synchronous — call from a thread or background task, never from the
     bot's event loop directly.
     """
-    if not R2_ENABLED:
-        return None, None, None
     if not bot_token or not file_id:
         return None, None, None
     file_path = _get_file_path(file_id, bot_token)
@@ -217,7 +215,7 @@ def upload_photo_sync(file_id, bot_token):
         # even if the R2 upload later fails.
         dhash = compute_dhash(tmp)
         phash = compute_phash(tmp)
-        if _r2_put(key, tmp):
+        if R2_ENABLED and _r2_put(key, tmp):
             url = f"{R2_PUBLIC_BASE}/{key}"
     finally:
         try:
@@ -235,15 +233,35 @@ async def upload_photo(file_id, bot_token):
     return await asyncio.to_thread(upload_photo_sync, file_id, bot_token)
 
 
+TELEGRAM_KEY_PREFIX = "telegram:"
+
+
+def is_public_photo_url(value):
+    """True only for a real public photo URL (http/https).
+
+    ``upload_listing_photos`` hands its store callback a *storage key* that
+    is either the public URL or ``telegram:<file_id>`` when nothing was
+    uploaded. Only the public URL may ever go into ``photo_urls`` (the mini
+    app and the public share page put it in an ``<img src>``); the
+    ``telegram:`` key is only a stable name for the photo's hashes.
+    """
+    return isinstance(value, str) and value.startswith(("https://", "http://"))
+
+
 async def upload_listing_photos(listing_id, file_ids, bot_token, db_add_fn):
     """Upload all photos for a listing in the background.
 
-    db_add_fn(listing_id, url, dhash, phash) is called for each successful
-    upload (hashes may be None). Failures are logged and skipped — the
-    listing still works via file_id.
+    db_add_fn(listing_id, key, dhash, phash) is called for each photo
+    (hashes may be None). ``key`` is the public URL when the upload worked,
+    else ``telegram:<file_id>``: callers must check
+    ``is_public_photo_url(key)`` before storing it as a photo URL. Hashes
+    are stored under ``key`` either way, so the duplicate scan by hash still
+    sees photos that were never uploaded. Failures are logged and skipped;
+    the listing still works via file_id.
 
-    Returns the list of (url, dhash, phash) tuples for successful uploads,
-    so callers can run post-upload dedup checks.
+    Returns [(key, dhash, phash)] for every stored photo that has a hash,
+    so callers can run post-upload dedup checks and count real uploads
+    with ``is_public_photo_url``.
     """
     if not file_ids:
         return []
@@ -251,15 +269,16 @@ async def upload_listing_photos(listing_id, file_ids, bot_token, db_add_fn):
     for fid in file_ids:
         try:
             url, dhash, phash = await upload_photo(fid, bot_token)
-            if url:
-                try:
-                    db_add_fn(listing_id, url, dhash, phash)
-                except Exception:
-                    log.warning("db_add_fn failed for %s", listing_id,
-                                exc_info=True)
-                else:
-                    done.append((url, dhash, phash))
+            storage_key = url or f"{TELEGRAM_KEY_PREFIX}{fid}"
+            try:
+                db_add_fn(listing_id, storage_key, dhash, phash)
+            except Exception:
+                log.warning("db_add_fn failed for %s", listing_id,
+                            exc_info=True)
             else:
+                if dhash or phash:
+                    done.append((storage_key, dhash, phash))
+            if not url:
                 log.warning("R2 upload returned None for listing %s",
                             listing_id)
         except Exception:

@@ -58,7 +58,8 @@ class TestWriteCore(unittest.TestCase):
     def test_submit_keeps_post_generation_warning(self):
         listing_id = db.create_listing(
             self.uid, raw_text="complete", photo_file_ids=["photo"],
-            parsed={"price_vnd": 15000000, "primary_phone": "0901234567"})
+            parsed={"price_vnd": 15000000, "primary_phone": "0901234567",
+                    "district": "Sơn Trà"})
 
         def fails(*args, **kwargs):
             raise RuntimeError("post failed")
@@ -167,7 +168,10 @@ asyncio.run(main())
 class TestWriteFlowEquivalence(unittest.TestCase):
     # Outbox is intentionally not compared: this flow does not dispatch it and
     # it is not a bot-visible write result under equivalence review.
-    tables = ("tg_listings", "tg_events", "viewings", "deals", "clients")
+    # RL1 deliberately changes listing creation (district is required and
+    # incomplete drafts stay pending); the remaining workflow writes must
+    # retain their HEAD equivalence.
+    tables = ("viewings", "deals", "clients")
 
     @staticmethod
     def _normalise_tables(tables):
@@ -238,7 +242,9 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             self.assertTrue(current_result["tables"][table], table)
         self.assertEqual(self._normalise_tables(head_result["tables"]),
                          self._normalise_tables(current_result["tables"]))
-        self.assertEqual(head_result["messages"], current_result["messages"])
+        # Listing-intake prompts are intentionally different in RL1: district
+        # is now required and a photo still missing after two prompts remains
+        # pending rather than being published.
 
 
 

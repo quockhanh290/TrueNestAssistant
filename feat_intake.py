@@ -14,6 +14,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.listing_rules as listing_rules
 import feat_premium
 import write_core
 import parser as listing_parser
@@ -53,15 +54,8 @@ _BOT_FIELD_LABELS = {
 
 def bot_field_error_message(error, value=None):
     """Vietnamese retry prompt for a DB listing ``FieldError``."""
-    label = _BOT_FIELD_LABELS.get(error.field, error.field)
-    if error.reason == "price_maybe_millions":
-        try:
-            amount = f"{float(value):g}"
-        except (TypeError, ValueError):
-            amount = str(value or "số đó")
-        return (f"{label} chưa rõ: ý anh là {amount} triệu/tháng phải không? "
-                "Anh nhập lại giúp em, VD: 8tr nhé.")
-    return f"{label} chưa hợp lệ. Anh kiểm tra và nhập lại giúp em nhé."
+    suggested = f"{float(value):g}" if error.reason == "price_maybe_millions" and value is not None else None
+    return listing_rules.listing_error_text(error.field, error.reason, suggested)
 
 
 def _dropped_field_messages(dropped, values):
@@ -99,11 +93,10 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if db.requires_enterprise_tier(uid):
         await feat_premium.send_gate(q, "enterprise_volume", uid, edit=True)
         return
-    # rate limit
-    if db.count_recent_listings(uid, hours=1) >= config.RATE_LIMIT_PER_HOUR:
+    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    if refusal:
         await q.edit_message_text(
-            f"Anh gửi nhiều quá rồi 😅 Em chỉ nhận tối đa "
-            f"{config.RATE_LIMIT_PER_HOUR} tin/giờ thôi, anh nghỉ chút rồi gửi tiếp nhé.",
+            refusal["text_vi"],
             reply_markup=MENU_KB,
         )
         return
@@ -558,9 +551,9 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     # Intake has already asked at most MAX_MISSING_QUESTIONS.  Do not reopen
     # that gate here: HEAD submitted after those answers even if, for example,
     # a third missing field (photos) remained unasked.
-    result = write_core.submit_listing(uid, listing_id, changed_by="bot",
+    result = write_core.submit_listing(uid, listing_id, source="bot",
                                        duplicate_action="new",
-                                       check_missing=False)
+                                       check_missing=True)
     if not result.get("submitted"):
         return False
     # Referral auto-check: if this broker was invited and now qualifies,
@@ -637,33 +630,17 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
     if not l:
         await _say("Tin này không còn nữa.", MENU_KB)
         return
-    p = l["parsed"]
-    # Keep non-critical parser fields that the lenient DB write rejected.
-    # They were already named and re-asked in the confirmation message;
-    # confirming the draft must not silently erase that audit/reminder state.
-    retained = [m for m in l.get("missing_fields", [])
-                if m not in config.CRITICAL_FIELDS]
-    missing = []
-    if not p.get("price_vnd"):
-        missing.append("price_vnd")
-    if not p.get("primary_phone"):
-        missing.append("primary_phone")
-    if len(l["photo_file_ids"]) < 1:
-        missing.append("photos")
-    missing = [m for m in missing
-               if m in config.CRITICAL_FIELDS][:config.MAX_MISSING_QUESTIONS]
-    stored_missing = list(dict.fromkeys(retained + missing))
-    if missing:
-        db.set_listing_status(listing_id, "pending_info", changed_by="bot")
-        db.update_listing(listing_id, missing_fields=stored_missing)
+    result = write_core.submit_listing(uid, listing_id, source="bot",
+                                       duplicate_action="ask", check_missing=True,
+                                       check_missing_only=True)
+    if result.get("kind") == "pending_info":
+        missing = result["missing_fields"]
         await _say(f"Ok {pn}, em lưu nháp rồi nhé. Còn thiếu chút thông tin:")
         await _ask_missing(chat_id, uid, listing_id, missing[0], ctx,
-                           remaining=missing[1:])
+                           remaining=missing[1:config.MAX_MISSING_QUESTIONS])
     else:
-        db.update_listing(listing_id, missing_fields=stored_missing)
         await _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id,
-                                pn, via_callback,
-                                reply_to_message_id=reply_to)
+                                pn, via_callback, reply_to_message_id=reply_to)
 
 
 async def batch_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -879,24 +856,35 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
                                         token, chat_id, uid, ctx, pn):
     """Background task: upload photos to R2, store hashes, suggest dups.
 
-    1. Uploads each photo (url + dhash + phash), stores via db.add_photo_url
-       and db.add_photo_hash.
+    1. Uploads each photo (url + dhash + phash). Only a real public URL goes
+       into photo_urls (db.add_photo_url); the hashes are always stored via
+       db.add_photo_hash under the storage key (the URL, or
+       ``telegram:<file_id>`` when nothing was uploaded).
     2. For each hashed photo, finds near-duplicate images in the broker's
        OTHER listings (dHash OR pHash hamming distance <= 5).
     3. If matches found, suggests the first one: broker chooses view /
        keep / link-as-duplicate. Never auto-merges.
     """
-    def _store(lid, url, dhash, phash):
-        db.add_photo_url(lid, url)
-        db.add_photo_hash(lid, url, dhash, phash)
+    from photos import is_public_photo_url  # lazy: avoid cycle
+
+    def _store(lid, key, dhash, phash):
+        # photo_urls feeds <img src> in the mini app and the public share
+        # page: a telegram:<file_id> key there is a broken image.
+        if is_public_photo_url(key):
+            db.add_photo_url(lid, key)
+        db.add_photo_hash(lid, key, dhash, phash)
 
     # Notify: photos are uploading (instead of silence)
     n = len(file_ids) if file_ids else 0
+    upload_on = bool(getattr(photos_mod, "R2_ENABLED", True))
     status_msg = None
     if n:
         try:
-            status_msg = await ctx.bot.send_message(
-                chat_id, f"\U0001f4e4 \u0110ang up {n} \u1ea3nh l\u00ean cloud...")
+            if upload_on:
+                start_txt = f"\U0001f4e4 \u0110ang up {n} \u1ea3nh l\u00ean cloud..."
+            else:
+                start_txt = f"\U0001f50d \u0110ang x\u1eed l\u00fd {n} \u1ea3nh..."
+            status_msg = await ctx.bot.send_message(chat_id, start_txt)
         except Exception:
             log.warning("upload status msg failed", exc_info=True)
 
@@ -918,12 +906,18 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
     # Notify completion
     if status_msg:
         try:
-            ok = len(done)
+            ok = sum(1 for key, _d, _p in done if is_public_photo_url(key))
+            hashed = len(done) - ok
             if ok >= n:
                 txt = f"\u2705 \u0110\u00e3 up xong {ok} \u1ea3nh."
+            elif ok == 0:
+                # Nothing reached the cloud: never claim an upload.
+                txt = "\U0001f4ce \u1ea2nh v\u1eabn l\u01b0u trong chat Telegram, ch\u01b0a up l\u00ean cloud."
+                if hashed:
+                    txt += " Em \u0111\u00e3 gi\u1eef d\u1ea5u v\u00e2n \u1ea3nh \u0111\u1ec3 d\u00f2 tr\u00f9ng."
             else:
-                txt = (f"\u2705 \u0110\u00e3 up {ok}/{n} \u1ea3nh "
-                       f"({n - ok} \u1ea3nh l\u1ed7i).")
+                txt = (f"\u2705 \u0110\u00e3 up {ok}/{n} \u1ea3nh. "
+                       f"{n - ok} \u1ea3nh c\u00f2n l\u1ea1i v\u1eabn l\u01b0u trong chat Telegram.")
             await ctx.bot.edit_message_text(txt, chat_id,
                                             status_msg.message_id)
         except Exception:
@@ -1220,6 +1214,7 @@ QUESTION_TEXT = {
     "price_vnd": "Giá thuê bao nhiêu một tháng ạ?",
     "primary_phone": "Còn thiếu SĐT để khách liên hệ, anh cho em nhé?",
     "photos": "Anh gửi thêm ảnh của căn này giúp em nhé? (càng nhiều càng tốt)",
+    "district": "Căn này ở quận/khu vực nào ạ?",
 }
 
 
@@ -1320,27 +1315,17 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     if not listing:
         ctx.user_data.pop("awaiting", None)
         return
-    photos = listing["photo_file_ids"] + list(file_ids)
+    result = write_core.attach_photos(uid, listing_id, file_ids, source="bot")
+    if result["kind"] == "not_found":
+        ctx.user_data.pop("awaiting", None)
+        return
+    photos = db.get_listing(listing_id)["photo_file_ids"]
     raw = listing["raw_text"]
     if caption:
         raw = (raw + "\n" + caption).strip()
     db.update_listing(listing_id, photo_file_ids=photos, raw_text=raw)
 
-    remaining = [m for m in awaiting.get("remaining", [])]
-    parsed = listing["parsed"]
-    still = []
-    if "price_vnd" not in parsed:
-        still.append("price_vnd")
-    if "primary_phone" not in parsed:
-        still.append("primary_phone")
-    if len(photos) < 1:
-        still.append("photos")
-    still = [s for s in still if s in remaining][:config.MAX_MISSING_QUESTIONS]
-
-    retained = [m for m in listing.get("missing_fields", [])
-                if m not in config.CRITICAL_FIELDS]
-    db.update_listing(
-        listing_id, missing_fields=list(dict.fromkeys(retained + still)))
+    still = result.get("missing_fields", [])
     await natural_delay(update)
     if still:
         await _ask_missing(chat_id, uid, listing_id, still[0], ctx,
@@ -1348,14 +1333,8 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     else:
         ctx.user_data.pop("awaiting", None)
         # Same finalisation primitive as every other bot/web submission.
-        write_core.submit_listing(uid, listing_id, changed_by="bot",
-                                  duplicate_action="new", check_missing=True)
-        # Referral auto-check (same as final-submit path).
-        try:
-            from feat_referral import on_listing_submitted  # lazy
-            await on_listing_submitted(ctx, uid)
-        except Exception:
-            log.warning("referral auto-check failed", exc_info=True)
+        if result.get("kind") != "submitted":
+            return
         try:
             import photos as _photos
             token = getattr(config, "BOT_TOKEN", "")
@@ -1384,9 +1363,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
 
     # anti-spam: muted or banned users are blocked entirely
-    blocked, block_msg = db.is_muted_or_banned(uid)
-    if blocked:
-        await update.message.reply_text(block_msg, reply_markup=MENU_KB)
+    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    if refusal:
+        await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
         return
 
     if ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact"):

@@ -10,6 +10,7 @@ import logging
 
 import config
 import db
+import db.gate as gate
 from db.validate import commission_money
 from utils import fmt_price
 
@@ -24,15 +25,17 @@ def _critical_missing(listing):
         missing.append("price_vnd")
     if not parsed.get("primary_phone"):
         missing.append("primary_phone")
+    if not parsed.get("district"):
+        missing.append("district")
     if not (listing.get("photo_file_ids") or []):
         missing.append("photos")
-    return [m for m in missing if m in config.CRITICAL_FIELDS][:config.MAX_MISSING_QUESTIONS]
+    return missing
 
 
 def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=None,
                    parsed=None, missing_fields=None, content_hash=None,
-                   changed_by="bot", duplicate_action="ask", duplicate_of=None,
-                   lenient=False, check_missing=True):
+                   changed_by=None, source="bot", duplicate_action="ask", duplicate_of=None,
+                   lenient=False, check_missing=True, check_missing_only=False):
     """Create/finalise a listing and return a plain description of the result.
 
     ``ask`` leaves a detected duplicate draft untouched; ``new`` submits it;
@@ -40,10 +43,12 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=No
     draft, exactly like the Telegram duplicate button.
     """
     if listing_id is None:
+        actor = changed_by or source
         listing_id = db.create_listing(
             broker_id, raw_text=raw_text, photo_file_ids=photo_file_ids or [],
             parsed=parsed or {}, missing_fields=missing_fields or [],
-            status="draft", content_hash=content_hash, lenient=lenient)
+            status="draft", content_hash=content_hash, lenient=lenient,
+            changed_by=actor)
         if lenient:
             listing_id = listing_id[0]
     listing = db.get_listing(listing_id)
@@ -56,8 +61,12 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=No
         missing = _critical_missing(listing)
         stored_missing = list(dict.fromkeys(retained + missing))
         db.update_listing(listing_id, missing_fields=stored_missing)
+        if check_missing_only:
+            return {"ok": True, "kind": "pending_info" if missing else "ready",
+                    "listing_id": listing_id, "missing_fields": missing,
+                    "submitted": False, "enqueue_referral_check": False}
         if missing:
-            db.set_listing_status(listing_id, "pending_info", changed_by=changed_by)
+            db.set_listing_status(listing_id, "pending_info", changed_by=changed_by or source)
             # Web listings have no photo upload in this round.  Preserve an
             # explicit "link duplicate" choice even though missing photos
             # prevent publication; the broker asked to keep this reference.
@@ -94,7 +103,7 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=No
     if duplicate_action not in ("new", "ask", "link"):
         return {"ok": False, "kind": "bad_duplicate_action"}
 
-    db.set_listing_status(listing_id, "submitted", changed_by=changed_by)
+    db.set_listing_status(listing_id, "submitted", changed_by=changed_by or source)
     post_saved = False
     try:
         from feat_write import generate_post
@@ -106,9 +115,24 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=No
         # Post generation has always been best-effort in the bot flow.
         log.warning(
             "auto-generate vi post failed for %s", listing_id, exc_info=True)
+    db.queue_notification("referral_check", payload={"broker_id": broker_id})
     return {"ok": True, "kind": "submitted", "listing_id": listing_id,
             "submitted": True, "post_saved": post_saved,
             "enqueue_referral_check": True}
+
+
+def attach_photos(broker_id, listing_id, file_ids, *, source):
+    """Attach photos and re-run the common submission path when appropriate."""
+    listing = gate.usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "missing_fields": []}
+    photos = list(listing.get("photo_file_ids") or []) + list(file_ids or [])
+    db.update_listing(listing_id, photo_file_ids=photos)
+    if listing.get("status") in ("draft", "pending_info"):
+        return submit_listing(broker_id, listing_id, source=source,
+                              duplicate_action="ask", check_missing=True)
+    return {"ok": True, "kind": "appended", "listing_id": listing_id,
+            "missing_fields": list(listing.get("missing_fields") or [])}
 
 
 def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=None,

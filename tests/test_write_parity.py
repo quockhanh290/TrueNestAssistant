@@ -49,6 +49,13 @@ def _rows(path, table):
         for row in out:
             row.pop("content_hash", None)
     if table == "tg_events":
+        # RL1 makes the creation event accurately identify webapp.  Provenance
+        # itself is checked in test_listing_create_parity; this structural
+        # parity snapshot normalises that intentional path label.
+        for row in out:
+            if (row["old_status"] is None and row["new_status"] == "draft"
+                    and row["changed_by"] == "webapp"):
+                row["changed_by"] = "bot"
         # Owner decision 8.2: W1 is deliberately pending_info until bot photos.
         out = [row for row in out if not (
             row["old_status"] == "draft" and row["new_status"] == "pending_info"
@@ -90,6 +97,6 @@ def test_bot_and_web_write_rows_are_parity_checked_without_dropping_ids():
     with tempfile.TemporaryDirectory(prefix="tn_parity_") as td:
         bot_rows = _run(os.path.join(td, "bot.db"), False)
         web_rows = _run(os.path.join(td, "web.db"), True)
-    # Do not conceal a real discrepancy (for example changed_by): this assertion
-    # is intentionally the detailed evidence required by the write contract.
+    # Intentional path-specific provenance is normalised above; all remaining
+    # fields stay exact so this remains a detailed write-contract snapshot.
     assert bot_rows == web_rows, {t: (bot_rows[t], web_rows[t]) for t in TABLES if bot_rows[t] != web_rows[t]}

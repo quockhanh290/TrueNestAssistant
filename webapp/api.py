@@ -14,6 +14,7 @@ import db.today as today  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
 import config  # noqa: E402
+import db.listing_rules as listing_rules  # noqa: E402
 import write_core  # noqa: E402
 
 
@@ -383,9 +384,10 @@ def create_listing(broker_id, data):
         raise db.FieldError("duplicate_of", "required")
     if db.requires_enterprise_tier(broker_id):
         return {"error": "enterprise_required"}, 402
-    tier = db.get_tier(broker_id)
-    if db.count_recent_listings(broker_id, hours=1) >= config.RATE_LIMITS_PER_HOUR[tier]:
-        return {"error": "rate_limited"}, 429
+    refusal = listing_rules.listing_create_gate(broker_id, source="webapp")
+    if refusal:
+        return ({"error": refusal["kind"], "error_vi": refusal["text_vi"]},
+                429 if refusal["kind"] == "rate_limited" else 403)
     fields = normalized
     if not fields.get("primary_phone"):
         fields["primary_phone"] = db.get_broker_phone(broker_id) or ""
@@ -393,11 +395,9 @@ def create_listing(broker_id, data):
         broker_id, raw_text="", photo_file_ids=[], parsed=fields,
         content_hash=utils.content_hash_for_listing(
             [json.dumps(fields, sort_keys=True, ensure_ascii=False)], []),
-        changed_by="webapp", duplicate_action=action,
+        source="webapp", duplicate_action=action,
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
     lid = result["listing_id"]
-    if result.get("enqueue_referral_check"):
-        db.queue_notification("referral_check", payload={"broker_id": broker_id})
     listing = db.get_listing(lid)
     score, _ = master_schema.quality_score(listing.get("parsed") or {},
                                            len(listing.get("photo_file_ids") or []))
