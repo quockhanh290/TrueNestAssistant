@@ -162,6 +162,10 @@
     /** POST /api/deals { client_id, listing_id?, commission_amount, closed_date?, notes? } -> 201 { id, commission_vnd, fee:{platform_fee_vnd,paid,bank,momo,transfer_note}, client_status }
      *  Lỗi: 409 duplicate_deal (+existing_id). */
     createDeal: function (body, key) { return request('POST', '/api/deals', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** PUT /api/deal/<id> { commission_amount?, closed_date?, notes? } -> deal edit result. */
+    updateDeal: function (id, body, key) { return request('PUT', '/api/deal/' + seg(id), null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/deal/<id>/cancel {} -> { deleted, ask_client_status, client }. */
+    cancelDeal: function (id, key) { return request('POST', '/api/deal/' + seg(id) + '/cancel', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count } */
     createShare: function (body) { return request('POST', '/api/share', null, body); }
   };

@@ -255,20 +255,9 @@ async def _handle_edit_deal(update, ctx, state, text):
 async def _notify_admin_from_audit(ctx, row):
     if not config.ADMIN_TELEGRAM_ID:
         return
-    snapshot = json.loads(row["snapshot"])
-    broker = db.get_broker(row["broker_id"]) or {}
-    who = html.escape(str(broker.get("display_name") or broker.get("username") or row["broker_id"]))
-    label = html.escape(str(snapshot.get("client_name") or "Khách"))
-    if row["action"] == "delete":
-        body = f"🗑 <b>ĐÃ XOÁ deal</b>\nBroker: {who}\nKhách: {label}"
-    else:
-        delta = int(row["fee_new"] or 0) - int(row["fee_old"] or 0)
-        body = (f"💵 <b>Đổi hoa hồng</b>\nBroker: {who}\nKhách: {label}\n"
-                f"{fmt_price(int(row['old_value']))} → {fmt_price(int(row['new_value']))}\n"
-                f"Phí sàn: {fmt_price(row['fee_old'])} → {fmt_price(row['fee_new'])} "
-                f"({delta:+,}đ)")
-    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID, body +
-                               f"\n{vntime.fmt(row['at'], '%H:%M %d/%m/%Y')}", parse_mode="HTML")
+    message = write_core.deal_admin_message(row)
+    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID, message["text"],
+                               parse_mode=message["parse_mode"])
 
 
 async def deal_save_edit(update, ctx):

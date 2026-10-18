@@ -926,6 +926,18 @@ async def process_outbox_notifications(ctx):
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)
+            elif n["ntype"] == "deal_changed":
+                audit_id = (n.get("payload") or {}).get("audit_id")
+                rows = db.audit_for_admin(0)
+                row = next((item for item in rows if item["id"] == audit_id), None)
+                if row and config.ADMIN_TELEGRAM_ID:
+                    import write_core
+                    message = write_core.deal_admin_message(row)
+                    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID,
+                                               message["text"],
+                                               parse_mode=message["parse_mode"])
+                elif not row:
+                    log.warning("outbox %s dropped: missing audit %s", n.get("id"), audit_id)
             else:
                 log.error("outbox notification %s has unknown kind %r; dropping",
                           n.get("id"), n.get("ntype"))

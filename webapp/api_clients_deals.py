@@ -488,6 +488,8 @@ def list_deals_api(broker_id, month=None, months=None):
             "platform_fee_vnd": None,
             "notes": d.get("notes") or "",
             "closed_at": d.get("closed_at"),
+            "can_edit": not paid and d.get("bill_sent_at") is None,
+            "bill_pending": d.get("bill_sent_at") is not None,
         }
         listing = db.get_listing(d.get("listing_id")) if d.get("listing_id") else None
         item["listing_title"] = (_listing_title({"parsed": listing.get("parsed") or {}})
@@ -559,6 +561,77 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
                     "bank": config.PAYMENT_BANK, "momo": config.PAYMENT_MOMO,
                     "transfer_note": result["deal_id"][-6:]},
             "client_status": "rented" if data.get("client_id") else None}, route_status
+
+
+def _deal_write_item(deal, changed):
+    import feat_payment
+    paid = bool(deal.get("paid"))
+    return {"id": deal["id"], "commission_vnd": deal.get("commission_vnd"),
+            "platform_fee_vnd": feat_payment.platform_fee_for(deal.get("commission_vnd")),
+            "closed_at": deal.get("closed_at"), "notes": deal.get("notes") or "",
+            "fee_paid": paid, "changed": changed,
+            "can_edit": not paid and deal.get("bill_sent_at") is None,
+            "bill_pending": deal.get("bill_sent_at") is not None}
+
+
+def _queue_deal_audit(broker_id, deal_id, action, field=None):
+    """Queue exactly the admin-visible audit row created by a shared write."""
+    for row in db.audit_for_admin(0, broker_id):
+        if row["deal_id"] == deal_id and row["action"] == action and row["source"] == "web" and (field is None or row["field"] == field):
+            notification_kind = "deal_changed"
+            db.queue_notification(notification_kind, payload={"audit_id": row["id"]})
+            return
+
+
+def update_deal_api(broker_id, deal_id, data):
+    """PUT /api/deal/<id>; validation and persistence stay in write_core."""
+    data = data or {}
+    allowed = {"commission_amount", "closed_date", "closed_at", "notes"}
+    unknown = set(data) - allowed
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(key, "unknown_field") for key in sorted(unknown)])
+    supplied = [key for key in allowed if key in data]
+    if not supplied:
+        return {"error": "nothing_to_change"}, 400
+    if "closed_date" in data and "closed_at" in data:
+        return {"error": "bad_field", "field": "closed_at", "reason": "duplicate_field"}, 400
+    fields = []
+    if "commission_amount" in data:
+        fields.append(("commission_vnd", data["commission_amount"]))
+    if "closed_date" in data:
+        fields.append(("closed_at", data["closed_date"]))
+    if "closed_at" in data:
+        fields.append(("closed_at", data["closed_at"]))
+    if "notes" in data:
+        fields.append(("notes", data["notes"]))
+    # Validate every proposed value before committing any field.
+    for field, value in fields:
+        write_core.deal_edit_value(field, value)
+    changed = []
+    deal = None
+    for field, value in fields:
+        result = write_core.save_deal_edit(broker_id, deal_id, broker_id, "web", field, value)
+        if not result["ok"]:
+            return {"error": "not_found"}, 404
+        changed.extend(result["changed"])
+        deal = result["deal"]
+        if field == "commission_vnd" and result["changed"]:
+            _queue_deal_audit(broker_id, deal_id, "edit", "commission_vnd")
+    return _deal_write_item(deal, changed), 200
+
+
+def cancel_deal_api(broker_id, deal_id):
+    """POST /api/deal/<id>/cancel; one shared delete and one queued notice."""
+    result = write_core.cancel_deal_with_client_status(broker_id, deal_id, broker_id, "web")
+    if not result["ok"]:
+        return {"error": "not_found"}, 404
+    _queue_deal_audit(broker_id, deal_id, "delete")
+    return {"id": deal_id, "deleted": True,
+            "client_status": (result["client"] or {}).get("status"),
+            "client_has_other_deals": result["client_has_other_deals"],
+            "ask_client_status": result["ask_client_status"],
+            "client": result["client"]}, 200
 
 
 # ---------------------------------------------------------------- broker profile

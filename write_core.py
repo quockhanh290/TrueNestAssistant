@@ -4,11 +4,14 @@ This module deliberately has no Telegram imports and performs no I/O other
 than the database writes that make up the workflows.
 """
 import datetime
+import html
+import json
 import logging
 
 import config
 import db
 from db.validate import commission_money
+from utils import fmt_price
 
 
 log = logging.getLogger(__name__)
@@ -215,3 +218,22 @@ def cancel_deal_with_client_status(broker_id, deal_id, actor_id, source):
             "ask_client_status": bool(client and client.get("status") == "rented"
                                        and not has_other_deals),
             "client": client, "client_has_other_deals": has_other_deals}
+
+
+def deal_admin_message(audit_row):
+    """Build the exact admin notice shared by bot and queued web writes."""
+    snapshot = json.loads(audit_row["snapshot"])
+    broker = db.get_broker(audit_row["broker_id"]) or {}
+    who = html.escape(str(broker.get("display_name") or broker.get("username")
+                          or audit_row["broker_id"]))
+    label = html.escape(str(snapshot.get("client_name") or "Khách"))
+    if audit_row["action"] == "delete":
+        body = f"🗑 <b>ĐÃ XOÁ deal</b>\nBroker: {who}\nKhách: {label}"
+    else:
+        delta = int(audit_row["fee_new"] or 0) - int(audit_row["fee_old"] or 0)
+        body = (f"💵 <b>Đổi hoa hồng</b>\nBroker: {who}\nKhách: {label}\n"
+                f"{fmt_price(int(audit_row['old_value']))} → {fmt_price(int(audit_row['new_value']))}\n"
+                f"Phí sàn: {fmt_price(audit_row['fee_old'])} → {fmt_price(audit_row['fee_new'])} "
+                f"({delta:+,}đ)")
+    return {"text": body + f"\n{db.vntime.fmt(audit_row['at'], '%H:%M %d/%m/%Y')}",
+            "parse_mode": "HTML"}

@@ -348,6 +348,10 @@ ROUTES = [
                                         months=r.q.get("months"))),
     Route("POST", "/api/deals", lambda r: api2.create_deal_api(
           r.broker, r.body, require_client=True, route_status=201), idempotent=True),
+    Route("PUT", "/api/deal/{deal}",
+          lambda r: api2.update_deal_api(r.broker, r.p["deal"], r.body), idempotent=True),
+    Route("POST", "/api/deal/{deal}/cancel",
+          lambda r: api2.cancel_deal_api(r.broker, r.p["deal"]), idempotent=True),
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
     Route("GET", "/api/templates", lambda r: api2.templates_api(
@@ -459,6 +463,8 @@ class Handler(BaseHTTPRequestHandler):
             self._handle(method)
         except BadRequest as e:
             self._json(e.status, e.payload)
+        except db.DealConflictError as e:
+            self._json(409, {"error": e.code})
         except db.FieldError as e:
             body = {"error": "bad_field", "field": e.field,
                     "reason": e.reason,
@@ -501,6 +507,19 @@ class Handler(BaseHTTPRequestHandler):
                 broker_id = self._auth(query)
                 if not broker_id:
                     return self._json(401, {"error": "unauthorized"})
+                # A successful idempotent delete has removed its owned row,
+                # so replay lookup must precede the normal ownership gate.
+                # The key is broker-scoped and the stored route/body digest
+                # still has to match before any response can be replayed.
+                if route.idempotent:
+                    key = self.headers.get("Idempotency-Key", "")
+                    if key:
+                        digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                        with closing(db.connect()) as conn:
+                            row = conn.execute("SELECT route, body_hash, status_code, response FROM write_keys WHERE broker_id = ? AND key = ?", (broker_id, key)).fetchone()
+                        if row and row["route"] == route.pattern and row["body_hash"] == digest and row["status_code"] is not None:
+                            return self._json(row["status_code"], json.loads(row["response"]),
+                                              {"Idempotent-Replay": "true"})
                 if not _ownership_ok(route, broker_id, params, body):
                     return self._json(404, {"error": "not_found"})
             claimed_key = False

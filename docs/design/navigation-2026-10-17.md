@@ -107,6 +107,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 ├─ Lịch xem                           /v2/viewings             v
 │   └─ Đặt lịch xem                   /v2/viewings/new         new_v
 ├─ Hoa hồng                           /v2/deals                d
+│   ├─ Chi tiết / sửa deal             /v2/deals/<id>            d_<id>
 │   └─ Ghi nhận hoa hồng              /v2/deals/new
 ├─ Trang đã chia sẻ                   /v2/shares               s
 │   └─ (Tạo trang chia sẻ)            /v2/shares/new           (từ chọn nhiều căn)
@@ -157,11 +158,12 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 16 | Sửa một khách | Khách, thẻ khách, dòng "Sửa thông tin khách" | 3 |
 | 17 | Đặt lịch xem cho một khách | Khách, thẻ khách, nút phụ "Đặt lịch xem" (hoặc lối tắt ở trang chính, chọn khách trong form) | 1 từ lối tắt; 3 từ thẻ khách |
 | 18 | Ghi nhận hoa hồng | Hoa hồng, nút "Ghi nhận hoa hồng" | 2 |
+| 20 | Sửa hoặc xoá deal | Hoa hồng, chạm deal (màn chi tiết/sửa; MainButton "Lưu thay đổi") | 2 |
 | 19 | Thêm ghi chú cho khách | Khách, thẻ khách, dòng "Thêm ghi chú" | 3 |
 
 Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
-**Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
+**Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Sửa hoặc xoá deal là 2 chạm từ hub: Hoa hồng → deal; xác nhận xoá trong hộp Telegram không tính là chạm điều hướng. Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
 
 ---
 
@@ -214,6 +216,7 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Đặt lịch xem | `/v2/viewings/new` | `new_v` | hiện | "Đặt lịch" | ẩn |
 | Đặt lịch xem, đã lưu | cùng trang | không | hiện | "Xem lịch xem" | "Đặt lịch khác" |
 | Hoa hồng | `/v2/deals` | `d` | hiện | ẩn | ẩn |
+| Chi tiết / sửa deal | `/v2/deals/<id>` | `d_<id>` | hiện | "Lưu thay đổi" (ẩn khi deal đã trả phí hoặc bill chờ duyệt) | ẩn |
 | Ghi nhận hoa hồng | `/v2/deals/new` | không | hiện | "Lưu hoa hồng" | ẩn |
 | Ghi nhận hoa hồng, đã lưu | cùng trang | không | hiện | "Xem hoa hồng" | "Ghi khoản khác" |
 | Trang đã chia sẻ | `/v2/shares` | `s` | hiện | ẩn | ẩn |

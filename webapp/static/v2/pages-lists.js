@@ -193,9 +193,10 @@
   /* ---------- Hoa hồng ---------- */
   function dealRow(d) {
     var sub = [clean(d.listing_title), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
-    return UI.row({ avatar: d.client_name || 'Giao dịch', label: d.client_name || 'Giao dịch', sub: sub, pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') });
+    return UI.row({ to: '/deals/' + encodeURIComponent(d.id), avatar: d.client_name || 'Giao dịch', label: d.client_name || 'Giao dịch', sub: sub, pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') });
   }
   function sumMoney(list) { return list.reduce(function (a, d) { return a + n0(d.commission_vnd); }, 0); }
+  function dealDay(ts) { return new Date((Number(ts) + 7 * 3600) * 1000).toISOString().slice(0, 10); }
   /** 6 tháng gần nhất, trả về từ cũ đến mới bởi GET /api/deals?months=6. */
   function monthSeries(cur) {
     return API.deals(null, 6).then(function (data) {
@@ -238,6 +239,71 @@
       }
     });
     return { buttons: function () { return {}; } };
+  });
+
+  App.route('/deals/:id', function (ctx) {
+    var id = ctx.params.id, deal = null, saving = false, key = API.newKey();
+    ctx.el.innerHTML = UI.tnPage('Sửa hoa hồng', '<div data-detail></div>');
+    var box = ctx.el.querySelector('[data-detail]');
+    function lockedText(d) {
+      return d.paid ? 'Deal này đã trả phí sàn nên không sửa hoặc xoá được. Cần chỉnh thì nhắn admin ạ.' :
+        'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.';
+    }
+    function values() {
+      return { commission_amount: box.querySelector('[name=commission_amount]').value,
+        closed_date: box.querySelector('[name=closed_date]').value,
+        notes: box.querySelector('[name=notes]').value };
+    }
+    function bodyForChanges() {
+      var v = values(), body = {};
+      if (String(v.commission_amount).trim() !== String(deal.commission_vnd)) body.commission_amount = v.commission_amount;
+      var oldDay = dealDay(deal.closed_at);
+      if (v.closed_date !== oldDay) body.closed_date = v.closed_date;
+      if (v.notes !== (deal.notes || '')) body.notes = v.notes;
+      return body;
+    }
+    function render(d) {
+      deal = d;
+      var locked = !d.can_edit;
+      if (locked) {
+        box.innerHTML = '<div class="tn-card" role="status">' + UI.note('lock', lockedText(d)) + '</div>' + UI.rows([
+          UI.row({ avatar: d.client_name || 'Khách', label: d.client_name || 'Khách', sub: [clean(d.listing_title), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · '), pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') })
+        ]);
+        App.refreshChrome(); return;
+      }
+      var day = dealDay(d.closed_at);
+      box.innerHTML = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(d.client_name || 'Khách', 48) + '<div class="tn-id__t"><h1>' + esc(d.client_name || 'Giao dịch') + '</h1><div class="tn-hint">' + esc([clean(d.listing_title), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · ')) + '</div></div></div></div>' +
+        '<div class="tn-sec"><span>Thông tin deal</span></div><div class="tn-card"><div class="field"><label>Hoa hồng nhận được (đồng)</label><input name="commission_amount" inputmode="numeric" value="' + esc(String(d.commission_vnd)) + '"></div><div class="field"><label>Ngày chốt</label><input name="closed_date" type="date" value="' + esc(day) + '"></div><div class="field"><label>Ghi chú</label><textarea name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
+        '<button type="button" class="tn-btn tn-btn--soft" data-delete>Xoá deal</button>';
+      box.querySelector('[data-delete]').addEventListener('click', function () {
+        PF.haptic.tap(); PF.confirm('Xoá deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
+          if (!ok) return;
+          API.cancelDeal(id, key).then(function (res) {
+            PF.haptic.success();
+            if (res.ask_client_status && res.client) showStatusQuestion(res.client); else App.replace('/deals');
+          }, showError);
+        });
+      });
+      App.refreshChrome();
+    }
+    function showError(e) {
+      PF.haptic.error();
+      if (e.status === 409) { box.innerHTML = '<div class="tn-card" role="alert">' + UI.note('lock', e.code === 'deal_paid' ? 'Deal này đã trả phí sàn nên không sửa hoặc xoá được. Cần chỉnh thì nhắn admin ạ.' : 'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.') + '</div>'; App.refreshChrome(); return; }
+      UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : 'Không lưu được thay đổi. Kiểm tra mạng rồi thử lại.');
+    }
+    function showStatusQuestion(client) {
+      box.innerHTML = '<div class="tn-card"><b>Đã xoá deal ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
+      box.addEventListener('click', function (e) { var b = e.target.closest('[data-status]'); if (!b) return; PF.haptic.tap(); var status = b.getAttribute('data-status'); if (status === 'keep') { App.replace('/deals'); return; } API.updateClient(client.id, { status: status }).then(function () { PF.haptic.success(); App.replace('/deals'); }, showError); });
+      App.refreshChrome();
+    }
+    UI.load(box, function () { return API.deals(); }, function (data) {
+      var all = (data.closed || []).concat(data.negotiating || []), found = all.filter(function (d) { return d.id === id; })[0];
+      if (!found) return UI.emptyState('wallet', 'Không còn deal này', 'Deal có thể đã bị xoá.');
+      deal = found;
+      return '<div data-ready></div>';
+    }, { what: 'deal', skeleton: UI.skWrap(UI.skCard(60) + gap(UI.skCard(120))), errorHtml: UI.blockError,
+      onData: function () { if (deal) render(deal); } });
+    return { buttons: function () { return deal && deal.can_edit ? { main: { text: saving ? 'Đang lưu…' : 'Lưu thay đổi', disabled: saving, onClick: function () { var body = bodyForChanges(); if (!Object.keys(body).length) { UI.toast('Chưa có thay đổi để lưu.'); return; } saving = true; App.refreshChrome(); API.updateDeal(id, body, key).then(function (res) { saving = false; key = API.newKey(); PF.haptic.success(); render(res); UI.toast('Đã sửa ✓'); }, function (e) { saving = false; App.refreshChrome(); showError(e); }); } } } : {}; } };
   });
 
   /* ---------- Trang đã chia sẻ ---------- */
