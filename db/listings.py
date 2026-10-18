@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 
 from .core import connect, _now
+from . import vntime
 import config
 from .refresh import log_refresh_claim
 import uuid
@@ -816,9 +817,11 @@ def count_search(broker_id, filters, path=None):
         return n
 
 
-def stale_listings(older_than_days=7, statuses=("submitted",), path=None):
+def stale_listings(older_than_days=7, statuses=("submitted",), path=None, *, now=None):
     """Listings not confirmed available in N days (confirmed_at): the
     candidates for the availability nudge. An edit is not a confirmation."""
+    now_ts = _now() if now is None else (
+        vntime.to_ts(now) if hasattr(now, "tzinfo") else now)
     with closing(connect(path)) as conn:
         ph = ", ".join("?" for _ in statuses)
         rows = conn.execute(
@@ -826,7 +829,7 @@ def stale_listings(older_than_days=7, statuses=("submitted",), path=None):
             f" JOIN brokers b ON b.user_id = l.broker_id"
             f" WHERE l.status IN ({ph}) AND {CONFIRMED_SQL} < ?"
             f" ORDER BY {CONFIRMED_SQL} ASC",
-            (*statuses, _now() - older_than_days * 86400),
+            (*statuses, now_ts - older_than_days * 86400),
         ).fetchall()
         conn.close()
         out = []

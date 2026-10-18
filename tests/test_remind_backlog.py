@@ -159,7 +159,13 @@ def test_stale_listing_message_is_sent_at_most_once_every_three_days(tmp_path, m
     _prepare(path, monkeypatch)
     now = make_now(2026, 10, 18, 10, 0)
     _active(path, 108, now)
-    monkeypatch.setattr(feat_stale, "build_stale_batch", lambda uid: ("Tin cũ", feat_remind_backlog.InlineKeyboardMarkup([]), 1))
+    seen_nows = []
+
+    def build_stale_batch(uid, *, now=None):
+        seen_nows.append(now)
+        return "Tin cũ", feat_remind_backlog.InlineKeyboardMarkup([]), 1
+
+    monkeypatch.setattr(feat_stale, "build_stale_batch", build_stale_batch)
     bot = FakeBot()
     _run(bot, now)
     _active(path, 108, now + __import__("datetime").timedelta(days=1))
@@ -167,6 +173,7 @@ def test_stale_listing_message_is_sent_at_most_once_every_three_days(tmp_path, m
     _active(path, 108, now + __import__("datetime").timedelta(days=4))
     _run(bot, now + __import__("datetime").timedelta(days=4))
     assert len(bot.calls) == 2
+    assert seen_nows == [now, now + __import__("datetime").timedelta(days=4)]
 
 
 def test_stale_listing_uses_confirmed_at_not_updated_at(tmp_path, monkeypatch):
@@ -179,12 +186,31 @@ def test_stale_listing_uses_confirmed_at_not_updated_at(tmp_path, monkeypatch):
     with sqlite3.connect(path) as conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ?, updated_at = ? WHERE id = ?", (now_ts - 10 * 86400, now_ts - 60, listing_id))
         conn.commit()
-    monkeypatch.setattr(db.listings, "_now", lambda: now_ts)
-    monkeypatch.setattr(feat_stale.time, "time", lambda: now_ts)
     bot = FakeBot()
     _run(bot, now)
     assert len(bot.calls) == 1
     assert "10 ngày chưa update" in bot.calls[0][1]
+
+
+def test_stale_listing_days_old_uses_the_supplied_now_not_the_host_clock(tmp_path, monkeypatch):
+    path = str(tmp_path / "fixed-stale-now.db")
+    _prepare(path, monkeypatch)
+    now = make_now(2026, 10, 18, 10, 0)
+    broker_id = 1091
+    create_broker(path, broker_id)
+    listing_id = db.create_listing(broker_id, parsed={"district": "Hải Châu"},
+                                   status="submitted", path=path)
+    now_ts = vntime.to_ts(now)
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE tg_listings SET confirmed_at = ? WHERE id = ?",
+                     (now_ts - 10 * 86400, listing_id))
+        conn.commit()
+
+    monkeypatch.setattr(feat_stale.time, "time", lambda: now_ts + 365 * 86400)
+    text, _, total = feat_stale.build_stale_batch(broker_id, path=path, now=now)
+
+    assert total == 1
+    assert "10 ngày chưa update" in text
 
 
 def test_no_stale_message_when_no_listing_is_stale_and_buttons_are_routed(tmp_path, monkeypatch):
@@ -192,7 +218,7 @@ def test_no_stale_message_when_no_listing_is_stale_and_buttons_are_routed(tmp_pa
     _prepare(path, monkeypatch)
     now = make_now(2026, 10, 18, 10, 0)
     _active(path, 110, now)
-    monkeypatch.setattr(feat_stale, "build_stale_batch", lambda uid: (None, None, 0))
+    monkeypatch.setattr(feat_stale, "build_stale_batch", lambda uid, *, now=None: (None, None, 0))
     bot = FakeBot()
     _run(bot, now)
     assert not bot.calls

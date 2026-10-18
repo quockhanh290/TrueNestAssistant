@@ -26,6 +26,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 import db
+from db import vntime
 import feat_premium
 import feat_write
 from utils import MENU_KB, get_pronoun, natural_delay, fmt_price, listing_line
@@ -35,14 +36,14 @@ STALE_STATUSES = ("submitted", "uncertain")
 PAGE_SIZE = 10
 
 
-def _stale_for_broker(uid, path=None):
+def _stale_for_broker(uid, path=None, *, now=None):
     """Stale listings for one broker, most-active first.
 
     Wholesalers may have hundreds — order by recent activity
     (inquiries + views) so the important ones surface first.
     """
     all_stale = db.stale_listings(older_than_days=STALE_DAYS,
-                                  statuses=STALE_STATUSES, path=path)
+                                  statuses=STALE_STATUSES, path=path, now=now)
     mine = [l for l in all_stale if l["broker_id"] == uid]
     mine.sort(key=lambda l: (l.get("inquiry_count", 0) * 10 +
                              l.get("view_count", 0)),
@@ -50,7 +51,7 @@ def _stale_for_broker(uid, path=None):
     return mine
 
 
-def _listing_brief(l):
+def _listing_brief(l, *, now=None):
     """One-line summary: 🏠 2PN An Thượng, 12tr — 12 ngày chưa update."""
     p = l.get("parsed") or {}
     br = p.get("bedrooms")
@@ -58,16 +59,18 @@ def _listing_brief(l):
     loc = p.get("building_name") or p.get("district") or "?"
     price = p.get("price_vnd")
     price_s = f"{price / 1_000_000:g}tr" if price else "?/tháng"
-    days = int((time.time() - db.confirmed_ts(l)) / 86400)
+    now_ts = time.time() if now is None else (
+        vntime.to_ts(now) if hasattr(now, "tzinfo") else now)
+    days = int((now_ts - db.confirmed_ts(l)) / 86400)
     return f"🏠 {br_s} {loc}, {price_s} — {days} ngày chưa update"
 
 
-def build_stale_batch(uid, page=0, path=None):
+def build_stale_batch(uid, page=0, path=None, *, now=None):
     """Build (text, keyboard) for the stale-refresh batch message.
 
     Returns (text, InlineKeyboardMarkup, total_count).
     """
-    stale = _stale_for_broker(uid, path=path)
+    stale = _stale_for_broker(uid, path=path, now=now)
     total = len(stale)
     start = page * PAGE_SIZE
     items = stale[start:start + PAGE_SIZE]
@@ -82,7 +85,7 @@ def build_stale_batch(uid, page=0, path=None):
              ""]
     kb = []
     for i, l in enumerate(items, start=start + 1):
-        lines.append(f"{i}. {_listing_brief(l)}")
+        lines.append(f"{i}. {_listing_brief(l, now=now)}")
         kb.append([
             InlineKeyboardButton(f"{i} ✅",
                                  callback_data=f"stale:ok:{l['id']}"),

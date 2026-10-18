@@ -96,7 +96,7 @@ async def _send_stale(rs, now):
     for broker_id in remindlog.active_broker_ids(now_ts, 30):
         if remindlog.sent_since("stale_listings", str(broker_id), now_ts - 3 * 86400):
             continue
-        text, markup, total = feat_stale.build_stale_batch(broker_id)
+        text, markup, total = feat_stale.build_stale_batch(broker_id, now=now)
         if not text or not total:
             continue
         rows = list(markup.inline_keyboard)
