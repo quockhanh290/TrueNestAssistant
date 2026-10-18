@@ -41,8 +41,13 @@ class TestWriteCore(unittest.TestCase):
         cid = db.create_client(self.uid, name="Nguyen Van A")
         with sqlite3.connect(self.path) as conn:
             conn.execute("UPDATE clients SET last_contact_at = NULL WHERE id = ?", (cid,))
+        # RV: every listing must be usable (an unknown id is refused) and the
+        # time must be inside the shared window, so book a live listing soon.
+        listing_id = db.create_listing(
+            self.uid, status="submitted", parsed={"district": "Sơn Trà"})
         result = write_core.schedule_viewing(
-            self.uid, client_id=cid, listing_ids=["tg:any"], scheduled_at=1800000000)
+            self.uid, client_id=cid, listing_ids=[listing_id],
+            scheduled_at=__import__("time").time() + 3600)
         self.assertTrue(result["ok"])
         viewing = db.get_viewing(result["viewing_id"])
         self.assertEqual(viewing["client_name"], "Nguyen Van A")
@@ -150,7 +155,12 @@ async def main():
     await feat_intake._handle_answer(update, intake_ctx, intake_ctx.user_data["awaiting"], "15tr")
     await feat_intake._handle_answer(update, intake_ctx, intake_ctx.user_data["awaiting"], "0901234567")
     client = db.create_client(uid, name="Nguyen Van A")
-    ctx.user_data["scheduling"] = {"client_id": client, "date": "20261018", "time": "1030",
+    # RV: the shared window refuses a time already past, so book tomorrow
+    # (Vietnam date); the stored epoch is normalised away by *_at below.
+    import datetime as _dt
+    from db import vntime as _vntime
+    tomorrow = (_vntime.today() + _dt.timedelta(days=1)).strftime("%Y%m%d")
+    ctx.user_data["scheduling"] = {"client_id": client, "date": tomorrow, "time": "1030",
                                     "listing_ids": [first]}
     q = Query()
     await feat_viewings.vw_confirm(type("Update", (), {"callback_query": q})(), ctx)
@@ -377,6 +387,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             "false_refresh_suspect": {}, "false_amenity_suspect": {},
             "premium_request": {}, "referral_check": {"broker_id": self.uid},
             "deal_fee_instructions": {"broker_id": self.uid, "deal_id": deal_id},
+            "propose_submitted": {},
         }
         for kind in kinds:
             self.assertIn(kind, payloads, kind)

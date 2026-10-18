@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 import config
@@ -58,14 +58,22 @@ class TestMoreWriteRoutes(HTTPCase):
 
     def test_viewing_vietnam_window_and_wall_clock(self):
         """Mutation red: replacing ``vntime.to_ts`` with UTC conversion changes stored epoch."""
+        # RV (owner Q9): a typed name with no profile is no longer written,
+        # so this time-window contract books for a real client profile.
+        db.get_or_create_broker(A, "a", "A")
+        cid = db.create_client(A, name="C")
         now = time.time()
         for seconds, expected in ((-240, 201), (-360, 400), (365 * 86400 - 60, 201), (365 * 86400 + 60, 400)):
-            status, body = self.req("POST", "/api/viewings", {"client_name": "C", "scheduled_at": now + seconds})
+            status, body = self.req("POST", "/api/viewings", {"client_id": cid, "scheduled_at": now + seconds})
             self.assertEqual(status, expected, body)
-        status, body = self.req("POST", "/api/viewings", {"client_name": "C", "date": "2026-11-02", "time": "10:00"})
+        # Tomorrow on the Vietnam calendar, so the window never sees it as past.
+        day = vntime.today() + timedelta(days=1)
+        iso = day.strftime("%Y-%m-%d")
+        status, body = self.req("POST", "/api/viewings", {"client_id": cid, "date": iso, "time": "10:00"})
         self.assertEqual(status, 201, body)
-        self.assertEqual(db.get_viewing(body["id"])["scheduled_at"], vntime.to_ts(datetime(2026, 11, 2, 10, 0)))
-        status, body = self.req("POST", "/api/viewings", {"client_name": "C", "date": "2026-11-02", "time": "10:00+00:00"})
+        self.assertEqual(db.get_viewing(body["id"])["scheduled_at"],
+                         vntime.to_ts(datetime(day.year, day.month, day.day, 10, 0)))
+        status, body = self.req("POST", "/api/viewings", {"client_id": cid, "date": iso, "time": "10:00+00:00"})
         self.assertEqual((status, body.get("reason")), (400, "bad_date"), body)
 
     def test_deleted_listing_targets_are_404_and_write_nothing(self):

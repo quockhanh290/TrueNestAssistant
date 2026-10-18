@@ -356,6 +356,20 @@ ROUTES = [
           r.broker, scope=r.q.get("scope", "upcoming"))),
     Route("POST", "/api/viewings",
           lambda r: api2.create_viewing_api(r.broker, r.body), idempotent=True),
+    # RV: a viewing row is never deleted; these close or move it through
+    # write_core (cancel takes {"no_show": true} for "Khách không đến").
+    Route("POST", "/api/viewing/{viewing}/cancel",
+          lambda r: api2.close_viewing_api(
+              r.broker, r.p["viewing"],
+              "no_show" if r.body.get("no_show") is True else "cancelled"), idempotent=True),
+    Route("POST", "/api/viewing/{viewing}/done",
+          lambda r: api2.close_viewing_api(r.broker, r.p["viewing"], "done"), idempotent=True),
+    Route("POST", "/api/viewing/{viewing}/confirm",
+          lambda r: api2.confirm_viewing_api(r.broker, r.p["viewing"]), idempotent=True),
+    Route("POST", "/api/viewing/{viewing}/reschedule",
+          lambda r: api2.reschedule_viewing_api(r.broker, r.p["viewing"], r.body), idempotent=True),
+    Route("POST", "/api/viewing/{viewing}/decline",
+          lambda r: api2.decline_viewing_api(r.broker, r.p["viewing"]), idempotent=True),
     Route("GET", "/api/deals",
           lambda r: api2.list_deals_api(r.broker, month=r.q.get("month"),
                                         months=r.q.get("months"))),

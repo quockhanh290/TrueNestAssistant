@@ -135,21 +135,215 @@ def attach_photos(broker_id, listing_id, file_ids, *, source):
             "missing_fields": list(listing.get("missing_fields") or [])}
 
 
+# ------------------------------------------------------------------ viewings
+# One set of viewing rules for the bot and the mini app (RV).  Bot limits
+# for every limit: at most 3 listings, a listing is optional, the time is at
+# most 5 minutes in the past and at most one year ahead.  No viewing row is
+# ever deleted: cancel, done, no-show and decline close it.
+VIEWING_MAX_LISTINGS = 3
+VIEWING_PAST_GRACE_S = 300
+VIEWING_MAX_AHEAD_S = 365 * 86400
+VIEWING_OVERLAP_WINDOW_S = 3600
+NO_SHOW_NOTE = "Khách không đến"
+DECLINE_NOTE = "Môi giới từ chối"
+VIEWING_TIME_REQUIRED_TEXT = "Lịch xem cần có ngày giờ. Anh chọn giờ giúp em nhé."
+VIEWING_PAST_TEXT = "Giờ hẹn đã qua rồi ạ. Anh chọn giờ khác giúp em nhé."
+VIEWING_TOO_FAR_TEXT = "Giờ hẹn xa hơn 1 năm. Anh chọn giờ gần hơn giúp em nhé."
+VIEWING_TOO_MANY_TEXT = "Mỗi lịch xem tối đa 3 căn thôi ạ. Anh bỏ bớt căn giúp em nhé."
+VIEWING_LISTING_GONE_TEXT = ("Có căn trong lịch không còn dùng được (đã xoá hoặc không phải "
+                             "của anh). Anh chọn lại căn giúp em nhé.")
+VIEWING_CLIENT_MATCH_TEXT = "Em tìm thấy hồ sơ khách “{name}”. Anh chọn hồ sơ này để đặt lịch nhé?"
+VIEWING_CLIENT_REQUIRED_TEXT = ("Chưa có hồ sơ khách này. Anh tạo hồ sơ trước "
+                                "rồi tiếp tục đặt lịch nhé?")
+VIEWING_NOT_FOUND_TEXT = "Lịch xem này không còn nữa."
+VIEWING_CLOSED_TEXT = "Lịch xem này đã đóng rồi ạ."
+VIEWING_NOT_PENDING_TEXT = ("Lịch này không còn chờ xác nhận. "
+                            "Muốn bỏ lịch thì anh dùng nút Huỷ lịch nhé.")
+VIEWING_OVERLAP_TEXT = "⚠️ Giờ này trùng với {n} lịch khác trong vòng 1 tiếng."
+_VIEWING_TIME_TEXT = {"required": VIEWING_TIME_REQUIRED_TEXT,
+                      "in_the_past": VIEWING_PAST_TEXT, "too_far": VIEWING_TOO_FAR_TEXT}
+
+
+def viewing_time_refusal(scheduled_at, now=None):
+    """The one time window for every viewing write, or None when it is fine."""
+    import time as _time
+    now = _time.time() if now is None else now
+    reason = None
+    if scheduled_at is None:
+        reason = "required"
+    elif scheduled_at < now - VIEWING_PAST_GRACE_S:
+        reason = "in_the_past"
+    elif scheduled_at > now + VIEWING_MAX_AHEAD_S:
+        reason = "too_far"
+    if reason is None:
+        return None
+    return {"ok": False, "kind": "bad_time", "field": "scheduled_at",
+            "reason": reason, "text_vi": _VIEWING_TIME_TEXT[reason]}
+
+
+def _viewing_overlap(broker_id, viewing_id, scheduled_at):
+    """IDs of the confirmed viewings within an hour of scheduled_at."""
+    import db.viewings as viewing_rules
+    return [v["id"] for v in viewing_rules.overlapping_viewings(
+        broker_id, scheduled_at, exclude_id=viewing_id,
+        window=VIEWING_OVERLAP_WINDOW_S)]
+
+
+def _owned_viewing(broker_id, viewing_id):
+    v = db.get_viewing(viewing_id) if viewing_id else None
+    return v if v and v.get("broker_id") == broker_id else None
+
+
+def _viewing_refusal(kind, **extra):
+    texts = {"not_found": VIEWING_NOT_FOUND_TEXT, "viewing_closed": VIEWING_CLOSED_TEXT,
+             "not_pending": VIEWING_NOT_PENDING_TEXT}
+    return {"ok": False, "kind": kind, "text_vi": texts.get(kind, VIEWING_NOT_FOUND_TEXT),
+            "viewing_id": None, **extra}
+
+
 def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=None,
-                     scheduled_at=None, notes="", fill_client_name=True):
-    """Create a viewing and record contact; never schedules reminders."""
+                     scheduled_at=None, notes="", fill_client_name=True,
+                     status="scheduled"):
+    """Create a viewing and record contact; never schedules reminders.
+
+    Order (same for bot and web): time window, number of listings, client
+    rules (cancelled, not found, typed name without a profile), then every
+    listing must be usable, then the insert.  status "pending" is an
+    end-client booking waiting for the broker (Chờ xác nhận)."""
+    from db.validate import to_id_list
+    ids = list(dict.fromkeys(to_id_list(listing_ids, "listing_ids")))
+    if refusal := viewing_time_refusal(scheduled_at):
+        return {**refusal, "viewing_id": None}
+    if len(ids) > VIEWING_MAX_LISTINGS:
+        return {"ok": False, "kind": "too_many_listings", "field": "listing_ids",
+                "reason": "out_of_range", "text_vi": VIEWING_TOO_MANY_TEXT,
+                "viewing_id": None}
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
-    if refusal := client_rules.client_closed_refusal(client): return refusal
+    if refusal := client_rules.client_closed_refusal(client):
+        return {**refusal, "viewing_id": None}
     if client_id and not client:
-        return {"ok": False, "kind": "not_found"}
+        return {"ok": False, "kind": "not_found", "viewing_id": None}
+    if not client_id and (client_name or "").strip():
+        candidates = client_rules.match_clients_by_name(broker_id, client_name)
+        if candidates:
+            return {"ok": False, "kind": "client_match", "viewing_id": None,
+                    "text_vi": VIEWING_CLIENT_MATCH_TEXT.format(
+                        name=candidates[0].get("name") or client_name.strip()),
+                    "candidates": candidates}
+        return {"ok": False, "kind": "client_profile_required", "viewing_id": None,
+                "text_vi": VIEWING_CLIENT_REQUIRED_TEXT, "candidates": []}
+    if any(not gate.usable_listing(broker_id, lid) for lid in ids):
+        return {"ok": False, "kind": "not_found", "viewing_id": None,
+                "text_vi": VIEWING_LISTING_GONE_TEXT}
     name = client_name or (client.get("name", "") if client and fill_client_name else "")
     viewing_id = db.create_viewing(broker_id, client_id=client_id, client_name=name,
-                                   listing_ids=listing_ids or [], scheduled_at=scheduled_at,
-                                   notes=notes)
-    if client_id:
+                                   listing_ids=ids, scheduled_at=scheduled_at,
+                                   notes=notes, status=status)
+    if not viewing_id:
+        return {"ok": False, "kind": "not_found", "viewing_id": None}
+    if client_id and status == "scheduled":
         db.touch_contact(client_id, broker_id=broker_id)
-    return {"ok": bool(viewing_id), "kind": "scheduled" if viewing_id else "not_found",
-            "viewing_id": viewing_id, "client_name": name}
+    return {"ok": True, "kind": "scheduled" if status == "scheduled" else "pending",
+            "viewing_id": viewing_id, "client_name": name, "status": status,
+            "overlap_warning": _viewing_overlap(broker_id, viewing_id, scheduled_at)}
+
+
+def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
+    """Close an open viewing as cancelled, done or no_show; never deletes.
+
+    no_show is stored as cancelled with the note "Khách không đến".  Closing
+    again with the same outcome is "unchanged" (idempotent); a closed
+    viewing is never reopened by another outcome.  done records contact and
+    moves an early-pipeline client to "viewed" (Pro), as the bot did."""
+    import db.viewings as viewing_rules
+    if outcome not in ("cancelled", "done", "no_show"):
+        return {"ok": False, "kind": "bad_outcome"}
+    v = _owned_viewing(broker_id, viewing_id)
+    if not v:
+        return _viewing_refusal("not_found")
+    target = "done" if outcome == "done" else "cancelled"
+    note = NO_SHOW_NOTE if outcome == "no_show" else (note or "").strip()
+    lines = [x for x in (v.get("notes") or "").splitlines() if x.strip()]
+    if v.get("status") == target and (not note or note in lines):
+        return {"ok": True, "kind": "unchanged", "changed": False,
+                "viewing_id": viewing_id, "status": target}
+    if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
+        return _viewing_refusal("viewing_closed", status=v.get("status"))
+    fields = {"status": target}
+    if note:
+        fields["notes"] = "\n".join(lines + [note])
+    if feedback is not None:
+        fields["feedback"] = feedback
+    db.update_viewing(viewing_id, **fields)
+    client_id = v.get("client_id")
+    client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    if target == "done" and client:
+        db.touch_contact(client_id, broker_id=broker_id)
+        # pipeline: viewing done -> client has viewed (auto-transition is
+        # Pro). Only forward: a client already negotiating or further on
+        # keeps its status.
+        if (gate.requires_tier(broker_id, "send2client") and client.get("status") in
+                ("new", "sent", "pending_viewing", "scheduled", "viewing")):
+            db.update_client(client_id, broker_id=broker_id, status="viewed")
+    return {"ok": True, "kind": target, "changed": True,
+            "viewing_id": viewing_id, "status": target}
+
+
+def confirm_viewing(broker_id, viewing_id, *, source):
+    """Broker accepts a pending (end-client) booking: it becomes scheduled,
+    counts for overlap and gets reminders from now on."""
+    v = _owned_viewing(broker_id, viewing_id)
+    if not v:
+        return _viewing_refusal("not_found")
+    if v.get("status") == "scheduled":
+        return {"ok": True, "kind": "unchanged", "changed": False,
+                "viewing_id": viewing_id, "status": "scheduled",
+                "scheduled_at": v.get("scheduled_at"), "overlap_warning": []}
+    if v.get("status") != "pending":
+        return _viewing_refusal("viewing_closed", status=v.get("status"))
+    if refusal := viewing_time_refusal(v.get("scheduled_at")):
+        return {**refusal, "viewing_id": viewing_id}
+    db.update_viewing(viewing_id, status="scheduled")
+    if v.get("client_id"):
+        db.touch_contact(v["client_id"], broker_id=broker_id)
+    return {"ok": True, "kind": "confirmed", "changed": True, "viewing_id": viewing_id,
+            "status": "scheduled", "scheduled_at": v.get("scheduled_at"),
+            "overlap_warning": _viewing_overlap(broker_id, viewing_id, v.get("scheduled_at"))}
+
+
+def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
+    """Move an open viewing to new_time (same time window as scheduling).
+    The broker picked the time, so a pending booking becomes scheduled."""
+    v = _owned_viewing(broker_id, viewing_id)
+    if not v:
+        return _viewing_refusal("not_found")
+    import db.viewings as viewing_rules
+    if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
+        return _viewing_refusal("viewing_closed", status=v.get("status"))
+    if refusal := viewing_time_refusal(new_time):
+        return {**refusal, "viewing_id": viewing_id}
+    if v.get("status") == "scheduled" and v.get("scheduled_at") == new_time:
+        return {"ok": True, "kind": "unchanged", "changed": False, "viewing_id": viewing_id,
+                "status": "scheduled", "scheduled_at": new_time,
+                "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
+    db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled")
+    if v.get("client_id"):
+        db.touch_contact(v["client_id"], broker_id=broker_id)
+    return {"ok": True, "kind": "rescheduled", "changed": True, "viewing_id": viewing_id,
+            "status": "scheduled", "scheduled_at": new_time,
+            "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
+
+
+def decline_viewing(broker_id, viewing_id, *, source):
+    """Broker turns down a pending booking: cancelled with the note
+    "Môi giới từ chối", row kept.  A confirmed viewing is cancelled with
+    close_viewing instead."""
+    v = _owned_viewing(broker_id, viewing_id)
+    if not v:
+        return _viewing_refusal("not_found")
+    if v.get("status") == "scheduled":
+        return _viewing_refusal("not_pending", status="scheduled")
+    return close_viewing(broker_id, viewing_id, "cancelled", DECLINE_NOTE)
 
 
 def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,

@@ -406,11 +406,61 @@ def reopen_client_api(broker_id, client_id):
 
 # ---------------------------------------------------------------- viewings
 
+def _viewing_time_from_body(data):
+    """scheduled_at (epoch) or date + time (Vietnam wall clock) -> epoch."""
+    if data.get("scheduled_at") in (None, ""):
+        if not (data.get("date") and data.get("time")):
+            raise db.FieldError("scheduled_at", "required")
+        try:
+            wall = _dt.datetime.fromisoformat(f"{data['date']}T{data['time']}")
+            if wall.tzinfo is not None:
+                raise ValueError
+            return vntime.to_ts(wall)
+        except (TypeError, ValueError):
+            raise db.FieldError("scheduled_at", "bad_date") from None
+    from db.validate import to_epoch
+    return to_epoch(data.get("scheduled_at"), "scheduled_at")
+
+
+def _viewing_refusal_response(result):
+    """write_core viewing refusal -> (body, status); one shape for every
+    viewing route.  Field refusals keep the bad_field shape of the server."""
+    kind = result.get("kind")
+    if kind in ("bad_time", "too_many_listings"):
+        return {"error": "bad_field", "field": result["field"], "reason": result["reason"],
+                "fields": [{"field": result["field"], "reason": result["reason"]}],
+                "error_vi": result["text_vi"]}, 400
+    if kind == "client_cancelled":
+        return {"error": kind, "error_vi": result["text_vi"]}, 400
+    if kind in ("client_match", "client_profile_required"):
+        # Same shape as POST /api/deals and duplicate_client (one component).
+        return {"error": kind, "error_vi": result["text_vi"],
+                "candidates": [{"id": c["id"], "name": c.get("name") or "—",
+                                "phone": c.get("phone") or "", "status": c.get("status"),
+                                "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"), c.get("status"))}
+                               for c in result["candidates"]]}, 409
+    if kind in ("viewing_closed", "not_pending"):
+        return {"error": kind, "error_vi": result["text_vi"],
+                "status": result.get("status")}, 409
+    if kind == "bad_outcome":
+        return {"error": kind}, 400
+    body = {"error": "not_found"}
+    if result.get("text_vi"):
+        body["error_vi"] = result["text_vi"]
+    return body, 404
+
+
+def _overlap_warnings(result):
+    ids = result.get("overlap_warning") or []
+    warnings = [{"code": "time_overlap", "viewing_id": vid} for vid in ids]
+    out = {"warnings": warnings}
+    if ids:
+        out["warning_vi"] = write_core.VIEWING_OVERLAP_TEXT.format(n=len(ids))
+    return out
+
+
 def create_viewing_api(broker_id, data):
-    """POST /api/viewings — schedule a viewing."""
-    data = data or {}
-    # A viewing without a time used to be stored at "now"; the app always
-    # sends one, so a missing time is a client bug -> 400 (17/10/2026)
+    """POST /api/viewings — schedule a viewing (rules in write_core)."""
     data = data or {}
     unknown = set(data) - {"client_id", "client_name", "listing_ids", "date", "time", "scheduled_at", "notes"}
     if unknown:
@@ -420,25 +470,9 @@ def create_viewing_api(broker_id, data):
         raise db.FieldError("client_name", "bad_type")
     if not data.get("client_id") and not (data.get("client_name") or "").strip():
         raise db.FieldError("client_id", "required")
-    if data.get("scheduled_at") in (None, ""):
-        if not (data.get("date") and data.get("time")):
-            raise db.FieldError("scheduled_at", "required")
-        try:
-            wall = _dt.datetime.fromisoformat(f"{data['date']}T{data['time']}")
-            if wall.tzinfo is not None:
-                raise ValueError
-            scheduled_at = vntime.to_ts(wall)
-        except (TypeError, ValueError):
-            raise db.FieldError("scheduled_at", "bad_date") from None
-    else:
-        scheduled_at = data.get("scheduled_at")
-    from db.validate import to_epoch
-    scheduled_at = to_epoch(scheduled_at, "scheduled_at")
-    now = time.time()
-    if scheduled_at < now - 300:
-        raise db.FieldError("scheduled_at", "in_the_past")
-    if scheduled_at > now + 365 * 86400:
-        raise db.FieldError("scheduled_at", "too_far")
+    # A viewing without a time used to be stored at "now"; the app always
+    # sends one, so a missing time is a client bug -> 400 (17/10/2026)
+    scheduled_at = _viewing_time_from_body(data)
     if not isinstance(data.get("client_name", ""), str) or len((data.get("client_name") or "").strip()) > 100:
         raise db.FieldError("client_name", "out_of_range")
     if not isinstance(data.get("notes", ""), str) or len((data.get("notes") or "").strip()) > 1000:
@@ -448,15 +482,10 @@ def create_viewing_api(broker_id, data):
         client_name=(data.get("client_name") or "").strip(),
         listing_ids=data.get("listing_ids") or [], scheduled_at=scheduled_at,
         notes=(data.get("notes") or "").strip())
-    if result.get("kind") == "client_cancelled":
-        return {"error": result["kind"], "error_vi": result["text_vi"]}, 400
     if not result.get("ok"):
-        return {"error": "not_found"}, 404
-    warnings = []
-    for other in db.viewings_between(broker_id, scheduled_at - 3600, scheduled_at + 3600):
-        if other.get("id") != result["viewing_id"]:
-            warnings.append({"code": "time_overlap", "viewing_id": other["id"]})
-    return {"id": result["viewing_id"], "scheduled_at": scheduled_at, "warnings": warnings}, 201
+        return _viewing_refusal_response(result)
+    return {"id": result["viewing_id"], "scheduled_at": scheduled_at,
+            **_overlap_warnings(result)}, 201
 
 
 def _listing_title(row):
@@ -466,31 +495,92 @@ def _listing_title(row):
     return f"{prefix} {p.get('building_name') or p.get('district') or ''}".strip()
 
 
+def _viewing_item(v, listings):
+    from db.viewings import VIEWING_STATUS_LABEL
+    return {
+        "id": v["id"],
+        "client_id": v.get("client_id"),
+        "client_name": v.get("client_name") or "",
+        "listing_ids": v.get("listing_ids") or [],
+        "scheduled_at": v.get("scheduled_at"),
+        "status": v.get("status"),
+        "status_vi": VIEWING_STATUS_LABEL.get(v.get("status"), v.get("status")),
+        "notes": v.get("notes") or "",
+        "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],
+        "address": [((listings[lid].get("parsed") or {}).get("street"))
+                    for lid in v.get("listing_ids") or [] if lid in listings],
+    }
+
+
 def list_viewings_api(broker_id, scope="upcoming"):
-    """GET /api/viewings — broker's viewings."""
+    """GET /api/viewings — the shared overview (db.viewings.viewings_overview).
+
+    Pro only, like the bot (Q10). scope upcoming = overview "upcoming";
+    past = "awaiting_feedback" + "past"; all = the three.  Every response
+    also carries the awaiting-feedback list the bot shows on /viewings."""
     if scope not in ("upcoming", "past", "all"):
         return {"error": "bad_scope", "field": "scope"}, 400
-    vws = db.list_viewings(broker_id, upcoming_only=(scope == "upcoming"), limit=10000)
-    if scope == "past":
-        now = time.time()
-        vws = [v for v in vws if v.get("status") != "scheduled" or (v.get("scheduled_at") or 0) < now]
-    ids = [lid for v in vws for lid in (v.get("listing_ids") or [])]
+    refusal = gate.feature_refusal(broker_id, "viewings")
+    if refusal:
+        return {"error": refusal["kind"], "error_vi": refusal["text_vi"],
+                "feature": refusal["feature"], "required_tier": refusal["required_tier"]}, 403
+    import db.viewings as viewing_rules
+    overview = viewing_rules.viewings_overview(broker_id)
+    if scope == "upcoming":
+        vws = overview["upcoming"]
+    elif scope == "past":
+        vws = overview["awaiting_feedback"] + overview["past"]
+    else:
+        vws = overview["upcoming"] + overview["awaiting_feedback"] + overview["past"]
+    every = overview["upcoming"] + overview["awaiting_feedback"] + overview["past"]
+    ids = [lid for v in every for lid in (v.get("listing_ids") or [])]
     listings = db.listing_titles(broker_id, ids)
-    return {"viewings": [
-        {
-            "id": v["id"],
-            "client_id": v.get("client_id"),
-            "client_name": v.get("client_name") or "",
-            "listing_ids": v.get("listing_ids") or [],
-            "scheduled_at": v.get("scheduled_at"),
-            "status": v.get("status"),
-            "notes": v.get("notes") or "",
-            "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],
-            "address": [((listings[lid].get("parsed") or {}).get("street"))
-                        for lid in v.get("listing_ids") or [] if lid in listings],
-        }
-        for v in vws
-    ]}, 200
+    return {"viewings": [_viewing_item(v, listings) for v in vws],
+            "awaiting_feedback": [_viewing_item(v, listings)
+                                  for v in overview["awaiting_feedback"]]}, 200
+
+
+def _viewing_write_response(broker_id, result):
+    if not result.get("ok"):
+        return _viewing_refusal_response(result)
+    v = db.get_viewing(result["viewing_id"])
+    listings = db.listing_titles(broker_id, v.get("listing_ids") or [])
+    out = {"id": v["id"], "status": v.get("status"), "changed": bool(result.get("changed")),
+           "viewing": _viewing_item(v, listings)}
+    if "overlap_warning" in result:
+        out.update(_overlap_warnings(result))
+    return out, 200
+
+
+def close_viewing_api(broker_id, viewing_id, outcome):
+    """POST /api/viewing/<id>/cancel (outcome cancelled or no_show) and
+    /done.  The row is kept; a repeat is 200 with changed false."""
+    return _viewing_write_response(
+        broker_id, write_core.close_viewing(broker_id, viewing_id, outcome))
+
+
+def confirm_viewing_api(broker_id, viewing_id):
+    """POST /api/viewing/<id>/confirm — accept a pending booking."""
+    return _viewing_write_response(
+        broker_id, write_core.confirm_viewing(broker_id, viewing_id, source="web"))
+
+
+def reschedule_viewing_api(broker_id, viewing_id, data):
+    """POST /api/viewing/<id>/reschedule — body scheduled_at or date + time."""
+    data = data or {}
+    unknown = set(data) - {"date", "time", "scheduled_at"}
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
+    new_time = _viewing_time_from_body(data)
+    return _viewing_write_response(
+        broker_id, write_core.reschedule_viewing(broker_id, viewing_id, new_time, source="web"))
+
+
+def decline_viewing_api(broker_id, viewing_id):
+    """POST /api/viewing/<id>/decline — turn down a pending booking."""
+    return _viewing_write_response(
+        broker_id, write_core.decline_viewing(broker_id, viewing_id, source="web"))
 
 
 # ---------------------------------------------------------------- deals / commission

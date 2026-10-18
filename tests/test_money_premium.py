@@ -436,7 +436,8 @@ class TestTodayApi(PendingMixin, LinhFlowTest):
         self.assertEqual(data["counts"]["viewings_upcoming"], 0)
 
     async def test_counts_match_the_single_apis(self):
-        a, b = self.broker(), self.broker()
+        # RV (Q10): GET /api/viewings needs Pro like the bot's /viewings.
+        a, b = self.broker(tier="pro"), self.broker()
         for _ in range(3):
             self.listing(a)
         self.listing(b)

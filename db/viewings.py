@@ -9,13 +9,26 @@ from .validate import choice, to_epoch, to_id_list
 
 
 
-VIEWING_STATUSES = ("scheduled", "done", "cancelled")
+VIEWING_STATUSES = ("scheduled", "pending", "done", "cancelled")
+# "pending" = booked by the end client on the public share page, waiting for
+# the broker (Chờ xác nhận). It is open like "scheduled" and shows in every
+# list, but it never counts for the overlap warning and never gets a
+# reminder: every reminder query reads status = 'scheduled' only.
+OPEN_VIEWING_STATUSES = ("scheduled", "pending")
+VIEWING_STATUS_LABEL = {"scheduled": "Đã hẹn", "pending": "Chờ xác nhận",
+                        "done": "Đã xem", "cancelled": "Đã huỷ"}
+# A scheduled viewing in the past without feedback is "awaiting feedback"
+# for this long, then it moves to "past".
+AWAITING_FEEDBACK_HOURS = 72
 
 
 def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
-                   listing_ids=None, scheduled_at=None, notes="", path=None):
+                   listing_ids=None, scheduled_at=None, notes="", path=None,
+                   status="scheduled"):
     """Create a viewing. listing_ids (list) is the multi-listing field;
-    listing_id is kept for backward compatibility (first of the list)."""
+    listing_id is kept for backward compatibility (first of the list).
+    status is "scheduled" (broker) or "pending" (end-client booking)."""
+    choice(status, "status", OPEN_VIEWING_STATUSES)
     viewing_id = "vw:" + uuid.uuid4().hex[:12]
     now = _now()
     ids = to_id_list(listing_ids, "listing_ids")
@@ -37,9 +50,9 @@ def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
             "INSERT INTO viewings (id, broker_id, client_id, client_name,"
             " listing_id, listing_ids, scheduled_at, status, notes, feedback,"
             " created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, '', ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?)",
             (viewing_id, broker_id, client_id, client_name, ids[0] if ids else None,
-             json.dumps(ids, ensure_ascii=False), scheduled_at or now, notes,
+             json.dumps(ids, ensure_ascii=False), scheduled_at or now, status, notes,
              now, now),
         )
         conn.commit()
@@ -68,12 +81,15 @@ def get_viewing(viewing_id, path=None):
 
 
 def list_viewings(broker_id, upcoming_only=True, limit=20, path=None):
-    """Upcoming viewings (scheduled, future), soonest first."""
+    """Upcoming viewings, soonest first: scheduled ones in the future, plus
+    every pending (end-client booking) one, whatever its time, so a booking
+    waiting for the broker never drops out of the list."""
     with closing(connect(path)) as conn:
         if upcoming_only:
             rows = conn.execute(
-                "SELECT * FROM viewings WHERE broker_id = ? AND status = 'scheduled'"
-                " AND scheduled_at >= ? ORDER BY scheduled_at ASC LIMIT ?",
+                "SELECT * FROM viewings WHERE broker_id = ?"
+                " AND (status = 'pending' OR (status = 'scheduled'"
+                " AND scheduled_at >= ?)) ORDER BY scheduled_at ASC LIMIT ?",
                 (broker_id, _now(), limit),
             ).fetchall()
         else:
@@ -172,14 +188,10 @@ def unfeedbacked_viewings(broker_id, min_hours=24, max_hours=72, path=None):
 
 
 def client_viewings(client_id, path=None, broker_id=None):
-    """All viewings for a client that actually have listings attached,
-    newest first. Used for the follow-up reminder display."""
+    """All viewings for a client, newest first, including the ones without
+    a listing (a listing is optional, RV V4)."""
     with closing(connect(path)) as conn:
-        sql = (
-            "SELECT * FROM viewings WHERE client_id = ?"
-            " AND (listing_ids IS NOT NULL AND listing_ids != '[]'"
-            " OR listing_id IS NOT NULL)"
-        )
+        sql = "SELECT * FROM viewings WHERE client_id = ?"
         vals = [client_id]
         if broker_id is not None:
             sql += " AND broker_id = ?"
@@ -215,3 +227,53 @@ def list_viewings_between(broker_id, start_ts, end_ts, limit=200, path=None):
         ).fetchall()
         conn.close()
         return [_parse_viewing_row(r) for r in rows]
+
+
+def overlapping_viewings(broker_id, scheduled_at, *, exclude_id=None,
+                         window=3600, path=None):
+    """Scheduled (confirmed) viewings within [t - window, t + window).
+    Cancelled, done and pending viewings never count (RV V10)."""
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM viewings WHERE broker_id = ? AND status = 'scheduled'"
+            " AND scheduled_at >= ? AND scheduled_at < ? AND id != ?"
+            " ORDER BY scheduled_at ASC",
+            (broker_id, scheduled_at - window, scheduled_at + window,
+             exclude_id or ""),
+        ).fetchall()
+        conn.close()
+        return [_parse_viewing_row(r) for r in rows]
+
+
+def viewings_overview(broker_id, now=None, past_limit=50, path=None):
+    """The one viewing overview for the bot /viewings screen and
+    GET /api/viewings: {"upcoming", "awaiting_feedback", "past"}.
+
+    upcoming: list_viewings(upcoming_only=True) (scheduled in the future,
+    every pending one), soonest first.
+    awaiting_feedback: scheduled, already started less than
+    AWAITING_FEEDBACK_HOURS ago, no feedback yet, newest first.
+    past: everything else, newest first, at most past_limit rows."""
+    import time as _time
+    now = _time.time() if now is None else now
+    upcoming = list_viewings(broker_id, upcoming_only=True, limit=10000,
+                             path=path)
+    seen = {v["id"] for v in upcoming}
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM viewings WHERE broker_id = ?"
+            " ORDER BY scheduled_at DESC", (broker_id,)).fetchall()
+        conn.close()
+    awaiting, past = [], []
+    floor = now - AWAITING_FEEDBACK_HOURS * 3600
+    for row in rows:
+        v = _parse_viewing_row(row)
+        if v["id"] in seen:
+            continue
+        if (v.get("status") == "scheduled"
+                and floor < (v.get("scheduled_at") or 0) < now
+                and not (v.get("feedback") or "").strip()):
+            awaiting.append(v)
+        elif len(past) < past_limit:
+            past.append(v)
+    return {"upcoming": upcoming, "awaiting_feedback": awaiting, "past": past}
