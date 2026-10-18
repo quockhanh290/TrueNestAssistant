@@ -9,6 +9,7 @@ from .core import (
     _migrate_brokers,
     _migrate_clients,
     _migrate_deals_paid,
+    _migrate_deal_edit,
     _migrate_deals_received_at,
     _migrate_listing_reports,
     _migrate_listings_content_hash,
@@ -138,6 +139,10 @@ from .viewings import (
 )
 
 from .deals import (
+    DealConflictError,
+    audit_for_admin,
+    cancel_deal,
+    clear_deal_bill_sent,
     count_listings_created,
     create_deal,
     deal_month_summaries,
@@ -149,8 +154,10 @@ from .deals import (
     has_unpaid_debt,
     list_deals,
     mark_deal_paid,
+    set_deal_bill_sent,
     suggested_deal_pairs,
     unpaid_deals,
+    update_deal,
 )
 
 from .match import (
@@ -424,6 +431,10 @@ __all__ = [
     "update_viewing",
     "viewings_between",
     "count_listings_created",
+    "DealConflictError",
+    "audit_for_admin",
+    "cancel_deal",
+    "clear_deal_bill_sent",
     "create_deal",
     "deal_month_summaries",
     "deal_exists",
@@ -433,8 +444,10 @@ __all__ = [
     "has_unpaid_debt",
     "list_deals",
     "mark_deal_paid",
+    "set_deal_bill_sent",
     "suggested_deal_pairs",
     "unpaid_deals",
+    "update_deal",
     "BROADCAST_EXPIRE_DAYS",
     "MATCH_REQUEST_STATUSES",
     "MAX_RESPONDERS",

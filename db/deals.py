@@ -6,6 +6,53 @@ from .clients import list_clients
 import uuid
 
 from .validate import to_epoch, commission_money
+from .validate import FieldError
+import json
+import time
+
+
+class DealConflictError(RuntimeError):
+    """A deal exists but cannot be changed by its broker right now."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+_EDIT_GUARDS = "paid = 0 AND bill_sent_at IS NULL"
+_OWNERSHIP_GUARD = "broker_id = ?"
+
+
+def _platform_fee_for(commission_vnd):
+    # Keep the single fee/rounding rule owned by the payment feature.  A local
+    # import avoids the db <-> feat_payment import cycle at module load time.
+    from feat_payment import platform_fee_for
+    return platform_fee_for(commission_vnd)
+
+
+def _snapshot(row):
+    return json.dumps(dict(row), ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"))
+
+
+def _audit_value(field, value):
+    """Stable textual audit representation; money is always whole VND."""
+    if field == "commission_vnd" and value is not None:
+        return str(int(value))
+    return str(value)
+
+
+def _audit(conn, *, deal_id, broker_id, action, field, old_value, new_value,
+           fee_old, fee_new, actor_id, source, snapshot, at):
+    import config
+    conn.execute(
+        "INSERT INTO deal_audit (id, deal_id, broker_id, action, field, "
+        "old_value, new_value, fee_old, fee_new, fee_rate, actor_id, source, "
+        "snapshot, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ("dlog:" + uuid.uuid4().hex[:12], deal_id, broker_id, action, field,
+         old_value, new_value, fee_old, fee_new, config.PLATFORM_FEE_RATE,
+         actor_id, source, snapshot, at),
+    )
 
 
 
@@ -130,6 +177,131 @@ def delete_deal(deal_id, path=None):
         return cur.rowcount > 0
 
 
+def _refusal_after_guard(conn, deal_id, broker_id):
+    """Distinguish a concurrent lock from a missing/foreign deal."""
+    row = conn.execute(
+        "SELECT paid, bill_sent_at FROM deals WHERE id = ? AND " + _OWNERSHIP_GUARD,
+        (deal_id, broker_id),
+    ).fetchone()
+    if not row:
+        return None
+    if row["paid"]:
+        raise DealConflictError("deal_paid")
+    if row["bill_sent_at"] is not None:
+        raise DealConflictError("bill_pending")
+    # The guarded write lost a race.  Re-read once more with the same policy.
+    # A caller can safely retry; do not claim an edit that did not happen.
+    return None
+
+
+def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
+                closed_at=None, notes=None, path=None):
+    """Edit mutable deal fields and append one audit row per changed field."""
+    supplied = {
+        "commission_vnd": commission_vnd,
+        "closed_at": closed_at,
+        "notes": notes,
+    }
+    if commission_vnd is not None:
+        supplied["commission_vnd"] = commission_money(commission_vnd)
+    if closed_at is not None:
+        supplied["closed_at"] = to_epoch(closed_at, "closed_at")
+        if supplied["closed_at"] > time.time():
+            raise FieldError("closed_at", "too_far")
+    now = _now()
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        old = conn.execute(
+            "SELECT * FROM deals WHERE id = ? AND " + _OWNERSHIP_GUARD,
+            (deal_id, broker_id),
+        ).fetchone()
+        if not old:
+            conn.rollback()
+            return None
+        changed = [field for field, value in supplied.items()
+                   if value is not None and value != old[field]]
+        if not changed:
+            if old["paid"]:
+                conn.rollback()
+                raise DealConflictError("deal_paid")
+            if old["bill_sent_at"] is not None:
+                conn.rollback()
+                raise DealConflictError("bill_pending")
+            conn.commit()
+            return {"changed": [], "deal": dict(old)}
+        values = [supplied[field] for field in changed]
+        cur = conn.execute(
+            "UPDATE deals SET " + ", ".join(f"{field} = ?" for field in changed)
+            + ", updated_at = ? WHERE id = ? AND " + _OWNERSHIP_GUARD + " AND " + _EDIT_GUARDS,
+            (*values, now, deal_id, broker_id),
+        )
+        if cur.rowcount == 0:
+            result = _refusal_after_guard(conn, deal_id, broker_id)
+            conn.rollback()
+            return result
+        new = conn.execute("SELECT * FROM deals WHERE id = ?", (deal_id,)).fetchone()
+        snapshot = _snapshot(old)
+        for field in changed:
+            if field == "commission_vnd":
+                fee_old = _platform_fee_for(old[field])
+                fee_new = _platform_fee_for(new[field])
+            else:
+                fee_old = fee_new = None
+            _audit(conn, deal_id=deal_id, broker_id=broker_id, action="edit",
+                   field=field, old_value=_audit_value(field, old[field]),
+                   new_value=_audit_value(field, new[field]),
+                   fee_old=fee_old, fee_new=fee_new, actor_id=actor_id,
+                   source=source, snapshot=snapshot, at=now)
+        conn.commit()
+        return {"changed": changed, "deal": dict(new)}
+
+
+def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
+    """Delete an unlocked deal while retaining its complete audit snapshot."""
+    now = _now()
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        old = conn.execute(
+            "SELECT * FROM deals WHERE id = ? AND " + _OWNERSHIP_GUARD,
+            (deal_id, broker_id),
+        ).fetchone()
+        if not old:
+            conn.rollback()
+            return None
+        snapshot = _snapshot(old)
+        cur = conn.execute(
+            "DELETE FROM deals WHERE id = ? AND " + _OWNERSHIP_GUARD + " AND " + _EDIT_GUARDS,
+            (deal_id, broker_id),
+        )
+        if cur.rowcount == 0:
+            result = _refusal_after_guard(conn, deal_id, broker_id)
+            conn.rollback()
+            return result
+        _audit(conn, deal_id=deal_id, broker_id=broker_id, action="delete",
+               field="*", old_value=snapshot, new_value="",
+               fee_old=_platform_fee_for(old["commission_vnd"]), fee_new=0,
+               actor_id=actor_id, source=source, snapshot=snapshot, at=now)
+        conn.commit()
+        return True
+
+
+def audit_for_admin(since, broker_id=None, path=None):
+    """Append-only deal changes since an epoch, newest first."""
+    with closing(connect(path)) as conn:
+        if broker_id is None:
+            rows = conn.execute(
+                "SELECT * FROM deal_audit WHERE at >= ? ORDER BY at DESC, id DESC",
+                (since,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM deal_audit WHERE at >= ? AND broker_id = ? "
+                "ORDER BY at DESC, id DESC",
+                (since, broker_id),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+
 def unpaid_deals(broker_id, path=None):
     """Unpaid deals (công nợ) for a broker, oldest first.
 
@@ -162,11 +334,35 @@ def mark_deal_paid(deal_id, path=None):
     """Mark a deal as paid. Returns True if a row was updated."""
     with closing(connect(path)) as conn:
         cur = conn.execute(
-            "UPDATE deals SET paid = 1, updated_at = ? WHERE id = ?",
+            "UPDATE deals SET paid = 1, updated_at = ? WHERE id = ? AND paid = 0",
             (_now(), deal_id),
         )
         conn.commit()
         conn.close()
+        return cur.rowcount > 0
+
+
+def set_deal_bill_sent(deal_id, sent_at=None, path=None):
+    """Lock an unpaid deal after its receipt reaches the admin."""
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE deals SET bill_sent_at = ?, updated_at = ? "
+            "WHERE id = ? AND paid = 0",
+            (sent_at if sent_at is not None else _now(), _now(), deal_id),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def clear_deal_bill_sent(deal_id, path=None):
+    """Unlock a receipt rejected by the admin."""
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE deals SET bill_sent_at = NULL, updated_at = ? "
+            "WHERE id = ? AND paid = 0",
+            (_now(), deal_id),
+        )
+        conn.commit()
         return cur.rowcount > 0
 
 

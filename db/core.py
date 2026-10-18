@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS deals (
     listing_id     TEXT,
     commission_vnd REAL,
     paid           INTEGER NOT NULL DEFAULT 0,
+    bill_sent_at   REAL,
     received_at    REAL,
     closed_at      REAL NOT NULL,
     notes          TEXT NOT NULL DEFAULT '',
@@ -295,6 +296,7 @@ def init_db(path=None):
         _migrate_listings_duplicate_of(conn)
         _migrate_updated_at(conn)
         _migrate_deals_paid(conn)
+        _migrate_deal_edit(conn)
         _migrate_listings_content_hash(conn)
         _migrate_listings_saved_post(conn)
         _migrate_listings_photo_urls(conn)
@@ -489,6 +491,38 @@ def _migrate_deals_paid(conn):
         conn.execute(
             "ALTER TABLE deals ADD COLUMN paid INTEGER NOT NULL DEFAULT 0"
         )
+
+
+def _migrate_deal_edit(conn):
+    """Add the deal-edit lock and append-only audit table (2026-10-17)."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(deals)")}
+    if "bill_sent_at" not in cols:
+        conn.execute("ALTER TABLE deals ADD COLUMN bill_sent_at REAL")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS deal_audit (
+            id TEXT PRIMARY KEY,
+            deal_id TEXT NOT NULL,
+            broker_id INTEGER NOT NULL,
+            action TEXT NOT NULL,
+            field TEXT NOT NULL,
+            old_value TEXT NOT NULL DEFAULT '',
+            new_value TEXT NOT NULL DEFAULT '',
+            fee_old INTEGER,
+            fee_new INTEGER,
+            fee_rate REAL NOT NULL,
+            actor_id INTEGER NOT NULL,
+            source TEXT NOT NULL,
+            snapshot TEXT NOT NULL DEFAULT '{}',
+            at REAL NOT NULL
+        )
+    """)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_deal_audit_at ON deal_audit(at DESC)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_deal_audit_broker_at "
+        "ON deal_audit(broker_id, at DESC)"
+    )
 
 
 def _migrate_deals_received_at(conn):
