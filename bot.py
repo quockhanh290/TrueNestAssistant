@@ -107,7 +107,6 @@ HELP_TEXT = (
     "- Broker khác có tin phù hợp sẽ phản hồi (ẩn danh)\n\n"
     "🔔 <b>Trợ lý thật sự:</b>\n"
     "- Theo dõi việc hôm nay | Tổng kết buổi sáng\n"
-    "- Tổng kết ngày + checklist\n"
     "- Ghi feedback sau buổi xem, cập nhật tin cũ\n\n"
     "💎 <b>Premium:</b> /premium — xem các gói Pro (99k) và Max (199k)\n\n"
     "⌨️ <b>Lệnh nhanh:</b>\n"
@@ -543,42 +542,29 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                                field: str, text: str):
     uid = update.effective_user.id
     text = (text or "").strip()
-
-    if field == "phone":
-        phones = normalize_phone(text)
-        if not phones:
-            await update.message.reply_text(
-                "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱")
-            return  # stay in edit mode
-        db.set_broker_phone(uid, phones[0])
-        done = f"Đã đổi SĐT thành {phones[0]} ✓"
-    elif field == "zalo":
-        if text.lower() in ("xóa", "xoa", "xoa zalo"):
-            db.update_broker(uid, zalo=None)
-            done = "Đã đặt Zalo = SĐT ✓"
-        else:
-            phones = normalize_phone(text)
-            if not phones:
-                await update.message.reply_text(
-                    "Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱")
-                return
-            db.update_broker(uid, zalo=phones[0])
-            done = f"Đã đổi Zalo thành {phones[0]} ✓"
-    elif field == "name":
-        if not text:
-            await update.message.reply_text("Anh nhập tên giúp em nhé? 😊")
-            return
-        db.update_broker(uid, name=text[:50])
-        done = f"Đã đổi tên thành {text[:50]} ✓"
-    elif field == "facebook":
-        if not text:
-            await update.message.reply_text("Anh gửi link hoặc tên Facebook giúp em nhé? 📘")
-            return
-        db.update_broker(uid, facebook=text[:200])
-        done = "Đã cập nhật Facebook ✓"
-    else:
+    if field not in {"phone", "zalo", "name", "facebook", "pronoun"}:
         ctx.user_data.pop("editing_contact", None)
         return
+    try:
+        db.brokers.update_broker_contact(uid, field, text)
+    except db.FieldError:
+        messages = {
+            "phone": "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
+            "zalo": "Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
+            "name": "Anh nhập tên giúp em nhé? 😊",
+            "facebook": "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
+        }
+        await update.message.reply_text(messages.get(field, "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé."))
+        return
+    broker = db.get_broker(uid) or {}
+    if field == "phone":
+        done = f"Đã đổi SĐT thành {broker.get('phone')} ✓"
+    elif field == "zalo":
+        done = "Đã đặt Zalo = SĐT ✓" if broker.get("zalo") is None else f"Đã đổi Zalo thành {broker.get('zalo')} ✓"
+    elif field == "name":
+        done = f"Đã đổi tên thành {broker.get('name')} ✓"
+    else:
+        done = "Đã cập nhật Facebook ✓"
 
     ctx.user_data.pop("editing_contact", None)
     broker = db.get_broker(uid)

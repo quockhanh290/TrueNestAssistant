@@ -32,7 +32,7 @@ def _prefs_kb(uid):
         rows.append([InlineKeyboardButton(
             f"{'✅' if on else '❌'} {label}",
             callback_data=f"notify:pref:{pref}")])
-    rows.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:main")])
+    rows.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
     return InlineKeyboardMarkup(rows)
 
 

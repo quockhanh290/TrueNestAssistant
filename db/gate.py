@@ -20,6 +20,7 @@ FEATURE_TIER = {
     "followup": "free",
     "broadcast": "max",
     "analytics": "max",
+    "enterprise_volume": "enterprise",
 }
 
 FEATURE_NAME_VI = {
@@ -33,6 +34,7 @@ FEATURE_NAME_VI = {
     "send2client": "Gửi tin cho khách",
     "broadcast": "Match liên broker",
     "analytics": "Thống kê chi tiết",
+    "enterprise_volume": "Kho tin trên 300 căn",
 }
 
 

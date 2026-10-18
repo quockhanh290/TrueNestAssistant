@@ -881,7 +881,7 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
     if n:
         try:
             if upload_on:
-                start_txt = f"\U0001f4e4 \u0110ang up {n} \u1ea3nh l\u00ean cloud..."
+                start_txt = f"\u0110ang l\u01b0u {n} \u1ea3nh..."
             else:
                 start_txt = f"\U0001f50d \u0110ang x\u1eed l\u00fd {n} \u1ea3nh..."
             status_msg = await ctx.bot.send_message(chat_id, start_txt)
@@ -912,7 +912,7 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
                 txt = f"\u2705 \u0110\u00e3 up xong {ok} \u1ea3nh."
             elif ok == 0:
                 # Nothing reached the cloud: never claim an upload.
-                txt = "\U0001f4ce \u1ea2nh v\u1eabn l\u01b0u trong chat Telegram, ch\u01b0a up l\u00ean cloud."
+                txt = "\U0001f4ce \u1ea2nh v\u1eabn l\u01b0u trong chat Telegram, ch\u01b0a l\u01b0u \u0111\u01b0\u1ee3c l\u00ean m\u00e1y ch\u1ee7."
                 if hashed:
                     txt += " Em \u0111\u00e3 gi\u1eef d\u1ea5u v\u00e2n \u1ea3nh \u0111\u1ec3 d\u00f2 tr\u00f9ng."
             else:

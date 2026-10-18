@@ -51,10 +51,9 @@ def premium_status_api(broker_id):
         else:
             remaining = max(0, limit - db.get_trial_usage(broker_id, feature))
         trials[feature] = {"remaining": remaining, "limit": limit}
-    plans = [{"tier": name, "price_vnd": price, "benefits": []}
-             for name, price in db.TIER_PRICE_VND.items()]
+    plans = db.brokers.plan_cards()
     return {"tier": tier, "tier_expires_at": expires,
-            "pending": ({k: pending.get(k) for k in ("id", "tier", "created_at")}
+            "pending": ({k: pending.get(k) for k in ("id", "tier_requested", "created_at")}
                         if pending else None), "trials": trials, "plans": plans}, 200
 
 
@@ -725,14 +724,12 @@ def get_profile_api(broker_id):
     """GET /api/profile — broker info + reputation + stats."""
     b = db.get_broker(broker_id) or {}
     score = utils.broker_profile_score(broker_id)
-    stats = {}
+    counts = db.brokers.profile_listing_counts(broker_id)
+    stats = {"total_listings": counts["total"], "active_listings": counts["active"]}
     try:
         listings = db.list_broker_listings(
             broker_id, limit=10000, offset=0,
             statuses=tuple(s for s in db.LISTING_STATUSES if s != "deleted"))
-        stats["total_listings"] = len(listings)
-        stats["active_listings"] = len(
-            [l for l in listings if l.get("status") in ("submitted",)])
         stats["rented_listings"] = len(
             [l for l in listings if l.get("status") == "rented"])
     except Exception:
@@ -745,7 +742,7 @@ def get_profile_api(broker_id):
     except Exception:
         stats["share_views"] = 0
     return {
-        "name": b.get("display_name") or b.get("username") or "",
+        "name": db.brokers.broker_display_name(b) or b.get("username") or "",
         "phone": b.get("phone") or "",
         "pronoun": b.get("pronoun") or "anh",
         "tier": ("free" if (b.get("tier_expires_at") and b["tier_expires_at"] < time.time())
@@ -763,11 +760,19 @@ def get_profile_api(broker_id):
 
 def update_profile_api(broker_id, fields):
     """PUT /api/profile — update display name / phone / pronoun."""
-    allowed = {"display_name", "phone", "pronoun"}
-    clean = {k: v for k, v in (fields or {}).items() if k in allowed}
+    allowed = {"display_name", "name", "phone", "zalo", "facebook", "pronoun"}
+    clean = dict(fields or {})
     if not clean:
         return {"error": "no_fields"}, 400
-    db.update_broker(broker_id, **clean)
+    if set(clean) - allowed:
+        return {"error": "bad_field", "field": sorted(set(clean) - allowed)[0]}, 400
+    try:
+        for field, value in clean.items():
+            db.brokers.update_broker_contact(
+                broker_id, "name" if field == "display_name" else field, value)
+    except db.FieldError as exc:
+        return {"error": "bad_field", "field": exc.field, "reason": exc.reason,
+                "error_vi": "Thông tin hồ sơ chưa hợp lệ."}, 400
     return {"ok": True}, 200
 
 
@@ -804,12 +809,9 @@ def set_notify_pref_api(broker_id, pref, value):
 
 def request_premium_api(broker_id, tier):
     """POST /api/premium/request — broker asks for Pro/Max upgrade."""
-    if tier not in ("pro", "max"):
-        return {"error": "bad_tier"}, 400
-    existing = db.get_pending_premium_request(broker_id)
-    if existing:
-        return {"error": "already_pending",
-                "error_vi": "Yêu cầu nâng cấp đang chờ duyệt"}, 409
+    refusal = db.brokers.premium_request_refusal(broker_id, tier)
+    if refusal:
+        return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, (409 if refusal["kind"] != "bad_tier" else 400)
     rid = db.create_premium_request(broker_id, tier_requested=tier)
     # Notify Khanh via outbox -> bot DM (same as bot flow's direct DM).
     # Without this, webapp upgrade requests sit silently in the DB.

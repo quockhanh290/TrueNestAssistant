@@ -182,7 +182,7 @@ class TestWriteFlowEquivalence(unittest.TestCase):
 
     @staticmethod
     def _normalise_messages(messages):
-        """Remove only the documented pending-draft notice from HEAD parity."""
+        """Remove the documented pending-draft notice from either parity side."""
         return [message for message in messages
                 if message.get("text") != listing_rules.WAITING_FOR_PHOTOS_TEXT]
 
@@ -255,7 +255,7 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             self.assertTrue(current_result["tables"][table], table)
         self.assertEqual(self._normalise_tables(head_result["tables"]),
                          self._normalise_tables(current_result["tables"]))
-        self.assertEqual(head_result["messages"],
+        self.assertEqual(self._normalise_messages(head_result["messages"]),
                          self._normalise_messages(current_result["messages"]))
 
 

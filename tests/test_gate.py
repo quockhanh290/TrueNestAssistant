@@ -19,7 +19,7 @@ EXPECTED_FEATURE_TIER = {
     "natural_query": "pro", "auto_match": "pro", "fb_multilang": "pro",
     "viewings": "pro", "templates": "pro", "commission": "pro",
     "refresh": "pro", "send2client": "pro", "followup": "free",
-    "broadcast": "max", "analytics": "max",
+    "broadcast": "max", "analytics": "max", "enterprise_volume": "enterprise",
 }
 
 

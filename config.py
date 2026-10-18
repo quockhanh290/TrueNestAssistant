@@ -1,6 +1,5 @@
 """Configuration for TrueNest Assistant bot."""
 import os
-from db.listing_rules import REQUIRED_LISTING_FIELDS
 
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 BOT_NAME = "Linh"
@@ -27,7 +26,7 @@ NUDGE_DAYS = 7
 MAX_MISSING_QUESTIONS = 2
 
 # Critical fields — bot asks if missing (max 2)
-CRITICAL_FIELDS = REQUIRED_LISTING_FIELDS
+CRITICAL_FIELDS = ("price_vnd", "primary_phone", "district", "photos")
 
 # Response delay to feel natural (seconds) — kept short; the longer
 # "writing" pause lives only in the FB-post generator.
@@ -45,11 +44,10 @@ BROADCAST_COOLDOWN_HOURS = int(os.getenv("BROADCAST_COOLDOWN_HOURS", "6")) # min
 
 # Premium tiers
 ADMIN_TELEGRAM_ID = int(os.getenv("ADMIN_TELEGRAM_ID", "0"))  # Khanh's Telegram user id
-FREE_LISTING_LIMIT = int(os.getenv("FREE_LISTING_LIMIT", "20"))  # max active listings for free tier
 
 # Payment info for premium upgrades (shown in /premium)
-PAYMENT_BANK = os.getenv("PAYMENT_BANK", "VCB 1234567890 - NGUYEN VAN A")
-PAYMENT_MOMO = os.getenv("PAYMENT_MOMO", "0905123456")
+PAYMENT_BANK = os.getenv("PAYMENT_BANK", "")
+PAYMENT_MOMO = os.getenv("PAYMENT_MOMO", "")
 
 # Platform commission on closed deals (20%). Broker transfers this amount
 # after closing; receipt photo is verified by admin on phone.

@@ -3,6 +3,10 @@ import asyncio
 import html
 from html.parser import HTMLParser
 
+import config
+import db
+import pytest
+
 import feat_deals
 import feat_intake
 import feat_listings
@@ -18,6 +22,21 @@ from utils import _confirm_summary, listing_line
 
 PAYLOAD = "Sun & Moon D'Lux <b>X</b>"
 ESCAPED = html.escape(PAYLOAD)
+
+
+@pytest.fixture(autouse=True)
+def isolated_db(monkeypatch, tmp_path):
+    """Shared ownership/premium rules need real rows, not old path stubs."""
+    path = str(tmp_path / "html_escape.sqlite")
+    monkeypatch.setattr(config, "DB_PATH", path)
+    monkeypatch.setenv("BOT_DB_PATH", path)
+    db.init_db()
+
+
+def seeded_listing():
+    db.get_or_create_broker(1, "html", "HTML")
+    return db.create_listing(
+        1, status="submitted", parsed={"building_name": PAYLOAD, "bedrooms": 2})
 
 
 class TelegramHTML(HTMLParser):
@@ -58,8 +77,7 @@ def test_shared_listing_builders_keep_plain_text_raw():
 
 def test_delete_confirmation_keeps_listing_line_raw(monkeypatch):
     q = CaptureQuery()
-    q.data = "delete:tg:abc:0:s:a"
-    monkeypatch.setattr(feat_listings.db, "get_listing", lambda _: listing())
+    q.data = f"delete:{seeded_listing()}:0:s:a"
     asyncio.run(feat_listings.delete_listing(type("U", (), {"callback_query": q})(), None))
     assert PAYLOAD in q.text
     assert "&amp;" not in q.text
@@ -103,8 +121,7 @@ def test_listings_html_sites_escape_listing_line_and_filters(monkeypatch):
 
 def test_write_html_listing_prompt_escapes(monkeypatch):
     q = CaptureQuery()
-    q.data = "write:tg:test"
-    monkeypatch.setattr(feat_write.db, "get_listing", lambda _: listing())
+    q.data = f"write:{seeded_listing()}"
     async def no_delay(_): pass
     monkeypatch.setattr(feat_write, "natural_delay", no_delay)
     asyncio.run(feat_write.on_write_lang(type("U", (), {"callback_query": q})(), None))
@@ -183,9 +200,8 @@ def test_premium_html_display_name_escapes(monkeypatch):
         async def send_message(self, *args, **kwargs): sent.append((args, kwargs))
     ctx = type("C", (), {"bot": Bot(), "user_data": {}})()
     monkeypatch.setattr(feat_premium, "get_pronoun", lambda _: "anh")
-    monkeypatch.setattr(feat_premium.db, "get_pending_premium_request", lambda _: None)
-    monkeypatch.setattr(feat_premium.db, "create_premium_request", lambda *args, **kwargs: "r")
-    monkeypatch.setattr(feat_premium.db, "get_broker", lambda _: {"display_name": PAYLOAD})
+    db.get_or_create_broker(1, "html", PAYLOAD)
+    db.update_broker(1, display_name=PAYLOAD)
     monkeypatch.setattr(feat_premium.config, "ADMIN_TELEGRAM_ID", 9)
     asyncio.run(feat_premium.premium_paid_cb(type("U", (), {"callback_query": q})(), ctx))
     assert ESCAPED in sent[-1][0][1]

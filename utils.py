@@ -198,19 +198,21 @@ def broker_profile_score(broker_id):
     Score = 60% × avg_completeness + 40% × freshness_pct
     Only active listings count. No listings → score is None ("—").
 
-    Returns dict: score, completeness, freshness, total_listings,
-                  complete_listings, fresh_listings.
+    Returns dict: score, completeness, freshness, active_listings,
+                  total_listings, complete_listings, fresh_listings.
     """
+    counts = db.brokers.profile_listing_counts(broker_id)
     listings = db.list_broker_listings(
         broker_id, limit=10000, offset=0,
         statuses=PROFILE_ACTIVE_STATUSES)
-    total = len(listings)
-    if not total:
+    active_total = len(listings)
+    if not active_total:
         return {
             "score": None,
             "completeness": None,
             "freshness": None,
-            "total_listings": 0,
+            "active_listings": counts["active"],
+            "total_listings": counts["total"],
             "complete_listings": 0,
             "fresh_listings": 0,
         }
@@ -229,8 +231,8 @@ def broker_profile_score(broker_id):
         if (db.confirmed_ts(l) or 0) >= fresh_cutoff:
             fresh_count += 1
 
-    avg_comp = comp_sum / total
-    fresh_pct = fresh_count / total * 100
+    avg_comp = comp_sum / active_total
+    fresh_pct = fresh_count / active_total * 100
     score = round(avg_comp * 0.6 + fresh_pct * 0.4)
     # Reputation penalty (Khanh 2026-10-16): -10 points per false refresh
     # claim (listing reported "available" but actually rented).
@@ -245,7 +247,8 @@ def broker_profile_score(broker_id):
         "score": score,
         "completeness": round(avg_comp),
         "freshness": round(fresh_pct),
-        "total_listings": total,
+        "active_listings": counts["active"],
+        "total_listings": counts["total"],
         "complete_listings": complete_count,
         "fresh_listings": fresh_count,
         "false_refresh_reports": false_reports,
@@ -256,10 +259,12 @@ def profile_score_text(broker_id, pronoun="anh"):
     """Vietnamese profile card text for the broker's own score."""
     s = broker_profile_score(broker_id)
     pn = pronoun.capitalize()
-    if s["total_listings"] == 0:
+    if s["active_listings"] == 0:
+        counts = (f"\n\nTin đang hoạt động: {s['active_listings']}/"
+                  f"{s['total_listings']} tin")
         return (
             f"📊 <b>Hồ sơ của {pn.lower()}:</b>\n\n"
-            f"Điểm uy tín: — (chưa có tin nào)\n\n"
+            f"Điểm uy tín: — (chưa có tin đang hoạt động){counts}\n\n"
             f"{pn} gửi tin đầu tiên để bắt đầu tích điểm nhé! 📝"
         )
     warn = ""
@@ -272,9 +277,10 @@ def profile_score_text(broker_id, pronoun="anh"):
         f"📊 <b>Hồ sơ của {pn.lower()}:</b>\n"
         f"Điểm uy tín: <b>{s['score']}/100</b>\n\n"
         f"📝 Chất lượng tin: {s['completeness']}/100 "
-        f"({s['complete_listings']}/{s['total_listings']} tin đầy đủ)\n"
+        f"({s['complete_listings']}/{s['active_listings']} tin đầy đủ)\n"
         f"🔄 Độ tươi: {s['freshness']}/100 "
-        f"({s['fresh_listings']}/{s['total_listings']} tin cập nhật trong 7 ngày)"
+        f"({s['fresh_listings']}/{s['active_listings']} tin cập nhật trong 7 ngày)\n"
+        f"📁 Tin đang hoạt động: {s['active_listings']}/{s['total_listings']} tin"
         f"{warn}\n\n"
         f"💡 Tin đầy đủ + cập nhật thường xuyên → điểm cao\n"
         f"   → được ưu tiên match với khách hàng thật"

@@ -16,6 +16,7 @@ from telegram.ext import ContextTypes
 import config
 import db
 import db.gate as gate
+import db.brokers as brokers
 from db import vntime
 from utils import MENU_KB, get_pronoun, natural_delay
 
@@ -63,49 +64,14 @@ async def send_gate(update_or_q, feature, uid, edit=False):
 
 def _plans_text(uid, pn):
     tier = db.get_tier(uid)
-    b = db.get_broker(uid) or {}
-    cur = " ← <b>gói hiện tại</b>" if True else ""
     lines = ["💎 <b>NÂNG CẤP PREMIUM</b>\n"]
-    # Free
-    mark = " ✅ <i>(đang dùng)</i>" if tier == "free" else ""
-    lines.append(
-        f"🆓 <b>Free</b>{mark}\n"
-        f"• Không giới hạn số tin\n"
-        f"• Quản lý tin/khách cơ bản\n"
-        f"• Chọn tin thủ công cho khách\n"
-        f"• Viết bài Việt + Anh\n"
-    )
-    # Pro
-    mark = " ✅ <i>(đang dùng)</i>" if tier == "pro" else ""
-    exp = ""
-    if tier == "pro" and b.get("tier_expires_at"):
-        exp = f" (hết hạn {vntime.fmt(b['tier_expires_at'], '%d/%m')})"
-    lines.append(
-        f"\n💎 <b>Pro — {TIER_PRICE['pro']}</b>{mark}{exp}\n"
-        f"• Auto-match tin cho khách\n"
-        f"• Tìm kiếm bằng ngôn ngữ tự nhiên\n"
-        f"• Viết bài 5 ngôn ngữ\n"
-        f"• Lịch xem, mẫu tin nhắn, hoa hồng\n"
-    )
-    # Max
-    mark = " ✅ <i>(đang dùng)</i>" if tier == "max" else ""
-    exp = ""
-    if tier == "max" and b.get("tier_expires_at"):
-        exp = f" (hết hạn {vntime.fmt(b['tier_expires_at'], '%d/%m')})"
-    lines.append(
-        f"\n💎💎 <b>Max — {TIER_PRICE['max']}</b>{mark}{exp}\n"
-        f"• Tất cả của Pro\n"
-        f"• Match liên broker\n"
-        f"• Thống kê chi tiết\n"
-    )
-    lines.append(
-        f"\n💳 <b>Chuyển khoản tới:</b>\n"
-        f"🏦 {_html.escape(config.PAYMENT_BANK)}\n"
-        f"📱 Momo: {_html.escape(config.PAYMENT_MOMO)}\n"
-        f"Nội dung: <code>{uid}</code>\n\n"
-        f"Chuyển xong bấm nút bên dưới nhé 👇"
-    )
-    _ = cur
+    cards = brokers.plan_cards()
+    for card in cards:
+        mark = " ✅ <i>(đang dùng)</i>" if tier == card["tier"] else ""
+        price = "Miễn phí" if not card["price_vnd"] else f"{card['price_vnd'] // 1000}k/tháng"
+        lines.append(f"\n<b>{TIER_LABEL[card['tier']]} — {price}</b>{mark}\n" +
+                     "\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]))
+    lines.append(f"\n💳 <b>Chuyển khoản tới:</b>\n{_html.escape(cards[0]['transfer_info'])}\nNội dung: <code>{uid}</code>\n\nChuyển xong bấm nút bên dưới nhé 👇")
     return "\n".join(lines)
 
 
@@ -120,8 +86,6 @@ def _plans_kb(uid):
     elif tier == "pro":
         kb.append([InlineKeyboardButton(f"💎💎 Nâng lên Max ({TIER_PRICE_K['max']})",
                                         callback_data="premium:want:max")])
-    kb.append([InlineKeyboardButton("✅ Tôi đã chuyển khoản",
-                                    callback_data="premium:paid")])
     kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
     return InlineKeyboardMarkup(kb)
 
@@ -164,11 +128,12 @@ async def premium_want_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data["wanted_tier"] = tier
     pn = get_pronoun(uid)
     tlabel = TIER_LABEL.get(tier, tier)
+    transfer_info = next(card["transfer_info"] for card in brokers.plan_cards()
+                         if card["tier"] == tier)
     await q.edit_message_text(
         f"{pn.capitalize()} chọn gói <b>{tlabel}</b> nhé 💎\n\n"
         f"💳 Chuyển khoản tới:\n"
-        f"🏦 {_html.escape(config.PAYMENT_BANK)}\n"
-        f"📱 Momo: {_html.escape(config.PAYMENT_MOMO)}\n"
+        f"{_html.escape(transfer_info)}\n"
         f"Nội dung: <code>{uid}</code>\n\n"
         f"Chuyển xong bấm nút bên dưới, em kích hoạt ngay ạ 👇",
         parse_mode="HTML",
@@ -190,16 +155,10 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # it survives a bot restart; user_data is only a fallback for buttons
     # sent before this change.
     parts = (q.data or "").split(":")
-    tier = parts[2] if len(parts) > 2 else ctx.user_data.get("wanted_tier",
-                                                              "pro")
-    if tier not in ("pro", "max"):
-        tier = "pro"
-    existing = db.get_pending_premium_request(uid)
-    if existing:
-        await q.edit_message_text(
-            f"Em đã nhận yêu cầu gói <b>{TIER_LABEL.get(existing['tier_requested'])}</b>"
-            f" rồi ạ, đang chờ duyệt. {pn.capitalize()} đợi em chút nhé 😊",
-            parse_mode="HTML", reply_markup=MENU_KB)
+    tier = parts[2] if len(parts) > 2 else ctx.user_data.get("wanted_tier")
+    refusal = brokers.premium_request_refusal(uid, tier)
+    if refusal:
+        await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
         return
     rid = db.create_premium_request(uid, tier_requested=tier)
     # notify admin

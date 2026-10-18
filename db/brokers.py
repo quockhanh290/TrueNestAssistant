@@ -4,6 +4,8 @@ from .core import connect, _now
 import config
 import json
 import uuid
+from normalize import normalize_phone
+from .validate import FieldError
 
 
 
@@ -210,9 +212,8 @@ def _set_tier(broker_id, tier, days=30, stack=False, path=None):
                 out.update(converted_from_tier=cur_tier,
                            converted_days_left=days_left,
                            converted_credit_days=credit)
-    limit = config.FREE_LISTING_LIMIT if tier == "free" else 0  # 0 = unlimited
     update_broker(broker_id, path=path, tier=tier,
-                  tier_expires_at=exp, listing_limit=limit)
+                  tier_expires_at=exp, listing_limit=0)
     out["expires_at"] = exp
     return out
 
@@ -323,6 +324,80 @@ def get_broker_phone(broker_id, path=None):
     """Broker's saved phone, or None."""
     b = get_broker(broker_id, path=path)
     return b.get("phone") if b else None
+
+
+def update_broker_contact(broker_id, field, value, path=None):
+    """Validate and store one broker contact field shared by bot and web."""
+    if field not in {"name", "phone", "zalo", "facebook", "pronoun"}:
+        raise FieldError(field, "unknown_field")
+    if not isinstance(value, str) and value is not None:
+        raise FieldError(field, "bad_type")
+    text = (value or "").strip()
+    if field in {"phone", "zalo"}:
+        if field == "zalo" and text.lower() in {"xóa", "xoa", "xoa zalo"}:
+            update_broker(broker_id, path=path, zalo=None)
+            return None
+        phones = normalize_phone(text)
+        if not phones:
+            raise FieldError(field, "bad_phone")
+        update_broker(broker_id, path=path, **{field: phones[0]})
+        return None
+    if field == "name":
+        if not text:
+            raise FieldError(field, "required")
+        if len(text) > 50:
+            raise FieldError(field, "out_of_range")
+        update_broker(broker_id, path=path, name=text, display_name=text)
+        return None
+    if field == "pronoun" and text not in {"anh", "chị"}:
+        raise FieldError(field, "invalid_choice")
+    if field == "facebook" and (not text or len(text) > 200):
+        raise FieldError(field, "required" if not text else "out_of_range")
+    update_broker(broker_id, path=path, **{field: text})
+
+
+def broker_display_name(broker):
+    """One display-name fallback for profile pages and bot messages."""
+    broker = broker or {}
+    return broker.get("display_name") or broker.get("name") or ""
+
+
+def profile_listing_counts(broker_id, path=None):
+    """Profile counts based on the same non-deleted listing set everywhere."""
+    from .listings import LISTING_STATUSES, list_broker_listings
+    from utils import PROFILE_ACTIVE_STATUSES
+    active = list_broker_listings(broker_id, limit=10000, offset=0,
+                                  statuses=PROFILE_ACTIVE_STATUSES, path=path)
+    total = list_broker_listings(broker_id, limit=10000, offset=0,
+                                 statuses=tuple(s for s in LISTING_STATUSES
+                                                if s != "deleted"), path=path)
+    return {"active": len(active), "total": len(total)}
+
+
+def premium_request_refusal(broker_id, tier, path=None):
+    """Return the same refusal payload for either premium entry point."""
+    if tier not in {"pro", "max"}:
+        return {"kind": "bad_tier", "text_vi": "Gói nâng cấp không hợp lệ."}
+    if TIER_ORDER.get(tier, 0) <= TIER_ORDER.get(get_tier(broker_id, path=path), 0):
+        return {"kind": "not_upgrade", "text_vi": "Gói này không cao hơn gói anh/chị đang dùng."}
+    if get_pending_premium_request(broker_id, path=path):
+        return {"kind": "pending_exists", "text_vi": "Yêu cầu nâng cấp đang chờ duyệt."}
+    return None
+
+
+def plan_cards():
+    """The one plan catalogue consumed by bot and mini app."""
+    transfer = []
+    if config.PAYMENT_BANK:
+        transfer.append(f"🏦 {config.PAYMENT_BANK}")
+    if config.PAYMENT_MOMO:
+        transfer.append(f"📱 MoMo: {config.PAYMENT_MOMO}")
+    transfer_info = "\n".join(transfer) if transfer else "Chưa cài thông tin chuyển khoản"
+    return [
+        {"tier": "free", "price_vnd": 0, "benefits_vi": ["Không giới hạn số tin", "Quản lý tin/khách cơ bản", "Chọn tin thủ công cho khách", "Viết bài Việt + Anh"], "transfer_info": transfer_info},
+        {"tier": "pro", "price_vnd": TIER_PRICE_VND["pro"], "benefits_vi": ["Auto-match tin cho khách", "Tìm kiếm bằng ngôn ngữ tự nhiên", "Viết bài 5 ngôn ngữ", "Lịch xem, mẫu tin nhắn, hoa hồng"], "transfer_info": transfer_info},
+        {"tier": "max", "price_vnd": TIER_PRICE_VND["max"], "benefits_vi": ["Tất cả của Pro", "Match liên broker", "Thống kê chi tiết"], "transfer_info": transfer_info},
+    ]
 
 
 def set_broker_phone(broker_id, phone, path=None):
