@@ -370,16 +370,20 @@ class TestTodayApi(PendingMixin, LinhFlowTest):
         self.assertIn("Monarchy", v0["listing_title"])
         self.assertEqual(v0["status"], "scheduled")
 
-    async def test_followups_are_urgent_or_quiet_for_five_days(self):
+    async def test_followups_are_urgent_or_silent_more_than_three_days(self):
         uid = self.broker()
         urgent = db.create_client(uid, name="Gấp", urgency="urgent")
         quiet = db.create_client(uid, name="Im", urgency="normal")
         fresh = db.create_client(uid, name="Mới", urgency="normal")
+        recently_contacted = db.create_client(uid, name="Vừa liên hệ", urgency="normal")
         done = db.create_client(uid, name="Xong", urgency="urgent")
         db.update_client(done, status="rented")
         conn = db.connect()
-        conn.execute("UPDATE clients SET updated_at = ? WHERE id = ?",
-                     (time.time() - 6 * DAY, quiet))
+        now = time.time()
+        conn.execute("UPDATE clients SET last_contact_at = ?, updated_at = ? WHERE id = ?",
+                     (now - 4 * DAY, now, quiet))
+        conn.execute("UPDATE clients SET last_contact_at = ?, updated_at = ? WHERE id = ?",
+                     (now, now - 6 * DAY, recently_contacted))
         conn.commit()
         conn.close()
         data = self.today(uid)
@@ -387,16 +391,17 @@ class TestTodayApi(PendingMixin, LinhFlowTest):
         self.assertIn(urgent, ids)
         self.assertIn(quiet, ids)
         self.assertNotIn(fresh, ids)
+        self.assertNotIn(recently_contacted, ids)
         self.assertNotIn(done, ids)
         q = [f for f in data["followups"] if f["id"] == quiet][0]
-        self.assertEqual(q["days_since_update"], 6)
+        self.assertEqual(q["days_since_update"], 4)
         self.assertEqual(set(q), {"id", "name", "summary", "urgency",
                                   "days_since_update"})
         for i in range(12):
             db.create_client(uid, name=f"G{i}", urgency="urgent")
         self.assertEqual(len(self.today(uid)["followups"]), 10)
 
-    async def test_stale_listing_count_uses_freshness_window(self):
+    async def test_stale_listing_count_uses_fourteen_day_confirmation_window(self):
         uid = self.broker()
         old = self.listing(uid)["id"]
         self.listing(uid)
@@ -405,12 +410,12 @@ class TestTodayApi(PendingMixin, LinhFlowTest):
         # confirmation), not updated_at, which moves on any edit
         conn.execute("UPDATE tg_listings SET updated_at = ?, confirmed_at = ?"
                      " WHERE id = ?",
-                     (time.time() - 8 * DAY, time.time() - 8 * DAY, old))
+                     (time.time() - 15 * DAY, time.time() - 15 * DAY, old))
         conn.commit()
         conn.close()
         data = self.today(uid)
         self.assertEqual(data["stale_listings"],
-                         {"count": 1, "window_days": 7})
+                         {"count": 1, "window_days": 14})
 
     async def test_broker_a_never_sees_broker_b(self):
         a, b = self.broker(), self.broker()

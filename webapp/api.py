@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
+import db.today as today  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
 import config  # noqa: E402
@@ -914,10 +915,6 @@ def admin_list_reports(broker_id):
 
 
 # ---------------------------------------------------------------- today
-FOLLOWUP_QUIET_DAYS = 5
-FOLLOWUP_MAX = 10
-
-
 def get_today(broker_id):
     """GET /api/today — the mini app's home screen in one call.
 
@@ -973,27 +970,22 @@ def get_today(broker_id):
             "status": v.get("status"),
         })
 
-    # -- clients to follow up: open + (urgent or quiet > 5 days)
+    # -- shared Today rules: urgent or quiet > 3 days since last contact
     now = _time.time()
     followups = []
-    for c in db.followup_clients(broker_id, quiet_days=FOLLOWUP_QUIET_DAYS,
-                                 limit=FOLLOWUP_MAX):
+    for c in today.followup_clients_for(broker_id):
+        contact_at = c.get("last_contact_at") or c.get("created_at") or now
         followups.append({
             "id": c["id"],
             "name": c.get("name") or "—",
             "summary": api2._client_summary(c)["req_summary"],
             "urgency": c.get("urgency"),
-            "days_since_update": int(max(0, now - (c.get("updated_at")
-                                                   or now)) // 86400),
+            "days_since_update": int(max(0, now - contact_at) // 86400),
         })
 
-    # -- active listings not refreshed within the freshness window
-    window = utils.FRESHNESS_WINDOW_DAYS
-    cutoff = now - window * 86400
-    active = db.list_broker_listings(
-        broker_id, limit=10000, offset=0,
-        statuses=utils.PROFILE_ACTIVE_STATUSES)
-    stale = sum(1 for l in active if (db.confirmed_ts(l) or 0) < cutoff)
+    # -- shared Today rule: published and unconfirmed for more than 14 days
+    window = today.REFRESH_AFTER_DAYS
+    stale = len(today.listings_to_refresh(broker_id, limit=None))
 
     # -- counts: same db calls (and limits) as the single APIs
     status_counts = db.listing_status_counts(broker_id)
