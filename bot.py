@@ -15,6 +15,7 @@ import asyncio
 import logging
 import random
 import time
+import datetime
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
 from telegram.error import BadRequest
@@ -24,6 +25,7 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
     MessageHandler,
+    TypeHandler,
     filters,
 )
 
@@ -52,6 +54,8 @@ import feat_premium
 import feat_referral
 import feat_sendclient
 import feat_shares
+import feat_reminders
+from db import vntime
 import hints
 from utils import (
     MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -69,6 +73,43 @@ logging.basicConfig(level=logging.INFO)
 # httpx INFO includes full Bot API URLs (and therefore the bot token).
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("linh")
+_last_seen_writes = {}
+
+
+async def record_last_seen(update, context):
+    """Persist a message activity marker at most once per ten minutes."""
+    try:
+        user = update.effective_user
+        if not user:
+            return
+        now = vntime.now()
+        now_ts = vntime.to_ts(now)
+        if now_ts - _last_seen_writes.get(user.id, 0) < 600:
+            return
+        _last_seen_writes[user.id] = now_ts
+        with db.connect() as conn:
+            conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = ?", (now_ts, user.id))
+            conn.commit()
+    except Exception:
+        log.debug("last seen marker failed", exc_info=True)
+
+
+async def _outbox_poller(ctx):
+    try:
+        await feat_match.process_outbox_notifications(ctx)
+    except Exception as e:
+        log.warning("outbox poller failed: %s", e)
+
+
+def register_jobs(app):
+    app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
+    app.job_queue.run_daily(feat_shares.purge_expired_share_bookings_job,
+                            time=feat_shares.retention_job_time(), name="purge_share_bookings")
+    app.job_queue.run_repeating(feat_reminders.reminder_tick, interval=300, first=20,
+                                name="reminder_tick", job_kwargs={"misfire_grace_time": 120})
+    app.job_queue.run_daily(feat_reminders.purge_reminder_log_job,
+                            time=datetime.time(3, 20, tzinfo=vntime.VN_TZ),
+                            name="purge_reminder_log")
 
 HELP_TEXT = (
     "📖 <b>HƯỚNG DẪN SỬ DỤNG</b>\n\n"
@@ -1404,6 +1445,7 @@ def main():
     _lock = _single_instance_lock()  # noqa: F841 — keep socket open
     db.init_db()
     app = Application.builder().token(config.BOT_TOKEN).build()
+    app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-1)
     app.add_handler(CommandHandler("start", cmd_start))
@@ -1435,16 +1477,7 @@ def main():
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     app.add_handler(MessageHandler(filters.PHOTO, feat_intake.on_photo))
     app.add_error_handler(on_error)
-    # Poller: send queued webapp notifications (e.g. slot reopened alerts).
-    # Runs every 30s; cheap no-op when outbox is empty.
-    async def _outbox_poller(ctx):
-        try:
-            await feat_match.process_outbox_notifications(ctx)
-        except Exception as e:
-            log.warning("outbox poller failed: %s", e)
-    app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
-    app.job_queue.run_daily(feat_shares.purge_expired_share_bookings_job,
-                            time=feat_shares.retention_job_time(), name="purge_share_bookings")
+    register_jobs(app)
     log.info("Linh is running…")
     app.run_polling()
 

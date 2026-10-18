@@ -1,0 +1,44 @@
+import pytest
+import asyncio
+import sqlite3
+
+import db
+from feat_reminders import ReminderSender
+from reminder_helpers import FakeBot, create_broker, make_now
+
+
+def test_a_broker_with_no_row_gets_new_prefs_on(tmp_path):
+    path = str(tmp_path / "prefs.db")
+    db.init_db(path)
+    prefs = db.get_notify_prefs(999999, path=path)
+    for key in ("notify_viewing", "notify_digest", "notify_followup"):
+        assert prefs[key] is True
+
+
+def test_pages_more_contains_new_preference_descriptions():
+    text = open("webapp/static/v2/pages-more.js", encoding="utf-8").read()
+    keys = ["notify_viewing", "notify_digest", "notify_followup"]
+    assert keys
+    assert all(key in text for key in keys)
+
+
+@pytest.mark.parametrize("pref", ["notify_viewing", "notify_digest", "notify_followup"])
+def test_a_disabled_reminder_preference_sends_nothing_and_is_recorded(tmp_path, monkeypatch, pref):
+    path = str(tmp_path / (pref + ".db"))
+    db.init_db(path)
+    create_broker(path, 100)
+    db.set_notify_pref(100, pref, False, path=path)
+    monkeypatch.setattr(db.core.config, "DB_PATH", path)
+    bot = FakeBot()
+    result = asyncio.run(ReminderSender(bot).send("x", 100, [(pref, "w")], "hello",
+                                                   pref=pref, now=make_now(2026, 10, 18, 10, 0)))
+    assert result == "skipped_pref"
+    assert not bot.calls
+    with sqlite3.connect(path) as conn:
+        assert conn.execute("SELECT status FROM reminder_log").fetchone()[0] == "skipped_pref"
+
+
+@pytest.mark.xfail(reason="hand-off: webapp/api_clients_deals.py label dictionary is owned by another worker")
+def test_web_preferences_labels_need_three_reminder_entries():
+    text = open("webapp/api_clients_deals.py", encoding="utf-8").read()
+    assert all(key in text for key in ("notify_viewing", "notify_digest", "notify_followup"))

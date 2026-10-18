@@ -1,0 +1,137 @@
+"""Shared reminder sender and five-minute dispatcher."""
+import argparse
+import asyncio
+import datetime as dt
+import inspect
+import logging
+
+from telegram import InlineKeyboardButton
+from telegram.error import Forbidden
+
+import db
+from db import remindlog, vntime
+
+import feat_remind_viewings
+import feat_remind_digests
+import feat_remind_backlog
+
+log = logging.getLogger("linh")
+
+HANDLERS = [
+    ("viewings", feat_remind_viewings.run),
+    ("digests", feat_remind_digests.run),
+    ("backlog", feat_remind_backlog.run),
+]
+
+
+class ReminderSender:
+    def __init__(self, bot, dry_run=False):
+        self.bot = bot
+        self.dry_run = dry_run
+        self.planned = []
+
+    async def send(self, kind, broker_id, keys, text, markup=None, pref=None,
+                   max_attempts=1, parse_mode="HTML", on_sent=None, now=None):
+        now = now or vntime.now()
+        now_ts = vntime.to_ts(now)
+        if self.dry_run:
+            if pref:
+                db.get_notify_prefs(broker_id)[pref]
+            buttons = []
+            if markup:
+                for row in markup.inline_keyboard:
+                    buttons.extend({"label": b.text, "callback_data": b.callback_data} for b in row)
+            self.planned.append({"kind": kind, "broker_id": broker_id, "keys": keys,
+                                 "text": text, "buttons": buttons})
+            return "planned"
+        if pref and not db.get_notify_prefs(broker_id)[pref]:
+            for ref_id, window_key in keys:
+                remindlog.record_skip(kind, ref_id, window_key, broker_id,
+                                      "skipped_pref", now_ts)
+            return "skipped_pref"
+        entries = [(kind, ref_id, window_key) for ref_id, window_key in keys]
+        claimed = (remindlog.claim(kind, keys[0][0], keys[0][1], broker_id,
+                                   now_ts, max_attempts) if len(keys) == 1
+                   else remindlog.claim_many(entries, broker_id, now_ts))
+        if not claimed:
+            return "duplicate"
+        try:
+            await self.bot.send_message(broker_id, text, reply_markup=markup,
+                                        parse_mode=parse_mode)
+        except Forbidden:
+            for ref_id, window_key in keys:
+                remindlog.mark_skipped(kind, ref_id, window_key, "skipped_blocked")
+            return "skipped_blocked"
+        except Exception as exc:
+            for ref_id, window_key in keys:
+                remindlog.mark_failed(kind, ref_id, window_key, str(exc))
+            return "failed"
+        for ref_id, window_key in keys:
+            remindlog.mark_sent(kind, ref_id, window_key, now_ts)
+        if on_sent:
+            result = on_sent()
+            if inspect.isawaitable(result):
+                await result
+        return "sent"
+
+    def once(self, kind, ref_id, window_key, now=None):
+        now = now or vntime.now()
+        if self.dry_run:
+            return not remindlog.exists(kind, ref_id, window_key)
+        if not remindlog.claim(kind, ref_id, window_key, 0, vntime.to_ts(now)):
+            return False
+        remindlog.mark_sent(kind, ref_id, window_key, vntime.to_ts(now))
+        return True
+
+
+def in_quiet_hours(now):
+    local = now.astimezone(vntime.VN_TZ)
+    return local.hour < 8 or local.hour >= 21
+
+
+def off_button(pref):
+    return InlineKeyboardButton("Tắt loại này", callback_data="notify:off:" + pref)
+
+
+def three_day_bucket(day):
+    return (day - dt.date(2026, 1, 1)).days // 3
+
+
+async def reminder_tick(ctx, now=None):
+    now = now or vntime.now()
+    rs = ReminderSender(ctx.bot)
+    for name, handler in HANDLERS:
+        try:
+            await handler(rs, now)
+        except Exception:
+            log.exception("reminder handler failed: %s", name)
+
+
+async def purge_reminder_log_job(ctx):
+    remindlog.purge_older_than(90, vntime.to_ts(vntime.now()))
+
+
+async def _dry_run(now):
+    rs = ReminderSender(None, dry_run=True)
+    for name, handler in HANDLERS:
+        try:
+            await handler(rs, now)
+        except Exception:
+            log.exception("reminder handler failed: %s", name)
+    for item in rs.planned:
+        print(item)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--now")
+    args = parser.parse_args(argv)
+    if not args.dry_run:
+        parser.error("--dry-run is required")
+    now = dt.datetime.fromisoformat(args.now).astimezone(vntime.VN_TZ) if args.now else vntime.now()
+    asyncio.run(_dry_run(now))
+
+
+if __name__ == "__main__":
+    main()

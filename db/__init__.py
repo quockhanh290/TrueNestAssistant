@@ -35,6 +35,11 @@ from .core import (
     init_db,
 )
 
+from .remindlog import (
+    active_broker_ids, claim, claim_many, exists, mark_failed, mark_sent,
+    mark_skipped, purge_older_than, record_skip, sent_since,
+)
+
 from .brokers import (
     ENTERPRISE_LISTING_THRESHOLD,
     TIER_ORDER,

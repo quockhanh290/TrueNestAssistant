@@ -274,6 +274,21 @@ CREATE TABLE IF NOT EXISTS share_bookings (
 );
 CREATE INDEX IF NOT EXISTS idx_sharebookings_token ON share_bookings(token);
 CREATE INDEX IF NOT EXISTS idx_sharebookings_broker ON share_bookings(broker_id);
+
+CREATE TABLE IF NOT EXISTS reminder_log (
+    kind TEXT NOT NULL,
+    ref_id TEXT NOT NULL,
+    window_key TEXT NOT NULL,
+    broker_id INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    error TEXT NOT NULL DEFAULT '',
+    created_at REAL NOT NULL,
+    sent_at REAL,
+    UNIQUE (kind, ref_id, window_key)
+);
+CREATE INDEX IF NOT EXISTS idx_reminder_log_broker_kind_sent
+    ON reminder_log(broker_id, kind, sent_at);
 """
 
 
@@ -313,6 +328,7 @@ def init_db(path=None):
         _migrate_listing_reports(conn)
         _migrate_referrals(conn)
         _migrate_listings_confirmed_at(conn)
+        _migrate_broker_last_seen_at(conn)
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
@@ -729,13 +745,17 @@ def _migrate_match_waitlist(conn):
     )
 
 
-NOTIFY_PREFS =("notify_match", "notify_quality", "notify_trial", "notify_booking")
+NOTIFY_PREFS =("notify_match", "notify_quality", "notify_trial", "notify_booking",
+                "notify_viewing", "notify_digest", "notify_followup")
 
 NOTIFY_PREF_LABELS = {
     "notify_match": "Lead phù hợp",
     "notify_quality": "Chất lượng tin",
     "notify_trial": "Lượt dùng thử",
     "notify_booking": "Khách đặt lịch",
+    "notify_viewing": "Nhắc lịch xem",
+    "notify_digest": "Bản tin sáng, trưa, tối",
+    "notify_followup": "Nhắc việc tồn (khách, tin cũ)",
 }
 
 
@@ -747,6 +767,13 @@ def _migrate_broker_notify_prefs(conn):
             conn.execute(
                 f"ALTER TABLE brokers ADD COLUMN {pref} INTEGER NOT NULL DEFAULT 1"
             )
+
+
+def _migrate_broker_last_seen_at(conn):
+    """Add the cheap message-activity timestamp for reminder audiences."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
+    if "last_seen_at" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN last_seen_at REAL")
 
 
 def _migrate_refresh_reputation(conn):

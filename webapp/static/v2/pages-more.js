@@ -291,7 +291,10 @@
     notify_match: ['users', 'Khi có khách của broker khác khớp căn của bạn', 'blue'],
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ', 'orange'],
     notify_trial: ['tag', 'Nhắc trước khi lượt thử miễn phí hết', 'purple'],
-    notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ', 'green']
+    notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ', 'green'],
+    notify_viewing: ['calendar', 'Nhắc lịch xem nhà sắp tới', 'green'],
+    notify_digest: ['calendar', 'Bản tin tóm tắt sáng, trưa và tối', 'green'],
+    notify_followup: ['calendar', 'Nhắc khách và tin cũ cần xử lý', 'green']
   };
   var PREF_LABELS = {
     notify_match: 'Lead phù hợp',
