@@ -1,0 +1,131 @@
+"""Regression contracts omitted from the first write-route test pass.
+
+Each test includes an in-process mutation check: the named guard must fail
+when its old behaviour is patched back, without changing production files.
+"""
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import json
+from datetime import datetime
+from unittest.mock import patch
+
+import config
+import db
+from db import vntime
+from test_backend_hardening import A, HTTPCase, snapshot
+
+
+class TestMoreWriteRoutes(HTTPCase):
+    def listing_body(self, **extra):
+        body = {"fields": {"price_vnd": 12_000_000, "district": "son tra"}}
+        body.update(extra)
+        return body
+
+    def test_importing_create_routes_first_has_vntime(self):
+        """Mutation red: ``del api2.vntime`` makes this fresh-start guard red."""
+        code = (
+            "import db; db.init_db(); from webapp import api_clients_deals as a; "
+            "db.get_or_create_broker(1, 'a', 'A'); "
+            "print(a.create_viewing_api(1, {'client_name':'C','date':'2026-11-02','time':'10:00'})[1]); "
+            "print(a.create_deal_api(1, {'client_name':'C','commission_amount':'15tr'}, require_client=True)[1])"
+        )
+        with tempfile.TemporaryDirectory(prefix="tn_vntime_") as td:
+            env = os.environ.copy()
+            env["BOT_DB_PATH"] = os.path.join(td, "fresh.db")
+            run = subprocess.run([sys.executable, "-c", code], cwd=os.path.dirname(os.path.dirname(__file__)),
+                                 env=env, text=True, capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotIn("AttributeError", run.stderr + run.stdout)
+
+    def test_rate_cap_has_no_spam_strike(self):
+        """Mutation red: patching ``count_recent_listings`` to zero admits #11."""
+        db.get_or_create_broker(A, "a", "A")
+        for _ in range(10):
+            status, body = self.req("POST", "/api/listings", self.listing_body())
+            self.assertEqual(status, 201, body)
+        status, body = self.req("POST", "/api/listings", self.listing_body())
+        self.assertEqual((status, body["error"]), (429, "rate_limited"))
+        conn = self.raw()
+        self.assertEqual(conn.execute("SELECT count(*) FROM spam_strikes WHERE broker_id=?", (A,)).fetchone()[0], 0)
+        conn.close()
+        with patch.object(db, "count_recent_listings", return_value=0):
+            status, _ = self.req("POST", "/api/listings", self.listing_body())
+            self.assertNotEqual(status, 429, "mutation must turn test_rate_cap_has_no_spam_strike red")
+
+    def test_viewing_vietnam_window_and_wall_clock(self):
+        """Mutation red: replacing ``vntime.to_ts`` with UTC conversion changes stored epoch."""
+        now = time.time()
+        for seconds, expected in ((-240, 201), (-360, 400), (365 * 86400 - 60, 201), (365 * 86400 + 60, 400)):
+            status, body = self.req("POST", "/api/viewings", {"client_name": "C", "scheduled_at": now + seconds})
+            self.assertEqual(status, expected, body)
+        status, body = self.req("POST", "/api/viewings", {"client_name": "C", "date": "2026-11-02", "time": "10:00"})
+        self.assertEqual(status, 201, body)
+        self.assertEqual(db.get_viewing(body["id"])["scheduled_at"], vntime.to_ts(datetime(2026, 11, 2, 10, 0)))
+        status, body = self.req("POST", "/api/viewings", {"client_name": "C", "date": "2026-11-02", "time": "10:00+00:00"})
+        self.assertEqual((status, body.get("reason")), (400, "bad_date"), body)
+
+    def test_deleted_listing_targets_are_404_and_write_nothing(self):
+        """Mutation red: ownership patched to ignore listing status admits deleted targets."""
+        db.get_or_create_broker(A, "a", "A")
+        lid = db.create_listing(A, raw_text="x", parsed={"price_vnd": 12_000_000, "district": "Sơn Trà"})
+        cid = db.create_client(A, name="C")
+        db.set_listing_status(lid, "deleted")
+        for path, payload in (
+            ("/api/listings", self.listing_body(duplicate_action="link", duplicate_of=lid)),
+            ("/api/viewings", {"client_id": cid, "listing_ids": [lid], "scheduled_at": time.time() + 3600}),
+            ("/api/deals", {"client_id": cid, "listing_id": lid, "commission_amount": "15tr"}),
+        ):
+            before = snapshot(self.path)
+            status, body = self.req("POST", path, payload)
+            self.assertEqual(status, 404, body)
+            self.assertEqual(snapshot(self.path), before)
+
+    def test_catalog_aliases_and_original_location_names(self):
+        """Mutation red: returning input from catalog_location leaves ascii Sơn Trà unnormalised."""
+        for ward in ("An Hải Bắc", "An Hải Nam", "An Hải", "An Thượng"):
+            status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": ward}})
+            self.assertEqual(status, 201, body)
+            self.assertEqual(db.get_listing(body["id"])["parsed"]["ward"], ward)
+        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "son tra"}})
+        self.assertEqual(db.get_listing(body["id"])["parsed"]["district"], "Sơn Trà")
+        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": "zzz"}})
+        self.assertEqual((status, body.get("reason")), (400, "not_in_catalog"), body)
+
+    def test_new_catalog_keeps_every_old_area_and_street_name(self):
+        """Mutation red: deleting an old location string from the new catalog fails containment."""
+        old = subprocess.check_output(["git", "show", "HEAD:data/locations.json"], text=True, encoding="utf-8")
+        old_data = json.loads(old)
+        new_text = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "locations.json"), encoding="utf-8").read()
+        old_names = []
+        for district in old_data["districts"]:
+            for area in district.get("areas", []):
+                old_names.append(area["name"])
+                old_names.extend(area.get("streets", []))
+        missing = [name for name in old_names if name not in new_text]
+        self.assertEqual(missing, [], missing[:20])
+
+    def test_w1_w2_w4_and_w5_w6_multi_field_contracts(self):
+        """Mutation red: alias/no-change handling removed adds an event on identical PUT."""
+        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 8, "district": "zzz", "bedrooms": "x"}})
+        self.assertEqual({x["field"] for x in body["fields"]}, {"price_vnd", "district", "bedrooms"})
+        self.assertEqual(body["suggested_value"], 8_000_000)
+        lid = db.create_listing(A, raw_text="x", parsed={"price_vnd": 12_000_000, "district": "Sơn Trà"})
+        status, _ = self.req("PUT", "/api/listing/" + lid, {"fields": {"furnished": "full"}})
+        self.assertEqual(status, 200)
+        before = self.raw().execute("SELECT count(*) FROM tg_events WHERE listing_id=?", (lid,)).fetchone()[0]
+        status, _ = self.req("PUT", "/api/listing/" + lid, {"fields": {"furnished": "full"}})
+        after = self.raw().execute("SELECT count(*) FROM tg_events WHERE listing_id=?", (lid,)).fetchone()[0]
+        self.assertEqual((status, after), (200, before))
+        cid = db.create_client(A, name="C", requirements={"district": "Sơn Trà"})
+        status, _ = self.req("PUT", "/api/client/" + cid, {"fields": {"district": "son tra"}})
+        self.assertEqual(status, 200)
+        status, body = self.req("POST", "/api/viewings", {"client_name": "C", "received": 1, "also_bad": 2, "scheduled_at": time.time()+3600})
+        self.assertEqual({x["field"] for x in body["fields"]}, {"received", "also_bad"})
+        status, body = self.req("POST", "/api/deals", {"client_name": "C", "commission_amount": 8, "received": 1, "also_bad": 2})
+        self.assertEqual({x["field"] for x in body["fields"]}, {"received", "also_bad"})
+        status, body = self.req("POST", "/api/deals", {"client_name": "C", "commission_amount": 8})
+        self.assertEqual((status, body.get("field"), body.get("suggested_value")), (400, "commission_amount", 8_000_000), body)

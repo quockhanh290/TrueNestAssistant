@@ -182,6 +182,19 @@ def deal_exists(broker_id, client_id, listing_id, path=None):
         return n > 0
 
 
+def recent_duplicate_deal_id(broker_id, client_id, listing_id, path=None):
+    """The duplicate that would block a new deal, if any."""
+    if not client_id or not listing_id:
+        return None
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT id FROM deals WHERE broker_id=? AND client_id=? AND listing_id=?"
+            " AND created_at > ? ORDER BY created_at DESC LIMIT 1",
+            (broker_id, client_id, listing_id, _now() - DUPLICATE_DEAL_WINDOW_S),
+        ).fetchone()
+        return row["id"] if row else None
+
+
 def suggested_deal_pairs(broker_id, path=None):
     """Candidate (client, listing) pairs for deal entry.
 

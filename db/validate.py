@@ -12,6 +12,9 @@ catch writes that bypass this module (scripts, DB Browser).
 import math
 import datetime as _dt
 import re
+import json
+import os
+import unicodedata
 
 # epoch seconds between 2000-01-01 and 2100-01-01: a millisecond timestamp
 # or a bare small number is a bug, not a time
@@ -170,6 +173,59 @@ def choice(value, field, allowed):
     return value
 
 
+def catalog_location(value, field):
+    """Return the catalog spelling for a district/ward, or reject it.
+
+    The small, versioned locations catalog is deliberately used here instead
+    of the parser: structured writes from both the bot and web must obey the
+    same rule.
+    """
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str):
+        raise FieldError(field, "not_in_catalog")
+    def norm(text):
+        text = unicodedata.normalize("NFD", text.strip())
+        text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+        return text.replace("đ", "d").replace("Đ", "D").lower()
+    try:
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                            "data", "locations.json")
+        with open(path, encoding="utf-8") as fh:
+            catalog = json.load(fh)
+        names = []
+        for district in catalog.get("districts", []):
+            names.append(district.get("name", ""))
+            names.extend(area.get("name", "") for area in district.get("areas", []))
+        names.extend(area.get("name", "") for area in catalog.get("new_wards_2025", []))
+        for ward in catalog.get("new_wards_2025", []):
+            names.extend(item.get("name", "")
+                         for item in ward.get("absorbed", []))
+        names.extend(area.get("name", "") for area in catalog.get("non_ward_areas", []))
+        # 1/1/2025 merger names are intentionally accepted as historical
+        # spellings, even when they occur only in the catalogue notes.
+        for district in catalog.get("districts", []):
+            for area in district.get("areas", []):
+                note = area.get("status_2024", "")
+                names.extend(re.findall(
+                    r"(?:phường|xã)\s+(.+?)(?=\s+(?:từ|lập|còn)\b|\s*\(|$)",
+                    note, flags=re.IGNORECASE))
+        # A few transition spellings occur only in these metadata notes.
+        for ward in catalog.get("new_wards_2025", []):
+            for item in ward.get("absorbed", []):
+                note = item.get("note", "")
+                names.extend(re.findall(
+                    r"(?:phường|xã)\s+(.+?)(?=\s+(?:từ|lập|còn)\b|\s*\(|$)",
+                    note, flags=re.IGNORECASE))
+    except (OSError, ValueError):
+        names = []
+    wanted = norm(value)
+    for name in names:
+        if norm(name) == wanted:
+            return name
+    raise FieldError(field, "not_in_catalog")
+
+
 def listing_value(field, value, *, property_types, furnishing_values,
                   balcony_directions):
     """Validate and normalize one canonical listing value.
@@ -189,10 +245,13 @@ def listing_value(field, value, *, property_types, furnishing_values,
     if field == "price_vnd":
         amount = number(money=True)
         if 0 <= amount < 1_000:
-            raise FieldError(field, "price_maybe_millions")
+            raise FieldError(field, "price_maybe_millions", int(amount * 1_000_000))
         if not 1_000_000 <= amount <= 200_000_000:
             raise FieldError(field, "out_of_range")
         return amount
+
+    if field in ("district", "ward"):
+        return catalog_location(value, field)
 
     if field in ("bedrooms", "bathrooms"):
         amount = number("not_an_integer")

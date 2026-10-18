@@ -273,6 +273,8 @@ ROUTES = [
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
+    Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
+          idempotent=True),
     Route("POST", "/api/listings/parse",
           lambda r: api2.parse_text_api("listing", r.body.get("text"))),
     Route("GET", "/api/listing/{listing}",
@@ -324,7 +326,7 @@ ROUTES = [
     Route("GET", "/api/clients",
           lambda r: api2.list_clients_api(r.broker, status=r.q.get("status"), q=r.q.get("q"))),
     Route("POST", "/api/clients",
-          lambda r: api2.create_client_api(r.broker, r.body)),
+          lambda r: api2.create_client_api(r.broker, r.body), idempotent=True),
     Route("POST", "/api/clients/parse",
           lambda r: api2.parse_text_api("client", r.body.get("text"))),
     Route("GET", "/api/client/{client}/matches",
@@ -342,11 +344,12 @@ ROUTES = [
     Route("GET", "/api/viewings", lambda r: api2.list_viewings_api(
           r.broker, scope=r.q.get("scope", "upcoming"))),
     Route("POST", "/api/viewings",
-          lambda r: api2.create_viewing_api(r.broker, r.body)),
+          lambda r: api2.create_viewing_api(r.broker, r.body), idempotent=True),
     Route("GET", "/api/deals",
           lambda r: api2.list_deals_api(r.broker, month=r.q.get("month"),
                                         months=r.q.get("months"))),
-    Route("POST", "/api/deals", lambda r: api2.create_deal_api(r.broker, r.body)),
+    Route("POST", "/api/deals", lambda r: api2.create_deal_api(
+          r.broker, r.body, require_client=True, route_status=201), idempotent=True),
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
     Route("GET", "/api/templates", lambda r: api2.templates_api(

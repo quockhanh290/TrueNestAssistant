@@ -5,9 +5,14 @@ All functions return (dict, http_status) tuples.
 """
 import os
 import time
+import datetime as _dt
+import write_core
+from normalize import normalize_phone
 
 import db
+from db import vntime
 import utils
+import config
 from db.validate import choice
 from utils import CLIENT_STATUS_LABEL
 
@@ -199,10 +204,13 @@ def get_client_api(broker_id, client_id):
 def create_client_api(broker_id, data):
     """POST /api/clients — create a client."""
     data = data or {}
+    if not isinstance(data.get("name", ""), str):
+        raise db.FieldError("name", "bad_type")
     name = (data.get("name") or "").strip()
     if not name:
-        return {"error": "name_required",
-                "error_vi": "Vui lòng nhập tên khách"}, 400
+        raise db.FieldError("name", "required")
+    if len(name) > 100:
+        raise db.FieldError("name", "out_of_range")
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "district", "property_type",
                "move_in_date", "pets", "lease_months"}
@@ -220,22 +228,35 @@ def create_client_api(broker_id, data):
     if br not in (None, ""):
         req["bedrooms"] = br
     if data.get("district"):
+        if not isinstance(data["district"], str):
+            raise db.FieldError("district", "bad_type")
         req["district"] = data["district"].strip()
     if data.get("property_type"):
+        if not isinstance(data["property_type"], str):
+            raise db.FieldError("property_type", "bad_type")
         req["property_type"] = data["property_type"].strip()
     for key in ("move_in_date", "pets", "lease_months"):
         if key in data:
             req[key] = data[key]
+    raw = (data.get("requirements_raw") or "").strip()
+    if len(raw) > 2000:
+        raise db.FieldError("requirements_raw", "out_of_range")
+    if not isinstance(data.get("phone", ""), str):
+        raise db.FieldError("phone", "bad_type")
+    phone = (data.get("phone") or "").strip()
+    if phone:
+        phones = normalize_phone(phone)
+        if not phones:
+            raise db.FieldError("phone", "bad_phone")
+        phone = phones[0]
     cid = db.create_client(
         broker_id,
-        name=name,
-        phone=(data.get("phone") or "").strip(),
-        requirements_raw=(data.get("requirements_raw") or "").strip(),
+        name=name, phone=phone, requirements_raw=raw,
         requirements=req,
         urgency=data.get("urgency") or "normal",
         status="new",
     )
-    return {"id": cid}, 200
+    return {"id": cid, "client": get_client_api(broker_id, cid)[0]}, 201
 
 
 def update_client_api(broker_id, client_id, fields):
@@ -243,8 +264,10 @@ def update_client_api(broker_id, client_id, fields):
     c = db.get_client(client_id)
     if not c or c.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
+    if "notes" in (fields or {}):
+        raise db.FieldError("notes", "use_notes_route")
     allowed = {"name", "phone", "requirements_raw", "status",
-               "urgency", "notes", "budget_min", "budget_max",
+               "urgency", "budget_min", "budget_max",
                "bedrooms", "district", "property_type", "move_in_date",
                "pets", "lease_months"}
     unknown = set(fields or {}) - allowed
@@ -255,9 +278,36 @@ def update_client_api(broker_id, client_id, fields):
     clean = dict(fields or {})
     if not clean:
         return {"error": "no_fields"}, 400
-    if not db.update_client(client_id, broker_id=broker_id, **clean):
+    if "name" in clean:
+        if not isinstance(clean["name"], str):
+            raise db.FieldError("name", "bad_type")
+        clean["name"] = (clean["name"] or "").strip()
+        if not clean["name"]:
+            raise db.FieldError("name", "required")
+        if len(clean["name"]) > 100:
+            raise db.FieldError("name", "out_of_range")
+    if "phone" in clean:
+        if not isinstance(clean["phone"], str):
+            raise db.FieldError("phone", "bad_type")
+        clean["phone"] = (clean["phone"] or "").strip()
+        if clean["phone"]:
+            phones = normalize_phone(clean["phone"])
+            if not phones:
+                raise db.FieldError("phone", "bad_phone")
+            clean["phone"] = phones[0]
+    if "requirements_raw" in clean and len((clean["requirements_raw"] or "")) > 2000:
+        raise db.FieldError("requirements_raw", "out_of_range")
+    if "district" in clean:
+        from db.validate import catalog_location
+        clean["district"] = catalog_location(clean["district"], "district")
+    changed = {k: v for k, v in clean.items() if c.get(k) != v}
+    if not changed:
+        return {"updated": [], "client": get_client_api(broker_id, client_id)[0]}, 200
+    if not db.update_client(client_id, broker_id=broker_id, **changed):
         return {"error": "not_found"}, 404
-    return {"ok": True}, 200
+    if "status" in changed:
+        db.touch_contact(client_id, broker_id=broker_id)
+    return {"updated": list(changed), "client": get_client_api(broker_id, client_id)[0]}, 200
 
 
 def add_client_note_api(broker_id, client_id, note):
@@ -279,17 +329,50 @@ def create_viewing_api(broker_id, data):
     data = data or {}
     # A viewing without a time used to be stored at "now"; the app always
     # sends one, so a missing time is a client bug -> 400 (17/10/2026)
+    data = data or {}
+    unknown = set(data) - {"client_id", "client_name", "listing_ids", "date", "time", "scheduled_at", "notes"}
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
+    if not isinstance(data.get("client_name", ""), str):
+        raise db.FieldError("client_name", "bad_type")
+    if not data.get("client_id") and not (data.get("client_name") or "").strip():
+        raise db.FieldError("client_id", "required")
     if data.get("scheduled_at") in (None, ""):
-        raise db.FieldError("scheduled_at", "required")
-    vid = db.create_viewing(
-        broker_id,
-        client_id=data.get("client_id"),
+        if not (data.get("date") and data.get("time")):
+            raise db.FieldError("scheduled_at", "required")
+        try:
+            wall = _dt.datetime.fromisoformat(f"{data['date']}T{data['time']}")
+            if wall.tzinfo is not None:
+                raise ValueError
+            scheduled_at = vntime.to_ts(wall)
+        except (TypeError, ValueError):
+            raise db.FieldError("scheduled_at", "bad_date") from None
+    else:
+        scheduled_at = data.get("scheduled_at")
+    from db.validate import to_epoch
+    scheduled_at = to_epoch(scheduled_at, "scheduled_at")
+    now = time.time()
+    if scheduled_at < now - 300:
+        raise db.FieldError("scheduled_at", "in_the_past")
+    if scheduled_at > now + 365 * 86400:
+        raise db.FieldError("scheduled_at", "too_far")
+    if not isinstance(data.get("client_name", ""), str) or len((data.get("client_name") or "").strip()) > 100:
+        raise db.FieldError("client_name", "out_of_range")
+    if not isinstance(data.get("notes", ""), str) or len((data.get("notes") or "").strip()) > 1000:
+        raise db.FieldError("notes", "out_of_range")
+    result = write_core.schedule_viewing(
+        broker_id, client_id=data.get("client_id"),
         client_name=(data.get("client_name") or "").strip(),
-        listing_ids=data.get("listing_ids") or [],
-        scheduled_at=data.get("scheduled_at"),
-        notes=(data.get("notes") or "").strip(),
-    )
-    return {"id": vid}, 200
+        listing_ids=data.get("listing_ids") or [], scheduled_at=scheduled_at,
+        notes=(data.get("notes") or "").strip())
+    if not result.get("ok"):
+        return {"error": "not_found"}, 404
+    warnings = []
+    for other in db.viewings_between(broker_id, scheduled_at - 3600, scheduled_at + 3600):
+        if other.get("id") != result["viewing_id"]:
+            warnings.append({"code": "time_overlap", "viewing_id": other["id"]})
+    return {"id": result["viewing_id"], "scheduled_at": scheduled_at, "warnings": warnings}, 201
 
 
 def _listing_title(row):
@@ -422,32 +505,60 @@ def list_deals_api(broker_id, month=None, months=None):
     }, 200
 
 
-def create_deal_api(broker_id, data):
+def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
     """POST /api/deals — record a deal/commission."""
     data = data or {}
-    raw = data.get("commission_amount")
-    if raw in (None, "", 0):
-        amount = 0          # deal without an amount yet, as before
-    elif isinstance(raw, (int, float)) and not isinstance(raw, bool):
-        amount = float(raw)
-    else:
-        # typed text goes through the same reader as the bot's commission
-        # step: "15tr5" = 15,5 triệu; an ambiguous amount is refused, never
-        # stored as 0 or as a shortened number
-        from db import money
-        amount = money.parse_money(str(raw))
-        if not amount:
-            return {"error": "bad_amount",
-                    "error_vi": "Số tiền chưa rõ, vd: 15tr, 15tr5, 500k"}, 400
-    did = db.create_deal(
-        broker_id,
-        client_id=data.get("client_id"),
-        client_name=(data.get("client_name") or "").strip(),
-        listing_id=data.get("listing_id"),
-        commission_vnd=amount,
-        notes=(data.get("notes") or "").strip(),
-    )
-    return {"id": did}, 200
+    data = data or {}
+    unknown = set(data) - {"client_id", "client_name", "listing_id", "commission_amount", "closed_at", "closed_date", "notes"}
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
+    if not isinstance(data.get("client_name", ""), str):
+        raise db.FieldError("client_name", "bad_type")
+    if require_client and not data.get("client_id") and not (data.get("client_name") or "").strip():
+        raise db.FieldError("client_id", "required")
+    if not isinstance(data.get("client_name", ""), str) or len((data.get("client_name") or "").strip()) > 100:
+        raise db.FieldError("client_name", "out_of_range")
+    if not isinstance(data.get("notes", ""), str) or len((data.get("notes") or "").strip()) > 1000:
+        raise db.FieldError("notes", "out_of_range")
+    closed_at = data.get("closed_at")
+    if closed_at in (None, "") and data.get("closed_date") not in (None, ""):
+        try:
+            wall = _dt.datetime.fromisoformat(data["closed_date"])
+            if wall.tzinfo is not None:
+                raise ValueError
+            closed_at = vntime.to_ts(wall)
+        except (TypeError, ValueError):
+            raise db.FieldError("closed_date", "bad_date") from None
+    if closed_at not in (None, ""):
+        from db.validate import to_epoch
+        closed_at = to_epoch(closed_at, "closed_at")
+        if closed_at > time.time():
+            raise db.FieldError("closed_at", "too_far")
+    try:
+        result = write_core.record_deal(
+            broker_id, client_id=data.get("client_id"), client_name=(data.get("client_name") or "").strip(),
+            listing_id=data.get("listing_id"), commission_vnd=data.get("commission_amount"),
+            closed_at=closed_at, notes=(data.get("notes") or "").strip())
+    except db.FieldError as exc:
+        if require_client:
+            if exc.field == "commission_vnd":
+                raise db.FieldError("commission_amount", exc.reason,
+                                    exc.suggested_value)
+            raise
+        return {"error": "bad_amount"}, 400
+    if result.get("kind") == "duplicate_deal":
+        return {"error": "duplicate_deal", "existing_id": db.recent_duplicate_deal_id(
+            broker_id, data.get("client_id"), data.get("listing_id"))}, 409
+    deal = result["deal"]
+    db.queue_notification("deal_fee_instructions", payload={"broker_id": broker_id, "deal_id": result["deal_id"]})
+    import feat_payment
+    fee = feat_payment.platform_fee_for(deal.get("commission_vnd"))
+    return {"id": result["deal_id"], "commission_vnd": deal.get("commission_vnd"),
+            "fee": {"platform_fee_vnd": fee, "paid": False,
+                    "bank": config.PAYMENT_BANK, "momo": config.PAYMENT_MOMO,
+                    "transfer_note": result["deal_id"][-6:]},
+            "client_status": "rented" if data.get("client_id") else None}, route_status
 
 
 # ---------------------------------------------------------------- broker profile

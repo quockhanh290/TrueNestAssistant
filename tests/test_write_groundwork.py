@@ -54,9 +54,11 @@ class TestWriteGroundwork(unittest.TestCase):
 
     def test_client_notes_and_new_fields_round_trip(self):
         cid = db.create_client(1, name="A", requirements={"move_in_date": "2026-11-01", "pets": "1 mèo", "lease_months": 12})
-        self.assertTrue(db.update_client(cid, broker_id=1, notes="ghi chú"))
+        self.assertTrue(db.add_note(cid, "ghi chú", broker_id=1))
         row = db.get_client(cid, broker_id=1)
-        self.assertEqual((row["notes"], row["move_in_date"], row["pets"], row["lease_months"]), ("ghi chú", "2026-11-01", "1 mèo", 12))
+        self.assertIn("ghi chú", row["notes"])
+        self.assertEqual((row["move_in_date"], row["pets"], row["lease_months"]),
+                         ("2026-11-01", "1 mèo", 12))
 
     def test_client_detail_exposes_empty_new_fields_as_null(self):
         from api_clients_deals import get_client_api
@@ -223,9 +225,6 @@ class TestWriteGroundwork(unittest.TestCase):
                 self.assertEqual(post("stale"), 400); self.assertEqual(calls, [1, 1, 1])
             finally:
                 srv.shutdown(); srv.server_close()
-
-    def test_no_production_route_is_idempotent_in_round_a(self):
-        self.assertFalse(any(route.idempotent for route in server.ROUTES))
 
     def test_too_large_json_body_is_413_before_the_handler(self):
         calls = []

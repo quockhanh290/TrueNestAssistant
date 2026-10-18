@@ -34,6 +34,7 @@ import tempfile
 import threading
 import time
 import unittest
+import uuid
 from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -132,7 +133,7 @@ class HTTPCase(DBCase):
         self._p_dev.stop()
         super().tearDown()
 
-    def req(self, method, path, body=None, broker=A, raw=None, auth=True):
+    def req(self, method, path, body=None, broker=A, raw=None, auth=True, key=None):
         """(status, parsed JSON or text). status 'CLOSED' when the server
         dropped the connection without answering."""
         if auth:
@@ -141,8 +142,10 @@ class HTTPCase(DBCase):
             None if body is None else json.dumps(body).encode())
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
         try:
-            conn.request(method, path, body=data,
-                         headers={"Content-Type": "application/json"})
+            headers = {"Content-Type": "application/json"}
+            if method == "POST" and key is not False:
+                headers["Idempotency-Key"] = key or uuid.uuid4().hex
+            conn.request(method, path, body=data, headers=headers)
             r = conn.getresponse()
             txt = r.read().decode("utf-8", "replace")
         except (http.client.RemoteDisconnected, ConnectionError) as e:
@@ -541,12 +544,13 @@ class TestOwnershipMatrix(HTTPCase):
                         {"client_id": ids[A]["client"],
                          "listing_ids": [ids[A]["listing"]],
                          "scheduled_at": time.time() + 7200}, broker=A)
-        self.assertEqual(s, 200, d)
+        self.assertEqual(s, 201, d)
+        fresh_client = db.create_client(A, name="Khách deal mới")
         s, d = self.req("POST", "/api/deals",
-                        {"client_id": ids[A]["client"],
+                        {"client_id": fresh_client,
                          "listing_id": ids[A]["listing"],
                          "commission_amount": "15tr"}, broker=A)
-        self.assertEqual(s, 200, d)
+        self.assertEqual(s, 201, d)
 
 
 # ================================================== 4. types at the db layer
@@ -615,7 +619,8 @@ class TestTypesThroughHttp(HTTPCase):
         p = db.get_listing(lid)["parsed"]
         self.assertEqual(p["price_vnd"], 12_000_000)
         self.assertIs(p["pet_friendly"], False)
-        self.assertEqual(p["deposit"], 2.0)
+        self.assertEqual(p["deposit_months"], 2.0)
+        self.assertNotIn("deposit", p)
 
     def test_notify_switch_false_as_text_turns_it_off(self):
         db.get_or_create_broker(A, "a", "A")

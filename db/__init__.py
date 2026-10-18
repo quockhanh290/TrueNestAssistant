@@ -142,6 +142,7 @@ from .deals import (
     create_deal,
     deal_month_summaries,
     deal_exists,
+    recent_duplicate_deal_id,
     deals_closed_between,
     delete_deal,
     get_deal,

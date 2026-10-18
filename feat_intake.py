@@ -133,6 +133,10 @@ async def _flush_after(uid, ctx):    # Wait until the buffer deadline passes (ex
             break
         await asyncio.sleep(min(wait + 0.5, 5))
     buf = _buffers.get(uid)
+    if buf and buf.get("web_photo_target"):
+        _buffers.pop(uid, None)
+        await _flush_web_photo_target(uid, buf, ctx)
+        return
     if not buf or (not buf["texts"] and not buf["photos"]):
         if buf and buf.get("guided"):
             # Guided photo step: picking photos often takes longer than
@@ -231,6 +235,56 @@ async def stray_confirm_yes(update, ctx):
     db.update_listing(listing_id, photo_file_ids=photos)
     await q.edit_message_text(
         f"Đã thêm ảnh vào tin rồi anh ✓ 📸 (tổng {len(photos)} ảnh)")
+
+
+async def start_photos_for_listing(update, ctx, uid, listing_id):
+    """Arm the next incoming photos for an owned pending web listing."""
+    listing = db.get_listing(listing_id)
+    if (not listing or listing.get("broker_id") != uid
+            or listing.get("status") == "deleted"):
+        await update.message.reply_text("Không tìm thấy tin này hoặc tin không thuộc về anh.")
+        return
+    p = listing.get("parsed") or {}
+    label = p.get("building_name") or p.get("district") or listing_id
+    await _disarm_web_photo_target(ctx, uid)
+    # The deadline is checked on every incoming photo; no second collection
+    # timer is needed alongside the normal COLLECT_WINDOW buffer timer.
+    target = {"listing_id": listing_id, "expires_at": time.time() + 600}
+    ctx.user_data["web_photo_target"] = target
+    await update.message.reply_text(
+        f"Đang chờ ảnh cho tin <b>{html.escape(str(label))}</b>. Anh gửi ảnh ngay nhé 📸",
+        parse_mode="HTML")
+
+
+async def _disarm_web_photo_target(ctx, uid=None):
+    """Cancel a web-photo handoff and any not-yet-flushed batch."""
+    target = ctx.user_data.pop("web_photo_target", None)
+    if uid is not None:
+        buf = _buffers.get(uid)
+        if buf and buf.get("web_photo_target"):
+            _buffers.pop(uid, None)
+
+
+async def disarm_web_photo_target_on_command(update, ctx):
+    """Commands are an explicit exit from the mini-app photo handoff."""
+    await _disarm_web_photo_target(ctx, update.effective_user.id)
+
+
+async def _flush_web_photo_target(uid, buf, ctx):
+    """Commit one deep-link photo batch through the normal pending-info path."""
+    target = ctx.user_data.get("web_photo_target")
+    if not target or target.get("listing_id") != buf.get("listing_id"):
+        return
+    await _disarm_web_photo_target(ctx, uid)
+    listing = db.get_listing(buf["listing_id"])
+    if (not listing or listing.get("broker_id") != uid
+            or listing.get("status") == "deleted"):
+        await ctx.bot.send_message(buf["chat_id"], "Tin này không còn nữa.")
+        return
+    await _handle_photo_answer(
+        None, ctx, {"listing_id": listing["id"], "field": "photos",
+                    "remaining": []}, list(buf["photos"]),
+        "\n".join(x for x in buf.get("texts", []) if x))
 
 
 async def stray_confirm_new(update, ctx):
@@ -1204,6 +1258,20 @@ async def _flush_media_group(key, ctx):
             uid, buf, ctx,
             reply_to_message_id=entry.get("reply_to_message_id"))
         return
+    if entry.get("web_target"):
+        buf = _buffers.get(uid)
+        if not buf or not buf.get("web_photo_target"):
+            buf = {"texts": [], "photos": [], "deadline": time.time(),
+                   "chat_id": entry["chat_id"],
+                   "listing_id": entry.get("listing_id"),
+                   "web_photo_target": True}
+            _buffers[uid] = buf
+            asyncio.create_task(_flush_after(uid, ctx))
+        buf["photos"].extend(entry["photos"])
+        if entry["caption"]:
+            buf["texts"].append(entry["caption"])
+        buf["deadline"] = time.time() + COLLECT_WINDOW
+        return
     buf = _buffers.get(uid)
     if buf:
         buf["photos"].extend(entry["photos"])
@@ -1236,17 +1304,23 @@ async def _flush_media_group(key, ctx):
         asyncio.create_task(_flush_after(uid, ctx))
 
 
-async def _handle_photo_answer(update, ctx, awaiting, file_id, caption):
+async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     """User sent a photo while the bot was asking for missing photos:
     attach it to the pending listing instead of starting a new one."""
-    uid = update.effective_user.id
-    chat_id = update.effective_chat.id
+    uid = (update.effective_user.id if update else awaiting.get("uid"))
+    chat_id = (update.effective_chat.id if update else awaiting.get("chat_id"))
+    if uid is None:
+        uid = db.get_listing(awaiting["listing_id"]).get("broker_id")
+    if chat_id is None:
+        chat_id = uid
+    if isinstance(file_ids, str):
+        file_ids = [file_ids]
     listing_id = awaiting["listing_id"]
     listing = db.get_listing(listing_id)
     if not listing:
         ctx.user_data.pop("awaiting", None)
         return
-    photos = listing["photo_file_ids"] + [file_id]
+    photos = listing["photo_file_ids"] + list(file_ids)
     raw = listing["raw_text"]
     if caption:
         raw = (raw + "\n" + caption).strip()
@@ -1273,20 +1347,33 @@ async def _handle_photo_answer(update, ctx, awaiting, file_id, caption):
                            remaining=still[1:])
     else:
         ctx.user_data.pop("awaiting", None)
-        db.set_listing_status(listing_id, "submitted", changed_by="bot")
+        # Same finalisation primitive as every other bot/web submission.
+        write_core.submit_listing(uid, listing_id, changed_by="bot",
+                                  duplicate_action="new", check_missing=True)
         # Referral auto-check (same as final-submit path).
         try:
             from feat_referral import on_listing_submitted  # lazy
             await on_listing_submitted(ctx, uid)
         except Exception:
             log.warning("referral auto-check failed", exc_info=True)
-        await update.message.reply_text(
-            f"Đã nhận ảnh ✓ (tổng {len(photos)} ảnh)")
+        try:
+            import photos as _photos
+            token = getattr(config, "BOT_TOKEN", "")
+            if token:
+                asyncio.create_task(_upload_photos_and_check_dups(
+                    _photos, listing_id, list(file_ids), token, chat_id, uid, ctx,
+                    get_pronoun(uid)))
+        except Exception:
+            log.warning("R2 photo upload task failed to start for %s", listing_id,
+                        exc_info=True)
+        reply = (update.message.reply_text if update else
+                 lambda text, **kw: ctx.bot.send_message(chat_id, text, **kw))
+        await reply(f"Đã nhận {len(file_ids)} ảnh ✓ (tổng {len(photos)} ảnh)")
         from feat_write import _maybe_write_post_finish  # lazy: avoid cycle
         if await _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
             return
         await asyncio.sleep(0.5)
-        await update.message.reply_text(
+        await reply(
             "Xong! Em đã lưu tin rồi nhé ✓",
             reply_markup=MENU_KB,
         )
@@ -1312,15 +1399,45 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     mg_id = msg.media_group_id
     fwd_src = get_forward_source(msg)
 
-    # F0. forwarded photo → always a NEW listing import, bypasses all
-    # state routing (confirming/awaiting/guided). Each forward = 1 listing.
+    # F0. A forward is always a new import, even while a web target is armed.
     if fwd_src:
         if mg_id:
             await _handle_album_photo(update, ctx, uid, msg, file_id,
                                       caption, mg_id, fwd_src)
         else:
-            await _handle_single_photo(update, ctx, uid, msg, file_id,
-                                       caption)
+            await _handle_single_photo(update, ctx, uid, msg, file_id, caption)
+        return
+
+    # An explicit web deep link takes precedence over normal stray-photo
+    # heuristics, which only examine a recent listing.
+    target = ctx.user_data.get("web_photo_target")
+    if target:
+        if target.get("expires_at", 0) <= time.time():
+            await _disarm_web_photo_target(ctx, uid)
+            target = None
+    if target:
+        listing = db.get_listing(target.get("listing_id"))
+        if (not listing or listing.get("broker_id") != uid
+                or listing.get("status") == "deleted"):
+            ctx.user_data.pop("web_photo_target", None)
+            await update.message.reply_text("Tin này không còn nữa.")
+            return
+        target["expires_at"] = time.time() + 600
+        if mg_id:
+            await _handle_album_photo(update, ctx, uid, msg, file_id,
+                                      caption, mg_id, None, web_target=target)
+        else:
+            buf = _buffers.get(uid)
+            if not buf or not buf.get("web_photo_target"):
+                buf = {"texts": [], "photos": [], "deadline": time.time(),
+                       "chat_id": msg.chat.id, "listing_id": listing["id"],
+                       "web_photo_target": True}
+                _buffers[uid] = buf
+                asyncio.create_task(_flush_after(uid, ctx))
+            buf["photos"].append(file_id)
+            if caption:
+                buf["texts"].append(caption)
+            buf["deadline"] = time.time() + COLLECT_WINDOW
         return
 
     # 0. adding photos to an existing listing? (explicit mode)
@@ -1371,7 +1488,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
-                              mg_id, fwd_src):
+                               mg_id, fwd_src, web_target=None):
     """Collect one photo of an album (media group), debounced.
 
     Forwarded albums are flagged is_forward → _flush_media_group processes
@@ -1386,7 +1503,8 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
         entry = {"photos": [], "caption": "", "uid": uid,
                  "chat_id": msg.chat.id, "task": None,
                  "forward_source": fwd_src,
-                 "is_forward": bool(fwd_src),
+                 "is_forward": bool(fwd_src), "web_target": bool(web_target),
+                 "listing_id": (web_target or {}).get("listing_id"),
                  "reply_to_message_id": msg.message_id}
         _media_groups[key] = entry
     entry["photos"].append(file_id)

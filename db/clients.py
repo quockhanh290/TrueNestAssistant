@@ -5,7 +5,7 @@ import json
 import time
 import uuid
 
-from .validate import (to_number, client_money, iso_date, FieldError, choice,
+from .validate import (to_number, client_money, iso_date, catalog_location, FieldError, choice,
                        combined_field_error)
 
 
@@ -58,6 +58,21 @@ def _typed_requirements(r):
     if "bedrooms" in r:
         try:
             r["bedrooms"] = to_number(r["bedrooms"], "bedrooms")
+            if r["bedrooms"] is not None and (not r["bedrooms"].is_integer()
+                                                or not 0 <= r["bedrooms"] <= 10):
+                raise FieldError("bedrooms", "out_of_range")
+        except FieldError as e:
+            errors.append(e)
+    if "district" in r:
+        try:
+            r["district"] = catalog_location(r["district"], "district")
+        except FieldError as e:
+            errors.append(e)
+    if "property_type" in r and r["property_type"] not in (None, ""):
+        try:
+            import schema
+            r["property_type"] = choice(str(r["property_type"]).strip().lower(),
+                                         "property_type", schema.PROPERTY_TYPES)
         except FieldError as e:
             errors.append(e)
     if "move_in_date" in r:
@@ -246,6 +261,21 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     if "bedrooms" in fields:
         try:
             fields["bedrooms"] = to_number(fields["bedrooms"], "bedrooms")
+            if fields["bedrooms"] is not None and (not fields["bedrooms"].is_integer()
+                                                    or not 0 <= fields["bedrooms"] <= 10):
+                raise FieldError("bedrooms", "out_of_range")
+        except FieldError as e:
+            errors.append(e)
+    if "district" in fields:
+        try:
+            fields["district"] = catalog_location(fields["district"], "district")
+        except FieldError as e:
+            errors.append(e)
+    if "property_type" in fields and fields["property_type"] not in (None, ""):
+        try:
+            import schema
+            fields["property_type"] = choice(str(fields["property_type"]).strip().lower(),
+                                              "property_type", schema.PROPERTY_TYPES)
         except FieldError as e:
             errors.append(e)
     if "move_in_date" in fields:

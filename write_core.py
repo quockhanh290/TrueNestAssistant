@@ -53,6 +53,15 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=No
         db.update_listing(listing_id, missing_fields=stored_missing)
         if missing:
             db.set_listing_status(listing_id, "pending_info", changed_by=changed_by)
+            # Web listings have no photo upload in this round.  Preserve an
+            # explicit "link duplicate" choice even though missing photos
+            # prevent publication; the broker asked to keep this reference.
+            if duplicate_action == "link" and duplicate_of:
+                db.update_listing(listing_id, duplicate_of=duplicate_of)
+                return {"ok": True, "kind": "linked_duplicate",
+                        "listing_id": listing_id, "duplicate_of": duplicate_of,
+                        "missing_fields": missing, "submitted": False,
+                        "enqueue_referral_check": False}
             return {"ok": True, "kind": "pending_info", "listing_id": listing_id,
                     "missing_fields": missing, "submitted": False,
                     "enqueue_referral_check": False}
@@ -116,13 +125,16 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
 def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
                 commission_vnd=None, closed_at=None, notes=""):
     """Create a deal, close the client, and expose data for caller-owned UI."""
+    client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    # This mirrors the bot's deal flow: selected client profile wins over an
+    # omitted display name, so the denormalised deal remains readable.
+    client_name = client_name or (client.get("name", "") if client else "")
     deal_id = db.create_deal(broker_id, client_id=client_id, client_name=client_name,
                              listing_id=listing_id, commission_vnd=commission_vnd,
                              closed_at=closed_at, notes=notes)
     if not deal_id:
         return {"ok": False, "kind": "duplicate_deal", "deal_id": None,
                 "enqueue_deal_fee_instructions": False}
-    client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if client and client.get("status") != "rented":
         db.update_client(client_id, broker_id=broker_id, status="rented")
     deal = db.get_deal(deal_id)

@@ -125,6 +125,18 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await feat_intake.release_pending_steps(ctx, u.id, update.effective_chat.id)
     existing = db.get_broker(u.id)
     broker = db.get_or_create_broker(u.id, u.username, u.full_name)
+    # Mini-app pending listings hand photos back to the bot through this
+    # deliberately narrow start parameter.  The listing id itself is checked
+    # again in feat_intake, so an observed link cannot cross broker accounts.
+    start_arg = (ctx.args[0] if getattr(ctx, "args", None) else "")
+    if start_arg.startswith("photos_"):
+        listing_id = start_arg[len("photos_"):]
+        # Telegram start parameters cannot carry ':', while listing ids do.
+        if listing_id.startswith("tg_"):
+            listing_id = "tg:" + listing_id[3:]
+        await feat_intake.start_photos_for_listing(
+            update, ctx, u.id, listing_id)
+        return
     # Referral: /start ref_<inviter_id> from an invite link
     inviter_id = feat_referral.parse_start_referral(update, ctx)
     if inviter_id and not existing:
@@ -584,6 +596,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await react_heart(update.message)
     uid = update.effective_user.id
     text = update.message.text or ""
+    # Text leaves the explicit mini-app photo handoff before normal routing.
+    if ctx.user_data.get("web_photo_target"):
+        await feat_intake._disarm_web_photo_target(ctx, uid)
 
     # 0-. anti-spam: muted or banned users are blocked entirely
     blocked, block_msg = db.is_muted_or_banned(uid)
@@ -1378,6 +1393,8 @@ def main():
     _lock = _single_instance_lock()  # noqa: F841 — keep socket open
     db.init_db()
     app = Application.builder().token(config.BOT_TOKEN).build()
+    app.add_handler(MessageHandler(filters.COMMAND,
+                    feat_intake.disarm_web_photo_target_on_command), group=-1)
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("menu", cmd_menu))
     app.add_handler(CommandHandler("help", cmd_help))

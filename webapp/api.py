@@ -13,9 +13,7 @@ import db  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
 import config  # noqa: E402
-import db  # noqa: E402
-import utils  # noqa: E402
-import schema as master_schema  # noqa: E402
+import write_core  # noqa: E402
 
 
 # ---------------------------------------------------------------- helpers
@@ -118,8 +116,19 @@ def listing_detail(row):
         "quality_missing": missing,
         "quality_breakdown": master_schema.quality_breakdown(p, photo_count)[1],
         "schema_version": "1.0",
+        "photos_deep_link": _photos_deep_link(row["id"]),
     })
     return d
+
+
+def _photos_deep_link(listing_id):
+    """Telegram entry point for adding photos to a pending web listing."""
+    username = (getattr(config, "BOT_USERNAME", "") or "").strip().lstrip("@")
+    safe = str(listing_id).lower().replace(":", "_")
+    if not all(c.isascii() and (c.islower() or c.isdigit() or c == "_")
+               for c in safe):
+        safe = ""
+    return f"https://t.me/{username}?start=photos_{safe}" if username and safe else None
 
 
 # ---------------------------------------------------------------- endpoints
@@ -300,14 +309,30 @@ def update_listing(broker_id, listing_id, fields):
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(name, "unknown_field")
                                     for name in sorted(unknown)])
+    errors = []
+    normalized_fields = {}
     for name, value in (fields or {}).items():
+        key = master_schema.FIELD_ALIASES.get(name, name)
+        normalized_fields[key] = value
+    for name, value in normalized_fields.items():
         if name in EDITABLE_FIELDS and name not in ("description", "private_note"):
-            checked[name] = _check_parsed_value(name, value)
+            try:
+                checked[name] = _check_parsed_value(name, value)
+            except db.FieldError as exc:
+                errors.append(exc)
+    if errors:
+        from db.validate import combined_field_error
+        raise combined_field_error(errors)
+    parsed = row.get("parsed") or {}
     updated = []
-    for name, value in (fields or {}).items():
+    for name, value in normalized_fields.items():
         if name not in EDITABLE_FIELDS:
             continue
         value = checked.get(name, value)
+        key = master_schema.FIELD_ALIASES.get(name, name)
+        old = row.get("private_note") if name == "private_note" else parsed.get(key)
+        if old == value:
+            continue
         if name == "description":
             ok = db.update_listing_field(listing_id, "description", value,
                                          changed_by="webapp")
@@ -321,6 +346,64 @@ def update_listing(broker_id, listing_id, fields):
             updated.append(name)
     fresh = db.get_listing(listing_id)
     return {"updated": updated, "listing": listing_detail(fresh)}, 200
+
+
+def create_listing(broker_id, data):
+    """POST /api/listings through the shared Telegram submission workflow."""
+    data = data or {}
+    unknown = set(data) - {"fields", "duplicate_action", "duplicate_of"}
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
+    fields = data.get("fields")
+    if not isinstance(fields, dict):
+        raise db.FieldError("fields", "not_an_object")
+    allowed_fields = set(master_schema.MASTER_SCHEMA) | set(master_schema.FIELD_ALIASES)
+    errors = [db.FieldError(key, "unknown_field") for key in sorted(set(fields) - allowed_fields)]
+    errors.extend(db.FieldError(key, "required") for key in ("price_vnd", "district")
+                  if fields.get(key) in (None, ""))
+    normalized = {}
+    from db.listings import _check_parsed_value
+    for key, value in fields.items():
+        canonical = master_schema.FIELD_ALIASES.get(key, key)
+        if canonical not in master_schema.MASTER_SCHEMA:
+            continue
+        try:
+            normalized[canonical] = _check_parsed_value(canonical, value)
+        except db.FieldError as exc:
+            errors.append(exc)
+    if errors:
+        from db.validate import combined_field_error
+        raise combined_field_error(errors)
+    action = data.get("duplicate_action", "ask")
+    if action not in ("ask", "new", "link"):
+        raise db.FieldError("duplicate_action", "not_allowed")
+    if action == "link" and not data.get("duplicate_of"):
+        raise db.FieldError("duplicate_of", "required")
+    if db.requires_enterprise_tier(broker_id):
+        return {"error": "enterprise_required"}, 402
+    tier = db.get_tier(broker_id)
+    if db.count_recent_listings(broker_id, hours=1) >= config.RATE_LIMITS_PER_HOUR[tier]:
+        return {"error": "rate_limited"}, 429
+    fields = normalized
+    if not fields.get("primary_phone"):
+        fields["primary_phone"] = db.get_broker_phone(broker_id) or ""
+    result = write_core.submit_listing(
+        broker_id, raw_text="", photo_file_ids=[], parsed=fields,
+        content_hash=utils.content_hash_for_listing(
+            [json.dumps(fields, sort_keys=True, ensure_ascii=False)], []),
+        changed_by="webapp", duplicate_action=action,
+        duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
+    lid = result["listing_id"]
+    if result.get("enqueue_referral_check"):
+        db.queue_notification("referral_check", payload={"broker_id": broker_id})
+    listing = db.get_listing(lid)
+    score, _ = master_schema.quality_score(listing.get("parsed") or {},
+                                           len(listing.get("photo_file_ids") or []))
+    return {"id": lid, "status": listing.get("status"), "quality_score": score,
+             "missing_fields": listing.get("missing_fields") or [],
+             "photos_deep_link": _photos_deep_link(lid),
+             "listing": listing_detail(listing)}, 201
 
 
 def set_status(broker_id, listing_id, status):

@@ -20,9 +20,12 @@ def owner_of(kind, ident, path=None):
         return None
     conn = connect(path)
     try:
-        row = conn.execute(
-            f"SELECT broker_id FROM {table} WHERE {col} = ?", (ident,)
-        ).fetchone()
+        # A deleted listing is an audit record, never a usable target.  Keep
+        # this rule here so every authenticated web write gets the same 404.
+        sql = f"SELECT broker_id FROM {table} WHERE {col} = ?"
+        if kind == "listing":
+            sql += " AND status != 'deleted'"
+        row = conn.execute(sql, (ident,)).fetchone()
         return row[0] if row else None
     finally:
         conn.close()
