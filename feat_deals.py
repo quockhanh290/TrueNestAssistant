@@ -13,6 +13,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.deals as deal_rules
 import write_core
 from feat_clients import client_html, require_owned_client
 from db import money, vntime
@@ -56,19 +57,12 @@ def _fmt_money_full(v):
     return f"{int(v or 0):,}".replace(",", ".") + "đ"
 
 
-def _deal_line(d):
+def _deal_line(broker_id, d):
     dt = vntime.fmt(d["closed_at"], "%d/%m")
     lst = ""
-    if d.get("listing_id"):
-        l = db.get_listing(d["listing_id"])
-        if l:
-            p = l["parsed"]
-            br = p.get("bedrooms")
-            br_s = ("studio" if br == 0.0
-                    else (f"{int(br)}PN" if br else "?PN"))
-            loc = client_html(
-                p.get("building_name") or p.get("district") or "?")
-            lst = f"🏠 {br_s} {loc} - "
+    label = deal_rules.deal_listing_label(broker_id, d)
+    if label:
+        lst = f"🏠 {client_html(label)} - "
     cname = client_html(d.get("client_name") or "?")
     state = "✅" if d.get("paid") else ("⏳" if d.get("bill_sent_at") is not None else "🔴")
     return (f"{state} {dt} - {lst}👤 {cname} - "
@@ -97,15 +91,15 @@ async def cmd_commission(update, ctx):
 
 async def _send_commission(msg_or_q, uid, yyyymm, edit):
     pn = get_pronoun(uid)
-    start, end = _month_bounds(yyyymm)
-    deals = db.list_deals(uid, start, end)
-    total = sum(d["commission_vnd"] or 0 for d in deals)
+    summary = deal_rules.month_summary(uid, f"{yyyymm[:4]}-{yyyymm[4:]}")
+    deals = summary["deals"]
     lines = [f"💰 <b>{_fmt_month_vn(yyyymm)}</b>",
-             f"✅ {len(deals)} deal đã chốt",
-             f"💵 Tổng hoa hồng: {_fmt_money_full(total)}"]
+             f"✅ {summary['count']} deal đã chốt",
+             f"💵 Tổng hoa hồng: {_fmt_money_full(summary['total_commission_vnd'])}",
+             f"Phí sàn đã trả: {_fmt_money_full(summary['fee_paid_vnd'])} / còn nợ: {_fmt_money_full(summary['fee_owed_vnd'])}"]
     if deals:
         lines.append("\nChi tiết:")
-        lines += [_deal_line(d) for d in deals]
+        lines += [_deal_line(uid, d) for d in deals]
     else:
         lines.append(f"\n{pn.capitalize()} chưa có deal nào trong tháng này.")
     y, m = int(yyyymm[:4]), int(yyyymm[4:])
@@ -134,6 +128,11 @@ async def _send_commission(msg_or_q, uid, yyyymm, edit):
 async def cms_nav(update, ctx):
     q = update.callback_query
     await q.answer()
+    import db.gate as gate
+    if gate.feature_refusal(update.effective_user.id, "commission"):
+        import feat_premium
+        await feat_premium.send_gate(q, "commission", update.effective_user.id, edit=True)
+        return
     rest = q.data[len("cms:"):]
     yyyymm = _cur_yyyymm() if rest == "cur" else rest[2:]
     await _send_commission(q, update.effective_user.id, yyyymm, edit=True)
@@ -157,12 +156,8 @@ def _edit_field_from_callback(code):
                  if callback_code == code), None)
 
 
-def _deal_listing_label(deal):
-    listing = db.get_listing(deal.get("listing_id")) if deal.get("listing_id") else None
-    parsed = (listing or {}).get("parsed") or {}
-    bedrooms = parsed.get("bedrooms")
-    room = "Studio" if bedrooms == 0 else (f"{int(bedrooms)}PN" if bedrooms else "căn")
-    return f"{room} {client_html(parsed.get('building_name') or parsed.get('district') or '?')}"
+def _deal_listing_label(broker_id, deal):
+    return client_html(deal_rules.deal_listing_label(broker_id, deal) or "Không gắn căn")
 
 
 def _deal_refusal(kind):
@@ -184,7 +179,7 @@ async def deal_edit_card(update, ctx):
         await _edit_or_reply(q, _deal_refusal(preview["kind"]), MENU_KB)
         return
     deal = preview["deal"]
-    text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(deal)}\n"
+    text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(uid, deal)}\n"
             f"Hoa hồng: {fmt_price(deal.get('commission_vnd'))}\n"
             f"Phí sàn: {fmt_price(__import__('feat_payment').platform_fee_for(deal.get('commission_vnd')))}\n"
             f"Ngày chốt: {vntime.fmt(deal['closed_at'])}\n"
@@ -293,7 +288,7 @@ async def deal_delete_ask(update, ctx):
         return
     deal = result["deal"]
     import feat_payment
-    await _edit_or_reply(q, f"Xoá deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(deal)}, "
+    await _edit_or_reply(q, f"Xoá deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
                           f"hoa hồng {fmt_price(deal['commission_vnd'])}?\nPhí sàn "
                           f"{fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))} sẽ không còn phải trả, admin sẽ được báo.",
                           InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xoá", callback_data=f"deal:delok:{deal_id}"),
@@ -414,7 +409,7 @@ async def deal_pick(update, ctx):
     l = db.get_listing(listing_id) if listing_id else None
     if not c:
         return
-    if not l or l["broker_id"] != uid:
+    if not l or not deal_rules.usable_listing(uid, listing_id):
         await q.edit_message_text("Thông tin deal không còn hợp lệ.",
                                   reply_markup=MENU_KB)
         return
@@ -440,6 +435,7 @@ async def deal_pick_client(update, ctx):
     kb = [[InlineKeyboardButton(
         listing_line(l).splitlines()[0],
         callback_data=f"deal:ml:{l['id']}")] for l in listings]
+    kb.append([InlineKeyboardButton("Không gắn căn", callback_data="deal:ml:none")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
     await q.edit_message_text(
         f"Deal cho <b>{client_html(c.get('name'))}</b> — chọn tin:",
@@ -455,13 +451,13 @@ async def deal_pick_listing(update, ctx):
     listing_id = q.data[len("deal:ml:"):]
     c = await require_owned_client(q, ctx, uid, dn.get("client_id"),
                                    "deal_new") if dn else None
-    l = db.get_listing(listing_id)
+    l = None if listing_id == "none" else db.get_listing(listing_id)
     if not c:
         if not dn:
             await q.edit_message_text("Thông tin deal không còn hợp lệ.",
                                       reply_markup=MENU_KB)
         return
-    if not l or l["broker_id"] != uid:
+    if listing_id != "none" and (not l or not deal_rules.usable_listing(uid, listing_id)):
         await q.edit_message_text("Thông tin deal không còn hợp lệ.",
                                   reply_markup=MENU_KB)
         return
@@ -469,15 +465,15 @@ async def deal_pick_listing(update, ctx):
 
 
 async def _ask_deal_amount(msg_or_q, ctx, uid, c, l, edit):
-    p = l["parsed"]
+    p = (l or {}).get("parsed") or {}
     br = p.get("bedrooms")
     br_s = ("studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN"))
     loc = str(p.get("building_name") or p.get("district") or "?")
     ctx.user_data["adding_deal"] = {"client_id": c["id"],
-                                    "listing_id": l["id"],
+                                    "listing_id": l["id"] if l else None,
                                     "client_name": c.get("name") or ""}
     text = (f"Hoa hồng deal này bao nhiêu ạ? 🎉\n"
-            f"👤 {c.get('name') or '?'} — 🏠 {br_s} {loc}\n"
+            f"👤 {c.get('name') or '?'}" + (f" — 🏠 {br_s} {loc}" if l else " — Không gắn căn") + "\n"
             f"(vd: 15tr, hoặc gõ “bỏ qua”)")
     kb = InlineKeyboardMarkup([[
         InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")]])
@@ -507,6 +503,7 @@ async def _handle_add_deal(update, ctx, ad, text):
     pasted listing is not booked as a commission because it mentions 8tr."""
     uid = update.effective_user.id
     t = text.strip().lower()
+    plain_number = re.fullmatch(r"\d+(?:[.,]\d+)?", t)
     client_id = ad.get("client_id")
     c = await require_owned_client(update.message, ctx, uid, client_id,
                                    "adding_deal") if client_id else None
@@ -517,7 +514,7 @@ async def _handle_add_deal(update, ctx, ad, text):
         await update.message.reply_text("Ok, em không lưu deal này ạ.",
                                         reply_markup=MENU_KB)
         return True
-    if not _looks_like_amount(text):
+    if not _looks_like_amount(text) and not plain_number:
         if len(t) > _AMOUNT_MAX_LEN or "\n" in t:
             ctx.user_data.pop("adding_deal", None)
             await update.message.reply_text(
@@ -528,9 +525,12 @@ async def _handle_add_deal(update, ctx, ad, text):
             "Em chưa hiểu số tiền, anh nhập lại giúp em nhé? (vd: 15tr)")
         return True
     # db.money reads the WHOLE reply or nothing: "15tr5" is 15,5 triệu,
-    # and an ambiguous reply ("7.500.000k", "15") is asked again instead
-    # of being booked as a shortened number.
+    # and an ambiguous reply ("7.500.000k") is asked again instead of being
+    # booked as a shortened number.  A bare small number ("15") goes to the
+    # shared commission_money check, which asks "Ý anh là 15 triệu?" (RD D1).
     val = money.parse_money(text)
+    if val is None and plain_number:
+        val = float(t.replace(",", "."))
     # Let the shared validator give its precise retry prompt for zero instead
     # of treating it as an unreadable amount.
     if val is None and re.fullmatch(r"0+(?:[.,]0+)?(?:\s*(?:k|nghìn|ngàn|nghin|ngan))?", t):
@@ -555,6 +555,16 @@ async def _handle_add_deal(update, ctx, ad, text):
         else:
             message = "Số hoa hồng chưa đúng, anh nhập lại giúp em nhé."
         await update.message.reply_text(message)
+        return True
+    if result.get("kind") in ("client_match", "client_profile_required"):
+        await update.message.reply_text(result["text_vi"])
+        return True
+    if result.get("kind") in ("not_found", "client_cancelled"):
+        # Same refusal kinds as POST /api/deals (404 / 400); never "duplicate".
+        ctx.user_data.pop("adding_deal", None)
+        await update.message.reply_text(
+            result.get("text_vi") or "Thông tin deal không còn hợp lệ.",
+            reply_markup=MENU_KB)
         return True
     deal_id = result.get("deal_id")
     if not deal_id:

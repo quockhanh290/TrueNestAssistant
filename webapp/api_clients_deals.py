@@ -10,6 +10,8 @@ import write_core
 from normalize import normalize_phone
 
 import db
+import db.deals as deal_rules
+import db.gate as gate
 from db import vntime
 import utils
 import config
@@ -498,6 +500,10 @@ def list_deals_api(broker_id, month=None, months=None):
 
     month: "YYYY-MM" or None for current month.
     """
+    refusal = gate.feature_refusal(broker_id, "commission")
+    if refusal:
+        return {"error": refusal["kind"], "error_vi": refusal["text_vi"],
+                "feature": refusal["feature"], "required_tier": refusal["required_tier"]}, 403
     import datetime as _dt
     from db import vntime
     if months is not None:
@@ -518,7 +524,7 @@ def list_deals_api(broker_id, month=None, months=None):
         next_month = end_month.month + 1
         next_year = end_month.year + (1 if next_month > 12 else 0)
         next_month = 1 if next_month > 12 else next_month
-        by_month = db.deal_month_summaries(
+        by_month = deal_rules.deal_month_summaries(
             broker_id, vntime.to_ts(start_month_dt),
             vntime.to_ts(_dt.datetime(next_year, next_month, 1)))
         rows = {row["month"]: row for row in by_month}
@@ -533,28 +539,17 @@ def list_deals_api(broker_id, month=None, months=None):
             result.append(rows.get(key, {"month": key, "paid_count": 0,
                                          "paid_commission_vnd": 0,
                                          "owed_count": 0,
-                                         "owed_commission_vnd": 0}))
+                                         "owed_commission_vnd": 0,
+                                         "total_commission_vnd": 0,
+                                         "fee_paid_vnd": 0,
+                                         "fee_owed_vnd": 0}))
         return {"by_month": result}, 200
 
-    # month boundaries are Vietnam midnights, not the host's
-    if month:
-        try:
-            y, m = (int(x) for x in month.split("-"))
-            start = vntime.to_ts(_dt.datetime(y, m, 1))
-            # first day of next month
-            nm = m + 1
-            ny = y + (1 if nm > 12 else 0)
-            nm = nm if nm <= 12 else 1
-            end = vntime.to_ts(_dt.datetime(ny, nm, 1))
-        except (ValueError, TypeError):
-            return {"error": "bad_month"}, 400
-    else:
-        now = vntime.now()
-        start = vntime.to_ts(_dt.datetime(now.year, now.month, 1))
-        end = time.time() + 86400
-
-    deals = db.list_deals(broker_id, start_ts=start, end_ts=end, limit=100)
-    total = 0
+    try:
+        summary = deal_rules.month_summary(broker_id, month)
+    except ValueError:
+        return {"error": "bad_month"}, 400
+    deals = summary["deals"]
     closed = []
     negotiating = []
     for d in deals:
@@ -573,17 +568,16 @@ def list_deals_api(broker_id, month=None, months=None):
             "can_edit": not paid and d.get("bill_sent_at") is None,
             "bill_pending": d.get("bill_sent_at") is not None,
         }
-        listing = db.get_listing(d.get("listing_id")) if d.get("listing_id") else None
-        item["listing_title"] = (_listing_title({"parsed": listing.get("parsed") or {}})
-                                 if listing and listing.get("broker_id") == broker_id else None)
+        item["listing_title"] = deal_rules.deal_listing_label(broker_id, d) or None
         if paid:
             closed.append(item)
-            total += amt
         else:
             negotiating.append(item)
     return {
-        "month_total": total,
-        "month": month or vntime.now().strftime("%Y-%m"),
+        "month_total": summary["total_commission_vnd"],
+        "fee_paid_vnd": summary["fee_paid_vnd"],
+        "fee_owed_vnd": summary["fee_owed_vnd"],
+        "month": summary["month"],
         "closed": closed,
         "negotiating": negotiating,
     }, 200
@@ -617,8 +611,6 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
     if closed_at not in (None, ""):
         from db.validate import to_epoch
         closed_at = to_epoch(closed_at, "closed_at")
-        if closed_at > time.time():
-            raise db.FieldError("closed_at", "too_far")
     try:
         result = write_core.record_deal(
             broker_id, client_id=data.get("client_id"), client_name=(data.get("client_name") or "").strip(),
@@ -633,6 +625,14 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
         return {"error": "bad_amount"}, 400
     if result.get("kind") == "client_cancelled":
         return {"error": result["kind"], "error_vi": result["text_vi"]}, 400
+    if result.get("kind") in ("client_match", "client_profile_required"):
+        return {"error": result["kind"], "error_vi": result["text_vi"],
+                "candidates": [{"id": c["id"], "name": c.get("name") or "—",
+                                "phone": c.get("phone") or "", "status": c.get("status"),
+                                "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"), c.get("status"))}
+                               for c in result["candidates"]]}, 409
+    if result.get("kind") == "not_found":
+        return {"error": "not_found"}, 404
     if result.get("kind") == "duplicate_deal":
         return {"error": "duplicate_deal", "existing_id": db.recent_duplicate_deal_id(
             broker_id, data.get("client_id"), data.get("listing_id"))}, 409

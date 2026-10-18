@@ -178,9 +178,18 @@ class TestClientFlowFixes(LinhFlowTest):
         self.assertIsNone(db.create_viewing(
             intruder, client_id=cid, client_name="Khách A",
             listing_ids=[listing["id"]], scheduled_at=time.time() - 3600))
-        self.assertIsNone(db.create_deal(
+        # RD D4: a foreign client is "not found", never folded into the
+        # duplicate (None) answer.  The only production caller,
+        # write_core.record_deal, turns it into kind "not_found".
+        with self.assertRaises(LookupError):
+            db.create_deal(
+                intruder, client_id=cid, client_name="Khách A",
+                listing_id=listing["id"], commission_vnd=15_000_000)
+        import write_core
+        self.assertEqual(write_core.record_deal(
             intruder, client_id=cid, client_name="Khách A",
-            listing_id=listing["id"], commission_vnd=15_000_000))
+            listing_id=listing["id"], commission_vnd=15_000_000)["kind"], "not_found")
+        self.assertEqual(db.list_deals(intruder), [])
 
         # Legacy/corrupt rows can still exist: feedback may finish the viewing,
         # but must not touch or start client feedback for another broker.

@@ -40,6 +40,7 @@ class TestReadRoutes(HTTPCase):
         import datetime as dt
         from db import vntime
         self.world()
+        db.update_broker(A, tier="pro")
         now = vntime.now()
         current = dt.datetime(now.year, now.month, 10)
         previous = dt.datetime(now.year if now.month > 1 else now.year - 1,
@@ -56,7 +57,10 @@ class TestReadRoutes(HTTPCase):
             status, single = self.req("GET", "/api/deals?month=" + row["month"])
             self.assertEqual(status, 200, single)
             self.assertEqual(row["paid_count"], len(single["closed"]))
-            self.assertEqual(row["paid_commission_vnd"], single["month_total"])
+            # RD: the headline is every closed deal, not only paid fees.
+            self.assertEqual(row["total_commission_vnd"], single["month_total"])
+            self.assertEqual(row["paid_commission_vnd"], sum(
+                d["commission_vnd"] for d in single["closed"]))
             self.assertEqual(row["owed_count"], len(single["negotiating"]))
             self.assertEqual(row["owed_commission_vnd"], sum(
                 d["commission_vnd"] for d in single["negotiating"]))
@@ -66,7 +70,9 @@ class TestReadRoutes(HTTPCase):
 
     def test_enriched_reads_and_booking_list_are_owned_and_side_effect_free(self):
         ids = self.world()
-        db.update_broker(A, tier="pro", tier_expires_at=time.time() - 1)
+        # Set the required tier before the snapshot: an expired Pro tier is
+        # deliberately normalised to free by the gate on first access.
+        db.update_broker(A, tier="pro")
         db.create_share_booking(ids[A]["share"], A, "Lan", "0901",
                                 listing_id=ids[A]["listing"],
                                 preferred_date="2026-10-18", note="Buổi chiều")

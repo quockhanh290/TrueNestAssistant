@@ -9,6 +9,9 @@ from .validate import to_epoch, commission_money
 from .validate import FieldError
 import json
 import time
+import datetime as _dt
+from . import vntime
+from .gate import usable_listing
 
 
 class DealConflictError(RuntimeError):
@@ -83,12 +86,26 @@ def deals_closed_between(broker_id, start_ts, end_ts, path=None):
 DUPLICATE_DEAL_WINDOW_S = 30 * 86400
 
 
-def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
-                commission_vnd=None, closed_at=None, notes="", path=None):
-    now = _now()
+def deal_field_values(commission_vnd, closed_at=None):
+    """Validate and normalise the typed deal fields (bot and web, RD).
+
+    Runs before any client lookup so a bad amount or date is always the
+    first refusal, whichever side the deal comes from.  Returns
+    ``(commission_vnd, closed_at)`` or raises ``FieldError``."""
     # "15tr5" goes through the same money reader as the bot's commission step
     commission_vnd = commission_money(commission_vnd)
     closed_at = to_epoch(closed_at, "closed_at")
+    # Deals are dated in Vietnam wall time.  A time later today is valid;
+    # only a *future Vietnam date* is refused.
+    if closed_at is not None and vntime.from_ts(closed_at).date() > vntime.today():
+        raise FieldError("closed_at", "too_far")
+    return commission_vnd, closed_at
+
+
+def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
+                commission_vnd=None, closed_at=None, notes="", path=None):
+    now = _now()
+    commission_vnd, closed_at = deal_field_values(commission_vnd, closed_at)
     with closing(connect(path)) as conn:
         # Serialize the ownership/dedup check with the insert.  This protects
         # against both forged callers and two rapid commission submissions.
@@ -101,7 +118,7 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
             if not owned:
                 conn.rollback()
                 conn.close()
-                return None
+                raise LookupError("client_not_found")
         if client_id and listing_id:
             duplicate = conn.execute(
                 "SELECT 1 FROM deals WHERE broker_id = ? AND client_id = ?"
@@ -124,6 +141,37 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
         conn.commit()
         conn.close()
         return deal_id
+
+
+def _month_bounds(month=None):
+    """Vietnam-calendar bounds and canonical ``YYYY-MM`` for a month."""
+    if month is None:
+        wall = vntime.now()
+        year, number = wall.year, wall.month
+    else:
+        try:
+            year, number = (int(part) for part in month.split("-"))
+            _dt.datetime(year, number, 1)
+        except (AttributeError, TypeError, ValueError):
+            raise ValueError("bad_month") from None
+    start_wall = _dt.datetime(year, number, 1)
+    end_wall = (_dt.datetime(year + 1, 1, 1) if number == 12
+                else _dt.datetime(year, number + 1, 1))
+    return f"{year:04d}-{number:02d}", vntime.to_ts(start_wall), vntime.to_ts(end_wall)
+
+
+def month_summary(broker_id, month=None, path=None):
+    """Commission and platform-fee totals for one Vietnam calendar month."""
+    label, start, end = _month_bounds(month)
+    deals = list_deals(broker_id, start, end, limit=10000, path=path)
+    total = sum(int(deal.get("commission_vnd") or 0) for deal in deals)
+    fee_paid = sum(_platform_fee_for(deal.get("commission_vnd") or 0)
+                   for deal in deals if deal.get("paid"))
+    fee_owed = sum(_platform_fee_for(deal.get("commission_vnd") or 0)
+                   for deal in deals if not deal.get("paid"))
+    return {"month": label, "start": start, "end": end,
+            "total_commission_vnd": total, "fee_paid_vnd": fee_paid,
+            "fee_owed_vnd": fee_owed, "count": len(deals), "deals": deals}
 
 
 def get_deal(deal_id, path=None):
@@ -156,17 +204,37 @@ def list_deals(broker_id, start_ts=None, end_ts=None, limit=100, path=None):
 
 def deal_month_summaries(broker_id, start_ts, end_ts, path=None):
     """Paid and owed commission totals grouped by Vietnam calendar month."""
-    with closing(connect(path)) as conn:
-        rows = conn.execute(
-            "SELECT strftime('%Y-%m', closed_at, 'unixepoch', '+7 hours') AS month, "
-            "SUM(CASE WHEN paid=1 THEN 1 ELSE 0 END) AS paid_count, "
-            "COALESCE(SUM(CASE WHEN paid=1 THEN commission_vnd ELSE 0 END), 0) AS paid_commission_vnd, "
-            "SUM(CASE WHEN paid=0 THEN 1 ELSE 0 END) AS owed_count, "
-            "COALESCE(SUM(CASE WHEN paid=0 THEN commission_vnd ELSE 0 END), 0) AS owed_commission_vnd "
-            "FROM deals WHERE broker_id=? AND closed_at>=? AND closed_at<? "
-            "GROUP BY month ORDER BY month ASC",
-            (broker_id, start_ts, end_ts)).fetchall()
-        return [dict(row) for row in rows]
+    first = vntime.from_ts(start_ts)
+    last = vntime.from_ts(end_ts - 1)
+    rows = []
+    year, number = first.year, first.month
+    while (year, number) <= (last.year, last.month):
+        summary = month_summary(broker_id, f"{year:04d}-{number:02d}", path=path)
+        deals = summary["deals"]
+        rows.append({"month": summary["month"],
+                     "paid_count": sum(bool(d.get("paid")) for d in deals),
+                     "paid_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals if d.get("paid")),
+                     "owed_count": sum(not bool(d.get("paid")) for d in deals),
+                     "owed_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals if not d.get("paid")),
+                     "total_commission_vnd": summary["total_commission_vnd"],
+                     "fee_paid_vnd": summary["fee_paid_vnd"],
+                     "fee_owed_vnd": summary["fee_owed_vnd"]})
+        number += 1
+        if number == 13:
+            year, number = year + 1, 1
+    return rows
+
+
+def deal_listing_label(broker_id, deal):
+    """Owned live-listing label only; foreign/deleted IDs never leak names."""
+    listing_id = deal.get("listing_id") if deal else None
+    listing = usable_listing(broker_id, listing_id) if listing_id else None
+    if not listing:
+        return ""
+    parsed = listing.get("parsed") or {}
+    bedrooms = parsed.get("bedrooms")
+    room = "Studio" if bedrooms == 0 else (f"{int(bedrooms)}PN" if bedrooms else "căn")
+    return f"{room} {parsed.get('building_name') or parsed.get('district') or '?'}"
 
 
 def delete_deal(deal_id, path=None):
@@ -410,7 +478,7 @@ def suggested_deal_pairs(broker_id, path=None):
             continue
         listing_id = viewed[-1]
         l = get_listing(listing_id, path=path)
-        if not l:
+        if not l or l.get("broker_id") != broker_id or l.get("status") == "deleted":
             continue
         if deal_exists(broker_id, c["id"], listing_id, path=path):
             continue

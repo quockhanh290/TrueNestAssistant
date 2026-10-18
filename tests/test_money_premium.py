@@ -166,14 +166,19 @@ class TestCommissionStepReadsAmounts(PendingMixin, LinhFlowTest):
                 self.assertEqual(deals[0]["commission_vnd"], want)
 
     async def test_commission_step_asks_again_instead_of_guessing(self):
-        for text in ("7.500.000k", "15", "15 triệu 1500 nghìn"):
+        # RD D1 (plan parity-fixes 18/10): a bare small number goes through
+        # the shared commission_money check and asks whether it means
+        # millions; the other ambiguous replies still ask again.
+        for text, want in (("7.500.000k", "chưa hiểu số tiền"),
+                           ("15", "Ý anh là 15 triệu?"),
+                           ("15 triệu 1500 nghìn", "chưa hiểu số tiền")):
             with self.subTest(text=text):
                 uid = self.broker()
                 self.arm(uid)
                 await self.text(uid, text)
                 self.assertEqual(self.deals(uid), [])
                 self.assertIn("adding_deal", self.ctx(uid).user_data)
-                self.assertIn("chưa hiểu số tiền", self.last_text())
+                self.assertIn(want, self.last_text())
 
 
 # ================================================== 2. Pro -> Max upgrade

@@ -154,15 +154,40 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
 
 def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
                 commission_vnd=None, closed_at=None, notes=""):
-    """Create a deal, close the client, and expose data for caller-owned UI."""
+    """Create a deal, close the client, and expose data for caller-owned UI.
+
+    Order (same for bot and web): typed fields first (amount, date), then
+    the client rules (cancelled, not found, typed-name match), then the
+    listing, then the insert."""
+    import db.deals as deal_rules
+    commission_vnd, closed_at = deal_rules.deal_field_values(commission_vnd, closed_at)
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if refusal := client_rules.client_closed_refusal(client): return refusal
+    if client_id and not client:
+        return {"ok": False, "kind": "not_found", "deal_id": None,
+                "enqueue_deal_fee_instructions": False}
+    if not client_id and client_name.strip():
+        candidates = client_rules.match_clients_by_name(broker_id, client_name)
+        if candidates:
+            return {"ok": False, "kind": "client_match", "deal_id": None,
+                    "text_vi": f"Em tìm thấy hồ sơ khách “{candidates[0].get('name') or client_name}”. Anh chọn hồ sơ này nhé?",
+                    "candidates": candidates, "enqueue_deal_fee_instructions": False}
+        return {"ok": False, "kind": "client_profile_required", "deal_id": None,
+                "text_vi": "Chưa có hồ sơ khách này. Anh tạo hồ sơ trước rồi tiếp tục deal nhé?",
+                "candidates": [], "enqueue_deal_fee_instructions": False}
+    if listing_id and not gate.usable_listing(broker_id, listing_id):
+        return {"ok": False, "kind": "not_found", "deal_id": None,
+                "enqueue_deal_fee_instructions": False}
     # This mirrors the bot's deal flow: selected client profile wins over an
     # omitted display name, so the denormalised deal remains readable.
     client_name = client_name or (client.get("name", "") if client else "")
-    deal_id = db.create_deal(broker_id, client_id=client_id, client_name=client_name,
-                             listing_id=listing_id, commission_vnd=commission_vnd,
-                             closed_at=closed_at, notes=notes)
+    try:
+        deal_id = db.create_deal(broker_id, client_id=client_id, client_name=client_name,
+                                 listing_id=listing_id, commission_vnd=commission_vnd,
+                                 closed_at=closed_at, notes=notes)
+    except LookupError:
+        return {"ok": False, "kind": "not_found", "deal_id": None,
+                "enqueue_deal_fee_instructions": False}
     if not deal_id:
         return {"ok": False, "kind": "duplicate_deal", "deal_id": None,
                 "enqueue_deal_fee_instructions": False}

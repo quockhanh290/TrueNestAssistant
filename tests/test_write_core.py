@@ -50,8 +50,10 @@ class TestWriteCore(unittest.TestCase):
 
     def test_record_deal_rents_client(self):
         cid = db.create_client(self.uid, name="A")
+        listing_id = db.create_listing(
+            self.uid, status="submitted", parsed={"district": "Sơn Trà"})
         result = write_core.record_deal(
-            self.uid, client_id=cid, listing_id="tg:x", commission_vnd="2tr")
+            self.uid, client_id=cid, listing_id=listing_id, commission_vnd="2tr")
         self.assertTrue(result["ok"])
         self.assertEqual(db.get_client(cid)["status"], "rented")
         self.assertTrue(result["enqueue_deal_fee_instructions"])
