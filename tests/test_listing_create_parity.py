@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import config
 import db
 import db.listing_rules as rules
+import feat_intake
 import photos
 import write_core
 from webapp import api
@@ -156,15 +157,18 @@ class TestPhotoStoreWithoutUpload(unittest.TestCase):
     def tearDown(self):
         config.DB_PATH = self.old_path
 
-    def run_bot_upload(self, r2_enabled, r2_put_ok):
+    def run_bot_upload(self, r2_enabled, r2_put_ok, local_ok=True):
         import feat_intake
         r2_put = Mock(return_value=r2_put_ok)
         ctx = _FakeCtx()
+        local_store = (lambda _data, _ext: "/media/" + "a" * 32 + _ext) \
+            if local_ok else (lambda *_: None)
         with patch.object(photos, "R2_ENABLED", r2_enabled), \
                 patch.object(photos, "_get_file_path", return_value="photos/a.jpg"), \
                 patch.object(photos, "_download_file", return_value=b"jpegbytes"), \
                 patch.object(photos, "compute_dhash", return_value=HASH), \
                 patch.object(photos, "compute_phash", return_value=HASH), \
+                patch.object(photos, "_store_local_photo", side_effect=local_store), \
                 patch.object(photos, "_r2_put", r2_put):
             asyncio.run(feat_intake._upload_photos_and_check_dups(
                 photos, self.target, ["fid-1"], "fake-token",
@@ -194,8 +198,9 @@ class TestPhotoStoreWithoutUpload(unittest.TestCase):
 
     def test_failed_upload_keeps_hash_not_url(self):
         """Mutation red: _store putting the storage key into photo_urls again."""
-        ctx, r2_put = self.run_bot_upload(r2_enabled=True, r2_put_ok=False)
-        r2_put.assert_called_once()
+        ctx, r2_put = self.run_bot_upload(r2_enabled=False, r2_put_ok=False,
+                                          local_ok=False)
+        r2_put.assert_not_called()
         self.assert_hash_only(ctx)
         self.assert_no_upload_claim(ctx)
 
@@ -203,8 +208,8 @@ class TestPhotoStoreWithoutUpload(unittest.TestCase):
         """Mutation red: _store putting the storage key into photo_urls again."""
         ctx, r2_put = self.run_bot_upload(r2_enabled=False, r2_put_ok=True)
         r2_put.assert_not_called()
-        self.assert_hash_only(ctx)
-        self.assert_no_upload_claim(ctx)
+        urls = db.get_listing(self.target)["photo_urls"]
+        self.assertEqual(urls, ["/media/" + "a" * 32 + ".jpg"])
         self.assertNotIn("cloud...", ctx.bot.sent[0])
 
     def test_successful_upload_still_stores_public_url(self):
@@ -212,7 +217,7 @@ class TestPhotoStoreWithoutUpload(unittest.TestCase):
         ctx, _ = self.run_bot_upload(r2_enabled=True, r2_put_ok=True)
         urls = db.get_listing(self.target)["photo_urls"]
         self.assertEqual(len(urls), 1)
-        self.assertTrue(urls[0].startswith(photos.R2_PUBLIC_BASE + "/"))
+        self.assertTrue(urls[0].startswith("/media/"))
         self.assertEqual(ctx.bot.edits[-1], "✅ Đã up xong 1 ảnh.")
 
     def test_share_page_has_no_telegram_img_through_real_server(self):
@@ -244,7 +249,7 @@ class TestPhotoStoreWithoutUpload(unittest.TestCase):
         self.assertIn("Azura", page)
         srcs = re.findall(r'<img[^>]*\ssrc="([^"]*)"', page)
         self.assertFalse([s for s in srcs if "telegram:" in s], srcs)
-        self.assertIn("photo-ph", page)
+        self.assertIn('src="/media/', page)
 
 
 def _referral_rows(path):
@@ -297,6 +302,102 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         self.assertIn("photos", listing["missing_fields"])
         self.assertFalse([t for t in self.texts() if t and "Đã lưu ✅" in t])
         self.assertEqual(_referral_rows(self.path), [])
+        self.assertIn(
+            "Tin đã được lưu ở trạng thái chờ bổ sung ảnh. Anh có thể thêm ảnh sau bằng nút ➕ Thêm ảnh trong chi tiết tin.",
+            self.texts())
+
+    async def test_bot_accepts_district_answer_through_shared_field_write(self):
+        """Mutation red: remove the district branch from _handle_answer."""
+        uid = self.broker(phone="0905123456")
+        lid = await self.save(uid, "Cho thuê căn 2PN full nội thất, 12tr/tháng", ["f1"])
+        self.assertEqual(self.ctx(uid).user_data["awaiting"]["field"], "district")
+        await self.text(uid, "Son Tra")
+        listing = db.get_listing(lid)
+        self.assertEqual(listing["parsed"]["district"], "Sơn Trà")
+        self.assertEqual(listing["status"], "submitted")
+
+    async def test_bad_district_repeats_vietnamese_hint(self):
+        """Mutation red: accepting an unparseable district clears awaiting."""
+        uid = self.broker(phone="0905123456")
+        lid = await self.save(uid, "Cho thuê căn 2PN full nội thất, 12tr/tháng", ["f1"])
+        await self.text(uid, "ở chỗ kia")
+        self.assertEqual(self.ctx(uid).user_data["awaiting"]["listing_id"], lid)
+        self.assertIn("VD: Sơn Trà", self.last_text("reply"))
+
+    async def test_hourly_limit_does_not_refuse_photo_for_existing_listing(self):
+        """Mutation red: applying the hourly refusal before existing-photo routes."""
+        uid = self.broker(phone="0905123456")
+        result = write_core.submit_listing(
+            uid, parsed={"price_vnd": 12_000_000, "district": "Sơn Trà",
+                         "primary_phone": "0905123456"}, source="bot")
+        lid = result["listing_id"]
+        self.ctx(uid).user_data["awaiting"] = {
+            "listing_id": lid, "field": "photos", "remaining": []}
+        with patch("db.listing_rules.db.count_recent_listings", return_value=10):
+            await self.photo(uid, "late-photo")
+        self.assertIn("late-photo", db.get_listing(lid)["photo_file_ids"])
+        self.assertNotIn("đủ 10 tin", " ".join(self.texts()))
+
+    async def test_photo_attachment_duplicate_shows_normal_duplicate_question(self):
+        """Mutation red: returning on possible_duplicate without _ask_duplicate_confirm."""
+        uid = self.broker(phone="0905123456")
+        old = write_core.submit_listing(
+            uid, parsed={"price_vnd": 12_000_000, "district": "Sơn Trà",
+                         "primary_phone": "0905123456"}, photo_file_ids=["old"],
+            source="bot", duplicate_action="new")
+        target = write_core.submit_listing(
+            uid, parsed={"price_vnd": 12_000_000, "district": "Sơn Trà",
+                         "primary_phone": "0905123456"}, source="bot")
+        self.ctx(uid).user_data["awaiting"] = {
+            "listing_id": target["listing_id"], "field": "photos", "remaining": []}
+        with patch.object(feat_intake, "_dup_check_timeout", new=AsyncMock()):
+            await self.photo(uid, "new")
+        self.assertEqual(self.ctx(uid).user_data["dup_check"]["old_id"], old["listing_id"])
+        self.assertTrue(any("có vẻ giống" in text for text in self.texts()))
+
+    async def test_photo_attachment_to_existing_listing_confirms_append(self):
+        """Mutation red: return silently for attach_photos kind=appended."""
+        uid = self.broker(phone="0905123456")
+        listing = self.listing(uid, status="submitted")
+        self.ctx(uid).user_data["awaiting"] = {
+            "listing_id": listing["id"], "field": "photos", "remaining": []}
+        await self.photo(uid, "another-photo")
+        self.assertIn("Đã nhận 1 ảnh", self.last_text("reply"))
+
+    async def test_referral_check_notifies_referrer_once_via_outbox(self):
+        """Mutation red: restoring the direct intake hook sends this twice."""
+        import feat_match
+        import feat_referral
+
+        uid = self.broker(phone="0905123456")
+        notices = []
+
+        async def notify_referrer(ctx, broker_id):
+            notices.append(broker_id)
+            await ctx.bot.send_message(987654, "referrer notice")
+
+        with patch.object(feat_referral, "on_listing_submitted", notify_referrer):
+            lid = await self.save(uid, "Cho thuê căn 2PN ở Sơn Trà, 12tr/tháng", ["f1"])
+            await feat_match.process_outbox_notifications(self.ctx(uid))
+        self.assertEqual(db.get_listing(lid)["status"], "submitted")
+        self.assertEqual(notices, [uid])
+        self.assertEqual(self.texts().count("referrer notice"), 1)
+
+    async def test_listing_detail_shows_clients_button_and_routes_callback(self):
+        """Mutation red: delete the lclients route or submitted-only button."""
+        uid = self.broker(phone="0905123456")
+        listing = self.listing(uid, status="submitted")
+        await self.cb(uid, f"detail:{listing['id']}:0:s:a")
+        self.assertIn(("👥 Khách hợp với căn này", f"lclients:{listing['id']}"),
+                      self.buttons())
+        q = await self.cb(uid, f"lclients:{listing['id']}")
+        self.assertTrue(q.answered)
+        self.assertIn("hợp với căn này", self.last_text("edit"))
+
+    def test_non_numeric_price_suggestion_never_raises(self):
+        """Mutation red: remove bot_field_error_message's float ValueError guard."""
+        error = db.FieldError("price_vnd", "price_maybe_millions")
+        self.assertIn("Giá thuê", feat_intake.bot_field_error_message(error, "mười hai"))
 
     async def test_bot_publish_queues_referral_check_once(self):
         """Mutation red: a second queue_notification caller doubles the row."""

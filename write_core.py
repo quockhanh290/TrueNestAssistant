@@ -10,7 +10,9 @@ import logging
 
 import config
 import db
+import db.client_rules as client_rules
 import db.gate as gate
+import db.listing_rules as listing_rules
 from db.validate import commission_money
 from utils import fmt_price
 
@@ -20,16 +22,14 @@ log = logging.getLogger(__name__)
 
 def _critical_missing(listing):
     parsed = listing.get("parsed") or {}
-    missing = []
-    if not parsed.get("price_vnd"):
-        missing.append("price_vnd")
-    if not parsed.get("primary_phone"):
-        missing.append("primary_phone")
-    if not parsed.get("district"):
-        missing.append("district")
-    if not (listing.get("photo_file_ids") or []):
-        missing.append("photos")
-    return missing
+    values = {
+        "price_vnd": parsed.get("price_vnd"),
+        "primary_phone": parsed.get("primary_phone"),
+        "district": parsed.get("district"),
+        "photos": listing.get("photo_file_ids") or [],
+    }
+    return [field for field in listing_rules.REQUIRED_LISTING_FIELDS
+            if not values[field]]
 
 
 def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=None,
@@ -57,7 +57,7 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=No
 
     if check_missing:
         retained = [m for m in listing.get("missing_fields", [])
-                    if m not in config.CRITICAL_FIELDS]
+                    if m not in listing_rules.REQUIRED_LISTING_FIELDS]
         missing = _critical_missing(listing)
         stored_missing = list(dict.fromkeys(retained + missing))
         db.update_listing(listing_id, missing_fields=stored_missing)

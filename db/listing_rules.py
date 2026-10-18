@@ -3,6 +3,17 @@ import config
 import db
 
 
+# These are publication requirements, not merely questions the Telegram
+# intake happens to ask.  Both write paths consume this one definition.
+REQUIRED_LISTING_FIELDS = ("price_vnd", "primary_phone", "district", "photos")
+
+# Kept here so every entry point can describe the same pending state.
+WAITING_FOR_PHOTOS_TEXT = (
+    "Tin đã được lưu ở trạng thái chờ bổ sung ảnh. "
+    "Anh có thể thêm ảnh sau bằng nút ➕ Thêm ảnh trong chi tiết tin."
+)
+
+
 def listing_create_gate(broker_id, *, source):
     """Return a refusal payload when a broker cannot start a listing."""
     blocked, text = db.is_muted_or_banned(broker_id)

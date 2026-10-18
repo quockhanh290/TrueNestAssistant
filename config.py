@@ -1,5 +1,6 @@
 """Configuration for TrueNest Assistant bot."""
 import os
+from db.listing_rules import REQUIRED_LISTING_FIELDS
 
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 BOT_NAME = "Linh"
@@ -26,7 +27,7 @@ NUDGE_DAYS = 7
 MAX_MISSING_QUESTIONS = 2
 
 # Critical fields — bot asks if missing (max 2)
-CRITICAL_FIELDS = ["price_vnd", "primary_phone", "photos"]
+CRITICAL_FIELDS = REQUIRED_LISTING_FIELDS
 
 # Response delay to feel natural (seconds) — kept short; the longer
 # "writing" pause lives only in the FB-post generator.

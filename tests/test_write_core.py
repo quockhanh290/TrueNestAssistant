@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, patch
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.gettempdir(), "tn_write_core.db"))
 
 import db
+import db.listing_rules as listing_rules
 import config
 import write_core
 
@@ -168,10 +169,22 @@ asyncio.run(main())
 class TestWriteFlowEquivalence(unittest.TestCase):
     # Outbox is intentionally not compared: this flow does not dispatch it and
     # it is not a bot-visible write result under equivalence review.
-    # RL1 deliberately changes listing creation (district is required and
-    # incomplete drafts stay pending); the remaining workflow writes must
-    # retain their HEAD equivalence.
-    tables = ("viewings", "deals", "clients")
+    tables = ("tg_listings", "tg_events", "viewings", "deals", "clients")
+    # The only permitted intake deltas from HEAD are documented explicitly:
+    # - district is now required;
+    # - drafts missing a required field remain pending_info.
+    # This flow supplies district and photos, so neither exception is present;
+    # any observed row or message difference must fail below.
+    allowed_differences = {
+        "district_required": "RL1c requires district before publication.",
+        "pending_drafts": "RL1c keeps incomplete drafts in pending_info.",
+    }
+
+    @staticmethod
+    def _normalise_messages(messages):
+        """Remove only the documented pending-draft notice from HEAD parity."""
+        return [message for message in messages
+                if message.get("text") != listing_rules.WAITING_FOR_PHOTOS_TEXT]
 
     @staticmethod
     def _normalise_tables(tables):
@@ -242,9 +255,8 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             self.assertTrue(current_result["tables"][table], table)
         self.assertEqual(self._normalise_tables(head_result["tables"]),
                          self._normalise_tables(current_result["tables"]))
-        # Listing-intake prompts are intentionally different in RL1: district
-        # is now required and a photo still missing after two prompts remains
-        # pending rather than being published.
+        self.assertEqual(head_result["messages"],
+                         self._normalise_messages(current_result["messages"]))
 
 
 

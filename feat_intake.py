@@ -54,7 +54,12 @@ _BOT_FIELD_LABELS = {
 
 def bot_field_error_message(error, value=None):
     """Vietnamese retry prompt for a DB listing ``FieldError``."""
-    suggested = f"{float(value):g}" if error.reason == "price_maybe_millions" and value is not None else None
+    suggested = None
+    if error.reason == "price_maybe_millions" and value is not None:
+        try:
+            suggested = f"{float(value):g}"
+        except (TypeError, ValueError):
+            pass
     return listing_rules.listing_error_text(error.field, error.reason, suggested)
 
 
@@ -548,21 +553,16 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                                          chat_id, uid,
                                          reply_to_message_id)
             return False
-    # Intake has already asked at most MAX_MISSING_QUESTIONS.  Do not reopen
-    # that gate here: HEAD submitted after those answers even if, for example,
-    # a third missing field (photos) remained unasked.
+    # The intake limits its prompts, but submit_listing remains the single
+    # publication rule: incomplete drafts must stay pending_info.
     result = write_core.submit_listing(uid, listing_id, source="bot",
                                        duplicate_action="new",
                                        check_missing=True)
     if not result.get("submitted"):
+        if (result.get("kind") == "pending_info"
+                and "photos" in result.get("missing_fields", [])):
+            await _say(listing_rules.WAITING_FOR_PHOTOS_TEXT, MENU_KB)
         return False
-    # Referral auto-check: if this broker was invited and now qualifies,
-    # run fraud checks and credit the inviter (Khanh 2026-10-16).
-    try:
-        from feat_referral import on_listing_submitted  # lazy: avoid cycle
-        await on_listing_submitted(ctx, uid)
-    except Exception:
-        log.warning("referral auto-check failed", exc_info=True)
     # Vietnamese post generation/storage is now part of write_core.
     # Upload photos to R2 in the background so the web app can display
     # them. Non-blocking — the bot responds immediately; failures are
@@ -1327,11 +1327,26 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
 
     still = result.get("missing_fields", [])
     await natural_delay(update)
+    reply = (update.message.reply_text if update else
+             lambda text, **kw: ctx.bot.send_message(chat_id, text, **kw))
+    if result.get("kind") == "possible_duplicate":
+        ctx.user_data.pop("awaiting", None)
+
+        async def _say(text, kb=None):
+            await reply(text, reply_markup=kb)
+
+        await _ask_duplicate_confirm(
+            _say, ctx, listing_id, result["duplicate"], get_pronoun(uid),
+            chat_id, uid)
+        return
     if still:
         await _ask_missing(chat_id, uid, listing_id, still[0], ctx,
                            remaining=still[1:])
     else:
         ctx.user_data.pop("awaiting", None)
+        if result.get("kind") == "appended":
+            await reply(f"Đã nhận {len(file_ids)} ảnh ✓ (tổng {len(photos)} ảnh)")
+            return
         # Same finalisation primitive as every other bot/web submission.
         if result.get("kind") != "submitted":
             return
@@ -1345,8 +1360,6 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
         except Exception:
             log.warning("R2 photo upload task failed to start for %s", listing_id,
                         exc_info=True)
-        reply = (update.message.reply_text if update else
-                 lambda text, **kw: ctx.bot.send_message(chat_id, text, **kw))
         await reply(f"Đã nhận {len(file_ids)} ảnh ✓ (tổng {len(photos)} ảnh)")
         from feat_write import _maybe_write_post_finish  # lazy: avoid cycle
         if await _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
@@ -1362,9 +1375,10 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await react_heart(update.message)
     uid = update.effective_user.id
 
-    # anti-spam: muted or banned users are blocked entirely
+    # A ban blocks all photo traffic; the hourly part of this gate only
+    # applies when this photo will start a new listing below.
     refusal = listing_rules.listing_create_gate(uid, source="bot")
-    if refusal:
+    if refusal and refusal["kind"] == "banned":
         await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
         return
 
@@ -1380,6 +1394,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # F0. A forward is always a new import, even while a web target is armed.
     if fwd_src:
+        if refusal:
+            await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+            return
         if mg_id:
             await _handle_album_photo(update, ctx, uid, msg, file_id,
                                       caption, mg_id, fwd_src)
@@ -1457,6 +1474,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # 2. part of a manual album? buffer by media_group_id, debounce,
     # then merge into the collection buffer.
+    if refusal:
+        await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+        return
     if mg_id:
         await _handle_album_photo(update, ctx, uid, msg, file_id,
                                   caption, mg_id, None)
@@ -1604,6 +1624,18 @@ async def _handle_answer(update, ctx, awaiting, text):
             await update.message.reply_text(
                 "Số này em chưa nhận ra, anh ghi lại 10 số giúp em nhé?")
             return
+    elif field == "district":
+        district, _ = listing_parser.parse_district(text)
+        if not district:
+            await update.message.reply_text(
+                "Em chưa nhận ra quận/khu vực này, anh ghi lại giúp em VD: Sơn Trà ạ?")
+            return
+        error = _try_bot_field_update(listing_id, "district", district)
+        if error:
+            await update.message.reply_text(error)
+            return
+        parsed = db.get_listing(listing_id)["parsed"]
+        success_message = f"Đã lưu khu vực {district} ✓"
 
     remaining = [m for m in awaiting["remaining"]]
     # recompute what's still missing
@@ -1612,12 +1644,14 @@ async def _handle_answer(update, ctx, awaiting, text):
         still.append("price_vnd")
     if "primary_phone" not in parsed:
         still.append("primary_phone")
+    if "district" not in parsed:
+        still.append("district")
     if len(listing["photo_file_ids"]) < 1:
         still.append("photos")
     still = [s for s in still if s in remaining][:config.MAX_MISSING_QUESTIONS]
 
     retained = [m for m in listing.get("missing_fields", [])
-                if m not in config.CRITICAL_FIELDS]
+                if m not in listing_rules.REQUIRED_LISTING_FIELDS]
     dropped = db.update_listing(
         listing_id, parsed=parsed,
         missing_fields=list(dict.fromkeys(retained + still)), lenient=True)
