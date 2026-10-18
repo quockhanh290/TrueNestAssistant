@@ -426,8 +426,9 @@ async def refresh_listing_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "refresh")
+    result = {"ok": False, "velocity_warning": False}
     if listing_id:
-        listing_rules.refresh_listing(q.from_user.id, listing_id, "available", source="bot")
+        result = listing_rules.refresh_listing(q.from_user.id, listing_id, "available", source="bot")
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
@@ -435,7 +436,8 @@ async def refresh_listing_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     text, kb = _detail_content(l, page, filt)
     await natural_delay(update)
     await q.edit_message_text(
-        "Đã xác nhận tin còn trống ✓\n\n" + text,
+        "Đã xác nhận tin còn trống ✓" + (
+            "\n⚠️ " + result["warning_vi"] if result.get("velocity_warning") else "") + "\n\n" + text,
         parse_mode="HTML", reply_markup=kb)
 
 
@@ -443,8 +445,12 @@ async def mark_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "rented")
-    if listing_id:
-        listing_rules.change_listing_status(q.from_user.id, listing_id, "rented", source="bot")
+    result = (listing_rules.change_listing_status(q.from_user.id, listing_id,
+                                                  "rented", source="bot")
+              if listing_id else {"ok": False, "kind": "not_found"})
+    if not result["ok"]:
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        return
     await natural_delay(update)
     await q.edit_message_text("Đã đánh dấu cho thuê 🔑 Chúc mừng anh!",
                               reply_markup=InlineKeyboardMarkup([[
@@ -484,8 +490,12 @@ async def delete_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "delconfirm")
-    if listing_id:
-        listing_rules.change_listing_status(q.from_user.id, listing_id, "deleted", source="bot")
+    result = (listing_rules.change_listing_status(q.from_user.id, listing_id,
+                                                  "deleted", source="bot")
+              if listing_id else {"ok": False, "kind": "not_found"})
+    if not result["ok"]:
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        return
     await q.edit_message_text("Em đã xoá tin rồi ạ 🗑",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(

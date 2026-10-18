@@ -1,7 +1,23 @@
 """Shared listing-creation policy used by the bot and mini app."""
 import config
 import db
-from db.gate import usable_listing
+from db.gate import feature_refusal, usable_listing
+
+
+# A post is useful while a listing is being prepared, offered, or needs a
+# broker's confirmation.  Both the Telegram picker and web post endpoints
+# deliberately use this one set.
+POST_TARGET_STATUSES = ("draft", "pending_info", "submitted", "uncertain")
+POST_LANGUAGES = ("vi", "en", "ko", "zh", "ru")
+
+POST_ERROR_TEXT = {
+    "not_found": "Tin này không còn nữa.",
+    "empty": "Anh gửi nội dung bài đăng cho em nhé.",
+    "bad_lang": "Ngôn ngữ bài đăng không hợp lệ.",
+    "generation_failed": "Không sinh được bài đăng (thiếu thông tin).",
+}
+REFRESH_VELOCITY_WARNING = (
+    "Cập nhật mà không kiểm tra thực tế, nếu bị phát hiện sẽ bị trừ điểm uy tín.")
 
 
 # These are publication requirements, not merely questions the Telegram
@@ -119,7 +135,8 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source):
         db.queue_notification("velocity_warning", None, {
             "broker_id": broker_id, "count": recent + 1,
             "window_min": db.VELOCITY_WINDOW_MIN})
-    return {"ok": True, "kind": "refreshed", "velocity_warning": warning}
+    return {"ok": True, "kind": "refreshed", "velocity_warning": warning,
+            "warning_vi": REFRESH_VELOCITY_WARNING if warning else None}
 
 
 def edit_listing_field(broker_id, listing_id, field, value, *, source):
@@ -144,3 +161,64 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
                 "missing_fields": result.get("missing_fields", fresh.get("missing_fields", []))}
     return {"ok": True, "kind": "changed",
             "missing_fields": (fresh or {}).get("missing_fields", [])}
+
+
+def save_post_edit(broker_id, listing_id, lang, text):
+    """Save one post edit after the shared ownership, language and tier gates."""
+    listing = usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "error_vi": POST_ERROR_TEXT["not_found"],
+                "retranslate": []}
+    if lang not in POST_LANGUAGES:
+        return {"ok": False, "kind": "bad_lang", "error_vi": POST_ERROR_TEXT["bad_lang"],
+                "retranslate": []}
+    if not isinstance(text, str) or not text.strip():
+        return {"ok": False, "kind": "empty", "error_vi": POST_ERROR_TEXT["empty"],
+                "retranslate": []}
+    if lang in ("ko", "zh", "ru"):
+        refusal = feature_refusal(broker_id, "fb_multilang")
+        if refusal:
+            return {"ok": False, **refusal, "error_vi": refusal["text_vi"],
+                    "retranslate": []}
+    db.save_post(listing_id, text.strip(), lang)
+    retranslate = ([saved_lang for saved_lang in db.get_saved_post_langs(listing_id)
+                    if saved_lang != "vi"] if lang == "vi" else [])
+    return {"ok": True, "kind": "saved", "retranslate": retranslate}
+
+
+def read_post(broker_id, listing_id, lang):
+    """Read a post through exactly the same visibility and language policy."""
+    listing = usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "error_vi": POST_ERROR_TEXT["not_found"]}
+    if lang not in POST_LANGUAGES:
+        return {"ok": False, "kind": "bad_lang", "error_vi": POST_ERROR_TEXT["bad_lang"]}
+    return {"ok": True, "kind": "read", "text": db.get_saved_post(listing_id, lang),
+            "langs": db.get_saved_post_langs(listing_id)}
+
+
+def generate_post_for(broker_id, listing_id, lang):
+    """Idempotently generate and persist a single language post for a listing."""
+    listing = usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "error_vi": POST_ERROR_TEXT["not_found"]}
+    if lang not in POST_LANGUAGES:
+        return {"ok": False, "kind": "bad_lang", "error_vi": POST_ERROR_TEXT["bad_lang"]}
+    if lang in ("ko", "zh", "ru"):
+        refusal = feature_refusal(broker_id, "fb_multilang")
+        if refusal:
+            return {"ok": False, **refusal, "error_vi": refusal["text_vi"]}
+    saved = db.get_saved_post(listing_id, lang)
+    if saved:
+        return {"ok": True, "kind": "existing", "text": saved,
+                "langs": db.get_saved_post_langs(listing_id)}
+    # The presentation formatter remains in feat_write; policy and storage do
+    # not.  Lazy import avoids a db -> Telegram import cycle during startup.
+    from feat_write import generate_post
+    text = generate_post(listing, lang)
+    if not isinstance(text, str) or not text.strip():
+        return {"ok": False, "kind": "generation_failed",
+                "error_vi": POST_ERROR_TEXT["generation_failed"]}
+    db.save_post(listing_id, text.strip(), lang)
+    return {"ok": True, "kind": "generated", "text": text.strip(),
+            "langs": db.get_saved_post_langs(listing_id)}

@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 
 import config
+import db
 
 log = logging.getLogger("linh")
 
@@ -124,3 +125,42 @@ def translate(text, target_lang, source_lang="vi"):
 def clear_cache():
     """Clear the in-memory translation cache (for tests)."""
     _cache.clear()
+
+
+def retranslate_posts(listing_id, langs):
+    """Refresh existing non-Vietnamese posts after a Vietnamese edit.
+
+    Translation remains best-effort; when it is unavailable, regenerate from
+    the structured listing just as the former bot-only implementation did.
+    """
+    source = db.get_saved_post(listing_id, "vi")
+    listing = db.get_listing(listing_id)
+    if not source or not listing:
+        return {"translated": [], "generated": []}
+    translated, generated = [], []
+    for lang in langs:
+        if lang == "vi":
+            continue
+        try:
+            result = translate(source, lang)
+        except Exception:
+            log.warning("translate %s failed for %s", lang, listing_id,
+                        exc_info=True)
+            result = None
+        if result:
+            db.save_post(listing_id, result.strip(), lang)
+            translated.append(lang)
+            continue
+        try:
+            # This is a replacement for an already-saved language, so the
+            # idempotent generate_post_for gate is intentionally not used.
+            from feat_write import generate_post
+            fallback = generate_post(listing, lang)
+        except Exception:
+            log.warning("regenerate %s post failed for %s", lang, listing_id,
+                        exc_info=True)
+            continue
+        if fallback and fallback.strip():
+            db.save_post(listing_id, fallback.strip(), lang)
+            generated.append(lang)
+    return {"translated": translated, "generated": generated}

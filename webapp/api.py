@@ -430,31 +430,34 @@ def refresh_listing(broker_id, listing_id, claimed_status):
     return {"ok": True, "status": "available", "age_days": 0.0,
             "freshness_emoji": "🟢", "freshness_label": "Mới",
             "velocity_flagged": result["velocity_warning"],
-            "warning_vi": (
-                "Cập nhật mà không kiểm tra thực tế, nếu bị phát hiện "
-                "sẽ bị trừ điểm uy tín.")}, 200
+            "warning_vi": listing_rules.REFRESH_VELOCITY_WARNING}, 200
 
 
 def get_post(broker_id, listing_id, lang="vi"):
     """GET /api/post/<id>?lang=vi"""
-    row = db.get_listing(listing_id)
-    if not row or row.get("broker_id") != broker_id:
-        return {"error": "not_found"}, 404
-    text = db.get_saved_post(listing_id, lang=lang)
-    return {"lang": lang, "text": text,
-            "langs": db.get_saved_post_langs(listing_id)}, 200
+    result = listing_rules.read_post(broker_id, listing_id, lang)
+    if not result["ok"]:
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
+    return {"lang": lang, "text": result["text"], "langs": result["langs"]}, 200
 
 
 def put_post(broker_id, listing_id, lang, text):
     """PUT /api/post/<id> — {lang, text}"""
-    row = db.get_listing(listing_id)
-    if not row or row.get("broker_id") != broker_id:
-        return {"error": "not_found"}, 404
-    if lang not in ("vi", "en", "ko", "zh", "ru"):
-        return {"error": "invalid_lang"}, 400
-    db.save_post(listing_id, text or "", lang=lang)
-    return {"lang": lang,
-            "langs": db.get_saved_post_langs(listing_id)}, 200
+    result = listing_rules.save_post_edit(broker_id, listing_id, lang, text)
+    if not result["ok"]:
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
+    if result["retranslate"]:
+        import translate
+        translate.retranslate_posts(listing_id, result["retranslate"])
+    return {"lang": lang, "langs": db.get_saved_post_langs(listing_id)}, 200
+
+
+def generate_post(broker_id, listing_id, lang="vi"):
+    """POST /api/post/<id>/generate — idempotently persist one post."""
+    result = listing_rules.generate_post_for(broker_id, listing_id, lang)
+    if not result["ok"]:
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
+    return {"lang": lang, "text": result["text"], "langs": result["langs"]}, 200
 
 
 # ---------------------------------------------------------------- trials

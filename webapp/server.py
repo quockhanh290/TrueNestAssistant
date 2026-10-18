@@ -60,6 +60,7 @@ import api_clients_deals as api2  # noqa: E402
 import api_templates  # noqa: E402
 import share  # noqa: E402
 import db  # noqa: E402
+import db.listing_rules as listing_rules  # noqa: E402
 import photos  # noqa: E402
 
 log = logging.getLogger("webapp")
@@ -299,6 +300,10 @@ ROUTES = [
           lambda r: api.put_post(r.broker, r.p["listing"],
                                  r.body.get("lang", "vi"),
                                  r.body.get("text", ""))),
+    Route("POST", "/api/post/{listing}/generate",
+          lambda r: api.generate_post(r.broker, r.p["listing"],
+                                      r.body.get("lang", "vi")),
+          idempotent=True),
     # ---- trials, shares, propose
     Route("GET", "/api/trial/{feature}",
           lambda r: api.get_trial(r.broker, r.p["feature"])),
@@ -482,7 +487,9 @@ class Handler(BaseHTTPRequestHandler):
         except db.FieldError as e:
             body = {"error": "bad_field", "field": e.field,
                     "reason": e.reason,
-                    "fields": e.fields}
+                    "fields": e.fields,
+                    "error_vi": listing_rules.listing_error_text(
+                        e.field, e.reason, e.suggested_value)}
             if e.suggested_value is not None:
                 body["suggested_value"] = e.suggested_value
             self._json(400, body)

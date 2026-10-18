@@ -46,18 +46,6 @@ def active_listing_count(broker_id, path=None):
         path=path)
 
 
-def check_listing_limit(broker_id, path=None):
-    """(ok, count, limit) — free tier capped, paid tiers unlimited."""
-    from .brokers import get_broker, get_tier  # lazy: avoids circular import
-    tier = get_tier(broker_id, path=path)
-    if tier != "free":
-        return True, active_listing_count(broker_id, path=path), 0
-    limit = (get_broker(broker_id, path=path) or {}).get("listing_limit") \
-        or config.FREE_LISTING_LIMIT
-    count = active_listing_count(broker_id, path=path)
-    return count < limit, count, limit
-
-
 def create_listing(broker_id, raw_text="", photo_file_ids=None,
                    parsed=None, missing_fields=None, status="draft",
                    content_hash=None, path=None, lenient=False, changed_by="broker"):

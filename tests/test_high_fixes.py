@@ -720,11 +720,6 @@ class TestNoMissingNames(LinhFlowTest):
         text = feat_match._broadcast_text("2PN Sơn Trà", "urgent", "Anh A")
         self.assertIn("2PN Sơn Trà", text)
 
-    async def test_free_listing_limit_check_runs(self):
-        uid = self.broker()
-        ok, count, limit = db.check_listing_limit(uid)
-        self.assertEqual(count, 0)
-
     async def test_broadcast_rate_limit_check_runs(self):
         uid = self.broker()
         for _ in range(10):

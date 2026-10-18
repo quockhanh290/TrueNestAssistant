@@ -54,6 +54,7 @@ class ListingManageParity(unittest.TestCase):
         self.assertEqual(snapshot(["tg_listings", "tg_events"]), before)
 
     def test_refresh_logs_and_keeps_created_at_for_bot_and_web(self):
+        refresh_rows = []
         for source in ("bot", "web"):
             lid = self.listing()
             before = db.get_listing(lid)["created_at"]
@@ -66,7 +67,62 @@ class ListingManageParity(unittest.TestCase):
                                         {"status": "available"}, self.a)
                 self.assertEqual(status, 200, body)
             self.assertEqual(db.get_listing(lid)["created_at"], before)
-            self.assertGreaterEqual(len(snapshot(["listing_refresh_log"])["listing_refresh_log"]), 1)
+            refresh_rows.append(snapshot(["listing_refresh_log"])["listing_refresh_log"][-1])
+        # IDs, listing IDs and timestamps identify separate runs. Every
+        # semantic log field must nevertheless be exactly equal.
+        ignored = {"id", "listing_id", "created_at"}
+        self.assertEqual(
+            {k: v for k, v in refresh_rows[0].items() if k not in ignored},
+            {k: v for k, v in refresh_rows[1].items() if k not in ignored})
+
+    def test_quality_score_on_bot_card_equals_web(self):
+        lid = self.listing()
+        with patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+            outbox = asyncio.run(bot_call(feat_listings.show_detail, self.a,
+                                          callback=f"detail:{lid}:0:s:a"))
+        status, body = web_call("GET", f"/api/listing/{lid}", None, self.a)
+        self.assertEqual(status, 200, body)
+        self.assertIn(f"📊 Độ đầy đủ: {body['quality_score']}%", outbox[-1]["text"])
+
+    def test_velocity_warning_is_the_same_on_bot_and_web(self):
+        bot_lid, web_lid = self.listing(), self.listing()
+        with patch.object(db, "check_refresh_velocity", return_value=True), \
+             patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+            outbox = asyncio.run(bot_call(feat_listings.refresh_listing_cb, self.a,
+                                          callback=f"refresh:{bot_lid}:0:s:a"))
+            status, body = web_call("POST", f"/api/listing/{web_lid}/refresh",
+                                    {"status": "available"}, self.a)
+        self.assertEqual(status, 200, body)
+        self.assertIn(body["warning_vi"], outbox[-1]["text"])
+
+    def test_mutation_quality_score_zero_turns_red(self):
+        lid = self.listing()
+        expected = rules.listing_quality(db.get_listing(lid))
+        with patch.object(rules, "listing_quality", return_value=0):
+            with self.assertRaises(AssertionError):
+                with patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+                    outbox = asyncio.run(bot_call(feat_listings.show_detail, self.a,
+                                                  callback=f"detail:{lid}:0:s:a"))
+                status, body = web_call("GET", f"/api/listing/{lid}", None, self.a)
+                self.assertEqual(status, 200, body)
+                self.assertEqual(body["quality_score"], expected)
+                self.assertIn(f"📊 Độ đầy đủ: {expected}%", outbox[-1]["text"])
+
+    def test_every_listing_button_refuses_another_brokers_listing(self):
+        lid = self.listing(self.b)
+        cases = (
+            (feat_listings.set_status_cb, f"setstatus:{lid}:rented:0:s:a"),
+            (feat_listings.refresh_listing_cb, f"refresh:{lid}:0:s:a"),
+            (feat_listings.edit_from_detail, f"edit:{lid}:0:s:a"),
+            (feat_listings.delete_listing, f"delete:{lid}:0:s:a"),
+            (feat_listings.delete_confirm_cb, f"delconfirm:{lid}:0:s:a"),
+        )
+        before = snapshot(["tg_listings"])
+        for handler, callback in cases:
+            with patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+                outbox = asyncio.run(bot_call(handler, self.a, callback=callback))
+            self.assertEqual(outbox[-1]["text"], "Tin này không còn nữa.")
+        self.assertEqual(snapshot(["tg_listings"]), before)
 
     def test_required_phone_cannot_be_cleared(self):
         lid = self.listing()

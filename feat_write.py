@@ -373,9 +373,9 @@ async def on_write_post_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    from db.listing_rules import POST_TARGET_STATUSES
     items = db.list_broker_listings_with_posts(
-        uid, limit=5, offset=0,
-        statuses=("draft", "pending_info", "submitted", "uncertain"))
+        uid, limit=5, offset=0, statuses=POST_TARGET_STATUSES)
     kb = []
     for i, l in enumerate(items, start=1):
         langs = db.get_saved_post_langs(l["id"])
@@ -527,50 +527,24 @@ async def handle_edit_post(update, ctx, ep, text):
         await ctx.bot.send_message(chat_id, "Đã hủy sửa bài đăng.",
                                    reply_markup=kb)
         return True
-    if not text.strip():
-        ctx.user_data["editing_post"] = ep  # keep waiting
-        await ctx.bot.send_message(
-            chat_id, "Anh gửi nội dung bài đăng cho em nhé.")
+    from db import listing_rules
+    result = listing_rules.save_post_edit(uid, listing_id, lang, text)
+    if not result["ok"]:
+        if result["kind"] == "empty":
+            ctx.user_data["editing_post"] = ep
+        await ctx.bot.send_message(chat_id, result["error_vi"],
+                                   reply_markup=MENU_KB if result["kind"] == "not_found" else None)
         return True
-    l = db.get_listing(listing_id)
-    if not l or l["broker_id"] != uid:
-        await ctx.bot.send_message(chat_id, "Tin này không còn nữa.",
-                                   reply_markup=MENU_KB)
-        return True
-    db.save_post(listing_id, text.strip(), lang)
+    sync = (await asyncio.to_thread(translate.retranslate_posts, listing_id,
+                                    result["retranslate"])
+            if result["retranslate"] else {"translated": [], "generated": []})
     pn = get_pronoun(uid)
     # Language sync rule: editing Vietnamese triggers auto-translation
     # of other existing languages from the edited text.
     # Chain per language: translate() → fallback generate_post() from data.
     # Editing a non-Vietnamese language only saves that language.
-    translated = []
-    auto_gen = []
-    if lang == "vi":
-        other_langs = [lg for lg in db.get_saved_post_langs(listing_id)
-                       if lg != "vi"]
-        edited_text = text.strip()
-        for lg in other_langs:
-            new_text = None
-            try:
-                new_text = await asyncio.to_thread(
-                    translate.translate, edited_text, lg)
-            except Exception:
-                log.warning("translate %s failed for %s", lg, listing_id,
-                            exc_info=True)
-            if new_text:
-                db.save_post(listing_id, new_text, lg)
-                translated.append(lg)
-                continue
-            # Fallback: regenerate from structured listing data
-            try:
-                regen = generate_post(l, lg)
-            except Exception:
-                log.warning("regen %s post failed for %s", lg, listing_id,
-                            exc_info=True)
-                continue
-            if regen and regen.strip():
-                db.save_post(listing_id, regen.strip(), lg)
-                auto_gen.append(lg)
+    translated = sync["translated"]
+    auto_gen = sync["generated"]
     notes = []
     if translated:
         notes.append(f"dịch sang {'/'.join(translated).upper()}")
@@ -642,28 +616,17 @@ async def on_write_gen_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     rest = q.data.split(":", 1)[1]
     listing_id, lang = rest.rsplit(":", 1)
     uid = q.from_user.id
-    # ko/zh/ru are Pro features; vi/en are free
-    if lang in ("ko", "zh", "ru"):
-        import feat_premium
-        if not feat_premium.requires_tier(uid, "fb_multilang"):
-            await feat_premium.send_gate(q, "fb_multilang", uid, edit=True)
-            return
-    l = db.get_listing(listing_id)
-    if not l or l["broker_id"] != uid:
-        await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
-        return
-    post = generate_post(l, lang)
-    if not post or not post.strip():
+    from db.listing_rules import generate_post_for
+    result = generate_post_for(uid, listing_id, lang)
+    if not result["ok"]:
         await q.edit_message_text(
-            "Không sinh được bài đăng (thiếu thông tin).",
+            result["error_vi"],
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "⬅️ Về bài đăng",
                     callback_data=f"writeview:{listing_id}:vi")
             ]]))
         return
-    db.save_post(listing_id, post.strip(), lang)
     pn = get_pronoun(uid)
     await q.edit_message_text(
         f"Đã viết thêm bản ({LANG_LABEL.get(lang, lang)}) rồi {pn} ✓",
