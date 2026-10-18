@@ -623,7 +623,7 @@ async def _send_picker_dm(ctx, user_id, r, scored):
     web app instead of Telegram inline keyboard.
     """
     req = r["requirements_summary"]
-    url = webapp_url(view="propose", request_id=r["id"])
+    url = webapp_url("/xbroker/" + r["id"])
     kb = InlineKeyboardMarkup([[
         InlineKeyboardButton("📱 Chọn tin đề xuất",
                              web_app=WebAppInfo(url=url)),
@@ -770,7 +770,7 @@ async def notify_matching_brokers(ctx, request_id):
                     [InlineKeyboardButton(
                         "📱 Đề xuất ngay",
                         web_app=WebAppInfo(url=webapp_url(
-                            view="xbroker", request_id=request_id)))],
+                            "/xbroker/" + request_id)))],
                     [InlineKeyboardButton(
                         "🔕 Tắt thông báo loại này",
                         callback_data="notify:off:notify_match")],
@@ -1052,7 +1052,7 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 reply_markup=InlineKeyboardMarkup([[
                     InlineKeyboardButton(
                         "🔗 Mở match liên broker",
-                        web_app=WebAppInfo(url=webapp_url(view="xbroker")),
+                        web_app=WebAppInfo(url=webapp_url("/xbroker")),
                     ),
                 ]]),
             )

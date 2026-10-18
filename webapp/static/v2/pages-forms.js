@@ -64,13 +64,13 @@
     UI.sheet('Thêm ghi chú', function (body, sh) {
       body.innerHTML = '<div class="field"><label for="n-text">Ghi chú mới (thêm vào cuối, không sửa được ghi chú cũ)</label><textarea id="n-text" rows="4"></textarea></div>' +
         '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Huỷ</button><button type="button" class="btn btn--primary" data-ok>Lưu ghi chú</button></div>';
-      var ta = body.querySelector('#n-text'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]');
+      var ta = body.querySelector('#n-text'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]'), key = API.newKey();
       body.querySelector('[data-cancel]').addEventListener('click', sh.close);
       ok.addEventListener('click', function () {
         var t = ta.value.trim();
         if (!t) { err.textContent = 'Nhập nội dung ghi chú.'; err.hidden = false; PF.haptic.error(); return; }
         ok.disabled = true; err.hidden = true; PF.haptic.tap();
-        API.addClientNote(clientId, t).then(function () {
+        API.addClientNote(clientId, t, key).then(function () {
           PF.haptic.success(); sh.close(); UI.toast('Đã thêm ghi chú'); if (onSaved) onSaved(t);
         }, function (e) {
           ok.disabled = false; PF.haptic.error();

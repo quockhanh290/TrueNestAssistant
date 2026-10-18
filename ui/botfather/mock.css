@@ -4,7 +4,7 @@
  * SecondaryButton (mà thật ra Telegram vẽ), thanh công cụ chọn theme/trạng thái,
  * và đặt các biến --tg-theme-* giống Telegram sẽ đặt khi chạy thật.
  * Đây là NƠI DUY NHẤT trong UI/botfather/ được viết mã màu cố định (bộ biến dự phòng bên dưới).
- * Màu app (tokens-tg.css) đọc các biến này; trong app thật Telegram đặt chúng.
+ * Màu app (tokens.css) đọc các biến này; trong app thật Telegram đặt chúng.
  * ========================================================================== */
 
 /* ---- Bộ biến theme giả (thay cho Telegram) ---- */

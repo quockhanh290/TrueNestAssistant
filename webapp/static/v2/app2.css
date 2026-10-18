@@ -222,7 +222,7 @@ a.row:active { background: var(--c-icon-btn-bg); }
 
 /* =====================================================================================================
  * Thành phần theo mẫu 3 (UI/mock3-*.html, chủ dự án duyệt 17/10/2026). Tiền tố tn- để không đụng các trang cũ.
- * Chỉ dùng var(): màu theme Telegram (--c-*), bộ trạng thái (--st-*) và bộ 6 màu nhấn (--acc-*) từ tokens-tg.css.
+ * Chỉ dùng var(): màu theme Telegram (--c-*), bộ trạng thái (--st-*) và bộ 6 màu nhấn (--acc-*) từ tokens.css.
  * ===================================================================================================== */
 .tn-page { padding: 0 var(--gutter) var(--s-5); }
 .tn-i { display: block; flex: none; }
@@ -385,7 +385,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 
 /* =====================================================================================================
  * Vòng 2: các màn con dựng bằng tn-* (khách, lịch xem, hoa hồng, chia sẻ, liên kết broker, hồ sơ, căn hợp, bài đăng,
- * thông báo, nâng cấp, đề xuất, trang tĩnh). Chỉ dùng biến của tokens-tg.css.
+ * thông báo, nâng cấp, đề xuất, trang tĩnh). Chỉ dùng biến của tokens.css.
  * ================================================================================================= */
 .tn-sec__n { color: var(--c-muted); font-weight: 500; font-size: 13px; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .tn-tiles--2 { grid-template-columns: repeat(2, 1fr); }

@@ -21,7 +21,7 @@ làm đầy đủ.**
 - **Màu ngoài theme** chỉ có hai bộ cố định, mỗi màu có biến thể sáng-tối: bộ nhỏ màu trạng
   thái (còn trống, đã thuê, gấp...) và **bộ 6 màu nhấn** kiểu trang Cài đặt Telegram (xanh dương,
   cam, tím, đỏ, xanh lá, xanh ngọc) cho icon nền màu, biểu đồ, ảnh đại diện. Không màu nào khác.
-- Tệp token của v2 là nơi duy nhất ánh xạ các màu này (hiện là `webapp/static/v2/tokens-tg.css`,
+- Tệp token của v2 là nơi duy nhất ánh xạ các màu này (hiện là `webapp/static/v2/tokens.css`,
   gộp về `tokens.css` khi bỏ trang cũ). `UI/Main.dc.html` chỉ dùng để tham khảo bố cục thẻ căn,
   không còn là chuẩn màu/phông.
 Điều hướng theo `docs/design/navigation-2026-10-17.md` (chủ dự án duyệt 17/10/2026). Tài liệu

@@ -699,7 +699,7 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton(
             "📱 Xem trong web app",
             web_app=WebAppInfo(url=webapp_url(
-                view="batch", ids=",".join(batch))))],
+                "/listings", ids=",".join(batch))))],
         [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
     ])
     await q.edit_message_text(text, reply_markup=kb)

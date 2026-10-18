@@ -19,23 +19,21 @@ log = logging.getLogger("linh")
 
 # ---------------------------------------------------------------- helpers
 
-def webapp_url(**params):
-    """Build web app URL with query params.
-
-    Example: webapp_url(view="listing", id="tg:abc123")
-    -> "https://.../?view=listing&id=tg:abc123"
-    """
-    base = config.WEBAPP_URL or ""
+def webapp_url(path="/", **params):
+    """Build a v2 Mini App URL from an app path and optional query params."""
+    base = (config.WEBAPP_URL or "").rstrip("/") + "/v2"
+    path = "/" + path.lstrip("/")
+    url = base + ("/" if path == "/" else path)
     if not params:
-        return base
+        return url
     from urllib.parse import urlencode
-    return f"{base}?{urlencode(params)}"
+    return f"{url}?{urlencode(params)}"
 
 
 MENU_KB = InlineKeyboardMarkup([
     [InlineKeyboardButton("📝 Nhập căn cho thuê mới", callback_data="menu:new")],
     [InlineKeyboardButton("🏠 Quản lý căn",
-                              web_app=WebAppInfo(url=webapp_url().rstrip("/") + "/v2/")),
+                              web_app=WebAppInfo(url=webapp_url())),
      InlineKeyboardButton("👥 Khách hàng", callback_data="menu:clients")],
     [InlineKeyboardButton("✍️ Viết bài đăng từ căn đã có", callback_data="menu:write"),
      InlineKeyboardButton("📅 Lịch xem", callback_data="menu:viewings")],

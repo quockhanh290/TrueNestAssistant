@@ -1,5 +1,5 @@
 /* screens.css - các thành phần bổ sung cho mockup UI/botfather/ (ngoài app2.css).
- * Chỉ dùng biến trong tokens-tg.css (màu theme Telegram + 4 màu trạng thái). Không mã màu cố định, không phông tuỳ biến. */
+ * Chỉ dùng biến trong tokens.css (màu theme Telegram + 4 màu trạng thái). Không mã màu cố định, không phông tuỳ biến. */
 
 /* nút, tab, icon, chip: không chọn chữ; số điện thoại và giá vẫn chọn/sao chép được */
 .tag, .sw, .pick, .segc button, .plan { -webkit-user-select: none; user-select: none; }

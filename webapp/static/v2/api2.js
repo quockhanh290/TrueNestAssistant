@@ -154,7 +154,7 @@
     /** PUT /api/client/<id> { fields } -> 200 { updated[], client }. `notes` bị từ chối (use_notes_route). */
     updateClient: function (id, fields) { return request('PUT', '/api/client/' + seg(id), null, { fields: fields }); },
     /** POST /api/client/<id>/notes { note } -> { ok }. Ghi chú chỉ thêm vào cuối. */
-    addClientNote: function (id, note) { return request('POST', '/api/client/' + seg(id) + '/notes', null, { note: note }); },
+    addClientNote: function (id, note, key) { return request('POST', '/api/client/' + seg(id) + '/notes', null, { note: note }, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewings { client_id, listing_ids?, date:'YYYY-MM-DD', time:'HH:MM' (giờ VN), notes? } -> 201 { id, scheduled_at, warnings:[{code:'time_overlap',viewing_id}] } */
     createViewing: function (body, key) { return request('POST', '/api/viewings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/deals { client_id, listing_id?, commission_amount, closed_date?, notes? } -> 201 { id, commission_vnd, fee:{platform_fee_vnd,paid,bank,momo,transfer_note}, client_status }

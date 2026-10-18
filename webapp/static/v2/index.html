@@ -8,11 +8,11 @@
   Trang vào duy nhất của mini app v2. Máy chủ trả tệp này cho mọi đường dẫn /v2/... không phải tệp thật;
   router (router.js) đọc đường dẫn và dựng đúng trang. Điều hướng: trang chính -> trang con -> chi tiết,
   không có thanh tab dưới (docs/design/navigation-2026-10-17.md).
-  Bốn tầng: tokens-tg.css -> api2.js -> platform.js (nơi duy nhất đọc đối tượng nền tảng) -> giao diện.
+  Bốn tầng: tokens.css -> api2.js -> platform.js (nơi duy nhất đọc đối tượng nền tảng) -> giao diện.
   Đường dẫn tuyệt đối /static/v2/... vì trang này được phục vụ ở nhiều đường dẫn sâu.
 -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="/static/v2/tokens-tg.css">
+<link rel="stylesheet" href="/static/v2/tokens.css">
 <link rel="stylesheet" href="/static/v2/app2.css">
 </head>
 <body>

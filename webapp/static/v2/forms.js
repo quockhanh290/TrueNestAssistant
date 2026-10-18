@@ -1,6 +1,6 @@
 /* TrueNest v2 - bộ dựng form nhập/sửa dùng chung (thêm/sửa căn, thêm/sửa khách, đặt lịch xem, ghi nhận hoa hồng).
  * Không gọi fetch và không đọc đối tượng nền tảng: gọi API qua TrueNestAPI (api2.js), nút gốc/rung/xác nhận qua
- * TrueNestPlatform (platform.js). Màu chỉ đi qua biến ở tokens-tg.css (xem khối "Form nhập/sửa" ở app2.css).
+ * TrueNestPlatform (platform.js). Màu chỉ đi qua biến ở tokens.css (xem khối "Form nhập/sửa" ở app2.css).
  *
  * Một form = Forms.create(ctx, cfg). Trang nhận về { buttons, onShow, onHide, destroy, confirmLeave } cho router.
  *   - MainButton là hành động chính duy nhất (router vẽ nút thay trong nội dung khi ngoài Telegram / Telegram cũ).
@@ -407,9 +407,9 @@
       },
       onHide: function () { PF.setClosingConfirm(false); },
       destroy: function () { alive = false; PF.setClosingConfirm(false); },
-      confirmLeave: function (proceed) {
+      confirmLeave: function (proceed, cancel) {
         if (!dirty || mode !== 'form') { proceed(); return; }
-        PF.confirm('Bỏ những thay đổi chưa lưu?', function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } });
+        PF.confirm('Bỏ những thay đổi chưa lưu?', function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });
       }
     };
   }

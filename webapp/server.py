@@ -53,6 +53,7 @@ if __name__ == "__main__":
 import logging  # noqa: E402
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 from urllib.parse import parse_qsl, urlparse  # noqa: E402
+from urllib.parse import urlencode, quote  # noqa: E402
 
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
@@ -340,7 +341,7 @@ ROUTES = [
                                            _obj(r.body, "fields"))),
     Route("POST", "/api/client/{client}/notes",
           lambda r: api2.add_client_note_api(r.broker, r.p["client"],
-                                             r.body.get("note"))),
+                                             r.body.get("note")), idempotent=True),
     Route("GET", "/api/viewings", lambda r: api2.list_viewings_api(
           r.broker, scope=r.q.get("scope", "upcoming"))),
     Route("POST", "/api/viewings",
@@ -483,7 +484,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if method == "GET":
             if path == "/":
-                return self._static("index.html")
+                return self._legacy_v1_redirect(query)
             if path.startswith("/static/"):
                 return self._static(path[len("/static/"):])
             # V2 Stitch UI (Khanh 2026-10-16) — new design system
@@ -562,6 +563,31 @@ class Handler(BaseHTTPRequestHandler):
             if not self._auth(query):
                 return self._json(401, {"error": "unauthorized"})
         return self._json(404, {"error": "not_found"})
+
+    def _legacy_v1_redirect(self, query):
+        """Keep already-sent v1 Mini App URLs usable after v1 removal."""
+        view = query.get("view")
+        ident = query.get("id") or query.get("request_id")
+        if view == "listing" and query.get("tab") == "post" and ident:
+            target = "/v2/listings/" + quote(ident, safe=":") + "/post"
+        elif view == "listing" and ident:
+            target = "/v2/listings/" + quote(ident, safe=":")
+        elif view in ("propose", "xbroker") and ident:
+            target = "/v2/xbroker/" + quote(ident, safe=":")
+        elif view == "xbroker":
+            target = "/v2/xbroker"
+        elif view == "shares":
+            target = "/v2/shares"
+        elif view == "batch":
+            target = "/v2/listings"
+        elif view == "intake":
+            target = "/v2/listings/new"
+        else:
+            target = "/v2/"
+        rest = [(k, v) for k, v in query.items() if k != "view"]
+        if rest:
+            target += "?" + urlencode(rest)
+        return self._send(302, b"", "text/plain; charset=utf-8", {"Location": target})
 
     # -- static -------------------------------------------------------
     @staticmethod

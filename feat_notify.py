@@ -99,7 +99,7 @@ async def notify_quality_drop(ctx, broker_id, listing_id, old_score, new_score,
                 InlineKeyboardButton(
                     "✏️ Bổ sung ngay",
                     web_app=WebAppInfo(url=webapp_url(
-                        view="listing", id=listing_id)))]]),
+                        "/listings/" + listing_id)))]]),
         )
     except Exception as e:
         log.warning("quality drop notify failed: %s", e)
@@ -209,7 +209,7 @@ async def notify_new_booking(ctx, broker_id, booking):
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "👀 Xem chi tiết",
-                    web_app=WebAppInfo(url=webapp_url(view="shares")))]]),
+                    web_app=WebAppInfo(url=webapp_url("/shares")))]]),
         )
     except Exception as e:
         log.warning("booking notify failed: %s", e)

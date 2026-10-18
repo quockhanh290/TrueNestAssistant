@@ -99,7 +99,7 @@ async def _handle_query(update, ctx, uid, text):
             InlineKeyboardButton(
                 f"📱 Mở",
                 web_app=WebAppInfo(url=webapp_url(
-                    view="listing", id=l["id"]))),
+                    "/listings/" + l["id"]))),
             InlineKeyboardButton(
                 f"{i}. Chi tiết",
                 callback_data=f"qdetail:{l['id']}:0"),

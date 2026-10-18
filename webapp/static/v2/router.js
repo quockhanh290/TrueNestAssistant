@@ -155,6 +155,16 @@
       show();
       PF.setSettings(function () { PF.haptic.tap(); App.go('/profile'); });
       PF.onPop(function (st) {
+        var cur = top();
+        if (!PF.inTelegram() && cur && cur.page && cur.page.confirmLeave) {
+          cur.page.confirmLeave(function () { applyPop(st); }, function () {
+            PF.push(cur.path, { i: stack.length - 1 });
+          });
+          return;
+        }
+        applyPop(st);
+      });
+      function applyPop(st) {
         var i = st && typeof st.i === 'number' ? st.i : 0;
         if (i < stack.length - 1) {
           leave();
@@ -165,7 +175,7 @@
           stack.push(mount(PF.path()));
           show();
         }
-      });
+      }
       host.addEventListener('click', function (ev) {
         var a = ev.target.closest && ev.target.closest('[data-go]');
         if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;

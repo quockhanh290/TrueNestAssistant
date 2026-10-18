@@ -217,7 +217,7 @@
 
   /* ===================================================================================================
    * Thành phần dùng chung theo mẫu 3 (UI/mock3-*.html). Chỉ dựng HTML; màu đi qua var() ở app2.css.
-   * Bộ 6 màu nhấn: blue, orange, purple, red, green, teal (tokens-tg.css).
+   * Bộ 6 màu nhấn: blue, orange, purple, red, green, teal (tokens.css).
    * ================================================================================================= */
   var ACCS = ['blue', 'orange', 'purple', 'red', 'green', 'teal'];
   function hashStr(s) {
