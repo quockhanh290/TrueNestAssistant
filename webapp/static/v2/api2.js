@@ -151,12 +151,16 @@
     createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** PUT /api/listing/<id> { fields } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi. */
     updateListing: function (id, fields) { return request('PUT', '/api/listing/' + seg(id), null, { fields: fields }); },
-    /** POST /api/clients (thân phẳng: name, phone, budget_min, budget_max, bedrooms, district, property_type, urgency, requirements_raw, move_in_date, pets, lease_months) -> 201 { id, client } */
+    /** POST /api/clients (thân phẳng: name, phone, budget_min, budget_max, bedrooms, district, property_type, urgency, requirements_raw, move_in_date, pets, lease_months, duplicate_action?) -> 201 { id, client }
+     *  Lỗi: 409 duplicate_client (+error_vi, candidates[{id,name,phone,status,status_vi}]) trừ khi thân có duplicate_action:'new'. */
     createClient: function (body, key) { return request('POST', '/api/clients', null, body, { 'Idempotency-Key': key || newKey() }); },
-    /** PUT /api/client/<id> { fields } -> 200 { updated[], client }. `notes` bị từ chối (use_notes_route). */
+    /** PUT /api/client/<id> { fields } -> 200 { updated[], ask_commission, client }. `notes` bị từ chối (use_notes_route).
+     *  ask_commission = true khi trạng thái thật sự đổi sang đã ký / đã thuê: giao diện hỏi có ghi hoa hồng không. */
     updateClient: function (id, fields) { return request('PUT', '/api/client/' + seg(id), null, { fields: fields }); },
     /** POST /api/client/<id>/notes { note } -> { ok }. Ghi chú chỉ thêm vào cuối. */
     addClientNote: function (id, note, key) { return request('POST', '/api/client/' + seg(id) + '/notes', null, { note: note }, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/client/<id>/cancel {} -> 200 { id, cancelled, changed, client }. Đưa khách về Đã huỷ và giữ nguyên dòng (không xoá hẳn). Idempotency-Key bắt buộc; gọi lại vô hại. */
+    cancelClient: function (id, key) { return request('POST', '/api/client/' + seg(id) + '/cancel', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewings { client_id, listing_ids?, date:'YYYY-MM-DD', time:'HH:MM' (giờ VN), notes? } -> 201 { id, scheduled_at, warnings:[{code:'time_overlap',viewing_id}] } */
     createViewing: function (body, key) { return request('POST', '/api/viewings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/deals { client_id, listing_id?, commission_amount, closed_date?, notes? } -> 201 { id, commission_vnd, fee:{platform_fee_vnd,paid,bank,momo,transfer_note}, client_status }

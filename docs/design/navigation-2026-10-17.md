@@ -102,8 +102,10 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   ├─ Chi tiết khách                 /v2/clients/<id>         c_<id>
 │   │   ├─ Căn hợp với khách          /v2/clients/<id>/matches
 │   │   ├─ Sửa khách                  /v2/clients/<id>/edit
-│   │   └─ Thêm ghi chú (sheet), Đặt lịch xem, Ghi nhận hoa hồng (mở form có khách điền sẵn)
-│   └─ Thêm khách                     /v2/clients/new          new_c
+│   │   ├─ Thêm ghi chú (sheet, đếm ký tự tối đa 4.000), Đặt lịch xem, Ghi nhận hoa hồng (mở form có khách điền sẵn)
+│   │   ├─ Mẫu tin nhắn (dòng thường trong cụm "Thao tác", mở /v2/tools/templates với khách điền sẵn)
+│   │   └─ Huỷ khách (dòng đỏ cuối cụm "Thao tác", hộp xác nhận, khách sang Đã huỷ và vẫn xem lại được; không có xoá hẳn)
+│   └─ Thêm khách                     /v2/clients/new          new_c   (trùng khách: khối hỏi ngay trên form, mỗi khách trùng là một dòng mở được)
 ├─ Lịch xem                           /v2/viewings             v
 │   └─ Đặt lịch xem                   /v2/viewings/new         new_v
 ├─ Hoa hồng                           /v2/deals                d
@@ -163,6 +165,9 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 18 | Ghi nhận hoa hồng | Hoa hồng, nút "Ghi nhận hoa hồng" | 2 |
 | 20 | Sửa hoặc xoá deal | Hoa hồng, chạm deal (màn chi tiết/sửa; MainButton "Lưu thay đổi") | 2 |
 | 19 | Thêm ghi chú cho khách | Khách, thẻ khách, dòng "Thêm ghi chú" | 3 |
+| 27 | Huỷ một khách (U1a 18/10/2026; **chờ chủ dự án duyệt ngoại lệ 3 chạm**, cùng nhóm với hàng 16 và 19) | Khách, thẻ khách, dòng "Huỷ khách", hộp xác nhận Telegram (không tính chạm) | 3 |
+| 28 | Mở khách cũ khi thêm khách bị báo trùng | Lối tắt "Thêm khách", điền, MainButton "Lưu khách", bấm dòng khách trùng | 1 tới form, rồi 1 chạm mỗi bước trong form |
+| 29 | Ghi hoa hồng sau khi đổi khách sang Đã kí HĐ / Đã thuê | Từ form Sửa khách đã lưu: hộp hỏi "Ghi hoa hồng cho khách này?", chọn có thì mở form hoa hồng có khách điền sẵn | nối tiếp hàng 16, không thêm chạm điều hướng |
 | 21 | Xem các mẫu tin nhắn | Công cụ, Mẫu tin nhắn | 2 |
 | 22 | Sao chép một mẫu (chưa gắn khách) | Công cụ, Mẫu tin nhắn, nút "Sao chép" ngay trên dòng mẫu | 2 |
 | 23 | Mẫu đã điền cho một khách (chủ dự án chấp nhận ngoại lệ 3 chạm, Q7 18/10/2026) | Khách, thẻ khách, dòng "Mẫu tin nhắn" (hoặc Công cụ, Mẫu tin nhắn, thanh ngữ cảnh, chọn khách trong bảng) | 3 |
@@ -170,7 +175,7 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 25 | Thêm mẫu riêng | Công cụ, Mẫu tin nhắn, nút "Thêm mẫu" | 3 |
 | 26 | Xoá mẫu riêng | Công cụ, Mẫu tin nhắn, dòng mẫu, dòng "Xoá mẫu" (kèm hộp xác nhận) | 4 |
 
-Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
+Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, chờ duyệt), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
 **Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Sửa hoặc xoá deal là 2 chạm từ hub: Hoa hồng → deal; xác nhận xoá trong hộp Telegram không tính là chạm điều hướng. Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
 
@@ -215,12 +220,12 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Thêm căn, đã lưu (chờ ảnh) | cùng trang | không | hiện | "Gửi ảnh qua bot" (khi máy chủ trả liên kết; thiếu thì "Xem căn") | "Xem căn"; nút trong nội dung "Thêm căn khác" |
 | Bài đăng | `/v2/listings/<id>/post` | không | hiện | ẩn (chưa có lưu) | "Sao chép" |
 | Khách (danh sách) | `/v2/clients` | `c` | hiện | ẩn | ẩn |
-| Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem" |
+| Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem". Cụm "Thao tác" có dòng "Mẫu tin nhắn" (đầu cụm) và dòng đỏ "Huỷ khách" (cuối cụm, ẩn khi khách đã Đã huỷ); đây là dòng trong nội dung, không phải nút gốc |
 | Căn hợp với khách | `.../<id>/matches` | không | hiện | "Gửi N căn đã chọn" | ẩn |
-| Thêm khách | `/v2/clients/new` | `new_c` | hiện | "Lưu khách" | ẩn |
+| Thêm khách | `/v2/clients/new` | `new_c` | hiện | "Lưu khách" | ẩn. Khi máy chủ báo trùng (409): khối hỏi trong nội dung, mỗi khách trùng là một dòng (ảnh chữ cái đầu, tên, số điện thoại, nhãn trạng thái) mở chi tiết khách đó, kèm nút trong nội dung "Vẫn tạo khách mới" (gửi lại cùng thân và cùng Idempotency-Key, thêm `duplicate_action: new`) |
 | Thêm khách, đã lưu | cùng trang | không | hiện | "Xem khách" | "Thêm khách khác" |
 | Sửa khách | `.../clients/<id>/edit` | không | hiện | "Lưu thay đổi" (tắt khi chưa đổi gì) | ẩn |
-| Sửa khách, đã lưu | cùng trang | không | hiện | "Xong" | ẩn |
+| Sửa khách, đã lưu | cùng trang | không | hiện | "Xong" | ẩn. Khi máy chủ trả `ask_commission` (trạng thái thật sự đổi sang Đã kí HĐ / Đã thuê): `showConfirm` "Ghi hoa hồng cho khách này?" trong Telegram; ngoài Telegram là khối trong nội dung với nút "Ghi hoa hồng" và "Để sau". Chọn có thì mở `/v2/deals/new` điền sẵn khách |
 | Lịch xem | `/v2/viewings` | `v` | hiện | ẩn | ẩn |
 | Đặt lịch xem | `/v2/viewings/new` | `new_v` | hiện | "Đặt lịch" | ẩn |
 | Đặt lịch xem, đã lưu | cùng trang | không | hiện | "Xem lịch xem" | "Đặt lịch khác" |

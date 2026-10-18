@@ -546,3 +546,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-chk svg { opacity: 0; }
 [aria-checked="true"] > .tn-chk svg { opacity: 1; }
 .tn-picklist { max-height: 50vh; overflow-y: auto; margin-top: 10px; }
+
+/* Chi tiết khách: dòng nguy hiểm (Huỷ khách) dùng màu destructive của theme; bộ đếm ghi chú báo đỏ khi quá 4.000 ký tự */
+.tn-row[data-act="cancel"] .tn-row__lb { color: var(--c-bad); }
+.tn-hint.is-bad { color: var(--c-bad); }

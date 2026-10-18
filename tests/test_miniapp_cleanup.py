@@ -161,3 +161,102 @@ class TestTemplateScreens(unittest.TestCase):
         self.assertIn("t: '/tools/templates'", (V2 / "router.js").read_text(encoding="utf-8"))
         platform = (V2 / "platform.js").read_text(encoding="utf-8")
         self.assertRegex(platform, r"function canShareText\(\)\s*\{[^}]*since\('6\.1'\)")
+
+
+CLIENT_STATUS_CODES = ("new", "sent", "pending_viewing", "scheduled", "viewed", "negotiating",
+                       "deposited", "contracted", "rented", "cancelled")
+
+
+def _has_hardcoded_client_statuses(source):
+    """True when a file spells out three or more client status codes as quoted strings."""
+    quoted = [code for code in CLIENT_STATUS_CODES if re.search(r"['\"]" + code + r"['\"]", source)]
+    return len(quoted) >= 3
+
+
+class TestClientScreens(unittest.TestCase):
+    """Round U1a: client form, detail and notes follow the server (statuses, duplicate ask, cancel)."""
+
+    def _v2_js(self):
+        return {p.name: p.read_text(encoding="utf-8") for p in sorted(V2.glob("*.js"))}
+
+    def test_client_form_has_no_hardcoded_status_list(self):
+        forms = self._v2_js()["pages-forms.js"]
+        self.assertFalse(_has_hardcoded_client_statuses(forms))
+        self.assertIn("c.statuses", forms)   # the picker is filled from the server list
+        self.assertNotIn("CSTATUS", forms)
+
+        # Red-before proof: put a hard-coded status array back into the text in memory.
+        broken = forms + "\nvar CSTATUS = [['new', 'Mới'], ['sent', 'Đã gửi tin'], ['viewing', 'Đang xem'], ['rented', 'Đã thuê']];\n"
+        with self.assertRaises(AssertionError):
+            self.assertFalse(_has_hardcoded_client_statuses(broken))
+
+    def test_no_mutation_observer_left_in_v2(self):
+        sources = self._v2_js()
+        for name, text in sources.items():
+            self.assertNotIn("MutationObserver", text, name)
+        self.assertNotIn("data-tpl-client", "".join(sources.values()))
+        # The template row is a normal row in the client detail (pages-lists.js).
+        lists = sources["pages-lists.js"]
+        self.assertIn('data-act="tpl"', lists)
+        self.assertIn("F.open('/tools/templates', { client_id: id })", lists)
+
+        # Red-before proof: an observer put back into the text is caught.
+        broken = dict(sources)
+        broken["pages-more.js"] += "\nnew window.MutationObserver(function () {});\n"
+        with self.assertRaises(AssertionError):
+            for name, text in broken.items():
+                self.assertNotIn("MutationObserver", text, name)
+
+    def test_client_cancel_goes_through_api2_with_idempotency_key(self):
+        sources = self._v2_js()
+        api2 = sources["api2.js"]
+        m = re.search(r"cancelClient:\s*function[^\n]*", api2)
+        self.assertTrue(m)
+        self.assertIn("/cancel", m.group(0))
+        self.assertIn("'Idempotency-Key'", m.group(0))
+        self.assertIn("'POST'", m.group(0))
+        for name, text in sources.items():
+            if name != "api2.js":
+                self.assertNotIn("/cancel'", text, name)   # no raw URL outside the API layer
+        lists = sources["pages-lists.js"]
+        self.assertIn("API.cancelClient(id, cancelKey)", lists)
+        self.assertLess(lists.index("PF.confirm('Huỷ khách này?"), lists.index("API.cancelClient("))
+        self.assertNotIn("'DELETE'", api2)   # no hard delete anywhere
+
+        # Red-before proof: a cancel call without the key header is caught.
+        broken = api2.replace("null, {}, { 'Idempotency-Key': key || newKey() }); },\n    /** POST /api/viewings", "null, {}); },\n    /** POST /api/viewings", 1)
+        self.assertNotEqual(broken, api2)
+        m2 = re.search(r"cancelClient:\s*function[^\n]*", broken)
+        with self.assertRaises(AssertionError):
+            self.assertIn("'Idempotency-Key'", m2.group(0))
+
+    def test_note_sheet_guards_4000_characters_and_shows_server_text(self):
+        forms = self._v2_js()["pages-forms.js"]
+        self.assertIn("NOTE_MAX = 4000", forms)
+        self.assertIn("d.error_vi", forms)
+        self.assertIn("tối đa 4.000 ký tự", forms)
+
+        # Red-before proof: dropping the guard turns the check red.
+        with self.assertRaises(AssertionError):
+            self.assertIn("NOTE_MAX = 4000", forms.replace("NOTE_MAX = 4000", "NOTE_MAX = 9999"))
+
+
+class TestClientDuplicateKeyRule(HTTPCase):
+    def test_create_anyway_reuses_the_same_idempotency_key(self):
+        """The mini app resends the same body plus duplicate_action new with the SAME key."""
+        first = self.req("POST", "/api/clients", {"name": "Chị Lan", "phone": "0905123456"}, key="dup-first")
+        self.assertEqual(first[0], 201)
+        key = "dup-second"
+        body = {"name": "Chị Lan", "phone": "0905123456"}
+        ask = self.req("POST", "/api/clients", body, key=key)
+        self.assertEqual(ask[0], 409)
+        self.assertEqual(ask[1]["error"], "duplicate_client")
+        self.assertEqual([c["id"] for c in ask[1]["candidates"]], [first[1]["id"]])
+        again = self.req("POST", "/api/clients", dict(body, duplicate_action="new"), key=key)
+        self.assertEqual(again[0], 201)   # the 409 left no claim on the key, so no 422 key_reused
+        replay = self.req("POST", "/api/clients", dict(body, duplicate_action="new"), key=key)
+        self.assertEqual(replay, again)   # a network retry of "create anyway" does not create a third row
+
+        # Contrast: a different body under a key that already stored a success is refused.
+        clash = self.req("POST", "/api/clients", {"name": "Khác", "phone": "0905999888"}, key=key)
+        self.assertEqual(clash[0], 422)

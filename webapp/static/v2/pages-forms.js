@@ -20,7 +20,10 @@
   var FURN = [['full', 'Đầy đủ'], ['basic', 'Cơ bản'], ['empty', 'Không']];
   var FURN_MAP = { full: 'full', fully_furnished: 'full', basic: 'basic', semi_furnished: 'basic', empty: 'empty', none: 'empty', unfurnished: 'empty' };
   var URG = [['urgent', 'Gấp'], ['normal', 'Bình thường'], ['low', 'Thấp']];
-  var CSTATUS = [['new', 'Mới'], ['sent', 'Đã gửi tin'], ['pending_viewing', 'Chờ xem'], ['scheduled', 'Đã hẹn'], ['viewed', 'Đã xem'], ['negotiating', 'Đang thương lượng'], ['deposited', 'Đã cọc'], ['contracted', 'Đã ký'], ['rented', 'Đã thuê'], ['cancelled', 'Đã huỷ']];
+  /* Danh sách trạng thái khách KHÔNG viết cứng ở đây: máy chủ trả statuses [{status, label}] cùng chi tiết khách (webapp/api_clients_deals.py). */
+  var NOTE_MAX = 4000;   // = db/client_rules.py (notes 4000 ký tự)
+  /** Màu nhãn trạng thái khách: chỉ thuộc bộ trạng thái cố định (open / soon / rented). Đã huỷ và đã chốt thì xám. */
+  var CLIENT_PILL = { new: 'open', sent: 'open', pending_viewing: 'soon', scheduled: 'soon', viewed: 'soon', negotiating: 'soon', deposited: 'soon', viewing: 'soon', contracted: 'rented', rented: 'rented', cancelled: 'rented' };
 
   function today() { return UI.dayKey(Date.now() / 1000); }   // ngày theo giờ Việt Nam
   function s(v) { return v == null ? '' : String(v); }
@@ -60,22 +63,45 @@
   function pill(text, key) { return UI.pill(text, key); }
 
   /* ---------- sheet thêm ghi chú (dùng ở form sửa khách và chi tiết khách) ---------- */
+  /** Nhãn trạng thái khách dùng chung (form khách và chi tiết khách). */
+  F.clientPill = function (c) { return UI.pill(c.status_vi || c.status || 'Khách', CLIENT_PILL[c.status] || 'rented'); };
+  /** Lỗi khi lưu ghi chú -> câu tiếng Việt: ưu tiên error_vi của máy chủ; 400 không kèm câu thì dùng câu dự phòng. */
+  function noteError(e) {
+    if (e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.';
+    if (e.status === 0) return 'Không kết nối được máy chủ. Nội dung vẫn còn, bấm Lưu ghi chú để thử lại.';
+    var d = e.data || {};
+    if (d.error_vi) return d.error_vi;
+    if (e.status === 400 && d.reason === 'out_of_range') return 'Ghi chú tối đa 4.000 ký tự, anh rút gọn giúp em nhé.';
+    if (e.status === 400 && d.error === 'empty') return 'Nhập nội dung ghi chú.';
+    if (e.status === 400) return 'Ghi chú chưa hợp lệ, anh kiểm tra lại giúp em nhé.';
+    if (e.status === 404) return 'Không tìm thấy khách này.';
+    return 'Chưa lưu được ghi chú. Thử lại sau ít phút.';
+  }
   F.noteSheet = function (clientId, onSaved) {
     UI.sheet('Thêm ghi chú', function (body, sh) {
-      body.innerHTML = '<div class="field"><label for="n-text">Ghi chú mới (thêm vào cuối, không sửa được ghi chú cũ)</label><textarea id="n-text" rows="4"></textarea></div>' +
+      body.innerHTML = '<div class="field"><label for="n-text">Ghi chú mới (thêm vào cuối, không sửa được ghi chú cũ)</label><textarea id="n-text" rows="4" aria-describedby="n-count"></textarea>' +
+        '<div class="tn-hint" id="n-count" aria-live="polite" data-count></div></div>' +
         '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Huỷ</button><button type="button" class="btn btn--primary" data-ok>Lưu ghi chú</button></div>';
-      var ta = body.querySelector('#n-text'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]'), key = API.newKey();
+      var ta = body.querySelector('#n-text'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]'), cnt = body.querySelector('[data-count]'), key = API.newKey();
+      function recount() {
+        var n = Array.from(ta.value.trim()).length, over = n > NOTE_MAX;   // đếm ký tự như máy chủ (Python len), không đếm đơn vị UTF-16
+        cnt.textContent = n.toLocaleString('vi-VN') + ' / ' + NOTE_MAX.toLocaleString('vi-VN') + ' ký tự' + (over ? ' · dài quá ' + (n - NOTE_MAX).toLocaleString('vi-VN') + ' ký tự, rút gọn để lưu' : '');
+        cnt.classList.toggle('is-bad', over);
+        ok.disabled = over;
+      }
+      ta.addEventListener('input', function () { key = API.newKey(); err.hidden = true; recount(); });   // nội dung đổi = lần lưu mới, mã mới
+      recount();
       body.querySelector('[data-cancel]').addEventListener('click', sh.close);
       ok.addEventListener('click', function () {
         var t = ta.value.trim();
         if (!t) { err.textContent = 'Nhập nội dung ghi chú.'; err.hidden = false; PF.haptic.error(); return; }
+        if (Array.from(t).length > NOTE_MAX) { err.textContent = 'Ghi chú tối đa 4.000 ký tự, anh rút gọn giúp em nhé.'; err.hidden = false; PF.haptic.error(); return; }
         ok.disabled = true; err.hidden = true; PF.haptic.tap();
         API.addClientNote(clientId, t, key).then(function () {
           PF.haptic.success(); sh.close(); UI.toast('Đã thêm ghi chú'); if (onSaved) onSaved(t);
         }, function (e) {
           ok.disabled = false; PF.haptic.error();
-          err.textContent = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Nội dung vẫn còn, bấm Lưu ghi chú để thử lại.' : (e.message || 'Chưa lưu được.');
-          err.hidden = false;
+          err.textContent = noteError(e); err.hidden = false;
         });
       });
     });
@@ -218,7 +244,8 @@
       { title: 'Nhu cầu', fields: need },
       { title: 'Mức khẩn', fields: [{ name: 'urgency', label: 'Mức khẩn', type: 'chips', options: URG, noClear: true }] }
     ];
-    if (edit) secs.push({ title: 'Trạng thái', fields: [{ name: 'status', label: 'Trạng thái khách', type: 'select', options: CSTATUS, placeholder: 'Chọn…' }] });
+    /* options để trống: load() của form sửa điền từ statuses máy chủ trả theo chi tiết khách */
+    if (edit) secs.push({ title: 'Trạng thái', fields: [{ name: 'status', label: 'Trạng thái khách', type: 'select', options: [], placeholder: 'Chọn…' }] });
     return secs;
   }
   var CLIENT_NUMS = { bedrooms: 1, lease_months: 1 };
@@ -235,11 +262,31 @@
   }
 
   App.route('/clients/new', function (ctx) {
+    var dupApi = null;
+    ctx.el.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('[data-dup-new]') || !dupApi) return;
+      PF.haptic.tap(); dupApi.submit({ duplicate_action: 'new' });
+    });
     return F.create(ctx, {
       title: 'Thêm khách', mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
       values: { urgency: 'normal' },
       build: function (values) { return clientBody(values, null, false); },
-      send: function (body, key) { return API.createClient(body, key); },
+      send: function (body, key, extra) {
+        /* "Vẫn tạo mới" gửi lại đúng thân cũ + duplicate_action:'new' với CÙNG Idempotency-Key (lần 409 không được lưu nên mã còn trống). */
+        if (extra && extra.duplicate_action) body.duplicate_action = extra.duplicate_action;
+        return API.createClient(body, key);
+      },
+      onConflict: function (e, api) {
+        if (e.status !== 409 || e.code !== 'duplicate_client') return false;
+        var d = e.data || {}, cs = d.candidates || [], host = ctx.el.querySelector('[data-banner]');
+        api.banner('warn', 'Có thể trùng khách', d.error_vi || 'Em thấy có khách đang mở trùng thông tin. Anh muốn dùng khách cũ hay vẫn tạo mới?');
+        host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một khách để mở khách đó.</p>' + UI.rows(cs.map(function (c) {
+          return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: c.phone || 'Chưa có số điện thoại', pill: F.clientPill(c) });
+        })) : '') + '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo khách mới</button></p></div>');
+        try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
+        dupApi = api;
+        return true;
+      },
       renderDone: function (res) {
         var c = res.client || {};
         return F.doneCard('check', 'green', 'Đã lưu khách', esc(c.name || 'Khách mới') + ' đã nằm trong danh sách khách.');
@@ -252,17 +299,24 @@
   });
 
   App.route('/clients/:id/edit', function (ctx) {
-    var id = ctx.params.id, notes = [];
+    var id = ctx.params.id, notes = [], secs = clientSections(true), statusField = secs[secs.length - 1].fields[0];
+    function askDeal(res) {
+      var c = res.client || {};
+      F.open('/deals/new', { client_id: id, client_label: c.name || '' });
+    }
     function notesHtml() {
       return UI.sec('Ghi chú') + '<div class="tn-card tn-text">' + (notes.length ? notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join('') : '<p class="tn-hint">Chưa có ghi chú.</p>') + '</div>' +
         '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-note>' + I.plus(16) + 'Thêm ghi chú</button></p>';
     }
     var page = F.create(ctx, {
-      title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', requireChange: true, showChanged: true, sections: clientSections(true),
+      title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', requireChange: true, showChanged: true, sections: secs,
       footer: notesHtml,
       load: function () {
         return API.client(id).then(function (c) {
           notes = c.notes_list || [];
+          /* danh sách trạng thái do máy chủ trả (statuses: [{status, label}]); trạng thái cũ không còn được ghi thì hiện kèm "(cũ)" cho khỏi trống */
+          statusField.options = (c.statuses || []).map(function (x) { return [x.status, x.label]; });
+          if (c.status && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { sub: c.name, values: {
             name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), bedrooms: s(c.bedrooms), district: s(c.district),
             property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
@@ -273,7 +327,27 @@
       send: function (body) { return API.updateClient(id, body.fields); },
       renderDone: function (res) {
         var n = (res.updated || []).length;
-        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị anh nhập giống bản đang có.');
+        var c = res.client || {};
+        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị anh nhập giống bản đang có.') +
+          /* Lời mời ghi hoa hồng nằm ngay trong nội dung: ngoài Telegram (không có showConfirm) đây là chỗ hỏi; trong Telegram afterDone hỏi bằng showConfirm và gỡ khối này khi đã trả lời. */
+          (res.ask_commission ? '<div class="tn-card tn-text" style="margin-top:12px;padding:14px" data-comm role="group" aria-label="Ghi hoa hồng"><b>Ghi hoa hồng cho khách này?</b>' +
+            '<p class="tn-hint" style="margin:4px 0 10px">' + esc(c.name || 'Khách') + ' vừa chuyển sang ' + esc(c.status_vi || 'trạng thái đã chốt') + '.</p>' +
+            '<p style="margin:0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tn-btn" data-comm-yes>' + I.wallet(16) + 'Ghi hoa hồng</button><button type="button" class="tn-btn tn-btn--soft" data-comm-no>Để sau</button></p></div>' : '');
+      },
+      afterDone: function (res, body) {
+        if (!res.ask_commission) return;
+        var box = body.querySelector('[data-comm]');
+        function answer(yes) {
+          if (box && box.parentNode) box.parentNode.removeChild(box);
+          box = null;
+          if (yes) askDeal(res);
+        }
+        body.addEventListener('click', function (e) {
+          if (!box || !e.target.closest) return;
+          if (e.target.closest('[data-comm-yes]')) { PF.haptic.tap(); answer(true); }
+          else if (e.target.closest('[data-comm-no]')) { PF.haptic.select(); answer(false); }
+        });
+        if (PF.inTelegram()) PF.confirm('Ghi hoa hồng cho khách này?', function (ok) { if (box) answer(ok); });
       },
       doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
     });

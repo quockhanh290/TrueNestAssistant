@@ -26,8 +26,8 @@
   }
 
   /* ---------- Khách ---------- */
-  var CLIENT_ST = { new: 'open', viewing: 'soon', rented: 'rented', closed: 'rented', lost: 'rented' };
-  function clientStatusPill(c) { return UI.pill(c.status_vi || c.status || 'Khách', CLIENT_ST[c.status] || 'rented'); }
+  /* Nhãn trạng thái khách: nhãn tiếng Việt và màu do pages-forms.js giữ (F.clientPill), nhãn lấy từ status_vi của máy chủ. */
+  function clientStatusPill(c) { return window.TrueNestForms.clientPill(c); }
 
   App.route('/clients', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Khách', '<div data-list></div>');
@@ -78,11 +78,11 @@
   }
   App.route('/clients/:id', function (ctx) {
     var id = ctx.params.id;
-    var loaded = false, cname = '';
+    var loaded = false, cname = '', fresh = null, cancelKey = API.newKey(), cancelling = false;
     ctx.el.innerHTML = UI.tnPage('Khách', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
     UI.bindCalls(body);
-    UI.load(body, function () { return API.client(id); }, function (c) {
+    var handle = UI.load(body, function () { if (fresh) { var c0 = fresh; fresh = null; return Promise.resolve(c0); } return API.client(id); }, function (c) {
       var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.district);
       cname = c.name || '';
       var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;
@@ -122,12 +122,16 @@
         var sub = [titles.length > 1 ? '+' + (titles.length - 1) + ' căn khác' : '', clean(v.notes)].filter(Boolean).join(' · ');
         return UI.row({ time: UI.splitDT(v.scheduled_at), label: label, sub: sub, pill: UI.pill(st[0], st[1]) });
       }));
-      h += UI.sec('Thao tác') + UI.rows([
+      var acts = [
+        UI.row({ btn: 'data-act="tpl"', icon: 'doc', acc: 'teal', label: 'Mẫu tin nhắn', sub: 'Điền sẵn tên khách và căn khách xem' }),
         UI.row({ btn: 'data-act="viewing"', icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch xem' }),
         UI.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin khách' }),
         UI.row({ btn: 'data-act="note"', icon: 'doc', acc: 'blue', label: 'Thêm ghi chú' }),
         UI.row({ btn: 'data-act="deal"', icon: 'wallet', acc: 'green', label: 'Ghi nhận hoa hồng' })
-      ]);
+      ];
+      /* Không có xoá hẳn: "Huỷ khách" chỉ đưa khách về Đã huỷ (máy chủ giữ dòng). Khách đã huỷ thì không còn dòng này. */
+      if (c.status !== 'cancelled') acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', acc: 'red', label: 'Huỷ khách', sub: 'Chuyển khách sang Đã huỷ, vẫn xem lại được' }));
+      h += UI.sec('Thao tác') + UI.rows(acts);
       return h;
     }, { what: 'thông tin khách', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
     ctx.el.addEventListener('click', function (e) {
@@ -137,7 +141,23 @@
       if (act === 'viewing') F.open('/viewings/new', { client_id: id, client_label: cname });
       else if (act === 'deal') F.open('/deals/new', { client_id: id, client_label: cname });
       else if (act === 'note') F.noteSheet(id, function () { UI.toast('Đã thêm ghi chú'); });
+      else if (act === 'tpl') F.open('/tools/templates', { client_id: id });
+      else if (act === 'cancel') cancelClient();
     });
+    function cancelClient() {
+      if (cancelling) return;
+      PF.confirm('Huỷ khách này? Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để anh xem lại.', function (ok) {
+        if (!ok || cancelling) return;
+        cancelling = true;
+        API.cancelClient(id, cancelKey).then(function (res) {
+          cancelling = false; PF.haptic.success(); UI.toast('Đã huỷ khách');
+          fresh = res.client || null; handle.reload();
+        }, function (e) {
+          cancelling = false; PF.haptic.error();
+          UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm Huỷ khách lại.' : e.status === 404 ? 'Không tìm thấy khách này.' : (e.data && e.data.error_vi) || 'Chưa huỷ được khách. Thử lại sau ít phút.');
+        });
+      });
+    }
     return {
       buttons: function () {
         return loaded ? { main: { text: 'Căn hợp với khách', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } },
@@ -288,7 +308,7 @@
     }
     function showError(e) {
       PF.haptic.error();
-      if (e.status === 409) { box.innerHTML = '<div class="tn-card" role="alert">' + UI.note('lock', e.code === 'deal_paid' ? 'Deal này đã trả phí sàn nên không sửa hoặc xoá được. Cần chỉnh thì nhắn admin ạ.' : 'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.') + '</div>'; App.refreshChrome(); return; }
+      if (e.status === 409) { box.innerHTML = '<div class="tn-card" role="alert">' + UI.note('lock', (e.data && e.data.error_vi) || (e.code === 'deal_paid' ? 'Deal này đã trả phí sàn nên không sửa hoặc xoá được. Cần chỉnh thì nhắn admin ạ.' : 'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.')) + '</div>'; App.refreshChrome(); return; }
       UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : 'Không lưu được thay đổi. Kiểm tra mạng rồi thử lại.');
     }
     function showStatusQuestion(client) {
