@@ -15,6 +15,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.gate as gate
 from db import vntime
 from utils import MENU_KB, get_pronoun, natural_delay
 
@@ -29,49 +30,18 @@ def _days_vi(d):
     """4.97 -> '5,0' (one decimal, Vietnamese comma)."""
     return f"{d:.1f}".replace(".", ",")
 
-# Feature -> minimum tier required
-FEATURE_TIER = {
-    "natural_query": "pro",      # tìm kiếm bằng ngôn ngữ tự nhiên
-    "auto_match": "pro",         # auto-match tin cho khách
-    "fb_multilang": "pro",       # viết bài Hàn/Trung/Nga
-    "viewings": "pro",           # lịch xem nhà
-    "templates": "pro",          # mẫu tin nhắn
-    "commission": "pro",         # theo dõi hoa hồng
-    "refresh": "pro",            # gợi ý cập nhật tin cũ
-    "send2client": "pro",        # gửi tin cho khách
-    "followup": "free",          # nhắc follow-up (free theo quyết định)
-    "broadcast": "max",          # match liên broker
-    "analytics": "max",          # thống kê chi tiết
-}
-
-FEATURE_NAME_VI = {
-    "natural_query": "Tìm kiếm bằng ngôn ngữ tự nhiên",
-    "auto_match": "Tự động gợi ý tin cho khách",
-    "fb_multilang": "Viết bài tiếng Hàn/Trung/Nga",
-    "viewings": "Lịch xem nhà",
-    "templates": "Mẫu tin nhắn",
-    "commission": "Theo dõi hoa hồng",
-    "refresh": "Gợi ý cập nhật tin cũ",
-    "broadcast": "Match liên broker",
-    "analytics": "Thống kê chi tiết",
-}
+FEATURE_TIER = gate.FEATURE_TIER
+FEATURE_NAME_VI = gate.FEATURE_NAME_VI
 
 
 def requires_tier(uid, feature):
     """True if the broker's tier unlocks this feature."""
-    return db.tier_allows(uid, FEATURE_TIER.get(feature, "max"))
+    return gate.requires_tier(uid, feature)
 
 
 def premium_gate_text(feature, pn="anh"):
     """Upgrade prompt shown when a free user hits a paid feature."""
-    fname = FEATURE_NAME_VI.get(feature, "Tính năng này")
-    tier = FEATURE_TIER.get(feature, "pro")
-    tlabel = TIER_LABEL.get(tier, "Pro 💎")
-    price = TIER_PRICE.get(tier, "")
-    return (
-        f"🔒 <b>{fname}</b> là tính năng {tlabel} ({price}).\n\n"
-        f"{pn.capitalize()} nâng cấp để dùng nhé — chỉ vài phút thôi ạ 😊"
-    )
+    return gate.premium_gate_text(feature, pn, TIER_LABEL, TIER_PRICE)
 
 
 def premium_gate_kb():
@@ -87,16 +57,8 @@ async def send_gate(update_or_q, feature, uid, edit=False):
     pn = get_pronoun(uid)
     text = premium_gate_text(feature, pn)
     kb = premium_gate_kb()
-    # an Update from a button tap has no .message — edit the button's message
-    if (not edit and getattr(update_or_q, "message", None) is None
-            and getattr(update_or_q, "callback_query", None) is not None):
-        update_or_q, edit = update_or_q.callback_query, True
-    if edit:
-        await update_or_q.edit_message_text(text, parse_mode="HTML",
-                                            reply_markup=kb)
-    else:
-        await update_or_q.message.reply_text(text, parse_mode="HTML",
-                                             reply_markup=kb)
+    await gate.send_gate(update_or_q, feature, uid, text=text,
+                         reply_markup=kb, edit=edit)
 
 
 def _plans_text(uid, pn):
