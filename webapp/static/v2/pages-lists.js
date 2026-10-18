@@ -78,13 +78,14 @@
   }
   App.route('/clients/:id', function (ctx) {
     var id = ctx.params.id;
-    var loaded = false, cname = '', fresh = null, cancelKey = API.newKey(), cancelling = false;
+    var loaded = false, cname = '', fresh = null, cancelKey = API.newKey(), cancelling = false, closed = false, reopenKey = API.newKey(), reopening = false;
     ctx.el.innerHTML = UI.tnPage('Khách', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
     UI.bindCalls(body);
     var handle = UI.load(body, function () { if (fresh) { var c0 = fresh; fresh = null; return Promise.resolve(c0); } return API.client(id); }, function (c) {
       var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.district);
       cname = c.name || '';
+      closed = c.closed === true || c.status === 'cancelled';   // máy chủ trả closed; khách đã huỷ không đặt lịch, không ghi deal, không gửi căn
       var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t"><h1>' + esc(c.name || 'Khách') + '</h1>' +
         '<div class="tn-id__pills">' + clientStatusPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
@@ -96,6 +97,7 @@
         : '<div class="tn-id__tel tn-id__tel--none">' + I.phone(16) + '<span>Chưa có số điện thoại</span></div>';
       h += '</div>';
 
+      if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       h += '<div class="tn-tiles" style="margin-top:12px">' +
         UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: vs.length, hint: vs.length ? 'đã đặt cho khách' : 'chưa có lịch' }) +
         UI.statTile({ icon: 'share', acc: 'teal', label: 'Căn đã gửi', value: sent, hint: sent ? 'qua trang chia sẻ' : 'chưa gửi căn nào' }) +
@@ -124,13 +126,13 @@
       }));
       var acts = [
         UI.row({ btn: 'data-act="tpl"', icon: 'doc', acc: 'teal', label: 'Mẫu tin nhắn', sub: 'Điền sẵn tên khách và căn khách xem' }),
-        UI.row({ btn: 'data-act="viewing"', icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch xem' }),
+        closed ? '' : UI.row({ btn: 'data-act="viewing"', icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch xem' }),
         UI.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin khách' }),
         UI.row({ btn: 'data-act="note"', icon: 'doc', acc: 'blue', label: 'Thêm ghi chú' }),
-        UI.row({ btn: 'data-act="deal"', icon: 'wallet', acc: 'green', label: 'Ghi nhận hoa hồng' })
-      ];
+        closed ? '' : UI.row({ btn: 'data-act="deal"', icon: 'wallet', acc: 'green', label: 'Ghi nhận hoa hồng' })
+      ].filter(Boolean);
       /* Không có xoá hẳn: "Huỷ khách" chỉ đưa khách về Đã huỷ (máy chủ giữ dòng). Khách đã huỷ thì không còn dòng này. */
-      if (c.status !== 'cancelled') acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', acc: 'red', label: 'Huỷ khách', sub: 'Chuyển khách sang Đã huỷ, vẫn xem lại được' }));
+      if (!closed) acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', acc: 'red', label: 'Huỷ khách', sub: 'Chuyển khách sang Đã huỷ, vẫn xem lại được' }));
       h += UI.sec('Thao tác') + UI.rows(acts);
       return h;
     }, { what: 'thông tin khách', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
@@ -143,7 +145,20 @@
       else if (act === 'note') F.noteSheet(id, function () { UI.toast('Đã thêm ghi chú'); });
       else if (act === 'tpl') F.open('/tools/templates', { client_id: id });
       else if (act === 'cancel') cancelClient();
+      else if (act === 'reopen') reopenClient();
     });
+    function reopenClient() {
+      if (reopening) return;
+      reopening = true; App.refreshChrome();
+      API.reopenClient(id, reopenKey).then(function (res) {
+        reopening = false; PF.haptic.success(); UI.toast('Đã mở lại khách'); reopenKey = API.newKey();
+        fresh = res.client || null; handle.reload();
+      }, function (e) {
+        reopening = false; App.refreshChrome(); PF.haptic.error();
+        if (e.code === 'not_cancelled') { UI.toast('Khách này không ở trạng thái đã huỷ.'); handle.reload(); return; }
+        UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm Mở lại khách lại.' : e.status === 404 ? 'Không tìm thấy khách này.' : (e.data && e.data.error_vi) || 'Chưa mở lại được khách. Thử lại sau ít phút.');
+      });
+    }
     function cancelClient() {
       if (cancelling) return;
       PF.confirm('Huỷ khách này? Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để anh xem lại.', function (ok) {
@@ -160,6 +175,7 @@
     }
     return {
       buttons: function () {
+        if (loaded && closed) return { main: { text: 'Mở lại khách', onClick: reopenClient, disabled: reopening, loading: reopening } };
         return loaded ? { main: { text: 'Căn hợp với khách', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } },
           secondary: { text: 'Đặt lịch xem', onClick: function () { window.TrueNestForms.open('/viewings/new', { client_id: id, client_label: cname }); } } } : {};
       }
@@ -222,7 +238,7 @@
     return API.deals(null, 6).then(function (data) {
       return (data.by_month || []).map(function (row) {
         var m = /^(\d{4})-(\d{2})$/.exec(String(row.month || ''));
-        return { label: m ? 'T' + (+m[2]) : '', cur: row.month === cur.month, vnd: n0(row.paid_commission_vnd) };
+        return { label: m ? 'T' + (+m[2]) : '', cur: row.month === cur.month, vnd: n0(row.total_commission_vnd) };
       });
     });
   }
@@ -232,13 +248,13 @@
     UI.load(list, function () { return API.deals(); }, function (data) {
       var closed = data.closed || [], pending = data.negotiating || [];
       var m = String(data.month || '').split('-');
-      // paid = môi giới đã trả 20% phí sàn cho TrueNest (admin duyệt biên lai), KHÔNG phải đã nhận hoa hồng từ chủ nhà (received_at chưa có).
-      var label = 'Hoa hồng các deal đã trả phí sàn · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
+      // Số lớn = tổng hoa hồng MỌI deal trong tháng (month_total của máy chủ, giống bot). paid = đã trả phí sàn cho TrueNest (admin duyệt biên lai).
+      var label = 'Tổng hoa hồng mọi deal · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
       var h = '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
       if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
       h += '<div class="tn-tiles tn-tiles--2" style="margin-top:8px">' +
-        UI.statTile({ icon: 'check', acc: 'green', label: 'Đã trả phí sàn', value: closed.length, hint: 'hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
-        UI.statTile({ icon: 'clock', acc: 'orange', label: 'Còn nợ phí sàn', value: pending.length, hint: 'hoa hồng ' + UI.fmtMoney(sumMoney(pending)) }) + '</div>';
+        UI.statTile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: UI.fmtMoney(data.fee_paid_vnd), hint: closed.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
+        UI.statTile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: pending.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(pending)) }) + '</div>';
       h += UI.sec('6 tháng gần nhất', '<span class="tn-sec__n">triệu đồng</span>') + '<div data-chart>' + UI.skWrap(UI.skCard(60)) + '</div>';
       if (closed.length) h += UI.sec('Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + UI.rows(closed.map(dealRow));
       if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + UI.rows(pending.map(dealRow));
@@ -250,11 +266,11 @@
         var chart = list.querySelector('[data-chart]'); if (!chart) return;
         UI.load(chart, function () { return monthSeries(data); }, function (series) {
           var total = 0; series.forEach(function (s) { total += s.vnd; });
-          var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Hoa hồng deal đã trả phí sàn theo tháng</b><span class="tn-hint">tổng ' + UI.fmtMoney(total) + '</span></div>';
-          if (!total) return h + UI.note('wallet', 'Chưa có deal nào đã trả phí sàn trong 6 tháng gần nhất.') + '</div>';
+          var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Hoa hồng mọi deal theo tháng</b><span class="tn-hint">tổng ' + UI.fmtMoney(total) + '</span></div>';
+          if (!total) return h + UI.note('wallet', 'Chưa có deal nào trong 6 tháng gần nhất.') + '</div>';
           return h + UI.bars(series.map(function (s) {
             return { label: s.label, cur: s.cur, value: s.vnd / 1e6, text: UI.fmtMoney(s.vnd).replace(' tr', '') };
-          }), 'Hoa hồng deal đã trả phí sàn mỗi tháng, tổng ' + UI.fmtMoney(total)) + '</div>';
+          }), 'Hoa hồng mọi deal mỗi tháng, tổng ' + UI.fmtMoney(total)) + '</div>';
         }, { what: 'biểu đồ hoa hồng', skeleton: UI.skWrap(UI.skCard(60)), errorHtml: UI.blockError });
       }
     });
@@ -428,6 +444,7 @@
         (r.link ? '<button type="button" class="tn-btn tn-btn--soft tn-ref__btn" data-copy="' + esc(r.link) + '">' + I.link(16) + 'Sao chép liên kết mời</button>' : '') + '</div>';
     }, { what: 'thông tin giới thiệu', skeleton: UI.skWrap(UI.skCard(30)), errorHtml: UI.blockError });
     q('prefs').innerHTML = UI.rows([
+      UI.row({ to: '/profile/edit', icon: 'user', acc: 'blue', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
       UI.row({ to: '/profile/notifications', icon: 'alert', acc: 'orange', label: 'Cài đặt thông báo' }),
       UI.row({ to: '/profile/upgrade', icon: 'tag', acc: 'green', label: 'Nâng cấp gói' })
     ]);

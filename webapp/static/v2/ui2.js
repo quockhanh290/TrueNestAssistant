@@ -209,11 +209,22 @@
         : 'Đóng ứng dụng bằng nút X ở góc trên, rồi mở lại từ bot @truenest_bot.';
       return msg('lock', 'Phiên đã hết hạn', esc(demoHint), '', 'alert');
     }
+    if (isTier(e)) return tierPrompt(e);
     if (e && e.status === 404) return msg('search', 'Không tìm thấy', 'Mục này không còn hoặc không thuộc tài khoản của bạn.', '', 'alert');
     return msg('alert', 'Không tải được ' + (what || 'dữ liệu'), 'Kiểm tra kết nối mạng rồi thử lại. Dữ liệu của bạn không bị mất.',
       '<button type="button" class="add add--quiet" data-retry>' + ICON.refresh(16) + 'Thử lại</button>', 'alert');
   }
   function emptyState(iconName, title, text, actionHtml) { return msg(iconName, title, esc(text || ''), actionHtml); }
+
+  /** Máy chủ từ chối vì gói chưa đủ: 403 { error:'tier_required', error_vi, required_tier } (bài đăng đa ngôn ngữ trả 400 cùng mã). */
+  function isTier(e) { return !!e && e.code === 'tier_required'; }
+  var TIER_NAME = { pro: 'Pro', max: 'Max' };
+  /** Khối mời nâng cấp: câu của máy chủ (error_vi) nguyên văn, kèm nút sang Nâng cấp gói. */
+  function tierPrompt(e) {
+    var d = (e && e.data) || {}, need = TIER_NAME[d.required_tier] || '';
+    return msg('lock', need ? 'Cần gói ' + need : 'Cần nâng cấp gói', esc(d.error_vi || e.message || 'Tính năng này cần gói cao hơn.'),
+      '<a class="tn-btn" href="/v2/profile/upgrade" data-go="/profile/upgrade">' + ICON.tag(16) + 'Xem các gói</a>', 'alert');
+  }
 
   /* ===================================================================================================
    * Thành phần dùng chung theo mẫu 3 (UI/mock3-*.html). Chỉ dựng HTML; màu đi qua var() ở app2.css.
@@ -365,7 +376,8 @@
     if (code === 'expired') return { key: 'rented', label: 'Hết hạn', quiet: true, days: days };
     if (code === 'negotiating') return { key: 'soon', label: 'Đang thương lượng', quiet: false, days: days };
     if (code === 'deposited') return { key: 'soon', label: 'Đã cọc', quiet: false, days: days };
-    if (code === 'draft' || code === 'pending_info' || code === 'uncertain') return { key: 'soon', label: 'Bổ sung', quiet: false, days: days };
+    if (code === 'uncertain') return { key: 'soon', label: 'Chưa xác nhận', quiet: false, days: days };   // máy chủ vẫn tính là còn trống (AVAILABLE_LISTING_STATUSES)
+    if (code === 'draft' || code === 'pending_info') return { key: 'soon', label: 'Bổ sung', quiet: false, days: days };
     if (code === 'submitted' || code === 'active') return { key: 'open', label: code === 'active' ? 'Đang đăng' : 'Còn trống', quiet: false, days: days };
     return { key: 'soon', label: 'Chưa rõ', quiet: false, days: days };
   }
@@ -402,7 +414,7 @@
     else if (st.key === 'rented') foot = st.label;
     else if (st.key === 'soon') foot = (l.status === 'negotiating' || l.status === 'deposited') ? st.label : 'Tin chưa hoàn tất';
     else foot = 'Xác nhận ' + (ago(l.confirmed_at || l.updated_at) || 'gần đây');
-    h += '<div class="tn-lc__fo"><div class="tn-av">' + ICON[fIcon](14) + '<b>' + esc(foot) + '</b></div><div class="tn-acts">' +
+    h += '<div class="tn-lc__fo"><button type="button" class="tn-av tn-av--btn" data-act="status" aria-label="Đổi trạng thái: ' + esc(st.label) + '. ' + esc(title) + '">' + ICON[fIcon](14) + '<b>' + esc(foot) + '</b>' + ICON.chevron(14) + '</button><div class="tn-acts">' +
       '<button type="button" class="tn-ibtn" data-act="call" aria-label="Gọi chủ nhà ' + esc(title) + '">' + ICON.phone(20) + '</button>' +
       '<button type="button" class="tn-ibtn" data-act="share" aria-label="Chia sẻ ' + esc(title) + '">' + ICON.nodes(20) + '</button>' +
       '<button type="button" class="tn-ibtn tn-ibtn--mute" data-act="book" aria-label="Đặt lịch xem ' + esc(title) + '">' + ICON.calendarPlus(20) + '</button></div></div></article>';
@@ -424,6 +436,7 @@
   /** Khối lỗi gọn trong thẻ: 401 -> hướng dẫn mở lại từ bot (không có Thử lại); 404 -> chưa có dữ liệu; còn lại -> Thử lại. */
   function blockError(e) {
     if (e && e.status === 401) return '<div class="tn-card" role="alert">' + note('lock', 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot @truenest_bot.') + '</div>';
+    if (isTier(e)) return '<div class="tn-card" role="alert">' + note('lock', esc((e.data && e.data.error_vi) || 'Tính năng này cần gói cao hơn.') + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
     if (e && e.status === 404) return '<div class="tn-card">' + note('alert', 'Chưa có dữ liệu') + '</div>';
     return '<div class="tn-card" role="alert">' + note('alert', 'Không tải được. Kiểm tra mạng rồi thử lại.', true) + '</div>';
   }
@@ -508,7 +521,7 @@
   function skWrap(inner) { return '<div role="status" aria-label="Đang tải">' + inner + '</div>'; }
 
   root.TrueNestUI = {
-    esc: esc,
+    esc: esc, isTier: isTier, tierPrompt: tierPrompt,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
     skeleton: skeleton, load: load, msg: msg, errorState: errorState, emptyState: emptyState,

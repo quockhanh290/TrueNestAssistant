@@ -12,7 +12,8 @@
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
 
   var PAGE = 100;               // server giới hạn tối đa 100 căn / lượt
-  var STATUS_LABEL = { submitted: 'Còn trống', rented: 'Đã thuê' };
+  /* Bộ lọc tình trạng do máy chủ định nghĩa (db.search_listings): active = submitted + uncertain + active; waiting = draft + pending_info; rented. */
+  var STATUS_LABEL = { active: 'Còn trống', waiting: 'Chờ bổ sung', rented: 'Đã thuê' };
   var BED_LABEL = { studio: 'Studio', '1': '1PN', '2': '2PN', '3+': '3PN trở lên' };
   var FURN = { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Trống', fully_furnished: 'Đầy đủ', semi_furnished: 'Cơ bản', unfurnished: 'Trống' };
 
@@ -40,9 +41,66 @@
   /** Đặt lịch xem: mở form đặt lịch với căn này điền sẵn (form chọn khách, ngày, giờ). */
   function bookSheet(id, title) { window.TrueNestForms.open('/viewings/new', { listing_ids: [id], listing_labels: title }); }
 
+  /* ---------- đổi trạng thái / xác nhận còn trống (PUT /api/listing/<id>/status, POST /api/listing/<id>/refresh) ----------
+   * Luật nằm ở máy chủ (db/listing_rules.py); màn chỉ gửi và đọc lại kết quả. Lỗi hiện ngay trong hộp, không chỉ toast. */
+  var MISSING_NAME = { price_vnd: 'giá thuê', primary_phone: 'số điện thoại chủ nhà', district: 'khu vực', photos: 'ảnh' };
+  var STATUS_CHOICES = [
+    { s: 'submitted', label: 'Còn trống', icon: 'check', acc: 'green' },
+    { s: 'negotiating', label: 'Đang thương lượng', icon: 'clock', acc: 'orange' },
+    { s: 'deposited', label: 'Đã cọc', icon: 'card', acc: 'purple' },
+    { s: 'rented', label: 'Đã thuê', icon: 'building', acc: 'blue' },
+    { s: 'uncertain', label: 'Chưa chắc còn trống', icon: 'help', acc: 'teal' }
+  ];
+  var listDirty = false;   // chi tiết đã đổi trạng thái: danh sách tải lại khi hiện lại
+  var AVAILABLE = ['submitted', 'uncertain', 'active'];   // = db.listing_rules.AVAILABLE_LISTING_STATUSES
+  /** Lỗi của lệnh đổi trạng thái / xác nhận -> câu cho người dùng (ưu tiên error_vi của máy chủ). */
+  function mutateError(e) {
+    var d = (e && e.data) || {};
+    if (e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.';
+    if (e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+    if (e.status === 404) return 'Tin này không còn nữa.';
+    if (d.error === 'missing_info') {
+      var m = (d.missing_fields || []).map(function (x) { return MISSING_NAME[x]; }).filter(Boolean);
+      return 'Tin còn thiếu thông tin bắt buộc' + (m.length ? ': ' + m.join(', ') : '') + '. Bổ sung rồi thử lại.';
+    }
+    return d.error_vi || 'Chưa đổi được. Thử lại sau ít phút.';
+  }
+  /** Hộp "Trạng thái tin" cho một căn. l: { id, status }. onDone() gọi sau khi máy chủ đã nhận thay đổi. */
+  function statusSheet(l, onDone) {
+    var cur = l.status, busy = false;
+    UI.sheet('Trạng thái tin', function (body, sh) {
+      var list = [];
+      if (AVAILABLE.indexOf(cur) >= 0) list.push(UI.row({ btn: 'data-do="refresh"', icon: 'refresh', acc: 'green', label: 'Xác nhận còn trống', sub: 'Báo tin vẫn còn trống để tin không bị coi là cũ' }));
+      STATUS_CHOICES.forEach(function (c) {
+        if (c.s === cur || (c.s === 'submitted' && AVAILABLE.indexOf(cur) >= 0 && cur !== 'uncertain')) return;
+        list.push(UI.row({ btn: 'data-do="status" data-s="' + c.s + '"', icon: c.icon, acc: c.acc, label: c.label }));
+      });
+      list.push(UI.row({ btn: 'data-do="status" data-s="deleted"', icon: 'close', acc: 'red', label: 'Xoá tin', sub: 'Tin biến khỏi danh sách' }));
+      body.innerHTML = '<p class="form-error" role="alert" data-err hidden></p>' + UI.rows(list);
+      var err = body.querySelector('[data-err]');
+      function fail(e) { busy = false; PF.haptic.error(); err.textContent = mutateError(e); err.hidden = false; }
+      function ok(msg) { busy = false; PF.haptic.success(); sh.close(); UI.toast(msg); if (onDone) onDone(); }
+      function run(act, s) {
+        if (busy) return; busy = true; err.hidden = true;
+        if (act === 'refresh') {
+          API.refreshListing(l.id, 'available').then(function (r) { ok(r && r.warning_vi && r.velocity_flagged ? r.warning_vi : 'Đã xác nhận còn trống'); }, fail);
+        } else {
+          API.setListingStatus(l.id, s).then(function () { ok(s === 'deleted' ? 'Đã xoá tin' : 'Đã đổi trạng thái'); }, fail);
+        }
+      }
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-do]'); if (!b) return;
+        PF.haptic.tap();
+        var act = b.getAttribute('data-do'), s = b.getAttribute('data-s');
+        if (s === 'deleted') PF.confirm('Xoá tin này? Tin sẽ biến khỏi danh sách.', function (yes) { if (yes) run(act, s); });
+        else run(act, s);
+      });
+    });
+  }
+
   /* ---------- danh sách (theo UI/mock3-listings-2026-10-17.html) ---------- */
   var QUICK = [
-    { k: 'status', v: 'submitted', label: 'Còn trống' },
+    { k: 'status', v: 'active', label: 'Còn trống' },
     { k: 'pet', v: '1', label: 'Pet friendly' },
     { k: 'status', v: 'rented', label: 'Đã thuê' }
   ];
@@ -134,7 +192,7 @@
         var dOpts = Object.keys(districts).sort().map(function (d) { return [d, d]; });
         if (state.district && !districts[state.district]) dOpts.push([state.district, state.district]);
         body.innerHTML =
-          seg('Tình trạng', 'status', [['submitted', 'Còn trống'], ['rented', 'Đã thuê']]) +
+          seg('Tình trạng', 'status', [['active', 'Còn trống'], ['waiting', 'Chờ bổ sung'], ['rented', 'Đã thuê']]) +
           seg('Phòng ngủ', 'bedrooms', [['studio', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3+', '3PN+']]) +
           (dOpts.length ? seg('Khu vực', 'district', dOpts) : '') +
           '<div class="field"><span class="field__label">Giá thuê (triệu/tháng)</span><div class="range">' +
@@ -227,7 +285,24 @@
       if (act === 'call') { btn.disabled = true; callListing(id, done); }
       else if (act === 'share') { btn.disabled = true; shareListing(id, title, done); }
       else if (act === 'book') bookSheet(id, title);
+      else if (act === 'status') {
+        var row = items.filter(function (x) { return x.id === id; })[0];
+        statusSheet({ id: id, status: row && row.status }, refreshRow(id));
+      }
     });
+    /** Sau khi đổi trạng thái: đọc lại đúng căn đó (chi tiết có đủ trường của thẻ); căn đã xoá thì bỏ khỏi danh sách. */
+    function refreshRow(id) {
+      return function () {
+        API.listing(id).then(function (d) {
+          if (d.status === 'deleted') { items = items.filter(function (x) { return x.id !== id; }); total = Math.max(0, total - 1); }
+          else items = items.map(function (x) { return x.id === id ? d : x; });
+          render();
+        }, function (e) {
+          if (e.status === 404) { items = items.filter(function (x) { return x.id !== id; }); total = Math.max(0, total - 1); render(); }
+          else reload();
+        });
+      };
+    }
 
     var timer = null;
     searchEl.addEventListener('input', function () {
@@ -237,7 +312,7 @@
     searchEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(timer); state.q = searchEl.value; reload(); searchEl.blur(); } });
 
     reload();
-    return { buttons: function () { return {}; } };
+    return { buttons: function () { return {}; }, onShow: function () { if (listDirty) { listDirty = false; reload(); } } };
   });
 
   /* ---------- chi tiết căn ---------- */
@@ -319,11 +394,24 @@
         UI.donut({ segs: [{ key: scoreKey, v: score }, { key: 'rest', v: Math.max(100 - score, 0) }], center: score, centerLabel: '/100', aria: 'Điểm chất lượng tin ' + score + ' trên 100' }) +
         '<div class="tn-legend"><b>' + (miss ? 'Còn thiếu' : 'Tin đã đầy đủ') + '</b>' + (miss ? '<span class="tn-hint">' + esc(miss) + '</span>' : '') + '</div></div>';
 
+      h += UI.sec('Tình trạng tin') + UI.rows([UI.row({ btn: 'data-act="status"', icon: 'refresh', acc: 'green', label: 'Xác nhận hoặc đổi trạng thái', val: st.label })]);
       h += UI.sec('Bài đăng') + UI.rows([UI.row({ to: '/listings/' + eid + '/post', icon: 'doc', acc: 'blue', label: 'Bài đăng cho khách', val: d.has_post ? 'Đã có' : 'Chưa có' }), UI.row({ to: '/listings/' + eid + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin căn' })]);
       h += UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div>';
       return h;
     }
     body.addEventListener('click', function (e) {
+      var sb = e.target.closest('[data-act="status"]');
+      if (sb && listing) {
+        PF.haptic.tap();
+        statusSheet({ id: id, status: listing.status }, function () {
+          listDirty = true;
+          API.listing(id).then(function (d) {
+            if (d.status === 'deleted') { App.back(); return; }
+            handle.reload();
+          }, function () { handle.reload(); });
+        });
+        return;
+      }
       var t = e.target.closest('[data-tile]');
       if (t) {
         PF.haptic.tap();
@@ -345,7 +433,7 @@
         });
       }));
     }
-    UI.load(body, function () { return API.listing(id); }, render,
+    var handle = UI.load(body, function () { return API.listing(id); }, render,
       { what: 'căn này', skeleton: detailSkeleton(), onData: function (d) {
         listing = d; App.refreshChrome();
         var bk = body.querySelector('[data-bk]'); if (!bk) return;

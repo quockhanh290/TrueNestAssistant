@@ -122,8 +122,9 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   └─ Sửa mẫu riêng              /v2/tools/templates/<mã>/edit
 │   └─ Bộ marketing                   /v2/tools/marketing      (vòng 4; hiện dòng "Sắp có", chưa bấm được)
 ├─ Hồ sơ và gói dịch vụ               /v2/profile              p
+│   ├─ Sửa hồ sơ                      /v2/profile/edit
 │   ├─ Cài đặt thông báo              /v2/profile/notifications
-│   ├─ Nâng cấp gói                   /v2/profile/upgrade
+│   ├─ Nâng cấp gói                   /v2/profile/upgrade   (thẻ gói từ máy chủ, nút gửi yêu cầu, yêu cầu đang chờ)
 │   └─ Giới thiệu bạn                 /v2/profile/referral
 ├─ Hướng dẫn                          /v2/help
 └─ (quản trị, ẩn với người thường)    /v2/admin
@@ -165,9 +166,12 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 18 | Ghi nhận hoa hồng | Hoa hồng, nút "Ghi nhận hoa hồng" | 2 |
 | 20 | Sửa hoặc xoá deal | Hoa hồng, chạm deal (màn chi tiết/sửa; MainButton "Lưu thay đổi") | 2 |
 | 19 | Thêm ghi chú cho khách | Khách, thẻ khách, dòng "Thêm ghi chú" | 3 |
-| 27 | Huỷ một khách (U1a 18/10/2026; **chờ chủ dự án duyệt ngoại lệ 3 chạm**, cùng nhóm với hàng 16 và 19) | Khách, thẻ khách, dòng "Huỷ khách", hộp xác nhận Telegram (không tính chạm) | 3 |
+| 27 | Huỷ một khách (U1a 18/10/2026; **chủ dự án đã duyệt ngoại lệ 3 chạm**, cùng nhóm với hàng 16 và 19) | Khách, thẻ khách, dòng "Huỷ khách", hộp xác nhận Telegram (không tính chạm) | 3 |
 | 28 | Mở khách cũ khi thêm khách bị báo trùng | Lối tắt "Thêm khách", điền, MainButton "Lưu khách", bấm dòng khách trùng | 1 tới form, rồi 1 chạm mỗi bước trong form |
 | 29 | Ghi hoa hồng sau khi đổi khách sang Đã kí HĐ / Đã thuê | Từ form Sửa khách đã lưu: hộp hỏi "Ghi hoa hồng cho khách này?", chọn có thì mở form hoa hồng có khách điền sẵn | nối tiếp hàng 16, không thêm chạm điều hướng |
+| 30 | Mở lại một khách đã huỷ (U1b 18/10/2026; **ngoại lệ 3 chạm, chờ chủ dự án duyệt**, cùng nhóm hàng 27) | Khách, thẻ khách, MainButton "Mở lại khách" (khách đã huỷ ẩn Đặt lịch, Ghi hoa hồng, Gửi căn) | 3 |
+| 31 | Sửa hồ sơ (tên, số điện thoại, Zalo, Facebook, cách xưng hô) (U1b) | Hồ sơ, dòng "Sửa hồ sơ", MainButton "Lưu hồ sơ" | 2 tới form |
+| 32 | Gửi yêu cầu nâng cấp Pro / Max (U1b; **3 chạm, chờ chủ dự án duyệt**) | Hồ sơ, Nâng cấp gói, nút "Gửi yêu cầu nâng cấp" trong thẻ gói | 3 |
 | 21 | Xem các mẫu tin nhắn | Công cụ, Mẫu tin nhắn | 2 |
 | 22 | Sao chép một mẫu (chưa gắn khách) | Công cụ, Mẫu tin nhắn, nút "Sao chép" ngay trên dòng mẫu | 2 |
 | 23 | Mẫu đã điền cho một khách (chủ dự án chấp nhận ngoại lệ 3 chạm, Q7 18/10/2026) | Khách, thẻ khách, dòng "Mẫu tin nhắn" (hoặc Công cụ, Mẫu tin nhắn, thanh ngữ cảnh, chọn khách trong bảng) | 3 |
@@ -175,7 +179,7 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 25 | Thêm mẫu riêng | Công cụ, Mẫu tin nhắn, nút "Thêm mẫu" | 3 |
 | 26 | Xoá mẫu riêng | Công cụ, Mẫu tin nhắn, dòng mẫu, dòng "Xoá mẫu" (kèm hộp xác nhận) | 4 |
 
-Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, chờ duyệt), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
+Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, chờ duyệt), gửi yêu cầu nâng cấp (hàng 32, chờ duyệt), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
 **Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Sửa hoặc xoá deal là 2 chạm từ hub: Hoa hồng → deal; xác nhận xoá trong hộp Telegram không tính là chạm điều hướng. Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
 
@@ -218,9 +222,9 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Sửa căn, đã lưu | cùng trang | không | hiện | "Xong" | ẩn |
 | Thêm căn | `/v2/listings/new` | `new_l` | hiện | "Lưu căn" | ẩn |
 | Thêm căn, đã lưu (chờ ảnh) | cùng trang | không | hiện | "Gửi ảnh qua bot" (khi máy chủ trả liên kết; thiếu thì "Xem căn") | "Xem căn"; nút trong nội dung "Thêm căn khác" |
-| Bài đăng | `/v2/listings/<id>/post` | không | hiện | ẩn (chưa có lưu) | "Sao chép" |
+| Bài đăng | `/v2/listings/<id>/post` | không | hiện | "Tạo bài đăng" khi chưa có bài; "Sửa bài" khi đã có | "Sao chép" (khi đã có bài) |
 | Khách (danh sách) | `/v2/clients` | `c` | hiện | ẩn | ẩn |
-| Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem". Cụm "Thao tác" có dòng "Mẫu tin nhắn" (đầu cụm) và dòng đỏ "Huỷ khách" (cuối cụm, ẩn khi khách đã Đã huỷ); đây là dòng trong nội dung, không phải nút gốc |
+| Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem". Cụm "Thao tác" có dòng "Mẫu tin nhắn" (đầu cụm) và dòng đỏ "Huỷ khách" (cuối cụm, ẩn khi khách đã Đã huỷ); đây là dòng trong nội dung, không phải nút gốc. Khách đã huỷ: MainButton đổi thành "Mở lại khách", ẩn "Đặt lịch xem", "Ghi hoa hồng", "Căn hợp với khách" |
 | Căn hợp với khách | `.../<id>/matches` | không | hiện | "Gửi N căn đã chọn" | ẩn |
 | Thêm khách | `/v2/clients/new` | `new_c` | hiện | "Lưu khách" | ẩn. Khi máy chủ báo trùng (409): khối hỏi trong nội dung, mỗi khách trùng là một dòng (ảnh chữ cái đầu, tên, số điện thoại, nhãn trạng thái) mở chi tiết khách đó, kèm nút trong nội dung "Vẫn tạo khách mới" (gửi lại cùng thân và cùng Idempotency-Key, thêm `duplicate_action: new`) |
 | Thêm khách, đã lưu | cùng trang | không | hiện | "Xem khách" | "Thêm khách khác" |
@@ -243,7 +247,8 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Sửa mẫu riêng | `/v2/tools/templates/<mã>/edit` | không | hiện | "Lưu mẫu" (tắt khi chưa đổi gì) | ẩn |
 | Hồ sơ | `/v2/profile` | `p` | hiện | "Lưu" chỉ khi có thay đổi | ẩn |
 | Cài đặt thông báo | `/v2/profile/notifications` | không | hiện | ẩn (công tắc lưu ngay) | ẩn |
-| Nâng cấp gói | `/v2/profile/upgrade` | không | hiện | ẩn (chỉ xem; yêu cầu gửi qua lệnh /premium trong bot) | ẩn |
+| Sửa hồ sơ | `/v2/profile/edit` | không | hiện | "Lưu hồ sơ" (tắt khi chưa đổi) | ẩn |
+| Nâng cấp gói | `/v2/profile/upgrade` | không | hiện | ẩn (nút "Gửi yêu cầu nâng cấp" nằm trong thẻ gói, vì có hai gói) | ẩn |
 | Hướng dẫn | `/v2/help` | không | hiện | ẩn | ẩn |
 
 Ghi chú:

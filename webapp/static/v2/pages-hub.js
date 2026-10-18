@@ -78,11 +78,11 @@
   function donutHtml(d) {
     var c = d.status_counts || {};
     function n(k) { return Number(c[k]) || 0; }
-    // Mọi trạng thái trừ "đã xoá" (máy chủ đã loại), để tổng vòng = số ở dòng "Căn hộ". "Còn trống" = submitted, đúng bộ lọc nhanh cùng tên ở danh sách.
+    // Mọi trạng thái trừ "đã xoá" (máy chủ đã loại), để tổng vòng = số ở dòng "Căn hộ". "Còn trống" = submitted + uncertain + active,
+    // đúng bộ lọc status=active của máy chủ (db.listing_rules.AVAILABLE_LISTING_STATUSES) và bộ lọc nhanh cùng tên ở danh sách.
     var segs = [
-      { key: 'open', v: n('submitted'), label: 'Còn trống' },
-      { key: 'open', v: n('active'), label: 'Đang đăng' },
-      { key: 'soon', v: n('draft') + n('pending_info') + n('uncertain'), label: 'Bổ sung' },
+      { key: 'open', v: n('submitted') + n('uncertain') + n('active'), label: 'Còn trống' },
+      { key: 'soon', v: n('draft') + n('pending_info'), label: 'Bổ sung' },
       { key: 'soon', v: n('negotiating'), label: 'Đang thương lượng' },
       { key: 'soon', v: n('deposited'), label: 'Đã cọc' },
       { key: 'rented', v: n('rented'), label: 'Đã thuê' },

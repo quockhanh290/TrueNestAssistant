@@ -1,9 +1,9 @@
 /* TrueNest v2 - các màn xem thêm (chủ yếu CHỈ ĐỌC), dựng bằng bộ thành phần tn-* (ui2.js). Mỗi màn có đủ bốn trạng thái qua UI.load:
  * đang tải (khung xương cùng bố cục) / rỗng / lỗi mạng (có Thử lại) / hết phiên 401 (không có Thử lại).
  *   /clients/:id/matches     Căn hợp với khách   GET /api/client/<id>/matches   (+ POST /api/share khi bấm Gửi)
- *   /listings/:id/post       Bài đăng            GET /api/post/<id>?lang=       (xem + sao chép; chưa lưu)
+ *   /listings/:id/post       Bài đăng            GET /api/post/<id>?lang=, POST /api/post/<id>/generate, PUT /api/post/<id>
  *   /profile/notifications   Cài đặt thông báo   GET + PUT /api/notify/prefs
- *   /profile/upgrade         Nâng cấp gói        GET /api/premium/status + GET /api/trial/<feature>  (chỉ xem)
+ *   /profile/upgrade         Nâng cấp gói        GET /api/premium/status (plans, pending.tier_requested) + POST /api/premium/request
  *   /xbroker/:id             Đề xuất căn         GET /api/propose/<request_id>  (chỉ xem)
  * Hình dạng dữ liệu lấy từ mã máy chủ (webapp/api.py, webapp/api_clients_deals.py), không từ đặc tả.
  */
@@ -16,6 +16,7 @@
     if (n === null || n === undefined || n === '') return '';
     return Number(n) === 0 ? 'Studio' : n + 'PN';
   }
+  function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function gap(inner) { return '<div style="margin-top:14px">' + inner + '</div>'; }
   function titleOf(l) { return clean(l.title) || [clean(l.bedroom_label), l.district].filter(Boolean).join(' ') || 'Căn chưa có tiêu đề'; }
   function facts(l) {
@@ -78,7 +79,7 @@
    * Căn hợp với khách
    * ===================================================================== */
   App.route('/clients/:id/matches', function (ctx) {
-    var id = ctx.params.id, sel = {}, items = [], clientName = '', includeStale = false, sending = false, handle = null;
+    var id = ctx.params.id, sel = {}, items = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false;
     ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
 
@@ -116,6 +117,7 @@
     function render(d) {
       var c = d.client || {};
       clientName = c.name || '';
+      closed = !!d.closed;
       items = d.items || [];
       sel = {};
       var limit = 100, total = typeof d.total === 'number' ? d.total : null;
@@ -130,17 +132,22 @@
       } else {
         var count = total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' :
           (total === null && items.length === limit ? items.length + '+ căn phù hợp' : items.length + ' căn phù hợp');
-        h += UI.countLine('<b>' + esc(count) + '</b>', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-all>Chọn tất cả</button>');
-        h += '<div class="tn-list" data-cards>' + items.map(function (l) { return pickCard(l, sel); }).join('') + '</div>';
+        if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
+        h += UI.countLine('<b>' + esc(count) + '</b>', closed ? '' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-all>Chọn tất cả</button>');
+        h += '<div class="tn-list" data-cards>' + items.map(function (l) {
+          /* warning_label: câu cảnh báo của máy chủ cho căn "uncertain", in nguyên văn */
+          return pickCard(l, closed ? null : sel, l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '');
+        }).join('') + '</div>';
       }
-      var hid = d.hidden || {}, hard = Object.keys(hid.hard || {}).filter(function (k) { return CRIT[k]; }).map(function (k) { return CRIT[k]; });
+      /* Số căn bị ẩn do máy chủ đếm (db.matching): bản nháp / chờ bổ sung, quá 60 ngày chưa xác nhận, giá thấp hơn hẳn ngân sách tối thiểu. */
+      var nDraft = n0(d.hidden_draft_count), nStale = n0(d.hidden_stale_count), nFloor = n0(d.hidden_budget_floor_count);
       var notes = [];
-      if (hard.length) notes.push('Đã ẩn các căn không khớp tiêu chí cứng: ' + hard.join(', ') + '.');
-      var off = hid.hard && hid.hard.status && Number(hid.hard.status.failed);
-      if (off > 0) notes.push(off + ' căn không còn trống (đã thuê hoặc chưa duyệt) bị ẩn.');
-      if (Number(hid.stale) > 0) notes.push(hid.stale + ' căn quá cũ (trên 60 ngày chưa xác nhận) đang bị ẩn.');
+      if (nDraft > 0) notes.push(nDraft + ' căn chưa hoàn tất (nháp hoặc chờ bổ sung) bị ẩn.');
+      if (nStale > 0) notes.push(nStale + ' căn quá cũ (trên 60 ngày chưa xác nhận) đang bị ẩn.');
+      if (nFloor > 0) notes.push(nFloor + ' căn có giá thấp hơn hẳn ngân sách tối thiểu của khách bị ẩn.');
       if (notes.length) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('alert', esc(notes.join(' '))) + '</div>';
-      if (Number(hid.stale) > 0 && !includeStale) h += '<button type="button" class="tn-more" style="margin-top:10px" data-stale>Hiện cả căn cũ</button>';
+      if (nStale > 0 && !includeStale) h += '<button type="button" class="tn-more" style="margin-top:10px" data-stale="1">Hiện cả căn cũ (' + nStale + ')</button>';
+      if (includeStale) h += '<button type="button" class="tn-more" style="margin-top:10px" data-stale="0">Ẩn căn cũ</button>';
       return h;
     }
     body.addEventListener('click', function (e) {
@@ -152,26 +159,32 @@
         items.forEach(function (l) { sel[l.id] = !every; });
         paintSel(); return;
       }
-      if (e.target.closest('[data-stale]')) { PF.haptic.tap(); includeStale = true; items = []; sel = {}; App.refreshChrome(); handle.reload(); }
+      var st = e.target.closest('[data-stale]');
+      if (st) { PF.haptic.tap(); includeStale = st.getAttribute('data-stale') === '1'; items = []; sel = {}; App.refreshChrome(); handle.reload(); }
     });
-    handle = UI.load(body, function () { return API.clientMatches(id, includeStale); }, render,
+    /* Khách đã huỷ: máy chủ trả closed ở chi tiết khách (không ở /matches), nên đọc thêm để ẩn nút Gửi. Lỗi đọc thêm thì coi như chưa huỷ. */
+    handle = UI.load(body, function () {
+      return API.clientMatches(id, includeStale).then(function (d) {
+        return API.client(id).then(function (c) { d.closed = !!(c && c.closed); return d; }, function (e) { if (e && e.status === 401) throw e; return d; });
+      });
+    }, render,
       { what: 'danh sách căn hợp', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('60%', 16) + UI.sb('85%', 14, 'margin-top:8px') + '</div></div></div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
         onData: function () { App.refreshChrome(); }, onError: function () { items = []; App.refreshChrome(); } });
     return {
       buttons: function () {
         var n = nSel();
-        if (!items.length) return {};
+        if (!items.length || closed) return {};
         return { main: { text: n ? 'Gửi ' + n + ' căn đã chọn' : 'Chọn căn để gửi', onClick: send, disabled: !n || sending, loading: sending } };
       }
     };
   });
 
   /* =====================================================================
-   * Bài đăng (xem + sao chép; PUT /api/post/<id> có sẵn ở máy chủ nhưng chưa nối vì màn này chỉ đọc)
+   * Bài đăng: xem, sao chép, tạo (POST /api/post/<id>/generate) và sửa (PUT /api/post/<id>)
    * ===================================================================== */
   var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
   App.route('/listings/:id/post', function (ctx) {
-    var id = ctx.params.id, lang = 'vi', langs = [], text = '', handle = null;
+    var id = ctx.params.id, lang = 'vi', langs = [], text = '', handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false;
     ctx.el.innerHTML = UI.tnPage('Bài đăng', '<div data-head style="padding-top:12px"></div><div class="tn-chips noscroll" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body style="margin-top:12px"></div>');
     var headEl = ctx.el.querySelector('[data-head]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
     headEl.innerHTML = UI.skWrap(UI.skRows(1, 'tile'));
@@ -189,17 +202,19 @@
     paintLangs();
     langEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-lang]'); if (!b || b.getAttribute('data-lang') === lang) return;
-      PF.haptic.select(); lang = b.getAttribute('data-lang'); text = ''; paintLangs(); App.refreshChrome(); handle.reload();
+      PF.haptic.select(); lang = b.getAttribute('data-lang'); text = ''; genErr = null; loadedPost = false; genKey = API.newKey(); paintLangs(); App.refreshChrome(); handle.reload();
     });
     function langName() { var f = LANGS.filter(function (l) { return l[0] === lang; })[0]; return f ? f[1] : lang; }
 
     handle = UI.load(body, function () { return API.post(id, lang); }, function (r) {
       langs = r.langs || [];
       text = r.text || '';
+      loadedPost = true;
       paintLangs();
       if (!text) {
-        return UI.emptyState('doc', 'Chưa có bài ' + langName(),
-          'Bài đăng được tạo từ thông tin căn qua bot. Tạo bài trực tiếp trong ứng dụng này chưa có.');
+        /* Lời từ chối của máy chủ (gói Free với ngôn ngữ trả phí, thiếu thông tin...) hiện nguyên văn ngay trong khối này. */
+        return genErr ? UI.isTier(genErr) ? UI.tierPrompt(genErr) : UI.msg('alert', 'Chưa tạo được bài ' + langName(), esc(genErrText(genErr)), '', 'alert')
+          : UI.emptyState('doc', 'Chưa có bài ' + langName(), 'Bấm Tạo bài đăng để em viết bài từ thông tin căn.');
       }
       var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
       return '<div class="tn-card tn-post" tabindex="0">' + esc(text) + '</div>' +
@@ -207,12 +222,54 @@
         UI.statTile({ icon: 'doc', acc: 'blue', label: 'Ký tự', value: chars, hint: 'cả bài' }) +
         UI.statTile({ icon: 'grid', acc: 'orange', label: 'Dòng', value: lines, hint: 'có nội dung' }) +
         UI.statTile({ icon: 'nodes', acc: 'teal', label: 'Ngôn ngữ', value: langs.length + '/' + LANGS.length, hint: 'đã có bài' }) + '</div>' +
-        '<div class="tn-fnote">Bài tạo từ thông tin căn. Sửa và lưu bài hiện làm qua bot.</div>';
+        '<div class="tn-fnote">Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</div>';
     }, { what: 'bài đăng', skeleton: UI.skWrap('<div class="tn-card tn-post">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>' + gap(UI.skTiles(3))),
       onData: function () { App.refreshChrome(); }, onError: function () { text = ''; App.refreshChrome(); } });
+    /* Tạo bài: POST /api/post/<id>/generate (idempotent: bài đã có thì trả lại bài đó). */
+    function generate() {
+      if (busy || !loadedPost || text) return;
+      busy = true; genErr = null; App.refreshChrome();
+      API.generatePost(id, lang, genKey).then(function (r) {
+        busy = false; genKey = API.newKey(); PF.haptic.success(); UI.toast('Đã tạo bài ' + langName());
+        handle.reload();
+      }, function (e) {
+        busy = false; PF.haptic.error();
+        if (e.status === 401) { handle.reload(); return; }
+        genErr = e; text = ''; handle.reload();
+      });
+    }
+    function genErrText(e) {
+      var d = (e && e.data) || {};
+      if (e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm Tạo bài đăng lại.';
+      return d.error_vi || 'Chưa tạo được bài. Thử lại sau ít phút.';
+    }
+    /* Sửa bài: PUT /api/post/<id> { lang, text }. Bài trống / ngôn ngữ trả phí bị từ chối: hiện error_vi của máy chủ trong hộp. */
+    function editPost() {
+      PF.haptic.tap();
+      UI.sheet('Sửa bài ' + langName(), function (box, sh) {
+        box.innerHTML = '<div class="field"><label for="p-text">Nội dung bài</label><textarea id="p-text" rows="10"></textarea></div>' +
+          '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Huỷ</button><button type="button" class="btn btn--primary" data-ok>Lưu bài</button></div>';
+        var ta = box.querySelector('#p-text'), err = box.querySelector('[data-err]'), ok = box.querySelector('[data-ok]');
+        ta.value = text;
+        box.querySelector('[data-cancel]').addEventListener('click', sh.close);
+        ok.addEventListener('click', function () {
+          ok.disabled = true; err.hidden = true; PF.haptic.tap();
+          API.savePost(id, lang, ta.value).then(function () {
+            PF.haptic.success(); sh.close(); UI.toast('Đã lưu bài'); handle.reload();
+          }, function (e) {
+            ok.disabled = false; PF.haptic.error();
+            var d = e.data || {};
+            err.textContent = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Nội dung vẫn còn, bấm Lưu bài để thử lại.' : (d.error_vi || 'Chưa lưu được bài. Thử lại sau ít phút.');
+            err.hidden = false;
+          });
+        });
+      });
+    }
     return {
       buttons: function () {
-        return text ? { secondary: { text: 'Sao chép', onClick: function () { copyText(text, 'Đã sao chép'); } } } : {};
+        if (!loadedPost) return {};
+        if (!text) return { main: { text: 'Tạo bài đăng', onClick: generate, disabled: busy, loading: busy } };
+        return { main: { text: 'Sửa bài', onClick: editPost }, secondary: { text: 'Sao chép', onClick: function () { copyText(text, 'Đã sao chép'); } } };
       }
     };
   });
@@ -276,8 +333,9 @@
   });
 
   /* =====================================================================
-   * Nâng cấp gói (chỉ xem). Gửi yêu cầu: POST /api/premium/request có sẵn nhưng chưa nối (màn chỉ đọc).
-   * Quyền lợi chỉ gồm những gì suy ra được từ dữ liệu thật: tính năng nào cần gói nào (GET /api/trial/<feature>).
+   * Nâng cấp gói. Thẻ gói lấy nguyên từ plan_cards của máy chủ (price_vnd, benefits_vi, transfer_info).
+   * Gửi yêu cầu: POST /api/premium/request { tier } (không idempotent: khoá nút khi đang gửi). Lời từ chối (error_vi) hiện nguyên văn.
+   * Yêu cầu đang chờ: pending.tier_requested.
    * ===================================================================== */
   var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
   var TIER_ACC = { free: 'blue', pro: 'orange', max: 'purple' };
@@ -286,28 +344,45 @@
   function vnd(n) { return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
   App.route('/profile/upgrade', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Nâng cấp gói', '<div data-body style="padding-top:12px"></div>');
-    var body = ctx.el.querySelector('[data-body]');
-    UI.load(body, function () {
-      return API.premiumStatus().then(function (st) {
-        var feats = Object.keys(st.trials || {});
-        return Promise.all(feats.map(function (f) {
-          return API.trial(f).then(function (t) { return [f, t]; }, function (e) { if (e && e.status === 401) throw e; return [f, null]; });
-        })).then(function (pairs) { var req = {}; pairs.forEach(function (p) { if (p[1]) req[p[0]] = p[1].required_tier; }); st.required = req; return st; });
+    var body = ctx.el.querySelector('[data-body]'), asking = false, askErr = '', askTier = '', handle = null;
+    function askText(e) {
+      var d = (e && e.data) || {};
+      if (e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.';
+      if (e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm gửi lại.';
+      return d.error_vi || 'Chưa gửi được yêu cầu. Thử lại sau ít phút.';
+    }
+    body.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-ask]'); if (!b || asking) return;
+      var tier = b.getAttribute('data-ask');
+      asking = true; askErr = ''; askTier = tier; PF.haptic.tap(); b.disabled = true;
+      API.requestPremium(tier).then(function () {
+        asking = false; PF.haptic.success(); UI.toast('Đã gửi yêu cầu nâng cấp ' + (TIER[tier] || tier)); handle.reload();
+      }, function (e) {
+        asking = false; PF.haptic.error(); askErr = askText(e);
+        /* pending_exists / not_upgrade: tải lại để thẻ khớp trạng thái thật; lời máy chủ vẫn giữ trong askErr. */
+        if (e.status === 409) { handle.reload(); return; }
+        b.disabled = false;
+        var box = body.querySelector('[data-asknote]'); if (box) { box.hidden = false; box.textContent = askErr; }
       });
-    }, function (st) {
+    });
+    handle = UI.load(body, function () { return API.premiumStatus(); }, function (st) {
       var cur = st.tier || 'free', exp = Number(st.tier_expires_at) || 0, days = exp ? Math.ceil((exp - Date.now() / 1000) / 86400) : 0;
       var h = '<div class="tn-card tn-sum">' + UI.tile('tag', TIER_ACC[cur] || 'blue', 40, 22) + '<div style="flex:1;min-width:0"><div class="tn-hint">Gói hiện tại</div><div class="tn-num tn-sum__v">' + esc(TIER[cur] || cur) + '</div>' +
         (exp && cur !== 'free' ? '<div class="tn-hint">đến ' + esc(UI.fmtDate(exp)) + '</div>' : '') + '</div>' +
         (exp && cur !== 'free' && days > 0 ? UI.pill('Còn ' + days + ' ngày', days <= 7 ? 'soon' : 'open', 'clock') : '') + '</div>';
-      if (st.pending) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('clock', 'Yêu cầu nâng cấp ' + esc(TIER[st.pending.tier] || st.pending.tier) + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + esc(UI.fmtDate(st.pending.created_at)) + ')' : '') + '.') + '</div>';
+      var pend = st.pending ? st.pending.tier_requested : '';
+      if (st.pending) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + esc(TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + esc(UI.fmtDate(st.pending.created_at)) + ')' : '') + '.') + '</div>';
+      if (askErr) h += '<p class="form-error" role="alert" style="margin-top:10px">' + esc(askErr) + '</p>';
       h += UI.sec('Các gói') + '<div class="tn-list">' + (st.plans || []).map(function (pl) {
-        var lines = Object.keys(st.required || {}).filter(function (f) { return FEATURE[f] && (RANK[st.required[f]] || 99) <= (RANK[pl.tier] || 0); })
-          .map(function (f) { return FEATURE[f]; }).concat(pl.benefits || []);
+        var lines = pl.benefits_vi || [], canAsk = (RANK[pl.tier] || 0) > (RANK[cur] || 0) && !st.pending;
         return '<article class="tn-card tn-plan' + (pl.tier === cur ? ' is-cur' : '') + '"><div class="tn-plan__top">' + UI.tile('tag', TIER_ACC[pl.tier] || 'blue', 36, 20) +
-          '<div class="tn-plan__t"><b>' + esc(TIER[pl.tier] || pl.tier) + '</b>' + (pl.tier === cur ? UI.pill('Gói hiện tại', 'open') : '') + '</div>' +
-          (pl.price_vnd ? '<span class="tn-price">' + esc(vnd(pl.price_vnd)) + '<small>/tháng</small></span>' : UI.pill('Liên hệ', 'soon')) + '</div>' +
-          (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') + '</article>';
-      }).join('') + '</div>';
+          '<div class="tn-plan__t"><b>' + esc(TIER[pl.tier] || pl.tier) + '</b>' + (pl.tier === cur ? UI.pill('Gói hiện tại', 'open') : pl.tier === pend ? UI.pill('Đang chờ duyệt', 'soon', 'clock') : '') + '</div>' +
+          (pl.price_vnd ? '<span class="tn-price">' + esc(vnd(pl.price_vnd)) + '<small>/tháng</small></span>' : UI.pill('Miễn phí', 'open')) + '</div>' +
+          (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
+          (pl.price_vnd && pl.transfer_info ? '<div class="tn-plan__bank"><span class="tn-hint">Chuyển khoản</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') +
+          (canAsk ? '<button type="button" class="tn-btn" data-ask="' + esc(pl.tier) + '">Gửi yêu cầu nâng cấp ' + esc(TIER[pl.tier] || pl.tier) + '</button>' : '') +
+          '</article>';
+      }).join('') + '</div><p class="form-error" role="alert" data-asknote hidden></p>';
       var tr = Object.keys(st.trials || {}).filter(function (f) { return FEATURE[f]; });
       if (tr.length) {
         h += UI.sec('Lượt thử của bạn') + UI.rows(tr.map(function (f) {
@@ -317,7 +392,7 @@
             pill: UI.pill(unl ? 'Không giới hạn' : 'còn ' + t.remaining + '/' + t.limit + ' lượt', unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
         }));
       }
-      h += '<div class="tn-fnote">Yêu cầu nâng cấp được duyệt thủ công. Hiện gửi yêu cầu bằng lệnh /premium trong bot; nút gửi ngay trong ứng dụng này chưa nối.</div>';
+      h += '<div class="tn-fnote">Yêu cầu nâng cấp được admin duyệt thủ công sau khi nhận chuyển khoản.</div>';
       return h;
     }, { what: 'thông tin gói', skeleton: UI.skWrap(UI.skCard(10) + gap(UI.skCard(60)) + gap(UI.skCard(60))) });
     return { buttons: function () { return {}; } };

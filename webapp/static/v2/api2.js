@@ -117,7 +117,8 @@
     clients: function (status) { return request('GET', '/api/clients', status ? { status: status } : null); },
     /** GET /api/viewings -> { viewings: [...] } (chỉ lịch sắp tới) */
     viewings: function () { return request('GET', '/api/viewings'); },
-    /** GET /api/deals -> { month, month_total, closed: [...], negotiating: [...] }; months=1..12 -> { by_month } */
+    /** GET /api/deals -> { month, month_total (hoa hồng MỌI deal của tháng), fee_paid_vnd, fee_owed_vnd, closed: [đã trả phí sàn], negotiating: [còn nợ phí sàn] };
+     *  months=1..12 -> { by_month:[{month,total_commission_vnd,fee_paid_vnd,fee_owed_vnd,paid_*,owed_*}] }. Gói Free: 403 { error:'tier_required', error_vi, feature, required_tier }. */
     deals: function (month, months) {
       var params = {};
       if (month) params.month = month;
@@ -125,8 +126,9 @@
       return request('GET', '/api/deals', Object.keys(params).length ? params : null);
     },
 
-    /** GET /api/client/<id>/matches?include_stale=1 -> { client:{id,name,budget_min,budget_max,bedrooms,district,property_type},
-     *  items:[listing_summary + match_score (0-100, đã nhân hệ số độ mới), savings_vnd, age_days, freshness_label], hidden:{hard:{...}, stale:n} } */
+    /** GET /api/client/<id>/matches?include_stale=1 -> { client:{id,name,budget_min,budget_max,bedrooms,district,property_type}, total, include_stale,
+     *  items:[listing_summary + match_score (0-100, đã nhân hệ số độ mới), savings_vnd, age_days, freshness_label, warning_label (null | câu cảnh báo của máy chủ)],
+     *  hidden_draft_count, hidden_stale_count (quá 60 ngày), hidden_budget_floor_count, hidden:{hard:{}, stale:n} } */
     clientMatches: function (id, includeStale) { return request('GET', '/api/client/' + seg(id) + '/matches', includeStale ? { include_stale: '1', limit: 100 } : { limit: 100 }); },
     /** GET /api/listing/<id>/clients -> { count, items:[{id,name,status,urgency,match_score}] } (khách còn mở, xếp theo điểm khớp) */
     listingClients: function (id) { return request('GET', '/api/listing/' + seg(id) + '/clients'); },
@@ -138,7 +140,7 @@
     releasePropose: function (requestId) { return request('POST', '/api/propose/' + seg(requestId) + '/release'); },
     /** POST /api/propose/<request_id> { listing_ids } -> { ok, submitted_count, submitted_ids }. Lỗi: 403 propose_cooldown|no_slot, 410 expired, 422 no_eligible, 404 (error_vi là câu cho người dùng). Idempotency-Key giữ kết quả khi gửi lại. */
     submitPropose: function (requestId, listingIds, key) { return request('POST', '/api/propose/' + seg(requestId), null, { listing_ids: listingIds }, { 'Idempotency-Key': key || newKey() }); },
-    /** GET /api/premium/status -> { tier, tier_expires_at, pending:{id,tier,created_at}|null, trials:{feature:{remaining,limit}}, plans:[{tier,price_vnd,benefits[]}] } */
+    /** GET /api/premium/status -> { tier, tier_expires_at, pending:{id,tier_requested,created_at}|null, trials:{feature:{remaining,limit}}, plans:[{tier,price_vnd,benefits_vi[],transfer_info}] } */
     premiumStatus: function () { return request('GET', '/api/premium/status'); },
     /** GET /api/trial/<feature> -> { feature, allowed, remaining (-1 = không giới hạn), limit, required_tier } */
     trial: function (feature) { return request('GET', '/api/trial/' + seg(feature)); },
@@ -170,6 +172,26 @@
     updateDeal: function (id, body, key) { return request('PUT', '/api/deal/' + seg(id), null, body, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/deal/<id>/cancel {} -> { deleted, ask_client_status, client }. */
     cancelDeal: function (id, key) { return request('POST', '/api/deal/' + seg(id) + '/cancel', null, {}, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/client/<id>/reopen {} -> 200 { id, reopened, changed, client }. Khách Đã huỷ về Mới. 400 not_cancelled, 404 not_found. Idempotency-Key bắt buộc. */
+    reopenClient: function (id, key) { return request('POST', '/api/client/' + seg(id) + '/reopen', null, {}, { 'Idempotency-Key': key || newKey() }); },
+
+    /* ---------- vòng U1b: hồ sơ, gói, quản lý tin, bài đăng (đối chiếu webapp/api.py và api_clients_deals.py) ---------- */
+    /** PUT /api/profile { fields: { name|display_name, phone, zalo, facebook, pronoun } } -> { ok }.
+     *  Lỗi 400 { error:'bad_field', field, reason, error_vi }. Máy chủ ghi lần lượt từng trường: trường đứng trước trường lỗi đã được ghi. */
+    updateProfile: function (fields) { return request('PUT', '/api/profile', null, { fields: fields }); },
+    /** POST /api/premium/request { tier:'pro'|'max' } -> { id, tier }. Lỗi: 400 bad_tier, 409 not_upgrade | pending_exists (đều có error_vi). */
+    requestPremium: function (tier) { return request('POST', '/api/premium/request', null, { tier: tier }); },
+    /** PUT /api/listing/<id>/status { status: submitted|rented|negotiating|deposited|uncertain|deleted } -> { status }.
+     *  Lỗi: 404 not_found, 400 { error: bad_transition | missing_info, missing_fields[] } (không có error_vi). */
+    setListingStatus: function (id, status) { return request('PUT', '/api/listing/' + seg(id) + '/status', null, { status: status }); },
+    /** POST /api/listing/<id>/refresh { status:'available'|'rented' } -> { ok, status, velocity_flagged?, warning_vi?, message_vi? }. */
+    refreshListing: function (id, status) { return request('POST', '/api/listing/' + seg(id) + '/refresh', null, { status: status }); },
+    /** POST /api/post/<id>/generate { lang } -> { lang, text, langs }. Idempotency-Key bắt buộc; gọi lại trả bài đã có.
+     *  Lỗi: 404 not_found, 400 bad_lang | generation_failed | tier_required (+ required_tier, feature); đều có error_vi. */
+    generatePost: function (id, lang, key) { return request('POST', '/api/post/' + seg(id) + '/generate', null, { lang: lang || 'vi' }, { 'Idempotency-Key': key || newKey() }); },
+    /** PUT /api/post/<id> { lang, text } -> { lang, langs }. Lỗi 400 empty | bad_lang | tier_required, 404; đều có error_vi. */
+    savePost: function (id, lang, text) { return request('PUT', '/api/post/' + seg(id), null, { lang: lang, text: text }); },
+
     /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count } */
     createShare: function (body) { return request('POST', '/api/share', null, body); },
 

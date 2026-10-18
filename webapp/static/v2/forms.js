@@ -52,9 +52,16 @@
     bad_date: 'Ngày chưa đúng', min_gt_max: 'Mức tối thiểu đang lớn hơn mức tối đa', must_be_positive: 'Phải lớn hơn 0',
     in_the_past: 'Giờ này đã qua, chọn giờ sau bây giờ', too_far: 'Xa quá, chọn trong vòng 1 năm tới', unknown_field: 'Trường này không được hỗ trợ',
     bad_text: 'Nội dung chưa hợp lệ', use_notes_route: 'Ghi chú chỉ thêm mới, không sửa trong form này', not_an_object: 'Dữ liệu gửi lên chưa đúng',
-    price_maybe_millions: 'Số tiền quá nhỏ'
+    price_maybe_millions: 'Số tiền quá nhỏ', invalid_choice: 'Chọn một trong các lựa chọn có sẵn', bad_type: 'Dữ liệu gửi lên chưa đúng'
   };
   function reasonText(r) { return REASON[r] || ('Giá trị chưa hợp lệ (' + r + ')'); }
+  /** Câu hiện cạnh ô lỗi. Máy chủ gửi error_vi ở lỗi đầu tiên (cấp ngoài) và, riêng hồ sơ, ở từng lỗi: dùng nguyên văn.
+   *  Câu mở đầu bằng mã trường thô (vd "closed_at chưa hợp lệ...") không dùng được cho người đọc, khi đó rơi về câu theo lý do. */
+  function serverText(it, top) {
+    var vi = (it && it.error_vi) || (top && top.error_vi && (top.field === it.field || !top.field) ? top.error_vi : '');
+    if (vi && !/^[a-z]+_[a-z_0-9]*\b/.test(vi)) return vi;
+    return reasonText(it && it.reason);
+  }
 
   /* ---------- HTML một ô ---------- */
   function fieldHtml(f, v, st) {
@@ -81,7 +88,8 @@
         inner = '<div data-picker="' + f.name + '"></div>';
         break;
       case 'listings':
-        inner = '<div class="tn-fr__chosen" data-chosen="' + f.name + '"></div><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-pick="' + f.name + '">' + I.plus(16) + (f.multi ? 'Thêm căn' : 'Chọn căn') + '</button>';
+        inner = '<div class="tn-fr__chosen" data-chosen="' + f.name + '"></div><div class="tn-fr__btns"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-pick="' + f.name + '">' + I.plus(16) + (f.multi ? 'Thêm căn' : 'Chọn căn') + '</button>' +
+          (f.noneLabel ? '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm tn-btn--toggle" data-none="' + f.name + '" aria-pressed="' + (!(v && v.length)) + '">' + esc(f.noneLabel) + '</button>' : '') + '</div>';
         break;
       case 'note':
         return '<div class="tn-fr" data-row="' + f.name + '"><div class="tn-fr__note">' + I[f.icon || 'camera'](18) + '<span>' + f.html + '</span></div></div>';
@@ -173,10 +181,11 @@
         var html;
         if (it.reason === 'price_maybe_millions' && sug) {
           html = '<span><b>Ý anh là ' + esc(trieu(sug)) + '?</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">Đúng, điền ' + esc(trieu(sug)) + '</button>';
-        } else html = '<span>' + esc(reasonText(it.reason)) + '</span>';
+        } else if (cfg.reasons && cfg.reasons[name] && cfg.reasons[name][it.reason]) html = '<span>' + esc(cfg.reasons[name][it.reason]) + '</span>';
+        else html = '<span>' + esc(serverText(it, idx === 0 ? data : null)) + '</span>';
         if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
       });
-      if (stray.length) banner('bad', 'Chưa lưu được', stray.map(function (s) { return (s.field || 'Dữ liệu') + ': ' + reasonText(s.reason); }).join('; ') + '.');
+      if (stray.length) banner('bad', 'Chưa lưu được', stray.map(function (s) { return reasonText(s.reason); }).join('; ') + '.');
       else banner('bad', bad.length > 1 ? 'Có ' + bad.length + ' ô cần sửa' : 'Có 1 ô cần sửa', 'Sửa các ô màu đỏ rồi bấm ' + cfg.mainText + ' lại.');
       focusFirst(bad);
     }
@@ -217,6 +226,9 @@
       if (cfg.onConflict && cfg.onConflict(e, api)) return;
       if (e.status === 0) { banner('bad', 'Chưa lưu được', 'Không kết nối được máy chủ. Những gì anh đã nhập vẫn còn nguyên. Kiểm tra mạng rồi bấm ' + cfg.mainText + ' để thử lại.'); return; }
       if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', (cfg.rateLimitText || 'Anh vừa gửi nhiều lần trong thời gian ngắn nên cần chờ ít phút.') + ' Việc này không bị phạt. Những gì đã nhập vẫn còn, thử lại sau ít phút.'); return; }
+      if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', d.error_vi || 'Tính năng này cần gói cao hơn.', ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
+      if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Huỷ khách', d.error_vi || 'Anh dùng nút Huỷ khách để xác nhận nhé.'); return; }
+      if (e.code === 'client_cancelled') { banner('bad', 'Khách đã huỷ', d.error_vi || 'Mở lại khách trước rồi mới ghi tiếp.'); return; }
       if (e.status === 402) { banner('bad', 'Cần nâng cấp gói', 'Tài khoản hiện chưa dùng được chức năng này. Xem mục Hồ sơ và gói dịch vụ.'); return; }
       if (e.status === 422) { key = API.newKey(); banner('warn', 'Nội dung đã đổi sau lần gửi trước', 'Có thể lần gửi trước đã lưu được. Mở danh sách kiểm tra xem đã có chưa; nếu chưa, bấm ' + cfg.mainText + ' lại.'); return; }
       if (e.status === 409 && e.code === 'in_progress') { banner('warn', 'Lần gửi trước còn đang xử lý', 'Đợi vài giây rồi bấm ' + cfg.mainText + ' lại, hệ thống sẽ không lưu trùng.'); return; }
@@ -277,6 +289,8 @@
         box.innerHTML = ids.length ? ids.map(function (id) {
           return UI.chip(labels[id] || 'Căn đã chọn', { on: true, x: true, attrs: 'data-unpick="' + esc(id) + '" data-field="' + name + '" aria-label="Bỏ ' + esc(labels[id] || 'căn') + '"' });
         }).join('') : '<span class="tn-hint">' + esc(f.emptyText || 'Chưa chọn căn nào') + '</span>';
+        var nb = el.querySelector('[data-none="' + name + '"]');
+        if (nb) nb.setAttribute('aria-pressed', String(!ids.length));
       });
     }
     function listingLabel(l) { return UI.listingTitle(l); }
@@ -354,6 +368,12 @@
       }
       var pk = t.closest && t.closest('[data-pick]');
       if (pk) { PF.haptic.tap(); pickSheet(pk.getAttribute('data-pick')); return; }
+      var nn = t.closest && t.closest('[data-none]');
+      if (nn) {
+        var nm = nn.getAttribute('data-none');
+        values[nm] = []; clearOne(nm);
+        PF.haptic.select(); paintChosen(); updateDirty(); return;
+      }
       var un = t.closest && t.closest('[data-unpick]');
       if (un) {
         var fn = un.getAttribute('data-field'), id = un.getAttribute('data-unpick');
@@ -385,7 +405,10 @@
       values: function () { return values; },
       banner: banner, submit: submit, key: function () { return key; }, newKey: function () { key = API.newKey(); },
       reset: function () { setInitial(cfg.values || {}); key = API.newKey(); result = null; mode = 'form'; paint(); chrome(); try { root.scrollTo(0, 0); } catch (e) { /* bỏ qua */ } },
-      chrome: chrome, labels: labels
+      chrome: chrome, labels: labels,
+      bannerEl: bannerEl, clearBanner: clearBanner,
+      /** Đặt giá trị một ô từ mã (vd chọn hồ sơ khách ở hộp client_match) rồi vẽ lại bộ chọn. */
+      set: function (n, v) { values[n] = v; clearOne(n); paintPickers(); paintChosen(); updateDirty(); }
     };
 
     /* ---------- khởi động ---------- */
@@ -424,5 +447,49 @@
     }).join('') + '</div>';
   }
 
-  root.TrueNestForms = { create: create, take: take, open: open, moneyParse: moneyParse, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv, reasonText: reasonText };
+  /* ---------- Hộp "chọn hồ sơ khách" dùng chung (Ghi hoa hồng; vòng RV Đặt lịch xem dùng lại nguyên khối này) ----------
+   * Máy chủ trả 409 khi gõ tên khách mà chưa chọn hồ sơ:
+   *   client_match            -> { error_vi, candidates[{id,name,phone,status,status_vi}] }  (có hồ sơ trùng tên)
+   *   client_profile_required -> { error_vi, candidates: [] }                               (chưa có hồ sơ nào)
+   * Hộp dựng vào host: câu của máy chủ nguyên văn, mỗi hồ sơ là một dòng chọn được, và nút tạo hồ sơ mới
+   * (POST /api/clients { name, duplicate_action:'new' }) rồi tiếp tục. o: { error (ApiError), name, onPick({id,name,created}) }.
+   * onPick chịu trách nhiệm gửi lại lệnh ghi với client_id vừa có. Trả { destroy }. */
+  function clientMatchPrompt(host, o) {
+    var d = (o.error && o.error.data) || {}, cs = d.candidates || [], name = String(o.name || '').trim(), busy = false, key = API.newKey();
+    var match = !!(o.error && o.error.code === 'client_match') && cs.length > 0;
+    host.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + (match ? 'Có thể là khách đã có hồ sơ' : 'Chưa có hồ sơ khách này') + '</b>' + esc(d.error_vi || '') + '</div></div>' +
+      '<div data-cm>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào hồ sơ đúng để dùng:</p>' + UI.rows(cs.map(function (c) {
+        return UI.row({ btn: 'data-cm-pick="' + esc(c.id) + '"', avatar: c.name || 'Khách', label: c.name || 'Khách', sub: c.phone || 'Chưa có số điện thoại', pill: root.TrueNestForms.clientPill ? root.TrueNestForms.clientPill(c) : '' });
+      })) : '') +
+      '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-cm-create>' + I.userPlus(16) + (match ? 'Không phải, tạo hồ sơ mới' : 'Tạo hồ sơ khách rồi tiếp tục') + '</button></p>' +
+      '<p class="form-error" role="alert" data-cm-err hidden></p></div>';
+    var err = host.querySelector('[data-cm-err]');
+    function fail(e) {
+      busy = false; PF.haptic.error();
+      var dd = (e && e.data) || {};
+      err.textContent = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm lại.' :
+        (dd.error_vi || 'Chưa tạo được hồ sơ khách. Thử lại sau ít phút.');
+      err.hidden = false;
+    }
+    host.onclick = function (ev) {
+      if (busy) return;
+      var pick = ev.target.closest && ev.target.closest('[data-cm-pick]');
+      if (pick) {
+        PF.haptic.tap();
+        var id = pick.getAttribute('data-cm-pick'), c = cs.filter(function (x) { return x.id === id; })[0] || {};
+        o.onPick({ id: id, name: c.name || name, created: false });
+        return;
+      }
+      if (ev.target.closest && ev.target.closest('[data-cm-create]')) {
+        PF.haptic.tap(); busy = true; err.hidden = true;
+        API.createClient({ name: name, duplicate_action: 'new' }, key).then(function (res) {
+          busy = false; PF.haptic.success();
+          o.onPick({ id: res.id, name: (res.client && res.client.name) || name, created: true });
+        }, fail);
+      }
+    };
+    return { destroy: function () { host.onclick = null; host.innerHTML = ''; } };
+  }
+
+  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv, reasonText: reasonText };
 })(window);

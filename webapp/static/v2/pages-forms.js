@@ -7,6 +7,7 @@
  *   /clients/:id/edit       PUT  /api/client/<id>         { fields }; ghi chú: POST /api/client/<id>/notes { note }   "Lưu thay đổi"
  *   /viewings/new           POST /api/viewings            { client_id, listing_ids?, date, time, notes? }   "Đặt lịch"
  *   /deals/new              POST /api/deals               { client_id, listing_id?, commission_amount, closed_date, notes? }   "Lưu hoa hồng"
+ *   /profile/edit           PUT  /api/profile             { name | phone | zalo | facebook | pronoun } mỗi lần một trường   "Lưu hồ sơ"
  */
 (function () {
   'use strict';
@@ -316,7 +317,9 @@
           notes = c.notes_list || [];
           /* danh sách trạng thái do máy chủ trả (statuses: [{status, label}]); trạng thái cũ không còn được ghi thì hiện kèm "(cũ)" cho khỏi trống */
           statusField.options = (c.statuses || []).map(function (x) { return [x.status, x.label]; });
-          if (c.status && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
+          /* Đã huỷ không có trong danh sách chọn (máy chủ từ chối ghi): khách đã huỷ thì ô trạng thái chỉ nhắc dùng nút Mở lại khách ở chi tiết khách. */
+          statusField.placeholder = c.closed ? 'Đã huỷ. Dùng Mở lại khách ở trang khách' : 'Chọn…';
+          if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { sub: c.name, values: {
             name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), bedrooms: s(c.bedrooms), district: s(c.district),
             property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
@@ -418,9 +421,19 @@
     return F.create(ctx, {
       title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' },
+      /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung "xa quá, trong 1 năm tới" của form lịch xem không đúng ở đây */
+      reasons: { closed_date: { too_far: 'Ngày chốt không được ở tương lai.', bad_date: 'Ngày chốt chưa đúng.' } },
+      validate: function (v) {
+        var errs = {};
+        if (!v.client_id && !String(v.client_name || '').trim()) errs.client_id = 'Chọn khách trong danh sách, hoặc gõ tên khách bên dưới';
+        return errs;
+      },
       sections: [
-        { title: 'Khách', fields: [{ name: 'client_id', label: 'Khách', type: 'client', required: true, placeholder: 'Chọn khách…' }] },
-        { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Căn đã chốt', type: 'listings', multi: false, optional: true, emptyText: 'Chưa chọn căn (không bắt buộc)' }] },
+        { title: 'Khách', fields: [
+          { name: 'client_id', label: 'Khách', type: 'client', placeholder: 'Chọn khách…' },
+          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: 'Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi anh có tạo không.' }
+        ] },
+        { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
         { title: 'Số tiền', fields: [
           { name: 'commission_amount', label: 'Hoa hồng nhận được (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
           { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
@@ -429,7 +442,8 @@
       ],
       values: { client_id: pre.client_id || '', listing_id: pre.listing_ids || [], closed_date: today() },
       build: function (v) {
-        var b = { client_id: v.client_id, commission_amount: money(v.commission_amount) };
+        var b = { commission_amount: money(v.commission_amount) };
+        if (v.client_id) b.client_id = v.client_id; else b.client_name = String(v.client_name || '').trim();   // đã chọn hồ sơ thì không gửi tên gõ
         if (v.listing_id && v.listing_id.length) b.listing_id = v.listing_id[0];
         if (v.closed_date) b.closed_date = v.closed_date;
         if (String(v.notes || '').trim()) b.notes = v.notes.trim();
@@ -437,6 +451,18 @@
       },
       send: function (body, key) { return API.createDeal(body, key); },
       onConflict: function (e, api) {
+        /* Gõ tên mà chưa chọn hồ sơ: máy chủ không ghi deal, trả client_match / client_profile_required. Hộp dùng chung với RV. */
+        if (e.status === 409 && (e.code === 'client_match' || e.code === 'client_profile_required')) {
+          F.clientMatchPrompt(api.bannerEl, { error: e, name: api.values().client_name, onPick: function (c) {
+            api.set('client_id', c.id); api.set('client_name', '');
+            var typed = ctx.el.querySelector('[name="client_name"]'); if (typed) typed.value = '';
+            var cur = ctx.el.querySelector('select[name="client_id"]');
+            if (cur) Array.prototype.forEach.call(cur.options, function (o) { if (o.value === c.id && c.name) o.textContent = c.name; });
+            api.newKey(); api.submit();
+          } });
+          try { api.bannerEl.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
+          return true;
+        }
         if (e.status === 409 && e.code === 'duplicate_deal') {
           api.banner('warn', 'Khoản này đã ghi trước đó', 'Cùng khách và cùng căn đã có khoản hoa hồng trong 30 ngày qua nên không ghi thêm lần nữa. ', '<a href="/v2/deals" data-go="/deals" style="color:var(--c-accent)">Xem hoa hồng ›</a>');
           return true;
@@ -455,6 +481,58 @@
       doneButtons: function (res, api) {
         return { main: { text: 'Xem hoa hồng', onClick: function () { App.replace('/deals'); } }, secondary: { text: 'Ghi khoản khác', onClick: function () { api.reset(); } } };
       }
+    });
+  });
+
+  /* ---------- Sửa hồ sơ: PUT /api/profile, mỗi lần một trường ----------
+   * Máy chủ ghi từng trường theo thứ tự và dừng ở lỗi đầu, nên gửi riêng từng trường đã đổi để một ô sai không chặn các ô đúng.
+   * Câu của máy chủ (error_vi, chung chung "Thông tin hồ sơ chưa hợp lệ.") hiện cạnh ô, kèm lý do cụ thể từ trường reason. */
+  var PROFILE_REASON = {
+    bad_phone: 'Số điện thoại chưa đúng, nhập số di động Việt Nam.', required: 'Ô này không để trống được.',
+    out_of_range: 'Nội dung quá dài.', invalid_choice: 'Chọn Anh hoặc Chị.', bad_type: 'Dữ liệu gửi lên chưa đúng.'
+  };
+  App.route('/profile/edit', function (ctx) {
+    return F.create(ctx, {
+      title: 'Sửa hồ sơ', mainText: 'Lưu hồ sơ', what: 'hồ sơ', requireChange: true, showChanged: true,
+      sections: [
+        { title: 'Tên và cách xưng hô', fields: [
+          { name: 'name', label: 'Tên hiển thị', type: 'text', required: true, maxlength: 50 },
+          { name: 'pronoun', label: 'Cách xưng hô', type: 'chips', options: [['anh', 'Anh'], ['chị', 'Chị']] }] },
+        { title: 'Liên hệ', fields: [
+          { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true },
+          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, hint: 'Gõ "xoa" để bỏ số Zalo.' },
+          { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200 }] }
+      ],
+      load: function () {
+        return API.profile().then(function (p) {
+          /* GET /api/profile chưa trả zalo và facebook: hai ô để trống, chỉ gửi khi anh nhập. */
+          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), pronoun: s(p.pronoun) || 'anh' } };
+        });
+      },
+      build: function (v, changed) { var f = {}; changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); }); return { fields: f }; },
+      send: function (body) {
+        var names = Object.keys(body.fields), bad = [], done = [];
+        return names.reduce(function (chain, n) {
+          return chain.then(function () {
+            var one = {}; one[n] = body.fields[n];
+            return API.updateProfile(one).then(function () { done.push(n); }, function (e) {
+              if (e.status === 400 && e.data && e.data.field) {
+                var d = e.data, extra = PROFILE_REASON[d.reason] || '';
+                bad.push({ field: d.field === 'name' ? 'name' : d.field, reason: d.reason, error_vi: (d.error_vi || 'Thông tin hồ sơ chưa hợp lệ.') + (extra ? ' ' + extra : '') });
+                return;
+              }
+              throw e;
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          if (bad.length) throw API.ApiError(400, 'bad_field', bad[0].error_vi, { error: 'bad_field', fields: bad, saved: done });
+          return { ok: true, saved: done };
+        });
+      },
+      renderDone: function (res) {
+        return F.doneCard('check', 'green', 'Đã lưu hồ sơ', 'Đã cập nhật ' + res.saved.length + ' mục.');
+      },
+      doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
     });
   });
 })();

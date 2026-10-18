@@ -550,3 +550,12 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 /* Chi tiết khách: dòng nguy hiểm (Huỷ khách) dùng màu destructive của theme; bộ đếm ghi chú báo đỏ khi quá 4.000 ký tự */
 .tn-row[data-act="cancel"] .tn-row__lb { color: var(--c-bad); }
 .tn-hint.is-bad { color: var(--c-bad); }
+
+/* U1b: nút trạng thái ở chân thẻ căn, nút bật/tắt "Không gắn căn", cảnh báo chưa xác nhận, khối chuyển khoản của gói */
+.tn-av--btn { background: none; border: 0; padding: 0 12px 0 0; min-height: 44px; font-family: inherit; cursor: pointer; user-select: none; }
+.tn-av--btn svg:last-child { color: var(--c-muted); }
+.tn-fr__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.tn-btn--toggle[aria-pressed="true"] { background: var(--c-primary); color: var(--c-on-primary); }
+.tn-pk__warn { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-soon); }
+.tn-plan__bank { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--c-border); }
+.tn-plan__bt { white-space: pre-line; font-size: 14px; line-height: 20px; user-select: text; }
