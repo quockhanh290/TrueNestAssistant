@@ -1,5 +1,6 @@
 """Share pages, bookings, listing reports."""
 from contextlib import closing
+import datetime as _dt
 import secrets
 import uuid
 
@@ -12,6 +13,9 @@ SHARE_TOKEN_BYTES = 9       # secrets.token_urlsafe(9) -> 12 chars
 
 
 SHARE_TTL_DAYS = 30
+
+PENDING_VIEWING_NO_TIME_NOTE = "Khách chưa chọn giờ, anh gọi khách để chốt giờ."
+PENDING_VIEWING_BOOKING_NOTE = "Đặt từ trang chia sẻ"
 
 
 def _gen_share_token(conn):
@@ -133,7 +137,7 @@ def purge_expired_share_bookings(now=None, path=None):
 
 
 def create_share_booking(token, broker_id, name, phone, listing_id=None,
-                         preferred_date="", note="", path=None):
+                         preferred_date="", note="", path=None, booking_id=None):
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
@@ -144,7 +148,7 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
             (token, name or "", phone or "", listing_id, preferred_date or "", _now() - 60)).fetchone()
         if previous:
             return None
-        bid = "sb:" + uuid.uuid4().hex[:12]
+        bid = booking_id or "sb:" + uuid.uuid4().hex[:12]
         conn.execute(
             "INSERT INTO share_bookings (id, token, broker_id, listing_id,"
             " name, phone, preferred_date, note, status, created_at)"
@@ -158,19 +162,65 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
         conn.close()
 
 
+def pending_viewing_time(preferred_date="", *, now=None):
+    """Choose an end-client booking time using Vietnam wall-clock time."""
+    from . import vntime
+    now = now or vntime.now()
+    try:
+        day = _dt.date.fromisoformat(preferred_date) if preferred_date else None
+    except (TypeError, ValueError):
+        day = None
+    if day is None:
+        day = now.date() + _dt.timedelta(days=1)
+    at = _dt.datetime.combine(day, _dt.time(10), tzinfo=vntime.VN_TZ)
+    if day == now.date() and now > at:
+        at = now.replace(minute=0, second=0, microsecond=0) + _dt.timedelta(hours=1)
+    return vntime.to_ts(at)
+
+
 def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
-                            preferred_date="", path=None):
+                            preferred_date="", path=None, now=None):
     """Create the pending viewing for one accepted public booking."""
     from . import client_rules, clients
     import write_core
     broker_id = page["broker_id"]
+    scheduled_at = pending_viewing_time(preferred_date, now=now)
+    if refusal := write_core.viewing_time_refusal(scheduled_at):
+        return {**refusal, "viewing_id": None}
     client_id = page.get("client_id")
     if not client_id:
         matches = client_rules.find_duplicate_clients(broker_id, phone, name)
         client_id = matches[0]["id"] if matches else clients.create_client(broker_id, name=name, phone=phone)
+    notes = f"{PENDING_VIEWING_BOOKING_NOTE}: {booking_id}\n{PENDING_VIEWING_NO_TIME_NOTE}"
     return write_core.schedule_viewing(
         broker_id, client_id=client_id, listing_ids=[listing_id] if listing_id else [],
-        scheduled_at=_now() + 3600, notes=f"Đặt từ trang chia sẻ: {booking_id}", status="pending")
+        scheduled_at=scheduled_at, notes=notes,
+        status="pending")
+
+
+def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
+                                      preferred_date="", note="", path=None):
+    """Persist a public booking and its pending viewing as one operation."""
+    booking_id = "sb:" + uuid.uuid4().hex[:12]
+    pending = booking_pending_viewing(
+        page, booking_id, name, phone, listing_id=listing_id,
+        preferred_date=preferred_date, path=path)
+    if not pending.get("ok"):
+        return {"ok": False, "pending": pending, "booking_id": None}
+    try:
+        bid = create_share_booking(
+            token, page["broker_id"], name, phone, listing_id=listing_id,
+            preferred_date=preferred_date, note=note, path=path,
+            booking_id=booking_id)
+    except Exception:
+        from . import viewings
+        viewings.delete_viewing(pending["viewing_id"], path=path)
+        raise
+    if not bid:
+        from . import viewings
+        viewings.delete_viewing(pending["viewing_id"], path=path)
+        return {"ok": False, "pending": {"kind": "duplicate"}, "booking_id": None}
+    return {"ok": True, "booking_id": bid, "pending": pending}
 
 
 def list_share_bookings(token=None, broker_id=None, path=None):

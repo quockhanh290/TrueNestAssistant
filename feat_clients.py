@@ -37,9 +37,9 @@ CLIENT_URGENCY_EMOJI = {"urgent": "🔴", "normal": "🟡", "low": "🟢"}
 CLIENT_URGENCY_LABEL = {"urgent": "Gấp", "normal": "Bình thường",
                         "low": "Tham khảo"}
 
-CLIENT_STATUS_FILTERS = [
-    ("a", "Tất cả"), ("new", "🆕 Mới"), ("viewing", "👀 Đang xem"),
-    ("rented", "✅ Đã thuê"),
+CLIENT_STATUS_FILTERS = [("a", "Tất cả")] + [
+    (status, client_rules.CLIENT_STATUS_LABEL[status])
+    for status in client_rules._WRITABLE_STATUSES
 ]
 
 CLIENT_URGENCY_FILTERS = [

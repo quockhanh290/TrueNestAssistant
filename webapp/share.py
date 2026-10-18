@@ -364,19 +364,16 @@ def handle_booking(token, data, client_ip=None):
     preferred_date = preferred_date[:20]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", preferred_date):
         preferred_date = ""
-    bid = db.create_share_booking(
-        token, page["broker_id"], name, phone, listing_id=listing_id,
-        preferred_date=preferred_date,
-        note=(data.get("note") or "")[:300],
+    created = share_db.create_share_booking_with_pending(
+        page, token, name, phone, listing_id=listing_id,
+        preferred_date=preferred_date, note=(data.get("note") or "")[:300],
     )
-    if not bid:
+    if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True}, 200
-    pending = share_db.booking_pending_viewing(
-        page, bid, name, phone, listing_id=listing_id,
-        preferred_date=preferred_date)
-    if not pending.get("ok"):
-        return {"error": pending.get("kind", "booking_failed"),
-                "error_vi": pending.get("text_vi", "Không thể đặt lịch này.")}, 400
+    if not created.get("ok"):
+        return {"error": "booking_failed",
+                "error_vi": "Chưa đặt được lịch, anh/chị liên hệ trực tiếp môi giới giúp em nhé."}, 400
+    bid, pending = created["booking_id"], created["pending"]
     # Queue real-time push to broker via bot (Khanh 2026-10-16)
     try:
         db.queue_notification(
