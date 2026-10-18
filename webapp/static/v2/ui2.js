@@ -106,7 +106,8 @@
     sofa: '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"></path><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"></path><path d="M4 18v2M20 18v2"></path>',
     stairs: '<path d="M3 21h4v-4h4v-4h4V9h4V5"></path>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle>',
-    clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>'
+    clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>'
   };
   var ICON = {};
   Object.keys(P).forEach(function (k) {
@@ -442,6 +443,24 @@
   }
 
 
+  /** Kiểu lỗi để so hai khối của cùng một màn: '401' (hết phiên), 'tier' (cần nâng gói), 'net' (mạng / máy chủ). */
+  function failKind(e) { return e && e.status === 401 ? '401' : isTier(e) ? 'tier' : e && e.status === 404 ? '404' : 'net'; }
+  /** Màn có hai khối tải riêng (firstEl trên, zoneEl dưới): khi CẢ HAI lỗi cùng kiểu thì chỉ khối trên hiện lỗi, vùng dưới (đầu mục + khối) ẩn.
+   *  Lỗi khác kiểu thì mỗi khối giữ lỗi của mình. Thử lại ở khối trên tải lại cả khối dưới (khi nó đang lỗi). 401 không có nút thử lại.
+   *  Trả { a(opts), b(opts), onRetry(fn) }: bọc opts của UI.load cho khối trên (a) và dưới (b). */
+  function failLink(firstEl, zoneEl) {
+    var f = { a: null, b: null }, reloadB = null;
+    function sync() { zoneEl.style.display = f.a && f.b && failKind(f.a) === failKind(f.b) ? 'none' : ''; }
+    firstEl.addEventListener('click', function (ev) { if (ev.target.closest('[data-retry]') && f.b && reloadB) reloadB(); }, true);
+    function wrap(side, o) {
+      var d = o.onData, er = o.onError;
+      o.onData = function (x) { f[side] = null; sync(); if (d) d(x); };
+      o.onError = function (e) { f[side] = e; sync(); if (er) er(e); };
+      return o;
+    }
+    return { a: function (o) { return wrap('a', o); }, b: function (o) { return wrap('b', o); }, onRetry: function (fn) { reloadB = fn; } };
+  }
+
   /* ===================================================================================================
    * Thành phần bổ sung cho các màn con (vòng 2): khung trang, dòng có nút riêng, khung xương, tiện ích nhỏ.
    * ================================================================================================= */
@@ -528,7 +547,7 @@
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto,
     cleanLabel: cleanLabel, listingTitle: listingTitle, listingStatus: listingStatus, listingCard: listingCard, STALE_DAYS: STALE_DAYS,
-    sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError,
+    sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap
   };

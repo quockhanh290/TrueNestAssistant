@@ -231,7 +231,7 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Thêm căn, đã lưu (chờ ảnh) | cùng trang | không | hiện | "Gửi ảnh qua bot" (khi máy chủ trả liên kết; thiếu thì "Xem căn") | "Xem căn"; nút trong nội dung "Thêm căn khác" |
 | Bài đăng | `/v2/listings/<id>/post` | không | hiện | "Tạo bài đăng" khi chưa có bài; "Sửa bài" khi đã có | "Sao chép" (khi đã có bài) |
 | Khách (danh sách) | `/v2/clients` | `c` | hiện | ẩn | ẩn |
-| Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem". Cụm "Thao tác" có dòng "Mẫu tin nhắn" (đầu cụm) và dòng đỏ "Huỷ khách" (cuối cụm, ẩn khi khách đã Đã huỷ); đây là dòng trong nội dung, không phải nút gốc. Khách đã huỷ: MainButton đổi thành "Mở lại khách", ẩn "Đặt lịch xem", "Ghi hoa hồng", "Căn hợp với khách" |
+| Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem" (một nơi duy nhất cho hành động này; từ U1d cụm "Thao tác" không còn dòng "Đặt lịch xem" trùng; khi máy thiếu SecondaryButton thì router vẽ nút thay trong nội dung). Cụm "Thao tác" có dòng "Mẫu tin nhắn" (đầu cụm), "Sửa thông tin khách", "Thêm ghi chú", "Ghi nhận hoa hồng" và dòng đỏ "Huỷ khách" (cuối cụm, ẩn khi khách đã Đã huỷ); đây là dòng trong nội dung, không phải nút gốc. Khách đã huỷ: MainButton đổi thành "Mở lại khách", ẩn "Đặt lịch xem", "Ghi hoa hồng", "Căn hợp với khách" |
 | Căn hợp với khách | `.../<id>/matches` | không | hiện | "Gửi N căn đã chọn" | ẩn |
 | Thêm khách | `/v2/clients/new` | `new_c` | hiện | "Lưu khách" | ẩn. Khi máy chủ báo trùng (409): khối hỏi trong nội dung, mỗi khách trùng là một dòng (ảnh chữ cái đầu, tên, số điện thoại, nhãn trạng thái) mở chi tiết khách đó, kèm nút trong nội dung "Vẫn tạo khách mới" (gửi lại cùng thân và cùng Idempotency-Key, thêm `duplicate_action: new`) |
 | Thêm khách, đã lưu | cùng trang | không | hiện | "Xem khách" | "Thêm khách khác" |
@@ -240,7 +240,7 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Lịch xem (cần Pro) | `/v2/viewings` | `v` | hiện | ẩn (mọi nút nằm trên từng thẻ lịch: chờ xác nhận = Xác nhận / Đổi giờ / Từ chối, lịch chờ đã quá giờ = Đổi giờ / Từ chối; lịch đã hẹn = Đã xem / Đổi giờ / Huỷ lịch; chưa ghi kết quả = Đã xem / Khách không đến) | ẩn. Gói Free: máy chủ trả 403 `tier_required`, màn hiện lời mời nâng cấp với câu `error_vi` nguyên văn. Cảnh báo trùng giờ (`warning_vi`) hiện nguyên văn trong khung "Lưu ý" ở đầu trang. Đổi giờ: hộp từ dưới lên (ngày, giờ Việt Nam) |
 | Đặt lịch xem | `/v2/viewings/new` | `new_v` | hiện | "Đặt lịch" | ẩn. Khách: chọn hồ sơ hoặc gõ tên; máy chủ trả 409 `client_match` / `client_profile_required` thì hiện hộp chọn hồ sơ dùng chung với form hoa hồng |
 | Đặt lịch xem, đã lưu | cùng trang | không | hiện | "Xem lịch xem" | "Đặt lịch khác" |
-| Hoa hồng | `/v2/deals` | `d` | hiện | ẩn | ẩn |
+| Hoa hồng | `/v2/deals` | `d` | hiện | ẩn (nút "Ghi nhận hoa hồng" nằm trong nội dung, chỉ hiện khi dữ liệu đã tải được; gói bị khoá, lỗi mạng, hết phiên thì không có nút) | ẩn |
 | Chi tiết / sửa deal | `/v2/deals/<id>` | `d_<id>` | hiện | "Lưu thay đổi" (ẩn khi deal đã trả phí hoặc bill chờ duyệt) | ẩn |
 | Ghi nhận hoa hồng | `/v2/deals/new` | không | hiện | "Lưu hoa hồng" | ẩn |
 | Ghi nhận hoa hồng, đã lưu | cùng trang | không | hiện | "Xem hoa hồng" | "Ghi khoản khác" |

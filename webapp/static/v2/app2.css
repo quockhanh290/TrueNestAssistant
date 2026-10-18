@@ -521,6 +521,10 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
   width: 100%; min-height: 30px; padding: 4px 0; border: 0; border-radius: 0; background: none; outline: 0;
   color: var(--c-text); font: var(--t-input); font-variant-numeric: tabular-nums;
 }
+/* Ô ngày / giờ còn trống: ẩn chữ tiếng Anh của trình duyệt (yyyy-mm-dd, --:-- --), hiện chữ gợi ý tiếng Việt (data-ph). Chạm vào ô là hiện lại ô gốc. */
+.tn-fr input.tn-dt { position: relative; text-align: left; min-width: 0; }
+.tn-fr input.tn-dt.is-empty:not(:focus)::-webkit-datetime-edit { color: transparent; }
+.tn-fr input.tn-dt.is-empty:not(:focus)::before { content: attr(data-ph); position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: var(--c-muted); pointer-events: none; }
 .tn-fr select { appearance: none; -webkit-appearance: none; background: none; }
 .tn-fr textarea { min-height: 76px; resize: vertical; }
 .tn-fr .seg { gap: 6px; padding: 4px 0 2px; }

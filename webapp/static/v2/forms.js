@@ -96,11 +96,14 @@
       default: {
         var type = f.type === 'money' ? 'text' : f.type;
         var im = f.type === 'money' ? 'text' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text'));
+        /* Ô ngày / giờ gốc của trình duyệt tự hiện "yyyy-mm-dd" hoặc "--:-- --" bằng tiếng Anh: che bằng chữ tiếng Việt khi còn trống (CSS .tn-dt.is-empty), lang="vi" để máy dùng định dạng Việt nếu được. */
+        var dt = f.type === 'date' || f.type === 'time';
         inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(v) + '"' +
+          (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ') + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
       }
     }
-    var hint = f.type === 'money' ? moneyHint(v) : (f.hint || '');
+    var hint = f.type === 'money' ? moneyHint(v) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
     return '<div class="tn-fr" data-row="' + f.name + '">' + lb + inner +
       '<div class="tn-fr__hint" data-hint="' + f.name + '"' + (hint ? '' : ' hidden') + '>' + esc(hint) + '</div>' +
       '<div class="tn-fr__err" role="alert" data-err="' + f.name + '" hidden></div></div>';
@@ -340,6 +343,7 @@
     function onValue(t) {
       var name = t.name; if (!name || !fields[name]) return;
       values[name] = t.value;
+      if (t.classList && t.classList.contains('tn-dt')) t.classList.toggle('is-empty', !t.value);
       clearOne(name);
       if (fields[name].type === 'money') {
         var h = el.querySelector('[data-hint="' + name + '"]'), txt = moneyHint(t.value);

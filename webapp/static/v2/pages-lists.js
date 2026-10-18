@@ -125,7 +125,6 @@
       }));
       var acts = [
         UI.row({ btn: 'data-act="tpl"', icon: 'doc', acc: 'teal', label: 'Mẫu tin nhắn', sub: 'Điền sẵn tên khách và căn khách xem' }),
-        closed ? '' : UI.row({ btn: 'data-act="viewing"', icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch xem' }),
         UI.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin khách' }),
         UI.row({ btn: 'data-act="note"', icon: 'doc', acc: 'blue', label: 'Thêm ghi chú' }),
         closed ? '' : UI.row({ btn: 'data-act="deal"', icon: 'wallet', acc: 'green', label: 'Ghi nhận hoa hồng' })
@@ -332,14 +331,16 @@
     });
   }
   App.route('/deals', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Hoa hồng', '<p style="margin:12px 4px 0"><a class="tn-btn tn-btn--soft" href="/v2/deals/new" data-go="/deals/new">' + I.plus(16) + 'Ghi nhận hoa hồng</a></p><div data-list></div>');
+    ctx.el.innerHTML = UI.tnPage('Hoa hồng', '<div data-list style="padding-top:12px"></div>');
     var list = ctx.el.querySelector('[data-list]');
     UI.load(list, function () { return API.deals(); }, function (data) {
       var closed = data.closed || [], pending = data.negotiating || [];
       var m = String(data.month || '').split('-');
       // Số lớn = tổng hoa hồng MỌI deal trong tháng (month_total của máy chủ, giống bot). paid = đã trả phí sàn cho TrueNest (admin duyệt biên lai).
       var label = 'Tổng hoa hồng mọi deal · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
-      var h = '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
+      /* Nút chỉ hiện khi dữ liệu đã tải được (nằm trong render): gói bị khoá Pro, lỗi mạng, hết phiên đều không có nút. */
+      var h = '<p style="margin:0 0 16px"><a class="tn-btn tn-btn--soft" href="/v2/deals/new" data-go="/deals/new">' + I.plus(16) + 'Ghi nhận hoa hồng</a></p>' +
+        '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
       if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
       h += '<div class="tn-tiles tn-tiles--2" style="margin-top:8px">' +
         UI.statTile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: UI.fmtMoney(data.fee_paid_vnd), hint: closed.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
@@ -447,13 +448,15 @@
       acts + '</article>';
   }
   App.route('/shares', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Trang đã chia sẻ', '<div data-list></div>' + UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div>');
+    ctx.el.innerHTML = UI.tnPage('Trang đã chia sẻ', '<div data-list></div><div data-bkzone>' + UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div></div>');
     var list = ctx.el.querySelector('[data-list]'), bk = ctx.el.querySelector('[data-bk]'), handle, keys = {}, busy = {};
+    var link = UI.failLink(list, ctx.el.querySelector('[data-bkzone]'));   // cả hai khối cùng lỗi (401 / mạng): chỉ hiện lỗi một lần
     UI.bindCalls(bk);
-    UI.load(bk, function () { return API.shareBookings(); }, function (data) { return UI.bookingRows(data.items); }, {
+    var bkLoad = UI.load(bk, function () { return API.shareBookings(); }, function (data) { return UI.bookingRows(data.items); }, link.b({
       what: 'khách đặt xem', skeleton: UI.skWrap(UI.skRows(2, 'av')), errorHtml: UI.blockError,
       empty: '<div class="tn-card">' + UI.note('calendar', 'Chưa có khách đặt xem. Khi khách đặt lịch từ trang chia sẻ, họ hiện ở đây.') + '</div>'
-    });
+    }));
+    link.onRetry(bkLoad.reload);
     function cancelShare(tok, btn) {
       if (busy[tok]) return;
       PF.confirm('Huỷ trang chia sẻ này? Khách mở liên kết sẽ không xem được nữa.', function (ok) {
@@ -477,7 +480,7 @@
       else if (act === 'cancel') cancelShare(tok, b);
       else copyLink(PF.absUrl('/s/' + tok));
     });
-    handle = UI.load(list, function () { return API.shares(); }, function (data) {
+    handle = UI.load(list, function () { return API.shares(); }, function (data) {   // link.a(...) bọc opts ở cuối
       var ss = data.shares || [];
       if (!ss.length) return '';
       var views = 0, books = 0, live = 0, off = 0;
@@ -488,11 +491,11 @@
         UI.statTile({ icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch', value: books, hint: 'từ khách xem trang' }) + '</div>';
       h += UI.countLine('<b>' + ss.length + ' trang</b>');
       return h + '<div class="tn-list">' + ss.map(shareCard).join('') + '</div>';
-    }, {
+    }, link.a({
       what: 'các trang đã chia sẻ', skeleton: UI.skWrap(UI.skTiles(3) + gap(UI.skCard(40)) + gap(UI.skCard(40))),
       empty: UI.emptyState('share', 'Chưa chia sẻ trang nào', 'Bấm Chia sẻ trên thẻ căn để tạo trang gửi cho khách.',
         '<a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>')
-    });
+    }));
     return { buttons: function () { return {}; } };
   });
 
@@ -534,9 +537,10 @@
   var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
   function bar3(label, pct) { return '<div class="tn-lg2"><span>' + esc(label) + '</span><b>' + esc(pct == null ? '—' : Math.round(pct) + '%') + '</b></div>' + UI.meter(pct == null ? 0 : pct, label); }
   App.route('/profile', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Hồ sơ', '<div data-b="me" style="padding-top:12px"></div>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div>' + UI.sec('Cài đặt') + '<div data-b="prefs"></div>');
+    ctx.el.innerHTML = UI.tnPage('Hồ sơ', '<div data-b="me" style="padding-top:12px"></div>' + '<div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Cài đặt') + '<div data-b="prefs"></div>');
     var q = function (k) { return ctx.el.querySelector('[data-b=' + k + ']'); };
-    UI.load(q('me'), function () { return API.profile(); }, function (p) {
+    var link = UI.failLink(q('me'), ctx.el.querySelector('[data-zref]'));   // hồ sơ và giới thiệu cùng lỗi (401 / mạng): chỉ hiện lỗi một lần
+    UI.load(q('me'), function () { return API.profile(); }, function (p) {   // link.a(...) bọc opts ở cuối
       var s = p.stats || {}, score = p.score == null ? null : Math.round(n0(p.score));
       var key = score == null ? 'rest' : score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
       var exp = p.tier && p.tier !== 'free' && p.tier_expires_at ? ' · đến ' + UI.fmtDate(p.tier_expires_at) : '';
@@ -550,16 +554,17 @@
         UI.statTile({ icon: 'check', acc: 'green', label: 'Căn đã thuê', value: n0(s.rented_listings), hint: 'đã chốt' }) +
         UI.statTile({ icon: 'eye', acc: 'purple', label: 'Lượt xem', value: n0(s.share_views), hint: 'trang chia sẻ' }) + '</div>';
       return h;
-    }, { what: 'hồ sơ', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div></div>' + gap(UI.skCard(60)) + gap(UI.skTiles(3))) });
-    UI.load(q('ref'), function () { return API.referral(); }, function (r) {
+    }, link.a({ what: 'hồ sơ', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div></div>' + gap(UI.skCard(60)) + gap(UI.skTiles(3))) }));
+    var refLoad = UI.load(q('ref'), function () { return API.referral(); }, function (r) {
       var inv = n0(r.invited), ok = n0(r.qualified), need = n0(r.needed);
       return '<div class="tn-card tn-ref"><div class="tn-ref__top">' + UI.tile('userPlus', 'orange', 36, 20) + '<div class="tn-ref__t"><b>Mời bạn bè dùng TrueNest</b><span class="tn-hint">Đã mời ' + inv + ' · đủ điều kiện ' + ok + '/' + need + '</span></div></div>' +
         UI.meter(need ? ok / need * 100 : 0, 'Tiến độ giới thiệu') +
         (r.link ? '<button type="button" class="tn-btn tn-btn--soft tn-ref__btn" data-copy="' + esc(r.link) + '">' + I.link(16) + 'Sao chép liên kết mời</button>' : '') + '</div>';
-    }, { what: 'thông tin giới thiệu', skeleton: UI.skWrap(UI.skCard(30)), errorHtml: UI.blockError });
+    }, link.b({ what: 'thông tin giới thiệu', skeleton: UI.skWrap(UI.skCard(30)), errorHtml: UI.blockError }));
+    link.onRetry(refLoad.reload);
     q('prefs').innerHTML = UI.rows([
       UI.row({ to: '/profile/edit', icon: 'user', acc: 'blue', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
-      UI.row({ to: '/profile/notifications', icon: 'alert', acc: 'orange', label: 'Cài đặt thông báo' }),
+      UI.row({ to: '/profile/notifications', icon: 'bell', acc: 'orange', label: 'Cài đặt thông báo' }),
       UI.row({ to: '/profile/upgrade', icon: 'tag', acc: 'green', label: 'Nâng cấp gói' })
     ]);
     ctx.el.addEventListener('click', function (e) {

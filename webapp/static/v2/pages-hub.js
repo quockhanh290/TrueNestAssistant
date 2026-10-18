@@ -169,8 +169,20 @@
 
     /* nạp từng khối */
     var seq = { today: 0, ovv: 0 };
+    /* Lỗi hiện một lần cho cả màn khi các khối hỏng cùng kiểu (401 luôn một lần); khối hỏng khác kiểu giữ lỗi riêng.
+     * "Hôm nay" và "Tổng quan" dùng chung một lần gọi nên luôn chung một lỗi, hiện ở "Hôm nay". */
+    var err = { today: null, ovv: null };
+    function paintErr() {
+      var t = err.today, v = err.ovv, k = UI.failKind;
+      var one = t && v && (k(t) === k(v) || k(t) === '401' || k(v) === '401');
+      if (t) {
+        zT.innerHTML = UI.sec('Hôm nay') + UI.blockError(one && k(v) === '401' && k(t) !== '401' ? v : t);
+        zF.innerHTML = ''; zL.innerHTML = '';
+      }
+      if (v) zV.innerHTML = one ? '' : '<div style="margin-top:10px">' + UI.blockError(v) + '</div>';
+    }
     function loadToday() {
-      var my = ++seq.today;
+      var my = ++seq.today; err.today = null;
       zT.innerHTML = UI.sec('Hôm nay') + skTiles() + '<div style="margin-top:10px">' + skRows(2) + '</div>';
       zF.innerHTML = '';
       zL.innerHTML = UI.sec('Tổng quan') + '<div class="tn-card tn-chart tn-chart--row" role="status" aria-label="Đang tải">' + UI.sb('88px', 88, 'border-radius:50%;flex:none') + '<div class="tn-legend">' + UI.sb('100%', 14) + UI.sb('100%', 14) + UI.sb('100%', 14) + '</div></div>';
@@ -182,24 +194,24 @@
         zF.innerHTML = followupsHtml(d);
         zL.innerHTML = donutHtml(d);
         paintGreet(); paintMenus();
+        if (err.ovv) paintErr();   // "Lịch xem 7 ngày" đang lỗi riêng: hiện lại lỗi của nó
       }, function (e) {
         if (my !== seq.today) return;
-        zT.innerHTML = UI.sec('Hôm nay') + UI.blockError(e);
-        zF.innerHTML = '';
-        zL.innerHTML = UI.sec('Tổng quan') + UI.blockError(e);
+        err.today = e; paintErr();
       });
     }
     function loadOvv() {
-      var my = ++seq.ovv;
+      var my = ++seq.ovv; err.ovv = null;
       zV.innerHTML = '<div class="tn-card tn-chart" style="margin-top:10px" role="status" aria-label="Đang tải">' + UI.sb('50%', 16) + UI.sb('100%', 60, 'margin-top:12px') + '</div>';
       API.viewings().then(function (d) { if (my === seq.ovv) zV.innerHTML = barsHtml(d); },
-        function (e) { if (my === seq.ovv) zV.innerHTML = '<div style="margin-top:10px">' + UI.blockError(e) + '</div>'; });
+        function (e) { if (my === seq.ovv) { err.ovv = e; paintErr(); } });
     }
     var LOADERS = { today: loadToday, ovl: loadToday, ovv: loadOvv };
     el.addEventListener('click', function (ev) {
       var r = ev.target.closest('[data-retry]'); if (!r) return;
       var z = r.closest('[data-zone]'); if (!z) return;
-      UI.haptic(); LOADERS[z.getAttribute('data-zone')]();
+      var zone = z.getAttribute('data-zone'), both = zone !== 'ovv' && !!err.ovv;   // lỗi gộp ở "Hôm nay": thử lại cả hai khối
+      UI.haptic(); LOADERS[zone](); if (both) loadOvv();
     });
     loadToday(); loadOvv();
     return { buttons: function () { return {}; }, onShow: function () { /* làm mới khi quay lại trang chính sau khi đổi dữ liệu */ } };

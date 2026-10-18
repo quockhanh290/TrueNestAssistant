@@ -263,6 +263,11 @@
       onData: function (d) { data = d; seen = version; },
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'danh sách mẫu');
+        /* Cả bốn mẫu có sẵn lẫn mẫu riêng đều do máy chủ trả (chữ điền sẵn do máy chủ tính), app không giữ bản cục bộ: lỗi mạng thì báo rõ và có Thử lại. */
+        if (UI.failKind(e) === 'net') {
+          return UI.rows([ctxRow(null, st)]) + UI.msg('alert', 'Không tải được danh sách mẫu', 'Mẫu có sẵn và mẫu riêng của bạn đều lấy từ máy chủ nên chưa hiện được. Kiểm tra mạng rồi thử lại.',
+            '<button type="button" class="add add--quiet" data-retry>' + UI.ICON.refresh(16) + 'Thử lại</button>', 'alert');
+        }
         return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'danh sách mẫu');
       }
     });
