@@ -233,6 +233,26 @@ def test_digest_uses_the_recipients_pronoun():
     assert "anh" not in bot.calls[0][1]
 
 
+def test_every_digest_uses_a_capitalized_sentence_start_pronoun():
+    now = make_now(2026, 11, 1, 21, 0)
+    start_ts, noon_ts, end_ts = feat_remind_digests._bounds(now)
+    lower_sentence_start = re.compile(
+        r"(?:^|[\n.!?]\s*|[\u2300-\U0001FAFF]\s)(?:anh|chị)\b")
+    for broker, pronoun in ((8325, "anh"), (8326, "chị")):
+        create_broker(_path(), broker)
+        db.update_broker(broker, pronoun=pronoun)
+        _viewing(broker, make_now(2026, 11, 1, 15, 0))
+        texts = tuple(builder(broker, now, start_ts, noon_ts, end_ts)[0]
+                      for builder in (feat_remind_digests._morning,
+                                      feat_remind_digests._midday,
+                                      feat_remind_digests._evening))
+        assert all(not lower_sentence_start.search(text) for text in texts)
+        assert "Chào buổi sáng " + pronoun + "!" in texts[0]
+        assert "Nghỉ trưa thôi " + pronoun + "!" in texts[1]
+        assert "Tổng kết hôm nay " + pronoun + ":" in texts[2]
+        assert pronoun.capitalize() + " muốn xử lý ngay hay để mai?" in texts[2]
+
+
 def test_notify_digest_off_records_skipped_pref_and_sends_nothing():
     broker = 8321
     create_broker(_path(), broker)

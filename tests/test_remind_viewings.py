@@ -1,6 +1,7 @@
 import asyncio
 import datetime as dt
 import os
+import re
 import sqlite3
 
 import config
@@ -111,6 +112,24 @@ def test_pre_reminder_lists_three_and_more_and_uses_broker_pronoun():
     _run(bot, make_now(2026, 10, 20, 14, 0))
     assert "và 2 căn nữa" in bot.calls[0][1]
     assert "anh" not in bot.calls[0][1].lower()
+
+
+def test_every_viewing_reminder_uses_a_capitalized_sentence_start_pronoun():
+    now = make_now(2026, 10, 20, 14, 0)
+    lower_sentence_start = re.compile(
+        r"(?:^|[\n.!?]\s*|[\u2300-\U0001FAFF]\s)(?:anh|chị)\b")
+    for broker, pronoun in ((8120, "anh"), (8121, "chị")):
+        create_broker(None, broker)
+        db.update_broker(broker, pronoun=pronoun)
+        viewing = {"broker_id": broker, "scheduled_at": vntime.to_ts(
+            make_now(2026, 10, 20, 15, 0)), "client_name": "Lan", "listing_ids": []}
+        texts = (
+            feat_remind_viewings._pre_text(viewing, now),
+            feat_remind_viewings._feedback_text(viewing, now),
+        )
+        assert all(not lower_sentence_start.search(text) for text in texts)
+        assert "⏰ " + pronoun.capitalize() + " ơi" in texts[0]
+        assert "Chiều nay " + pronoun + " dẫn" in texts[1]
 
 
 def test_viewing_feedback_nudge_obeys_window_once_and_limits_each_broker():

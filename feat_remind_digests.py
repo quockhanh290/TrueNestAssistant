@@ -136,7 +136,7 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     if items:
         lines.extend(["", "⏳ Chưa xong:"])
         lines.extend("%s. %s" % (index, item[2]) for index, item in enumerate(items, 1))
-        lines.extend(["", "%s muốn xử lý ngay hay để mai?" % pronoun])
+        lines.extend(["", "%s muốn xử lý ngay hay để mai?" % pronoun.capitalize()])
     else:
         lines.extend(["", "Không có gì tồn đọng. Ngủ ngon!"])
     markup = _with_off([[InlineKeyboardButton("🔨 Làm luôn", callback_data="eve:now"),

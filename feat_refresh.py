@@ -30,7 +30,7 @@ from utils import (
 log = logging.getLogger("linh")
 
 async def rf_action(update, ctx):
-    """Old-listing refresh buttons (sent by refresh.py cron)."""
+    """Old-listing refresh buttons sent by the reminder job."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
@@ -39,7 +39,7 @@ async def rf_action(update, ctx):
     act, _, listing_id = rest.partition(":")
     if act == "skip" or not listing_id:
         ctx.user_data.pop("refresh_discount", None)
-        await q.edit_message_text(f"Ok ạ, khi nào cần {pn} cập nhật sau nhé 👋",
+        await q.edit_message_text("Ok ạ, em sẽ nhắc lại sau 👋",
                                   reply_markup=MENU_KB)
         return
     l = listing_rules.usable_listing(uid, listing_id)

@@ -1,6 +1,6 @@
 """7-day stale listing refresh — per-listing availability check.
 
-Nudge (pending_nudges.py section 6e) sends one batched message per broker:
+The reminder job in feat_remind_backlog.py sends one batched message per broker:
 
     📋 Anh có 47 tin cũ cần cập nhật (đang hiện 1-10):
     1. 🏠 2PN An Thượng, 12tr — 12 ngày chưa update

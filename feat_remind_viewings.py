@@ -27,7 +27,7 @@ def _pre_text(viewing, now):
     minutes = max(1, int((when - now).total_seconds() // 60))
     pronoun = get_pronoun(viewing["broker_id"])
     return (
-        "⏰ " + pronoun + " ơi, còn " + str(minutes) + " phút nữa là lịch xem nhà.\n\n"
+        "⏰ " + pronoun.capitalize() + " ơi, còn " + str(minutes) + " phút nữa là lịch xem nhà.\n\n"
         "Khách: " + (viewing.get("client_name") or "khách") + "\n"
         "Thời gian: " + when.strftime("%H:%M, %d/%m/%Y") + "\n"
         "Căn xem:\n" + _listings(viewing)

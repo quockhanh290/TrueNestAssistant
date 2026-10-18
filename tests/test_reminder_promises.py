@@ -1,5 +1,8 @@
 from pathlib import Path
 
+import bot
+import feat_reminders
+
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD_SCRIPTS = frozenset({
@@ -42,7 +45,20 @@ REMOVED_SNIPPETS = frozenset({
     "Mai 8h em nhắc tiếp",
     "Ok ạ, em sẽ nhắc lại sau",
 })
-LIVE_KINDS = frozenset()
+LIVE_KINDS = frozenset({
+    "viewing_pre",
+    "viewing_feedback",
+    "digest_morning",
+    "digest_midday",
+    "digest_evening",
+    "client_backlog",
+    "stale_listings",
+})
+HANDLER_MODULES = (
+    ROOT / "feat_remind_viewings.py",
+    ROOT / "feat_remind_digests.py",
+    ROOT / "feat_remind_backlog.py",
+)
 
 
 def user_facing_sources():
@@ -50,6 +66,10 @@ def user_facing_sources():
         path for path in ROOT.glob("*.py")
         if path.name not in OLD_SCRIPTS
     ]
+
+
+def reminder_handler_sources():
+    return [path for path in HANDLER_MODULES if path.is_file()]
 
 
 def test_no_user_facing_text_promises_a_reminder_that_has_no_job():
@@ -64,3 +84,34 @@ def test_no_user_facing_text_promises_a_reminder_that_has_no_job():
 
 def test_promises_list_covers_every_removed_snippet():
     assert REMOVED_SNIPPETS <= {snippet for snippet, _ in PROMISES}
+
+
+def test_every_live_kind_is_produced_by_a_reminder_handler():
+    sources = reminder_handler_sources()
+    assert sources
+    source_text = "\n".join(path.read_text(encoding="utf-8") for path in sources)
+
+    for kind in LIVE_KINDS:
+        assert f'"{kind}"' in source_text, kind
+
+
+def test_register_jobs_registers_reminder_tick():
+    class FakeJobQueue:
+        def __init__(self):
+            self.repeating = []
+
+        def run_repeating(self, callback, **kwargs):
+            self.repeating.append((callback, kwargs))
+
+        def run_daily(self, callback, **kwargs):
+            pass
+
+    class FakeApp:
+        def __init__(self):
+            self.job_queue = FakeJobQueue()
+
+    app = FakeApp()
+    bot.register_jobs(app)
+
+    assert any(callback is feat_reminders.reminder_tick
+               for callback, _ in app.job_queue.repeating)
