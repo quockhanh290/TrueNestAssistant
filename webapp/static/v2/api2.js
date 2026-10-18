@@ -103,6 +103,8 @@
     shares: function (clientId) { return request('GET', '/api/shares', clientId ? { client_id: clientId } : null); },
     /** GET /api/xbroker -> { requests: [{id,summary,urgency,response_count,max_responders,created_at,budget_max,bedrooms,district}], trial } */
     xbroker: function () { return request('GET', '/api/xbroker'); },
+    /** POST /api/xbroker/<request>/hold -> { kind:'held'|'already'|'full', slot_minutes_left }. Idempotency-Key làm thao tác giữ chỗ an toàn khi chạm lại. */
+    holdXbroker: function (requestId, key) { return request('POST', '/api/xbroker/' + seg(requestId) + '/hold', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/profile -> { name, phone, zalo, facebook (chuỗi rỗng khi chưa đặt), pronoun, tier, score, completeness, freshness, ..., stats } */
     profile: function () { return request('GET', '/api/profile'); },
 

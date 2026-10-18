@@ -210,6 +210,11 @@
         '<div class="tn-list">' + items.map(postCard).join('') + '</div>';
     }, {
       what: 'bài đăng sẵn', skeleton: postSkeleton(),
+      /* Không lẫn lỗi tải với danh sách rỗng; 401 giữ đúng màn hết phiên của UI chung. */
+      errorHtml: function (e) {
+        var kind = UI.failKind(e);
+        return kind === '401' ? UI.errorState(e, 'bài đăng sẵn') : UI.errorState(e, 'bài đăng sẵn');
+      },
       empty: UI.emptyState('image', 'Chưa có căn nào để lên bài', 'Bài đăng chỉ có cho các căn đang cho thuê của bạn. Thêm căn, rồi tạo bài đăng cho căn đó.',
         '<a class="tn-btn" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>')
     });

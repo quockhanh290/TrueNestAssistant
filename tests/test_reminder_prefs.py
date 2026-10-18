@@ -38,7 +38,19 @@ def test_a_disabled_reminder_preference_sends_nothing_and_is_recorded(tmp_path, 
         assert conn.execute("SELECT status FROM reminder_log").fetchone()[0] == "skipped_pref"
 
 
-@pytest.mark.xfail(reason="hand-off: webapp/api_clients_deals.py label dictionary is owned by another worker")
-def test_web_preferences_labels_need_three_reminder_entries():
-    text = open("webapp/api_clients_deals.py", encoding="utf-8").read()
-    assert all(key in text for key in ("notify_viewing", "notify_digest", "notify_followup"))
+def test_web_preferences_labels_match_bot_labels(tmp_path, monkeypatch):
+    """GET /api/notify/prefs lấy nhãn từ nguồn chung của bot, đủ bảy khoá."""
+    path = str(tmp_path / "prefs-api.db")
+    db.init_db(path)
+    create_broker(path, 100)
+    monkeypatch.setattr(db.core.config, "DB_PATH", path)
+    from webapp.api_clients_deals import get_notify_prefs_api
+
+    payload, status = get_notify_prefs_api(100)
+    assert status == 200
+    got = {item["key"]: item["label"].lstrip("🎯📉🎁📅📰🔔 ")
+           for item in payload["prefs"]}
+    expected_keys = {"notify_match", "notify_quality", "notify_trial", "notify_booking",
+                     "notify_viewing", "notify_digest", "notify_followup"}
+    assert set(got) == expected_keys == set(db.NOTIFY_PREFS)
+    assert got == db.NOTIFY_PREF_LABELS

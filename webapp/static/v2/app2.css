@@ -443,7 +443,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-pp .tn-ph { width: 88px; min-height: 88px; }
 .tn-pp .tn-ph__stat { display: none; }
 .tn-pp .tn-ph__pc { left: 6px; right: auto; }
-.tn-pp__langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tn-pp__langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; min-width: 0; max-width: 100%; }
 .tn-sh__act--3 { grid-template-columns: 1fr 1fr 1fr; }
 .tn-sh__act--1 { grid-template-columns: 1fr; }
 .tn-sh__act .tn-btn[disabled] { opacity: 0.5; }

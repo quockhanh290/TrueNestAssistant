@@ -296,12 +296,6 @@
     notify_digest: ['calendar', 'Bản tin tóm tắt sáng, trưa và tối', 'green'],
     notify_followup: ['calendar', 'Nhắc khách và tin cũ cần xử lý', 'green']
   };
-  var PREF_LABELS = {
-    notify_match: 'Lead phù hợp',
-    notify_quality: 'Chất lượng tin',
-    notify_trial: 'Lượt dùng thử',
-    notify_booking: 'Khách đặt lịch'
-  };
   App.route('/profile/notifications', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Thông báo', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
@@ -317,7 +311,7 @@
       var prefs = d.prefs || [];
       if (!prefs.length) return '';
       return '<div class="tn-card tn-chart tn-chart--row" data-sum></div>' + UI.sec('Loại thông báo') + UI.rows(prefs.map(function (p) {
-        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = PREF_LABELS[p.key] || p.key;
+        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.cleanLabel(p.label || p.key);
         return UI.row({
           icon: meta[0], acc: meta[2], label: name, sub: meta[1],
           pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>'
@@ -521,6 +515,14 @@
       if (notes.length) h += '<div class="tn-fnote">' + esc(notes.join(' ')) + '</div>';
       return h;
     }, { what: 'đề xuất căn', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:10px;flex:none') + '<div style="flex:1">' + UI.sb('70%', 16) + UI.sb('50%', 20, 'margin-top:8px') + '</div></div>' + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
+      /* GET /api/propose có thể từ chối ngay; không dựng form rồi mới để người dùng bị từ chối lần nữa. */
+      errorHtml: function (e) {
+        var d = (e && e.data) || {}, kind = d.kind || d.error || '';
+        if ((e.status === 410 || e.status === 403) && d.error_vi) {
+          return UI.msg('alert', REFUSAL_TITLE[kind] || 'Chưa thể đề xuất căn', esc(d.error_vi), '', 'alert');
+        }
+        return UI.errorState(e, 'đề xuất căn');
+      },
       onData: function () { App.refreshChrome(); }, onError: function () { items = []; sel = {}; App.refreshChrome(); } });
 
     body.addEventListener('click', function (e) {

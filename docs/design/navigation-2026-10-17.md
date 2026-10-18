@@ -63,7 +63,7 @@ Số đo [đã xác minh]: menu bot có **11 nút** (điều phối nói 10; tô
 | 16 | Các trang đã chia sẻ (lượt xem, lượt đặt lịch) | A `shares`, T | |
 | 17 | Trang công khai `/s/<token>` | `server.py` (không đăng nhập) | Khách xem, không thuộc mini app; chỉ là đích |
 | **Nhóm 6. Liên kết broker** | | | |
-| 18 | Yêu cầu từ broker khác | B `menu:match`, A `xbroker`, T | Tôi **chưa đọc `feat_match.py`** nên chưa chắc nút bot và trang `xbroker` là một chức năng |
+| 18 | Yêu cầu từ broker khác | B `menu:match`, A `xbroker`, T | Mỗi yêu cầu còn mở có nút nội tuyến "Giữ chỗ"; sau khi giữ, hàng cho biết thời gian còn lại và chạm vào để đề xuất căn. |
 | 19 | Đề xuất căn cho một yêu cầu | A `propose/<id>` (GET, POST), T | |
 | 20 | Xuất tin liên broker | S06 | Chưa thấy API |
 | **Nhóm 7. Tài khoản** | | | |
@@ -113,7 +113,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   └─ Ghi nhận hoa hồng              /v2/deals/new
 ├─ Trang đã chia sẻ                   /v2/shares               s       (U1b phần 2: nhãn Đã huỷ / Hết hạn, nút Huỷ trang có hộp xác nhận)
 │   └─ (Tạo trang chia sẻ)            /v2/shares/new           (từ chọn nhiều căn)
-├─ Liên kết broker                    /v2/xbroker              x
+├─ Liên kết broker                    /v2/xbroker              x       (nút nội tuyến "Giữ chỗ" trên yêu cầu mở)
 │   └─ Đề xuất căn                    /v2/xbroker/<id>         x_<id>
 ├─ Công cụ                            /v2/tools
 │   ├─ Mẫu tin nhắn                   /v2/tools/templates      t   (điền sẵn một khách: dòng "Mẫu tin nhắn" ở chi tiết khách)

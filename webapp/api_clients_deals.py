@@ -875,14 +875,15 @@ def update_profile_api(broker_id, fields):
 def get_notify_prefs_api(broker_id):
     """GET /api/notify/prefs."""
     prefs = db.get_notify_prefs(broker_id)
-    labels = {
-        "notify_match": "🎯 Lead phù hợp",
-        "notify_quality": "📉 Điểm tin giảm",
-        "notify_trial": "🎁 Sắp hết lượt thử",
-        "notify_booking": "📅 Khách đặt lịch",
+    # Chữ nhãn thuộc về bot (db.core.NOTIFY_PREF_LABELS); web chỉ thêm một
+    # biểu tượng trình bày, để hai bề mặt không tự đặt tên khác nhau.
+    emojis = {
+        "notify_match": "🎯", "notify_quality": "📉", "notify_trial": "🎁",
+        "notify_booking": "📅", "notify_viewing": "📅", "notify_digest": "📰",
+        "notify_followup": "🔔",
     }
     return {"prefs": [
-        {"key": k, "label": labels.get(k, k), "enabled": bool(v)}
+        {"key": k, "label": (emojis.get(k, "") + " " + db.NOTIFY_PREF_LABELS.get(k, k)).strip(), "enabled": bool(v)}
         for k, v in prefs.items()
     ]}, 200
 
