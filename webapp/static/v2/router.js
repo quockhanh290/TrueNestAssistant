@@ -190,7 +190,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { h: '/', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile',
+    var map = { h: '/', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);

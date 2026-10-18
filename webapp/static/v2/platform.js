@@ -186,13 +186,35 @@
 
   /* ---------- liên kết / đóng ---------- */
   function close() { var t = tg(); if (inTelegram()) safe(function () { t.close(); }); }
+  /** Hộp chọn chat của Telegram (t.me/share/url). Cần Bot API 6.1 (isVersionAtLeast) và openTelegramLink; thiếu thì trả false để giao diện chỉ còn Sao chép. */
+  function canShareText() { var t = tg(); return since('6.1') && !!(t && t.openTelegramLink); }
   function openTelegramShare(url, text) {
     var t = tg();
-    if (inTelegram() && t.openTelegramLink) {
-      safe(function () { t.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text || '')); });
+    if (canShareText()) {
+      /* url là tham số bắt buộc của t.me/share/url; gửi chữ thuần thì dùng một khoảng trắng. */
+      safe(function () { t.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url || ' ') + '&text=' + encodeURIComponent(text || '')); });
       return true;
     }
     return false;
+  }
+  /** Sao chép chữ vào bộ nhớ tạm. Trả Promise<boolean>: true = đã chép; false = thiết bị không cho (giao diện nói "nhấn giữ để sao chép"). */
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      var value = String(text == null ? '' : text);
+      function legacy() {
+        try {
+          var ta = doc.createElement('textarea');
+          ta.value = value; ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+          doc.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+          var ok = !!(doc.execCommand && doc.execCommand('copy'));
+          doc.body.removeChild(ta); resolve(ok);
+        } catch (e) { resolve(false); }
+      }
+      var nav = root.navigator;
+      if (nav && nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(value).then(function () { resolve(true); }, legacy);
+      else legacy();
+    });
   }
   /** Mở liên kết t.me (vd deep link bot ?start=photos_<mã căn>). Trong Telegram: openTelegramLink (Bot API 6.1) rồi openLink; ngoài Telegram: tab mới. */
   function openBotLink(url) {
@@ -244,6 +266,6 @@
     applyTheme: applyTheme,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm,
-    close: close, absUrl: absUrl, openLink: openLink, openTelegramShare: openTelegramShare, openBotLink: openBotLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, copyText: copyText, openBotLink: openBotLink, openTel: openTel
   };
 })(window);

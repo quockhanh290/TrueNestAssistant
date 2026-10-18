@@ -114,8 +114,11 @@ Trang chính (hub)                     /v2/                     startapp=h
 ├─ Liên kết broker                    /v2/xbroker              x
 │   └─ Đề xuất căn                    /v2/xbroker/<id>         x_<id>
 ├─ Công cụ                            /v2/tools
-│   ├─ Mẫu tin nhắn                   /v2/tools/templates
-│   └─ Bộ marketing                   /v2/tools/marketing
+│   ├─ Mẫu tin nhắn                   /v2/tools/templates      t   (điền sẵn một khách: dòng "Mẫu tin nhắn" ở chi tiết khách)
+│   │   ├─ Chi tiết mẫu               /v2/tools/templates/<khoá>   (khoá chữ `chao`... hoặc mã `tpl:...`)
+│   │   ├─ Thêm mẫu                   /v2/tools/templates/new
+│   │   └─ Sửa mẫu riêng              /v2/tools/templates/<mã>/edit
+│   └─ Bộ marketing                   /v2/tools/marketing      (vòng 4; hiện dòng "Sắp có", chưa bấm được)
 ├─ Hồ sơ và gói dịch vụ               /v2/profile              p
 │   ├─ Cài đặt thông báo              /v2/profile/notifications
 │   ├─ Nâng cấp gói                   /v2/profile/upgrade
@@ -160,6 +163,12 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 18 | Ghi nhận hoa hồng | Hoa hồng, nút "Ghi nhận hoa hồng" | 2 |
 | 20 | Sửa hoặc xoá deal | Hoa hồng, chạm deal (màn chi tiết/sửa; MainButton "Lưu thay đổi") | 2 |
 | 19 | Thêm ghi chú cho khách | Khách, thẻ khách, dòng "Thêm ghi chú" | 3 |
+| 21 | Xem các mẫu tin nhắn | Công cụ, Mẫu tin nhắn | 2 |
+| 22 | Sao chép một mẫu (chưa gắn khách) | Công cụ, Mẫu tin nhắn, nút "Sao chép" ngay trên dòng mẫu | 2 |
+| 23 | Mẫu đã điền cho một khách (chủ dự án chấp nhận ngoại lệ 3 chạm, Q7 18/10/2026) | Khách, thẻ khách, dòng "Mẫu tin nhắn" (hoặc Công cụ, Mẫu tin nhắn, thanh ngữ cảnh, chọn khách trong bảng) | 3 |
+| 24 | Mở chi tiết mẫu để điền tay [giờ], [ngày] | Công cụ, Mẫu tin nhắn, dòng mẫu | 3 |
+| 25 | Thêm mẫu riêng | Công cụ, Mẫu tin nhắn, nút "Thêm mẫu" | 3 |
+| 26 | Xoá mẫu riêng | Công cụ, Mẫu tin nhắn, dòng mẫu, dòng "Xoá mẫu" (kèm hộp xác nhận) | 4 |
 
 Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
@@ -223,6 +232,10 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Liên kết broker | `/v2/xbroker` | `x` | hiện | ẩn | ẩn |
 | Đề xuất căn | `/v2/xbroker/<id>` | `x_<id>` | hiện | "Gửi N căn đề xuất" (ẩn khi chưa chọn căn nào; tắt khi đang gửi, khi chưa đổi gì so với lần đã gửi, hoặc khi hết hạn / chưa giữ chỗ / bị khoá) | ẩn. **0 chạm** từ nút trong bot (bot mở thẳng `/v2/xbroker/<id>`); từ trang chính 2 chạm (Liên kết broker, rồi yêu cầu), thêm chạm chọn từng căn và 1 chạm MainButton |
 | Công cụ | `/v2/tools` | không | hiện | ẩn | ẩn |
+| Mẫu tin nhắn (danh sách) | `/v2/tools/templates` | `t` | hiện | ẩn (nút "Sao chép" và "Thêm mẫu" nằm trong nội dung) | ẩn |
+| Chi tiết mẫu | `/v2/tools/templates/<khoá>` | không | hiện | "Sao chép tin" | "Gửi qua Telegram" (SecondaryButton cần 7.10, thiếu thì nút thay trong nội dung; thiếu `openTelegramLink` 6.1 thì ẩn hẳn, chỉ còn Sao chép) |
+| Thêm mẫu | `/v2/tools/templates/new` | không | hiện | "Lưu mẫu" (tắt khi chưa gõ gì) | ẩn |
+| Sửa mẫu riêng | `/v2/tools/templates/<mã>/edit` | không | hiện | "Lưu mẫu" (tắt khi chưa đổi gì) | ẩn |
 | Hồ sơ | `/v2/profile` | `p` | hiện | "Lưu" chỉ khi có thay đổi | ẩn |
 | Cài đặt thông báo | `/v2/profile/notifications` | không | hiện | ẩn (công tắc lưu ngay) | ẩn |
 | Nâng cấp gói | `/v2/profile/upgrade` | không | hiện | ẩn (chỉ xem; yêu cầu gửi qua lệnh /premium trong bot) | ẩn |
@@ -373,3 +386,5 @@ Luật: mọi hành động thường dùng cách trang chính tối đa 2 chạ
 - Bài đăng: thêm nút Bài đăng trên thẻ căn ở danh sách căn (2 chạm).
 
 Cổng kiểm khi sửa: đếm lại bảng này, rồi cập nhật mục 3.3 và mục 5.
+
+Ngoại lệ thêm 18/10/2026 (Mẫu tin nhắn, `templates-marketing-2026-10-18.md` mục 9): mẫu đã điền cho một khách (3 chạm, chủ dự án chấp nhận ở Q7), mở chi tiết mẫu (3), thêm mẫu riêng (3), xoá mẫu riêng (4, kèm hộp xác nhận). Hai việc đầu tiên dùng thường xuyên nhất, sao chép mẫu (2 chạm) và xem các mẫu (2 chạm), vẫn trong luật.

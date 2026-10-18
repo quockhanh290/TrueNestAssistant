@@ -167,7 +167,19 @@
     /** POST /api/deal/<id>/cancel {} -> { deleted, ask_client_status, client }. */
     cancelDeal: function (id, key) { return request('POST', '/api/deal/' + seg(id) + '/cancel', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count } */
-    createShare: function (body) { return request('POST', '/api/share', null, body); }
+    createShare: function (body) { return request('POST', '/api/share', null, body); },
+
+    /* ---------- Mẫu tin nhắn (docs/design/templates-marketing-2026-10-18.md mục 3; webapp/api_templates.py) ---------- */
+    /** GET /api/templates?client_id=&listing_id= -> { items:[{key,id,builtin,name,title,content,filled,blanks[],unknown[],updated_at?}],
+     *  context:{client:{id,name}|null, listing:{id,label}|null, listing_source:'explicit'|'last_viewed'|null}, limits:{name_max,content_max,custom_max,custom_count} }.
+     *  Chỉ đọc. Mã khách/căn lạ bị bỏ qua (context ghi null), không trả 404. */
+    templates: function (clientId, listingId) { return request('GET', '/api/templates', { client_id: clientId, listing_id: listingId }); },
+    /** POST /api/templates { name, content } -> 201 { item }. Lỗi: 400 bad_field(+fields[], values[] khi unknown_placeholder), 409 limit_reached. */
+    createTemplate: function (body, key) { return request('POST', '/api/templates', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** PUT /api/template/<id> { name?, content? } -> 200 { item }. Mẫu có sẵn hoặc của người khác: 404. */
+    updateTemplate: function (id, body) { return request('PUT', '/api/template/' + seg(id), null, body); },
+    /** POST /api/template/<id>/delete -> 200 { ok, deleted }. 404 = đã mất (giao diện coi như đã xoá). */
+    deleteTemplate: function (id) { return request('POST', '/api/template/' + seg(id) + '/delete', null, {}); }
   };
 
   root.TrueNestAPI = API;

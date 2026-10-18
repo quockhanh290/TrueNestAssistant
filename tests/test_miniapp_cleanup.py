@@ -2,6 +2,7 @@
 import http.client
 import json
 import re
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -105,3 +106,58 @@ class TestMiniAppCleanup(HTTPCase):
         broken["pages-hub.js"] += "\nfetch('/api/old');\n"
         with self.assertRaises(AssertionError):
             _assert_static_gate(broken)
+
+
+class TestTemplateScreens(unittest.TestCase):
+    """Round 3 of the message-template screens: wiring and layer rules for pages-tools.js."""
+
+    def _tools(self):
+        return (V2 / "pages-tools.js").read_text(encoding="utf-8")
+
+    def test_tools_page_script_is_loaded_by_index_and_obeys_layer_gate(self):
+        index = (V2 / "index.html").read_text(encoding="utf-8")
+        refs = re.findall(r'(?:src|href)="/static/v2/([^"?#]+)', index)
+        self.assertIn("pages-tools.js", refs)
+        sources = {name: (V2 / name).read_text(encoding="utf-8") for name in refs if name.endswith((".css", ".js"))}
+        self.assertIn("pages-tools.js", sources)
+        _assert_static_gate(sources)
+
+        # Red-before proof: an in-memory fetch call in the new file turns the layer gate red.
+        broken = dict(sources)
+        broken["pages-tools.js"] += "\nfetch('/api/templates');\n"
+        with self.assertRaises(AssertionError):
+            _assert_static_gate(broken)
+
+    def test_route_new_is_registered_before_the_key_route(self):
+        tools = self._tools()
+        new_at = tools.index("App.route('/tools/templates/new'")
+        key_at = tools.index("App.route('/tools/templates/:key'")
+        self.assertLess(new_at, key_at)
+        # The old placeholder /tools page no longer lives in pages-static.js.
+        self.assertNotIn("App.route('/tools'", (V2 / "pages-static.js").read_text(encoding="utf-8"))
+        self.assertIn("App.route('/tools'", tools)
+
+        # Red-before proof: the order check fails when the key route comes first.
+        swapped = tools.replace("App.route('/tools/templates/new'", "App.route('/tools/templates/zz'", 1)
+        swapped += "\nApp.route('/tools/templates/new', function () {});\n"
+        with self.assertRaises(AssertionError):
+            self.assertLess(swapped.index("App.route('/tools/templates/new'"), swapped.index("App.route('/tools/templates/:key'"))
+
+    def test_detail_page_draws_no_back_button_bottom_bar_or_floating_button(self):
+        tools = self._tools()
+        detail = tools[tools.index("App.route('/tools/templates/:key'"):]
+        banned = ('class="crumb"', "Trang trước", "Quay lại", "actionbar", "position:fixed", "fab")
+        for word in banned:
+            self.assertNotIn(word, detail, word)
+        self.assertIn("text: 'Sao chép tin'", detail)
+        self.assertIn("PF.canShareText()", detail)
+
+        # Red-before proof: a self-drawn back button is caught.
+        drawn = detail + '\n\'<button class="crumb">Trang trước</button>\'\n'
+        with self.assertRaises(AssertionError):
+            self.assertNotIn('class="crumb"', drawn)
+
+    def test_startapp_code_t_and_version_checked_share(self):
+        self.assertIn("t: '/tools/templates'", (V2 / "router.js").read_text(encoding="utf-8"))
+        platform = (V2 / "platform.js").read_text(encoding="utf-8")
+        self.assertRegex(platform, r"function canShareText\(\)\s*\{[^}]*since\('6\.1'\)")

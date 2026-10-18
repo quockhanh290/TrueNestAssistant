@@ -455,4 +455,40 @@
       }
     };
   });
+
+  /* =====================================================================
+   * Chi tiết khách: dòng "Mẫu tin nhắn" -> /tools/templates với khách đó điền sẵn (docs/design/templates-marketing-2026-10-18.md mục 2.5).
+   * Chi tiết khách do pages-lists.js dựng sau khi tải xong; trang này chỉ thêm một dòng vào cụm "Thao tác" khi cụm đó xuất hiện.
+   * Dòng không có data-go: bấm thì chuyển khách sang danh sách mẫu qua TrueNestForms.open (cùng cách chi tiết khách mở form lịch xem).
+   * ===================================================================== */
+  function addTemplateRow(view) {
+    var m = /^\/clients\/([^\/]+)$/.exec(view.getAttribute('data-path') || '');
+    if (!m || m[1] === 'new' || view.querySelector('[data-tpl-client]')) return;
+    var secs = view.querySelectorAll('.tn-sec');
+    for (var i = 0; i < secs.length; i++) {
+      var next = secs[i].nextElementSibling;
+      if (secs[i].textContent.trim().indexOf('Thao tác') === 0 && next && next.classList.contains('tn-rows')) {
+        var id = m[1];
+        try { id = decodeURIComponent(id); } catch (e) { /* giữ nguyên */ }
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'tn-row'; b.setAttribute('data-tpl-client', id);
+        b.innerHTML = UI.tile('doc', 'teal', 30) + '<span class="tn-row__lb">Mẫu tin nhắn<span class="tn-row__sub">Điền sẵn tên khách và căn khách xem</span></span><span class="tn-row__chev">' + I.chevron(16) + '</span>';
+        next.insertBefore(b, next.firstChild);
+        return;
+      }
+    }
+  }
+  var appHost = document.getElementById('app');
+  if (appHost && window.MutationObserver) {
+    new window.MutationObserver(function () {
+      var views = appHost.querySelectorAll('section.view');
+      for (var i = 0; i < views.length; i++) addTemplateRow(views[i]);
+    }).observe(appHost, { childList: true, subtree: true });
+    appHost.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('[data-tpl-client]');
+      if (!b) return;
+      PF.haptic.select();
+      window.TrueNestForms.open('/tools/templates', { client_id: b.getAttribute('data-tpl-client') });
+    });
+  }
 })();
