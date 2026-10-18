@@ -56,6 +56,7 @@ FLOW C — DEAL PLATFORM FEE (20% commission)
 All callbacks registered in bot.py on_callback_query router.
 All DB functions verified in db/ package (brokers.py, deals.py, notify.py).
 """
+import html
 import logging
 import time
 
@@ -184,9 +185,9 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
     closed = deal.get("closed_at")
     date_s = vntime.fmt(closed, "%d/%m/%Y") if closed else "?"
     caption = (
-        f"💰 Broker <b>{bname}</b> vừa up bill chuyển khoản!\n\n"
+        f"💰 Broker <b>{html.escape(str(bname))}</b> vừa up bill chuyển khoản!\n\n"
         f"💵 Số tiền: <b>{fmt_price(fee)}</b>\n"
-        f"📝 Deal: {deal_label(deal)}\n"
+        f"📝 Deal: {html.escape(str(deal_label(deal)))}\n"
         f"📅 Ngày chốt: {date_s}\n\n"
         f"Anh check tài khoản giúp em nhé 👇"
     )

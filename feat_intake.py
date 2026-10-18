@@ -1,5 +1,6 @@
 """Listing intake: collection buffer, parsing, confirmation, missing fields."""
 import asyncio
+import html
 import json
 import logging
 import os
@@ -707,7 +708,7 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     age = f"{days} ngày trước" if days > 0 else "hôm nay"
     ctx.user_data["dup_check"] = {"draft_id": draft_id, "old_id": old["id"]}
     text = (
-        f"💡 Tin này có vẻ giống tin <b>{br_s} {loc}, {price_s}</b>"
+        f"💡 Tin này có vẻ giống tin <b>{br_s} {html.escape(str(loc))}, {price_s}</b>"
         f" {pn} đã gửi {age}.\n\n"
         f"{pn.capitalize()} chọn giúp em nhé 👇")
     kb = InlineKeyboardMarkup([
@@ -919,7 +920,7 @@ async def _ask_image_dup_confirm(ctx, chat_id, uid, pn, new_id, old):
     ctx.user_data["imgdup_check"] = {"new_id": new_id, "old_id": old["id"]}
     text = (
         f"⚠️ Ảnh trong tin mới giống với ảnh trong tin"
-        f" <b>{br_s} {loc}, {price_s}</b> của {pn}.\n\n"
+        f" <b>{br_s} {html.escape(str(loc))}, {price_s}</b> của {pn}.\n\n"
         f"Có phải cùng một căn không {pn} 👇")
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("👀 Xem tin cũ",
@@ -1448,7 +1449,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                 }
                 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
                 await update.message.reply_text(
-                    f"Ảnh này cho tin <b>{label}</b> phải không anh? 🤔",
+                    f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không anh? 🤔",
                     parse_mode="HTML",
                     reply_markup=InlineKeyboardMarkup([
                         [InlineKeyboardButton("✅ Đúng rồi",

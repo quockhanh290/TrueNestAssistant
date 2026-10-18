@@ -1,6 +1,7 @@
 """Commission tracking."""
 import asyncio
 import datetime
+import html
 import json
 import logging
 import random
@@ -255,7 +256,7 @@ async def _ask_deal_amount(msg_or_q, ctx, uid, c, l, edit):
     p = l["parsed"]
     br = p.get("bedrooms")
     br_s = ("studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN"))
-    loc = p.get("building_name") or p.get("district") or "?"
+    loc = str(p.get("building_name") or p.get("district") or "?")
     ctx.user_data["adding_deal"] = {"client_id": c["id"],
                                     "listing_id": l["id"],
                                     "client_name": c.get("name") or ""}
@@ -396,7 +397,7 @@ def _listing_short(l):
     br = p.get("bedrooms")
     br_s = ("studio" if br == 0.0
             else (f"{int(br)}PN" if br else "?PN"))
-    loc = p.get("building_name") or p.get("district") or "?"
+    loc = html.escape(str(p.get("building_name") or p.get("district") or "?"))
     price = p.get("price")
     price_s = f", {fmt_price(price)}" if price else ""
     return f"{br_s} {loc}{price_s}"

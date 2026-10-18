@@ -4,6 +4,7 @@ Khanh 2026-10-16: bot must proactively notify brokers when needed —
 matching leads, quality drops, trial expiry, new bookings.
 """
 import logging
+import html
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
 from telegram.ext import ContextTypes
@@ -82,8 +83,9 @@ async def notify_quality_drop(ctx, broker_id, listing_id, old_score, new_score,
     if not lst:
         return
     p = lst.get("parsed") or {}
-    title = p.get("building_name") or p.get("district") or "Tin"
-    tips = "\n".join(f"• {m}" for m in (top_missing or [])[:3])
+    import html
+    title = html.escape(str(p.get("building_name") or p.get("district") or "Tin"))
+    tips = "\n".join(f"• {html.escape(str(m))}" for m in (top_missing or [])[:3])
     try:
         await ctx.bot.send_message(
             chat_id=broker_id,
@@ -225,8 +227,9 @@ async def notify_stale_listings(ctx, broker_id, stale):
     if not stale:
         return
     n = len(stale)
+    import html
     lines = "\n".join(
-        f"• {t} ({int(a)} ngày)" for _, t, a in stale[:5]
+        f"• {html.escape(str(t))} ({int(a)} ngày)" for _, t, a in stale[:5]
     )
     if n > 5:
         lines += f"\n• ... và {n - 5} tin khác"
@@ -292,6 +295,7 @@ async def notify_false_refresh(ctx, broker_id, listing_title, old_score,
     later found to be rented. -10 profile points per strike; 3 strikes ->
     7-day propose cooldown.
     """
+    import html
     from utils import broker_profile_score  # noqa: E402
     _ = broker_profile_score  # referenced for clarity; scores passed in
     if false_count >= db.FALSE_REFRESH_BAN_COUNT:
@@ -304,7 +308,7 @@ async def notify_false_refresh(ctx, broker_id, listing_title, old_score,
             chat_id=broker_id,
             text=(
                 f"⚠️ <b>Cảnh báo uy tín</b>\n\n"
-                f"Tin \"{listing_title}\" anh báo \"còn trống\"\n"
+                f"Tin \"{html.escape(str(listing_title))}\" anh báo \"còn trống\"\n"
                 f"nhưng thực tế đã cho thuê.\n\n"
                 f"Điểm uy tín: {old_score} → {new_score} (-10đ)\n"
                 f"{tail}"),
@@ -331,7 +335,7 @@ async def penalize_false_refresh(ctx, listing_id):
         return None
     after = broker_profile_score(broker_id).get("score")
     p = lst.get("parsed") or {}
-    title = p.get("building_name") or p.get("district") or "Tin"
+    title = html.escape(str(p.get("building_name") or p.get("district") or "Tin"))
     await notify_false_refresh(ctx, broker_id, title, before, after,
                                result["false_count"])
     return result
@@ -354,7 +358,7 @@ async def penalize_false_amenity(ctx, listing_id):
         return None
     after = broker_profile_score(broker_id).get("score")
     p = lst.get("parsed") or {}
-    title = p.get("building_name") or p.get("district") or "Tin"
+    title = html.escape(str(p.get("building_name") or p.get("district") or "Tin"))
     pn = "anh/chị"
     try:
         from utils import get_pronoun

@@ -894,7 +894,7 @@ async def process_outbox_notifications(ctx):
                 broker_id = payload.get("broker_id")
                 tier = payload.get("tier", "pro")
                 rid = payload.get("request_id", "?")
-                bname = payload.get("broker_name") or str(broker_id)
+                bname = html.escape(str(payload.get("broker_name") or broker_id))
                 if config.ADMIN_TELEGRAM_ID:
                     try:
                         await ctx.bot.send_message(
@@ -1157,7 +1157,7 @@ async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "other_label": _relay_label(target_id, r),
     }
     pn = get_pronoun(uid)
-    other_label = _relay_label(target_id, r)
+    other_label = html.escape(_relay_label(target_id, r))
     await q.edit_message_text(
         f"{pn.capitalize()} muốn nhắn gì tới <b>{other_label}</b>?\n"
         f"(Viết tự nhiên, em chuyển giúp. Đừng ghi SĐT nếu không muốn lộ nhé.)",
@@ -1256,7 +1256,7 @@ async def match_connect_request(update, ctx):
 
     # Notify responder
     r = db.get_match_request(req_id)
-    summary = (r.get("requirements_summary") or "")[:80] if r else ""
+    summary = html.escape((r.get("requirements_summary") or "")[:80]) if r else ""
     try:
         await ctx.bot.send_message(
             chat_id=responder_id,

@@ -1,5 +1,6 @@
 """Message templates."""
 import asyncio
+import html
 import logging
 import random
 import time
@@ -46,6 +47,7 @@ TPL_BUILTINS = {
 
 
 def _fill_tpl(content, broker, client=None, listing=None):
+    content = str(content or "")
     subs = {
         "{broker_name}": (broker.get("display_name")
                           or broker.get("username") or "em"),
@@ -148,7 +150,7 @@ async def tpl_use(update, ctx):
         "⬅️ Danh sách mẫu",
         callback_data=f"tpl:list:{client_id}")])
     await q.edit_message_text(
-        f"{label}:\n\n{filled}\n\n<i>👆 Copy đoạn trên gửi cho khách nhé</i>",
+        f"{html.escape(str(label))}:\n\n{html.escape(filled)}\n\n<i>👆 Copy đoạn trên gửi cho khách nhé</i>",
         parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
 
 

@@ -243,7 +243,7 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # notify admin
     broker = db.get_broker(uid) or {}
     uname = f"@{broker.get('username')}" if broker.get("username") else str(uid)
-    dname = broker.get("display_name") or broker.get("name") or ""
+    dname = _html.escape(str(broker.get("display_name") or broker.get("name") or ""))
     if config.ADMIN_TELEGRAM_ID:
         try:
             await ctx.bot.send_message(

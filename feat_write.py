@@ -1,5 +1,6 @@
 """FB post writer (5 languages)."""
 import asyncio
+import html
 import logging
 import random
 import time
@@ -718,7 +719,7 @@ async def on_write_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ])
     await natural_delay(update)
     await q.edit_message_text(
-        f"Căn {listing_line(l)} này viết tiếng nào anh? 😊",
+        f"Căn {html.escape(listing_line(l))} này viết tiếng nào anh? 😊",
         parse_mode="HTML", reply_markup=kb)
 
 

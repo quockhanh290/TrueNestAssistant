@@ -672,7 +672,7 @@ def listing_line(l):
     p = l["parsed"]
     br = p.get("bedrooms")
     br_s = "studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN")
-    loc = p.get("building_name") or p.get("district") or "?"
+    loc = str(p.get("building_name") or p.get("district") or "?")
     price = fmt_price(p.get("price_vnd"))
     fresh_emoji, fresh_label = freshness_badge(db.confirmed_ts(l))
 
@@ -741,8 +741,8 @@ def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
         lines.append(f"🏠 Loại: {_PTYPE_SHORT.get(ptype, ptype)}")
         has = True
 
-    addr_bits = [x for x in (p.get("building_name"), p.get("street"),
-                             p.get("district")) if x]
+    addr_bits = [str(x) for x in
+                 (p.get("building_name"), p.get("street"), p.get("district")) if x]
     try:
         if p.get("floor_number"):
             addr_bits.append(f"tầng {int(p['floor_number'])}")

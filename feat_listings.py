@@ -1,5 +1,6 @@
 """Listing management: list, detail, filters, edit, delete, photos, query."""
 import asyncio
+import html
 import logging
 import random
 import time
@@ -88,12 +89,12 @@ async def _handle_query(update, ctx, uid, text):
             reply_markup=MENU_KB,
         )
         return
-    lines = [f"<b>🔍 Kết quả ({desc}):</b>"]
+    lines = [f"<b>🔍 Kết quả ({html.escape(desc)}):</b>"]
     kb = []
     from telegram import WebAppInfo
     from utils import webapp_url
     for i, l in enumerate(items, start=1):
-        lines.append(f"{i}. {listing_line(l)}")
+        lines.append(f"{i}. {html.escape(listing_line(l))}")
         kb.append([
             InlineKeyboardButton(
                 f"📱 Mở",
@@ -119,7 +120,7 @@ async def show_query_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     p = l["parsed"]
     lines = [
-        f"<b>{listing_line(l)}</b>",
+        f"<b>{html.escape(listing_line(l))}</b>",
         f"📸 {len(l['photo_file_ids'])} ảnh | 👀 {l['view_count']} lượt xem",
         f"📅 Đăng {rel_time(l['created_at'])}",
         f"Trạng thái: {STATUS_EMOJI.get(l['status'], '')} {l['status']}",
@@ -214,7 +215,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     for i, l in enumerate(items, start=page * per + 1):
         if i > page * per + 1:
             lines.append("━━━━━━━━━━━━")
-        lines.append(f"{i}. {listing_line(l)}")
+        lines.append(f"{i}. {html.escape(listing_line(l))}")
         kb.append([InlineKeyboardButton(
             f"{i}. Chi tiết", callback_data=f"detail:{l['id']}:{page}:{fstr}")])
 
@@ -308,7 +309,7 @@ def _detail_content(l, page, filt):
     """Build (text, InlineKeyboardMarkup) for a listing detail view."""
     p = l["parsed"]
     lines = [
-        f"<b>{listing_line(l)}</b>",
+        f"<b>{html.escape(listing_line(l))}</b>",
         f"📸 {len(l['photo_file_ids'])} ảnh | 👀 {l['view_count']} lượt xem",
         f"📅 Đăng {rel_time(l['created_at'])}",
         f"Trạng thái: {STATUS_EMOJI.get(l['status'], '')} "
