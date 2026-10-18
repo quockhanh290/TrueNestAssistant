@@ -792,6 +792,9 @@ class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
         # in-memory pick list, so leaving a bot step cannot lose it and the
         # web release frees it.
         requester, uid = self.broker(), self.broker()
+        # RS9: a holder must have matching inventory before a stored slot is
+        # created; keep this regression focused on surviving/releasing it.
+        self.listing(uid)
         cid = db.create_client(requester, name="Lead")
         rid = db.create_match_request(requester, cid, "2PN Sơn Trà")
         self.assertEqual(db.match.hold_slot(rid, uid)["kind"], "held")

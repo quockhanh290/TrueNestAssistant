@@ -49,10 +49,6 @@ ADJACENT_DISTRICTS = {
     "Thanh Khê": ["Hải Châu", "Liên Chiểu", "Cẩm Lệ"],
 }
 
-MATCH_PASS_SCORE = 50   # minimum score for a listing to be forwarded
-MATCH_INVENTORY_MIN = 40  # minimum best-score to pass the inventory gate
-
-
 def _parsed_float(lst, key):
     try:
         v = (lst.get("parsed") or {}).get(key)
@@ -989,16 +985,11 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # closed | expired | debt | banned: one shared text per kind
         await reply(result.get("text_vi") or db.match.REFUSAL_TEXT_VI["closed"])
         return
-    # ---- inventory verification (slot held; give it back when empty) ----
+    # The shared db.match hold gate has already verified inventory before it
+    # created this slot.  Rebuild the ranked picker payload for the DM.
     c = db.get_client(r["client_id"])
     candidates = _responder_candidates(replier.id, c) if c else []
     scored = [(item["listing"], item["score"]) for item in candidates]
-    if not scored or scored[0][1] < MATCH_INVENTORY_MIN:
-        db.release_empty_slot(r["id"], replier.id)
-        await reply(
-            "Anh chưa có tin nào phù hợp với yêu cầu này. "
-            "Anh gửi tin vào bot trước đã nhé! 📝")
-        return
     try:
         await _send_picker_dm(ctx, replier.id, r, scored)
     except Exception as e:

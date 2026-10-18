@@ -30,7 +30,7 @@ import db.matching as matching
 import feat_clients
 import feat_match
 from db.core import connect
-from parity_helpers import snapshot, web_call
+from parity_helpers import bot_call, snapshot, web_call
 from test_flows import MockChat, MockContext, MockMessage, MockUpdate, MockUser
 
 
@@ -89,6 +89,16 @@ def _reply(x, uid):
     msg.reply_to_message = SimpleNamespace(message_id=GROUP_MSG)
     asyncio.run(feat_match.on_group_reply(MockUpdate(message=msg), _ctx(x)))
     return [m["text"] for m in x.outbox[start:] if m["kind"] == "reply"]
+
+
+async def _bot_hold_via_parity_helper(uid, group_message_id):
+    """Exercise the real group handler through the standard bot test path."""
+    async def handler(update, context):
+        update.effective_message.reply_to_message = SimpleNamespace(
+            message_id=group_message_id)
+        await feat_match.on_group_reply(update, context)
+
+    return await bot_call(handler, uid, text="em có căn")
 
 
 def _tick(x):
@@ -210,6 +220,95 @@ def test_web_hold_has_bot_slot_parity_and_is_idempotent(xdb):
     assert snapshot(["match_responses"]) == after_hold
     # The real bot handler observes precisely the same stored slot.
     assert any("Anh đang chọn tin" in text for text in _reply(xdb, B1))
+
+
+def test_inventory_gate_refuses_bot_and_web_without_creating_a_slot(xdb):
+    """A <40 listing and no inventory share one refusal and leave no row."""
+    rid = _request()
+    for uid in (B2, B3):
+        for lid in _own(uid):
+            db.set_listing_status(lid, "deleted")
+    # It passes the hard price filter but only earns 27 points: no stated
+    # bedrooms/district, no photos, and an incomplete payload.
+    low_lid = db.create_listing(B2, status="submitted", parsed={"price_vnd": 12_000_000})
+    old = time.time() - 31 * 86400
+    with closing(connect()) as conn:
+        conn.execute("UPDATE tg_listings SET created_at = ?, updated_at = ?, confirmed_at = ? WHERE id = ?",
+                     (old, old, old, low_lid))
+        conn.commit()
+    cid = db.create_client(REQUESTER, name="Ít yêu cầu",
+                           requirements={"max_price": 15_000_000})
+    low_rid = db.create_match_request(REQUESTER, cid, "<15tr")
+    db.update_match_request(low_rid, group_message_id=GROUP_MSG + 1)
+    expected = xmatch.REFUSAL_TEXT_VI["no_inventory"]
+
+    assert xmatch.hold_slot(rid, B1)["kind"] == "held"
+    before = snapshot(["match_responses"])
+    msg = MockMessage(xdb.outbox, MockChat(-100), MockUser(B2, username="u9112"),
+                      text="em có căn")
+    msg.reply_to_message = SimpleNamespace(message_id=GROUP_MSG + 1)
+    asyncio.run(feat_match.on_group_reply(MockUpdate(message=msg), _ctx(xdb)))
+    bot = [m["text"] for m in xdb.outbox if m["kind"] == "reply"][-1]
+    assert bot == expected
+    assert snapshot(["match_responses"]) == before
+
+    status, web = web_call("POST", f"/api/xbroker/{low_rid}/hold", {}, B2)
+    assert (status, web["kind"], web["error_vi"]) == (403, "no_inventory", expected)
+    assert snapshot(["match_responses"]) == before
+
+    status, web = web_call("POST", f"/api/xbroker/{rid}/hold", {}, B3)
+    assert (status, web["kind"], web["error_vi"]) == (403, "no_inventory", expected)
+    assert snapshot(["match_responses"]) == before
+
+
+def test_inventory_gate_at_40_holds_on_bot_and_web(xdb):
+    """A precisely 40-point listing is sufficient on both entry points."""
+    for lid in _own(B1):
+        db.set_listing_status(lid, "deleted")
+    # 40 bedroom + 30 budget + 10 unspecified district, then the 0.5
+    # freshness multiplier at 31 days.  Its 50% completeness avoids any
+    # completeness multiplier, so this is exactly the inclusive threshold.
+    lid = db.create_listing(
+        B1, status="submitted", raw_text="x" * 60,
+        parsed={"price_vnd": 12_000_000, "bedrooms": 2,
+                "primary_phone": "0905123456"})
+    old = time.time() - 31 * 86400
+    with closing(connect()) as conn:
+        conn.execute("UPDATE tg_listings SET created_at = ?, updated_at = ?, confirmed_at = ? WHERE id = ?",
+                     (old, old, old, lid))
+        conn.commit()
+    cid = db.create_client(REQUESTER, name="Mốc 40", requirements={
+        "bedrooms": 2, "max_price": 15_000_000})
+    bot_rid = db.create_match_request(REQUESTER, cid, "2PN <15tr")
+    db.update_match_request(bot_rid, group_message_id=GROUP_MSG + 2)
+    web_rid = db.create_match_request(REQUESTER, cid, "2PN <15tr")
+
+    assert matching.responder_candidates(B1, db.get_client(cid))["items"][0]["score"] == 40.0
+    asyncio.run(_bot_hold_via_parity_helper(B1, GROUP_MSG + 2))
+    assert _held(bot_rid) == [B1]
+
+    status, body = web_call("POST", f"/api/xbroker/{web_rid}/hold", {}, B1)
+    assert (status, body["kind"]) == (200, "held")
+    assert _held(web_rid) == [B1]
+
+
+def test_mutation_inventory_min_zero_turns_inventory_gate_red(xdb, monkeypatch):
+    """Mutation red: setting MATCH_INVENTORY_MIN to 0 admits a 27-point slot."""
+    for lid in _own(B2):
+        db.set_listing_status(lid, "deleted")
+    low_lid = db.create_listing(B2, status="submitted", parsed={"price_vnd": 12_000_000})
+    old = time.time() - 31 * 86400
+    with closing(connect()) as conn:
+        conn.execute("UPDATE tg_listings SET created_at = ?, updated_at = ?, confirmed_at = ? WHERE id = ?",
+                     (old, old, old, low_lid))
+        conn.commit()
+    cid = db.create_client(REQUESTER, name="Ít yêu cầu",
+                           requirements={"max_price": 15_000_000})
+    rid = db.create_match_request(REQUESTER, cid, "<15tr")
+    monkeypatch.setattr(xmatch, "MATCH_INVENTORY_MIN", 0)
+    with pytest.raises(AssertionError):
+        status, body = web_call("POST", f"/api/xbroker/{rid}/hold", {}, B2)
+        assert (status, body["kind"]) == (403, "no_inventory")
 
 
 def test_web_hold_closed_has_the_bot_refusal_and_expired_slot_releases(xdb):

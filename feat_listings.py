@@ -5,7 +5,7 @@ import logging
 import random
 import time
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from telegram.ext import ContextTypes
 
 import config
@@ -27,7 +27,7 @@ from utils import (
     _addphoto_pending, ADD_PHOTO_WINDOW,
     natural_delay, PROCESSING_HINTS, react_heart,
     maybe_send_hint, maybe_send_hint_to_chat,
-    fmt_price, listing_line, _confirm_summary,
+    fmt_price, listing_line, _confirm_summary, webapp_url,
 )
 
 log = logging.getLogger("linh")
@@ -780,6 +780,9 @@ async def _show_edit_picker(q, listing_id, page, filt):
     kb.append([InlineKeyboardButton(
         "❌ Hủy",
         callback_data=f"editcancel:{listing_id}:{page}:{filt}")])
+    kb.append([InlineKeyboardButton(
+        "Sửa đầy đủ trong ứng dụng",
+        web_app=WebAppInfo(url=webapp_url(f"/listings/{listing_id}/edit")))])
     await q.edit_message_text("Anh muốn sửa gì?",
                               reply_markup=InlineKeyboardMarkup(kb))
 

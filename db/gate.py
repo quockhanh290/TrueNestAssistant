@@ -58,10 +58,18 @@ def requires_tier(broker_id, feature):
 
 def premium_gate_text(feature, pn, tier_labels, tier_prices):
     """Build the Vietnamese upgrade prompt from the shared feature catalogue."""
+    from .brokers import plan_cards
+
     required_tier = FEATURE_TIER.get(feature, "pro")
     name = FEATURE_NAME_VI.get(feature, "Tính năng này")
     label = tier_labels.get(required_tier, "Pro 💎")
-    price = tier_prices.get(required_tier, "")
+    # Enterprise is a sales tier, not a displayed card.  The upgrade prompt
+    # names the displayed Pro plan, so take its price from the same catalogue
+    # that renders those cards rather than producing empty brackets.
+    display_tier = required_tier if required_tier in tier_prices else "pro"
+    card = next((c for c in plan_cards() if c["tier"] == display_tier), None)
+    price = (f"{card['price_vnd'] // 1000}k/tháng" if card and card["price_vnd"]
+             else tier_prices.get(display_tier, ""))
     return (
         f"🔒 <b>{name}</b> là tính năng {label} ({price}).\n\n"
         f"{pn.capitalize()} nâng cấp để dùng nhé — chỉ vài phút thôi ạ 😊"

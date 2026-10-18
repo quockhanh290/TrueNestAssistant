@@ -24,6 +24,7 @@ import db  # noqa: E402
 from db import share as share_db  # noqa: E402
 import feat_deals  # noqa: E402
 import feat_metrics  # noqa: E402
+import feat_premium  # noqa: E402
 import parser as listing_parser  # noqa: E402
 from db import money  # noqa: E402
 
@@ -33,6 +34,12 @@ import api as webapi  # noqa: E402
 import api_clients_deals as webapi2  # noqa: E402
 
 VN = _dt.timezone(_dt.timedelta(hours=7))   # independent reference clock
+
+
+def test_enterprise_volume_gate_uses_displayed_pro_price_not_empty_brackets():
+    text = feat_premium.premium_gate_text("enterprise_volume")
+    assert "Pro 💎 (99k/tháng)" in text
+    assert "()" not in text
 
 
 def vn_epoch(y, mo, d, h=0, mi=0):

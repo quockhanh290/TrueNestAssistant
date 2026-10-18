@@ -183,6 +183,18 @@ class ListingManageParity(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertEqual(db.get_listing(bot_lid)["parsed"], db.get_listing(web_lid)["parsed"])
 
+    def test_owned_edit_menu_has_full_mini_app_editor_button(self):
+        lid = self.listing()
+        with patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+            outbox = asyncio.run(bot_call(feat_listings.edit_from_detail, self.a,
+                                          callback=f"edit:{lid}:0:s:a"))
+        buttons = [button for row in outbox[-1]["markup"].inline_keyboard
+                   for button in row]
+        field_buttons = [b for b in buttons if b.callback_data and b.callback_data.startswith("editfield:")]
+        self.assertEqual(len(field_buttons), 12)
+        app_button = next(b for b in buttons if b.text == "Sửa đầy đủ trong ứng dụng")
+        self.assertEqual(app_button.web_app.url, f"{config.WEBAPP_URL}/v2/listings/{lid}/edit")
+
     def test_available_filter_excludes_drafts_on_bot_and_web_data_layer(self):
         draft, offered, uncertain = self.listing(status="draft"), self.listing(), self.listing(status="uncertain")
         bot_ids = {r["id"] for r in db.search_listings(self.a, {"status": "active"})}

@@ -682,6 +682,7 @@ def log_relay_message(request_id, responder_broker_id, sender_id, text,
 
 SLOT_HOLD_SECONDS = PROPOSE_TIMEOUT_SECONDS   # 60 minutes per held slot
 OPEN_REQUEST_STATUSES = ("open", "matched")
+MATCH_INVENTORY_MIN = 40
 
 REFUSAL_TEXT_VI = {
     "closed": "Yêu cầu này đã đóng rồi ạ.",
@@ -693,6 +694,8 @@ REFUSAL_TEXT_VI = {
                " do báo sai trạng thái tin 3 lần."),
     "no_slot": "Anh chưa giữ slot cho yêu cầu này.",
     "slot_expired": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.",
+    "no_inventory": ("Anh chưa có tin nào phù hợp với yêu cầu này. "
+                     "Anh gửi tin vào bot trước đã nhé! 📝"),
     "stale": ("Các căn {listing_titles} đã quá 60 ngày chưa xác nhận còn trống."
               " Anh xác nhận còn trống trước rồi đề xuất lại nhé."),
 }
@@ -764,6 +767,23 @@ def _broker_refusal(broker_id, path=None):
     return None
 
 
+def inventory_refusal(request, broker_id, *, now=None, path=None):
+    """Return the shared cross-broker inventory refusal, if any.
+
+    A responder needs at least one currently sendable listing scoring
+    ``MATCH_INVENTORY_MIN`` for the request's client before it may occupy a
+    slot.  This deliberately happens before a response row is written.
+    """
+    from .clients import get_client
+    from . import matching
+
+    client_id = (request or {}).get("client_id")
+    client = get_client(client_id, path=path) if client_id else None
+    candidates = matching.responder_candidates(broker_id, client or {}, now=now)
+    best = candidates["items"][0]["score"] if candidates["items"] else None
+    return None if best is not None and best >= MATCH_INVENTORY_MIN else _refusal("no_inventory")
+
+
 @contextmanager
 def _immediate(path):
     """One BEGIN IMMEDIATE write transaction: COMMIT on a normal exit,
@@ -796,7 +816,7 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     """Take one of MAX_RESPONDERS slots of a request for broker_id.
 
     Returns {"kind": "held"|"already"|"full"|"closed"|"expired"|"own"|
-    "debt"|"banned", ...}.  "held" carries expires_at; "already" carries
+    "debt"|"banned"|"no_inventory", ...}.  "held" carries expires_at; "already" carries
     submitted (bool); refusals carry text_vi.  "full" puts the broker on
     the request's waitlist (the first one gets the reopen notice)."""
     now = _now() if now is None else now
@@ -811,6 +831,9 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     if row:
         return {"kind": "already", "submitted": bool(_row_listing_ids(row))}
     refusal = _broker_refusal(broker_id, path=path)
+    if refusal:
+        return refusal
+    refusal = inventory_refusal(req, broker_id, now=now, path=path)
     if refusal:
         return refusal
     with _immediate(path) as conn:
