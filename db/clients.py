@@ -532,20 +532,47 @@ def list_templates(broker_id, path=None):
         return [dict(r) for r in rows]
 
 
-def get_template(tpl_id, path=None):
+def get_template(tpl_id, broker_id=None, path=None):
+    """Read a template only for its owner."""
+    if broker_id is None:
+        return None
     with closing(connect(path)) as conn:
-        row = conn.execute(
-            "SELECT * FROM templates WHERE id = ?", (tpl_id,)
-        ).fetchone()
+        sql, vals = "SELECT * FROM templates WHERE id = ? AND broker_id = ?", [tpl_id, broker_id]
+        row = conn.execute(sql, vals).fetchone()
         conn.close()
         return dict(row) if row else None
 
 
-def delete_template(tpl_id, path=None):
+def delete_template(tpl_id, broker_id=None, path=None):
+    """Delete a template only for its owner."""
+    if broker_id is None:
+        return False
     with closing(connect(path)) as conn:
-        cur = conn.execute("DELETE FROM templates WHERE id = ?", (tpl_id,))
+        sql, vals = "DELETE FROM templates WHERE id = ? AND broker_id = ?", [tpl_id, broker_id]
+        cur = conn.execute(sql, vals)
         conn.commit()
         conn.close()
+        return cur.rowcount > 0
+
+
+def update_template(tpl_id, broker_id, name, content, path=None):
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE templates SET name = ?, content = ?, updated_at = ?"
+            " WHERE id = ? AND broker_id = ?",
+            (name, content, _now(), tpl_id, broker_id),
+        )
+        conn.commit()
+        conn.close()
+        return cur.rowcount > 0
+
+
+def count_templates(broker_id, path=None):
+    with closing(connect(path)) as conn:
+        count = conn.execute("SELECT COUNT(*) FROM templates WHERE broker_id = ?",
+                             (broker_id,)).fetchone()[0]
+        conn.close()
+        return count
 
 
 # statuses that mean the client no longer needs follow-up

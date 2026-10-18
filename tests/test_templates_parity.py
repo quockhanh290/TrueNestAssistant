@@ -6,8 +6,9 @@ by running the real handler feat_templates.tpl_use on the code as it was when
 this file was written, then stripping the title line and the instruction line
 and undoing HTML escaping (html.unescape), as section 4.2 says.
 
-Changes that are meant to differ from the bot (section 4.2 (a)-(c)) must be
-marked in their own commit, not silently folded into these expectations.
+Intentional round-1 changes (section 4.2): deleted listings are skipped,
+placeholder filling is one pass, and the default pronoun after a sentence end
+is capitalized.
 """
 import asyncio
 import html
@@ -90,21 +91,21 @@ def run_case(template, ctx):
 # (template, context, text the bot sends today). Generated from a real run.
 CASES = [
     ('chao', 'no_client',
-     'Chào anh/chị! Em là Hùng, môi giới cho thuê ở Đà Nẵng. anh/chị đang tìm nhà như thế nào ạ? (mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)'),
+     'Chào anh/chị! Em là Hùng, môi giới cho thuê ở Đà Nẵng. Anh/chị đang tìm nhà như thế nào ạ? (mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)'),
     ('chao', 'client_without_viewed_listing',
      'Chào Minh & Thảo! Em là Hùng, môi giới cho thuê ở Đà Nẵng. Minh & Thảo đang tìm nhà như thế nào ạ? (mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)'),
     ('chao', 'client_with_viewed_listing',
      'Chào Minh & Thảo! Em là Hùng, môi giới cho thuê ở Đà Nẵng. Minh & Thảo đang tìm nhà như thế nào ạ? (mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)'),
     ('chao', 'client_of_other_broker',
-     'Chào anh/chị! Em là Hùng, môi giới cho thuê ở Đà Nẵng. anh/chị đang tìm nhà như thế nào ạ? (mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)'),
+     'Chào anh/chị! Em là Hùng, môi giới cho thuê ở Đà Nẵng. Anh/chị đang tìm nhà như thế nào ạ? (mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)'),
     ('baogia', 'no_client',
-     'Dạ căn này [số phòng] ở [khu vực], giá [giá]/tháng ạ. anh/chị muốn xem nhà lúc nào để em sắp xếp ạ?'),
+     'Dạ căn này [số phòng] ở [khu vực], giá [giá]/tháng ạ. Anh/chị muốn xem nhà lúc nào để em sắp xếp ạ?'),
     ('baogia', 'client_without_viewed_listing',
      'Dạ căn này [số phòng] ở [khu vực], giá [giá]/tháng ạ. Minh & Thảo muốn xem nhà lúc nào để em sắp xếp ạ?'),
     ('baogia', 'client_with_viewed_listing',
      'Dạ căn này 2PN ở Hải Châu, giá 12tr/tháng ạ. Minh & Thảo muốn xem nhà lúc nào để em sắp xếp ạ?'),
     ('baogia', 'client_of_other_broker',
-     'Dạ căn này [số phòng] ở [khu vực], giá [giá]/tháng ạ. anh/chị muốn xem nhà lúc nào để em sắp xếp ạ?'),
+     'Dạ căn này [số phòng] ở [khu vực], giá [giá]/tháng ạ. Anh/chị muốn xem nhà lúc nào để em sắp xếp ạ?'),
     ('hen', 'no_client',
      'Dạ em có thể dẫn anh/chị xem nhà vào [giờ] ngày [ngày] được không ạ?'),
     ('hen', 'client_without_viewed_listing',

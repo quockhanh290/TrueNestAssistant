@@ -10,6 +10,7 @@ OWNER_TABLES = {
     "viewing": ("viewings", "id"),
     "deal": ("deals", "id"),
     "share": ("share_pages", "token"),
+    "template": ("templates", "id"),
 }
 
 

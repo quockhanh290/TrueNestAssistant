@@ -10,6 +10,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import templates_core
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -29,42 +30,12 @@ from utils import (
 
 log = logging.getLogger("linh")
 
-TPL_BUILTINS = {
-    "chao": ("👋 Chào khách mới",
-             "Chào {client_name}! Em là {broker_name}, môi giới cho thuê ở Đà Nẵng. "
-             "{client_name} đang tìm nhà như thế nào ạ? "
-             "(mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)"),
-    "baogia": ("💰 Báo giá",
-               "Dạ căn này {bedrooms} ở {district}, giá {price}/tháng ạ. "
-               "{client_name} muốn xem nhà lúc nào để em sắp xếp ạ?"),
-    "hen": ("📅 Hẹn xem nhà",
-            "Dạ em có thể dẫn {client_name} xem nhà vào {time} ngày {date} "
-            "được không ạ?"),
-    "thuongluong": ("🤝 Thương lượng",
-                    "Dạ giá chủ đưa ra là {price}/tháng, nhưng em sẽ thương lượng "
-                    "giúp {client_name} hết sức ạ."),
-}
+TPL_BUILTINS = {key: (item["label"], item["content"])
+                for key, item in templates_core.BUILTINS.items()}
 
 
 def _fill_tpl(content, broker, client=None, listing=None):
-    content = str(content or "")
-    subs = {
-        "{broker_name}": (broker.get("display_name")
-                          or broker.get("username") or "em"),
-        "{client_name}": (client or {}).get("name") or "anh/chị",
-        "{time}": "[giờ]",
-        "{date}": "[ngày]",
-    }
-    p = (listing or {}).get("parsed", {}) if listing else {}
-    br = p.get("bedrooms")
-    subs["{bedrooms}"] = ("studio" if br == 0.0
-                          else (f"{int(br)}PN" if br else "[số phòng]"))
-    subs["{district}"] = p.get("district") or "[khu vực]"
-    subs["{price}"] = (fmt_price(p.get("price_vnd"))
-                       if p.get("price_vnd") else "[giá]")
-    for k, v in subs.items():
-        content = content.replace(k, str(v))
-    return content
+    return templates_core.render(content, broker, client, listing)
 
 
 async def cmd_templates(update, ctx):
@@ -120,28 +91,15 @@ async def tpl_use(update, ctx):
     key, _, client_id = payload.partition("@")
     client_id = client_id or "-"
     broker = db.get_broker(uid) or {}
-    client = None
-    listing = None
-    if client_id != "-" :
-        client = db.get_client(client_id)
-        if client and client["broker_id"] != uid:
-            client = None
-    if client:
-        viewed = client.get("viewed_listings") or []
-        if viewed:
-            listing = db.get_listing(viewed[-1])
-    if key in TPL_BUILTINS:
-        label, content = TPL_BUILTINS[key]
-        can_delete = False
-    else:
-        t = db.get_template(key)
-        if not t or t["broker_id"] != uid:
-            await q.edit_message_text("Mẫu này không còn nữa.",
-                                      reply_markup=MENU_KB)
-            return
-        label, content = t["name"], t["content"]
-        can_delete = True
-    filled = _fill_tpl(content, broker, client, listing)
+    client, listing, _ = templates_core.resolve_context(
+        uid, None if client_id == "-" else client_id)
+    template = templates_core.find(uid, key)
+    if not template:
+        await q.edit_message_text("Mẫu này không còn nữa.", reply_markup=MENU_KB)
+        return
+    label, content = template["name"], template["content"]
+    can_delete = not template["builtin"]
+    filled = templates_core.render(content, broker, client, listing)
     kb = []
     if can_delete:
         kb.append([InlineKeyboardButton(
@@ -172,12 +130,22 @@ async def _handle_add_template(update, ctx, at, text):
         await update.message.reply_text("Đã hủy ạ.", reply_markup=MENU_KB)
         return
     if at["step"] == "name":
+        errors = [reason for field, reason in templates_core.validate(t, "x", 0)
+                  if field == "name"]
+        if errors:
+            await update.message.reply_text("Tên mẫu chưa hợp lệ: " + " ".join(errors))
+            return
         at["name"] = t
         at["step"] = "content"
         await update.message.reply_text(
             "Nội dung mẫu là gì?\n"
             "Dùng {client_name}, {broker_name}, {bedrooms}, {district}, "
             "{price}, {time}, {date} để em tự điền nhé.")
+        return
+    errors = templates_core.validate(at["name"], t, db.count_templates(uid))
+    if errors:
+        await update.message.reply_text("Nội dung mẫu chưa hợp lệ: " +
+                                        " ".join(reason for _, reason in errors))
         return
     db.create_template(uid, at["name"], t)
     ctx.user_data.pop("adding_template", None)
@@ -190,9 +158,7 @@ async def tpl_delete(update, ctx):
     await q.answer()
     uid = q.from_user.id
     _, tpl_id = _parse_tpl_cb(q.data)
-    t = db.get_template(tpl_id)
-    if t and t["broker_id"] == uid:
-        db.delete_template(tpl_id)
+    db.delete_template(tpl_id, broker_id=uid)
     await _tpl_list_send(q, uid, "-", edit=True)
 
 

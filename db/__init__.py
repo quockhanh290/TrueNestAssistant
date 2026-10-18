@@ -107,6 +107,7 @@ from .clients import (
     followup_clients,
     create_client,
     create_template,
+    count_templates,
     delete_client,
     delete_template,
     get_client,
@@ -120,6 +121,7 @@ from .clients import (
     stale_clients,
     touch_contact,
     update_client,
+    update_template,
 )
 
 from .viewings import (
@@ -404,6 +406,7 @@ __all__ = [
     "followup_clients",
     "create_client",
     "create_template",
+    "count_templates",
     "delete_client",
     "delete_template",
     "get_client",
@@ -417,6 +420,7 @@ __all__ = [
     "stale_clients",
     "touch_contact",
     "update_client",
+    "update_template",
     "VIEWING_STATUSES",
     "_parse_viewing_row",
     "client_viewings",
