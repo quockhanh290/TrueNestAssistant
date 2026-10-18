@@ -360,6 +360,12 @@
   /* ---------- trạng thái và tiêu đề của căn ---------- */
   var STALE_DAYS = 7;   // = utils.FRESHNESS_WINDOW_DAYS ở máy chủ (GET /api/today trả cùng số này trong stale_listings.window_days)
   function cleanLabel(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
+  /** Bỏ đúng cụm emoji đầu nhãn do API thêm để trình bày, còn chữ máy chủ gửi giữ nguyên. */
+  function stripLeadingEmoji(s) {
+    var label = cleanLabel(s);
+    /* Emoji có thể là một cụm (cờ, skin tone, ZWJ) và có variation selector. Chỉ bỏ khi sau cụm có khoảng trắng. */
+    return label.replace(/^(?:(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F?|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F?|\p{Emoji}\uFE0F))*)\s+/u, '');
+  }
   function listingTitle(l) {
     var br = cleanLabel(l.bedroom_label);
     return cleanLabel(l.title) || [br, l.district].filter(Boolean).join(' ') || 'Chưa có tiêu đề';
@@ -546,7 +552,7 @@
     skeleton: skeleton, load: load, msg: msg, errorState: errorState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto,
-    cleanLabel: cleanLabel, listingTitle: listingTitle, listingStatus: listingStatus, listingCard: listingCard, STALE_DAYS: STALE_DAYS,
+    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, listingCard: listingCard, STALE_DAYS: STALE_DAYS,
     sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap

@@ -292,9 +292,9 @@
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ', 'orange'],
     notify_trial: ['tag', 'Nhắc trước khi lượt thử miễn phí hết', 'purple'],
     notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ', 'green'],
-    notify_viewing: ['calendar', 'Nhắc lịch xem nhà sắp tới', 'green'],
-    notify_digest: ['calendar', 'Bản tin tóm tắt sáng, trưa và tối', 'green'],
-    notify_followup: ['calendar', 'Nhắc khách và tin cũ cần xử lý', 'green']
+    notify_viewing: ['clock', 'Nhắc lịch xem nhà sắp tới', 'red'],
+    notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối', 'teal'],
+    notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý', 'blue']
   };
   App.route('/profile/notifications', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Thông báo', '<div data-body style="padding-top:12px"></div>');
@@ -311,7 +311,7 @@
       var prefs = d.prefs || [];
       if (!prefs.length) return '';
       return '<div class="tn-card tn-chart tn-chart--row" data-sum></div>' + UI.sec('Loại thông báo') + UI.rows(prefs.map(function (p) {
-        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.cleanLabel(p.label || p.key);
+        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.stripLeadingEmoji(p.label || p.key);
         return UI.row({
           icon: meta[0], acc: meta[2], label: name, sub: meta[1],
           pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>'
