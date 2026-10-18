@@ -423,7 +423,8 @@ def set_status(broker_id, listing_id, status):
                                                  source="webapp")
     if not result["ok"]:
         return ({"error": "not_found"}, 404) if result["kind"] == "not_found" else (
-            {"error": result["kind"], "missing_fields": result.get("missing_fields", [])}, 400)
+            {"error": result["kind"], "missing_fields": result.get("missing_fields", []),
+             "error_vi": listing_rules.listing_status_refusal_text(result["kind"])}, 400)
     return {"status": status}, 200
 
 

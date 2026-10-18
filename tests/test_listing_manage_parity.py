@@ -132,6 +132,47 @@ class ListingManageParity(unittest.TestCase):
         self.assertEqual((bot["ok"], bot["kind"]), (False, "missing_info"))
         self.assertEqual((status, web["error"]), (400, "missing_info"))
 
+    def test_status_missing_info_refusal_has_identical_bot_popup_and_web_text(self):
+        bot_lid = db.create_listing(self.a, status="draft", parsed={})
+        web_lid = db.create_listing(self.a, status="draft", parsed={})
+        answers = []
+
+        async def capture_answer(_query, text=None, show_alert=False):
+            answers.append((text, show_alert))
+
+        with patch("test_flows.MockCallbackQuery.answer", new=capture_answer), \
+             patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+            self.bot(f"setstatus:{bot_lid}:submitted:0:s:a")
+        status, body = web_call("PUT", f"/api/listing/{web_lid}/status",
+                                {"status": "submitted"}, self.a)
+        self.assertEqual((status, body["error"]), (400, "missing_info"))
+        self.assertEqual(answers, [(body["error_vi"], True)])
+        self.assertEqual(body["error_vi"], rules.listing_status_refusal_text("missing_info"))
+
+    def test_status_bad_transition_refusal_has_identical_bot_popup_and_web_text(self):
+        lid = self.listing()
+        answers = []
+
+        async def capture_answer(_query, text=None, show_alert=False):
+            answers.append((text, show_alert))
+
+        with patch.object(rules, "change_listing_status",
+                          return_value={"ok": False, "kind": "bad_transition"}), \
+             patch("test_flows.MockCallbackQuery.answer", new=capture_answer), \
+             patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+            self.bot(f"setstatus:{lid}:rented:0:s:a")
+        status, body = web_call("PUT", f"/api/listing/{lid}/status",
+                                {"status": "bogus"}, self.a)
+        self.assertEqual((status, body["error"]), (400, "bad_transition"))
+        self.assertEqual(answers, [(body["error_vi"], True)])
+        self.assertEqual(body["error_vi"], rules.listing_status_refusal_text("bad_transition"))
+
+    def test_mutation_status_refusal_text_turns_red(self):
+        with patch.dict(rules.STATUS_REFUSAL_TEXT, {"missing_info": "sai"}):
+            with self.assertRaises(AssertionError):
+                self.assertEqual(rules.listing_status_refusal_text("missing_info"),
+                                 "Tin còn thiếu thông tin bắt buộc, anh bổ sung giúp em nhé.")
+
     def test_new_edit_fields_store_same_values_as_web(self):
         values = {"property_type": "house", "bathrooms": 2,
                   "deposit_months": 3, "available_from": "2026-11-01"}

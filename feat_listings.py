@@ -407,11 +407,14 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Handle extended status buttons: rented / negotiating / deposited /
     submitted. Re-renders the detail view."""
     q = update.callback_query
-    await q.answer()
     listing_id, new_status, page, filt = parse_status_cb(q.data)
+    result = {"ok": False, "kind": "not_found"}
     if listing_id and new_status in ("submitted", "rented",
                                      "negotiating", "deposited"):
-        listing_rules.change_listing_status(q.from_user.id, listing_id, new_status, source="bot")
+        result = listing_rules.change_listing_status(
+            q.from_user.id, listing_id, new_status, source="bot")
+    refusal_text = listing_rules.listing_status_refusal_text(result["kind"])
+    await q.answer(refusal_text, show_alert=bool(refusal_text))
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)

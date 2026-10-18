@@ -547,14 +547,8 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         return
     try:
         db.brokers.update_broker_contact(uid, field, text)
-    except db.FieldError:
-        messages = {
-            "phone": "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
-            "zalo": "Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
-            "name": "Anh nhập tên giúp em nhé? 😊",
-            "facebook": "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
-        }
-        await update.message.reply_text(messages.get(field, "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé."))
+    except db.FieldError as exc:
+        await update.message.reply_text(db.brokers.contact_refusal_text(field, exc.reason))
         return
     broker = db.get_broker(uid) or {}
     if field == "phone":

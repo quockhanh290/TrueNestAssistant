@@ -4,13 +4,15 @@ import os
 import tempfile
 from unittest.mock import AsyncMock, patch
 
+import pytest
+
 import config
 import db
 import db.brokers as brokers
 import feat_premium
 import bot
 import utils
-from parity_helpers import bot_call, web_call
+from parity_helpers import bot_call, snapshot, web_call
 from webapp.api_clients_deals import (premium_status_api, request_premium_api,
                                       update_profile_api)
 
@@ -64,16 +66,37 @@ def test_zalo_and_facebook_invalid_are_refused_on_web():
         assert body["error_vi"]
 
 
-def test_zalo_abc_is_refused_by_bot_too():
-    messages = []
-    class Message:
-        async def reply_text(self, text, **kwargs): messages.append(text)
-    update = type("Update", (), {"effective_user": type("User", (), {"id": 71001})(),
-                                   "message": Message()})()
-    ctx = type("Ctx", (), {"user_data": {"editing_contact": "zalo"}})()
-    asyncio.run(bot._handle_contact_edit(update, ctx, "zalo", "abc"))
-    assert messages == ["Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱"]
-    assert db.get_broker(71001).get("zalo") is None
+def test_profile_get_returns_saved_zalo_and_facebook_or_empty_strings():
+    db.update_broker(71001, zalo="0905000000", facebook="facebook.com/khanh")
+    status, body = web_call("GET", "/api/profile", None, 71001)
+    assert status == 200
+    assert (body["zalo"], body["facebook"]) == ("0905000000", "facebook.com/khanh")
+    db.update_broker(71001, zalo=None, facebook=None)
+    status, body = web_call("GET", "/api/profile", None, 71001)
+    assert status == 200
+    assert (body["zalo"], body["facebook"]) == ("", "")
+
+
+def test_bot_and_web_profile_refusals_have_identical_field_reason_text_and_no_write():
+    for field, value in (("phone", "abc"), ("name", "")):
+        before = snapshot(["brokers"])
+
+        async def edit_contact(update, ctx):
+            await bot._handle_contact_edit(update, ctx, field, value)
+
+        outbox = asyncio.run(bot_call(edit_contact, 71001, text=value))
+        status, body = web_call("PUT", "/api/profile", {"fields": {field: value}}, 71001)
+        assert status == 400
+        assert outbox[-1]["text"] == body["error_vi"] == brokers.contact_refusal_text(
+            body["field"], body["reason"])
+        assert snapshot(["brokers"]) == before
+
+
+def test_mutation_profile_refusal_text_turns_red(monkeypatch):
+    monkeypatch.setitem(brokers.CONTACT_REFUSAL_TEXT, ("phone", "bad_phone"), "sai")
+    with pytest.raises(AssertionError):
+        assert brokers.contact_refusal_text("phone", "bad_phone") == (
+            "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱")
 
 
 def test_max_cannot_request_pro():

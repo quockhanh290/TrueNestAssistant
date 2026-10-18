@@ -19,6 +19,16 @@ POST_ERROR_TEXT = {
 REFRESH_VELOCITY_WARNING = (
     "Cập nhật mà không kiểm tra thực tế, nếu bị phát hiện sẽ bị trừ điểm uy tín.")
 
+STATUS_REFUSAL_TEXT = {
+    "bad_transition": "Không thể chuyển tin sang trạng thái này.",
+    "missing_info": "Tin còn thiếu thông tin bắt buộc, anh bổ sung giúp em nhé.",
+}
+
+
+def listing_status_refusal_text(kind):
+    """Vietnamese refusal text for a listing status change, if applicable."""
+    return STATUS_REFUSAL_TEXT.get(kind)
+
 
 # These are publication requirements, not merely questions the Telegram
 # intake happens to ask.  Both write paths consume this one definition.

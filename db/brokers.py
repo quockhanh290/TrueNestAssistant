@@ -8,6 +8,30 @@ from normalize import normalize_phone
 from .validate import FieldError
 
 
+# One broker-contact refusal catalogue for every entry point. Keys retain the
+# validation reason so web responses and Telegram replies cannot drift.
+CONTACT_REFUSAL_TEXT = {
+    ("phone", "bad_phone"): "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
+    ("phone", "bad_type"): "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
+    ("zalo", "bad_phone"): "Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
+    ("zalo", "bad_type"): "Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
+    ("name", "required"): "Anh nhập tên giúp em nhé? 😊",
+    ("name", "out_of_range"): "Anh nhập tên giúp em nhé? 😊",
+    ("name", "bad_type"): "Anh nhập tên giúp em nhé? 😊",
+    ("facebook", "required"): "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
+    ("facebook", "out_of_range"): "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
+    ("facebook", "bad_type"): "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
+    ("pronoun", "invalid_choice"): "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé.",
+    ("pronoun", "bad_type"): "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé.",
+}
+DEFAULT_CONTACT_REFUSAL_TEXT = "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé."
+
+
+def contact_refusal_text(field, reason):
+    """Vietnamese contact-validation text shared by bot and profile API."""
+    return CONTACT_REFUSAL_TEXT.get((field, reason), DEFAULT_CONTACT_REFUSAL_TEXT)
+
+
 
 def get_or_create_broker(user_id, username=None, display_name=None, path=None):
     with closing(connect(path)) as conn:

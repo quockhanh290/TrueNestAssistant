@@ -837,6 +837,8 @@ def get_profile_api(broker_id):
     return {
         "name": db.brokers.broker_display_name(b) or b.get("username") or "",
         "phone": b.get("phone") or "",
+        "zalo": b.get("zalo") or "",
+        "facebook": b.get("facebook") or "",
         "pronoun": b.get("pronoun") or "anh",
         "tier": ("free" if (b.get("tier_expires_at") and b["tier_expires_at"] < time.time())
                  else (b.get("tier") if b.get("tier") in db.TIER_ORDER else "free")),
@@ -865,7 +867,7 @@ def update_profile_api(broker_id, fields):
                 broker_id, "name" if field == "display_name" else field, value)
     except db.FieldError as exc:
         return {"error": "bad_field", "field": exc.field, "reason": exc.reason,
-                "error_vi": "Thông tin hồ sơ chưa hợp lệ."}, 400
+                "error_vi": db.brokers.contact_refusal_text(exc.field, exc.reason)}, 400
     return {"ok": True}, 200
 
 

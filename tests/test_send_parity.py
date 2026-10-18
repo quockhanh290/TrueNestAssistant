@@ -15,7 +15,7 @@ import feat_notify
 import feat_sendclient
 from db import share as share_db
 from db.viewings import VIEWING_STATUS_LABEL
-from parity_helpers import bot_call, web_call
+from parity_helpers import bot_call, snapshot, web_call
 from webapp import share as public_share
 
 
@@ -102,6 +102,28 @@ def test_limit_cancelled_client_and_invalid_listing_have_the_same_shared_refusal
     foreign = listing(B)
     assert send_rules.send_refusal(A, [foreign], cid)["kind"] == "not_found"
     # Mutation proof: monkeypatch SEND_MAX_LISTINGS=99 makes this test's too_many assertion red.
+
+
+@pytest.mark.parametrize("listing_status", ("rented", "draft"))
+def test_owned_unsendable_listing_refusal_has_bot_web_parity_and_writes_nothing(listing_status):
+    pro(); cid, lid = client(), listing(status=listing_status)
+    before = snapshot(["clients"])
+    out = bot_callback(f"client:send:{cid}:{lid}")
+    status, body = web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid}, A)
+    refusal = send_rules.send_refusal(A, [lid], cid)
+    assert (status, body["error"], body["error_vi"]) == (400, refusal["kind"], refusal["text_vi"])
+    assert out[-1]["text"] == body["error_vi"]
+    assert snapshot(["clients"]) == before
+    assert db.list_share_pages(A) == []
+
+
+def test_mutation_owned_unsendable_listing_refusal_turns_red(monkeypatch):
+    pro(); cid, lid = client(), listing(status="rented")
+    import db.matching as matching
+    with monkeypatch.context() as changed:
+        changed.setattr(matching, "is_sendable", lambda _listing: True)
+        with pytest.raises(AssertionError):
+            assert send_rules.send_refusal(A, [lid], cid) is not None
 
 
 def test_share_title_uncertain_label_and_cancel_are_visible_through_real_routes():
