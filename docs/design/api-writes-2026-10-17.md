@@ -530,3 +530,16 @@ Mỗi câu kèm khuyến nghị. Khuyến nghị là ý kiến của người vi
 - Q11: A — mô tả lưu vào parsed description, không ghi đè raw_text, cho cả bot và web.
 - Q12: A — deal luôn "chờ nhận" lúc tạo; lệnh đánh dấu đã nhận đặc tả riêng.
 - Thêm: môi giới được sửa hoặc xoá deal khi deal chưa đánh dấu đã trả phí; mỗi lần sửa ghi nhật ký số cũ → số mới để chủ dự án đối soát. Lệnh này cần đặc tả bổ sung (đường dẫn, quyền sở hữu, ảnh hưởng tới chặn trùng 30 ngày và công nợ).
+
+### 8.2 Chủ dự án đã quyết thêm (18/10/2026, giờ Việt Nam)
+
+Quyết định bằng hộp hỏi, trong lúc gác cổng lượt C (sáu lệnh ghi web):
+
+- **Ghi chú khách chỉ nối thêm**, như bot: thêm qua POST /api/client/<id>/notes, có giờ. PUT khách có trường notes → 400 use_notes_route.
+- **Đặt lịch xem cho khách đã có mà không gõ tên** → lấy tên từ hồ sơ khách, cả bot lẫn web. Ghi hoa hồng chỉ có mã khách cũng lấy tên từ hồ sơ.
+- **Căn thêm từ web cứ lưu**, ở trạng thái chờ thông tin vì chưa có ảnh; web không chặn trùng theo chữ. Trùng được tìm theo **mã băm ảnh** khi ảnh về qua bot (dùng bước kiểm ảnh trùng sẵn có), rồi bot hỏi môi giới như hiện nay. Lối gửi ảnh cho đúng căn: liên kết mở bot với tham số photos_<mã căn>; bot kiểm căn đó thuộc môi giới trước khi nhận ảnh.
+- **Căn đã xoá không làm đích được**: căn gốc khi đánh dấu trùng, căn trong lịch xem, căn của hoa hồng mà đã xoá → 404 như căn không phải của mình. Giới hạn 10 tin mỗi giờ vẫn đếm mọi căn, kể cả căn đã xoá, như bot.
+- **Khu vực và phường kiểm theo danh mục**, áp chung bot và web. Danh mục phường tra từ Nghị quyết 1251/NQ-UBTVQH15 (hiệu lực 1/1/2025) và 1659/NQ-UBTVQH15 (hiệu lực 1/7/2025): nhận **cả tên cũ lẫn tên mới** (56 phường/xã trước 2025, các phường sau đợt nhập 1/1/2025, các phường mới từ 1/7/2025), lưu đúng chính tả chuẩn của tên đã gõ, **không đổi tên cũ sang tên mới** (nhiều tên mới trùng tên cũ nhưng khác phạm vi). Bốn khu không phải phường chính thức (An Thượng, Bạch Đằng, Bà Nà, Hòa Cường) vẫn được nhận và giữ danh sách đường.
+- **Phạm vi đợt này**: phần đọc cộng năm form ghi (thêm/sửa căn, thêm/sửa khách, đặt lịch xem, ghi hoa hồng), triển khai sau khi chủ dự án thử trên Telegram thật. Sửa/xoá hoa hồng và nhắc việc làm đợt sau.
+
+Quy ước kỹ thuật chốt khi gác cổng (không phải quyết định của chủ dự án, ghi để không bàn lại): các hàm dựng chuỗi dùng chung của bot trả chữ thô; chỉ thoát ký tự HTML tại đúng chỗ gửi tin có định dạng HTML.
