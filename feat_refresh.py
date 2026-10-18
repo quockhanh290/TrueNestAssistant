@@ -9,6 +9,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -41,18 +42,18 @@ async def rf_action(update, ctx):
         await q.edit_message_text(f"Ok ạ, khi nào cần {pn} cập nhật sau nhé 👋",
                                   reply_markup=MENU_KB)
         return
-    l = db.get_listing(listing_id)
-    if not l or l["broker_id"] != uid:
+    l = listing_rules.usable_listing(uid, listing_id)
+    if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
         return
     if act == "renew":
-        db.touch_listing(listing_id)
+        listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
         await q.edit_message_text(
-            "Em đã làm mới tin rồi ✓ Tin sẽ hiện như mới đăng ạ!",
+            "Em đã xác nhận tin còn trống rồi ✓",
             reply_markup=MENU_KB)
     elif act == "rented":
-        db.set_listing_status(listing_id, "rented")
+        listing_rules.change_listing_status(uid, listing_id, "rented", source="bot")
         await q.edit_message_text(
             f"Đã đánh dấu đã cho thuê ✓ Chúc mừng {pn}!",
             reply_markup=MENU_KB)
@@ -81,7 +82,9 @@ async def _handle_refresh_discount(update, ctx, rd, text):
             "Em chưa hiểu giá, anh nhập lại giúp em nhé? (vd: 11tr)")
         return
     try:
-        db.update_listing_field(rd["listing_id"], "price_vnd", val)
+        result = listing_rules.edit_listing_field(uid, rd["listing_id"], "price_vnd", val, source="bot")
+        if not result["ok"]:
+            raise db.FieldError("price_vnd", "required")
     except db.FieldError as exc:
         from feat_intake import bot_field_error_message
         await update.message.reply_text(bot_field_error_message(exc, val))

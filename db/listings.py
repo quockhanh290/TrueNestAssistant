@@ -340,18 +340,6 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             (json.dumps(missing, ensure_ascii=False), listing_id),
         )
 
-        # promote to submitted when the last missing field got filled
-        if status == "pending_info" and not missing:
-            conn.execute(
-                "UPDATE tg_listings SET status = ?, updated_at = ? WHERE id = ?",
-                ("submitted", now, listing_id),
-            )
-            conn.execute(
-                "INSERT INTO tg_events (listing_id, old_status, new_status,"
-                " changed_by, created_at) VALUES (?, ?, ?, ?, ?)",
-                (listing_id, "pending_info", "submitted", changed_by, now),
-            )
-
         conn.commit()
         conn.close()
         return True
@@ -704,7 +692,8 @@ def search_listings(broker_id, filters, limit=50, offset=0, path=None):
     "active" expands to draft/pending_info/submitted.
     "inactive" expands to rented/negotiating/deposited.
     """
-    ACTIVE = ("draft", "pending_info", "submitted")
+    from .listing_rules import AVAILABLE_LISTING_STATUSES, WAITING_LISTING_STATUSES
+    ACTIVE = AVAILABLE_LISTING_STATUSES
     INACTIVE = ("rented", "negotiating", "deposited")
     conds = ["broker_id = ?"]
     vals = [broker_id]
@@ -714,6 +703,10 @@ def search_listings(broker_id, filters, limit=50, offset=0, path=None):
         ph = ", ".join("?" for _ in ACTIVE)
         conds.append(f"status IN ({ph})")
         vals.extend(ACTIVE)
+    elif st == "waiting":
+        ph = ", ".join("?" for _ in WAITING_LISTING_STATUSES)
+        conds.append(f"status IN ({ph})")
+        vals.extend(WAITING_LISTING_STATUSES)
     elif st == "inactive":
         ph = ", ".join("?" for _ in INACTIVE)
         conds.append(f"status IN ({ph})")
@@ -775,7 +768,8 @@ def search_listings(broker_id, filters, limit=50, offset=0, path=None):
 
 def count_search(broker_id, filters, path=None):
     """COUNT(*) for the same filter set as search_listings()."""
-    ACTIVE = ("draft", "pending_info", "submitted")
+    from .listing_rules import AVAILABLE_LISTING_STATUSES, WAITING_LISTING_STATUSES
+    ACTIVE = AVAILABLE_LISTING_STATUSES
     INACTIVE = ("rented", "negotiating", "deposited")
     conds = ["broker_id = ?"]
     vals = [broker_id]
@@ -785,6 +779,10 @@ def count_search(broker_id, filters, path=None):
         ph = ", ".join("?" for _ in ACTIVE)
         conds.append(f"status IN ({ph})")
         vals.extend(ACTIVE)
+    elif st == "waiting":
+        ph = ", ".join("?" for _ in WAITING_LISTING_STATUSES)
+        conds.append(f"status IN ({ph})")
+        vals.extend(WAITING_LISTING_STATUSES)
     elif st == "inactive":
         ph = ", ".join("?" for _ in INACTIVE)
         conds.append(f"status IN ({ph})")

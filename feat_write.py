@@ -705,7 +705,8 @@ async def on_write_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id = q.data.split(":", 1)[1]  # "write:tg:<hex>"
-    l = db.get_listing(listing_id)
+    from db.gate import usable_listing
+    l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
         return
@@ -739,7 +740,8 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_premium.send_gate(q, "fb_multilang",
                                          q.from_user.id, edit=True)
             return
-    l = db.get_listing(listing_id)
+    from db.gate import usable_listing
+    l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
         return

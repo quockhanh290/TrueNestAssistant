@@ -10,6 +10,8 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.listing_rules as listing_rules
+from db.gate import usable_listing
 import write_core
 import parser as listing_parser
 from normalize import normalize_phone
@@ -143,7 +145,7 @@ async def mark_query_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id = q.data.split(":", 1)[1]  # qrented:tg:<hex>
-    db.set_listing_status(listing_id, "rented", changed_by="broker")
+    listing_rules.change_listing_status(q.from_user.id, listing_id, "rented", source="bot")
     await natural_delay(update)
     await q.edit_message_text("Đã đánh dấu cho thuê 🔑 Chúc mừng anh!",
                               reply_markup=MENU_KB)
@@ -322,7 +324,8 @@ def _detail_content(l, page, filt):
         lines.append(f"Nội thất: {p['furnishing']}")
 
     # completeness score + suggestions (listing's own data only)
-    score, missing = completeness_score(l)
+    score = listing_rules.listing_quality(l)
+    _, missing = completeness_score(l)
     lines.append(f"📊 Độ đầy đủ: {score}%")
     if missing:
         lines.append("💡 Để tin nổi bật hơn, anh bổ sung giúp em:")
@@ -392,7 +395,7 @@ async def show_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "detail")
-    l = db.get_listing(listing_id) if listing_id else None
+    l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
         return
@@ -408,8 +411,8 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id, new_status, page, filt = parse_status_cb(q.data)
     if listing_id and new_status in ("submitted", "rented",
                                      "negotiating", "deposited"):
-        db.set_listing_status(listing_id, new_status, changed_by="broker")
-    l = db.get_listing(listing_id) if listing_id else None
+        listing_rules.change_listing_status(q.from_user.id, listing_id, new_status, source="bot")
+    l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
         return
@@ -419,20 +422,20 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def refresh_listing_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """'Làm mới tin' — bump created_at/updated_at so the listing reads as new."""
+    """Confirm a listing remains available; creation date never changes."""
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "refresh")
     if listing_id:
-        db.touch_listing(listing_id)
-    l = db.get_listing(listing_id) if listing_id else None
+        listing_rules.refresh_listing(q.from_user.id, listing_id, "available", source="bot")
+    l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
         return
     text, kb = _detail_content(l, page, filt)
     await natural_delay(update)
     await q.edit_message_text(
-        "Đã làm mới tin ✓ Giờ tin của anh lại hiện như mới!\n\n" + text,
+        "Đã xác nhận tin còn trống ✓\n\n" + text,
         parse_mode="HTML", reply_markup=kb)
 
 
@@ -441,7 +444,7 @@ async def mark_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "rented")
     if listing_id:
-        db.set_listing_status(listing_id, "rented", changed_by="broker")
+        listing_rules.change_listing_status(q.from_user.id, listing_id, "rented", source="bot")
     await natural_delay(update)
     await q.edit_message_text("Đã đánh dấu cho thuê 🔑 Chúc mừng anh!",
                               reply_markup=InlineKeyboardMarkup([[
@@ -455,7 +458,7 @@ async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "delete")
-    l = db.get_listing(listing_id) if listing_id else None
+    l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
@@ -482,7 +485,7 @@ async def delete_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "delconfirm")
     if listing_id:
-        db.set_listing_status(listing_id, "deleted", changed_by="broker")
+        listing_rules.change_listing_status(q.from_user.id, listing_id, "deleted", source="bot")
     await q.edit_message_text("Em đã xoá tin rồi ạ 🗑",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(
@@ -495,7 +498,7 @@ async def delete_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "delcancel")
-    l = db.get_listing(listing_id) if listing_id else None
+    l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
@@ -524,7 +527,7 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "photos")
-    l = db.get_listing(listing_id) if listing_id else None
+    l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
@@ -611,7 +614,7 @@ async def add_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # flush any pending buffer for another listing first
     if uid in _addphoto_pending:
         await _commit_addphotos(uid, update.effective_chat.id, ctx)
-    l = db.get_listing(listing_id) if listing_id else None
+    l = usable_listing(uid, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
@@ -702,6 +705,10 @@ EDIT_FIELDS = [
     ("location", "📍 Địa chỉ/Khu vực"),
     ("furnishing", "🛋️ Nội thất"),
     ("pet_friendly", "🐾 Thú cưng"),
+    ("property_type", "🏠 Loại nhà"),
+    ("bathrooms", "🚿 Số phòng tắm"),
+    ("deposit_months", "💰 Số tháng cọc"),
+    ("available_from", "📅 Ngày trống"),
 ]
 
 
@@ -747,7 +754,7 @@ def parse_edit_cb(data, action):
 
 
 async def _show_edit_picker(q, listing_id, page, filt):
-    l = db.get_listing(listing_id)
+    l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
@@ -813,11 +820,15 @@ _EDIT_QUESTION = {
     "location": "Anh muốn đổi địa chỉ thành gì? (VD: The Monarchy, Sơn Trà)",
     "furnishing": "Anh muốn đổi nội thất? (Full / Cơ bản / Trống)",
     "pet_friendly": "Anh muốn đổi chính sách pet?",
+    "property_type": "Anh muốn đổi loại nhà thành gì?",
+    "bathrooms": "Anh muốn đổi thành mấy phòng tắm?",
+    "deposit_months": "Anh muốn đổi số tháng cọc thành bao nhiêu?",
+    "available_from": "Anh muốn đổi ngày trống thành ngày nào?",
 }
 
 
 async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
-    l = db.get_listing(listing_id)
+    l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
@@ -913,6 +924,22 @@ def _validate_edit(field, text):
         if not t:
             return None, "Anh gửi mô tả mới cho em nhé?"
         return t, None
+    if field in ("bathrooms", "deposit_months"):
+        try:
+            value = float(t)
+        except ValueError:
+            value = None
+        if value is None or value < 0:
+            return None, "Anh nhập một số hợp lệ giúp em nhé?"
+        return value, None
+    if field == "property_type":
+        if not t:
+            return None, "Anh chọn loại nhà giúp em nhé?"
+        return t, None
+    if field == "available_from":
+        if not t:
+            return None, "Anh gửi ngày trống giúp em nhé?"
+        return t, None
     return None, "Em chưa hỗ trợ sửa mục này ạ."
 
 
@@ -947,7 +974,10 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
     re-render the full confirmation summary instead of the detail view.
     """
     try:
-        db.update_listing_field(listing_id, field, value, changed_by="broker")
+        uid = update_or_q.from_user.id if via_callback else update_or_q.effective_user.id
+        result = listing_rules.edit_listing_field(uid, listing_id, field, value, source="bot")
+        if not result["ok"]:
+            raise db.FieldError(field, "required" if result["kind"] == "missing_info" else "unknown_field")
     except db.FieldError as exc:
         from feat_intake import bot_field_error_message
         message = bot_field_error_message(exc, value)
@@ -957,7 +987,7 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
             await update_or_q.message.reply_text(message)
         return
     ctx.user_data.pop("editing", None)
-    l = db.get_listing(listing_id)
+    l = usable_listing(uid, listing_id)
     if not l:
         return
     uid = update_or_q.from_user.id if via_callback else update_or_q.effective_user.id
@@ -1042,7 +1072,7 @@ async def edit_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data.pop("editing", None)
     if not c["lid"]:
         return
-    l = db.get_listing(c["lid"])
+    l = usable_listing(q.from_user.id, c["lid"])
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=MENU_KB)
@@ -1064,7 +1094,8 @@ async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
     db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
-    items = db.list_broker_listings(u.id, limit=5, offset=0)
+    items = [l for l in db.list_broker_listings(u.id, limit=50, offset=0)
+             if usable_listing(u.id, l["id"])][:5]
     if not items:
         await update.message.reply_text(
             "Anh chưa có tin nào để sửa. Bấm 📝 Gửi tin mới nhé!",

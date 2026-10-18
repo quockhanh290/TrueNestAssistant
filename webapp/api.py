@@ -56,7 +56,7 @@ def listing_summary(row):
     """Compact dict for the list view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     photo_count = len(row.get("photo_file_ids") or [])
-    score, _ = master_schema.quality_score(p, photo_count)
+    score = listing_rules.listing_quality(row)
     return {
         "id": row["id"],
         "title": _title(p),
@@ -88,7 +88,8 @@ def listing_detail(row):
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     d = listing_summary(row)
     photo_count = len(row.get("photo_file_ids") or [])
-    score, missing = master_schema.quality_score(p, photo_count)
+    score = listing_rules.listing_quality(row)
+    _, missing = master_schema.quality_score(p, photo_count)
     d.update({
         "raw_text": row.get("raw_text", ""),
         "description": p.get("description", ""),
@@ -283,40 +284,32 @@ def get_listing(broker_id, listing_id):
     return listing_detail(row), 200
 
 
-# Fields the webapp is allowed to edit, mapped to update_listing_field keys.
-EDITABLE_FIELDS = {
-    "price_vnd", "bedrooms", "bathrooms", "area_m2", "district", "ward",
-    "street", "building_name", "unit_number", "floor_number",
-    "management_fee", "balcony_direction", "view", "alley_info",
-    "house_floors", "property_type", "furnishing", "furnished",
-    "pet_friendly", "primary_phone", "deposit_months", "deposit",
-    "available_from", "min_lease_months", "electricity_price",
-    "water_price", "description", "private_note",
-}
+# One edit contract shared with the bot.  Location is accepted through its
+# individual web form fields and becomes the bot's friendly ``location`` edit.
+EDITABLE_FIELDS = set(listing_rules.EDITABLE_LISTING_FIELDS)
 
 
 def update_listing(broker_id, listing_id, fields):
     """PUT /api/listing/<id>  — fields: {name: value}"""
-    row = db.get_listing(listing_id)
-    if not row or row.get("broker_id") != broker_id:
+    if not listing_rules.usable_listing(broker_id, listing_id):
         return {"error": "not_found"}, 404
-    # Check every value first (FieldError -> 400 bad_field), so a bad value
-    # never leaves the listing half-updated. Before 17/10 a value that
-    # float() could not read was skipped silently and the reply was 200.
-    from db.listings import _check_parsed_value
-    checked = {}
-    unknown = set(fields or {}) - EDITABLE_FIELDS
+    unknown = {name for name in (fields or {})
+               if master_schema.FIELD_ALIASES.get(name, name) not in EDITABLE_FIELDS}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(name, "unknown_field")
                                     for name in sorted(unknown)])
-    errors = []
     normalized_fields = {}
     for name, value in (fields or {}).items():
         key = master_schema.FIELD_ALIASES.get(name, name)
         normalized_fields[key] = value
+    # Validate the complete request before making any change: a bad later
+    # value must never leave the listing half-updated.
+    from db.listings import _check_parsed_value
+    checked = {}
+    errors = []
     for name, value in normalized_fields.items():
-        if name in EDITABLE_FIELDS and name not in ("description", "private_note"):
+        if name in EDITABLE_FIELDS and name not in ("description", "private_note", "location"):
             try:
                 checked[name] = _check_parsed_value(name, value)
             except db.FieldError as exc:
@@ -324,26 +317,26 @@ def update_listing(broker_id, listing_id, fields):
     if errors:
         from db.validate import combined_field_error
         raise combined_field_error(errors)
+    row = db.get_listing(listing_id)
     parsed = row.get("parsed") or {}
     updated = []
     for name, value in normalized_fields.items():
         if name not in EDITABLE_FIELDS:
             continue
         value = checked.get(name, value)
-        key = master_schema.FIELD_ALIASES.get(name, name)
-        old = row.get("private_note") if name == "private_note" else parsed.get(key)
+        field = "location" if name in ("district", "street", "building_name") else name
+        edit_value = {name: value} if field == "location" else value
+        old = parsed.get(name)
         if old == value:
             continue
-        if name == "description":
-            ok = db.update_listing_field(listing_id, "description", value,
-                                         changed_by="webapp")
-        elif name in ("district", "ward", "street", "building_name"):
-            ok = db.update_listing_field(
-                listing_id, "location", {name: value}, changed_by="webapp")
-        else:
-            ok = db.update_listing_field(listing_id, name, value,
-                                         changed_by="webapp")
-        if ok:
+        result = listing_rules.edit_listing_field(broker_id, listing_id, field,
+                                                  edit_value, source="webapp")
+        if not result["ok"]:
+            if result["kind"] == "not_found":
+                return {"error": "not_found"}, 404
+            return {"error": result["kind"], "field": name,
+                    "error_vi": listing_rules.listing_error_text(name, "required")}, 400
+        if result["kind"] != "unchanged":
             updated.append(name)
     fresh = db.get_listing(listing_id)
     return {"updated": updated, "listing": listing_detail(fresh)}, 200
@@ -398,8 +391,7 @@ def create_listing(broker_id, data):
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
     lid = result["listing_id"]
     listing = db.get_listing(lid)
-    score, _ = master_schema.quality_score(listing.get("parsed") or {},
-                                           len(listing.get("photo_file_ids") or []))
+    score = listing_rules.listing_quality(listing)
     return {"id": lid, "status": listing.get("status"), "quality_score": score,
              "missing_fields": listing.get("missing_fields") or [],
              "photos_deep_link": _photos_deep_link(lid),
@@ -408,14 +400,11 @@ def create_listing(broker_id, data):
 
 def set_status(broker_id, listing_id, status):
     """PUT /api/listing/<id>/status — {status}"""
-    row = db.get_listing(listing_id)
-    if not row or row.get("broker_id") != broker_id:
-        return {"error": "not_found"}, 404
-    if status not in db.LISTING_STATUSES:
-        return {"error": "invalid_status"}, 400
-    ok = db.set_listing_status(listing_id, status, changed_by="webapp")
-    if not ok:
-        return {"error": "invalid_status"}, 400
+    result = listing_rules.change_listing_status(broker_id, listing_id, status,
+                                                 source="webapp")
+    if not result["ok"]:
+        return ({"error": "not_found"}, 404) if result["kind"] == "not_found" else (
+            {"error": result["kind"], "missing_fields": result.get("missing_fields", [])}, 400)
     return {"status": status}, 200
 
 
@@ -429,37 +418,18 @@ def refresh_listing(broker_id, listing_id, claimed_status):
     False "available" claims are penalized (-10 profile points each;
     3 strikes -> 7-day propose cooldown).
     """
-    row = db.get_listing(listing_id)
-    if not row or row.get("broker_id") != broker_id:
-        return {"error": "not_found"}, 404
+    result = listing_rules.refresh_listing(broker_id, listing_id, claimed_status,
+                                           source="webapp")
+    if not result["ok"]:
+        if result["kind"] == "not_found":
+            return {"error": "not_found"}, 404
+        return {"error": "invalid_status", "error_vi": "Trạng thái không hợp lệ."}, 400
     if claimed_status == "rented":
-        db.set_listing_status(listing_id, "rented", changed_by="webapp")
-        db.log_refresh_claim(listing_id, broker_id, "rented")
         return {"ok": True, "status": "rented",
                 "message_vi": "Đã đánh dấu đã cho thuê."}, 200
-    if claimed_status != "available":
-        return {"error": "invalid_status",
-                "error_vi": "Trạng thái không hợp lệ."}, 400
-    # Velocity check (Khanh 2026-10-16): ≥5 refreshes in 10 min is suspicious.
-    # Don't block — flag it and warn the broker via bot DM.
-    velocity_suspicious = db.check_refresh_velocity(broker_id)
-    recent_count = db.count_recent_refreshes(broker_id)
-    if not db.refresh_listing(listing_id, broker_id=broker_id,
-                              claimed_status="available",
-                              velocity_flag=velocity_suspicious):
-        return {"error": "not_found"}, 404
-    if velocity_suspicious:
-        try:
-            db.queue_notification(
-                "velocity_warning", None,
-                {"broker_id": broker_id,
-                 "count": recent_count + 1,
-                 "window_min": db.VELOCITY_WINDOW_MIN})
-        except Exception:
-            pass
     return {"ok": True, "status": "available", "age_days": 0.0,
             "freshness_emoji": "🟢", "freshness_label": "Mới",
-            "velocity_flagged": velocity_suspicious,
+            "velocity_flagged": result["velocity_warning"],
             "warning_vi": (
                 "Cập nhật mà không kiểm tra thực tế, nếu bị phát hiện "
                 "sẽ bị trừ điểm uy tín.")}, 200

@@ -20,6 +20,7 @@ Callbacks (all stateless — re-query on each tap):
 """
 
 import time
+import db.listing_rules as listing_rules
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
@@ -134,7 +135,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await q.answer("Tin này không còn nữa.", show_alert=True)
             return
         # rewriting for repost confirms availability
-        db.touch_listing(listing_id)
+        listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
         post = feat_write.generate_post(l, lang="vi")
         await q.message.reply_text(
             f"✍️ Bài đăng mới cho tin này:\n\n{post}\n\n"
@@ -151,13 +152,13 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     brief = _listing_brief(l)
     if act == "ok":
-        db.touch_listing(listing_id)  # bumps updated_at, stays submitted
+        listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
         toast = "Đã cập nhật: vẫn còn trống ✓"
     elif act == "rented":
-        db.set_listing_status(listing_id, "rented", changed_by="broker")
+        listing_rules.change_listing_status(uid, listing_id, "rented", source="bot")
         toast = f"Đã đánh dấu đã cho thuê ✓ Chúc mừng {pn}!"
     elif act == "unsure":
-        db.set_listing_status(listing_id, "uncertain", changed_by="broker")
+        listing_rules.change_listing_status(uid, listing_id, "uncertain", source="bot")
         toast = "Đã đánh dấu ko chắc — tin vẫn hiện nhưng có cảnh báo ⚠️"
     else:
         return
