@@ -15,7 +15,7 @@ import utils
 import config
 from db.validate import choice
 from db import client_rules
-from db.client_rules import CLIENT_STATUS_LABEL
+from db.client_rules import CLIENT_STATUS_LABEL, DUPLICATE_CLIENT_TEXT
 
 
 def parse_text_api(kind, text):
@@ -76,11 +76,6 @@ def get_referral_api(broker_id):
 
 
 # ---------------------------------------------------------------- clients
-
-# Same question the bot asks before creating a duplicate (feat_clients).
-DUPLICATE_CLIENT_TEXT = ("Em thấy có khách đang mở trùng thông tin. "
-                         "Anh muốn dùng khách cũ hay vẫn tạo mới?")
-
 
 def _client_statuses():
     """Writable statuses with the shared labels, for the mini app picker."""
@@ -186,6 +181,7 @@ def get_client_api(broker_id, client_id):
                               (listing_item(v) for v in out["viewed_listings"])
                               if item]
     out["notes_list"] = [line for line in (c.get("notes") or "").splitlines() if line]
+    out["closed"] = c.get("status") == "cancelled"
     out["statuses"] = _client_statuses()
     # viewings for this client
     try:
@@ -344,7 +340,8 @@ def _update_client(broker_id, client_id, fields):
         # (same reason word as db.update_client).
         if status == "viewing":
             raise db.FieldError("status", "legacy_status")
-        choice(status, "status", client_rules._WRITABLE_STATUSES)
+        if status != "cancelled":
+            choice(status, "status", client_rules._WRITABLE_STATUSES)
     changed = {k: v for k, v in clean.items() if c.get(k) != v}
     if changed and not db.update_client(client_id, broker_id=broker_id, **changed):
         return {"error": "not_found"}, 404
@@ -353,6 +350,8 @@ def _update_client(broker_id, client_id, fields):
     if status is not None:
         result = client_rules.set_client_status(broker_id, client_id, status)
         if not result["ok"]:
+            if result.get("kind") == "use_cancel":
+                return {"error": "use_cancel", "error_vi": result["text_vi"]}, 400
             return {"error": "not_found"}, 404
         if result["changed"]:
             updated.append("status")
@@ -391,6 +390,16 @@ def cancel_client_api(broker_id, client_id):
     if not result["ok"]:
         return {"error": "not_found"}, 404
     return {"id": client_id, "cancelled": True, "changed": result["changed"],
+            "client": get_client_api(broker_id, client_id)[0]}, 200
+
+
+def reopen_client_api(broker_id, client_id):
+    """POST /api/client/<id>/reopen — restore a cancelled client to new."""
+    result = client_rules.reopen_client(broker_id, client_id, source="web")
+    if not result["ok"]:
+        status = 404 if result["kind"] == "not_found" else 400
+        return {"error": result["kind"]}, status
+    return {"id": client_id, "reopened": True, "changed": result["changed"],
             "client": get_client_api(broker_id, client_id)[0]}, 200
 
 
@@ -438,6 +447,8 @@ def create_viewing_api(broker_id, data):
         client_name=(data.get("client_name") or "").strip(),
         listing_ids=data.get("listing_ids") or [], scheduled_at=scheduled_at,
         notes=(data.get("notes") or "").strip())
+    if result.get("kind") == "client_cancelled":
+        return {"error": result["kind"], "error_vi": result["text_vi"]}, 400
     if not result.get("ok"):
         return {"error": "not_found"}, 404
     warnings = []
@@ -621,6 +632,8 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
                                     exc.suggested_value)
             raise
         return {"error": "bad_amount"}, 400
+    if result.get("kind") == "client_cancelled":
+        return {"error": result["kind"], "error_vi": result["text_vi"]}, 400
     if result.get("kind") == "duplicate_deal":
         return {"error": "duplicate_deal", "existing_id": db.recent_duplicate_deal_id(
             broker_id, data.get("client_id"), data.get("listing_id"))}, 409

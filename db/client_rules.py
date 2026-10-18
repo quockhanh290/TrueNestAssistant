@@ -19,7 +19,14 @@ CLIENT_STATUS_LABEL = {
     "viewing": "Đang xem",
 }
 
-_WRITABLE_STATUSES = tuple(s for s in clients.CLIENT_STATUSES if s != "viewing")
+_WRITABLE_STATUSES = tuple(s for s in clients.CLIENT_STATUSES
+                           if s not in ("viewing", "cancelled"))
+
+DUPLICATE_CLIENT_TEXT = ("Em thấy có khách đang mở trùng thông tin. "
+                         "Anh muốn dùng khách cũ hay vẫn tạo mới?")
+CANCEL_VIA_CANCEL_TEXT = "Anh dùng nút Huỷ khách để xác nhận nhé."
+CLIENT_CANCELLED_REFUSAL_TEXT = (
+    "Khách này đã huỷ. Anh mở lại khách trước rồi mới đặt lịch, ghi deal hay gửi căn nhé.")
 
 
 def validate_client_fields(fields, *, creating):
@@ -68,11 +75,16 @@ def client_error_text(field, reason):
 
 def set_client_status(broker_id, client_id, status):
     """Set a current status; touch contact time only for a real transition."""
+    if status == "cancelled":
+        return {"ok": False, "changed": False, "ask_commission": False,
+                "kind": "use_cancel", "text_vi": CANCEL_VIA_CANCEL_TEXT}
     if status not in _WRITABLE_STATUSES:
-        return {"ok": False, "changed": False, "ask_commission": False}
+        return {"ok": False, "changed": False, "ask_commission": False,
+                "kind": "invalid_status"}
     client = clients.get_client(client_id, broker_id=broker_id)
     if not client:
-        return {"ok": False, "changed": False, "ask_commission": False}
+        return {"ok": False, "changed": False, "ask_commission": False,
+                "kind": "not_found"}
     changed = client.get("status") != status
     if changed:
         clients.update_client(client_id, broker_id=broker_id, status=status)
@@ -83,7 +95,33 @@ def set_client_status(broker_id, client_id, status):
 
 def cancel_client(broker_id, client_id):
     """Keep the client row and close it as cancelled."""
-    return set_client_status(broker_id, client_id, "cancelled")
+    client = clients.get_client(client_id, broker_id=broker_id)
+    if not client:
+        return {"ok": False, "changed": False, "kind": "not_found"}
+    changed = client.get("status") != "cancelled"
+    if changed:
+        clients.update_client(client_id, broker_id=broker_id, status="cancelled")
+        clients.touch_contact(client_id, broker_id=broker_id)
+    return {"ok": True, "changed": changed, "kind": "cancelled"}
+
+
+def reopen_client(broker_id, client_id, *, source):
+    """Reopen an owned cancelled client as new without changing other fields."""
+    client = clients.get_client(client_id, broker_id=broker_id)
+    if not client:
+        return {"ok": False, "kind": "not_found"}
+    if client.get("status") != "cancelled":
+        return {"ok": False, "kind": "not_cancelled"}
+    clients.update_client(client_id, broker_id=broker_id, status="new")
+    return {"ok": True, "kind": "reopened", "changed": True}
+
+
+def client_closed_refusal(client):
+    """Return the common refusal for writes against a cancelled client."""
+    if client and client.get("status") == "cancelled":
+        return {"ok": False, "kind": "client_cancelled",
+                "text_vi": CLIENT_CANCELLED_REFUSAL_TEXT}
+    return None
 
 
 def merge_requirements(broker_id, client_id, text):

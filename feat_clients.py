@@ -670,7 +670,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
         addc["duplicate_action"] = "ask"
         send = (update_or_msg.edit_message_text if hasattr(update_or_msg, "edit_message_text")
                 else update_or_msg.reply_text)
-        await send("Em thấy có khách đang mở trùng thông tin. Anh muốn dùng khách cũ hay vẫn tạo mới?",
+        await send(client_rules.DUPLICATE_CLIENT_TEXT,
                    reply_markup=InlineKeyboardMarkup([
                        [InlineKeyboardButton("Dùng khách cũ", callback_data="clientadd:urg:dup:use")],
                        [InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")],
@@ -1081,6 +1081,13 @@ def _client_detail_text(c, pn):
 
 def _client_detail_kb(c, page, s, u_):
     cid = c["id"]
+    if c.get("status") == "cancelled":
+        return InlineKeyboardMarkup([
+            [InlineKeyboardButton("Mở lại khách",
+                                  callback_data=f"client:delconfirm:{cid}:reopen")],
+            [InlineKeyboardButton("⬅️ Danh sách",
+                                  callback_data=f"clients:list:{page}:{s}:{u_}")],
+        ])
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("🏠 Gợi ý tin",
                               callback_data=f"client:match:{cid}"),
@@ -1187,7 +1194,7 @@ async def client_status_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     kb = []
     # Group into 2 columns for phone readability (was 10 single rows)
-    statuses = [st for st in db.CLIENT_STATUSES if st != "cancelled"]
+    statuses = list(client_rules._WRITABLE_STATUSES)
     for i in range(0, len(statuses), 2):
         row = []
         for st in statuses[i:i+2]:
@@ -1196,11 +1203,6 @@ async def client_status_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 f"{mark}{CLIENT_STATUS_EMOJI[st]} {CLIENT_STATUS_LABEL[st]}",
                 callback_data=f"client:setstatus:{client_id}:{st}"))
         kb.append(row)
-    # Cancelled on its own row at the bottom
-    mark = "● " if c.get("status") == "cancelled" else ""
-    kb.append([InlineKeyboardButton(
-        f"{mark}{CLIENT_STATUS_EMOJI['cancelled']} {CLIENT_STATUS_LABEL['cancelled']}",
-        callback_data=f"client:setstatus:{client_id}:cancelled")])
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     await q.edit_message_text("Đổi trạng thái khách:",
@@ -1219,7 +1221,8 @@ async def client_set_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     result = client_rules.set_client_status(uid, client_id, new_status)
     if not result["ok"]:
-        await q.edit_message_text("Trạng thái này không còn dùng được.", reply_markup=MENU_KB)
+        await q.edit_message_text(result.get("text_vi", "Trạng thái này không còn dùng được."),
+                                  reply_markup=MENU_KB)
         return
     c = db.get_client(client_id, broker_id=uid)
     st_e = CLIENT_STATUS_EMOJI.get(new_status, "•")
@@ -1980,9 +1983,18 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    client_id, _ = parse_client_cb(q.data, "client:delconfirm")
+    client_id, rest = parse_client_cb(q.data, "client:delconfirm")
     c = await require_owned_client(q, ctx, uid, client_id)
     if not c:
+        return
+    if rest and rest[0] == "reopen":
+        result = client_rules.reopen_client(uid, client_id, source="bot")
+        if not result["ok"]:
+            await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=MENU_KB)
+            return
+        c = db.get_client(client_id, broker_id=uid)
+        await q.edit_message_text("Em đã mở lại khách rồi ạ.",
+                                  reply_markup=_client_detail_kb(c, 0, "a", "a"))
         return
     result = client_rules.cancel_client(uid, client_id)
     if not result["ok"]:
@@ -1996,4 +2008,3 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 # ================================================================ viewings
-

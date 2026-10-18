@@ -56,15 +56,6 @@ CLIENT_STATUS_EMOJI = {
     "viewing": "👀",
 }
 
-_LEGACY_CLIENT_STATUS_LABEL = {
-    "new": "Mới", "sent": "Đã gửi tin", "pending_viewing": "Chờ chốt xem",
-    "scheduled": "Đã chốt xem", "viewed": "Đã xem", "negotiating": "Đàm phán",
-    "deposited": "Đã cọc", "contracted": "Đã kí HĐ", "rented": "Hoàn thành",
-    "cancelled": "Hủy",
-    # legacy
-    "viewing": "đang xem",
-}
-
 from db.client_rules import CLIENT_STATUS_LABEL
 
 # Ordered pipeline for the visual progress bar in client detail

@@ -139,6 +139,7 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
                      scheduled_at=None, notes="", fill_client_name=True):
     """Create a viewing and record contact; never schedules reminders."""
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    if refusal := client_rules.client_closed_refusal(client): return refusal
     if client_id and not client:
         return {"ok": False, "kind": "not_found"}
     name = client_name or (client.get("name", "") if client and fill_client_name else "")
@@ -155,6 +156,7 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
                 commission_vnd=None, closed_at=None, notes=""):
     """Create a deal, close the client, and expose data for caller-owned UI."""
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    if refusal := client_rules.client_closed_refusal(client): return refusal
     # This mirrors the bot's deal flow: selected client profile wins over an
     # omitted display name, so the denormalised deal remains readable.
     client_name = client_name or (client.get("name", "") if client else "")

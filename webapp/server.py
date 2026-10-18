@@ -345,6 +345,8 @@ ROUTES = [
     # Web "delete" of a client: closes it as cancelled and keeps the row.
     Route("POST", "/api/client/{client}/cancel",
           lambda r: api2.cancel_client_api(r.broker, r.p["client"]), idempotent=True),
+    Route("POST", "/api/client/{client}/reopen",
+          lambda r: api2.reopen_client_api(r.broker, r.p["client"]), idempotent=True),
     Route("GET", "/api/viewings", lambda r: api2.list_viewings_api(
           r.broker, scope=r.q.get("scope", "upcoming"))),
     Route("POST", "/api/viewings",

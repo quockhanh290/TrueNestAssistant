@@ -396,7 +396,7 @@ def test_web_legacy_viewing_reads_but_cannot_be_written_and_labels_are_shared():
     status, body = web_call("GET", f"/api/client/{cid}", None, uid)
     assert status == 200 and body["status_vi"] == "Đang xem"
     expected = [{"status": s, "label": rules.CLIENT_STATUS_LABEL[s]}
-                for s in db.CLIENT_STATUSES if s != "viewing"]
+                for s in rules._WRITABLE_STATUSES]
     assert body["statuses"] == expected
     status, body = web_call("GET", "/api/clients", None, uid)
     assert body["statuses"] == expected
@@ -434,3 +434,87 @@ def test_red_web_cancel_keeps_row_and_is_idempotent():
     status, body = web_call("POST", f"/api/client/{cid}/cancel", {}, other)
     assert status == 404
     assert db.get_client(cid)["status"] == "cancelled"
+
+
+# ---------------------------------------------------------------- RC2 (cancelled clients)
+
+def test_rc2_status_picker_excludes_cancel_and_status_write_refuses_it():
+    bot_uid, web_uid = broker(841), broker(842)
+    bot_cid = db.create_client(bot_uid, name="Lan")
+    web_cid = db.create_client(web_uid, name="Lan")
+
+    outbox = _callback(bot_uid, f"client:status:{bot_cid}")
+    assert "Đã huỷ" not in _button_labels(outbox)
+    status, body = web_call("GET", f"/api/client/{web_cid}", None, web_uid)
+    assert status == 200 and "cancelled" not in [s["status"] for s in body["statuses"]]
+
+    outbox = _callback(bot_uid, f"client:setstatus:{bot_cid}:cancelled")
+    status, body = web_call("PUT", f"/api/client/{web_cid}",
+                            {"fields": {"status": "cancelled"}}, web_uid)
+    assert status == 400 and body["error"] == "use_cancel"
+    assert outbox[-1]["text"] == body["error_vi"] == rules.CANCEL_VIA_CANCEL_TEXT
+    assert db.get_client(bot_cid)["status"] == db.get_client(web_cid)["status"] == "new"
+
+
+def test_red_rc2_reopen_bot_and_web_same_row(monkeypatch):
+    """RED under mutation 'reopen writes rented instead of new'."""
+    bot_uid, web_uid = broker(843), broker(844)
+    bot_cid = db.create_client(bot_uid, name="Lan", phone="0905123456",
+                               requirements={"district": "Sơn Trà"})
+    web_cid = db.create_client(web_uid, name="Lan", phone="0905123456",
+                               requirements={"district": "Sơn Trà"})
+    rules.cancel_client(bot_uid, bot_cid)
+    rules.cancel_client(web_uid, web_cid)
+    outbox = _callback(bot_uid, f"client:delconfirm:{bot_cid}:reopen")
+    status, body = web_call("POST", f"/api/client/{web_cid}/reopen", {}, web_uid)
+    assert status == 200 and body["reopened"] is True
+    assert outbox[-1]["text"] == "Em đã mở lại khách rồi ạ."
+    assert _stored(bot_cid) == _stored(web_cid)
+    assert db.get_client(bot_cid)["status"] == "new"
+
+
+def test_rc2_reopen_non_cancelled_refused_on_bot_and_web():
+    bot_uid, web_uid = broker(845), broker(846)
+    bot_cid = db.create_client(bot_uid, name="Lan")
+    web_cid = db.create_client(web_uid, name="Lan")
+    bot_result = rules.reopen_client(bot_uid, bot_cid, source="bot")
+    status, body = web_call("POST", f"/api/client/{web_cid}/reopen", {}, web_uid)
+    assert bot_result["kind"] == body["error"] == "not_cancelled"
+    assert status == 400
+    assert db.get_client(bot_cid)["status"] == db.get_client(web_cid)["status"] == "new"
+
+
+def test_red_rc2_cancelled_viewing_and_deal_refused_without_rows(monkeypatch):
+    """RED under mutation removing record_deal's cancelled-client guard."""
+    uid = broker(847)
+    cid = db.create_client(uid, name="Lan")
+    rules.cancel_client(uid, cid)
+    before_viewings = db.list_viewings(uid, limit=100)
+    before_deals = db.list_deals(uid, limit=100)
+    scheduled_at = __import__("time").time() + 600
+    result = __import__("write_core").schedule_viewing(
+        uid, client_id=cid, scheduled_at=scheduled_at)
+    status, body = web_call("POST", "/api/deals",
+                            {"client_id": cid, "commission_amount": "1tr"}, uid)
+    assert result["kind"] == body["error"] == "client_cancelled"
+    assert result["text_vi"] == body["error_vi"] == rules.CLIENT_CANCELLED_REFUSAL_TEXT
+    assert status == 400
+    assert db.list_viewings(uid, limit=100) == before_viewings
+    assert db.list_deals(uid, limit=100) == before_deals
+
+    status, body = web_call("POST", "/api/viewings",
+                            {"client_id": cid, "scheduled_at": scheduled_at}, uid)
+    assert (status, body["error"], body["error_vi"]) == (
+        400, "client_cancelled", rules.CLIENT_CANCELLED_REFUSAL_TEXT)
+    assert db.list_viewings(uid, limit=100) == before_viewings
+
+
+def test_rc2_cancelled_bot_card_reopens_and_hides_write_actions():
+    uid = broker(848)
+    cid = db.create_client(uid, name="Lan")
+    rules.cancel_client(uid, cid)
+    outbox = _callback(uid, f"client:{cid}:0:a:a")
+    labels = _button_labels(outbox)
+    assert "Mở lại khách" in labels
+    assert not any(text in " ".join(labels)
+                   for text in ("Đặt lịch", "Ghi hoa hồng", "Gửi tin"))
