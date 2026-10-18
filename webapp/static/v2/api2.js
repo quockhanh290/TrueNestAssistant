@@ -11,12 +11,25 @@
 (function (root) {
   'use strict';
 
-  function ApiError(status, code, message) {
+  /* data = thân JSON máy chủ trả khi lỗi (có thể rỗng): form cần fields[], suggested_value, candidates[]... */
+  function ApiError(status, code, message, data) {
     var e = new Error(message || code || ('HTTP ' + status));
     e.name = 'ApiError';
     e.status = status;
     e.code = code || '';
+    e.data = data || {};
     return e;
+  }
+
+  /** Mã ngẫu nhiên (UUID v4) cho header Idempotency-Key: mỗi form sinh một mã khi mở, thử lại thì gửi cùng mã. */
+  function newKey() {
+    var c = root.crypto;
+    if (c && c.randomUUID) return c.randomUUID();
+    var b = new Uint8Array(16);
+    if (c && c.getRandomValues) c.getRandomValues(b); else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
   function P() { return root.TrueNestPlatform; }
@@ -47,9 +60,10 @@
     return { url: path + (s ? '?' + s : ''), headers: headers };
   }
 
-  function request(method, path, params, body) {
+  function request(method, path, params, body, extraHeaders) {
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
+    if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { init.headers[k] = extraHeaders[k]; });
     if (body !== undefined) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
@@ -59,7 +73,7 @@
         var data = null;
         if (txt) { try { data = JSON.parse(txt); } catch (e) { data = null; } }
         if (!res.ok) {
-          throw ApiError(res.status, data && data.error, data && (data.error_vi || data.error));
+          throw ApiError(res.status, data && data.error, data && (data.error_vi || data.error), data);
         }
         return data == null ? {} : data;
       });
@@ -71,6 +85,7 @@
   var API = {
     ApiError: ApiError,
     authMode: authMode,
+    newKey: newKey,
 
     /** GET /api/listings -> { items, total, limit, offset, filter_groups }.
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
@@ -128,8 +143,23 @@
     /** PUT /api/notify/prefs { pref, enabled } -> { ok, pref, enabled }. (Mã máy chủ đọc khoá "enabled", không phải "value" như đặc tả.) */
     setNotifyPref: function (pref, enabled) { return request('PUT', '/api/notify/prefs', null, { pref: pref, enabled: !!enabled }); },
 
-    /** POST /api/viewings { client_id, client_name, listing_ids, scheduled_at (epoch giây), notes } */
-    createViewing: function (body) { return request('POST', '/api/viewings', null, body); },
+    /* ---------- lệnh ghi (docs/design/api-writes-2026-10-17.md). POST bắt buộc header Idempotency-Key. ---------- */
+    /** POST /api/listings { fields, duplicate_action?, duplicate_of? } -> 201 { id, status, quality_score, missing_fields, listing }
+     *  Lỗi: 400 bad_field(+fields[]), 402 enterprise_required, 409 possible_duplicate(+candidates[]), 429 rate_limited. */
+    createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** PUT /api/listing/<id> { fields } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi. */
+    updateListing: function (id, fields) { return request('PUT', '/api/listing/' + seg(id), null, { fields: fields }); },
+    /** POST /api/clients (thân phẳng: name, phone, budget_min, budget_max, bedrooms, district, property_type, urgency, requirements_raw, move_in_date, pets, lease_months) -> 201 { id, client } */
+    createClient: function (body, key) { return request('POST', '/api/clients', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** PUT /api/client/<id> { fields } -> 200 { updated[], client }. `notes` bị từ chối (use_notes_route). */
+    updateClient: function (id, fields) { return request('PUT', '/api/client/' + seg(id), null, { fields: fields }); },
+    /** POST /api/client/<id>/notes { note } -> { ok }. Ghi chú chỉ thêm vào cuối. */
+    addClientNote: function (id, note) { return request('POST', '/api/client/' + seg(id) + '/notes', null, { note: note }); },
+    /** POST /api/viewings { client_id, listing_ids?, date:'YYYY-MM-DD', time:'HH:MM' (giờ VN), notes? } -> 201 { id, scheduled_at, warnings:[{code:'time_overlap',viewing_id}] } */
+    createViewing: function (body, key) { return request('POST', '/api/viewings', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/deals { client_id, listing_id?, commission_amount, closed_date?, notes? } -> 201 { id, commission_vnd, fee:{platform_fee_vnd,paid,bank,momo,transfer_note}, client_status }
+     *  Lỗi: 409 duplicate_deal (+existing_id). */
+    createDeal: function (body, key) { return request('POST', '/api/deals', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/share { listing_ids, title, client_id } -> { token, url, listing_count } */
     createShare: function (body) { return request('POST', '/api/share', null, body); }
   };

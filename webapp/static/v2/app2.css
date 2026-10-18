@@ -497,3 +497,52 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-empty p { margin: 0; color: var(--c-muted); font-size: 14px; line-height: 20px; max-width: 300px; }
 .tn-empty .tn-btn { margin-top: 4px; }
 .msg .tn-btn { margin-top: 4px; }
+
+/* ===================================================================================================
+ * Form nhập/sửa (vòng ghi, forms.js): cụm ô nhập kiểu iOS trong cụm dòng bo góc, lỗi ngay dưới ô.
+ * ================================================================================================= */
+.tn-form { padding-top: 4px; }
+.tn-fg { background: var(--c-surface); border-radius: 14px; overflow: hidden; }
+.tn-fr { position: relative; padding: 10px 14px 11px; }
+.tn-fr + .tn-fr::before { content: ""; position: absolute; left: 14px; right: 0; top: 0; border-top: 1px solid var(--c-border); }
+.tn-fr__lb { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 2px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--c-section-title); }
+.tn-fr__lb em { font-style: normal; font-weight: 400; color: var(--c-muted); }
+.tn-fr input:not([type="checkbox"]), .tn-fr select, .tn-fr textarea {
+  width: 100%; min-height: 30px; padding: 4px 0; border: 0; border-radius: 0; background: none; outline: 0;
+  color: var(--c-text); font: var(--t-input); font-variant-numeric: tabular-nums;
+}
+.tn-fr select { appearance: none; -webkit-appearance: none; background: none; }
+.tn-fr textarea { min-height: 76px; resize: vertical; }
+.tn-fr .seg { gap: 6px; padding: 4px 0 2px; }
+.tn-fr .seg button { min-height: 34px; background: var(--c-icon-btn-bg); font-size: 14px; }
+.tn-fr .seg button[aria-pressed="true"] { background: var(--c-chip-bg); }
+.tn-fr__hint { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.tn-fr__err { margin-top: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: var(--c-bad); font-size: 13px; line-height: 18px; }
+.tn-fr__err b { font-weight: 600; }
+.tn-fr.is-bad .tn-fr__lb { color: var(--c-bad); }
+.tn-fr.is-changed .tn-fr__lb { justify-content: flex-start; align-items: center; }
+.tn-fr.is-changed .tn-fr__lb::after { content: ""; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--c-primary); flex: none; }
+.tn-fr.is-changed .tn-fr__lb em { margin-left: auto; order: 3; }
+.tn-fr__note { display: flex; gap: 10px; align-items: flex-start; color: var(--c-muted); font-size: 13px; line-height: 18px; }
+.tn-fr__note svg { margin-top: 1px; }
+.tn-fr__chosen { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+.tn-fr__chosen .tn-chip { height: 32px; }
+.tn-banner { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--c-bad-soft); color: var(--c-text); font-size: 14px; line-height: 20px; }
+.tn-banner > svg { margin-top: 1px; color: var(--c-bad); }
+.tn-banner--warn { background: var(--c-warn-soft); }
+.tn-banner--warn > svg { color: var(--c-warn); }
+.tn-banner__t { flex: 1; min-width: 0; }
+.tn-banner__t b { display: block; font-weight: 600; }
+.tn-btn--quiet { background: var(--c-icon-btn-bg); color: var(--c-text); }
+.tn-done { margin-top: 12px; padding: 18px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.tn-done h2 { margin: 4px 0 0; font: var(--t-title); }
+.tn-done p { margin: 0; color: var(--c-muted); font-size: 14px; line-height: 20px; max-width: 320px; }
+.tn-kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; font-size: 14px; line-height: 20px; }
+.tn-kv + .tn-kv { border-top: 1px solid var(--c-border); }
+.tn-kv span:first-child { color: var(--c-muted); flex: none; }
+.tn-kv b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.tn-chk { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c-muted); display: flex; align-items: center; justify-content: center; color: var(--c-on-primary); }
+[aria-checked="true"] > .tn-chk { background: var(--c-primary); border-color: var(--c-primary); }
+.tn-chk svg { opacity: 0; }
+[aria-checked="true"] > .tn-chk svg { opacity: 1; }
+.tn-picklist { max-height: 50vh; overflow-y: auto; margin-top: 10px; }

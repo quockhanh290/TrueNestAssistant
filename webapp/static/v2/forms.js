@@ -1,0 +1,428 @@
+/* TrueNest v2 - bộ dựng form nhập/sửa dùng chung (thêm/sửa căn, thêm/sửa khách, đặt lịch xem, ghi nhận hoa hồng).
+ * Không gọi fetch và không đọc đối tượng nền tảng: gọi API qua TrueNestAPI (api2.js), nút gốc/rung/xác nhận qua
+ * TrueNestPlatform (platform.js). Màu chỉ đi qua biến ở tokens-tg.css (xem khối "Form nhập/sửa" ở app2.css).
+ *
+ * Một form = Forms.create(ctx, cfg). Trang nhận về { buttons, onShow, onHide, destroy, confirmLeave } cho router.
+ *   - MainButton là hành động chính duy nhất (router vẽ nút thay trong nội dung khi ngoài Telegram / Telegram cũ).
+ *   - Có thay đổi chưa lưu: bật xác nhận khi đóng app (enableClosingConfirmation) và hỏi lại khi bấm Quay lại.
+ *   - Mã Idempotency-Key sinh một lần khi mở form, gửi lại đúng mã đó ở mọi lần gửi/thử lại; mở form mới (hoặc
+ *     "Thêm căn khác") thì mã mới.
+ *   - Lỗi: ô sai hiện lỗi ngay dưới ô (mảng fields của máy chủ); tiền dưới 1.000 đ (price_maybe_millions) hiện
+ *     "Ý anh là X triệu?" kèm nút điền sẵn suggested_value; 429 nói thẳng là không bị phạt; 401 là trạng thái hết phiên;
+ *     lỗi mạng giữ nguyên những gì đã nhập và cho thử lại cùng mã.
+ */
+(function (root) {
+  'use strict';
+  var UI = root.TrueNestUI, API = root.TrueNestAPI, App = root.TrueNestApp, PF = root.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
+
+  /* ---------- chuyển dữ liệu điền sẵn giữa các trang (vd chi tiết khách -> form đặt lịch) ---------- */
+  var pending = {};
+  function take(path) { var d = pending[path]; delete pending[path]; return d || {}; }
+  function open(path, data) { pending[path] = data || {}; App.go(path); }
+
+  /* ---------- tiền ---------- */
+  /** Chuỗi gõ vào ô tiền -> { value, n, preview }. Số thuần gửi dưới dạng số (đồng); chữ có đơn vị ("14tr", "500k") gửi nguyên
+   *  chuỗi để máy chủ đọc như bot. Dưới 1.000 đ thì máy chủ trả price_maybe_millions + suggested_value. */
+  function moneyParse(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return { value: '', n: NaN, preview: '' };
+    var short = /^(\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|m|k|nghìn|ngàn)$/i.exec(s);
+    if (short) {
+      var base = Number(short[1].replace(',', '.')), u = short[2].toLowerCase();
+      var n0 = base * ((u === 'k' || u === 'nghìn' || u === 'ngàn') ? 1e3 : 1e6);
+      return { value: s, n: n0, preview: n0 };
+    }
+    var t = s.replace(/\s/g, '');
+    if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, ''); else t = t.replace(',', '.');
+    var n = Number(t);
+    return isFinite(n) && /^\d+(\.\d+)?$/.test(t) ? { value: n, n: n, preview: n } : { value: s, n: NaN, preview: '' };
+  }
+  function fmtNum(n) { return Number(n).toLocaleString('vi-VN'); }
+  function moneyHint(raw) {
+    var m = moneyParse(raw);
+    if (!isFinite(m.n)) return '';
+    if (m.n >= 1000) return '= ' + fmtNum(Math.round(m.n)) + ' đ';
+    return 'Dưới 1.000 đ. Nếu ý là ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + ' triệu, gõ ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + 'tr.';
+  }
+  function trieu(vnd) { return (Math.round(Number(vnd) / 1e5) / 10).toString().replace('.', ',') + ' triệu'; }
+
+  var REASON = {
+    required: 'Bắt buộc nhập', not_a_number: 'Nhập một con số', not_an_integer: 'Nhập số nguyên', out_of_range: 'Giá trị ngoài khoảng cho phép',
+    bad_phone: 'Số điện thoại chưa đúng', not_in_catalog: 'Khu vực chưa có trong danh mục', not_allowed: 'Lựa chọn chưa hợp lệ',
+    bad_date: 'Ngày chưa đúng', min_gt_max: 'Mức tối thiểu đang lớn hơn mức tối đa', must_be_positive: 'Phải lớn hơn 0',
+    in_the_past: 'Giờ này đã qua, chọn giờ sau bây giờ', too_far: 'Xa quá, chọn trong vòng 1 năm tới', unknown_field: 'Trường này không được hỗ trợ',
+    bad_text: 'Nội dung chưa hợp lệ', use_notes_route: 'Ghi chú chỉ thêm mới, không sửa trong form này', not_an_object: 'Dữ liệu gửi lên chưa đúng',
+    price_maybe_millions: 'Số tiền quá nhỏ'
+  };
+  function reasonText(r) { return REASON[r] || ('Giá trị chưa hợp lệ (' + r + ')'); }
+
+  /* ---------- HTML một ô ---------- */
+  function fieldHtml(f, v, st) {
+    var id = 'f-' + f.name, lb;
+    var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
+    var tag = (f.type === 'chips' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
+    lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + req + '</' + tag + '>';
+    var inner = '';
+    switch (f.type) {
+      case 'chips':
+        inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + f.options.map(function (o) {
+          return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(v) === String(o[0])) + '">' + esc(o[1]) + '</button>';
+        }).join('') + '</div>';
+        break;
+      case 'select':
+        inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + f.options.map(function (o) {
+          return '<option value="' + esc(o[0]) + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+        }).join('') + '</select>';
+        break;
+      case 'textarea':
+        inner = '<textarea id="' + id + '" name="' + f.name + '" rows="' + (f.rows || 3) + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(v) + '</textarea>';
+        break;
+      case 'client':
+        inner = '<div data-picker="' + f.name + '"></div>';
+        break;
+      case 'listings':
+        inner = '<div class="tn-fr__chosen" data-chosen="' + f.name + '"></div><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-pick="' + f.name + '">' + I.plus(16) + (f.multi ? 'Thêm căn' : 'Chọn căn') + '</button>';
+        break;
+      case 'note':
+        return '<div class="tn-fr" data-row="' + f.name + '"><div class="tn-fr__note">' + I[f.icon || 'camera'](18) + '<span>' + f.html + '</span></div></div>';
+      default: {
+        var type = f.type === 'money' ? 'text' : f.type;
+        var im = f.type === 'money' ? 'text' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text'));
+        inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(v) + '"' +
+          (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
+      }
+    }
+    var hint = f.type === 'money' ? moneyHint(v) : (f.hint || '');
+    return '<div class="tn-fr" data-row="' + f.name + '">' + lb + inner +
+      '<div class="tn-fr__hint" data-hint="' + f.name + '"' + (hint ? '' : ' hidden') + '>' + esc(hint) + '</div>' +
+      '<div class="tn-fr__err" role="alert" data-err="' + f.name + '" hidden></div></div>';
+  }
+
+  function create(ctx, cfg) {
+    var el = ctx.el;
+    var fields = {}, order = [];
+    cfg.sections.forEach(function (s) { s.fields.forEach(function (f) { fields[f.name] = f; order.push(f.name); }); });
+    var values = {}, initial = {};
+    var key = API.newKey();
+    var mode = cfg.load ? 'loading' : 'form';
+    var busy = false, dirty = false, errState = null, result = null, sessionErr = null, alive = true, sub = cfg.sub || '';
+    var clients = { status: 'idle', items: [], err: null };
+    var labels = {};     // id căn -> tên hiển thị (cho chip đã chọn)
+    if (cfg.labels) Object.keys(cfg.labels).forEach(function (k) { labels[k] = cfg.labels[k]; });
+
+    function setInitial(v) {
+      values = {}; order.forEach(function (n) { var f = fields[n]; values[n] = v && v[n] !== undefined ? v[n] : (f.type === 'listings' ? [] : ''); });
+      initial = JSON.parse(JSON.stringify(values));
+      dirty = false;
+    }
+    setInitial(cfg.values || {});
+
+    el.innerHTML = '<div class="tn-page tn-form"><h1 class="sr-only">' + esc(cfg.title) + '</h1><div data-banner></div><div data-body></div></div>';
+    var bannerEl = el.querySelector('[data-banner]'), bodyEl = el.querySelector('[data-body]');
+
+    /* ---------- trạng thái thay đổi ---------- */
+    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function changedNames() { return order.filter(function (n) { return !same(values[n], initial[n]); }); }
+    function chrome() { if (alive && App.current() === ctx.path) App.refreshChrome(); }
+    function updateDirty() {
+      var now = changedNames().length > 0;
+      if (now !== dirty) { dirty = now; PF.setClosingConfirm(dirty && mode === 'form'); chrome(); }
+      /* Không vẽ lại nút khi trạng thái nút không đổi: vẽ lại giữa lúc chạm (blur kéo theo change) làm mất cú chạm đầu. */
+      if (cfg.showChanged) order.forEach(function (n) {
+        var row = el.querySelector('[data-row="' + n + '"]'); if (row) row.classList.toggle('is-changed', !same(values[n], initial[n]));
+      });
+    }
+
+    /* ---------- lỗi ---------- */
+    function banner(kind, title, text, extra) {
+      bannerEl.innerHTML = '<div class="tn-banner' + (kind === 'warn' ? ' tn-banner--warn' : '') + '" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(title) + '</b>' + (text ? esc(text) : '') + (extra || '') + '</div></div>';
+    }
+    function clearBanner() { bannerEl.innerHTML = ''; }
+    function clearErrors() {
+      el.querySelectorAll('[data-row].is-bad').forEach(function (r) { r.classList.remove('is-bad'); });
+      el.querySelectorAll('[data-err]').forEach(function (e) { e.hidden = true; e.innerHTML = ''; });
+      errState = null;
+    }
+    function setError(name, html) {
+      var row = el.querySelector('[data-row="' + name + '"]'), e = el.querySelector('[data-err="' + name + '"]');
+      if (!row || !e) return false;
+      row.classList.add('is-bad'); e.innerHTML = html; e.hidden = false;
+      return true;
+    }
+    function clearOne(name) {
+      var row = el.querySelector('[data-row="' + name + '"]'), e = el.querySelector('[data-err="' + name + '"]');
+      if (row) row.classList.remove('is-bad');
+      if (e) { e.hidden = true; e.innerHTML = ''; }
+    }
+    function focusFirst(names) {
+      for (var i = 0; i < order.length; i++) {
+        if (names.indexOf(order[i]) < 0) continue;
+        var row = el.querySelector('[data-row="' + order[i] + '"]'); if (!row) continue;
+        try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* bỏ qua */ }
+        var inp = row.querySelector('input,select,textarea'); if (inp) { try { inp.focus({ preventScroll: true }); } catch (e2) { /* bỏ qua */ } }
+        return;
+      }
+    }
+    /** Máy chủ trả fields: [{field, reason}]; suggested_value chỉ đi kèm trường đầu tiên (cấp ngoài). */
+    function showFieldErrors(data) {
+      var list = (data.fields && data.fields.length) ? data.fields : [{ field: data.field, reason: data.reason }];
+      var bad = [], stray = [];
+      list.forEach(function (it, idx) {
+        var name = (cfg.fieldMap && cfg.fieldMap[it.field]) || it.field;
+        var sug = (idx === 0 && it.reason === 'price_maybe_millions') ? data.suggested_value : null;
+        var html;
+        if (it.reason === 'price_maybe_millions' && sug) {
+          html = '<span><b>Ý anh là ' + esc(trieu(sug)) + '?</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">Đúng, điền ' + esc(trieu(sug)) + '</button>';
+        } else html = '<span>' + esc(reasonText(it.reason)) + '</span>';
+        if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
+      });
+      if (stray.length) banner('bad', 'Chưa lưu được', stray.map(function (s) { return (s.field || 'Dữ liệu') + ': ' + reasonText(s.reason); }).join('; ') + '.');
+      else banner('bad', bad.length > 1 ? 'Có ' + bad.length + ' ô cần sửa' : 'Có 1 ô cần sửa', 'Sửa các ô màu đỏ rồi bấm ' + cfg.mainText + ' lại.');
+      focusFirst(bad);
+    }
+
+    /* ---------- gửi ---------- */
+    function clientValidate() {
+      var errs = {};
+      order.forEach(function (n) {
+        var f = fields[n]; if (!f.required) return;
+        var v = values[n];
+        if (f.type === 'listings' ? !v.length : !String(v == null ? '' : v).trim()) errs[n] = f.type === 'client' ? 'Chọn khách' : 'Bắt buộc nhập';
+      });
+      if (cfg.validate) { var more = cfg.validate(values) || {}; Object.keys(more).forEach(function (n) { errs[n] = more[n]; }); }
+      return errs;
+    }
+    function submit(extra) {
+      if (busy || mode !== 'form') return;
+      clearBanner(); clearErrors();
+      var errs = clientValidate(), names = Object.keys(errs);
+      if (names.length) {
+        names.forEach(function (n) { setError(n, '<span>' + esc(errs[n]) + '</span>'); });
+        PF.haptic.error(); banner('bad', names.length > 1 ? 'Còn ' + names.length + ' ô chưa điền' : 'Còn 1 ô chưa điền', 'Điền các ô màu đỏ rồi bấm ' + cfg.mainText + '.');
+        focusFirst(names); return;
+      }
+      if (cfg.requireChange && !changedNames().length) return;
+      busy = true; chrome();
+      var req = cfg.send(cfg.build(values, changedNames()), key, extra || {}, values);
+      req.then(function (res) {
+        busy = false; dirty = false; PF.setClosingConfirm(false); PF.haptic.success();
+        result = res; mode = 'done';
+        paint(); chrome(); try { root.scrollTo(0, 0); } catch (e) { /* bỏ qua */ }
+      }, function (e) { busy = false; onError(e); chrome(); });
+    }
+    function onError(e) {
+      PF.haptic.error();
+      var d = (e && e.data) || {};
+      if (e.status === 401) { sessionErr = e; mode = 'session'; PF.setClosingConfirm(false); paint(); return; }
+      if (cfg.onConflict && cfg.onConflict(e, api)) return;
+      if (e.status === 0) { banner('bad', 'Chưa lưu được', 'Không kết nối được máy chủ. Những gì anh đã nhập vẫn còn nguyên. Kiểm tra mạng rồi bấm ' + cfg.mainText + ' để thử lại.'); return; }
+      if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', (cfg.rateLimitText || 'Anh vừa gửi nhiều lần trong thời gian ngắn nên cần chờ ít phút.') + ' Việc này không bị phạt. Những gì đã nhập vẫn còn, thử lại sau ít phút.'); return; }
+      if (e.status === 402) { banner('bad', 'Cần nâng cấp gói', 'Tài khoản hiện chưa dùng được chức năng này. Xem mục Hồ sơ và gói dịch vụ.'); return; }
+      if (e.status === 422) { key = API.newKey(); banner('warn', 'Nội dung đã đổi sau lần gửi trước', 'Có thể lần gửi trước đã lưu được. Mở danh sách kiểm tra xem đã có chưa; nếu chưa, bấm ' + cfg.mainText + ' lại.'); return; }
+      if (e.status === 409 && e.code === 'in_progress') { banner('warn', 'Lần gửi trước còn đang xử lý', 'Đợi vài giây rồi bấm ' + cfg.mainText + ' lại, hệ thống sẽ không lưu trùng.'); return; }
+      if (e.status === 404) { banner('bad', 'Không tìm thấy', 'Mục này không còn hoặc không thuộc tài khoản của anh.'); return; }
+      if (e.status === 400 && (e.code === 'bad_field' || d.fields || d.field)) { showFieldErrors(d); return; }
+      if (e.status === 400 && e.code === 'required') { showFieldErrors({ fields: [{ field: d.field, reason: 'required' }] }); return; }
+      banner('bad', 'Chưa lưu được', (e.message || 'Có lỗi không rõ') + '. Thử lại sau.');
+    }
+
+    /* ---------- vẽ ---------- */
+    function sectionsHtml() {
+      return cfg.sections.map(function (s) {
+        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + s.fields.map(function (f) { return fieldHtml(f, values[f.name], f); }).join('') + '</div>';
+      }).join('');
+    }
+    function paint() {
+      clearBanner();
+      if (mode === 'loading') { bodyEl.innerHTML = UI.skWrap(UI.skCard(40) + '<div style="height:12px"></div>' + UI.skRows(4, 'tile')); return; }
+      if (mode === 'session') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'form'); return; }
+      if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu'); return; }
+      if (mode === 'done') { bodyEl.innerHTML = cfg.renderDone(result, api); if (cfg.afterDone) cfg.afterDone(result, bodyEl, api); return; }
+      bodyEl.innerHTML = (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '') + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
+      paintPickers(); paintChosen();
+      if (cfg.afterPaint) cfg.afterPaint(bodyEl, api);
+    }
+
+    /* ---------- bộ chọn khách ---------- */
+    function loadClients(silent) {
+      if (!silent) { clients.status = 'loading'; paintPickers(); }
+      API.clients().then(function (r) {
+        clients.items = r.clients || []; clients.status = clients.items.length ? 'ok' : 'empty'; paintPickers();
+      }, function (e) {
+        if (e.status === 401) { sessionErr = e; mode = 'session'; paint(); chrome(); return; }
+        if (silent && clients.status === 'ok') return;   // tải lại ngầm thất bại: giữ danh sách đang có
+        clients.err = e; clients.status = 'error'; paintPickers();
+      });
+    }
+    function paintPickers() {
+      el.querySelectorAll('[data-picker]').forEach(function (box) {
+        var name = box.getAttribute('data-picker'), f = fields[name];
+        if (clients.status === 'loading' || clients.status === 'idle') box.innerHTML = '<div role="status" aria-label="Đang tải danh sách khách">' + UI.sb('70%', 18, 'margin:6px 0') + '</div>';
+        else if (clients.status === 'error') box.innerHTML = UI.note('alert', 'Không tải được danh sách khách. Kiểm tra mạng rồi thử lại. Những gì đã nhập vẫn còn.', true).replace('data-retry', 'data-retry-pick');
+        else if (clients.status === 'empty') box.innerHTML = UI.note('users', 'Chưa có khách nào để chọn. Thêm khách trước, rồi quay lại đây.') + '<a class="tn-btn tn-btn--soft tn-btn--sm" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(16) + 'Thêm khách</a>';
+        else {
+          var cur = values[name];
+          var opts = clients.items.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cur ? ' selected' : '') + '>' + esc((c.name || 'Khách') + (c.phone ? ' · ' + c.phone : '')) + '</option>'; }).join('');
+          if (cur && !clients.items.some(function (c) { return c.id === cur; })) opts += '<option value="' + esc(cur) + '" selected>' + esc(cfg.clientLabel || 'Khách đã chọn') + '</option>';
+          box.innerHTML = '<select id="f-' + name + '" name="' + name + '"><option value="">' + esc(f.placeholder || 'Chọn khách…') + '</option>' + opts + '</select>' +
+            '<div class="tn-fr__hint"><a href="/v2/clients/new" data-go="/clients/new" style="color:var(--c-accent)">+ Thêm khách mới</a></div>';
+        }
+      });
+    }
+
+    /* ---------- bộ chọn căn ---------- */
+    function paintChosen() {
+      el.querySelectorAll('[data-chosen]').forEach(function (box) {
+        var name = box.getAttribute('data-chosen'), f = fields[name], ids = values[name] || [];
+        box.innerHTML = ids.length ? ids.map(function (id) {
+          return UI.chip(labels[id] || 'Căn đã chọn', { on: true, x: true, attrs: 'data-unpick="' + esc(id) + '" data-field="' + name + '" aria-label="Bỏ ' + esc(labels[id] || 'căn') + '"' });
+        }).join('') : '<span class="tn-hint">' + esc(f.emptyText || 'Chưa chọn căn nào') + '</span>';
+      });
+    }
+    function listingLabel(l) { return UI.listingTitle(l); }
+    function pickSheet(name) {
+      var f = fields[name], draft = (values[name] || []).slice();
+      UI.sheet(f.multi ? 'Chọn căn xem' : 'Chọn căn', function (body, sh) {
+        body.innerHTML = '<label class="tn-search">' + I.search(18) + '<input type="search" placeholder="Tìm theo tên, khu vực…" aria-label="Tìm căn" autocomplete="off" data-q></label>' +
+          '<div class="tn-picklist" data-list aria-live="polite"></div>' +
+          (f.multi ? '<div class="sheet__actions" style="margin-top:12px"><button type="button" class="btn btn--primary" data-done>Xong</button></div>' : '');
+        var list = body.querySelector('[data-list]'), q = body.querySelector('[data-q]'), timer = null, seq = 0, items = [];
+        function paintList() {
+          list.innerHTML = '<div class="tn-rows">' + items.map(function (l) {
+            var on = draft.indexOf(l.id) >= 0, sub = [UI.fmtPrice(l.price_vnd) ? UI.fmtPrice(l.price_vnd) + '/tháng' : '', l.district || ''].filter(Boolean).join(' · ');
+            return '<button type="button" class="tn-row" role="' + (f.multi ? 'checkbox' : 'radio') + '" aria-checked="' + on + '" data-id="' + esc(l.id) + '"><span class="tn-chk">' + I.check(14) + '</span><span class="tn-row__lb">' + esc(listingLabel(l)) + (sub ? '<span class="tn-row__sub">' + esc(sub) + '</span>' : '') + '</span></button>';
+          }).join('') + '</div>';
+        }
+        function load() {
+          var my = ++seq;
+          list.innerHTML = UI.skRows(3, 'tile');
+          API.listings({ q: q.value.trim(), limit: 30 }).then(function (r) {
+            if (my !== seq) return;
+            items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; }); items.forEach(function (l) { labels[l.id] = listingLabel(l); });
+            if (!items.length) list.innerHTML = UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+            else paintList();
+          }, function (e) {
+            if (my !== seq) return;
+            list.innerHTML = UI.errorState(e, 'danh sách căn');
+          });
+        }
+        q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 300); });
+        body.addEventListener('click', function (ev) {
+          if (ev.target.closest('[data-retry]')) { PF.haptic.tap(); load(); return; }
+          var row = ev.target.closest('[data-id]');
+          if (row) {
+            var id = row.getAttribute('data-id'); PF.haptic.select();
+            if (f.multi) { var i = draft.indexOf(id); if (i >= 0) draft.splice(i, 1); else draft.push(id); paintList(); }
+            else { values[name] = [id]; clearOne(name); sh.close(); paintChosen(); updateDirty(); }
+            return;
+          }
+          if (ev.target.closest('[data-done]')) { PF.haptic.tap(); values[name] = draft; clearOne(name); sh.close(); paintChosen(); updateDirty(); }
+        });
+        load();
+      });
+    }
+
+    /* ---------- sự kiện ---------- */
+    function onValue(t) {
+      var name = t.name; if (!name || !fields[name]) return;
+      values[name] = t.value;
+      clearOne(name);
+      if (fields[name].type === 'money') {
+        var h = el.querySelector('[data-hint="' + name + '"]'), txt = moneyHint(t.value);
+        if (h) { h.textContent = txt; h.hidden = !txt; }
+      }
+      updateDirty();
+    }
+    el.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input,textarea')) onValue(e.target); });
+    el.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('select,input')) onValue(e.target); });
+    el.addEventListener('click', function (e) {
+      var t = e.target;
+      var chip = t.closest && t.closest('[data-chips] button');
+      if (chip) {
+        var g = chip.parentNode, name = g.getAttribute('data-chips'), v = chip.getAttribute('data-v');
+        values[name] = (values[name] === v && !fields[name].noClear) ? '' : v;
+        g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === values[name])); });
+        PF.haptic.select(); clearOne(name); updateDirty(); return;
+      }
+      var acc = t.closest && t.closest('[data-accept]');
+      if (acc) {
+        var n = acc.getAttribute('data-accept'), val = acc.getAttribute('data-val');
+        values[n] = val;
+        var inp = el.querySelector('[name="' + n + '"]'); if (inp) inp.value = val;
+        var hh = el.querySelector('[data-hint="' + n + '"]'), tx = moneyHint(val); if (hh) { hh.textContent = tx; hh.hidden = !tx; }
+        clearOne(n); PF.haptic.tap(); updateDirty(); return;
+      }
+      var pk = t.closest && t.closest('[data-pick]');
+      if (pk) { PF.haptic.tap(); pickSheet(pk.getAttribute('data-pick')); return; }
+      var un = t.closest && t.closest('[data-unpick]');
+      if (un) {
+        var fn = un.getAttribute('data-field'), id = un.getAttribute('data-unpick');
+        values[fn] = (values[fn] || []).filter(function (x) { return x !== id; });
+        PF.haptic.select(); paintChosen(); updateDirty(); return;
+      }
+      if (t.closest && t.closest('[data-retry-pick]')) { e.stopPropagation(); PF.haptic.tap(); loadClients(); return; }
+      if (t.closest && t.closest('[data-reload]')) { e.stopPropagation(); PF.haptic.tap(); loadEntity(); return; }
+    });
+
+    /* ---------- tải dữ liệu để sửa ---------- */
+    function loadEntity() {
+      mode = 'loading'; paint(); chrome();
+      cfg.load().then(function (r) {
+        if (!alive) return;
+        sub = r.sub || sub; if (r.labels) Object.keys(r.labels).forEach(function (k) { labels[k] = r.labels[k]; });
+        setInitial(r.values); mode = 'form'; paint(); chrome();
+      }, function (e) {
+        if (!alive) return;
+        sessionErr = e; mode = e.status === 401 ? 'session' : 'fatal'; paint(); chrome();
+      });
+    }
+    el.addEventListener('click', function (e) {
+      if (mode === 'fatal' && e.target.closest && e.target.closest('[data-retry]')) { e.stopPropagation(); PF.haptic.tap(); loadEntity(); }
+    }, true);
+
+    /* ---------- giao diện cho form khác dùng (renderDone, onConflict) ---------- */
+    var api = {
+      values: function () { return values; },
+      banner: banner, submit: submit, key: function () { return key; }, newKey: function () { key = API.newKey(); },
+      reset: function () { setInitial(cfg.values || {}); key = API.newKey(); result = null; mode = 'form'; paint(); chrome(); try { root.scrollTo(0, 0); } catch (e) { /* bỏ qua */ } },
+      chrome: chrome, labels: labels
+    };
+
+    /* ---------- khởi động ---------- */
+    if (cfg.clientField) {
+      loadClients();
+    }
+    if (cfg.load) loadEntity(); else paint();
+
+    return {
+      buttons: function () {
+        if (mode === 'form') return { main: { text: cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length), loading: busy } };
+        if (mode === 'done') return cfg.doneButtons ? cfg.doneButtons(result, api) : {};
+        return {};
+      },
+      onShow: function () {
+        PF.setClosingConfirm(dirty && mode === 'form');
+        /* Mỗi lần form hiện lại (vd quay về từ "+ Thêm khách mới") tải lại danh sách khách, giữ lựa chọn hiện tại. */
+        if (cfg.clientField && (clients.status === 'ok' || clients.status === 'empty' || clients.status === 'error')) loadClients(clients.status === 'ok');
+      },
+      onHide: function () { PF.setClosingConfirm(false); },
+      destroy: function () { alive = false; PF.setClosingConfirm(false); },
+      confirmLeave: function (proceed) {
+        if (!dirty || mode !== 'form') { proceed(); return; }
+        PF.confirm('Bỏ những thay đổi chưa lưu?', function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } });
+      }
+    };
+  }
+
+  /* ---------- khối kết quả dùng chung ---------- */
+  function doneCard(icon, acc, title, text, extra) {
+    return '<div class="tn-card tn-done">' + UI.tile(icon, acc, 56, 28) + '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + text + '</p>' : '') + (extra || '') + '</div>';
+  }
+  function kv(rows) {
+    return '<div class="tn-rows" style="margin-top:12px">' + rows.filter(function (r) { return r[1] !== '' && r[1] != null; }).map(function (r) {
+      return '<div class="tn-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>';
+    }).join('') + '</div>';
+  }
+
+  root.TrueNestForms = { create: create, take: take, open: open, moneyParse: moneyParse, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv, reasonText: reasonText };
+})(window);

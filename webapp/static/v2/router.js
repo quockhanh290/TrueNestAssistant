@@ -100,6 +100,16 @@
     if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
   }
 
+  function goBack() {
+    if (stack.length > 1) { PF.historyBack(); return; }
+    if (top().path === '/') return;
+    leave();
+    var old = stack.pop(); drop(old);
+    PF.replace('/', { i: 0 });
+    stack.push(mount('/'));
+    show();
+  }
+
   var App = root.TrueNestApp = {
     route: function (pattern, factory) { routes.push({ c: compile(pattern), factory: factory }); },
     notFound: function (factory) { routes.notFound = { factory: factory }; },
@@ -114,12 +124,18 @@
     },
     /** Quay lại trang vừa đứng; nếu đang ở trang mở thẳng (ngăn xếp 1 trang) thì về trang chính. */
     back: function () {
-      if (stack.length > 1) { PF.historyBack(); return; }
-      if (top().path === '/') return;
+      var cur = top();
+      /* Trang có thay đổi chưa lưu (form) tự hỏi lại trước khi rời: page.confirmLeave(tiếp) gọi `tiếp` khi người dùng đồng ý */
+      if (cur && cur.page && cur.page.confirmLeave) { cur.page.confirmLeave(function () { goBack(); }); return; }
+      goBack();
+    },
+    /** Thay trang đang đứng bằng trang khác (không thêm vào ngăn xếp): dùng sau khi lưu xong form để Back không quay về form cũ. */
+    replace: function (path) {
+      var cur = top(); if (!cur) return App.go(path);
       leave();
       var old = stack.pop(); drop(old);
-      PF.replace('/', { i: 0 });
-      stack.push(mount('/'));
+      PF.replace(path, { i: stack.length });
+      stack.push(mount(path));
       show();
     },
     /** Vẽ lại các nút gốc / nút thay thế của trang đang hiện (gọi khi trạng thái trang đổi, ví dụ đã chọn căn). */

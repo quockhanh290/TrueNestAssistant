@@ -1,0 +1,386 @@
+/* TrueNest v2 - bốn form ghi: thêm/sửa căn, thêm/sửa khách, đặt lịch xem, ghi nhận hoa hồng.
+ * Dựng bằng forms.js (khung form dùng chung) và API ghi ở api2.js. Hợp đồng lệnh ghi: docs/design/api-writes-2026-10-17.md,
+ * đối chiếu với mã thật webapp/api.py và webapp/api_clients_deals.py (khác biệt được ghi ở báo cáo).
+ *   /listings/new           POST /api/listings            { fields }                         MainButton "Lưu căn"
+ *   /listings/:id/edit      PUT  /api/listing/<id>        { fields: chỉ trường đã đổi }      "Lưu thay đổi" (tắt khi chưa đổi)
+ *   /clients/new            POST /api/clients             thân phẳng                         "Lưu khách"
+ *   /clients/:id/edit       PUT  /api/client/<id>         { fields }; ghi chú: POST /api/client/<id>/notes { note }   "Lưu thay đổi"
+ *   /viewings/new           POST /api/viewings            { client_id, listing_ids?, date, time, notes? }   "Đặt lịch"
+ *   /deals/new              POST /api/deals               { client_id, listing_id?, commission_amount, closed_date, notes? }   "Lưu hoa hồng"
+ */
+(function () {
+  'use strict';
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, F = window.TrueNestForms, I = UI.ICON, esc = UI.esc;
+
+  /* ---------- hằng và tiện ích ---------- */
+  var DISTRICTS = ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'];   // = data/locations.json (7 quận)
+  var BEDS = [['0', 'Studio'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
+  var BATHS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
+  var PTYPES = [['studio', 'Studio'], ['apartment', 'Căn hộ'], ['house', 'Nhà'], ['villa', 'Biệt thự'], ['room', 'Phòng']];
+  var FURN = [['full', 'Đầy đủ'], ['basic', 'Cơ bản'], ['empty', 'Không']];
+  var FURN_MAP = { full: 'full', fully_furnished: 'full', basic: 'basic', semi_furnished: 'basic', empty: 'empty', none: 'empty', unfurnished: 'empty' };
+  var URG = [['urgent', 'Gấp'], ['normal', 'Bình thường'], ['low', 'Thấp']];
+  var CSTATUS = [['new', 'Mới'], ['sent', 'Đã gửi tin'], ['pending_viewing', 'Chờ xem'], ['scheduled', 'Đã hẹn'], ['viewed', 'Đã xem'], ['negotiating', 'Đang thương lượng'], ['deposited', 'Đã cọc'], ['contracted', 'Đã ký'], ['rented', 'Đã thuê'], ['cancelled', 'Đã huỷ']];
+
+  function today() { return UI.dayKey(Date.now() / 1000); }   // ngày theo giờ Việt Nam
+  function s(v) { return v == null ? '' : String(v); }
+  function num(v) { var t = String(v).trim().replace(',', '.'); var n = Number(t); return t !== '' && isFinite(n) ? n : String(v).trim(); }
+  function money(v) { return F.moneyParse(v).value; }
+  function districtOpts(extra) {
+    var l = DISTRICTS.slice(); if (extra && l.indexOf(extra) < 0) l.push(extra);
+    return l.map(function (d) { return [d, d]; });
+  }
+  /** Tìm liên kết mở bot trong phản hồi (máy chủ đang bổ sung; tên trường chưa chốt nên dò các khoá có "link"/"url"). */
+  function botLink(res) {
+    function scan(o) {
+      if (!o || typeof o !== 'object') return '';
+      var ks = Object.keys(o);
+      for (var i = 0; i < ks.length; i++) {
+        if (/(link|url)/i.test(ks[i]) && typeof o[ks[i]] === 'string' && /^https:\/\/t\.me\//.test(o[ks[i]]) && /photos_/.test(o[ks[i]])) return o[ks[i]];
+      }
+      return '';
+    }
+    return scan(res) || scan(res && res.listing);
+  }
+  var MISSING = { photos: 'ảnh', price_vnd: 'giá', primary_phone: 'số điện thoại', district: 'khu vực', bedrooms: 'số phòng ngủ', bathrooms: 'số phòng tắm', area_m2: 'diện tích', property_type: 'loại nhà', furnishing: 'nội thất', deposit_months: 'tiền cọc', available_from: 'ngày vào ở', building_name: 'tên toà nhà', description: 'mô tả' };
+  /** Mã trường còn thiếu -> nhãn tiếng Việt; mã lạ thì nói chung, không bao giờ in mã thô. */
+  function missingText(list) {
+    var out = [], other = false;
+    list.forEach(function (c) { if (MISSING[c]) { if (out.indexOf(MISSING[c]) < 0) out.push(MISSING[c]); } else other = true; });
+    if (other) out.push('một số thông tin khác');
+    return out.join(', ');
+  }
+  /** Tên căn được trang trước truyền sang (listing_labels) gắn vào id đã chọn, để chip hiện tên chứ không hiện "Căn đã chọn". */
+  function preLabels(pre) {
+    var o = {}, ids = pre.listing_ids || [];
+    if (typeof pre.listing_labels === 'string') { if (ids[0]) o[ids[0]] = pre.listing_labels; }
+    else if (pre.listing_labels) o = pre.listing_labels;
+    return o;
+  }
+  function pill(text, key) { return UI.pill(text, key); }
+
+  /* ---------- sheet thêm ghi chú (dùng ở form sửa khách và chi tiết khách) ---------- */
+  F.noteSheet = function (clientId, onSaved) {
+    UI.sheet('Thêm ghi chú', function (body, sh) {
+      body.innerHTML = '<div class="field"><label for="n-text">Ghi chú mới (thêm vào cuối, không sửa được ghi chú cũ)</label><textarea id="n-text" rows="4"></textarea></div>' +
+        '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Huỷ</button><button type="button" class="btn btn--primary" data-ok>Lưu ghi chú</button></div>';
+      var ta = body.querySelector('#n-text'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]');
+      body.querySelector('[data-cancel]').addEventListener('click', sh.close);
+      ok.addEventListener('click', function () {
+        var t = ta.value.trim();
+        if (!t) { err.textContent = 'Nhập nội dung ghi chú.'; err.hidden = false; PF.haptic.error(); return; }
+        ok.disabled = true; err.hidden = true; PF.haptic.tap();
+        API.addClientNote(clientId, t).then(function () {
+          PF.haptic.success(); sh.close(); UI.toast('Đã thêm ghi chú'); if (onSaved) onSaved(t);
+        }, function (e) {
+          ok.disabled = false; PF.haptic.error();
+          err.textContent = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Nội dung vẫn còn, bấm Lưu ghi chú để thử lại.' : (e.message || 'Chưa lưu được.');
+          err.hidden = false;
+        });
+      });
+    });
+  };
+
+  /* =================================================================================================
+   * CĂN: thêm / sửa
+   * ================================================================================================= */
+  function listingSections(extraDistrict) {
+    return [
+      { title: 'Cơ bản', fields: [
+        { name: 'price_vnd', label: 'Giá thuê mỗi tháng (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
+        { name: 'property_type', label: 'Loại', type: 'chips', options: PTYPES },
+        { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
+        { name: 'bathrooms', label: 'Số phòng tắm', type: 'chips', options: BATHS },
+        { name: 'area_m2', label: 'Diện tích (m²)', type: 'number', placeholder: 'Ví dụ 78' }
+      ] },
+      { title: 'Vị trí', fields: [
+        { name: 'district', label: 'Khu vực (quận)', type: 'select', required: true, options: districtOpts(extraDistrict), placeholder: 'Chọn quận…' },
+        { name: 'building_name', label: 'Toà nhà', type: 'text', placeholder: 'Ví dụ The Royal Sông Hàn' },
+        { name: 'street', label: 'Đường / địa chỉ', type: 'text' }
+      ] },
+      { title: 'Chi tiết', fields: [
+        { name: 'furnishing', label: 'Nội thất', type: 'chips', options: FURN },
+        { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', placeholder: 'Ví dụ 2' },
+        { name: 'pet_friendly', label: 'Nuôi thú cưng', type: 'chips', options: [['true', 'Được'], ['false', 'Không']] },
+        { name: 'available_from', label: 'Vào ở từ', type: 'date' }
+      ] },
+      { title: 'Liên hệ chủ nhà', fields: [
+        { name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', optional: true, hint: 'Để trống thì dùng số điện thoại của anh.' }
+      ] },
+      { title: 'Mô tả', fields: [
+        { name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }
+      ] }
+    ];
+  }
+  var LISTING_NUMS = { bedrooms: 1, bathrooms: 1, area_m2: 1, deposit_months: 1 };
+  function listingValue(n, v) {
+    if (n === 'price_vnd') return money(v);
+    if (LISTING_NUMS[n]) return num(v);
+    if (n === 'pet_friendly') return v === 'true';
+    return typeof v === 'string' ? v.trim() : v;
+  }
+  function listingBody(values, changed, edit) {
+    var out = {}, names = edit ? changed : Object.keys(values);
+    names.forEach(function (n) {
+      var v = values[n];
+      if (v === '' || v == null) { if (edit && (n === 'building_name' || n === 'street' || n === 'description' || n === 'primary_phone')) out[n] = ''; return; }
+      out[n] = listingValue(n, v);
+    });
+    return edit ? { fields: out } : { fields: out };
+  }
+
+  App.route('/listings/new', function (ctx) {
+    var pre = F.take('/listings/new');
+    return F.create(ctx, {
+      title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', rateLimitText: 'Anh vừa thêm nhiều căn trong một giờ nên cần chờ ít phút.', sections: listingSections().concat([
+        { title: 'Ảnh', fields: [{ name: 'photos_note', type: 'note', icon: 'camera', html: 'Ảnh gửi qua bot sau khi lưu. Căn ở trạng thái <b>chờ ảnh</b> cho tới khi bot nhận ảnh.' }] }
+      ]),
+      values: pre.values || {},
+      build: function (values) { return listingBody(values, null, false); },
+      send: function (body, key) { return API.createListing(body, key); },
+      renderDone: function (res) {
+        var link = botLink(res), missing = res.missing_fields || [], score = Math.round(Number(res.quality_score) || 0);
+        var waiting = res.status === 'pending_info';
+        var steps = UI.sec('Gửi ảnh cho bot') + (link ? UI.rows([
+          '<div class="tn-row">' + UI.numTile(1, 'blue') + '<span class="tn-row__lb">Bấm Gửi ảnh qua bot.</span></div>',
+          '<div class="tn-row">' + UI.numTile(2, 'orange') + '<span class="tn-row__lb">Gửi tất cả ảnh của căn này một lần.</span></div>'
+        ]) : '<div class="tn-card">' + UI.note('camera', 'Chưa có nút Gửi ảnh qua bot. Mở chat với bot và gửi ảnh của căn này.') + '</div>');
+        return F.doneCard('check', 'green', 'Đã lưu căn', waiting ? 'Căn đang <b>chờ ảnh</b> (chưa đăng). Gửi ảnh qua bot để hoàn tất.' : 'Căn đã được đăng.',
+            '<div>' + pill(waiting ? 'Chờ ảnh' : 'Còn trống', waiting ? 'soon' : 'open') + '</div>' +
+            '<p class="tn-hint">Điểm tin hiện tại <b>' + score + '/100</b>' + (missing.length ? ' · còn thiếu: ' + esc(missingText(missing)) : '') + '</p>' +
+            '<button type="button" class="tn-btn tn-btn--quiet" data-again>' + I.plus(16) + 'Thêm căn khác</button>') + (waiting ? steps : '');
+      },
+      afterDone: function (res, body, api) {
+        var again = body.querySelector('[data-again]');
+        if (again) again.addEventListener('click', function () { PF.haptic.tap(); api.reset(); });
+      },
+      doneButtons: function (res) {
+        var link = botLink(res), id = res.id;
+        function view() { App.replace('/listings/' + encodeURIComponent(id)); }
+        if (link && res.status === 'pending_info') return { main: { text: 'Gửi ảnh qua bot', onClick: function () { PF.haptic.tap(); PF.openBotLink(link); } }, secondary: { text: 'Xem căn', onClick: view } };
+        return { main: { text: 'Xem căn', onClick: view } };
+      }
+    });
+  });
+
+  App.route('/listings/:id/edit', function (ctx) {
+    var id = ctx.params.id, original = null;
+    return F.create(ctx, {
+      title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', requireChange: true, showChanged: true,
+      sections: listingSections(), clientField: false,
+      load: function () {
+        return API.listing(id).then(function (d) {
+          original = d;
+          var sections = listingSections(d.district);
+          // thêm quận hiện có nếu nằm ngoài danh sách: sections là hằng nên cập nhật trực tiếp
+          return {
+            sub: UI.listingTitle(d),
+            values: {
+              price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
+              district: s(d.district), building_name: s(d.building_name), street: s(d.address), furnishing: FURN_MAP[d.furnishing] || '',
+              deposit_months: s(d.deposit_months), pet_friendly: d.pet_friendly === true ? 'true' : d.pet_friendly === false ? 'false' : '',
+              available_from: s(d.available_from).slice(0, 10), primary_phone: s(d.phone), description: s(d.description)
+            }
+          };
+        });
+      },
+      build: function (values, changed) { return listingBody(values, changed, true); },
+      send: function (body) { return API.updateListing(id, body.fields); },
+      renderDone: function (res) {
+        var n = (res.updated || []).length;
+        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của căn.' : 'Những giá trị anh nhập giống bản đang có.',
+          res.listing && res.listing.status === 'pending_info' ? '<div>' + pill('Chờ ảnh', 'soon') + '</div>' : '');
+      },
+      doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
+    });
+  });
+
+  /* =================================================================================================
+   * KHÁCH: thêm / sửa
+   * ================================================================================================= */
+  function clientSections(edit) {
+    var need = [
+      { name: 'budget_min', label: 'Ngân sách tối thiểu (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 10tr' },
+      { name: 'budget_max', label: 'Ngân sách tối đa (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 15tr' },
+      { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
+      { name: 'district', label: 'Khu vực (quận)', type: 'select', options: districtOpts(), placeholder: 'Chọn quận…' },
+      { name: 'property_type', label: 'Loại nhà', type: 'chips', options: PTYPES },
+      { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date' },
+      { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: 'Ví dụ: 1 mèo, không nuôi' },
+      { name: 'lease_months', label: 'Thuê bao lâu (tháng)', type: 'number', placeholder: 'Ví dụ 12' },
+      { name: 'requirements_raw', label: 'Yêu cầu khác', type: 'textarea', optional: true, rows: 3, placeholder: 'Ví dụ: gần biển, có chỗ đậu ô tô.' }
+    ];
+    var secs = [
+      { title: 'Liên hệ', fields: [
+        { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan' },
+        { name: 'phone', label: 'Số điện thoại', type: 'tel', optional: true, placeholder: '09xx xxx xxx' }
+      ] },
+      { title: 'Nhu cầu', fields: need },
+      { title: 'Mức khẩn', fields: [{ name: 'urgency', label: 'Mức khẩn', type: 'chips', options: URG, noClear: true }] }
+    ];
+    if (edit) secs.push({ title: 'Trạng thái', fields: [{ name: 'status', label: 'Trạng thái khách', type: 'select', options: CSTATUS, placeholder: 'Chọn…' }] });
+    return secs;
+  }
+  var CLIENT_NUMS = { bedrooms: 1, lease_months: 1 };
+  function clientBody(values, changed, edit) {
+    var out = {}, names = edit ? changed : Object.keys(values);
+    names.forEach(function (n) {
+      var v = values[n], empty = v === '' || v == null;
+      if (empty) { if (edit && n !== 'lease_months' && n !== 'name' && n !== 'urgency' && n !== 'status') out[n] = ''; return; }
+      if (n === 'budget_min' || n === 'budget_max') out[n] = money(v);
+      else if (CLIENT_NUMS[n]) out[n] = num(v);
+      else out[n] = typeof v === 'string' ? v.trim() : v;
+    });
+    return out;
+  }
+
+  App.route('/clients/new', function (ctx) {
+    return F.create(ctx, {
+      title: 'Thêm khách', mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
+      values: { urgency: 'normal' },
+      build: function (values) { return clientBody(values, null, false); },
+      send: function (body, key) { return API.createClient(body, key); },
+      renderDone: function (res) {
+        var c = res.client || {};
+        return F.doneCard('check', 'green', 'Đã lưu khách', esc(c.name || 'Khách mới') + ' đã nằm trong danh sách khách.');
+      },
+      doneButtons: function (res, api) {
+        return { main: { text: 'Xem khách', onClick: function () { App.replace('/clients/' + encodeURIComponent(res.id)); } },
+          secondary: { text: 'Thêm khách khác', onClick: function () { api.reset(); } } };
+      }
+    });
+  });
+
+  App.route('/clients/:id/edit', function (ctx) {
+    var id = ctx.params.id, notes = [];
+    function notesHtml() {
+      return UI.sec('Ghi chú') + '<div class="tn-card tn-text">' + (notes.length ? notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join('') : '<p class="tn-hint">Chưa có ghi chú.</p>') + '</div>' +
+        '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-note>' + I.plus(16) + 'Thêm ghi chú</button></p>';
+    }
+    var page = F.create(ctx, {
+      title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', requireChange: true, showChanged: true, sections: clientSections(true),
+      footer: notesHtml,
+      load: function () {
+        return API.client(id).then(function (c) {
+          notes = c.notes_list || [];
+          return { sub: c.name, values: {
+            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), bedrooms: s(c.bedrooms), district: s(c.district),
+            property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
+            requirements_raw: s(c.requirements_raw), status: s(c.status) } };
+        });
+      },
+      build: function (values, changed) { return { fields: clientBody(values, changed, true) }; },
+      send: function (body) { return API.updateClient(id, body.fields); },
+      renderDone: function (res) {
+        var n = (res.updated || []).length;
+        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị anh nhập giống bản đang có.');
+      },
+      doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
+    });
+    ctx.el.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-note]')) return;
+      PF.haptic.tap();
+      F.noteSheet(id, function (t) { notes = notes.concat([t]); var host = ctx.el.querySelector('[data-note]'); if (host) { var sec = host.closest('p').previousElementSibling; if (sec) sec.innerHTML = notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join(''); } });
+    });
+    return page;
+  });
+
+  /* =================================================================================================
+   * ĐẶT LỊCH XEM
+   * ================================================================================================= */
+  App.route('/viewings/new', function (ctx) {
+    var pre = F.take('/viewings/new'), clientName = pre.client_label || '';
+    var page = F.create(ctx, {
+      title: 'Đặt lịch xem', mainText: 'Đặt lịch', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
+      sections: [
+        { title: 'Khách', fields: [{ name: 'client_id', label: 'Khách', type: 'client', required: true, placeholder: 'Chọn khách…' }] },
+        { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
+        { title: 'Thời gian (giờ Việt Nam)', fields: [
+          { name: 'date', label: 'Ngày', type: 'date', required: true, min: today },
+          { name: 'time', label: 'Giờ', type: 'time', required: true }
+        ] },
+        { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú cho buổi xem', type: 'textarea', optional: true, rows: 3 }] }
+      ],
+      values: { client_id: pre.client_id || '', listing_ids: pre.listing_ids || [] },
+      build: function (v) {
+        var b = { client_id: v.client_id, date: v.date, time: v.time };
+        if (v.listing_ids && v.listing_ids.length) b.listing_ids = v.listing_ids;
+        if (String(v.notes || '').trim()) b.notes = v.notes.trim();
+        return b;
+      },
+      send: function (body, key) {
+        var sel = ctx.el.querySelector('select[name="client_id"]');
+        if (sel && sel.selectedOptions[0]) clientName = sel.selectedOptions[0].text.split(' · ')[0];
+        return API.createViewing(body, key).then(function (r) { r._when = body.date + ' ' + body.time; return r; });
+      },
+      renderDone: function (res) {
+        var warn = (res.warnings || []).length;
+        var d = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(res._when || '');
+        return F.doneCard('calendarPlus', 'purple', 'Đã đặt lịch xem', '', '') +
+          F.kv([['Khách', clientName], ['Ngày', d ? d[3] + '/' + d[2] + '/' + d[1] : ''], ['Giờ', d ? d[4] : '']]) +
+          (warn ? '<div class="tn-banner tn-banner--warn" role="status" data-warn>' + I.alert(20) + '<div class="tn-banner__t"><b>Trùng giờ</b>Có ' + warn + ' buổi xem khác trong khoảng 1 giờ quanh giờ này. Lịch đã được lưu.</div></div>' : '');
+      },
+      afterDone: function (res, body) {
+        var box = body.querySelector('[data-warn] .tn-banner__t'); if (!box) return;
+        API.viewings().then(function (r) {
+          var by = {}; (r.viewings || []).forEach(function (v) { by[v.id] = v; });
+          var lines = (res.warnings || []).map(function (w) { var v = by[w.viewing_id]; return v ? esc((v.client_name || 'Khách') + ' · ' + UI.fmtDateTime(v.scheduled_at)) : ''; }).filter(Boolean);
+          if (lines.length) box.innerHTML = '<b>Trùng giờ</b>Lịch đã được lưu, nhưng gần giờ này anh còn: ' + lines.join('; ') + '.';
+        }, function () { /* giữ câu chung */ });
+      },
+      doneButtons: function (res, api) {
+        return { main: { text: 'Xem lịch xem', onClick: function () { App.replace('/viewings'); } }, secondary: { text: 'Đặt lịch khác', onClick: function () { api.reset(); } } };
+      }
+    });
+    return page;
+  });
+
+  /* =================================================================================================
+   * GHI NHẬN HOA HỒNG
+   * ================================================================================================= */
+  App.route('/deals/new', function (ctx) {
+    var pre = F.take('/deals/new');
+    return F.create(ctx, {
+      title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' },
+      sections: [
+        { title: 'Khách', fields: [{ name: 'client_id', label: 'Khách', type: 'client', required: true, placeholder: 'Chọn khách…' }] },
+        { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Căn đã chốt', type: 'listings', multi: false, optional: true, emptyText: 'Chưa chọn căn (không bắt buộc)' }] },
+        { title: 'Số tiền', fields: [
+          { name: 'commission_amount', label: 'Hoa hồng nhận được (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
+          { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
+        ] },
+        { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú', type: 'textarea', optional: true, rows: 3 }] }
+      ],
+      values: { client_id: pre.client_id || '', listing_id: pre.listing_ids || [], closed_date: today() },
+      build: function (v) {
+        var b = { client_id: v.client_id, commission_amount: money(v.commission_amount) };
+        if (v.listing_id && v.listing_id.length) b.listing_id = v.listing_id[0];
+        if (v.closed_date) b.closed_date = v.closed_date;
+        if (String(v.notes || '').trim()) b.notes = v.notes.trim();
+        return b;
+      },
+      send: function (body, key) { return API.createDeal(body, key); },
+      onConflict: function (e, api) {
+        if (e.status === 409 && e.code === 'duplicate_deal') {
+          api.banner('warn', 'Khoản này đã ghi trước đó', 'Cùng khách và cùng căn đã có khoản hoa hồng trong 30 ngày qua nên không ghi thêm lần nữa. ', '<a href="/v2/deals" data-go="/deals" style="color:var(--c-accent)">Xem hoa hồng ›</a>');
+          return true;
+        }
+        return false;
+      },
+      renderDone: function (res) {
+        var fee = res.fee || {};
+        return F.doneCard('wallet', 'green', 'Đã ghi hoa hồng', 'Khoản này đang <b>chờ trả phí sàn</b>. Chuyển khoản theo hướng dẫn rồi gửi ảnh biên lai cho bot.',
+            '<div>' + pill('Chờ trả phí sàn', 'soon') + '</div>') +
+          F.kv([['Hoa hồng', res.commission_vnd != null ? F.fmtNum(res.commission_vnd) + ' đ' : ''],
+            ['Phí sàn cần chuyển', fee.platform_fee_vnd != null ? F.fmtNum(fee.platform_fee_vnd) + ' đ' : ''],
+            ['Ngân hàng', fee.bank], ['MoMo', fee.momo], ['Nội dung chuyển khoản', fee.transfer_note]]) +
+          (res.client_status === 'rented' ? '<p class="tn-hint" style="margin:10px 4px 0">Khách đã được chuyển sang trạng thái Đã thuê.</p>' : '');
+      },
+      doneButtons: function (res, api) {
+        return { main: { text: 'Xem hoa hồng', onClick: function () { App.replace('/deals'); } }, secondary: { text: 'Ghi khoản khác', onClick: function () { api.reset(); } } };
+      }
+    });
+  });
+})();

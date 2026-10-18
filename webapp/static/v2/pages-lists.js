@@ -78,12 +78,13 @@
   }
   App.route('/clients/:id', function (ctx) {
     var id = ctx.params.id;
-    var loaded = false;
+    var loaded = false, cname = '';
     ctx.el.innerHTML = UI.tnPage('Khách', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
     UI.bindCalls(body);
     UI.load(body, function () { return API.client(id); }, function (c) {
       var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.district);
+      cname = c.name || '';
       var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t"><h1>' + esc(c.name || 'Khách') + '</h1>' +
         '<div class="tn-id__pills">' + clientStatusPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
@@ -121,18 +122,33 @@
         var sub = [titles.length > 1 ? '+' + (titles.length - 1) + ' căn khác' : '', clean(v.notes)].filter(Boolean).join(' · ');
         return UI.row({ time: UI.splitDT(v.scheduled_at), label: label, sub: sub, pill: UI.pill(st[0], st[1]) });
       }));
+      h += UI.sec('Thao tác') + UI.rows([
+        UI.row({ btn: 'data-act="viewing"', icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch xem' }),
+        UI.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin khách' }),
+        UI.row({ btn: 'data-act="note"', icon: 'doc', acc: 'blue', label: 'Thêm ghi chú' }),
+        UI.row({ btn: 'data-act="deal"', icon: 'wallet', acc: 'green', label: 'Ghi nhận hoa hồng' })
+      ]);
       return h;
     }, { what: 'thông tin khách', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
+    ctx.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var act = b.getAttribute('data-act'), F = window.TrueNestForms;
+      PF.haptic.tap();
+      if (act === 'viewing') F.open('/viewings/new', { client_id: id, client_label: cname });
+      else if (act === 'deal') F.open('/deals/new', { client_id: id, client_label: cname });
+      else if (act === 'note') F.noteSheet(id, function () { UI.toast('Đã thêm ghi chú'); });
+    });
     return {
       buttons: function () {
-        return loaded ? { main: { text: 'Căn hợp với khách', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } } } : {};
+        return loaded ? { main: { text: 'Căn hợp với khách', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } },
+          secondary: { text: 'Đặt lịch xem', onClick: function () { window.TrueNestForms.open('/viewings/new', { client_id: id, client_label: cname }); } } } : {};
       }
     };
   });
 
   /* ---------- Lịch xem ---------- */
   App.route('/viewings', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Lịch xem', '<div data-list></div>');
+    ctx.el.innerHTML = UI.tnPage('Lịch xem', '<p style="margin:12px 4px 0"><a class="tn-btn tn-btn--soft" href="/v2/viewings/new" data-go="/viewings/new">' + I.plus(16) + 'Đặt lịch xem</a></p><div data-list></div>');
     var list = ctx.el.querySelector('[data-list]');
     UI.load(list, function () { return API.viewings(); }, function (data) {
       var vs = (data.viewings || []).slice().sort(function (a, b) { return Number(a.scheduled_at) - Number(b.scheduled_at); });
@@ -169,8 +185,7 @@
       return h;
     }, {
       what: 'lịch xem', skeleton: listSkeleton(3, 4, 'time'),
-      empty: UI.emptyState('calendar', 'Chưa có lịch xem sắp tới', 'Đặt lịch từ thẻ căn hoặc từ trang chi tiết căn.',
-        '<a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>')
+      empty: UI.emptyState('calendar', 'Chưa có lịch xem sắp tới', 'Bấm Đặt lịch xem ở trên, hoặc đặt từ thẻ căn.')
     });
     return { buttons: function () { return {}; } };
   });
@@ -191,7 +206,7 @@
     });
   }
   App.route('/deals', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Hoa hồng', '<div data-list></div>');
+    ctx.el.innerHTML = UI.tnPage('Hoa hồng', '<p style="margin:12px 4px 0"><a class="tn-btn tn-btn--soft" href="/v2/deals/new" data-go="/deals/new">' + I.plus(16) + 'Ghi nhận hoa hồng</a></p><div data-list></div>');
     var list = ctx.el.querySelector('[data-list]');
     UI.load(list, function () { return API.deals(); }, function (data) {
       var closed = data.closed || [], pending = data.negotiating || [];
@@ -199,7 +214,7 @@
       // paid = môi giới đã trả 20% phí sàn cho TrueNest (admin duyệt biên lai), KHÔNG phải đã nhận hoa hồng từ chủ nhà (received_at chưa có).
       var label = 'Hoa hồng các deal đã trả phí sàn · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
       var h = '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
-      if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Giao dịch được ghi nhận qua bot sẽ hiện ở đây.');
+      if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
       h += '<div class="tn-tiles tn-tiles--2" style="margin-top:8px">' +
         UI.statTile({ icon: 'check', acc: 'green', label: 'Đã trả phí sàn', value: closed.length, hint: 'hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
         UI.statTile({ icon: 'clock', acc: 'orange', label: 'Còn nợ phí sàn', value: pending.length, hint: 'hoa hồng ' + UI.fmtMoney(sumMoney(pending)) }) + '</div>';
@@ -209,7 +224,7 @@
       return h;
     }, {
       what: 'hoa hồng', skeleton: UI.skWrap(UI.skCard(40) + gap(UI.skTiles(2)) + gap(UI.skRows(4, 'av'))),
-      empty: UI.emptyState('wallet', 'Chưa có giao dịch', 'Giao dịch được ghi nhận qua bot sẽ hiện ở đây.'),
+      empty: UI.emptyState('wallet', 'Chưa có giao dịch', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.'),
       onData: function (data) {
         var chart = list.querySelector('[data-chart]'); if (!chart) return;
         UI.load(chart, function () { return monthSeries(data); }, function (series) {

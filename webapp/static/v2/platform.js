@@ -171,6 +171,14 @@
     }
     return false;
   }
+  /** Mở liên kết t.me (vd deep link bot ?start=photos_<mã căn>). Trong Telegram: openTelegramLink (Bot API 6.1) rồi openLink; ngoài Telegram: tab mới. */
+  function openBotLink(url) {
+    var t = tg(); if (!url) return false;
+    if (inTelegram() && t.openTelegramLink && since('6.1')) { safe(function () { t.openTelegramLink(url); }); return true; }
+    if (inTelegram() && t.openLink) { safe(function () { t.openLink(url); }); return true; }
+    root.open(url, '_blank', 'noopener');
+    return true;
+  }
   function openTel(phone) {
     var p = String(phone || '').replace(/[^\d+]/g, '');
     if (!p) return false;
@@ -213,6 +221,6 @@
     applyTheme: applyTheme,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm,
-    close: close, absUrl: absUrl, openLink: openLink, openTelegramShare: openTelegramShare, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, openTelegramShare: openTelegramShare, openBotLink: openBotLink, openTel: openTel
   };
 })(window);

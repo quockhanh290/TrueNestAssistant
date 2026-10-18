@@ -10,7 +10,7 @@ Tài liệu nền: `docs/research/tma-design-2026-10-17.md` (viết tắt "tài 
 
 1. Bỏ thanh tab dưới. Một **trang chính** gồm ba phần: "Hôm nay", ba lối tắt, rồi danh sách các mục dạng dòng có mũi tên `›`. Mỗi mục dẫn vào một trang con; trang con dẫn vào trang chi tiết. Quay lại hoàn toàn nhờ nút Quay lại của Telegram.
 2. Kiểm kê được **28 điểm đến** gom thành **9 nhóm** (mục 2). Thanh tab chỉ chứa 4–5 mục nên 20 điểm đến không có chỗ; trang chính chứa được cả 28 (qua 9 dòng: 7 mục và 2 dòng phụ).
-3. Mọi hành động thường dùng (13 hành động, mục 3.3) cách trang chính **tối đa 2 chạm**, trừ Căn hợp với khách (3 chạm, vi phạm; xem mục 12). Ba hành động ít dùng (sửa căn, sửa bài đăng, ghi chú khách) là 3 chạm.
+3. Mọi hành động thường dùng (13 hành động, mục 3.3) cách trang chính **tối đa 2 chạm**, trừ Căn hợp với khách (3 chạm, vi phạm; xem mục 12). Ba hành động sửa căn, sửa khách và thêm ghi chú cho khách là **ngoại lệ 3 chạm do chủ dự án quyết ngày 18/10/2026** (không phải tồn đọng chưa làm); bài đăng cũng 3 chạm.
 4. Cái giá phải trả: chuyển giữa hai mục cùng cấp (Căn hộ sang Khách) mất 2 chạm thay vì 1. Tôi bù bằng lối tắt chéo (mục 6). **Tần suất chuyển mục chưa có dữ liệu** (mục 8.3), nên đây là đánh đổi có chủ đích, chưa phải đã chứng minh.
 5. Phần "Hôm nay" dựng được một phần bằng API đã có; **hai trong ba khối thiếu API đúng nghĩa** (mục 4).
 6. Phải sửa luật A3 trong `CLAUDE.md` (mục 9): luật hiện tại giả định có tab dưới.
@@ -101,7 +101,8 @@ Trang chính (hub)                     /v2/                     startapp=h
 ├─ Khách                              /v2/clients              c
 │   ├─ Chi tiết khách                 /v2/clients/<id>         c_<id>
 │   │   ├─ Căn hợp với khách          /v2/clients/<id>/matches
-│   │   └─ Sửa khách / ghi chú
+│   │   ├─ Sửa khách                  /v2/clients/<id>/edit
+│   │   └─ Thêm ghi chú (sheet), Đặt lịch xem, Ghi nhận hoa hồng (mở form có khách điền sẵn)
 │   └─ Thêm khách                     /v2/clients/new          new_c
 ├─ Lịch xem                           /v2/viewings             v
 │   └─ Đặt lịch xem                   /v2/viewings/new         new_v
@@ -151,8 +152,14 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 11 | Xem hoa hồng tháng này | Hoa hồng | 1 |
 | 12 | Trả lời yêu cầu liên broker | Liên kết broker (huy hiệu số đang chờ), rồi bấm yêu cầu | 2 |
 | 13 | Căn hợp với một khách | Khách, rồi thẻ khách, rồi MainButton "Căn hợp với khách" | 3 |
+| 14 | Thêm căn (form web) | Lối tắt "Thêm căn", điền, MainButton "Lưu căn" | 1 chạm tới form |
+| 15 | Sửa một căn | Căn hộ, thẻ căn, dòng "Sửa thông tin căn" | 3 |
+| 16 | Sửa một khách | Khách, thẻ khách, dòng "Sửa thông tin khách" | 3 |
+| 17 | Đặt lịch xem cho một khách | Khách, thẻ khách, nút phụ "Đặt lịch xem" (hoặc lối tắt ở trang chính, chọn khách trong form) | 1 từ lối tắt; 3 từ thẻ khách |
+| 18 | Ghi nhận hoa hồng | Hoa hồng, nút "Ghi nhận hoa hồng" | 2 |
+| 19 | Thêm ghi chú cho khách | Khách, thẻ khách, dòng "Thêm ghi chú" | 3 |
 
-Ít dùng, 3 chạm: sửa căn (Căn hộ, thẻ, Sửa), mở/sửa bài đăng, thêm ghi chú cho khách (Khách, thẻ, ô ghi chú). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
+Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
 **Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
 
@@ -192,16 +199,23 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Căn hộ (danh sách) | `/v2/listings` | `l` | hiện | ẩn. Khi đang chọn nhiều căn: "Gửi N căn cho khách" | ẩn |
 | Chi tiết căn | `/v2/listings/<id>` | `l_<id>` | hiện | "Gửi cho khách" | "Đặt lịch xem" |
 | Sửa căn | `.../<id>/edit` | không | hiện | "Lưu thay đổi" (tắt khi chưa đổi gì) | ẩn |
+| Sửa căn, đã lưu | cùng trang | không | hiện | "Xong" | ẩn |
 | Thêm căn | `/v2/listings/new` | `new_l` | hiện | "Lưu căn" | ẩn |
+| Thêm căn, đã lưu (chờ ảnh) | cùng trang | không | hiện | "Gửi ảnh qua bot" (khi máy chủ trả liên kết; thiếu thì "Xem căn") | "Xem căn"; nút trong nội dung "Thêm căn khác" |
 | Bài đăng | `/v2/listings/<id>/post` | không | hiện | ẩn (chưa có lưu) | "Sao chép" |
 | Khách (danh sách) | `/v2/clients` | `c` | hiện | ẩn | ẩn |
 | Chi tiết khách | `/v2/clients/<id>` | `c_<id>` | hiện | "Căn hợp với khách" | "Đặt lịch xem" |
 | Căn hợp với khách | `.../<id>/matches` | không | hiện | "Gửi N căn đã chọn" | ẩn |
-| Thêm/sửa khách | `/v2/clients/new` | `new_c` | hiện | "Lưu khách" | ẩn |
+| Thêm khách | `/v2/clients/new` | `new_c` | hiện | "Lưu khách" | ẩn |
+| Thêm khách, đã lưu | cùng trang | không | hiện | "Xem khách" | "Thêm khách khác" |
+| Sửa khách | `.../clients/<id>/edit` | không | hiện | "Lưu thay đổi" (tắt khi chưa đổi gì) | ẩn |
+| Sửa khách, đã lưu | cùng trang | không | hiện | "Xong" | ẩn |
 | Lịch xem | `/v2/viewings` | `v` | hiện | ẩn | ẩn |
 | Đặt lịch xem | `/v2/viewings/new` | `new_v` | hiện | "Đặt lịch" | ẩn |
+| Đặt lịch xem, đã lưu | cùng trang | không | hiện | "Xem lịch xem" | "Đặt lịch khác" |
 | Hoa hồng | `/v2/deals` | `d` | hiện | ẩn | ẩn |
 | Ghi nhận hoa hồng | `/v2/deals/new` | không | hiện | "Lưu hoa hồng" | ẩn |
+| Ghi nhận hoa hồng, đã lưu | cùng trang | không | hiện | "Xem hoa hồng" | "Ghi khoản khác" |
 | Trang đã chia sẻ | `/v2/shares` | `s` | hiện | ẩn | ẩn |
 | Liên kết broker | `/v2/xbroker` | `x` | hiện | ẩn | ẩn |
 | Đề xuất căn | `/v2/xbroker/<id>` | `x_<id>` | hiện | ẩn (chỉ xem) | ẩn |
@@ -248,7 +262,7 @@ Mockup: `nav-mockups/04-list-states.html`, ảnh `04-list-states.png` và `04-st
 | Trạng thái | Hiển thị | Hành động | Lời |
 |---|---|---|---|
 | Đang tải | 3 thẻ xám nhấp nháy (skeleton) đúng hình thẻ; ô tìm vẫn hiện. Tắt nhấp nháy khi `prefers-reduced-motion` | không | không chữ |
-| Rỗng | Icon + tiêu đề + một câu chỉ cách thêm | Nút thêm đúng mục ("Thêm căn", "Thêm khách"...) | "Chưa có căn nào" / "Thêm căn đầu tiên bằng cách gửi tin cho bot, hoặc nhập trực tiếp tại đây." |
+| Rỗng | Icon + tiêu đề + một câu chỉ cách thêm | Nút thêm đúng mục ("Thêm căn", "Thêm khách"...) | "Chưa có căn nào" / "Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot." |
 | Lỗi mạng | Icon cảnh báo + câu nói rõ cái gì xảy ra | "Thử lại" (gọi lại cùng API) | "Không tải được danh sách" / "Kiểm tra kết nối mạng rồi thử lại. Dữ liệu của bạn không bị mất." |
 | Hết phiên (401) | Icon khoá + hướng dẫn | **Không có nút Thử lại** (xem dưới) | "Phiên đã hết hạn" / "Đóng ứng dụng bằng nút X ở góc trên, rồi mở lại từ bot." |
 

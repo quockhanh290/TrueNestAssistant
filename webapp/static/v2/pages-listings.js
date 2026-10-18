@@ -37,35 +37,8 @@
       if (!UI.callPhone(d.phone)) UI.toast('Căn này chưa có số chủ nhà');
     }, function (er) { if (done) done(); UI.toast(er.message || 'Không lấy được số chủ nhà'); });
   }
-  function bookSheet(id, title) {
-    var head = '<p class="row-card__sub" style="margin-bottom:var(--s-3)">' + esc(title) + '</p>';
-    UI.sheet('Đặt lịch xem', function (body, sh) {
-      body.innerHTML = head + UI.skeleton(2, 56);
-      API.clients().then(function (data) {
-        var clients = data.clients || [];
-        if (!clients.length) { body.innerHTML = head + UI.msg('users', 'Chưa có khách nào', 'Thêm khách trước khi đặt lịch xem.'); return; }
-        body.innerHTML = head +
-          '<div class="field"><label for="b-client">Khách</label><select id="b-client">' +
-          clients.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
-          '<div class="field"><label for="b-when">Thời gian</label><input type="datetime-local" id="b-when"></div>' +
-          '<div class="field"><label for="b-note">Ghi chú</label><textarea id="b-note" rows="2"></textarea></div>' +
-          '<p class="form-error" id="b-err" role="alert" hidden></p>' +
-          '<div class="sheet__actions"><button type="button" class="btn" id="b-cancel">Huỷ</button><button type="button" class="btn btn--primary" id="b-ok">Đặt lịch</button></div>';
-        body.querySelector('#b-cancel').addEventListener('click', sh.close);
-        body.querySelector('#b-ok').addEventListener('click', function () {
-          var sel = body.querySelector('#b-client'), when = body.querySelector('#b-when').value, err = body.querySelector('#b-err'), btn = this;
-          var ts = when ? Math.floor(new Date(when).getTime() / 1000) : NaN;
-          if (!isFinite(ts)) { err.textContent = 'Chọn thời gian xem.'; err.hidden = false; return; }
-          btn.disabled = true; err.hidden = true;
-          API.createViewing({
-            client_id: sel.value, client_name: sel.options[sel.selectedIndex].text, listing_ids: [id],
-            scheduled_at: ts, notes: body.querySelector('#b-note').value.trim()
-          }).then(function () { PF.haptic.success(); sh.close(); UI.toast('Đã đặt lịch xem'); },
-            function (e) { btn.disabled = false; PF.haptic.error(); err.textContent = e.message || 'Không đặt được lịch.'; err.hidden = false; });
-        });
-      }, function (e) { body.innerHTML = head + UI.errorState(e, 'danh sách khách'); });
-    });
-  }
+  /** Đặt lịch xem: mở form đặt lịch với căn này điền sẵn (form chọn khách, ngày, giờ). */
+  function bookSheet(id, title) { window.TrueNestForms.open('/viewings/new', { listing_ids: [id], listing_labels: title }); }
 
   /* ---------- danh sách (theo UI/mock3-listings-2026-10-17.html) ---------- */
   var QUICK = [
@@ -195,7 +168,7 @@
         var filtered = activeChips().length > 0 || state.q.trim();
         listEl.innerHTML = filtered
           ? UI.emptyState('search', 'Không có căn nào khớp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.')
-          : UI.emptyState('building', 'Chưa có căn nào', 'Thêm căn đầu tiên bằng cách gửi tin cho bot, hoặc nhập trực tiếp tại đây.',
+          : UI.emptyState('building', 'Chưa có căn nào', 'Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot.',
             '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">' + I.plus(16) + 'Thêm căn</a>');
       } else {
         listEl.innerHTML = '<div class="tn-list">' + items.map(UI.listingCard).join('') +
@@ -332,7 +305,7 @@
         UI.donut({ segs: [{ key: scoreKey, v: score }, { key: 'rest', v: Math.max(100 - score, 0) }], center: score, centerLabel: '/100', aria: 'Điểm chất lượng tin ' + score + ' trên 100' }) +
         '<div class="tn-legend"><b>' + (miss ? 'Còn thiếu' : 'Tin đã đầy đủ') + '</b>' + (miss ? '<span class="tn-hint">' + esc(miss) + '</span>' : '') + '</div></div>';
 
-      h += UI.sec('Bài đăng') + UI.rows([UI.row({ to: '/listings/' + eid + '/post', icon: 'doc', acc: 'blue', label: 'Bài đăng cho khách', val: d.has_post ? 'Đã có' : 'Chưa có' })]);
+      h += UI.sec('Bài đăng') + UI.rows([UI.row({ to: '/listings/' + eid + '/post', icon: 'doc', acc: 'blue', label: 'Bài đăng cho khách', val: d.has_post ? 'Đã có' : 'Chưa có' }), UI.row({ to: '/listings/' + eid + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin căn' })]);
       h += UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div>';
       return h;
     }
