@@ -166,17 +166,20 @@ def _parse_s2c_cb(data):
 
 
 def _candidates(uid, client_id):
-    """Pro: auto-matched; free: broker's active listings (like match flow)."""
+    """Pro: auto-match; free: only the shared sendable inventory rule."""
     c = db.get_client(client_id)
     if c and db.gate.requires_tier(uid, "auto_match"):
-        matches = [item["listing"] for item in matching.client_matches(
-            uid, c, limit=8)["items"]]
+        matches = []
+        for item in matching.client_matches(uid, c, limit=8)["items"]:
+            row = dict(item["listing"])
+            row["warning_label"] = item["warning_label"]
+            matches.append(row)
         if matches:
             return matches, True
-    listings = db.search_listings(uid, {"status": "active"}, limit=10)
-    if not listings:
-        listings = [l for l in db.list_broker_listings(uid, limit=10)
-                    if l.get("status") not in ("deleted", "draft")]
+    listings = [dict(row) for row in db.list_broker_listings(uid, limit=1_000_000)
+                if matching.is_sendable(row)]
+    for row in listings:
+        row["warning_label"] = matching.warning_label(row)
     return listings[:10], False
 
 
@@ -214,8 +217,10 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     for l in listings:
         mark = "✅" if l["id"] in sel else "⬜"
         brief = listing_line(l).splitlines()[0]
+        warning = (l.get("warning_label") or matching.warning_label(l))
+        prefix = f"{warning} " if warning else ""
         kb.append([InlineKeyboardButton(
-            f"{mark} {brief[:52]}",
+            f"{mark} {prefix}{brief[:52]}",
             callback_data=f"send2client:toggle:{l['id']}")])
     kb.append([InlineKeyboardButton("✅ Xong, tạo tin nhắn",
                                     callback_data="send2client:done")])

@@ -38,7 +38,11 @@ FRESHNESS_TIERS = (
 OLD_TIER = ("🔴", "Rất cũ", 0.5)       # 30 .. STALE_AFTER_DAYS inclusive
 STALE_TIER = ("⛔", "Quá cũ", 0.0)
 
-SENDABLE_STATUSES = ("submitted", "active")  # ``active`` is legacy data.
+UNCERTAIN_STATUS = "uncertain"
+# This is intentionally one shared, user-facing string.  Both bot paths and
+# mini-app responses use it instead of maintaining separate translations.
+UNCERTAIN_WARNING_LABEL = "⚠️ Chưa xác nhận còn trống."
+SENDABLE_STATUSES = ("submitted", UNCERTAIN_STATUS, "active")
 DRAFT_STATUSES = ("draft", "pending_info")
 
 
@@ -84,6 +88,18 @@ def _above_budget_floor(listing, client):
         return True
     price = _parsed_number(listing, "price_vnd")
     return price is not None and price >= minimum * MIN_BUDGET_FLOOR
+
+
+def is_sendable(listing):
+    """Whether a listing can be offered to a client (including legacy rows)."""
+    return (listing or {}).get("status") in SENDABLE_STATUSES
+
+
+def warning_label(listing):
+    """Availability warning shown for a sendable-but-uncertain listing."""
+    if (listing or {}).get("status") == UNCERTAIN_STATUS:
+        return UNCERTAIN_WARNING_LABEL
+    return None
 
 
 def freshness(listing, now=None):
@@ -173,7 +189,7 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
         if listing.get("status") in DRAFT_STATUSES:
             out["hidden_draft_count"] += 1
             continue
-        if listing.get("status") not in SENDABLE_STATUSES:
+        if not is_sendable(listing):
             continue
         info = freshness(listing, now)
         if info["stale"] and not include_stale:
@@ -181,12 +197,15 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
             out["hidden_stale_ids"].append(listing["id"])
             continue
         raw = raw_score(listing, client, now=now)
-        candidates.append({"listing": listing, "score": min(100.0, round(raw, 1)),
+        candidates.append({"listing": listing, "score": score(listing, client, now=now),
                            "raw_score": raw, "freshness": info,
+                           "warning_label": warning_label(listing),
                            "_kw": _keyword_hits(listing, keywords)})
-    # Rank on the uncapped score; ties: keywords the broker typed, then the
-    # freshest, then more photos, then id (deterministic).
+    # Confirmed inventory always precedes uncertain inventory.  Within each
+    # status group rank on the uncapped score; ties: typed keywords, freshness,
+    # photo count, then id (deterministic).
     candidates.sort(key=lambda item: (
+        item["listing"].get("status") == UNCERTAIN_STATUS,
         -item["raw_score"], -item["_kw"], item["freshness"]["age_days"],
         -len(item["listing"].get("photo_file_ids") or []), item["listing"]["id"]))
     for item in candidates:
@@ -227,7 +246,7 @@ def listing_clients(broker_id, listing, limit=20, *, now=None):
     if row.get("status") in DRAFT_STATUSES:
         out["listing_hidden"] = "draft"
         return out
-    if row.get("status") not in SENDABLE_STATUSES:
+    if not is_sendable(row):
         out["listing_hidden"] = "status"
         return out
     info = freshness(row, now)
@@ -244,8 +263,9 @@ def listing_clients(broker_id, listing, limit=20, *, now=None):
             out["hidden_budget_floor_count"] += 1
             continue
         raw = raw_score(row, client, now=now)
-        items.append({"client": client, "score": min(100.0, round(raw, 1)),
-                      "raw_score": raw, "freshness": info})
+        items.append({"client": client, "score": score(row, client, now=now),
+                      "raw_score": raw, "freshness": info,
+                      "warning_label": warning_label(row)})
     items.sort(key=lambda item: (-item["raw_score"], item["client"]["id"]))
     out["total"] = len(items)
     out["items"] = items if limit is None else items[:max(0, int(limit))]

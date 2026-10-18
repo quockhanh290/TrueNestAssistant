@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
+import db.matching as matching  # noqa: E402
 import db.today as today  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
@@ -229,51 +230,49 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
 
 
 def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
-    """R1: the same cross-broker scorer powers the broker's own inventory."""
-    import feat_match
+    """Return the shared matcher result, enriched for the mini-app cards."""
     client = db.get_client(client_id)
     if not client or client.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
-    rows = [row for row in db.list_broker_listings(broker_id, limit=10000,
-                                                    offset=0)
-            if row.get("status") != "deleted"]
-    eligible, failed = feat_match.filter_hard_criteria(rows, client)
-    stale = 0
-    candidates = []
-    for row in eligible:
-        age, _emoji, label, mult, tier = freshness_info(row)
-        if tier == "stale" and not include_stale:
-            stale += 1
-            continue
-        candidates.append((row, round(feat_match.score_match(row, client) * mult, 1),
-                           int(age), label))
-    candidates.sort(key=lambda x: x[1], reverse=True)
+    result = matching.client_matches(
+        broker_id, client, include_stale=include_stale, limit=limit)
     items = []
-    for row, score, age, label in candidates[:limit]:
+    for candidate in result["items"]:
+        row = candidate["listing"]
         item = listing_summary(row)
-        item.update({"match_score": score,
+        item.update({"match_score": candidate["score"],
                      "savings_vnd": max(0, (client.get("budget_max") or 0) -
                                         (item.get("price_vnd") or 0)),
-                     "age_days": age, "freshness_label": label})
+                     "age_days": candidate["freshness"]["age_days"],
+                     "freshness_label": candidate["freshness"]["label"],
+                     "warning_label": candidate["warning_label"]})
         items.append(item)
     wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "district", "property_type")
     return {"client": {k: client.get(k) for k in wanted}, "items": items,
-            "total": len(candidates),
-            "hidden": {"hard": failed, "stale": stale}}, 200
+            "total": result["total"], "include_stale": include_stale,
+            "hidden_draft_count": result["hidden_draft_count"],
+            "hidden_stale_count": result["hidden_stale_count"],
+            "hidden_budget_floor_count": result["hidden_budget_floor_count"],
+            "hidden": {"hard": [], "stale": result["hidden_stale_count"]}}, 200
 
 
 def get_listing_clients(broker_id, listing_id, limit=20):
-    import feat_match
     row = db.get_listing(listing_id)
     if not row or row.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
-    clients = [c for c in db.list_clients(broker_id, limit=10000)
-               if c.get("status") not in db.CLOSED_CLIENT_STATUSES]
-    items = [{"id": c["id"], "name": c.get("name") or "", "status": c.get("status"),
-              "urgency": c.get("urgency"),
-              "match_score": round(feat_match.score_match(row, c), 1)} for c in clients]
-    items.sort(key=lambda x: x["match_score"], reverse=True)
-    return {"count": len(items), "items": items[:limit]}, 200
+    result = matching.listing_clients(broker_id, row, limit=limit)
+    items = [{"id": candidate["client"]["id"],
+              "name": candidate["client"].get("name") or "",
+              "status": candidate["client"].get("status"),
+              "urgency": candidate["client"].get("urgency"),
+              "match_score": candidate["score"],
+              "warning_label": candidate["warning_label"]}
+             for candidate in result["items"]]
+    return {"count": result["total"], "total": result["total"],
+            "items": items, "include_stale": False,
+            "hidden_draft_count": result["hidden_draft_count"],
+            "hidden_stale_count": result["hidden_stale_count"],
+            "hidden_budget_floor_count": result["hidden_budget_floor_count"]}, 200
 
 
 def get_listing(broker_id, listing_id):
@@ -679,7 +678,6 @@ def get_propose(broker_id, request_id):
     Returns request info, slot status, and own inventory scored by match.
     """
     import time
-    import feat_match
 
     req = db.get_propose_request(request_id)
     if not req:
@@ -693,7 +691,8 @@ def get_propose(broker_id, request_id):
     existing = db.get_propose_response(request_id, broker_id)
     already_submitted = existing["listing_ids"] if existing else []
 
-    # Build client requirements dict for score_match
+    # The request is deliberately shaped like a client for the one shared
+    # matching rule used by bot notifications and this web proposal screen.
     client = {
         "budget_min": req.get("budget_min"),
         "budget_max": req.get("budget_max"),
@@ -702,52 +701,28 @@ def get_propose(broker_id, request_id):
         "property_type": req.get("property_type"),
     }
 
-    # Score own inventory — hard-filtered FIRST by the lead's hard criteria
-    # (Khanh 2026-10-16: no bypass, prevents irrelevant submissions).
-    # Then freshness-filtered: >30-day listings are excluded like a hard
-    # filter; 7-30 day listings get a match-score multiplier (Khanh 2026-10-16).
-    rows = [row for row in db.list_broker_listings(broker_id, limit=200,
-                                                    offset=0)
-            if row.get("status") != "deleted"]
-    eligible, failed_summary = feat_match.filter_hard_criteria(rows, client)
-    fresh_rows, stale_ids = [], []
-    for r in eligible:
-        age_days, emoji, flabel, mult, tier = freshness_info(r, now)
-        if tier == "stale":
-            stale_ids.append(r["id"])
-            continue
-        fresh_rows.append((r, age_days, emoji, flabel, mult))
-    if stale_ids:
-        failed_summary["stale"] = {
-            "count": len(stale_ids),
-            "label": "Quá cũ (>60 ngày)",
-        }
+    result = matching.responder_candidates(broker_id, client, now=now)
     scored = []
-    for r, age_days, emoji, flabel, mult in fresh_rows:
-        try:
-            ms = feat_match.score_match(r, client)
-        except Exception:
-            ms = 0
-        ms = round(ms * mult, 1)
+    for candidate in result["items"]:
+        r = candidate["listing"]
         p = master_schema.normalize_parsed(r.get("parsed") or {})
         photo_count = len(r.get("photo_file_ids") or [])
         qs, missing_detailed, potential = master_schema.quality_breakdown(
             p, photo_count)
         item = listing_summary(r)
-        item["match_score"] = ms
+        item["match_score"] = candidate["score"]
         item["quality_score"] = qs
-        item["age_days"] = round(age_days, 1)
-        item["freshness_emoji"] = emoji
-        item["freshness_label"] = flabel
-        item["freshness_mult"] = mult
+        item["age_days"] = candidate["freshness"]["age_days"]
+        item["freshness_emoji"] = candidate["freshness"]["emoji"]
+        item["freshness_label"] = candidate["freshness"]["label"]
+        item["freshness_mult"] = candidate["freshness"]["multiplier"]
+        item["warning_label"] = candidate["warning_label"]
         # Detailed quality info for improvement suggestions (Khanh 2026-10-16)
         item["quality_missing"] = [
             {"label": label, "weight": w} for label, w in missing_detailed
         ]
         item["potential_score"] = potential
         scored.append(item)
-    scored.sort(key=lambda x: x["match_score"], reverse=True)
-
     # Releasing is an explicit POST action.  Keep slot_released for clients
     # that already consume this response shape; a GET never changes it.
     can_release = bool(has_slot and not already_submitted and not scored
@@ -770,9 +745,15 @@ def get_propose(broker_id, request_id):
         "propose_cooldown_until": db.get_refresh_cooldown(broker_id),
         "already_submitted": already_submitted,
         "listings": scored,
-        "failed_summary": failed_summary,
-        "stale_count": len(stale_ids),
-        "stale_ids": stale_ids,
+        "failed_summary": {"stale": {
+            "count": result["hidden_stale_count"], "label": "Quá cũ (>60 ngày)"
+        }} if result["hidden_stale_count"] else {},
+        "stale_count": result["hidden_stale_count"],
+        "stale_ids": result["hidden_stale_ids"],
+        "total": result["total"], "include_stale": False,
+        "hidden_draft_count": result["hidden_draft_count"],
+        "hidden_stale_count": result["hidden_stale_count"],
+        "hidden_budget_floor_count": result["hidden_budget_floor_count"],
         "max_listings": db.PROPOSE_MAX_LISTINGS,
     }, 200
 
@@ -870,9 +851,8 @@ def submit_propose(broker_id, request_id, listing_ids):
         if row and row.get("broker_id") == broker_id:
             valid.append(lid)
 
-    # Hard-filter server-side too — frontend filtering alone is bypassable
-    # (Khanh 2026-10-16: hard criteria cannot be disabled).
-    import feat_match
+    # Recompute the complete shared candidate set server-side: frontend
+    # filtering is bypassable, and stored scores must exactly be shown scores.
     client = {
         "budget_min": req.get("budget_min"),
         "budget_max": req.get("budget_max"),
@@ -880,23 +860,15 @@ def submit_propose(broker_id, request_id, listing_ids):
         "district": req.get("district"),
         "property_type": req.get("property_type"),
     }
-    rows_by_id = {lid: db.get_listing(lid) for lid in valid}
-    eligible, _ = feat_match.filter_hard_criteria(
-        [r for r in rows_by_id.values() if r], client)
-    eligible_ids = {r["id"] for r in eligible}
-    valid = [lid for lid in valid if lid in eligible_ids]
+    candidates = matching.responder_candidates(broker_id, client, limit=None)
+    candidates_by_id = {item["listing"]["id"]: item
+                        for item in candidates["items"]}
+    valid = [lid for lid in valid if lid in candidates_by_id]
     if not valid:
         return {"error": "no_eligible",
                 "error_vi": "Không có tin nào đạt tiêu chí cứng của lead."}, 422
 
-    # Compute match scores for storage
-    scores = {}
-    for lid in valid:
-        row = rows_by_id[lid]
-        try:
-            scores[lid] = round(feat_match.score_match(row, client), 1)
-        except Exception:
-            scores[lid] = 0
+    scores = {lid: candidates_by_id[lid]["score"] for lid in valid}
 
     db.save_propose_response(request_id, broker_id, valid, scores)
     return {"ok": True, "submitted_count": len(valid),

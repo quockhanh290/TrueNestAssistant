@@ -113,12 +113,12 @@ class TestReadRoutes(HTTPCase):
 
     def test_match_scores_are_the_cross_broker_score_and_empty_is_an_empty_list(self):
         ids = self.world()
-        import feat_match
+        import db.matching as matching
         row = db.get_listing(ids[A]["listing"])
         client = db.get_client(ids[A]["client"])
         status, data = self.req("GET", f"/api/client/{ids[A]['client']}/matches?include_stale=1")
         self.assertEqual(status, 200, data)
-        self.assertEqual(data["items"][0]["match_score"], feat_match.score_match(row, client))
+        self.assertEqual(data["items"][0]["match_score"], matching.score(row, client))
         db.update_client(ids[A]["client"], status="cancelled")
         status, data = self.req("GET", f"/api/listing/{ids[A]['listing']}/clients")
         self.assertEqual((status, data["items"]), (200, []))
@@ -204,21 +204,15 @@ class TestReadRoutes(HTTPCase):
         self.assertEqual((status, data), (200, {"released": False}))
         self.assertEqual(snapshot(self.path), after_release)
 
-    def test_matches_keep_old_order_and_summarize_only_the_page(self):
+    def test_matches_keep_shared_order_and_summarize_only_the_page(self):
         ids = self.world()
         for n in range(40):
             db.create_listing(A, status="submitted",
                               parsed={"price_vnd": 8_000_000 + n,
                                       "bedrooms": 2, "district": "Sơn Trà"})
         client = db.get_client(ids[A]["client"])
-        import feat_match
-        old = []
-        for row in feat_match.filter_hard_criteria(
-                db.list_broker_listings(A, limit=10000), client)[0]:
-            age, _emoji, label, mult, tier = api.freshness_info(row)
-            if tier != "stale":
-                old.append((row["id"], round(feat_match.score_match(row, client) * mult, 1)))
-        old.sort(key=lambda item: item[1], reverse=True)
+        import db.matching as matching
+        expected = matching.client_matches(A, client, limit=7)["items"]
         calls = 0
         original = api.listing_summary
 
@@ -230,7 +224,8 @@ class TestReadRoutes(HTTPCase):
         with patch.object(api, "listing_summary", side_effect=counted):
             status, data = self.req("GET", f"/api/client/{ids[A]['client']}/matches?limit=7")
         self.assertEqual(status, 200, data)
-        self.assertEqual([x["id"] for x in data["items"]], [x[0] for x in old[:7]])
+        self.assertEqual([x["id"] for x in data["items"]],
+                         [x["listing"]["id"] for x in expected])
         self.assertEqual(calls, 7)
         row = db.get_listing(ids[A]["listing"])
         self.assertEqual(api.listing_summary(row)["has_post"],

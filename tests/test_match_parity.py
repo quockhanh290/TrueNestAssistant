@@ -20,7 +20,9 @@ import db
 import db.matching as matching
 import feat_clients
 import feat_match
+import feat_sendclient
 from db.core import connect
+from parity_helpers import web_call
 
 
 BROKER = 8101
@@ -115,7 +117,9 @@ def _thirteen():
     lid["month_old"] = _listing(16_000_000, photos=3, created_days=4,
                                 confirmed_days=40)
     lid["near_min"] = _listing(9_000_000, photos=3, created_days=5,
-                               raw_text="x" * 60, **FULL)  # 90% of min
+                                raw_text="x" * 60, **FULL)  # 90% of min
+    lid["uncertain"] = _listing(12_000_000, status="uncertain", photos=5,
+                                 created_days=5, raw_text="x" * 60, **FULL)
     lid["below_floor"] = _listing(7_000_000, photos=3, created_days=6)
     lid["draft"] = _listing(12_000_000, status="draft", created_days=0)
     lid["pending"] = _listing(12_000_000, status="pending_info", created_days=0)
@@ -135,18 +139,114 @@ def test_1_bot_order_equals_shared_order_on_thirteen_listings(match_db):
     shared = matching.client_matches(BROKER, client, limit=30)
     _text, bot_ids, _cbs = _bot_run(client, limit=30)
     assert bot_ids == _ids(shared)
-    # PART B: assert web GET /api/client/<id>/matches ids == bot_ids here.
+    status, web = web_call("GET", f"/api/client/{client['id']}/matches?limit=30",
+                           None, BROKER)
+    assert status == 200, web
+    assert [item["id"] for item in web["items"]] == bot_ids
+    assert web["total"] == shared["total"]
+    assert web["hidden_draft_count"] == shared["hidden_draft_count"]
     # raw scores: 120, 120 (photos break the tie), 102 (90% of min: soft
     # price credit), 90 (x0.9 confirmed 10 days ago), 81, 50 (x0.5, 40 days)
     assert _ids(shared) == [lid["best_old_post"], lid["fresh_full"],
                             lid["near_min"], lid["week_old"],
-                            lid["fresh_bare"], lid["month_old"]]
+                            lid["fresh_bare"], lid["month_old"],
+                            lid["uncertain"]]
     for hidden in ("below_floor", "draft", "pending", "rented", "stale",
                    "other_district", "over_max"):
         assert lid[hidden] not in bot_ids, hidden
     assert shared["hidden_draft_count"] == 2
     assert shared["hidden_stale_count"] == 1
     assert shared["hidden_budget_floor_count"] == 1
+
+
+# PART B: web routes and the two later owner decisions ----------------------
+def test_part_b_uncertain_is_last_warning_on_web_and_bot_picker(match_db):
+    confirmed = _listing(12_000_000, photos=3)
+    uncertain = _listing(12_000_000, status="uncertain", photos=5,
+                         raw_text="x" * 60, **FULL)
+    client = _client()
+    result = matching.client_matches(BROKER, client)
+    assert _ids(result) == [confirmed, uncertain]
+    assert result["items"][-1]["warning_label"] == matching.UNCERTAIN_WARNING_LABEL
+    status, web = web_call("GET", f"/api/client/{client['id']}/matches", None, BROKER)
+    assert status == 200, web
+    assert [item["id"] for item in web["items"]] == [confirmed, uncertain]
+    assert web["items"][-1]["warning_label"] == matching.UNCERTAIN_WARNING_LABEL
+
+    _free(BROKER)
+    candidates, automatic = feat_sendclient._candidates(BROKER, client["id"])
+    assert not automatic
+    uncertain_row = next(row for row in candidates if row["id"] == uncertain)
+    assert uncertain_row["warning_label"] == matching.UNCERTAIN_WARNING_LABEL
+
+    # Mutation proof: classifying uncertain as confirmed breaks its forced
+    # placement below every confirmed listing, in this process only.
+    with pytest.MonkeyPatch.context() as mutation:
+        mutation.setattr(matching, "UNCERTAIN_STATUS", "never-uncertain")
+        with pytest.raises(AssertionError):
+            assert _ids(matching.client_matches(BROKER, client)) == [confirmed, uncertain]
+
+
+def test_part_b_web_score_equals_shared_fresh_score_and_raw_mutation_red(match_db,
+                                                                            monkeypatch):
+    old = _listing(12_000_000, photos=3, confirmed_days=10)
+    client = _client()
+    expected = matching.client_matches(BROKER, client)["items"][0]["score"]
+    status, web = web_call("GET", f"/api/client/{client['id']}/matches", None, BROKER)
+    assert status == 200, web
+    assert web["items"][0]["match_score"] == expected
+
+    import api
+    real = api.get_client_matches
+
+    def old_raw_web(broker_id, client_id, include_stale=False, limit=30):
+        payload, code = real(broker_id, client_id, include_stale, limit)
+        row = db.get_listing(old)
+        payload["items"][0]["match_score"] = round(
+            matching.raw_score(row, db.get_client(client_id), now=time.time()) /
+            matching.freshness(row)["multiplier"], 1)
+        return payload, code
+
+    monkeypatch.setattr(api, "get_client_matches", old_raw_web)
+    _status, raw_web = web_call("GET", f"/api/client/{client['id']}/matches", None, BROKER)
+    with pytest.raises(AssertionError):
+        assert raw_web["items"][0]["match_score"] == expected
+
+
+def test_part_b_submit_propose_stores_matcher_score(match_db):
+    listing = _listing(12_000_000, photos=3, confirmed_days=10)
+    client = _client()
+    request_id = db.create_match_request(BROKER, client["id"], "2PN Sơn Trà")
+    db.add_match_response(request_id, BROKER)
+    status, shown = web_call("GET", f"/api/propose/{request_id}", None, BROKER)
+    assert status == 200, shown
+    shown_score = next(item["match_score"] for item in shown["listings"]
+                       if item["id"] == listing)
+    status, submitted = web_call("POST", f"/api/propose/{request_id}",
+                                 {"listing_ids": [listing]}, BROKER)
+    assert status == 200, submitted
+    response = db.get_propose_response(request_id, BROKER)
+    import json
+    assert json.loads(response["match_scores"])[listing] == shown_score
+
+
+def test_part_b_free_send_candidates_exclude_drafts_and_mutation_red(match_db):
+    _free(BROKER)
+    draft = _listing(12_000_000, status="draft")
+    uncertain = _listing(12_000_000, status="uncertain")
+    client = _client()
+    candidates, automatic = feat_sendclient._candidates(BROKER, client["id"])
+    assert not automatic
+    assert draft not in [row["id"] for row in candidates]
+    assert uncertain in [row["id"] for row in candidates]
+
+    real = matching.is_sendable
+    with pytest.MonkeyPatch.context() as mutation:
+        mutation.setattr(matching, "is_sendable",
+                         lambda row: real(row) or row.get("status") == "draft")
+        broken, _ = feat_sendclient._candidates(BROKER, client["id"])
+        with pytest.raises(AssertionError):
+            assert draft not in [row["id"] for row in broken]
 
 
 # 2 -------------------------------------------------------------------------
@@ -161,7 +261,10 @@ def test_2_best_listing_outside_newest_five_still_first(match_db):
     _text, bot_ids, _cbs = _bot_run(client, limit=5)
     assert bot_ids[0] == best
     assert _ids(matching.client_matches(BROKER, client, limit=5))[0] == best
-    # PART B: web /matches?limit=5 first id == best.
+    status, web = web_call("GET", f"/api/client/{client['id']}/matches?limit=5",
+                           None, BROKER)
+    assert status == 200, web
+    assert web["items"][0]["id"] == best
 
 
 # 80% floor -----------------------------------------------------------------
@@ -220,6 +323,15 @@ def test_60_days_shown_61_hidden_unless_include_stale(match_db):
     text, bot_ids, cbs = _bot_run(client, include_stale=True)
     assert set(bot_ids) == {day60, day61}
     assert "61 ngày chưa xác nhận" in text
+    status, web = web_call("GET", f"/api/client/{client['id']}/matches", None, BROKER)
+    assert status == 200, web
+    assert [item["id"] for item in web["items"]] == [day60]
+    assert web["hidden_stale_count"] == 1 and web["include_stale"] is False
+    status, shown_old = web_call(
+        "GET", f"/api/client/{client['id']}/matches?include_stale=1", None, BROKER)
+    assert status == 200, shown_old
+    assert {item["id"] for item in shown_old["items"]} == {day60, day61}
+    assert shown_old["include_stale"] is True
 
 
 def test_freshness_boundary_exactly_60_days_is_not_stale():
