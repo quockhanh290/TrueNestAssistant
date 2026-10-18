@@ -19,11 +19,12 @@ def test_backup_has_matching_row_counts_and_integrity(tmp_path):
     source = tmp_path / "broker_bot.db"
     make_database(source)
 
-    destination, counts, total_rows, removed = backup_db.backup_database(str(source))
+    destination, counts, total_rows, removed, photo_copied, photo_total = backup_db.backup_database(str(source))
 
     assert counts == {"brokers": 2, "listings": 3}
     assert total_rows == 5
     assert removed == 0
+    assert (photo_copied, photo_total) == (0, 0)
     assert backup_db.verify_backup(destination, counts) == counts
 
 
@@ -35,7 +36,7 @@ def test_backup_with_open_write_transaction_contains_only_committed_rows(tmp_pat
         writer.execute("BEGIN IMMEDIATE")
         writer.execute("INSERT INTO brokers (name) VALUES ('not committed')")
 
-        destination, counts, _, _ = backup_db.backup_database(str(source))
+        destination, counts, _, _, _, _ = backup_db.backup_database(str(source))
 
         assert counts["brokers"] == 2
         with sqlite3.connect(destination) as copy:
@@ -80,13 +81,14 @@ def test_dry_run_writes_nothing(tmp_path):
     source = tmp_path / "broker_bot.db"
     make_database(source)
 
-    destination, counts, total_rows, removed = backup_db.backup_database(
+    destination, counts, total_rows, removed, photo_copied, photo_total = backup_db.backup_database(
         str(source), dry_run=True
     )
 
     assert counts == {"brokers": 2, "listings": 3}
     assert total_rows == 5
     assert removed == 0
+    assert (photo_copied, photo_total) == (0, 0)
     assert not os.path.exists(destination)
     assert not (tmp_path / "backups").exists()
 

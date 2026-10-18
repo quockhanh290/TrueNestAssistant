@@ -60,6 +60,7 @@ import api_clients_deals as api2  # noqa: E402
 import api_templates  # noqa: E402
 import share  # noqa: E402
 import db  # noqa: E402
+import photos  # noqa: E402
 
 log = logging.getLogger("webapp")
 
@@ -79,6 +80,7 @@ MIME = {
     ".json": "application/json; charset=utf-8",
     ".png": "image/png",
     ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
     ".svg": "image/svg+xml",
     ".webp": "image/webp",
     ".woff2": "font/woff2",
@@ -498,6 +500,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET":
             if path == "/":
                 return self._legacy_v1_redirect(query)
+            if path.startswith("/media/"):
+                return self._media(path[len("/media/"):])
             if path.startswith("/static/"):
                 return self._static(path[len("/static/"):])
             # V2 Stitch UI (Khanh 2026-10-16) — new design system
@@ -643,6 +647,20 @@ class Handler(BaseHTTPRequestHandler):
         ext = os.path.splitext(full)[1].lower()
         with open(full, "rb") as f:
             self._send(200, f.read(), MIME.get(ext, "application/octet-stream"))
+
+    def _media(self, name):
+        """Serve a generated local photo without allowing path traversal."""
+        if not photos.is_safe_local_photo_name(name):
+            return self._json(404, {"error": "not_found"})
+        folder = os.path.realpath(photos.get_photo_dir())
+        full = os.path.realpath(os.path.join(folder, name))
+        if os.path.dirname(full) != folder or not os.path.isfile(full):
+            return self._json(404, {"error": "not_found"})
+        ext = os.path.splitext(name)[1].lower()
+        with open(full, "rb") as f:
+            return self._send(
+                200, f.read(), MIME.get(ext, "application/octet-stream"),
+                {"Cache-Control": "public, max-age=604800"})
 
     # -- access log: path only. The query string can carry initData.
     def log_request(self, code="-", size="-"):

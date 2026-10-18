@@ -15,6 +15,7 @@ if ROOT not in sys.path:
 
 import config
 from db import vntime
+import photos
 
 
 DEFAULT_KEEP = 14
@@ -76,6 +77,34 @@ def remove_old_daily_backups(folder, keep, dry_run=False):
     return len(old_files)
 
 
+def mirror_photo_folder(source_folder, destination_folder, dry_run=False):
+    """Copy new or changed local photos into the backup folder.
+
+    Returns ``(copied, total)``.  It never removes source files or prunes old
+    backup photos, which keeps a backup usable when a listing is later edited.
+    """
+    source = Path(source_folder)
+    if not source.is_dir():
+        return 0, 0
+    copied = total = 0
+    for item in source.iterdir():
+        if not item.is_file() or not photos.is_safe_local_photo_name(item.name):
+            continue
+        total += 1
+        target = Path(destination_folder) / item.name
+        changed = (not target.is_file() or
+                   target.stat().st_size != item.stat().st_size or
+                   target.stat().st_mtime_ns != item.stat().st_mtime_ns)
+        if changed:
+            copied += 1
+            if not dry_run:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                # copy2 preserves timestamps, making the next run a no-op.
+                import shutil
+                shutil.copy2(item, target)
+    return copied, total
+
+
 def backup_database(path=None, keep=DEFAULT_KEEP, dry_run=False):
     """Create, verify, and retain a daily backup.  Return a summary tuple."""
     path = path or config.DB_PATH
@@ -98,7 +127,10 @@ def backup_database(path=None, keep=DEFAULT_KEEP, dry_run=False):
         if dry_run:
             existing = daily_files(folder) if os.path.isdir(folder) else []
             removed = max(0, len(existing) + 1 - keep)
-            return destination, counts, total_rows, removed
+            photo_copied, photo_total = mirror_photo_folder(
+                photos.get_photo_dir(path), os.path.join(folder, "photos"),
+                dry_run=True)
+            return destination, counts, total_rows, removed, photo_copied, photo_total
 
         os.makedirs(folder, exist_ok=True)
         destination_conn = sqlite3.connect(destination)
@@ -122,8 +154,10 @@ def backup_database(path=None, keep=DEFAULT_KEEP, dry_run=False):
             )
         raise VerificationError("backup verification failed: " + str(exc)) from exc
 
+    photo_copied, photo_total = mirror_photo_folder(
+        photos.get_photo_dir(path), os.path.join(folder, "photos"))
     removed = remove_old_daily_backups(folder, keep)
-    return destination, counts, total_rows, removed
+    return destination, counts, total_rows, removed, photo_copied, photo_total
 
 
 def main(argv=None):
@@ -135,7 +169,7 @@ def main(argv=None):
                         help="show the planned backup without writing files")
     args = parser.parse_args(argv)
     try:
-        destination, counts, total_rows, removed = backup_database(
+        destination, counts, total_rows, removed, photo_copied, photo_total = backup_database(
             keep=args.keep, dry_run=args.dry_run
         )
     except (OSError, sqlite3.Error, ValueError, VerificationError) as exc:
@@ -146,7 +180,8 @@ def main(argv=None):
     size_kb = 0 if args.dry_run else os.path.getsize(destination) // 1024
     print(
         f"{prefix}{destination} | {size_kb} KB | {len(counts)} tables | "
-        f"{total_rows} rows | {removed} old daily files removed"
+        f"{total_rows} rows | {removed} old daily files removed | "
+        f"{photo_copied} photo files copied | {photo_total} photo files total"
     )
     return 0
 

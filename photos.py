@@ -1,4 +1,4 @@
-"""R2 photo upload for broker listing photos.
+"""Local photo storage for broker listing photos.
 
 When a broker sends photos via Telegram, we store the Telegram file_id
 (for sending back through the bot) AND upload to Cloudflare R2 (so the
@@ -14,11 +14,14 @@ import asyncio
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import urllib.request
 import uuid
+
+import config
 
 log = logging.getLogger(__name__)
 
@@ -29,8 +32,13 @@ R2_BUCKET = "rental-images"
 R2_PREFIX = "broker/"
 R2_PUBLIC_BASE = "https://pub-fbff0cd4faa041bf9e05aeb9fa79fb7a.r2.dev"
 
-# Allow override via env (tests, staging).
-R2_ENABLED = os.environ.get("R2_PHOTOS_ENABLED", "1") == "1"
+# Legacy fallback only.  Local storage is always attempted first.
+R2_ENABLED = os.environ.get("R2_PHOTOS_ENABLED", "0") == "1"
+
+ALLOWED_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+_LOCAL_NAME_RE = re.compile(
+    r"^[0-9a-f]{32}\.(?:jpg|jpeg|png|webp)$")
 
 # Cached result of the PIL availability probe.
 _PIL_OK = None
@@ -184,8 +192,43 @@ def _r2_put(key, filepath, timeout=120):
     return False
 
 
+def get_photo_dir(db_path=None):
+    """Return the configured local photo directory.
+
+    The optional database path is for maintenance commands operating on an
+    explicitly supplied database; normal web and bot calls use config.DB_PATH.
+    """
+    configured = os.environ.get("PHOTO_DIR")
+    if configured:
+        return os.path.abspath(configured)
+    return os.path.join(os.path.dirname(os.path.abspath(
+        db_path or config.DB_PATH)), "photos")
+
+
+def is_safe_local_photo_name(name):
+    """True when *name* is one of our generated local photo names."""
+    return isinstance(name, str) and bool(_LOCAL_NAME_RE.fullmatch(name))
+
+
+def _store_local_photo(data, ext):
+    """Save bytes locally once and return its public path, or None on error."""
+    if len(data) > MAX_PHOTO_BYTES:
+        log.warning("refusing photo larger than 10 MB (%d bytes)", len(data))
+        return None
+    name = uuid.uuid4().hex + ext
+    folder = get_photo_dir()
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name), "xb") as f:
+            f.write(data)
+    except Exception:
+        log.warning("local photo save failed", exc_info=True)
+        return None
+    return "/media/" + name
+
+
 def upload_photo_sync(file_id, bot_token):
-    """Upload one Telegram photo to R2. Returns (public_url, dhash, phash).
+    """Store one Telegram photo locally. Returns (public_url, dhash, phash).
 
     dhash/phash are 16-char hex strings, or None when PIL is unavailable /
     hashing failed. Upload is never blocked by a missing hash.
@@ -205,7 +248,6 @@ def upload_photo_sync(file_id, bot_token):
     ext = os.path.splitext(file_path)[1].lower() or ".jpg"
     if ext not in (".jpg", ".jpeg", ".png", ".webp"):
         ext = ".jpg"
-    key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
     fd, tmp = tempfile.mkstemp(suffix=ext)
     url, dhash, phash = None, None, None
     try:
@@ -215,8 +257,15 @@ def upload_photo_sync(file_id, bot_token):
         # even if the R2 upload later fails.
         dhash = compute_dhash(tmp)
         phash = compute_phash(tmp)
-        if R2_ENABLED and _r2_put(key, tmp):
-            url = f"{R2_PUBLIC_BASE}/{key}"
+        # The server-owned store is the normal path.  Hashes above are kept
+        # even if this write fails, so duplicate detection never loses data.
+        url = _store_local_photo(data, ext)
+        # Kept only as an explicitly enabled legacy fallback for installations
+        # that cannot yet write their local photo volume.
+        if not url and R2_ENABLED:
+            key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
+            if _r2_put(key, tmp):
+                url = f"{R2_PUBLIC_BASE}/{key}"
     finally:
         try:
             os.unlink(tmp)
@@ -237,7 +286,7 @@ TELEGRAM_KEY_PREFIX = "telegram:"
 
 
 def is_public_photo_url(value):
-    """True only for a real public photo URL (http/https).
+    """True only for an HTTP(S) URL or a safe server-owned media path.
 
     ``upload_listing_photos`` hands its store callback a *storage key* that
     is either the public URL or ``telegram:<file_id>`` when nothing was
@@ -245,7 +294,22 @@ def is_public_photo_url(value):
     app and the public share page put it in an ``<img src>``); the
     ``telegram:`` key is only a stable name for the photo's hashes.
     """
-    return isinstance(value, str) and value.startswith(("https://", "http://"))
+    if not isinstance(value, str):
+        return False
+    if value.startswith(("https://", "http://")):
+        return True
+    if value.startswith("/media/"):
+        return is_safe_local_photo_name(value[len("/media/"):])
+    return False
+
+
+def photo_absolute_url(value):
+    """Make a safe local media path absolute for Telegram-facing messages."""
+    if isinstance(value, str) and value.startswith("/media/") and \
+            is_safe_local_photo_name(value[len("/media/"):]):
+        base = getattr(config, "WEBAPP_URL", "").rstrip("/")
+        return base + value if base else value
+    return value
 
 
 async def upload_listing_photos(listing_id, file_ids, bot_token, db_add_fn):
