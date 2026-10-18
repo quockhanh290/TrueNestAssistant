@@ -24,7 +24,7 @@ def client_next_viewings(broker_id, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT client_id, MIN(scheduled_at) AS scheduled_at FROM viewings "
-            "WHERE broker_id=? AND client_id IS NOT NULL AND status='scheduled' "
+            "WHERE broker_id=? AND client_id IS NOT NULL AND status IN ('scheduled','pending') "
             "GROUP BY client_id", (broker_id,)).fetchall()
         return {r["client_id"]: r["scheduled_at"] for r in rows}
 

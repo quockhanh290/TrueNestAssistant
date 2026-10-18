@@ -1056,7 +1056,10 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await _maybe_show_hint(update, ctx, data, _viewings_flow)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
-        if act == "ok":
+        if act in ("cf", "rs", "dc"):
+            await feat_viewings._vw_card_action(update.callback_query, ctx,
+                                                update.callback_query.from_user.id, act, payload)
+        elif act == "ok":
             await feat_viewings.vw_confirm(update, ctx)
         elif act == "no":
             await feat_viewings.vw_cancel(update, ctx)
@@ -1177,6 +1180,17 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("client:delete:"):
         await feat_clients.client_delete_prompt(update, ctx)
     elif data.startswith("client:send:"):
+        import db.send_rules as send_rules
+        client_id = data.split(":")[2] + ":" + data.split(":")[3]
+        listing_id = ":".join(data.split(":")[4:])
+        # Keep the established ownership reply from client_send_listing; the
+        # shared send rule only runs once that handler has established owner.
+        owned = db.gate.owned_client(update.callback_query.from_user.id, client_id)
+        if owned and (refusal := send_rules.send_refusal(
+                update.callback_query.from_user.id, [listing_id], client_id)):
+            await update.callback_query.answer()
+            await update.callback_query.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+            return
         await feat_clients.client_send_listing(update, ctx)
     elif data.startswith("send2client:"):
         if not feat_premium.requires_tier(update.callback_query.from_user.id,

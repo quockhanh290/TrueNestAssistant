@@ -17,6 +17,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.send_rules as send_rules
 import db.matching as matching
 from db import vntime
 
@@ -193,6 +194,10 @@ async def s2c_start(update, ctx):
     c = await require_owned_client(q, ctx, uid, client_id, "send2client")
     if not c:
         return
+    if refusal := send_rules.send_refusal(uid, [], client_id):
+        if refusal["kind"] in ("tier_required", "client_cancelled"):
+            await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+            return
     listings, auto = _candidates(uid, client_id)
     if not listings:
         await q.edit_message_text(
@@ -244,6 +249,9 @@ async def s2c_toggle(update, ctx):
     c = await require_owned_client(q, ctx, uid, s2c.get("client_id"),
                                    "send2client")
     if not c:
+        return
+    if listing_id not in s2c.get("cands", []):
+        await q.answer("Tin này không nằm trong danh sách chọn.", show_alert=True)
         return
     sel = s2c.get("selected", [])
     if listing_id in sel:
@@ -511,15 +519,18 @@ async def s2c_sent(update, ctx):
     c = await require_owned_client(q, ctx, uid, s2c["client_id"])
     if not c:
         return
-    db.record_sent_listings(s2c["client_id"], s2c["selected"], broker_id=uid)
-    for lid in s2c["selected"]:
-        db.link_listing(s2c["client_id"], lid, broker_id=uid)
-    db.update_client(s2c["client_id"], broker_id=uid, status="sent")
-    db.touch_contact(s2c["client_id"], broker_id=uid)
+    if refusal := send_rules.send_refusal(uid, s2c["selected"], s2c["client_id"]):
+        await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+        return
+    send_rules.record_sent_to_client(uid, s2c["client_id"], s2c["selected"], source="bot")
+    import config
+    from db import share as share_db
+    token = share_db.create_share_page(uid, s2c["selected"], client_id=s2c["client_id"])
+    url = f"{config.WEBAPP_URL.rstrip('/')}/s/{token}"
     n = len(s2c["selected"])
     cname = client_html(c.get("name") or "khách")
     await q.edit_message_text(
-        f"Đã lưu: gửi {n} tin cho <b>{cname}</b> ✓",
+        f"Đã lưu: gửi {n} tin cho <b>{cname}</b> ✓\n🌐 {url}",
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(
@@ -673,10 +684,13 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
             "Giờ này đã qua rồi ạ 😅 Anh chọn giờ khác nhé!")
         return True
     ctx.user_data.pop("send2client", None)
-    vid = db.create_viewing(uid, client_id=client_id,
-                            client_name=c.get("name") or "",
-                            listing_ids=[listing_id],
-                            scheduled_at=ts)
+    import write_core
+    booked = write_core.schedule_viewing(uid, client_id=client_id,
+                                         client_name=c.get("name") or "",
+                                         listing_ids=[listing_id], scheduled_at=ts)
+    if not booked.get("ok"):
+        await update.message.reply_text(booked.get("text_vi") or "Không thể đặt lịch này.", reply_markup=MENU_KB)
+        return True
     db.update_client(client_id, broker_id=uid, status="scheduled")
     db.touch_contact(client_id, broker_id=uid)
     cname = c.get("name") or "khách"

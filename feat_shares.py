@@ -5,20 +5,25 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from db import share as share_db
+import db.send_rules as send_rules
 from db import vntime
 
 
 async def cmd_shares(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
-    pages = share_db.list_share_pages(uid)
+    pages = send_rules.share_list(uid)
     if not pages:
         await update.message.reply_text("Chưa có trang chia sẻ nào.")
         return
     rows = []
-    for page in pages[:20]:
+    for item in pages[:20]:
+        page = item["page"]
         label = page.get("title") or page["token"][:8]
-        if page.get("cancelled_at"):
+        if item["cancelled"]:
             label += " (đã huỷ)"
+        elif item["expired"]:
+            label += " (đã hết hạn)"
+        label += f" — {item['views']} lượt xem, {item['bookings']} lượt đặt"
         rows.append([InlineKeyboardButton(
             f"Huỷ link: {label[:42]}", callback_data=f"share:cancel:{page['token']}")])
     await update.message.reply_text("Các link đã chia sẻ:", reply_markup=InlineKeyboardMarkup(rows))
@@ -41,7 +46,7 @@ async def share_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     token = (q.data or "").split(":", 2)[-1]
-    if not share_db.cancel_share_page(token, q.from_user.id):
+    if not send_rules.cancel_share(q.from_user.id, token):
         await q.edit_message_text("Link không còn hiệu lực hoặc không thuộc về anh/chị.")
         return
     await q.edit_message_text("Đã huỷ link. Người mở link sẽ thấy thông báo trung tính.")

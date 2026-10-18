@@ -546,31 +546,14 @@ def require_trial(broker_id, feature):
 # ---------------------------------------------------------------- share pages
 
 def create_share(broker_id, listing_ids, title="", client_id=None):
-    """POST /api/share — create a public share page (trial-gated: send2client)."""
-    gate = require_trial(broker_id, "send2client")
-    if gate:
-        return gate
-    valid = []
-    for lid in (listing_ids or []):
-        row = db.get_listing(lid)
-        if row and row.get("broker_id") == broker_id:
-            valid.append(lid)
-    if not valid:
-        return {"error": "no_valid_listings"}, 400
-    # Take the trial use first (atomic), then create the page; give the use
-    # back if creating fails. Before 17/10 the page was created first and the
-    # use counted after, so parallel taps made more pages than the limit.
-    res, code = use_trial(broker_id, "send2client")
-    if code != 200:
-        return res, code
-    consumed = res.get("remaining", -1) != -1
-    try:
-        token = db.create_share_page(broker_id, valid, title=title,
-                                     client_id=client_id)
-    except Exception:
-        if consumed:
-            db.refund_trial(broker_id, "send2client")
-        raise
+    """POST /api/share — create a Pro public share page and record the send."""
+    import db.send_rules as send_rules
+    if refusal := send_rules.send_refusal(broker_id, listing_ids, client_id):
+        return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, 402 if refusal["kind"] == "tier_required" else 400
+    valid = list(dict.fromkeys(listing_ids or []))
+    if client_id:
+        send_rules.record_sent_to_client(broker_id, client_id, valid, source="web")
+    token = db.create_share_page(broker_id, valid, title=title, client_id=client_id)
     import config  # noqa: E402
     url = f"{config.WEBAPP_URL.rstrip('/')}/s/{token}"
     return {"token": token, "url": url,
@@ -584,20 +567,28 @@ def list_shares(broker_id, client_id=None):
         if not client or client.get("broker_id") != broker_id:
             return {"error": "not_found"}, 404
     out = []
-    for p in db.share_pages_for_client(broker_id, client_id=client_id):
-        bookings = db.list_share_bookings(token=p["token"])
+    import db.send_rules as send_rules
+    for item in send_rules.share_list(broker_id, client_id=client_id):
+        p = item["page"]
         out.append({
             "token": p["token"],
             "title": p["title"],
             "client_id": p["client_id"],
             "listing_count": len(p["listing_ids"]),
-            "view_count": p["view_count"],
-            "booking_count": len(bookings),
+            "view_count": item["views"], "booking_count": item["bookings"],
             "client_name": p.get("client_name") or None,
             "created_at": p["created_at"],
             "expires_at": p["expires_at"],
+            "cancelled": item["cancelled"], "expired": item["expired"],
         })
     return {"shares": out}, 200
+
+
+def cancel_share(broker_id, token):
+    import db.send_rules as send_rules
+    if not send_rules.cancel_share(broker_id, token):
+        return {"error": "not_found"}, 404
+    return {"cancelled": True}, 200
 
 
 def get_share(broker_id, token):
@@ -959,6 +950,7 @@ def get_today(broker_id):
 
     # -- counts: same db calls (and limits) as the single APIs
     status_counts = db.listing_status_counts(broker_id)
+    summary = db.deals.month_summary(broker_id)
     counts = {
         "listings": sum(status_counts.values()),
         "clients": sum(db.client_status_counts(broker_id).values()),
@@ -974,4 +966,5 @@ def get_today(broker_id):
         "stale_listings": {"count": stale, "window_days": window},
         "status_counts": status_counts,
         "counts": counts,
+        "month_summary": {k: summary[k] for k in ("month", "total_commission_vnd", "fee_paid_vnd", "fee_owed_vnd")},
     }, 200

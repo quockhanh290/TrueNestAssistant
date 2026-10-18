@@ -186,12 +186,15 @@ def get_client_api(broker_id, client_id):
     out["statuses"] = _client_statuses()
     # viewings for this client
     try:
+        from db.viewings import VIEWING_STATUS_LABEL
         vws = db.client_viewings(client_id)
         out["viewings"] = [
             {
                 "id": v["id"],
                 "scheduled_at": v.get("scheduled_at"),
                 "status": v.get("status"),
+                "status_label": VIEWING_STATUS_LABEL.get(v.get("status"),
+                                                           v.get("status")),
                 "listing_ids": v.get("listing_ids") or [],
                 "listing_titles": [_listing_title(db.listing_titles(broker_id, v.get("listing_ids") or {}).get(lid, {}))
                                    for lid in v.get("listing_ids") or []],

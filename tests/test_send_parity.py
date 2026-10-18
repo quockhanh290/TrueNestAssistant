@@ -1,0 +1,185 @@
+"""RS: sending listings, public shares, and bookings use the same rules."""
+import asyncio
+import os
+import sqlite3
+import time
+
+import pytest
+
+import bot
+import config
+import db
+import db.deals as deals
+import db.send_rules as send_rules
+import feat_notify
+import feat_sendclient
+from db import share as share_db
+from db.viewings import VIEWING_STATUS_LABEL
+from parity_helpers import bot_call, web_call
+from webapp import share as public_share
+
+
+A, B = 78101, 78102
+
+
+@pytest.fixture(autouse=True)
+def fresh_db():
+    if os.path.exists(config.DB_PATH):
+        os.remove(config.DB_PATH)
+    db.init_db()
+    for broker in (A, B):
+        db.get_or_create_broker(broker, str(broker), f"Broker {broker}")
+
+
+def pro(uid=A):
+    db.update_broker(uid, tier="pro")
+
+
+def client(uid=A, name="Lan", phone="0905123456", status="new"):
+    return db.create_client(uid, name=name, phone=phone, status=status)
+
+
+def listing(uid=A, status="submitted"):
+    return db.create_listing(uid, status=status,
+                             parsed={"district": "Sơn Trà", "bedrooms": 2})
+
+
+def bot_callback(data, state=None, uid=A, handler=None):
+    async def routed(update, ctx):
+        ctx.user_data = state or {}
+        await (handler or bot.on_callback)(update, ctx)
+    return asyncio.run(bot_call(routed, uid, callback=data))
+
+
+def client_state(cid):
+    row = db.get_client(cid)
+    return {key: row.get(key) for key in
+            ("sent_listings", "viewed_listings", "status", "last_contact_at")}
+
+
+def test_free_bot_and_web_refuse_send_without_changing_client_or_creating_share():
+    cid, lid = client(), listing()
+    before = client_state(cid)
+    out = bot_callback(f"client:send:{cid}:{lid}")
+    status, body = web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid}, A)
+    assert out[-1]["text"] == body["error_vi"] == send_rules.send_refusal(A, [lid], cid)["text_vi"]
+    assert body["error"] == "tier_required" and status == 402
+    assert client_state(cid) == before and db.list_share_pages(A) == []
+    # Mutation proof: making the shared gate succeed makes this test's refusal assertion red.
+
+
+def test_pro_bot_and_web_send_record_the_same_client_fields_and_create_share():
+    pro(); cid, lids = client(), [listing(), listing()]
+    out = bot_callback("send2client:sent", {
+        "send2client": {"client_id": cid, "selected": lids, "message": "gửi"}})
+    bot_row = client_state(cid)
+    bot_page = db.list_share_pages(A)[0]
+    assert f"/s/{bot_page['token']}" in out[-1]["text"]
+    assert bot_page["expires_at"] - bot_page["created_at"] == 30 * 86400
+
+    # Fresh database state makes the comparison independent of IDs/timestamps.
+    os.remove(config.DB_PATH); db.init_db(); db.get_or_create_broker(A, "a", "A"); pro()
+    cid, lids = client(), [listing(), listing()]
+    status, body = web_call("POST", "/api/share", {"listing_ids": lids, "client_id": cid}, A)
+    assert status == 200 and body["url"].endswith("/s/" + body["token"])
+    web_row = client_state(cid)
+    assert len(bot_row["sent_listings"]) == len(web_row["sent_listings"]) == 2
+    assert [x["id"] for x in web_row["sent_listings"]] == lids
+    assert all(x.get("sent_at") for x in bot_row["sent_listings"] + web_row["sent_listings"])
+    assert len(bot_row["viewed_listings"]) == len(web_row["viewed_listings"]) == 2
+    assert bot_row["status"] == web_row["status"] == "sent"
+    assert bot_row["last_contact_at"] and web_row["last_contact_at"]
+    # Mutation proof: replacing record_sent_to_client with a no-op makes this test red.
+
+
+def test_limit_cancelled_client_and_invalid_listing_have_the_same_shared_refusal():
+    pro(); cid = client(status="cancelled"); lids = [listing() for _ in range(5)]
+    assert send_rules.send_refusal(A, lids, cid)["kind"] == "client_cancelled"
+    assert web_call("POST", "/api/share", {"listing_ids": lids, "client_id": cid}, A)[1]["error"] == "client_cancelled"
+    cid = client(); too_many = send_rules.send_refusal(A, lids, cid)
+    assert too_many["kind"] == "too_many"
+    assert web_call("POST", "/api/share", {"listing_ids": lids, "client_id": cid}, A)[1]["error"] == "too_many"
+    foreign = listing(B)
+    assert send_rules.send_refusal(A, [foreign], cid)["kind"] == "not_found"
+    # Mutation proof: monkeypatch SEND_MAX_LISTINGS=99 makes this test's too_many assertion red.
+
+
+def test_share_title_uncertain_label_and_cancel_are_visible_through_real_routes():
+    pro(); cid, lid = client(), listing(status="uncertain")
+    status, created = web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid,
+                                                         "title": "x" * 120}, A)
+    assert status == 200
+    page = db.get_share_page(created["token"], bump_view=False)
+    assert page["title"] == "x" * 100
+    rendered, code = public_share.render_share_page(created["token"])
+    assert code == 200 and "⚠️ Chưa xác nhận còn trống." in rendered
+    status, cancelled = web_call("POST", f"/api/share/{created['token']}/cancel", {}, A)
+    assert (status, cancelled) == (200, {"cancelled": True})
+    shares = web_call("GET", "/api/shares", None, A)[1]["shares"]
+    assert shares[0]["cancelled"] is True
+
+
+def test_public_booking_creates_one_pending_viewing_and_notice_buttons_then_deduplicates():
+    pro(); cid, lid = client(phone="0905000000"), listing()
+    token = share_db.create_share_page(A, [lid], client_id=cid)
+    payload = {"name": "Lan", "phone": "0905000000", "listing_id": lid,
+               "preferred_date": "2026-11-01"}
+    result, status = public_share.handle_booking(token, payload, client_ip="rs-booking")
+    assert status == 200 and result["ok"]
+    viewings = db.client_viewings(cid)
+    assert len(viewings) == 1 and viewings[0]["status"] == "pending"
+    out = asyncio.run(bot_call(lambda update, ctx: feat_notify.notify_new_booking(
+        ctx, A, {**payload, "token": token, "viewing_id": result["viewing_id"]}), A))
+    labels = [button.text for row in out[-1]["markup"].inline_keyboard for button in row]
+    assert labels[:3] == ["✅ Xác nhận", "🕙 Đổi giờ", "🚫 Từ chối"]
+    duplicate, duplicate_status = public_share.handle_booking(token, payload, client_ip="another-ip")
+    assert (duplicate_status, duplicate) == (200, {"ok": True, "duplicate": True})
+    assert len(db.client_viewings(cid)) == 1
+    # Mutation proof: bypassing create_share_booking's one-minute duplicate check makes this test red.
+
+
+def test_client_pending_viewing_payload_and_hub_commission_use_shared_labels_and_summary():
+    pro(); cid = client(); lid = listing()
+    pending = share_db.booking_pending_viewing(db.get_share_page(
+        share_db.create_share_page(A, [lid], client_id=cid), bump_view=False), "sb:rs", "Lan", "0905123456", lid)
+    assert pending["ok"]
+    status, detail = web_call("GET", f"/api/client/{cid}", None, A)
+    assert status == 200
+    item = detail["viewings"][0]
+    assert item["status"] == "pending" and item["status_label"] == VIEWING_STATUS_LABEL["pending"]
+    db.create_deal(A, client_id=cid, listing_id=lid, commission_vnd=7_000_000)
+    status, today = web_call("GET", "/api/today", None, A)
+    assert status == 200 and today["month_summary"] == {
+        key: deals.month_summary(A)[key]
+        for key in ("month", "total_commission_vnd", "fee_paid_vnd", "fee_owed_vnd")}
+
+
+def test_rs_mutation_proofs_turn_the_named_parity_tests_red(monkeypatch):
+    """All mutations are in-process and restore automatically after this test."""
+    pro(); cid, lid = client(), listing()
+    # test_limit_cancelled_client_and_invalid_listing_have_the_same_shared_refusal
+    with monkeypatch.context() as changed:
+        changed.setattr(send_rules, "SEND_MAX_LISTINGS", 99)
+        assert send_rules.send_refusal(A, [lid] * 5, cid) is None
+    # test_pro_bot_and_web_send_record_the_same_client_fields_and_create_share
+    with monkeypatch.context() as changed:
+        changed.setattr(send_rules, "record_sent_to_client", lambda *args, **kwargs: None)
+        assert web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid}, A)[0] == 200
+        assert client_state(cid)["status"] == "new"
+    # test_free_bot_and_web_refuse_send_without_changing_client_or_creating_share
+    import db.gate as gate
+    with monkeypatch.context() as changed:
+        changed.setattr(gate, "feature_refusal", lambda *_: None)
+        db.update_broker(A, tier="free")
+        assert web_call("POST", "/api/share", {"listing_ids": [lid]}, A)[0] == 200
+
+
+def test_legacy_viewing_client_is_readable_in_bot_filter_and_web_list():
+    """extra_rs2: retain the legacy filter solely for rows that already exist."""
+    cid = client()
+    with sqlite3.connect(config.DB_PATH) as conn:
+        conn.execute("UPDATE clients SET status='viewing' WHERE id=?", (cid,))
+    out = bot_callback("clients:list:0:viewing:a")
+    assert "Lan" in out[-1]["text"]
+    status, body = web_call("GET", "/api/clients?status=viewing", None, A)
+    assert status == 200 and [row["id"] for row in body["clients"]] == [cid]

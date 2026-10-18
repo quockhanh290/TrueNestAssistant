@@ -1076,6 +1076,13 @@ def _client_detail_text(c, pn):
     n_viewed = len(c.get("viewed_listings") or [])
     if n_viewed:
         lines.append(f"🏠 Đã gửi/xem: {n_viewed} tin")
+    viewings = db.client_viewings(c["id"])
+    upcoming = [v for v in viewings if v.get("status") in ("scheduled", "pending")]
+    if upcoming:
+        from db.viewings import VIEWING_STATUS_LABEL
+        lines.append("📅 Lịch sắp tới: " + ", ".join(
+            f"{VIEWING_STATUS_LABEL.get(v.get('status'), v.get('status'))}"
+            for v in upcoming[:3]))
     return "\n".join(lines)
 
 
@@ -1932,7 +1939,11 @@ async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     if not l:
         return
-    db.link_listing(client_id, listing_id, broker_id=uid)
+    import db.send_rules as send_rules
+    if refusal := send_rules.send_refusal(uid, [listing_id], client_id):
+        await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+        return
+    send_rules.record_sent_to_client(uid, client_id, [listing_id], source="bot")
     p = l["parsed"]
     broker = db.get_broker(uid) or {}
     # A listing's contact is owner-only data.  This message may use only the
@@ -1972,7 +1983,7 @@ async def client_delete_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await q.edit_message_text(
         f"Xóa khách <b>{client_html(c.get('name'))}</b>? "
-        "Hành động này không thể hoàn tác.",
+        "Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để anh xem lại và có thể mở lại.",
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(

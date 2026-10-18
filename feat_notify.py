@@ -169,6 +169,8 @@ async def notify_new_booking(ctx, broker_id, booking):
     import html
 
     if booking.get("kind") == "amenity_report":
+        if not db.get_notify_prefs(broker_id).get("notify_booking", True):
+            return
         lst = db.get_listing(booking.get("listing_id")) or {}
         p = lst.get("parsed") or {}
         title = html.escape(str(p.get("building_name") or p.get("district") or "tin"))
@@ -207,9 +209,10 @@ async def notify_new_booking(ctx, broker_id, booking):
                 f"📅 Muốn xem: {date}"),
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "👀 Xem chi tiết",
-                    web_app=WebAppInfo(url=webapp_url("/shares")))]]),
+                InlineKeyboardButton("✅ Xác nhận", callback_data=f"vw:cf:{booking.get('viewing_id', '')}"),
+                InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:rs:{booking.get('viewing_id', '')}"),
+                InlineKeyboardButton("🚫 Từ chối", callback_data=f"vw:dc:{booking.get('viewing_id', '')}")], [
+                InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=webapp_url("/shares")))]]),
         )
     except Exception as e:
         log.warning("booking notify failed: %s", e)

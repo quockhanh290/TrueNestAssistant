@@ -95,6 +95,10 @@ def _listing_card(lst, idx):
 
     insight = market.get_market_insight(p, exclude_id=lst.get("id"))
     badge = _insight_badge(insight)
+    warning = ""
+    if lst.get("status") == "uncertain":
+        from db.matching import UNCERTAIN_WARNING_LABEL
+        warning = f'<div class="avail-warn">{_esc(UNCERTAIN_WARNING_LABEL)}</div>'
 
     # Privacy: never show exact street address to clients.
     # Broker's detailed address is for internal dedup/matching only.
@@ -110,7 +114,7 @@ def _listing_card(lst, idx):
         <div class="price">{_esc(_fmt_price(p.get('price_vnd')))}<span>/tháng</span></div>
         {f'<div class="specs">{specs_html}</div>' if specs_html else ''}
         {f'<div class="addr">📍 {_esc(addr)}</div>' if addr else ''}
-        {badge}
+    {warning}{badge}
         <button class="book-btn" onclick="toggleForm({idx})">📅 Đặt lịch xem</button>
         <form class="book-form" id="form-{idx}" onsubmit="return submitBooking(event, {idx}, '{_esc(lst['id'])}')">
           <input name="name" placeholder="Họ tên của bạn *" required maxlength="80">
@@ -365,16 +369,24 @@ def handle_booking(token, data, client_ip=None):
         preferred_date=preferred_date,
         note=(data.get("note") or "")[:300],
     )
+    if not bid:
+        return {"ok": True, "duplicate": True}, 200
+    pending = share_db.booking_pending_viewing(
+        page, bid, name, phone, listing_id=listing_id,
+        preferred_date=preferred_date)
+    if not pending.get("ok"):
+        return {"error": pending.get("kind", "booking_failed"),
+                "error_vi": pending.get("text_vi", "Không thể đặt lịch này.")}, 400
     # Queue real-time push to broker via bot (Khanh 2026-10-16)
     try:
         db.queue_notification(
             "booking_created", None,
             {"broker_id": page["broker_id"], "booking_id": bid,
              "name": name, "phone": phone, "listing_id": listing_id,
-             "preferred_date": preferred_date})
+              "preferred_date": preferred_date, "viewing_id": pending["viewing_id"]})
     except Exception:
         pass
-    return {"ok": True, "booking_id": bid}, 200
+    return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"]}, 200
 
 
 def handle_report(token, data, client_ip=None):

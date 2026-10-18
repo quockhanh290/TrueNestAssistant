@@ -29,6 +29,7 @@ def _gen_share_token(conn):
 def create_share_page(broker_id, listing_ids, title="", client_id=None,
                       path=None, ttl_days=SHARE_TTL_DAYS):
     """Create a public share page. Returns the token."""
+    title = (title or "").strip()[:100] or "Gợi ý nhà cho thuê"
     now = _now()
     conn = connect(path)
     try:
@@ -136,6 +137,13 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
+        previous = conn.execute(
+            "SELECT id FROM share_bookings WHERE token=? AND name=? AND phone=? "
+            "AND COALESCE(listing_id,'')=COALESCE(?, '') "
+            "AND COALESCE(preferred_date,'')=COALESCE(?, '') AND created_at >= ? LIMIT 1",
+            (token, name or "", phone or "", listing_id, preferred_date or "", _now() - 60)).fetchone()
+        if previous:
+            return None
         bid = "sb:" + uuid.uuid4().hex[:12]
         conn.execute(
             "INSERT INTO share_bookings (id, token, broker_id, listing_id,"
@@ -148,6 +156,21 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
         return bid
     finally:
         conn.close()
+
+
+def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
+                            preferred_date="", path=None):
+    """Create the pending viewing for one accepted public booking."""
+    from . import client_rules, clients
+    import write_core
+    broker_id = page["broker_id"]
+    client_id = page.get("client_id")
+    if not client_id:
+        matches = client_rules.find_duplicate_clients(broker_id, phone, name)
+        client_id = matches[0]["id"] if matches else clients.create_client(broker_id, name=name, phone=phone)
+    return write_core.schedule_viewing(
+        broker_id, client_id=client_id, listing_ids=[listing_id] if listing_id else [],
+        scheduled_at=_now() + 3600, notes=f"Đặt từ trang chia sẻ: {booking_id}", status="pending")
 
 
 def list_share_bookings(token=None, broker_id=None, path=None):
