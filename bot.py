@@ -1120,6 +1120,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 await feat_viewings.vw_lpick_back(update, ctx)
         elif act == "fb":
             await feat_viewings.vw_feedback_start(update, ctx)
+        elif act == "seen":
+            await feat_viewings.vw_seen(update, ctx)
+        elif act == "noshow":
+            await feat_viewings.vw_noshow(update, ctx)
+        elif act == "cancelrem":
+            await feat_viewings.vw_cancelrem(update, ctx)
         elif act == "fbcancel":
             await feat_viewings.vw_feedback_cancel(update, ctx)
     elif data.startswith("tpl:"):

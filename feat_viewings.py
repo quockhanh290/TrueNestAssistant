@@ -589,6 +589,37 @@ async def vw_feedback_start(update, ctx):
     await _begin_feedback(q, ctx, uid, vid)
 
 
+async def vw_seen(update, ctx):
+    """Open the existing feedback flow without closing the viewing first."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _, vid = _parse_vw_cb(q.data)
+    await _begin_feedback(q, ctx, uid, vid)
+
+
+async def vw_noshow(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _, vid = _parse_vw_cb(q.data)
+    result = write_core.close_viewing(uid, vid, "no_show")
+    text = "Đã ghi khách không đến ạ." if result.get("ok") else (
+        result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT)
+    await q.edit_message_text(text, reply_markup=MENU_KB)
+
+
+async def vw_cancelrem(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _, vid = _parse_vw_cb(q.data)
+    result = write_core.close_viewing(uid, vid, "cancelled")
+    text = "Đã hủy lịch xem ạ." if result.get("ok") else (
+        result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT)
+    await q.edit_message_text(text, reply_markup=MENU_KB)
+
+
 async def _begin_feedback(q, ctx, uid, vid):
     """Core of vw_feedback_start — reusable from the evening checklist."""
     v = db.get_viewing(vid)
