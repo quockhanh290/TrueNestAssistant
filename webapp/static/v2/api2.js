@@ -136,6 +136,8 @@
     propose: function (requestId) { return request('GET', '/api/propose/' + seg(requestId)); },
     /** POST /api/propose/<request_id>/release -> { released }. */
     releasePropose: function (requestId) { return request('POST', '/api/propose/' + seg(requestId) + '/release'); },
+    /** POST /api/propose/<request_id> { listing_ids } -> { ok, submitted_count, submitted_ids }. Lỗi: 403 propose_cooldown|no_slot, 410 expired, 422 no_eligible, 404 (error_vi là câu cho người dùng). Gửi lại thì ghi đè lần trước. Máy chủ chưa đánh dấu đường này idempotent nên Idempotency-Key hiện chưa được xử lý; ghi đè nên gửi trùng vô hại. */
+    submitPropose: function (requestId, listingIds, key) { return request('POST', '/api/propose/' + seg(requestId), null, { listing_ids: listingIds }, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/premium/status -> { tier, tier_expires_at, pending:{id,tier,created_at}|null, trials:{feature:{remaining,limit}}, plans:[{tier,price_vnd,benefits[]}] } */
     premiumStatus: function () { return request('GET', '/api/premium/status'); },
     /** GET /api/trial/<feature> -> { feature, allowed, remaining (-1 = không giới hạn), limit, required_tier } */

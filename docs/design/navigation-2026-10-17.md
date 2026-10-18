@@ -218,7 +218,7 @@ Phụ thuộc phiên bản [nguồn: tài liệu nghiên cứu 1.3]: SecondaryBu
 | Ghi nhận hoa hồng, đã lưu | cùng trang | không | hiện | "Xem hoa hồng" | "Ghi khoản khác" |
 | Trang đã chia sẻ | `/v2/shares` | `s` | hiện | ẩn | ẩn |
 | Liên kết broker | `/v2/xbroker` | `x` | hiện | ẩn | ẩn |
-| Đề xuất căn | `/v2/xbroker/<id>` | `x_<id>` | hiện | ẩn (chỉ xem) | ẩn |
+| Đề xuất căn | `/v2/xbroker/<id>` | `x_<id>` | hiện | "Gửi N căn đề xuất" (ẩn khi chưa chọn căn nào; tắt khi đang gửi, khi chưa đổi gì so với lần đã gửi, hoặc khi hết hạn / chưa giữ chỗ / bị khoá) | ẩn. **0 chạm** từ nút trong bot (bot mở thẳng `/v2/xbroker/<id>`); từ trang chính 2 chạm (Liên kết broker, rồi yêu cầu), thêm chạm chọn từng căn và 1 chạm MainButton |
 | Công cụ | `/v2/tools` | không | hiện | ẩn | ẩn |
 | Hồ sơ | `/v2/profile` | `p` | hiện | "Lưu" chỉ khi có thay đổi | ẩn |
 | Cài đặt thông báo | `/v2/profile/notifications` | không | hiện | ẩn (công tắc lưu ngay) | ẩn |

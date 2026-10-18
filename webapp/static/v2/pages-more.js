@@ -324,15 +324,66 @@
   });
 
   /* =====================================================================
-   * Đề xuất căn cho một yêu cầu liên broker (chỉ xem; nhả chỗ qua POST /api/propose/<id>/release)
+   * Đề xuất căn cho một yêu cầu liên broker
+   *   GET  /api/propose/<id>                 -> yêu cầu, chỗ giữ, căn của mình đã xếp điểm, đã gửi, hạn chế
+   *   POST /api/propose/<id> { listing_ids } -> { ok, submitted_count, submitted_ids }; gửi lại thì ghi đè lần trước
+   *   POST /api/propose/<id>/release         -> nhả chỗ đã giữ khi không có căn nào để gửi
+   * Luật giữ từ v1: tối đa d.max_listings căn; chọn sẵn các căn đã gửi; bị khoá đến ngày X; hết hạn / chưa giữ chỗ thì không gửi.
    * ===================================================================== */
   App.route('/xbroker/:id', function (ctx) {
-    var id = ctx.params.id, releasing = false, handle = null;
+    var id = ctx.params.id, releasing = false, sending = false, handle = null;
+    var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '';
     ctx.el.innerHTML = UI.tnPage('Đề xuất căn', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
+
+    function picked() { return Object.keys(sel).filter(function (k) { return sel[k]; }); }
+    function changed() {
+      var p = picked();
+      if (p.length !== Object.keys(sent).length) return true;
+      return p.some(function (k) { return !sent[k]; });
+    }
+    function paintSel() {
+      Array.prototype.forEach.call(body.querySelectorAll('[data-pick]'), function (b) {
+        b.setAttribute('aria-pressed', sel[b.getAttribute('data-pick')] ? 'true' : 'false');
+      });
+      var sc = body.querySelector('[data-selcount]');
+      if (sc) sc.textContent = picked().length;
+      App.refreshChrome();
+    }
+    function submit() {
+      var ids = picked();
+      if (sending || !ids.length || blocked) return;
+      sending = true; lastErr = '';
+      App.refreshChrome();
+      API.submitPropose(id, ids, key).then(function (r) {
+        sending = false;
+        key = API.newKey();
+        PF.haptic.success();
+        UI.toast('Đã gửi ' + (r && r.submitted_count != null ? r.submitted_count : ids.length) + ' căn đề xuất');
+        handle.reload();
+      }, function (e) {
+        sending = false;
+        PF.haptic.error();
+        lastErr = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot.' : (e.message || 'Không gửi được đề xuất');
+        UI.toast(lastErr);
+        if (e.status === 403 || e.status === 410 || e.status === 404) handle.reload();   // chỗ giữ / hạn đã đổi: tải lại để thấy đúng
+        else { var er = body.querySelector('[data-err]'); if (er) { er.hidden = false; er.textContent = lastErr; } App.refreshChrome(); }
+      });
+    }
+
     handle = UI.load(body, function () { return API.propose(id); }, function (d) {
       var rq = d.request || {}, rr = rq.requirements || {}, now = Date.now() / 1000;
       var urg = rq.urgency === 'urgent', pills = '';
+      maxN = Number(d.max_listings) || 5;
+      items = (d.listings || []).slice(0, 30);
+      sent = {}; sel = {};
+      (d.already_submitted || []).forEach(function (x) { sent[x] = true; });
+      items.forEach(function (l) { if (sent[l.id]) sel[l.id] = true; });
+      var cd = Number(d.propose_cooldown_until) || 0;
+      blocked = '';
+      if (rq.expired) blocked = 'Hết giờ rồi ạ, yêu cầu này đã đóng.';
+      else if (cd > now) blocked = 'Tạm khoá đề xuất đến ' + UI.fmtDate(cd) + ' do báo sai trạng thái tin 3 lần.';
+      else if (!d.has_slot) blocked = 'Bạn chưa giữ chỗ cho yêu cầu này, hoặc chỗ đã chuyển cho người khác. Giữ chỗ trong bot rồi mở lại.';
       if (urg) pills += UI.pill('Gấp', 'urgent', 'alert');
       if (rq.expired) pills += UI.pill('Đã hết hạn', 'urgent');
       else if (rq.expires_at) {
@@ -341,27 +392,25 @@
       }
       if (d.has_slot) pills += UI.pill('Đang giữ chỗ', 'open', 'check');
       else if (!rq.expired) pills += UI.pill('Chưa giữ chỗ', 'rented');
-      var tags = needTags(rr);
-      var ls = d.listings || [], done = {};
-      (d.already_submitted || []).forEach(function (x) { done[x] = true; });
-      var nDone = ls.filter(function (l) { return done[l.id]; }).length;
+      var tags = needTags(rr), nSent = Object.keys(sent).length, ls = d.listings || [];
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t"><h1>' + esc(rq.summary || 'Yêu cầu từ broker khác') + '</h1>' +
         '<div class="tn-id__pills">' + pills + '</div></div></div>' + (tags.length ? tagsHtml(tags) : '') +
-        '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num">' + nDone + '</b><span>đã gửi</span></div>' +
-        '<div><b class="tn-num">' + (d.max_listings ? d.max_listings : '—') + '</b><span>tối đa chọn</span></div></div></div>';
-      var cd = Number(d.propose_cooldown_until) || 0;
-      if (cd > now) h += '<div class="tn-card tn-card--bad" style="margin-top:10px" role="alert">' + UI.note('lock', 'Tạm khoá đề xuất đến ' + esc(UI.fmtDate(cd)) + '.') + '</div>';
-      if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release ' + (releasing ? 'disabled' : '') + '>Nhả chỗ đã giữ</button>';
-      var main = '';
+        '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
+        '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div></div></div>';
+      if (blocked) h += '<div class="tn-card tn-card--bad" style="margin-top:10px" role="alert">' + UI.note('lock', esc(blocked)) + '</div>';
+      if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này.' + (blocked ? '' : ' Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.')) + '</div>';
+      if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
       if (!ls.length) {
-        main += UI.emptyState('building', 'Chưa có căn nào khớp', 'Cập nhật căn hoặc thêm căn mới để đề xuất.',
-          '<a class="tn-btn" href="/v2/listings" data-go="/listings">Mở Căn hộ</a>');
+        h += UI.emptyState('building', 'Bạn chưa có căn nào khớp', 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
+          '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">Thêm căn mới</a>');
       } else {
-        main += UI.countLine('<b>' + ls.length + ' căn khớp</b>', d.max_listings ? '<span class="tn-hint">Tối đa chọn ' + d.max_listings + ' căn</span>' : '');
-        main += '<div class="tn-list">' + ls.slice(0, 30).map(function (l) { return pickCard(l, null, done[l.id] ? '<span class="tn-pk__d">' + UI.pill('Đã gửi', 'open', 'check') + '</span>' : ''); }).join('') + '</div>';
-        if (ls.length > 30) main += '<div class="tn-fnote">Hiện 30 căn khớp nhất trong ' + ls.length + ' căn.</div>';
+        h += UI.countLine('<b>' + ls.length + ' căn khớp</b>', '<span class="tn-hint">Chọn tối đa ' + maxN + ' căn</span>');
+        h += '<div class="tn-list" data-cards>' + items.map(function (l) {
+          return pickCard(l, blocked ? null : sel, sent[l.id] ? '<span class="tn-pk__d">' + UI.pill('Đã gửi', 'open', 'check') + '</span>' : '');
+        }).join('') + '</div>';
+        if (ls.length > 30) h += '<div class="tn-fnote">Hiện 30 căn khớp nhất trong ' + ls.length + ' căn.</div>';
+        h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div>';
       }
-      h += main;
       var fs = d.failed_summary || {}, hard = Object.keys(fs).filter(function (k) { return CRIT[k]; }).map(function (k) { return CRIT[k]; });
       var notes = [];
       if (hard.length) notes.push('Đã ẩn các căn không khớp tiêu chí cứng: ' + hard.join(', ') + '.');
@@ -369,10 +418,17 @@
       if (off > 0) notes.push(off + ' căn không còn trống bị ẩn.');
       if (Number(d.stale_count) > 0) notes.push(d.stale_count + ' căn quá cũ (trên 60 ngày) bị ẩn.');
       if (notes.length) h += '<div class="tn-fnote">' + esc(notes.join(' ')) + '</div>';
-      h += '<div class="tn-fnote">Gửi đề xuất hiện làm qua bot; nút gửi trong ứng dụng này chưa nối.</div>';
       return h;
-    }, { what: 'đề xuất căn', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:10px;flex:none') + '<div style="flex:1">' + UI.sb('70%', 16) + UI.sb('50%', 20, 'margin-top:8px') + '</div></div>' + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')) });
+    }, { what: 'đề xuất căn', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:10px;flex:none') + '<div style="flex:1">' + UI.sb('70%', 16) + UI.sb('50%', 20, 'margin-top:8px') + '</div></div>' + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
+      onData: function () { App.refreshChrome(); }, onError: function () { items = []; sel = {}; App.refreshChrome(); } });
+
     body.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-pick]');
+      if (p) {
+        var k = p.getAttribute('data-pick');
+        if (!sel[k] && picked().length >= maxN) { PF.haptic.error(); UI.toast('Chỉ chọn tối đa ' + maxN + ' căn'); return; }
+        PF.haptic.select(); sel[k] = !sel[k]; key = API.newKey(); paintSel(); return;
+      }
       var button = e.target.closest('[data-release]');
       if (!button || releasing) return;
       PF.haptic.tap();
@@ -391,6 +447,12 @@
         });
       });
     });
-    return { buttons: function () { return {}; } };
+    return {
+      buttons: function () {
+        var n = picked().length;
+        if (blocked || !items.length || !n) return {};
+        return { main: { text: 'Gửi ' + n + ' căn đề xuất', onClick: submit, disabled: sending || !changed(), loading: sending } };
+      }
+    };
   });
 })();
