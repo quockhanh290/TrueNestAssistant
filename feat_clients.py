@@ -11,6 +11,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.client_rules as client_rules
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -50,6 +51,9 @@ CLIENT_EDIT_FIELDS = [
     ("phone", "📱 SĐT"),
     ("requirements", "💰 Nhu cầu"),
     ("urgency", "⏰ Mức gấp"),
+    ("move_in_date", "📅 Ngày dọn vào"),
+    ("pets", "🐾 Thú cưng"),
+    ("lease_months", "📄 Thời hạn thuê"),
 ]
 
 CLIENT_MISSING_TEXT = "Khách này không còn nữa."
@@ -62,6 +66,8 @@ def client_html(value):
 
 def _client_field_error_message(exc):
     """A retryable Vietnamese prompt for validation on client bot flows."""
+    if exc.field in ("name", "requirements_raw", "notes", "bedrooms"):
+        return client_rules.client_error_text(exc.field, exc.reason)
     if exc.reason == "out_of_range":
         return "Giá trị này ngoài khoảng cho phép: 1 triệu đến 200 triệu/tháng. Anh nhập lại nhé."
     if exc.reason == "min_gt_max":
@@ -566,6 +572,15 @@ async def _handle_add_client(update, ctx, addc, text):
                 await update.message.reply_text("Tên khách là gì ạ?")
                 return
             addc["name"] = name
+        if addc.pop("paste_missing_name", False):
+            parsed = addc.get("parsed") or {}
+            parsed["name"] = name
+            addc["parsed"] = parsed
+            addc["step"] = "paste_confirm"
+            await update.message.reply_text(
+                _paste_confirm_text(parsed), parse_mode="HTML",
+                reply_markup=_paste_confirm_kb())
+            return
         addc["step"] = "phone"
         phone_hint = f" (em có \"{addc['phone']}\"" if addc.get("phone") else ""
         await update.message.reply_text(
@@ -636,6 +651,30 @@ async def _handle_add_client(update, ctx, addc, text):
 
 
 async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
+    addc["urgency"] = urgency
+    errors = client_rules.validate_client_fields({
+        "name": addc.get("name", ""),
+        "requirements_raw": addc.get("requirements_raw", ""),
+    }, creating=True)
+    if errors:
+        addc["step"] = "req"
+        send = (update_or_msg.edit_message_text if hasattr(update_or_msg, "edit_message_text")
+                else update_or_msg.reply_text)
+        await send(_client_field_error_message(errors[0]))
+        return
+    duplicates = client_rules.find_duplicate_clients(uid, addc.get("phone", ""),
+                                                     addc.get("name", ""))
+    if duplicates and not addc.get("duplicate_action"):
+        addc["duplicate_client_id"] = duplicates[0]["id"]
+        addc["duplicate_action"] = "ask"
+        send = (update_or_msg.edit_message_text if hasattr(update_or_msg, "edit_message_text")
+                else update_or_msg.reply_text)
+        await send("Em thấy có khách đang mở trùng thông tin. Anh muốn dùng khách cũ hay vẫn tạo mới?",
+                   reply_markup=InlineKeyboardMarkup([
+                       [InlineKeyboardButton("Dùng khách cũ", callback_data="clientadd:urg:dup:use")],
+                       [InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")],
+                   ]))
+        return
     try:
         cid = db.create_client(
             uid, name=addc.get("name", ""), phone=addc.get("phone", ""),
@@ -695,6 +734,29 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=MENU_KB)
         return
     data = q.data
+    if data.startswith("clientadd:urg:dup:"):
+        if not addc or addc.get("duplicate_action") != "ask":
+            return
+        action = data.rsplit(":", 1)[-1]
+        if action == "use":
+            existing = await require_owned_client(q, ctx, uid, addc.get("duplicate_client_id"))
+            ctx.user_data.pop("adding_client", None)
+            if existing:
+                await q.edit_message_text(
+                    f"Đang dùng khách cũ <b>{client_html(existing.get('name'))}</b> ✓\n\n"
+                    f"{_client_detail_text(existing, pn)}", parse_mode="HTML",
+                    reply_markup=_client_detail_kb(existing, 0, "a", "a"))
+            return
+        if action == "new":
+            addc["duplicate_action"] = "new"
+            if addc.get("parsed"):
+                parsed = addc["parsed"]
+                addc.update({"name": parsed.get("name", ""),
+                             "phone": parsed.get("phone", ""),
+                             "requirements_raw": parsed.get("requirements_raw", ""),
+                             "requirements": parsed.get("requirements") or {}})
+            await _finish_add_client(q, ctx, uid, addc, addc.get("urgency") or "normal", pn)
+        return
     if data == "clientadd:skipphone":
         addc["phone"] = ""
         addc["step"] = "req"
@@ -737,6 +799,29 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
         return
 
     if data == "clients:pasteok":
+        if not (parsed.get("name") or "").strip():
+            addc["step"] = "name"
+            addc["paste_missing_name"] = True
+            await q.edit_message_text("Tên khách là gì ạ?")
+            return
+        errors = client_rules.validate_client_fields({
+            "name": parsed.get("name", ""),
+            "requirements_raw": parsed.get("requirements_raw", ""),
+        }, creating=True)
+        if errors:
+            await q.message.reply_text(_client_field_error_message(errors[0]))
+            return
+        duplicates = client_rules.find_duplicate_clients(uid, parsed.get("phone", ""),
+                                                         parsed.get("name", ""))
+        if duplicates and not addc.get("duplicate_action"):
+            addc["duplicate_client_id"] = duplicates[0]["id"]
+            addc["duplicate_action"] = "ask"
+            await q.edit_message_text("Em thấy có khách đang mở trùng thông tin. Anh muốn dùng khách cũ hay vẫn tạo mới?",
+                                      reply_markup=InlineKeyboardMarkup([
+                                          [InlineKeyboardButton("Dùng khách cũ", callback_data="clientadd:urg:dup:use")],
+                                          [InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")],
+                                      ]))
+            return
         # Save the client, then ask for extra requirements before matching.
         try:
             cid = db.create_client(
@@ -1076,6 +1161,10 @@ async def _handle_add_note(update, ctx, addn, text):
     if not t:
         await update.message.reply_text("Ghi gì đó giúp em nhé?")
         return
+    errors = client_rules.validate_client_fields({"notes": t}, creating=False)
+    if errors:
+        await update.message.reply_text(_client_field_error_message(errors[0]))
+        return
     db.add_note(addn["client_id"], t, broker_id=uid)
     ctx.user_data.pop("adding_note", None)
     c = db.get_client(addn["client_id"], broker_id=uid)
@@ -1127,8 +1216,10 @@ async def client_set_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = await require_owned_client(q, ctx, uid, client_id)
     if not c:
         return
-    db.update_client(client_id, broker_id=uid, status=new_status)
-    db.touch_contact(client_id, broker_id=uid)
+    result = client_rules.set_client_status(uid, client_id, new_status)
+    if not result["ok"]:
+        await q.edit_message_text("Trạng thái này không còn dùng được.", reply_markup=MENU_KB)
+        return
     c = db.get_client(client_id, broker_id=uid)
     st_e = CLIENT_STATUS_EMOJI.get(new_status, "•")
     st_l = CLIENT_STATUS_LABEL.get(new_status, new_status)
@@ -1138,7 +1229,7 @@ async def client_set_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         parse_mode="HTML",
         reply_markup=_client_detail_kb(c, 0, "a", "a"))
     # Auto-prompt for commission on contracted/rented.
-    if new_status in ("contracted", "rented"):
+    if result["ask_commission"]:
         try:
             import feat_deals
             await feat_deals.prompt_commission_for_client(
@@ -1195,6 +1286,9 @@ async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "requirements": ("Nhu cầu hiện tại: "
                          f"{_client_req_summary(c)}. Nhập nhu cầu mới "
                          "(vd: 2PN Sơn Trà dưới 15tr):"),
+        "move_in_date": "Ngày dọn vào mới là ngày nào? (YYYY-MM-DD, hoặc gõ “xóa” để bỏ)",
+        "pets": "Khách có yêu cầu gì về thú cưng? (gõ “xóa” để bỏ)",
+        "lease_months": "Thời hạn thuê bao nhiêu tháng? (gõ “xóa” để bỏ)",
     }
     from utils import clear_pending_steps
     clear_pending_steps(ctx, uid)
@@ -1244,6 +1338,10 @@ async def _handle_edit_client(update, ctx, ced, text):
         if not t:
             await update.message.reply_text("Tên khách là gì ạ?")
             return
+        errors = client_rules.validate_client_fields({"name": t}, creating=False)
+        if errors:
+            await update.message.reply_text(_client_field_error_message(errors[0]))
+            return
         db.update_client(client_id, broker_id=uid, name=t)
     elif field == "phone":
         if t.lower() in ("xóa", "xoa", "delete", ""):
@@ -1256,10 +1354,19 @@ async def _handle_edit_client(update, ctx, ced, text):
                 return
             db.update_client(client_id, broker_id=uid, phone=phones[0])
     elif field == "requirements":
-        req = listing_parser.parse_query(t)
+        req = client_rules.merge_requirements(uid, client_id, t)
         try:
             db.update_client(client_id, broker_id=uid, requirements_raw=t,
                              requirements=req)
+        except db.FieldError as exc:
+            await update.message.reply_text(_client_field_error_message(exc))
+            return
+    elif field in ("move_in_date", "pets", "lease_months"):
+        value = None if t.lower() in ("xóa", "xoa", "delete", "") else t
+        if field == "lease_months" and value is not None:
+            value = client_rules.parse_client_extras(f"hợp đồng {value} tháng")["lease_months"] or value
+        try:
+            db.update_client(client_id, broker_id=uid, **{field: value})
         except db.FieldError as exc:
             await update.message.reply_text(_client_field_error_message(exc))
             return
@@ -1819,11 +1926,11 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = await require_owned_client(q, ctx, uid, client_id)
     if not c:
         return
-    deleted = db.delete_client(client_id, broker_id=uid)
-    if not deleted:
+    result = client_rules.cancel_client(uid, client_id)
+    if not result["ok"]:
         await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=MENU_KB)
         return
-    await q.edit_message_text("Em đã xóa khách rồi ạ 🗑",
+    await q.edit_message_text("Em đã chuyển khách sang Đã huỷ rồi ạ.",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(
                                       "⬅️ Danh sách",

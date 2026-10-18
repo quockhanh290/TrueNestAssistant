@@ -23,6 +23,8 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
     """Create a client. requirements is a parse_query-style filter dict.
     urgency: 'urgent' | 'normal' | 'low'."""
     choice(urgency, "urgency", ("urgent", "normal", "low"))
+    if status == "viewing":
+        raise FieldError("status", "legacy_status")
     choice(status, "status", CLIENT_STATUSES)
     client_id = "cli:" + uuid.uuid4().hex[:12]
     now = _now()
@@ -249,6 +251,8 @@ def update_client(client_id, path=None, broker_id=None, **fields):
             errors.append(e)
     if "status" in fields:
         try:
+            if fields["status"] == "viewing":
+                raise FieldError("status", "legacy_status")
             choice(fields["status"], "status", CLIENT_STATUSES)
         except FieldError as e:
             errors.append(e)

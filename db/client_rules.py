@@ -1,0 +1,149 @@
+"""Shared client rules used by the bot and Mini App.
+
+This module deliberately imports ``db.clients`` directly: it must not add
+exports to the busy package facade in ``db.__init__``.
+"""
+import re
+
+from normalize import normalize_phone
+from . import clients
+from .validate import FieldError
+
+
+CLIENT_STATUS_LABEL = {
+    "new": "Mới", "sent": "Đã gửi tin", "pending_viewing": "Chờ chốt xem",
+    "scheduled": "Đã chốt xem", "viewed": "Đã xem", "negotiating": "Đàm phán",
+    "deposited": "Đã cọc", "contracted": "Đã kí HĐ", "rented": "Đã thuê",
+    "cancelled": "Đã huỷ",
+    # Read old rows, but do not permit this status in new writes.
+    "viewing": "Đang xem",
+}
+
+_WRITABLE_STATUSES = tuple(s for s in clients.CLIENT_STATUSES if s != "viewing")
+
+
+def validate_client_fields(fields, *, creating):
+    """Return all client field errors without writing anything."""
+    fields = fields or {}
+    errors = []
+    if "name" in fields or creating:
+        name = fields.get("name", "")
+        if not isinstance(name, str):
+            errors.append(FieldError("name", "bad_type"))
+        elif not name.strip():
+            errors.append(FieldError("name", "required"))
+        elif len(name.strip()) > 100:
+            errors.append(FieldError("name", "out_of_range"))
+    for field, maximum in (("requirements_raw", 2000), ("notes", 4000)):
+        if field in fields:
+            value = fields[field]
+            if not isinstance(value, str):
+                errors.append(FieldError(field, "bad_type"))
+            elif len(value) > maximum:
+                errors.append(FieldError(field, "out_of_range"))
+    return errors
+
+
+def client_error_text(field, reason):
+    """Vietnamese retry text tied to the field that actually failed."""
+    labels = {
+        "name": "Tên khách", "requirements_raw": "Phần nhu cầu", "notes": "Ghi chú",
+        "budget_min": "Ngân sách", "budget_max": "Ngân sách", "bedrooms": "Số phòng ngủ",
+        "district": "Khu vực", "phone": "SĐT", "move_in_date": "Ngày dọn vào",
+        "pets": "Thông tin thú cưng", "lease_months": "Thời hạn thuê",
+    }
+    label = labels.get(field, "Thông tin này")
+    if reason == "required":
+        return f"{label} là bắt buộc, anh nhập lại giúp em nhé."
+    if reason == "out_of_range":
+        limits = {"name": "tối đa 100 ký tự", "requirements_raw": "tối đa 2.000 ký tự",
+                  "notes": "tối đa 4.000 ký tự", "bedrooms": "từ 0 đến 10 phòng"}
+        return f"{label} {limits.get(field, 'ngoài khoảng cho phép')}, anh nhập lại giúp em nhé."
+    if reason == "min_gt_max":
+        return "Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. Anh nhập lại giúp em nhé."
+    if reason == "price_maybe_millions":
+        return "Ý anh là số tiền tính theo triệu phải không ạ?"
+    return f"{label} chưa đúng định dạng, anh nhập lại giúp em nhé."
+
+
+def set_client_status(broker_id, client_id, status):
+    """Set a current status; touch contact time only for a real transition."""
+    if status not in _WRITABLE_STATUSES:
+        return {"ok": False, "changed": False, "ask_commission": False}
+    client = clients.get_client(client_id, broker_id=broker_id)
+    if not client:
+        return {"ok": False, "changed": False, "ask_commission": False}
+    changed = client.get("status") != status
+    if changed:
+        clients.update_client(client_id, broker_id=broker_id, status=status)
+        clients.touch_contact(client_id, broker_id=broker_id)
+    return {"ok": True, "changed": changed,
+            "ask_commission": changed and status in ("contracted", "rented")}
+
+
+def cancel_client(broker_id, client_id):
+    """Keep the client row and close it as cancelled."""
+    return set_client_status(broker_id, client_id, "cancelled")
+
+
+def merge_requirements(broker_id, client_id, text):
+    """Parse an edit and retain requirement fields absent from its sentence."""
+    client = clients.get_client(client_id, broker_id=broker_id)
+    if not client:
+        return {}
+    import parser as listing_parser
+    parsed = listing_parser.parse_query(text)
+    merged = {
+        "min_price": client.get("budget_min"), "max_price": client.get("budget_max"),
+        "bedrooms": client.get("bedrooms"), "district": client.get("district"),
+        "property_type": client.get("property_type"),
+    }
+    for key in tuple(merged):
+        if key in parsed:
+            merged[key] = parsed[key]
+    return merged
+
+
+def parse_client_extras(text):
+    """Extract optional move-in, pets and lease duration from broker text."""
+    text = text or ""
+    lower = text.lower()
+    out = {"move_in": None, "pets": None, "lease_months": None}
+    date = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", text)
+    if date:
+        out["move_in"] = date.group(1)
+    elif re.search(r"\b(?:vào ở|dọn vào|move in)\s*(?:ngay|liền)\b", lower):
+        out["move_in"] = "ngay"
+    pets = re.search(r"\b(?:nuôi|có)\s+([^,.\n]*(?:mèo|chó|pet)[^,.\n]*)", lower)
+    if pets:
+        out["pets"] = pets.group(1).strip()
+    lease = re.search(r"\b(?:hợp đồng|hđ|thuê)\s*(\d+)\s*(?:tháng|thang|th)\b", lower)
+    if lease:
+        out["lease_months"] = int(lease.group(1))
+    return out
+
+
+def find_duplicate_clients(broker_id, phone, name):
+    """Find this broker's open clients by normalised phone, else by name."""
+    phones = normalize_phone(phone or "")
+    needle_phone = phones[0] if phones else ""
+    needle_name = (name or "").strip().casefold()
+    candidates = []
+    for client in clients.list_clients(broker_id, limit=1000):
+        if client.get("status") in ("rented", "cancelled"):
+            continue
+        if needle_phone:
+            if needle_phone in normalize_phone(client.get("phone") or ""):
+                candidates.append(client)
+        elif needle_name and (client.get("name") or "").strip().casefold() == needle_name:
+            candidates.append(client)
+    return candidates
+
+
+def match_clients_by_name(broker_id, text):
+    """Return the broker's client profiles whose name matches typed text."""
+    needle = (text or "").strip().casefold()
+    if not needle:
+        return []
+    return [c for c in clients.list_clients(broker_id, limit=1000)
+            if (c.get("name") or "").strip().casefold() == needle]

@@ -103,7 +103,19 @@ class TestClientStatusRules(HTTPCase):
 
         for client_status in statuses:
             with self.subTest(status=client_status):
-                db.update_client(client_id, status=client_status)
+                if client_status == "viewing":
+                    # Legacy rows remain readable, but RC1 forbids new writes.
+                    with self.assertRaises(FieldError):
+                        db.update_client(client_id, status=client_status)
+                    conn = sqlite3.connect(self.path)
+                    try:
+                        conn.execute("UPDATE clients SET status = ? WHERE id = ?",
+                                     (client_status, client_id))
+                        conn.commit()
+                    finally:
+                        conn.close()
+                else:
+                    db.update_client(client_id, status=client_status)
                 status, body = self.req("GET", f"/api/client/{client_id}")
                 self.assertEqual(status, 200, body)
                 self.assertTrue(body["status_vi"])
