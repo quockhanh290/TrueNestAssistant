@@ -149,7 +149,8 @@
         UI.rows([
           UI.row({ to: '/shares', icon: 'nodes', acc: 'teal', label: 'Trang đã chia sẻ' }),
           UI.row({ to: '/xbroker', icon: 'link', acc: 'red', label: 'Liên kết broker', badge: c.xbroker_pending > 0 ? String(c.xbroker_pending) : '' }),
-          UI.row({ to: '/tools', icon: 'grid', acc: 'orange', label: 'Công cụ', sub: 'Mẫu tin nhắn, bộ marketing' })
+          UI.row({ to: '/tools/marketing', icon: 'image', acc: 'purple', label: 'Bài đăng sẵn', sub: 'Sao chép bài đăng của căn để đăng nhóm' }),
+          UI.row({ to: '/tools', icon: 'grid', acc: 'orange', label: 'Công cụ', sub: 'Mẫu tin nhắn' })
         ]) +
         UI.rows([
           UI.row({ to: '/profile', icon: 'user', acc: 'blue', label: 'Hồ sơ và gói dịch vụ', val: g.tier ? (TIER[g.tier] || g.tier) : tierVal }),

@@ -103,7 +103,7 @@
     shares: function (clientId) { return request('GET', '/api/shares', clientId ? { client_id: clientId } : null); },
     /** GET /api/xbroker -> { requests: [{id,summary,urgency,response_count,max_responders,created_at,budget_max,bedrooms,district}], trial } */
     xbroker: function () { return request('GET', '/api/xbroker'); },
-    /** GET /api/profile -> { name, phone, pronoun, tier, score, completeness, freshness, ..., stats } */
+    /** GET /api/profile -> { name, phone, zalo, facebook (chuỗi rỗng khi chưa đặt), pronoun, tier, score, completeness, freshness, ..., stats } */
     profile: function () { return request('GET', '/api/profile'); },
 
     /** GET /api/client/<id> -> chi tiết khách + viewings[] */
@@ -183,7 +183,7 @@
     /** POST /api/premium/request { tier:'pro'|'max' } -> { id, tier }. Lỗi: 400 bad_tier, 409 not_upgrade | pending_exists (đều có error_vi). */
     requestPremium: function (tier) { return request('POST', '/api/premium/request', null, { tier: tier }); },
     /** PUT /api/listing/<id>/status { status: submitted|rented|negotiating|deposited|uncertain|deleted } -> { status }.
-     *  Lỗi: 404 not_found, 400 { error: bad_transition | missing_info, missing_fields[] } (không có error_vi). */
+     *  Lỗi: 404 not_found, 400 { error: bad_transition | missing_info, missing_fields[] } + error_vi (câu của db/listing_rules, hiện nguyên văn). */
     setListingStatus: function (id, status) { return request('PUT', '/api/listing/' + seg(id) + '/status', null, { status: status }); },
     /** POST /api/listing/<id>/refresh { status:'available'|'rented' } -> { ok, status, velocity_flagged?, warning_vi?, message_vi? }. */
     refreshListing: function (id, status) { return request('POST', '/api/listing/' + seg(id) + '/refresh', null, { status: status }); },

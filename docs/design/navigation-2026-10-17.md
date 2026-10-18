@@ -90,7 +90,7 @@ Ghi chú trung thực: các trang T (nhánh Tana) hiện dùng Tailwind từ CDN
 
 ```
 Trang chính (hub)                     /v2/                     startapp=h
-│  [Hôm nay] [3 lối tắt] [các dòng mục]
+│  [Hôm nay] [3 lối tắt] [các dòng mục; cụm 2 có dòng "Bài đăng sẵn" → /v2/tools/marketing, U1c]
 │
 ├─ Căn hộ                             /v2/listings             l
 │   ├─ Chi tiết căn                   /v2/listings/<id>        l_<id>
@@ -120,7 +120,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   ├─ Chi tiết mẫu               /v2/tools/templates/<khoá>   (khoá chữ `chao`... hoặc mã `tpl:...`)
 │   │   ├─ Thêm mẫu                   /v2/tools/templates/new
 │   │   └─ Sửa mẫu riêng              /v2/tools/templates/<mã>/edit
-│   └─ Bài đăng sẵn                   /v2/tools/marketing      (U1b phần 2, thay dòng "Bộ marketing / Sắp có"; thẻ căn có ảnh, nhãn ngôn ngữ, Sao chép bài tiếng Việt; chạm thẻ mở /v2/listings/<id>/post)
+│   └─ Bài đăng sẵn                   /v2/tools/marketing      (cũng là dòng riêng trên trang chính từ U1c; U1b phần 2, thay dòng "Bộ marketing / Sắp có"; thẻ căn có ảnh, nhãn ngôn ngữ, Sao chép bài tiếng Việt; chạm thẻ mở /v2/listings/<id>/post)
 ├─ Hồ sơ và gói dịch vụ               /v2/profile              p
 │   ├─ Sửa hồ sơ                      /v2/profile/edit
 │   ├─ Cài đặt thông báo              /v2/profile/notifications
@@ -183,10 +183,10 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 35 | Ghi Đã xem / Khách không đến / Huỷ lịch cho một buổi xem (U1b phần 2) | Lịch xem, nút trên thẻ lịch (Khách không đến và Huỷ lịch có hộp xác nhận Telegram, không tính chạm) | 2 |
 | 36 | Huỷ một trang chia sẻ (U1b phần 2) | Trang đã chia sẻ, nút "Huỷ trang" trên thẻ (hộp xác nhận Telegram) | 2 |
 | 37 | Xem số hoa hồng tháng này (U1b phần 2) | Dòng "Hoa hồng" ngay trên trang chính (số lấy từ `month_summary` của `GET /api/today`) | 0 (xem), 1 (mở trang Hoa hồng) |
-| 38 | **Sao chép bài đăng sẵn của một căn** (U1b phần 2; **ĐANG CHỜ CHỦ DỰ ÁN DUYỆT ngoại lệ 3 chạm**) | Công cụ, Bài đăng sẵn, nút "Sao chép bài tiếng Việt" trên thẻ | 3 |
-| 39 | **Mở bài đăng của một căn từ danh sách Bài đăng sẵn** (U1b phần 2; **ĐANG CHỜ CHỦ DỰ ÁN DUYỆT ngoại lệ 3 chạm**, cùng nhóm với "Bài đăng của căn" ở mục 12) | Công cụ, Bài đăng sẵn, thẻ căn | 3 |
+| 38 | **Sao chép bài đăng sẵn của một căn** (U1b phần 2; từ U1c 18/10/2026 về 2 chạm nhờ dòng "Bài đăng sẵn" trên trang chính, chủ dự án quyết 18/10/2026) | Trang chính, dòng "Bài đăng sẵn", nút "Sao chép bài tiếng Việt" trên thẻ | 2 |
+| 39 | **Mở bài đăng của một căn từ danh sách Bài đăng sẵn** (U1b phần 2; từ U1c 18/10/2026 về 2 chạm, cùng quyết định) | Trang chính, dòng "Bài đăng sẵn", thẻ căn | 2 |
 
-Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, đã duyệt), gửi yêu cầu nâng cấp (hàng 32, đã duyệt), mở bài đăng. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
+Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, đã duyệt), gửi yêu cầu nâng cấp (hàng 32, đã duyệt), mở bài đăng của căn từ chi tiết căn. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
 **Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Sửa hoặc xoá deal là 2 chạm từ hub: Hoa hồng → deal; xác nhận xoá trong hộp Telegram không tính là chạm điều hướng. Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
 
@@ -198,7 +198,7 @@ Mockup: `nav-mockups/01-hub.html`, ảnh `01-hub.png`.
 
 Thứ tự từ trên xuống: (1) "Hôm nay"; (2) ba lối tắt; (3) ba cụm dòng mục; (4) chân trang `@truenest_bot`. Cụm dòng theo mẫu BotFather: dòng nối liền, bo góc ở cụm, icon nét mảnh + nhãn + `›` [nguồn: ảnh chủ dự án]. Không có thanh dưới, không có nút nổi, không có MainButton.
 
-Cụm 1: Căn hộ, Khách, Lịch xem, Hoa hồng (bốn mục dùng hằng ngày). Cụm 2: Trang đã chia sẻ, Liên kết broker, Công cụ. Cụm 3: Hồ sơ và gói dịch vụ, Hướng dẫn. Thứ tự này là [ý kiến], dựa trên thứ tự menu bot hiện tại.
+Cụm 1: Căn hộ, Khách, Lịch xem, Hoa hồng (bốn mục dùng hằng ngày). Cụm 2: Trang đã chia sẻ, Liên kết broker, Bài đăng sẵn (U1c, 18/10/2026), Công cụ. Cụm 3: Hồ sơ và gói dịch vụ, Hướng dẫn. Thứ tự này là [ý kiến], dựa trên thứ tự menu bot hiện tại.
 
 ### Phần "Hôm nay": đo được gì từ API có sẵn
 
@@ -405,6 +405,6 @@ Luật: mọi hành động thường dùng cách trang chính tối đa 2 chạ
 
 Cổng kiểm khi sửa: đếm lại bảng này, rồi cập nhật mục 3.3 và mục 5.
 
-Chờ chủ dự án duyệt (U1b phần 2, 18/10/2026), chưa tự quyết: hai hành động 3 chạm của màn Bài đăng sẵn (hàng 38 sao chép bài và hàng 39 mở bài đăng của căn, đều qua Công cụ, Bài đăng sẵn). Đề xuất để về 2 chạm nếu chủ dự án muốn: thêm lối tắt "Bài đăng sẵn" trên trang chính, hoặc đưa dòng Bài đăng sẵn lên cùng cụm với Công cụ.
+Đã quyết (chủ dự án, 18/10/2026; làm ở U1c): hai hành động của màn Bài đăng sẵn (hàng 38 sao chép bài, hàng 39 mở bài đăng của căn) về 2 chạm nhờ dòng "Bài đăng sẵn" đặt trên trang chính, cụm 2, ngay trên dòng Công cụ. Dòng Công cụ vẫn dẫn tới Mẫu tin nhắn và Bài đăng sẵn.
 
 Ngoại lệ thêm 18/10/2026 (Mẫu tin nhắn, `templates-marketing-2026-10-18.md` mục 9): mẫu đã điền cho một khách (3 chạm, chủ dự án chấp nhận ở Q7), mở chi tiết mẫu (3), thêm mẫu riêng (3), xoá mẫu riêng (4, kèm hộp xác nhận). Hai việc đầu tiên dùng thường xuyên nhất, sao chép mẫu (2 chạm) và xem các mẫu (2 chạm), vẫn trong luật.

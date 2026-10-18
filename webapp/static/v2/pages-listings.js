@@ -48,7 +48,6 @@
 
   /* ---------- đổi trạng thái / xác nhận còn trống (PUT /api/listing/<id>/status, POST /api/listing/<id>/refresh) ----------
    * Luật nằm ở máy chủ (db/listing_rules.py); màn chỉ gửi và đọc lại kết quả. Lỗi hiện ngay trong hộp, không chỉ toast. */
-  var MISSING_NAME = { price_vnd: 'giá thuê', primary_phone: 'số điện thoại chủ nhà', district: 'khu vực', photos: 'ảnh' };
   var STATUS_CHOICES = [
     { s: 'submitted', label: 'Còn trống', icon: 'check', acc: 'green' },
     { s: 'negotiating', label: 'Đang thương lượng', icon: 'clock', acc: 'orange' },
@@ -64,10 +63,6 @@
     if (e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.';
     if (e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
     if (e.status === 404) return 'Tin này không còn nữa.';
-    if (d.error === 'missing_info') {
-      var m = (d.missing_fields || []).map(function (x) { return MISSING_NAME[x]; }).filter(Boolean);
-      return 'Tin còn thiếu thông tin bắt buộc' + (m.length ? ': ' + m.join(', ') : '') + '. Bổ sung rồi thử lại.';
-    }
     return d.error_vi || 'Chưa đổi được. Thử lại sau ít phút.';
   }
   /** Hộp "Trạng thái tin" cho một căn. l: { id, status }. onDone() gọi sau khi máy chủ đã nhận thay đổi. */

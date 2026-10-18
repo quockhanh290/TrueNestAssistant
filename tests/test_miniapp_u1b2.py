@@ -156,7 +156,7 @@ class TestNavigationDoc(unittest.TestCase):
     def test_new_screens_and_waiting_exceptions_are_recorded(self):
         doc = NAV.read_text(encoding="utf-8")
         for needle in ("/v2/tools/marketing", "Bài đăng sẵn", "Lịch xem (cần Pro)", "Huỷ trang",
-                       "ĐANG CHỜ CHỦ DỰ ÁN DUYỆT", "Chờ chủ dự án duyệt (U1b phần 2"):
+                       "Đã quyết (chủ dự án, 18/10/2026; làm ở U1c)"):   # U1c: the two 3-tap waiting exceptions became 2 taps
             self.assertIn(needle, doc)
         self.assertNotIn('hiện dòng "Sắp có", chưa bấm được', doc)
         # the tap table has a row for every new action (33 to 39)

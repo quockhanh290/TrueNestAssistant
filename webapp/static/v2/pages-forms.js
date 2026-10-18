@@ -511,11 +511,7 @@
 
   /* ---------- Sửa hồ sơ: PUT /api/profile, mỗi lần một trường ----------
    * Máy chủ ghi từng trường theo thứ tự và dừng ở lỗi đầu, nên gửi riêng từng trường đã đổi để một ô sai không chặn các ô đúng.
-   * Câu của máy chủ (error_vi, chung chung "Thông tin hồ sơ chưa hợp lệ.") hiện cạnh ô, kèm lý do cụ thể từ trường reason. */
-  var PROFILE_REASON = {
-    bad_phone: 'Số điện thoại chưa đúng, nhập số di động Việt Nam.', required: 'Ô này không để trống được.',
-    out_of_range: 'Nội dung quá dài.', invalid_choice: 'Chọn Anh hoặc Chị.', bad_type: 'Dữ liệu gửi lên chưa đúng.'
-  };
+   * error_vi của máy chủ (db/brokers.contact_refusal_text, theo từng trường) hiện nguyên văn cạnh ô, UI không ghép câu từ reason. */
   App.route('/profile/edit', function (ctx) {
     return F.create(ctx, {
       title: 'Sửa hồ sơ', mainText: 'Lưu hồ sơ', what: 'hồ sơ', requireChange: true, showChanged: true,
@@ -530,8 +526,8 @@
       ],
       load: function () {
         return API.profile().then(function (p) {
-          /* GET /api/profile chưa trả zalo và facebook: hai ô để trống, chỉ gửi khi anh nhập. */
-          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), pronoun: s(p.pronoun) || 'anh' } };
+          /* GET /api/profile trả cả zalo và facebook (chuỗi rỗng khi chưa đặt): điền sẵn cả hai ô. */
+          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) || 'anh' } };
         });
       },
       build: function (v, changed) { var f = {}; changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); }); return { fields: f }; },
@@ -542,8 +538,8 @@
             var one = {}; one[n] = body.fields[n];
             return API.updateProfile(one).then(function () { done.push(n); }, function (e) {
               if (e.status === 400 && e.data && e.data.field) {
-                var d = e.data, extra = PROFILE_REASON[d.reason] || '';
-                bad.push({ field: d.field === 'name' ? 'name' : d.field, reason: d.reason, error_vi: (d.error_vi || 'Thông tin hồ sơ chưa hợp lệ.') + (extra ? ' ' + extra : '') });
+                var d = e.data;
+                bad.push({ field: d.field, reason: d.reason, error_vi: d.error_vi });
                 return;
               }
               throw e;
