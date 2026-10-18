@@ -39,7 +39,8 @@
     el.setAttribute('data-path', path);
     host.appendChild(el);
     var entry = { path: path, el: el, page: null, scrollY: 0 };
-    entry.page = m.route.factory({ el: el, path: path, params: m.params, App: App }) || {};
+    entry.page = m.route.factory({ el: el, path: path, params: m.params,
+                                   query: PF.query(), App: App }) || {};
     return entry;
   }
 

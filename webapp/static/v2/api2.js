@@ -89,7 +89,7 @@
 
     /** GET /api/listings -> { items, total, limit, offset, filter_groups }.
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
-     *          pet_friendly ('true'), furnishing, min_area, min_score, limit (<=100), offset */
+     *          pet_friendly ('true'), furnishing, min_area, min_score, ids (<=20), limit (<=100), offset */
     listings: function (params) { return request('GET', '/api/listings', params); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },
@@ -136,7 +136,7 @@
     propose: function (requestId) { return request('GET', '/api/propose/' + seg(requestId)); },
     /** POST /api/propose/<request_id>/release -> { released }. */
     releasePropose: function (requestId) { return request('POST', '/api/propose/' + seg(requestId) + '/release'); },
-    /** POST /api/propose/<request_id> { listing_ids } -> { ok, submitted_count, submitted_ids }. Lỗi: 403 propose_cooldown|no_slot, 410 expired, 422 no_eligible, 404 (error_vi là câu cho người dùng). Gửi lại thì ghi đè lần trước. Máy chủ chưa đánh dấu đường này idempotent nên Idempotency-Key hiện chưa được xử lý; ghi đè nên gửi trùng vô hại. */
+    /** POST /api/propose/<request_id> { listing_ids } -> { ok, submitted_count, submitted_ids }. Lỗi: 403 propose_cooldown|no_slot, 410 expired, 422 no_eligible, 404 (error_vi là câu cho người dùng). Idempotency-Key giữ kết quả khi gửi lại. */
     submitPropose: function (requestId, listingIds, key) { return request('POST', '/api/propose/' + seg(requestId), null, { listing_ids: listingIds }, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/premium/status -> { tier, tier_expires_at, pending:{id,tier,created_at}|null, trials:{feature:{remaining,limit}}, plans:[{tier,price_vnd,benefits[]}] } */
     premiumStatus: function () { return request('GET', '/api/premium/status'); },

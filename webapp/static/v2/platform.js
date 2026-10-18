@@ -27,6 +27,21 @@
     var s = out.toString();
     return s ? '?' + s : '';
   }
+  /** Read-only access to the current query string.  Router/pages never read
+   * location directly; pass a name to get one value, or omit it for a copy. */
+  function query(name) {
+    var q = qs();
+    if (typeof name === 'string') return q.get(name);
+    var out = {};
+    q.forEach(function (v, k) { if (!Object.prototype.hasOwnProperty.call(out, k)) out[k] = v; });
+    return out;
+  }
+  function appSearch(p) {
+    var q = new URLSearchParams(devSearch().slice(1));
+    if (p === '/listings' && query('ids')) q.set('ids', query('ids'));
+    var s = q.toString();
+    return s ? '?' + s : '';
+  }
   /** Đường dẫn trong app, bỏ tiền tố /v2: "/v2/listings/5" -> "/listings/5"; "/v2/" -> "/". */
   function path() {
     var p = root.location.pathname || '/';
@@ -35,10 +50,18 @@
     if (p.length > 1 && p.charAt(p.length - 1) === '/') p = p.slice(0, -1);
     return p;
   }
-  function href(p) { return BASE + (p === '/' ? '/' : p) + devSearch() + (root.location.hash || ''); }
+  function href(p) { return BASE + (p === '/' ? '/' : p) + appSearch(p) + (root.location.hash || ''); }
   function histState() { var s = root.history.state; return s && typeof s.i === 'number' ? s : null; }
   function push(p, st) { root.history.pushState(st, '', href(p)); }
   function replace(p, st) { root.history.replaceState(st, '', href(p)); }
+  /** Xoá một tham số ở URL đang mở mà không thay đổi mục trong history.
+   * Dùng cho bộ lọc tại chỗ: giữ demo/broker_id và các tham số khác, nhưng
+   * trang làm mới hoặc PF.href() sau đó không còn kế thừa tham số đã xoá. */
+  function clearQuery(name) {
+    var q = qs(); q.delete(name);
+    var s = q.toString();
+    root.history.replaceState(root.history.state, '', BASE + path() + (s ? '?' + s : '') + (root.location.hash || ''));
+  }
   function onPop(fn) { root.addEventListener('popstate', function (e) { fn(e.state); }); }
   function historyBack() { root.history.back(); }
 
@@ -216,7 +239,7 @@
 
   root.TrueNestPlatform = {
     init: init, inTelegram: inTelegram, since: since,
-    path: path, href: href, push: push, replace: replace, histState: histState, onPop: onPop, historyBack: historyBack,
+    path: path, query: query, href: href, push: push, replace: replace, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, authMode: authMode, authParams: authParams, initData: initData,
     applyTheme: applyTheme,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,

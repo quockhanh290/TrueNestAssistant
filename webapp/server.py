@@ -135,11 +135,11 @@ def _obj(body, key):
 
 # ---------------------------------------------------------------- ownership
 # Route parameter kinds that name a broker-owned row (db.owner_of).
-OWNED_KINDS = tuple(db.OWNER_TABLES) + ("request",)
+OWNED_KINDS = tuple(db.OWNER_TABLES)
 # Route parameter kinds that are not owned by the caller (checked by the
 # handler itself). A new kind must be added to one of the two lists, or the
 # ownership matrix test fails.
-UNOWNED_PARAMS = ("feature",)
+UNOWNED_PARAMS = ("feature", "request")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -155,9 +155,6 @@ OWNED_BODY_KEYS = {
 
 def check_owned(broker_id, kind, ident):
     """True when `ident` exists and belongs to broker_id."""
-    if kind == "request":
-        request = db.get_match_request(ident)
-        return bool(request and request.get("broker_id") == broker_id)
     return db.owner_of(kind, ident) == broker_id
 
 
@@ -242,7 +239,7 @@ def _get_listings(r):
         except ValueError:
             return None
     pf = q.get("pet_friendly")
-    ids = [i.strip() for i in q.get("ids", "").split(",") if i.strip()] or None
+    ids = [i.strip() for i in q.get("ids", "").split(",") if i.strip()][:20] or None
     return api.get_listings(
         r.broker, q=q.get("q"), bedrooms=q.get("bedrooms"),
         status=q.get("status"), limit=limit, offset=offset,
@@ -318,7 +315,7 @@ ROUTES = [
           lambda r: api.get_propose(r.broker, r.p["request"])),
     Route("POST", "/api/propose/{request}",
           lambda r: api.submit_propose(r.broker, r.p["request"],
-                                       r.body.get("listing_ids"))),
+                                       r.body.get("listing_ids")), idempotent=True),
     Route("POST", "/api/propose/{request}/release",
           lambda r: api.release_propose_slot(r.broker, r.p["request"])),
     Route("GET", "/api/xbroker", lambda r: api.get_xbroker_requests(r.broker)),

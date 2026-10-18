@@ -49,7 +49,8 @@
 
   App.route('/listings', function (ctx) {
     var el = ctx.el;
-    var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false };
+    var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
+    var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
 
     el.innerHTML =
@@ -78,6 +79,10 @@
     }
     function renderChips() {
       var chips = activeChips(), h = '';
+      if (state.ids) {
+        h += UI.chip('Đang xem ' + state.batchCount + ' căn được gửi', { on: true }) +
+          UI.chip('Bỏ lọc', { attrs: 'id="ids-clear" aria-label="Bỏ lọc danh sách căn được gửi"' });
+      }
       chips.forEach(function (c) {
         h += UI.chip(c.label, { on: true, x: true, attrs: 'data-k="' + c.key + '" aria-label="Bỏ lọc ' + esc(c.label) + '"' });
       });
@@ -92,7 +97,7 @@
       filterBtn.setAttribute('aria-label', chips.length ? 'Bộ lọc, ' + chips.length + ' đang chọn' : 'Bộ lọc');
     }
     function setCount() {
-      var sum = $('l-sum'), filtered = activeChips().length > 0 || state.q.trim();
+      var sum = $('l-sum'), filtered = !!state.ids || activeChips().length > 0 || state.q.trim();
       sum.innerHTML = total ? '<b>' + total + ' căn</b>' + (filtered ? ' khớp bộ lọc' : '') : '';
       footEl.textContent = items.length ? 'Hiển thị ' + items.length + ' / ' + total + ' căn' : '';
     }
@@ -102,6 +107,12 @@
     chipsEl.addEventListener('click', function (e) {
       var b = e.target.closest('.tn-chip'); if (!b) return;
       PF.haptic.select();
+      if (b.id === 'ids-clear') {
+        state.ids = ''; state.batchCount = 0;
+        PF.clearQuery('ids');
+        renderChips(); reload();
+        return;
+      }
       if (b.id === 'chips-clear') {
         state.status = state.bedrooms = state.district = state.minPrice = state.maxPrice = ''; state.pet = false;
       } else if (b.hasAttribute('data-q')) {
@@ -159,13 +170,13 @@
       return {
         q: state.q.trim(), status: state.status, bedrooms: state.bedrooms, district: state.district,
         min_price: state.minPrice ? Number(state.minPrice) * 1e6 : '', max_price: state.maxPrice ? Number(state.maxPrice) * 1e6 : '',
-        pet_friendly: state.pet ? 'true' : '', limit: PAGE, offset: offset || 0
+        pet_friendly: state.pet ? 'true' : '', ids: state.ids, limit: PAGE, offset: offset || 0
       };
     }
     function render() {
       renderChips();
       if (!items.length) {
-        var filtered = activeChips().length > 0 || state.q.trim();
+        var filtered = !!state.ids || activeChips().length > 0 || state.q.trim();
         listEl.innerHTML = filtered
           ? UI.emptyState('search', 'Không có căn nào khớp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.')
           : UI.emptyState('building', 'Chưa có căn nào', 'Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot.',
@@ -176,7 +187,10 @@
       }
       setCount();
     }
-    function absorb(data) { (data.items || []).forEach(function (l) { if (l.district) districts[l.district] = 1; }); }
+    function absorb(data) {
+      (data.items || []).forEach(function (l) { if (l.district) districts[l.district] = 1; });
+      if (state.ids) state.batchCount = Number(data.total) || 0;
+    }
 
     function reload() {
       var my = ++seq;

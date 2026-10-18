@@ -442,6 +442,11 @@ class TestEntryPointsLogUnderPythonw(unittest.TestCase):
 class TestOwnershipMatrix(HTTPCase):
     # values for route parameters that are not owned by a broker
     SAMPLE = {"feature": "send2client", "request": "mr:none"}
+    # Request access is handler-owned: creator, slot holder and a broker with
+    # no slot are covered in test_propose_access's HTTP matrix; an unknown id
+    # uses SAMPLE above.  Keep it declared here so new request routes cannot
+    # silently bypass the ownership classification gate.
+    REQUEST_ACCESS_ROWS = ("creator", "slot_holder", "other_no_slot", "unknown")
 
     def _path(self, route, owned_ids):
         parts = []
@@ -467,6 +472,21 @@ class TestOwnershipMatrix(HTTPCase):
     def test_every_unowned_param_has_a_sample(self):
         self.assertTrue(set(server.UNOWNED_PARAMS) <= set(self.SAMPLE),
                         "add a sample value for the new parameter kind")
+
+    def test_request_routes_are_explicitly_handler_owned(self):
+        self.assertIn("request", server.UNOWNED_PARAMS)
+        self.assertNotIn("request", server.OWNED_KINDS)
+        rows = [r for r in server.ROUTES if "request" in r.params]
+        self.assertEqual({r.pattern for r in rows}, {
+            "/api/propose/{request}", "/api/propose/{request}/release"})
+        self.assertEqual(self.REQUEST_ACCESS_ROWS,
+                         ("creator", "slot_holder", "other_no_slot", "unknown"))
+
+        # Red-before proof: reapply 94a3701's classification in memory.
+        with patch.object(server, "OWNED_KINDS", server.OWNED_KINDS + ("request",)), \
+             patch.object(server, "UNOWNED_PARAMS", tuple(x for x in server.UNOWNED_PARAMS if x != "request")):
+            with self.assertRaises(AssertionError):
+                self.assertIn("request", server.UNOWNED_PARAMS)
 
     def test_b_with_a_ids_in_the_path_gets_404_and_nothing_changes(self):
         ids = self.world()

@@ -189,11 +189,13 @@ class TestReadRoutes(HTTPCase):
         self.assertEqual(snapshot(self.path), before)
 
         before_b = snapshot(self.path)
-        for method, path in (("GET", f"/api/propose/{request_id}"),
-                             ("POST", f"/api/propose/{request_id}/release")):
-            status, data = self.req(method, path, broker=B)
-            self.assertEqual(status, 404, data)
-            self.assertEqual(snapshot(self.path), before_b)
+        status, data = self.req("GET", f"/api/propose/{request_id}", broker=B)
+        self.assertEqual(status, 200, data)
+        self.assertFalse(data["has_slot"])
+        self.assertEqual(snapshot(self.path), before_b)
+        status, data = self.req("POST", f"/api/propose/{request_id}/release", {}, broker=B)
+        self.assertEqual((status, data), (200, {"released": False}))
+        self.assertEqual(snapshot(self.path), before_b)
 
         status, data = self.req("POST", f"/api/propose/{request_id}/release", {})
         self.assertEqual((status, data), (200, {"released": True}))
