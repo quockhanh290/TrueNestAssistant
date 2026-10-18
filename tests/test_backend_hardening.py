@@ -110,10 +110,12 @@ class DBCase(unittest.TestCase):
             did = db.create_deal(uid, client_id=cid, listing_id=lid,
                                  commission_vnd=5_000_000)
             tok = db.create_share_page(uid, [lid], client_id=cid)
+            template = db.create_template(uid, "Mẫu ma trận", "Chào {client_name}")
             rid = db.create_match_request(uid, cid, "2PN Sơn Trà")
             db.add_match_response(rid, uid, listing_ids=[lid])
             ids[uid] = {"listing": lid, "client": cid, "viewing": vid,
-                        "deal": did, "share": tok, "request": rid}
+                        "deal": did, "share": tok, "template": template,
+                        "request": rid}
         return ids
 
 
@@ -521,7 +523,7 @@ class TestOwnershipMatrix(HTTPCase):
         ids = self.world()
         writes = [r for r in server.ROUTES
                   if not r.public and r.method in ("POST", "PUT", "DELETE")]
-        self.assertGreaterEqual(len(writes), 10)
+        self.assertGreaterEqual(len(writes), 24)
         self.assertTrue({"client_id", "listing_id", "listing_ids"}
                         <= set(server.OWNED_BODY_KEYS))
         for r in writes:

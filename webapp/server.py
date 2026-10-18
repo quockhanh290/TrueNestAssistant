@@ -57,6 +57,7 @@ from urllib.parse import urlencode, quote  # noqa: E402
 
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
+import api_templates  # noqa: E402
 import share  # noqa: E402
 import db  # noqa: E402
 
@@ -354,8 +355,14 @@ ROUTES = [
           lambda r: api2.cancel_deal_api(r.broker, r.p["deal"]), idempotent=True),
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
-    Route("GET", "/api/templates", lambda r: api2.templates_api(
+    Route("GET", "/api/templates", lambda r: api_templates.list_templates_api(
           r.broker, r.q.get("client_id"), r.q.get("listing_id"))),
+    Route("POST", "/api/templates", lambda r: api_templates.create_template_api(
+          r.broker, r.body), idempotent=True),
+    Route("PUT", "/api/template/{template}", lambda r: api_templates.update_template_api(
+          r.broker, r.p["template"], r.body)),
+    Route("POST", "/api/template/{template}/delete", lambda r: api_templates.delete_template_api(
+          r.broker, r.p["template"])),
     Route("PUT", "/api/profile",
           lambda r: api2.update_profile_api(r.broker, _obj(r.body, "fields"))),
     Route("GET", "/api/notify/prefs",

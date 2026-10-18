@@ -57,28 +57,6 @@ def premium_status_api(broker_id):
                         if pending else None), "trials": trials, "plans": plans}, 200
 
 
-def templates_api(broker_id, client_id=None, listing_id=None):
-    """R15: owned context is optional; an unowned query is ignored."""
-    from feat_templates import TPL_BUILTINS, _fill_tpl
-    broker = db.get_broker(broker_id) or {}
-    client = db.get_client(client_id) if client_id else None
-    if not client or client.get("broker_id") != broker_id:
-        client = None
-    listing = db.get_listing(listing_id) if listing_id else None
-    if not listing or listing.get("broker_id") != broker_id:
-        listing = None
-    items = []
-    for _key, (name, content) in TPL_BUILTINS.items():
-        items.append({"id": None, "name": name, "content": content,
-                      "filled": _fill_tpl(content, broker, client, listing), "builtin": True})
-    for template in db.list_templates(broker_id):
-        content = template.get("content") or ""
-        items.append({"id": template["id"], "name": template.get("name") or "",
-                      "content": content, "filled": _fill_tpl(content, broker, client, listing),
-                      "builtin": False})
-    return {"items": items}, 200
-
-
 # ---------------------------------------------------------------- referral
 
 def get_referral_api(broker_id):
