@@ -19,6 +19,7 @@ import unicodedata
 import locations
 
 from . import gate
+from . import listing_rules
 from .clients import CLOSED_CLIENT_STATUSES, list_clients
 from .listings import confirmed_ts, list_broker_listings
 
@@ -144,7 +145,7 @@ def raw_score(listing, client, *, now=None):
         value += 10
     elif locations.areas_match(listing.get("parsed") or {}, client):
         value += 20
-    if len(listing.get("photo_file_ids") or []) >= 3:
+    if listing_rules.listing_photo_count(listing) >= 3:
         value += 10
 
     # Completeness is a ranking incentive (complete data ranks higher).
@@ -210,7 +211,7 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
     candidates.sort(key=lambda item: (
         item["listing"].get("status") == UNCERTAIN_STATUS,
         -item["raw_score"], -item["_kw"], item["freshness"]["age_days"],
-        -len(item["listing"].get("photo_file_ids") or []), item["listing"]["id"]))
+        -listing_rules.listing_photo_count(item["listing"]), item["listing"]["id"]))
     for item in candidates:
         item.pop("_kw")
     out["total"] = len(candidates)

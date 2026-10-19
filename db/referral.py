@@ -8,6 +8,7 @@ phone normalization, behavioral flags, photo dhash comparison.
 import re
 
 import schema
+from .listing_rules import listing_photo_count
 from .core import _migrate_referrals, connect, _now
 from .listings import _hamming_hex, list_broker_listings
 
@@ -135,12 +136,11 @@ def _qualifying_listings(broker_id, path=None):
             continue
         if now - (lst.get("created_at") or 0) < min_age:
             continue
-        photos = (lst.get("photo_urls") or []) + \
-                 (lst.get("photo_file_ids") or [])
+        photos = listing_photo_count(lst)
         if not photos:
             continue
         score, _ = schema.quality_score(lst.get("parsed") or {},
-                                        photo_count=len(photos))
+                                        photo_count=photos)
         if score < REFERRAL_QUALIFY_SCORE:
             continue
         out.append(lst)

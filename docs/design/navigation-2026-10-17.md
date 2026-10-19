@@ -118,6 +118,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   ├─ Chi tiết căn                   /v2/listings/<id>        l_<id>
 │   │   ├─ Sửa                         /v2/listings/<id>/edit (nút cạnh giá ở khung đầu)
 │   │   └─ Bài đăng                   /v2/listings/<id>/post
+│   │   └─ Khách hợp với căn này       /v2/listings/<id>/clients
 │   ├─ Thêm căn                       /v2/listings/new         new_l
 │   └─ (Bộ lọc = sheet trong trang)
 ├─ Khách                              /v2/clients              c
@@ -156,6 +157,8 @@ Trang chính (hub)                     /v2/                     startapp=h
 Đích ngoài mini app: `/s/<token>` (trang công khai cho khách, đã có).
 
 Khối "Khách đặt xem qua trang chia sẻ" nằm ở cuối Trang đã chia sẻ và cuối chi tiết căn; không phải màn riêng (2 chạm).
+
+"Khách hợp với căn này" đi từ Trang chính → Quản lý căn → danh sách căn → chi tiết căn → Khách hợp: 4 chạm nếu tính cả nút cuối (3 chạm để tới chi tiết). Điều này vượt quy tắc 2 chạm cho hành động thường dùng; nếu số liệu sử dụng xác nhận đây là thao tác thường xuyên, điểm vào phù hợp là một lối tắt có số đếm tại Dashboard hoặc trong danh sách căn, thay vì đưa thêm một nút ở trang chính.
 
 **Quy tắc chạm:** trang chính, trang con, trang chi tiết = 3 tầng. "Chạm" = số lần bấm để màn của hành động hiện ra (form, bộ chọn chat, hộp xác nhận); chạm chọn trong hộp của Telegram không tính.
 

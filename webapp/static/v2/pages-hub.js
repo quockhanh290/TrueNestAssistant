@@ -15,7 +15,7 @@
       rows.push(UI.row({ to: v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '/viewings', icon: 'calendar', label: v.client_name || 'Buổi xem', sub: [v.time || '', v.listing_title || ''].filter(Boolean).join(' · ') }));
     });
     var stale = d.stale_listings || {};
-    if (rows.length < 3 && Number(stale.count)) rows.push(UI.row({ to: '/listings', icon: 'refresh', label: 'Tin cần làm mới', sub: stale.count + ' căn quá ' + (stale.window_days || UI.STALE_DAYS) + ' ngày' }));
+    if (rows.length < 3 && Number(stale.count)) rows.push(UI.row({ to: '/listings', icon: 'refresh', label: 'Tin cần làm mới', sub: stale.count + ' căn quá ' + (stale.window_days || 14) + ' ngày' }));
     var f = (d.followups || [])[0];
     if (rows.length < 3 && f) rows.push(UI.row({ to: '/clients/' + encodeURIComponent(f.id), icon: 'users', label: f.name || 'Khách cần theo dõi', sub: UI.cleanLabel(f.summary) || (f.days_since_update != null ? f.days_since_update + ' ngày chưa cập nhật' : '') }));
     if (!rows.length) return '<div class="tn-rows">' + UI.note('calendar', 'Hôm nay chưa có việc cần xử lý.') + '</div>';

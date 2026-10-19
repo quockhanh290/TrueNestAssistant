@@ -67,6 +67,23 @@
   /* Đường nét lấy từ mẫu UI/Main.dc.html (bộ biểu tượng Lucide) */
   var P = {
     building: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path><path d="M10 6h4"></path><path d="M10 10h4"></path><path d="M10 14h4"></path><path d="M10 18h4"></path>',
+    map: '<path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"></path><path d="M9 8v10M15 5v10"></path>',
+    door: '<path d="M4 21h16M6 21V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"></path><path d="M15 12h.01"></path>',
+    home: '<path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"></path><path d="M9 21v-6h6v6"></path>',
+    compass: '<circle cx="12" cy="12" r="9"></circle><path d="m15 9-2 4-4 2 2-4Z"></path>',
+    paw: '<circle cx="11.5" cy="14.5" r="3.5"></circle><circle cx="5.5" cy="10" r="1.5"></circle><circle cx="10" cy="6.5" r="1.5"></circle><circle cx="15" cy="6.5" r="1.5"></circle><circle cx="19" cy="10" r="1.5"></circle>',
+    bolt: '<path d="m13 2-9 12h7l-1 8 9-12h-7Z"></path>',
+    droplet: '<path d="M12 2s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12Z"></path>',
+    receipt: '<path d="M4 3v18l2-1.5L8 21l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5L20 21V3Z"></path><path d="M8 8h8M8 12h8M8 16h5"></path>',
+    car: '<path d="m5 16-1 0v-5l2-5h12l2 5v5h-1"></path><path d="M6 16h12"></path><path d="M7 16v2M17 16v2"></path><circle cx="7.5" cy="12" r="1"></circle><circle cx="16.5" cy="12" r="1"></circle>',
+    sea: '<circle cx="16" cy="7" r="3"></circle><path d="M2 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"></path>',
+    city: '<path d="M3 21V9h5v12M8 13h5v8M13 5h5v16M18 11h3v10"></path><path d="M5 12h1M5 16h1M10 16h1M15 8h1M15 12h1"></path>',
+    shield: '<path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6Z"></path><path d="m9 12 2 2 4-4"></path>',
+    laundry: '<rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="12" cy="14" r="4"></circle><path d="M7 7h.01M10 7h.01"></path>',
+    kitchen: '<path d="M4 5h16v14H4Z"></path><circle cx="8" cy="10" r="1"></circle><circle cx="16" cy="10" r="1"></circle><path d="M8 16h8"></path>',
+    snowflake: '<path d="M12 2v20M4.9 6l14.2 12M4.9 18 19.1 6M2 12h20"></path>',
+    cleaning: '<path d="m5 3 1.5 4L10 8.5 6.5 10 5 14l-1.5-4L0 8.5 3.5 7ZM15 12l1.2 3 2.8 1.2-2.8 1.2L15 20l-1.2-2.6L11 16.2l2.8-1.2Z"></path>',
+    elevator: '<rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="m9 9 3-3 3 3M9 15l3 3 3-3M8 12h8"></path>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
     calendar: '<rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line>',
     calendarPlus: '<rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line><line x1="12" x2="12" y1="13" y2="19"></line><line x1="9" x2="15" y1="16" y2="16"></line>',
@@ -294,20 +311,20 @@
 
   /** Một dòng trong cụm. Icon của dòng luôn là nét đơn sắc; ô màu chỉ dành cho thẻ/stat/avatar. */
   function row(o) {
-    var lead = '', cls = 'tn-row';
+    var lead = '', cls = 'tn-row', attrs = o.attrs || '';
     if (o.time) { lead = '<span class="tn-tm"><b>' + esc(o.time.t) + '</b><i>' + esc(o.time.s) + '</i></span>'; cls += ' tn-row--time tn-row--plain'; }
     else if (o.avatar) { lead = avatar(o.avatar, 36); cls += ' tn-row--av'; }
-    else if (o.icon) { lead = '<span class="tn-row__icon' + (o.action ? ' is-action' : '') + '" aria-hidden="true">' + (ICON[o.icon] ? ICON[o.icon](23) : '') + '</span>'; cls += ' tn-row--icon'; }
+    else if (o.icon) { lead = '<span class="tn-row__icon' + (o.action ? ' is-action' : '') + (o.acc ? ' is-acc is-acc-' + esc(o.acc) : '') + '" aria-hidden="true">' + (ICON[o.icon] ? ICON[o.icon](23) : '') + '</span>'; cls += ' tn-row--icon'; }
     else cls += ' tn-row--plain';
     if (o.plain && cls.indexOf('--plain') < 0) cls += ' tn-row--plain';
     var inner = lead + '<span class="tn-row__lb">' + esc(o.label) + (o.sub ? '<span class="tn-row__sub">' + esc(o.sub) + '</span>' : '') + '</span>' +
       (o.pill || '') +
       (o.badge ? '<span class="tn-badge" aria-label="' + esc(o.badge) + ' đang chờ">' + esc(o.badge) + '</span>' : '') +
-      (o.val != null && o.val !== '' ? '<span class="tn-row__val">' + esc(o.val) + '</span>' : '') +
+      (o.val != null && o.val !== '' ? '<span class="tn-row__val"' + (o.valAttrs || '') + '>' + esc(o.val) + '</span>' : '') +
       ((o.to || o.btn || o.chev) ? '<span class="tn-row__chev">' + ICON.chevron(16) + '</span>' : '');
-    if (o.to) return '<a class="' + cls + '" href="/v2' + o.to + '" data-go="' + esc(o.to) + '">' + inner + '</a>';
-    if (o.btn) return '<button type="button" class="' + cls + '" ' + o.btn + '>' + inner + '</button>';
-    return '<div class="' + cls + '">' + inner + '</div>';
+    if (o.to) return '<a class="' + cls + '"' + attrs + ' href="/v2' + o.to + '" data-go="' + esc(o.to) + '">' + inner + '</a>';
+    if (o.btn) return '<button type="button" class="' + cls + '"' + attrs + ' ' + o.btn + '>' + inner + '</button>';
+    return '<div class="' + cls + '"' + attrs + '>' + inner + '</div>';
   }
   function rows(list) { return '<div class="tn-rows">' + list.join('') + '</div>'; }
   /** Dòng điều hướng cấp một của hub. */
@@ -386,10 +403,13 @@
   /** Khối ảnh: cls 'tn-ph' (thẻ) hoặc 'tn-hero' (chi tiết). */
   function listingPhoto(l, cls, st, noBadge) {
     var first = (l.photo_urls || [])[0] || '', photos = Number(l.photo_count) || 0;
+    var score = Math.round(Number(l.quality_score) || 0);
+    var qualityKey = score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
     return '<div class="' + cls + ' tn-s-' + st.key + '" style="' + accPair(l.id) + '">' + illus(l.id) +
       (first ? '<img src="' + esc(first) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+      (score ? '<span class="tn-ph__qs tn-s-' + qualityKey + '" aria-label="Điểm chất lượng tin ' + score + '"><i></i>' + score + '</span>' : '') +
       (photos ? '<span class="tn-ph__pc">' + ICON.camera(11) + photos + '</span>' : '') +
-      (noBadge ? '' : '<span class="tn-ph__stat">' + esc(st.label) + '</span>') + '</div>';
+      (noBadge ? '' : '<button type="button" class="tn-ph__stat" data-act="status" aria-label="Đổi trạng thái: ' + esc(st.label) + '">' + ICON[st.key === 'urgent' ? 'alert' : 'check'](12) + '<span>' + esc(st.label) + '</span></button>') + '</div>';
   }
 
   function listingGallery(l, cls, st, noBadge) {
@@ -406,7 +426,6 @@
   }
 
   /* ---------- trạng thái và tiêu đề của căn ---------- */
-  var STALE_DAYS = 7;   // = utils.FRESHNESS_WINDOW_DAYS ở máy chủ (GET /api/today trả cùng số này trong stale_listings.window_days)
   function cleanLabel(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
   /** Bỏ đúng cụm emoji đầu nhãn do API thêm để trình bày, còn chữ máy chủ gửi giữ nguyên. */
   function stripLeadingEmoji(s) {
@@ -420,12 +439,9 @@
   }
   /** Đưa trạng thái máy chủ về bốn nhóm của mẫu 3. Trả { key, label, quiet, days (số ngày chưa xác nhận) }.
    *  "Sắp trống" của mẫu 3 chưa có trạng thái tương ứng trong API (xem báo cáo): chưa dùng. */
-  var STALE_STATUSES = ['draft', 'pending_info', 'submitted', 'uncertain'];   // = utils.PROFILE_ACTIVE_STATUSES: đúng tập mà số "Cần làm mới" ở trang chính đếm
   function listingStatus(l) {
-    var code = l.status, conf = Number(l.confirmed_at || l.updated_at || l.created_at) || 0;
-    var ageDays = conf ? (Date.now() / 1000 - conf) / 86400 : Infinity;   // so sánh chính xác như máy chủ (conf < now - 7 ngày), không làm tròn xuống
-    var days = isFinite(ageDays) ? Math.floor(ageDays) : 0;
-    if (STALE_STATUSES.indexOf(code) >= 0 && ageDays > STALE_DAYS) return { key: 'urgent', label: 'Cần cập nhật', quiet: false, days: days };
+    var code = l.status, days = Number(l.refresh_days) || 0;
+    if (l.needs_refresh === true) return { key: 'urgent', label: 'Cần kiểm tra lại', quiet: false, days: days };
     if (code === 'rented') return { key: 'rented', label: 'Đã thuê', quiet: true, days: days };
     if (code === 'contracted') return { key: 'rented', label: 'Đã ký HĐ', quiet: true, days: days };
     if (code === 'expired') return { key: 'rented', label: 'Hết hạn', quiet: true, days: days };
@@ -437,39 +453,68 @@
     return { key: 'soon', label: 'Chưa rõ', quiet: false, days: days };
   }
 
+  /** Nhãn ngày trống chỉ diễn giải ngày ISO; văn bản bot lưu được giữ nguyên. */
+  function listingAvailability(value) {
+    var date = cleanLabel(value);
+    if (!date) return '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Trống: ' + date;
+    var parts = date.split('-'), year = Number(parts[0]), month = Number(parts[1]), day = Number(parts[2]);
+    var listedDay = new Date(year, month - 1, day);
+    if (listedDay.getFullYear() !== year || listedDay.getMonth() !== month - 1 || listedDay.getDate() !== day) return 'Trống: ' + date;
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return listedDay <= today ? 'Trống ngay' : 'Từ ' + day + '/' + month;
+  }
+
+  /** Administrative districts were superseded in 2025.  Keep old records
+   * useful without ever showing the same place twice. */
+  function areaLabel(l) {
+    var ward = cleanLabel(l && l.ward), district = cleanLabel(l && l.district);
+    if (ward) return ward;
+    return district;
+  }
+
+  function amenityIcon(label, size) {
+    var raw = String(label || '').toLowerCase();
+    var name = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    var table = { pool:'waves', gym:'dumbbell', parking:'car', seaview:'sea', cityview:'city', balcony:'door', pet:'paw', security:'shield', laundry:'laundry', wifi:'wifi', kitchen:'kitchen', ac:'snowflake', cleaning:'cleaning' };
+    var icon = table[raw] || (name.indexOf('ho boi') >= 0 ? 'waves' : name.indexOf('gym') >= 0 ? 'dumbbell' : name.indexOf('dau xe') >= 0 || name.indexOf('do xe') >= 0 ? 'car' : name.indexOf('view bien') >= 0 ? 'sea' : name.indexOf('view thanh pho') >= 0 ? 'city' : name.indexOf('ban cong') >= 0 ? 'door' : name.indexOf('pet') >= 0 || name.indexOf('thu cung') >= 0 ? 'paw' : name.indexOf('bao ve') >= 0 || name.indexOf('an ninh') >= 0 ? 'shield' : name.indexOf('may giat') >= 0 || name.indexOf('giat') >= 0 ? 'laundry' : name.indexOf('wifi') >= 0 || name.indexOf('wi-fi') >= 0 ? 'wifi' : name.indexOf('bep') >= 0 ? 'kitchen' : name.indexOf('dieu hoa') >= 0 || name.indexOf('may lanh') >= 0 ? 'snowflake' : name.indexOf('don phong') >= 0 ? 'cleaning' : name.indexOf('thang may') >= 0 ? 'elevator' : 'check');
+    return ICON[icon](size || 14);
+  }
+
   /** Thẻ căn (danh sách). Nút hành động mang data-act = call | share | book; vùng trên là liên kết data-go tới chi tiết. */
   function listingCard(l) {
     var st = listingStatus(l), title = listingTitle(l), price = fmtPrice(l.price_vnd), id = encodeURIComponent(l.id);
     var photos = Number(l.photo_count) || 0, score = Math.round(Number(l.quality_score) || 0);
     var br = cleanLabel(l.bedroom_label), wc = l.bathrooms ? l.bathrooms + ' WC' : '', area = l.area_m2 ? l.area_m2 + ' m²' : '';
-    var where = l.district && title.indexOf(l.district) < 0 ? l.district : '';
-    var tags = [];
+    var where = [cleanLabel(l.street), areaLabel(l)].filter(Boolean).join(', ');
+    var warnings = [], amenities = (l.amenities || []).filter(Boolean).slice();
+    var FURNISHING = { full: 'Đầy đủ nội thất', basic: 'Nội thất cơ bản', empty: 'Không nội thất', fully_furnished: 'Đầy đủ nội thất', semi_furnished: 'Nội thất cơ bản', unfurnished: 'Không nội thất', none: 'Không nội thất' };
+    if (l.furnishing) amenities.push(FURNISHING[l.furnishing] || String(l.furnishing));
+    if (l.pet_friendly === true) amenities.push('Cho nuôi thú cưng');
+    else if (l.pet_friendly === false) amenities.push('Không nuôi thú cưng');
+    var highlights = (l.highlights || []).filter(Boolean);
     if (!st.quiet) {
-      if (photos < 3) tags.push(['warn', 'Cần thêm ảnh']);
-      if (score < 50) tags.push(['warn', 'Tin còn thiếu']);
+      if (photos < 3) warnings.push('Cần thêm ảnh');
+      if (score < 50) warnings.push('Tin còn thiếu');
     }
-    (l.highlights || []).forEach(function (x, i) { tags.push([i === 0 ? 'hl' : '', x]); });
-    (l.amenities || []).forEach(function (x) { tags.push(['', x]); });
     var h = '<article class="tn-lc tn-s-' + st.key + (st.quiet ? ' is-dim' : '') + (st.key === 'urgent' ? ' is-urg' : '') + '" data-id="' + esc(l.id) + '" data-title="' + esc(title) + '">';
-    h += '<a class="tn-lc__top" href="/v2/listings/' + esc(id) + '" data-go="/listings/' + esc(id) + '" aria-label="Mở chi tiết ' + esc(title) + '">' + listingPhoto(l, 'tn-ph', st);
-    h += '<div class="tn-lc__info">' + (price ? '<div class="tn-price">' + esc(price) + ' <small>/tháng</small></div>' : '<div class="tn-price tn-price--none">Chưa có giá</div>') +
-      '<h2>' + esc(title) + '</h2>';
+    h += '<div class="tn-lc__top">' + listingPhoto(l, 'tn-ph', st) + '<div class="tn-lc__info">';
+    h += '<a class="tn-lc__link" href="/v2/listings/' + esc(id) + '" data-go="/listings/' + esc(id) + '" aria-label="Mở chi tiết ' + esc(title) + '">';
+    h += '<div class="tn-lc__head"><h2>' + esc(title) + '</h2>' + (price ? '<span class="tn-price">' + esc(price) + '</span>' : '') + '</div>';
     if (where) h += '<div class="tn-addr">' + ICON.pin(12) + '<span>' + esc(where) + '</span></div>';
     if (br || wc || area) {
-      h += '<div class="tn-specs">' + (br ? '<span>' + ICON.bed(13) + esc(br) + '</span>' : '') + (wc ? '<span>' + ICON.bath(13) + esc(wc) + '</span>' : '') + (area ? '<span>' + ICON.area(13) + esc(area) + '</span>' : '') + '</div>';
+      h += '<div class="tn-specs">' + (br ? '<span>' + ICON.bed(13) + '<b>' + esc(br) + '</b></span>' : '') + (wc ? '<span>' + ICON.bath(13) + '<b>' + esc(wc) + '</b></span>' : '') + (area ? '<span>' + ICON.area(13) + '<b>' + esc(area) + '</b></span>' : '') + '</div>';
     }
-    h += '</div></a>';
-    if (tags.length) {
-      h += '<div class="tn-tags">' + tags.slice(0, 3).map(function (t) { return '<span class="tn-tg' + (t[0] ? ' tn-tg--' + t[0] : '') + '">' + esc(t[1]) + '</span>'; }).join('') +
-        (tags.length > 3 ? '<span class="tn-tg" aria-label="Còn ' + (tags.length - 3) + ' mục">+' + (tags.length - 3) + '</span>' : '') + '</div>';
-    }
-    if (st.key === 'urgent') h += '<div class="tn-warnrow">' + ICON.alert(14) + 'Giá và tình trạng chưa xác nhận ' + st.days + ' ngày</div>';
-    var foot, fIcon = 'calendar';
-    if (st.key === 'urgent') { foot = 'Chưa xác nhận lại'; fIcon = 'refresh'; }
-    else if (st.key === 'rented') foot = st.label;
-    else if (st.key === 'soon') foot = (l.status === 'negotiating' || l.status === 'deposited') ? st.label : 'Tin chưa hoàn tất';
-    else foot = 'Xác nhận ' + (ago(l.confirmed_at || l.updated_at) || 'gần đây');
-    h += '<div class="tn-lc__fo"><button type="button" class="tn-av tn-av--btn" data-act="status" aria-label="Đổi trạng thái: ' + esc(st.label) + '. ' + esc(title) + '">' + ICON[fIcon](14) + '<b>' + esc(foot) + '</b>' + ICON.chevron(14) + '</button><div class="tn-acts">' +
+    if (amenities.length) h += '<div class="tn-tags tn-tags--amenities">' + amenities.slice(0, 3).map(function (x) { return '<span class="tn-am">' + amenityIcon(x, 12) + esc(x) + '</span>'; }).join('') + (amenities.length > 3 ? '<span class="tn-morepill" aria-label="Còn ' + (amenities.length - 3) + ' tiện ích">+' + (amenities.length - 3) + '</span>' : '') + '</div>';
+    h += '</a>';
+    h += '</div></div>';
+    if (highlights.length) h += '<div class="tn-highlights">' + ICON.tag(13) + '<span>' + highlights.slice(0, 2).map(function (x) { return esc(x); }).join(' · ') + '</span>' + (highlights.length > 2 ? '<span class="tn-morepill" aria-label="Còn ' + (highlights.length - 2) + ' điểm nổi bật">+' + (highlights.length - 2) + '</span>' : '') + '</div>';
+    var available = listingAvailability(l.available_from);
+    var months = Number(l.min_lease_months) || 0;
+    var lease = months ? (months === 12 ? 'HĐ 1 năm' : months === 24 ? 'HĐ 2 năm' : months === 6 ? 'HĐ 6 tháng' : 'HĐ ' + months + ' tháng') : '';
+    if (warnings.length) h += '<div class="tn-tags tn-tags--warnings">' + warnings.map(function (x) { return '<span class="tn-tg tn-tg--warn">' + ICON.alert(12) + esc(x) + '</span>'; }).join('') + '</div>';
+    h += '<div class="tn-lc__fo"><div class="tn-lc__availability">' + (available || lease ? ICON.calendar(14) + (available ? '<span class="tn-avail' + (available === 'Trống ngay' ? ' is-open' : '') + '">' + esc(available) + '</span>' : '') + (available && lease ? '<i>·</i>' : '') + (lease ? '<span class="tn-lease">' + esc(lease) + '</span>' : '') : '') + '</div><div class="tn-acts">' +
       '<button type="button" class="tn-ibtn" data-act="call" aria-label="Gọi chủ nhà ' + esc(title) + '">' + ICON.phone(20) + '</button>' +
       '<button type="button" class="tn-ibtn" data-act="share" aria-label="Chia sẻ ' + esc(title) + '">' + ICON.nodes(20) + '</button>' +
       '<button type="button" class="tn-ibtn tn-ibtn--mute" data-act="book" aria-label="Đặt lịch xem ' + esc(title) + '">' + ICON.calendarPlus(20) + '</button></div></div></article>';
@@ -600,7 +645,7 @@
     skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
-    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, listingCard: listingCard, STALE_DAYS: STALE_DAYS,
+    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, listingAvailability: listingAvailability, amenityIcon: amenityIcon, areaLabel: areaLabel, listingCard: listingCard,
     sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap

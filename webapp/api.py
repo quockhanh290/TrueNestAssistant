@@ -57,8 +57,9 @@ def _title(parsed):
 def listing_summary(row):
     """Compact dict for the list view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
-    photo_count = len(row.get("photo_file_ids") or [])
+    photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
+    refresh_days = today.listing_needs_refresh(row)
     return {
         "id": row["id"],
         "title": _title(p),
@@ -70,6 +71,12 @@ def listing_summary(row):
         "area_m2": p.get("area_m2"),
         "bathrooms": p.get("bathrooms"),
         "district": p.get("district"),
+        "ward": p.get("ward"),
+        "street": p.get("street"),
+        "available_from": p.get("available_from"),
+        "min_lease_months": p.get("min_lease_months"),
+        "furnishing": p.get("furnishing"),
+        "pet_friendly": p.get("pet_friendly"),
         "status": row.get("status"),
         "photo_count": photo_count,
         "photo_urls": list(row.get("photo_urls") or []),
@@ -79,6 +86,8 @@ def listing_summary(row):
         # last time the broker confirmed it is still available (freshness);
         # updated_at moves on any edit (17/10/2026)
         "confirmed_at": db.confirmed_ts(row),
+        "needs_refresh": refresh_days is not None,
+        "refresh_days": refresh_days,
         "quality_score": score,
         "amenities": p.get("amenities") or [],
         "highlights": p.get("highlights") or [],
@@ -89,7 +98,7 @@ def listing_detail(row):
     """Full detail dict for the detail view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     d = listing_summary(row)
-    photo_count = len(row.get("photo_file_ids") or [])
+    photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
     _, missing = master_schema.quality_score(p, photo_count)
     d.update({
@@ -122,6 +131,7 @@ def listing_detail(row):
         "quality_score": score,
         "quality_missing": missing,
         "quality_breakdown": master_schema.quality_breakdown(p, photo_count)[1],
+        "quality_rows": master_schema.quality_rows(p, photo_count),
         "schema_version": "1.0",
         "photos_deep_link": _photos_deep_link(row["id"]),
     })
@@ -197,7 +207,7 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
     items = []
     for r in rows:
         p = master_schema.normalize_parsed(r.get("parsed") or {})
-        photo_count = len(r.get("photo_file_ids") or [])
+        photo_count = listing_rules.listing_photo_count(r)
         score, _ = master_schema.quality_score(p, photo_count)
 
         # Python-side filters (not in db.search_listings)
@@ -697,7 +707,7 @@ def get_propose(broker_id, request_id):
     for candidate in result["items"]:
         r = candidate["listing"]
         p = master_schema.normalize_parsed(r.get("parsed") or {})
-        photo_count = len(r.get("photo_file_ids") or [])
+        photo_count = listing_rules.listing_photo_count(r)
         qs, missing_detailed, potential = master_schema.quality_breakdown(
             p, photo_count)
         item = listing_summary(r)

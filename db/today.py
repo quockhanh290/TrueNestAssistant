@@ -13,6 +13,25 @@ REFRESH_AFTER_DAYS = 14
 PUBLISHED_LISTING_STATUSES = ("submitted", "uncertain")
 
 
+def listing_needs_refresh(row, now=None):
+    """Return whole unconfirmed days when a published listing needs refresh.
+
+    Only submitted and uncertain listings become due, strictly after the
+    fourteen-day window. Confirmation is the broker's explicit freshness
+    signal; legacy rows fall back to their last edit and then creation time.
+    """
+    if row.get("status") not in PUBLISHED_LISTING_STATUSES:
+        return None
+    freshness_at = (row.get("confirmed_at") if row.get("confirmed_at") is not None
+                    else row.get("updated_at") if row.get("updated_at") is not None
+                    else row.get("created_at"))
+    now_ts = _now() if now is None else now
+    age_days = (now_ts - freshness_at) / 86400
+    if age_days <= REFRESH_AFTER_DAYS:
+        return None
+    return int(age_days)
+
+
 def followup_clients_for(broker_id, limit=10, *, now=None, path=None):
     """Open urgent clients and clients silent for more than three days.
 
@@ -49,7 +68,7 @@ def listings_to_refresh(broker_id, limit=10, *, now=None, path=None):
     ``limit=None`` returns every matching listing for callers that need an
     uncapped count; the default remains the ten-item list used by the UI.
     """
-    cutoff = (_now() if now is None else now) - REFRESH_AFTER_DAYS * 86400
+    now_ts = _now() if now is None else now
     placeholders = ", ".join("?" for _ in PUBLISHED_LISTING_STATUSES)
     with closing(connect(path)) as conn:
         rows = conn.execute(
@@ -57,14 +76,12 @@ def listings_to_refresh(broker_id, limit=10, *, now=None, path=None):
             f" AND status IN ({placeholders})",
             (broker_id, *PUBLISHED_LISTING_STATUSES),
         ).fetchall()
-    # Keep the numeric comparison in Python, as the existing freshness
-    # readers do.  In particular, malformed legacy time data must surface as
-    # an error instead of SQLite silently comparing it as text.
+    # Keep the numeric comparison in the shared function, as the existing
+    # freshness readers do. In particular, malformed legacy time data must
+    # surface as an error instead of SQLite silently comparing it as text.
     stale = [
         dict(row) for row in rows
-        if (row["confirmed_at"] if row["confirmed_at"] is not None
-            else row["updated_at"] if row["updated_at"] is not None
-            else row["created_at"]) < cutoff
+        if listing_needs_refresh(dict(row), now=now_ts) is not None
     ]
     stale.sort(key=lambda row: row.get("confirmed_at") if row.get("confirmed_at")
                is not None else row.get("updated_at") if row.get("updated_at")

@@ -143,33 +143,52 @@ def _score_rows(parsed):
     yield from _detail_schema_for_type(parsed.get("property_type")).items()
 
 
+def quality_rows(parsed, photo_count=0):
+    """The single, client-safe explanation of every quality-score row.
+
+    ``reason`` is deliberately short: it is shown in the Mini App score sheet.
+    Keeping the earned point calculation here prevents the bot and web from
+    silently drifting apart.
+    """
+    p = normalize_parsed(parsed)
+    rows = []
+    for field, (ftype, _required, weight, label) in _score_rows(p):
+        earned, ok = _field_score(p, field, ftype, weight, photo_count)
+        reason = ""
+        if not ok:
+            if field == "photos": reason = "Thêm ít nhất 3 ảnh"
+            elif field == "amenities": reason = "Mỗi tiện ích khác nhau được 0,5 điểm (tối đa 10 tiện ích)"
+            elif field == "highlights": reason = "Mỗi điểm nổi bật khác nhau được 0,5 điểm (tối đa 6 điểm)"
+            elif field == "description": reason = "Viết mô tả trên 50 ký tự"
+            else: reason = "Bổ sung thông tin này"
+        rows.append({"field": field, "label": label, "earned": earned,
+                     "max": weight, "ok": ok, "reason": reason})
+    return rows
+
+
 def quality_score(parsed, photo_count=0):
     """Return the v5 score and missing labels (common 75 + type block 25)."""
-    p = normalize_parsed(parsed)
     score = 0
     missing = []
-    for field, (ftype, required, weight, label) in _score_rows(p):
-        pts, ok = _field_score(p, field, ftype, weight, photo_count)
-        score += pts
-        if not ok:
-            if field in ("amenities", "highlights") and pts > 0:
+    for row in quality_rows(parsed, photo_count):
+        score += row["earned"]
+        if not row["ok"]:
+            if row["field"] in ("amenities", "highlights") and row["earned"] > 0:
                 missing.append(
-                    f"{label} (+{pts:g}đ, thêm để đủ {weight}đ)")
+                    f"{row['label']} (+{row['earned']:g}đ, thêm để đủ {row['max']}đ)")
             else:
-                missing.append(label)
+                missing.append(row["label"])
     return min(score, QUALITY_TOTAL), missing
 
 
 def quality_breakdown(parsed, photo_count=0):
     """Return score, remaining points by label, and achievable potential."""
-    p = normalize_parsed(parsed)
     score = 0
     missing = []
-    for field, (ftype, required, weight, label) in _score_rows(p):
-        pts, ok = _field_score(p, field, ftype, weight, photo_count)
-        score += pts
-        if not ok:
-            missing.append((label, weight - pts))
+    for row in quality_rows(parsed, photo_count):
+        score += row["earned"]
+        if not row["ok"]:
+            missing.append((row["label"], row["max"] - row["earned"]))
     score = min(score, QUALITY_TOTAL)
     potential = min(score + sum(weight for _, weight in missing), QUALITY_TOTAL)
     return score, missing, potential

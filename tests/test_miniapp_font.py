@@ -67,7 +67,7 @@ class TestMiniAppFont(HTTPCase):
             value = re.search(rf"{token}:([^;]+);", tokens).group(1)
             self.assertRegex(value, rf"^{expected} ")
         self.assertNotIn("--t-price:", tokens)
-        self.assertRegex(app, r"font:\s*700 20px/26px var\(--f-num\)")
+        self.assertRegex(app, r"\.tn-price\s*\{[^}]*font-size:\s*18px;[^}]*font-weight:\s*700")
         self.assertNotRegex(tokens, r"--t-(?:price|score|mono-sm):(?:400|600|800) ")
         self.assertNotRegex(app, r"font:\s*(?:400|500|600|800) [^;]*var\(--f-(?:num|mono)\)")
 

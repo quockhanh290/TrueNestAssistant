@@ -174,7 +174,7 @@ async def show_query_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     p = l["parsed"]
     lines = [
         f"<b>{html.escape(listing_line(l))}</b>",
-        f"📸 {len(l['photo_file_ids'])} ảnh | 👀 {l['view_count']} lượt xem",
+        f"📸 {listing_rules.listing_photo_count(l)} ảnh | 👀 {l['view_count']} lượt xem",
         f"📅 Đăng {rel_time(l['created_at'])}",
         f"Trạng thái: {STATUS_EMOJI.get(l['status'], '')} {l['status']}",
     ]
@@ -365,7 +365,7 @@ def _detail_content(l, page, filt):
     p = l["parsed"]
     lines = [
         f"<b>{html.escape(listing_line(l))}</b>",
-        f"📸 {len(l['photo_file_ids'])} ảnh | 👀 {l['view_count']} lượt xem",
+        f"📸 {listing_rules.listing_photo_count(l)} ảnh | 👀 {l['view_count']} lượt xem",
         f"📅 Đăng {rel_time(l['created_at'])}",
         f"Trạng thái: {STATUS_EMOJI.get(l['status'], '')} "
         f"{STATUS_LABEL.get(l['status'], l['status'])}",
@@ -582,7 +582,7 @@ def _photo_caption(l):
     loc = p.get("building_name") or p.get("district") or ""
     price = fmt_price(p.get("price_vnd"))
     bits = " ".join(x for x in (br_s, loc) if x)
-    return (f"📸 {len(l['photo_file_ids'])} ảnh — "
+    return (f"📸 {listing_rules.listing_photo_count(l)} ảnh — "
             f"🏠 {bits}, {price}/tháng")
 
 

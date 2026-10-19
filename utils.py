@@ -10,6 +10,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -160,7 +161,7 @@ def completeness_score(listing):
         'bedrooms': p.get('bedrooms') is not None,
         'district': bool(p.get('district')),
         'area_m2': bool(p.get('area_m2')),
-        'photos': len(listing.get('photo_file_ids') or []) >= 3,
+        'photos': listing_rules.listing_photo_count(listing) >= 3,
         'furnishing': bool(p.get('furnishing')),
         'pet_friendly': p.get('pet_friendly') is not None,
         'description': len(listing.get('raw_text') or '') > 50,

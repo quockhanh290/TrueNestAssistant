@@ -2,6 +2,8 @@
 import unittest
 from pathlib import Path
 
+from test_listing_detail_layout import node_detail
+
 
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "webapp" / "static" / "v2"
@@ -19,13 +21,21 @@ class TestMiniappGallery(unittest.TestCase):
             self.assertIn(needle, text.replace(needle, ""))
 
     def test_detail_gallery_renders_all_urls_with_live_counter(self):
+        urls = ["https://img.example/a.jpg", "https://img.example/b.jpg", "https://img.example/c.jpg"]
+        detail = node_detail({"id": "tg:gallery", "photo_urls": urls,
+                              "description": "Mô tả", "quality_rows": [{"field": "description", "label": "Mô tả chi tiết", "earned": 2, "max": 2, "ok": True, "reason": ""}],
+                              "quality_score": 0, "status": "submitted"})["detail"]
+        for url in urls:
+            self.assertIn('src="' + url + '"', detail)
+        self.assertIn('class="tn-gallery__count" aria-live="polite">1/3</span>', detail)
+        with self.assertRaises(AssertionError):
+            self.assertIn('src="' + urls[-1] + '"', detail.replace('src="' + urls[-1] + '"', ''))
         ui = source("ui2.js")
         page = source("pages-listings.js")
         self.assert_red_when_removed(ui, "function listingGallery(")
         self.assert_red_when_removed(ui, "(l.photo_urls || []).filter")
         self.assert_red_when_removed(ui, "photos.map(function (url, i)")
         self.assert_red_when_removed(ui, "tn-gallery__count")
-        self.assertIn("UI.listingGallery(d, 'tn-hero', st)", page)
         self.assertIn("bindGalleryCounters(body)", page)
         self.assertIn("count.textContent", page)
         # Danh sách vẫn chỉ dùng ảnh đầu tiên qua component cũ.
@@ -59,11 +69,17 @@ class TestMiniappGallery(unittest.TestCase):
         self.assertIn("padding: var(--safe-top)", source("app2.css"))
 
     def test_sua_link_is_before_bai_dang_without_duplicate_row(self):
-        page = source("pages-listings.js")
-        edit = "data-go=\"/listings/' + eid + '/edit\""
-        self.assert_red_when_removed(page, edit)
-        self.assertLess(page.index(edit), page.index("UI.sec('Bài đăng')"))
-        self.assertNotIn("label: 'Sửa thông tin căn'", page)
+        detail = node_detail({"id": "tg:gallery", "description": "Mô tả",
+                              "quality_rows": [{"field": "description", "label": "Mô tả chi tiết", "earned": 2, "max": 2, "ok": True, "reason": ""}],
+                              "quality_score": 0, "status": "submitted"})["detail"]
+        edit_href = 'data-go="/listings/tg%3Agallery/edit"'
+        post_href = 'data-go="/listings/tg%3Agallery/post"'
+        self.assertIn(edit_href, detail)
+        self.assertIn(post_href, detail)
+        self.assertLess(detail.index(edit_href), detail.index(post_href))
+        self.assertEqual(detail.count(edit_href), 1)
+        with self.assertRaises(AssertionError):
+            self.assertEqual((detail + edit_href).count(edit_href), 1)
 
 
 if __name__ == "__main__":

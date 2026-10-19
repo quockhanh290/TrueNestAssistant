@@ -1646,7 +1646,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         still.append("primary_phone")
     if "district" not in parsed:
         still.append("district")
-    if len(listing["photo_file_ids"]) < 1:
+    if listing_rules.listing_photo_count(listing) < 1:
         still.append("photos")
     still = [s for s in still if s in remaining][:config.MAX_MISSING_QUESTIONS]
 
