@@ -87,6 +87,7 @@
     stack.forEach(function (s) { s.el.hidden = s !== e; });
     chrome();
     root.scrollTo(0, e.scrollY || 0);
+    root.TrueNestUI.reloadStale(e.el);
     if (e.page && e.page.onShow) e.page.onShow();
   }
 

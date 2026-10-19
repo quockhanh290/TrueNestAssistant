@@ -55,7 +55,6 @@
     { s: 'rented', label: 'Đã thuê', icon: 'building', acc: 'blue' },
     { s: 'uncertain', label: 'Chưa chắc còn trống', icon: 'help', acc: 'teal' }
   ];
-  var listDirty = false;   // chi tiết đã đổi trạng thái: danh sách tải lại khi hiện lại
   var AVAILABLE = ['submitted', 'uncertain', 'active'];   // = db.listing_rules.AVAILABLE_LISTING_STATUSES
   /** Lỗi của lệnh đổi trạng thái / xác nhận -> câu cho người dùng (ưu tiên error_vi của máy chủ). */
   function mutateError(e) {
@@ -255,19 +254,29 @@
       if (state.ids) state.batchCount = Number(data.total) || 0;
     }
 
-    function reload() {
+    function reload(quiet) {
       var my = ++seq;
-      renderChips(); items = []; total = 0; setCount();
-      listEl.innerHTML = UI.listingSkeleton(3);
+      var oldCount = items.length, scrollY = window.pageYOffset || 0;
+      if (!quiet) { renderChips(); items = []; total = 0; setCount(); listEl.innerHTML = UI.listingSkeleton(3); }
       loading = true;
-      return API.listings(params(0)).then(function (data) {
+      function fetchPage(offset, all, first) {
+        return API.listings(params(offset)).then(function (data) {
+          all = all.concat(data.items || []);
+          var count = Number(data.total); if (!isFinite(count)) count = all.length;
+          /* A quiet refresh preserves however many pages the user had opened. */
+          if (quiet && all.length < Math.min(oldCount, count) && (data.items || []).length) return fetchPage(all.length, all, false);
+          return { items: all, total: count, data: first || data };
+        });
+      }
+      return fetchPage(0, [], null).then(function (result) {
         if (my !== seq) return;
-        items = data.items || []; total = Number(data.total); if (!isFinite(total)) total = items.length;
-        absorb(data); loading = false; render();
+        items = result.items; total = result.total;
+        absorb(result.data); loading = false; render(); if (quiet) window.scrollTo(0, scrollY);
       }, function (e) {
         if (my !== seq) return;
-        loading = false; items = []; total = 0; setCount();
-        listEl.innerHTML = UI.errorState(e, 'danh sách căn');
+        loading = false;
+        if (quiet) { UI.toast(e.message || 'Không tải được. Kiểm tra mạng rồi thử lại.'); throw e; }
+        items = []; total = 0; setCount(); listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
       });
     }
     function loadMore() {
@@ -316,8 +325,9 @@
     });
     searchEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(timer); state.q = searchEl.value; reload(); searchEl.blur(); } });
 
-    reload();
-    return { buttons: function () { return {}; }, onShow: function () { if (listDirty) { listDirty = false; reload(); } } };
+    var fresh = UI.watch(el, reload);
+    fresh.reload(false);
+    return { buttons: function () { return {}; } };
   });
 
   /* ---------- chi tiết căn ---------- */
@@ -443,7 +453,6 @@
       if (sb && listing) {
         PF.haptic.tap();
         statusSheet({ id: id, status: listing.status }, function () {
-          listDirty = true;
           API.listing(id).then(function (d) {
             if (d.status === 'deleted') { App.back(); return; }
             handle.reload();

@@ -124,7 +124,7 @@
     var key = API.newKey();
     var mode = cfg.load ? 'loading' : 'form';
     var busy = false, dirty = false, errState = null, result = null, sessionErr = null, alive = true, sub = cfg.sub || '';
-    var clients = { status: 'idle', items: [], err: null };
+    var clients = { status: 'idle', items: [], err: null }, clientsFresh = null;
     var labels = {};     // id căn -> tên hiển thị (cho chip đã chọn)
     if (cfg.labels) Object.keys(cfg.labels).forEach(function (k) { labels[k] = cfg.labels[k]; });
 
@@ -270,12 +270,13 @@
     /* ---------- bộ chọn khách ---------- */
     function loadClients(silent) {
       if (!silent) { clients.status = 'loading'; paintPickers(); }
-      API.clients().then(function (r) {
+      return API.clients().then(function (r) {
         clients.items = r.clients || []; clients.status = clients.items.length ? 'ok' : 'empty'; paintPickers();
       }, function (e) {
-        if (e.status === 401) { sessionErr = e; mode = 'session'; paint(); chrome(); return; }
-        if (silent && clients.status === 'ok') return;   // tải lại ngầm thất bại: giữ danh sách đang có
+        if (e.status === 401) { sessionErr = e; mode = 'session'; paint(); chrome(); throw e; }
+        if (silent && clients.status === 'ok') { UI.toast(e.message || 'Không tải được. Kiểm tra mạng rồi thử lại.'); throw e; }   // tải lại ngầm thất bại: giữ danh sách đang có
         clients.err = e; clients.status = 'error'; paintPickers();
+        throw e;
       });
     }
     function paintPickers() {
@@ -414,7 +415,7 @@
         values[fn] = (values[fn] || []).filter(function (x) { return x !== id; });
         PF.haptic.select(); paintChosen(); updateDirty(); return;
       }
-      if (t.closest && t.closest('[data-retry-pick]')) { e.stopPropagation(); PF.haptic.tap(); loadClients(); return; }
+      if (t.closest && t.closest('[data-retry-pick]')) { e.stopPropagation(); PF.haptic.tap(); clientsFresh.reload(false); return; }
       if (t.closest && t.closest('[data-reload]')) { e.stopPropagation(); PF.haptic.tap(); loadEntity(); return; }
     });
     el.addEventListener('keydown', function (e) {
@@ -453,7 +454,10 @@
 
     /* ---------- khởi động ---------- */
     if (cfg.clientField) {
-      loadClients();
+      /* Chỉ bộ chọn khách là loader hiển thị. Dữ liệu form không đăng ký,
+       * nên dữ liệu người dùng đang nhập không bao giờ bị ghi đè. */
+      clientsFresh = UI.watch(el, loadClients);
+      clientsFresh.reload(false);
     }
     if (cfg.load) loadEntity(); else paint();
 
@@ -465,8 +469,7 @@
       },
       onShow: function () {
         PF.setClosingConfirm(dirty && mode === 'form');
-        /* Mỗi lần form hiện lại (vd quay về từ "+ Thêm khách mới") tải lại danh sách khách, giữ lựa chọn hiện tại. */
-        if (cfg.clientField && (clients.status === 'ok' || clients.status === 'empty' || clients.status === 'error')) loadClients(clients.status === 'ok');
+        if (cfg.clientField && clientsFresh) clientsFresh.reloadIfStale();
       },
       onHide: function () { PF.setClosingConfirm(false); },
       destroy: function () { alive = false; PF.setClosingConfirm(false); },

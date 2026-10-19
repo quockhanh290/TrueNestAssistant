@@ -159,28 +159,59 @@
     return api;
   }
 
+  function pageOf(el) {
+    while (el && !(el.tagName === 'SECTION' && (' ' + el.className + ' ').indexOf(' view ') >= 0)) el = el.parentNode;
+    return el;
+  }
+  function version() { return root.TrueNestAPI && root.TrueNestAPI.writeVersion ? root.TrueNestAPI.writeVersion() : 0; }
+  /** Register a display loader with its mounted router page.  `reload(true)`
+   * must retain current content; the router only calls it after a write. */
+  function watch(el, reload, canRefresh) {
+    var page = pageOf(el), seen = -1;
+    var entry = {
+      reload: function (quiet) {
+        var started = version();
+        return Promise.resolve(reload(!!quiet)).then(function () { seen = started; }, function () {});
+      },
+      stale: function () { return seen < version(); },
+      reloadIfStale: function () {
+        if (entry.stale() && (!canRefresh || canRefresh())) return entry.reload(true);
+      }
+    };
+    if (page) (page.__tnLoaders || (page.__tnLoaders = [])).push(entry);
+    return entry;
+  }
+  function reloadStale(page) {
+    (page && page.__tnLoaders || []).forEach(function (entry) { entry.reloadIfStale(); });
+  }
+
   /** Tải dữ liệu vào el với đủ bốn trạng thái. loader() -> Promise; render(data) -> html ('' = rỗng).
    *  opts: { what, skeletonN, skeletonH, empty (html), onData(data) }. Bấm [data-retry] trong el thì tải lại. */
   function load(el, loader, render, opts) {
     opts = opts || {};
     var seq = 0;
-    function run() {
+    function run(quiet) {
       var my = ++seq;
-      el.innerHTML = opts.skeleton || skeleton(opts.skeletonN || 3, opts.skeletonH);
+      var scrollY = root.pageYOffset || 0;
+      if (!quiet) el.innerHTML = opts.skeleton || skeleton(opts.skeletonN || 3, opts.skeletonH);
       return loader().then(function (data) {
         if (my !== seq) return;
         var html = render(data);
         el.innerHTML = html || opts.empty || '';
+        if (quiet) root.scrollTo(0, scrollY);
         if (opts.onData) opts.onData(data);
       }, function (e) {
         if (my !== seq) return;
+        if (quiet) { toast(e.message || 'Không tải được. Kiểm tra mạng rồi thử lại.'); throw e; }
         el.innerHTML = opts.errorHtml ? opts.errorHtml(e) : errorState(e, opts.what);
         if (opts.onError) opts.onError(e);
+        throw e;
       });
     }
-    el.addEventListener('click', function (ev) { if (ev.target.closest('[data-retry]')) { ev.stopPropagation(); haptic(); run(); } });
-    run();
-    return { reload: run };
+    var fresh = watch(el, run, opts.canRefresh);
+    el.addEventListener('click', function (ev) { if (ev.target.closest('[data-retry]')) { ev.stopPropagation(); haptic(); fresh.reload(false); } });
+    fresh.reload(false);
+    return { reload: function () { return fresh.reload(false); }, reloadQuietly: function () { return fresh.reload(true); }, reloadIfStale: fresh.reloadIfStale };
   }
 
   /** Bấm [data-call] trong el thì gọi số (một lần cho mỗi el). */
@@ -566,7 +597,7 @@
     esc: esc, isTier: isTier, tierPrompt: tierPrompt,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
-    skeleton: skeleton, load: load, msg: msg, errorState: errorState, emptyState: emptyState,
+    skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
     cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, listingCard: listingCard, STALE_DAYS: STALE_DAYS,

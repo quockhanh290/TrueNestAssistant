@@ -15,7 +15,6 @@
   var doc = window.document;
 
   /* Tăng sau mỗi lần thêm/sửa/xoá để các trang đang nằm dưới trong ngăn xếp tự tải lại khi hiện lại. */
-  var version = 0;
 
   /* ---------- tiện ích ---------- */
   var BLANK_RE = /\[[^\[\]]+\]/g;
@@ -152,14 +151,14 @@
     ]);
   }
   App.route('/tools', function (ctx) {
-    var seen = version, data = null, loader;
+    var data = null, loader;
     ctx.el.innerHTML = UI.tnPage('Công cụ', '<div data-body style="padding-top:12px"></div>');
     loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(); }, function (d) {
       var items = d.items || [], builtin = items.filter(function (x) { return x.builtin; }).length;
       return toolRows(builtin + ' mẫu có sẵn · ' + (items.length - builtin) + ' mẫu riêng');
     }, {
       what: 'công cụ', skeleton: UI.skWrap(UI.skRows(2, 'tile')),
-      onData: function (d) { data = d; seen = version; },
+      onData: function (d) { data = d; },
       /* Lỗi mạng: vẫn hiện hai dòng, chỉ bỏ con số. 401: trạng thái hết phiên như các màn khác. */
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'công cụ');
@@ -168,7 +167,7 @@
     });
     return {
       buttons: function () { return {}; },
-      onShow: function () { if (data && seen !== version) loader.reload(); }
+      onShow: function () {}
     };
   });
 
@@ -250,7 +249,7 @@
   App.route('/tools/templates', function (ctx) {
     var pre = F.take(ctx.path), q = ctx.query || {};
     var st = { client_id: pre.client_id || q.client || '', listing_id: pre.listing_id || q.listing || '' };
-    var data = null, seen = version, loader;
+    var data = null, loader;
     ctx.el.innerHTML = UI.tnPage('Mẫu tin nhắn', '<div data-body style="padding-top:12px"></div>');
     loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(st.client_id, st.listing_id); }, function (d) {
       var items = d.items || [], mine = items.filter(function (x) { return !x.builtin; }), builtin = items.filter(function (x) { return x.builtin; });
@@ -265,7 +264,7 @@
       return h;
     }, {
       what: 'danh sách mẫu', skeleton: listSkeleton(),
-      onData: function (d) { data = d; seen = version; },
+      onData: function (d) { data = d; },
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'danh sách mẫu');
         /* Cả bốn mẫu có sẵn lẫn mẫu riêng đều do máy chủ trả (chữ điền sẵn do máy chủ tính), app không giữ bản cục bộ: lỗi mạng thì báo rõ và có Thử lại. */
@@ -299,7 +298,7 @@
     });
     return {
       buttons: function () { return {}; },
-      onShow: function () { if (data && seen !== version) loader.reload(); }
+      onShow: function () {}
     };
   });
 
@@ -403,7 +402,6 @@
       send: function (body, key) { return API.createTemplate(body, key); },
       renderDone: savedCard,
       afterDone: function (res) {
-        version++;
         UI.toast('Đã lưu mẫu');
         App.replace(detailPath(res.item.key));
       },
@@ -429,7 +427,7 @@
       },
       send: function (body) { return API.updateTemplate(id, body); },
       renderDone: savedCard,
-      afterDone: function () { version++; UI.toast('Đã lưu mẫu'); App.back(); },
+      afterDone: function () { UI.toast('Đã lưu mẫu'); App.back(); },
       doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
     });
   });
@@ -442,7 +440,7 @@
     var key = ctx.params.key;
     var pre = F.take(ctx.path);
     var st = { client_id: pre.client_id || '', listing_id: pre.listing_id || '' };
-    var item = null, data = null, ta = null, edited = false, seen = version, loader;
+    var item = null, data = null, ta = null, edited = false, loader;
     ctx.el.innerHTML = UI.tnPage('Chi tiết mẫu', '<div data-body style="padding-top:12px"></div>');
 
     function missing() {
@@ -493,8 +491,9 @@
     loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(st.client_id, st.listing_id); }, render, {
       what: 'mẫu',
       skeleton: UI.skWrap(UI.skCard(40) + '<div style="height:12px"></div>' + UI.skRows(1, 'av') + '<div style="height:12px"></div>' + UI.skCard(150)),
-      onData: function () { seen = version; bind(); App.refreshChrome(); },
+      onData: function () { bind(); App.refreshChrome(); },
       onError: function () { item = null; ta = null; App.refreshChrome(); },
+      canRefresh: function () { return !edited; },
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'mẫu');
         return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'mẫu');
@@ -515,7 +514,7 @@
       PF.haptic.tap();
       PF.confirm('Xoá mẫu này? Việc này không hoàn tác được.', function (ok) {
         if (!ok) return;
-        function gone() { version++; PF.haptic.success(); UI.toast('Đã xoá mẫu'); App.back(); }
+        function gone() { PF.haptic.success(); UI.toast('Đã xoá mẫu'); App.back(); }
         API.deleteTemplate(item.key).then(gone, function (e) {
           if (e && e.status === 404) { gone(); return; }   // đã mất ở máy khác: coi như đã xoá
           PF.haptic.error();
@@ -545,7 +544,7 @@
         if (PF.canShareText()) spec.secondary = { text: 'Gửi qua Telegram', onClick: shareNow };
         return spec;
       },
-      onShow: function () { if (data && seen !== version) loader.reload(); }
+      onShow: function () {}
     };
   });
 })();

@@ -60,6 +60,8 @@
     return { url: path + (s ? '?' + s : ''), headers: headers };
   }
 
+  var writeVersion = 0;
+
   function request(method, path, params, body, extraHeaders) {
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
@@ -75,6 +77,10 @@
         if (!res.ok) {
           throw ApiError(res.status, data && data.error, data && (data.error_vi || data.error), data);
         }
+        /* Every successful non-GET response can have changed data shown by a
+         * page lower in the router stack.  Keep this state here: API is the
+         * sole HTTP layer and deliberately has no knowledge of the DOM. */
+        if (method !== 'GET') writeVersion++;
         return data == null ? {} : data;
       });
     }, function () {
@@ -86,6 +92,7 @@
     ApiError: ApiError,
     authMode: authMode,
     newKey: newKey,
+    writeVersion: function () { return writeVersion; },
 
     /** GET /api/listings -> { items, total, limit, offset, filter_groups }.
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
