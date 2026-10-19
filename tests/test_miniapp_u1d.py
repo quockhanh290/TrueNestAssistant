@@ -23,7 +23,7 @@ def _slice(text, start, length=3000):
 class TestDealsButton(unittest.TestCase):
     def test_button_is_inside_render_not_in_page_shell(self):
         lists = _src("pages-lists.js")
-        route = _slice(lists, "App.route('/deals', function", 1800)
+        route = _slice(lists, "App.route('/deals', 'Hoa hồng', function", 1800)
         shell = route[:route.index("var list =")]
         self.assertNotIn("Ghi nhận hoa hồng", shell)        # not drawn before the data loads
         render = route[route.index("function (data)"):]
@@ -53,7 +53,7 @@ class TestClientDetailOneBookAction(unittest.TestCase):
 class TestTemplatesNetworkError(unittest.TestCase):
     def test_net_error_has_retry_and_says_why(self):
         tools = _src("pages-tools.js")
-        route = _slice(tools, "App.route('/tools/templates', function", 4500)
+        route = _slice(tools, "App.route('/tools/templates', 'Mẫu tin nhắn', function", 4500)
         self.assertIn("UI.failKind(e) === 'net'", route)
         self.assertIn("data-retry", route)
         self.assertIn("đều lấy từ máy chủ", route)

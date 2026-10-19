@@ -3,6 +3,8 @@ import unittest
 from pathlib import Path
 
 from test_listing_detail_layout import node_detail
+import json
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,6 +13,16 @@ V2 = ROOT / "webapp" / "static" / "v2"
 
 def source(name):
     return (V2 / name).read_text(encoding="utf-8")
+
+
+def node_card(row):
+    script = r'''
+const fs=require('fs'), vm=require('vm'); global.window={};
+vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
+console.log(window.TrueNestUI.listingCard(JSON.parse(process.argv[2])));
+'''
+    return subprocess.run(["node", "-e", script, str(V2 / "ui2.js"), json.dumps(row)],
+                          check=True, capture_output=True, text=True, encoding="utf-8").stdout
 
 
 class TestMiniappGallery(unittest.TestCase):
@@ -38,8 +50,13 @@ class TestMiniappGallery(unittest.TestCase):
         self.assert_red_when_removed(ui, "tn-gallery__count")
         self.assertIn("bindGalleryCounters(body)", page)
         self.assertIn("count.textContent", page)
-        # Danh sách vẫn chỉ dùng ảnh đầu tiên qua component cũ.
-        self.assertIn("listingPhoto(l, 'tn-ph', st)", ui)
+        # Card thật chỉ in ảnh đầu, còn gallery chi tiết in đủ mọi URL.
+        card = node_card({"id": "tg:card-gallery", "status": "submitted",
+                          "photo_urls": urls, "photo_count": 3})
+        self.assertIn('src="' + urls[0] + '"', card)
+        self.assertNotIn('src="' + urls[1] + '"', card)
+        with self.assertRaises(AssertionError):
+            self.assertIn('src="' + urls[1] + '"', card)
 
     def test_snap_css_and_fullscreen_viewer_lock_swipe_and_backbutton(self):
         css = source("app2.css")

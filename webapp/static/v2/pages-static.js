@@ -13,7 +13,7 @@
     });
     return { buttons: function () { return {}; } };
   }
-  App.route('/help', function (ctx) {
+  App.route('/help', 'Hướng dẫn', function (ctx) {
     var steps = [
       ['blue', 'Thêm căn', 'Gửi tin đăng và ảnh cho bot; bot tách thông tin và báo phần còn thiếu.'],
       ['orange', 'Gửi cho khách', 'Mở căn, bấm Gửi cho khách để tạo trang xem riêng rồi chọn người nhận trong Telegram.'],

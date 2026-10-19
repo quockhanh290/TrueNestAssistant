@@ -118,6 +118,7 @@
 
   function create(ctx, cfg) {
     var el = ctx.el;
+    var requestedField = ctx.query && ctx.query.field;
     var fields = {}, order = [];
     cfg.sections.forEach(function (s) { s.fields.forEach(function (f) { fields[f.name] = f; order.push(f.name); }); });
     var values = {}, initial = {};
@@ -180,6 +181,12 @@
         var inp = row.querySelector('input,select,textarea'); if (inp) { try { inp.focus({ preventScroll: true }); } catch (e2) { /* bỏ qua */ } }
         return;
       }
+    }
+    function focusRequestedField() {
+      if (!requestedField || mode !== 'form') return;
+      var name = requestedField;
+      requestedField = '';
+      focusFirst([name]);
     }
     /** Máy chủ trả fields: [{field, reason}]; suggested_value chỉ đi kèm trường đầu tiên (cấp ngoài). */
     function showFieldErrors(data) {
@@ -431,7 +438,7 @@
       cfg.load().then(function (r) {
         if (!alive) return;
         sub = r.sub || sub; if (r.labels) Object.keys(r.labels).forEach(function (k) { labels[k] = r.labels[k]; });
-        setInitial(r.values); mode = 'form'; paint(); chrome();
+        setInitial(r.values); mode = 'form'; paint(); focusRequestedField(); chrome();
       }, function (e) {
         if (!alive) return;
         sessionErr = e; mode = e.status === 401 ? 'session' : 'fatal'; paint(); chrome();
@@ -459,7 +466,7 @@
       clientsFresh = UI.watch(el, loadClients);
       clientsFresh.reload(false);
     }
-    if (cfg.load) loadEntity(); else paint();
+    if (cfg.load) loadEntity(); else { paint(); focusRequestedField(); }
 
     return {
       buttons: function () {

@@ -29,7 +29,7 @@
   /* Nhãn trạng thái khách: nhãn tiếng Việt và màu do pages-forms.js giữ (F.clientPill), nhãn lấy từ status_vi của máy chủ. */
   function clientStatusPill(c) { return window.TrueNestForms.clientPill(c); }
 
-  App.route('/clients', function (ctx) {
+  App.route('/clients', 'Khách', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Khách', UI.sec('Quản lý khách') + UI.rows([
       UI.row({ to: '/clients/new', icon: 'userPlus', action: true, label: 'Thêm khách' }),
       UI.row({ to: '/viewings', icon: 'calendar', label: 'Lịch xem' }),
@@ -79,7 +79,7 @@
     return UI.skWrap('<div class="tn-card tn-id">' + '<div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('75%', 14, 'margin-top:8px') + '</div></div>' +
       UI.sb('40%', 30, 'margin-top:14px') + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap(UI.skTiles(3)) + gap(UI.skRows(2, 'time')));
   }
-  App.route('/clients/:id', function (ctx) {
+  App.route('/clients/:id', function (c) { return String((c && c.name) || 'Khách').slice(0, 60); }, function (ctx) {
     var id = ctx.params.id;
     var loaded = false, cname = '', fresh = null, cancelKey = API.newKey(), cancelling = false, closed = false, reopenKey = API.newKey(), reopening = false;
     ctx.el.innerHTML = UI.tnPage('Khách', '<div data-body style="padding-top:12px"></div>');
@@ -87,10 +87,10 @@
     UI.bindCalls(body);
     var handle = UI.load(body, function () { if (fresh) { var c0 = fresh; fresh = null; return Promise.resolve(c0); } return API.client(id); }, function (c) {
       var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.district);
-      cname = c.name || '';
+      cname = c.name || ''; ctx.setTitle(c);
       closed = c.closed === true || c.status === 'cancelled';   // máy chủ trả closed; khách đã huỷ không đặt lịch, không ghi deal, không gửi căn
       var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t"><h1>' + esc(c.name || 'Khách') + '</h1>' +
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t">' +
         '<div class="tn-id__pills">' + clientStatusPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
       h += '<div class="tn-id__bud"><div><div class="tn-hint">Ngân sách thuê / tháng</div>' +
         (bud ? '<div class="tn-price tn-id__big">' + esc(bud.v) + ' <small>' + bud.u + '</small></div>' : '<div class="tn-price tn-price--none">Chưa rõ ngân sách</div>') + '</div>' +
@@ -128,13 +128,13 @@
         return UI.row({ time: UI.splitDT(v.scheduled_at), label: label, sub: sub, pill: vwStatusPill(v) });   // nhãn là status_label của máy chủ (có Chờ xác nhận)
       }));
       var acts = [
-        UI.row({ btn: 'data-act="tpl"', icon: 'doc', acc: 'teal', label: 'Mẫu tin nhắn', sub: 'Điền sẵn tên khách và căn khách xem' }),
-        UI.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin khách' }),
-        UI.row({ btn: 'data-act="note"', icon: 'doc', acc: 'blue', label: 'Thêm ghi chú' }),
-        closed ? '' : UI.row({ btn: 'data-act="deal"', icon: 'wallet', acc: 'green', label: 'Ghi nhận hoa hồng' })
+        UI.row({ btn: 'data-act="tpl"', icon: 'doc', label: 'Mẫu tin nhắn', sub: 'Điền sẵn tên khách và căn khách xem' }),
+        UI.row({ to: '/clients/' + encodeURIComponent(id) + '/edit', icon: 'pencil', label: 'Sửa thông tin khách' }),
+        UI.row({ btn: 'data-act="note"', icon: 'doc', label: 'Thêm ghi chú' }),
+        closed ? '' : UI.row({ btn: 'data-act="deal"', icon: 'wallet', label: 'Ghi nhận hoa hồng' })
       ].filter(Boolean);
       /* Không có xoá hẳn: "Huỷ khách" chỉ đưa khách về Đã huỷ (máy chủ giữ dòng). Khách đã huỷ thì không còn dòng này. */
-      if (!closed) acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', acc: 'red', label: 'Huỷ khách', sub: 'Chuyển khách sang Đã huỷ, vẫn xem lại được' }));
+      if (!closed) acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', danger: true, label: 'Huỷ khách', sub: 'Chuyển khách sang Đã huỷ, vẫn xem lại được' }));
       h += UI.sec('Thao tác') + UI.rows(acts);
       return h;
     }, { what: 'thông tin khách', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
@@ -247,7 +247,7 @@
     });
     return out.join(' · ');
   }
-  App.route('/viewings', function (ctx) {
+  App.route('/viewings', 'Lịch xem', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Lịch xem', '<div data-notice></div><div data-list></div>');
     var list = ctx.el.querySelector('[data-list]'), notice = ctx.el.querySelector('[data-notice]');
     var byId = {}, keys = {}, busy = {}, handle, sheetMain = null;
@@ -416,7 +416,7 @@
       });
     });
   }
-  App.route('/deals', function (ctx) {
+  App.route('/deals', 'Hoa hồng', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Hoa hồng', '<div data-list style="padding-top:12px"></div>');
     var list = ctx.el.querySelector('[data-list]');
     UI.load(list, function () { return API.deals(); }, function (data) {
@@ -453,7 +453,7 @@
     return { buttons: function () { return {}; } };
   });
 
-  App.route('/deals/:id', function (ctx) {
+  App.route('/deals/:id', 'Sửa hoa hồng', function (ctx) {
     var id = ctx.params.id, deal = null, saving = false, key = API.newKey();
     ctx.el.innerHTML = UI.tnPage('Sửa hoa hồng', '<div data-detail></div>');
     var box = ctx.el.querySelector('[data-detail]');
@@ -533,7 +533,7 @@
       '<div class="tn-sh__st"><span>' + I.eye(14) + '<b>' + n0(s.view_count) + '</b> lượt xem</span><span>' + I.calendarPlus(14) + '<b>' + n0(s.booking_count) + '</b> đặt lịch</span>' + (off ? '<span>' + n0(s.listing_count) + ' căn</span>' : '') + '</div>' +
       acts + '</article>';
   }
-  App.route('/shares', function (ctx) {
+  App.route('/shares', 'Trang đã chia sẻ', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Trang đã chia sẻ', '<div data-list></div><div data-bkzone>' + UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div></div>');
     var list = ctx.el.querySelector('[data-list]'), bk = ctx.el.querySelector('[data-bk]'), handle, keys = {}, busy = {};
     var link = UI.failLink(list, ctx.el.querySelector('[data-bkzone]'));   // cả hai khối cùng lỗi (401 / mạng): chỉ hiện lỗi một lần
@@ -586,7 +586,7 @@
   });
 
   /* ---------- Liên kết broker ---------- */
-  App.route('/xbroker', function (ctx) {
+  App.route('/xbroker', 'Liên kết broker', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Liên kết broker', '<div data-list></div>');
     var list = ctx.el.querySelector('[data-list]'), holding = false, holdError = '', loader;
     loader = UI.load(list, function () { return API.xbroker(); }, function (data) {
@@ -614,8 +614,8 @@
         var pill = urg ? UI.pill('Gấp', 'urgent') : '';
         if (r.has_slot) sub.push(r.answered ? 'Đã gửi căn' : 'Đang giữ chỗ' + (r.slot_minutes_left != null ? ' · còn ' + Number(r.slot_minutes_left) + ' phút' : ''));
         sub = sub.join(' · ');
-        var row = UI.row({ to: '/xbroker/' + encodeURIComponent(r.id), icon: 'link', acc: urg ? 'red' : 'blue', label: title, sub: sub, pill: pill });
-        return !r.has_slot && !r.answered ? UI.rowAct({ to: '/xbroker/' + encodeURIComponent(r.id), icon: 'link', acc: urg ? 'red' : 'blue', label: title, sub: sub, pill: pill }, '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-hold="' + esc(r.id) + '">Giữ chỗ</button>') : row;
+        var row = UI.row({ to: '/xbroker/' + encodeURIComponent(r.id), icon: 'link', label: title, sub: sub, pill: pill });
+        return !r.has_slot && !r.answered ? UI.rowAct({ to: '/xbroker/' + encodeURIComponent(r.id), icon: 'link', label: title, sub: sub, pill: pill }, '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-hold="' + esc(r.id) + '">Giữ chỗ</button>') : row;
       }));
     }, {
       what: 'yêu cầu từ broker khác', skeleton: listSkeleton(3, 4, 'tile'),
@@ -639,7 +639,7 @@
   /* ---------- Hồ sơ và gói dịch vụ: hồ sơ, giới thiệu và các lối vào liên quan ---------- */
   var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
   function bar3(label, pct) { return '<div class="tn-lg2"><span>' + esc(label) + '</span><b>' + esc(pct == null ? '—' : Math.round(pct) + '%') + '</b></div>' + UI.meter(pct == null ? 0 : pct, label); }
-  App.route('/profile', function (ctx) {
+  App.route('/profile', 'Hồ sơ', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Hồ sơ', '<div data-b="me" style="padding-top:12px"></div>' + '<div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Hồ sơ') + '<div data-b="prefs"></div>');
     var q = function (k) { return ctx.el.querySelector('[data-b=' + k + ']'); };
     var link = UI.failLink(q('me'), ctx.el.querySelector('[data-zref]'));   // hồ sơ và giới thiệu cùng lỗi (401 / mạng): chỉ hiện lỗi một lần
@@ -666,7 +666,7 @@
     }, link.b({ what: 'thông tin giới thiệu', skeleton: UI.skWrap(UI.skCard(30)), errorHtml: UI.blockError }));
     link.onRetry(refLoad.reload);
     q('prefs').innerHTML = UI.rows([
-      UI.row({ to: '/profile/edit', icon: 'user', acc: 'blue', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
+      UI.row({ to: '/profile/edit', icon: 'pencil', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
       UI.row({ to: '/xbroker', icon: 'link', label: 'Liên kết broker' }),
       UI.row({ to: '/tools', icon: 'wrench', label: 'Công cụ' }),
       UI.row({ to: '/help', icon: 'help', label: 'Hướng dẫn' })

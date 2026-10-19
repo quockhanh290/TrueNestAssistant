@@ -5,7 +5,8 @@
  * - Mở thẳng /v2/listings/<id>: ngăn xếp chỉ có 1 trang nhưng Back vẫn hiện và đưa về trang chính.
  * - Không đọc đối tượng nền tảng hay địa chỉ trang: mọi thứ đi qua TrueNestPlatform.
  *
- * Giao thức trang: App.route(mẫu, (ctx) => page). ctx = { el, path, params, App }.
+ * Giao thức trang: App.route(mẫu, tiêu_đề, (ctx) => page). ctx có setTitle()
+ * để trang chi tiết cập nhật tên khi dữ liệu về.
  * Hàm tạo trang tự vẽ vào ctx.el và trả về { buttons?(): {main?, secondary?}, onShow?(), onHide? } (đều tuỳ chọn).
  */
 (function (root) {
@@ -32,16 +33,28 @@
 
   function top() { return stack[stack.length - 1]; }
 
-  function mount(path) {
+  function mount(path, query) {
     var m = match(path) || { route: routes.notFound, params: {} };
     var el = doc.createElement('section');
     el.className = 'view';
     el.setAttribute('data-path', path);
     host.appendChild(el);
-    var entry = { path: path, el: el, page: null, scrollY: 0 };
+    var entry = { path: path, el: el, page: null, scrollY: 0, title: m.route.title || '' };
     entry.page = m.route.factory({ el: el, path: path, params: m.params,
-                                   query: PF.query(), App: App }) || {};
+                                   query: query || PF.query(), App: App,
+                                   setTitle: function (data) { setTitle(entry, data); } }) || {};
+    if (path !== '/') el.insertAdjacentHTML('afterbegin', root.TrueNestUI.pageHeader(titleFor(entry, null)));
     return entry;
+  }
+
+  function titleFor(entry, data) {
+    var title = entry.title;
+    if (typeof title === 'function') title = title(data);
+    return String(title || 'Trang');
+  }
+  function setTitle(entry, data) {
+    var title = titleFor(entry, data), node = entry.el.querySelector('[data-page-title]');
+    if (node) node.textContent = title;
   }
 
   /* ---------- nút thay trong nội dung khi không có nút gốc của Telegram ---------- */
@@ -54,7 +67,8 @@
       crumb.type = 'button'; crumb.className = 'crumb'; crumb.setAttribute('data-chrome', '');
       crumb.innerHTML = root.TrueNestUI.ICON.back(16) + '<span>Trang trước</span>';
       crumb.addEventListener('click', function () { App.back(); });
-      entry.el.insertBefore(crumb, entry.el.firstChild);
+      var header = entry.el.querySelector('[data-page-header]');
+      entry.el.insertBefore(crumb, header ? header.nextSibling : entry.el.firstChild);
     }
     var items = [];
     if (spec.secondary && !native.secondary) items.push(['secondary', spec.secondary]);
@@ -112,16 +126,57 @@
     show();
   }
 
+  function isHorizontalScroller(node) {
+    while (node && node !== host) {
+      var style = root.getComputedStyle ? root.getComputedStyle(node) : null;
+      if (node.hasAttribute && node.hasAttribute('data-gallery')) return true;
+      if (style && /(auto|scroll)/.test(style.overflowX) && node.scrollWidth > node.clientWidth) return true;
+      node = node.parentNode;
+    }
+    return false;
+  }
+  function installEdgeSwipe() {
+    var start = null, active = false;
+    function blocked(target) { return !top() || top().path === '/' || doc.querySelector('.scrim, .tn-viewer') || isHorizontalScroller(target); }
+    host.addEventListener('touchstart', function (ev) {
+      var t = ev.touches && ev.touches[0];
+      if (!t || t.clientX > 24 || blocked(ev.target)) return;
+      start = { x: t.clientX, y: t.clientY, entry: top() }; active = false;
+    }, { passive: true });
+    host.addEventListener('touchmove', function (ev) {
+      if (!start) return;
+      var t = ev.touches && ev.touches[0]; if (!t) return;
+      var dx = t.clientX - start.x, dy = t.clientY - start.y;
+      if (!active && (dx <= 0 || Math.abs(dx) < Math.abs(dy) * 2)) { if (Math.abs(dy) > 8) start = null; return; }
+      if (dx > 0 && Math.abs(dx) >= Math.abs(dy) * 2) {
+        active = true;
+        start.entry.el.style.transform = 'translateX(' + Math.min(dx, 120) + 'px)';
+        start.entry.el.style.transition = 'none';
+      }
+    }, { passive: true });
+    function finish(ev) {
+      if (!start) return;
+      var t = ev.changedTouches && ev.changedTouches[0], dx = t ? t.clientX - start.x : 0;
+      var entry = start.entry, commit = active && dx >= 60;
+      start = null;
+      entry.el.style.transition = 'transform var(--motion) ease-out'; entry.el.style.transform = '';
+      if (commit) { PF.haptic.select(); App.back(); }
+      setTimeout(function () { entry.el.style.transition = ''; }, 180);
+    }
+    host.addEventListener('touchend', finish, { passive: true });
+    host.addEventListener('touchcancel', finish, { passive: true });
+  }
+
   var App = root.TrueNestApp = {
-    route: function (pattern, factory) { routes.push({ c: compile(pattern), factory: factory }); },
+    route: function (pattern, title, factory) { routes.push({ c: compile(pattern), title: title, factory: factory }); },
     notFound: function (factory) { routes.notFound = { factory: factory }; },
 
     /** Đi tới trang con (thêm vào ngăn xếp). */
-    go: function (path) {
+    go: function (path, query) {
       if (top() && top().path === path) return;
       leave();
       PF.push(path, { i: stack.length });
-      stack.push(mount(path));
+      stack.push(mount(path, query));
       show();
     },
     /** Quay lại trang vừa đứng; nếu đang ở trang mở thẳng (ngăn xếp 1 trang) thì về trang chính. */
@@ -147,6 +202,7 @@
     /** Mở app: đọc đường dẫn hiện tại (hoặc start_param ở trang chính) rồi dựng trang đầu. */
     start: function (hostEl) {
       host = hostEl;
+      installEdgeSwipe();
       var path = PF.path();
       if (path === '/') {
         var mapped = fromStartParam(PF.startParam());
@@ -179,6 +235,20 @@
         }
       }
       host.addEventListener('click', function (ev) {
+        var photo = ev.target.closest && ev.target.closest('[data-photo-link]');
+        if (photo && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.button) {
+          ev.preventDefault();
+          PF.haptic.tap();
+          PF.openBotLink(photo.getAttribute('data-photo-link'));
+          return;
+        }
+        var field = ev.target.closest && ev.target.closest('[data-edit-field]');
+        if (field && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.button) {
+          ev.preventDefault();
+          PF.haptic.select();
+          App.go(field.getAttribute('data-edit-path'), { field: field.getAttribute('data-edit-field') });
+          return;
+        }
         var a = ev.target.closest && ev.target.closest('[data-go]');
         if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
         ev.preventDefault();

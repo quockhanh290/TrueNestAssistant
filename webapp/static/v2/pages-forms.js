@@ -203,7 +203,7 @@
     return edit ? { fields: out } : { fields: out };
   }
 
-  App.route('/listings/new', function (ctx) {
+  App.route('/listings/new', 'Thêm căn', function (ctx) {
     var pre = F.take('/listings/new');
     return F.create(ctx, {
       title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', rateLimitText: 'Anh vừa thêm nhiều căn trong một giờ nên cần chờ ít phút.', sections: listingSections().concat([
@@ -237,7 +237,7 @@
     });
   });
 
-  App.route('/listings/:id/edit', function (ctx) {
+  App.route('/listings/:id/edit', 'Sửa căn', function (ctx) {
     var id = ctx.params.id, original = null;
     return F.create(ctx, {
       title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', requireChange: true, showChanged: true,
@@ -307,7 +307,7 @@
     return out;
   }
 
-  App.route('/clients/new', function (ctx) {
+  App.route('/clients/new', 'Thêm khách', function (ctx) {
     var dupApi = null;
     ctx.el.addEventListener('click', function (e) {
       if (!e.target.closest || !e.target.closest('[data-dup-new]') || !dupApi) return;
@@ -344,7 +344,7 @@
     });
   });
 
-  App.route('/clients/:id/edit', function (ctx) {
+  App.route('/clients/:id/edit', 'Sửa khách', function (ctx) {
     var id = ctx.params.id, notes = [], secs = clientSections(true), statusField = secs[secs.length - 1].fields[0];
     function askDeal(res) {
       var c = res.client || {};
@@ -410,7 +410,7 @@
   /* =================================================================================================
    * ĐẶT LỊCH XEM
    * ================================================================================================= */
-  App.route('/viewings/new', function (ctx) {
+  App.route('/viewings/new', 'Đặt lịch xem', function (ctx) {
     var pre = F.take('/viewings/new'), clientName = pre.client_label || '';
     var page = F.create(ctx, {
       title: 'Đặt lịch xem', mainText: 'Đặt lịch', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
@@ -486,7 +486,7 @@
   /* =================================================================================================
    * GHI NHẬN HOA HỒNG
    * ================================================================================================= */
-  App.route('/deals/new', function (ctx) {
+  App.route('/deals/new', 'Ghi nhận hoa hồng', function (ctx) {
     var pre = F.take('/deals/new');
     return F.create(ctx, {
       title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
@@ -557,7 +557,7 @@
   /* ---------- Sửa hồ sơ: PUT /api/profile, mỗi lần một trường ----------
    * Máy chủ ghi từng trường theo thứ tự và dừng ở lỗi đầu, nên gửi riêng từng trường đã đổi để một ô sai không chặn các ô đúng.
    * error_vi của máy chủ (db/brokers.contact_refusal_text, theo từng trường) hiện nguyên văn cạnh ô, UI không ghép câu từ reason. */
-  App.route('/profile/edit', function (ctx) {
+  App.route('/profile/edit', 'Sửa hồ sơ', function (ctx) {
     return F.create(ctx, {
       title: 'Sửa hồ sơ', mainText: 'Lưu hồ sơ', what: 'hồ sơ', requireChange: true, showChanged: true,
       sections: [

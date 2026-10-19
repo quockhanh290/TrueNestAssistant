@@ -46,7 +46,7 @@ def node_route_states():
     script = r'''
 const fs=require('fs'),vm=require('vm'), routes={}, seen=[];
 function el(){return {innerHTML:'',addEventListener:function(){},querySelector:function(){return null;}}}
-global.window={TrueNestApp:{route:(p,f)=>routes[p]=f,refreshChrome:()=>{}},TrueNestPlatform:{authMode:()=> 'none'},TrueNestAPI:{listingClients:()=>Promise.resolve({items:[]})}};
+global.window={TrueNestApp:{route:(p,t,f)=>routes[p]=f||t,refreshChrome:()=>{}},TrueNestPlatform:{authMode:()=> 'none'},TrueNestAPI:{listingClients:()=>Promise.resolve({items:[]})}};
 vm.runInThisContext(fs.readFileSync(process.argv[1],'utf8'));
 const U=window.TrueNestUI; U.load=(box,loader,render,o)=>{seen.push(o.skeleton); return loader().then(x=>{box.innerHTML=render(x);seen.push(box.innerHTML)},e=>{box.innerHTML=U.errorState(e,o.what);seen.push(box.innerHTML)});};
 vm.runInThisContext(fs.readFileSync(process.argv[2],'utf8'));
@@ -66,11 +66,28 @@ let value={removed:false,textContent:'…',remove:function(){this.removed=true}}
 let body={innerHTML:'',addEventListener:function(){},querySelectorAll:function(){return []},querySelector:function(s){return s==='[data-match-count]'?value:null;}};
 let host={querySelector:function(){return body}};
 let kind=process.argv[3], result=kind==='success'?Promise.resolve({count:3,items:[]}):Promise.reject(kind==='tier'?{status:403,data:{error_vi:'Tự động gợi ý tin cho khách cần gói Pro'}}:{status:0});
-global.window={TrueNestApp:{route:(p,f)=>routes[p]=f,refreshChrome:()=>{}},TrueNestPlatform:{},TrueNestAPI:{listing:()=>Promise.resolve({id:'tg:abc123',description:'',quality_rows:[{field:'description',label:'Mô tả',earned:0,max:2,ok:false,reason:'x'}] }),listingClients:()=>result}};
+global.window={TrueNestApp:{route:(p,t,f)=>routes[p]=f||t,refreshChrome:()=>{}},TrueNestPlatform:{},TrueNestAPI:{listing:()=>Promise.resolve({id:'tg:abc123',description:'',quality_rows:[{field:'description',label:'Mô tả',earned:0,max:2,ok:false,reason:'x'}] }),listingClients:()=>result}};
 vm.runInThisContext(fs.readFileSync(process.argv[1],'utf8')); let s=fs.readFileSync(process.argv[2],'utf8'); if(process.argv[4]==='old-lookup')s=s.replaceAll("body.querySelector('[data-match-count]')", "body.querySelector('[data-go=\"/listings/' + id + '/clients\"] .tn-row__val')"); vm.runInThisContext(s);
-let U=window.TrueNestUI; U.load=(el,loader,render,o)=>loader().then(d=>{el.innerHTML=render(d);o.onData(d)}); routes['/listings/:id']({params:{id:'tg:abc123'},el:host}); Promise.resolve().then(()=>Promise.resolve()).then(()=>Promise.resolve()).then(()=>console.log(JSON.stringify(value)));
+let U=window.TrueNestUI; U.load=(el,loader,render,o)=>loader().then(d=>{el.innerHTML=render(d);o.onData(d)}); routes['/listings/:id']({params:{id:'tg:abc123'},el:host,setTitle:()=>{}}); Promise.resolve().then(()=>Promise.resolve()).then(()=>Promise.resolve()).then(()=>console.log(JSON.stringify(value)));
 '''
     out = subprocess.check_output(["node", "-e", script, str(UI), str(PAGES), kind, "old-lookup" if mutation else ""], text=True, encoding="utf-8")
+    return json.loads(out)
+
+
+def node_booking_block(count):
+    """Chạy route thật với DOM nhỏ để kiểm block booking 0 và 2 lượt."""
+    script = r'''
+const fs=require('fs'),vm=require('vm'),routes={};
+let booking={hidden:true}, bk={innerHTML:'',addEventListener:()=>{}};
+let body={innerHTML:'',addEventListener:()=>{},querySelectorAll:()=>[],querySelector:(s)=>s==='[data-bookings]'?booking:s==='[data-bk]'?bk:null};
+let host={querySelector:()=>body}; let n=+process.argv[3];
+let listing={id:'tg:abc123',description:'',quality_rows:[{field:'description',label:'Mô tả',earned:0,max:2,ok:false,reason:'x'}],quality_score:0,status:'submitted'};
+global.window={TrueNestApp:{route:(p,t,f)=>routes[p]=f||t,refreshChrome:()=>{}},TrueNestPlatform:{},TrueNestAPI:{listing:()=>Promise.resolve(listing),listingClients:()=>Promise.resolve({items:[]}),shareBookings:()=>Promise.resolve({items:Array.from({length:n},(_,i)=>({listing_id:'tg:abc123',name:'Khách '+i}))})}};
+vm.runInThisContext(fs.readFileSync(process.argv[1],'utf8')); vm.runInThisContext(fs.readFileSync(process.argv[2],'utf8'));
+let U=window.TrueNestUI; U.load=(el,loader,render,o)=>loader().then(d=>{el.innerHTML=render(d);o.onData(d)}); routes['/listings/:id']({params:{id:'tg:abc123'},el:host,setTitle:()=>{}});
+Promise.resolve().then(()=>Promise.resolve()).then(()=>Promise.resolve()).then(()=>Promise.resolve()).then(()=>console.log(JSON.stringify({hidden:booking.hidden,html:bk.innerHTML})));
+'''
+    out = subprocess.check_output(["node", "-e", script, str(UI), str(PAGES), str(count)], text=True, encoding="utf-8")
     return json.loads(out)
 
 
@@ -136,7 +153,7 @@ class ListingDetailLayout(unittest.TestCase):
     def test_detail_source_has_approved_sections_and_no_old_actions(self):
         source = PAGES.read_text(encoding="utf-8")
         for text in ("Khách hợp với căn này", "Tiện ích", "Điểm nổi bật",
-                     "Thông tin thêm", "Chi phí hằng tháng", "Liên hệ và khách",
+                     "Thông tin thêm", "Chi phí hằng tháng", "Khách đặt xem qua link",
                      "Ghi chú riêng", "Điểm AI", "data-act=\"status\""):
             self.assertIn(text, source)
         self.assertNotIn("Làm mới", source[source.index("function renderDetail"):source.index("App.route('/listings/:id',")])
@@ -165,8 +182,8 @@ class ListingDetailLayout(unittest.TestCase):
             self.assertIn(text, rendered["detail"] + rendered["sheet"])
         self.assertEqual(sum(rendered["sheet"].count(r["label"]) for r in rows), len(rows))
         self.assertIn(f"{round(score)}/100", rendered["sheet"])
-        self.assertIn('3 dòng', rendered["detail"])
-        self.assertNotIn('Liên hệ và khách <span>', rendered["detail"])
+        self.assertIn('<div class="tn-subhead">Chi phí hằng tháng</div>', rendered["detail"])
+        self.assertNotIn('data-collapse="costs"', rendered["detail"])
         self.assertEqual(rendered["detail"].count('class="tn-am"'), len(parsed["amenities"]))
         self.assertEqual(rendered["detail"].count('tn-tg tn-tg--hl'), len(parsed["highlights"]))
         self.assertIn('data-go="/listings/tg%3Afull/clients"', rendered["detail"])
@@ -174,7 +191,7 @@ class ListingDetailLayout(unittest.TestCase):
         bare_rows = schema.quality_rows({}, 0)
         bare = node_detail({"id":"tg:bare", "quality_rows":bare_rows, "quality_score":0, "status":"submitted"})
         self.assertIn("Không xác định", bare["detail"])
-        self.assertIn('3 dòng', bare["detail"])
+        self.assertIn('<div class="tn-subhead">Chi phí hằng tháng</div>', bare["detail"])
         self.assertIn('tn-spec__it is-missing', bare["detail"])
         missing = next(r for r in bare_rows if not r["ok"])
         self.assertIn("+" + str(missing["max"] - missing["earned"]) + " điểm", bare["detail"])
@@ -186,8 +203,6 @@ class ListingDetailLayout(unittest.TestCase):
         # Mutation proof: removing the score-row mapper in memory loses every row.
         with self.assertRaises(AssertionError):
             self.assertIn(rows[0]["label"], node_detail(full, mutation="erase-label")["sheet"])
-        with self.assertRaises(AssertionError):
-            self.assertIn('3 dòng', node_detail(full, mutation="bad-cost-count")["detail"])
         with self.assertRaises(AssertionError):
             self.assertEqual(node_detail(full, mutation="no-amenity-chip")["detail"].count('class="tn-am"'), len(parsed["amenities"]))
         with self.assertRaises(AssertionError):
@@ -216,6 +231,12 @@ class ListingDetailLayout(unittest.TestCase):
             self.assertTrue(node_matching_result("tier", mutation=True)["removed"])
         with self.assertRaises(AssertionError):
             self.assertTrue(node_matching_result("network", mutation=True)["removed"])
+
+    def test_booking_block_hides_empty_and_shows_the_real_count(self):
+        self.assertTrue(node_booking_block(0)["hidden"])
+        two = node_booking_block(2)
+        self.assertFalse(two["hidden"])
+        self.assertIn("2 lượt", two["html"])
 
     def test_detail_field_icons_are_unique_except_the_same_field(self):
         parsed = {"id":"tg:icons", "property_type":"apartment", "bedroom_label":"2PN", "bathrooms":2, "area_m2":55, "furnishing":"full", "floor_number":8, "pet_friendly":True, "address":"12 Lê Lợi", "ward":"An Thượng", "building_name":"Ocean", "unit_number":"8A", "balcony_direction":"east", "view":"Biển", "price_vnd":12000000, "available_from":"2026-11-01", "min_lease_months":12, "deposit_months":2, "electricity_price":3500, "water_price":20000, "management_fee":500000, "quality_rows":schema.quality_rows({"property_type":"apartment"}, 0), "quality_score":0, "status":"submitted"}

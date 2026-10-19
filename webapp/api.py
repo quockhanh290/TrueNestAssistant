@@ -19,6 +19,7 @@ import schema as master_schema  # noqa: E402
 import config  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import write_core  # noqa: E402
+from amenities import amenity_label  # noqa: E402
 
 
 # ---------------------------------------------------------------- helpers
@@ -52,6 +53,32 @@ def _title(parsed):
     br = _bedroom_label(parsed.get("bedrooms"), parsed.get("property_type"))
     place = parsed.get("building_name") or parsed.get("district") or ""
     return f"{br} {place}".strip()
+
+
+CARD_MISSING_FIELDS = frozenset((
+    "price_vnd", "photos", "bedrooms", "bathrooms", "area_m2", "amenities",
+    "available_from",
+))
+
+
+def _card_missing(parsed, photo_count):
+    """Compact, ordered missing fields for the list card.
+
+    The rows and their order come exclusively from the canonical quality rule;
+    this only shortens labels for the constrained card surface.
+    """
+    short = {
+        "price_vnd": "giá", "photos": "ảnh", "bedrooms": "phòng ngủ",
+        "bathrooms": "WC", "area_m2": "diện tích", "amenities": "tiện ích",
+        "available_from": "ngày trống",
+    }
+    # A card chip means the field is empty, not merely short of full score.
+    # For photos, fewer than three photos earns zero, so the chip means add photos.
+    rows = [row for row in master_schema.quality_rows(parsed, photo_count)
+            if row["earned"] == 0 and row["field"] in CARD_MISSING_FIELDS]
+    rows.sort(key=lambda row: row["max"], reverse=True)
+    return [{"field": row["field"], "label": short.get(row["field"], row["label"])}
+            for row in rows]
 
 
 def listing_summary(row):
@@ -89,7 +116,9 @@ def listing_summary(row):
         "needs_refresh": refresh_days is not None,
         "refresh_days": refresh_days,
         "quality_score": score,
-        "amenities": p.get("amenities") or [],
+        "quality_missing": _card_missing(p, photo_count),
+        "photos_deep_link": _photos_deep_link(row["id"]),
+        "amenities": [amenity_label(value) for value in (p.get("amenities") or [])],
         "highlights": p.get("highlights") or [],
     }
 
@@ -108,7 +137,7 @@ def listing_detail(row):
         "building_name": p.get("building_name"),
         "furnishing": p.get("furnishing"),
         "pet_friendly": p.get("pet_friendly"),
-        "amenities": p.get("amenities"),
+        "amenities": [amenity_label(value) for value in (p.get("amenities") or [])],
         "highlights": p.get("highlights"),
         "phone": p.get("primary_phone"),
         "deposit_months": p.get("deposit_months"),

@@ -18,6 +18,7 @@ import db.listing_rules as listing_rules
 import feat_premium
 import write_core
 import parser as listing_parser
+from amenities import AMENITY_LABELS
 from normalize import normalize_phone
 
 from utils import (
@@ -1704,14 +1705,7 @@ GUIDED_AMENITIES = [
     ("cleaning", "🧹 Dọn phòng"),
 ]
 
-_AMENITY_TEXT = {
-    "pool": "hồ bơi", "gym": "gym", "parking": "chỗ đậu xe",
-    "seaview": "view biển", "cityview": "view thành phố",
-    "balcony": "ban công", "pet": "cho pet",
-    "security": "an ninh 24/7", "laundry": "giặt sấy",
-    "wifi": "wifi mạnh", "kitchen": "bếp đầy đủ",
-    "ac": "điều hòa", "cleaning": "dọn phòng",
-}
+_AMENITY_TEXT = AMENITY_LABELS
 
 _PTYPE_TEXT = {"lux_apt": "chung cư cao cấp", "house": "nhà riêng nguyên căn",
                "mini_apt": "căn hộ mini", "serviced": "căn hộ dịch vụ",

@@ -78,7 +78,7 @@
   /* =====================================================================
    * Căn hợp với khách
    * ===================================================================== */
-  App.route('/clients/:id/matches', function (ctx) {
+  App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
     var id = ctx.params.id, sel = {}, items = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, sendKey = API.newKey();
     ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
@@ -133,7 +133,7 @@
       var limit = 100, total = typeof d.total === 'number' ? d.total : null;
       var top = 0; items.forEach(function (l) { var s = Number(l.match_score); if (isFinite(s) && s > top) top = s; });
       var tags = needTags(c);
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 44) + '<div class="tn-id__t"><h1>Căn hợp với ' + esc(c.name || 'khách') + '</h1>' +
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 44) + '<div class="tn-id__t">' +
         (tags.length ? tagsHtml(tags) : '<div class="tn-hint">Khách này chưa có yêu cầu cụ thể, nên danh sách chỉ xếp theo điểm khớp chung.</div>') + '</div></div>' +
         '<div class="tn-id__stats"><div><b class="tn-num">' + (total !== null ? total : items.length) + '</b><span>căn khớp</span></div>' +
         '<div><b class="tn-num" data-selcount>0</b><span>đã chọn</span></div><div><b class="tn-num">' + (top ? Math.round(top) : '—') + '</b><span>khớp cao nhất</span></div></div></div>';
@@ -193,14 +193,14 @@
    * Bài đăng: xem, sao chép, tạo (POST /api/post/<id>/generate) và sửa (PUT /api/post/<id>)
    * ===================================================================== */
   var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
-  App.route('/listings/:id/post', function (ctx) {
+  App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false;
     ctx.el.innerHTML = UI.tnPage('Bài đăng', '<div data-head style="padding-top:12px"></div><div class="tn-chips noscroll" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body style="margin-top:12px"></div>');
     var headEl = ctx.el.querySelector('[data-head]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
     headEl.innerHTML = UI.skWrap(UI.skRows(1, 'tile'));
     API.listing(id).then(function (d) {
       var price = UI.fmtPrice(d.price_vnd);
-      headEl.innerHTML = UI.rows([UI.row({ to: '/listings/' + encodeURIComponent(id), icon: 'building', acc: 'blue', label: titleOf(d), sub: [price ? price + '/tháng' : '', d.district].filter(Boolean).join(' · ') })]);
+      headEl.innerHTML = UI.rows([UI.row({ to: '/listings/' + encodeURIComponent(id), icon: 'building', label: titleOf(d), sub: [price ? price + '/tháng' : '', d.district].filter(Boolean).join(' · ') })]);
     }, function () { headEl.innerHTML = ''; /* tiêu đề phụ, bỏ qua lỗi */ });
 
     function paintLangs() {
@@ -297,7 +297,7 @@
     notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý', 'blue']
   };
   /* Cài đặt cấp một: các đường dẫn cố định luôn hiện; khối quản trị theo GET /api/profile. */
-  App.route('/settings', function (ctx) {
+  App.route('/settings', 'Cài đặt', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Cài đặt', UI.sec('Cài đặt') + UI.rows([
       UI.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
       UI.row({ to: '/profile/upgrade', icon: 'tag', label: 'Nâng cấp gói' })
@@ -324,7 +324,7 @@
     });
     return { buttons: function () { return {}; } };
   });
-  App.route('/profile/notifications', function (ctx) {
+  App.route('/profile/notifications', 'Thông báo', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Thông báo', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
     function paintSummary() {
@@ -341,7 +341,7 @@
       return '<div class="tn-card tn-chart tn-chart--row" data-sum></div>' + UI.sec('Loại thông báo') + UI.rows(prefs.map(function (p) {
         var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.stripLeadingEmoji(p.label || p.key);
         return UI.row({
-          icon: meta[0], acc: meta[2], label: name, sub: meta[1],
+          icon: meta[0], label: name, sub: meta[1],
           pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>'
         });
       })) + '<p class="tn-fnote" data-msg role="status">Thông báo gửi qua tin nhắn của bot trong Telegram.</p>';
@@ -377,7 +377,7 @@
   var RANK = { free: 0, pro: 1, max: 2 };
   var FEATURE = { send2client: 'Gửi trang chia sẻ cho khách không giới hạn', xbroker_match: 'Liên kết broker: trả lời yêu cầu không giới hạn' };
   function vnd(n) { return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
-  App.route('/profile/upgrade', function (ctx) {
+  App.route('/profile/upgrade', 'Nâng cấp gói', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Nâng cấp gói', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]'), asking = false, askErr = '', askTier = '', handle = null;
     function askText(e) {
@@ -423,7 +423,7 @@
         h += UI.sec('Lượt thử của bạn') + UI.rows(tr.map(function (f) {
           var t = st.trials[f], unl = t.remaining === -1;
           var label = FEATURE[f].replace(' không giới hạn', '').replace(': trả lời yêu cầu', '');
-          return UI.row({ icon: f === 'send2client' ? 'share' : 'link', acc: f === 'send2client' ? 'teal' : 'red', label: label,
+          return UI.row({ icon: f === 'send2client' ? 'share' : 'link', label: label,
             pill: UI.pill(unl ? 'Không giới hạn' : 'còn ' + t.remaining + '/' + t.limit + ' lượt', unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
         }));
       }
@@ -440,7 +440,7 @@
    *   POST /api/propose/<id>/release         -> nhả chỗ đã giữ khi không có căn nào để gửi
    * Luật giữ từ v1: tối đa d.max_listings căn; chọn sẵn các căn đã gửi; bị khoá đến ngày X; hết hạn / chưa giữ chỗ thì không gửi.
    * ===================================================================== */
-  App.route('/xbroker/:id', function (ctx) {
+  App.route('/xbroker/:id', function (d) { return String((d && d.request && d.request.summary) || 'Đề xuất căn').slice(0, 60); }, function (ctx) {
     var id = ctx.params.id, releasing = false, sending = false, handle = null;
     var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '', refusal = null;
     ctx.el.innerHTML = UI.tnPage('Đề xuất căn', '<div data-body style="padding-top:12px"></div>');
@@ -516,7 +516,8 @@
       else if (!d.has_slot && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
       if (cd > now) pills += UI.pill('Tạm khoá đến ' + UI.fmtDate(cd), 'urgent', 'lock');
       var tags = needTags(rr), nSent = Object.keys(sent).length, ls = d.listings || [];
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t"><h1>' + esc(rq.summary || 'Yêu cầu từ broker khác') + '</h1>' +
+      ctx.setTitle(d);
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t">' +
         '<div class="tn-id__pills">' + pills + '</div></div></div>' + (tags.length ? tagsHtml(tags) : '') +
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
         (minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';

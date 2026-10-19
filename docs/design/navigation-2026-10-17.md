@@ -30,6 +30,12 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Mở một khách | Trang chính → Quản lý khách → dòng khách | 2 |
 | Mở lịch xem hôm nay | chạm dòng Hôm nay | 1 |
 
+### Cập nhật điều hướng 19/10/2026
+
+- Mọi trang con có thanh tên trang do router dựng. Trong toàn màn hình Telegram, thanh nằm trong vùng safe-area phía trên và trước content-safe-area, chừa chỗ cho nút Back và các nút nổi của Telegram; tên căn giữa, một dòng, cắt bằng dấu `…`. Trên client cũ/chỉ expand, thanh bắt đầu ngay đầu nội dung. Mỗi route khai báo title; trang chi tiết cập nhật title khi API trả dữ liệu.
+- Vuốt từ 24 px mép trái sang phải ít nhất 60 px (ngang là chủ yếu) quay lại trang trước và rung `selectionChanged`. Nội dung theo ngón tay, rồi bật lại nếu chưa đủ ngưỡng. Không hoạt động ở hub, khi sheet/trình xem ảnh mở, hoặc khi điểm bắt đầu thuộc vùng cuộn ngang như gallery/chip.
+- Cần kiểm trên máy thật iOS, Android và Desktop: vị trí chính xác cạnh các nút Telegram ở toàn màn hình và hành vi vuốt cạnh vẫn là mục **chưa kiểm** theo `CLAUDE.md` C.
+
 1. Bỏ thanh tab dưới. Một **trang chính** gồm ba phần: "Hôm nay", ba lối tắt, rồi danh sách các mục dạng dòng có mũi tên `›`. Mỗi mục dẫn vào một trang con; trang con dẫn vào trang chi tiết. Quay lại hoàn toàn nhờ nút Quay lại của Telegram.
 2. Kiểm kê được **28 điểm đến** gom thành **9 nhóm** (mục 2). Thanh tab chỉ chứa 4–5 mục nên 20 điểm đến không có chỗ; trang chính chứa được cả 28 (qua 9 dòng: 7 mục và 2 dòng phụ).
 3. Mọi hành động thường dùng (13 hành động, mục 3.3) cách trang chính **tối đa 2 chạm**, trừ Căn hợp với khách (3 chạm, vi phạm; xem mục 12). Ba hành động sửa căn, sửa khách và thêm ghi chú cho khách là **ngoại lệ 3 chạm do chủ dự án quyết ngày 18/10/2026** (không phải tồn đọng chưa làm); bài đăng cũng 3 chạm.

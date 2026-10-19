@@ -89,7 +89,7 @@
         UI.load(pane, function () { return API.clients(); }, function (data) {
           var cs = data.clients || [];
           if (!cs.length) return '';
-          var h = st.client_id ? UI.row({ btn: 'data-pc=""', icon: 'close', acc: 'red', label: 'Không chọn khách', sub: 'Tên khách để [ ]' }) : '';
+          var h = st.client_id ? UI.row({ btn: 'data-pc=""', icon: 'close', danger: true, label: 'Không chọn khách', sub: 'Tên khách để [ ]' }) : '';
           h += cs.map(function (c) {
             return UI.row({ btn: 'data-pc="' + esc(c.id) + '" data-pn="' + esc(c.name || '') + '"', avatar: c.name || 'Khách', label: c.name || 'Khách', sub: clean(c.req_summary),
               pill: c.id === st.client_id ? UI.pill('Đang chọn', 'soon') : '' });
@@ -109,10 +109,10 @@
           API.listings({ q: q.value.trim(), limit: 30 }).then(function (r) {
             if (my !== seq) return;
             var items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; });
-            var h = st.listing_id ? UI.row({ btn: 'data-pl=""', icon: 'close', acc: 'red', label: 'Không chọn căn', sub: 'Dùng căn khách xem gần nhất' }) : '';
+            var h = st.listing_id ? UI.row({ btn: 'data-pl=""', icon: 'close', danger: true, label: 'Không chọn căn', sub: 'Dùng căn khách xem gần nhất' }) : '';
             h += items.map(function (l) {
               var sub = [UI.fmtPrice(l.price_vnd) ? UI.fmtPrice(l.price_vnd) + '/tháng' : '', l.district || ''].filter(Boolean).join(' · ');
-              return UI.row({ btn: 'data-pl="' + esc(l.id) + '"', icon: 'building', acc: 'orange', label: UI.listingTitle(l), sub: sub, pill: l.id === st.listing_id ? UI.pill('Đang chọn', 'soon') : '' });
+              return UI.row({ btn: 'data-pl="' + esc(l.id) + '"', icon: 'building', label: UI.listingTitle(l), sub: sub, pill: l.id === st.listing_id ? UI.pill('Đang chọn', 'soon') : '' });
             }).join('');
             res.innerHTML = items.length || h ? UI.rows([h]) : UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
           }, function (e) {
@@ -146,11 +146,11 @@
    * ===================================================================== */
   function toolRows(counts) {
     return UI.rows([
-      UI.row({ to: '/tools/templates', icon: 'doc', acc: 'blue', label: 'Mẫu tin nhắn', sub: counts || 'Câu hay gửi cho khách, điền sẵn tên và căn' }),
-      UI.row({ to: '/tools/marketing', icon: 'image', acc: 'purple', label: 'Bài đăng sẵn', sub: 'Bài đăng của các căn đang cho thuê, sao chép để đăng nhóm' })
+      UI.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn', sub: counts || 'Câu hay gửi cho khách, điền sẵn tên và căn' }),
+      UI.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn', sub: 'Bài đăng của các căn đang cho thuê, sao chép để đăng nhóm' })
     ]);
   }
-  App.route('/tools', function (ctx) {
+  App.route('/tools', 'Công cụ', function (ctx) {
     var data = null, loader;
     ctx.el.innerHTML = UI.tnPage('Công cụ', '<div data-body style="padding-top:12px"></div>');
     loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(); }, function (d) {
@@ -198,7 +198,7 @@
     var one = '<div class="tn-card tn-sh tn-pp"><div class="tn-pk__main">' + UI.sb('88px', 88, 'border-radius:10px;flex:none') + '<span class="tn-pk__b">' + UI.sb('40%', 20) + UI.sb('80%', 14) + UI.sb('50%', 12) + '</span></div>' + UI.sb('100%', 36) + '</div>';
     return UI.skWrap('<div class="tn-list">' + one + one + one + '</div>');
   }
-  App.route('/tools/marketing', function (ctx) {
+  App.route('/tools/marketing', 'Bài đăng sẵn', function (ctx) {
     var items = [];
     ctx.el.innerHTML = UI.tnPage('Bài đăng sẵn', '<div data-body style="padding-top:12px"></div>');
     UI.load(ctx.el.querySelector('[data-body]'), function () { return API.posts(); }, function (d) {
@@ -246,7 +246,7 @@
     return UI.skWrap(UI.rows([ctxSkeleton()]) + '<div style="height:14px"></div>' + UI.rows([one + one + one + one]));
   }
 
-  App.route('/tools/templates', function (ctx) {
+  App.route('/tools/templates', 'Mẫu tin nhắn', function (ctx) {
     var pre = F.take(ctx.path), q = ctx.query || {};
     var st = { client_id: pre.client_id || q.client || '', listing_id: pre.listing_id || q.listing || '' };
     var data = null, loader;
@@ -393,7 +393,7 @@
   function fieldRow(name) { return doc.querySelector('[data-row="' + name + '"]'); }
   function fieldErr(name) { return doc.querySelector('[data-err="' + name + '"]'); }
 
-  App.route('/tools/templates/new', function (ctx) {
+  App.route('/tools/templates/new', 'Thêm mẫu', function (ctx) {
     return F.create(ctx, {
       title: 'Thêm mẫu', mainText: 'Lưu mẫu', what: 'form thêm mẫu', requireChange: true,
       sections: formSections(), footer: formFooter, afterPaint: formAfterPaint, validate: formValidate, onConflict: saveConflict,
@@ -409,7 +409,7 @@
     });
   });
 
-  App.route('/tools/templates/:id/edit', function (ctx) {
+  App.route('/tools/templates/:id/edit', 'Sửa mẫu', function (ctx) {
     var id = ctx.params.id;
     return F.create(ctx, {
       title: 'Sửa mẫu', mainText: 'Lưu mẫu', what: 'mẫu', requireChange: true, showChanged: true,
@@ -436,7 +436,7 @@
    * Chi tiết mẫu
    * ===================================================================== */
   var AREA = 'box-sizing:border-box;margin:0;padding:12px 14px;font:var(--t-input);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;border:0;width:100%';
-  App.route('/tools/templates/:key', function (ctx) {
+  App.route('/tools/templates/:key', function (item) { return String((item && (item.title || item.name)) || 'Chi tiết mẫu').slice(0, 60); }, function (ctx) {
     var key = ctx.params.key;
     var pre = F.take(ctx.path);
     var st = { client_id: pre.client_id || '', listing_id: pre.listing_id || '' };
@@ -464,7 +464,8 @@
       if (!item) return missing();
       edited = false;
       var lk = look(item);
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile(lk[0], lk[1], 56, 28) + '<div class="tn-id__t"><h1>' + esc(item.title || item.name) + '</h1><div class="tn-id__pills">' +
+      ctx.setTitle(item);
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile(lk[0], lk[1], 56, 28) + '<div class="tn-id__t"><div class="tn-id__pills">' +
         UI.pill(item.builtin ? 'Có sẵn' : 'Mẫu của bạn', item.builtin ? 'soon' : 'open') + '</div></div></div></div>';
       h += '<div style="margin-top:12px">' + UI.rows([ctxRow(d.context, st)]) + '</div>';
       h += '<div class="tn-card" style="margin-top:12px"><div style="position:relative">' +
@@ -477,7 +478,7 @@
         '</div></details>';
       if (!item.builtin) {
         h += UI.sec('Mẫu của bạn') + '<div class="tn-rows">' +
-          UI.row({ to: '/tools/templates/' + encodeURIComponent(item.key) + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa mẫu' }) +
+          UI.row({ to: '/tools/templates/' + encodeURIComponent(item.key) + '/edit', icon: 'pencil', label: 'Sửa mẫu' }) +
           '<button type="button" class="tn-row" data-delete>' + UI.tile('close', 'red', 30) + '<span class="tn-row__lb" style="color:var(--c-bad)">Xoá mẫu</span></button></div>';
       }
       return h + '<div style="height:24px"></div>';
