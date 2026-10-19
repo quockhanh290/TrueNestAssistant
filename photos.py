@@ -5,7 +5,7 @@ When a broker sends photos via Telegram, we store the Telegram file_id
 web app can display them via HTTP URLs).
 
 R2 layout:  broker/<uuid>.jpg
-Public URL: https://pub-fbff0cd4faa041bf9e05aeb9fa79fb7a.r2.dev/broker/<uuid>.jpg
+Public URL: https://pub-78af535002834bdab20a530e0a35cf9d.r2.dev/broker/<uuid>.jpg
 
 Uploads run in the background (asyncio.create_task) so the bot responds
 fast. Failures are logged but never break the intake flow.
@@ -13,10 +13,9 @@ fast. Failures are logged but never break the intake flow.
 import asyncio
 import json
 import logging
+import mimetypes
 import os
 import re
-import subprocess
-import sys
 import tempfile
 import urllib.request
 import uuid
@@ -25,12 +24,15 @@ import config
 
 log = logging.getLogger(__name__)
 
-CF_SCRIPT = os.path.expanduser(
-    "~/workspace/custom-connectors/custom.legacy-cloudflare/bin/cf.py")
-R2_ACCOUNT = "cbd7471fd195b222bda1aaa1f60ddad5"
-R2_BUCKET = "rental-images"
+R2_BUCKET = os.environ.get("R2_BUCKET", "truenest-images")
 R2_PREFIX = "broker/"
-R2_PUBLIC_BASE = "https://pub-fbff0cd4faa041bf9e05aeb9fa79fb7a.r2.dev"
+R2_PUBLIC_BASE = os.environ.get(
+    "R2_PUBLIC_BASE", "https://pub-78af535002834bdab20a530e0a35cf9d.r2.dev")
+R2_TOKEN_FILE = os.path.expanduser(
+    os.environ.get("R2_TOKEN_FILE", "~/.config/truenest/cloudflare_token"))
+_R2_ACCOUNT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "r2_account.txt")
+_LEGACY_R2_BUCKET = "rental" + "-images"
 
 # Legacy fallback only.  Local storage is always attempted first.
 R2_ENABLED = os.environ.get("R2_PHOTOS_ENABLED", "0") == "1"
@@ -176,19 +178,75 @@ def _download_file(file_path, bot_token, timeout=30):
     return None
 
 
-def _r2_put(key, filepath, timeout=120):
-    """Upload a local file to R2 via cf.py. Returns True on success."""
+def _r2_bucket():
+    """Return the current R2 bucket, allowing runtime environment overrides."""
+    return os.environ.get("R2_BUCKET", R2_BUCKET)
+
+
+def _r2_public_base():
+    """Return the current R2 public base, allowing runtime overrides."""
+    return os.environ.get("R2_PUBLIC_BASE", R2_PUBLIC_BASE).rstrip("/")
+
+
+def _r2_public_url(key):
+    """Return the public URL for an R2 object key."""
+    return f"{_r2_public_base()}/{key}"
+
+
+def _r2_account_id():
+    """Read a hex-only account ID from the environment or local config file."""
+    value = os.environ.get("R2_ACCOUNT_ID", "").strip()
+    if not value:
+        try:
+            with open(_R2_ACCOUNT_FILE, encoding="utf-8") as f:
+                value = f.read().strip()
+        except OSError:
+            return None
+    return value if re.fullmatch(r"[0-9a-fA-F]+", value) else None
+
+
+def _r2_token():
+    """Read the R2 API token without exposing it in errors or logs."""
+    token_file = os.path.expanduser(os.environ.get("R2_TOKEN_FILE",
+                                                     R2_TOKEN_FILE))
     try:
-        p = subprocess.run(
-            [sys.executable, CF_SCRIPT, "r2-put",
-             R2_ACCOUNT, R2_BUCKET, key, filepath],
-            capture_output=True, text=True, timeout=timeout)
-        if p.returncode == 0:
-            return True
-        log.warning("r2-put failed: %s %s", p.returncode,
-                    (p.stderr or "")[:200])
-    except Exception:
-        log.warning("r2-put exception", exc_info=True)
+        with open(token_file, encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def _r2_put(key, filepath, timeout=30):
+    """Upload a local file to TrueNest R2 with one retry. Returns True on success."""
+    bucket = _r2_bucket()
+    if bucket == _LEGACY_R2_BUCKET:
+        log.warning("refusing R2 upload: legacy bucket %s is read-only", bucket)
+        return False
+    account_id = _r2_account_id()
+    token = _r2_token()
+    if not account_id or not token:
+        log.warning("R2 upload unavailable: account ID or token is not configured")
+        return False
+    content_type = mimetypes.guess_type(filepath)[0] or "application/octet-stream"
+    try:
+        with open(filepath, "rb") as f:
+            data = f.read()
+    except OSError:
+        log.warning("R2 upload failed for object %s: cannot read local file", key)
+        return False
+    endpoint = ("https://api.cloudflare.com/client/v4/accounts/" + account_id +
+                "/r2/buckets/" + bucket + "/objects/" + key)
+    for attempt in range(2):
+        request = urllib.request.Request(
+            endpoint, data=data, method="PUT",
+            headers={"Authorization": f"Bearer {token}",
+                     "Content-Type": content_type})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout):
+                return True
+        except Exception as exc:
+            log.warning("R2 upload failed for object %s (attempt %d/2): %s",
+                        key, attempt + 1, type(exc).__name__)
     return False
 
 
@@ -265,7 +323,7 @@ def upload_photo_sync(file_id, bot_token):
         if not url and R2_ENABLED:
             key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
             if _r2_put(key, tmp):
-                url = f"{R2_PUBLIC_BASE}/{key}"
+                url = _r2_public_url(key)
     finally:
         try:
             os.unlink(tmp)

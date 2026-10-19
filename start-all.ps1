@@ -31,6 +31,17 @@ if (Test-Path $adminIdFile) {
     $env:ADMIN_TELEGRAM_ID = $adminId
 }
 
+# R2_ACCOUNT_ID: optional Cloudflare account ID for TrueNest image uploads.
+$r2AccountFile = Join-Path $PSScriptRoot "r2_account.txt"
+if (Test-Path $r2AccountFile) {
+    $r2AccountId = (Get-Content $r2AccountFile -Raw).Trim()
+    if ($r2AccountId -notmatch '^[0-9a-fA-F]+$') {
+        Write-Host "r2_account.txt chi duoc chua Cloudflare Account ID dang hex." -ForegroundColor Red
+        exit 1
+    }
+    $env:R2_ACCOUNT_ID = $r2AccountId
+}
+
 # Duong dan tuyet doi: dong lenh cua tien trinh chua duong dan nay, nen chi tat dung
 # bot/webapp cua thu muc nay, khong dung bot.py cua du an khac.
 $botScript = Join-Path $PSScriptRoot "bot.py"
