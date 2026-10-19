@@ -40,6 +40,7 @@ class ListingEditFieldsTest(unittest.TestCase):
         # location and the two legacy aliases are represented by their canonical controls.
         controls = set(rules.EDITABLE_LISTING_FIELDS) | {"amenities", "highlights"}
         aliases = {"location": ("district", "ward", "street", "building_name"),
+                   "pet_friendly": ("pet_policy",),
                    "furnished": ("furnishing",), "deposit": ("deposit_months",)}
         for field in controls:
             names = aliases.get(field, (field,))

@@ -17,11 +17,23 @@
   var DISTRICTS = ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'];   // = data/locations.json (7 quận)
   var BEDS = [['0', 'Studio'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
   var BATHS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
-  var PTYPES = [['studio', 'Studio'], ['apartment', 'Căn hộ'], ['house', 'Nhà'], ['villa', 'Biệt thự'], ['room', 'Phòng']];
+  var LISTING_CODES = window.TrueNestListingCodes || {};
+  var listingCodesRequest = null;
+  function loadListingCodes() {
+    if (Object.keys(LISTING_CODES).length) return Promise.resolve(LISTING_CODES);
+    if (!listingCodesRequest) listingCodesRequest = API.listingCodes().then(function (fields) {
+      LISTING_CODES = fields || {}; window.TrueNestListingCodes = LISTING_CODES; return LISTING_CODES;
+    }, function (e) { listingCodesRequest = null; throw e; });
+    return listingCodesRequest;
+  }
+  function codeOptions(field) {
+    var table = LISTING_CODES[field] || {};
+    return Object.keys(table).map(function (code) { return [code, (table[code] && table[code].vi) || code]; });
+  }
   var FURN = [['full', 'Đầy đủ'], ['basic', 'Cơ bản'], ['empty', 'Không']];
   var FURN_MAP = { full: 'full', fully_furnished: 'full', basic: 'basic', semi_furnished: 'basic', empty: 'empty', none: 'empty', unfurnished: 'empty' };
   var BALCONY = [['north', 'Bắc'], ['northeast', 'Đông Bắc'], ['east', 'Đông'], ['southeast', 'Đông Nam'], ['south', 'Nam'], ['southwest', 'Tây Nam'], ['west', 'Tây'], ['northwest', 'Tây Bắc']];
-  var AMENITY_SUGGESTIONS = ['Hồ bơi', 'Phòng gym', 'Bãi đỗ xe', 'Bảo vệ 24/7'];
+  function amenitySuggestions() { return codeOptions('amenities'); }
   var HIGHLIGHT_SUGGESTIONS = ['View biển', 'Gần biển', 'Mới 100%', 'Mới bàn giao'];
   var URG = [['urgent', 'Gấp'], ['normal', 'Bình thường'], ['low', 'Thấp']];
   /* Danh sách trạng thái khách KHÔNG viết cứng ở đây: máy chủ trả statuses [{status, label}] cùng chi tiết khách (webapp/api_clients_deals.py). */
@@ -118,7 +130,7 @@
     return [
       { title: 'Cơ bản', fields: [
         { name: 'price_vnd', label: 'Giá thuê mỗi tháng (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
-        { name: 'property_type', label: 'Loại', type: 'chips', options: PTYPES },
+        { name: 'property_type', label: 'Loại', type: 'chips', options: function () { return codeOptions('property_type'); } },
         { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
         { name: 'bathrooms', label: 'Số phòng tắm', type: 'chips', options: BATHS },
         { name: 'area_m2', label: 'Diện tích (m²)', type: 'number', placeholder: 'Ví dụ 78' }
@@ -131,7 +143,7 @@
       { title: 'Chi tiết', fields: [
         { name: 'furnishing', label: 'Nội thất', type: 'chips', options: FURN },
         { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', placeholder: 'Ví dụ 2' },
-        { name: 'pet_friendly', label: 'Nuôi thú cưng', type: 'chips', options: [['true', 'Được'], ['false', 'Không']] },
+        { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', options: function () { return codeOptions('pet_policy'); } },
         { name: 'available_from', label: 'Vào ở từ', type: 'date' }
       ] },
       { title: 'Liên hệ chủ nhà', fields: [
@@ -163,22 +175,27 @@
         { name: 'alley_info', label: 'Hẻm / mặt tiền', type: 'text', propertyTypes: ['house', 'villa'] }
       ] },
       { title: 'Căn hộ', fields: [
-        { name: 'property_type', label: 'Loại', type: 'chips', options: PTYPES },
+        { name: 'property_type', label: 'Loại', type: 'chips', options: function () { return codeOptions('property_type'); } },
         { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
         { name: 'bathrooms', label: 'Số phòng tắm', type: 'chips', options: BATHS },
         { name: 'area_m2', label: 'Diện tích (m²)', type: 'number', placeholder: 'Ví dụ 78' },
         { name: 'furnishing', label: 'Nội thất', type: 'chips', options: FURN },
         { name: 'balcony_direction', label: 'Hướng ban công', type: 'select', options: BALCONY, propertyTypes: ['apartment', 'studio'] },
-        { name: 'view', label: 'View', type: 'text', propertyTypes: ['apartment', 'studio'] },
+        { name: 'view', label: 'View', type: 'chips', options: function () { return codeOptions('view'); }, propertyTypes: ['apartment', 'studio'] },
         { name: 'house_floors', label: 'Số tầng của nhà', type: 'number', propertyTypes: ['house', 'villa'] }
       ] },
       { title: 'Điều kiện thuê', fields: [
         { name: 'available_from', label: 'Vào ở từ', type: 'date' },
         { name: 'min_lease_months', label: 'Thuê tối thiểu (tháng)', type: 'number', placeholder: 'Ví dụ 6' },
-        { name: 'pet_friendly', label: 'Nuôi thú cưng', type: 'chips', options: [['true', 'Được'], ['false', 'Không']] }
+        { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', options: function () { return codeOptions('pet_policy'); } },
+        { name: 'lease_type', label: 'Loại hợp đồng', type: 'chips', options: function () { return codeOptions('lease_type'); } },
+        { name: 'electricity_unit', label: 'Đơn vị điện', type: 'chips', options: function () { return codeOptions('electricity_unit'); } },
+        { name: 'water_unit', label: 'Đơn vị nước', type: 'chips', options: function () { return codeOptions('water_unit'); } },
+        { name: 'foreigner_ok', label: 'Khách nước ngoài', type: 'chips', options: function () { return codeOptions('foreigner_ok'); } },
+        { name: 'ev_policy', label: 'Xe điện', type: 'chips', options: function () { return codeOptions('ev_policy'); } }
       ] },
       { title: 'Tiện ích và điểm nổi bật', fields: [
-        { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: AMENITY_SUGGESTIONS },
+        { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: amenitySuggestions() },
         { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
       ] },
       { title: 'Mô tả', fields: [{ name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }] },
@@ -203,14 +220,86 @@
     return edit ? { fields: out } : { fields: out };
   }
 
+  /* Uploads stay detached until the form is saved, so a new listing can get
+   * its required photo before it has an id.  Only public URLs ever reach the
+   * listing write API. */
+  function photoPicker(initial, changed) {
+    var items = (initial || []).map(function (url) { return { url: url, thumb: url, state: 'done' }; });
+    var busy = 0, apiRef = null;
+    /* The picker is rendered after Forms.create; refresh the active router
+     * chrome directly so its bottom Lưu button follows asynchronous uploads. */
+    function notify() { if (changed) changed(); App.refreshChrome(); }
+    function urls() { return items.filter(function (x) { return x.state === 'done'; }).map(function (x) { return x.url; }); }
+    function pending() { return busy > 0; }
+    function render(host) {
+      var n = items.length;
+      var atLimit = n >= 20;
+      var reason = !n ? 'Cần có ít nhất 1 ảnh để lưu tin.' : (atLimit ? 'Đã đủ tối đa 20 ảnh.' : '');
+      host.innerHTML = '<div class="tn-photo-picker" data-photo-state="' + (pending() ? 'uploading' : n ? 'ready' : 'empty') + '">' +
+        '<div class="tn-photo-picker__top"><b>Ảnh căn</b><span class="tn-photo-picker__count">' + n + '/20</span></div>' +
+        '<p class="tn-hint">Mỗi ảnh tối đa 10 MB.</p>' +
+        '<input id="photo-files" class="tn-photo-picker__input" type="file" accept="image/jpeg,image/png,image/webp" multiple capture="environment" aria-label="Thêm ảnh căn"' + (atLimit || pending() ? ' disabled' : '') + '>' +
+        '<label class="tn-photo-picker__add' + (atLimit || pending() ? ' is-disabled' : '') + '" for="photo-files" aria-disabled="' + (atLimit || pending() ? 'true' : 'false') + '">' + I.camera(18) + '<span>Thêm ảnh</span></label>' +
+        (reason ? '<p class="tn-photo-picker__reason" role="status">' + esc(reason) + '</p>' : '') +
+        '<div class="tn-photo-picker__grid">' + items.map(function (x, i) {
+          var preview = x.preview || x.thumb || x.url || '';
+          return '<div class="tn-photo-picker__item"><img src="' + esc(preview) + '" alt="Ảnh căn ' + (i + 1) + '">' +
+            (x.state === 'uploading' ? '<span class="tn-photo-picker__progress">Đang tải…</span>' : '') +
+            (x.state === 'error' ? '<span class="tn-photo-picker__error">' + esc(x.error || 'Tải ảnh thất bại') + '</span><button type="button" data-photo-retry="' + i + '">Thử lại</button>' : '') +
+            '<button type="button" data-photo-remove="' + i + '" aria-label="Xoá ảnh ' + (i + 1) + '">×</button></div>';
+        }).join('') + '</div>' +
+        (!n ? '<p class="tn-photo-picker__empty">Chưa có ảnh nào.</p>' : '') + '</div>';
+      var input = host.querySelector('input');
+      input.onchange = function () { add(Array.prototype.slice.call(input.files || []), host); };
+      host.onclick = function (ev) {
+        var rm = ev.target.closest && ev.target.closest('[data-photo-remove]'), retry = ev.target.closest && ev.target.closest('[data-photo-retry]');
+        if (rm) { remove(Number(rm.getAttribute('data-photo-remove'))); render(host); }
+        if (retry) { upload(items[Number(retry.getAttribute('data-photo-retry'))], host); }
+      };
+    }
+    function failText(e) {
+      if (e && e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.';
+      if (e && e.status === 0) return 'Lỗi mạng. Bấm Thử lại.';
+      if (e && (e.status === 413 || e.code === 'too_large')) return 'Ảnh vượt quá 10 MB.';
+      if (e && (e.status === 415 || e.code === 'unsupported_media_type')) return 'Chỉ nhận ảnh JPEG, PNG hoặc WebP.';
+      return 'Không tải được ảnh. Bấm Thử lại.';
+    }
+    function upload(item, host) {
+      if (!item || !item.file || item.state === 'uploading') return;
+      item.state = 'uploading'; item.error = ''; busy++; render(host); notify();
+      API.uploadPhoto(item.file).then(function (r) {
+        item.url = r.url; item.thumb = r.thumbnail_url || r.url; item.state = 'done';
+      }, function (e) { item.state = 'error'; item.error = failText(e); }).then(function () {
+        busy--; render(host); notify();
+      });
+    }
+    function add(files, host) {
+      files.forEach(function (file) {
+        if (items.length >= 20) return;
+        var item = { file: file, state: 'queued', preview: (window.URL && URL.createObjectURL) ? URL.createObjectURL(file) : '' };
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type || '')) { item.state = 'error'; item.error = 'Chỉ nhận ảnh JPEG, PNG hoặc WebP.'; items.push(item); return; }
+        if (file.size > 10 * 1024 * 1024) { item.state = 'error'; item.error = 'Ảnh vượt quá 10 MB.'; items.push(item); return; }
+        items.push(item); upload(item, host);
+      });
+      render(host); notify();
+    }
+    function remove(i) { var x = items.splice(i, 1)[0]; if (x && x.preview && window.URL) URL.revokeObjectURL(x.preview); notify(); }
+    return { urls: urls, pending: pending, bind: function (host, api) { apiRef = api; render(host); }, changed: function () { return JSON.stringify(urls()) !== JSON.stringify(initial || []); } };
+  }
+
   App.route('/listings/new', 'Thêm căn', function (ctx) {
     var pre = F.take('/listings/new');
+    var picker = photoPicker([], function () {});
     return F.create(ctx, {
-      title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', rateLimitText: 'Anh vừa thêm nhiều căn trong một giờ nên cần chờ ít phút.', sections: listingSections().concat([
-        { title: 'Ảnh', fields: [{ name: 'photos_note', type: 'note', icon: 'camera', html: 'Ảnh gửi qua bot sau khi lưu. Căn ở trạng thái <b>chờ ảnh</b> cho tới khi bot nhận ảnh.' }] }
-      ]),
+      title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', rateLimitText: 'Anh vừa thêm nhiều căn trong một giờ nên cần chờ ít phút.', sections: [
+        { title: 'Ảnh', fields: [{ name: 'photos', type: 'photo_picker' }] }
+      ].concat(listingSections()),
       values: pre.values || {},
-      build: function (values) { return listingBody(values, null, false); },
+      load: function () { return loadListingCodes().then(function () { return { values: pre.values || {} }; }); },
+      mainDisabled: function () { return !picker.urls().length || picker.pending(); },
+      validate: function () { return picker.urls().length ? {} : { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
+      afterPaint: function (body, formApi) { picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi); },
+      build: function (values) { var b = listingBody(values, null, false); b.fields.photo_urls = picker.urls(); return b; },
       send: function (body, key) { return API.createListing(body, key); },
       renderDone: function (res) {
         var link = botLink(res), missing = res.missing_fields || [], score = Math.round(Number(res.quality_score) || 0);
@@ -239,24 +328,29 @@
 
   App.route('/listings/:id/edit', 'Sửa căn', function (ctx) {
     var id = ctx.params.id, original = null;
+    var picker = photoPicker([], function () {});
     return F.create(ctx, {
       title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', requireChange: true, showChanged: true,
-      sections: listingEditSections(), clientField: false,
+      sections: [{ title: 'Ảnh', fields: [{ name: 'photos', type: 'photo_picker' }] }].concat(listingEditSections()), clientField: false,
+      mainDisabled: function () { return picker.pending(); },
+      extraChanged: function () { return picker.changed(); },
+      afterPaint: function (body, formApi) { picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi); },
       load: function () {
-        return API.listing(id).then(function (d) {
+        return loadListingCodes().then(function () { return API.listing(id); }).then(function (d) {
           original = d;
+          picker = photoPicker(d.photo_urls || [], function () {});
           return {
             sub: UI.listingTitle(d),
             values: {
               price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
               district: s(d.district), ward: s(d.ward), building_name: s(d.building_name), street: s(d.address), unit_number: s(d.unit_number), floor_number: s(d.floor_number), alley_info: s(d.alley_info), furnishing: FURN_MAP[d.furnishing] || '',
-              deposit_months: s(d.deposit_months), pet_friendly: d.pet_friendly === true ? 'true' : d.pet_friendly === false ? 'false' : '',
-              available_from: s(d.available_from).slice(0, 10), min_lease_months: s(d.min_lease_months), electricity_price: s(d.electricity_price), water_price: s(d.water_price), management_fee: s(d.management_fee), balcony_direction: s(d.balcony_direction), view: s(d.view), house_floors: s(d.house_floors), amenities: d.amenities || [], highlights: d.highlights || [], primary_phone: s(d.phone), description: s(d.description), private_note: s(d.private_note)
+              deposit_months: s(d.deposit_months), pet_policy: s(d.pet_policy),
+              available_from: s(d.available_from).slice(0, 10), min_lease_months: s(d.min_lease_months), electricity_price: s(d.electricity_price), water_price: s(d.water_price), management_fee: s(d.management_fee), balcony_direction: s(d.balcony_direction), view: s(d.view), house_floors: s(d.house_floors), amenities: d.amenity_codes || [], highlights: d.highlights || [], primary_phone: s(d.phone), description: s(d.description), private_note: s(d.private_note), lease_type: s(d.lease_type), electricity_unit: s(d.electricity_unit), water_unit: s(d.water_unit), foreigner_ok: s(d.foreigner_ok), ev_policy: s(d.ev_policy)
             }
           };
         });
       },
-      build: function (values, changed) { return listingBody(values, changed, true); },
+      build: function (values, changed) { var b = listingBody(values, changed, true); if (picker.changed()) b.fields.photo_urls = picker.urls(); return b; },
       send: function (body) { return API.updateListing(id, body.fields); },
       renderDone: function (res) {
         var n = (res.updated || []).length;
@@ -276,7 +370,7 @@
       { name: 'budget_max', label: 'Ngân sách tối đa (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 15tr' },
       { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: districtOpts(), placeholder: 'Chọn quận…' },
-      { name: 'property_type', label: 'Loại nhà', type: 'chips', options: PTYPES },
+      { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
       { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date' },
       { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: 'Ví dụ: 1 mèo, không nuôi' },
       { name: 'lease_months', label: 'Thuê bao lâu (tháng)', type: 'number', placeholder: 'Ví dụ 12' },
@@ -316,6 +410,7 @@
     return F.create(ctx, {
       title: 'Thêm khách', mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
       values: { urgency: 'normal' },
+      load: function () { return loadListingCodes().then(function () { return { values: { urgency: 'normal' } }; }); },
       build: function (values) { return clientBody(values, null, false); },
       send: function (body, key, extra) {
         /* "Vẫn tạo mới" gửi lại đúng thân cũ + duplicate_action:'new' với CÙNG Idempotency-Key (lần 409 không được lưu nên mã còn trống). */
@@ -358,7 +453,7 @@
       title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', requireChange: true, showChanged: true, sections: secs,
       footer: notesHtml,
       load: function () {
-        return API.client(id).then(function (c) {
+        return loadListingCodes().then(function () { return API.client(id); }).then(function (c) {
           notes = c.notes_list || [];
           /* danh sách trạng thái do máy chủ trả (statuses: [{status, label}]); trạng thái cũ không còn được ghi thì hiện kèm "(cũ)" cho khỏi trống */
           statusField.options = (c.statuses || []).map(function (x) { return [x.status, x.label]; });

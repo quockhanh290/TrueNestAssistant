@@ -27,7 +27,9 @@ def test_home_has_exact_five_navigation_rows_in_order_and_three_row_cap():
     assert [home.index(label) for label in labels] == sorted(home.index(label) for label in labels)
     for path in ["/dashboard", "/listings", "/clients", "/profile", "/settings"]:
         assert "to: '" + path + "'" in home
-    assert "vs.slice(0, 3)" in text and "rows.length < 3" in text
+    # Quyết định thanh điều hướng đáy: mục Hôm nay dùng today_items đã hợp nhất,
+    # và luôn cắt ở ba hàng trước liên kết Dashboard.
+    assert "(d.today_items || []).slice(0, 3)" in text and "rows.push(UI.row" in text
     assert "UI.statTile" not in home and "UI.donut" not in home and "UI.shortcut" not in home
     dashboard = text[text.index("App.route('/dashboard'"):]
     assert "stats(d)" in dashboard and "overview(d)" in dashboard and "UI.weekBars" in dashboard

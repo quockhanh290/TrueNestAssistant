@@ -10,14 +10,10 @@
     return '<div class="tn-greet">' + UI.avatar(p.name || 'TrueNest', 46) + '<div class="tn-greet__t"><b>' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</b><div class="tn-hint">' + esc(sub || ' ') + '</div></div></div>';
   }
   function todayRows(d) {
-    var rows = [], vs = (d.viewings || []).filter(function (v) { return v.status !== 'cancelled'; });
-    vs.slice(0, 3).forEach(function (v) {
-      rows.push(UI.row({ to: v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '/viewings', icon: 'calendar', label: v.client_name || 'Buổi xem', sub: [v.time || '', v.listing_title || ''].filter(Boolean).join(' · ') }));
+    var icons = { viewing: 'calendar', stale: 'refresh', followup: 'users' };
+    var rows = (d.today_items || []).slice(0, 3).map(function (item) {
+      return UI.row({ to: item.target || '/dashboard', icon: icons[item.kind] || 'calendar', label: item.label || '', sub: item.sub || '' });
     });
-    var stale = d.stale_listings || {};
-    if (rows.length < 3 && Number(stale.count)) rows.push(UI.row({ to: '/listings', icon: 'refresh', label: 'Tin cần làm mới', sub: stale.count + ' căn quá ' + (stale.window_days || 14) + ' ngày' }));
-    var f = (d.followups || [])[0];
-    if (rows.length < 3 && f) rows.push(UI.row({ to: '/clients/' + encodeURIComponent(f.id), icon: 'users', label: f.name || 'Khách cần theo dõi', sub: UI.cleanLabel(f.summary) || (f.days_since_update != null ? f.days_since_update + ' ngày chưa cập nhật' : '') }));
     if (!rows.length) return '<div class="tn-rows">' + UI.note('calendar', 'Hôm nay chưa có việc cần xử lý.') + '</div>';
     rows.push(UI.row({ to: '/dashboard', icon: 'chart', action: true, label: 'Xem tất cả' }));
     return UI.rows(rows);
@@ -61,7 +57,16 @@
   });
   App.route('/dashboard', 'Dashboard', function (ctx) {
     var el = ctx.el; el.innerHTML = UI.tnPage('Dashboard', '<div data-body style="padding-top:12px"></div>'); var body = el.querySelector('[data-body]');
-    UI.load(body, function () { return Promise.all([API.today(), API.viewings()]); }, function (r) { var d = r[0], viewings = r[1]; return dashboardToday(d) + stats(d) + overview(d) + '<div style="margin-top:10px">' + UI.weekBars(viewings.viewings || viewings) + '</div>'; }, { what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(3) + UI.skCard(80)), empty: UI.emptyState('chart', 'Chưa có dữ liệu', 'Dữ liệu sẽ hiện khi bạn có căn hoặc lịch xem.') });
+    /* /api/today thuộc mọi gói; biểu đồ tuần cần Pro. Không để 403 của
+       biểu đồ chặn các khối tổng quan miễn phí. */
+    UI.load(body, function () { return API.today(); }, function (d) {
+      return dashboardToday(d) + stats(d) + overview(d) + '<div data-week-chart style="margin-top:10px"></div>';
+    }, { what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(3) + UI.skCard(80)), empty: UI.emptyState('chart', 'Chưa có dữ liệu', 'Dữ liệu sẽ hiện khi bạn có căn hoặc lịch xem.'), onData: function () {
+      var week = body.querySelector('[data-week-chart]'); if (!week) return;
+      UI.load(week, function () { return API.viewings(); }, function (viewings) {
+        return UI.weekBars(viewings.viewings || viewings);
+      }, { what: 'biểu đồ tuần', skeleton: UI.skWrap(UI.skCard(80)), errorHtml: function (e) { return UI.blockError(e); } });
+    } });
     return { buttons: function () { return {}; } };
   });
 })();

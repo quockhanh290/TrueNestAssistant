@@ -394,9 +394,9 @@
       ['bed','blue','Phòng ngủ', 'bedrooms', cleanLabel(d.bedroom_label) || (d.bedrooms != null ? d.bedrooms + ' PN' : '')], ['bath','teal','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms + ' WC' : ''], ['area','purple','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','orange','Nội thất','furnishing', FURN[d.furnishing] || d.furnishing || '']
     ];
     var pt = String(d.property_type || '').toLowerCase();
-    if (pt === 'apartment' || pt === 'studio') specs.push(['stairs','green','Tầng','floor_number', d.floor_number != null ? d.floor_number : ''], ['paw','red','Thú cưng','pet_friendly', d.pet_friendly === true ? 'Được' : d.pet_friendly === false ? 'Không' : '']);
+    if (pt === 'apartment' || pt === 'studio') specs.push(['stairs','green','Tầng','floor_number', d.floor_number != null ? d.floor_number : ''], ['paw','red','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || '']);
     else if (pt === 'house' || pt === 'villa') specs.push(['pin','green','Hẻm/mặt tiền','alley_info', d.alley_info || ''], ['stairs','red','Số tầng nhà','house_floors', d.house_floors != null ? d.house_floors + ' tầng' : '']);
-    else specs.push(['paw','red','Thú cưng','pet_friendly', d.pet_friendly === true ? 'Được' : d.pet_friendly === false ? 'Không' : '']);
+    else specs.push(['paw','red','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || '']);
     specs = specs.map(function (x) { var v = detailValue(d, x[3], x[4], x[2]); return v ? { icon:x[0], acc:x[1], label:x[2], field:x[3], value:v.value, missing:v.missing, tip:detailTip(v) } : null; }).filter(Boolean);
     h += UI.sec('Thông số') + '<div class="tn-spec tn-spec--' + (specs.length <= 4 ? '4' : '3') + '">' + specs.map(function (x) { return '<button type="button" class="tn-spec__it' + (x.missing ? ' is-missing' : '') + '" data-field="' + esc(x.field) + '" data-icon="' + esc(x.icon) + '"' + x.tip + '>' + UI.tile(x.icon, x.acc, 28, 16) + '<span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></button>'; }).join('') + '</div>';
     if (options.mode === 'broker') h += UI.sec('Khách') + UI.rows([UI.row({ to:'/listings/' + id + '/clients', icon:'users', label:'Khách hợp với căn này', val:'…', valAttrs:' data-match-count', chev:true })]);
@@ -404,8 +404,8 @@
     if ((d.highlights || []).length) h += UI.sec('Điểm nổi bật') + '<div class="tn-card tn-tagbox tn-tagbox--highlights">' + d.highlights.map(function (x) { return '<span class="tn-tg tn-tg--hl">' + esc(x) + '</span>'; }).join('') + '</div>';
     function r(icon, label, field, value) { var v = detailValue(d, field, value, label); return v ? UI.row({ icon:icon, label:label, val:v.value, btn: v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }) : ''; }
     var area = UI.areaLabel(d), areaV = detailValue(d, 'ward', area, 'Khu vực');
-    var posRows = r('pin','Địa chỉ','street',d.address) + r('map','Khu vực','ward',area) + r('building','Tòa nhà','building_name',d.building_name) + r('door','Căn số','unit_number',d.unit_number) + r('home','Loại nhà','property_type',fmtType(d.property_type)) + r('compass','Hướng ban công','balcony_direction',fmtDirection(d.balcony_direction)) + r('eye','View','view',d.view);
-    var terms = r('wallet','Giá thuê','price_vnd',fmtFullMoney(d.price_vnd)) + r('calendar','Có thể vào ở từ','available_from',fmtIso(d.available_from)) + r('clock','Thuê tối thiểu','min_lease_months',d.min_lease_months ? d.min_lease_months + ' tháng' : '') + r('paw','Nuôi thú cưng','pet_friendly',d.pet_friendly === true ? 'Được' : d.pet_friendly === false ? 'Không' : '') + r('lock','Tiền cọc','deposit_months',d.deposit_months ? d.deposit_months + ' tháng' : '');
+    var posRows = r('pin','Địa chỉ','street',d.address) + r('map','Khu vực','ward',area) + r('building','Tòa nhà','building_name',d.building_name) + r('door','Căn số','unit_number',d.unit_number) + r('home','Loại nhà','property_type',d.labels && d.labels.property_type || fmtType(d.property_type)) + r('compass','Hướng ban công','balcony_direction',fmtDirection(d.balcony_direction)) + r('eye','View','view',(d.view_labels || []).join(', '));
+    var terms = r('wallet','Giá thuê','price_vnd',fmtFullMoney(d.price_vnd)) + r('calendar','Có thể vào ở từ','available_from',(d.availability && d.availability.label) || fmtIso(d.available_from)) + r('clock','Thuê tối thiểu','min_lease_months',d.min_lease_months ? d.min_lease_months + ' tháng' : '') + r('paw','Nuôi thú cưng','pet_policy',d.labels && d.labels.pet_policy || '') + r('lock','Tiền cọc','deposit_months',d.deposit_months ? d.deposit_months + ' tháng' : '');
     function cost(icon, label, field, value) { var v = detailValue(d, field, value, label) || { value:'Không xác định', missing:false }; return UI.row({ icon:icon, label:label, val:v.value, btn:v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }); }
     var costRows = [cost('bolt','Điện','electricity_price',money(d.electricity_price)), cost('droplet','Nước','water_price',money(d.water_price)), cost('receipt','Phí quản lý','management_fee',money(d.management_fee))];
     h += UI.sec('Thông tin thêm') + (posRows ? '<div class="tn-subhead">Vị trí</div>' + UI.rows([posRows]) : '') + (terms ? '<div class="tn-subhead">Điều kiện thuê</div>' + UI.rows([terms]) : '') + (costRows.length ? '<div class="tn-subhead">Chi phí hằng tháng</div>' + UI.rows(costRows) : '');
@@ -463,7 +463,31 @@
     function render(d) {
       return renderDetail(d, { mode: 'broker' });
     }
+    var activeTip = null, tipTrigger = null;
+    function closeTip() {
+      if (activeTip && activeTip.parentNode) activeTip.parentNode.removeChild(activeTip);
+      activeTip = null; tipTrigger = null;
+    }
+    function openTip(trigger) {
+      if (tipTrigger === trigger) { closeTip(); return; }
+      closeTip();
+      var pop = document.createElement('span'), rect = trigger.getBoundingClientRect();
+      pop.className = 'tn-tip'; pop.textContent = trigger.getAttribute('data-tip');
+      pop.style.position = 'fixed'; pop.style.visibility = 'hidden'; pop.style.left = '8px'; pop.style.top = '8px';
+      body.appendChild(pop);
+      var width = pop.offsetWidth || 240, height = pop.offsetHeight || 40;
+      var left = Math.max(8, Math.min((window.innerWidth || 390) - width - 8,
+                                      rect.left + rect.width / 2 - width / 2));
+      var top = rect.bottom + 6;
+      if (top + height > (window.innerHeight || 844) - 8) top = Math.max(8, rect.top - height - 6);
+      pop.style.left = Math.round(left) + 'px'; pop.style.top = Math.round(top) + 'px'; pop.style.visibility = '';
+      activeTip = pop; tipTrigger = trigger;
+    }
+    function onTipKey(e) { if (e.key === 'Escape') closeTip(); }
+    if (window.addEventListener) window.addEventListener('scroll', closeTip, true);
+    if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', onTipKey);
     body.addEventListener('click', function (e) {
+      if (activeTip && !activeTip.contains(e.target) && !e.target.closest('[data-tip]')) closeTip();
       var quality = e.target.closest('[data-act="quality"]');
       if (quality && listing) {
         UI.sheet('Vì sao ' + Math.round(Number(listing.quality_score) || 0) + '/100', function (sheet) {
@@ -477,7 +501,7 @@
       var more = e.target.closest('[data-more]');
       if (more) { var box = more.closest('.tn-description'); box.classList.toggle('is-open'); more.textContent = box.classList.contains('is-open') ? 'Thu gọn' : 'Xem thêm'; return; }
       var tip = e.target.closest('[data-tip]');
-      if (tip) { var old = body.querySelector('.tn-tip'); if (old) old.remove(); var pop = document.createElement('span'); pop.className = 'tn-tip'; pop.textContent = tip.getAttribute('data-tip'); tip.appendChild(pop); setTimeout(function () { if (pop.parentNode) pop.remove(); }, 4000); return; }
+      if (tip) { openTip(tip); return; }
       if (listing && e.target.closest('[data-gallery]') && (listing.photo_urls || []).filter(Boolean).length) { openViewer(); return; }
       var sb = e.target.closest('[data-act="status"]');
       if (sb && listing) {
@@ -542,7 +566,8 @@
           secondary: { text: 'Đặt lịch xem', onClick: book }
         };
       },
-      onHide: closeViewer, destroy: closeViewer
+      onHide: function () { closeTip(); closeViewer(); },
+      destroy: function () { closeTip(); closeViewer(); if (window.removeEventListener) window.removeEventListener('scroll', closeTip, true); if (typeof document !== 'undefined' && document.removeEventListener) document.removeEventListener('keydown', onTipKey); }
     };
   });
 })();

@@ -196,6 +196,10 @@
     var entry = {
       reload: function (quiet) {
         var started = version();
+        /* Đánh dấu lượt tải đã bắt đầu trước khi router gọi reloadStale lúc
+           vừa show route. Nếu không, seen=-1 khiến một reload yên lặng chạy
+           đè lượt tải đầu: 403 sau đó chỉ toast và để lại skeleton. */
+        seen = started;
         return Promise.resolve(reload(!!quiet)).then(function () { seen = started; }, function () {});
       },
       stale: function () { return seen < version(); },
@@ -235,7 +239,9 @@
     }
     var fresh = watch(el, run, opts.canRefresh);
     el.addEventListener('click', function (ev) { if (ev.target.closest('[data-retry]')) { ev.stopPropagation(); haptic(); fresh.reload(false); } });
-    fresh.reload(false);
+    /* Lần tải đầu chạy nền khi route vừa dựng. `run` đã vẽ trạng thái lỗi
+       vào el; nuốt rejection này để một khối phụ không tạo lỗi Promise toàn trang. */
+    fresh.reload(false).catch(function () {});
     return { reload: function () { return fresh.reload(false); }, reloadQuietly: function () { return fresh.reload(true); }, reloadIfStale: fresh.reloadIfStale };
   }
 
@@ -410,12 +416,12 @@
   }
   /** Khối ảnh: cls 'tn-ph' (thẻ) hoặc 'tn-hero' (chi tiết). */
   function listingPhoto(l, cls, st, noBadge) {
-    var first = (l.photo_urls || [])[0] || '', photos = Number(l.photo_count) || 0;
+    var first = (l.photo_urls || [])[0] || '', thumb = (l.photo_thumb_urls || [])[0] || first, photos = Number(l.photo_count) || 0;
     var score = Math.round(Number(l.quality_score) || 0);
     var qualityKey = score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
     var empty = !first && !photos;
     return '<div class="' + cls + ' tn-s-' + st.key + (empty ? ' tn-ph--empty' : '') + '" style="' + accPair(l.id) + '">' + (empty ? '<span class="tn-ph__empty">' + ICON.camera(28) + '</span>' : illus(l.id)) +
-      (first ? '<img src="' + esc(first) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+      (first ? '<img src="' + esc(thumb) + '" data-full="' + esc(first) + '" alt="" loading="lazy" onerror="if(this.dataset.full&&!this.dataset.fullUsed){this.dataset.fullUsed=\'1\';this.src=this.dataset.full}else{this.remove()}">' : '') +
       (score ? '<span class="tn-ph__qs tn-s-' + qualityKey + '" aria-label="Điểm chất lượng tin ' + score + '"><i></i>' + score + '</span>' : '') +
       (photos ? '<span class="tn-ph__pc">' + ICON.camera(11) + photos + '</span>' : '') +
       (noBadge ? '' : '<button type="button" class="tn-ph__stat" data-act="status" aria-label="Đổi trạng thái: ' + esc(st.label) + '">' + ICON[st.key === 'urgent' ? 'alert' : 'check'](12) + '<span>' + esc(st.label) + '</span></button>') + '</div>';
@@ -462,19 +468,6 @@
     return { key: 'soon', label: 'Chưa rõ', quiet: false, days: days };
   }
 
-  /** Nhãn ngày trống chỉ diễn giải ngày ISO; văn bản bot lưu được giữ nguyên. */
-  function listingAvailability(value) {
-    var date = cleanLabel(value);
-    if (!date) return '';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Trống: ' + date;
-    var parts = date.split('-'), year = Number(parts[0]), month = Number(parts[1]), day = Number(parts[2]);
-    var listedDay = new Date(year, month - 1, day);
-    if (listedDay.getFullYear() !== year || listedDay.getMonth() !== month - 1 || listedDay.getDate() !== day) return 'Trống: ' + date;
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return listedDay <= today ? 'Trống ngay' : 'Từ ' + day + '/' + month;
-  }
-
   /** Administrative districts were superseded in 2025.  Keep old records
    * useful without ever showing the same place twice. */
   function areaLabel(l) {
@@ -500,10 +493,10 @@
     var amenities = (l.amenities || []).filter(Boolean).slice();
     var FURNISHING = { full: 'Đầy đủ nội thất', basic: 'Nội thất cơ bản', empty: 'Không nội thất', fully_furnished: 'Đầy đủ nội thất', semi_furnished: 'Nội thất cơ bản', unfurnished: 'Không nội thất', none: 'Không nội thất' };
     if (l.furnishing) amenities.push(FURNISHING[l.furnishing] || String(l.furnishing));
-    if (l.pet_friendly === true) amenities.push('Cho nuôi thú cưng');
-    else if (l.pet_friendly === false) amenities.push('Không nuôi thú cưng');
+    if (l.labels && l.labels.pet_policy) amenities.push(l.labels.pet_policy);
     var highlights = (l.highlights || []).filter(Boolean);
-    var missing = cardMissing(l), stale = l.needs_refresh === true || Number(l.refresh_days) > 14;
+    var missing = cardMissing(l), photoBadge = cleanLabel(l.photo_badge), stale = l.needs_refresh === true || Number(l.refresh_days) > 14;
+    if (photoBadge) missing = missing.filter(function (field) { return field.name !== 'photos'; });
     var h = '<article class="tn-lc tn-s-' + st.key + (st.quiet ? ' is-dim' : '') + (st.key === 'urgent' ? ' is-urg' : '') + '" data-id="' + esc(l.id) + '" data-title="' + esc(title) + '">';
     h += '<div class="tn-lc__top">' + listingPhoto(l, 'tn-ph', cardStatus, true) + '<div class="tn-lc__info">';
     h += '<a class="tn-lc__link" href="/v2/listings/' + esc(id) + '" data-go="/listings/' + esc(id) + '" aria-label="Mở chi tiết ' + esc(title) + '">';
@@ -516,10 +509,10 @@
     h += '</a>';
     h += '</div></div>';
     if (highlights.length) h += '<div class="tn-highlights">' + ICON.tag(13) + '<span>' + highlights.slice(0, 2).map(function (x) { return esc(x); }).join(' · ') + '</span>' + (highlights.length > 2 ? '<span class="tn-morepill" aria-label="Còn ' + (highlights.length - 2) + ' điểm nổi bật">+' + (highlights.length - 2) + '</span>' : '') + '</div>';
-    var available = listingAvailability(l.available_from);
+    var available = cleanLabel(l.availability && l.availability.label);
     var months = Number(l.min_lease_months) || 0;
     var lease = months ? (months === 12 ? 'HĐ 1 năm' : months === 24 ? 'HĐ 2 năm' : months === 6 ? 'HĐ 6 tháng' : 'HĐ ' + months + ' tháng') : '';
-    if (missing.length) h += '<div class="tn-lc__missing"><span class="tn-lc__missing-label">Thiếu</span>' + missing.map(function (field) { return missingChip(l, id, field); }).join('') + '<a class="tn-lc__missing-chip is-more" href="/v2/listings/' + esc(id) + '/edit" data-go="/listings/' + esc(id) + '/edit" data-missing-more hidden><span></span></a></div>';
+    if (missing.length || photoBadge) h += '<div class="tn-lc__missing">' + (photoBadge ? '<span class="tn-lc__photo-badge">' + esc(photoBadge) + '</span>' : '') + (missing.length ? '<span class="tn-lc__missing-label">Thiếu</span>' + missing.map(function (field) { return missingChip(l, id, field); }).join('') + '<a class="tn-lc__missing-chip is-more" href="/v2/listings/' + esc(id) + '/edit" data-go="/listings/' + esc(id) + '/edit" data-missing-more hidden><span></span></a>' : '') + '</div>';
     if (stale) h += '<button type="button" class="tn-lc__stale" data-act="status">Quá 14 ngày chưa xác nhận <span>· Xác nhận ›</span></button>';
     var fallback = cardFooterAge(l);
     h += '<div class="tn-lc__fo"><div class="tn-lc__availability">' + (available || lease ? ICON.calendar(14) + (available ? '<span class="tn-avail' + (available === 'Trống ngay' ? ' is-open' : '') + '">' + esc(available) + '</span>' : '') + (available && lease ? '<i>·</i>' : '') + (lease ? '<span class="tn-lease">' + esc(lease) + '</span>' : '') : '<span>' + esc(fallback) + '</span>') + '</div><div class="tn-acts">' +
@@ -689,7 +682,7 @@
     skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery, fitMissingChips: fitMissingChips,
-    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, listingAvailability: listingAvailability, amenityIcon: amenityIcon, areaLabel: areaLabel, listingCard: listingCard,
+    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingCard: listingCard,
     sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap

@@ -61,6 +61,7 @@
   }
 
   var writeVersion = 0;
+  var listingCodesCache = null, listingCodesRequest = null;
 
   function request(method, path, params, body, extraHeaders) {
     var r = buildRequest(path, params);
@@ -88,6 +89,19 @@
     });
   }
 
+  function uploadPhoto(file) {
+    var r = buildRequest('/api/photos');
+    var init = { method: 'POST', headers: r.headers, body: file };
+    init.headers['Content-Type'] = file.type || 'application/octet-stream';
+    return fetch(r.url, init).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) throw ApiError(res.status, data && data.error, data && (data.error_vi || data.error), data);
+        writeVersion++; return data || {};
+      });
+    }, function () { throw ApiError(0, 'network', 'Không kết nối được máy chủ'); });
+  }
+
   var API = {
     ApiError: ApiError,
     authMode: authMode,
@@ -100,6 +114,14 @@
     listings: function (params) { return request('GET', '/api/listings', params); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },
+    /** One cached code table for every listing form and display surface. */
+    listingCodes: function () {
+      if (listingCodesCache) return Promise.resolve(listingCodesCache);
+      if (!listingCodesRequest) listingCodesRequest = request('GET', '/api/listing-codes').then(function (data) {
+        listingCodesCache = data.fields || {}; return listingCodesCache;
+      }, function (e) { listingCodesRequest = null; throw e; });
+      return listingCodesRequest;
+    },
 
     /** GET /api/today -> { date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
@@ -165,6 +187,7 @@
     createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** PUT /api/listing/<id> { fields } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi. */
     updateListing: function (id, fields) { return request('PUT', '/api/listing/' + seg(id), null, { fields: fields }); },
+    uploadPhoto: uploadPhoto,
     /** POST /api/clients (thân phẳng: name, phone, budget_min, budget_max, bedrooms, district, property_type, urgency, requirements_raw, move_in_date, pets, lease_months, duplicate_action?) -> 201 { id, client }
      *  Lỗi: 409 duplicate_client (+error_vi, candidates[{id,name,phone,status,status_vi}]) trừ khi thân có duplicate_action:'new'. */
     createClient: function (body, key) { return request('POST', '/api/clients', null, body, { 'Idempotency-Key': key || newKey() }); },

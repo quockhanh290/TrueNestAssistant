@@ -241,12 +241,12 @@ class ListingDetailLayout(unittest.TestCase):
     def test_detail_field_icons_are_unique_except_the_same_field(self):
         parsed = {"id":"tg:icons", "property_type":"apartment", "bedroom_label":"2PN", "bathrooms":2, "area_m2":55, "furnishing":"full", "floor_number":8, "pet_friendly":True, "address":"12 Lê Lợi", "ward":"An Thượng", "building_name":"Ocean", "unit_number":"8A", "balcony_direction":"east", "view":"Biển", "price_vnd":12000000, "available_from":"2026-11-01", "min_lease_months":12, "deposit_months":2, "electricity_price":3500, "water_price":20000, "management_fee":500000, "quality_rows":schema.quality_rows({"property_type":"apartment"}, 0), "quality_score":0, "status":"submitted"}
         html = node_detail(parsed)["detail"]
-        fields = ["bedrooms", "bathrooms", "area_m2", "furnishing", "floor_number", "pet_friendly", "street", "ward", "building_name", "unit_number", "property_type", "balcony_direction", "view", "price_vnd", "available_from", "min_lease_months", "deposit_months", "electricity_price", "water_price", "management_fee"]
+        fields = ["bedrooms", "bathrooms", "area_m2", "furnishing", "floor_number", "pet_policy", "street", "ward", "building_name", "unit_number", "property_type", "balcony_direction", "view", "price_vnd", "available_from", "min_lease_months", "deposit_months", "electricity_price", "water_price", "management_fee"]
         icons = detail_field_icons(html)
         icons = {field: icons.get(field, "") for field in fields}
         self.assertTrue(all(icons.values()))
-        self.assertEqual(icons["pet_friendly"], "paw")
-        self.assertEqual(detail_field_icon_pairs(html, "pet_friendly"), ["paw", "paw"])
+        self.assertEqual(icons["pet_policy"], "paw")
+        self.assertEqual(detail_field_icon_pairs(html, "pet_policy"), ["paw", "paw"])
         self.assertEqual(len(set(icons.values())), len(icons))
         # Mutation proof: the pre-part-5 in-memory mapping reuses building for Khu vực/Căn số/Phí.
         old = node_detail(parsed, mutation="old-field-icons")["detail"]
