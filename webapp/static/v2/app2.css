@@ -29,6 +29,8 @@ svg { flex: none; }
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 .view { display: block; }
+.view--swiping { position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; background: var(--c-bg); box-shadow: -10px 0 24px color-mix(in srgb, var(--c-scrim) 35%, transparent); }
+.view--swipe-preview::after { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; background: var(--c-scrim); opacity: var(--swipe-dim, .14); }
 .view--no-header {
   padding-top: max(var(--tap), calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px)));
 }
@@ -46,7 +48,18 @@ svg { flex: none; }
   align-self: flex-start; margin: var(--s-2) 0 0 var(--s-2); min-height: var(--tap); padding: 0 var(--s-3);
   display: flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--c-accent); font: var(--t-chip);
 }
-.actionbar { display: flex; gap: var(--s-2); padding: 0 var(--gutter) var(--s-5); }
+.view--has-actionbar { padding-bottom: var(--actionbar-h); }
+.actionbar {
+  position: fixed; z-index: var(--z-sticky); left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, var(--app-max));
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); padding: var(--s-3) var(--gutter) calc(var(--s-3) + var(--safe-bottom)); background: var(--c-bg);
+}
+.actionbar__btn { min-height: var(--tap); border: 0; border-radius: var(--r-btn); padding: 0 var(--s-4); font: 600 14px/20px var(--f-body); }
+.actionbar .actionbar__btn--secondary { flex: 0 1 auto; background: transparent; color: var(--c-accent-text); }
+.actionbar .actionbar__btn--main { flex: 0 1 auto; background: var(--c-primary); color: var(--c-on-primary); }
+.actionbar__btn:disabled { opacity: .55; cursor: default; }
+.actionbar__btn.is-loading { display: inline-flex; align-items: center; gap: var(--s-2); }
+.actionbar__btn.is-loading::before { content: ''; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tn-spin 700ms linear infinite; }
+@keyframes tn-spin { to { transform: rotate(360deg); } }
 
 /* ---------- Cụm dòng kiểu BotFather ---------- */
 .h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--s-2); padding: 0 var(--s-1); font: var(--t-title); }
@@ -379,6 +392,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-lc__missing { --tn-missing: var(--st-soon); --tn-missing-border: color-mix(in srgb, var(--st-soon) 65%, transparent); display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 9px 0 12px; overflow: hidden; border-top: 1px solid var(--c-border); white-space: nowrap; }
 :root[data-scheme="light"] .tn-lc__missing { --tn-missing: var(--c-text-3); --tn-missing-border: color-mix(in srgb, var(--c-text-3) 70%, transparent); }
 .tn-lc__missing-label { flex: none; color: var(--tn-missing); font-size: 12px; line-height: 16px; }
+.tn-lc__photo-badge { flex: none; color: var(--tn-missing); font-size: 12px; font-weight: 600; line-height: 16px; }
 .tn-lc__missing-chip { flex: none; min-width: 0; min-height: 44px; padding: 0 3px; border: 0; background: transparent; color: var(--tn-missing); font: 500 12px/16px var(--f-body); }
 .tn-lc__missing-chip > span { display: flex; align-items: center; height: 32px; padding: 0 10px 0 7px; border: 1.5px dashed var(--tn-missing-border); border-radius: var(--r-pill); }
 .tn-lc__missing-chip.is-more > span { padding-inline: 12px; font-family: var(--f-mono); }
@@ -605,6 +619,8 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-fr .seg button { min-height: 34px; background: var(--c-icon-btn-bg); font-size: 14px; }
 .tn-fr .seg button[aria-pressed="true"] { background: var(--c-chip-bg); }
 .tn-fr__hint { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.tn-tag-list > .tn-fr__hint { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tn-tag-list > .tn-fr__hint .tn-btn { margin: 0; }
 .tn-fr__err { margin-top: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: var(--c-bad); font-size: 13px; line-height: 18px; }
 .tn-fr__err b { font-weight: 600; }
 .tn-fr.is-bad .tn-fr__lb { color: var(--c-bad); }
@@ -653,3 +669,11 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .sheet .tn-feedback-sheet__intro + .field textarea { user-select: text; -webkit-user-select: text; }
 .tn-vw-feedback { display: grid; gap: 2px; margin-top: 6px; color: var(--c-muted); font-size: 13px; line-height: 18px; white-space: pre-wrap; }
 .tn-vw-feedback b { color: var(--c-section-title); font-weight: 600; }
+/* Ảnh căn: không dùng màu cứng, để light/dark cùng đi qua tokens.css. */
+.tn-photo-picker{border:1px solid var(--c-border);border-radius:14px;padding:12px;background:var(--c-surface)}
+.tn-photo-picker__top{display:flex;justify-content:space-between;align-items:center;gap:8px}.tn-photo-picker__count{color:var(--c-muted);font-size:13px}
+.tn-photo-picker__input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.tn-photo-picker__add{min-height:var(--tap);display:flex;align-items:center;justify-content:center;gap:var(--s-2);border:1px dashed var(--c-border);border-radius:var(--r-btn);background:var(--c-surface-quiet);color:var(--c-accent-text);font:var(--t-chip);cursor:pointer}.tn-photo-picker__add.is-disabled{opacity:.55;cursor:default}
+.tn-photo-picker__reason{margin:var(--s-2) 0 0;color:var(--c-bad);font:var(--t-chip)}.tn-photo-picker__grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:var(--s-2)}
+.tn-photo-picker__item{position:relative;aspect-ratio:1;overflow:hidden;border-radius:10px;background:var(--c-surface-quiet)}.tn-photo-picker__item img{width:100%;height:100%;object-fit:cover}
+.tn-photo-picker__item button{position:absolute;right:4px;top:4px;min-width:32px;min-height:32px;border:0;border-radius:999px;background:var(--c-surface);color:var(--c-text);padding:3px 7px}.tn-photo-picker__item [data-photo-retry]{left:4px;right:auto;top:auto;bottom:4px}
+.tn-photo-picker__progress,.tn-photo-picker__error{position:absolute;left:0;right:0;bottom:0;padding:4px;font-size:11px;background:var(--c-surface);color:var(--c-text)}.tn-photo-picker__empty{color:var(--c-muted);margin:8px 0 0}

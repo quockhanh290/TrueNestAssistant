@@ -23,7 +23,7 @@
   /* ---------- tiền ---------- */
   /** Chuỗi gõ vào ô tiền -> { value, n, preview }. Số thuần gửi dưới dạng số (đồng); chữ có đơn vị ("14tr", "500k") gửi nguyên
    *  chuỗi để máy chủ đọc như bot. Dưới 1.000 đ thì máy chủ trả price_maybe_millions + suggested_value. */
-  function moneyParse(raw) {
+  function legacyMoneyParse(raw) {
     var s = String(raw == null ? '' : raw).trim();
     if (!s) return { value: '', n: NaN, preview: '' };
     var short = /^(\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|m|k|nghìn|ngàn)$/i.exec(s);
@@ -38,13 +38,42 @@
     return isFinite(n) && /^\d+(\.\d+)?$/.test(t) ? { value: n, n: n, preview: n } : { value: s, n: NaN, preview: '' };
   }
   function fmtNum(n) { return Number(n).toLocaleString('vi-VN'); }
-  function moneyHint(raw) {
+  function moneyParse(raw) {
+    var digits = String(raw == null ? '' : raw).replace(/\D/g, '');
+    if (!digits) return { value: '', n: NaN, preview: '' };
+    var n = Number(digits);
+    return isFinite(n) ? { value: digits, n: n, preview: n } : { value: '', n: NaN, preview: '' };
+  }
+  function moneyFormat(raw) {
+    var digits = String(raw == null ? '' : raw).replace(/\D/g, '');
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function moneyFormatInput(input) {
+    var raw = String(input.value == null ? '' : input.value);
+    var before = raw.slice(0, input.selectionStart == null ? raw.length : input.selectionStart);
+    var digitsBefore = before.replace(/\D/g, '').length;
+    var formatted = moneyFormat(raw), caret = 0, seen = 0;
+    input.value = formatted;
+    while (caret < formatted.length && seen < digitsBefore) {
+      if (/\d/.test(formatted.charAt(caret))) seen++;
+      caret++;
+    }
+    if (input.setSelectionRange) input.setSelectionRange(caret, caret);
+    return { value: formatted, digits: formatted.replace(/\D/g, ''), caret: caret };
+  }
+  function legacyMoneyHint(raw) {
     var m = moneyParse(raw);
     if (!isFinite(m.n)) return '';
     if (m.n >= 1000) return '= ' + fmtNum(Math.round(m.n)) + ' đ';
     return 'Dưới 1.000 đ. Nếu ý là ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + ' triệu, gõ ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + 'tr.';
   }
   function trieu(vnd) { return (Math.round(Number(vnd) / 1e5) / 10).toString().replace('.', ',') + ' triệu'; }
+
+  function moneyHint(raw) {
+    var m = moneyParse(raw);
+    if (!isFinite(m.n) || m.n >= 1000) return '';
+    return 'Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo triệu.';
+  }
 
   var REASON = {
     required: 'Bắt buộc nhập', not_a_number: 'Nhập một con số', not_an_integer: 'Nhập số nguyên', out_of_range: 'Giá trị ngoài khoảng cho phép',
@@ -69,10 +98,10 @@
     var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
     var tag = (f.type === 'chips' || f.type === 'tag_list' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
     lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + req + '</' + tag + '>';
-    var inner = '';
+    var inner = '', options = typeof f.options === 'function' ? f.options() : (f.options || []);
     switch (f.type) {
       case 'chips':
-        inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + f.options.map(function (o) {
+        inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + options.map(function (o) {
           return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(v) === String(o[0])) + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>';
         break;
@@ -81,10 +110,10 @@
         inner = '<div class="tn-tag-list" data-tag-list="' + f.name + '"><div class="tn-fr__chosen" data-tag-items="' + f.name + '">' + tags.map(function (item) {
           return UI.chip(item, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="Bỏ ' + esc(item) + '"' });
         }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="Thêm mục…" aria-label="Thêm ' + esc(f.label) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '">Thêm</button></div>' +
-          (f.suggestions && f.suggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + f.suggestions.map(function (item) { return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(item) + '">' + esc(item) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+          (f.suggestions && f.suggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + f.suggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
         break;
       case 'select':
-        inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + f.options.map(function (o) {
+        inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + options.map(function (o) {
           return '<option value="' + esc(o[0]) + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select>';
         break;
@@ -100,12 +129,15 @@
         break;
       case 'note':
         return '<div class="tn-fr" data-row="' + f.name + '"><div class="tn-fr__note">' + I[f.icon || 'camera'](18) + '<span>' + f.html + '</span></div></div>';
+      case 'photo_picker':
+        return '<div class="tn-fr" data-row="' + f.name + '"><div data-photo-picker="' + f.name + '"></div><div class="tn-fr__err" role="alert" data-err="' + f.name + '" hidden></div></div>';
       default: {
         var type = f.type === 'money' ? 'text' : f.type;
-        var im = f.type === 'money' ? 'text' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text'));
+        var im = f.type === 'money' ? 'numeric' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text'));
         /* Ô ngày / giờ gốc của trình duyệt tự hiện "yyyy-mm-dd" hoặc "--:-- --" bằng tiếng Anh: che bằng chữ tiếng Việt khi còn trống (CSS .tn-dt.is-empty), lang="vi" để máy dùng định dạng Việt nếu được. */
         var dt = f.type === 'date' || f.type === 'time';
-        inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(v) + '"' +
+        inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(f.type === 'money' ? moneyFormat(v) : v) + '"' +
+          (f.type === 'money' ? ' pattern="[0-9]*" data-money' : '') +
           (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ') + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
       }
@@ -359,6 +391,7 @@
     /* ---------- sự kiện ---------- */
     function onValue(t) {
       var name = t.name; if (!name || !fields[name]) return;
+      if (fields[name].type === 'money') moneyFormatInput(t);
       values[name] = t.value;
       if (t.classList && t.classList.contains('tn-dt')) t.classList.toggle('is-empty', !t.value);
       clearOne(name);
@@ -378,6 +411,18 @@
     }
     el.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input,textarea')) onValue(e.target); });
     el.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('select,input')) onValue(e.target); });
+    /* Telegram's keyboard may reduce the stable viewport after focus. Keep
+     * the active field above our fixed fallback Lưu bar, not behind it. */
+    el.addEventListener('focusin', function (e) {
+      var target = e.target;
+      if (!target || !target.matches || !target.matches('input,textarea,select')) return;
+      setTimeout(function () {
+        var save = el.querySelector('.actionbar__btn--main');
+        if (!save || !target.getBoundingClientRect) return;
+        var inputBox = target.getBoundingClientRect(), saveBox = save.getBoundingClientRect();
+        if (inputBox.bottom > saveBox.top) root.scrollBy(0, inputBox.bottom - saveBox.top + 12);
+      }, 0);
+    });
     el.addEventListener('click', function (e) {
       var t = e.target;
       var chip = t.closest && t.closest('[data-chips] button');
@@ -404,7 +449,7 @@
       if (acc) {
         var n = acc.getAttribute('data-accept'), val = acc.getAttribute('data-val');
         values[n] = val;
-        var inp = el.querySelector('[name="' + n + '"]'); if (inp) inp.value = val;
+        var inp = el.querySelector('[name="' + n + '"]'); if (inp) inp.value = moneyFormat(val);
         var hh = el.querySelector('[data-hint="' + n + '"]'), tx = moneyHint(val); if (hh) { hh.textContent = tx; hh.hidden = !tx; }
         clearOne(n); PF.haptic.tap(); updateDirty(); return;
       }
@@ -456,7 +501,8 @@
       chrome: chrome, labels: labels,
       bannerEl: bannerEl, clearBanner: clearBanner,
       /** Đặt giá trị một ô từ mã (vd chọn hồ sơ khách ở hộp client_match) rồi vẽ lại bộ chọn. */
-      set: function (n, v) { values[n] = v; clearOne(n); paintPickers(); paintChosen(); updateDirty(); }
+      set: function (n, v) { values[n] = v; clearOne(n); paintPickers(); paintChosen(); updateDirty(); },
+      refreshChrome: chrome
     };
 
     /* ---------- khởi động ---------- */
@@ -470,7 +516,7 @@
 
     return {
       buttons: function () {
-        if (mode === 'form') return { main: { text: cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length), loading: busy } };
+        if (mode === 'form') return { main: { text: cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length && !(cfg.extraChanged && cfg.extraChanged())) || (cfg.mainDisabled && cfg.mainDisabled()), loading: busy } };
         if (mode === 'done') return cfg.doneButtons ? cfg.doneButtons(result, api) : {};
         return {};
       },
@@ -541,5 +587,5 @@
     return { destroy: function () { host.onclick = null; host.innerHTML = ''; } };
   }
 
-  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv, reasonText: reasonText };
+  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, moneyFormat: moneyFormat, moneyFormatInput: moneyFormatInput, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv, reasonText: reasonText };
 })(window);

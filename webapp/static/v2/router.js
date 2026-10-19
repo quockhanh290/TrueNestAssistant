@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
   var doc = root.document, PF = root.TrueNestPlatform;
-  var routes = [], stack = [], host = null;
+  var routes = [], stack = [], host = null, swipePreview = null;
 
   function compile(pattern) {
     var keys = [];
@@ -58,8 +58,11 @@
   }
 
   /* ---------- nút thay trong nội dung khi không có nút gốc của Telegram ---------- */
-  function paintFallback(entry, native, spec) {
+  function paintFallback(entry, spec) {
     Array.prototype.slice.call(entry.el.querySelectorAll('[data-chrome]')).forEach(function (n) { n.parentNode.removeChild(n); });
+    entry.el.className = entry.el.className.replace(/\s?view--has-actionbar\b/g, '');
+    if (entry.el.style.removeProperty) entry.el.style.removeProperty('--actionbar-h');
+    else delete entry.el.style.actionbarH;
     var isHub = entry.path === '/';
     var needBack = !isHub || stack.length > 1;
     if (needBack && !PF.hasNativeBack()) {
@@ -71,19 +74,25 @@
       entry.el.insertBefore(crumb, header ? header.nextSibling : entry.el.firstChild);
     }
     var items = [];
-    if (spec.secondary && !native.secondary) items.push(['secondary', spec.secondary]);
-    if (spec.main && !native.main) items.push(['main', spec.main]);
+    if (spec.secondary) items.push(['secondary', spec.secondary]);
+    if (spec.main) items.push(['main', spec.main]);
     if (items.length) {
       var bar = doc.createElement('div');
       bar.className = 'actionbar'; bar.setAttribute('data-chrome', '');
       items.forEach(function (it) {
         var b = doc.createElement('button');
-        b.type = 'button'; b.className = 'btn' + (it[0] === 'main' ? ' btn--primary' : '');
-        b.textContent = it[1].text; b.disabled = !!it[1].disabled;
-        b.addEventListener('click', function () { if (!b.disabled) it[1].onClick(); });
+        b.type = 'button'; b.className = 'btn actionbar__btn actionbar__btn--' + it[0] + (it[1].loading ? ' is-loading' : '');
+        b.textContent = it[1].text; b.disabled = !!it[1].disabled || !!it[1].loading;
+        b.setAttribute('aria-busy', it[1].loading ? 'true' : 'false');
+        b.addEventListener('click', function () { if (!b.disabled) { PF.haptic.tap(); if (it[1].onClick) it[1].onClick(); } });
         bar.appendChild(b);
       });
       entry.el.appendChild(bar);
+      entry.el.className += ' view--has-actionbar';
+      /* offsetHeight includes the actual safe-area padding: content always
+         leaves exactly this much space, including on iPhone. */
+      if (entry.el.style.setProperty) entry.el.style.setProperty('--actionbar-h', bar.offsetHeight + 'px');
+      else entry.el.style.actionbarH = bar.offsetHeight + 'px';
     }
   }
 
@@ -92,11 +101,25 @@
     var hub = e.path === '/' && stack.length === 1;
     PF.setBack(hub ? null : function () { App.back(); });
     var spec = (e.page && e.page.buttons && e.page.buttons()) || {};
-    var native = PF.setButtons(spec);
-    paintFallback(e, native, spec);
+    PF.setButtons(spec);
+    paintFallback(e, spec);
+  }
+  function restoreSwipePreview() {
+    if (!swipePreview) return;
+    swipePreview.el.style.cssText = swipePreview.style;
+    toggleClass(swipePreview.el, 'view--swipe-preview', false);
+    swipePreview.el.hidden = swipePreview.hidden;
+    swipePreview = null;
+  }
+  function toggleClass(el, name, on) {
+    if (el.classList) { el.classList[on ? 'add' : 'remove'](name); return; }
+    var words = String(el.className || '').split(/\s+/).filter(function (word) { return word && word !== name; });
+    if (on) words.push(name);
+    el.className = words.join(' ');
   }
 
   function show() {
+    restoreSwipePreview();
     var e = top();
     stack.forEach(function (s) { s.el.hidden = s !== e; });
     chrome();
@@ -137,6 +160,16 @@
   }
   function installEdgeSwipe() {
     var start = null, active = false;
+    function showPrevious(entry) {
+      var i = stack.indexOf(entry), previous = i > 0 ? stack[i - 1] : null;
+      if (!previous) return;
+      swipePreview = { el: previous.el, hidden: previous.el.hidden, style: previous.el.style.cssText };
+      /* Fixed positioning puts the saved page behind the moving one without
+         adding it back into document flow or sharing the current scroll. */
+      previous.el.style.cssText = swipePreview.style + ';position:fixed;left:0;right:0;top:' + -(previous.scrollY || 0) + 'px;z-index:1;pointer-events:none;';
+      toggleClass(previous.el, 'view--swipe-preview', true);
+      previous.el.hidden = false;
+    }
     function blocked(target) { return !top() || top().path === '/' || doc.querySelector('.scrim, .tn-viewer') || isHorizontalScroller(target); }
     host.addEventListener('touchstart', function (ev) {
       var t = ev.touches && ev.touches[0];
@@ -149,7 +182,10 @@
       var dx = t.clientX - start.x, dy = t.clientY - start.y;
       if (!active && (dx <= 0 || Math.abs(dx) < Math.abs(dy) * 2)) { if (Math.abs(dy) > 8) start = null; return; }
       if (dx > 0 && Math.abs(dx) >= Math.abs(dy) * 2) {
+        if (!active) showPrevious(start.entry);
         active = true;
+        toggleClass(start.entry.el, 'view--swiping', true);
+        if (swipePreview) swipePreview.el.style.setProperty('--swipe-dim', String(Math.max(.04, .20 - Math.min(dx, 120) / 750)));
         start.entry.el.style.transform = 'translateX(' + Math.min(dx, 120) + 'px)';
         start.entry.el.style.transition = 'none';
       }
@@ -159,9 +195,15 @@
       var t = ev.changedTouches && ev.changedTouches[0], dx = t ? t.clientX - start.x : 0;
       var entry = start.entry, commit = active && dx >= 60;
       start = null;
-      entry.el.style.transition = 'transform var(--motion) ease-out'; entry.el.style.transform = '';
-      if (commit) { PF.haptic.select(); App.back(); }
-      setTimeout(function () { entry.el.style.transition = ''; }, 180);
+      entry.el.style.transition = 'transform var(--motion) ease-out';
+      if (commit) {
+        entry.el.style.transform = 'translateX(100%)';
+        PF.haptic.select();
+        root.setTimeout(function () { toggleClass(entry.el, 'view--swiping', false); App.back(); entry.el.style.transition = ''; }, 180);
+      } else {
+        entry.el.style.transform = '';
+        root.setTimeout(function () { toggleClass(entry.el, 'view--swiping', false); restoreSwipePreview(); entry.el.style.transition = ''; }, 180);
+      }
     }
     host.addEventListener('touchend', finish, { passive: true });
     host.addEventListener('touchcancel', finish, { passive: true });

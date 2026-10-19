@@ -136,30 +136,23 @@
   }
   function hasNativeBack() { return since('6.1') && !!(tg() && tg().BackButton); }
 
-  function applyButton(kind, spec) {
+  function hideButton(kind) {
     var t = tg(); if (!t) return false;
     var need = kind === 'main' ? '6.0' : '7.10';
     var btn = kind === 'main' ? t.MainButton : t.SecondaryButton;
     if (!since(need) || !btn) return false;
     if (cur[kind]) safe(function () { btn.offClick(cur[kind]); });
     cur[kind] = null;
-    if (!spec) { safe(function () { btn.hide(); }); return true; }
-    var params = { text: spec.text, is_visible: true, is_active: !spec.disabled };
-    if (kind === 'secondary') params.position = 'left';
-    safe(function () { btn.setParams(params); });
-    cur[kind] = spec.onClick;
-    safe(function () { btn.onClick(spec.onClick); });
-    if (spec.loading) safe(function () { btn.showProgress(false); }); else safe(function () { btn.hideProgress(); });
+    safe(function () { btn.hideProgress(); });
+    safe(function () { btn.hide(); });
     return true;
   }
   /** spec = { main: {text,onClick,disabled,loading}, secondary: {...} } (mỗi khoá có thể thiếu = ẩn nút).
    *  Trả { main: bool, secondary: bool }: true = đã dùng nút gốc, false = giao diện phải vẽ nút thay trong nội dung. */
   function setButtons(spec) {
-    spec = spec || {};
-    return {
-      main: spec.main ? applyButton('main', spec.main) : (applyButton('main', null), false),
-      secondary: spec.secondary ? applyButton('secondary', spec.secondary) : (applyButton('secondary', null), false)
-    };
+    hideButton('main');
+    hideButton('secondary');
+    return { main: false, secondary: false };
   }
   /** SettingsButton (7.0): một nút, dẫn tới Hồ sơ. Luôn có dòng Hồ sơ trong nội dung nên không cần đường lùi. */
   function setSettings(handler) {
