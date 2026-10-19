@@ -222,6 +222,9 @@ def _shape_ok(key):
 
 def _district_name(value):
     key = _norm(value).strip()
+    # User input often says "Quận X, Đà Nẵng".  It is a district, never a ward.
+    key = re.sub(r"^(quan|huyen)\s+", "", key)
+    key = re.sub(r",?\s*(da nang|thanh pho da nang)$", "", key).strip()
     for name in OLD_DISTRICTS:
         if _norm(name) == key:
             return name
