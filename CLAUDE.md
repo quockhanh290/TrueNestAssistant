@@ -45,11 +45,16 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
      Trang chính gồm phần "Hôm nay", vài lối tắt, và các mục dạng dòng có mũi tên `›`.
    - Màn con dùng BackButton, luôn ẩn ở trang chính. Không tự vẽ nút Quay lại/Đóng khi chạy
      trong Telegram (bỏ khỏi mã, không chỉ ẩn).
-   - MainButton cho đúng **một** hành động chính của trang chi tiết/form (động từ + đối tượng).
-     Trang chính và trang danh sách không dùng MainButton; nút thêm đặt trong nội dung.
-   - SecondaryButton và SettingsButton phải qua `isVersionAtLeast`, thiếu thì có nút thay trong
+   - Hành động chính của trang chi tiết/form (đúng **một**, động từ + đối tượng) là **nút đáy tự
+     vẽ** (chủ dự án quyết 19/10/2026, thay MainButton/SecondaryButton của Telegram vì Telegram vẽ
+     nút gốc bằng phông hệ thống, không đổi được): phông Be Vietnam Pro, màu nút và màu chữ nút
+     của palette, tối đa 2 nút (chính + phụ), ghim đáy theo `viewportStableHeight` và chừa
+     `--tg-safe-area-inset-bottom` + `--tg-content-safe-area-inset-bottom`, nội dung trang chừa
+     chỗ để không bị nút che. Trang chính và trang danh sách không có nút đáy; nút thêm đặt trong
      nội dung.
-   - Không có thanh đáy tự vẽ nào (kể cả nút nổi/FAB).
+   - SettingsButton phải qua `isVersionAtLeast`, thiếu thì có nút thay trong nội dung.
+   - Không có thanh tab dưới hay nút nổi/FAB tự vẽ; ngoài nút đáy hành động chính ở trên thì
+     không có thanh đáy nào khác.
    - Mọi hành động thường dùng đạt được trong **≤ 2 chạm** từ trang chính; thêm màn mới thì
      cập nhật bản đồ trang trong `docs/design/`.
 4. **Mọi tính năng Telegram mới** phải kiểm `isVersionAtLeast` và có đường lùi.
@@ -111,7 +116,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 - Chụp ảnh khổ 390px cả bốn trạng thái, đặt cạnh `UI/Main.dc.html`.
 - Mở trong Telegram thật (ít nhất một máy iOS hoặc Android) trước khi báo xong.
 - Cập nhật bản đồ trang; đếm chạm từ trang chính tới mọi hành động thường dùng: không cái nào > 2.
-- Không còn thanh tab dưới hay nút nổi tự vẽ trong tệp giao diện.
+- Không còn thanh tab dưới hay nút nổi tự vẽ trong tệp giao diện; nút đáy hành động chính
+  không bị bàn phím che và không che nội dung cuối trang (chụp 390px có bàn phím mở).
 - Ảnh 390px khung đầu tiên của mỗi màn: thấy được câu trả lời cho câu hỏi chính của màn mà
   không cuộn; màu ngoài theme chỉ thuộc bộ trạng thái hoặc bộ 6 màu nhấn.
 
