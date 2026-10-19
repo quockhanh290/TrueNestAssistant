@@ -9,8 +9,9 @@ trang chia sẻ cho khách, mẫu mới trong `UI/`) phải tuân thủ
 Chuẩn thiết kế (chủ dự án quyết 17/10/2026): **khung như mini app BotFather, nội dung trang
 làm đầy đủ.**
 - **Khung** (theo BotFather): màu nền/chữ/nút lấy từ theme Telegram của người dùng
-  (`--tg-theme-*`, có dự phòng sáng/tối xanh Telegram); phông hệ thống (SF Pro / Roboto /
-  Segoe UI), không phông tuỳ biến, số dùng `tabular-nums`; thanh đầu và nút gốc do Telegram vẽ;
+  (`--tg-theme-*`, có dự phòng sáng/tối xanh Telegram); phông **Be Vietnam Pro tự lưu** trong
+  `webapp/static/v2/fonts/` (chủ dự án quyết 18/10/2026, thay luật phông hệ thống của 17/10),
+  phông hệ thống chỉ làm dự phòng, số dùng `tabular-nums`; thanh đầu và nút gốc do Telegram vẽ;
   trang chính và Cài đặt là danh sách gom nhóm bo góc, dòng có icon + `›`; nút đặc màu nút của
   theme, nút nguy hiểm màu destructive của theme.
 - **Nội dung từng trang làm đầy đủ**, không rút gọn thành danh sách cài đặt: thẻ căn có ảnh (bố
@@ -22,8 +23,8 @@ làm đầy đủ.**
   thái (còn trống, đã thuê, gấp...) và **bộ 6 màu nhấn** kiểu trang Cài đặt Telegram (xanh dương,
   cam, tím, đỏ, xanh lá, xanh ngọc) cho icon nền màu, biểu đồ, ảnh đại diện. Không màu nào khác.
 - Tệp token của v2 là nơi duy nhất ánh xạ các màu này (hiện là `webapp/static/v2/tokens.css`,
-  gộp về `tokens.css` khi bỏ trang cũ). `UI/Main.dc.html` chỉ dùng để tham khảo bố cục thẻ căn,
-  không còn là chuẩn màu/phông.
+  gộp về `tokens.css` khi bỏ trang cũ). `UI/Main.dc.html` chỉ dùng để tham khảo bố cục thẻ căn
+  và phông, không còn là chuẩn màu.
 Điều hướng theo `docs/design/navigation-2026-10-17.md` (chủ dự án duyệt 17/10/2026). Tài liệu
 này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục 0 ý 4, 1.3, 2.1, 2.5).
 `stitch_ui/DESIGN.md` đã lỗi thời (mâu thuẫn phông chữ với mẫu mới), không dùng làm chuẩn.
@@ -62,7 +63,9 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
    - Lớp giao diện không gọi `fetch` trực tiếp.
 
    Trang mới không được tự viết hàm `apiUrl`/`fetch` riêng.
-9. **Không bật toàn màn hình** (`requestFullscreen`) cho các màn quản lý.
+9. **Toàn màn hình cho cả app** (chủ dự án quyết 18/10/2026, thay luật cũ "không bật"):
+   `requestFullscreen` khi `isVersionAtLeast('8.0')`, máy cũ chỉ `expand()`; nội dung luôn chừa
+   `--tg-safe-area-inset-*` + `--tg-content-safe-area-inset-*` để không nằm dưới nút của Telegram.
 10. **Rung (haptics):**
     - `selectionChanged` khi đổi tab hoặc đổi lựa chọn;
     - `impactOccurred` khi chạm nút;
@@ -78,7 +81,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 13. **Mỗi màn mới phải có đủ bốn trạng thái:** đang tải, rỗng, lỗi mạng, hết phiên (401).
 14. **Chia sẻ căn cho khách:** `savePreparedInlineMessage` (máy chủ) + `shareMessage` (app),
     đích là trang công khai `/s/<token>`.
-15. **Phông hệ thống, ảnh tự lưu**, không nạp Google Fonts hay CDN nào ngoài `telegram-web-app.js`.
+15. **Phông Be Vietnam Pro tự lưu (woff2 + OFL.txt trong `v2/fonts/`), ảnh tự lưu**, không nạp
+    Google Fonts hay CDN nào ngoài `telegram-web-app.js`.
 16. **Mỗi trang có đường dẫn URL** (`/v2/...`) và, nếu mở trực tiếp được, một mã `startapp`
     ngắn chỉ gồm chữ thường, số, gạch dưới. Router không đọc `window.Telegram`/`location` ngoài
     lớp bọc nền tảng. `start_param` chỉ để chọn màn mở; quyền kiểm ở máy chủ.

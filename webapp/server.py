@@ -87,8 +87,10 @@ MIME = {
     ".webp": "image/webp",
     ".woff2": "font/woff2",
     ".woff": "font/woff",
+    ".txt": "text/plain; charset=utf-8",
     ".ico": "image/x-icon",
 }
+FONT_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
 
 def validate_init_data(init_data, bot_token):
@@ -674,8 +676,11 @@ class Handler(BaseHTTPRequestHandler):
         if not inside or not os.path.isfile(full):
             return self._json(404, {"error": "not_found"})
         ext = os.path.splitext(full)[1].lower()
+        headers = None
+        if name.replace("\\", "/").startswith("v2/fonts/") and ext == ".woff2":
+            headers = {"Cache-Control": FONT_CACHE_CONTROL}
         with open(full, "rb") as f:
-            self._send(200, f.read(), MIME.get(ext, "application/octet-stream"))
+            self._send(200, f.read(), MIME.get(ext, "application/octet-stream"), headers)
 
     def _media(self, name):
         """Serve a generated local photo without allowing path traversal."""

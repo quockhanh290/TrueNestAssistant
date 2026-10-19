@@ -161,19 +161,37 @@ def _insight_badge(insight):
 
 
 PAGE_CSS = """
+/* vietnamese */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+/* latin-ext */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* latin */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* vietnamese */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:500; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-500-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+/* latin-ext */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:500; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-500-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* latin */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:500; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-500-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* vietnamese */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:600; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-600-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+/* latin-ext */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:600; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-600-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* latin */
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:600; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-600-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root{--bg:#f7f8fa;--card:#fff;--text:#1a2332;--muted:#6b7686;--accent:#0d9488;--accent-d:#0b7d74;--line:#e8ecf1}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+body{font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
 .wrap{max-width:520px;margin:0 auto;padding:0 0 40px}
 .brand{background:#fff;border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
 .brand .logo{font-size:24px}
-.brand .name{font-weight:800;font-size:18px}
+.brand .name{font-weight:600;font-size:18px}
 .brand .tag{font-size:11px;color:var(--muted)}
 .hero{padding:22px 20px 6px}
 .hero h1{font-size:20px;margin-bottom:4px}
 .hero .sub{color:var(--muted);font-size:13px}
 .broker{background:#fff;border:1px solid var(--line);border-radius:14px;margin:14px 20px;padding:14px 16px;display:flex;align-items:center;gap:12px}
-.broker .avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
+.broker .avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:18px;flex:none}
 .broker .who{font-size:14px}
 .broker .who b{display:block;font-size:15px}
 .broker .who a{color:var(--accent);text-decoration:none;font-weight:600}
@@ -182,7 +200,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .photo-ph{display:flex;align-items:center;justify-content:center;font-size:48px}
 .card-body{padding:16px}
 .card-body h2{font-size:17px;margin-bottom:6px}
-.price{font-size:22px;font-weight:800;color:var(--accent-d)}
+.price{font-size:22px;font-weight:600;color:var(--accent-d)}
 .price span{font-size:13px;font-weight:400;color:var(--muted)}
 .specs{font-size:13px;color:var(--muted);margin-top:4px}
 .addr{font-size:13px;color:var(--muted);margin-top:2px}
@@ -192,12 +210,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .insight-fair{background:#eff6ff;border:1px solid #bfdbfe}
 .insight-high{background:#fff7ed;border:1px solid #fed7aa}
 .insight-na{background:#f3f4f6;border:1px solid var(--line);color:var(--muted)}
-.book-btn{width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.book-btn{width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 .book-btn:active{background:var(--accent-d)}
 .book-form{display:none;margin-top:10px}
 .book-form.open{display:block}
 .book-form input,.book-form textarea{width:100%;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
-.book-form button{width:100%;padding:11px;border:none;border-radius:8px;background:#1a2332;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.book-form button{width:100%;padding:11px;border:none;border-radius:8px;background:#1a2332;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
 .form-msg{font-size:13px;margin-top:6px;min-height:18px}
 .form-msg.ok{color:#0d9488}
 .form-msg.err{color:#dc2626}
@@ -208,7 +226,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .report-box label{display:block;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line);cursor:pointer}
 .report-box label input{margin-right:8px}
 .report-actions{display:flex;gap:8px;margin-top:16px}
-.report-actions button{flex:1;padding:11px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.report-actions button{flex:1;padding:11px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
 .report-actions button.cancel{background:#f1f3f5;color:var(--text)}
 .footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 20px}
 .footer b{color:var(--text)}
