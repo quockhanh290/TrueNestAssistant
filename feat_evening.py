@@ -13,7 +13,7 @@ import db
 import feat_clients
 import feat_listings
 import feat_viewings
-from utils import MENU_KB, get_pronoun
+from utils import menu_button_keyboard, get_pronoun
 
 log = logging.getLogger("linh")
 
@@ -41,7 +41,7 @@ async def eve_now(update, ctx):
     items = db.list_checklist(uid)
     if not items:
         await q.edit_message_text(
-            "Hết việc rồi, đi ngủ thôi 😴", reply_markup=MENU_KB)
+            "Hết việc rồi, đi ngủ thôi 😴", reply_markup=menu_button_keyboard())
         return
     lines = ["Việc nào trước ạ? (bấm theo thứ tự)"]
     kb = []
@@ -65,7 +65,7 @@ async def eve_later(update, ctx):
     n = len(db.list_checklist(q.from_user.id))
     await q.edit_message_text(
         f"Ok, {n} việc này mai 8h em nhắc lại nhé 😴",
-        reply_markup=MENU_KB)
+        reply_markup=menu_button_keyboard())
 
 
 async def eve_done(update, ctx):
@@ -77,7 +77,7 @@ async def eve_done(update, ctx):
     db.clear_checklist(uid)
     await q.edit_message_text(
         f"Ngủ ngon {pn}! Mai 8h em nhắc tiếp 😴",
-        reply_markup=MENU_KB)
+        reply_markup=menu_button_keyboard())
 
 
 async def eve_go(update, ctx):
@@ -95,7 +95,7 @@ async def eve_go(update, ctx):
         l = db.get_listing(ref)
         if not l or l.get("broker_id") != uid:
             await q.edit_message_text("Tin này không còn nữa.",
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
             return
         await feat_listings._prompt_edit_field(q, ref, "price_vnd",
                                                "0", "s:a", ctx)
@@ -103,7 +103,7 @@ async def eve_go(update, ctx):
         c = db.get_client(ref)
         if not c or c.get("broker_id") != uid:
             await q.edit_message_text("Khách này không còn nữa.",
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
             return
         await feat_clients.show_client_detail(update, ctx,
                                               client_id=ref)

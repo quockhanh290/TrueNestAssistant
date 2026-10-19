@@ -18,7 +18,7 @@ import db
 import db.gate as gate
 import db.brokers as brokers
 from db import vntime
-from utils import MENU_KB, get_pronoun, natural_delay
+from utils import menu_button_keyboard, get_pronoun, natural_delay
 
 TIER_LABEL = {"free": "Free", "pro": "Pro 💎", "max": "Max 💎💎"}
 # Labels built from the one price table in db (also used to convert the
@@ -158,7 +158,7 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     tier = parts[2] if len(parts) > 2 else ctx.user_data.get("wanted_tier")
     refusal = brokers.premium_request_refusal(uid, tier)
     if refusal:
-        await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+        await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
     rid = db.create_premium_request(uid, tier_requested=tier)
     # notify admin
@@ -183,7 +183,7 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         f"Em đã ghi nhận rồi ạ ✅\n\n"
         f"Gói <b>{TIER_LABEL.get(tier)}</b> sẽ được kích hoạt ngay sau khi"
         f" em xác nhận chuyển khoản. {pn.capitalize()} đợi em chút nhé 😊",
-        parse_mode="HTML", reply_markup=MENU_KB)
+        parse_mode="HTML", reply_markup=menu_button_keyboard())
 
 
 async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

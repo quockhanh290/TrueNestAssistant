@@ -15,7 +15,7 @@ import parser as listing_parser
 from normalize import normalize_phone
 
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -95,7 +95,7 @@ async def tpl_use(update, ctx):
         uid, None if client_id == "-" else client_id)
     template = templates_core.find(uid, key)
     if not template:
-        await q.edit_message_text("Mẫu này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Mẫu này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     label, content = template["name"], template["content"]
     can_delete = not template["builtin"]
@@ -127,7 +127,7 @@ async def _handle_add_template(update, ctx, at, text):
     t = text.strip()
     if t.lower() in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("adding_template", None)
-        await update.message.reply_text("Đã hủy ạ.", reply_markup=MENU_KB)
+        await update.message.reply_text("Đã hủy ạ.", reply_markup=menu_button_keyboard())
         return
     if at["step"] == "name":
         errors = [reason for field, reason in templates_core.validate(t, "x", 0)
@@ -150,7 +150,7 @@ async def _handle_add_template(update, ctx, at, text):
     db.create_template(uid, at["name"], t)
     ctx.user_data.pop("adding_template", None)
     await update.message.reply_text(f"Đã lưu mẫu “{at['name']}” ✓",
-                                    reply_markup=MENU_KB)
+                                    reply_markup=menu_button_keyboard())
 
 
 async def tpl_delete(update, ctx):

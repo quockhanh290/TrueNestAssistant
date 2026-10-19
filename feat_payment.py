@@ -66,7 +66,7 @@ from telegram.ext import ContextTypes
 import config
 import db
 from db import vntime
-from utils import MENU_KB, fmt_price, get_pronoun
+from utils import menu_button_keyboard, fmt_price, get_pronoun
 
 log = logging.getLogger("linh")
 
@@ -140,7 +140,7 @@ async def receipt_yes_cb(update, ctx):
     if not debts:
         await q.edit_message_text(
             "Anh không còn công nợ nào. Ảnh này em bỏ qua nhé 😊",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return
     deal = debts[0]  # oldest unpaid deal
     await q.edit_message_text("Em đã gửi bill cho admin kiểm tra rồi nhé ⏳")
@@ -154,7 +154,7 @@ async def receipt_no_cb(update, ctx):
     uid = q.from_user.id
     pend = ctx.user_data.pop("receipt_pending", None)
     if not pend:
-        await q.edit_message_text("Ok ạ.", reply_markup=MENU_KB)
+        await q.edit_message_text("Ok ạ.", reply_markup=menu_button_keyboard())
         return
     # Re-run the normal single-photo path with the stashed file_id.
     from feat_intake import _handle_single_photo  # lazy: avoid cycle
@@ -174,7 +174,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
                 chat_id=broker_id,
                 text="Em chưa gửi được bill cho admin (chưa cấu hình)."
                      " Anh liên hệ trực tiếp nhé.",
-                reply_markup=MENU_KB)
+                reply_markup=menu_button_keyboard())
         except Exception:
             pass
         return
@@ -208,7 +208,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
             await ctx.bot.send_message(
                 chat_id=broker_id,
                 text="Em chưa gửi được bill. Anh thử up lại giúp em nhé.",
-                reply_markup=MENU_KB)
+                reply_markup=menu_button_keyboard())
         except Exception:
             pass
 
@@ -239,7 +239,7 @@ async def pay_confirm_cb(update, ctx):
             chat_id=deal["broker_id"],
             text=(f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\n"
                   f"Công nợ đã được xóa. Anh tiếp tục nhé 🎉"),
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
     except Exception as e:
         log.warning("notify broker paid failed: %s", e)
 
@@ -267,6 +267,6 @@ async def pay_reject_cb(update, ctx):
             text=(f"{pn.capitalize()} kiểm tra lại giúp em nhé,"
                   f" em chưa thấy tiền về 😅\n"
                   f"Anh up lại bill giúp em 📸"),
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
     except Exception as e:
         log.warning("notify broker reject failed: %s", e)

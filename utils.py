@@ -31,6 +31,13 @@ def webapp_url(path="/", **params):
     return f"{url}?{urlencode(params)}"
 
 
+def menu_button_keyboard():
+    """Return the one-button shortcut to the current main menu."""
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton("☰ Menu", callback_data="menu:home"),
+    ]])
+
+
 MENU_KB = InlineKeyboardMarkup([
     [InlineKeyboardButton("📝 Nhập căn cho thuê mới", callback_data="menu:new")],
     [InlineKeyboardButton("🏠 Quản lý căn",

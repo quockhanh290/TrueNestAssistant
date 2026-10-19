@@ -21,7 +21,7 @@ import parser as listing_parser
 from normalize import normalize_phone
 
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -176,7 +176,7 @@ async def deal_edit_card(update, ctx):
     deal_id = q.data[len("deal:ed:"):]
     preview = write_core.preview_deal_edit(uid, deal_id, "notes", "")
     if not preview["ok"]:
-        await _edit_or_reply(q, _deal_refusal(preview["kind"]), MENU_KB)
+        await _edit_or_reply(q, _deal_refusal(preview["kind"]), menu_button_keyboard())
         return
     deal = preview["deal"]
     text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(uid, deal)}\n"
@@ -203,7 +203,7 @@ async def deal_edit_field(update, ctx):
     _, code, deal_id = q.data.split(":", 2)
     field = _edit_field_from_callback(code)
     if not field or db.owner_of("deal", deal_id) != uid:
-        await _edit_or_reply(q, _NOT_FOUND, MENU_KB)
+        await _edit_or_reply(q, _NOT_FOUND, menu_button_keyboard())
         return
     ctx.user_data["editing_deal"] = {"deal_id": deal_id, "field": field}
     prompt = {"commission_vnd": "Nhập số hoa hồng mới (vd: 15tr5):",
@@ -226,7 +226,7 @@ async def _handle_edit_deal(update, ctx, state, text):
         return True
     if not result["ok"]:
         ctx.user_data.pop("editing_deal", None)
-        await update.message.reply_text(_deal_refusal(result["kind"]), reply_markup=MENU_KB)
+        await update.message.reply_text(_deal_refusal(result["kind"]), reply_markup=menu_button_keyboard())
         return True
     deal, value, field = result["deal"], result["value"], result["field"]
     ctx.user_data["editing_deal"] = {"deal_id": deal["id"], "field": field, "value": value}
@@ -260,16 +260,16 @@ async def deal_save_edit(update, ctx):
     await q.answer()
     state = ctx.user_data.pop("editing_deal", None)
     if not state or "value" not in state:
-        await _edit_or_reply(q, "Thay đổi này đã hết hạn.", MENU_KB)
+        await _edit_or_reply(q, "Thay đổi này đã hết hạn.", menu_button_keyboard())
         return
     try:
         result = write_core.save_deal_edit(uid, state["deal_id"], uid, "bot",
                                            state["field"], state["value"])
     except db.DealConflictError as exc:
-        await _edit_or_reply(q, _deal_refusal(exc.code), MENU_KB)
+        await _edit_or_reply(q, _deal_refusal(exc.code), menu_button_keyboard())
         return
     if not result["ok"]:
-        await _edit_or_reply(q, _deal_refusal(result["kind"]), MENU_KB)
+        await _edit_or_reply(q, _deal_refusal(result["kind"]), menu_button_keyboard())
         return
     if state["field"] == "commission_vnd" and result["changed"]:
         rows = db.audit_for_admin(0, uid)
@@ -284,7 +284,7 @@ async def deal_delete_ask(update, ctx):
     deal_id = q.data[len("deal:del:"):]
     result = write_core.preview_deal_edit(uid, deal_id, "notes", "")
     if not result["ok"]:
-        await _edit_or_reply(q, _deal_refusal(result["kind"]), MENU_KB)
+        await _edit_or_reply(q, _deal_refusal(result["kind"]), menu_button_keyboard())
         return
     deal = result["deal"]
     import feat_payment
@@ -302,10 +302,10 @@ async def deal_delete_confirm(update, ctx):
     try:
         result = write_core.cancel_deal_with_client_status(uid, deal_id, uid, "bot")
     except db.DealConflictError as exc:
-        await _edit_or_reply(q, _deal_refusal(exc.code), MENU_KB)
+        await _edit_or_reply(q, _deal_refusal(exc.code), menu_button_keyboard())
         return
     if not result["ok"]:
-        await _edit_or_reply(q, _deal_refusal(result["kind"]), MENU_KB)
+        await _edit_or_reply(q, _deal_refusal(result["kind"]), menu_button_keyboard())
         return
     rows = db.audit_for_admin(0, uid)
     await _notify_admin_from_audit(ctx, next(r for r in rows if r["deal_id"] == deal_id and r["action"] == "delete"))
@@ -326,7 +326,7 @@ async def deal_client_status_after_delete(update, ctx):
     _, _, client_id, status = q.data.split(":", 3)
     client = db.get_client(client_id, broker_id=uid)
     if not client:
-        await _edit_or_reply(q, _NOT_FOUND, MENU_KB)
+        await _edit_or_reply(q, _NOT_FOUND, menu_button_keyboard())
         return
     if status in ("negotiating", "deposited"):
         db.update_client(client_id, broker_id=uid, status=status)
@@ -358,7 +358,7 @@ async def deal_new(update, ctx):
             await q.edit_message_text(
                 f"{pn.capitalize()} chưa có khách ở trạng thái đàm phán/cọc/thuê "
                 f"để nhập deal. Thêm khách trước nhé!",
-                reply_markup=MENU_KB)
+                reply_markup=menu_button_keyboard())
             return
         kb = [[InlineKeyboardButton(
             f"👤 {c.get('name') or '(chưa có tên)'}",
@@ -411,7 +411,7 @@ async def deal_pick(update, ctx):
         return
     if not l or not deal_rules.usable_listing(uid, listing_id):
         await q.edit_message_text("Thông tin deal không còn hợp lệ.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
 
@@ -455,11 +455,11 @@ async def deal_pick_listing(update, ctx):
     if not c:
         if not dn:
             await q.edit_message_text("Thông tin deal không còn hợp lệ.",
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
         return
     if listing_id != "none" and (not l or not deal_rules.usable_listing(uid, listing_id)):
         await q.edit_message_text("Thông tin deal không còn hợp lệ.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
 
@@ -512,7 +512,7 @@ async def _handle_add_deal(update, ctx, ad, text):
     if t in ("bỏ qua", "bo qua", "skip", "hủy", "huy", "cancel"):
         ctx.user_data.pop("adding_deal", None)
         await update.message.reply_text("Ok, em không lưu deal này ạ.",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
         return True
     if not _looks_like_amount(text) and not plain_number:
         if len(t) > _AMOUNT_MAX_LEN or "\n" in t:
@@ -564,18 +564,18 @@ async def _handle_add_deal(update, ctx, ad, text):
         ctx.user_data.pop("adding_deal", None)
         await update.message.reply_text(
             result.get("text_vi") or "Thông tin deal không còn hợp lệ.",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return True
     deal_id = result.get("deal_id")
     if not deal_id:
         ctx.user_data.pop("adding_deal", None)
         await update.message.reply_text(
-            "Deal này đã được lưu trước đó rồi ạ.", reply_markup=MENU_KB)
+            "Deal này đã được lưu trước đó rồi ạ.", reply_markup=menu_button_keyboard())
         return True
     ctx.user_data.pop("adding_deal", None)
     await update.message.reply_text(
         f"Đã lưu deal ✓ Hoa hồng {fmt_price(val)} 🎉",
-        reply_markup=MENU_KB)
+        reply_markup=menu_button_keyboard())
     # Ask for the platform fee transfer + receipt photo.
     import feat_payment  # lazy: avoid cycle
     deal = result.get("deal")
@@ -688,7 +688,7 @@ async def deal_skip_auto(update, ctx):
     await q.answer()
     ctx.user_data.pop("adding_deal", None)
     await q.edit_message_text("Ok ạ! Khi nào muốn nhập thì vào 💰 Hoa hồng nhé.",
-                              reply_markup=MENU_KB)
+                              reply_markup=menu_button_keyboard())
 
 
 # ---------------------------------------------------------------- router

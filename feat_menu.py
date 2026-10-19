@@ -1,0 +1,89 @@
+"""The compact bot landing menu, aligned with the v2 hub."""
+import logging
+
+from telegram import (BotCommand, InlineKeyboardButton, InlineKeyboardMarkup,
+                      MenuButtonWebApp, WebAppInfo)
+
+import config
+from db import today
+from utils import webapp_url
+
+
+log = logging.getLogger("linh")
+
+
+def _app_button(label, path):
+    return InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))
+
+
+def main_menu_keyboard():
+    """The five navigation labels and order come from the v2 hub."""
+    return InlineKeyboardMarkup([
+        [_app_button("Dashboard", "/dashboard")],
+        [InlineKeyboardButton("Quản lý căn", callback_data="menu:listings"),
+         InlineKeyboardButton("Quản lý khách", callback_data="menu:clients:menu")],
+        [_app_button("Hồ sơ", "/profile"), _app_button("Cài đặt", "/settings")],
+    ])
+
+
+def listings_menu_keyboard():
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("Nhập căn", callback_data="menu:new"),
+         InlineKeyboardButton("Danh sách căn", callback_data="menu:list:0:s:a")],
+        [_app_button("Mở Quản lý căn", "/listings")],
+    ])
+
+
+def clients_menu_keyboard():
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("Thêm khách", callback_data="clients:new"),
+         InlineKeyboardButton("Danh sách khách", callback_data="menu:clients")],
+        [_app_button("Mở Quản lý khách", "/clients")],
+    ])
+
+
+def built_keyboards():
+    """All keyboards this module can build; kept explicit for the UI gate."""
+    return (main_menu_keyboard(), listings_menu_keyboard(), clients_menu_keyboard())
+
+
+def today_lines(broker_id):
+    """Render the shared hub items without making any selection decision."""
+    items = today.today_items(broker_id)
+    return [f"• {item['label']}" + (f" — {item['sub']}" if item["sub"] else "")
+            for item in items] or ["• Hôm nay chưa có việc cần xử lý."]
+
+
+def menu_text(broker_id):
+    return "Hôm nay\n" + "\n".join(today_lines(broker_id))
+
+
+async def show_listings_menu(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    await q.edit_message_text("Quản lý căn", reply_markup=listings_menu_keyboard())
+
+
+async def show_clients_menu(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    await q.edit_message_text("Quản lý khách", reply_markup=clients_menu_keyboard())
+
+
+async def post_init(application):
+    """Register the compact command list and the persistent Mini App entry."""
+    commands = [
+        BotCommand("start", "Mở trang đầu"),
+        BotCommand("menu", "Mở menu"),
+        BotCommand("thongbao", "Cài đặt thông báo"),
+        BotCommand("help", "Hướng dẫn"),
+    ]
+    try:
+        await application.bot.set_my_commands(commands)
+    except Exception:
+        log.exception("Could not set bot commands")
+    try:
+        await application.bot.set_chat_menu_button(
+            MenuButtonWebApp(text="Menu", web_app=WebAppInfo(url=webapp_url())))
+    except Exception:
+        log.exception("Could not set chat menu button")

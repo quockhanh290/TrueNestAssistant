@@ -20,7 +20,7 @@ from normalize import normalize_phone
 from feat_clients import client_html, require_owned_client
 
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -124,14 +124,14 @@ async def vw_from_listing(update, ctx):
     l = db.get_listing(listing_id)
     if not l or l["broker_id"] != uid:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     ctx.user_data["scheduling"] = {"listing_ids": [listing_id]}
     clients = db.list_clients(uid, limit=10)
     if not clients:
         await q.edit_message_text(
             f"{pn.capitalize()} chưa có khách nào. Thêm khách trước nhé!",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return
     kb = [[InlineKeyboardButton(
         f"👤 {c.get('name') or '(chưa có tên)'}",
@@ -168,7 +168,7 @@ async def vw_pick_date(update, ctx):
     sched = ctx.user_data.get("scheduling")
     if not sched:
         await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, q.from_user.id, sched):
         return
@@ -207,7 +207,7 @@ async def vw_pick_time(update, ctx):
     sched = ctx.user_data.get("scheduling")
     if not sched or not sched.get("date"):
         await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, uid, sched):
         return
@@ -220,7 +220,7 @@ async def vw_pick_time(update, ctx):
         result = write_core.reschedule_viewing(
             uid, sched["reschedule_id"], vntime.to_ts(dt), source="bot")
         await q.edit_message_text(_viewing_result_text(result, "rescheduled"),
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     sched.setdefault("listing_ids", [])
     ctx.user_data["scheduling"] = sched
@@ -295,7 +295,7 @@ async def vw_lpick_toggle(update, ctx, listing_id):
     sched = ctx.user_data.get("scheduling")
     if not sched:
         await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, uid, sched):
         return
@@ -319,7 +319,7 @@ async def vw_lpick_done(update, ctx):
     sched = ctx.user_data.get("scheduling")
     if not sched or not sched.get("date") or not sched.get("time"):
         await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     sched.setdefault("listing_ids", [])
     c = None
@@ -364,7 +364,7 @@ async def vw_lpick_back(update, ctx):
     sched = ctx.user_data.get("scheduling")
     if not sched:
         await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, uid, sched):
         return
@@ -396,7 +396,7 @@ async def vw_confirm(update, ctx):
     sched = ctx.user_data.pop("scheduling", None)
     if not sched or not sched.get("date") or not sched.get("time"):
         await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if sched.get("client_id"):
         c = await require_owned_client(q, ctx, uid, sched["client_id"])
@@ -430,21 +430,21 @@ async def vw_confirm(update, ctx):
     if not result.get("ok"):
         await q.edit_message_text(
             result.get("text_vi") or "Thông tin lịch xem không còn hợp lệ.",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return
     n = len(listing_ids)
     text = f"Đã đặt lịch xem {n} căn ✓" if n else "Đã đặt lịch xem (không gắn căn) ✓"
     if result.get("overlap_warning"):
         text += "\n" + write_core.VIEWING_OVERLAP_TEXT.format(
             n=len(result["overlap_warning"]))
-    await q.edit_message_text(text, reply_markup=MENU_KB)
+    await q.edit_message_text(text, reply_markup=menu_button_keyboard())
 
 
 async def vw_cancel(update, ctx):
     q = update.callback_query
     await q.answer()
     ctx.user_data.pop("scheduling", None)
-    await q.edit_message_text("Đã hủy đặt lịch ạ.", reply_markup=MENU_KB)
+    await q.edit_message_text("Đã hủy đặt lịch ạ.", reply_markup=menu_button_keyboard())
 
 
 async def _viewings_gate(update_or_q, uid, edit):
@@ -492,7 +492,7 @@ def _viewings_list(uid):
     pending_fb = overview["awaiting_feedback"]
     if not items and not pending_fb:
         return (f"{pn.capitalize()} chưa có lịch xem nào sắp tới.",
-                MENU_KB)
+                menu_button_keyboard())
     lines = []
     kb = []
     if items:
@@ -541,31 +541,31 @@ async def vw_delete(update, ctx):
         return
     result = write_core.close_viewing(uid, payload, "cancelled")
     if result.get("ok"):
-        await q.edit_message_text("Đã hủy lịch xem ạ.", reply_markup=MENU_KB)
+        await q.edit_message_text("Đã hủy lịch xem ạ.", reply_markup=menu_button_keyboard())
     else:
         await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT,
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
 
 
 async def _vw_card_action(q, ctx, uid, op, vid):
     if op == "cf":
         result = write_core.confirm_viewing(uid, vid, source="bot")
         await q.edit_message_text(_viewing_result_text(result, "confirmed"),
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
     elif op == "dc":
         result = write_core.decline_viewing(uid, vid, source="bot")
         text = ("Đã từ chối lịch xem ạ." if result.get("ok")
                 else result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT)
-        await q.edit_message_text(text, reply_markup=MENU_KB)
+        await q.edit_message_text(text, reply_markup=menu_button_keyboard())
     elif op == "rs":
         v = db.get_viewing(vid)
         if not v or v.get("broker_id") != uid:
             await q.edit_message_text(write_core.VIEWING_NOT_FOUND_TEXT,
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
             return
         if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
             await q.edit_message_text(write_core.VIEWING_CLOSED_TEXT,
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
             return
         ctx.user_data["scheduling"] = {"reschedule_id": vid}
         await _send_date_picker(q, ctx)
@@ -606,7 +606,7 @@ async def vw_noshow(update, ctx):
     result = write_core.close_viewing(uid, vid, "no_show")
     text = "Đã ghi khách không đến ạ." if result.get("ok") else (
         result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT)
-    await q.edit_message_text(text, reply_markup=MENU_KB)
+    await q.edit_message_text(text, reply_markup=menu_button_keyboard())
 
 
 async def vw_cancelrem(update, ctx):
@@ -617,7 +617,7 @@ async def vw_cancelrem(update, ctx):
     result = write_core.close_viewing(uid, vid, "cancelled")
     text = "Đã hủy lịch xem ạ." if result.get("ok") else (
         result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT)
-    await q.edit_message_text(text, reply_markup=MENU_KB)
+    await q.edit_message_text(text, reply_markup=menu_button_keyboard())
 
 
 async def _begin_feedback(q, ctx, uid, vid):
@@ -625,7 +625,7 @@ async def _begin_feedback(q, ctx, uid, vid):
     v = db.get_viewing(vid)
     if not v or v["broker_id"] != uid:
         await q.edit_message_text("Lịch xem này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if v.get("client_id"):
         c = await require_owned_client(q, ctx, uid, v["client_id"],
@@ -634,7 +634,7 @@ async def _begin_feedback(q, ctx, uid, vid):
             return
     if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
         await q.edit_message_text(write_core.VIEWING_CLOSED_TEXT,
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     lids = v.get("listing_ids") or []
     cname = client_html(v.get("client_name") or "khách")
@@ -673,7 +673,7 @@ async def vw_feedback_cancel(update, ctx):
     await q.answer()
     ctx.user_data.pop("viewing_feedback", None)
     await q.edit_message_text("Ok, để sau nhập cũng được ạ 😊",
-                              reply_markup=MENU_KB)
+                              reply_markup=menu_button_keyboard())
 
 
 async def _handle_viewing_feedback(update, ctx, vf, text):
@@ -685,7 +685,7 @@ async def _handle_viewing_feedback(update, ctx, vf, text):
     if not v or v.get("broker_id") != uid:
         ctx.user_data.pop("viewing_feedback", None)
         await update.message.reply_text("Lịch xem này không còn nữa.",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
         return
     if v.get("client_id"):
         c = await require_owned_client(update.message, ctx, uid,
@@ -695,7 +695,7 @@ async def _handle_viewing_feedback(update, ctx, vf, text):
     if t.lower() in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("viewing_feedback", None)
         await update.message.reply_text("Ok, để sau nhập cũng được ạ 😊",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
         return
     if len(t) > write_core.VIEWING_FEEDBACK_MAX_LENGTH:
         await update.message.reply_text(write_core.VIEWING_FEEDBACK_TOO_LONG_TEXT)
@@ -726,7 +726,7 @@ async def _handle_viewing_feedback(update, ctx, vf, text):
     cname = (v.get("client_name") if v else None) or "khách"
     await update.message.reply_text(
         f"Cảm ơn {pn}! Em đã lưu feedback buổi xem với {cname} ✓",
-        reply_markup=MENU_KB)
+        reply_markup=menu_button_keyboard())
 
 
 def parse_feedback_map(v):

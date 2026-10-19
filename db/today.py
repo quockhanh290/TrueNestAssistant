@@ -1,9 +1,11 @@
 """Shared selection rules for the broker's Today summary."""
 from contextlib import closing
+import datetime as dt
 import json
 
 from .clients import CLOSED_CLIENT_STATUSES
 from .core import _now, connect
+from . import vntime
 
 
 FOLLOWUP_QUIET_DAYS = 3
@@ -114,3 +116,100 @@ def viewings_for_day(broker_id, day_start, day_end, *, path=None):
             item["listing_ids"] = [item["listing_id"]]
         result.append(item)
     return result
+
+
+def _client_summary(client):
+    """The compact client requirement text used by the Today surface."""
+    parts = []
+    bedrooms = client.get("bedrooms")
+    if bedrooms is not None:
+        parts.append("Studio" if bedrooms == 0 else f"{int(bedrooms)}PN")
+    budget_max = client.get("budget_max")
+    if budget_max:
+        millions = budget_max / 1000000
+        parts.append("<%s tr" % (int(millions) if millions == int(millions)
+                                 else round(millions, 1)))
+    if client.get("district"):
+        parts.append(client["district"])
+    # The web renderer falls back to elapsed days when its compact summary is
+    # empty. Keep that empty value here so both surfaces take the same branch.
+    return " · ".join(parts) or client.get("requirements_raw") or ""
+
+
+def _listing_title(listing):
+    parsed = listing.get("parsed") or {}
+    if parsed.get("property_type") == "studio":
+        bedrooms = "Studio"
+    else:
+        try:
+            bedrooms = f"{int(float(parsed.get('bedrooms')))}PN"
+        except (TypeError, ValueError):
+            bedrooms = "—"
+    return f"{bedrooms} {parsed.get('building_name') or parsed.get('district') or ''}".strip()
+
+
+def today_items(broker_id, now=None):
+    """At most three hub items, in the exact order shown on the v2 home.
+
+    The returned values are presentation-ready but remain plain data so both
+    chat and Mini App can render one shared Today decision: non-cancelled
+    viewings first, then stale listings, then only the first follow-up.
+    """
+    if now is None:
+        now_vn = vntime.now()
+    elif isinstance(now, (int, float)):
+        now_vn = vntime.from_ts(now)
+    else:
+        now_vn = now.astimezone(vntime.VN_TZ) if now.tzinfo else now.replace(tzinfo=vntime.VN_TZ)
+    now_ts = vntime.to_ts(now_vn)
+    start_dt = dt.datetime(now_vn.year, now_vn.month, now_vn.day)
+    start = vntime.to_ts(start_dt)
+    end = vntime.to_ts(start_dt + dt.timedelta(days=1))
+
+    items = []
+    for viewing in viewings_for_day(broker_id, start, end):
+        if viewing.get("status") == "cancelled":
+            continue
+        client_id = viewing.get("client_id")
+        name = viewing.get("client_name") or ""
+        if not name and client_id:
+            from .clients import get_client
+            client = get_client(client_id, broker_id=broker_id)
+            name = (client or {}).get("name") or ""
+        listing_id = (viewing.get("listing_ids") or [viewing.get("listing_id")])[0]
+        listing_title = ""
+        if listing_id:
+            from .listings import get_listing
+            listing = get_listing(listing_id)
+            if listing and listing.get("broker_id") == broker_id:
+                listing_title = _listing_title(listing)
+        sub = " · ".join(part for part in
+                           (vntime.fmt(viewing["scheduled_at"], "%H:%M"), listing_title)
+                           if part)
+        items.append({
+            "kind": "viewing", "label": name or "Buổi xem", "sub": sub,
+            "target": (f"/clients/{client_id}" if client_id
+                       else "/viewings"),
+        })
+        if len(items) == 3:
+            return items
+
+    stale = listings_to_refresh(broker_id, limit=None, now=now_ts)
+    if stale:
+        items.append({"kind": "stale", "label": "Tin cần làm mới",
+                      "sub": f"{len(stale)} căn quá {REFRESH_AFTER_DAYS} ngày",
+                      "target": "/listings"})
+    if len(items) == 3:
+        return items
+
+    followups = followup_clients_for(broker_id, now=now_ts)
+    if followups:
+        client = followups[0]
+        contact_at = client.get("last_contact_at") or client.get("created_at") or now_ts
+        summary = _client_summary(client)
+        items.append({
+            "kind": "followup", "label": client.get("name") or "Khách cần theo dõi",
+            "sub": summary or f"{int(max(0, now_ts - contact_at) // 86400)} ngày chưa cập nhật",
+            "target": f"/clients/{client['id']}",
+        })
+    return items

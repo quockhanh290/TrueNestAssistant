@@ -17,7 +17,7 @@ import parser as listing_parser
 from normalize import normalize_phone
 
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -93,7 +93,7 @@ async def require_owned_client(target, ctx, uid, client_id, *step_keys):
     send = (target.edit_message_text
             if hasattr(target, "edit_message_text")
             else target.reply_text)
-    await send(CLIENT_MISSING_TEXT, reply_markup=MENU_KB)
+    await send(CLIENT_MISSING_TEXT, reply_markup=menu_button_keyboard())
     return None
 
 
@@ -481,7 +481,7 @@ async def client_add_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data.pop("adding_client", None)
     pn = get_pronoun(q.from_user.id)
     await q.edit_message_text(f"Ok, {pn} đổi ý thì thêm sau nhé 😊",
-                              reply_markup=MENU_KB)
+                              reply_markup=menu_button_keyboard())
 
 
 def _client_urgency_kb():
@@ -730,7 +730,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
             if ctx.bot:
                 await ctx.bot.send_message(
                     chat_id=chat_id, text=tip,
-                    reply_markup=MENU_KB, parse_mode="HTML")
+                    reply_markup=menu_button_keyboard(), parse_mode="HTML")
     except Exception:
         pass
 
@@ -744,7 +744,7 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     addc = ctx.user_data.get("adding_client")
     if not addc:
         await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     data = q.data
     if data.startswith("clientadd:urg:dup:"):
@@ -790,7 +790,7 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
     addc = ctx.user_data.get("adding_client")
     if not addc or addc.get("step") not in ("paste_confirm", "paste_fix"):
         await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     parsed = addc.get("parsed") or {}
     data = q.data
@@ -874,7 +874,7 @@ async def client_extrareq_skip_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
     cid = ":".join(q.data.split(":")[3:])
     if not er or er.get("client_id") != cid:
         await q.edit_message_text("Phiên này đã hết hạn, làm lại nhé 😊",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, cid, "client_extra_req")
     if not c:
@@ -940,7 +940,7 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     addc = ctx.user_data.get("adding_client")
     if not addc or addc.get("step") not in ("paste_confirm", "paste_fix"):
         await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     field = q.data.split(":")[-1]
     addc["step"] = "paste_fix"
@@ -1025,7 +1025,7 @@ async def client_paste_fixval_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     addc = ctx.user_data.get("adding_client")
     if not addc or addc.get("step") != "paste_fix":
         await q.edit_message_text("Phiên thêm khách đã hết hạn, làm lại nhé 😊",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     parts = q.data.split(":")
     field, value = parts[2], parts[3]
@@ -1241,7 +1241,7 @@ async def client_set_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     result = client_rules.set_client_status(uid, client_id, new_status)
     if not result["ok"]:
         await q.edit_message_text(result.get("text_vi", "Trạng thái này không còn dùng được."),
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     c = db.get_client(client_id, broker_id=uid)
     st_e = CLIENT_STATUS_EMOJI.get(new_status, "•")
@@ -1674,7 +1674,7 @@ async def _enrich_finish(q, ctx, uid):
     await q.edit_message_text(
         f"Xong! Đã cập nhật <b>{updated}/{total}</b> tin. 🎉\n"
         f"Lần sau em match chuẩn hơn cho anh nhé 😊",
-        parse_mode="HTML", reply_markup=MENU_KB)
+        parse_mode="HTML", reply_markup=menu_button_keyboard())
 
 
 async def _render_enrich_current(q, ctx, uid):
@@ -1759,7 +1759,7 @@ async def enrich_start_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not ids:
         await q.edit_message_text(
             "Tin của anh đã đầy đủ thông tin rồi! 🎉",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return
     ctx.user_data["enrich"] = {"ids": ids, "pos": 0, "updated": 0,
                                "pending": []}
@@ -1778,7 +1778,7 @@ async def enrich_later_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not c:
         if not cid:
             await q.edit_message_text(CLIENT_MISSING_TEXT,
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
         return
     await _show_match_results(q, ctx, uid, cid, c, pn,
                               limit=ectx.get("limit", 8),
@@ -1953,7 +1953,7 @@ async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     import db.send_rules as send_rules
     if refusal := send_rules.send_refusal(uid, [listing_id], client_id):
-        await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+        await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
     send_rules.record_sent_to_client(uid, client_id, [listing_id], source="bot")
     p = l["parsed"]
@@ -2018,7 +2018,7 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if rest and rest[0] == "reopen":
         result = client_rules.reopen_client(uid, client_id, source="bot")
         if not result["ok"]:
-            await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=MENU_KB)
+            await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=menu_button_keyboard())
             return
         c = db.get_client(client_id, broker_id=uid)
         await q.edit_message_text("Em đã mở lại khách rồi ạ.",
@@ -2026,7 +2026,7 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     result = client_rules.cancel_client(uid, client_id)
     if not result["ok"]:
-        await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=MENU_KB)
+        await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=menu_button_keyboard())
         return
     await q.edit_message_text("Em đã chuyển khách sang Đã huỷ rồi ạ.",
                               reply_markup=InlineKeyboardMarkup([[

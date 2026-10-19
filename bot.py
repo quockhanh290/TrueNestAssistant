@@ -56,10 +56,11 @@ import feat_sendclient
 import feat_shares
 import feat_reminders
 import feat_backup
+import feat_menu
 from db import vntime
 import hints
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     completeness_score, freshness_badge, get_pronoun,
     profile_score_text,
@@ -195,19 +196,9 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(u.id, broker)
     await natural_delay(update)
     await update.message.reply_text(
-        f"Chào {pn}! Em là {config.BOT_NAME} 🏠\n\n"
-        "Em là trợ lý quản lý tin cho thuê dành cho môi giới Đà Nẵng — "
-        "không phải bot bấm nút, mà như trợ lý thật sự.\n\n"
-        f"Em giúp {pn}:\n"
-        "📝 Lưu tin — gửi text + ảnh như đăng group FB, em tự bóc thông tin\n"
-        "👥 Quản lý khách — theo dõi, nhắc follow-up, lưu feedback từng căn\n"
-        "⏰ Nhắc việc — sáng/trưa/tối em báo cáo, không để sót việc nào\n"
-        "✍️ Viết bài FB đẹp — Việt/Anh free, thêm Hàn/Trung/Nga ở gói Pro\n\n"
-        "🆓 Dùng free thoải mái, không giới hạn số tin.\n"
-        "💎 Gói Pro 99k/tháng: mở khóa tính năng thông minh.\n\n"
-        f"👉 Để bắt đầu, {pn} cứ gửi tin đầu tiên cho em nhé! (text kèm ảnh)\n\n"
-        "Gõ /menu để mở menu, /help để xem hướng dẫn, /premium để nâng cấp.",
-        reply_markup=MENU_KB,
+        f"Chào {pn}!\n\n{feat_menu.menu_text(u.id)}\n\n"
+        "Gửi chữ + ảnh để nhập căn mới.",
+        reply_markup=feat_menu.main_menu_keyboard(),
     )
     # onboarding: collect phone, then pronoun + display name (once each)
     if not broker.get("phone"):
@@ -324,9 +315,8 @@ async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                             keep_guided=True)
     db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
-    pn = get_pronoun(u.id)
-    await update.message.reply_text(f"{pn.capitalize()} cần gì ạ?",
-                                    reply_markup=MENU_KB)
+    await update.message.reply_text(feat_menu.menu_text(u.id),
+                                    reply_markup=feat_menu.main_menu_keyboard())
 
 
 async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -342,8 +332,13 @@ async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def show_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-    pn = get_pronoun(q.from_user.id)
-    await q.edit_message_text(f"{pn.capitalize()} cần gì ạ?", reply_markup=MENU_KB)
+    await q.edit_message_text(feat_menu.menu_text(q.from_user.id),
+                              reply_markup=feat_menu.main_menu_keyboard())
+
+
+async def show_menu_button(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Open the same main menu as /menu from the compact menu button."""
+    await show_menu(update, ctx)
 
 
 async def show_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -466,10 +461,10 @@ async def _onboard_finish_name(update_or_q, ctx, uid, name, via_callback):
     ctx.user_data.pop("onboarding", None)
     text = f"{greet} {pn.capitalize()} cần gì cứ bảo em."
     if via_callback:
-        await update_or_q.edit_message_text(text, reply_markup=MENU_KB)
+        await update_or_q.edit_message_text(text, reply_markup=menu_button_keyboard())
     else:
         await natural_delay(update_or_q)
-        await update_or_q.message.reply_text(text, reply_markup=MENU_KB)
+        await update_or_q.message.reply_text(text, reply_markup=menu_button_keyboard())
 
 
 async def onboard_skip_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -630,7 +625,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # 0-. anti-spam: muted or banned users are blocked entirely
     refusal = listing_rules.listing_create_gate(uid, source="bot")
     if refusal and refusal["kind"] == "banned":
-        await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+        await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
 
     # 0. onboarding (phone/name collection) takes priority
@@ -658,7 +653,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if fwd_here:
         refusal = listing_rules.listing_create_gate(uid, source="bot")
         if refusal:
-            await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+            await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
             return
         await feat_intake.handle_forward_text(
             update, ctx, uid, text, fwd_here)
@@ -831,13 +826,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if action:
             await update.message.reply_text(
                 db.spam_violation_message(action, "spam_content", text),
-                reply_markup=MENU_KB,
+                reply_markup=menu_button_keyboard(),
             )
         else:
             await update.message.reply_text(
                 f"Tin này em thấy {reason}, không giống tin cho thuê nhà 😅\n"
                 f"Anh gửi tin cho thuê giúp em nhé!",
-                reply_markup=MENU_KB,
+                reply_markup=menu_button_keyboard(),
             )
         return
     # duplicate-text check: same raw text submitted repeatedly → spam
@@ -848,12 +843,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if action:
             await update.message.reply_text(
                 db.spam_violation_message(action, "duplicate"),
-                reply_markup=MENU_KB,
+                reply_markup=menu_button_keyboard(),
             )
         else:
             await update.message.reply_text(
                 "Tin này anh gửi trùng rồi 😅 Em bỏ qua nhé!",
-                reply_markup=MENU_KB,
+                reply_markup=menu_button_keyboard(),
             )
         return
     # Tier-based rate limit
@@ -866,7 +861,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             db.spam_violation_message(
                 action, "rate_limit",
                 refusal["text_vi"]),
-            reply_markup=MENU_KB,
+            reply_markup=menu_button_keyboard(),
         )
         return
     _buffers[uid] = {"texts": [text], "photos": [],
@@ -984,7 +979,13 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             hints.mark_seen(update.callback_query.from_user.id, pending)
         await show_menu(update, ctx)
         return
-    if data == "menu:new":
+    if data == "menu:home":
+        await show_menu_button(update, ctx)
+    elif data == "menu:listings":
+        await feat_menu.show_listings_menu(update, ctx)
+    elif data == "menu:clients:menu":
+        await feat_menu.show_clients_menu(update, ctx)
+    elif data == "menu:new":
         await feat_intake.on_new_listing_prompt(update, ctx)
     elif data.startswith("menu:list:"):
         await feat_listings.show_my_listings(update, ctx)
@@ -1235,7 +1236,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if owned and (refusal := send_rules.send_refusal(
                 update.callback_query.from_user.id, [listing_id], client_id)):
             await update.callback_query.answer()
-            await update.callback_query.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+            await update.callback_query.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
             return
         await feat_clients.client_send_listing(update, ctx)
     elif data.startswith("send2client:"):
@@ -1455,7 +1456,14 @@ def main():
         raise SystemExit("Set TELEGRAM_BOT_TOKEN env var first. See README.md")
     _lock = _single_instance_lock()  # noqa: F841 — keep socket open
     db.init_db()
-    app = Application.builder().token(config.BOT_TOKEN).build()
+    builder = Application.builder().token(config.BOT_TOKEN)
+    # Some narrow test doubles predate PTB's post_init builder hook.
+    # Production PTB always has it; retaining this fallback keeps startup
+    # registration testable without weakening the real startup behavior.
+    add_post_init = getattr(builder, "post_init", None)
+    if add_post_init:
+        builder = add_post_init(feat_menu.post_init)
+    app = builder.build()
     app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-1)

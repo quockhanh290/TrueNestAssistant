@@ -31,7 +31,7 @@ from db import vntime
 import db.today as today
 import feat_premium
 import feat_write
-from utils import MENU_KB, get_pronoun, natural_delay, fmt_price, listing_line
+from utils import menu_button_keyboard, get_pronoun, natural_delay, fmt_price, listing_line
 
 STALE_DAYS = today.REFRESH_AFTER_DAYS
 STALE_STATUSES = today.PUBLISHED_LISTING_STATUSES
@@ -127,7 +127,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         text, kb, total = build_stale_batch(uid, page=page)
         if text is None:
             await q.edit_message_text("Hết tin cũ rồi ạ, tất cả đã cập nhật ✓",
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
         else:
             await q.edit_message_text(text, parse_mode="HTML",
                                       reply_markup=kb)
@@ -149,7 +149,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text(
             f"✍️ Bài đăng mới cho tin này:\n\n{post}\n\n"
             f"{pn.capitalize()} copy đăng lại nhé!",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return
 
     # ok / rented / unsure — listing_id follows (ids contain ':', split once)
@@ -184,7 +184,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             callback_data=f"stale:rewrite:{listing_id}")]
     if text is None:
         await q.edit_message_text(
-            "Xong! Tất cả tin cũ đã được cập nhật ✓", reply_markup=MENU_KB)
+            "Xong! Tất cả tin cũ đã được cập nhật ✓", reply_markup=menu_button_keyboard())
     else:
         if rewrite_row:
             # insert before the Menu row
