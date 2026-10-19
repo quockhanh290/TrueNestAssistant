@@ -6,6 +6,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import db
 from db import remind_digests, remindlog, vntime
+import db.today as today
 from utils import get_pronoun
 
 
@@ -61,9 +62,10 @@ def _checklist_button(index, item):
 
 
 def _morning(broker_id, now, start_ts, noon_ts, end_ts):
-    viewings = remind_digests.viewings_between(broker_id, start_ts, end_ts)
-    clients = remind_digests.stale_clients(broker_id, vntime.to_ts(now - dt.timedelta(days=3)))
-    listings = remind_digests.old_listings(broker_id, vntime.to_ts(now - dt.timedelta(days=14)))
+    now_ts = vntime.to_ts(now)
+    viewings = today.viewings_for_day(broker_id, start_ts, end_ts)
+    clients = today.followup_clients_for(broker_id, limit=None, now=now_ts)
+    listings = today.listings_to_refresh(broker_id, limit=None, now=now_ts)
     checklist = db.list_checklist(broker_id)
     if not (viewings or clients or listings or checklist):
         return None
@@ -87,9 +89,11 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
 
 
 def _midday(broker_id, now, start_ts, noon_ts, end_ts):
-    morning = remind_digests.viewings_between(broker_id, start_ts, noon_ts)
-    afternoon = remind_digests.viewings_between(broker_id, noon_ts, end_ts)
-    clients = remind_digests.stale_clients(broker_id, vntime.to_ts(now - dt.timedelta(days=3)))
+    now_ts = vntime.to_ts(now)
+    viewings = today.viewings_for_day(broker_id, start_ts, end_ts)
+    morning = [item for item in viewings if item["scheduled_at"] < noon_ts]
+    afternoon = [item for item in viewings if item["scheduled_at"] >= noon_ts]
+    clients = today.followup_clients_for(broker_id, limit=None, now=now_ts)
     new_listings = remind_digests.listings_created(broker_id, start_ts, noon_ts)
     if not (morning or afternoon or clients or new_listings):
         return None
@@ -113,11 +117,12 @@ def _midday(broker_id, now, start_ts, noon_ts, end_ts):
 
 def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     new_listings = remind_digests.listings_created(broker_id, start_ts, end_ts)
-    viewings = remind_digests.viewings_between(broker_id, start_ts, end_ts)
+    now_ts = vntime.to_ts(now)
+    viewings = today.viewings_for_day(broker_id, start_ts, end_ts)
     deals = remind_digests.deals_between(broker_id, start_ts, end_ts)
     feedback = remind_digests.feedback_viewings(broker_id, vntime.to_ts(now))
-    listings = remind_digests.old_listings(broker_id, vntime.to_ts(now - dt.timedelta(days=14)))
-    clients = remind_digests.stale_clients(broker_id, vntime.to_ts(now - dt.timedelta(days=3)))
+    listings = today.listings_to_refresh(broker_id, limit=None, now=now_ts)
+    clients = today.followup_clients_for(broker_id, limit=None, now=now_ts)
     if not (new_listings or viewings or deals or feedback or listings or clients):
         return None
     items = []

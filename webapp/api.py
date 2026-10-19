@@ -930,7 +930,7 @@ def get_today(broker_id):
     # -- viewings of the Vietnam day
     viewings = []
     client_names = {}
-    for v in db.list_viewings_between(broker_id, start, end):
+    for v in today.viewings_for_day(broker_id, start, end):
         ids = v.get("listing_ids") or []
         lid = ids[0] if ids else v.get("listing_id")
         title = ""

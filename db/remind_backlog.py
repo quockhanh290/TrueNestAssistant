@@ -65,15 +65,3 @@ def unseen_match_responses(broker_id, before_ts, path=None):
             (broker_id, before_ts),
         ).fetchall()
         return [dict(row) for row in rows]
-
-
-def stale_clients(broker_id, before_ts, limit=20, path=None):
-    with closing(connect(path)) as conn:
-        return _client_rows(
-            conn,
-            "SELECT * FROM clients WHERE broker_id = ? "
-            "AND status NOT IN ('rented', 'cancelled') "
-            "AND COALESCE(last_contact_at, created_at) < ? "
-            "ORDER BY COALESCE(last_contact_at, created_at) ASC LIMIT ?",
-            (broker_id, before_ts, limit),
-        )

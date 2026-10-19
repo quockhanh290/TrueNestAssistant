@@ -19,6 +19,7 @@ Callbacks (all stateless — re-query on each tap):
   stale:rewrite:<id>  -> Pro: regenerate fresh FB post for reposting
 """
 
+import json
 import time
 import db.listing_rules as listing_rules
 
@@ -27,12 +28,13 @@ from telegram.ext import ContextTypes
 
 import db
 from db import vntime
+import db.today as today
 import feat_premium
 import feat_write
 from utils import MENU_KB, get_pronoun, natural_delay, fmt_price, listing_line
 
-STALE_DAYS = 7
-STALE_STATUSES = ("submitted", "uncertain")
+STALE_DAYS = today.REFRESH_AFTER_DAYS
+STALE_STATUSES = today.PUBLISHED_LISTING_STATUSES
 PAGE_SIZE = 10
 
 
@@ -42,18 +44,22 @@ def _stale_for_broker(uid, path=None, *, now=None):
     Wholesalers may have hundreds — order by recent activity
     (inquiries + views) so the important ones surface first.
     """
-    all_stale = db.stale_listings(older_than_days=STALE_DAYS,
-                                  statuses=STALE_STATUSES, path=path, now=now)
-    mine = [l for l in all_stale if l["broker_id"] == uid]
+    mine = today.listings_to_refresh(uid, limit=None, now=(
+        vntime.to_ts(now) if hasattr(now, "tzinfo") else now), path=path)
     mine.sort(key=lambda l: (l.get("inquiry_count", 0) * 10 +
                              l.get("view_count", 0)),
-              reverse=True)
+             reverse=True)
     return mine
 
 
 def _listing_brief(l, *, now=None):
     """One-line summary: 🏠 2PN An Thượng, 12tr — 12 ngày chưa update."""
     p = l.get("parsed") or {}
+    if isinstance(p, str):
+        try:
+            p = json.loads(p)
+        except (TypeError, ValueError):
+            p = {}
     br = p.get("bedrooms")
     br_s = "Studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN")
     loc = p.get("building_name") or p.get("district") or "?"

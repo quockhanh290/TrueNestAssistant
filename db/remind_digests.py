@@ -9,29 +9,6 @@ def _rows(conn, sql, values):
     return [dict(row) for row in conn.execute(sql, values).fetchall()]
 
 
-def viewings_between(broker_id, start_ts, end_ts, path=None):
-    with closing(connect(path)) as conn:
-        rows = _rows(conn, "SELECT * FROM viewings WHERE broker_id = ? AND scheduled_at >= ? AND scheduled_at < ? ORDER BY scheduled_at ASC", (broker_id, start_ts, end_ts))
-    for row in rows:
-        try:
-            row["listing_ids"] = json.loads(row.get("listing_ids") or "[]")
-        except (TypeError, ValueError):
-            row["listing_ids"] = []
-        if not row["listing_ids"] and row.get("listing_id"):
-            row["listing_ids"] = [row["listing_id"]]
-    return rows
-
-
-def stale_clients(broker_id, before_ts, limit=3, path=None):
-    with closing(connect(path)) as conn:
-        return _rows(conn, "SELECT * FROM clients WHERE broker_id = ? AND status NOT IN ('rented', 'cancelled') AND COALESCE(last_contact_at, created_at) < ? ORDER BY COALESCE(last_contact_at, created_at) ASC LIMIT ?", (broker_id, before_ts, limit))
-
-
-def old_listings(broker_id, before_ts, limit=3, path=None):
-    with closing(connect(path)) as conn:
-        return _rows(conn, "SELECT * FROM tg_listings WHERE broker_id = ? AND status = 'submitted' AND confirmed_at < ? ORDER BY confirmed_at ASC LIMIT ?", (broker_id, before_ts, limit))
-
-
 def listings_created(broker_id, start_ts, end_ts, path=None):
     with closing(connect(path)) as conn:
         return conn.execute("SELECT COUNT(*) FROM tg_listings WHERE broker_id = ? AND status != 'draft' AND created_at >= ? AND created_at < ?", (broker_id, start_ts, end_ts)).fetchone()[0]

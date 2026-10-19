@@ -3,6 +3,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import db
 from db import remind_backlog, remindlog, vntime
+import db.today as today
 import feat_premium
 import feat_stale
 from utils import get_pronoun
@@ -66,7 +67,7 @@ async def _send_backlog(rs, now):
             ("idle", remind_backlog.idle_new_clients(broker_id, now_ts - 2 * 86400)),
             ("choice", remind_backlog.clients_awaiting_choice(broker_id, now_ts - 2 * 86400)),
             ("response", remind_backlog.unseen_match_responses(broker_id, now_ts - 24 * 3600)),
-            ("stale", remind_backlog.stale_clients(broker_id, now_ts - 3 * 86400)),
+            ("stale", today.followup_clients_for(broker_id, limit=20, now=now_ts)),
         )
         lines = []
         for kind, rows in candidates:
