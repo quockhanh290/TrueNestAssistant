@@ -1,0 +1,56 @@
+"""Presentation adapters for listing code labels.
+
+Readers use this module for legacy shapes; label text always comes from
+``listing_codes`` and therefore from ``data/listing_codes.json``.
+"""
+from listing_codes import availability, label, pet_policy
+
+_LEGACY_AMENITY_VIEWS = {"seaview": "sea", "cityview": "city"}
+
+
+def value(field, raw, lang="vi"):
+    if field == "pet_policy":
+        raw = pet_policy(raw)
+    return label(field, raw, lang)
+
+
+def amenities(parsed, lang="vi"):
+    """Return ordinary amenities and legacy amenity views separately."""
+    normal, views = [], []
+    for raw in (parsed.get("amenities") or []):
+        code = str(raw).strip().lower()
+        if code in _LEGACY_AMENITY_VIEWS:
+            # The table owns the translated object ("Biển"/"Sea"); this
+            # surface adds the field context for old amenity storage.
+            object_label = value("view", _LEGACY_AMENITY_VIEWS[code], lang)
+            views.append("View " + (object_label.lower() if lang == "vi" else object_label))
+        elif code:
+            normal.append(value("amenities", raw, lang))
+    # Card tag surfaces have no separate view slot; retain the contextual view
+    # tag there while also exposing it through ``view_values`` for details.
+    return views + normal, views
+
+
+def view_values(parsed, lang="vi"):
+    raw = parsed.get("view")
+    values = raw if isinstance(raw, list) else ([raw] if raw not in (None, "") else [])
+    _, legacy = amenities(parsed, lang)
+    return [value("view", item, lang) for item in values if str(item).strip()] + legacy
+
+
+def fields(parsed, status=None, lang="vi"):
+    out = {field: "" for field in (
+        "property_type", "property_subtype", "pet_policy", "lease_type",
+        "electricity_unit", "water_unit", "foreigner_ok", "ev_policy",
+        "area_landmark")}
+    out.update({field: value(field, parsed.get(field), lang) for field in (
+        "property_type", "property_subtype", "pet_policy", "lease_type",
+        "electricity_unit", "water_unit", "foreigner_ok", "ev_policy",
+        "area_landmark") if parsed.get(field) not in (None, "")})
+    out["pet_policy"] = value("pet_policy", parsed.get("pet_policy",
+                                      parsed.get("pet_friendly")), lang)
+    shown_amenities, _ = amenities(parsed, lang)
+    out["amenities"] = shown_amenities
+    out["view"] = view_values(parsed, lang)
+    out["availability"] = availability(parsed, status or parsed.get("status"))
+    return out

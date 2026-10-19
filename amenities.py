@@ -1,18 +1,10 @@
-"""Canonical Vietnamese display labels for amenity codes.
+"""Compatibility facade for the canonical listing-code source."""
+from listing_codes import CODE_TABLE, label
 
-Stored listings keep their codes.  Bot copy and WebApp API presentation both
-read this table, while unknown broker-entered free text is returned unchanged.
-"""
-
-AMENITY_LABELS = {
-    "pool": "Hồ bơi", "gym": "Gym", "parking": "Chỗ đậu xe",
-    "seaview": "View biển", "cityview": "View thành phố", "balcony": "Ban công",
-    "pet": "Cho pet", "security": "An ninh 24/7", "laundry": "Giặt sấy",
-    "wifi": "Wifi mạnh", "kitchen": "Bếp đầy đủ", "ac": "Điều hòa",
-    "cleaning": "Dọn phòng", "elevator": "Thang máy",
-}
-
+AMENITY_LABELS = {code: meta["vi"] for code, meta in CODE_TABLE["amenities"].items()}
+# Read-only compatibility for historic rows that stored a view as an amenity.
+AMENITY_LABELS.update({"seaview": "View " + label("view", "sea").lower(),
+                       "cityview": "View " + label("view", "city").lower()})
 
 def amenity_label(value):
-    """Known code -> shared Vietnamese label; free text is preserved."""
-    return AMENITY_LABELS.get(str(value or "").strip().lower(), value)
+    return label("amenities", value)

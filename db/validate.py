@@ -313,6 +313,26 @@ def listing_value(field, value, *, property_types, furnishing_values,
         "furnishing": furnishing_values,
         "balcony_direction": balcony_directions,
     }
+    enum_fields = {"property_subtype", "pet_policy", "lease_type", "electricity_unit",
+                   "water_unit", "foreigner_ok", "ev_policy", "area_landmark"}
+    if field in enum_fields:
+        from listing_codes import codes
+        if not isinstance(value, str) or value.strip().lower() not in codes(field):
+            raise FieldError(field, "not_allowed")
+        return value.strip().lower()
+    if field == "pay_months":
+        amount = number("not_an_integer")
+        if not amount.is_integer() or int(amount) not in (1, 3, 6, 12):
+            raise FieldError(field, "out_of_range")
+        return int(amount)
+    if field == "view":
+        from listing_codes import codes
+        # Old rows carry human-readable view text; NORM2 migrates them.
+        if isinstance(value, str):
+            return value
+        if not isinstance(value, list) or any(str(v).strip().lower() not in codes("view") for v in value):
+            raise FieldError(field, "not_allowed")
+        return list(dict.fromkeys(str(v).strip().lower() for v in value))
     if field in allowed_values:
         if not isinstance(value, str):
             raise FieldError(field, "not_allowed")

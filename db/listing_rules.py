@@ -102,8 +102,12 @@ def listing_error_text(field, reason, suggested=None):
 def listing_quality(listing):
     """Return the one quality score shown by bot and web."""
     import schema
-    return schema.quality_score((listing or {}).get("parsed") or {},
-                                listing_photo_count(listing))[0]
+    listing = listing or {}
+    parsed = dict(listing.get("parsed") or {})
+    # availability() is the single rule for this row too; status lives beside
+    # parsed in persisted listings, so carry it into the schema input.
+    parsed.setdefault("status", listing.get("status"))
+    return schema.quality_score(parsed, listing_photo_count(listing))[0]
 
 
 def listing_photo_count(listing):

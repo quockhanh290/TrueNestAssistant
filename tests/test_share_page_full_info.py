@@ -111,7 +111,7 @@ class ShareFullInfoCase(unittest.TestCase):
             self.assertIn(f"<h3>{title}</h3>", html)
         for value in ("An Hải", "Azura Tower", "Căn hộ", "Đông Nam",
                       "Sông Hàn", "05/03/2099",
-                      "2 tháng", "6 tháng", "Được nuôi", "3.500 đ/kWh",
+                      "2 tháng", "6 tháng", "Cho nuôi", "3.500 đ/kWh",
                       "15.000 đ/m³", "700.000 đ/tháng", "Hồ bơi",
                       "Gần cầu Rồng", "Căn góc tầng cao"):
             self.assertIn(value, html, value)
@@ -135,9 +135,11 @@ class ShareFullInfoCase(unittest.TestCase):
     def test_sparse_listing_has_no_unknown_text_and_no_empty_block(self):
         html = self.page([self.listing({"district": "Sơn Trà"})])
         self.assertNotIn("Không xác định", html)
-        for title in ("Điều kiện thuê", "Chi phí hằng tháng", "Tiện ích",
+        for title in ("Chi phí hằng tháng", "Tiện ích",
                       "Điểm nổi bật", "Mô tả"):
             self.assertNotIn(f"<h3>{title}</h3>", html)
+        self.assertIn("<h3>Điều kiện thuê</h3>", html)
+        self.assertIn("Trống ngay", html)
         # a title is always followed by content, never by the next title
         for m in re.finditer(r"<h3>([^<]*)</h3>(.{0,24})", html, re.S):
             if m.group(1).startswith("Tin này"):
@@ -157,8 +159,10 @@ class ShareFullInfoCase(unittest.TestCase):
         self.assertIsNotNone(row)
         self.assertEqual(row.group(1), "<td>2 tháng</td><td>—</td>")
         for label in ("Thuê tối thiểu", "Thú cưng", "Điện",
-                      "Nước", "Phí quản lý", "Ngày vào ở"):
+                      "Nước", "Phí quản lý"):
             self.assertNotIn(f"<th>{label}</th>", html)
+        self.assertIn("<th>Ngày vào ở</th>", html)
+        self.assertIn("Trống ngay", html)
 
     # 3 ---------------------------------------------------------------------
     def test_private_fields_never_appear(self):
@@ -223,7 +227,7 @@ class ShareFullInfoCase(unittest.TestCase):
         self.assertIn("3.500 đ/kWh", row)
         self.assertIn("Giá nhà nước", row)
         pet = re.search(r"<tr><th>Thú cưng</th>(.*?)</tr>", table, re.S).group(1)
-        self.assertIn("Được nuôi", pet)
+        self.assertIn("Cho nuôi", pet)
         self.assertIn("Không nuôi", pet)
         area = re.search(r"<tr><th>Khu vực</th>(.*?)</tr>", table, re.S).group(1)
         self.assertIn("An Hải", area)

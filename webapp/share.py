@@ -21,6 +21,8 @@ import db  # noqa: E402
 import market  # noqa: E402
 import locations  # noqa: E402
 import schema as master_schema  # noqa: E402
+from listing_labels import fields as listing_labels  # noqa: E402
+from listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
 
 _RATE_WINDOW = 10 * 60
@@ -141,6 +143,7 @@ def _facts(lst, number):
     building name and the district only, until they choose the broker.
     """
     p = master_schema.normalize_parsed(lst.get("parsed") or {})
+    labels = listing_labels(p, lst.get("status"))
     ptype = str(p.get("property_type") or "").lower().strip()
     br = ""
     if ptype == "studio":
@@ -173,10 +176,10 @@ def _facts(lst, number):
         "kicker_type": kicker_type, "district": district,
         "area_label": area_label, "building": building,
         "type_text": _TYPE_LABEL.get(ptype, ""),
-        "available": _date_text(p.get("available_from")),
+        "available": availability(p, lst.get("status"))["label"],
         "deposit": _months_text(p.get("deposit_months")),
         "min_lease": _months_text(p.get("min_lease_months")),
-        "pet": _pet_text(p.get("pet_friendly")),
+        "pet": labels["pet_policy"],
         "electricity": _utility_text(p.get("electricity_price"), "/kWh"),
         "water": _utility_text(p.get("water_price"), "/m³"),
         "mgmt_fee": _money_text(p.get("management_fee"), "/tháng"),
@@ -189,9 +192,9 @@ def _facts(lst, number):
         "floor_label": "Tầng" if p.get("floor_number") not in (None, "")
         else "Số tầng",
         "direction": _DIRECTION_VI.get(direction.lower(), direction),
-        "view": str(p.get("view") or "").strip(),
+        "view": ", ".join(labels["view"]),
         "furnishing": _FURNISHING_VI.get(furnishing.lower(), furnishing),
-        "amenities": _clean_list(p.get("amenities")),
+        "amenities": labels["amenities"],
         "highlights": _clean_list(p.get("highlights")),
         "description": desc.strip(),
         "photos": photos,
@@ -337,6 +340,8 @@ def _compact_card(f):
         meta_bits.append(f'{f["area"]} m²')
     if f["area_label"]:
         meta_bits.append(f["area_label"])
+    if f["available"]:
+        meta_bits.append(f["available"])
     meta = " · ".join(meta_bits)
     price = (f'<span class="num">{_esc(f["price_num"])} '
              f'<small>{_esc(f["price_unit"])} / tháng</small></span>'

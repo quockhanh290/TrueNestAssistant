@@ -4,6 +4,8 @@
 # v5 has a 75-point common block and a 25-point property-type block.
 QUALITY_TOTAL = 100
 
+from listing_codes import availability, codes, pet_policy
+
 COMMON_SCHEMA = {
     "price_vnd":          ("number",  True,  8, "Giá thuê"),
     "photos":             ("array",   True,  7, "Ảnh (tối thiểu 3)"),
@@ -45,7 +47,8 @@ TYPE_DETAIL_SCHEMAS = {
 
 # Canonical values emitted by the parser/bot.  Balcony direction had no writer
 # before v5; stable English compass codes are used for the new plain-value API.
-PROPERTY_TYPES = frozenset({"studio", "apartment", "house", "villa", "room"})
+PROPERTY_TYPES = frozenset(codes("property_type"))
+PROPERTY_SUBTYPES = frozenset(codes("property_subtype"))
 FURNISHING_VALUES = frozenset({"full", "basic", "empty"})
 BALCONY_DIRECTIONS = frozenset({
     "north", "northeast", "east", "southeast",
@@ -60,6 +63,18 @@ APARTMENT_TYPES = {"apartment", "studio"}
 MASTER_SCHEMA = dict(COMMON_SCHEMA)
 for _detail_schema in TYPE_DETAIL_SCHEMAS.values():
     MASTER_SCHEMA.update(_detail_schema)
+MASTER_SCHEMA.update({
+    "property_subtype": ("string", False, 0, "Phân loại phụ"),
+    "pet_policy": ("string", False, 2, "Chính sách pet"),
+    "lease_type": ("string", False, 0, "Loại hợp đồng"),
+    "pay_months": ("number", False, 0, "Kỳ thanh toán (tháng)"),
+    "electricity_unit": ("string", False, 0, "Đơn vị giá điện"),
+    "water_unit": ("string", False, 0, "Đơn vị giá nước"),
+    "foreigner_ok": ("string", False, 0, "Khách nước ngoài"),
+    "ev_policy": ("string", False, 0, "Chính sách xe điện"),
+    "area_landmark": ("string", False, 0, "Khu quen gọi"),
+    "view_note": ("string", False, 0, "Ghi chú view"),
+})
 
 AMENITY_POINT_PER_ITEM = 0.5
 HIGHLIGHT_POINT_PER_ITEM = 0.5
@@ -97,6 +112,11 @@ def normalize_parsed(parsed):
     out = {}
     for key, value in (parsed or {}).items():
         out[FIELD_ALIASES.get(key, key)] = value
+    if "pet_policy" not in out and "pet_friendly" in out:
+        out["pet_policy"] = pet_policy(out["pet_friendly"])
+    if isinstance(out.get("amenities"), list):
+        out["amenities"] = ["laundry_service" if str(v).lower() == "laundry" else v
+                            for v in out["amenities"]]
     return out
 
 
@@ -122,6 +142,9 @@ def _passes_value_check(field, value):
 
 
 def _field_score(p, field, ftype, weight, photo_count):
+    if field == "available_from":
+        state = availability(p, p.get("status"))
+        return (weight if state["ok"] else 0), state["ok"]
     if field == "photos":
         ok = photo_count >= 3
         return (weight if ok else 0), ok
@@ -139,7 +162,10 @@ def _field_score(p, field, ftype, weight, photo_count):
 
 
 def _score_rows(parsed):
-    yield from COMMON_SCHEMA.items()
+    for field, meta in COMMON_SCHEMA.items():
+        if field != "pet_friendly":
+            yield field, meta
+    yield "pet_policy", MASTER_SCHEMA["pet_policy"]
     yield from _detail_schema_for_type(parsed.get("property_type")).items()
 
 

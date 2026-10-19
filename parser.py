@@ -280,8 +280,12 @@ def parse_pet(text):
     t = _norm(text)
     if re.search(r"(?:cho\s*)?(?:nuôi\s*)?pet|thú cưng|thu cung", t):
         if re.search(r"không\s*(?:cho\s*)?(?:nuôi\s*)?pet|cấm pet", t):
-            return False, "high"
-        return True, "medium"
+            return "not_allowed", "high"
+        if re.search(r"small\s*pet|thu\s*cung\s*nho|pet\s*nho", t):
+            return "small_only", "medium"
+        if re.search(r"on\s*request|subject\s*to\s*approval|hoi\s*chu", t):
+            return "ask", "medium"
+        return "allowed", "medium"
     return None, None
 
 
@@ -489,8 +493,8 @@ def parse_listing(text, photo_count=0):
 
     pet, c = parse_pet(text)
     if pet is not None:
-        fields["pet_friendly"] = pet
-        conf["pet_friendly"] = c
+        fields["pet_policy"] = pet
+        conf["pet_policy"] = c
 
     for k, (v, c) in parse_deposit_lease(text).items():
         set_field(k, v, c)
