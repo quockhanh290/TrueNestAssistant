@@ -732,6 +732,17 @@ async def _commit_addphotos(uid, chat_id, ctx):
     result = write_core.attach_photos(uid, pend["listing_id"], pend["photos"], source="bot")
     if result["kind"] == "not_found":
         return
+    try:
+        import feat_intake  # lazy: avoid cycle
+        import photos as _photos  # lazy: avoid cycle
+        token = getattr(config, "BOT_TOKEN", "")
+        if token:
+            asyncio.create_task(feat_intake._upload_photos_and_check_dups(
+                _photos, pend["listing_id"], list(pend["photos"]), token,
+                chat_id, uid, ctx, get_pronoun(uid)))
+    except Exception:
+        log.warning("R2 photo upload task failed to start for %s",
+                    pend["listing_id"], exc_info=True)
     photos = db.get_listing(pend["listing_id"])["photo_file_ids"]
     raw = listing["raw_text"]
     if pend["captions"]:
