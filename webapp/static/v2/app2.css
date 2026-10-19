@@ -357,9 +357,16 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-hero { position: relative; height: 190px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--a) 18%, var(--c-surface)); }
 .tn-hero svg.tn-pic { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tn-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tn-gallery { position: relative; overflow: hidden; }
+.tn-gallery__track { height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.tn-gallery__track::-webkit-scrollbar { display: none; }
+.tn-gallery__track img { position: relative; inset: auto; flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; scroll-snap-stop: always; }
+.tn-gallery--single .tn-gallery__track { overflow: hidden; }
+.tn-gallery__count { position: absolute; top: 10px; right: 10px; z-index: 1; padding: 3px 10px; border-radius: var(--r-pill); background: var(--c-surface-badge); color: var(--c-text); font: var(--t-count); font-variant-numeric: tabular-nums; }
 .tn-hero .tn-ph__stat { left: 10px; bottom: 10px; font-size: 12px; padding: 3px 10px; }
 .tn-hero .tn-ph__pc { top: 10px; right: 10px; }
 .tn-dhead { display: flex; flex-direction: column; gap: 4px; padding-top: 14px; }
+.tn-dhead__price { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tn-dhead .tn-price { font-size: 26px; line-height: 32px; }
 .tn-dhead h1 { margin: 0; font-size: 19px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
 .tn-spec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -367,6 +374,10 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-spec__it b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
 .tn-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--c-muted); font-size: 12px; line-height: 16px; flex-wrap: wrap; }
 .tn-tagbox { padding: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.tn-viewer { position: fixed; inset: 0; z-index: var(--z-toast); background: var(--c-bg); padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+.tn-viewer__gallery { width: 100%; height: 100%; }
+.tn-viewer__gallery .tn-gallery__track { touch-action: pan-x; }
+.tn-viewer__gallery .tn-gallery__track img { object-fit: contain; object-position: center; }
 
 /* Khung xương cùng bố cục (trạng thái đang tải) */
 .tn-sk { border-radius: 8px; background: linear-gradient(90deg, var(--c-surface) 0 40%, var(--c-skel-hi) 50%, var(--c-surface) 60% 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }

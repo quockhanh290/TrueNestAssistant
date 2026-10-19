@@ -108,6 +108,18 @@
     var h = t.viewportStableHeight || t.viewportHeight;
     if (h) doc.documentElement.style.setProperty('--tg-viewport-stable-height', h + 'px');
   }
+  function applySafeAreas() {
+    var t = tg(), el = doc.documentElement;
+    if (!inTelegram()) return;
+    function set(prefix, inset) {
+      ['top', 'right', 'bottom', 'left'].forEach(function (side) {
+        var value = inset && inset[side];
+        if (typeof value === 'number') el.style.setProperty(prefix + side, value + 'px');
+      });
+    }
+    set('--tg-safe-area-inset-', t.safeAreaInset);
+    set('--tg-content-safe-area-inset-', t.contentSafeAreaInset);
+  }
 
   /* ---------- nút gốc ---------- */
   var cur = { back: null, main: null, secondary: null, settings: null };
@@ -246,10 +258,16 @@
     var t = tg();
     if (inTelegram()) {
       safe(function () { t.ready(); });
-      safe(function () { t.expand(); });
+      if (since('8.0')) safe(function () { t.requestFullscreen(); });
+      else safe(function () { t.expand(); });
       if (t.onEvent) {
         safe(function () { t.onEvent('themeChanged', applyTheme); });
         safe(function () { t.onEvent('viewportChanged', applyViewport); });
+        safe(function () { t.onEvent('fullscreenChanged', applyViewport); });
+        safe(function () { t.onEvent('fullscreenChanged', applySafeAreas); });
+        safe(function () { t.onEvent('safeAreaChanged', applySafeAreas); });
+        safe(function () { t.onEvent('contentSafeAreaChanged', applySafeAreas); });
+        safe(function () { t.onEvent('fullscreenFailed', function () { t.expand(); }); });
       }
     } else if (root.matchMedia) {
       var mq = root.matchMedia('(prefers-color-scheme: light)');
@@ -257,7 +275,7 @@
       if (mq.addEventListener) mq.addEventListener('change', fn); else if (mq.addListener) mq.addListener(fn);
     }
     doc.documentElement.classList.toggle('in-telegram', inTelegram());
-    applyTheme(); applyViewport();
+    applyTheme(); applyViewport(); applySafeAreas();
   }
 
   root.TrueNestPlatform = {

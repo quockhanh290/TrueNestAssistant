@@ -94,7 +94,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │
 ├─ Căn hộ                             /v2/listings             l
 │   ├─ Chi tiết căn                   /v2/listings/<id>        l_<id>
-│   │   ├─ Sửa căn                    /v2/listings/<id>/edit
+│   │   ├─ Sửa                         /v2/listings/<id>/edit (nút cạnh giá ở khung đầu)
 │   │   └─ Bài đăng                   /v2/listings/<id>/post
 │   ├─ Thêm căn                       /v2/listings/new         new_l
 │   └─ (Bộ lọc = sheet trong trang)
@@ -161,7 +161,7 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 12 | Trả lời yêu cầu liên broker | Liên kết broker (huy hiệu số đang chờ), rồi bấm yêu cầu | 2 |
 | 13 | Căn hợp với một khách | Khách, rồi thẻ khách, rồi MainButton "Căn hợp với khách" | 3 |
 | 14 | Thêm căn (form web) | Lối tắt "Thêm căn", điền, MainButton "Lưu căn" | 1 chạm tới form |
-| 15 | Sửa một căn | Căn hộ, thẻ căn, dòng "Sửa thông tin căn" | 3 |
+| 15 | Sửa một căn | Căn hộ, thẻ căn, nút "Sửa" cạnh giá ở khung đầu của chi tiết | 3 |
 | 16 | Sửa một khách | Khách, thẻ khách, dòng "Sửa thông tin khách" | 3 |
 | 17 | Đặt lịch xem cho một khách | Khách, thẻ khách, nút phụ "Đặt lịch xem" (hoặc lối tắt ở trang chính, chọn khách trong form) | 1 từ lối tắt; 3 từ thẻ khách |
 | 18 | Ghi nhận hoa hồng | Hoa hồng, nút "Ghi nhận hoa hồng" | 2 |
@@ -187,7 +187,7 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 38 | **Sao chép bài đăng sẵn của một căn** (U1b phần 2; từ U1c 18/10/2026 về 2 chạm nhờ dòng "Bài đăng sẵn" trên trang chính, chủ dự án quyết 18/10/2026) | Trang chính, dòng "Bài đăng sẵn", nút "Sao chép bài tiếng Việt" trên thẻ | 2 |
 | 39 | **Mở bài đăng của một căn từ danh sách Bài đăng sẵn** (U1b phần 2; từ U1c 18/10/2026 về 2 chạm, cùng quyết định) | Trang chính, dòng "Bài đăng sẵn", thẻ căn | 2 |
 
-Ít dùng, 3 chạm: sửa căn (hàng 15), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, đã duyệt), gửi yêu cầu nâng cấp (hàng 32, đã duyệt), mở bài đăng của căn từ chi tiết căn. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
+Ít dùng, 3 chạm: sửa căn (hàng 15; nút "Sửa" ở khung đầu chi tiết), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, đã duyệt), gửi yêu cầu nâng cấp (hàng 32, đã duyệt), mở bài đăng của căn từ chi tiết căn. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
 **Độ sâu tối đa tới hành động thường dùng: 2 chạm, trừ hành động 13 (3 chạm, mục 12).** Sửa hoặc xoá deal là 2 chạm từ hub: Hoa hồng → deal; xác nhận xoá trong hộp Telegram không tính là chạm điều hướng. Điều kiện: nút Gọi/Chia sẻ/Đặt lịch/trạng thái có ngay trên thẻ (như `UI/Main.dc.html`); nếu bị chuyển vào trong màn chi tiết thì thành 3.
 

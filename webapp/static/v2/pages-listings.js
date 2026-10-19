@@ -333,7 +333,7 @@
   }
 
   App.route('/listings/:id', function (ctx) {
-    var id = ctx.params.id, el = ctx.el, listing = null, busy = false;
+    var id = ctx.params.id, el = ctx.el, listing = null, busy = false, viewer = null;
     el.innerHTML = '<div class="tn-page"><div id="d-body" style="padding-top:12px"></div></div>';
     var body = el.querySelector('#d-body');
 
@@ -344,6 +344,38 @@
     }
     function book() { if (listing) bookSheet(id, titleOf(listing)); }
 
+    function bindGalleryCounters(root) {
+      Array.prototype.slice.call(root.querySelectorAll('.tn-gallery__track')).forEach(function (track) {
+        var count = track.parentNode.querySelector('.tn-gallery__count');
+        if (!count) return;
+        function update() {
+          var total = track.children.length, width = track.clientWidth || 1;
+          count.textContent = (Math.min(total, Math.max(1, Math.round(track.scrollLeft / width) + 1))) + '/' + total;
+        }
+        track.addEventListener('scroll', update, { passive: true }); update();
+      });
+    }
+
+    function openViewer() {
+      if (!listing || viewer) return;
+      viewer = document.createElement('div');
+      viewer.className = 'tn-viewer'; viewer.setAttribute('role', 'dialog'); viewer.setAttribute('aria-modal', 'true'); viewer.setAttribute('aria-label', 'Xem ảnh căn');
+      viewer.innerHTML = UI.listingGallery(listing, 'tn-viewer__gallery', UI.listingStatus(listing), true);
+      document.body.appendChild(viewer);
+      bindGalleryCounters(viewer);
+      PF.lockSwipe(true); PF.setBack(closeViewer);
+      var startX = 0, startY = 0, moved = false;
+      viewer.addEventListener('pointerdown', function (e) { startX = e.clientX; startY = e.clientY; moved = false; });
+      viewer.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) moved = true; });
+      viewer.addEventListener('click', function () { if (!moved) closeViewer(); });
+    }
+    function closeViewer() {
+      if (!viewer) return;
+      PF.lockSwipe(false);
+      if (viewer.parentNode) viewer.parentNode.removeChild(viewer);
+      viewer = null; App.refreshChrome();
+    }
+
     function render(d) {
       var st = UI.listingStatus(d), title = titleOf(d), price = UI.fmtPrice(d.price_vnd), eid = encodeURIComponent(id);
       var when = d.updated_at ? 'Cập nhật ' + UI.ago(d.updated_at) : (d.created_at ? 'Đăng ' + UI.ago(d.created_at) : '');
@@ -351,8 +383,9 @@
       var furn = FURN[d.furnishing] || (d.furnishing ? String(d.furnishing) : '');
       var score = Math.round(Number(d.quality_score) || 0);
 
-      var h = UI.listingPhoto(d, 'tn-hero', st);
-      h += '<div class="tn-dhead">' + (price ? '<div class="tn-price">' + esc(price) + ' <small>/tháng</small></div>' : '<div class="tn-price tn-price--none">Chưa có giá</div>') +
+      var h = UI.listingGallery(d, 'tn-hero', st);
+      h += '<div class="tn-dhead"><div class="tn-dhead__price">' + (price ? '<div class="tn-price">' + esc(price) + ' <small>/tháng</small></div>' : '<div class="tn-price tn-price--none">Chưa có giá</div>') +
+        '<a class="tn-btn tn-btn--soft" href="/v2/listings/' + eid + '/edit" data-go="/listings/' + eid + '/edit">Sửa</a></div>' +
         '<h1>' + esc(title) + '</h1>' + (where ? '<div class="tn-addr">' + I.pin(13) + '<span>' + esc(where) + '</span></div>' : '') +
         '<div class="tn-meta">' + UI.pill(st.label, st.key) + (when ? '<span>' + esc(when) + '</span>' : '') + '</div></div>';
 
@@ -395,11 +428,12 @@
         '<div class="tn-legend"><b>' + (miss ? 'Còn thiếu' : 'Tin đã đầy đủ') + '</b>' + (miss ? '<span class="tn-hint">' + esc(miss) + '</span>' : '') + '</div></div>';
 
       h += UI.sec('Tình trạng tin') + UI.rows([UI.row({ btn: 'data-act="status"', icon: 'refresh', acc: 'green', label: 'Xác nhận hoặc đổi trạng thái', val: st.label })]);
-      h += UI.sec('Bài đăng') + UI.rows([UI.row({ to: '/listings/' + eid + '/post', icon: 'doc', acc: 'blue', label: 'Bài đăng cho khách', val: d.has_post ? 'Đã có' : 'Chưa có' }), UI.row({ to: '/listings/' + eid + '/edit', icon: 'wrench', acc: 'orange', label: 'Sửa thông tin căn' })]);
+      h += UI.sec('Bài đăng') + UI.rows([UI.row({ to: '/listings/' + eid + '/post', icon: 'doc', acc: 'blue', label: 'Bài đăng cho khách', val: d.has_post ? 'Đã có' : 'Chưa có' })]);
       h += UI.sec('Khách đặt xem qua trang chia sẻ') + '<div data-bk></div>';
       return h;
     }
     body.addEventListener('click', function (e) {
+      if (listing && e.target.closest('[data-gallery]') && (listing.photo_urls || []).filter(Boolean).length) { openViewer(); return; }
       var sb = e.target.closest('[data-act="status"]');
       if (sb && listing) {
         PF.haptic.tap();
@@ -436,6 +470,7 @@
     var handle = UI.load(body, function () { return API.listing(id); }, render,
       { what: 'căn này', skeleton: detailSkeleton(), onData: function (d) {
         listing = d; App.refreshChrome();
+        bindGalleryCounters(body);
         var bk = body.querySelector('[data-bk]'); if (!bk) return;
         UI.bindCalls(bk);
         UI.load(bk, function () {
@@ -452,7 +487,8 @@
           main: { text: 'Gửi cho khách', onClick: share, disabled: busy, loading: busy },
           secondary: { text: 'Đặt lịch xem', onClick: book }
         };
-      }
+      },
+      onHide: closeViewer, destroy: closeViewer
     };
   });
 })();

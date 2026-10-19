@@ -357,6 +357,19 @@
       (noBadge ? '' : '<span class="tn-ph__stat">' + esc(st.label) + '</span>') + '</div>';
   }
 
+  function listingGallery(l, cls, st, noBadge) {
+    var photos = (l.photo_urls || []).filter(function (url) { return !!url; });
+    if (!photos.length) return listingPhoto(l, cls + ' tn-gallery--empty', st, noBadge);
+    var many = photos.length > 1;
+    var imgs = photos.map(function (url, i) {
+      return '<img src="' + esc(url) + '" alt="Ảnh ' + (i + 1) + '"' + (i ? ' loading="lazy"' : '') + ' onerror="this.remove()">';
+    }).join('');
+    return '<div class="' + cls + ' tn-gallery tn-s-' + st.key + (many ? '' : ' tn-gallery--single') + '" style="' + accPair(l.id) + '" data-gallery aria-label="Ảnh căn, ' + photos.length + ' ảnh">' +
+      '<div class="tn-gallery__track">' + imgs + '</div>' +
+      (many ? '<span class="tn-gallery__count" aria-live="polite">1/' + photos.length + '</span>' : '') +
+      (noBadge ? '' : '<span class="tn-ph__stat">' + esc(st.label) + '</span>') + '</div>';
+  }
+
   /* ---------- trạng thái và tiêu đề của căn ---------- */
   var STALE_DAYS = 7;   // = utils.FRESHNESS_WINDOW_DAYS ở máy chủ (GET /api/today trả cùng số này trong stale_listings.window_days)
   function cleanLabel(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
@@ -551,7 +564,7 @@
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
     skeleton: skeleton, load: load, msg: msg, errorState: errorState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, rows: rows, statTile: statTile, shortcut: shortcut,
-    specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto,
+    specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
     cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, listingCard: listingCard, STALE_DAYS: STALE_DAYS,
     sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
