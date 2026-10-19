@@ -181,7 +181,7 @@ a.row:active { background: var(--c-icon-btn-bg); }
 .field > label, .field > .field__label { font: var(--t-section); color: var(--c-section-title); }
 .field input[type="text"], .field input[type="number"], .field input[type="datetime-local"], .field select, .field textarea, .range input {
   width: 100%; min-height: var(--field-h); padding: 0 var(--s-3); border-radius: var(--r-field);
-  background: var(--c-surface); border: 0; color: var(--c-text); font: var(--t-input);
+  background: var(--c-field); border: 0; color: var(--c-text); font: var(--t-input);
 }
 .field textarea { padding: var(--s-3); min-height: 72px; resize: vertical; }
 .range { display: flex; align-items: center; gap: var(--s-2); color: var(--c-muted); }
@@ -265,7 +265,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-row__lb { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tn-row__sub { display: block; font-size: 12px; line-height: 16px; color: var(--c-muted); }
 .tn-row__val { color: var(--c-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tn-row__chev { color: var(--c-muted); display: flex; }
+.tn-row__chev { color: var(--c-chevron); display: flex; }
 .tn-row--time { min-height: 56px; }
 .tn-tm { width: 46px; flex: none; display: flex; flex-direction: column; }
 .tn-tm b { font-family: var(--f-num); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }

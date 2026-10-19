@@ -8,13 +8,14 @@ trang chia sẻ cho khách, mẫu mới trong `UI/`) phải tuân thủ
 
 Chuẩn thiết kế (chủ dự án quyết 17/10/2026): **khung như mini app BotFather, nội dung trang
 làm đầy đủ.**
-- **Khung** (theo BotFather): màu nền/chữ/nút lấy từ theme Telegram của người dùng
-  (`--tg-theme-*`, có dự phòng sáng/tối xanh Telegram); ba phông tự lưu **Be Vietnam Pro** cho
+- **Khung** (theo BotFather): màu nền/chữ/nút lấy từ bộ màu cố định giống BotFather trong
+  `tokens.css` (chủ dự án quyết 18/10/2026), sáng/tối theo `colorScheme` của Telegram; không dùng
+  màu theme Telegram của người dùng; ba phông tự lưu **Be Vietnam Pro** cho
   chữ, **Space Grotesk** cho giá và số, **JetBrains Mono** cho số mono nhỏ, đều trong
   `webapp/static/v2/fonts/` với giấy phép OFL; phông hệ thống chỉ làm dự phòng, số dùng
   `tabular-nums`; thanh đầu và nút gốc do Telegram vẽ;
   trang chính và Cài đặt là danh sách gom nhóm bo góc, dòng có icon + `›`; nút đặc màu nút của
-  theme, nút nguy hiểm màu destructive của theme.
+  palette, nút nguy hiểm màu destructive của palette.
 - **Nội dung từng trang làm đầy đủ**, không rút gọn thành danh sách cài đặt: thẻ căn có ảnh (bố
   cục theo `UI/Main.dc.html`), ô số liệu lớn, ảnh đại diện chữ cái đầu, lưới thông số có icon,
   biểu đồ, nhãn trạng thái. Đầy đủ không có nghĩa là nhồi: câu hỏi chính của mỗi màn (ví dụ
@@ -31,8 +32,10 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 `stitch_ui/DESIGN.md` đã lỗi thời (mâu thuẫn phông chữ với mẫu mới), không dùng làm chuẩn.
 
 ### A. Bắt buộc (có nguồn tài liệu chính thức của Telegram)
-1. **Màu chỉ đi qua token** trong `tokens.css`, không viết mã hex trong giao diện. Theo
-   `themeChanged` của Telegram; `setHeaderColor` / `setBackgroundColor` gọi lại mỗi khi theme đổi.
+1. **Màu chỉ đi qua token** trong `tokens.css`, không viết mã hex trong giao diện. Màu dùng bộ
+   palette cố định giống BotFather (chủ dự án quyết 18/10/2026), sáng/tối theo `colorScheme` của
+   Telegram, không dùng màu theme của người dùng; theo `themeChanged` của Telegram;
+   `setHeaderColor` / `setBackgroundColor` gọi lại mỗi khi theme đổi.
 2. **Vùng an toàn và ghim đáy:** dùng `--tg-safe-area-inset-*` và `--tg-content-safe-area-inset-*`;
    phần tử ghim đáy dựa trên `viewportStableHeight`, không dựa trên `viewportHeight`.
 3. **Điều hướng và nút gốc của Telegram:**
@@ -99,8 +102,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 - Telegram có cấp `initData` mới khi mở lại app hay không (ảnh hưởng màn hết phiên 401).
 
 ### Cổng kiểm khi nộp một màn giao diện
-- Đổi Telegram sang theme sáng rồi tối: không còn chữ nhạt trên nền sáng, thanh đầu/đáy đổi màu theo.
-  Thử thêm một theme có màu nút khác xanh: app đổi theo.
+- Đổi Telegram sang sáng rồi tối: app theo scheme với palette cố định, thanh đầu/đáy khớp. Thử thêm
+  một theme có màu nút khác xanh: app không đổi màu.
 - Tìm `#[0-9a-fA-F]{3,6}` trong tệp giao diện: không có kết quả nào ngoài `tokens.css`.
 - Tìm `window.Telegram`, `location.search`, `fetch(`: chỉ có trong lớp bọc nền tảng và `api.js`.
 - Chụp ảnh khổ 390px cả bốn trạng thái, đặt cạnh `UI/Main.dc.html`.

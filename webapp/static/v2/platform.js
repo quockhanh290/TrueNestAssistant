@@ -85,7 +85,7 @@
   function initData() { var t = tg(); return inTelegram() ? t.initData : ''; }
 
   /* ---------- theme + vùng an toàn ---------- */
-  /* Telegram nhận từ khoá theme cho màu thanh đầu/nền/thanh đáy, nên đổi theme là đổi theo, không cần đọc màu. */
+  /* Telegram nhận mã hex cho màu thanh đầu/nền/thanh đáy; lấy màu nền cố định của scheme hiện tại từ token. */
   function applyTheme() {
     var t = tg(), el = doc.documentElement, scheme;
     if (inTelegram()) {
@@ -95,11 +95,12 @@
     }
     el.setAttribute('data-scheme', scheme);
     if (!inTelegram()) return;
+    var bg = root.getComputedStyle(el).getPropertyValue('--c-bg').trim();
     if (since('6.1')) {
-      safe(function () { t.setHeaderColor('secondary_bg_color'); });
-      safe(function () { t.setBackgroundColor('secondary_bg_color'); });
+      safe(function () { t.setHeaderColor(bg); });
+      safe(function () { t.setBackgroundColor(bg); });
     }
-    if (since('7.10')) safe(function () { t.setBottomBarColor('secondary_bg_color'); });
+    if (since('7.10')) safe(function () { t.setBottomBarColor(bg); });
   }
   function applyViewport() {
     var t = tg();
