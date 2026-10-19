@@ -64,7 +64,7 @@ FULL = dict(primary_phone="0901234567", area_m2=70, furnishing="full",
             pet_friendly=True)
 
 
-def _listing(price=12_000_000, status="submitted", photos=0, created_days=0,
+def _listing(price=12_000_000, status="submitted", photos=1, created_days=0,
              confirmed_days=0, broker=BROKER, raw_text="", **parsed):
     data = {"price_vnd": price, "bedrooms": 2, "district": "Sơn Trà"}
     data.update(parsed)

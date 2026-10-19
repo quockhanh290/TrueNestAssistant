@@ -160,6 +160,7 @@ class TestBotLenientListingWrites(test_flows.LinhFlowTest):
     async def _intake_bad_parser_value(self, text, bad_field, label):
         uid = self.broker(phone="0905123456")
         await self.text(uid, text)
+        await self.photo(uid, "photo")
         await self.fire_flush(uid)
         await self.cb(uid, "buf:done")
 

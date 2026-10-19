@@ -290,9 +290,11 @@ class FrozenMixin:
         return q
 
     def menu_buttons(self):
-        from utils import MENU_KB
-        out = [b.callback_data for row in MENU_KB.inline_keyboard
-               for b in row if b.callback_data]
+        # Quyết định MENU-KB-3 chỉ đổi lối quay về Menu; các callback cũ vẫn
+        # phải được dispatcher hỗ trợ cho thông báo đã gửi trước đó.
+        out = ["menu:new", "menu:clients", "menu:write", "menu:viewings",
+               "menu:match", "menu:deals", "menu:templates", "menu:premium",
+               "menu:profile", "menu:help"]
         self.assertGreaterEqual(len(out), 9)
         return out
 
@@ -495,8 +497,12 @@ class TestPendingStepsAreReleased(PendingMixin, LinhFlowTest):
                     uid, keep_guided=(data != "menu:new"))
 
     def menu_kb_buttons(self):
-        return [(b.text, b.callback_data)
-                for row in bot.MENU_KB.inline_keyboard for b in row]
+        # Đây là test giải phóng trạng thái của callback cũ, không kiểm tra
+        # keyboard 11 nút đã bị quyết định loại bỏ.
+        callbacks = ("menu:new", "menu:clients", "menu:write", "menu:viewings",
+                     "menu:match", "menu:deals", "menu:templates", "menu:premium",
+                     "menu:profile", "menu:help")
+        return [(data, data) for data in callbacks]
 
     async def test_cancelled_client_note_does_not_eat_the_next_message(self):
         uid = self.broker()
@@ -683,16 +689,14 @@ class TestGuidedPhotoStep(LinhFlowTest):
         self.assertEqual(started, [uid],
                          "nobody would ever ask 'đủ chưa?' for late photos")
 
-    async def test_photo_step_offers_no_photo_continue(self):
+    async def test_photo_step_requires_a_photo(self):
         import feat_intake
         uid = self.broker(phone="0905123456")
         gd = await self.to_photo_step(uid)
         btn = [d for t, d in self.buttons("edit") if "Không có ảnh" in t]
-        self.assertEqual(len(btn), 1, "photo step has no 'no photo' button")
-        await self.cb(uid, btn[0])
-        self.assertEqual(feat_intake.GUIDED_STEPS[gd["step"]], "description")
-        self.assertNotIn(uid, tf._buffers)
-        self.assertIn("thông tin gì thêm", self.last_text("edit"))
+        self.assertEqual(btn, [], "photo step must not offer a no-photo skip")
+        self.assertEqual(feat_intake.GUIDED_STEPS[gd["step"]], "photos")
+        self.assertIn(uid, tf._buffers)
 
 
 # ======================================= missing names (found on the way)
@@ -868,7 +872,7 @@ class TestGuidedPhotoStepText(LinhFlowTest):
         replies = [m["text"] for m in self.outbox[n:] if m["kind"] == "reply"]
         self.assertEqual(len(replies), 1, "the text got no answer")
 
-    async def test_no_photo_button_drops_photos_sent_before_going_back(self):
+    async def test_legacy_no_photo_callback_keeps_required_photo_answer(self):
         import feat_intake
         uid = self.broker(phone="0905123456")
         gd = await self.to_photo_step(uid)
@@ -877,8 +881,8 @@ class TestGuidedPhotoStepText(LinhFlowTest):
         self.assertEqual(gd["answers"].get("photos"), ["p1"])
         await self.cb(uid, "guided:amen:done")     # back on the photo step
         await self.cb(uid, "guided:nophoto")
-        self.assertEqual(gd["answers"].get("photos") or [], [])
-        self.assertEqual(feat_intake.GUIDED_STEPS[gd["step"]], "description")
+        self.assertEqual(gd["answers"].get("photos"), ["p1"])
+        self.assertEqual(feat_intake.GUIDED_STEPS[gd["step"]], "photos")
 
 
 class TestErrorHandlerScope(LinhFlowTest):

@@ -13,11 +13,13 @@ import db
 import db.listing_rules as listing_rules
 from db.gate import usable_listing
 import write_core
+import photo_rules
 import parser as listing_parser
 from normalize import normalize_phone
+from listing_labels import fields as listing_labels
 
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -128,7 +130,7 @@ async def _handle_query(update, ctx, uid, text):
         await update.message.reply_text(
             "Em chưa hiểu anh muốn lọc kiểu gì 😅 Anh thử kiểu "
             "'cho xem căn 2PN dưới 15tr' hoặc bấm 🏠 Quản lý căn nhé.",
-            reply_markup=MENU_KB,
+            reply_markup=menu_button_keyboard(),
         )
         return
     # store for pagination
@@ -139,7 +141,7 @@ async def _handle_query(update, ctx, uid, text):
         await update.message.reply_text(
             f"Em không tìm thấy tin nào ({desc}) anh ơi. "
             "Thử nới điều kiện ra nhé?",
-            reply_markup=MENU_KB,
+            reply_markup=menu_button_keyboard(),
         )
         return
     lines = [f"<b>🔍 Kết quả ({html.escape(desc)}):</b>"]
@@ -169,9 +171,10 @@ async def show_query_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id = q.data.split(":", 1)[1].rsplit(":", 1)[0]  # qdetail:tg:<hex>:0
     l = db.get_listing(listing_id)
     if not l:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     p = l["parsed"]
+    labels = listing_labels(p, l.get("status"))
     lines = [
         f"<b>{html.escape(listing_line(l))}</b>",
         f"📸 {listing_rules.listing_photo_count(l)} ảnh | 👀 {l['view_count']} lượt xem",
@@ -198,7 +201,7 @@ async def mark_query_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_rules.change_listing_status(q.from_user.id, listing_id, "rented", source="bot")
     await natural_delay(update)
     await q.edit_message_text("Đã đánh dấu cho thuê 🔑 Chúc mừng anh!",
-                              reply_markup=MENU_KB)
+                              reply_markup=menu_button_keyboard())
 
 
 # ---------------------------------------------------------------- my listings
@@ -235,7 +238,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             if has_extra else None
         await q.edit_message_text(
             msg,
-            reply_markup=InlineKeyboardMarkup(kb) if kb else MENU_KB)
+            reply_markup=InlineKeyboardMarkup(kb) if kb else menu_button_keyboard())
         return
 
     lines = [f"<b>📋 Tin của anh ({total}):</b>"]
@@ -363,6 +366,7 @@ def _detail_content(l, page, filt):
     """Build (text, InlineKeyboardMarkup) for a listing detail view."""
     filt = _filter_callback(filt)
     p = l["parsed"]
+    labels = listing_labels(p, l.get("status"))
     lines = [
         f"<b>{html.escape(listing_line(l))}</b>",
         f"📸 {listing_rules.listing_photo_count(l)} ảnh | 👀 {l['view_count']} lượt xem",
@@ -374,6 +378,13 @@ def _detail_content(l, page, filt):
         lines.append(f"Diện tích: {p['area_m2']:g}m²")
     if p.get("furnishing"):
         lines.append(f"Nội thất: {p['furnishing']}")
+
+    if labels["availability"]["label"]:
+        lines.append("Availability: " + labels["availability"]["label"])
+    if labels["pet_policy"]:
+        lines.append("Pets: " + labels["pet_policy"])
+    if labels["view"]:
+        lines.append("View: " + ", ".join(labels["view"]))
 
     # completeness score + suggestions (listing's own data only)
     score = listing_rules.listing_quality(l)
@@ -449,7 +460,7 @@ async def show_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id, page, filt = parse_listing_cb(q.data, "detail")
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     text, kb = _detail_content(l, page, filt)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
@@ -469,7 +480,7 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer(refusal_text, show_alert=bool(refusal_text))
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     text, kb = _detail_content(l, page, filt)
     await natural_delay(update)
@@ -486,7 +497,7 @@ async def refresh_listing_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         result = listing_rules.refresh_listing(q.from_user.id, listing_id, "available", source="bot")
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     text, kb = _detail_content(l, page, filt)
     await natural_delay(update)
@@ -504,7 +515,7 @@ async def mark_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                                   "rented", source="bot")
               if listing_id else {"ok": False, "kind": "not_found"})
     if not result["ok"]:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     await natural_delay(update)
     await q.edit_message_text("Đã đánh dấu cho thuê 🔑 Chúc mừng anh!",
@@ -522,7 +533,7 @@ async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     text = (
         "Anh chắc chắn muốn xoá tin này không? "
@@ -549,7 +560,7 @@ async def delete_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                                   "deleted", source="bot")
               if listing_id else {"ok": False, "kind": "not_found"})
     if not result["ok"]:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     await q.edit_message_text("Em đã xoá tin rồi ạ 🗑",
                               reply_markup=InlineKeyboardMarkup([[
@@ -566,7 +577,7 @@ async def delete_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     text, kb = _detail_content(l, page, filt)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
@@ -595,7 +606,7 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     photos = l["photo_file_ids"] or []
     if not photos:
@@ -633,13 +644,13 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
     if text.strip().lower() in ("bỏ qua", "bo qua", "skip"):
         ctx.user_data.pop("photo_delete", None)
         await update.message.reply_text("Ok, giữ nguyên ảnh nhé ✓",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
         return
     listing = db.get_listing(pd["listing_id"])
     if not listing:
         ctx.user_data.pop("photo_delete", None)
         await update.message.reply_text("Tin này không còn nữa.",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
         return
     n = len(listing["photo_file_ids"])
     nums = set()
@@ -656,18 +667,32 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
         return
     keep = [fid for idx, fid in enumerate(listing["photo_file_ids"], 1)
             if idx not in nums]
-    db.update_listing(pd["listing_id"], photo_file_ids=keep)
+    # URLs are stored in the same intake order as Telegram file IDs.  Remove
+    # their matching entries too: a deleted final Telegram photo must not stay
+    # silently sendable through a stale public URL.
+    keep_urls = [url for idx, url in enumerate(listing.get("photo_urls") or [], 1)
+                 if idx not in nums]
+    # Photo deletion is allowed at zero and never changes the listing status.
+    # ``after_delete`` only supplies the derived send-hidden state.
+    remaining = photo_rules.photo_count({"photo_file_ids": keep,
+                                         "photo_urls": keep_urls})
+    _unchanged_status, hidden = photo_rules.after_delete(
+        listing.get("status"), remaining)
+    db.update_listing(pd["listing_id"], photo_file_ids=keep,
+                      photo_urls=keep_urls)
     ctx.user_data.pop("photo_delete", None)
+    suffix = ("\n" + photo_rules.REASON_MESSAGES["no_photo"]
+              if hidden and not remaining else "")
     await update.message.reply_text(
-        f"Em đã xóa {len(nums)} ảnh rồi nhé ✓ (còn {len(keep)} ảnh)",
-        reply_markup=MENU_KB)
+        f"Em đã xóa {len(nums)} ảnh rồi nhé ✓ (còn {len(keep)} ảnh)" + suffix,
+        reply_markup=menu_button_keyboard())
 
 
 async def cmd_skip_photo_delete(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """/skip — cancel the photo-delete prompt."""
     if ctx.user_data.pop("photo_delete", None) is not None:
         await update.message.reply_text("Ok, giữ nguyên ảnh nhé ✓",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
 
 
 async def add_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -682,7 +707,7 @@ async def add_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = usable_listing(uid, listing_id) if listing_id else None
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     ctx.user_data["adding_photos"] = {
         "listing_id": listing_id, "page": page, "filt": filt,
@@ -703,6 +728,12 @@ async def _handle_add_photo(update, ctx, addp, file_id, caption):
         pend = {"listing_id": addp["listing_id"], "photos": [],
                 "captions": [], "task": None}
         _addphoto_pending[uid] = pend
+    listing = db.get_listing(addp["listing_id"])
+    current = photo_rules.photo_count(listing)
+    accepted, refused = photo_rules.can_add(current + len(pend["photos"]), 1)
+    if not accepted:
+        await update.message.reply_text(photo_rules.REASON_MESSAGES[refused])
+        return
     pend["photos"].append(file_id)
     if caption:
         pend["captions"].append(caption)
@@ -729,7 +760,13 @@ async def _commit_addphotos(uid, chat_id, ctx):
     listing = db.get_listing(pend["listing_id"])
     if not listing:
         return
-    result = write_core.attach_photos(uid, pend["listing_id"], pend["photos"], source="bot")
+    accepted, refused = photo_rules.can_add(photo_rules.photo_count(listing),
+                                            len(pend["photos"]))
+    added = pend["photos"][:accepted]
+    if not added:
+        await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[refused])
+        return
+    result = write_core.attach_photos(uid, pend["listing_id"], added, source="bot")
     if result["kind"] == "not_found":
         return
     try:
@@ -738,7 +775,7 @@ async def _commit_addphotos(uid, chat_id, ctx):
         token = getattr(config, "BOT_TOKEN", "")
         if token:
             asyncio.create_task(feat_intake._upload_photos_and_check_dups(
-                _photos, pend["listing_id"], list(pend["photos"]), token,
+                _photos, pend["listing_id"], list(added), token,
                 chat_id, uid, ctx, get_pronoun(uid)))
     except Exception:
         log.warning("R2 photo upload task failed to start for %s",
@@ -752,9 +789,11 @@ async def _commit_addphotos(uid, chat_id, ctx):
     try:
         await ctx.bot.send_message(
             chat_id,
-            f"Em đã thêm {len(pend['photos'])} ảnh vào tin rồi nhé ✓ "
+            f"Em đã thêm {len(added)} ảnh vào tin rồi nhé ✓ "
             f"(tổng {len(photos)} ảnh)",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
+        if refused:
+            await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[refused])
     except Exception:
         pass
 
@@ -767,7 +806,7 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         ctx, uid, update.effective_chat.id)
     if cancelled:
         await update.message.reply_text(
-            "Đã hủy rồi nhé 😊", reply_markup=MENU_KB)
+            "Đã hủy rồi nhé 😊", reply_markup=menu_button_keyboard())
 
 
 # ---------------------------------------------------------------- edit listing
@@ -834,7 +873,7 @@ async def _show_edit_picker(q, listing_id, page, filt):
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     kb = []
     for field, label in EDIT_FIELDS:
@@ -912,7 +951,7 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     ctx.user_data["editing"] = {"listing_id": listing_id, "field": field,
                                 "page": page, "filt": filt}
@@ -1156,7 +1195,7 @@ async def edit_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = usable_listing(q.from_user.id, c["lid"])
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     # in pre-save confirm mode, go back to the full summary
     if (ctx.user_data.get("confirming") or {}).get("listing_id") == c["lid"]:
@@ -1180,7 +1219,7 @@ async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not items:
         await update.message.reply_text(
             "Anh chưa có tin nào để sửa. Bấm 📝 Gửi tin mới nhé!",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return
     kb = []
     for i, l in enumerate(items, start=1):

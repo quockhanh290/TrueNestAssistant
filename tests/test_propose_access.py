@@ -21,7 +21,8 @@ class TestProposeAccess(HTTPCase):
             listings[broker] = db.create_listing(
                 broker, status="submitted",
                 parsed={"price_vnd": 10_000_000 if eligible or broker != B else 20_000_000,
-                        "bedrooms": 2, "district": "Sơn Trà"})
+                        "bedrooms": 2, "district": "Sơn Trà"},
+                photo_file_ids=["photo"])
         db.add_match_response(request_id, B)
         return request_id, listings
 

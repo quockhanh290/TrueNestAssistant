@@ -95,7 +95,17 @@ def _above_budget_floor(listing, client):
 
 def is_sendable(listing):
     """Whether a listing can be offered to a client (including legacy rows)."""
-    return (listing or {}).get("status") in SENDABLE_STATUSES
+    listing = listing or {}
+    status_ok = listing.get("status") in SENDABLE_STATUSES
+    # ``photo_rules`` asks this function about a status-only mapping.  Keep
+    # that primitive non-recursive while all real listing rows use its shared
+    # photo count rule.
+    if not any(key in listing for key in ("photo_file_ids", "photo_urls")):
+        return status_ok
+    # Import lazily: photo_rules delegates status semantics back to this
+    # status-only branch, while this row-aware branch owns no duplicate rule.
+    from photo_rules import photo_count, sendable
+    return sendable(listing.get("status"), photo_count(listing))
 
 
 def warning_label(listing):

@@ -37,7 +37,7 @@ class TestListingCreateParity(unittest.TestCase):
         with patch("db.listing_rules.db.count_recent_listings", return_value=10):
             for source in ("text", "new_button", "forward", "photo_first", "webapp"):
                 self.assertEqual(rules.listing_create_gate(self.uid, source=source)["kind"], "rate_limited")
-            body, status = api.create_listing(self.uid, {"fields": self.fields()})
+            body, status = api.create_listing(self.uid, {"fields": dict(self.fields(), photo_urls=["/media/" + "1" * 32 + ".jpg"])})
         self.assertEqual(status, 429)
         self.assertEqual(body["error"], "rate_limited")
         self.assertEqual(db.count_broker_listings(self.uid), 0)
@@ -47,7 +47,7 @@ class TestListingCreateParity(unittest.TestCase):
         with patch("db.listing_rules.db.is_muted_or_banned", return_value=(True, "Tài khoản bị khoá.")):
             for source in ("text", "new_button", "forward", "photo_first", "webapp"):
                 self.assertEqual(rules.listing_create_gate(self.uid, source=source)["kind"], "banned")
-            body, status = api.create_listing(self.uid, {"fields": self.fields()})
+            body, status = api.create_listing(self.uid, {"fields": dict(self.fields(), photo_urls=["/media/" + "2" * 32 + ".jpg"])})
         self.assertEqual((body["error"], status), ("banned", 403))
 
     def test_plan_pending_photo_attachment_reports_every_missing_field(self):
@@ -89,7 +89,7 @@ class TestListingCreateParity(unittest.TestCase):
         bot = write_core.submit_listing(self.uid, parsed=self.fields(district=""), source="bot")
         self.assertIn("district", bot["missing_fields"])
         with self.assertRaises(db.FieldError):
-            api.create_listing(self.uid, {"fields": self.fields(district="")})
+            api.create_listing(self.uid, {"fields": dict(self.fields(district=""), photo_urls=["/media/" + "3" * 32 + ".jpg"])})
 
     def test_two_asks_without_photos_stay_pending_for_bot_and_web(self):
         """Red before: bot's third missing photo was submitted after two asks."""
@@ -290,21 +290,22 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         return lid
 
     async def test_bot_photo_still_missing_after_two_asks_stays_pending(self):
-        """Mutation red: _try_final_submit back to check_missing=False (HEAD) publishes it."""
+        """Quyết định ảnh bắt buộc: không tạo nháp trước khi có ảnh."""
         uid = self.broker(phone="0905123456")
-        lid = await self.save(uid, "Cho thuê căn 2PN ở Sơn Trà full nội thất", [])
-        self.assertEqual(self.ctx(uid).user_data["awaiting"]["field"], "price_vnd")
-        await self.text(uid, "12tr")                       # ask 1 answered
-        self.assertEqual(self.ctx(uid).user_data["awaiting"]["field"], "photos")
-        await self.text(uid, "không có ảnh")               # ask 2 answered without photos
-        listing = db.get_listing(lid)
-        self.assertEqual(listing["status"], "pending_info")
-        self.assertIn("photos", listing["missing_fields"])
-        self.assertFalse([t for t in self.texts() if t and "Đã lưu ✅" in t])
-        self.assertEqual(_referral_rows(self.path), [])
-        self.assertIn(
-            "Tin đã được lưu ở trạng thái chờ bổ sung ảnh. Anh có thể thêm ảnh sau bằng nút ➕ Thêm ảnh trong chi tiết tin.",
-            self.texts())
+        await self.text(uid, "Cho thuê căn 2PN ở Sơn Trà full nội thất")
+        await self.fire_flush(uid)
+        await self.cb(uid, "buf:done")
+        self.assertNotIn("confirming", self.ctx(uid).user_data)
+        self.assertEqual(db.list_broker_listings(uid, limit=10), [])
+        self.assertTrue(any("ít nhất 1 ảnh" in text for text in self.texts()))
+
+        # Mutation red: admitting an empty photo collection creates a draft.
+        with patch.object(feat_intake.photo_rules, "can_save", return_value=(True, None)):
+            await self.text(uid, "Cho thuê căn 2PN ở Sơn Trà full nội thất")
+            await self.fire_flush(uid)
+            await self.cb(uid, "buf:done")
+        with self.assertRaises(AssertionError):
+            self.assertEqual(db.list_broker_listings(uid, limit=10), [])
 
     async def test_bot_accepts_district_answer_through_shared_field_write(self):
         """Mutation red: remove the district branch from _handle_answer."""
@@ -427,10 +428,11 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         uid = self.broker(phone="0905123456")
         body, status = api.create_listing(uid, {
             "fields": {"price_vnd": 12_000_000, "district": "Sơn Trà",
-                       "primary_phone": "0905123456"}})
+                       "primary_phone": "0905123456", "photo_urls": ["/media/" + "4" * 32 + ".jpg"]}})
         self.assertEqual(status, 201)
         lid = body["id"]
-        # Web has no photo upload: it stays pending_info, so nothing is queued.
+        # The fixture supplies the web photo URL; the legacy handoff still
+        # supplies Telegram photo ids before the shared final submit.
         self.assertEqual(db.get_listing(lid)["status"], "pending_info")
         self.assertEqual(_referral_rows(self.path), [])
         db.update_listing(lid, photo_file_ids=["w1"])

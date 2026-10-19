@@ -103,13 +103,13 @@ def test_bot_and_web_store_the_same_area_for_the_same_text(monkeypatch):
 
     async def intake(update, ctx):
         await feat_intake._process_buffer(701, {"chat_id": 701,
-            "texts": [text], "photos": []}, ctx)
+            "texts": [text], "photos": ["photo"]}, ctx)
 
     asyncio.run(bot_call(intake, 701, text="go"))
     bot_row = db.list_broker_listings(701, limit=10)[0]["parsed"]
     status, parsed = web_call("POST", "/api/listings/parse", {"text": text}, 701)
     assert status == 200
-    status, created = web_call("POST", "/api/listings", {"fields": parsed["fields"]}, 701)
+    status, created = web_call("POST", "/api/listings", {"fields": dict(parsed["fields"], photo_urls=["/media/" + "6" * 32 + ".jpg"])}, 701)
     assert status == 201
     web_row = db.get_listing(created["id"])["parsed"]
     assert {k: bot_row.get(k) for k in ("district", "ward")} == {

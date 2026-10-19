@@ -9,11 +9,13 @@ from test_backend_hardening import A, B, HTTPCase, snapshot
 
 class TestWriteRoutes(HTTPCase):
     def _listing_body(self, **extra):
-        body = {"fields": {"price_vnd": 12_000_000, "district": "son tra"}}
+        body = {"fields": {"price_vnd": 12_000_000, "district": "son tra", "photo_urls": ["/media/" + "9" * 32 + ".jpg"]}}
+        if "fields" in extra:
+            body["fields"].update(extra.pop("fields"))
         body.update(extra)
         return body
 
-    def test_w1_validates_price_uses_phone_and_stays_pending_without_photos(self):
+    def test_w1_validates_price_uses_phone_and_stays_pending_until_handoff(self):
         db.get_or_create_broker(A, "a", "A")
         db.set_broker_phone(A, "0901234567")
         status, body = self.req("POST", "/api/listings", self._listing_body())

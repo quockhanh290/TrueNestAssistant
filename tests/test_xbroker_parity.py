@@ -271,7 +271,7 @@ def test_inventory_gate_at_40_holds_on_bot_and_web(xdb):
     lid = db.create_listing(
         B1, status="submitted", raw_text="x" * 60,
         parsed={"price_vnd": 12_000_000, "bedrooms": 2,
-                "primary_phone": "0905123456"})
+                "primary_phone": "0905123456"}, photo_file_ids=["photo"])
     old = time.time() - 31 * 86400
     with closing(connect()) as conn:
         conn.execute("UPDATE tg_listings SET created_at = ?, updated_at = ?, confirmed_at = ? WHERE id = ?",
@@ -296,7 +296,8 @@ def test_mutation_inventory_min_zero_turns_inventory_gate_red(xdb, monkeypatch):
     """Mutation red: setting MATCH_INVENTORY_MIN to 0 admits a 27-point slot."""
     for lid in _own(B2):
         db.set_listing_status(lid, "deleted")
-    low_lid = db.create_listing(B2, status="submitted", parsed={"price_vnd": 12_000_000})
+    low_lid = db.create_listing(B2, status="submitted", parsed={"price_vnd": 12_000_000},
+                                photo_file_ids=["photo"])
     old = time.time() - 31 * 86400
     with closing(connect()) as conn:
         conn.execute("UPDATE tg_listings SET created_at = ?, updated_at = ?, confirmed_at = ? WHERE id = ?",

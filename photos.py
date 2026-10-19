@@ -18,6 +18,7 @@ import os
 import re
 import tempfile
 import urllib.request
+import urllib.parse
 import uuid
 
 import config
@@ -39,6 +40,7 @@ R2_ENABLED = os.environ.get("R2_PHOTOS_ENABLED", "0") == "1"
 
 ALLOWED_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_SIDE = 2048
 _LOCAL_NAME_RE = re.compile(
     r"^[0-9a-f]{32}\.(?:jpg|jpeg|png|webp)$")
 
@@ -193,6 +195,32 @@ def _r2_public_url(key):
     return f"{_r2_public_base()}/{key}"
 
 
+def thumb_url(url):
+    """Return the deterministic thumbnail URL for a TrueNest R2 photo.
+
+    Storage keys such as Telegram file IDs, server-local ``/media/`` paths,
+    and URLs on any other host deliberately have no thumbnail mapping.
+    """
+    if not isinstance(url, str):
+        return None
+    if url.startswith("/media/"):
+        name = url[len("/media/"):]
+        return "/media/" + name + ".thumb.jpg" \
+            if is_safe_local_photo_name(name) else None
+    base = _r2_public_base() + "/"
+    if not url.startswith(base):
+        return None
+    parsed = urllib.parse.urlsplit(url)
+    expected = urllib.parse.urlsplit(base)
+    if (parsed.scheme, parsed.netloc) != (expected.scheme, expected.netloc) or \
+            parsed.query or parsed.fragment:
+        return None
+    key = parsed.path[len(expected.path):]
+    if not key or key.startswith("/"):
+        return None
+    return _r2_public_url(key + ".thumb.jpg")
+
+
 def _r2_account_id():
     """Read a hex-only account ID from the environment or local config file."""
     value = os.environ.get("R2_ACCOUNT_ID", "").strip()
@@ -250,6 +278,98 @@ def _r2_put(key, filepath, timeout=30):
     return False
 
 
+def _r2_exists(key, timeout=15):
+    """Return whether an R2 object exists, without downloading it."""
+    bucket = _r2_bucket()
+    if bucket == _LEGACY_R2_BUCKET:
+        return False
+    account_id = _r2_account_id()
+    token = _r2_token()
+    if not account_id or not token:
+        return False
+    endpoint = ("https://api.cloudflare.com/client/v4/accounts/" + account_id +
+                "/r2/buckets/" + bucket + "/objects/" + key)
+    request = urllib.request.Request(
+        endpoint, method="HEAD", headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout):
+            return True
+    except Exception:
+        return False
+
+
+def make_thumb(src_path, dst_path, width=336):
+    """Write a stripped, orientation-correct JPEG thumbnail when PIL exists."""
+    if not _pil_ok():
+        return None
+    temporary = os.fspath(dst_path) + ".new"
+    try:
+        from PIL import Image, ImageOps
+        with Image.open(src_path) as source:
+            image = ImageOps.exif_transpose(source).convert("RGB")
+            if image.width > width:
+                height = max(1, round(image.height * width / image.width))
+                image = image.resize((width, height), Image.LANCZOS)
+            image.save(temporary, "JPEG", quality=80)
+        os.replace(temporary, dst_path)
+    except Exception:
+        log.warning("thumbnail creation failed for %s", src_path, exc_info=True)
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+    return None
+
+
+def prepare_photo_bytes(data):
+    """Validate and, when needed, recompress uploaded image bytes.
+
+    Returns ``(stored_bytes, compressed, reason_code)``.  Files over 10 MB
+    are refused; PIL-less installs retain valid-size data unchanged.  Large
+    images become clean, orientation-correct JPEGs capped at 2048 pixels.
+    """
+    if len(data) > MAX_PHOTO_BYTES:
+        log.warning("refusing photo larger than 10 MB (%d bytes)", len(data))
+        return None, False, "too_large"
+    if not _pil_ok():
+        return data, False, None
+    try:
+        from io import BytesIO
+        from PIL import Image, ImageOps
+        with Image.open(BytesIO(data)) as source:
+            if max(source.size) <= MAX_IMAGE_SIDE:
+                return data, False, None
+            image = ImageOps.exif_transpose(source).convert("RGB")
+            image.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE), Image.LANCZOS)
+            output = BytesIO()
+            image.save(output, "JPEG", quality=85)
+            return output.getvalue(), True, None
+    except Exception:
+        log.warning("photo compression failed; storing original", exc_info=True)
+        return data, False, None
+
+
+def _r2_put_with_thumb(key, filepath):
+    """Upload the original and, best effort, its deterministic JPEG thumb."""
+    if not _r2_put(key, filepath):
+        return False
+    fd, thumb_path = tempfile.mkstemp(suffix=".thumb.jpg")
+    os.close(fd)
+    try:
+        os.unlink(thumb_path)
+        make_thumb(filepath, thumb_path)
+        if os.path.exists(thumb_path) and not _r2_put(key + ".thumb.jpg", thumb_path):
+            log.warning("R2 thumbnail upload failed for object %s", key)
+    except Exception:
+        log.warning("R2 thumbnail upload failed for object %s", key, exc_info=True)
+    finally:
+        try:
+            os.unlink(thumb_path)
+        except OSError:
+            pass
+    return True
+
+
 def get_photo_dir(db_path=None):
     """Return the configured local photo directory.
 
@@ -282,7 +402,47 @@ def _store_local_photo(data, ext):
     except Exception:
         log.warning("local photo save failed", exc_info=True)
         return None
+    path = os.path.join(folder, name)
+    try:
+        make_thumb(path, path + ".thumb.jpg")
+    except Exception:
+        log.warning("local thumbnail creation failed for %s", path,
+                    exc_info=True)
     return "/media/" + name
+
+
+def store_photo_bytes(data, content_type="image/jpeg"):
+    """Prepare, hash and store browser-uploaded image bytes.
+
+    Returns ``(url, dhash, phash)``; the store makes the thumbnail using the
+    existing local/R2 paths.  R2 is selected first when explicitly enabled.
+    """
+    if len(data) > MAX_PHOTO_BYTES:
+        return None
+    ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get(content_type)
+    if not ext:
+        return None
+    data, compressed, reason = prepare_photo_bytes(data)
+    if reason:
+        return None
+    if compressed:
+        ext = ".jpg"
+    fd, tmp = tempfile.mkstemp(suffix=ext)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        dhash, phash = compute_dhash(tmp), compute_phash(tmp)
+        if R2_ENABLED:
+            key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
+            url = _r2_public_url(key) if _r2_put_with_thumb(key, tmp) else None
+        else:
+            url = _store_local_photo(data, ext)
+        return url, dhash, phash
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
 
 
 def upload_photo_sync(file_id, bot_token):
@@ -306,6 +466,11 @@ def upload_photo_sync(file_id, bot_token):
     ext = os.path.splitext(file_path)[1].lower() or ".jpg"
     if ext not in (".jpg", ".jpeg", ".png", ".webp"):
         ext = ".jpg"
+    data, compressed, reason = prepare_photo_bytes(data)
+    if reason:
+        return None, None, None
+    if compressed:
+        ext = ".jpg"
     fd, tmp = tempfile.mkstemp(suffix=ext)
     url, dhash, phash = None, None, None
     try:
@@ -322,7 +487,7 @@ def upload_photo_sync(file_id, bot_token):
         # that cannot yet write their local photo volume.
         if not url and R2_ENABLED:
             key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
-            if _r2_put(key, tmp):
+            if _r2_put_with_thumb(key, tmp):
                 url = _r2_public_url(key)
     finally:
         try:

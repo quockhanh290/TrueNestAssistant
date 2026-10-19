@@ -225,7 +225,8 @@ class TestReadRoutes(HTTPCase):
         for n in range(40):
             db.create_listing(A, status="submitted",
                               parsed={"price_vnd": 8_000_000 + n,
-                                      "bedrooms": 2, "district": "Sơn Trà"})
+                                      "bedrooms": 2, "district": "Sơn Trà"},
+                              photo_file_ids=["photo"])
         client = db.get_client(ids[A]["client"])
         import db.matching as matching
         expected = matching.client_matches(A, client, limit=7)["items"]
@@ -253,7 +254,7 @@ class TestReadRoutes(HTTPCase):
         for _ in range(105):
             db.create_listing(A, status="submitted",
                               parsed={"price_vnd": 10_000_000, "bedrooms": 2,
-                                      "district": "Sơn Trà"})
+                                      "district": "Sơn Trà"}, photo_file_ids=["photo"])
 
         status, data = self.req(
             "GET", f"/api/client/{ids[A]['client']}/matches?limit=100")

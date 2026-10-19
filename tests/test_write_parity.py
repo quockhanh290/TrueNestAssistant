@@ -76,7 +76,7 @@ def _run(path, web):
         db.init_db(); uid = 7001
         db.get_or_create_broker(uid, "a", "A")
         client = db.create_client(uid, name="Khách")
-        fields = {"price_vnd": 12_000_000, "district": "Sơn Trà", "primary_phone": "0905123456"}
+        fields = {"price_vnd": 12_000_000, "district": "Sơn Trà", "primary_phone": "0905123456", "photo_urls": ["/media/" + "5" * 32 + ".jpg"]}
         scheduled_at = time.time() + 3600
         if web:
             lid = api.create_listing(uid, {"fields": fields})[0]["id"]
@@ -85,7 +85,11 @@ def _run(path, web):
             api2.create_viewing_api(uid, {"client_id": client, "listing_ids": [lid], "scheduled_at": scheduled_at})
             api2.create_deal_api(uid, {"client_id": client, "listing_id": lid, "commission_amount": "15tr"}, require_client=True, route_status=201)
         else:
-            lid = write_core.submit_listing(uid, parsed=fields, photo_file_ids=["p1"], changed_by="bot", duplicate_action="new")["listing_id"]
+            parsed = dict(fields); parsed.pop("photo_urls", None)
+            lid = write_core.submit_listing(uid, parsed=parsed, photo_file_ids=["p1"], changed_by="bot", duplicate_action="new")["listing_id"]
+            # Web fixture carries its already-uploaded public URL; mirror it
+            # here so this parity snapshot compares writes, not storage paths.
+            db.update_listing(lid, photo_urls=["/media/" + "5" * 32 + ".jpg"])
             write_core.schedule_viewing(uid, client_id=client, listing_ids=[lid], scheduled_at=scheduled_at)
             result = write_core.record_deal(uid, client_id=client, listing_id=lid, commission_vnd="15tr")
             db.queue_notification("deal_fee_instructions", payload={"broker_id": uid, "deal_id": result["deal_id"]})

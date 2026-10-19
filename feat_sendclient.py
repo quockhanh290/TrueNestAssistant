@@ -17,12 +17,13 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import photo_rules
 import db.send_rules as send_rules
 import db.matching as matching
 from db import vntime
 
 from utils import (
-    MENU_KB, CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
+    menu_button_keyboard, CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     get_pronoun, natural_delay, fmt_price, listing_line,
 )
 
@@ -196,13 +197,20 @@ async def s2c_start(update, ctx):
         return
     if refusal := send_rules.send_refusal(uid, [], client_id):
         if refusal["kind"] in ("tier_required", "client_cancelled"):
-            await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+            await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
             return
     listings, auto = _candidates(uid, client_id)
     if not listings:
+        rows = db.list_broker_listings(uid, limit=1_000_000)
+        if any(photo_rules.photo_badge(
+                row.get("status"), photo_rules.photo_count(row))
+               for row in rows):
+            await q.edit_message_text(photo_rules.REASON_MESSAGES["no_photo"],
+                                      reply_markup=menu_button_keyboard())
+            return
         await q.edit_message_text(
             f"{pn.capitalize()} chưa có tin nào đang trống để gửi.",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         return
     ctx.user_data["send2client"] = {
         "client_id": client_id, "selected": [],
@@ -244,7 +252,7 @@ async def s2c_toggle(update, ctx):
     s2c = ctx.user_data.get("send2client")
     if not s2c:
         await q.edit_message_text("Phiên chọn tin hết hạn, anh làm lại nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c.get("client_id"),
                                    "send2client")
@@ -454,7 +462,7 @@ async def s2c_lang(update, ctx):
     s2c = ctx.user_data.get("send2client")
     if not s2c or not s2c.get("selected"):
         await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c["client_id"],
                                    "send2client")
@@ -464,7 +472,7 @@ async def s2c_lang(update, ctx):
     listings = [l for l in listings if l]
     if not listings:
         await q.edit_message_text("Tin đã chọn không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     msg = _build_client_message(c, listings, pn, lang)
     s2c["message"] = msg
@@ -495,7 +503,7 @@ async def s2c_copy(update, ctx):
     msg = (s2c or {}).get("message")
     if not msg:
         await q.edit_message_text("Tin nhắn hết hạn, anh làm lại nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     uid = q.from_user.id
     c = await require_owned_client(q, ctx, uid, (s2c or {}).get("client_id"),
@@ -514,13 +522,13 @@ async def s2c_sent(update, ctx):
     s2c = ctx.user_data.pop("send2client", None)
     if not s2c or not s2c.get("selected"):
         await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c["client_id"])
     if not c:
         return
     if refusal := send_rules.send_refusal(uid, s2c["selected"], s2c["client_id"]):
-        await q.edit_message_text(refusal["text_vi"], reply_markup=MENU_KB)
+        await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
     send_rules.record_sent_to_client(uid, s2c["client_id"], s2c["selected"], source="bot")
     import config
@@ -590,7 +598,7 @@ async def s2c_nochoice(update, ctx):
     pn = get_pronoun(uid)
     s2c = ctx.user_data.pop("send2client", None)
     if not s2c:
-        await q.edit_message_text("Phiên hết hạn.", reply_markup=MENU_KB)
+        await q.edit_message_text("Phiên hết hạn.", reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c["client_id"])
     if not c:
@@ -625,12 +633,12 @@ async def s2c_chose(update, ctx):
     if not c:
         if not client_id:
             await q.edit_message_text("Thông tin hết hạn, anh làm lại nhé.",
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
         return
     l = db.get_listing(listing_id)
     if not l:
         await q.edit_message_text("Thông tin hết hạn, anh làm lại nhé.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     db.record_client_choice(client_id, listing_id, broker_id=uid)
     db.link_listing(client_id, listing_id, broker_id=uid)
@@ -655,7 +663,7 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
     if t.lower() in ("hủy", "huy", "cancel"):
         ctx.user_data.pop("send2client", None)
         await update.message.reply_text("Đã hủy đặt lịch ạ.",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
         return True
     listing_id = s2c.get("awaiting_dt")
     client_id = s2c.get("client_id")
@@ -665,13 +673,13 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
         if not client_id:
             ctx.user_data.pop("send2client", None)
             await update.message.reply_text("Phiên hết hạn, anh làm lại nhé.",
-                                            reply_markup=MENU_KB)
+                                            reply_markup=menu_button_keyboard())
         return True
     l = db.get_listing(listing_id) if listing_id else None
     if not l:
         ctx.user_data.pop("send2client", None)
         await update.message.reply_text("Phiên hết hạn, anh làm lại nhé.",
-                                        reply_markup=MENU_KB)
+                                        reply_markup=menu_button_keyboard())
         return True
     ts = parse_vn_datetime(t)
     if not ts:
@@ -689,7 +697,7 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
                                          client_name=c.get("name") or "",
                                          listing_ids=[listing_id], scheduled_at=ts)
     if not booked.get("ok"):
-        await update.message.reply_text(booked.get("text_vi") or "Không thể đặt lịch này.", reply_markup=MENU_KB)
+        await update.message.reply_text(booked.get("text_vi") or "Không thể đặt lịch này.", reply_markup=menu_button_keyboard())
         return True
     db.update_client(client_id, broker_id=uid, status="scheduled")
     db.touch_contact(client_id, broker_id=uid)
@@ -700,5 +708,5 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
         f"👤 {cname}\n"
         f"🏠 {brief}\n"
         f"🕙 {fmt_sched(ts)}",
-        reply_markup=MENU_KB)
+        reply_markup=menu_button_keyboard())
     return True

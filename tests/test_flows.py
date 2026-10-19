@@ -371,8 +371,8 @@ class TestForwardHandling(LinhFlowTest):
 
     async def test_forwarded_text_noise_stripped_and_source_noted(self):
         uid = self.broker()
-        await self.text(uid, "Cho thuê 2PN 12tr/tháng\n👉 @kenhbds",
-                        forward_from_chat=self._fwd_chat("Kênh BĐS"))
+        await self.photo(uid, "fwd-text", caption="Cho thuê 2PN 12tr/tháng\n👉 @kenhbds",
+                         forward_from_chat=self._fwd_chat("Kênh BĐS"))
         # forward → immediate draft (no buffer wait)
         cfm = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm)
@@ -399,10 +399,10 @@ class TestForwardHandling(LinhFlowTest):
 
     async def test_back_to_back_forwards_create_separate_listings(self):
         uid = self.broker()
-        await self.text(uid, "Cho thuê 2PN 12tr/tháng An Thượng",
-                        forward_from_chat=self._fwd_chat("Kênh BĐS"))
-        await self.text(uid, "Cho thuê 3PN 18tr/tháng Sơn Trà",
-                        forward_from_chat=self._fwd_chat("Kênh BĐS"))
+        await self.photo(uid, "fwd-first", caption="Cho thuê 2PN 12tr/tháng An Thượng",
+                         forward_from_chat=self._fwd_chat("Kênh BĐS"))
+        await self.photo(uid, "fwd-second", caption="Cho thuê 3PN 18tr/tháng Sơn Trà",
+                         forward_from_chat=self._fwd_chat("Kênh BĐS"))
         # first forward → confirming; second → queued
         cfm = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm)

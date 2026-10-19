@@ -1,5 +1,6 @@
 """One send-to-client policy shared by Telegram and the mini app."""
 from . import gate, clients, client_rules, matching, share
+import photo_rules
 
 SEND_MAX_LISTINGS = 4
 
@@ -18,8 +19,16 @@ def send_refusal(broker_id, listing_ids, client_id=None):
         return {"kind": "too_many", "text_vi": "Mỗi lần chỉ gửi tối đa 4 căn nhé."}
     if not ids:
         return {"kind": "no_valid_listings", "text_vi": "Chưa có tin hợp lệ để gửi."}
-    if any(not gate.usable_listing(broker_id, lid) or not matching.is_sendable(gate.usable_listing(broker_id, lid)) for lid in ids):
-        return {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}
+    for lid in ids:
+        listing = gate.usable_listing(broker_id, lid)
+        if not listing:
+            return {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}
+        if not matching.is_sendable(listing):
+            if photo_rules.photo_badge(listing.get("status"),
+                                       photo_rules.photo_count(listing)):
+                return {"kind": "no_photo",
+                        "text_vi": photo_rules.REASON_MESSAGES["no_photo"]}
+            return {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}
     return None
 
 def record_sent_to_client(broker_id, client_id, listing_ids, *, source):

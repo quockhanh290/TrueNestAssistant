@@ -102,7 +102,7 @@ class DBCase(unittest.TestCase):
             lid = db.create_listing(
                 uid, raw_text="2PN", status="submitted",
                 parsed={"price_vnd": 10_000_000, "bedrooms": 2,
-                        "district": "Sơn Trà"})
+                        "district": "Sơn Trà"}, photo_file_ids=["photo"])
             cid = db.create_client(uid, name="Khach",
                                    requirements={"max_price": 12_000_000})
             vid = db.create_viewing(uid, client_id=cid, listing_ids=[lid],
@@ -728,7 +728,7 @@ class TestTypeTriggers(DBCase):
     def test_scan_finds_a_wrong_type_row(self):
         from db import migrate
         db.get_or_create_broker(A, "a", "A")
-        lid = db.create_listing(A, status="submitted")
+        lid = db.create_listing(A, status="submitted", photo_file_ids=["photo"])
         c = self.raw()
         self.assertEqual(migrate.scan_types(c), [])
         for (name,) in c.execute("SELECT name FROM sqlite_master"
@@ -772,7 +772,7 @@ class TestTrialIsAtomic(DBCase):
     def test_twelve_parallel_pro_shares_create_twelve_pages(self):
         db.get_or_create_broker(A, "a", "A")
         db.update_broker(A, tier="pro")
-        lid = db.create_listing(A, status="submitted")
+        lid = db.create_listing(A, status="submitted", photo_file_ids=["photo"])
         codes = self._parallel(lambda: api.create_share(A, [lid])[1])
         self.assertEqual(codes, [200] * 12)
         self.assertEqual(len(db.list_share_pages(A)), 12)

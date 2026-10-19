@@ -139,14 +139,13 @@ async def main():
     ctx.user_data["dup_confirmed"] = True
     await feat_intake._try_final_submit(type("Update", (), {"message": Message()})(), ctx, uid, duplicate, uid, "anh", False)
 
-    # Exact capped-missing-fields path: paste with no price, phone or photos;
-    # confirm; answer the two questions that were asked.  HEAD submits despite
-    # photos remaining absent, so the bot adapter must preserve that behaviour.
+    # Exact capped-missing-fields path: paste with no price or phone, but a
+    # photo. Confirm, then answer the two questions that were asked.
     async def no_sleep(*a, **kw): pass
     feat_intake.asyncio.sleep = no_sleep
     intake_ctx = Ctx()
     await feat_intake._process_buffer(uid, {"texts": ["Cho thuê căn hộ Sơn Trà 2PN"],
-                                             "photos": [], "chat_id": uid}, intake_ctx)
+                                             "photos": ["photo-missing"], "chat_id": uid}, intake_ctx)
     missing_id = intake_ctx.user_data["confirming"]["listing_id"]
     intake_ctx.user_data["confirming"]["awaiting_highlights"] = False
     update = type("Update", (), {"message": Message(), "effective_user": User(),
@@ -194,9 +193,19 @@ class TestWriteFlowEquivalence(unittest.TestCase):
 
     @staticmethod
     def _normalise_messages(messages):
-        """Remove the documented pending-draft notice from either parity side."""
-        return [message for message in messages
-                if message.get("text") != listing_rules.WAITING_FOR_PHOTOS_TEXT]
+        """Chuẩn hoá khác biệt đã được quyết định ở nút Menu dùng chung."""
+        result = []
+        for message in messages:
+            if message.get("text") == listing_rules.WAITING_FOR_PHOTOS_TEXT:
+                continue
+            item = dict(message)
+            callbacks = [button.get("callback_data") for row in item.get("buttons", [])
+                         for button in row]
+            # Quyết định menu: thay lưới 11 nút cũ bằng một nút ☰ Menu.
+            if "menu:new" in callbacks:
+                item["buttons"] = [[{"text": "☰ Menu", "callback_data": "menu:home", "url": None}]]
+            result.append(item)
+        return result
 
     @staticmethod
     def _normalise_tables(tables):

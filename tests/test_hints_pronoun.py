@@ -144,7 +144,7 @@ def test_listing_tip_call_site_passes_chi_for_chi_broker():
 
     update = type("Update", (), {"message": _Message(uid)})()
     context = _Context(_SendingBot())
-    listing = {"parsed": {}, "content_hash": None, "photo_file_ids": []}
+    listing = {"parsed": {}, "content_hash": None, "photo_file_ids": ["p1"]}
     with patch.object(feat_intake.db, "get_listing", return_value=listing), \
          patch.object(feat_intake.write_core, "submit_listing",
                       return_value={"submitted": True}), \

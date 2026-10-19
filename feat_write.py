@@ -13,9 +13,10 @@ import db
 import parser as listing_parser
 import translate
 from normalize import normalize_phone
+from listing_labels import amenities as display_amenities, fields as listing_labels
 
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -66,6 +67,8 @@ def generate_post(listing, lang="vi"):
     Only includes fields that have values.
     """
     p = listing["parsed"]
+    labels_vi = listing_labels(p, listing.get("status"), "vi")
+    labels_en = listing_labels(p, listing.get("status"), "en")
 
     br = p.get("bedrooms")
     if br == 0.0:
@@ -79,8 +82,8 @@ def generate_post(listing, lang="vi"):
         br_vi = br_en = br_ko = br_zh = br_ru = ""
 
     ptype = p.get("property_type") or ""
-    ptype_vi = PTYPE_VI.get(ptype, "căn hộ")
-    ptype_en = PTYPE_EN.get(ptype, "apartment")
+    ptype_vi = labels_vi["property_type"] or PTYPE_VI.get(ptype, "căn hộ")
+    ptype_en = labels_en["property_type"] or PTYPE_EN.get(ptype, "apartment")
     ptype_ko = PTYPE_KO.get(ptype, "아파트")
     ptype_zh = PTYPE_ZH.get(ptype, "公寓")
     ptype_ru = PTYPE_RU.get(ptype, "квартира")
@@ -113,6 +116,8 @@ def generate_post(listing, lang="vi"):
             amenities = _json.loads(amenities)
         except Exception:
             amenities = [amenities]
+    amenities, _legacy_views = display_amenities(p, "vi")
+    amenities_en, _legacy_views_en = display_amenities(p, "en")
     deposit = p.get("deposit_months")
     n_photos = len(p.get("photos") or [])
 
@@ -170,10 +175,8 @@ def generate_post(listing, lang="vi"):
             lines.append(" · ".join(specs))
         if amenities:
             lines.append(f"✨ {', '.join(amenities)}")
-        if pet is True:
-            lines.append("🐾 Cho nuôi pet")
-        elif pet is False:
-            lines.append("🐾 Không nuôi pet")
+        if labels_vi["pet_policy"]:
+            lines.append(f"🐾 {labels_vi['pet_policy']}")
         if n_photos:
             lines.append(f"📸 {n_photos} ảnh chi tiết")
         lines.append("")
@@ -207,12 +210,10 @@ def generate_post(listing, lang="vi"):
             specs.append(FURN_EN[furn])
         if specs:
             lines.append(" · ".join(specs))
-        if amenities:
-            lines.append(f"✨ {', '.join(amenities)}")
-        if pet is True:
-            lines.append("🐾 Pet-friendly")
-        elif pet is False:
-            lines.append("🐾 No pets")
+        if amenities_en:
+            lines.append(f"✨ {', '.join(amenities_en)}")
+        if labels_en["pet_policy"]:
+            lines.append(f"🐾 {labels_en['pet_policy']}")
         if n_photos:
             lines.append(f"📸 {n_photos} detailed photo"
                          + ("s" if n_photos != 1 else ""))
@@ -409,12 +410,12 @@ async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = db.get_listing(listing_id)
     if not l or l["broker_id"] != uid:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     langs = db.get_saved_post_langs(listing_id)
     if not langs:
         await q.edit_message_text(
-            "Căn này chưa có bài đăng.", reply_markup=MENU_KB)
+            "Căn này chưa có bài đăng.", reply_markup=menu_button_keyboard())
         return
     if lang not in langs:
         lang = langs[0]
@@ -466,12 +467,12 @@ async def on_write_copy(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = db.get_listing(listing_id)
     if not l or l["broker_id"] != uid:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     post = db.get_saved_post(listing_id, lang)
     if not post:
         await q.edit_message_text("Bài đăng không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     await q.message.reply_text(post)
     await q.message.reply_text(
@@ -493,7 +494,7 @@ async def on_write_edit_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = db.get_listing(listing_id)
     if not l or l["broker_id"] != uid:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     ctx.user_data["editing_post"] = {
         "listing_id": listing_id,
@@ -523,7 +524,7 @@ async def handle_edit_post(update, ctx, ep, text):
             InlineKeyboardButton(
                 "⬅️ Về bài đăng",
                 callback_data=f"writeview:{listing_id}:{lang}")
-        ]]) if l else MENU_KB
+        ]]) if l else menu_button_keyboard()
         await ctx.bot.send_message(chat_id, "Đã hủy sửa bài đăng.",
                                    reply_markup=kb)
         return True
@@ -533,7 +534,7 @@ async def handle_edit_post(update, ctx, ep, text):
         if result["kind"] == "empty":
             ctx.user_data["editing_post"] = ep
         await ctx.bot.send_message(chat_id, result["error_vi"],
-                                   reply_markup=MENU_KB if result["kind"] == "not_found" else None)
+                                   reply_markup=menu_button_keyboard() if result["kind"] == "not_found" else None)
         return True
     sync = (await asyncio.to_thread(translate.retranslate_posts, listing_id,
                                     result["retranslate"])
@@ -577,7 +578,7 @@ async def on_write_add_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     l = db.get_listing(listing_id)
     if not l or l["broker_id"] != uid:
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     existing = set(db.get_saved_post_langs(listing_id))
     kb = []
@@ -647,7 +648,7 @@ async def on_write_new(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if refusal:
         await q.edit_message_text(
             refusal["text_vi"],
-            reply_markup=MENU_KB,
+            reply_markup=menu_button_keyboard(),
         )
         return
     _write_post_pending.add(uid)
@@ -671,7 +672,7 @@ async def on_write_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     from db.gate import usable_listing
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("🇻🇳 Việt", callback_data=f"writelang:{listing_id}:vi"),
@@ -706,7 +707,7 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     from db.gate import usable_listing
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=MENU_KB)
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     post = generate_post(l, lang)
     await maybe_send_hint(q.message)
@@ -756,7 +757,7 @@ async def _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
             reply_markup=kb)
     else:
         await ctx.bot.send_message(chat_id, "Có lỗi rồi, anh thử lại nhé.",
-                                   reply_markup=MENU_KB)
+                                   reply_markup=menu_button_keyboard())
     return True
 
 

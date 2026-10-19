@@ -270,6 +270,7 @@ def _limit(query, default):
 ROUTES = [
     # ---- public
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
+    Route("GET", "/api/listing-codes", lambda r: api.get_listing_codes()),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(r.p["token"]),
           public=True, html=True),
     Route("POST", "/s/{token}/book",
@@ -280,6 +281,8 @@ ROUTES = [
     Route("GET", "/api/listings", _get_listings),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
           idempotent=True),
+    # Bytes are deliberately handled by Handler._upload_photo rather than the
+    # JSON route dispatcher: _body() has a 64 KiB JSON safety limit.
     Route("POST", "/api/listings/parse",
           lambda r: api2.parse_text_api("listing", r.body.get("text"))),
     Route("GET", "/api/listing/{listing}",
@@ -460,6 +463,41 @@ class Handler(BaseHTTPRequestHandler):
             raise BadRequest({"error": "body_must_be_object"})
         return data
 
+    def _upload_photo(self, query):
+        """Accept exactly one image, authenticated like every other write.
+
+        Uploads are intentionally detached from a listing.  This lets the
+        create form upload before a listing id exists; the later create/PUT
+        still applies the broker-owned URLs and the shared photo rules.
+        """
+        broker_id = self._auth(query)
+        if not broker_id:
+            return self._json(401, {"error": "unauthorized"})
+        ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
+        if ctype not in ("image/jpeg", "image/png", "image/webp"):
+            raise BadRequest({"error": "unsupported_media_type"}, status=415)
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            raise BadRequest({"error": "bad_content_length"}) from None
+        if length < 1:
+            raise BadRequest({"error": "empty_photo"})
+        # Check the declared length before rfile.read: this protects memory
+        # and, importantly, rejects an 11 MB request without consuming it.
+        if length > photos.MAX_PHOTO_BYTES:
+            raise BadRequest({"error": "too_large"}, status=413)
+        raw = self.rfile.read(length)
+        if len(raw) != length:
+            raise BadRequest({"error": "incomplete_body"})
+        stored = photos.store_photo_bytes(raw, ctype)
+        if not stored:
+            raise BadRequest({"error": "invalid_image"})
+        url, dhash, phash = stored
+        if not url:
+            raise BadRequest({"error": "photo_store_failed"}, status=503)
+        return self._json(201, {"url": url, "thumbnail_url": photos.thumb_url(url),
+                                "dhash": dhash, "phash": phash})
+
     def _client_ip(self):
         """Return the tunnel-provided visitor IP only for loopback peers."""
         peer = self.client_address[0]
@@ -529,6 +567,9 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         query = dict(parse_qsl(parsed.query))
         path = parsed.path
+
+        if method == "POST" and path == "/api/photos":
+            return self._upload_photo(query)
 
         if method == "GET":
             if path == "/":
@@ -686,7 +727,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _media(self, name):
         """Serve a generated local photo without allowing path traversal."""
-        if not photos.is_safe_local_photo_name(name):
+        source_name = (name[:-len(".thumb.jpg")]
+                       if name.endswith(".thumb.jpg") else name)
+        if not photos.is_safe_local_photo_name(source_name):
             return self._json(404, {"error": "not_found"})
         folder = os.path.realpath(photos.get_photo_dir())
         full = os.path.realpath(os.path.join(folder, name))

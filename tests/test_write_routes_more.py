@@ -21,7 +21,9 @@ from test_backend_hardening import A, HTTPCase, snapshot
 
 class TestMoreWriteRoutes(HTTPCase):
     def listing_body(self, **extra):
-        body = {"fields": {"price_vnd": 12_000_000, "district": "son tra"}}
+        body = {"fields": {"price_vnd": 12_000_000, "district": "son tra", "photo_urls": ["/media/" + "7" * 32 + ".jpg"]}}
+        if "fields" in extra:
+            body["fields"].update(extra.pop("fields"))
         body.update(extra)
         return body
 
@@ -95,15 +97,15 @@ class TestMoreWriteRoutes(HTTPCase):
     def test_catalog_aliases_and_original_location_names(self):
         """Mutation red: returning input from catalog_location leaves ascii Sơn Trà unnormalised."""
         for ward in ("An Hải Bắc", "An Hải Nam", "An Hải", "An Thượng"):
-            status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": ward}})
+            status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": ward, "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
             self.assertEqual(status, 201, body)
             # WARD1 canonicalises historical ward aliases to their current
             # unit; old exact-string storage would break area matching.
             self.assertEqual(db.get_listing(body["id"])["parsed"]["ward"],
                              "An Hải" if ward.startswith("An Hải") else ward)
-        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "son tra"}})
+        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "son tra", "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
         self.assertEqual(db.get_listing(body["id"])["parsed"]["district"], "Sơn Trà")
-        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": "zzz"}})
+        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": "zzz", "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
         self.assertEqual((status, body.get("reason")), (400, "not_in_catalog"), body)
 
     def test_new_catalog_keeps_every_old_area_and_street_name(self):
@@ -121,7 +123,7 @@ class TestMoreWriteRoutes(HTTPCase):
 
     def test_w1_w2_w4_and_w5_w6_multi_field_contracts(self):
         """Mutation red: alias/no-change handling removed adds an event on identical PUT."""
-        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 8, "district": "zzz", "bedrooms": "x"}})
+        status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 8, "district": "zzz", "bedrooms": "x", "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
         self.assertEqual({x["field"] for x in body["fields"]}, {"price_vnd", "district", "bedrooms"})
         self.assertEqual(body["suggested_value"], 8_000_000)
         lid = db.create_listing(A, raw_text="x", parsed={"price_vnd": 12_000_000, "district": "Sơn Trà"})

@@ -19,7 +19,10 @@ import schema as master_schema  # noqa: E402
 import config  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import write_core  # noqa: E402
-from amenities import amenity_label  # noqa: E402
+import photo_rules  # noqa: E402
+import photos  # noqa: E402
+from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
+from listing_labels import fields as listing_labels  # noqa: E402
 
 
 # ---------------------------------------------------------------- helpers
@@ -61,7 +64,7 @@ CARD_MISSING_FIELDS = frozenset((
 ))
 
 
-def _card_missing(parsed, photo_count):
+def _card_missing(parsed, photo_count, status=None):
     """Compact, ordered missing fields for the list card.
 
     The rows and their order come exclusively from the canonical quality rule;
@@ -74,7 +77,9 @@ def _card_missing(parsed, photo_count):
     }
     # A card chip means the field is empty, not merely short of full score.
     # For photos, fewer than three photos earns zero, so the chip means add photos.
-    rows = [row for row in master_schema.quality_rows(parsed, photo_count)
+    with_status = dict(parsed)
+    with_status.setdefault("status", status)
+    rows = [row for row in master_schema.quality_rows(with_status, photo_count)
             if row["earned"] == 0 and row["field"] in CARD_MISSING_FIELDS]
     rows.sort(key=lambda row: row["max"], reverse=True)
     return [{"field": row["field"], "label": short.get(row["field"], row["label"])}
@@ -87,6 +92,8 @@ def listing_summary(row):
     photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
     refresh_days = today.listing_needs_refresh(row)
+    labels = listing_labels(p, row.get("status"))
+    photo_urls = list(row.get("photo_urls") or [])
     return {
         "id": row["id"],
         "title": _title(p),
@@ -101,12 +108,16 @@ def listing_summary(row):
         "ward": p.get("ward"),
         "street": p.get("street"),
         "available_from": p.get("available_from"),
+        "availability": labels["availability"],
         "min_lease_months": p.get("min_lease_months"),
         "furnishing": p.get("furnishing"),
         "pet_friendly": p.get("pet_friendly"),
+        "pet_policy": pet_policy(p.get("pet_policy") or p.get("pet_friendly")),
         "status": row.get("status"),
         "photo_count": photo_count,
-        "photo_urls": list(row.get("photo_urls") or []),
+        "photo_urls": photo_urls,
+        "photo_thumb_urls": [photos.thumb_url(url) for url in photo_urls],
+        "photo_badge": photo_rules.photo_badge(row.get("status"), photo_count),
         "has_post": bool(db._parse_saved_post(row.get("saved_post"))),
         "created_at": row.get("created_at"),
         "updated_at": row.get("updated_at"),
@@ -116,16 +127,26 @@ def listing_summary(row):
         "needs_refresh": refresh_days is not None,
         "refresh_days": refresh_days,
         "quality_score": score,
-        "quality_missing": _card_missing(p, photo_count),
+        "quality_missing": _card_missing(p, photo_count, row.get("status")),
         "photos_deep_link": _photos_deep_link(row["id"]),
-        "amenities": [amenity_label(value) for value in (p.get("amenities") or [])],
+        "amenities": labels["amenities"],
+        "amenity_codes": list(p.get("amenities") or []),
+        "view_labels": labels["view"],
+        "labels": labels,
         "highlights": p.get("highlights") or [],
     }
+
+
+def get_listing_codes():
+    """Browser config is served from the only on-disk code table."""
+    return {"fields": CODE_TABLE}, 200
 
 
 def listing_detail(row):
     """Full detail dict for the detail view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
+    quality_parsed = dict(p)
+    quality_parsed.setdefault("status", row.get("status"))
     d = listing_summary(row)
     photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
@@ -137,7 +158,7 @@ def listing_detail(row):
         "building_name": p.get("building_name"),
         "furnishing": p.get("furnishing"),
         "pet_friendly": p.get("pet_friendly"),
-        "amenities": [amenity_label(value) for value in (p.get("amenities") or [])],
+        "amenities": d["amenities"],
         "highlights": p.get("highlights"),
         "phone": p.get("primary_phone"),
         "deposit_months": p.get("deposit_months"),
@@ -147,11 +168,19 @@ def listing_detail(row):
         "water_price": p.get("water_price"),
         "ward": p.get("ward"),
         "property_type": p.get("property_type"),
+        "property_subtype": p.get("property_subtype"),
+        "pet_policy": pet_policy(p.get("pet_policy") or p.get("pet_friendly")),
+        "lease_type": p.get("lease_type"),
+        "electricity_unit": p.get("electricity_unit"),
+        "water_unit": p.get("water_unit"),
+        "foreigner_ok": p.get("foreigner_ok"),
+        "ev_policy": p.get("ev_policy"),
         "floor_number": p.get("floor_number"),
         "unit_number": p.get("unit_number"),
         "management_fee": p.get("management_fee"),
         "balcony_direction": p.get("balcony_direction"),
         "view": p.get("view"),
+        "view_labels": d["view_labels"],
         "alley_info": p.get("alley_info"),
         "house_floors": p.get("house_floors"),
         "private_note": row.get("private_note", ""),
@@ -160,7 +189,7 @@ def listing_detail(row):
         "quality_score": score,
         "quality_missing": missing,
         "quality_breakdown": master_schema.quality_breakdown(p, photo_count)[1],
-        "quality_rows": master_schema.quality_rows(p, photo_count),
+        "quality_rows": master_schema.quality_rows(quality_parsed, photo_count),
         "schema_version": "1.0",
         "photos_deep_link": _photos_deep_link(row["id"]),
     })
@@ -352,14 +381,31 @@ def update_listing(broker_id, listing_id, fields):
     """PUT /api/listing/<id>  — fields: {name: value}"""
     if not listing_rules.usable_listing(broker_id, listing_id):
         return {"error": "not_found"}, 404
+    photo_urls = (fields or {}).get("photo_urls")
     unknown = {name for name in (fields or {})
-               if master_schema.FIELD_ALIASES.get(name, name) not in EDITABLE_FIELDS}
+               if name != "photo_urls" and
+               master_schema.FIELD_ALIASES.get(name, name) not in EDITABLE_FIELDS}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(name, "unknown_field")
                                     for name in sorted(unknown)])
+    if "photo_urls" in (fields or {}):
+        if not isinstance(photo_urls, list) or not all(
+                isinstance(url, str) and photos.is_public_photo_url(url)
+                for url in photo_urls):
+            raise db.FieldError("photo_urls", "invalid")
+        # The create form does not submit photos, but any future web photo
+        # writer must use this shared cap and reason code.
+        # Edit may remove every image (after_delete deliberately keeps the
+        # listing status); it still may never exceed the shared maximum.
+        if len(photo_urls) > 20:
+            reason = "too_many"
+            return {"error": reason, "reason": reason,
+                    "error_vi": photo_rules.REASON_MESSAGES[reason]}, 400
     normalized_fields = {}
     for name, value in (fields or {}).items():
+        if name == "photo_urls":
+            continue
         key = master_schema.FIELD_ALIASES.get(name, name)
         normalized_fields[key] = value
     # Validate the complete request before making any change: a bad later
@@ -398,6 +444,11 @@ def update_listing(broker_id, listing_id, fields):
                     "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required")}, 400
         if result["kind"] != "unchanged":
             updated.append(name)
+    if "photo_urls" in (fields or {}) and row.get("photo_urls") != photo_urls:
+        # Deleting the last image must not alter status. Sending policy reads
+        # photo_rules.sendable separately and hides zero-photo listings.
+        db.update_listing(listing_id, photo_urls=photo_urls)
+        updated.append("photo_urls")
     fresh = db.get_listing(listing_id)
     return {"updated": updated, "listing": listing_detail(fresh)}, 200
 
@@ -412,13 +463,22 @@ def create_listing(broker_id, data):
     fields = data.get("fields")
     if not isinstance(fields, dict):
         raise db.FieldError("fields", "not_an_object")
-    allowed_fields = set(master_schema.MASTER_SCHEMA) | set(master_schema.FIELD_ALIASES)
+    photo_urls = fields.get("photo_urls", [])
+    if not isinstance(photo_urls, list) or not all(isinstance(url, str) and photos.is_public_photo_url(url) for url in photo_urls):
+        raise db.FieldError("photo_urls", "invalid")
+    ok, reason = photo_rules.can_save(photo_urls)
+    if not ok:
+        return {"error": reason, "reason": reason,
+                "error_vi": photo_rules.REASON_MESSAGES[reason]}, 400
+    allowed_fields = set(master_schema.MASTER_SCHEMA) | set(master_schema.FIELD_ALIASES) | {"photo_urls"}
     errors = [db.FieldError(key, "unknown_field") for key in sorted(set(fields) - allowed_fields)]
     errors.extend(db.FieldError(key, "required") for key in ("price_vnd", "district")
                   if fields.get(key) in (None, ""))
     normalized = {}
     from db.listings import _check_parsed_value
     for key, value in fields.items():
+        if key == "photo_urls":
+            continue
         canonical = master_schema.FIELD_ALIASES.get(key, key)
         if canonical not in master_schema.MASTER_SCHEMA:
             continue
@@ -450,6 +510,10 @@ def create_listing(broker_id, data):
         source="webapp", duplicate_action=action,
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
     lid = result["listing_id"]
+    # submit_listing has no public-url argument.  These were already stored
+    # by the authenticated upload endpoint, so attach only after it owns the
+    # newly-created listing.
+    db.update_listing(lid, photo_urls=photo_urls)
     listing = db.get_listing(lid)
     score = listing_rules.listing_quality(listing)
     return {"id": lid, "status": listing.get("status"), "quality_score": score,
@@ -1032,6 +1096,7 @@ def get_today(broker_id):
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,
         "followups": followups,
+        "today_items": today.today_items(broker_id),
         "stale_listings": {"count": stale, "window_days": window},
         "status_counts": status_counts,
         "counts": counts,

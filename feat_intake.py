@@ -18,11 +18,12 @@ import db.listing_rules as listing_rules
 import feat_premium
 import write_core
 import parser as listing_parser
+import photo_rules
 from amenities import AMENITY_LABELS
 from normalize import normalize_phone
 
 from utils import (
-    MENU_KB, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -103,7 +104,7 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if refusal:
         await q.edit_message_text(
             refusal["text_vi"],
-            reply_markup=MENU_KB,
+            reply_markup=menu_button_keyboard(),
         )
         return
     # clear any stale guided state
@@ -230,6 +231,10 @@ async def stray_confirm_yes(update, ctx):
     if not listing:
         await q.edit_message_text("Tin này không còn nữa 😅")
         return
+    accepted, refused = photo_rules.can_add(photo_rules.photo_count(listing), 1)
+    if not accepted:
+        await q.edit_message_text(photo_rules.REASON_MESSAGES[refused])
+        return
     photos = (listing.get("photo_file_ids") or []) + [file_id]
     db.update_listing(listing_id, photo_file_ids=photos)
     await q.edit_message_text(
@@ -334,7 +339,15 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                           reply_to_message_id=None):
     chat_id = buf["chat_id"]
     raw = "\n".join(buf["texts"])
-    photos = buf["photos"]
+    photos = list(buf["photos"])
+    accepted, refused = photo_rules.can_add(0, len(photos))
+    photos = photos[:accepted]
+    ok, reason = photo_rules.can_save(photos)
+    if not ok:
+        await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[reason])
+        return
+    if refused:
+        await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[refused])
     result = listing_parser.parse_listing(raw, photo_count=len(photos))
     if field_overrides:
         # guided answers the parser can't derive (e.g. availability date)
@@ -478,7 +491,7 @@ async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     drafts = _unsaved_drafts(uid)
     if not drafts:
         await q.edit_message_text("Không còn tin nháp nào chưa lưu ạ ✓",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     cur = (ctx.user_data.get("confirming") or {}).get("listing_id")
     queue = ctx.user_data.setdefault("confirming_queue", [])
@@ -502,7 +515,7 @@ async def hl_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not l:
         ctx.user_data.pop("confirming", None)
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if confirming and confirming.get("listing_id") == lid:
         confirming["awaiting_highlights"] = False
@@ -530,7 +543,11 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
 
     l = db.get_listing(listing_id)
     if not l:
-        await _say("Tin này không còn nữa.", MENU_KB)
+        await _say("Tin này không còn nữa.", menu_button_keyboard())
+        return False
+    ok, reason = photo_rules.can_save(l)
+    if not ok:
+        await _say(photo_rules.REASON_MESSAGES[reason], menu_button_keyboard())
         return False
     # enterprise volume gate
     if db.requires_enterprise_tier(uid):
@@ -562,7 +579,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     if not result.get("submitted"):
         if (result.get("kind") == "pending_info"
                 and "photos" in result.get("missing_fields", [])):
-            await _say(listing_rules.WAITING_FOR_PHOTOS_TEXT, MENU_KB)
+            await _say(listing_rules.WAITING_FOR_PHOTOS_TEXT, menu_button_keyboard())
         return False
     # Vietnamese post generation/storage is now part of write_core.
     # Upload photos to R2 in the background so the web app can display
@@ -606,7 +623,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
         if tip and ctx.bot:
             await ctx.bot.send_message(
                 chat_id=chat_id, text=tip,
-                reply_markup=MENU_KB, parse_mode="HTML")
+                reply_markup=menu_button_keyboard(), parse_mode="HTML")
     except Exception:
         log.warning("proactive listing tip failed", exc_info=True)
     await _promote_next_confirming(ctx, chat_id, uid)
@@ -629,7 +646,7 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
             await update_or_q.message.reply_text(text, reply_markup=kb)
 
     if not l:
-        await _say("Tin này không còn nữa.", MENU_KB)
+        await _say("Tin này không còn nữa.", menu_button_keyboard())
         return
     result = write_core.submit_listing(uid, listing_id, source="bot",
                                        duplicate_action="ask", check_missing=True,
@@ -667,7 +684,7 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     n = len(batch)
     if n == 0:
         await q.edit_message_text("Xong! Hẹn gặp lại anh nhé 👋",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if n == 1:
         text = "Xong! Đã nhập 1 căn ✅"
@@ -695,12 +712,12 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not l or l.get("broker_id") != uid:
         await q.answer()
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     if l.get("status") not in SAVEABLE_STATUSES:
         await q.answer()
         await q.edit_message_text("Tin này đã lưu rồi ạ ✓",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     confirming = ctx.user_data.get("confirming")
     if confirming and confirming.get("listing_id") != lid:
@@ -801,7 +818,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         old = db.get_listing(old_id)
         if not old or old["broker_id"] != uid:
             await q.edit_message_text("Tin cũ không còn nữa 😅",
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
             return
         text, kb = _detail_content(old, page=0, filt="a")
         # keep a way back to the dup decision
@@ -823,13 +840,13 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     if not draft_id:
         await q.edit_message_text("Hết hạn rồi, anh gửi lại giúp em nhé 😅",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
     l = db.get_listing(draft_id)
     if not l or l["broker_id"] != uid:
         ctx.user_data.pop("dup_check", None)
         await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
         return
 
     if act == "save":
@@ -847,7 +864,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(
             "Ok ạ, em đã lưu tin này dạng trùng để tham khảo 🔗\n"
             "Tin gốc vẫn giữ nguyên, không gộp không xóa gì đâu ạ.",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
         await _promote_next_confirming(ctx, q.message.chat_id, uid)
     else:
         await q.answer("Anh chọn giúp em nhé 👆")
@@ -999,7 +1016,7 @@ async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         old = db.get_listing(old_id)
         if not old or old["broker_id"] != uid:
             await q.edit_message_text("Tin cũ không còn nữa 😅",
-                                      reply_markup=MENU_KB)
+                                      reply_markup=menu_button_keyboard())
             return
         text, kb = _detail_content(old, page=0, filt="a")
         rows = kb.inline_keyboard if kb else []
@@ -1022,11 +1039,11 @@ async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(
             "Ok ạ, em đã lưu tin này dạng trùng để tham khảo 🔗\n"
             "Tin gốc vẫn giữ nguyên, không gộp không xóa gì đâu ạ.",
-            reply_markup=MENU_KB)
+            reply_markup=menu_button_keyboard())
     else:
         # keep (or anything else) — listing stays as submitted.
         await q.edit_message_text("Vâng, em giữ tin mới như cũ nhé ✅",
-                                  reply_markup=MENU_KB)
+                                  reply_markup=menu_button_keyboard())
 
 
 _CONFIRM_WORDS = {"đúng rồi", "dung roi", "đúng", "dung", "ok", "oke",
@@ -1175,6 +1192,10 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
     if not l:
         ctx.user_data.pop("confirming", None)
         return
+    accepted, refused = photo_rules.can_add(photo_rules.photo_count(l), 1)
+    if not accepted:
+        await update.message.reply_text(photo_rules.REASON_MESSAGES[refused])
+        return
     photos = l["photo_file_ids"] + [file_id]
     raw = l["raw_text"] or ""
     if caption:
@@ -1316,6 +1337,14 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     if not listing:
         ctx.user_data.pop("awaiting", None)
         return
+    accepted, refused = photo_rules.can_add(photo_rules.photo_count(listing),
+                                            len(file_ids))
+    file_ids = file_ids[:accepted]
+    if not file_ids:
+        reply = (update.message.reply_text if update else
+                 lambda text, **kw: ctx.bot.send_message(chat_id, text, **kw))
+        await reply(photo_rules.REASON_MESSAGES[refused])
+        return
     result = write_core.attach_photos(uid, listing_id, file_ids, source="bot")
     if result["kind"] == "not_found":
         ctx.user_data.pop("awaiting", None)
@@ -1347,6 +1376,8 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
         ctx.user_data.pop("awaiting", None)
         if result.get("kind") == "appended":
             await reply(f"Đã nhận {len(file_ids)} ảnh ✓ (tổng {len(photos)} ảnh)")
+            if refused:
+                await reply(photo_rules.REASON_MESSAGES[refused])
             return
         # Same finalisation primitive as every other bot/web submission.
         if result.get("kind") != "submitted":
@@ -1362,13 +1393,15 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
             log.warning("R2 photo upload task failed to start for %s", listing_id,
                         exc_info=True)
         await reply(f"Đã nhận {len(file_ids)} ảnh ✓ (tổng {len(photos)} ảnh)")
+        if refused:
+            await reply(photo_rules.REASON_MESSAGES[refused])
         from feat_write import _maybe_write_post_finish  # lazy: avoid cycle
         if await _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
             return
         await asyncio.sleep(0.5)
         await reply(
             "Xong! Em đã lưu tin rồi nhé ✓",
-            reply_markup=MENU_KB,
+            reply_markup=menu_button_keyboard(),
         )
 
 
@@ -1380,7 +1413,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # applies when this photo will start a new listing below.
     refusal = listing_rules.listing_create_gate(uid, source="bot")
     if refusal and refusal["kind"] == "banned":
-        await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+        await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
 
     if ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact"):
@@ -1396,7 +1429,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # F0. A forward is always a new import, even while a web target is armed.
     if fwd_src:
         if refusal:
-            await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+            await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
             return
         if mg_id:
             await _handle_album_photo(update, ctx, uid, msg, file_id,
@@ -1476,7 +1509,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # 2. part of a manual album? buffer by media_group_id, debounce,
     # then merge into the collection buffer.
     if refusal:
-        await update.message.reply_text(refusal["text_vi"], reply_markup=MENU_KB)
+        await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
     if mg_id:
         await _handle_album_photo(update, ctx, uid, msg, file_id,
@@ -1686,34 +1719,17 @@ GUIDED_STEPS = ["bedrooms", "bathrooms", "ptype", "price", "area",
                 "availability", "lease_min", "deposit", "pay_schedule",
                 "amenities", "photos", "description"]
 
-GUIDED_PTYPES = [("lux_apt", "🏢 Chung cư cao cấp"),
-                 ("house", "🏠 Nhà riêng nguyên căn"),
-                 ("mini_apt", "🏘️ Căn hộ mini"),
-                 ("serviced", "🏨 Căn hộ dịch vụ"),
-                 ("villa", "🏰 Villa/Biệt thự"),
-                 ("penthouse", "🏙️ Penthouse"),
-                 ("shophouse", "🏪 Shophouse"),
-                 ("street_house", "🏡 Nhà mặt tiền")]
-
-GUIDED_AMENITIES = [
-    ("pool", "🏊 Hồ bơi"), ("gym", "🏋️ Gym"),
-    ("parking", "🚗 Chỗ đậu xe"), ("seaview", "🌊 View biển"),
-    ("cityview", "🌃 View thành phố"), ("balcony", "🌳 Ban công"),
-    ("pet", "🐕 Cho pet"), ("security", "🔒 An ninh 24/7"),
-    ("laundry", "🧺 Giặt sấy"), ("wifi", "📶 Wifi mạnh"),
-    ("kitchen", "🍳 Bếp đầy đủ"), ("ac", "❄️ Điều hòa"),
-    ("cleaning", "🧹 Dọn phòng"),
-]
-
-_AMENITY_TEXT = AMENITY_LABELS
-
-_PTYPE_TEXT = {"lux_apt": "chung cư cao cấp", "house": "nhà riêng nguyên căn",
-               "mini_apt": "căn hộ mini", "serviced": "căn hộ dịch vụ",
-               "villa": "villa/biệt thự", "penthouse": "penthouse",
-               "shophouse": "shophouse", "street_house": "nhà mặt tiền"}
-
 _GUIDED_CANCEL_WORDS = {"huy", "/huy", "huỷ", "hủy", "cancel"}
 _GUIDED_SKIP_WORDS = {"bỏ qua", "bo qua", "skip", "ko", "không", "k"}
+
+from listing_codes import options as _options, label as _code_label
+
+# UI options deliberately derive from data/listing_codes.json; no bot-only list.
+GUIDED_AMENITIES = [(item["code"], item["label"]) for item in _options("amenities")]
+GUIDED_PTYPES = [(item["code"], item["label"])
+                 for item in _options("property_subtype")]
+_PTYPE_TEXT = dict(GUIDED_PTYPES)
+_AMENITY_TEXT = AMENITY_LABELS
 
 # ---------------------------------------------------------------- location data
 # Post-merger catalog: data/danang_locations.json via locations.py
@@ -1937,11 +1953,9 @@ def _guided_step_content(gd):
                 f"{tag}", _guided_back_kb(kb))
 
     if step == "photos":
-        kb = [[InlineKeyboardButton("➡️ Không có ảnh, tiếp tục",
-                                    callback_data="guided:nophoto")]]
-        return ("Anh gửi ảnh nhé 📸 (gửi bao nhiêu cũng được — "
+        return ("Anh gửi ít nhất 1 ảnh nhé 📸 (gửi tối đa 20 ảnh — "
                 f"5s không gửi thêm thì em hỏi) {tag}",
-                _guided_back_kb(kb))
+                _guided_back_kb())
 
     if step == "description":
         kb = [[InlineKeyboardButton("Xong ⏭️", callback_data="guided:skip")]]
@@ -1949,7 +1963,7 @@ def _guided_step_content(gd):
                 f"(mô tả, tiện ích, nội quy...) {tag}",
                 _guided_back_kb(kb))
 
-    return "Xong!", MENU_KB
+    return "Xong!", menu_button_keyboard()
 
 
 async def _guided_show(update, ctx, edit=True):
@@ -2309,20 +2323,14 @@ async def guided_skip(update, ctx):
 
 
 async def guided_no_photos(update, ctx):
-    """[Không có ảnh, tiếp tục] on the guided photo step: drop the photo
-    buffer and go on to the description step."""
+    """Legacy callback: photo intake is mandatory and cannot be skipped."""
     q = update.callback_query
     await q.answer()
     gd = ctx.user_data.get("guided")
     if not gd or GUIDED_STEPS[gd["step"]] != "photos":
         return
-    buf = _buffers.get(q.from_user.id)
-    if buf and buf.get("guided"):
-        _buffers.pop(q.from_user.id, None)
-    # also forget photos stashed by an earlier visit to this step
-    gd["answers"].pop("photos", None)
-    gd["step"] = GUIDED_STEPS.index("description")
-    await _guided_show(update, ctx, edit=True)
+    await q.edit_message_text(photo_rules.REASON_MESSAGES["no_photo"],
+                              reply_markup=_guided_back_kb())
 
 
 async def guided_amen(update, ctx):
@@ -2366,7 +2374,7 @@ async def _guided_cancel(uid, ctx, chat_id):
     ctx.user_data.pop("guided", None)
     _buffers.pop(uid, None)
     await ctx.bot.send_message(chat_id, "Đã hủy, không lưu tin nào nhé.",
-                               reply_markup=MENU_KB)
+                               reply_markup=menu_button_keyboard())
 
 
 async def handle_guided_text(update, ctx, gd, text):
@@ -2660,6 +2668,14 @@ def _guided_to_raw(a):
 async def _guided_finish(uid, ctx, chat_id, gd, q):
     """All steps done — synthesize text and run the normal intake path."""
     answers = gd["answers"]
+    ok, reason = photo_rules.can_save(answers.get("photos") or [])
+    if not ok:
+        message = photo_rules.REASON_MESSAGES[reason]
+        if q is not None:
+            await q.edit_message_text(message, reply_markup=_guided_back_kb())
+        else:
+            await ctx.bot.send_message(chat_id, message)
+        return
     raw = _guided_to_raw(answers)
     overrides = {}
     avail = answers.get("availability")
