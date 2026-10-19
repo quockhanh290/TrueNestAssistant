@@ -43,8 +43,12 @@ EDITABLE_LISTING_FIELDS = (
     "building_name", "unit_number", "floor_number", "management_fee",
     "balcony_direction", "view", "alley_info", "house_floors", "furnished",
     "deposit", "min_lease_months", "electricity_price", "water_price",
-    "private_note",
+    "private_note", "amenities", "highlights",
 )
+
+LIST_TEXT_FIELDS = frozenset({"amenities", "highlights"})
+LIST_TEXT_MAX_ITEMS = 20
+LIST_TEXT_MAX_LENGTH = 40
 
 # A listing offered to renters.  Draft/pending rows belong in the separate
 # waiting-for-information filter, not under “Còn trống”.
@@ -156,6 +160,13 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
         return {"ok": False, "kind": "not_found", "missing_fields": []}
     if field not in EDITABLE_LISTING_FIELDS:
         return {"ok": False, "kind": "bad_field", "missing_fields": []}
+    if field in LIST_TEXT_FIELDS:
+        try:
+            value = clean_listing_text_list(field, value)
+        except db.FieldError as exc:
+            return {"ok": False, "kind": "bad_value", "missing_fields": [],
+                    "field": field, "reason": exc.reason,
+                    "error_vi": listing_error_text(field, exc.reason)}
     if field in ("price_vnd", "primary_phone") and value in (None, ""):
         return {"ok": False, "kind": "missing_info", "missing_fields": [field]}
     db.update_listing_field(listing_id, field, value, changed_by=source)
@@ -171,6 +182,28 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
                 "missing_fields": result.get("missing_fields", fresh.get("missing_fields", []))}
     return {"ok": True, "kind": "changed",
             "missing_fields": (fresh or {}).get("missing_fields", [])}
+
+
+def clean_listing_text_list(field, value):
+    """Normalize amenities/highlights before either writer stores them."""
+    if not isinstance(value, list):
+        raise db.FieldError(field, "bad_type")
+    cleaned, seen = [], set()
+    for item in value:
+        if not isinstance(item, str):
+            raise db.FieldError(field, "bad_type")
+        text = item.strip()
+        if not text:
+            continue
+        if len(text) > LIST_TEXT_MAX_LENGTH:
+            raise db.FieldError(field, "bad_text")
+        key = text.casefold()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(text)
+    if len(cleaned) > LIST_TEXT_MAX_ITEMS:
+        raise db.FieldError(field, "out_of_range")
+    return cleaned
 
 
 def save_post_edit(broker_id, listing_id, lang, text):

@@ -20,6 +20,9 @@
   var PTYPES = [['studio', 'Studio'], ['apartment', 'Căn hộ'], ['house', 'Nhà'], ['villa', 'Biệt thự'], ['room', 'Phòng']];
   var FURN = [['full', 'Đầy đủ'], ['basic', 'Cơ bản'], ['empty', 'Không']];
   var FURN_MAP = { full: 'full', fully_furnished: 'full', basic: 'basic', semi_furnished: 'basic', empty: 'empty', none: 'empty', unfurnished: 'empty' };
+  var BALCONY = [['north', 'Bắc'], ['northeast', 'Đông Bắc'], ['east', 'Đông'], ['southeast', 'Đông Nam'], ['south', 'Nam'], ['southwest', 'Tây Nam'], ['west', 'Tây'], ['northwest', 'Tây Bắc']];
+  var AMENITY_SUGGESTIONS = ['Hồ bơi', 'Phòng gym', 'Bãi đỗ xe', 'Bảo vệ 24/7'];
+  var HIGHLIGHT_SUGGESTIONS = ['View biển', 'Gần biển', 'Mới 100%', 'Mới bàn giao'];
   var URG = [['urgent', 'Gấp'], ['normal', 'Bình thường'], ['low', 'Thấp']];
   /* Danh sách trạng thái khách KHÔNG viết cứng ở đây: máy chủ trả statuses [{status, label}] cùng chi tiết khách (webapp/api_clients_deals.py). */
   var NOTE_MAX = 4000;   // = db/client_rules.py (notes 4000 ký tự)
@@ -139,7 +142,51 @@
       ] }
     ];
   }
-  var LISTING_NUMS = { bedrooms: 1, bathrooms: 1, area_m2: 1, deposit_months: 1 };
+  /* The edit screen is deliberately fuller than the intake form: all fields
+   * that can be revised after the bot has received photos live here. */
+  function listingEditSections(extraDistrict) {
+    return [
+      { title: 'Giá và phí', fields: [
+        { name: 'price_vnd', label: 'Giá thuê mỗi tháng (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
+        { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', placeholder: 'Ví dụ 2' },
+        { name: 'management_fee', label: 'Phí quản lý (đồng/tháng)', type: 'money', propertyTypes: ['apartment', 'studio'] },
+        { name: 'electricity_price', label: 'Giá điện (đồng/kWh)', type: 'number', placeholder: 'Ví dụ 3500' },
+        { name: 'water_price', label: 'Giá nước (đồng/m³)', type: 'number', placeholder: 'Ví dụ 15000' }
+      ] },
+      { title: 'Vị trí', fields: [
+        { name: 'district', label: 'Khu vực (quận)', type: 'select', required: true, options: districtOpts(extraDistrict), placeholder: 'Chọn quận…' },
+        { name: 'ward', label: 'Phường/xã', type: 'text', placeholder: 'Nhập phường/xã' },
+        { name: 'street', label: 'Đường / địa chỉ', type: 'text' },
+        { name: 'building_name', label: 'Tòa nhà', type: 'text' },
+        { name: 'unit_number', label: 'Số căn', type: 'text', propertyTypes: ['apartment', 'studio'] },
+        { name: 'floor_number', label: 'Số tầng', type: 'number', propertyTypes: ['apartment', 'studio'] },
+        { name: 'alley_info', label: 'Hẻm / mặt tiền', type: 'text', propertyTypes: ['house', 'villa'] }
+      ] },
+      { title: 'Căn hộ', fields: [
+        { name: 'property_type', label: 'Loại', type: 'chips', options: PTYPES },
+        { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
+        { name: 'bathrooms', label: 'Số phòng tắm', type: 'chips', options: BATHS },
+        { name: 'area_m2', label: 'Diện tích (m²)', type: 'number', placeholder: 'Ví dụ 78' },
+        { name: 'furnishing', label: 'Nội thất', type: 'chips', options: FURN },
+        { name: 'balcony_direction', label: 'Hướng ban công', type: 'select', options: BALCONY, propertyTypes: ['apartment', 'studio'] },
+        { name: 'view', label: 'View', type: 'text', propertyTypes: ['apartment', 'studio'] },
+        { name: 'house_floors', label: 'Số tầng của nhà', type: 'number', propertyTypes: ['house', 'villa'] }
+      ] },
+      { title: 'Điều kiện thuê', fields: [
+        { name: 'available_from', label: 'Vào ở từ', type: 'date' },
+        { name: 'min_lease_months', label: 'Thuê tối thiểu (tháng)', type: 'number', placeholder: 'Ví dụ 6' },
+        { name: 'pet_friendly', label: 'Nuôi thú cưng', type: 'chips', options: [['true', 'Được'], ['false', 'Không']] }
+      ] },
+      { title: 'Tiện ích và điểm nổi bật', fields: [
+        { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: AMENITY_SUGGESTIONS },
+        { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
+      ] },
+      { title: 'Mô tả', fields: [{ name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }] },
+      { title: 'Liên hệ', fields: [{ name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', optional: true, hint: 'Để trống thì dùng số điện thoại của anh.' }] },
+      { title: 'Ghi chú riêng', fields: [{ name: 'private_note', label: 'Ghi chú riêng', type: 'textarea', optional: true, rows: 3, hint: 'Chỉ môi giới xem được ghi chú này.' }] }
+    ];
+  }
+  var LISTING_NUMS = { bedrooms: 1, bathrooms: 1, area_m2: 1, deposit_months: 1, management_fee: 1, electricity_price: 1, water_price: 1, floor_number: 1, house_floors: 1, min_lease_months: 1 };
   function listingValue(n, v) {
     if (n === 'price_vnd') return money(v);
     if (LISTING_NUMS[n]) return num(v);
@@ -150,7 +197,7 @@
     var out = {}, names = edit ? changed : Object.keys(values);
     names.forEach(function (n) {
       var v = values[n];
-      if (v === '' || v == null) { if (edit && (n === 'building_name' || n === 'street' || n === 'description' || n === 'primary_phone')) out[n] = ''; return; }
+      if (v === '' || v == null) { if (edit) out[n] = ''; return; }
       out[n] = listingValue(n, v);
     });
     return edit ? { fields: out } : { fields: out };
@@ -194,19 +241,17 @@
     var id = ctx.params.id, original = null;
     return F.create(ctx, {
       title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', requireChange: true, showChanged: true,
-      sections: listingSections(), clientField: false,
+      sections: listingEditSections(), clientField: false,
       load: function () {
         return API.listing(id).then(function (d) {
           original = d;
-          var sections = listingSections(d.district);
-          // thêm quận hiện có nếu nằm ngoài danh sách: sections là hằng nên cập nhật trực tiếp
           return {
             sub: UI.listingTitle(d),
             values: {
               price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
-              district: s(d.district), building_name: s(d.building_name), street: s(d.address), furnishing: FURN_MAP[d.furnishing] || '',
+              district: s(d.district), ward: s(d.ward), building_name: s(d.building_name), street: s(d.address), unit_number: s(d.unit_number), floor_number: s(d.floor_number), alley_info: s(d.alley_info), furnishing: FURN_MAP[d.furnishing] || '',
               deposit_months: s(d.deposit_months), pet_friendly: d.pet_friendly === true ? 'true' : d.pet_friendly === false ? 'false' : '',
-              available_from: s(d.available_from).slice(0, 10), primary_phone: s(d.phone), description: s(d.description)
+              available_from: s(d.available_from).slice(0, 10), min_lease_months: s(d.min_lease_months), electricity_price: s(d.electricity_price), water_price: s(d.water_price), management_fee: s(d.management_fee), balcony_direction: s(d.balcony_direction), view: s(d.view), house_floors: s(d.house_floors), amenities: d.amenities || [], highlights: d.highlights || [], primary_phone: s(d.phone), description: s(d.description), private_note: s(d.private_note)
             }
           };
         });

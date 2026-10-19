@@ -116,6 +116,7 @@ def listing_detail(row):
         "view": p.get("view"),
         "alley_info": p.get("alley_info"),
         "house_floors": p.get("house_floors"),
+        "private_note": row.get("private_note", ""),
         "post_langs": db.get_saved_post_langs(row["id"]),
         "missing_fields": row.get("missing_fields") or [],
         "quality_score": score,
@@ -328,7 +329,7 @@ def update_listing(broker_id, listing_id, fields):
     checked = {}
     errors = []
     for name, value in normalized_fields.items():
-        if name in EDITABLE_FIELDS and name not in ("description", "private_note", "location"):
+        if name in EDITABLE_FIELDS and name not in ("description", "private_note", "location", "amenities", "highlights"):
             try:
                 checked[name] = _check_parsed_value(name, value)
             except db.FieldError as exc:
@@ -354,7 +355,8 @@ def update_listing(broker_id, listing_id, fields):
             if result["kind"] == "not_found":
                 return {"error": "not_found"}, 404
             return {"error": result["kind"], "field": name,
-                    "error_vi": listing_rules.listing_error_text(name, "required")}, 400
+                    "reason": result.get("reason"),
+                    "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required")}, 400
         if result["kind"] != "unchanged":
             updated.append(name)
     fresh = db.get_listing(listing_id)

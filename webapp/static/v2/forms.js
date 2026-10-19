@@ -67,7 +67,7 @@
   function fieldHtml(f, v, st) {
     var id = 'f-' + f.name, lb;
     var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
-    var tag = (f.type === 'chips' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
+    var tag = (f.type === 'chips' || f.type === 'tag_list' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
     lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + req + '</' + tag + '>';
     var inner = '';
     switch (f.type) {
@@ -75,6 +75,13 @@
         inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + f.options.map(function (o) {
           return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(v) === String(o[0])) + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>';
+        break;
+      case 'tag_list':
+        var tags = Array.isArray(v) ? v : [];
+        inner = '<div class="tn-tag-list" data-tag-list="' + f.name + '"><div class="tn-fr__chosen" data-tag-items="' + f.name + '">' + tags.map(function (item) {
+          return UI.chip(item, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="Bỏ ' + esc(item) + '"' });
+        }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="Thêm mục…" aria-label="Thêm ' + esc(f.label) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '">Thêm</button></div>' +
+          (f.suggestions && f.suggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + f.suggestions.map(function (item) { return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(item) + '">' + esc(item) + '</button>'; }).join('') + '</div>' : '') + '</div>';
         break;
       case 'select':
         inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + f.options.map(function (o) {
@@ -122,7 +129,7 @@
     if (cfg.labels) Object.keys(cfg.labels).forEach(function (k) { labels[k] = cfg.labels[k]; });
 
     function setInitial(v) {
-      values = {}; order.forEach(function (n) { var f = fields[n]; values[n] = v && v[n] !== undefined ? v[n] : (f.type === 'listings' ? [] : ''); });
+      values = {}; order.forEach(function (n) { var f = fields[n]; values[n] = v && v[n] !== undefined ? v[n] : ((f.type === 'listings' || f.type === 'tag_list') ? [] : ''); });
       initial = JSON.parse(JSON.stringify(values));
       dirty = false;
     }
@@ -244,7 +251,9 @@
     /* ---------- vẽ ---------- */
     function sectionsHtml() {
       return cfg.sections.map(function (s) {
-        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + s.fields.map(function (f) { return fieldHtml(f, values[f.name], f); }).join('') + '</div>';
+        var visible = s.fields.filter(function (f) { return !f.propertyTypes || f.propertyTypes.indexOf(values.property_type) >= 0; });
+        if (!visible.length) return '';
+        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + visible.map(function (f) { return fieldHtml(f, values[f.name], f); }).join('') + '</div>';
       }).join('');
     }
     function paint() {
@@ -351,6 +360,14 @@
       }
       updateDirty();
     }
+    function addTag(name, raw) {
+      var value = String(raw == null ? '' : raw).trim();
+      if (!value) return;
+      var tags = Array.isArray(values[name]) ? values[name].slice() : [];
+      if (tags.some(function (item) { return String(item).toLocaleLowerCase() === value.toLocaleLowerCase(); })) return;
+      tags.push(value); values[name] = tags;
+      clearOne(name); PF.haptic.select(); paint(); updateDirty();
+    }
     el.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input,textarea')) onValue(e.target); });
     el.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('select,input')) onValue(e.target); });
     el.addEventListener('click', function (e) {
@@ -360,7 +377,20 @@
         var g = chip.parentNode, name = g.getAttribute('data-chips'), v = chip.getAttribute('data-v');
         values[name] = (values[name] === v && !fields[name].noClear) ? '' : v;
         g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === values[name])); });
-        PF.haptic.select(); clearOne(name); updateDirty(); return;
+        PF.haptic.select(); clearOne(name); updateDirty(); if (name === 'property_type') paint(); return;
+      }
+      var tagAdd = t.closest && t.closest('[data-tag-add]');
+      if (tagAdd) {
+        var tagName = tagAdd.getAttribute('data-tag-add');
+        var tagValue = tagAdd.getAttribute('data-tag-value');
+        if (tagValue == null) { var tagInput = el.querySelector('[data-tag-input="' + tagName + '"]'); tagValue = tagInput && tagInput.value; }
+        addTag(tagName, tagValue); return;
+      }
+      var tagRemove = t.closest && t.closest('[data-tag-remove]');
+      if (tagRemove) {
+        var removeName = tagRemove.getAttribute('data-field'), removeValue = tagRemove.getAttribute('data-tag-remove');
+        values[removeName] = (values[removeName] || []).filter(function (item) { return item !== removeValue; });
+        clearOne(removeName); PF.haptic.select(); paint(); updateDirty(); return;
       }
       var acc = t.closest && t.closest('[data-accept]');
       if (acc) {
@@ -386,6 +416,12 @@
       }
       if (t.closest && t.closest('[data-retry-pick]')) { e.stopPropagation(); PF.haptic.tap(); loadClients(); return; }
       if (t.closest && t.closest('[data-reload]')) { e.stopPropagation(); PF.haptic.tap(); loadEntity(); return; }
+    });
+    el.addEventListener('keydown', function (e) {
+      var input = e.target;
+      if (e.key === 'Enter' && input && input.getAttribute && input.getAttribute('data-tag-input')) {
+        e.preventDefault(); addTag(input.getAttribute('data-tag-input'), input.value);
+      }
     });
 
     /* ---------- tải dữ liệu để sửa ---------- */
