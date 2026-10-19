@@ -188,6 +188,7 @@ def get_client_api(broker_id, client_id):
     # viewings for this client
     try:
         from db.viewings import status_label
+        from feat_viewings import parse_feedback_map
         vws = db.client_viewings(client_id)
         out["viewings"] = [
             {
@@ -199,6 +200,7 @@ def get_client_api(broker_id, client_id):
                 "listing_titles": [_listing_title(db.listing_titles(broker_id, v.get("listing_ids") or {}).get(lid, {}))
                                    for lid in v.get("listing_ids") or []],
                 "notes": v.get("notes") or "",
+                "feedback": parse_feedback_map(v),
             }
             for v in vws[:20]
         ]
@@ -446,8 +448,9 @@ def _viewing_refusal_response(result):
     if kind in ("viewing_closed", "not_pending"):
         return {"error": kind, "error_vi": result["text_vi"],
                 "status": result.get("status")}, 409
-    if kind == "bad_outcome":
-        return {"error": kind}, 400
+    if kind in ("bad_outcome", "feedback_bad_type", "feedback_foreign_listing",
+                "feedback_too_long"):
+        return {"error": kind, "error_vi": result.get("text_vi")}, 400
     body = {"error": "not_found"}
     if result.get("text_vi"):
         body["error_vi"] = result["text_vi"]
@@ -500,6 +503,7 @@ def _listing_title(row):
 
 
 def _viewing_item(v, listings):
+    from feat_viewings import parse_feedback_map
     from db.viewings import status_label
     return {
         "id": v["id"],
@@ -510,6 +514,7 @@ def _viewing_item(v, listings):
         "status": v.get("status"),
         "status_label": status_label(v.get("status")),
         "notes": v.get("notes") or "",
+        "feedback": parse_feedback_map(v),
         "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],
         "address": [((listings[lid].get("parsed") or {}).get("street"))
                     for lid in v.get("listing_ids") or [] if lid in listings],
@@ -556,11 +561,20 @@ def _viewing_write_response(broker_id, result):
     return out, 200
 
 
-def close_viewing_api(broker_id, viewing_id, outcome):
+def close_viewing_api(broker_id, viewing_id, outcome, data=None):
     """POST /api/viewing/<id>/cancel (outcome cancelled or no_show) and
     /done.  The row is kept; a repeat is 200 with changed false."""
-    return _viewing_write_response(
-        broker_id, write_core.close_viewing(broker_id, viewing_id, outcome))
+    data = data or {}
+    if outcome == "done":
+        unknown = set(data) - {"feedback"}
+        if unknown:
+            from db.validate import combined_field_error
+            raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
+        result = write_core.close_viewing_with_feedback(
+            broker_id, viewing_id, data.get("feedback", {}))
+    else:
+        result = write_core.close_viewing(broker_id, viewing_id, outcome)
+    return _viewing_write_response(broker_id, result)
 
 
 def confirm_viewing_api(broker_id, viewing_id):

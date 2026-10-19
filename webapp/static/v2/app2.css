@@ -591,3 +591,9 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-pk__warn { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-soon); }
 .tn-plan__bank { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--c-border); }
 .tn-plan__bt { white-space: pre-line; font-size: 14px; line-height: 20px; user-select: text; }
+
+/* Phản hồi buổi xem: textarea giữ quyền chọn chữ; sheet cuộn được khi bàn phím mở. */
+.tn-feedback-sheet__intro { margin: 0 0 var(--s-3); }
+.sheet .tn-feedback-sheet__intro + .field textarea { user-select: text; -webkit-user-select: text; }
+.tn-vw-feedback { display: grid; gap: 2px; margin-top: 6px; color: var(--c-muted); font-size: 13px; line-height: 18px; white-space: pre-wrap; }
+.tn-vw-feedback b { color: var(--c-section-title); font-weight: 600; }

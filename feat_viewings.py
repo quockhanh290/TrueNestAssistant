@@ -697,6 +697,9 @@ async def _handle_viewing_feedback(update, ctx, vf, text):
         await update.message.reply_text("Ok, để sau nhập cũng được ạ 😊",
                                         reply_markup=MENU_KB)
         return
+    if len(t) > write_core.VIEWING_FEEDBACK_MAX_LENGTH:
+        await update.message.reply_text(write_core.VIEWING_FEEDBACK_TOO_LONG_TEXT)
+        return
     lids = vf["listing_ids"]
     idx = vf["idx"]
     if t.lower() not in ("bỏ qua", "bo qua", "skip", ""):
@@ -710,11 +713,15 @@ async def _handle_viewing_feedback(update, ctx, vf, text):
             f"Khách nói sao ạ? (gõ “bỏ qua” nếu không có ý kiến)")
         return
     # done — persist
-    ctx.user_data.pop("viewing_feedback", None)
     # The shared close rule stores the feedback, sets done, records contact
     # and moves the client to "viewed" (same as POST /api/viewing/<id>/done).
-    write_core.close_viewing(uid, vf["viewing_id"], "done",
-                             feedback=json.dumps(vf["fb"], ensure_ascii=False))
+    result = write_core.close_viewing_with_feedback(uid, vf["viewing_id"], vf["fb"])
+    if not result.get("ok"):
+        vf["idx"] = idx - 1
+        await update.message.reply_text(
+            result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT)
+        return
+    ctx.user_data.pop("viewing_feedback", None)
     v = db.get_viewing(vf["viewing_id"])
     cname = (v.get("client_name") if v else None) or "khách"
     await update.message.reply_text(

@@ -289,6 +289,42 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
             "viewing_id": viewing_id, "status": target}
 
 
+VIEWING_FEEDBACK_FOREIGN_TEXT = "Phản hồi có căn không thuộc lịch xem này."
+VIEWING_FEEDBACK_MAX_LENGTH = 1000
+VIEWING_FEEDBACK_TOO_LONG_TEXT = "Mỗi phản hồi tối đa 1000 ký tự."
+VIEWING_FEEDBACK_BAD_TYPE_TEXT = "Phản hồi phải là chữ."
+
+
+def close_viewing_with_feedback(broker_id, viewing_id, feedback_map):
+    """Close a viewing done, optionally retaining its per-listing feedback."""
+    import db.viewings as viewing_rules
+    v = _owned_viewing(broker_id, viewing_id)
+    if not v:
+        return _viewing_refusal("not_found")
+    if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
+        return close_viewing(broker_id, viewing_id, "done")
+    if not isinstance(feedback_map, dict):
+        return {"ok": False, "kind": "feedback_bad_type",
+                "text_vi": VIEWING_FEEDBACK_BAD_TYPE_TEXT}
+    allowed = set(v.get("listing_ids") or []) or {"_all"}
+    clean = {}
+    for listing_id, value in feedback_map.items():
+        if listing_id not in allowed:
+            return {"ok": False, "kind": "feedback_foreign_listing",
+                    "text_vi": VIEWING_FEEDBACK_FOREIGN_TEXT}
+        if not isinstance(value, str):
+            return {"ok": False, "kind": "feedback_bad_type",
+                    "text_vi": VIEWING_FEEDBACK_BAD_TYPE_TEXT}
+        value = value.strip()
+        if len(value) > VIEWING_FEEDBACK_MAX_LENGTH:
+            return {"ok": False, "kind": "feedback_too_long",
+                    "text_vi": VIEWING_FEEDBACK_TOO_LONG_TEXT}
+        if value:
+            clean[listing_id] = value
+    return close_viewing(broker_id, viewing_id, "done",
+                         feedback=json.dumps(clean, ensure_ascii=False) if clean else None)
+
+
 def confirm_viewing(broker_id, viewing_id, *, source):
     """Broker accepts a pending (end-client) booking: it becomes scheduled,
     counts for overlap and gets reminders from now on."""
