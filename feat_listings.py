@@ -22,7 +22,7 @@ from utils import (
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
     _parse_filter_str, _build_filter_str, _filters_to_search,
-    _describe_ui_filters, rel_time, parse_listing_cb,
+    _describe_ui_filters, rel_time, parse_listing_cb as _parse_listing_cb,
     _buffers, COLLECT_WINDOW, _media_groups, MEDIA_GROUP_WINDOW,
     _addphoto_pending, ADD_PHOTO_WINDOW,
     natural_delay, PROCESSING_HINTS, react_heart,
@@ -31,6 +31,56 @@ from utils import (
 )
 
 log = logging.getLogger("linh")
+
+# Telegram limits callback_data to 64 UTF-8 bytes.  The legacy spelling of a
+# listing filter (``s:a,br:4,pr:1220,di:nhs``) is needlessly repeated in every
+# listing action, so edit-value callbacks could exceed that limit.  This is a
+# reversible, versioned wire spelling; old sent buttons keep using the legacy
+# spelling and are decoded below before the next keyboard is rendered.
+_FILTER_CALLBACK_PREFIX = "f"
+_FILTER_CALLBACK_ALPHABET = {
+    "s": ("a", "t", "r"),
+    "br": ("-", "0", "1", "2", "3", "4"),
+    "pr": ("-", "u8", "812", "1220", "o20"),
+    "di": ("-", *DISTRICT_CODES),
+}
+
+
+def _unpack_filter_callback(value):
+    """Return the legacy filter spelling for compact or already-old data."""
+    if not (isinstance(value, str) and value.startswith(_FILTER_CALLBACK_PREFIX)
+            and len(value) == 5):
+        return value or "s:a"
+    out = {}
+    for key, code in zip(("s", "br", "pr", "di"), value[1:]):
+        choices = _FILTER_CALLBACK_ALPHABET[key]
+        if code not in "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ":
+            return value
+        index = int(code, 36)
+        if index >= len(choices):
+            return value
+        selected = choices[index]
+        if selected != "-":
+            out[key] = selected
+    return _build_filter_str(out) or "s:a"
+
+
+def _filter_callback(value):
+    """Encode a filter for callback_data, preserving all supported fields."""
+    filters = _parse_filter_str(_unpack_filter_callback(value))
+    chars = []
+    for key in ("s", "br", "pr", "di"):
+        choices = _FILTER_CALLBACK_ALPHABET[key]
+        selected = filters.get(key, "a" if key == "s" else "-")
+        chars.append("0123456789abcdefghijklmnopqrstuvwxyz"[choices.index(selected)]
+                     if selected in choices else "0")
+    return _FILTER_CALLBACK_PREFIX + "".join(chars)
+
+
+def parse_listing_cb(data, action):
+    """Parse a listing callback and normalize its filter to the compact form."""
+    listing_id, page, filt = _parse_listing_cb(data, action)
+    return listing_id, page, _filter_callback(filt)
 
 async def confirm_edit_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
@@ -162,10 +212,10 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     parts = rest.split(":", 1)
     page = int(parts[0]) if parts[0].isdigit() else 0
     fstr = parts[1] if len(parts) > 1 else "s:a"
-    f = _parse_filter_str(fstr)
+    f = _parse_filter_str(_unpack_filter_callback(fstr))
     if "s" not in f:
         f["s"] = "a"
-    fstr = _build_filter_str(f) or "s:a"
+    fstr = _filter_callback(_build_filter_str(f) or "s:a")
 
     per = 5
     sf = _filters_to_search(f)
@@ -202,7 +252,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         nf["s"] = code
         srow.append(InlineKeyboardButton(
             f"{mark}{label}",
-            callback_data=f"menu:list:0:{_build_filter_str(nf)}"))
+            callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf))}"))
     kb.append(srow)
 
     # row 2: attribute filters
@@ -252,7 +302,8 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     kind = parts[1]
     page = parts[2]
     fstr = parts[3] if len(parts) > 3 else "s:a"
-    f = _parse_filter_str(fstr)
+    f = _parse_filter_str(_unpack_filter_callback(fstr))
+    fstr = _filter_callback(_build_filter_str(f) or "s:a")
 
     kb = []
     if kind == "br":
@@ -263,7 +314,7 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             nf["br"] = code
             kb.append([InlineKeyboardButton(
                 f"{mark}{label}",
-                callback_data=f"menu:list:0:{_build_filter_str(nf)}")])
+                callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf))}")])
     elif kind == "pr":
         title = "Chọn khoảng giá:"
         for code, (label, _, _) in PRICE_RANGES.items():
@@ -272,7 +323,7 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             nf["pr"] = code
             kb.append([InlineKeyboardButton(
                 f"{mark}{label}",
-                callback_data=f"menu:list:0:{_build_filter_str(nf)}")])
+                callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf))}")])
     elif kind == "di":
         title = "Chọn khu vực:"
         for code, label in DISTRICT_CODES.items():
@@ -281,7 +332,7 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             nf["di"] = code
             kb.append([InlineKeyboardButton(
                 f"{mark}{label}",
-                callback_data=f"menu:list:0:{_build_filter_str(nf)}")])
+                callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf))}")])
     else:
         return
 
@@ -291,7 +342,7 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         nf.pop(kind, None)
         kb.append([InlineKeyboardButton(
             "❌ Bỏ lọc này",
-            callback_data=f"menu:list:0:{_build_filter_str(nf) or 's:a'}")])
+            callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf) or 's:a')}")])
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại", callback_data=f"menu:list:{page}:{fstr}")])
     await q.edit_message_text(title, reply_markup=InlineKeyboardMarkup(kb))
@@ -305,11 +356,12 @@ def parse_status_cb(data):
     m = _re.match(r"^(tg:[0-9a-f]+):([a-z_]+):(\d+)(?::(.+))?$", rest)
     if not m:
         return None, None, "0", "s:a"
-    return m.group(1), m.group(2), m.group(3), m.group(4) or "s:a"
+    return m.group(1), m.group(2), m.group(3), _filter_callback(m.group(4) or "s:a")
 
 
 def _detail_content(l, page, filt):
     """Build (text, InlineKeyboardMarkup) for a listing detail view."""
+    filt = _filter_callback(filt)
     p = l["parsed"]
     lines = [
         f"<b>{html.escape(listing_line(l))}</b>",
@@ -749,24 +801,25 @@ def parse_edit_cb(data, action):
         if m:
             out.update({"lid": m.group(1), "field": m.group(2),
                         "val": m.group(3), "page": m.group(4),
-                        "filt": m.group(5) or "s:a"})
+                        "filt": _filter_callback(m.group(5) or "s:a")})
         return out
     if action == "editfield":
         m = _re.match(
             r"^(tg:[0-9a-f]+):([a-z_]+):(\d+)(?::(.+))?$", rest)
         if m:
             out.update({"lid": m.group(1), "field": m.group(2),
-                        "page": m.group(3), "filt": m.group(4) or "s:a"})
+                        "page": m.group(3), "filt": _filter_callback(m.group(4) or "s:a")})
         return out
     # edit / editcancel
     m = _re.match(r"^(tg:[0-9a-f]+):(\d+)(?::(.+))?$", rest)
     if m:
         out.update({"lid": m.group(1), "page": m.group(2),
-                    "filt": m.group(3) or "s:a"})
+                    "filt": _filter_callback(m.group(3) or "s:a")})
     return out
 
 
 async def _show_edit_picker(q, listing_id, page, filt):
+    filt = _filter_callback(filt)
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
@@ -844,6 +897,7 @@ _EDIT_QUESTION = {
 
 
 async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
+    filt = _filter_callback(filt)
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",

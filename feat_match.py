@@ -976,7 +976,10 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "🔗 Mở match liên broker",
-                    web_app=WebAppInfo(url=webapp_url("/xbroker")),
+                    # Telegram permits web_app buttons only in private chats.
+                    # This handler replies in the brokers group, so use the
+                    # same HTTPS mini-app destination as a normal URL button.
+                    url=webapp_url("/xbroker"),
                 ),
             ]]),
         )
