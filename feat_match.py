@@ -928,6 +928,12 @@ async def process_outbox_notifications(ctx, _release_expired=True):
         await process_outbox_notifications(ctx, _release_expired=False)
 
 
+def _group_xbroker_url():
+    """Return the group-safe deep link for the cross-broker screen."""
+    username = (config.BOT_USERNAME or "").strip().lstrip("@")
+    return f"https://t.me/{username}?startapp=x" if username else None
+
+
 async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Detect replies to broadcast messages and hold a slot for the replier.
 
@@ -949,6 +955,12 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         except Exception as e:
             log.warning("group reply failed: %s", e)
 
+    # An inline web_app button is invalid in a group.  The v2 router maps the
+    # short startapp code ``x`` to /xbroker, so a normal t.me URL is the safe
+    # group equivalent.  BOT_USERNAME is deliberately optional in local/dev
+    # deployments; without it, the explanation is still delivered.
+    group_xbroker_url = _group_xbroker_url()
+
     result = db.match.hold_slot(r["id"], replier.id,
                                 getattr(replier, "username", None))
     kind = result["kind"]
@@ -965,6 +977,9 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # waitlist: the first one gets the "slot mở lại" notice.
         c = db.get_client(r["client_id"])
         summary = _client_req_summary(c) if c else "yêu cầu này"
+        markup = (InlineKeyboardMarkup([[
+            InlineKeyboardButton("🔗 Mở match liên broker", url=group_xbroker_url),
+        ]]) if group_xbroker_url else None)
         await reply(
             "Đã hết slot cho yêu cầu này rồi ạ 😔\n\n"
             "💡 Nhưng đừng bỏ cuộc! Có 2 cách vẫn còn cơ hội:\n"
@@ -973,15 +988,7 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "• Dùng Match liên broker trong web app để tìm tin"
             " từ broker khác\n\n"
             f"Yêu cầu: {summary}",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "🔗 Mở match liên broker",
-                    # Telegram permits web_app buttons only in private chats.
-                    # This handler replies in the brokers group, so use the
-                    # same HTTPS mini-app destination as a normal URL button.
-                    url=webapp_url("/xbroker"),
-                ),
-            ]]),
+            reply_markup=markup,
         )
         return
     if kind != "held":
