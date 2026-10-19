@@ -9,9 +9,10 @@ trang chia sẻ cho khách, mẫu mới trong `UI/`) phải tuân thủ
 Chuẩn thiết kế (chủ dự án quyết 17/10/2026): **khung như mini app BotFather, nội dung trang
 làm đầy đủ.**
 - **Khung** (theo BotFather): màu nền/chữ/nút lấy từ theme Telegram của người dùng
-  (`--tg-theme-*`, có dự phòng sáng/tối xanh Telegram); phông **Be Vietnam Pro tự lưu** trong
-  `webapp/static/v2/fonts/` (chủ dự án quyết 18/10/2026, thay luật phông hệ thống của 17/10),
-  phông hệ thống chỉ làm dự phòng, số dùng `tabular-nums`; thanh đầu và nút gốc do Telegram vẽ;
+  (`--tg-theme-*`, có dự phòng sáng/tối xanh Telegram); ba phông tự lưu **Be Vietnam Pro** cho
+  chữ, **Space Grotesk** cho giá và số, **JetBrains Mono** cho số mono nhỏ, đều trong
+  `webapp/static/v2/fonts/` với giấy phép OFL; phông hệ thống chỉ làm dự phòng, số dùng
+  `tabular-nums`; thanh đầu và nút gốc do Telegram vẽ;
   trang chính và Cài đặt là danh sách gom nhóm bo góc, dòng có icon + `›`; nút đặc màu nút của
   theme, nút nguy hiểm màu destructive của theme.
 - **Nội dung từng trang làm đầy đủ**, không rút gọn thành danh sách cài đặt: thẻ căn có ảnh (bố
@@ -81,8 +82,9 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 13. **Mỗi màn mới phải có đủ bốn trạng thái:** đang tải, rỗng, lỗi mạng, hết phiên (401).
 14. **Chia sẻ căn cho khách:** `savePreparedInlineMessage` (máy chủ) + `shareMessage` (app),
     đích là trang công khai `/s/<token>`.
-15. **Phông Be Vietnam Pro tự lưu (woff2 + OFL.txt trong `v2/fonts/`), ảnh tự lưu**, không nạp
-    Google Fonts hay CDN nào ngoài `telegram-web-app.js`.
+15. **Ba phông tự lưu: Be Vietnam Pro cho chữ, Space Grotesk cho giá và số, JetBrains Mono cho số
+    mono nhỏ** (woff2 + giấy phép OFL trong `v2/fonts/`), ảnh tự lưu, không nạp Google Fonts hay
+    CDN nào ngoài `telegram-web-app.js`.
 16. **Mỗi trang có đường dẫn URL** (`/v2/...`) và, nếu mở trực tiếp được, một mã `startapp`
     ngắn chỉ gồm chữ thường, số, gạch dưới. Router không đọc `window.Telegram`/`location` ngoài
     lớp bọc nền tảng. `start_param` chỉ để chọn màn mở; quyền kiểm ở máy chủ.

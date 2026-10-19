@@ -1,0 +1,5 @@
+Space Grotesk is licensed under the SIL Open Font License, Version 1.1.
+Upstream project: https://github.com/floriankarsten/space-grotesk
+
+This note is supplied because this historical commit did not contain a separate
+Space Grotesk license text. The SIL OFL 1.1 text is in OFL.txt in this folder.

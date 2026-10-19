@@ -32,8 +32,8 @@ class TestMiniAppFont(HTTPCase):
     def test_font_faces_reference_existing_self_hosted_files(self):
         tokens = (V2 / "tokens.css").read_text(encoding="utf-8")
         urls = _font_urls(tokens)
-        self.assertEqual(len(urls), 9)
-        self.assertEqual(len(_font_urls(share.PAGE_CSS)), 9)
+        self.assertEqual(len(urls), 13)
+        self.assertEqual(len(_font_urls(share.PAGE_CSS)), 11)
         for url in urls + _font_urls(share.PAGE_CSS):
             self.assertTrue((FONTS / url.rsplit("/", 1)[-1]).is_file(), url)
         self.assertTrue((FONTS / "OFL.txt").is_file())
@@ -50,6 +50,53 @@ class TestMiniAppFont(HTTPCase):
         body = re.search(r"--f-body:([^;]+);", tokens).group(1)
         self.assertTrue(body.lstrip().startswith('"Be Vietnam Pro"'))
         self.assertIn("-apple-system", body)
+
+    def test_number_and_mono_fonts_start_with_the_self_hosted_families(self):
+        tokens = (V2 / "tokens.css").read_text(encoding="utf-8")
+        number = re.search(r"--f-num:([^;]+);", tokens).group(1)
+        mono = re.search(r"--f-mono:([^;]+);", tokens).group(1)
+        self.assertTrue(number.lstrip().startswith('"Space Grotesk"'))
+        self.assertIn('"Be Vietnam Pro"', number)
+        self.assertTrue(mono.lstrip().startswith('"JetBrains Mono"'))
+        self.assertIn("monospace", mono)
+
+    def test_number_and_mono_elements_only_request_available_weights(self):
+        tokens = (V2 / "tokens.css").read_text(encoding="utf-8")
+        app = (V2 / "app2.css").read_text(encoding="utf-8")
+        for token, expected in (("--t-score", "500"), ("--t-mono-sm", "500")):
+            value = re.search(rf"{token}:([^;]+);", tokens).group(1)
+            self.assertRegex(value, rf"^{expected} ")
+        self.assertNotIn("--t-price:", tokens)
+        self.assertRegex(app, r"font:\s*700 20px/26px var\(--f-num\)")
+        self.assertNotRegex(tokens, r"--t-(?:price|score|mono-sm):(?:400|600|800) ")
+        self.assertNotRegex(app, r"font:\s*(?:400|500|600|800) [^;]*var\(--f-(?:num|mono)\)")
+
+    def test_price_uses_number_font_at_its_available_weight(self):
+        app = (V2 / "app2.css").read_text(encoding="utf-8")
+        rule = re.search(r"\.tn-price\s*\{([^}]*)\}", app).group(1)
+        self.assertRegex(rule, r"font-family:\s*var\(--f-num\)")
+        self.assertRegex(rule, r"font-weight:\s*700")
+
+    def test_number_and_viewing_time_use_number_font_at_its_available_weight(self):
+        app = (V2 / "app2.css").read_text(encoding="utf-8")
+        for selector in (".tn-num", ".tn-tm b"):
+            rule = re.search(rf"{re.escape(selector)}\s*\{{([^}}]*)\}}", app).group(1)
+            self.assertRegex(rule, r"font-family:\s*var\(--f-num\)", selector)
+            self.assertRegex(rule, r"font-weight:\s*700", selector)
+
+    def test_each_number_font_rule_uses_only_weight_700(self):
+        app = (V2 / "app2.css").read_text(encoding="utf-8")
+        for selectors, rule in re.findall(r"([^{}]+)\{([^{}]*)\}", app):
+            if "var(--f-num)" not in rule:
+                continue
+            self.assertRegex(rule, r"(?:font-weight:\s*700|font:\s*700\b)", selectors)
+
+    def test_jetbrains_mono_and_space_grotesk_ofl_notes_are_present(self):
+        for filename, family in (("JetBrainsMono-OFL.txt", "JetBrains Mono"),
+                                 ("SpaceGrotesk-OFL.txt", "Space Grotesk")):
+            note = (FONTS / filename).read_text(encoding="utf-8")
+            self.assertIn("SIL Open Font License", note)
+            self.assertIn(family, note)
 
     def test_font_response_is_immutable_but_other_static_is_not(self):
         status, headers, _ = self._get("/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2")
