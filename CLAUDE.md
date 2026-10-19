@@ -16,6 +16,8 @@ làm đầy đủ.**
   `tabular-nums`; thanh đầu và nút gốc do Telegram vẽ;
   trang chính và Cài đặt là danh sách gom nhóm bo góc, dòng có icon + `›`; nút đặc màu nút của
   palette, nút nguy hiểm màu destructive của palette.
+  Trang chính = Hôm nay (tối đa 3 dòng) cùng năm dòng điều hướng Dashboard, Quản lý căn, Quản lý khách, Hồ sơ, Cài đặt, vừa một màn hình; dòng dùng icon nét đơn sắc, cùng loại cùng icon, không có ô màu trong dòng; bộ 6 màu nhấn vẫn dành cho avatar, biểu đồ, ô số liệu (chủ dự án quyết 18/10/2026).
+  Hướng thiết kế đã cố định (chủ dự án quyết 18/10/2026): khung BotFather tối giản cho broker mini app, nội dung phong phú (ảnh, số, biểu đồ) chỉ ở nơi trả lời câu hỏi chính như chi tiết căn và Dashboard, còn trang khách công khai `/s/` có diện mạo riêng ở vòng khác; muốn đổi hướng này cần lý do đo được.
 - **Nội dung từng trang làm đầy đủ**, không rút gọn thành danh sách cài đặt: thẻ căn có ảnh (bố
   cục theo `UI/Main.dc.html`), ô số liệu lớn, ảnh đại diện chữ cái đầu, lưới thông số có icon,
   biểu đồ, nhãn trạng thái. Đầy đủ không có nghĩa là nhồi: câu hỏi chính của mỗi màn (ví dụ

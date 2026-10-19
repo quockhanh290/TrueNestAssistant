@@ -30,7 +30,11 @@
   function clientStatusPill(c) { return window.TrueNestForms.clientPill(c); }
 
   App.route('/clients', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Khách', '<div data-list></div>');
+    ctx.el.innerHTML = UI.tnPage('Khách', UI.sec('Quản lý khách') + UI.rows([
+      UI.row({ to: '/clients/new', icon: 'userPlus', action: true, label: 'Thêm khách' }),
+      UI.row({ to: '/viewings', icon: 'calendar', label: 'Lịch xem' }),
+      UI.row({ to: '/deals', icon: 'card', label: 'Deal và hoa hồng' })
+    ]) + '<div data-list></div>');
     var list = ctx.el.querySelector('[data-list]');
     UI.bindCalls(list);
     UI.load(list, function () { return API.clients(); }, function (data) {
@@ -550,11 +554,11 @@
     return { buttons: function () { return {}; } };
   });
 
-  /* ---------- Hồ sơ và gói dịch vụ: hai khối tải riêng (hồ sơ, giới thiệu), cài đặt luôn hiện ---------- */
+  /* ---------- Hồ sơ và gói dịch vụ: hồ sơ, giới thiệu và các lối vào liên quan ---------- */
   var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
   function bar3(label, pct) { return '<div class="tn-lg2"><span>' + esc(label) + '</span><b>' + esc(pct == null ? '—' : Math.round(pct) + '%') + '</b></div>' + UI.meter(pct == null ? 0 : pct, label); }
   App.route('/profile', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Hồ sơ', '<div data-b="me" style="padding-top:12px"></div>' + '<div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Cài đặt') + '<div data-b="prefs"></div><div data-b="admin"></div>');
+    ctx.el.innerHTML = UI.tnPage('Hồ sơ', '<div data-b="me" style="padding-top:12px"></div>' + '<div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Hồ sơ') + '<div data-b="prefs"></div>');
     var q = function (k) { return ctx.el.querySelector('[data-b=' + k + ']'); };
     var link = UI.failLink(q('me'), ctx.el.querySelector('[data-zref]'));   // hồ sơ và giới thiệu cùng lỗi (401 / mạng): chỉ hiện lỗi một lần
     var profileLoad = UI.load(q('me'), function () { return API.profile(); }, function (p) {   // link.a(...) bọc opts ở cuối
@@ -570,10 +574,6 @@
         UI.statTile({ icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: n0(s.active_listings), hint: 'trên ' + n0(s.total_listings) + ' căn' }) +
         UI.statTile({ icon: 'check', acc: 'green', label: 'Căn đã thuê', value: n0(s.rented_listings), hint: 'đã chốt' }) +
         UI.statTile({ icon: 'eye', acc: 'purple', label: 'Lượt xem', value: n0(s.share_views), hint: 'trang chia sẻ' }) + '</div>';
-      if (p.is_admin) q('admin').innerHTML = UI.sec('Quản trị') + UI.rows([
-        UI.row({ btn: 'data-test-tier', icon: 'tag', acc: 'purple', label: 'Gói test', val: TIER[p.tier] || p.tier || 'Free' })
-      ]);
-      else q('admin').innerHTML = '';
       return h;
     }, link.a({ what: 'hồ sơ', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div></div>' + gap(UI.skCard(60)) + gap(UI.skTiles(3))) }));
     var refLoad = UI.load(q('ref'), function () { return API.referral(); }, function (r) {
@@ -585,26 +585,11 @@
     link.onRetry(refLoad.reload);
     q('prefs').innerHTML = UI.rows([
       UI.row({ to: '/profile/edit', icon: 'user', acc: 'blue', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
-      UI.row({ to: '/profile/notifications', icon: 'bell', acc: 'orange', label: 'Cài đặt thông báo' }),
-      UI.row({ to: '/profile/upgrade', icon: 'tag', acc: 'green', label: 'Nâng cấp gói' })
+      UI.row({ to: '/xbroker', icon: 'link', label: 'Liên kết broker' }),
+      UI.row({ to: '/tools', icon: 'wrench', label: 'Công cụ' }),
+      UI.row({ to: '/help', icon: 'help', label: 'Hướng dẫn' })
     ]);
     ctx.el.addEventListener('click', function (e) {
-      var test = e.target.closest('[data-test-tier]');
-      if (test) {
-        PF.haptic.tap();
-        UI.sheet('Gói test', function (body, sh) {
-          body.innerHTML = '<p class="tn-hint">Chọn gói để thử trên tài khoản của bạn.</p><div class="sheet__actions"><button type="button" class="btn" data-tier="free">Free</button><button type="button" class="btn" data-tier="pro">Pro</button><button type="button" class="btn btn--primary" data-tier="max">Max</button></div>';
-          body.addEventListener('click', function (ev) {
-            var choice = ev.target.closest('[data-tier]'); if (!choice) return;
-            choice.disabled = true; PF.haptic.tap();
-            API.setTestTier(choice.getAttribute('data-tier')).then(function (res) {
-              PF.haptic.success(); sh.close(); profileLoad.reload();
-              UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Free (test).' : 'Đã chuyển sang gói ' + (TIER[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
-            }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast(vwErr(err)); });
-          });
-        });
-        return;
-      }
       var b = e.target.closest('[data-copy]'); if (!b) return;
       PF.haptic.tap();
       copyLink(b.getAttribute('data-copy'));

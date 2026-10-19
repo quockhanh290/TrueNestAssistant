@@ -296,6 +296,34 @@
     notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối', 'teal'],
     notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý', 'blue']
   };
+  /* Cài đặt cấp một: các đường dẫn cố định luôn hiện; khối quản trị theo GET /api/profile. */
+  App.route('/settings', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Cài đặt', UI.sec('Cài đặt') + UI.rows([
+      UI.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
+      UI.row({ to: '/profile/upgrade', icon: 'tag', label: 'Nâng cấp gói' })
+    ]) + '<div data-admin></div>');
+    var admin = ctx.el.querySelector('[data-admin]'), tiers = { free: 'Miễn phí', pro: 'Pro', max: 'Max' }, load;
+    load = UI.load(admin, function () { return API.profile(); }, function (p) {
+      if (!p.is_admin) return '';
+      return UI.sec('Quản trị') + UI.rows([UI.row({ btn: 'data-test-tier', icon: 'tag', label: 'Gói test', val: tiers[p.tier] || p.tier || 'Miễn phí' })]);
+    }, { what: 'quản trị', skeleton: UI.skWrap(UI.skRows(1, 'tile')), errorHtml: UI.blockError });
+    ctx.el.addEventListener('click', function (e) {
+      var test = e.target.closest('[data-test-tier]'); if (!test) return;
+      PF.haptic.tap();
+      UI.sheet('Gói test', function (body, sh) {
+        body.innerHTML = '<p class="tn-hint">Chọn gói để thử trên tài khoản của bạn.</p><div class="sheet__actions"><button type="button" class="btn" data-tier="free">Free</button><button type="button" class="btn" data-tier="pro">Pro</button><button type="button" class="btn btn--primary" data-tier="max">Max</button></div>';
+        body.addEventListener('click', function (ev) {
+          var choice = ev.target.closest('[data-tier]'); if (!choice) return;
+          choice.disabled = true; PF.haptic.tap();
+          API.setTestTier(choice.getAttribute('data-tier')).then(function (res) {
+            PF.haptic.success(); sh.close(); load.reload();
+            UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Free (test).' : 'Đã chuyển sang gói ' + (tiers[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
+          }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast((err && err.data && err.data.error_vi) || err.message || 'Không đổi được gói test.'); });
+        });
+      });
+    });
+    return { buttons: function () { return {}; } };
+  });
   App.route('/profile/notifications', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Thông báo', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');

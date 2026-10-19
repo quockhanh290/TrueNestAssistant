@@ -17,9 +17,10 @@ def _src(name):
 class TestHubShortcut(unittest.TestCase):
     def test_hub_has_posts_row_before_tools(self):
         hub = _src("pages-hub.js")
-        posts = hub.index("to: '/tools/marketing'")
-        self.assertIn("label: 'Bài đăng sẵn'", hub[posts:posts + 200])
-        self.assertLess(posts, hub.index("to: '/tools', "))
+        posts = _src("pages-listings.js").index("to: '/tools/templates'")
+        listings = _src("pages-listings.js")
+        self.assertIn("label: 'Bài đăng sẵn'", listings[posts:posts + 200])
+        self.assertNotIn("to: '/tools/marketing'", hub)
         self.assertNotIn("bộ marketing", hub)
 
     def test_nav_doc_rows_38_39_are_two_taps(self):

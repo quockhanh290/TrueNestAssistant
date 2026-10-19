@@ -107,7 +107,9 @@
     stairs: '<path d="M3 21h4v-4h4v-4h4V9h4V5"></path>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle>',
     clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
-    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>'
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>',
+    chart: '<path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20V7"></path><path d="M2 20h21"></path>',
+    settings: '<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20.3h-3v-.08A1.7 1.7 0 0 0 10.68 18.66a1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 7.02 15a1.7 1.7 0 0 0-1.56-1.03H5.4v-3h.06A1.7 1.7 0 0 0 7.02 9.94 1.7 1.7 0 0 0 6.68 8.06L6.62 8l2.12-2.12.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.03-1.56V4.7h3v.08a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 8l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03h.08v3h-.08A1.7 1.7 0 0 0 19.4 15Z"></path>'
   };
   var ICON = {};
   Object.keys(P).forEach(function (k) {
@@ -259,12 +261,12 @@
   function sec(title, rightHtml) { return '<div class="tn-sec"><span>' + esc(title) + '</span>' + (rightHtml || '') + '</div>'; }
   function secLink(path, label) { return '<a href="/v2' + path + '" data-go="' + esc(path) + '">' + esc(label) + ' ›</a>'; }
 
-  /** Một dòng trong cụm. o: { to | btn(thuộc tính HTML), icon+acc | avatar(tên) | time:{t,s}, label, sub, val, badge, pill(html), chev, plain } */
+  /** Một dòng trong cụm. Icon của dòng luôn là nét đơn sắc; ô màu chỉ dành cho thẻ/stat/avatar. */
   function row(o) {
     var lead = '', cls = 'tn-row';
     if (o.time) { lead = '<span class="tn-tm"><b>' + esc(o.time.t) + '</b><i>' + esc(o.time.s) + '</i></span>'; cls += ' tn-row--time tn-row--plain'; }
     else if (o.avatar) { lead = avatar(o.avatar, 36); cls += ' tn-row--av'; }
-    else if (o.icon) lead = tile(o.icon, o.acc || 'blue', 30);
+    else if (o.icon) { lead = '<span class="tn-row__icon' + (o.action ? ' is-action' : '') + '" aria-hidden="true">' + (ICON[o.icon] ? ICON[o.icon](23) : '') + '</span>'; cls += ' tn-row--icon'; }
     else cls += ' tn-row--plain';
     if (o.plain && cls.indexOf('--plain') < 0) cls += ' tn-row--plain';
     var inner = lead + '<span class="tn-row__lb">' + esc(o.label) + (o.sub ? '<span class="tn-row__sub">' + esc(o.sub) + '</span>' : '') + '</span>' +
@@ -277,6 +279,8 @@
     return '<div class="' + cls + '">' + inner + '</div>';
   }
   function rows(list) { return '<div class="tn-rows">' + list.join('') + '</div>'; }
+  /** Dòng điều hướng cấp một của hub. */
+  function navRow(o) { o = o || {}; o.nav = true; var h = row(o); return h.replace('tn-row', 'tn-row tn-row--nav'); }
 
   /** Ô số liệu lớn. o: { to, icon, acc, label, value, hint } */
   function statTile(o) {
@@ -563,7 +567,7 @@
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
     skeleton: skeleton, load: load, msg: msg, errorState: errorState, emptyState: emptyState,
-    accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, rows: rows, statTile: statTile, shortcut: shortcut,
+    accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
     cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, listingCard: listingCard, STALE_DAYS: STALE_DAYS,
     sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,

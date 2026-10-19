@@ -8,6 +8,28 @@ Tài liệu nền: `docs/research/tma-design-2026-10-17.md` (viết tắt "tài 
 
 ## 0. Tóm tắt
 
+### Cập nhật quyết định HUB 18/10/2026
+
+Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái đầu, tên, ngày Việt Nam, gói), **Hôm nay** tối đa ba dòng (lịch xem trước, rồi tin cũ, rồi khách cần theo dõi) và dòng **"Xem tất cả"** sang Dashboard, sau đó đúng năm dòng **"Dashboard"**, **"Quản lý căn"**, **"Quản lý khách"**, **"Hồ sơ"**, **"Cài đặt"**. Khi không có việc, Hôm nay chỉ có dòng yên lặng. Dòng danh sách dùng icon nét đơn sắc; cùng loại cùng icon; không có ô màu.
+
+| Trang | Đường dẫn | startapp | Nội dung đầu nhóm |
+|---|---|---|---|
+| Dashboard | `/v2/dashboard` | `dboard` | toàn bộ Hôm nay, ô số liệu, biểu đồ và thống kê |
+| Quản lý căn | `/v2/listings` | `l` | Thêm căn, Trang đã chia sẻ, Bài đăng sẵn, rồi bảng căn |
+| Quản lý khách | `/v2/clients` | `c` | Thêm khách, Lịch xem, Deal và hoa hồng, rồi danh sách khách |
+| Hồ sơ | `/v2/profile` | `p` | sửa hồ sơ, liên kết broker, công cụ, hướng dẫn; hồ sơ/gói/giới thiệu giữ ở đây |
+| Cài đặt | `/v2/settings` | `settings` | thông báo, nâng cấp gói và Quản trị/Gói test nếu là admin |
+
+| Hành động thường dùng | Đường đi | Chạm |
+|---|---|---:|
+| Mở Dashboard | Trang chính → Dashboard | 1 |
+| Mở Cài đặt | Trang chính → Cài đặt | 1 |
+| Thêm căn | Trang chính → Quản lý căn → Thêm căn | 2 |
+| Mở một căn | Trang chính → Quản lý căn → thẻ căn | 2 |
+| Thêm khách | Trang chính → Quản lý khách → Thêm khách | 2 |
+| Mở một khách | Trang chính → Quản lý khách → dòng khách | 2 |
+| Mở lịch xem hôm nay | chạm dòng Hôm nay | 1 |
+
 1. Bỏ thanh tab dưới. Một **trang chính** gồm ba phần: "Hôm nay", ba lối tắt, rồi danh sách các mục dạng dòng có mũi tên `›`. Mỗi mục dẫn vào một trang con; trang con dẫn vào trang chi tiết. Quay lại hoàn toàn nhờ nút Quay lại của Telegram.
 2. Kiểm kê được **28 điểm đến** gom thành **9 nhóm** (mục 2). Thanh tab chỉ chứa 4–5 mục nên 20 điểm đến không có chỗ; trang chính chứa được cả 28 (qua 9 dòng: 7 mục và 2 dòng phụ).
 3. Mọi hành động thường dùng (13 hành động, mục 3.3) cách trang chính **tối đa 2 chạm**, trừ Căn hợp với khách (3 chạm, vi phạm; xem mục 12). Ba hành động sửa căn, sửa khách và thêm ghi chú cho khách là **ngoại lệ 3 chạm do chủ dự án quyết ngày 18/10/2026** (không phải tồn đọng chưa làm); bài đăng cũng 3 chạm.

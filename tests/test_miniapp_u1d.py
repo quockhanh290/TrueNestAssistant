@@ -79,11 +79,9 @@ class TestOneErrorPerScreen(unittest.TestCase):
 
     def test_hub_merges_errors(self):
         hub = _src("pages-hub.js")
-        self.assertIn("function paintErr()", hub)
-        self.assertIn("UI.failKind", hub)
-        # no block writes its own error any more
-        self.assertEqual(hub.count("UI.blockError("), 2)    # both inside paintErr
-        self.assertNotIn("zL.innerHTML = UI.sec('Tổng quan') + UI.blockError", hub)
+        self.assertIn("Promise.all([API.profile(), API.today()])", hub)
+        self.assertIn("UI.blockError(e)", hub)
+        self.assertNotIn("function paintErr()", hub)
 
 
 class TestDateTimeHints(unittest.TestCase):
@@ -103,7 +101,7 @@ class TestNotificationsIcon(unittest.TestCase):
     def test_bell_icon(self):
         ui = _src("ui2.js")
         self.assertIn("bell: '<path", ui)
-        row = _slice(_src("pages-lists.js"), "to: '/profile/notifications'", 160)
+        row = _slice(_src("pages-more.js"), "to: '/profile/notifications'", 160)
         self.assertIn("icon: 'bell'", row)
         self.assertNotIn("icon: 'alert'", row)
 

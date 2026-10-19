@@ -148,8 +148,8 @@ class TestHub(unittest.TestCase):
         hub = _src("pages-hub.js")
         self.assertIn("month_summary", hub)
         self.assertIn("total_commission_vnd", hub)
-        self.assertIn("UI.fmtMoney(ms.total_commission_vnd)", hub)
-        self.assertIn("sub: dealsSub", hub)
+        self.assertIn("UI.fmtMoney(ms.total_commission_vnd || 0)", hub)
+        self.assertIn("Hoa hồng tháng này", hub)
 
 
 class TestNavigationDoc(unittest.TestCase):
