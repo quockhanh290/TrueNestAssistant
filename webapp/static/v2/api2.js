@@ -107,6 +107,8 @@
     holdXbroker: function (requestId, key) { return request('POST', '/api/xbroker/' + seg(requestId) + '/hold', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/profile -> { name, phone, zalo, facebook (chuỗi rỗng khi chưa đặt), pronoun, tier, score, completeness, freshness, ..., stats } */
     profile: function () { return request('GET', '/api/profile'); },
+    /** PUT /api/admin/test-tier { tier:'free'|'pro'|'max' } — owner-only test switch. */
+    setTestTier: function (tier) { return request('PUT', '/api/admin/test-tier', null, { tier: tier }); },
 
     /** GET /api/client/<id> -> chi tiết khách + viewings[] */
     client: function (id) { return request('GET', '/api/client/' + seg(id)); },

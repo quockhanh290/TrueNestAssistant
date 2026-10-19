@@ -125,6 +125,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   ├─ Sửa hồ sơ                      /v2/profile/edit
 │   ├─ Cài đặt thông báo              /v2/profile/notifications
 │   ├─ Nâng cấp gói                   /v2/profile/upgrade   (thẻ gói từ máy chủ, nút gửi yêu cầu, yêu cầu đang chờ)
+│   ├─ Quản trị: Gói test              /v2/profile           (chỉ admin; sheet Free, Pro, Max)
 │   └─ Giới thiệu bạn                 /v2/profile/referral
 ├─ Hướng dẫn                          /v2/help
 └─ (quản trị, ẩn với người thường)    /v2/admin

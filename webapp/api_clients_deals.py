@@ -848,8 +848,20 @@ def get_profile_api(broker_id):
         "complete_listings": score.get("complete_listings"),
         "fresh_listings": score.get("fresh_listings"),
         "false_refresh_reports": score.get("false_refresh_reports") or 0,
+        "is_admin": bool(config.ADMIN_TELEGRAM_ID and
+                         broker_id == config.ADMIN_TELEGRAM_ID),
         "stats": stats,
     }, 200
+
+
+def set_test_tier_api(broker_id, tier):
+    """PUT /api/admin/test-tier — owner-only test entitlement switch."""
+    result = db.brokers.set_test_tier(broker_id, tier)
+    if result["kind"] == "not_admin":
+        return {"error": result["kind"], "error_vi": result["text_vi"]}, 403
+    if result["kind"] != "ok":
+        return {"error": result["kind"], "error_vi": result["text_vi"]}, 400
+    return result, 200
 
 
 def update_profile_api(broker_id, fields):

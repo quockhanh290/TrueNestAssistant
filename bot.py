@@ -1471,6 +1471,9 @@ def main():
     app.add_handler(CommandHandler("commission", feat_deals.cmd_commission))
     app.add_handler(CommandHandler("premium", feat_premium.cmd_premium))
     app.add_handler(CommandHandler("approve", feat_premium.cmd_approve))
+    app.add_handler(CommandHandler("testtier", feat_premium.cmd_test_tier))
+    app.add_handler(CallbackQueryHandler(feat_premium.test_tier_cb,
+                                         pattern=r"^testtier:"))
     app.add_handler(CommandHandler("matchstats", feat_match.cmd_matchstats))
     app.add_handler(CommandHandler("metrics", feat_metrics.cmd_metrics))
     app.add_handler(CommandHandler("deallog", feat_metrics.cmd_deallog))

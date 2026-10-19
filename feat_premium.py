@@ -261,3 +261,48 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         f"Đã kích hoạt {TIER_LABEL.get(tier)} cho {target}"
         f" (hết hạn {exp_txt}) ✅"
         + (f"\n{conv_txt}" if conv_txt else ""))
+
+
+def _test_tier_text(result):
+    if result["tier"] == "free":
+        return "Đã chuyển sang gói Free (test)."
+    return (f"Đã chuyển sang gói {result['tier'].capitalize()} (test) đến "
+            f"{vntime.fmt(result['expires_at'])}.")
+
+
+def _test_tier_keyboard():
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton("Free", callback_data="testtier:free"),
+        InlineKeyboardButton("Pro", callback_data="testtier:pro"),
+        InlineKeyboardButton("Max", callback_data="testtier:max"),
+    ]])
+
+
+async def cmd_test_tier(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """/testtier [free|pro|max] — owner-only self-service test tier."""
+    uid = update.effective_user.id
+    args = getattr(ctx, "args", None) or []
+    if args:
+        result = brokers.set_test_tier(uid, args[0].lower())
+        await update.message.reply_text(
+            result["text_vi"] if result["kind"] != "ok" else _test_tier_text(result))
+        return
+    if not config.ADMIN_TELEGRAM_ID or uid != config.ADMIN_TELEGRAM_ID:
+        result = brokers.set_test_tier(uid, "free")
+        await update.message.reply_text(result["text_vi"])
+        return
+    current = db.get_tier(uid)
+    pn = get_pronoun(uid)
+    await update.message.reply_text(
+        f"{pn.capitalize()} đang dùng gói {current.capitalize()} (test). Chọn gói muốn thử:",
+        reply_markup=_test_tier_keyboard())
+
+
+async def test_tier_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    tier = (q.data or "").split(":", 1)[-1].lower()
+    result = brokers.set_test_tier(q.from_user.id, tier)
+    await q.edit_message_text(
+        result["text_vi"] if result["kind"] != "ok" else _test_tier_text(result),
+        reply_markup=_test_tier_keyboard() if result["kind"] == "ok" else None)

@@ -6,6 +6,10 @@ import json
 import uuid
 from normalize import normalize_phone
 from .validate import FieldError
+import logging
+
+
+log = logging.getLogger("linh")
 
 
 # One broker-contact refusal catalogue for every entry point. Keys retain the
@@ -185,6 +189,28 @@ def set_tier(broker_id, tier, days=30, stack=False, path=None):
     """
     return _set_tier(broker_id, tier, days=days, stack=stack,
                      path=path)["expires_at"]
+
+
+TEST_TIER_REFUSALS = {
+    "not_admin": "Lệnh này chỉ dành cho admin ạ 😊",
+    "bad_tier": "Gói test phải là free, pro hoặc max.",
+}
+
+
+def set_test_tier(actor_id, tier, path=None):
+    """Set the configured admin's own test tier without payment side effects."""
+    if not config.ADMIN_TELEGRAM_ID or actor_id != config.ADMIN_TELEGRAM_ID:
+        return {"kind": "not_admin", "text_vi": TEST_TIER_REFUSALS["not_admin"]}
+    if tier not in ("free", "pro", "max"):
+        return {"kind": "bad_tier", "text_vi": TEST_TIER_REFUSALS["bad_tier"]}
+    get_or_create_broker(actor_id, path=path)
+    old_tier = get_tier(actor_id, path=path)
+    expires_at = None if tier == "free" else _now() + 365 * 86400
+    update_broker(actor_id, path=path, tier=tier, tier_expires_at=expires_at)
+    log.info("test tier actor=%s old_tier=%s new_tier=%s", actor_id,
+             old_tier, tier)
+    return {"kind": "ok", "old_tier": old_tier, "tier": tier,
+            "expires_at": expires_at}
 
 
 def upgrade_credit_days(old_tier, new_tier, days_left):

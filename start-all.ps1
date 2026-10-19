@@ -20,6 +20,17 @@ if (Test-Path $urlFile) {
     $env:WEBAPP_URL = "https://celebration-workers-knowledgestorm-yard.trycloudflare.com"
 }
 
+# ADMIN_TELEGRAM_ID: optional local owner id for the self-service test tier.
+$adminIdFile = Join-Path $PSScriptRoot "admin_id.txt"
+if (Test-Path $adminIdFile) {
+    $adminId = (Get-Content $adminIdFile -Raw).Trim()
+    if ($adminId -notmatch '^[0-9]+$') {
+        Write-Host "admin_id.txt chi duoc chua chu so Telegram ID." -ForegroundColor Red
+        exit 1
+    }
+    $env:ADMIN_TELEGRAM_ID = $adminId
+}
+
 # Duong dan tuyet doi: dong lenh cua tien trinh chua duong dan nay, nen chi tat dung
 # bot/webapp cua thu muc nay, khong dung bot.py cua du an khac.
 $botScript = Join-Path $PSScriptRoot "bot.py"

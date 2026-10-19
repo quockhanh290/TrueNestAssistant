@@ -387,6 +387,8 @@ ROUTES = [
     Route("POST", "/api/deal/{deal}/cancel",
           lambda r: api2.cancel_deal_api(r.broker, r.p["deal"]), idempotent=True),
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
+    Route("PUT", "/api/admin/test-tier", lambda r: api2.set_test_tier_api(
+          r.broker, r.body.get("tier"))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
     Route("GET", "/api/templates", lambda r: api_templates.list_templates_api(
           r.broker, r.q.get("client_id"), r.q.get("listing_id"))),
