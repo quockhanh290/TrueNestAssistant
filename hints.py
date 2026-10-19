@@ -10,6 +10,8 @@ Usage:
         ...
 """
 
+import re
+
 import db
 
 # ------------------------------------------------------------------
@@ -77,9 +79,29 @@ def should_show_hint(broker_id, hint_key):
     return hint_key not in db.get_seen_hints(broker_id)
 
 
-def get_hint_text(hint_key):
+_PRONOUN_WORD = re.compile(r"\b(?:anh|Anh)\b")
+_SENTENCE_START = re.compile(
+    r"(?:^|[\n.!?]\s*|[\u2300-\U0001FAFF]\s)$"
+)
+
+
+def _with_pronoun(text, pronoun):
+    """Render the broker pronoun with sentence-start capitalization."""
+    if text is None:
+        return None
+
+    def replace(match):
+        rendered = pronoun.lower()
+        if _SENTENCE_START.search(text[:match.start()]):
+            return rendered.capitalize()
+        return rendered
+
+    return _PRONOUN_WORD.sub(replace, text)
+
+
+def get_hint_text(hint_key, *, pronoun="anh"):
     """Return the hint text for a key, or None if unknown."""
-    return HINTS.get(hint_key)
+    return _with_pronoun(HINTS.get(hint_key), pronoun)
 
 
 def mark_seen(broker_id, hint_key):
@@ -90,32 +112,32 @@ def mark_seen(broker_id, hint_key):
 # ------------------------------------------------------------------
 # Proactive tips (sent once after key milestones)
 # ------------------------------------------------------------------
-def tip_after_listing(count):
+def tip_after_listing(count, *, pronoun="anh"):
     """Return tip text after a listing is saved, or None.
 
     Only fires on exact milestone counts (1st and 5th).
     """
     if count == 1:
-        return (
+        return _with_pronoun((
             "✅ Đã lưu! 💡 Bấm ✍️ <b>Viết bài đăng</b> "
             "để em tạo bài FB cho căn này nhé"
-        )
+        ), pronoun)
     if count == 5:
-        return (
+        return _with_pronoun((
             "🎉 5 căn rồi! Thử 👥 <b>Khách hàng</b> "
             "để em gợi ý căn phù hợp cho từng khách nhé"
-        )
+        ), pronoun)
     return None
 
 
-def tip_after_client(count):
+def tip_after_client(count, *, pronoun="anh"):
     """Return tip text after a client is added, or None.
 
     Only fires on the 1st client.
     """
     if count == 1:
-        return (
+        return _with_pronoun((
             "✅ Đã thêm khách! Đặt 📅 <b>Lịch xem</b> "
             "để không quên hẹn nhé"
-        )
+        ), pronoun)
     return None

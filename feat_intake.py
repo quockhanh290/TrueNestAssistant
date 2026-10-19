@@ -601,7 +601,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     try:
         import hints as _hints  # lazy: avoid cycle
         n = db.count_broker_listings(uid)
-        tip = _hints.tip_after_listing(n)
+        tip = _hints.tip_after_listing(n, pronoun=pn)
         if tip and ctx.bot:
             await ctx.bot.send_message(
                 chat_id=chat_id, text=tip,

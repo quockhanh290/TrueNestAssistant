@@ -710,7 +710,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
     try:
         import hints as _hints  # lazy: avoid cycle
         n = db.count_clients(uid)
-        tip = _hints.tip_after_client(n)
+        tip = _hints.tip_after_client(n, pronoun=pn)
         if tip:
             chat_id = (update_or_msg.message.chat_id
                        if hasattr(update_or_msg, "message")

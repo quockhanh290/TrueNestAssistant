@@ -896,7 +896,7 @@ async def _maybe_show_hint(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     uid = q.from_user.id
     hint_key = hints.MENU_HINT_MAP.get(menu_data)
     if hint_key and hints.should_show_hint(uid, hint_key):
-        text = hints.get_hint_text(hint_key)
+        text = hints.get_hint_text(hint_key, pronoun=get_pronoun(uid))
         kb = InlineKeyboardMarkup([
             [InlineKeyboardButton("Bắt đầu →",
                                   callback_data=f"hint:go:{menu_data}")],
