@@ -8,9 +8,10 @@ import sqlite3
 import sys
 
 # Running ``python scripts/backup_db.py`` puts scripts/, rather than the
-# repository root, on sys.path.
+# repository root, on sys.path.  Imports from the bot already have the root
+# available and must not modify sys.path.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT not in sys.path:
+if __name__ == "__main__" and ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 import config

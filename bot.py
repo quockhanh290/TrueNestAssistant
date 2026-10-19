@@ -55,6 +55,7 @@ import feat_referral
 import feat_sendclient
 import feat_shares
 import feat_reminders
+import feat_backup
 from db import vntime
 import hints
 from utils import (
@@ -107,6 +108,9 @@ def register_jobs(app):
                             time=feat_shares.retention_job_time(), name="purge_share_bookings")
     app.job_queue.run_repeating(feat_reminders.reminder_tick, interval=300, first=20,
                                 name="reminder_tick", job_kwargs={"misfire_grace_time": 120})
+    app.job_queue.run_daily(feat_backup.daily_backup_job,
+                            time=datetime.time(3, 0, tzinfo=vntime.VN_TZ),
+                            name="daily_backup")
     app.job_queue.run_daily(feat_reminders.purge_reminder_log_job,
                             time=datetime.time(3, 20, tzinfo=vntime.VN_TZ),
                             name="purge_reminder_log")
