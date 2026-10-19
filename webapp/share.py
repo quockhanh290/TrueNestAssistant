@@ -13,11 +13,13 @@ import re
 import sys
 import threading
 import time
+import unicodedata
 from collections import defaultdict, deque
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
 import market  # noqa: E402
+import locations  # noqa: E402
 import schema as master_schema  # noqa: E402
 from db import share as share_db  # noqa: E402
 
@@ -96,6 +98,42 @@ def _price_text(vnd):
     return f"{num} {unit} / tháng" if num else "Liên hệ để biết giá"
 
 
+def _money_text(v, suffix=""):
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return ""
+    if n <= 0:
+        return ""
+    return f"{int(round(n)):,}".replace(",", ".") + " đ" + suffix
+
+
+def _utility_text(v, suffix):
+    """Electricity / water: a number per unit, or the state price."""
+    if isinstance(v, str) and v.strip().lower() == "giá nhà nước":
+        return "Giá nhà nước"
+    return _money_text(v, suffix)
+
+
+def _months_text(v):
+    n = _num_text(v)
+    return f"{n} tháng" if n else ""
+
+
+def _date_text(v):
+    s = str(v or "").strip()
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", s)
+    return f"{m.group(3)}/{m.group(2)}/{m.group(1)}" if m else s
+
+
+def _pet_text(v):
+    if v is True:
+        return "Được nuôi"
+    if v is False:
+        return "Không nuôi"
+    return ""
+
+
 def _facts(lst, number):
     """Everything the page shows about one listing, privacy filtered.
 
@@ -125,10 +163,23 @@ def _facts(lst, number):
     if desc and len(street) >= 3:
         desc = re.sub(re.escape(street), "", desc, flags=re.IGNORECASE)
     photos = [u for u in (lst.get("photo_urls") or []) if u]
+    # Area: the ward when there is one, else the old district (never both).
+    levels = locations.area_levels(p.get("district"), p.get("ward"))
+    area_label = str(levels.get("ward") or levels.get("district")
+                     or district or "").strip()
     price_num, price_unit = _price_parts(p.get("price_vnd"))
     return {
         "n": number, "id": lst["id"], "p": p, "title": title,
         "kicker_type": kicker_type, "district": district,
+        "area_label": area_label, "building": building,
+        "type_text": _TYPE_LABEL.get(ptype, ""),
+        "available": _date_text(p.get("available_from")),
+        "deposit": _months_text(p.get("deposit_months")),
+        "min_lease": _months_text(p.get("min_lease_months")),
+        "pet": _pet_text(p.get("pet_friendly")),
+        "electricity": _utility_text(p.get("electricity_price"), "/kWh"),
+        "water": _utility_text(p.get("water_price"), "/m³"),
+        "mgmt_fee": _money_text(p.get("management_fee"), "/tháng"),
         "price_num": price_num, "price_unit": price_unit,
         "price_text": _price_text(p.get("price_vnd")),
         "bedrooms": br,
@@ -179,11 +230,75 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-a-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol>
+<symbol id="i-a-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
+<symbol id="i-a-door" viewBox="0 0 24 24"><path d="M4 21h16M6 21V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M15 12h.01"/></symbol>
+<symbol id="i-a-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-6h6v6"/></symbol>
+<symbol id="i-a-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4Z"/></symbol>
+<symbol id="i-a-paw" viewBox="0 0 24 24"><circle cx="11.5" cy="14.5" r="3.5"/><circle cx="5.5" cy="10" r="1.5"/><circle cx="10" cy="6.5" r="1.5"/><circle cx="15" cy="6.5" r="1.5"/><circle cx="19" cy="10" r="1.5"/></symbol>
+<symbol id="i-a-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 9-12h-7Z"/></symbol>
+<symbol id="i-a-droplet" viewBox="0 0 24 24"><path d="M12 2s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12Z"/></symbol>
+<symbol id="i-a-receipt" viewBox="0 0 24 24"><path d="M4 3v18l2-1.5L8 21l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5L20 21V3Z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+<symbol id="i-a-car" viewBox="0 0 24 24"><path d="m5 16-1 0v-5l2-5h12l2 5v5h-1"/><path d="M6 16h12"/><path d="M7 16v2M17 16v2"/><circle cx="7.5" cy="12" r="1"/><circle cx="16.5" cy="12" r="1"/></symbol>
+<symbol id="i-a-sea" viewBox="0 0 24 24"><circle cx="16" cy="7" r="3"/><path d="M2 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/></symbol>
+<symbol id="i-a-city" viewBox="0 0 24 24"><path d="M3 21V9h5v12M8 13h5v8M13 5h5v16M18 11h3v10"/><path d="M5 12h1M5 16h1M10 16h1M15 8h1M15 12h1"/></symbol>
+<symbol id="i-a-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-a-laundry" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="14" r="4"/><path d="M7 7h.01M10 7h.01"/></symbol>
+<symbol id="i-a-kitchen" viewBox="0 0 24 24"><path d="M4 5h16v14H4Z"/><circle cx="8" cy="10" r="1"/><circle cx="16" cy="10" r="1"/><path d="M8 16h8"/></symbol>
+<symbol id="i-a-snowflake" viewBox="0 0 24 24"><path d="M12 2v20M4.9 6l14.2 12M4.9 18 19.1 6M2 12h20"/></symbol>
+<symbol id="i-a-cleaning" viewBox="0 0 24 24"><path d="m5 3 1.5 4L10 8.5 6.5 10 5 14l-1.5-4L0 8.5 3.5 7ZM15 12l1.2 3 2.8 1.2-2.8 1.2L15 20l-1.2-2.6L11 16.2l2.8-1.2Z"/></symbol>
+<symbol id="i-a-elevator" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 9 3-3 3 3M9 15l3 3 3-3M8 12h8"/></symbol>
+<symbol id="i-a-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" x2="12.01" y1="20" y2="20"/></symbol>
+<symbol id="i-a-waves" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol>
+<symbol id="i-a-dumbbell" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/></symbol>
+<symbol id="i-a-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-a-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-a-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-a-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></symbol>
+<symbol id="i-a-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 </defs></svg>"""
 
 
 def _ic(name):
     return f'<svg {_ICON_ATTRS}><use href="#i-{name}"/></svg>'
+
+
+# Amenity icon, same rule as UI.amenityIcon in the mini app: shared codes first,
+# then Vietnamese keywords without accents; a free-typed item that matches
+# nothing gets the tick.
+_AMENITY_CODE_ICON = {
+    "pool": "waves", "gym": "dumbbell", "parking": "car", "seaview": "sea",
+    "cityview": "city", "balcony": "door", "pet": "paw", "security": "shield",
+    "laundry": "laundry", "wifi": "wifi", "kitchen": "kitchen",
+    "ac": "snowflake", "cleaning": "cleaning",
+}
+_AMENITY_WORDS = (
+    (("ho boi",), "waves"), (("gym",), "dumbbell"),
+    (("dau xe", "do xe"), "car"), (("view bien",), "sea"),
+    (("view thanh pho",), "city"), (("ban cong",), "door"),
+    (("pet", "thu cung"), "paw"), (("bao ve", "an ninh"), "shield"),
+    (("may giat", "giat"), "laundry"), (("wifi", "wi-fi"), "wifi"),
+    (("bep",), "kitchen"), (("dieu hoa", "may lanh"), "snowflake"),
+    (("don phong",), "cleaning"), (("thang may",), "elevator"),
+)
+
+
+def amenity_icon(label):
+    """Sprite icon name (without the i-a- prefix) for one amenity."""
+    raw = str(label or "").lower()
+    if raw in _AMENITY_CODE_ICON:
+        return _AMENITY_CODE_ICON[raw]
+    name = unicodedata.normalize("NFD", raw)
+    name = "".join(c for c in name if not unicodedata.combining(c))
+    name = name.replace("đ", "d")
+    for words, icon in _AMENITY_WORDS:
+        if any(w in name for w in words):
+            return icon
+    return "tick"
+
+
+def _ica(name):
+    return f'<svg {_ICON_ATTRS}><use href="#i-a-{name}"/></svg>'
 
 
 def _insight_badge(insight):
@@ -220,8 +335,8 @@ def _compact_card(f):
                          else f'{f["bedrooms"]} PN')
     if f["area"]:
         meta_bits.append(f'{f["area"]} m²')
-    if f["district"]:
-        meta_bits.append(f["district"])
+    if f["area_label"]:
+        meta_bits.append(f["area_label"])
     meta = " · ".join(meta_bits)
     price = (f'<span class="num">{_esc(f["price_num"])} '
              f'<small>{_esc(f["price_unit"])} / tháng</small></span>'
@@ -239,28 +354,67 @@ def _compact_card(f):
         f'<path d="M9 5l7 7-7 7"/></svg></a>')
 
 
-def _spec_tiles(f):
-    tiles = []
-
-    def add(icon, key, value):
-        if value:
-            tiles.append(f'<li>{_ic(icon)}<span class="k">{key}</span>'
-                         f'<b class="v">{_esc(value)}</b></li>')
-
-    add("bed", "Phòng ngủ", f["bedrooms"])
-    add("bath", "Phòng tắm", f["bathrooms"])
-    add("area", "Diện tích", f'{f["area"]} m²' if f["area"] else "")
-    add("floor", f["floor_label"], f["floor"])
-    add("compass", "Hướng", f["direction"])
-    add("view", "View", f["view"])
-    add("sofa", "Nội thất", f["furnishing"])
+def _tiles(rows):
+    """Icon tiles in the page's own spec style; empty values are skipped."""
+    tiles = [f'<li>{_ica(icon[2:]) if icon.startswith("a:") else _ic(icon)}'
+             f'<span class="k">{key}</span>'
+             f'<b class="v">{_esc(value)}</b></li>'
+             for icon, key, value in rows if value]
     return f'<ul class="specs">{"".join(tiles)}</ul>' if tiles else ""
 
 
-def _chips(title, items, icon):
+def _block(title, rows):
+    """A titled group of tiles; no tile at all means no title either."""
+    tiles = _tiles(rows)
+    return f"<h3>{title}</h3>{tiles}" if tiles else ""
+
+
+def _spec_tiles(f):
+    return _tiles([
+        ("bed", "Phòng ngủ", f["bedrooms"]),
+        ("bath", "Phòng tắm", f["bathrooms"]),
+        ("area", "Diện tích", f'{f["area"]} m²' if f["area"] else ""),
+        ("floor", f["floor_label"], f["floor"]),
+        ("sofa", "Nội thất", f["furnishing"]),
+    ])
+
+
+def _info_blocks(f):
+    """Location, rent terms and monthly costs (client-safe fields only).
+
+    The price is already at the top of the page, so it is not repeated here;
+    the building is only listed when it is not already the page title.
+    """
+    building = f["building"]
+    if building.casefold() == f["title"].casefold():
+        building = ""
+    return (
+        _block("Vị trí", [
+            ("a:map", "Khu vực", f["area_label"]),
+            ("a:building", "Toà nhà", building),
+            ("a:home", "Loại hình", f["type_text"]),
+            ("a:compass", "Hướng ban công", f["direction"]),
+            ("a:eye", "View", f["view"]),
+        ])
+        + _block("Điều kiện thuê", [
+            ("a:calendar", "Ngày vào ở", f["available"]),
+            ("a:lock", "Tiền cọc", f["deposit"]),
+            ("a:clock", "Thuê tối thiểu", f["min_lease"]),
+            ("a:paw", "Thú cưng", f["pet"]),
+        ])
+        + _block("Chi phí hằng tháng", [
+            ("a:bolt", "Điện", f["electricity"]),
+            ("a:droplet", "Nước", f["water"]),
+            ("a:receipt", "Phí quản lý", f["mgmt_fee"]),
+        ]))
+
+
+def _chips(title, items, icon, per_item=None):
     if not items:
         return ""
-    chips = "".join(f'<li>{_ic(icon)}{_esc(x)}</li>' for x in items)
+    chips = "".join(
+        f'<li>{_ica(per_item(x)) if per_item else _ic(icon)}{_esc(x)}</li>'
+        for x in items)
     return f'<h3>{title}</h3><ul class="chips chips-{icon}">{chips}</ul>'
 
 
@@ -292,8 +446,8 @@ def _detail(f, total):
     else:
         price = '<p class="price"><span class="u">Liên hệ để biết giá</span></p>'
 
-    loc = (f'<p class="loc">{_ic("pin")} {_esc(f["district"])}, Đà Nẵng</p>'
-           if f["district"] else "")
+    loc = (f'<p class="loc">{_ic("pin")} {_esc(f["area_label"])}, Đà Nẵng</p>'
+           if f["area_label"] else "")
 
     desc = ""
     if f["description"]:
@@ -312,7 +466,8 @@ def _detail(f, total):
         {warning}
         {_spec_tiles(f)}
         {_insight_badge(f["insight"])}
-        {_chips("Tiện ích", f["amenities"], "check")}
+        {_info_blocks(f)}
+        {_chips("Tiện ích", f["amenities"], "check", amenity_icon)}
         {_chips("Điểm nổi bật", f["highlights"], "star")}
         {desc}
       </div>
@@ -362,7 +517,7 @@ def _compare_table(facts):
 
     head = "".join(
         f'<th><a href="#can-{f["n"]}" data-go="can-{f["n"]}">{_esc(f["title"])}</a>'
-        f'<small>{_esc(f["district"])}</small></th>' for f in facts)
+        f'<small>{_esc(f["area_label"])}</small></th>' for f in facts)
     for f in facts:
         f["price_cell"] = f'{f["price_num"]} {f["price_unit"]}' if f["price_num"] else ""
         f["area_cell"] = f'{f["area"]} m²' if f["area"] else ""
@@ -375,7 +530,15 @@ def _compare_table(facts):
         row("Hướng", "direction"),
         row("View", "view"),
         row("Nội thất", "furnishing"),
-        row("Khu vực", "district"),
+        row("Khu vực", "area_label"),
+        row("Loại hình", "type_text"),
+        row("Ngày vào ở", "available"),
+        row("Tiền cọc", "deposit"),
+        row("Thuê tối thiểu", "min_lease"),
+        row("Thú cưng", "pet"),
+        row("Điện", "electricity"),
+        row("Nước", "water"),
+        row("Phí quản lý", "mgmt_fee"),
     ])
     return (f'<section class="cmp"><h2>So sánh nhanh</h2>'
             f'<p class="hint">Vuốt ngang để xem hết các căn</p>'
