@@ -29,6 +29,9 @@ svg { flex: none; }
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 .view { display: block; }
+.view--no-header {
+  padding-top: max(var(--tap), calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px)));
+}
 .tn-page-header {
   height: max(var(--tap), calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px)));
   padding: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) calc(var(--gutter) + 48px) 0;

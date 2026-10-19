@@ -36,7 +36,7 @@
   function mount(path, query) {
     var m = match(path) || { route: routes.notFound, params: {} };
     var el = doc.createElement('section');
-    el.className = 'view';
+    el.className = 'view' + (path === '/' ? ' view--no-header' : '');
     el.setAttribute('data-path', path);
     host.appendChild(el);
     var entry = { path: path, el: el, page: null, scrollY: 0, title: m.route.title || '' };
