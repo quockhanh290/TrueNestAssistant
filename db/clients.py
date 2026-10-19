@@ -32,13 +32,13 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
     with closing(connect(path)) as conn:
         conn.execute(
             "INSERT INTO clients (id, broker_id, name, phone, budget_min,"
-            " budget_max, bedrooms, district, property_type, requirements_raw,"
+            " budget_max, bedrooms, district, ward, property_type, requirements_raw,"
             " status, urgency, notes, move_in_date, pets, lease_months, viewed_listings, created_at, updated_at,"
             " last_contact_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, '[]', ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, '[]', ?, ?, ?)",
             (client_id, broker_id, name, phone,
              r.get("min_price"), r.get("max_price"), r.get("bedrooms"),
-             r.get("district"), r.get("property_type"), requirements_raw,
+             r.get("district"), r.get("ward"), r.get("property_type"), requirements_raw,
              status, urgency, r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), now, now, now),
         )
         conn.commit()
@@ -70,6 +70,14 @@ def _typed_requirements(r):
             r["district"] = catalog_location(r["district"], "district")
         except FieldError as e:
             errors.append(e)
+    if "ward" in r:
+        try:
+            r["ward"] = catalog_location(r["ward"], "ward")
+        except FieldError as e:
+            errors.append(e)
+    if not errors and ("district" in r or "ward" in r):
+        import locations
+        r.update(locations.area_levels(r.get("district"), r.get("ward")))
     if "property_type" in r and r["property_type"] not in (None, ""):
         try:
             import schema
@@ -229,7 +237,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     """Update client fields. requirements=parse_query dict refreshes the
     requirement columns + requirements_raw."""
     allowed = {"name", "phone", "budget_min", "budget_max", "bedrooms",
-               "district", "property_type", "requirements_raw", "status",
+               "district", "ward", "property_type", "requirements_raw", "status",
                "urgency", "notes", "move_in_date", "pets", "lease_months"}
     sets, vals = [], []
     if "requirements" in fields:
@@ -238,6 +246,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         fields["budget_max"] = r.get("max_price")
         fields["bedrooms"] = r.get("bedrooms")
         fields["district"] = r.get("district")
+        fields["ward"] = r.get("ward")
         fields["property_type"] = r.get("property_type")
     unknown = set(fields) - allowed - {"requirements"}
     if unknown:
@@ -275,6 +284,11 @@ def update_client(client_id, path=None, broker_id=None, **fields):
             fields["district"] = catalog_location(fields["district"], "district")
         except FieldError as e:
             errors.append(e)
+    if "ward" in fields:
+        try:
+            fields["ward"] = catalog_location(fields["ward"], "ward")
+        except FieldError as e:
+            errors.append(e)
     if "property_type" in fields and fields["property_type"] not in (None, ""):
         try:
             import schema
@@ -304,6 +318,11 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         fields["pets"] = None
     if errors:
         raise combined_field_error(errors)
+    if "district" in fields or "ward" in fields:
+        current = get_client(client_id, path=path) or {}
+        import locations
+        fields.update(locations.area_levels(fields.get("district", current.get("district")),
+                                            fields.get("ward", current.get("ward"))))
     # A partial update must still respect the other bound already in storage.
     if "budget_min" in fields or "budget_max" in fields:
         with closing(connect(path)) as conn:

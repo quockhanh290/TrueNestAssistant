@@ -1,0 +1,3583 @@
+[
+ {
+  "new_unit": "Hải Châu",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Thanh Bình",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   },
+   {
+    "name": "Thuận Phước",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   },
+   {
+    "name": "Thạch Thang",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   },
+   {
+    "name": "Phước Ninh",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   },
+   {
+    "name": "Hải Châu",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   }
+  ],
+  "old_districts": [
+   "Hải Châu"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-1",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 1",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Hòa Cường",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Bình Thuận",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   },
+   {
+    "name": "Hòa Thuận Tây",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   },
+   {
+    "name": "Hòa Cường Bắc",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   },
+   {
+    "name": "Hòa Cường Nam",
+    "kind": "phường",
+    "old_district": "Hải Châu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468341"
+   }
+  ],
+  "old_districts": [
+   "Hải Châu"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-2",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 2",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Thanh Khê",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Xuân Hà",
+    "kind": "phường",
+    "old_district": "Thanh Khê",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469246"
+   },
+   {
+    "name": "Chính Gián",
+    "kind": "phường",
+    "old_district": "Thanh Khê",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469246"
+   },
+   {
+    "name": "Thạc Gián",
+    "kind": "phường",
+    "old_district": "Thanh Khê",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469246"
+   },
+   {
+    "name": "Thanh Khê Tây",
+    "kind": "phường",
+    "old_district": "Thanh Khê",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469246"
+   },
+   {
+    "name": "Thanh Khê Đông",
+    "kind": "phường",
+    "old_district": "Thanh Khê",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469246"
+   }
+  ],
+  "old_districts": [
+   "Thanh Khê"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-3",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 3",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "An Khê",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Hòa An",
+    "kind": "phường",
+    "old_district": "Cẩm Lệ",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468994"
+   },
+   {
+    "name": "Hòa Phát",
+    "kind": "phường",
+    "old_district": "Cẩm Lệ",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468994"
+   },
+   {
+    "name": "An Khê",
+    "kind": "phường",
+    "old_district": "Thanh Khê",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469246"
+   }
+  ],
+  "old_districts": [
+   "Cẩm Lệ",
+   "Thanh Khê"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-4",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 4",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "An Hải",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Phước Mỹ",
+    "kind": "phường",
+    "old_district": "Sơn Trà",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469263"
+   },
+   {
+    "name": "An Hải Bắc",
+    "kind": "phường",
+    "old_district": "Sơn Trà",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469263"
+   },
+   {
+    "name": "An Hải Nam",
+    "kind": "phường",
+    "old_district": "Sơn Trà",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469263"
+   }
+  ],
+  "old_districts": [
+   "Sơn Trà"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-5",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 5",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Sơn Trà",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Thọ Quang",
+    "kind": "phường",
+    "old_district": "Sơn Trà",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469263"
+   },
+   {
+    "name": "Nại Hiên Đông",
+    "kind": "phường",
+    "old_district": "Sơn Trà",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469263"
+   },
+   {
+    "name": "Mân Thái",
+    "kind": "phường",
+    "old_district": "Sơn Trà",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469263"
+   }
+  ],
+  "old_districts": [
+   "Sơn Trà"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-6",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 6",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Ngũ Hành Sơn",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Mỹ An",
+    "kind": "phường",
+    "old_district": "Ngũ Hành Sơn",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=71964602"
+   },
+   {
+    "name": "Khuê Mỹ",
+    "kind": "phường",
+    "old_district": "Ngũ Hành Sơn",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=71964602"
+   },
+   {
+    "name": "Hòa Hải",
+    "kind": "phường",
+    "old_district": "Ngũ Hành Sơn",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=71964602"
+   },
+   {
+    "name": "Hòa Quý",
+    "kind": "phường",
+    "old_district": "Ngũ Hành Sơn",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=71964602"
+   }
+  ],
+  "old_districts": [
+   "Ngũ Hành Sơn"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-7",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 7",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Hòa Khánh",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Hòa Khánh Nam",
+    "kind": "phường",
+    "old_district": "Liên Chiểu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469235"
+   },
+   {
+    "name": "Hòa Minh",
+    "kind": "phường",
+    "old_district": "Liên Chiểu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469235"
+   },
+   {
+    "name": "Hòa Sơn",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   }
+  ],
+  "old_districts": [
+   "Liên Chiểu",
+   "Hòa Vang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-8",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 8",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Hải Vân",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Hòa Hiệp Bắc",
+    "kind": "phường",
+    "old_district": "Liên Chiểu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469235"
+   },
+   {
+    "name": "Hòa Hiệp Nam",
+    "kind": "phường",
+    "old_district": "Liên Chiểu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469235"
+   },
+   {
+    "name": "Hòa Bắc",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   },
+   {
+    "name": "Hòa Liên",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "một phần",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438",
+    "owner_decision": "Chủ dự án quyết 18/10/2026: Hòa Liên -> quận cũ Hòa Vang; phường mới để trống vì nghị quyết không nói phần nào sang Hải Vân, phần nào sang Liên Chiểu",
+    "new_unit_for_lookup": null
+   }
+  ],
+  "old_districts": [
+   "Liên Chiểu",
+   "Hòa Vang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-9",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 9",
+  "origin": "danang_old",
+  "note": "Có một phần xã Hòa Liên cũ; khi tra từ tên cũ Hòa Liên không gán về đơn vị này (mơ hồ)."
+ },
+ {
+  "new_unit": "Liên Chiểu",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Hòa Khánh Bắc",
+    "kind": "phường",
+    "old_district": "Liên Chiểu",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469235"
+   },
+   {
+    "name": "Hòa Liên",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "một phần",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438",
+    "owner_decision": "Chủ dự án quyết 18/10/2026: Hòa Liên -> quận cũ Hòa Vang; phường mới để trống vì nghị quyết không nói phần nào sang Hải Vân, phần nào sang Liên Chiểu",
+    "new_unit_for_lookup": null
+   }
+  ],
+  "old_districts": [
+   "Liên Chiểu",
+   "Hòa Vang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-10",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 10",
+  "origin": "danang_old",
+  "note": "Có một phần xã Hòa Liên cũ; khi tra từ tên cũ Hòa Liên không gán về đơn vị này (mơ hồ)."
+ },
+ {
+  "new_unit": "Cẩm Lệ",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Hòa Thọ Tây",
+    "kind": "phường",
+    "old_district": "Cẩm Lệ",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468994"
+   },
+   {
+    "name": "Hòa Thọ Đông",
+    "kind": "phường",
+    "old_district": "Cẩm Lệ",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468994"
+   },
+   {
+    "name": "Khuê Trung",
+    "kind": "phường",
+    "old_district": "Cẩm Lệ",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468994"
+   }
+  ],
+  "old_districts": [
+   "Cẩm Lệ"
+  ],
+  "inner_city": true,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-11",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 11",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Hòa Xuân",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Hòa Xuân",
+    "kind": "phường",
+    "old_district": "Cẩm Lệ",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468994"
+   },
+   {
+    "name": "Hòa Châu",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   },
+   {
+    "name": "Hòa Phước",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   }
+  ],
+  "old_districts": [
+   "Cẩm Lệ",
+   "Hòa Vang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-12",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 12",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Tam Kỳ",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "An Mỹ",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "An Xuân",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "Trường Xuân",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   }
+  ],
+  "old_districts": [
+   "Tam Kỳ"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-13",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 13",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Quảng Phú",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "An Phú",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "Tam Thanh",
+    "kind": "xã",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "Tam Phú",
+    "kind": "xã",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   }
+  ],
+  "old_districts": [
+   "Tam Kỳ"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-14",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 14",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hương Trà",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "An Sơn",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "Hòa Hương",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "Tam Ngọc",
+    "kind": "xã",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   }
+  ],
+  "old_districts": [
+   "Tam Kỳ"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-15",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 15",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Bàn Thạch",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Tân Thạnh",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "Hòa Thuận",
+    "kind": "phường",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   },
+   {
+    "name": "Tam Thăng",
+    "kind": "xã",
+    "old_district": "Tam Kỳ",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73479076"
+   }
+  ],
+  "old_districts": [
+   "Tam Kỳ"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-16",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 16",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Điện Bàn",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Điện Phương",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Minh",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Vĩnh Điện",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   }
+  ],
+  "old_districts": [
+   "Điện Bàn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-17",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 17",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Điện Bàn Đông",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Điện Nam Đông",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Nam Trung",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Dương",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Ngọc",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Nam Bắc",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   }
+  ],
+  "old_districts": [
+   "Điện Bàn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-18",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 18",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "An Thắng",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Điện An",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Thắng Nam",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Thắng Trung",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   }
+  ],
+  "old_districts": [
+   "Điện Bàn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-19",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 19",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Điện Bàn Bắc",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Điện Thắng Bắc",
+    "kind": "phường",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Hòa",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Tiến",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   }
+  ],
+  "old_districts": [
+   "Điện Bàn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-20",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 20",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hội An",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Minh An",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Cẩm Phô",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Sơn Phong",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Cẩm Nam",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Cẩm Kim",
+    "kind": "xã",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   }
+  ],
+  "old_districts": [
+   "Hội An"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-21",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 21",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hội An Đông",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Cẩm Châu",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Cửa Đại",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Cẩm Thanh",
+    "kind": "xã",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   }
+  ],
+  "old_districts": [
+   "Hội An"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-22",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 22",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hội An Tây",
+  "type": "ward",
+  "catalog_type": "ward",
+  "old_units": [
+   {
+    "name": "Thanh Hà",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Tân An",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Cẩm An",
+    "kind": "phường",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   },
+   {
+    "name": "Cẩm Hà",
+    "kind": "xã",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   }
+  ],
+  "old_districts": [
+   "Hội An"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-23",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 23",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hòa Vang",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Hòa Phong",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   },
+   {
+    "name": "Hòa Phú",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   }
+  ],
+  "old_districts": [
+   "Hòa Vang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-24",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 24",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Hòa Tiến",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Hòa Khương",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   },
+   {
+    "name": "Hòa Tiến",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   }
+  ],
+  "old_districts": [
+   "Hòa Vang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-25",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 25",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Bà Nà",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Hòa Ninh",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   },
+   {
+    "name": "Hòa Nhơn",
+    "kind": "xã",
+    "old_district": "Hòa Vang",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468438"
+   }
+  ],
+  "old_districts": [
+   "Hòa Vang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-26",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 26",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Núi Thành",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Núi Thành",
+    "kind": "thị trấn",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Quang",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Nghĩa",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Hiệp",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Giang",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   }
+  ],
+  "old_districts": [
+   "Núi Thành"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-27",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 27",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Tam Mỹ",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tam Mỹ Đông",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Mỹ Tây",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Trà",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   }
+  ],
+  "old_districts": [
+   "Núi Thành"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-28",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 28",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Tam Anh",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tam Hòa",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Anh Bắc",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Anh Nam",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   }
+  ],
+  "old_districts": [
+   "Núi Thành"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-29",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 29",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Đức Phú",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tam Sơn",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Thạnh",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   }
+  ],
+  "old_districts": [
+   "Núi Thành"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-30",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 30",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Tam Xuân",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tam Xuân I",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Xuân II",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   },
+   {
+    "name": "Tam Tiến",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   }
+  ],
+  "old_districts": [
+   "Núi Thành"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-31",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 31",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Tây Hồ",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tam An",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   },
+   {
+    "name": "Tam Thành",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   },
+   {
+    "name": "Tam Phước",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   },
+   {
+    "name": "Tam Lộc",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   }
+  ],
+  "old_districts": [
+   "Phú Ninh"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-32",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 32",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Chiên Đàn",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Phú Thịnh",
+    "kind": "thị trấn",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   },
+   {
+    "name": "Tam Đàn",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   },
+   {
+    "name": "Tam Thái",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   }
+  ],
+  "old_districts": [
+   "Phú Ninh"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-33",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 33",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Phú Ninh",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tam Dân",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   },
+   {
+    "name": "Tam Đại",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   },
+   {
+    "name": "Tam Lãnh",
+    "kind": "xã",
+    "old_district": "Phú Ninh",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469232"
+   }
+  ],
+  "old_districts": [
+   "Phú Ninh"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-34",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 34",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Lãnh Ngọc",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tiên Lãnh",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Ngọc",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Hiệp",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   }
+  ],
+  "old_districts": [
+   "Tiên Phước"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-35",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 35",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Tiên Phước",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tiên Kỳ",
+    "kind": "thị trấn",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Mỹ",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Phong",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Thọ",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   }
+  ],
+  "old_districts": [
+   "Tiên Phước"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-36",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 36",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thạnh Bình",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tiên Lập",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Lộc",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên An",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Cảnh",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   }
+  ],
+  "old_districts": [
+   "Tiên Phước"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-37",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 37",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Sơn Cẩm Hà",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tiên Sơn",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Hà",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   },
+   {
+    "name": "Tiên Châu",
+    "kind": "xã",
+    "old_district": "Tiên Phước",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468782"
+   }
+  ],
+  "old_districts": [
+   "Tiên Phước"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-38",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 38",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Liên",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Đông",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Nú",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Kót",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   }
+  ],
+  "old_districts": [
+   "Bắc Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-39",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 39",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Giáp",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Ka",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Giáp",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   }
+  ],
+  "old_districts": [
+   "Bắc Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-40",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 40",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Tân",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Giác",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Tân",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   }
+  ],
+  "old_districts": [
+   "Bắc Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-41",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 41",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Đốc",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Bui",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Đốc",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   }
+  ],
+  "old_districts": [
+   "Bắc Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-42",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 42",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà My",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà My",
+    "kind": "thị trấn",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Sơn",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Giang",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   },
+   {
+    "name": "Trà Dương",
+    "kind": "xã",
+    "old_district": "Bắc Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469230"
+   }
+  ],
+  "old_districts": [
+   "Bắc Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-43",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 43",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Nam Trà My",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Mai",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   },
+   {
+    "name": "Trà Don",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   }
+  ],
+  "old_districts": [
+   "Nam Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-44",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 44",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Tập",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Cang",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   },
+   {
+    "name": "Trà Tập",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   }
+  ],
+  "old_districts": [
+   "Nam Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-45",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 45",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Vân",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Vinh",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   },
+   {
+    "name": "Trà Vân",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   }
+  ],
+  "old_districts": [
+   "Nam Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-46",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 46",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Linh",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Nam",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   },
+   {
+    "name": "Trà Linh",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   }
+  ],
+  "old_districts": [
+   "Nam Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-47",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 47",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Trà Leng",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trà Dơn",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   },
+   {
+    "name": "Trà Leng",
+    "kind": "xã",
+    "old_district": "Nam Trà My",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469486"
+   }
+  ],
+  "old_districts": [
+   "Nam Trà My"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-48",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 48",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thăng Bình",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Hà Lam",
+    "kind": "thị trấn",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Nguyên",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Quý",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Phục",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   }
+  ],
+  "old_districts": [
+   "Thăng Bình"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-49",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 49",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thăng An",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Bình Triều",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Giang",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Đào",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Minh",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Dương",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   }
+  ],
+  "old_districts": [
+   "Thăng Bình"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-50",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 50",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thăng Trường",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Bình Nam",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Hải",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Sa",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   }
+  ],
+  "old_districts": [
+   "Thăng Bình"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-51",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 51",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thăng Điền",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Bình An",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Trung",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Tú",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   }
+  ],
+  "old_districts": [
+   "Thăng Bình"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-52",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 52",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thăng Phú",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Bình Phú",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Quế",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   }
+  ],
+  "old_districts": [
+   "Thăng Bình"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-53",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 53",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Đồng Dương",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Bình Lãnh",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Trị",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   },
+   {
+    "name": "Bình Định",
+    "kind": "xã",
+    "old_district": "Thăng Bình",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468463"
+   }
+  ],
+  "old_districts": [
+   "Thăng Bình"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-54",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 54",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Quế Sơn Trung",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Quế Mỹ",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Hiệp",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Thuận",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Châu",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   }
+  ],
+  "old_districts": [
+   "Quế Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-55",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 55",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Quế Sơn",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Đông Phú",
+    "kind": "thị trấn",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Minh",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế An",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Long",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Phong",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   }
+  ],
+  "old_districts": [
+   "Quế Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-56",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 56",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Xuân Phú",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Hương An",
+    "kind": "thị trấn",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Xuân 1",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Xuân 2",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Phú",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   }
+  ],
+  "old_districts": [
+   "Quế Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-57",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 57",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Nông Sơn",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Trung Phước",
+    "kind": "thị trấn",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Quế Lộc",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   }
+  ],
+  "old_districts": [
+   "Quế Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-58",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 58",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Quế Phước",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Quế Lâm",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Phước Ninh",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   },
+   {
+    "name": "Ninh Phước",
+    "kind": "xã",
+    "old_district": "Quế Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468897"
+   }
+  ],
+  "old_districts": [
+   "Quế Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-59",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 59",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Duy Nghĩa",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Duy Thành",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Hải",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Nghĩa",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   }
+  ],
+  "old_districts": [
+   "Duy Xuyên"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-60",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 60",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Nam Phước",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Nam Phước",
+    "kind": "thị trấn",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Phước",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Vinh",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   }
+  ],
+  "old_districts": [
+   "Duy Xuyên"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-61",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 61",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Duy Xuyên",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Duy Trung",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Sơn",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Trinh",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   }
+  ],
+  "old_districts": [
+   "Duy Xuyên"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-62",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 62",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thu Bồn",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Duy Châu",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Hoà",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Phú",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   },
+   {
+    "name": "Duy Tân",
+    "kind": "xã",
+    "old_district": "Duy Xuyên",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468561"
+   }
+  ],
+  "old_districts": [
+   "Duy Xuyên"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-63",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 63",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Điện Bàn Tây",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Điện Hồng",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Thọ",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Phước",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   }
+  ],
+  "old_districts": [
+   "Điện Bàn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-64",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 64",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Gò Nổi",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Điện Phong",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Trung",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   },
+   {
+    "name": "Điện Quang",
+    "kind": "xã",
+    "old_district": "Điện Bàn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468109"
+   }
+  ],
+  "old_districts": [
+   "Điện Bàn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-65",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 65",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Đại Lộc",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Ái Nghĩa",
+    "kind": "thị trấn",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Hiệp",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Hòa",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại An",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Nghĩa",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   }
+  ],
+  "old_districts": [
+   "Đại Lộc"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-66",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 66",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hà Nha",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Đại Đồng",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Hồng",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Quang",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   }
+  ],
+  "old_districts": [
+   "Đại Lộc"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-67",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 67",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thượng Đức",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Đại Lãnh",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Hưng",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Sơn",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   }
+  ],
+  "old_districts": [
+   "Đại Lộc"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-68",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 68",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Vu Gia",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Đại Phong",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Minh",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Cường",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   }
+  ],
+  "old_districts": [
+   "Đại Lộc"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-69",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 69",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Phú Thuận",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Đại Tân",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Thắng",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Chánh",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   },
+   {
+    "name": "Đại Thạnh",
+    "kind": "xã",
+    "old_district": "Đại Lộc",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468730"
+   }
+  ],
+  "old_districts": [
+   "Đại Lộc"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-70",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 70",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Thạnh Mỹ",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Thạnh Mỹ",
+    "kind": "thị trấn",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   }
+  ],
+  "old_districts": [
+   "Nam Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-71",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 71",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Bến Giằng",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Cà Dy",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   },
+   {
+    "name": "Tà Bhing",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   },
+   {
+    "name": "Tà Pơơ",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   }
+  ],
+  "old_districts": [
+   "Nam Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-72",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 72",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Nam Giang",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Zuôih",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   },
+   {
+    "name": "Chà Vàl",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   }
+  ],
+  "old_districts": [
+   "Nam Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-73",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 73",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Đắc Pring",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Đắc Pre",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   },
+   {
+    "name": "Đắc Pring",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   }
+  ],
+  "old_districts": [
+   "Nam Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-74",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 74",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "La Dêê",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Đắc Tôi",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   },
+   {
+    "name": "La Dêê",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   }
+  ],
+  "old_districts": [
+   "Nam Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-75",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 75",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "La Êê",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Chơ Chun",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   },
+   {
+    "name": "La Êê",
+    "kind": "xã",
+    "old_district": "Nam Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469031"
+   }
+  ],
+  "old_districts": [
+   "Nam Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-76",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 76",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Sông Vàng",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tư",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   },
+   {
+    "name": "Ba",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   }
+  ],
+  "old_districts": [
+   "Đông Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-77",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 77",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Sông Kôn",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "A Ting",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   },
+   {
+    "name": "Jơ Ngây",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   },
+   {
+    "name": "Sông Kôn",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   }
+  ],
+  "old_districts": [
+   "Đông Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-78",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 78",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Đông Giang",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Prao",
+    "kind": "thị trấn",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   },
+   {
+    "name": "Tà Lu",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   },
+   {
+    "name": "A Rooi",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   },
+   {
+    "name": "Zà Hung",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   }
+  ],
+  "old_districts": [
+   "Đông Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-79",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 79",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Bến Hiên",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Kà Dăng",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   },
+   {
+    "name": "Mà Cooih",
+    "kind": "xã",
+    "old_district": "Đông Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469245"
+   }
+  ],
+  "old_districts": [
+   "Đông Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-80",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 80",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Avương",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Bhalêê",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   },
+   {
+    "name": "Avương",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   }
+  ],
+  "old_districts": [
+   "Tây Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-81",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 81",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Tây Giang",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Atiêng",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   },
+   {
+    "name": "Dang",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   },
+   {
+    "name": "Anông",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   },
+   {
+    "name": "Lăng",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   }
+  ],
+  "old_districts": [
+   "Tây Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-82",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 82",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hùng Sơn",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Ch’ơm",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   },
+   {
+    "name": "Gari",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   },
+   {
+    "name": "Tr’hy",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   },
+   {
+    "name": "Axan",
+    "kind": "xã",
+    "old_district": "Tây Giang",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469231"
+   }
+  ],
+  "old_districts": [
+   "Tây Giang"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-83",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 83",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hiệp Đức",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tân Bình",
+    "kind": "thị trấn",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   },
+   {
+    "name": "Quế Tân",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   },
+   {
+    "name": "Quế Lưu",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   }
+  ],
+  "old_districts": [
+   "Hiệp Đức"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-84",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 84",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Việt An",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Thăng Phước",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   },
+   {
+    "name": "Bình Sơn",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   },
+   {
+    "name": "Quế Thọ",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   },
+   {
+    "name": "Bình Lâm",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   }
+  ],
+  "old_districts": [
+   "Hiệp Đức"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-85",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 85",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Phước Trà",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Sông Trà",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   },
+   {
+    "name": "Phước Gia",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   },
+   {
+    "name": "Phước Trà",
+    "kind": "xã",
+    "old_district": "Hiệp Đức",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469319"
+   }
+  ],
+  "old_districts": [
+   "Hiệp Đức"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-86",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 86",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Khâm Đức",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Khâm Đức",
+    "kind": "thị trấn",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   },
+   {
+    "name": "Phước Xuân",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   }
+  ],
+  "old_districts": [
+   "Phước Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-87",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 87",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Phước Năng",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Phước Đức",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   },
+   {
+    "name": "Phước Mỹ",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   },
+   {
+    "name": "Phước Năng",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   }
+  ],
+  "old_districts": [
+   "Phước Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-88",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 88",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Phước Chánh",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Phước Công",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   },
+   {
+    "name": "Phước Chánh",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   }
+  ],
+  "old_districts": [
+   "Phước Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-89",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 89",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Phước Thành",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Phước Lộc",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   },
+   {
+    "name": "Phước Kim",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   },
+   {
+    "name": "Phước Thành",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   }
+  ],
+  "old_districts": [
+   "Phước Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-90",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 90",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Phước Hiệp",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Phước Hòa",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   },
+   {
+    "name": "Phước Hiệp",
+    "kind": "xã",
+    "old_district": "Phước Sơn",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73469100"
+   }
+  ],
+  "old_districts": [
+   "Phước Sơn"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-91",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 91",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Hoàng Sa",
+  "type": "special_zone",
+  "catalog_type": "special_zone",
+  "old_units": [
+   {
+    "name": "huyện Hoàng Sa (không có đơn vị cấp xã)",
+    "old_district": "Hoàng Sa",
+    "old_province": "Đà Nẵng",
+    "part": "toàn bộ"
+   }
+  ],
+  "old_districts": [
+   "Hoàng Sa"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-92",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 92",
+  "origin": "danang_old"
+ },
+ {
+  "new_unit": "Tam Hải",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tam Hải",
+    "kind": "xã",
+    "old_district": "Núi Thành",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73468734"
+   }
+  ],
+  "old_districts": [
+   "Núi Thành"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-93",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 93 (không thực hiện sắp xếp)",
+  "origin": "quangnam_old"
+ },
+ {
+  "new_unit": "Tân Hiệp",
+  "type": "commune",
+  "catalog_type": "commune",
+  "old_units": [
+   {
+    "name": "Tân Hiệp",
+    "kind": "xã",
+    "old_district": "Hội An",
+    "old_province": "Quảng Nam",
+    "part": "toàn bộ",
+    "district_source": "https://vi.wikipedia.org/w/index.php?oldid=73467991"
+   }
+  ],
+  "old_districts": [
+   "Hội An"
+  ],
+  "inner_city": false,
+  "source": "https://hoatieu.vn/phap-luat/nghi-quyet-1659-nq-ubtvqh15-2025-233542#khoan-93",
+  "source_clause": "Nghị quyết 1659/NQ-UBTVQH15, Điều 1 khoản 93 (không thực hiện sắp xếp)",
+  "origin": "quangnam_old"
+ }
+]

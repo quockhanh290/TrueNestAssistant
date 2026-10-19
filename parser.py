@@ -155,12 +155,12 @@ def parse_area(text):
 
 
 def parse_district(text):
-    # post-merger wards/communes first (real catalog), then legacy names
+    # One shared area guesser returns the matching (old-district) level.
     try:
         import locations as _loc
-        hit = _loc.find_ward(text)
-        if hit:
-            return hit, "high"
+        hit = _loc.guess_area(text)
+        if hit.get("district"):
+            return hit["district"], "high"
     except Exception:
         pass
     t = _norm(text)
@@ -448,8 +448,14 @@ def parse_listing(text, photo_count=0):
     area, c = parse_area(text)
     set_field("area_m2", area, c)
 
-    dist, c = parse_district(text)
-    set_field("district", dist, c)
+    try:
+        import locations as _loc
+        area_levels = _loc.guess_area(text)
+    except Exception:
+        area_levels = {"district": None, "ward": None}
+    dist = area_levels.get("district")
+    set_field("district", dist, "high" if dist else None)
+    set_field("ward", area_levels.get("ward"), "high" if area_levels.get("ward") else None)
 
     street, c = parse_street(text)
     set_field("street", street, c)

@@ -1,10 +1,13 @@
 """DB core: connection, schema, migrations, metrics."""
 from contextlib import closing
 import json
+import logging
 import sqlite3
 import time
 
 import config
+
+log = logging.getLogger(__name__)
 
 
 
@@ -72,6 +75,7 @@ CREATE TABLE IF NOT EXISTS clients (
     budget_max      REAL,
     bedrooms        REAL,
     district        TEXT,
+    ward            TEXT,
     property_type   TEXT,
     requirements_raw TEXT NOT NULL DEFAULT '',
     status          TEXT NOT NULL DEFAULT 'new',
@@ -329,6 +333,7 @@ def init_db(path=None):
         _migrate_referrals(conn)
         _migrate_listings_confirmed_at(conn)
         _migrate_broker_last_seen_at(conn)
+        _migrate_area_levels(conn)
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
@@ -405,6 +410,44 @@ def _migrate_clients(conn):
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_clients_urgency ON clients(urgency)"
     )
+
+
+def _migrate_area_levels(conn):
+    """Add client ward and fill only absent area levels in old rows.
+
+    Listings keep area in their parsed JSON, clients need a real column.  The
+    migration deliberately never changes an existing district or ward: a
+    broker-entered value wins over inference.  Running init_db again is a
+    no-op after the missing counterpart has been populated.
+    """
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(clients)")}
+    if "ward" not in cols:
+        conn.execute("ALTER TABLE clients ADD COLUMN ward TEXT")
+    import locations
+    client_updates = listing_updates = 0
+    for row in conn.execute("SELECT id, district, ward FROM clients"):
+        if row["ward"]:
+            continue
+        levels = locations.area_levels(row["district"])
+        if levels.get("ward"):
+            conn.execute("UPDATE clients SET ward = ? WHERE id = ? AND (ward IS NULL OR ward = '')",
+                         (levels["ward"], row["id"]))
+            client_updates += 1
+    for row in conn.execute("SELECT id, parsed FROM tg_listings"):
+        try:
+            parsed = json.loads(row["parsed"] or "{}")
+        except (TypeError, ValueError):
+            continue
+        if parsed.get("ward"):
+            continue
+        levels = locations.area_levels(parsed.get("district"))
+        if levels.get("ward"):
+            parsed["ward"] = levels["ward"]
+            conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
+                         (json.dumps(parsed, ensure_ascii=False), row["id"]))
+            listing_updates += 1
+    if client_updates or listing_updates:
+        log.info("area-level backfill: clients=%d listings=%d", client_updates, listing_updates)
 
 
 def _migrate_viewings(conn):

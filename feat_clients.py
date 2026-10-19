@@ -332,6 +332,15 @@ def parse_client_freetext(text):
     phones = normalize_phone(text)
     phone = phones[0] if phones else ""
     req = listing_parser.parse_query(text)
+    try:
+        import locations
+        area = locations.guess_area(text)
+        if area.get("district"):
+            req["district"] = area["district"]
+        if area.get("ward"):
+            req["ward"] = area["ward"]
+    except Exception:
+        pass
     return {
         "name": _extract_client_name(text, phone),
         "phone": phone,
@@ -512,9 +521,12 @@ async def _handle_add_client(update, ctx, addc, text):
                     return
                 parsed["phone"] = phones[0]
         elif field == "district":
-            dist, _ = listing_parser.parse_district(text)
-            if dist:
-                req["district"] = dist
+            import locations
+            area = locations.guess_area(text)
+            if area.get("district"):
+                req["district"] = area["district"]
+                if area.get("ward"):
+                    req["ward"] = area["ward"]
             else:
                 # keep raw text as district if not in catalog
                 req["district"] = t

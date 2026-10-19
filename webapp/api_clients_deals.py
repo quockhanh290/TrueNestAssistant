@@ -153,6 +153,7 @@ def get_client_api(broker_id, client_id):
     out["budget_max"] = c.get("budget_max")
     out["bedrooms"] = c.get("bedrooms")
     out["district"] = c.get("district")
+    out["ward"] = c.get("ward")
     out["property_type"] = c.get("property_type")
     out["move_in_date"] = c.get("move_in_date") or None
     out["pets"] = c.get("pets") or None
@@ -227,7 +228,7 @@ def _create_client(broker_id, data):
         return _client_errors(errors)
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
-               "budget_max", "bedrooms", "district", "property_type",
+               "budget_max", "bedrooms", "district", "ward", "property_type",
                "move_in_date", "pets", "lease_months", "duplicate_action"}
     unknown = set(data) - allowed
     if unknown:
@@ -249,6 +250,10 @@ def _create_client(broker_id, data):
         if not isinstance(data["district"], str):
             raise db.FieldError("district", "bad_type")
         req["district"] = data["district"].strip()
+    if data.get("ward"):
+        if not isinstance(data["ward"], str):
+            raise db.FieldError("ward", "bad_type")
+        req["ward"] = data["ward"].strip()
     if data.get("property_type"):
         if not isinstance(data["property_type"], str):
             raise db.FieldError("property_type", "bad_type")
@@ -307,7 +312,7 @@ def _update_client(broker_id, client_id, fields):
         raise db.FieldError("notes", "use_notes_route")
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "budget_min", "budget_max",
-               "bedrooms", "district", "property_type", "move_in_date",
+               "bedrooms", "district", "ward", "property_type", "move_in_date",
                "pets", "lease_months"}
     unknown = set(fields or {}) - allowed
     if unknown:
@@ -334,9 +339,6 @@ def _update_client(broker_id, client_id, fields):
             if not phones:
                 raise db.FieldError("phone", "bad_phone")
             clean["phone"] = phones[0]
-    if "district" in clean:
-        from db.validate import catalog_location
-        clean["district"] = catalog_location(clean["district"], "district")
     status = clean.pop("status", None)
     if status is not None:
         # Legacy "viewing" still reads, but is not written any more

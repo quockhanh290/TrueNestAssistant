@@ -16,6 +16,8 @@ from __future__ import annotations
 import time
 import unicodedata
 
+import locations
+
 from . import gate
 from .clients import CLOSED_CLIENT_STATUSES, list_clients
 from .listings import confirmed_ts, list_broker_listings
@@ -75,7 +77,7 @@ def _passes_hard(listing, client):
         return False
     if bedrooms is not None and _parsed_number(listing, "bedrooms") != bedrooms:
         return False
-    if district and (parsed.get("district") or "").strip() != district:
+    if not locations.areas_match(parsed, client):
         return False
     if property_type and (parsed.get("property_type") or "").strip() != property_type:
         return False
@@ -137,9 +139,10 @@ def raw_score(listing, client, *, now=None):
             value += 30
 
     district = (client.get("district") or "").strip()
-    if not district:
+    ward = (client.get("ward") or "").strip()
+    if not district and not ward:
         value += 10
-    elif ((listing.get("parsed") or {}).get("district") or "").strip() == district:
+    elif locations.areas_match(listing.get("parsed") or {}, client):
         value += 20
     if len(listing.get("photo_file_ids") or []) >= 3:
         value += 10

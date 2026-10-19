@@ -97,7 +97,10 @@ class TestMoreWriteRoutes(HTTPCase):
         for ward in ("An Hải Bắc", "An Hải Nam", "An Hải", "An Thượng"):
             status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": ward}})
             self.assertEqual(status, 201, body)
-            self.assertEqual(db.get_listing(body["id"])["parsed"]["ward"], ward)
+            # WARD1 canonicalises historical ward aliases to their current
+            # unit; old exact-string storage would break area matching.
+            self.assertEqual(db.get_listing(body["id"])["parsed"]["ward"],
+                             "An Hải" if ward.startswith("An Hải") else ward)
         status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "son tra"}})
         self.assertEqual(db.get_listing(body["id"])["parsed"]["district"], "Sơn Trà")
         status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 12_000_000, "district": "Sơn Trà", "ward": "zzz"}})

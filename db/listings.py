@@ -309,6 +309,9 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
                     _log_field_edit(conn, listing_id, k, parsed.get(k),
                                     value[k], changed_by, now)
                     parsed[k] = value[k]
+            import locations
+            parsed.update(locations.area_levels(parsed.get("district"),
+                                                parsed.get("ward")))
             conn.execute(
                 "UPDATE tg_listings SET parsed = ?, updated_at = ? WHERE id = ?",
                 (json.dumps(parsed, ensure_ascii=False), now, listing_id),
@@ -371,6 +374,9 @@ def _check_parsed_fields(parsed, *, lenient=False):
             if not lenient:
                 raise
             dropped.append(exc.field or canonical)
+    if "district" in checked or "ward" in checked:
+        import locations
+        checked.update(locations.area_levels(checked.get("district"), checked.get("ward")))
     if lenient:
         return checked, list(dict.fromkeys(dropped))
     return checked

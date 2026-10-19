@@ -14,6 +14,15 @@ import unicodedata
 
 _CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "data", "danang_locations.json")
+_WARD_MAP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "data", "danang_ward_map.json")
+_WARD_ALIASES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  "data", "danang_ward_aliases.json")
+
+# The seven districts offered by the current client form.  These are the
+# matching level, distinct from the 2025 commune-level administrative units.
+OLD_DISTRICTS = ("Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn",
+                 "Liên Chiểu", "Cẩm Lệ", "Hòa Vang")
 
 _DATA = None
 
@@ -43,6 +52,10 @@ def _load():
         return _DATA
     with open(_CATALOG_PATH, encoding="utf-8") as f:
         raw = json.load(f)
+    with open(_WARD_MAP_PATH, encoding="utf-8") as f:
+        ward_map = json.load(f)
+    with open(_WARD_ALIASES_PATH, encoding="utf-8") as f:
+        ward_aliases = json.load(f)
 
     admin_units = raw.get("admin_units", [])
     wards = [u for u in admin_units if u.get("type") == "ward"]
@@ -56,6 +69,15 @@ def _load():
 
     legacy = [d["name"] for d in raw.get("legacy_districts", [])]
     legacy_by_norm = {_norm(n): n for n in legacy}
+
+    # New unit -> former districts, plus names which brokers still type.
+    # A reverse old-unit entry can have more than one target after a split.
+    unit_map = {_norm(e["new_unit"]): e for e in ward_map}
+    old_unit_by_norm = {}
+    for entry in ward_map:
+        for old in entry.get("old_units", []):
+            old_unit_by_norm.setdefault(_norm(old.get("name")), []).append(entry)
+    alias_by_norm = {_norm(a["alias"]): a for a in ward_aliases}
 
     # streets: keep name + norm keys for search
     streets = []
@@ -103,6 +125,9 @@ def _load():
         "ward_by_norm": ward_by_norm,
         "legacy_districts": legacy,
         "legacy_by_norm": legacy_by_norm,
+        "unit_map": unit_map,
+        "old_unit_by_norm": old_unit_by_norm,
+        "alias_by_norm": alias_by_norm,
         "streets": streets,
         "street_by_norm": street_by_norm,
         "buildings": buildings,
@@ -176,26 +201,170 @@ def search_wards(query, limit=5):
 
 
 def find_ward(text):
-    """Best ward/legacy match inside free text, or None."""
+    """Best current ward/commune match inside free text, or None.
+
+    Kept as the public compatibility wrapper; new writers should use
+    :func:`guess_area` so they get both administrative levels.
+    """
+    return (guess_area(text).get("ward") or None)
+
+
+def _whole_phrase(key, text):
+    return bool(re.search(r"(?<![a-z0-9])" + re.escape(key) +
+                          r"(?![a-z0-9])", text))
+
+
+def _shape_ok(key):
+    generic = {"so", "kiet", "hem", "ngo", "khu", "duong", "k", "to", "lo", "pho"}
+    return sum(1 for w in key.split()
+               if w.isalpha() and len(w) >= 2 and w not in generic) >= 2
+
+
+def _district_name(value):
+    key = _norm(value).strip()
+    for name in OLD_DISTRICTS:
+        if _norm(name) == key:
+            return name
+    return None
+
+
+def _levels_from_names(district=None, ward=None):
+    """Canonicalise two area levels without inventing an ambiguous level."""
+    d = _load()
+    old = _district_name(district)
+    ward_name = None
+    ward_input = ward
+    key = _norm(ward).strip() if ward else ""
+    if key in d["ward_by_norm"]:
+        ward_name = d["ward_by_norm"][key]["name"]
+    elif key in d["alias_by_norm"]:
+        alias = d["alias_by_norm"][key]
+        ward_name, old = alias["new_unit"], old or alias["old_district"]
+    elif key in d["old_unit_by_norm"]:
+        choices = d["old_unit_by_norm"][key]
+        # Owner decisions for former wards affected by a split / minor move.
+        # Their old-district value remains useful, but no speculative target
+        # ward is stored for Hòa Liên.
+        main_units = {
+            "hoa minh": "Hòa Khánh", "thuan phuoc": "Hải Châu",
+            "tho quang": "Sơn Trà",
+        }
+        if key == "hoa lien":
+            return {"district": old or "Hòa Vang", "ward": None}
+        if key in main_units:
+            return _levels_from_names(district=old, ward=main_units[key])
+        # Old unit split: retain its known former district, no new ward.
+        old_districts = {x for e in choices for x in e.get("old_districts", [])}
+        old = old or (next(iter(old_districts)) if len(old_districts) == 1 else None)
+        if len(choices) == 1:
+            ward_name = choices[0]["new_unit"]
+    elif district and not old:
+        # A legacy old ward/district passed through the old district field.
+        return _levels_from_names(ward=district)
+    if ward_name:
+        entry = d["unit_map"].get(_norm(ward_name))
+        districts = (entry or {}).get("old_districts", [])
+        if not old and len(districts) == 1 and districts[0] in OLD_DISTRICTS:
+            old = districts[0]
+    elif ward_input:
+        # Valid historical spellings which are not in the supplied merger map
+        # are broker-entered data: retain them rather than clearing a value.
+        ward_name = ward_input
+    return {"district": old, "ward": ward_name}
+
+
+def area_levels(district=None, ward=None):
+    """Return canonical ``{'district', 'ward'}`` from stored/user values."""
+    return _levels_from_names(district, ward)
+
+
+def guess_area(text):
+    """Guess both area levels from free text.
+
+    Only whole phrases count.  Matches from the former Da Nang province win
+    before former Quang Nam names, then the longest phrase wins.  This makes
+    street names such as Đông Giang and Núi Thành stop overriding a stated
+    inner-city location.
+    """
     t = _norm(text)
     if not t:
-        return None
+        return {"district": None, "ward": None}
+    # These are landmarks, not area mentions, when they are the only use of
+    # the unit name in a listing.  Keep this deliberately small: an explicit
+    # unit mention elsewhere in the same text must still win.
+    landmark_only_phrases = {
+        "thuan phuoc": "thuan phuoc bay",
+        "thu bon": "song thu bon",
+        "ba na": "ba na hills",
+    }
+
+    def is_landmark_only(key):
+        landmark = landmark_only_phrases.get(key)
+        if not landmark:
+            return False
+        key_count = len(re.findall(r"(?<![a-z0-9])" + re.escape(key) +
+                                   r"(?![a-z0-9])", t))
+        landmark_count = len(re.findall(r"(?<![a-z0-9])" + re.escape(landmark) +
+                                        r"(?![a-z0-9])", t))
+        return key_count and key_count == landmark_count
+
     d = _load()
-    best, best_len = None, 0
-    for norm_name, u in d["ward_by_norm"].items():
-        if len(norm_name) > best_len and norm_name in t:
-            # word-boundary guard for short names
-            if len(norm_name) <= 4:
-                pat = r"(?<![a-z0-9])" + re.escape(norm_name) + r"(?![a-z0-9])"
-                if not re.search(pat, t):
+    hits = []
+    for key, unit in d["ward_by_norm"].items():
+        entry = d["unit_map"].get(key, {})
+        if _shape_ok(key) and _whole_phrase(key, t) and not is_landmark_only(key):
+            hits.append((entry.get("origin") != "danang_old", -len(key),
+                         unit["name"], None))
+    if not hits:
+        legacy_hits = [name for key, name in d["legacy_by_norm"].items()
+                       if _shape_ok(key) and _whole_phrase(key, t)]
+        old_district = next((_district_name(name) for name in legacy_hits
+                             if _district_name(name)), None)
+        if old_district:
+            return {"district": old_district, "ward": None}
+        # Historical ward names are a fallback.  They must not steal a
+        # current-unit phrase in the same address (several are street names).
+        for key, aliases in d["old_unit_by_norm"].items():
+            if _shape_ok(key) and _whole_phrase(key, t):
+                if is_landmark_only(key):
                     continue
-            best, best_len = u["name"], len(norm_name)
-    if best:
-        return best
-    for norm_name, disp_name in d["legacy_by_norm"].items():
-        if len(norm_name) > best_len and norm_name in t:
-            best, best_len = disp_name, len(norm_name)
-    return best
+                for entry in aliases:
+                    if entry.get("origin") != "danang_old":
+                        continue
+                    hits.append((entry.get("origin") != "danang_old", -len(key),
+                                 entry["new_unit"], key))
+        for key, alias in d["alias_by_norm"].items():
+            if _shape_ok(key) and _whole_phrase(key, t):
+                hits.append((False, -len(key), alias["new_unit"], key))
+    if not hits:
+        return {"district": None, "ward": None}
+    hits.sort(key=lambda x: (x[0], x[1], x[2]))
+    _rural, _length, ward_name, source_key = hits[0]
+    return _levels_from_names(ward=source_key or ward_name)
+
+
+def areas_match(left, right):
+    """Whether two listing/client area payloads satisfy the shared rule."""
+    a = area_levels((left or {}).get("district"), (left or {}).get("ward"))
+    b = area_levels((right or {}).get("district"), (right or {}).get("ward"))
+    if not b["district"] and not b["ward"]:
+        return True
+    a_districts = {a["district"]} if a["district"] else set()
+    for ward in (a["ward"],):
+        entry = _load()["unit_map"].get(_norm(ward)) if ward else None
+        a_districts.update((entry or {}).get("old_districts", ()))
+    b_districts = {b["district"]} if b["district"] else set()
+    for ward in (b["ward"],):
+        entry = _load()["unit_map"].get(_norm(ward)) if ward else None
+        b_districts.update((entry or {}).get("old_districts", ()))
+    return bool(a_districts.intersection(b_districts)) or bool(
+                (a["ward"] and a["ward"] == b["ward"]))
+
+
+def old_districts_for_ward(ward):
+    """All former districts represented by a current unit (read-only)."""
+    entry = _load()["unit_map"].get(_norm(ward)) if ward else None
+    return tuple((entry or {}).get("old_districts", ()))
 
 
 # ----------------------------------------------------------------- streets
