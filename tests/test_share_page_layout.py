@@ -1,0 +1,247 @@
+"""Layout of the public client page /s/<token> (owner decisions 18/10/2026).
+
+One listing opens straight on the detail view.  Two or more listings open a
+compact list, one detail view per listing and a comparison table.  Every view
+lives in the same page; a contact bar is pinned at the bottom.
+"""
+import os
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEBAPP = os.path.join(ROOT, "webapp")
+sys.path.insert(0, ROOT)
+sys.path.insert(0, WEBAPP)
+
+# config reads BOT_DB_PATH at import time; keep the import order of the other
+# share suites so no test can touch the real database.
+import test_flows  # noqa: E402,F401
+
+import config  # noqa: E402
+import db  # noqa: E402
+import share  # noqa: E402
+
+BROKER = 991201
+STREET = "12 Nguyễn Văn Linh"
+ALLEY = "kiệt 5 rộng 3m"
+HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+
+
+def _strip_color_block(css):
+    return re.sub(r"/\* COLOR VARIABLES START.*?COLOR VARIABLES END \*/", "",
+                  css, flags=re.S)
+
+
+class SharePageLayoutCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="tn_share_layout_")
+        self.db_patch = patch.object(config, "DB_PATH",
+                                     os.path.join(self.tmp, "test.db"))
+        self.db_patch.start()
+        db.init_db()
+        share._rate_hits.clear()
+        db.get_or_create_broker(BROKER, "broker", "Broker Layout")
+        db.update_broker(BROKER, display_name="Trần Hoàng Nam",
+                         phone="0905 123 456", zalo="0905123456")
+
+    def tearDown(self):
+        self.db_patch.stop()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def listing(self, name, price=15_500_000, status="submitted", photos=2,
+                **extra):
+        parsed = {"bedrooms": 2, "bathrooms": 2, "area_m2": 72,
+                  "district": "Sơn Trà", "building_name": name,
+                  "price_vnd": price, "property_type": "apartment",
+                  "floor_number": 12, "balcony_direction": "southeast",
+                  "view": "Sông Hàn", "furnishing": "full",
+                  "amenities": ["Hồ bơi", "Phòng gym"],
+                  "highlights": ["Gần cầu Rồng"],
+                  "description": "Căn góc tầng cao, nội thất mới."}
+        parsed.update(extra)
+        lid = db.create_listing(BROKER, raw_text=name, status=status,
+                                parsed=parsed)
+        if photos:
+            db.update_listing(lid, photo_urls=[
+                f"/media/{lid}-{i}.jpg" for i in range(photos)])
+        return lid
+
+    def page(self, ids, title=""):
+        token = db.create_share_page(BROKER, ids, title=title)
+        html, status = share.render_share_page(token)
+        self.assertEqual(status, 200)
+        return token, html
+
+    # --- views -----------------------------------------------------------
+
+    def test_one_listing_renders_detail_view_and_no_list(self):
+        _, html = self.page([self.listing("Azura")])
+        self.assertIn('id="v-can-1"', html)
+        self.assertNotIn('id="v-list"', html)
+        self.assertNotIn('id="v-so-sanh"', html)
+        self.assertNotIn("So sánh", html)
+        self.assertNotIn("‹ Danh sách", html)
+        self.assertIn('class="gal"', html)
+        self.assertIn(">1/2<", html)
+        self.assertIn('class="price"', html)
+        self.assertIn(">15,5<", html)
+        self.assertIn("triệu", html)
+        self.assertIn("Đặt lịch xem", html)
+        self.assertIn("Báo tin sai", html)
+        self.assertIn("Xem thêm", html)
+
+    def test_three_listings_render_cards_compare_button_and_table(self):
+        ids = [self.listing("Azura"), self.listing("Monarchy", 9_500_000),
+               self.listing("Sang Residence", 18_000_000)]
+        _, html = self.page(ids)
+        self.assertEqual(html.count('class="mc"'), 3)
+        self.assertIn("3 căn chọn riêng cho bạn", html)
+        self.assertIn("So sánh 3 căn", html)
+        self.assertIn('id="v-so-sanh"', html)
+        for k in (1, 2, 3):
+            self.assertIn(f'id="v-can-{k}"', html)
+            self.assertIn(f'href="#can-{k}"', html)
+        head = re.search(r"<thead>(.*?)</thead>", html, re.S).group(1)
+        self.assertEqual(head.count("<th>"), 4)  # label column + 3 listings
+        row = re.search(r"<tr><th>Giá thuê</th>(.*?)</tr>", html, re.S).group(1)
+        self.assertEqual(row.count("<td"), 3)
+        for label in ("Phòng ngủ", "Phòng tắm", "Diện tích", "Tầng", "Hướng",
+                      "View", "Nội thất", "Khu vực"):
+            self.assertIn(f"<th>{label}</th>", html)
+        self.assertIn("Đông Nam", html)
+        self.assertIn(">‹ Danh sách<", html)
+        self.assertIn("Căn 2/3", html)
+
+    def test_custom_title_is_the_heading_of_the_list(self):
+        _, html = self.page([self.listing("A"), self.listing("B")],
+                            title="Căn cho chị Lan")
+        self.assertIn("<h1>Căn cho chị Lan</h1>", html)
+        self.assertIn("2 căn chọn riêng cho bạn", html)
+
+    def test_inactive_listings_are_left_out_of_cards_and_table(self):
+        ids = [self.listing("Azura"), self.listing("Rented Tower",
+                                                    status="rented"),
+               self.listing("Monarchy", 9_500_000)]
+        _, html = self.page(ids)
+        self.assertEqual(html.count('class="mc"'), 2)
+        self.assertNotIn("Rented Tower", html)
+        self.assertIn("So sánh 2 căn", html)
+        row = re.search(r"<tr><th>Giá thuê</th>(.*?)</tr>", html, re.S).group(1)
+        self.assertEqual(row.count("<td"), 2)
+        self.assertNotIn('id="v-can-3"', html)
+
+    def test_uncertain_listing_keeps_its_availability_warning(self):
+        _, html = self.page([self.listing("Azura", status="uncertain")])
+        self.assertIn("⚠️ Chưa xác nhận còn trống.", html)
+
+    # --- privacy ---------------------------------------------------------
+
+    def test_street_address_never_appears(self):
+        lid = self.listing("Nhà phố", property_type="house", street=STREET,
+                           alley_info=ALLEY,
+                           description=f"Nhà đẹp tại {STREET}, gần chợ.")
+        lid2 = self.listing("Azura")
+        for ids in ([lid], [lid, lid2]):
+            _, html = self.page(ids)
+            self.assertNotIn(STREET, html)
+            self.assertNotIn("Nguyễn Văn Linh", html)
+            self.assertNotIn(ALLEY, html)
+            self.assertIn("Sơn Trà", html)
+
+    # --- contact bar -----------------------------------------------------
+
+    def test_contact_bar_has_zalo_and_call_only_when_broker_has_them(self):
+        _, html = self.page([self.listing("Azura")])
+        self.assertIn('class="bar"', html)
+        self.assertIn("Trần Hoàng Nam", html)
+        self.assertIn('href="https://zalo.me/0905123456"', html)
+        self.assertIn('href="tel:0905123456"', html)
+        self.assertIn("Gọi ngay", html)
+
+        db.update_broker(BROKER, zalo=None)
+        _, html = self.page([self.listing("Azura")])
+        self.assertNotIn("zalo.me", html)
+        self.assertIn('href="tel:0905123456"', html)
+
+        db.update_broker(BROKER, zalo="0905123456", phone=None)
+        _, html = self.page([self.listing("Azura")])
+        self.assertIn("https://zalo.me/0905123456", html)
+        self.assertNotIn("tel:", html)
+        self.assertNotIn("Gọi ngay", html)
+
+    def test_contact_bar_respects_the_bottom_safe_area(self):
+        self.assertRegex(share.PAGE_CSS, r"\.bar\{[^}]*env\(safe-area-inset-bottom\)")
+        _, html = self.page([self.listing("Azura")])
+        self.assertIn("viewport-fit=cover", html)
+        self.assertIn("document.body.style.paddingBottom", html)
+
+    # --- colours and addresses ------------------------------------------
+
+    def test_hex_colours_only_inside_the_variable_block(self):
+        _, html = self.page([self.listing("A"), self.listing("B")])
+        self.assertTrue(HEX.search(share.PAGE_CSS))  # the block itself has them
+        self.assertEqual(share.PAGE_CSS.count("COLOR VARIABLES START"), 1)
+        self.assertIsNone(HEX.search(_strip_color_block(html)))
+        with open(share.__file__, encoding="utf-8") as fh:
+            self.assertIsNone(HEX.search(_strip_color_block(fh.read())))
+        # dark set exists and is defined in the same block
+        block = re.search(r"COLOR VARIABLES START.*?COLOR VARIABLES END",
+                          share.PAGE_CSS, re.S).group(0)
+        self.assertIn("prefers-color-scheme:dark", block)
+
+    def test_no_http_url_except_zalo(self):
+        _, html = self.page([self.listing("A"), self.listing("B")])
+        self.assertEqual(
+            sorted(set(re.findall(r"https?://[^\s\"'<>)]+", html))),
+            ["https://zalo.me/0905123456"])
+
+    def test_no_emoji_icons_in_markup(self):
+        _, html = self.page([self.listing("A"), self.listing("B")])
+        for emoji in ("🏠", "📅", "🚩", "📍", "📞", "💰", "📈", "📊"):
+            self.assertNotIn(emoji, html)
+
+    # --- endpoints -------------------------------------------------------
+
+    def test_booking_and_report_accept_a_listing_on_the_page_only(self):
+        on_page = self.listing("Azura")
+        off_page = self.listing("Elsewhere")
+        token, html = self.page([on_page])
+        self.assertIn(f"submitBooking(event, 1, '{on_page}')", html)
+        self.assertIn(f"openReport(1, '{on_page}')", html)
+
+        body, status = share.handle_booking(token, {
+            "listing_id": on_page, "name": "Lan", "phone": "0901234567"})
+        self.assertEqual(status, 200)
+        body, status = share.handle_booking(token, {
+            "listing_id": off_page, "name": "Lan", "phone": "0901234568"})
+        self.assertEqual(status, 200)
+        stored = {b["phone"]: b.get("listing_id")
+                  for b in db.list_share_bookings(token=token)}
+        self.assertEqual(stored["0901234567"], on_page)
+        self.assertFalse(stored["0901234568"])
+
+        body, status = share.handle_report(token, {
+            "listing_id": on_page, "reason": "rented"})
+        self.assertEqual(status, 200)
+        body, status = share.handle_report(token, {
+            "listing_id": off_page, "reason": "rented"})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "invalid_listing")
+
+    def test_error_pages_keep_their_status_codes(self):
+        html, status = share.render_share_page("does-not-exist")
+        self.assertEqual(status, 404)
+        self.assertIn("Không tìm thấy trang này", html)
+        gone = self.listing("Azura", status="rented")
+        token = db.create_share_page(BROKER, [gone])
+        html, status = share.render_share_page(token)
+        self.assertEqual(status, 410)
+        self.assertIn("Các tin trong trang này đã gỡ", html)
+
+
+if __name__ == "__main__":
+    unittest.main()
