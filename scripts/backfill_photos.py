@@ -3,7 +3,6 @@
 Runs in dry-run mode unless ``--apply`` is explicitly supplied.
 """
 import argparse
-import json
 import os
 import sys
 
@@ -14,20 +13,24 @@ if ROOT not in sys.path:
 import config
 import db
 import photos
+from listing_photos import list_entries, set_web_url
 
 
 def listings_needing_backfill(path=None):
-    """Return listings with Telegram photos but no public photo URLs."""
+    """Return canonical entries that still need their Telegram photo uploaded."""
     with db.connect(path) as conn:
         rows = conn.execute(
-            "SELECT id, photo_file_ids FROM tg_listings "
-            "WHERE photo_file_ids IS NOT NULL "
-            "AND photo_file_ids != '[]' "
-            "AND (photo_urls IS NULL OR photo_urls = '[]') "
-            "ORDER BY id"
+            "SELECT id FROM tg_listings ORDER BY id"
         ).fetchall()
-    return [(row["id"], json.loads(row["photo_file_ids"] or "[]"))
-            for row in rows]
+    result = []
+    for row in rows:
+        listing = db.get_listing(row["id"], path=path)
+        entries = list_entries(listing or {})
+        pending = [entry for entry in entries
+                   if entry.get("telegram_file_id") and not entry.get("web_url")]
+        if pending:
+            result.append((row["id"], pending))
+    return result
 
 
 def backfill(path=None, apply=False, bot_token=None):
@@ -39,23 +42,33 @@ def backfill(path=None, apply=False, bot_token=None):
     path = path or config.DB_PATH
     token = config.BOT_TOKEN if bot_token is None else bot_token
     listing_count = url_count = 0
-    for listing_id, file_ids in listings_needing_backfill(path):
+    for listing_id, entries in listings_needing_backfill(path):
         listing_count += 1
         if not apply:
-            print(f"{listing_id}: would backfill {len(file_ids)} photos")
+            print(f"{listing_id}: would backfill {len(entries)} photos")
             continue
         saved = 0
-        for file_id in file_ids:
+        for entry in entries:
+            file_id = entry["telegram_file_id"]
             url, dhash, phash = photos.upload_photo_sync(file_id, token)
             storage_key = url or photos.TELEGRAM_KEY_PREFIX + file_id
             # Hashes are recorded under the local URL when saved, otherwise
             # under the stable Telegram key, matching normal listing intake.
             db.add_photo_hash(listing_id, storage_key, dhash, phash, path=path)
             if url:
-                if db.add_photo_url(listing_id, url, path=path):
+                # Bind the uploaded URL to the exact canonical entry, rather
+                # than whichever Telegram entry happens to be first.
+                current = db.get_listing(listing_id, path=path)
+                current_entries = list_entries(current or {})
+                try:
+                    updated = set_web_url(current_entries, entry["id"], url)
+                except KeyError:
+                    continue
+                if updated != current_entries:
+                    db.update_listing(listing_id, path=path, photos=updated)
                     saved += 1
                     url_count += 1
-        print(f"{listing_id}: backfilled {saved}/{len(file_ids)} photos")
+        print(f"{listing_id}: backfilled {saved}/{len(entries)} photos")
     return listing_count, url_count
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Backfill pHash for existing listing photos that only have dHash.
 
-For each listing with photo_urls missing entries in photo_phashes,
+For each canonical photo entry with a web URL missing a pHash,
 downloads the R2 URL to a temp file, computes pHash, and stores it via
 db.add_photo_hash (preserving the existing dHash).
 
@@ -22,6 +22,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import db  # noqa: E402
+from listing_photos import list_entries  # noqa: E402
 from photos import compute_phash  # noqa: E402
 
 
@@ -35,56 +36,40 @@ def _download(url, timeout=30):
         return None
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--limit", type=int, default=0,
-                    help="max listings to process (0 = all)")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="report what would be done, change nothing")
-    args = ap.parse_args()
+def backfill(path=None, apply=False, limit=0):
+    """Store missing pHashes for canonical web-photo entries.
 
-    db.init_db()
-    try:
-        from photos import _pil_ok
-        pil = _pil_ok()
-    except Exception:
-        pil = False
-    if not pil:
-        print("Pillow not available — nothing to do. Install Pillow first.")
-        return 1
+    Hash columns deliberately retain their historic URL keys: other database
+    readers use those keys for duplicate detection.  The entry ID identifies
+    which canonical photo supplied each URL before it is hashed.
+    """
+    path = path or None
+    with db.connect(path) as conn:
+        rows = conn.execute(
+            "SELECT id FROM tg_listings ORDER BY created_at DESC"
+        ).fetchall()
+    if limit:
+        rows = rows[:limit]
 
-    conn = db.connect()
-    rows = conn.execute(
-        "SELECT id, photo_urls, photo_hashes, photo_phashes FROM tg_listings"
-        " WHERE photo_urls IS NOT NULL AND photo_urls != '[]'"
-        " ORDER BY created_at DESC"
-    ).fetchall()
-    conn.close()
-    if args.limit:
-        rows = rows[:args.limit]
-
-    import json
-    listings_done = 0
-    photos_done = 0
-    photos_failed = 0
-    for r in rows:
-        lid = r["id"]
-        try:
-            urls = json.loads(r["photo_urls"] or "[]")
-            dhashes = json.loads(r["photo_hashes"] or "{}")
-            phashes = json.loads(r["photo_phashes"] or "{}")
-        except (json.JSONDecodeError, TypeError):
+    listings_done = photos_done = photos_failed = 0
+    for row in rows:
+        lid = row["id"]
+        listing = db.get_listing(lid, path=path)
+        if not listing:
             continue
-        missing = [u for u in urls if u and u not in phashes]
+        phashes = listing.get("photo_phashes") or {}
+        missing = [(entry["id"], entry["web_url"])
+                   for entry in list_entries(listing)
+                   if entry.get("web_url") and entry["web_url"] not in phashes]
         if not missing:
             continue
-        if args.dry_run:
+        if not apply:
             print(f"{lid}: would backfill {len(missing)} photo(s)")
             listings_done += 1
             photos_done += len(missing)
             continue
         print(f"{lid}: backfilling {len(missing)} photo(s)...")
-        for url in missing:
+        for _entry_id, url in missing:
             data = _download(url)
             if not data:
                 photos_failed += 1
@@ -103,7 +88,9 @@ def main():
             if not ph:
                 photos_failed += 1
                 continue
-            if db.add_photo_hash(lid, url, dhashes.get(url), ph):
+            # URL remains the legacy-compatible hash key; the URL was selected
+            # from this exact entry above, never from a parallel legacy array.
+            if db.add_photo_hash(lid, url, None, ph, path=path):
                 photos_done += 1
             else:
                 photos_failed += 1
@@ -111,6 +98,30 @@ def main():
 
     print(f"done: {listings_done} listing(s), {photos_done} phash(es) stored,"
           f" {photos_failed} failed")
+    return listings_done, photos_done, photos_failed
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--limit", type=int, default=0,
+                    help="max listings to process (0 = all)")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="report what would be done, change nothing")
+    ap.add_argument("--apply", action="store_true",
+                    help="store missing hashes (default is dry run)")
+    ap.add_argument("--db", help="database path (default: config.DB_PATH)")
+    args = ap.parse_args(argv)
+
+    try:
+        from photos import _pil_ok
+        pil = _pil_ok()
+    except Exception:
+        pil = False
+    if not pil:
+        print("Pillow not available — nothing to do. Install Pillow first.")
+        return 1
+
+    backfill(args.db, apply=args.apply and not args.dry_run, limit=args.limit)
     return 0
 
 

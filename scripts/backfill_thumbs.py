@@ -5,7 +5,6 @@ beside ``/media/`` originals and R2 thumbnails to the configured non-legacy
 bucket; dry-run is the default.
 """
 import argparse
-import json
 import os
 import sqlite3
 import sys
@@ -19,6 +18,7 @@ if ROOT not in sys.path:
 
 import config
 import photos
+from listing_photos import list_entries
 
 
 def _read_listing_photos(path):
@@ -26,14 +26,17 @@ def _read_listing_photos(path):
     db_path = Path(path or config.DB_PATH).resolve()
     uri = "file:" + db_path.as_posix() + "?mode=ro"
     with sqlite3.connect(uri, uri=True) as conn:
-        rows = conn.execute("SELECT id, photo_urls FROM tg_listings ORDER BY id").fetchall()
+        conn.row_factory = sqlite3.Row
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(tg_listings)")}
+        fields = [field for field in ("id", "photos", "photo_file_ids", "photo_urls")
+                  if field in columns]
+        rows = conn.execute("SELECT " + ", ".join(fields) +
+                            " FROM tg_listings ORDER BY id").fetchall()
     result = []
-    for listing_id, raw_urls in rows:
-        try:
-            urls = json.loads(raw_urls or "[]")
-        except (TypeError, json.JSONDecodeError):
-            continue
-        for url in urls:
+    for row in rows:
+        listing = dict(row)
+        for entry in list_entries(listing):
+            url = entry.get("web_url")
             thumb = photos.thumb_url(url)
             if not thumb or url.endswith(".thumb.jpg"):
                 continue
@@ -44,9 +47,9 @@ def _read_listing_photos(path):
                 source = os.path.join(photos.get_photo_dir(), name)
                 destination = source + ".thumb.jpg"
                 if os.path.isfile(source) and not os.path.exists(destination):
-                    result.append(("local", listing_id, source, destination))
+                    result.append(("local", listing["id"], entry["id"], source, destination))
             else:
-                result.append(("r2", listing_id, url, thumb))
+                result.append(("r2", listing["id"], entry["id"], url, thumb))
     return result
 
 
@@ -76,7 +79,7 @@ def backfill(path=None, apply=False):
         return len(candidates), 0
 
     uploaded = 0
-    for kind, _listing_id, source, destination in candidates:
+    for kind, _listing_id, _entry_id, source, destination in candidates:
         if kind == "local":
             try:
                 photos.make_thumb(source, destination)
