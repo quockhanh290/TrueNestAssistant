@@ -18,6 +18,7 @@ import sqlite3
 import sys
 
 from . import core
+from . import renter
 
 KEEP_BACKUPS = 10
 
@@ -65,6 +66,7 @@ def main(path=None):
     path = path or config.DB_PATH
     copy = backup(path)
     print(f"backup: {copy or '(no DB yet)'}")
+    renter.migrate(path)
     core.init_db(path)
     conn = sqlite3.connect(path)
     try:

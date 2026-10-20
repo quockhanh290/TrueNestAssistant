@@ -1,0 +1,273 @@
+"""Bảng dữ liệu riêng cho bot khách thuê (R3).
+
+Các bảng ở đây dùng chung file SQLite nhưng không dùng queue của bot Linh.
+Chủ ảo là dữ liệu nội bộ: PLATFORM_BROKER_ID và client có tiền tố riêng.
+Việc lọc chủ ảo khỏi các API cũ cần được thực hiện ở các module liệt kê
+được ghi trong ``_r3/hide_owner.md``; lane R3 không sửa các module đó.
+"""
+import json
+import sqlite3
+import uuid
+from contextlib import closing
+
+from .core import connect, _now
+
+PLATFORM_BROKER_ID = -900000001
+VIRTUAL_CLIENT_PREFIX = "renter-client:"
+REQUEST_STATUSES = ("open", "proposed", "chosen", "closed", "expired")
+
+
+def migrate(path=None):
+    """Create only R3 objects; safe to call repeatedly."""
+    with closing(connect(path)) as conn:
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS renter_requests (
+            id TEXT PRIMARY KEY,
+            renter_telegram_id INTEGER NOT NULL,
+            name TEXT NOT NULL DEFAULT '',
+            phone TEXT,
+            parsed_fields TEXT NOT NULL DEFAULT '{}',
+            original_text TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'vi',
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open','proposed','chosen','closed','expired')),
+            created_at REAL NOT NULL,
+            expires_at REAL NOT NULL,
+            match_request_ids TEXT NOT NULL DEFAULT '[]',
+            chosen_broker_id INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_req_account_status
+            ON renter_requests(renter_telegram_id, status);
+        CREATE INDEX IF NOT EXISTS idx_renter_req_created
+            ON renter_requests(renter_telegram_id, created_at);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_renter_one_open
+            ON renter_requests(renter_telegram_id) WHERE status = 'open';
+
+        CREATE TABLE IF NOT EXISTS renter_suggestion_pages (
+            token TEXT PRIMARY KEY, request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            expires_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_page_request ON renter_suggestion_pages(request_id);
+
+        CREATE TABLE IF NOT EXISTS renter_shadow_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            run_at REAL NOT NULL, listing_ids_scores TEXT NOT NULL DEFAULT '[]'
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_shadow_request ON renter_shadow_runs(request_id);
+
+        CREATE TABLE IF NOT EXISTS renter_page_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, page_token TEXT NOT NULL REFERENCES renter_suggestion_pages(token),
+            listing_id TEXT, kind TEXT NOT NULL CHECK(kind IN ('open','click_listing','open_photo','choose_broker')),
+            created_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_events_page ON renter_page_events(page_token);
+
+        CREATE TABLE IF NOT EXISTS renter_message_queue (
+            id TEXT PRIMARY KEY, renter_telegram_id INTEGER NOT NULL, request_id TEXT,
+            kind TEXT NOT NULL, payload TEXT NOT NULL DEFAULT '{}', created_at REAL NOT NULL,
+            sent_at REAL
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_queue_unsent
+            ON renter_message_queue(sent_at) WHERE sent_at IS NULL;
+        """)
+        conn.commit()
+
+
+def _ensure(path):
+    migrate(path)
+
+
+def _virtual_owner(conn, request_id, parsed_fields, now=None):
+    stamp = _now() if now is None else now
+    conn.execute("""INSERT OR IGNORE INTO brokers
+        (user_id, username, display_name, name, status, created_at, updated_at)
+        VALUES (?, NULL, 'R3 virtual owner', 'R3 virtual owner', 'virtual', ?, ?)""",
+        (PLATFORM_BROKER_ID, stamp, stamp))
+    client_id = VIRTUAL_CLIENT_PREFIX + request_id
+    fields = dict(parsed_fields or {})
+    budget_min = fields.get("budget_min", fields.get("min_price"))
+    budget_max = fields.get("budget_max", fields.get("max_price"))
+    bedrooms = fields.get("bedrooms")
+    options = fields.get("bedroom_options")
+    # Until range matching lands, use the smallest accepted count so the
+    # broker-side scorer keeps bedroom filtering instead of ignoring it.
+    bedroom_value = min(options) if isinstance(options, list) and options else (
+        min(bedrooms) if isinstance(bedrooms, list) and bedrooms else
+        bedrooms if isinstance(bedrooms, (int, float)) else None)
+    areas = fields.get("areas", fields.get("district"))
+    first_area = areas[0] if isinstance(areas, list) and areas else areas
+    area_value = first_area.get("district") if isinstance(first_area, dict) else first_area if isinstance(first_area, str) else None
+    ward_value = first_area.get("ward") if isinstance(first_area, dict) else fields.get("ward")
+    conn.execute("""INSERT OR IGNORE INTO clients
+        (id, broker_id, name, budget_min, budget_max, bedrooms, district, ward,
+         property_type, requirements_raw, status, created_at, updated_at)
+        VALUES (?, ?, 'R3 virtual renter', ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)""",
+        (client_id, PLATFORM_BROKER_ID, budget_min, budget_max, bedroom_value,
+         area_value, ward_value, fields.get("property_type"), json.dumps(fields, ensure_ascii=False, sort_keys=True),
+         stamp, stamp))
+    return client_id
+
+
+def create_request(renter_telegram_id, name, parsed_fields, original_text,
+                   language="vi", expires_at=None, now=None, path=None):
+    """Create a request. Supplied phone is intentionally not accepted here."""
+    _ensure(path)
+    now = _now() if now is None else now
+    expires_at = expires_at if expires_at is not None else now + 30 * 86400
+    rid = "rr:" + uuid.uuid4().hex[:12]
+    fields = json.dumps(parsed_fields or {}, ensure_ascii=False, sort_keys=True)
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("SELECT 1 FROM renter_requests WHERE renter_telegram_id=? AND status IN ('open','proposed','chosen')",
+                        (renter_telegram_id,)).fetchone():
+            raise ValueError("renter_already_has_open_request")
+        if conn.execute("SELECT COUNT(*) FROM renter_requests WHERE renter_telegram_id=? AND created_at>=?",
+                        (renter_telegram_id, now - 7 * 86400)).fetchone()[0] >= 3:
+            raise ValueError("renter_request_limit_7_days")
+        conn.execute("""INSERT INTO renter_requests
+            (id,renter_telegram_id,name,parsed_fields,original_text,language,status,created_at,expires_at)
+            VALUES (?,?,?,?,? ,?,'open',?,?)""",
+            (rid, renter_telegram_id, name or '', fields, original_text or '', language or 'vi', now, expires_at))
+        _virtual_owner(conn, rid, parsed_fields, now=now)
+        conn.commit()
+    return rid
+
+
+def get_request(request_id, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not row:
+            return None
+        result = dict(row)
+        result["parsed_fields"] = json.loads(result["parsed_fields"] or "{}")
+        result["match_request_ids"] = json.loads(result["match_request_ids"] or "[]")
+        return result
+
+
+def close_request(request_id, now=None, path=None):
+    return _finish(request_id, "closed", now=now, path=path)
+
+
+def expire_requests(now=None, path=None):
+    _ensure(path)
+    now = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        cur = conn.execute("UPDATE renter_requests SET status='expired', phone=NULL WHERE status IN ('open','proposed') AND expires_at<=?", (now,))
+        # Close each hidden client belonging to a request that just expired.
+        for row in conn.execute("SELECT id FROM renter_requests WHERE status='expired' AND expires_at<=?", (now,)).fetchall():
+            conn.execute("UPDATE clients SET status='cancelled', updated_at=? WHERE id=?", (_now(), VIRTUAL_CLIENT_PREFIX + row[0]))
+        conn.commit()
+        return cur.rowcount
+
+
+def expire_request(request_id, now=None, path=None):
+    return _finish(request_id, "expired", now=now, path=path)
+
+
+def _finish(request_id, status, now=None, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT status, chosen_broker_id FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not row:
+            return False
+        # Phone is cleared exactly when closing/expiring without a choice.
+        clear = row["chosen_broker_id"] is None
+        conn.execute("UPDATE renter_requests SET status=?, phone=CASE WHEN ? THEN NULL ELSE phone END WHERE id=?",
+                     (status, 1 if clear else 0, request_id))
+        conn.execute("UPDATE clients SET status='cancelled', updated_at=? WHERE id=?",
+                     (_now(), VIRTUAL_CLIENT_PREFIX + request_id))
+        conn.commit()
+        return True
+
+
+def set_phone(request_id, phone, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT status, chosen_broker_id FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not row or row["status"] != "chosen" or row["chosen_broker_id"] is None:
+            raise ValueError("phone_only_after_broker_choice")
+        conn.execute("UPDATE renter_requests SET phone=? WHERE id=?", (phone, request_id))
+        conn.commit()
+
+
+def choose_broker(request_id, broker_id, phone=None, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not row or row["status"] not in ("open", "proposed"):
+            raise ValueError("request_not_selectable")
+        conn.execute("UPDATE renter_requests SET status='chosen', chosen_broker_id=?, phone=NULL WHERE id=?",
+                     (broker_id, request_id))
+        conn.commit()
+    if phone is not None:
+        set_phone(request_id, phone, path=path)
+
+
+def add_match_request(request_id, match_request_id, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT match_request_ids FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not row:
+            raise KeyError(request_id)
+        ids = json.loads(row[0] or "[]")
+        if match_request_id not in ids:
+            ids.append(match_request_id)
+        conn.execute("UPDATE renter_requests SET match_request_ids=?, status=CASE WHEN status='open' THEN 'proposed' ELSE status END WHERE id=?",
+                     (json.dumps(ids), request_id))
+        conn.commit()
+
+
+def create_suggestion_page(request_id, expires_at, path=None):
+    _ensure(path)
+    token = uuid.uuid4().hex
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT INTO renter_suggestion_pages VALUES (?,?,?)", (token, request_id, expires_at))
+        conn.commit()
+    return token
+
+
+def record_shadow_run(request_id, listing_ids_scores, run_at=None, path=None):
+    _ensure(path)
+    run_at = _now() if run_at is None else run_at
+    with closing(connect(path)) as conn:
+        cur = conn.execute("INSERT INTO renter_shadow_runs(request_id,run_at,listing_ids_scores) VALUES (?,?,?)",
+                           (request_id, run_at, json.dumps(listing_ids_scores or [], ensure_ascii=False)))
+        conn.commit()
+        return cur.lastrowid
+
+
+def record_page_event(page_token, kind, listing_id=None, created_at=None, path=None):
+    _ensure(path)
+    if kind not in ("open", "click_listing", "open_photo", "choose_broker"):
+        raise ValueError("invalid_page_event_kind")
+    with closing(connect(path)) as conn:
+        cur = conn.execute("INSERT INTO renter_page_events(page_token,listing_id,kind,created_at) VALUES (?,?,?,?)",
+                           (page_token, listing_id, kind, _now() if created_at is None else created_at))
+        conn.commit()
+        return cur.lastrowid
+
+
+def queue_message(renter_telegram_id, kind, payload=None, request_id=None, path=None):
+    _ensure(path)
+    mid = "rmq:" + uuid.uuid4().hex[:12]
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT INTO renter_message_queue (id,renter_telegram_id,request_id,kind,payload,created_at,sent_at) VALUES (?,?,?,?,?,?,NULL)",
+                     (mid, renter_telegram_id, request_id, kind, json.dumps(payload or {}, ensure_ascii=False), _now()))
+        conn.commit()
+    return mid
+
+
+def fetch_unsent_messages(limit=100, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        rows = conn.execute("SELECT * FROM renter_message_queue WHERE sent_at IS NULL ORDER BY created_at, id LIMIT ?", (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+
+def mark_message_sent(message_id, sent_at=None, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        cur = conn.execute("UPDATE renter_message_queue SET sent_at=? WHERE id=? AND sent_at IS NULL", (_now() if sent_at is None else sent_at, message_id))
+        conn.commit()
+        return cur.rowcount == 1

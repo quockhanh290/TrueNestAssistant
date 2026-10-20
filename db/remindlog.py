@@ -90,5 +90,5 @@ def purge_older_than(days, now_ts, path=None):
 def active_broker_ids(now_ts, days=30, path=None):
     since = now_ts - days * 86400
     with closing(connect(path)) as conn:
-        rows = conn.execute("SELECT user_id FROM brokers b WHERE b.last_seen_at >= ? OR EXISTS (SELECT 1 FROM tg_listings x WHERE x.broker_id = b.user_id AND x.updated_at >= ?) OR EXISTS (SELECT 1 FROM clients x WHERE x.broker_id = b.user_id AND x.updated_at >= ?) OR EXISTS (SELECT 1 FROM viewings x WHERE x.broker_id = b.user_id AND x.updated_at >= ?) OR EXISTS (SELECT 1 FROM deals x WHERE x.broker_id = b.user_id AND x.updated_at >= ?)", (since, since, since, since, since)).fetchall()
+        rows = conn.execute("SELECT user_id FROM brokers b WHERE b.user_id > 0 AND (b.last_seen_at >= ? OR EXISTS (SELECT 1 FROM tg_listings x WHERE x.broker_id = b.user_id AND x.updated_at >= ?) OR EXISTS (SELECT 1 FROM clients x WHERE x.broker_id = b.user_id AND x.updated_at >= ?) OR EXISTS (SELECT 1 FROM viewings x WHERE x.broker_id = b.user_id AND x.updated_at >= ?) OR EXISTS (SELECT 1 FROM deals x WHERE x.broker_id = b.user_id AND x.updated_at >= ?))", (since, since, since, since, since)).fetchall()
         return {row[0] for row in rows}

@@ -458,7 +458,7 @@ def set_broker_phone(broker_id, phone, path=None):
 def list_brokers(path=None):
     """All brokers — for cron scripts that fan out per broker."""
     with closing(connect(path)) as conn:
-        rows = conn.execute("SELECT * FROM brokers").fetchall()
+        rows = conn.execute("SELECT * FROM brokers WHERE user_id > 0").fetchall()
         conn.close()
         return [dict(r) for r in rows]
 
