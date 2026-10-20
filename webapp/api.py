@@ -496,10 +496,18 @@ def create_listing(broker_id, data):
     if not ok:
         return {"error": reason, "reason": reason,
                 "error_vi": photo_rules.REASON_MESSAGES[reason]}, 400
+    profile_phone = db.get_broker_phone(broker_id) or ""
+    required_values = dict(fields)
+    if not required_values.get("primary_phone"):
+        required_values["primary_phone"] = profile_phone
     allowed_fields = set(master_schema.MASTER_SCHEMA) | set(master_schema.FIELD_ALIASES) | {legacy_urls_key, "photo_add_urls"}
     errors = [db.FieldError(key, "unknown_field") for key in sorted(set(fields) - allowed_fields)]
-    errors.extend(db.FieldError(key, "required") for key in ("price_vnd", "district")
-                  if fields.get(key) in (None, ""))
+    errors.extend(
+        db.FieldError(field, "required")
+        for field in listing_rules.REQUIRED_LISTING_FIELDS
+        if field != "photos"
+        if required_values.get(field) in (None, "", [])
+    )
     normalized = {}
     from db.listings import _check_parsed_value
     for key, value in fields.items():
@@ -528,20 +536,17 @@ def create_listing(broker_id, data):
                 429 if refusal["kind"] == "rate_limited" else 403)
     fields = normalized
     if not fields.get("primary_phone"):
-        fields["primary_phone"] = db.get_broker_phone(broker_id) or ""
+        fields["primary_phone"] = profile_phone
+    entries = []
+    for url in photo_add_urls:
+        entries = add_entry(entries, web_url=url)
     result = write_core.submit_listing(
-        broker_id, raw_text="", photos=[], parsed=fields,
+        broker_id, raw_text="", photos=entries, parsed=fields,
         content_hash=utils.content_hash_for_listing(
             [json.dumps(fields, sort_keys=True, ensure_ascii=False)], []),
         source="webapp", duplicate_action=action,
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
     lid = result["listing_id"]
-    # Attach each web upload through the same stable-entry constructor used by
-    # every other writer; no web route writes compatibility arrays.
-    entries = []
-    for url in photo_add_urls:
-        entries = add_entry(entries, web_url=url)
-    db.update_listing(lid, photos=entries)
     listing = db.get_listing(lid)
     score = listing_rules.listing_quality(listing)
     return {"id": lid, "status": listing.get("status"), "quality_score": score,

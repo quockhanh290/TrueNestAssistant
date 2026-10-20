@@ -83,7 +83,7 @@ def test_web_photo_set_uses_shared_limit_and_last_delete_keeps_status(monkeypatc
 def test_web_create_refuses_zero_photo_and_card_uses_photo_badge(monkeypatch, tmp_path):
     _db(monkeypatch, tmp_path)
     body, status = api.create_listing(BROKER, {"fields": {
-        "price_vnd": 8_000_000, "district": "Hải Châu",
+        "price_vnd": 8_000_000, "district": "Hải Châu", "primary_phone": "0905123456",
     }})
 
     assert (status, body["reason"], body["error_vi"]) == (400, "no_photo", photo_rules.REASON_MESSAGES["no_photo"])

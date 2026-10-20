@@ -87,7 +87,7 @@ def test_upload_jpeg_stores_local_and_returns_thumb(monkeypatch, tmp_path):
 
 def test_create_requires_photo_and_edit_can_delete_all(monkeypatch, tmp_path):
     _db(monkeypatch, tmp_path)
-    fields = {"price_vnd": 8_000_000, "district": "Hải Châu"}
+    fields = {"price_vnd": 8_000_000, "district": "Hải Châu", "primary_phone": "0905123456"}
     body, status = api.create_listing(BROKER, {"fields": fields})
     assert (status, body["reason"], body["error_vi"]) == (400, "no_photo", photo_rules.REASON_MESSAGES["no_photo"])
     one = "/media/" + "a" * 32 + ".jpg"

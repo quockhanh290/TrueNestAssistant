@@ -62,6 +62,7 @@
     return scan(res) || scan(res && res.listing);
   }
   var MISSING = { photos: 'ảnh', price_vnd: 'giá', primary_phone: 'số điện thoại', district: 'khu vực', bedrooms: 'số phòng ngủ', bathrooms: 'số phòng tắm', area_m2: 'diện tích', property_type: 'loại nhà', furnishing: 'nội thất', deposit_months: 'tiền cọc', available_from: 'ngày vào ở', building_name: 'tên toà nhà', description: 'mô tả' };
+  // Phone emptiness is validated by the server so its shared error_vi is shown.
   /** Mã trường còn thiếu -> nhãn tiếng Việt; mã lạ thì nói chung, không bao giờ in mã thô. */
   function missingText(list) {
     var out = [], other = false;
@@ -147,7 +148,7 @@
         { name: 'available_from', label: 'Vào ở từ', type: 'date' }
       ] },
       { title: 'Liên hệ chủ nhà', fields: [
-        { name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', optional: true, hint: 'Để trống thì dùng số điện thoại của anh.' }
+        { name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true }
       ] },
       { title: 'Mô tả', fields: [
         { name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }
@@ -199,7 +200,7 @@
         { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
       ] },
       { title: 'Mô tả', fields: [{ name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }] },
-      { title: 'Liên hệ', fields: [{ name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', optional: true, hint: 'Để trống thì dùng số điện thoại của anh.' }] },
+      { title: 'Liên hệ', fields: [{ name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true }] },
       { title: 'Ghi chú riêng', fields: [{ name: 'private_note', label: 'Ghi chú riêng', type: 'textarea', optional: true, rows: 3, hint: 'Chỉ môi giới xem được ghi chú này.' }] }
     ];
   }
@@ -304,7 +305,14 @@
         { title: 'Ảnh', fields: [{ name: 'photos', type: 'photo_picker' }] }
       ].concat(listingSections()),
       values: pre.values || {},
-      load: function () { return loadListingCodes().then(function () { return { values: pre.values || {} }; }); },
+      load: function () {
+        return Promise.all([
+          loadListingCodes(),
+          API.profile().then(function (profile) { return profile; }, function () { return { phone: '' }; })
+        ]).then(function (parts) {
+          return { values: Object.assign({ primary_phone: s(parts[1] && parts[1].phone) }, pre.values || {}) };
+        });
+      },
       mainDisabled: function () { return !picker.newUrls().length || picker.pending(); },
       validate: function () { return picker.newUrls().length ? {} : { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
       afterPaint: function (body, formApi) { picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi); },

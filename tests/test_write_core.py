@@ -284,6 +284,106 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                          self._normalise_messages(current_result["messages"]))
 
 
+_SAME_INPUT_RUNNER = r'''
+import asyncio, json, os
+import db
+from webapp import api
+import feat_intake
+
+class Bot:
+    async def send_message(self, *args, **kwargs): pass
+    async def send_chat_action(self, *args, **kwargs): pass
+class Ctx:
+    def __init__(self): self.user_data = {}; self.bot = Bot()
+class Message:
+    async def reply_text(self, *args, **kwargs): pass
+    async def edit_message_text(self, *args, **kwargs): pass
+class Update:
+    message = Message()
+
+async def main():
+    db.init_db(); web_uid = 771002; bot_uid = 771003
+    for uid, username in ((web_uid, "same-web"), (bot_uid, "same-bot")):
+        db.get_or_create_broker(uid, username, username)
+        if not os.environ.get("SAME_INPUT_NO_PHONE"):
+            db.set_broker_phone(uid, "0905123456")
+    url = "/media/" + "c" * 32 + ".jpg"
+    try:
+        web, status = api.create_listing(web_uid, {"fields": {
+            "price_vnd": 12_000_000, "district": "Sơn Trà",
+            "photo_add_urls": [url]}})
+    except Exception:
+        web, status = {}, 400
+    async def no_sleep(*args, **kwargs): pass
+    feat_intake.asyncio.sleep = no_sleep
+    ctx = Ctx()
+    await feat_intake._process_buffer(bot_uid, {
+        "texts": ["Cho thuê căn 2PN ở Sơn Trà, 12tr/tháng"],
+        "photos": ["same-input-photo"], "chat_id": bot_uid}, ctx)
+    lid = ctx.user_data["confirming"]["listing_id"]
+    ctx.user_data["confirming"]["awaiting_highlights"] = False
+    await feat_intake._finalize_after_confirm(Update(), ctx, bot_uid, lid, bot_uid, False)
+    def values(row):
+        parsed = row["parsed"]
+        return {"price_vnd": parsed.get("price_vnd"),
+                "primary_phone": parsed.get("primary_phone"),
+                "district": parsed.get("district")}
+    web_row = db.get_listing(web["id"]) if web.get("id") else None
+    bot_row = db.get_listing(lid)
+    sendable = {"submitted", "uncertain", "active"}
+    print(json.dumps({
+        "status": status,
+        "web": values(web_row) if web_row else None,
+        "bot": values(bot_row),
+        "web_status": web_row.get("status") if web_row else None,
+        "bot_status": bot_row.get("status"),
+        "web_sendable": bool(web_row and web_row.get("status") in sendable),
+        "bot_sendable": bot_row.get("status") in sendable,
+    }, ensure_ascii=False))
+asyncio.run(main())
+'''
+
+
+class TestSameInputBotWeb(unittest.TestCase):
+    def test_same_input_bot_and_web_save_identical_required_fields(self):
+        """Both paths use the broker profile phone when the input omits it."""
+        root = pathlib.Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(prefix="tn_same_input_") as work:
+            baseline = pathlib.Path(work, "baseline")
+            for rel in ("feat_intake.py", "webapp/api.py"):
+                target = baseline / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(subprocess.check_output(
+                    ["git", "show", "d3bb358:" + rel], cwd=root))
+            runner = pathlib.Path(work, "same_input.py")
+            runner.write_text(_SAME_INPUT_RUNNER, encoding="utf-8")
+            def run(source, name, no_phone=False):
+                env = os.environ.copy()
+                env["BOT_DB_PATH"] = os.path.join(work, name + ".sqlite")
+                env["PYTHONPATH"] = str(source) + os.pathsep + str(root)
+                if no_phone:
+                    env["SAME_INPUT_NO_PHONE"] = "1"
+                return json.loads(subprocess.check_output(
+                    [sys.executable, str(runner)], cwd=root, env=env,
+                    text=True, encoding="utf-8"))
+            result = run(root, "current")
+            old = run(baseline, "baseline")
+            no_phone = run(root, "no_phone", no_phone=True)
+        self.assertEqual(result["status"], 201)
+        self.assertEqual(result["web_status"], "submitted")
+        self.assertEqual(result["bot_status"], "submitted")
+        self.assertEqual(result["web"], result["bot"])
+        self.assertEqual(result["web"], {
+            "price_vnd": 12_000_000.0,
+            "primary_phone": "0905123456",
+            "district": "Sơn Trà",
+        })
+        self.assertEqual((old["web_status"], old["bot_status"]),
+                         ("pending_info", "submitted"))
+        self.assertFalse(no_phone["web_sendable"])
+        self.assertFalse(no_phone["bot_sendable"])
+
+
 
 class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):

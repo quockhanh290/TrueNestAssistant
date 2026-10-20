@@ -243,7 +243,7 @@
     function clientValidate() {
       var errs = {};
       order.forEach(function (n) {
-        var f = fields[n]; if (!f.required) return;
+        var f = fields[n]; if (!f.required || f.serverRequired) return;
         var v = values[n];
         if (f.type === 'listings' ? !v.length : !String(v == null ? '' : v).trim()) errs[n] = f.type === 'client' ? 'Chọn khách' : 'Bắt buộc nhập';
       });

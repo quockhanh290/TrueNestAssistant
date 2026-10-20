@@ -424,7 +424,7 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         self.assertEqual(len(_referral_rows(self.path)), 1)
 
     async def test_web_publish_queues_referral_check_once(self):
-        """Mutation red: a second queue call in the publish path doubles the row."""
+        """Uploaded web photos publish once; a second submit would queue twice."""
         uid = self.broker(phone="0905123456")
         body, status = api.create_listing(uid, {
             "fields": {"price_vnd": 12_000_000, "district": "Sơn Trà",
@@ -433,9 +433,6 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         lid = body["id"]
         # The fixture supplies the web photo URL; the legacy handoff still
         # supplies Telegram photo ids before the shared final submit.
-        self.assertEqual(db.get_listing(lid)["status"], "pending_info")
-        self.assertEqual(_referral_rows(self.path), [])
-        db.update_listing(lid, photo_file_ids=["w1"])
-        result = write_core.submit_listing(uid, lid, source="webapp", duplicate_action="new")
-        self.assertEqual(result["kind"], "submitted")
+        self.assertEqual(db.get_listing(lid)["status"], "submitted")
         self.assertEqual(len(_referral_rows(self.path)), 1)
+        # The web path now submits once; it no longer re-submits after attaching URLs.

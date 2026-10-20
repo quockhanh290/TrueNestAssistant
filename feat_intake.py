@@ -644,7 +644,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
 async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
                                 via_callback):
     """Broker confirmed the summary ([Đúng rồi] button or typed 'đúng rồi'):
-    ask missing critical fields (max 2) or finish the save."""
+    ask every missing critical field or finish the save."""
     confirming = ctx.user_data.pop("confirming", None)
     reply_to = (confirming or {}).get("reply_to_message_id")
     l = db.get_listing(listing_id)
@@ -666,7 +666,7 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
         missing = result["missing_fields"]
         await _say(f"Ok {pn}, em lưu nháp rồi nhé. Còn thiếu chút thông tin:")
         await _ask_missing(chat_id, uid, listing_id, missing[0], ctx,
-                           remaining=missing[1:config.MAX_MISSING_QUESTIONS])
+                           remaining=missing[1:])
     else:
         await _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id,
                                 pn, via_callback, reply_to_message_id=reply_to)
@@ -1711,18 +1711,9 @@ async def _handle_answer(update, ctx, awaiting, text):
         parsed = db.get_listing(listing_id)["parsed"]
         success_message = f"Đã lưu khu vực {district} ✓"
 
-    remaining = [m for m in awaiting["remaining"]]
-    # recompute what's still missing
-    still = []
-    if "price_vnd" not in parsed:
-        still.append("price_vnd")
-    if "primary_phone" not in parsed:
-        still.append("primary_phone")
-    if "district" not in parsed:
-        still.append("district")
-    if listing_rules.listing_photo_count(listing) < 1:
-        still.append("photos")
-    still = [s for s in still if s in remaining][:config.MAX_MISSING_QUESTIONS]
+    # Publication requirements are never truncated.  Any future optional
+    # follow-up prompts can keep their own presentation limit.
+    still = write_core._critical_missing({**listing, "parsed": parsed})
 
     retained = [m for m in listing.get("missing_fields", [])
                 if m not in listing_rules.REQUIRED_LISTING_FIELDS]

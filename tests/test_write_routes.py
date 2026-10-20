@@ -15,13 +15,14 @@ class TestWriteRoutes(HTTPCase):
         body.update(extra)
         return body
 
-    def test_w1_validates_price_uses_phone_and_stays_pending_until_handoff(self):
+    def test_w1_validates_price_uses_phone_and_publishes_uploaded_photo(self):
+        # Web upload now supplies the photo before the shared submit workflow.
         db.get_or_create_broker(A, "a", "A")
         db.set_broker_phone(A, "0901234567")
         status, body = self.req("POST", "/api/listings", self._listing_body())
         self.assertEqual(status, 201, body)
-        self.assertEqual(body["status"], "pending_info")
-        self.assertEqual(body["missing_fields"], ["photos"])
+        self.assertEqual(body["status"], "submitted")
+        self.assertEqual(body["missing_fields"], [])
         row = db.get_listing(body["id"])
         self.assertEqual(row["parsed"]["district"], "Sơn Trà")
         self.assertEqual(row["parsed"]["primary_phone"], "0901234567")
@@ -42,12 +43,13 @@ class TestWriteRoutes(HTTPCase):
 
     def test_w1_duplicate_link_is_owned_and_is_not_published(self):
         ids = self.world()
+        db.set_broker_phone(A, "0901234567")
         status, body = self.req("POST", "/api/listings", self._listing_body(
             duplicate_action="link", duplicate_of=ids[A]["listing"]))
         self.assertEqual(status, 201, body)
         row = db.get_listing(body["id"])
         self.assertEqual((row["duplicate_of"], row["status"]),
-                         (ids[A]["listing"], "pending_info"))
+                         (ids[A]["listing"], "draft"))
         before = snapshot(self.path)
         status, body = self.req("POST", "/api/listings", self._listing_body(
             duplicate_action="link", duplicate_of=ids[A]["listing"]), broker=B)
