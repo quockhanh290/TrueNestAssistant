@@ -66,19 +66,110 @@ def _fold(text):
     return text.replace("đ", "d").strip()
 
 
+def client_criteria(client):
+    """Return every field consumed by the shared matching policy."""
+    client = client or {}
+    return {key: client.get(key) for key in (
+        "id", "broker_id", "budget_min", "budget_max", "bedrooms",
+        "district", "ward", "property_type", "accepted_bedrooms",
+        "accepted_areas", "excluded_areas")}
+
+
+def _bedroom_choices(client):
+    choices = client.get("accepted_bedrooms") or []
+    out = set()
+    for value in choices:
+        if isinstance(value, str) and _fold(value) == "studio":
+            continue
+        number = _number(value)
+        if number is not None:
+            out.add(number)
+    return out
+
+
+def _accepts_bedroom(listing, client):
+    choices = client.get("accepted_bedrooms") or []
+    parsed = listing.get("parsed") or {}
+    if any(isinstance(value, str) and _fold(value) == "studio"
+           for value in choices):
+        if _fold(parsed.get("property_type")) == "studio":
+            return True
+    return _parsed_number(listing, "bedrooms") in _bedroom_choices(client)
+
+
+def _area_matches_any(listing, areas):
+    parsed = listing.get("parsed") or {}
+    for area in areas:
+        if isinstance(area, str) and not area.strip():
+            continue
+        if isinstance(area, dict) and not any(area.values()):
+            continue
+        candidate = area if isinstance(area, dict) else {"district": str(area)}
+        if locations.areas_match(parsed, candidate):
+            return True
+        if not isinstance(area, dict) and locations.areas_match(
+                parsed, {"ward": str(area)}):
+            return True
+    return False
+
+
+def _excluded_area_matches(listing, area):
+    """Excluded current wards are exact; district exclusions stay broad."""
+    parsed = listing.get("parsed") or {}
+    if isinstance(area, dict):
+        if area.get("ward"):
+            if not parsed.get("ward"):
+                return False
+            listing_area = locations.area_levels(parsed.get("district"), parsed.get("ward"))
+            excluded_area = locations.area_levels(None, area["ward"])
+            return bool(excluded_area["ward"] and listing_area["ward"] == excluded_area["ward"])
+        return locations.areas_match(parsed, area)
+    if not isinstance(area, str) or not area.strip():
+        return False
+    name = area.strip()
+    if _fold(name) in {_fold(district) for district in locations.OLD_DISTRICTS}:
+        return locations.areas_match(parsed, {"district": name})
+    excluded_area = locations.area_levels(None, name)
+    if excluded_area["ward"] and not excluded_area["district"]:
+        if not parsed.get("ward"):
+            return False
+        listing_area = locations.area_levels(parsed.get("district"), parsed.get("ward"))
+        return bool(listing_area["ward"] and listing_area["ward"] == excluded_area["ward"])
+    if excluded_area["ward"]:
+        if not parsed.get("ward"):
+            return False
+        listing_area = locations.area_levels(parsed.get("district"), parsed.get("ward"))
+        return bool(listing_area["ward"] and listing_area["ward"] == excluded_area["ward"])
+    return locations.areas_match(parsed, {"district": name})
+
+
 def _passes_hard(listing, client):
     """Exact bedrooms / district / property type, price <= max (if given)."""
     parsed = listing.get("parsed") or {}
     maximum = _number(client.get("budget_max"))
     bedrooms = _number(client.get("bedrooms"))
+    bedroom_choices = _bedroom_choices(client)
+    has_bedroom_choices = bool(bedroom_choices) or any(
+        isinstance(value, str) and _fold(value) == "studio"
+        for value in (client.get("accepted_bedrooms") or []))
     district = (client.get("district") or "").strip()
     property_type = (client.get("property_type") or "").strip()
     price = _parsed_number(listing, "price_vnd")
     if maximum is not None and (price is None or price > maximum):
         return False
-    if bedrooms is not None and _parsed_number(listing, "bedrooms") != bedrooms:
+    listing_bedrooms = _parsed_number(listing, "bedrooms")
+    if has_bedroom_choices and not _accepts_bedroom(listing, client):
         return False
-    if not locations.areas_match(parsed, client):
+    if not has_bedroom_choices and bedrooms is not None and listing_bedrooms != bedrooms:
+        return False
+    accepted_areas = client.get("accepted_areas") or []
+    if accepted_areas:
+        if not _area_matches_any(listing, accepted_areas):
+            return False
+    elif not locations.areas_match(parsed, client):
+        return False
+    if any(_excluded_area_matches(listing, area)
+           for area in (client.get("excluded_areas") or [])):
         return False
     if property_type and (parsed.get("property_type") or "").strip() != property_type:
         return False
@@ -131,7 +222,14 @@ def raw_score(listing, client, *, now=None):
     """Uncapped fit score: the rank key.  ``score`` is this capped at 100."""
     value = 0.0
     bedrooms = _number(client.get("bedrooms"))
-    if bedrooms is None:
+    bedroom_choices = _bedroom_choices(client)
+    has_bedroom_choices = bool(bedroom_choices) or any(
+        isinstance(value, str) and _fold(value) == "studio"
+        for value in (client.get("accepted_bedrooms") or []))
+    if has_bedroom_choices:
+        if _accepts_bedroom(listing, client):
+            value += 40
+    elif bedrooms is None:
         value += 20
     elif _parsed_number(listing, "bedrooms") == bedrooms:
         value += 40
@@ -147,9 +245,13 @@ def raw_score(listing, client, *, now=None):
         elif maximum is None or price <= maximum:
             value += 30
 
+    accepted_areas = client.get("accepted_areas") or []
     district = (client.get("district") or "").strip()
     ward = (client.get("ward") or "").strip()
-    if not district and not ward:
+    if accepted_areas:
+        if _area_matches_any(listing, accepted_areas):
+            value += 20
+    elif not district and not ward:
         value += 10
     elif locations.areas_match(listing.get("parsed") or {}, client):
         value += 20

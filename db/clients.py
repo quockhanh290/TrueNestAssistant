@@ -29,16 +29,23 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
     client_id = "cli:" + uuid.uuid4().hex[:12]
     now = _now()
     r = _typed_requirements(requirements or {})
+    accepted_bedrooms = _json_list(r.get("accepted_bedrooms"))
+    accepted_areas = _json_list(r.get("accepted_areas"))
+    excluded_areas = _json_list(r.get("excluded_areas"))
     with closing(connect(path)) as conn:
         conn.execute(
             "INSERT INTO clients (id, broker_id, name, phone, budget_min,"
-            " budget_max, bedrooms, district, ward, property_type, requirements_raw,"
+            " budget_max, bedrooms, district, ward, property_type,"
+            " accepted_bedrooms, accepted_areas, excluded_areas, requirements_raw,"
             " status, urgency, notes, move_in_date, pets, lease_months, viewed_listings, created_at, updated_at,"
             " last_contact_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, '[]', ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, '[]', ?, ?, ?)",
             (client_id, broker_id, name, phone,
              r.get("min_price"), r.get("max_price"), r.get("bedrooms"),
-             r.get("district"), r.get("ward"), r.get("property_type"), requirements_raw,
+             r.get("district"), r.get("ward"), r.get("property_type"),
+             json.dumps(accepted_bedrooms, ensure_ascii=False),
+             json.dumps(accepted_areas, ensure_ascii=False),
+             json.dumps(excluded_areas, ensure_ascii=False), requirements_raw,
              status, urgency, r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), now, now, now),
         )
         conn.commit()
@@ -46,11 +53,99 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
         return client_id
 
 
+def _json_list(value):
+    if value is None:
+        return []
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (TypeError, ValueError):
+            return []
+    return list(value) if isinstance(value, (list, tuple)) else []
+
+
+def _bedroom_scalar_from_choices(choices):
+    """Keep the legacy single bedroom field consistent with a choice list."""
+    numbers = []
+    for value in choices or ():
+        if isinstance(value, str) and value.strip().lower() == "studio":
+            continue
+        try:
+            number = to_number(value, "bedrooms")
+        except FieldError:
+            continue
+        if number is not None:
+            numbers.append(int(number))
+    return min(numbers) if numbers else None
+
+
+def _validated_choice_lists(fields):
+    """Validate and canonicalize the code-owned multi-choice fields."""
+    out = {}
+    errors = []
+    for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
+        if key not in fields:
+            continue
+        value = fields[key]
+        if value is None:
+            out[key] = []
+            continue
+        if not isinstance(value, (list, tuple)):
+            errors.append(FieldError(key, "not_a_list"))
+            continue
+        clean = []
+        for item in value:
+            if key == "accepted_bedrooms":
+                if isinstance(item, str) and item.strip().lower() == "studio":
+                    clean.append("studio")
+                    continue
+                try:
+                    number = to_number(item, key)
+                except FieldError as exc:
+                    errors.append(exc)
+                    continue
+                if number is None or not number.is_integer() or not 0 <= number <= 10:
+                    errors.append(FieldError(key, "out_of_range"))
+                    continue
+                clean.append(int(number))
+                continue
+            if not isinstance(item, str) or not item.strip():
+                continue
+            try:
+                clean.append(catalog_location(item.strip(), key))
+            except FieldError as exc:
+                errors.append(exc)
+        out[key] = clean
+    if errors:
+        raise combined_field_error(errors)
+    return out
+
+
+def _decode_client(row):
+    d = dict(row)
+    d["viewed_listings"] = _json_list(d.get("viewed_listings"))
+    try:
+        d["sent_listings"] = json.loads(d.get("sent_listings") or "[]")
+    except (ValueError, TypeError):
+        d["sent_listings"] = []
+    try:
+        d["client_choice"] = json.loads(d.get("client_choice") or "")
+    except (ValueError, TypeError):
+        d["client_choice"] = None
+    for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
+        d[key] = _json_list(d.get(key))
+    return d
+
+
 def _typed_requirements(r):
     """min/max price as money ("15tr" -> 15e6), bedrooms as a number.
     FieldError (webapp -> 400) for anything unreadable, e.g. "2PN"."""
     r = dict(r)
     errors = []
+    try:
+        r.update(_validated_choice_lists(r))
+    except FieldError as e:
+        errors.append(e)
     for k, field in (("min_price", "budget_min"), ("max_price", "budget_max")):
         if k in r:
             try:
@@ -65,6 +160,8 @@ def _typed_requirements(r):
                 raise FieldError("bedrooms", "out_of_range")
         except FieldError as e:
             errors.append(e)
+    if "accepted_bedrooms" in r:
+        r["bedrooms"] = _bedroom_scalar_from_choices(r["accepted_bedrooms"])
     if "district" in r:
         try:
             r["district"] = catalog_location(r["district"], "district")
@@ -132,17 +229,7 @@ def get_client(client_id, path=None, broker_id=None):
         conn.close()
         if not row:
             return None
-        d = dict(row)
-        d["viewed_listings"] = json.loads(d["viewed_listings"])
-        try:
-            d["sent_listings"] = json.loads(d.get("sent_listings") or "[]")
-        except (ValueError, TypeError):
-            d["sent_listings"] = []
-        try:
-            d["client_choice"] = json.loads(d.get("client_choice") or "")
-        except (ValueError, TypeError):
-            d["client_choice"] = None
-        return d
+        return _decode_client(row)
 
 
 def list_clients(broker_id, status=None, urgency=None, limit=50, offset=0,
@@ -167,9 +254,7 @@ def list_clients(broker_id, status=None, urgency=None, limit=50, offset=0,
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["viewed_listings"] = json.loads(d["viewed_listings"])
-            out.append(d)
+            out.append(_decode_client(r))
         return out
 
 
@@ -206,9 +291,7 @@ def stale_clients(broker_id, days=3, limit=20, path=None):
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["viewed_listings"] = json.loads(d["viewed_listings"])
-            out.append(d)
+            out.append(_decode_client(r))
         return out
 
 
@@ -227,9 +310,7 @@ def idle_new_clients(broker_id, days=2, limit=20, path=None):
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["viewed_listings"] = json.loads(d["viewed_listings"])
-            out.append(d)
+            out.append(_decode_client(r))
         return out
 
 
@@ -238,9 +319,12 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     requirement columns + requirements_raw."""
     allowed = {"name", "phone", "budget_min", "budget_max", "bedrooms",
                "district", "ward", "property_type", "requirements_raw", "status",
-               "urgency", "notes", "move_in_date", "pets", "lease_months"}
+               "urgency", "notes", "move_in_date", "pets", "lease_months",
+               "accepted_bedrooms", "accepted_areas", "excluded_areas"}
     sets, vals = [], []
-    if "requirements" in fields:
+    requirements_update = "requirements" in fields
+    requirements_input = fields.get("requirements") if requirements_update else None
+    if requirements_update:
         r = fields.pop("requirements") or {}
         fields["budget_min"] = r.get("min_price")
         fields["budget_max"] = r.get("max_price")
@@ -248,6 +332,9 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         fields["district"] = r.get("district")
         fields["ward"] = r.get("ward")
         fields["property_type"] = r.get("property_type")
+        for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
+            if key in r:
+                fields[key] = r[key]
     unknown = set(fields) - allowed - {"requirements"}
     if unknown:
         unknown_errors = [FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -312,14 +399,40 @@ def update_client(client_id, path=None, broker_id=None, **fields):
                 fields["lease_months"] = int(months)
         except FieldError as e:
             errors.append(e)
+    try:
+        fields.update(_validated_choice_lists(fields))
+    except FieldError as e:
+        errors.append(e)
     if "pets" in fields and fields["pets"] not in (None, "") and (not isinstance(fields["pets"], str) or len(fields["pets"]) > 100):
         errors.append(FieldError("pets", "bad_text"))
     if "pets" in fields and fields["pets"] in (None, ""):
         fields["pets"] = None
     if errors:
         raise combined_field_error(errors)
+    current = get_client(client_id, path=path) or {}
+    if "accepted_bedrooms" in fields:
+        fields["bedrooms"] = _bedroom_scalar_from_choices(fields["accepted_bedrooms"])
+    elif "bedrooms" in fields and not requirements_update:
+        # A direct single-value edit replaces the old multi-choice bedroom rule.
+        fields["accepted_bedrooms"] = (
+            [int(fields["bedrooms"])] if fields["bedrooms"] is not None else [])
+    elif requirements_update and "accepted_bedrooms" not in fields:
+        # merge_requirements carries the old scalar value for an untouched edit.
+        # A changed scalar is an intentional replacement; an unchanged scalar
+        # must leave the existing list alone.
+        old = current.get("bedrooms")
+        new = fields.get("bedrooms")
+        if current.get("accepted_bedrooms") and new != old:
+            fields["accepted_bedrooms"] = (
+                [int(new)] if new is not None else [])
+    if "district" in fields and "accepted_areas" not in fields:
+        if fields.get("district") != current.get("district"):
+            fields["accepted_areas"] = (
+                [fields["district"]] if fields.get("district") else [])
+    for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
+        if key in fields:
+            fields[key] = json.dumps(fields[key], ensure_ascii=False)
     if "district" in fields or "ward" in fields:
-        current = get_client(client_id, path=path) or {}
         import locations
         fields.update(locations.area_levels(fields.get("district", current.get("district")),
                                             fields.get("ward", current.get("ward"))))
@@ -507,8 +620,7 @@ def clients_awaiting_choice(broker_id, days=2, limit=20, path=None):
                 continue
             latest = max((s.get("sent_at") or 0) for s in sent)
             if latest <= cutoff:
-                d = dict(r)
-                d["viewed_listings"] = json.loads(d["viewed_listings"])
+                d = _decode_client(r)
                 d["sent_listings"] = sent
                 d["client_choice"] = None
                 out.append(d)
@@ -619,7 +731,5 @@ def followup_clients(broker_id, quiet_days=5, limit=10, path=None):
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["viewed_listings"] = json.loads(d["viewed_listings"])
-            out.append(d)
+            out.append(_decode_client(r))
         return out

@@ -78,6 +78,9 @@ CREATE TABLE IF NOT EXISTS clients (
     district        TEXT,
     ward            TEXT,
     property_type   TEXT,
+    accepted_bedrooms TEXT NOT NULL DEFAULT '[]',
+    accepted_areas TEXT NOT NULL DEFAULT '[]',
+    excluded_areas TEXT NOT NULL DEFAULT '[]',
     requirements_raw TEXT NOT NULL DEFAULT '',
     status          TEXT NOT NULL DEFAULT 'new',
     urgency         TEXT NOT NULL DEFAULT 'normal',
@@ -409,6 +412,9 @@ def _migrate_clients(conn):
     for col, ddl in (("move_in_date", "TEXT"), ("pets", "TEXT"), ("lease_months", "INTEGER")):
         if col not in cols:
             conn.execute(f"ALTER TABLE clients ADD COLUMN {col} {ddl}")
+    for col in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE clients ADD COLUMN {col} TEXT NOT NULL DEFAULT '[]'")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_clients_urgency ON clients(urgency)"
     )
