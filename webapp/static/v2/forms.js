@@ -98,7 +98,8 @@
     var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
     var tag = (f.type === 'chips' || f.type === 'tag_list' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
     lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + req + '</' + tag + '>';
-    var inner = '', options = typeof f.options === 'function' ? f.options() : (f.options || []);
+    var inner = '', options = typeof f.options === 'function' ? f.options() : (f.options || []),
+      suggestions = typeof f.suggestions === 'function' ? f.suggestions() : (f.suggestions || []);
     switch (f.type) {
       case 'chips':
         inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + options.map(function (o) {
@@ -110,7 +111,7 @@
         inner = '<div class="tn-tag-list" data-tag-list="' + f.name + '"><div class="tn-fr__chosen" data-tag-items="' + f.name + '">' + tags.map(function (item) {
           return UI.chip(item, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="Bỏ ' + esc(item) + '"' });
         }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="Thêm mục…" aria-label="Thêm ' + esc(f.label) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '">Thêm</button></div>' +
-          (f.suggestions && f.suggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + f.suggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+          (suggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + suggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
         break;
       case 'select':
         inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + options.map(function (o) {

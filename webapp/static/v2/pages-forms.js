@@ -147,6 +147,10 @@
         { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', options: function () { return codeOptions('pet_policy'); } },
         { name: 'available_from', label: 'Vào ở từ', type: 'date' }
       ] },
+      { title: 'Tiện ích', fields: [
+        { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: amenitySuggestions },
+        { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
+      ] },
       { title: 'Liên hệ chủ nhà', fields: [
         { name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true }
       ] },
@@ -196,7 +200,7 @@
         { name: 'ev_policy', label: 'Xe điện', type: 'chips', options: function () { return codeOptions('ev_policy'); } }
       ] },
       { title: 'Tiện ích và điểm nổi bật', fields: [
-        { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: amenitySuggestions() },
+        { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: amenitySuggestions },
         { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
       ] },
       { title: 'Mô tả', fields: [{ name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }] },
