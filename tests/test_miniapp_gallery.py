@@ -34,7 +34,9 @@ class TestMiniappGallery(unittest.TestCase):
 
     def test_detail_gallery_renders_all_urls_with_live_counter(self):
         urls = ["https://img.example/a.jpg", "https://img.example/b.jpg", "https://img.example/c.jpg"]
-        detail = node_detail({"id": "tg:gallery", "photo_urls": urls,
+        photos = [{"id": "p" + str(i), "web_url": url}
+                  for i, url in enumerate(urls)]
+        detail = node_detail({"id": "tg:gallery", "photos": photos,
                               "description": "Mô tả", "quality_rows": [{"field": "description", "label": "Mô tả chi tiết", "earned": 2, "max": 2, "ok": True, "reason": ""}],
                               "quality_score": 0, "status": "submitted"})["detail"]
         for url in urls:
@@ -45,14 +47,14 @@ class TestMiniappGallery(unittest.TestCase):
         ui = source("ui2.js")
         page = source("pages-listings.js")
         self.assert_red_when_removed(ui, "function listingGallery(")
-        self.assert_red_when_removed(ui, "(l.photo_urls || []).filter")
+        self.assert_red_when_removed(ui, "(l.photos || []).map")
         self.assert_red_when_removed(ui, "photos.map(function (url, i)")
         self.assert_red_when_removed(ui, "tn-gallery__count")
         self.assertIn("bindGalleryCounters(body)", page)
         self.assertIn("count.textContent", page)
         # Card thật chỉ in ảnh đầu, còn gallery chi tiết in đủ mọi URL.
         card = node_card({"id": "tg:card-gallery", "status": "submitted",
-                          "photo_urls": urls, "photo_count": 3})
+                          "photos": photos, "photo_count": 3})
         self.assertIn('src="' + urls[0] + '"', card)
         self.assertNotIn('src="' + urls[1] + '"', card)
         with self.assertRaises(AssertionError):

@@ -123,5 +123,5 @@ def test_today_api_returns_the_shared_today_items(monkeypatch, tmp_path):
 def test_cards_have_no_client_side_availability_fallback_and_use_thumb_fallback():
     ui = open("webapp/static/v2/ui2.js", encoding="utf-8").read()
     assert "listingAvailability" not in ui
-    assert "photo_thumb_urls" in ui
+    assert "firstEntry.thumbnail || first" in ui
     assert "data-full" in ui

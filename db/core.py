@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS tg_listings (
     id             TEXT PRIMARY KEY,
     broker_id      INTEGER NOT NULL REFERENCES brokers(user_id),
     raw_text       TEXT NOT NULL DEFAULT '',
+    photos         TEXT NOT NULL DEFAULT '[]',
     photo_file_ids TEXT NOT NULL DEFAULT '[]',
     parsed         TEXT NOT NULL DEFAULT '{}',
     missing_fields TEXT NOT NULL DEFAULT '[]',
@@ -318,6 +319,7 @@ def init_db(path=None):
         _migrate_deal_edit(conn)
         _migrate_listings_content_hash(conn)
         _migrate_listings_saved_post(conn)
+        _migrate_listings_photos(conn)
         _migrate_listings_photo_urls(conn)
         _migrate_listings_photo_hashes(conn)
         _migrate_listings_photo_phashes(conn)
@@ -639,6 +641,13 @@ def _migrate_listings_photo_urls(conn):
             "ALTER TABLE tg_listings ADD COLUMN photo_urls"
             " TEXT NOT NULL DEFAULT '[]'"
         )
+
+
+def _migrate_listings_photos(conn):
+    """Add the canonical photos column without rewriting historic rows."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "photos" not in cols:
+        conn.execute("ALTER TABLE tg_listings ADD COLUMN photos TEXT NOT NULL DEFAULT '[]'")
 
 
 def _migrate_listings_photo_hashes(conn):

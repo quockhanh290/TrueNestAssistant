@@ -187,6 +187,8 @@
     createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** PUT /api/listing/<id> { fields } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi. */
     updateListing: function (id, fields) { return request('PUT', '/api/listing/' + seg(id), null, { fields: fields }); },
+    /** Xoá đúng một entry ảnh ổn định, không thay thế mảng URL. */
+    deleteListingPhoto: function (id, entryId) { return request('DELETE', '/api/listing/' + seg(id) + '/photo/' + seg(entryId)); },
     uploadPhoto: uploadPhoto,
     /** POST /api/clients (thân phẳng: name, phone, budget_min, budget_max, bedrooms, district, property_type, urgency, requirements_raw, move_in_date, pets, lease_months, duplicate_action?) -> 201 { id, client }
      *  Lỗi: 409 duplicate_client (+error_vi, candidates[{id,name,phone,status,status_vi}]) trừ khi thân có duplicate_action:'new'. */

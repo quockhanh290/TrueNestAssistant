@@ -146,7 +146,7 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # Route parameter kinds that are not owned by the caller (checked by the
 # handler itself). A new kind must be added to one of the two lists, or the
 # ownership matrix test fails.
-UNOWNED_PARAMS = ("feature", "request")
+UNOWNED_PARAMS = ("feature", "request", "entry")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -293,6 +293,9 @@ ROUTES = [
     Route("PUT", "/api/listing/{listing}",
           lambda r: api.update_listing(r.broker, r.p["listing"],
                                        _obj(r.body, "fields"))),
+    Route("DELETE", "/api/listing/{listing}/photo/{entry}",
+          lambda r: api.delete_listing_photo(r.broker, r.p["listing"],
+                                             r.p["entry"])),
     Route("PUT", "/api/listing/{listing}/status",
           lambda r: api.set_status(r.broker, r.p["listing"],
                                    r.body.get("status"))),
@@ -536,6 +539,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self._guarded("POST")
 
+    def do_DELETE(self):
+        self._guarded("DELETE")
+
     def _guarded(self, method):
         """Every request goes through here: one place turns an exception
         into JSON 500 (traceback to the log, never to the client)."""
@@ -588,7 +594,7 @@ class Handler(BaseHTTPRequestHandler):
             params = route.match(method, path)
             if params is None:
                 continue
-            body = self._body() if method in ("PUT", "POST") else {}
+            body = self._body() if method in ("PUT", "POST", "DELETE") else {}
             if route.public:
                 broker_id = None
             else:

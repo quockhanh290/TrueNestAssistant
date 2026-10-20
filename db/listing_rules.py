@@ -111,13 +111,9 @@ def listing_quality(listing):
 
 
 def listing_photo_count(listing):
-    """Count one photo collection when Telegram IDs and public URLs overlap."""
-    listing = listing or {}
-    file_ids = sum(1 for value in listing.get("photo_file_ids") or []
-                   if value is not None and str(value).strip())
-    urls = sum(1 for value in listing.get("photo_urls") or []
-               if value is not None and str(value).strip())
-    return max(file_ids, urls)
+    """Count canonical photo entries through the shared photo boundary."""
+    from listing_photos import photo_count
+    return photo_count(listing or {})
 
 
 def change_listing_status(broker_id, listing_id, new_status, *, source):

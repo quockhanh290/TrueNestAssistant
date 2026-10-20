@@ -13,6 +13,7 @@ import config
 import db
 import db.matching as matching
 import parser as listing_parser
+from listing_photos import photo_count
 from normalize import normalize_phone
 
 from utils import (
@@ -108,8 +109,7 @@ def score_match(lst, c):
     elif not cd:
         score += 10
     # Photos
-    photos = lst.get("photo_file_ids") or []
-    if len(photos) >= 3:
+    if photo_count(lst) >= 3:
         score += 10
     score = min(score, 100)
     # Completeness boost: reward well-filled listings, penalize sparse ones.

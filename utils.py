@@ -727,7 +727,8 @@ def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
     [Bỏ qua, tiếp tục] button instead of the [Đúng rồi]/[Sửa] buttons.
     """
     p = l.get("parsed") or {}
-    photos = l.get("photo_file_ids") or []
+    from listing_photos import photo_count
+    photos = photo_count(l)
     lines = ["Em tóm tắt lại tin này nhé:", ""]
     if forward_source:
         lines.append(f"↗️ (forward từ {forward_source})")
@@ -802,7 +803,7 @@ def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
         has = True
 
     if photos:
-        lines.append(f"📸 Ảnh: {len(photos)} ảnh")
+        lines.append(f"📸 Ảnh: {photos} ảnh")
         has = True
 
     hl = p.get("highlights") or []

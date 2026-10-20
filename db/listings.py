@@ -5,8 +5,10 @@ import json
 from .core import connect, _now
 from . import vntime
 import config
+import photos
 from .refresh import log_refresh_claim
 import uuid
+from listing_photos import add_entry, legacy_columns, list_entries, set_web_url
 
 from .validate import FieldError, to_bool, choice, listing_value
 
@@ -22,6 +24,25 @@ LISTING_STATUSES = ("draft", "pending_info", "submitted", "negotiating",
 # SQL for "last confirmed available" (see core._migrate_listings_confirmed_at).
 # Module-level so every SQL reader uses the same expression.
 CONFIRMED_SQL = "COALESCE(l.confirmed_at, l.updated_at)"
+
+
+def _listing_dict(row):
+    """Decode a row and expose canonical photos plus derived legacy columns."""
+    d = dict(row)
+    raw_photos = d.get("photos") or "[]"
+    try:
+        d["photos"] = list_entries({"photos": raw_photos,
+                                     "photo_file_ids": d.get("photo_file_ids") or "[]",
+                                     "photo_urls": d.get("photo_urls") or "[]"})
+    except (TypeError, ValueError, json.JSONDecodeError):
+        d["photos"] = []
+    d["photo_file_ids"], d["photo_urls"] = legacy_columns(d["photos"])
+    d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
+    d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
+    d["parsed"] = json.loads(d["parsed"])
+    if "missing_fields" in d:
+        d["missing_fields"] = json.loads(d["missing_fields"])
+    return d
 
 
 def confirmed_ts(row):
@@ -47,7 +68,7 @@ def active_listing_count(broker_id, path=None):
         path=path)
 
 
-def create_listing(broker_id, raw_text="", photo_file_ids=None,
+def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
                    parsed=None, missing_fields=None, status="draft",
                    content_hash=None, path=None, lenient=False, changed_by="broker"):
     """Create a listing.
@@ -64,16 +85,21 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None,
     else:
         parsed = _check_parsed_fields(parsed or {})
         dropped = []
+    canonical_photos = (list_entries({"photos": photos}) if photos is not None
+                        else list_entries({"photo_file_ids": photo_file_ids or [], "photo_urls": []}))
+    legacy_file_ids, legacy_urls = legacy_columns(canonical_photos)
     listing_id = "tg:" + uuid.uuid4().hex[:12]
     now = _now()
     with closing(connect(path)) as conn:
         conn.execute(
-            "INSERT INTO tg_listings (id, broker_id, raw_text, photo_file_ids,"
+            "INSERT INTO tg_listings (id, broker_id, raw_text, photos, photo_file_ids, photo_urls,"
             " parsed, missing_fields, status, content_hash, created_at, updated_at,"
             " confirmed_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (listing_id, broker_id, raw_text,
-             json.dumps(photo_file_ids or [], ensure_ascii=False),
+             json.dumps(canonical_photos, ensure_ascii=False),
+             json.dumps(legacy_file_ids, ensure_ascii=False),
+             json.dumps(legacy_urls, ensure_ascii=False),
              json.dumps(parsed or {}, ensure_ascii=False),
              json.dumps(missing_fields or [], ensure_ascii=False),
              status, content_hash, now, now, now),
@@ -107,14 +133,7 @@ def get_listing(listing_id, path=None):
         conn.close()
         if not row:
             return None
-        d = dict(row)
-        d["photo_file_ids"] = json.loads(d["photo_file_ids"])
-        d["photo_urls"] = json.loads(d.get("photo_urls") or "[]")
-        d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
-        d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
-        d["parsed"] = json.loads(d["parsed"])
-        d["missing_fields"] = json.loads(d["missing_fields"])
-        return d
+        return _listing_dict(row)
 
 
 def update_listing(listing_id, path=None, lenient=False, **fields):
@@ -124,12 +143,12 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
     names it dropped.  Strict callers retain the existing ``FieldError``
     contract.
     """
-    allowed = {"raw_text", "photo_file_ids", "photo_urls", "photo_hashes",
+    allowed = {"raw_text", "photos", "photo_file_ids", "photo_urls", "photo_hashes",
                "photo_phashes",
                "parsed", "missing_fields",
                "status", "view_count", "inquiry_count", "duplicate_of",
                "content_hash", "saved_post", "private_note"}
-    json_fields = {"photo_file_ids", "photo_urls", "photo_hashes",
+    json_fields = {"photos", "photo_file_ids", "photo_urls", "photo_hashes",
                    "photo_phashes",
                    "parsed", "missing_fields"}
     unknown = set(fields) - allowed
@@ -150,6 +169,20 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
                 base_missing, dropped)
         else:
             fields["parsed"] = _check_parsed_fields(fields["parsed"] or {})
+    if {"photos", "photo_file_ids", "photo_urls"} & set(fields):
+        existing = get_listing(listing_id, path=path) or {}
+        if "photos" in fields:
+            canonical_photos = list_entries({"photos": fields.pop("photos")})
+        else:
+            # Transitional callers may still submit either old column.  Convert
+            # their complete intended legacy view immediately, then write only
+            # canonical photos plus its two derived compatibility columns.
+            canonical_photos = list_entries({
+                "photo_file_ids": fields.pop("photo_file_ids", existing.get("photo_file_ids", [])),
+                "photo_urls": fields.pop("photo_urls", existing.get("photo_urls", [])),
+            })
+        fields["photos"] = canonical_photos
+        fields["photo_file_ids"], fields["photo_urls"] = legacy_columns(canonical_photos)
     sets, vals = [], []
     for k, v in fields.items():
         if k not in allowed:
@@ -434,13 +467,7 @@ def list_broker_listings(broker_id, limit=5, offset=0, statuses=None, path=None)
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["photo_file_ids"] = json.loads(d["photo_file_ids"])
-            d["photo_urls"] = json.loads(d.get("photo_urls") or "[]")
-            d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
-            d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
-            d["parsed"] = json.loads(d["parsed"])
-            d["missing_fields"] = json.loads(d["missing_fields"])
+            d = _listing_dict(r)
             out.append(d)
         return out
 
@@ -505,16 +532,18 @@ def add_photo_url(listing_id, url, path=None):
 
     Idempotent — won't add duplicates. Returns True if added.
     """
-    if not url:
+    if not url or (isinstance(url, str) and url.strip().startswith(photos.TELEGRAM_KEY_PREFIX)):
         return False
     l = get_listing(listing_id, path=path)
     if not l:
         return False
-    urls = l.get("photo_urls") or []
-    if url in urls:
+    entries = l.get("photos") or []
+    if url in (entry.get("web_url") for entry in entries):
         return False
-    urls.append(url)
-    update_listing(listing_id, path=path, photo_urls=urls)
+    target = next((entry for entry in entries if entry.get("telegram_file_id") and not entry.get("web_url")), None)
+    entries = (set_web_url(entries, target["id"], url) if target
+               else add_entry(entries, web_url=url))
+    update_listing(listing_id, path=path, photos=entries)
     return True
 
 
@@ -637,13 +666,7 @@ def list_broker_listings_with_posts(broker_id, limit=5, offset=0,
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["photo_file_ids"] = json.loads(d["photo_file_ids"])
-            d["photo_urls"] = json.loads(d.get("photo_urls") or "[]")
-            d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
-            d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
-            d["parsed"] = json.loads(d["parsed"])
-            d["missing_fields"] = json.loads(d["missing_fields"])
+            d = _listing_dict(r)
             out.append(d)
         return out
 
@@ -750,13 +773,7 @@ def search_listings(broker_id, filters, limit=50, offset=0, path=None):
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["photo_file_ids"] = json.loads(d["photo_file_ids"])
-            d["photo_urls"] = json.loads(d.get("photo_urls") or "[]")
-            d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
-            d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
-            d["parsed"] = json.loads(d["parsed"])
-            d["missing_fields"] = json.loads(d["missing_fields"])
+            d = _listing_dict(r)
             out.append(d)
         return out
 
@@ -840,12 +857,7 @@ def stale_listings(older_than_days=7, statuses=("submitted",), path=None, *, now
         conn.close()
         out = []
         for r in rows:
-            d = dict(r)
-            d["photo_file_ids"] = json.loads(d["photo_file_ids"])
-            d["photo_urls"] = json.loads(d.get("photo_urls") or "[]")
-            d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
-            d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
-            d["parsed"] = json.loads(d["parsed"])
+            d = _listing_dict(r)
             out.append(d)
         return out
 
@@ -908,13 +920,8 @@ def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
             if br is None and not price:
                 continue
 
-            d = dict(r)
-            d["photo_file_ids"] = json.loads(d["photo_file_ids"])
-            d["photo_urls"] = json.loads(d.get("photo_urls") or "[]")
-            d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
-            d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
+            d = _listing_dict(r)
             d["parsed"] = op
-            d["missing_fields"] = json.loads(d["missing_fields"])
             out.append(d)
         out.sort(key=lambda x: x["created_at"], reverse=True)
         return out
@@ -943,13 +950,7 @@ def find_exact_duplicate_by_hash(broker_id, content_hash, exclude_id=None,
         for r in rows:
             if exclude_id and r["id"] == exclude_id:
                 continue
-            d = dict(r)
-            d["photo_file_ids"] = json.loads(d["photo_file_ids"])
-            d["photo_urls"] = json.loads(d.get("photo_urls") or "[]")
-            d["photo_hashes"] = json.loads(d.get("photo_hashes") or "{}")
-            d["photo_phashes"] = json.loads(d.get("photo_phashes") or "{}")
-            d["parsed"] = json.loads(d["parsed"])
-            d["missing_fields"] = json.loads(d["missing_fields"])
+            d = _listing_dict(r)
             return d
         return None
 

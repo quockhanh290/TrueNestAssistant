@@ -209,18 +209,12 @@ class TestWriteFlowEquivalence(unittest.TestCase):
 
     @staticmethod
     def _normalise_tables(tables):
-        """Keep all ID columns, replacing IDs by order of first appearance."""
-        ids = {}
+        """Normalise only canonical photo-entry IDs for flow comparison."""
 
-        def normalise_id(value):
-            if value is None:
-                return None
-            if isinstance(value, list):
-                return [normalise_id(item) for item in value]
-            key = str(value)
-            if key not in ids:
-                ids[key] = f"<id:{len(ids) + 1}>"
-            return ids[key]
+        def normalise_photos(value):
+            entries = json.loads(value) if isinstance(value, str) else value
+            return [dict(entry, id=f"<photo-entry:{index}>")
+                    for index, entry in enumerate(entries, start=1)]
 
         result = {}
         for table in TestWriteFlowEquivalence.tables:
@@ -232,8 +226,8 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                         row[key] = value is not None
                     elif key.endswith("_at") or key in {"created", "updated"}:
                         continue
-                    elif key == "id" or key.endswith("_id") or key.endswith("_ids"):
-                        row[key] = normalise_id(value)
+                    elif key == "photos":
+                        row[key] = normalise_photos(value)
                     else:
                         row[key] = value
                 rows.append(row)
@@ -242,6 +236,14 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                 [{key: row.get(key, "<absent>") for key in all_keys} for row in rows],
                 key=lambda row: json.dumps(row, ensure_ascii=False, sort_keys=True))
         return result
+
+    def _assert_photo_entry_ids(self, tables):
+        for listing in tables["tg_listings"]:
+            entries = json.loads(listing["photos"])
+            ids = [entry.get("id") for entry in entries]
+            self.assertTrue(all(isinstance(entry_id, str) and entry_id for entry_id in ids),
+                            listing["id"])
+            self.assertEqual(len(ids), len(set(ids)), listing["id"])
 
     def _run_flow(self, source, db_path, cwd, fallback_source=None):
         runner = os.path.join(cwd, "flow_runner.py")
@@ -274,6 +276,8 @@ class TestWriteFlowEquivalence(unittest.TestCase):
         for table in self.tables:
             self.assertTrue(head_result["tables"][table], table)
             self.assertTrue(current_result["tables"][table], table)
+        self._assert_photo_entry_ids(head_result["tables"])
+        self._assert_photo_entry_ids(current_result["tables"])
         self.assertEqual(self._normalise_tables(head_result["tables"]),
                          self._normalise_tables(current_result["tables"]))
         self.assertEqual(self._normalise_messages(head_result["messages"]),

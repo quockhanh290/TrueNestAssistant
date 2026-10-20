@@ -220,16 +220,16 @@
     return edit ? { fields: out } : { fields: out };
   }
 
-  /* Uploads stay detached until the form is saved, so a new listing can get
-   * its required photo before it has an id.  Only public URLs ever reach the
-   * listing write API. */
-  function photoPicker(initial, changed) {
-    var items = (initial || []).map(function (url) { return { url: url, thumb: url, state: 'done' }; });
+  /* Uploads stay detached until save for a new listing.  Existing entries
+   * retain their server identity, so removal can delete exactly one entry. */
+  function photoPicker(initial, changed, deletePersisted) {
+    var baseline = (initial || []).slice();
+    var items = (initial || []).map(function (entry) { return { id: entry.id, url: entry.web_url, thumb: entry.thumbnail || entry.web_url, state: 'done', placeholder: !entry.web_url }; });
     var busy = 0, apiRef = null;
     /* The picker is rendered after Forms.create; refresh the active router
      * chrome directly so its bottom Lưu button follows asynchronous uploads. */
     function notify() { if (changed) changed(); App.refreshChrome(); }
-    function urls() { return items.filter(function (x) { return x.state === 'done'; }).map(function (x) { return x.url; }); }
+    function newUrls() { return items.filter(function (x) { return x.state === 'done' && !x.id && x.url; }).map(function (x) { return x.url; }); }
     function pending() { return busy > 0; }
     function render(host) {
       var n = items.length;
@@ -243,7 +243,7 @@
         (reason ? '<p class="tn-photo-picker__reason" role="status">' + esc(reason) + '</p>' : '') +
         '<div class="tn-photo-picker__grid">' + items.map(function (x, i) {
           var preview = x.preview || x.thumb || x.url || '';
-          return '<div class="tn-photo-picker__item"><img src="' + esc(preview) + '" alt="Ảnh căn ' + (i + 1) + '">' +
+          return '<div class="tn-photo-picker__item">' + (preview ? '<img src="' + esc(preview) + '" alt="Ảnh căn ' + (i + 1) + '">' : '<span class="tn-photo-picker__placeholder">Ảnh Telegram chưa có URL web</span>') +
             (x.state === 'uploading' ? '<span class="tn-photo-picker__progress">Đang tải…</span>' : '') +
             (x.state === 'error' ? '<span class="tn-photo-picker__error">' + esc(x.error || 'Tải ảnh thất bại') + '</span><button type="button" data-photo-retry="' + i + '">Thử lại</button>' : '') +
             '<button type="button" data-photo-remove="' + i + '" aria-label="Xoá ảnh ' + (i + 1) + '">×</button></div>';
@@ -283,8 +283,17 @@
       });
       render(host); notify();
     }
-    function remove(i) { var x = items.splice(i, 1)[0]; if (x && x.preview && window.URL) URL.revokeObjectURL(x.preview); notify(); }
-    return { urls: urls, pending: pending, bind: function (host, api) { apiRef = api; render(host); }, changed: function () { return JSON.stringify(urls()) !== JSON.stringify(initial || []); } };
+    function remove(i) {
+      var x = items.splice(i, 1)[0];
+      if (x && x.preview && window.URL) URL.revokeObjectURL(x.preview);
+      if (x && x.id && deletePersisted) {
+        deletePersisted(x.id).then(function () {
+          baseline = baseline.filter(function (entry) { return entry.id !== x.id; }); notify();
+        }, function () { items.splice(i, 0, x); notify(); });
+      }
+      notify();
+    }
+    return { newUrls: newUrls, pending: pending, bind: function (host, api) { apiRef = api; render(host); }, changed: function () { return JSON.stringify(items.map(function (x) { return x.id || x.url; })) !== JSON.stringify(baseline.map(function (x) { return x.id; })); } };
   }
 
   App.route('/listings/new', 'Thêm căn', function (ctx) {
@@ -296,10 +305,10 @@
       ].concat(listingSections()),
       values: pre.values || {},
       load: function () { return loadListingCodes().then(function () { return { values: pre.values || {} }; }); },
-      mainDisabled: function () { return !picker.urls().length || picker.pending(); },
-      validate: function () { return picker.urls().length ? {} : { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
+      mainDisabled: function () { return !picker.newUrls().length || picker.pending(); },
+      validate: function () { return picker.newUrls().length ? {} : { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
       afterPaint: function (body, formApi) { picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi); },
-      build: function (values) { var b = listingBody(values, null, false); b.fields.photo_urls = picker.urls(); return b; },
+      build: function (values) { var b = listingBody(values, null, false); b.fields.photo_add_urls = picker.newUrls(); return b; },
       send: function (body, key) { return API.createListing(body, key); },
       renderDone: function (res) {
         var link = botLink(res), missing = res.missing_fields || [], score = Math.round(Number(res.quality_score) || 0);
@@ -338,7 +347,7 @@
       load: function () {
         return loadListingCodes().then(function () { return API.listing(id); }).then(function (d) {
           original = d;
-          picker = photoPicker(d.photo_urls || [], function () {});
+          picker = photoPicker(d.photos || [], function () {}, function (entryId) { return API.deleteListingPhoto(id, entryId); });
           return {
             sub: UI.listingTitle(d),
             values: {
@@ -350,7 +359,7 @@
           };
         });
       },
-      build: function (values, changed) { var b = listingBody(values, changed, true); if (picker.changed()) b.fields.photo_urls = picker.urls(); return b; },
+      build: function (values, changed) { var b = listingBody(values, changed, true); if (picker.newUrls().length) b.fields.photo_add_urls = picker.newUrls(); return b; },
       send: function (body) { return API.updateListing(id, body.fields); },
       renderDone: function (res) {
         var n = (res.updated || []).length;

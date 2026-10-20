@@ -180,7 +180,7 @@
   var LANG_TAG = { vi: 'VI', en: 'EN', ko: 'KO', zh: 'ZH', ru: 'RU' };
   function postCard(p) {
     var path = '/listings/' + encodeURIComponent(p.listing_id), langs = p.langs || [];
-    var photo = UI.listingPhoto({ id: p.listing_id, photo_urls: p.cover ? [p.cover] : [], photo_count: 0 }, 'tn-ph', UI.listingStatus({ status: p.status, confirmed_at: p.confirmed_at }), true);
+    var photo = UI.listingPhoto({ id: p.listing_id, photos: p.cover ? [{ id: 'cover', web_url: p.cover, thumbnail: p.cover }] : [], photo_count: 0 }, 'tn-ph', UI.listingStatus({ status: p.status, confirmed_at: p.confirmed_at }), true);
     var price = UI.fmtPrice(p.price_vnd) || clean(p.price);
     var tags = langs.length ? '<span class="tn-pp__langs">' + langs.map(function (l, i) { return '<span class="tn-tg' + (i === 0 ? ' tn-tg--hl' : '') + '">' + esc(LANG_TAG[l] || String(l).toUpperCase()) + '</span>'; }).join('') + '</span>'
       : '<span class="tn-pp__langs"><span class="tn-tg tn-tg--warn">Chưa có bài</span></span>';

@@ -19,6 +19,7 @@ import feat_premium
 import write_core
 import parser as listing_parser
 import photo_rules
+import listing_photos
 from amenities import AMENITY_LABELS
 from normalize import normalize_phone
 
@@ -235,8 +236,10 @@ async def stray_confirm_yes(update, ctx):
     if not accepted:
         await q.edit_message_text(photo_rules.REASON_MESSAGES[refused])
         return
-    photos = (listing.get("photo_file_ids") or []) + [file_id]
-    db.update_listing(listing_id, photo_file_ids=photos)
+    entries = listing_photos.add_entry(listing_photos.list_entries(listing),
+                                       telegram_file_id=file_id)
+    db.update_listing(listing_id, photos=entries)
+    photos = entries
     await q.edit_message_text(
         f"Đã thêm ảnh vào tin rồi anh ✓ 📸 (tổng {len(photos)} ảnh)")
 
@@ -371,8 +374,11 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     # create as DRAFT — the broker must confirm the full summary first
     chash = content_hash_for_listing(buf["texts"], photos)
     source_fields = dict(result["fields"])
+    entries = []
+    for file_id in photos:
+        entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
     listing_id, dropped = db.create_listing(
-        uid, raw_text=raw, photo_file_ids=photos,
+        uid, raw_text=raw, photos=entries,
         parsed=result["fields"], missing_fields=result["missing"],
         status="draft", content_hash=chash,
         lenient=True,
@@ -589,11 +595,16 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     # broker's other listings trigger a suggestion (never auto-merge).
     try:
         import photos as _photos  # lazy: avoid cycle
-        _fids = list(l.get("photo_file_ids") or [])
+        _entries = listing_photos.list_entries(l)
+        _fids = [entry["telegram_file_id"] for entry in _entries
+                 if entry.get("telegram_file_id")]
+        _entry_ids = [entry["id"] for entry in _entries
+                      if entry.get("telegram_file_id")]
         _token = getattr(config, "BOT_TOKEN", "")
         if _fids and _token:
             asyncio.create_task(_upload_photos_and_check_dups(
-                _photos, listing_id, _fids, _token, chat_id, uid, ctx, pn))
+                _photos, listing_id, _fids, _token, chat_id, uid, ctx, pn,
+                entry_ids=_entry_ids))
     except Exception:
         log.warning("R2 photo upload task failed to start for %s",
                     listing_id, exc_info=True)
@@ -871,11 +882,12 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
-                                        token, chat_id, uid, ctx, pn):
+                                        token, chat_id, uid, ctx, pn,
+                                        entry_ids=None):
     """Background task: upload photos to R2, store hashes, suggest dups.
 
     1. Uploads each photo (url + dhash + phash). Only a real public URL goes
-       into photo_urls (db.add_photo_url); the hashes are always stored via
+       onto its matching canonical entry; the hashes are always stored via
        db.add_photo_hash under the storage key (the URL, or
        ``telegram:<file_id>`` when nothing was uploaded).
     2. For each hashed photo, finds near-duplicate images in the broker's
@@ -885,11 +897,35 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
     """
     from photos import is_public_photo_url  # lazy: avoid cycle
 
+    if entry_ids is None:
+        entries = listing_photos.list_entries(db.get_listing(listing_id))
+        entry_ids = []
+        used_ids = set()
+        for file_id in file_ids or []:
+            existing = next((entry for entry in entries
+                             if entry.get("telegram_file_id") == file_id
+                             and entry["id"] not in used_ids), None)
+            if existing is None:
+                entries = listing_photos.add_entry(entries,
+                                                   telegram_file_id=file_id)
+                existing = entries[-1]
+            entry_ids.append(existing["id"])
+            used_ids.add(existing["id"])
+        if entries:
+            db.update_listing(listing_id, photos=entries)
+    entry_ids = list(entry_ids)
+    callback_index = 0
+
     def _store(lid, key, dhash, phash):
-        # photo_urls feeds <img src> in the mini app and the public share
-        # page: a telegram:<file_id> key there is a broken image.
+        nonlocal callback_index
+        entry_id = entry_ids[callback_index] if callback_index < len(entry_ids) else None
+        callback_index += 1
         if is_public_photo_url(key):
-            db.add_photo_url(lid, key)
+            listing = db.get_listing(lid)
+            if listing and entry_id:
+                entries = listing_photos.set_web_url(
+                    listing_photos.list_entries(listing), entry_id, key)
+                db.update_listing(lid, photos=entries)
         db.add_photo_hash(lid, key, dhash, phash)
 
     # Notify: photos are uploading (instead of silence)
@@ -1196,7 +1232,8 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
     if not accepted:
         await update.message.reply_text(photo_rules.REASON_MESSAGES[refused])
         return
-    photos = l["photo_file_ids"] + [file_id]
+    photos = listing_photos.add_entry(listing_photos.list_entries(l),
+                                      telegram_file_id=file_id)
     raw = l["raw_text"] or ""
     if caption:
         raw = (raw + "\n" + caption).strip()
@@ -1218,7 +1255,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
                     errors.append(error)
     else:
         errors = []
-    db.update_listing(listing_id, photo_file_ids=photos, raw_text=raw)
+    db.update_listing(listing_id, photos=photos, raw_text=raw)
     l = db.get_listing(listing_id)
     pn = get_pronoun(uid)
     t, kb = _confirm_summary(l, pn, confirming.get("phone_note", ""),
@@ -1349,11 +1386,11 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     if result["kind"] == "not_found":
         ctx.user_data.pop("awaiting", None)
         return
-    photos = db.get_listing(listing_id)["photo_file_ids"]
+    photos = listing_photos.list_entries(db.get_listing(listing_id))
     raw = listing["raw_text"]
     if caption:
         raw = (raw + "\n" + caption).strip()
-    db.update_listing(listing_id, photo_file_ids=photos, raw_text=raw)
+    db.update_listing(listing_id, raw_text=raw)
 
     still = result.get("missing_fields", [])
     await natural_delay(update)
@@ -1386,9 +1423,12 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
             import photos as _photos
             token = getattr(config, "BOT_TOKEN", "")
             if token:
+                upload_entries = listing_photos.list_entries(
+                    db.get_listing(listing_id))[-len(file_ids):]
                 asyncio.create_task(_upload_photos_and_check_dups(
                     _photos, listing_id, list(file_ids), token, chat_id, uid, ctx,
-                    get_pronoun(uid)))
+                    get_pronoun(uid),
+                    entry_ids=[entry["id"] for entry in upload_entries]))
         except Exception:
             log.warning("R2 photo upload task failed to start for %s", listing_id,
                         exc_info=True)

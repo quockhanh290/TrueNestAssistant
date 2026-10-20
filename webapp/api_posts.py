@@ -8,6 +8,7 @@ answers the whole screen: no per-listing lookups.
 import db
 import db.listing_rules as listing_rules
 import photos
+from listing_photos import list_entries, web_url
 import schema as master_schema
 
 import api
@@ -22,7 +23,8 @@ def _langs(posts):
 
 
 def _cover(row):
-    for url in row.get("photo_urls") or []:
+    for entry in list_entries(row):
+        url = web_url(entry)
         if photos.is_public_photo_url(url):
             return url
     return None

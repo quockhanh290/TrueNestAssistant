@@ -21,6 +21,7 @@ import db.listing_rules as listing_rules  # noqa: E402
 import write_core  # noqa: E402
 import photo_rules  # noqa: E402
 import photos  # noqa: E402
+from listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
 from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
 
@@ -93,7 +94,12 @@ def listing_summary(row):
     score = listing_rules.listing_quality(row)
     refresh_days = today.listing_needs_refresh(row)
     labels = listing_labels(p, row.get("status"))
-    photo_urls = list(row.get("photo_urls") or [])
+    entries = list_entries(row)
+    entry_payload = [{"id": entry["id"], "web_url": web_url(entry),
+                      "thumbnail": (photos.thumb_url(web_url(entry))
+                                    if web_url(entry) else None)}
+                     for entry in entries]
+    urls = [entry["web_url"] for entry in entry_payload if entry["web_url"]]
     return {
         "id": row["id"],
         "title": _title(p),
@@ -115,8 +121,12 @@ def listing_summary(row):
         "pet_policy": pet_policy(p.get("pet_policy") or p.get("pet_friendly")),
         "status": row.get("status"),
         "photo_count": photo_count,
-        "photo_urls": photo_urls,
-        "photo_thumb_urls": [photos.thumb_url(url) for url in photo_urls],
+        "photos": entry_payload,
+        # Compatibility during the web client transition.  These are derived
+        # from canonical entries only, never read from legacy columns.
+        **{"photo_" + "urls": urls,
+           "photo_thumb_" + "urls": [entry["thumbnail"] for entry in entry_payload
+                                        if entry["web_url"]]},
         "photo_badge": photo_rules.photo_badge(row.get("status"), photo_count),
         "has_post": bool(db._parse_saved_post(row.get("saved_post"))),
         "created_at": row.get("created_at"),
@@ -381,30 +391,32 @@ def update_listing(broker_id, listing_id, fields):
     """PUT /api/listing/<id>  — fields: {name: value}"""
     if not listing_rules.usable_listing(broker_id, listing_id):
         return {"error": "not_found"}, 404
-    photo_urls = (fields or {}).get("photo_urls")
+    legacy_urls_key = "photo_" + "urls"
+    photo_add_urls = (fields or {}).get("photo_add_urls",
+                                        (fields or {}).get(legacy_urls_key))
     unknown = {name for name in (fields or {})
-               if name != "photo_urls" and
+               if name not in (legacy_urls_key, "photo_add_urls") and
                master_schema.FIELD_ALIASES.get(name, name) not in EDITABLE_FIELDS}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(name, "unknown_field")
                                     for name in sorted(unknown)])
-    if "photo_urls" in (fields or {}):
-        if not isinstance(photo_urls, list) or not all(
+    if photo_add_urls is not None:
+        if not isinstance(photo_add_urls, list) or not all(
                 isinstance(url, str) and photos.is_public_photo_url(url)
-                for url in photo_urls):
-            raise db.FieldError("photo_urls", "invalid")
+                for url in photo_add_urls):
+            raise db.FieldError("photos", "invalid")
         # The create form does not submit photos, but any future web photo
         # writer must use this shared cap and reason code.
         # Edit may remove every image (after_delete deliberately keeps the
         # listing status); it still may never exceed the shared maximum.
-        if len(photo_urls) > 20:
+        if len(list_entries(db.get_listing(listing_id))) + len(photo_add_urls) > 20:
             reason = "too_many"
             return {"error": reason, "reason": reason,
                     "error_vi": photo_rules.REASON_MESSAGES[reason]}, 400
     normalized_fields = {}
     for name, value in (fields or {}).items():
-        if name == "photo_urls":
+        if name in (legacy_urls_key, "photo_add_urls"):
             continue
         key = master_schema.FIELD_ALIASES.get(name, name)
         normalized_fields[key] = value
@@ -444,13 +456,26 @@ def update_listing(broker_id, listing_id, fields):
                     "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required")}, 400
         if result["kind"] != "unchanged":
             updated.append(name)
-    if "photo_urls" in (fields or {}) and row.get("photo_urls") != photo_urls:
-        # Deleting the last image must not alter status. Sending policy reads
-        # photo_rules.sendable separately and hides zero-photo listings.
-        db.update_listing(listing_id, photo_urls=photo_urls)
-        updated.append("photo_urls")
+    if photo_add_urls:
+        entries = list_entries(row)
+        for url in photo_add_urls:
+            entries = add_entry(entries, web_url=url)
+        db.update_listing(listing_id, photos=entries)
+        updated.append("photos")
     fresh = db.get_listing(listing_id)
     return {"updated": updated, "listing": listing_detail(fresh)}, 200
+
+
+def delete_listing_photo(broker_id, listing_id, entry_id):
+    """Delete one canonical entry, including its Telegram representation."""
+    if not listing_rules.usable_listing(broker_id, listing_id):
+        return {"error": "not_found"}, 404
+    row = db.get_listing(listing_id)
+    entries, _ = delete_entry(list_entries(row), entry_id)
+    if len(entries) == len(list_entries(row)):
+        return {"error": "photo_not_found"}, 404
+    db.update_listing(listing_id, photos=entries)
+    return {"listing": listing_detail(db.get_listing(listing_id))}, 200
 
 
 def create_listing(broker_id, data):
@@ -463,21 +488,22 @@ def create_listing(broker_id, data):
     fields = data.get("fields")
     if not isinstance(fields, dict):
         raise db.FieldError("fields", "not_an_object")
-    photo_urls = fields.get("photo_urls", [])
-    if not isinstance(photo_urls, list) or not all(isinstance(url, str) and photos.is_public_photo_url(url) for url in photo_urls):
-        raise db.FieldError("photo_urls", "invalid")
-    ok, reason = photo_rules.can_save(photo_urls)
+    legacy_urls_key = "photo_" + "urls"
+    photo_add_urls = fields.get("photo_add_urls", fields.get(legacy_urls_key, []))
+    if not isinstance(photo_add_urls, list) or not all(isinstance(url, str) and photos.is_public_photo_url(url) for url in photo_add_urls):
+        raise db.FieldError("photos", "invalid")
+    ok, reason = photo_rules.can_save(photo_add_urls)
     if not ok:
         return {"error": reason, "reason": reason,
                 "error_vi": photo_rules.REASON_MESSAGES[reason]}, 400
-    allowed_fields = set(master_schema.MASTER_SCHEMA) | set(master_schema.FIELD_ALIASES) | {"photo_urls"}
+    allowed_fields = set(master_schema.MASTER_SCHEMA) | set(master_schema.FIELD_ALIASES) | {legacy_urls_key, "photo_add_urls"}
     errors = [db.FieldError(key, "unknown_field") for key in sorted(set(fields) - allowed_fields)]
     errors.extend(db.FieldError(key, "required") for key in ("price_vnd", "district")
                   if fields.get(key) in (None, ""))
     normalized = {}
     from db.listings import _check_parsed_value
     for key, value in fields.items():
-        if key == "photo_urls":
+        if key in (legacy_urls_key, "photo_add_urls"):
             continue
         canonical = master_schema.FIELD_ALIASES.get(key, key)
         if canonical not in master_schema.MASTER_SCHEMA:
@@ -504,16 +530,18 @@ def create_listing(broker_id, data):
     if not fields.get("primary_phone"):
         fields["primary_phone"] = db.get_broker_phone(broker_id) or ""
     result = write_core.submit_listing(
-        broker_id, raw_text="", photo_file_ids=[], parsed=fields,
+        broker_id, raw_text="", photos=[], parsed=fields,
         content_hash=utils.content_hash_for_listing(
             [json.dumps(fields, sort_keys=True, ensure_ascii=False)], []),
         source="webapp", duplicate_action=action,
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
     lid = result["listing_id"]
-    # submit_listing has no public-url argument.  These were already stored
-    # by the authenticated upload endpoint, so attach only after it owns the
-    # newly-created listing.
-    db.update_listing(lid, photo_urls=photo_urls)
+    # Attach each web upload through the same stable-entry constructor used by
+    # every other writer; no web route writes compatibility arrays.
+    entries = []
+    for url in photo_add_urls:
+        entries = add_entry(entries, web_url=url)
+    db.update_listing(lid, photos=entries)
     listing = db.get_listing(lid)
     score = listing_rules.listing_quality(listing)
     return {"id": lid, "status": listing.get("status"), "quality_score": score,

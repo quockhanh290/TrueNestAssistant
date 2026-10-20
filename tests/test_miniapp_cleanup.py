@@ -221,7 +221,8 @@ class TestClientScreens(unittest.TestCase):
         lists = sources["pages-lists.js"]
         self.assertIn("API.cancelClient(id, cancelKey)", lists)
         self.assertLess(lists.index("PF.confirm('Huỷ khách này?"), lists.index("API.cancelClient("))
-        self.assertNotIn("'DELETE'", api2)   # no hard delete anywhere
+        # Ảnh dùng DELETE theo entry ổn định; hủy khách vẫn không được xóa cứng.
+        self.assertNotIn("'DELETE'", m.group(0))
 
         # Red-before proof: a cancel call without the key header is caught.
         broken = api2.replace("null, {}, { 'Idempotency-Key': key || newKey() }); },\n    /** POST /api/viewings", "null, {}); },\n    /** POST /api/viewings", 1)

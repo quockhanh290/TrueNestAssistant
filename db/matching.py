@@ -100,12 +100,10 @@ def is_sendable(listing):
     # ``photo_rules`` asks this function about a status-only mapping.  Keep
     # that primitive non-recursive while all real listing rows use its shared
     # photo count rule.
-    if not any(key in listing for key in ("photo_file_ids", "photo_urls")):
+    if set(listing).issubset({"status"}):
         return status_ok
-    # Import lazily: photo_rules delegates status semantics back to this
-    # status-only branch, while this row-aware branch owns no duplicate rule.
-    from photo_rules import photo_count, sendable
-    return sendable(listing.get("status"), photo_count(listing))
+    from listing_photos import photo_count
+    return status_ok and photo_count(listing) > 0
 
 
 def warning_label(listing):

@@ -416,7 +416,7 @@
   }
   /** Khối ảnh: cls 'tn-ph' (thẻ) hoặc 'tn-hero' (chi tiết). */
   function listingPhoto(l, cls, st, noBadge) {
-    var first = (l.photo_urls || [])[0] || '', thumb = (l.photo_thumb_urls || [])[0] || first, photos = Number(l.photo_count) || 0;
+    var entries = Array.isArray(l.photos) ? l.photos : [], firstEntry = entries.filter(function (entry) { return entry && entry.web_url; })[0] || {}, first = firstEntry.web_url || '', thumb = firstEntry.thumbnail || first, photos = Number(l.photo_count) || entries.length;
     var score = Math.round(Number(l.quality_score) || 0);
     var qualityKey = score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
     var empty = !first && !photos;
@@ -428,7 +428,7 @@
   }
 
   function listingGallery(l, cls, st, noBadge) {
-    var photos = (l.photo_urls || []).filter(function (url) { return !!url; });
+    var photos = (l.photos || []).map(function (entry) { return entry && entry.web_url; }).filter(function (url) { return !!url; });
     if (!photos.length) return listingPhoto(l, cls + ' tn-gallery--empty', st, noBadge);
     var many = photos.length > 1;
     var imgs = photos.map(function (url, i) {
@@ -525,9 +525,9 @@
   /* Missing fields are owned by the server.  Do not infer them from values. */
   function cardMissing(l) {
     var source = Array.isArray(l.quality_missing) ? l.quality_missing : (l.quality_rows || []).filter(function (row) { return row && row.ok === false; }).map(function (row) { return row.field; });
-    var labels = { price_vnd: 'giá', photos: 'ảnh', photo_urls: 'ảnh', bedrooms: 'phòng ngủ', bathrooms: 'WC', area_m2: 'diện tích', amenities: 'tiện ích', available_from: 'ngày trống' };
+    var labels = { price_vnd: 'giá', photos: 'ảnh', bedrooms: 'phòng ngủ', bathrooms: 'WC', area_m2: 'diện tích', amenities: 'tiện ích', available_from: 'ngày trống' };
     var out = [], seen = {};
-    source.forEach(function (item) { var name = typeof item === 'object' ? item.field : item; name = String(name || ''); if (name && !seen[name]) { seen[name] = true; out.push({ name: name === 'photo_urls' ? 'photos' : name, label: (item && item.label) || labels[name] || 'thông tin' }); } });
+    source.forEach(function (item) { var name = typeof item === 'object' ? item.field : item; name = String(name || ''); if (name && !seen[name]) { seen[name] = true; out.push({ name: name, label: (item && item.label) || labels[name] || 'thông tin' }); } });
     return out;
   }
   function missingChip(l, id, field) {

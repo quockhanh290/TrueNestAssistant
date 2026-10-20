@@ -1,7 +1,7 @@
 /* TrueNest v2 - "Căn hộ": danh sách (tìm, lọc, thẻ có Gọi / Chia sẻ / Đặt lịch) và chi tiết căn.
  * Dựng bằng thành phần dùng chung của ui2.js theo UI/mock3-listings-2026-10-17.html (thẻ căn, chip, lưới thông số, vòng điểm).
  * Trường dùng (GET /api/listings, listing_summary):
- *   id, title, price_vnd, bedrooms, bedroom_label, area_m2, bathrooms, district, ward, street, status, photo_count, photo_urls,
+ *   id, title, price_vnd, bedrooms, bedroom_label, area_m2, bathrooms, district, ward, street, status, photo_count, photos,
  *   available_from, min_lease_months, furnishing, pet_friendly,
  *   has_post, created_at, updated_at, confirmed_at, quality_score, amenities, highlights; status_counts ở gốc phản hồi.
  * Chi tiết (GET /api/listing/<id>) thêm: phone, address, furnishing, available_from, deposit_months, min_lease_months,
@@ -384,7 +384,7 @@
     var id = encodeURIComponent(d.id), st = UI.listingStatus(d), score = Math.round(Number(d.quality_score) || 0);
     var scoreKey = score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
     var gallery = UI.listingGallery(d, 'tn-hero', '', true);
-    var photos = (d.photo_urls || []).filter(Boolean);
+    var photos = (d.photos || []).map(function (entry) { return entry && entry.web_url; }).filter(Boolean);
     var h = '<div class="tn-detail" data-detail-id="' + esc(d.id) + '"><div class="tn-detail__hero">' + gallery +
       (options.mode === 'broker' ? '<button type="button" class="tn-ai-pill tn-s-' + scoreKey + '" data-act="quality"><i></i>Điểm AI ' + score + '</button>' : '') + '</div>';
     if (photos.length) h += '<div class="tn-thumbstrip">' + photos.slice(0, 5).map(function (url, i) { return '<button type="button" data-thumb="' + i + '"><img src="' + esc(url) + '" alt="Ảnh ' + (i + 1) + '">' + (i === 4 && photos.length > 5 ? '<b>+' + (photos.length - 5) + '</b>' : '') + '</button>'; }).join('') + '</div>';
@@ -504,7 +504,7 @@
       if (more) { var box = more.closest('.tn-description'); box.classList.toggle('is-open'); more.textContent = box.classList.contains('is-open') ? 'Thu gọn' : 'Xem thêm'; return; }
       var tip = e.target.closest('[data-tip]');
       if (tip) { openTip(tip); return; }
-      if (listing && e.target.closest('[data-gallery]') && (listing.photo_urls || []).filter(Boolean).length) { openViewer(); return; }
+      if (listing && e.target.closest('[data-gallery]') && (listing.photos || []).some(function (entry) { return entry && entry.web_url; })) { openViewer(); return; }
       var sb = e.target.closest('[data-act="status"]');
       if (sb && listing) {
         PF.haptic.tap();

@@ -24,6 +24,7 @@ import schema as master_schema  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
 from listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
+from listing_photos import list_entries, web_url  # noqa: E402
 
 _RATE_WINDOW = 10 * 60
 _RATE_MAX = 3
@@ -165,7 +166,7 @@ def _facts(lst, number):
     street = str(p.get("street") or "").strip()
     if desc and len(street) >= 3:
         desc = re.sub(re.escape(street), "", desc, flags=re.IGNORECASE)
-    photos = [u for u in (lst.get("photo_urls") or []) if u]
+    photos = [url for entry in list_entries(lst) if (url := web_url(entry))]
     # Area: the ward when there is one, else the old district (never both).
     levels = locations.area_levels(p.get("district"), p.get("ward"))
     area_label = str(levels.get("ward") or levels.get("district")

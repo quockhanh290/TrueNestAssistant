@@ -1,6 +1,7 @@
 """Pure, shared rules for listing photos and their publication state."""
 
 from db.matching import is_sendable as _matching_is_sendable
+from listing_photos import photo_count as _entry_photo_count
 
 MAX_PHOTOS = 20
 
@@ -22,11 +23,7 @@ def photo_count(parsed_or_row):
         return max(0, int(parsed_or_row))
     if not isinstance(parsed_or_row, dict):
         return _present(parsed_or_row)
-    if "photos" in parsed_or_row and not any(
-            key in parsed_or_row for key in ("photo_file_ids", "photo_urls")):
-        return _present(parsed_or_row.get("photos"))
-    return max(_present(parsed_or_row.get("photo_file_ids")),
-               _present(parsed_or_row.get("photo_urls")))
+    return _entry_photo_count(parsed_or_row)
 
 
 def can_save(photos):

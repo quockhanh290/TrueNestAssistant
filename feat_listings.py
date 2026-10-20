@@ -14,6 +14,7 @@ import db.listing_rules as listing_rules
 from db.gate import usable_listing
 import write_core
 import photo_rules
+import listing_photos
 import parser as listing_parser
 from normalize import normalize_phone
 from listing_labels import fields as listing_labels
@@ -608,20 +609,23 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
         return
-    photos = l["photo_file_ids"] or []
-    if not photos:
+    entries = listing_photos.list_entries(l)
+    media_entries = [(entry, listing_photos.telegram_media(entry))
+                     for entry in entries]
+    media_entries = [(entry, media) for entry, media in media_entries if media]
+    if not media_entries:
         await q.message.reply_text(
             "Tin này chưa có ảnh. Anh gửi ảnh cho em nhé? 😊")
         return
     chat_id = update.effective_chat.id
     caption = _photo_caption(l)
     # Telegram allows max 10 media per group — chunk if more.
-    for gi, start in enumerate(range(0, len(photos), 10)):
-        chunk = photos[start:start + 10]
+    for gi, start in enumerate(range(0, len(media_entries), 10)):
+        chunk = media_entries[start:start + 10]
         media = [InputMediaPhoto(
-            media=fid,
+            media=value,
             caption=caption if gi == 0 and i == 0 else None)
-            for i, fid in enumerate(chunk)]
+            for i, (_entry, value) in enumerate(chunk)]
         try:
             await ctx.bot.send_media_group(chat_id, media)
         except Exception:
@@ -631,7 +635,9 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             return
     ctx.user_data["photo_delete"] = {
         "listing_id": listing_id, "page": page, "filt": filt,
+        "entry_ids": [entry["id"] for entry, _media in media_entries],
     }
+    photos = media_entries
     await ctx.bot.send_message(
         chat_id,
         "Anh muốn xóa ảnh nào không? Gửi số thứ tự ảnh muốn xóa "
@@ -652,7 +658,9 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
         await update.message.reply_text("Tin này không còn nữa.",
                                         reply_markup=menu_button_keyboard())
         return
-    n = len(listing["photo_file_ids"])
+    entries = listing_photos.list_entries(listing)
+    displayed_ids = pd.get("entry_ids") or [entry["id"] for entry in entries]
+    n = len(displayed_ids)
     nums = set()
     for part in text.replace("，", ",").split(","):
         part = part.strip()
@@ -665,21 +673,18 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
             f"Anh gửi số từ 1 đến {n} giúp em nhé (vd: 1, 3), "
             "hoặc gõ “bỏ qua”.")
         return
-    keep = [fid for idx, fid in enumerate(listing["photo_file_ids"], 1)
-            if idx not in nums]
-    # URLs are stored in the same intake order as Telegram file IDs.  Remove
-    # their matching entries too: a deleted final Telegram photo must not stay
-    # silently sendable through a stale public URL.
-    keep_urls = [url for idx, url in enumerate(listing.get("photo_urls") or [], 1)
-                 if idx not in nums]
+    remaining_entries = entries
+    for index in sorted(nums, reverse=True):
+        entry_id = displayed_ids[index - 1]
+        remaining_entries, _dropped_hashes = listing_photos.delete_entry(
+            remaining_entries, entry_id)
+    keep = remaining_entries
     # Photo deletion is allowed at zero and never changes the listing status.
     # ``after_delete`` only supplies the derived send-hidden state.
-    remaining = photo_rules.photo_count({"photo_file_ids": keep,
-                                         "photo_urls": keep_urls})
+    remaining = listing_photos.photo_count(remaining_entries)
     _unchanged_status, hidden = photo_rules.after_delete(
         listing.get("status"), remaining)
-    db.update_listing(pd["listing_id"], photo_file_ids=keep,
-                      photo_urls=keep_urls)
+    db.update_listing(pd["listing_id"], photos=remaining_entries)
     ctx.user_data.pop("photo_delete", None)
     suffix = ("\n" + photo_rules.REASON_MESSAGES["no_photo"]
               if hidden and not remaining else "")
@@ -774,13 +779,16 @@ async def _commit_addphotos(uid, chat_id, ctx):
         import photos as _photos  # lazy: avoid cycle
         token = getattr(config, "BOT_TOKEN", "")
         if token:
+            added_entries = listing_photos.list_entries(
+                db.get_listing(pend["listing_id"]))[-len(added):]
             asyncio.create_task(feat_intake._upload_photos_and_check_dups(
                 _photos, pend["listing_id"], list(added), token,
-                chat_id, uid, ctx, get_pronoun(uid)))
+                chat_id, uid, ctx, get_pronoun(uid),
+                entry_ids=[entry["id"] for entry in added_entries]))
     except Exception:
         log.warning("R2 photo upload task failed to start for %s",
                     pend["listing_id"], exc_info=True)
-    photos = db.get_listing(pend["listing_id"])["photo_file_ids"]
+    photos = listing_photos.list_entries(db.get_listing(pend["listing_id"]))
     raw = listing["raw_text"]
     if pend["captions"]:
         raw = (raw + "\n" + "\n".join(pend["captions"])).strip()

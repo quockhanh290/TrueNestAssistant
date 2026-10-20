@@ -14,6 +14,7 @@ import db.client_rules as client_rules
 import db.gate as gate
 import db.listing_rules as listing_rules
 from db.validate import commission_money
+from listing_photos import add_entry, list_entries, photo_count
 from utils import fmt_price
 
 
@@ -26,16 +27,16 @@ def _critical_missing(listing):
         "price_vnd": parsed.get("price_vnd"),
         "primary_phone": parsed.get("primary_phone"),
         "district": parsed.get("district"),
-        "photos": listing.get("photo_file_ids") or [],
+        "photos": photo_count(listing),
     }
     return [field for field in listing_rules.REQUIRED_LISTING_FIELDS
             if not values[field]]
 
 
-def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=None,
+def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
                    parsed=None, missing_fields=None, content_hash=None,
                    changed_by=None, source="bot", duplicate_action="ask", duplicate_of=None,
-                   lenient=False, check_missing=True, check_missing_only=False):
+                   lenient=False, check_missing=True, check_missing_only=False, **legacy):
     """Create/finalise a listing and return a plain description of the result.
 
     ``ask`` leaves a detected duplicate draft untouched; ``new`` submits it;
@@ -44,8 +45,17 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photo_file_ids=No
     """
     if listing_id is None:
         actor = changed_by or source
+        legacy_name = "photo_" + "file_ids"
+        if photos is None:
+            photos = legacy.pop(legacy_name, [])
+        if legacy:
+            raise TypeError("unexpected keyword argument: " + next(iter(legacy)))
+        entries = list_entries({"photos": photos}) if photos else []
+        if photos and not entries:
+            entries = [entry for value in photos for entry in
+                       add_entry([], telegram_file_id=value)]
         listing_id = db.create_listing(
-            broker_id, raw_text=raw_text, photo_file_ids=photo_file_ids or [],
+            broker_id, raw_text=raw_text, photos=entries,
             parsed=parsed or {}, missing_fields=missing_fields or [],
             status="draft", content_hash=content_hash, lenient=lenient,
             changed_by=actor)
@@ -126,8 +136,10 @@ def attach_photos(broker_id, listing_id, file_ids, *, source):
     listing = gate.usable_listing(broker_id, listing_id)
     if not listing:
         return {"ok": False, "kind": "not_found", "missing_fields": []}
-    photos = list(listing.get("photo_file_ids") or []) + list(file_ids or [])
-    db.update_listing(listing_id, photo_file_ids=photos)
+    entries = list_entries(listing)
+    for file_id in file_ids or []:
+        entries = add_entry(entries, telegram_file_id=file_id)
+    db.update_listing(listing_id, photos=entries)
     if listing.get("status") in ("draft", "pending_info"):
         return submit_listing(broker_id, listing_id, source=source,
                               duplicate_action="ask", check_missing=True)

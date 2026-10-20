@@ -9,6 +9,7 @@ import db.matching as matching
 import db.send_rules as send_rules
 import feat_intake
 import feat_listings
+import listing_photos
 import photo_rules
 from utils import _addphoto_pending
 
@@ -84,7 +85,7 @@ def test_intake_keeps_first_twenty_and_reports_overflow(wired_db, monkeypatch):
     seen = {}
     monkeypatch.setattr(feat_intake.db, "get_broker_phone", lambda *_: None)
     monkeypatch.setattr(feat_intake.db, "create_listing",
-                        lambda _uid, **kwargs: (seen.setdefault("photos", kwargs["photo_file_ids"]), []))
+                        lambda _uid, **kwargs: (seen.setdefault("photos", kwargs["photos"]), []))
     row = {"id": "tg:captured", "photo_file_ids": list(range(20)),
            "photo_urls": [], "parsed": {}, "missing_fields": []}
     monkeypatch.setattr(feat_intake.db, "get_listing", lambda *_: row)
@@ -98,7 +99,8 @@ def test_intake_keeps_first_twenty_and_reports_overflow(wired_db, monkeypatch):
         wired_db, {"texts": ["Cho thuê 12tr Sơn Trà"],
                    "photos": [str(i) for i in range(21)], "chat_id": wired_db}, ctx))
 
-    assert seen["photos"] == [str(i) for i in range(20)]
+    entries = listing_photos.list_entries({"photos": seen["photos"]})
+    assert [entry["telegram_file_id"] for entry in entries] == [str(i) for i in range(20)]
     assert any(text == photo_rules.REASON_MESSAGES["too_many"]
                for _chat, text in ctx.bot.messages)
 

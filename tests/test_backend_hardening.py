@@ -443,7 +443,10 @@ class TestEntryPointsLogUnderPythonw(unittest.TestCase):
 # ================================================== 3. ownership matrix
 class TestOwnershipMatrix(HTTPCase):
     # values for route parameters that are not owned by a broker
-    SAMPLE = {"feature": "send2client", "request": "mr:none"}
+    SAMPLE = {"feature": "send2client", "request": "mr:none",
+              # world() creates its compatibility photo from one Telegram id.
+              # The canonical adapter assigns this stable legacy entry id.
+              "entry": "legacy_0"}
     # Request access is handler-owned: creator, slot holder and a broker with
     # no slot are covered in test_propose_access's HTTP matrix; an unknown id
     # uses SAMPLE above.  Keep it declared here so new request routes cannot
