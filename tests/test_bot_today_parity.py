@@ -77,38 +77,38 @@ def test_morning_digest_uses_today_counts_and_lists(monkeypatch):
     start = vntime.to_ts(now.replace(hour=0, minute=0, second=0, microsecond=0))
     bot = FakeBot()
     asyncio.run(feat_remind_digests._send_window(
-        ReminderSender(bot), now.replace(hour=8), "digest_morning",
+        ReminderSender(bot), now.replace(hour=8), "morning_brief",
         feat_remind_digests._morning))
     followups, viewings, listings = _shared(now)
     text = bot.calls[0][1]
     assert len(followups) == 7 and len(viewings) == 2 and len(listings) == 3
-    assert "7 khách cần follow-up" in text
-    assert "3 tin hơn 14 ngày chưa xác nhận" in text
-    assert text.count("Dẫn ") == 2
+    assert all(item["name"] in text for item in followups)
+    assert "3 tin quá 14 ngày cần xác nhận" in text
+    assert text.count("Khách xem") == 2
     assert recent not in {row["id"] for row in listings}
     assert snapshot(("clients", "viewings", "tg_listings"))["clients"]
 
 
-def test_backlog_includes_urgent_today_followup(monkeypatch):
+def test_morning_includes_urgent_today_followup(monkeypatch):
     now, _recent = _setup(monkeypatch)
     bot = FakeBot()
-    asyncio.run(feat_remind_backlog.run(ReminderSender(bot), now))
+    asyncio.run(feat_remind_digests.run(ReminderSender(bot), now.replace(hour=8)))
     followups, _viewings, _listings = _shared(now)
-    text = next(call[1] for call in bot.calls if call[0] == BROKER)
+    text = bot.calls[0][1]
     assert len(followups) == 7
     # The backlog has no aggregate count; every shared follow-up row,
     # including the urgent client created today, appears once.
     assert all("Khách %s" % index in text for index in range(7))
 
 
-def test_stale_reminder_uses_today_count_and_excludes_ten_day_listing(monkeypatch):
+def test_morning_stale_part_uses_today_count_and_excludes_ten_day_listing(monkeypatch):
     now, recent = _setup(monkeypatch)
     bot = FakeBot()
-    asyncio.run(feat_remind_backlog.run(ReminderSender(bot), now.replace(hour=10)))
+    asyncio.run(feat_remind_digests.run(ReminderSender(bot), now.replace(hour=8)))
     _followups, _viewings, listings = _shared(now)
-    text = next(call[1] for call in bot.calls if "tin cũ cần cập nhật" in call[1])
+    text = bot.calls[0][1]
     assert len(listings) == 3
-    assert "<b>3</b>" in text
+    assert "3 tin quá 14 ngày" in text
     assert recent not in {row["id"] for row in listings}
 
 

@@ -1,26 +1,16 @@
-"""Backlog reminders R6 and old-listing reminders R7."""
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+"""Các phần nhắc việc và tin cũ được ghép vào bản tin buổi sáng."""
+from html import escape
+from telegram import InlineKeyboardButton
 
 import db
 from db import remind_backlog, remindlog, vntime
 import db.today as today
 import feat_premium
-import feat_stale
-from utils import get_pronoun
 
 
-def _inside(now, start_hour, start_minute=0):
-    local = now.astimezone(vntime.VN_TZ)
-    return (local.hour, local.minute) >= (start_hour, start_minute) and local.hour < 12
-
-
-def _client_button(client_id):
-    return InlineKeyboardButton("Mở khách", callback_data=f"client:{client_id}:0:a:a")
-
-
-def _reminder_parts():
-    from feat_reminders import off_button, three_day_bucket
-    return off_button, three_day_bucket
+def _client_button(client_id, name):
+    short = (name or "khách").strip()[:24]
+    return InlineKeyboardButton(f"Mở {short}", callback_data=f"client:{client_id}:0:a:a")
 
 
 def _line(kind, row, broker_id):
@@ -28,84 +18,86 @@ def _line(kind, row, broker_id):
         client = db.get_client(row["id"], broker_id=broker_id)
         if not client:
             return None
-        name = client.get("name") or "khách chưa có tên"
+        raw_name = client.get("name") or "khách chưa có tên"
+        name = escape(raw_name)
         return row["id"], f"Khách mới {name} chưa được gửi tin.", InlineKeyboardButton(
-            "Gửi tin", callback_data=f"client:match:{row['id']}")
+            f"Gửi {raw_name[:24]}", callback_data=f"client:match:{row['id']}")
     if kind == "choice":
         client = db.get_client(row["id"], broker_id=broker_id)
         if not client:
             return None
-        name = client.get("name") or "khách chưa có tên"
+        raw_name = client.get("name") or "khách chưa có tên"
+        name = escape(raw_name)
         count = len(row.get("sent_listings") or [])
         button = (InlineKeyboardButton("Nhắc khách", callback_data=f"send2client:followup:{row['id']}")
                   if feat_premium.requires_tier(broker_id, "send2client")
-                  else _client_button(row["id"]))
+                  else _client_button(row["id"], raw_name))
         return row["id"], f"Đã gửi {count} tin cho {name}, chưa biết khách chọn căn nào.", button
     if kind == "response":
         client = db.get_client(row["client_id"], broker_id=broker_id)
         if not client:
             return None
-        name = client.get("name") or "khách"
+        raw_name = client.get("name") or "khách"
+        name = escape(raw_name)
         return row["id"], f"Yêu cầu tìm nhà cho {name} có {row['n_resp']} phản hồi chưa xem.", InlineKeyboardButton(
-            "Xem phản hồi", callback_data=f"mresp:view:{row['id']}")
+            f"Xem {raw_name[:24]}", callback_data=f"mresp:view:{row['id']}")
     client = db.get_client(row["id"], broker_id=broker_id)
     if not client:
         return None
-    name = client.get("name") or "khách chưa có tên"
-    return row["id"], f"{name} đã hơn 3 ngày chưa được liên lạc.", _client_button(row["id"])
+    raw_name = client.get("name") or "khách chưa có tên"
+    name = escape(raw_name)
+    return row["id"], f"{name} đã hơn 3 ngày chưa được liên lạc.", _client_button(row["id"], raw_name)
 
 
-async def _send_backlog(rs, now):
-    if not _inside(now, 9, 30):
-        return
+def morning_parts(broker_id, now):
+    """Trả về các mục backlog/tin cũ, cùng khóa ledger và nút nhanh."""
+    from feat_reminders import three_day_bucket
     now_ts = vntime.to_ts(now)
-    off, bucket = _reminder_parts()
-    window_key = str(bucket(now.astimezone(vntime.VN_TZ).date()))
-    active_ids = remindlog.active_broker_ids(now_ts, 30)
-    for broker_id in active_ids:
-        candidates = (
-            ("idle", remind_backlog.idle_new_clients(broker_id, now_ts - 2 * 86400)),
-            ("choice", remind_backlog.clients_awaiting_choice(broker_id, now_ts - 2 * 86400)),
-            ("response", remind_backlog.unseen_match_responses(broker_id, now_ts - 24 * 3600)),
-            ("stale", today.followup_clients_for(broker_id, limit=20, now=now_ts)),
-        )
-        lines = []
-        for kind, rows in candidates:
-            for row in rows:
-                ref_id = f"{kind}:{row['id']}"
-                if remindlog.exists("client_backlog", ref_id, window_key):
+    bucket = str(three_day_bucket(now.astimezone(vntime.VN_TZ).date()))
+    response_rows = remind_backlog.unseen_match_responses(broker_id, now_ts - 86400)
+    candidates = (
+        ("response", response_rows),
+        ("idle", remind_backlog.idle_new_clients(broker_id, now_ts - 2 * 86400)),
+        ("choice", remind_backlog.clients_awaiting_choice(broker_id, now_ts - 2 * 86400)),
+        ("stale", today.followup_clients_for(broker_id, limit=20, now=now_ts)),
+    )
+    response_refs = {}
+    for response in response_rows:
+        response_refs.setdefault(response.get("client_id"), []).append(
+            f"response:{response['id']}")
+    task_lines, task_buttons, task_keys, seen_clients = [], [], [], set()
+    for kind, rows in candidates:
+        for row in rows:
+            ref_id = f"{kind}:{row['id']}"
+            client_id = row.get("client_id") or row.get("id")
+            refs = [ref_id]
+            if kind != "response":
+                refs.extend(f"{candidate}:{client_id}"
+                            for candidate in ("idle", "choice", "stale"))
+                refs.extend(response_refs.get(client_id, []))
+            if any(remindlog.exists("client_backlog", ref, bucket) for ref in refs):
+                continue
+            built = _line(kind, row, broker_id)
+            if built:
+                if client_id in seen_clients:
                     continue
-                built = _line(kind, row, broker_id)
-                if built:
-                    lines.append((ref_id, built[1], built[2]))
-        if not lines:
-            continue
-        pn = get_pronoun(broker_id)
-        text = pn.capitalize() + " có vài việc khách hàng cần xử lý:\n\n" + "\n".join(
-            f"{index}. {line}" for index, (_, line, _) in enumerate(lines, 1))
-        markup = InlineKeyboardMarkup([[button] for _, _, button in lines] + [[off("notify_followup")]])
-        keys = [(ref_id, window_key) for ref_id, _, _ in lines]
-        await rs.send("client_backlog", broker_id, keys, text, markup, pref="notify_followup", now=now)
+                seen_clients.add(client_id)
+                task_lines.append(built[1])
+                task_buttons.append(built[2])
+                task_keys.append(("client_backlog", ref_id, bucket))
 
-
-async def _send_stale(rs, now):
-    if not _inside(now, 10):
-        return
-    now_ts = vntime.to_ts(now)
-    off, _ = _reminder_parts()
-    window_key = now.astimezone(vntime.VN_TZ).date().isoformat()
-    for broker_id in remindlog.active_broker_ids(now_ts, 30):
-        if remindlog.sent_since("stale_listings", str(broker_id), now_ts - 3 * 86400):
-            continue
-        text, markup, total = feat_stale.build_stale_batch(broker_id, now=now)
-        if not text or not total:
-            continue
-        rows = list(markup.inline_keyboard)
-        markup = InlineKeyboardMarkup(rows + [[off("notify_followup")]])
-        await rs.send("stale_listings", broker_id, [(str(broker_id), window_key)], text,
-                      markup, pref="notify_followup", now=now)
+    sections = []
+    if task_lines:
+        sections.append(("📌 Việc khách hàng", [f"{i}. {line}" for i, line in enumerate(task_lines, 1)]))
+    stale = today.listings_to_refresh(broker_id, limit=None, now=now_ts)
+    stale_due = bool(stale) and not remindlog.sent_since(
+        "stale_listings", str(broker_id), now_ts - 3 * 86400 + 1)
+    if stale_due:
+        sections.append(("🏠 Tin cũ", [f"• {len(stale)} tin quá 14 ngày cần xác nhận"]))
+        task_keys.append(("stale_listings", str(broker_id), now.astimezone(vntime.VN_TZ).date().isoformat()))
+    return sections, task_buttons, task_keys
 
 
 async def run(rs, now):
-    await _send_backlog(rs, now)
-    await _send_stale(rs, now)
+    """Không gửi riêng lúc 09:30/10:00; phần này do bản tin 08:00 gọi."""
+    return None

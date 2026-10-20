@@ -18,18 +18,18 @@ OLD_SCRIPTS = frozenset({
 
 PROMISES = [
     ("Em sẽ nhắc trước giờ hẹn để anh không quên.", "viewing_pre"),
-    ("Em tự nhắc khi 3+ ngày chưa liên lạc với khách", "client_backlog"),
+    ("Em tự nhắc khi 3+ ngày chưa liên lạc với khách", "morning_brief"),
     ("Sau buổi xem em hỏi feedback từng căn", "viewing_feedback"),
-    ("Sáng 8h: nhắc việc hôm nay | Trưa 12h: tổng kết buổi sáng", "digest_morning"),
+    ("Sáng 8h: nhắc việc hôm nay | Trưa 12h: tổng kết buổi sáng", "morning_brief"),
     ("Tối 21h: tổng kết ngày + checklist mai", "digest_evening"),
-    ("Nhắc feedback sau buổi xem, nhắc tin cũ cần cập nhật", "stale_listings"),
-    ("theo dõi, nhắc follow-up, lưu feedback từng căn", "client_backlog"),
-    ("Nhắc việc — sáng/trưa/tối em báo cáo, không để sót việc nào", "digest_morning"),
-    ("Quản lý khách + nhắc follow-up", "client_backlog"),
-    ("mai 8h em nhắc lại nhé", "digest_morning"),
-    ("Mai 8h em nhắc tiếp", "digest_morning"),
-    ("Ok ạ, em sẽ nhắc lại sau", "stale_listings"),
-    ("Nhắc follow-up", "client_backlog"),
+    ("Nhắc feedback sau buổi xem, nhắc tin cũ cần cập nhật", "morning_brief"),
+    ("theo dõi, nhắc follow-up, lưu feedback từng căn", "morning_brief"),
+    ("Nhắc việc — sáng/trưa/tối em báo cáo, không để sót việc nào", "morning_brief"),
+    ("Quản lý khách + nhắc follow-up", "morning_brief"),
+    ("mai 8h em nhắc lại nhé", "morning_brief"),
+    ("Mai 8h em nhắc tiếp", "morning_brief"),
+    ("Ok ạ, em sẽ nhắc lại sau", "morning_brief"),
+    ("Nhắc follow-up", "morning_brief"),
 ]
 REMOVED_SNIPPETS = frozenset({
     "Em sẽ nhắc trước giờ hẹn để anh không quên.",
@@ -48,11 +48,9 @@ REMOVED_SNIPPETS = frozenset({
 LIVE_KINDS = frozenset({
     "viewing_pre",
     "viewing_feedback",
-    "digest_morning",
+    "morning_brief",
     "digest_midday",
     "digest_evening",
-    "client_backlog",
-    "stale_listings",
 })
 HANDLER_MODULES = (
     ROOT / "feat_remind_viewings.py",

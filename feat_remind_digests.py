@@ -1,13 +1,16 @@
 """Daily R3 morning, R4 midday and R5 evening digest reminders."""
 import datetime as dt
 import json
+from html import escape
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import db
 from db import remind_digests, remindlog, vntime
 import db.today as today
+import feat_remind_backlog
 from utils import get_pronoun
+from utils import webapp_url
 
 
 def _bounds(now):
@@ -27,7 +30,7 @@ def _money(value):
 def _viewing_line(viewing):
     return "• %s: Dẫn %s xem %s căn" % (
         vntime.fmt(viewing["scheduled_at"], "%H:%M"),
-        viewing.get("client_name") or "khách",
+        escape(viewing.get("client_name") or "khách"),
         len(viewing.get("listing_ids") or []),
     )
 
@@ -61,31 +64,75 @@ def _checklist_button(index, item):
                                 callback_data=callback_data)
 
 
+def _today_lines(broker_id, now):
+    return ["• " + escape(item["label"]) + (" — " + escape(item["sub"].rstrip(" -·—").rstrip()) if item["sub"] else "")
+            for item in today.today_items(broker_id, now=now)]
+
+
+def _render_sections(pronoun, sections):
+    lines = ["☀️ Chào buổi sáng %s!" % pronoun]
+    for heading, values in sections:
+        lines.extend(["", heading + ":", *values])
+    return "\n".join(lines)
+
+
+def _fit_morning_text(pronoun, sections):
+    """Giữ Hôm nay và báo rõ số việc bị rút gọn dưới giới hạn Telegram."""
+    sections = [(heading, list(values)) for heading, values in sections]
+    task_index = next((i for i, (heading, _) in enumerate(sections)
+                       if heading == "📌 Việc khách hàng"), None)
+    overflow = 0
+    original_tasks = list(sections[task_index][1]) if task_index is not None else []
+    while len(_render_sections(pronoun, sections)) >= 4096 and task_index is not None:
+        if overflow >= len(original_tasks):
+            break
+        overflow += 1
+        shown = original_tasks[:-overflow] + [f"… và {overflow} việc khác"]
+        sections[task_index] = (sections[task_index][0], shown)
+    text = _render_sections(pronoun, sections)
+    if len(text) >= 4096:
+        text = text[:4092] + "…"
+    return text
+
+
 def _morning(broker_id, now, start_ts, noon_ts, end_ts):
-    now_ts = vntime.to_ts(now)
-    viewings = today.viewings_for_day(broker_id, start_ts, end_ts)
-    clients = today.followup_clients_for(broker_id, limit=None, now=now_ts)
-    listings = today.listings_to_refresh(broker_id, limit=None, now=now_ts)
-    checklist = db.list_checklist(broker_id)
-    if not (viewings or clients or listings or checklist):
-        return None
-    pronoun = get_pronoun(broker_id)
-    lines = ["☀️ Chào buổi sáng %s!" % pronoun, "", "📌 Hôm nay:"]
-    lines.extend(_viewing_line(item) for item in viewings)
-    if clients:
-        lines.append("• %s khách cần follow-up" % len(clients))
-    if listings:
-        lines.append("• %s tin hơn 14 ngày chưa xác nhận" % len(listings))
-    buttons = []
+    prefs = db.get_notify_prefs(broker_id)
+    today_lines = _today_lines(broker_id, now) if prefs["notify_digest"] else []
+    if prefs["notify_followup"]:
+        sections, task_buttons, ledger_keys = feat_remind_backlog.morning_parts(broker_id, now)
+    else:
+        sections, task_buttons, ledger_keys = [], [], []
+    visible = []
+    if today_lines:
+        visible.append(("📌 Hôm nay", today_lines))
+    if prefs["notify_followup"]:
+        visible.extend(sections)
+    checklist_buttons = []
+    checklist = db.list_checklist(broker_id) if prefs["notify_digest"] else []
     if checklist:
-        lines.extend(["", "📌 Việc để lại từ hôm qua:"])
+        checklist_lines = []
         for index, item in enumerate(checklist, 1):
-            label = item.get("label") or item["kind"]
-            lines.append("%s. %s" % (index, label))
+            label = escape(item.get("label") or item["kind"])
+            checklist_lines.append(f"{index}. {label}")
             button = _checklist_button(index, item)
             if button:
-                buttons.append([button])
-    return "\n".join(lines), _with_off(buttons)
+                checklist_buttons.append(button)
+        visible.append(("📌 Việc để lại từ hôm qua", checklist_lines))
+    if not visible:
+        return None
+    pronoun = get_pronoun(broker_id)
+    text = _fit_morning_text(pronoun, visible)
+    buttons = list(task_buttons[:3]) + checklist_buttons[:2]
+    if any(heading == "🏠 Tin cũ" for heading, _ in visible):
+        buttons.append(InlineKeyboardButton("Xử lý tin cũ", callback_data="stale:more:0"))
+    if prefs["notify_followup"]:
+        buttons.append(InlineKeyboardButton("Tắt nhắc follow-up", callback_data="notify:off:notify_followup"))
+    if prefs["notify_digest"]:
+        buttons.append(InlineKeyboardButton("Tắt bản tin sáng", callback_data="notify:off:notify_digest"))
+    dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
+    buttons = buttons[:5] + [dashboard]
+    markup = InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)])
+    return text, markup, ledger_keys
 
 
 def _midday(broker_id, now, start_ts, noon_ts, end_ts):
@@ -162,14 +209,21 @@ async def _send_window(rs, now, kind, builder, cleanup=False):
             continue
         text, markup, *rest = built
         callback = None
-        if rest:
+        if kind == "morning_brief" and rest:
+            entries = rest[0]
+            def callback(entries=entries, broker_id=broker_id):
+                for kind_, ref_id, window_key in entries:
+                    if remindlog.claim(kind_, ref_id, window_key, broker_id, now_ts):
+                        remindlog.mark_sent(kind_, ref_id, window_key, now_ts)
+        elif rest:
             items = rest[0]
             callback = lambda broker_id=broker_id, items=items: [
                 db.add_checklist_item(broker_id, item[0], item[1], item[2])
                 for item in items
             ]
+        pref = None if kind == "morning_brief" else "notify_digest"
         await rs.send(kind, broker_id, [(broker_id, window_key)], text,
-                      markup=markup, pref="notify_digest", on_sent=callback,
+                      markup=markup, pref=pref, on_sent=callback,
                       now=now)
 
 
@@ -177,8 +231,8 @@ async def run(rs, now=None):
     now = now or vntime.now()
     now = now.astimezone(vntime.VN_TZ)
     clock = now.time()
-    if dt.time(8) <= clock < dt.time(10):
-        await _send_window(rs, now, "digest_morning", _morning, cleanup=True)
+    if dt.time(8) <= clock < dt.time(11):
+        await _send_window(rs, now, "morning_brief", _morning, cleanup=True)
     if dt.time(12) <= clock < dt.time(13, 30):
         await _send_window(rs, now, "digest_midday", _midday)
     if dt.time(21) <= clock < dt.time(22, 30):

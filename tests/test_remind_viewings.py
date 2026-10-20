@@ -34,11 +34,15 @@ def _run(bot, now):
 
 
 def _viewing(broker, when, *, status="scheduled", feedback="", listings=0):
+    db.set_notify_pref(broker, "notify_viewing", True)
     client = create_client(config.DB_PATH, broker, when)
     ids = [db.create_listing(broker, raw_text="Căn " + str(i)) for i in range(listings)]
     vid = db.create_viewing(broker, client_id=client, client_name="Lan",
                             listing_ids=ids, scheduled_at=vntime.to_ts(when),
                             status=status if status in ("scheduled", "pending") else "scheduled")
+    with sqlite3.connect(config.DB_PATH) as conn:
+        conn.execute("UPDATE viewings SET created_at = ? WHERE id = ?",
+                     (vntime.to_ts(when) - 3600, vid))
     if status in ("done", "cancelled"):
         db.update_viewing(vid, status=status)
     if feedback:

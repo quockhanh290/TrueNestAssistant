@@ -65,12 +65,12 @@ def test_morning_digest_goes_once_per_vietnam_day_even_after_restart_at_0830():
     assert len(bot.calls) == 1
 
 
-def test_morning_digest_is_dropped_after_1000():
+def test_morning_digest_is_dropped_after_1100():
     broker = 8302
     create_broker(_path(), broker)
     _viewing(broker, make_now(2026, 10, 22, 15, 0))
     bot = FakeBot()
-    _run(bot, make_now(2026, 10, 22, 10, 0))
+    _run(bot, make_now(2026, 10, 22, 11, 0))
     assert bot.calls == []
 
 
@@ -207,7 +207,7 @@ def test_listing_age_uses_confirmed_at_not_updated_at():
     bot = FakeBot()
     _run(bot, now)
     assert len(bot.calls) == 1
-    assert "hơn 14 ngày" in bot.calls[0][1]
+    assert "quá 14 ngày" in bot.calls[0][1]
 
 
 def test_three_digests_for_one_broker_are_three_separate_messages():
@@ -253,15 +253,16 @@ def test_every_digest_uses_a_capitalized_sentence_start_pronoun():
         assert pronoun.capitalize() + " muốn xử lý ngay hay để mai?" in texts[2]
 
 
-def test_notify_digest_off_records_skipped_pref_and_sends_nothing():
+def test_notify_digest_off_removes_only_today_part():
     broker = 8321
     create_broker(_path(), broker)
     _viewing(broker, make_now(2026, 11, 2, 15, 0))
     db.set_notify_pref(broker, "notify_digest", False)
     bot = FakeBot()
     _run(bot, make_now(2026, 11, 2, 8, 0))
-    assert bot.calls == []
-    assert _status("digest_morning", broker, "2026-11-02") == "skipped_pref"
+    assert len(bot.calls) == 1
+    assert "Hôm nay:" not in bot.calls[0][1]
+    assert "Việc khách hàng:" in bot.calls[0][1]
 
 
 def test_digest_callback_data_is_at_most_64_bytes_and_every_eve_prefix_is_routed():
@@ -271,7 +272,8 @@ def test_digest_callback_data_is_at_most_64_bytes_and_every_eve_prefix_is_routed
     _viewing(broker, make_now(2026, 11, 3, 15, 0))
     bot = FakeBot()
     _run(bot, make_now(2026, 11, 3, 8, 0))
-    callbacks = [button.callback_data for row in bot.calls[0][2].inline_keyboard for button in row]
+    callbacks = [button.callback_data for row in bot.calls[0][2].inline_keyboard for button in row
+                 if button.callback_data]
     assert callbacks
     assert all(len(value.encode("utf-8")) <= 64 for value in callbacks)
     scanned = [Path("bot.py")]
