@@ -399,7 +399,9 @@
     else specs.push(['paw','red','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || '']);
     specs = specs.map(function (x) { var v = detailValue(d, x[3], x[4], x[2]); return v ? { icon:x[0], acc:x[1], label:x[2], field:x[3], value:v.value, missing:v.missing, tip:detailTip(v) } : null; }).filter(Boolean);
     h += UI.sec('Thông số') + '<div class="tn-spec tn-spec--' + (specs.length <= 4 ? '4' : '3') + '">' + specs.map(function (x) { return '<button type="button" class="tn-spec__it' + (x.missing ? ' is-missing' : '') + '" data-field="' + esc(x.field) + '" data-icon="' + esc(x.icon) + '"' + x.tip + '>' + UI.tile(x.icon, x.acc, 28, 16) + '<span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></button>'; }).join('') + '</div>';
-    if (options.mode === 'broker') h += UI.sec('Khách') + UI.rows([UI.row({ to:'/listings/' + id + '/clients', icon:'users', label:'Khách hợp với căn này', val:'…', valAttrs:' data-match-count', chev:true })]);
+    if (options.mode === 'broker') h += UI.sec('Khách') + UI.rows([options.tier === 'free'
+      ? UI.row({ icon:'users', label:'Pro mới xem khách khớp' })
+      : UI.row({ to:'/listings/' + id + '/clients', icon:'users', label:'Khách hợp với căn này', val:'…', valAttrs:' data-match-count', chev:true })]);
     if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { return '<span class="tn-am">' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>';
     if ((d.highlights || []).length) h += UI.sec('Điểm nổi bật') + '<div class="tn-card tn-tagbox tn-tagbox--highlights">' + d.highlights.map(function (x) { return '<span class="tn-tg tn-tg--hl">' + esc(x) + '</span>'; }).join('') + '</div>';
     function r(icon, label, field, value) { var v = detailValue(d, field, value, label); return v ? UI.row({ icon:icon, label:label, val:v.value, btn: v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }) : ''; }
@@ -460,8 +462,8 @@
       viewer = null; App.refreshChrome();
     }
 
-    function render(d) {
-      return renderDetail(d, { mode: 'broker' });
+    function render(data) {
+      return renderDetail(data[0], { mode: 'broker', tier: data[1].tier });
     }
     var activeTip = null, tipTrigger = null;
     function closeTip() {
@@ -535,13 +537,15 @@
         });
       }));
     }
-    var handle = UI.load(body, function () { return API.listing(id); }, render,
-      { what: 'căn này', skeleton: detailSkeleton(), onData: function (d) {
+    var handle = UI.load(body, function () {
+      return Promise.all([API.listing(id), API.profile ? API.profile() : Promise.resolve({ tier: 'pro' })]);
+    }, render, { what: 'căn này', skeleton: detailSkeleton(), onData: function (data) {
+        var d = data[0], tier = data[1].tier;
         listing = d; ctx.setTitle(d); App.refreshChrome();
         bindGalleryCounters(body);
         var desc = body.querySelector('.tn-description [data-desc]'), more = body.querySelector('.tn-description [data-more]');
         if (desc && more && desc.scrollHeight > desc.clientHeight) more.hidden = false;
-        API.listingClients(id).then(function (matches) {
+        if (tier !== 'free') API.listingClients(id).then(function (matches) {
           var row = body.querySelector('[data-match-count]');
           if (row) row.textContent = (matches.count == null ? (matches.items || []).length : matches.count) + ' khách';
         }, function () {
