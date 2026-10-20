@@ -333,10 +333,15 @@
   });
 
   /* ---------- chi tiết căn ---------- */
-  function money(v) {
-    if (v == null || v === '') return '';
-    var n = Number(v);
-    return isFinite(n) && n >= 1000 ? n.toLocaleString('vi-VN') + 'đ' : String(v);
+  /** Nhãn đơn vị điện/nước lấy từ bảng mã chung (máy chủ trả sẵn trong d.labels, nguồn data/listing_codes.json). */
+  function unitLabel(d, field) { return String(d && d.labels && d.labels[field] || '').trim(); }
+  /** Giá kèm đơn vị: "đ/kWh" thay chữ đ (3.500đ/kWh); nhãn khác ("Theo người") ghép sau dấu chấm giữa. */
+  function money(v, unit) {
+    if (v == null || v === '') return unit || '';
+    var n = Number(v), big = isFinite(n) && n >= 1000, base = big ? n.toLocaleString('vi-VN') : String(v);
+    if (!unit) return big ? base + 'đ' : base;
+    if (unit.charAt(0) === 'đ') return base + unit;
+    return (big ? base + 'đ' : base) + ' · ' + unit;
   }
   function fmtIso(v) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
@@ -397,19 +402,19 @@
     if (pt === 'apartment' || pt === 'studio') specs.push(['stairs','green','Tầng','floor_number', d.floor_number != null ? d.floor_number : ''], ['paw','red','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || '']);
     else if (pt === 'house' || pt === 'villa') specs.push(['pin','green','Hẻm/mặt tiền','alley_info', d.alley_info || ''], ['stairs','red','Số tầng nhà','house_floors', d.house_floors != null ? d.house_floors + ' tầng' : '']);
     else specs.push(['paw','red','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || '']);
-    specs = specs.map(function (x) { var v = detailValue(d, x[3], x[4], x[2]); return v ? { icon:x[0], acc:x[1], label:x[2], field:x[3], value:v.value, missing:v.missing, tip:detailTip(v) } : null; }).filter(Boolean);
+    specs = specs.map(function (x) { var v = detailValue(d, x[3], x[4], x[2]); return v ? { icon:x[0], acc:x[1], label:x[2], field:x[3], value:v.missing ? 'Chưa rõ' : v.value, missing:v.missing, tip:detailTip(v) } : null; }).filter(Boolean);
     h += UI.sec('Thông số') + '<div class="tn-spec tn-spec--' + (specs.length <= 4 ? '4' : '3') + '">' + specs.map(function (x) { return '<button type="button" class="tn-spec__it' + (x.missing ? ' is-missing' : '') + '" data-field="' + esc(x.field) + '" data-icon="' + esc(x.icon) + '"' + x.tip + '>' + UI.tile(x.icon, x.acc, 28, 16) + '<span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></button>'; }).join('') + '</div>';
     if (options.mode === 'broker') h += UI.sec('Khách') + UI.rows([options.tier === 'free'
       ? UI.row({ icon:'users', label:'Pro mới xem khách khớp' })
       : UI.row({ to:'/listings/' + id + '/clients', icon:'users', label:'Khách hợp với căn này', val:'…', valAttrs:' data-match-count', chev:true })]);
     if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { return '<span class="tn-am">' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>';
     if ((d.highlights || []).length) h += UI.sec('Điểm nổi bật') + '<div class="tn-card tn-tagbox tn-tagbox--highlights">' + d.highlights.map(function (x) { return '<span class="tn-tg tn-tg--hl">' + esc(x) + '</span>'; }).join('') + '</div>';
-    function r(icon, label, field, value) { var v = detailValue(d, field, value, label); return v ? UI.row({ icon:icon, label:label, val:v.value, btn: v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }) : ''; }
+    function r(icon, label, field, value) { var v = detailValue(d, field, value, label); return v ? UI.row({ icon:icon, label:label, val:v.value, tip: v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }) : ''; }
     var area = UI.areaLabel(d), areaV = detailValue(d, 'ward', area, 'Khu vực');
     var posRows = r('pin','Địa chỉ','street',d.address) + r('map','Khu vực','ward',area) + r('building','Tòa nhà','building_name',d.building_name) + r('door','Căn số','unit_number',d.unit_number) + r('home','Loại nhà','property_type',d.labels && d.labels.property_type || fmtType(d.property_type)) + r('compass','Hướng ban công','balcony_direction',fmtDirection(d.balcony_direction)) + r('eye','View','view',(d.view_labels || []).join(', '));
     var terms = r('wallet','Giá thuê','price_vnd',fmtFullMoney(d.price_vnd)) + r('calendar','Có thể vào ở từ','available_from',(d.availability && d.availability.label) || fmtIso(d.available_from)) + r('clock','Thuê tối thiểu','min_lease_months',d.min_lease_months ? d.min_lease_months + ' tháng' : '') + r('paw','Nuôi thú cưng','pet_policy',d.labels && d.labels.pet_policy || '') + r('lock','Tiền cọc','deposit_months',d.deposit_months ? d.deposit_months + ' tháng' : '');
-    function cost(icon, label, field, value) { var v = detailValue(d, field, value, label) || { value:'Không xác định', missing:false }; return UI.row({ icon:icon, label:label, val:v.value, btn:v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }); }
-    var costRows = [cost('bolt','Điện','electricity_price',money(d.electricity_price)), cost('droplet','Nước','water_price',money(d.water_price)), cost('receipt','Phí quản lý','management_fee',money(d.management_fee))];
+    function cost(icon, label, field, value) { var v = detailValue(d, field, value, label) || { value:'Không xác định', missing:false }; return UI.row({ icon:icon, label:label, val:v.value, tip:v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }); }
+    var costRows = [cost('bolt','Điện','electricity_price',money(d.electricity_price, unitLabel(d, 'electricity_unit'))), cost('droplet','Nước','water_price',money(d.water_price, unitLabel(d, 'water_unit'))), cost('receipt','Phí quản lý','management_fee',money(d.management_fee))];
     h += UI.sec('Thông tin thêm') + (posRows ? '<div class="tn-subhead">Vị trí</div>' + UI.rows([posRows]) : '') + (terms ? '<div class="tn-subhead">Điều kiện thuê</div>' + UI.rows([terms]) : '') + (costRows.length ? '<div class="tn-subhead">Chi phí hằng tháng</div>' + UI.rows(costRows) : '');
     if (options.mode === 'broker') h += '<div data-bookings hidden><div data-bk></div></div>';
     var desc = detailValue(d, 'description', d.description, 'Mô tả chi tiết');

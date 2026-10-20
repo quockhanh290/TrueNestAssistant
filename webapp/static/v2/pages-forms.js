@@ -167,8 +167,10 @@
         { name: 'price_vnd', label: 'Giá thuê mỗi tháng (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
         { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', placeholder: 'Ví dụ 2' },
         { name: 'management_fee', label: 'Phí quản lý (đồng/tháng)', type: 'money', propertyTypes: ['apartment', 'studio'] },
-        { name: 'electricity_price', label: 'Giá điện (đồng/kWh)', type: 'number', placeholder: 'Ví dụ 3500' },
-        { name: 'water_price', label: 'Giá nước (đồng/m³)', type: 'number', placeholder: 'Ví dụ 15000' }
+        { name: 'electricity_price', label: 'Giá điện (đồng)', type: 'number', placeholder: 'Ví dụ 3500' },
+        { name: 'electricity_unit', label: 'Đơn vị điện', type: 'chips', options: function () { return codeOptions('electricity_unit'); } },
+        { name: 'water_price', label: 'Giá nước (đồng)', type: 'number', placeholder: 'Ví dụ 15000' },
+        { name: 'water_unit', label: 'Đơn vị nước', type: 'chips', options: function () { return codeOptions('water_unit'); } }
       ] },
       { title: 'Vị trí', fields: [
         { name: 'district', label: 'Khu vực (quận)', type: 'select', required: true, options: districtOpts(extraDistrict), placeholder: 'Chọn quận…' },
@@ -194,8 +196,6 @@
         { name: 'min_lease_months', label: 'Thuê tối thiểu (tháng)', type: 'number', placeholder: 'Ví dụ 6' },
         { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', options: function () { return codeOptions('pet_policy'); } },
         { name: 'lease_type', label: 'Loại hợp đồng', type: 'chips', options: function () { return codeOptions('lease_type'); } },
-        { name: 'electricity_unit', label: 'Đơn vị điện', type: 'chips', options: function () { return codeOptions('electricity_unit'); } },
-        { name: 'water_unit', label: 'Đơn vị nước', type: 'chips', options: function () { return codeOptions('water_unit'); } },
         { name: 'foreigner_ok', label: 'Khách nước ngoài', type: 'chips', options: function () { return codeOptions('foreigner_ok'); } },
         { name: 'ev_policy', label: 'Xe điện', type: 'chips', options: function () { return codeOptions('ev_policy'); } }
       ] },

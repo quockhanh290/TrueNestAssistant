@@ -430,9 +430,13 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-dhead .tn-price { font-size: 26px; line-height: 32px; }
 .tn-dhead h1 { margin: 0; font-size: 19px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
 .tn-spec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tn-spec__it { background: var(--c-surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; font-size: 12px; line-height: 16px; color: var(--c-text-3); }
-.tn-spec__it b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
-.tn-spec__it.is-missing b { width:100%; color:var(--c-muted); font-family:var(--f-sans); font-size:12px; line-height:20px; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* Ô thông số 2 dòng: dòng 1 = icon + số, dòng 2 = nhãn (DOM: icon, nhãn, số). */
+.tn-spec__it { background: var(--c-surface); border-radius: 12px; padding: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ic val" "lb lb"; column-gap: 8px; row-gap: 4px; align-items: center; justify-items: start; min-width: 0; font-size: 12px; line-height: 16px; color: var(--c-text-3); }
+.tn-spec__it > .tn-tile { grid-area: ic; }
+.tn-spec__it > span:not(.tn-tile) { grid-area: lb; }
+.tn-spec__it b { grid-area: val; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
+.tn-spec__it.is-missing b { width:100%; color:var(--c-muted); font-family:var(--f-sans); font-size:12px; line-height:20px; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-decoration:underline dashed; text-decoration-thickness:1px; text-underline-offset:3px; }
+.tn-row--tip .tn-row__val { text-decoration:underline dashed; text-decoration-thickness:1px; text-underline-offset:3px; }
 .tn-detail { padding-bottom: 20px; }
 .tn-detail__hero { position:relative; }
 .tn-ai-pill { position:absolute; z-index:2; top:10px; left:10px; border:0; border-radius:var(--r-pill); background:var(--c-surface-badge); color:var(--c-text); padding:6px 10px; font:var(--t-count); display:flex; align-items:center; gap:6px; }

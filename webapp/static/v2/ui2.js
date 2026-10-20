@@ -337,6 +337,8 @@
       (o.val != null && o.val !== '' ? '<span class="tn-row__val"' + (o.valAttrs || '') + '>' + esc(o.val) + '</span>' : '') +
       ((o.to || o.btn || o.chev) ? '<span class="tn-row__chev">' + ICON.chevron(16) + '</span>' : '');
     if (o.to) return '<a class="' + cls + '"' + attrs + ' href="/v2' + o.to + '" data-go="' + esc(o.to) + '">' + inner + '</a>';
+    /* o.tip: dòng chỉ mở tooltip (trường thiếu thông tin) — không đi đâu nên không có mũi tên ›; giá trị gạch chân nét đứt. */
+    if (o.tip) return '<button type="button" class="' + cls + ' tn-row--tip"' + attrs + ' ' + o.tip + '>' + inner + '</button>';
     if (o.btn) return '<button type="button" class="' + cls + '"' + attrs + ' ' + o.btn + '>' + inner + '</button>';
     return '<div class="' + cls + '"' + attrs + '>' + inner + '</div>';
   }
