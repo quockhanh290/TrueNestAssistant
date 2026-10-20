@@ -84,6 +84,7 @@ async def post_init(application):
         log.exception("Could not set bot commands")
     try:
         await application.bot.set_chat_menu_button(
-            MenuButtonWebApp(text="Menu", web_app=WebAppInfo(url=webapp_url())))
+            menu_button=MenuButtonWebApp(
+                text="Menu", web_app=WebAppInfo(url=webapp_url())))
     except Exception:
         log.exception("Could not set chat menu button")

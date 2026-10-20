@@ -9,6 +9,7 @@ import config
 import db
 import db.today as today
 from db import vntime
+from telegram import MenuButtonWebApp
 import bot
 import feat_menu
 
@@ -125,11 +126,18 @@ def test_post_init_sets_short_commands_and_menu_button_despite_an_error(caplog):
             self.commands = None
             self.menu_button = None
 
-        async def set_my_commands(self, commands):
+        async def set_my_commands(self, commands, scope=None, language_code=None, *,
+                                  read_timeout=None, write_timeout=None,
+                                  connect_timeout=None, pool_timeout=None,
+                                  api_kwargs=None):
             self.commands = commands
             raise RuntimeError("commands unavailable")
 
-        async def set_chat_menu_button(self, menu_button):
+        async def set_chat_menu_button(self, chat_id=None, menu_button=None, *,
+                                       read_timeout=None, write_timeout=None,
+                                       connect_timeout=None, pool_timeout=None,
+                                       api_kwargs=None):
+            self.chat_id = chat_id
             self.menu_button = menu_button
 
     class FakeApp:
@@ -139,6 +147,8 @@ def test_post_init_sets_short_commands_and_menu_button_despite_an_error(caplog):
 
     assert [command.command for command in FakeApp.bot.commands] == [
         "start", "menu", "thongbao", "help"]
+    assert FakeApp.bot.chat_id is None
+    assert isinstance(FakeApp.bot.menu_button, MenuButtonWebApp)
     assert FakeApp.bot.menu_button.web_app.url.endswith("/v2/")
     assert "Could not set bot commands" in caplog.text
 
