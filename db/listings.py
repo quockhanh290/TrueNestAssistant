@@ -374,6 +374,9 @@ def _check_parsed_value(field, value):
     """Validate and normalize one value before it enters parsed JSON."""
     if field == "description" or value is None:
         return value
+    if field in {"amenities", "highlights"}:
+        from db.listing_rules import clean_listing_text_list
+        return clean_listing_text_list(field, value)
     import schema as master_schema   # root module; lazy keeps db importable
     if field == "location":
         if not isinstance(value, dict):

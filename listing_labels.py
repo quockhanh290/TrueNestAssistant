@@ -18,6 +18,8 @@ def amenities(parsed, lang="vi"):
     """Return ordinary amenities and legacy amenity views separately."""
     normal, views = [], []
     for raw in (parsed.get("amenities") or []):
+        if not isinstance(raw, str):
+            continue
         code = str(raw).strip().lower()
         if code in _LEGACY_AMENITY_VIEWS:
             # The table owns the translated object ("Biển"/"Sea"); this

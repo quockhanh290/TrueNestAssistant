@@ -371,6 +371,19 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     await ctx.bot.send_chat_action(chat_id, "typing")
     await asyncio.sleep(random.uniform(1.0, 1.5))
 
+    # List fields are strict on every create path.  Do this before the
+    # bot-only lenient parser write, otherwise lenient=True would drop the
+    # invalid field and leave the broker with a silently incomplete draft.
+    from db.listings import _check_parsed_value
+    for field in ("amenities", "highlights"):
+        if field in result["fields"]:
+            try:
+                _check_parsed_value(field, result["fields"][field])
+            except db.FieldError as exc:
+                await ctx.bot.send_message(
+                    chat_id, bot_field_error_message(exc, result["fields"][field]))
+                return
+
     # create as DRAFT — the broker must confirm the full summary first
     chash = content_hash_for_listing(buf["texts"], photos)
     source_fields = dict(result["fields"])

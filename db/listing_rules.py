@@ -89,7 +89,7 @@ def listing_error_text(field, reason, suggested=None):
         "balcony_direction": "Hướng ban công", "available_from": "Ngày trống",
         "electricity_price": "Giá điện", "water_price": "Giá nước",
         "ward": "Phường/xã", "street": "Đường", "building_name": "Tên tòa nhà",
-        "location": "Địa chỉ", "highlights": "Điểm nổi bật",
+        "location": "Địa chỉ", "amenities": "Tiện ích", "highlights": "Điểm nổi bật",
     }
     label = labels.get(field, field)
     if reason == "required":
@@ -98,6 +98,12 @@ def listing_error_text(field, reason, suggested=None):
         amount = suggested if suggested is not None else "số đó"
         return (f"{label} chưa rõ: ý anh là {amount} triệu/tháng phải không? "
                 "Anh nhập lại giúp em, VD: 8tr nhé.")
+    if field in LIST_TEXT_FIELDS and reason == "bad_type":
+        return f"{label} phải là danh sách các mục bằng chữ. Anh nhập lại giúp em nhé."
+    if field in LIST_TEXT_FIELDS and reason == "bad_text":
+        return f"Mỗi {label.lower()} dài tối đa 40 ký tự. Anh nhập lại giúp em nhé."
+    if field in LIST_TEXT_FIELDS and reason == "out_of_range":
+        return f"{label} có tối đa 20 mục. Anh nhập lại giúp em nhé."
     return f"{label} chưa hợp lệ. Anh kiểm tra và nhập lại giúp em nhé."
 
 
@@ -202,7 +208,7 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
 
 
 def clean_listing_text_list(field, value):
-    """Normalize amenities/highlights before either writer stores them."""
+    """Validate and normalize amenities/highlights before either writer stores them."""
     if not isinstance(value, list):
         raise db.FieldError(field, "bad_type")
     cleaned, seen = [], set()
