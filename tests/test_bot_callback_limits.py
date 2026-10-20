@@ -61,6 +61,7 @@ def test_listing_keyboard_callbacks_are_at_most_64_utf8_bytes(tmp_path, monkeypa
     edit_query = _Query("", user_id)
     pet_query = _Query("", user_id)
     furnishing_query = _Query("", user_id)
+    electricity_query = _Query("", user_id)
     filter_queries = [_Query(f"flt:{kind}:12:{legacy_filters}", user_id)
                       for kind in ("br", "pr", "di")]
     delete_query = _Query(f"delete:{listing_id}:12:{legacy_filters}", user_id)
@@ -87,18 +88,25 @@ def test_listing_keyboard_callbacks_are_at_most_64_utf8_bytes(tmp_path, monkeypa
         pet_query, listing_id, "pet_friendly", "12", legacy_filters, context))
     asyncio.run(feat_listings._prompt_edit_field(
         furnishing_query, listing_id, "furnishing", "12", legacy_filters, context))
+    asyncio.run(feat_listings._prompt_edit_field(
+        electricity_query, listing_id, "electricity_unit", "12", legacy_filters, context))
 
     listing = db.get_listing(listing_id)
     _, detail_markup = feat_listings._detail_content(listing, "12", legacy_filters)
     markups = [list_query.calls[-1][1], detail_markup, delete_query.calls[-1][1],
                edit_query.calls[-1][1], pet_query.calls[-1][1],
-               furnishing_query.calls[-1][1], edit_command_message.calls[-1][1],
+               furnishing_query.calls[-1][1], electricity_query.calls[-1][1],
+               edit_command_message.calls[-1][1],
                *(query.calls[-1][1] for query in filter_queries)]
     callbacks = _callbacks(*markups)
     lengths = [len(callback.encode("utf-8")) for callback in callbacks]
     assert callbacks
-    assert max(lengths) == 49
+    assert max(lengths) == 61
     assert max(lengths) <= 64
+    for markup in (pet_query.calls[-1][1], furnishing_query.calls[-1][1],
+                   electricity_query.calls[-1][1]):
+        assert sum(len(row) for row in markup.inline_keyboard) <= 6
+        assert all(len(row) <= 3 for row in markup.inline_keyboard)
 
     # Legacy callbacks are still parsed and the next screen has compact data.
     parsed = feat_listings.parse_edit_cb(

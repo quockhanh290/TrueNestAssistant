@@ -827,12 +827,22 @@ EDIT_FIELDS = [
     ("area_m2", "📐 Diện tích"),
     ("location", "📍 Địa chỉ/Khu vực"),
     ("furnishing", "🛋️ Nội thất"),
-    ("pet_friendly", "🐾 Thú cưng"),
     ("property_type", "🏠 Loại nhà"),
     ("bathrooms", "🚿 Số phòng tắm"),
     ("deposit_months", "💰 Số tháng cọc"),
     ("available_from", "📅 Ngày trống"),
+    ("pet_policy", "🐾 Nuôi thú cưng"),
+    ("lease_type", "📄 Loại hợp đồng"),
+    ("electricity_unit", "⚡ Đơn vị điện"),
+    ("water_unit", "💧 Đơn vị nước"),
+    ("foreigner_ok", "🌍 Khách nước ngoài"),
+    ("ev_policy", "🔌 Xe điện"),
 ]
+
+CODE_EDIT_FIELDS = frozenset({
+    "pet_policy", "lease_type", "electricity_unit", "water_unit",
+    "foreigner_ok", "ev_policy",
+})
 
 
 def parse_edit_cb(data, action):
@@ -855,7 +865,7 @@ def parse_edit_cb(data, action):
         return out
     if action == "editval":
         m = _re.match(
-            r"^(tg:[0-9a-f]+):([a-z_]+):([a-z]+):(\d+)(?::(.+))?$", rest)
+            r"^(tg:[0-9a-f]+):([a-z_]+):([a-z_]+):(\d+)(?::(.+))?$", rest)
         if m:
             out.update({"lid": m.group(1), "field": m.group(2),
                         "val": m.group(3), "page": m.group(4),
@@ -923,6 +933,11 @@ def _edit_current_text(l, field):
         v = p.get("furnishing")
         label = {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}.get(v, v)
         return f"Nội thất hiện tại: {label}." if v else "Hiện chưa ghi nội thất."
+    if field in CODE_EDIT_FIELDS:
+        from listing_codes import label
+        value = p.get(field)
+        return (f"Hiện tại: {label(field, value)}."
+                if value else "Hiện chưa ghi thông tin này.")
     if field == "pet_friendly":
         v = p.get("pet_friendly")
         if v is True:
@@ -951,6 +966,12 @@ _EDIT_QUESTION = {
     "bathrooms": "Anh muốn đổi thành mấy phòng tắm?",
     "deposit_months": "Anh muốn đổi số tháng cọc thành bao nhiêu?",
     "available_from": "Anh muốn đổi ngày trống thành ngày nào?",
+    "pet_policy": "Anh chọn chính sách nuôi thú cưng giúp em nhé?",
+    "lease_type": "Anh chọn loại hợp đồng giúp em nhé?",
+    "electricity_unit": "Anh chọn cách tính tiền điện giúp em nhé?",
+    "water_unit": "Anh chọn cách tính tiền nước giúp em nhé?",
+    "foreigner_ok": "Anh chọn chính sách khách nước ngoài giúp em nhé?",
+    "ev_policy": "Anh chọn chính sách xe điện giúp em nhé?",
 }
 
 
@@ -985,6 +1006,14 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
                 "Trống",
                 callback_data=f"editval:{listing_id}:furnishing:empty:{page}:{filt}"),
         ])
+    elif field in CODE_EDIT_FIELDS:
+        from listing_codes import options
+        chips = [InlineKeyboardButton(
+            item["label"],
+            callback_data=(f"editval:{listing_id}:{field}:{item['code']}:{page}:{filt}"),
+        ) for item in options(field)]
+        for index in range(0, len(chips), 2):
+            kb.append(chips[index:index + 2])
     kb.append([InlineKeyboardButton(
         "❌ Giữ nguyên",
         callback_data=f"editcancel:{listing_id}:{page}:{filt}")])
@@ -1091,6 +1120,9 @@ def _edit_confirm_text(field, value):
     if field == "pet_friendly":
         return ("Em cập nhật: cho nuôi pet rồi nhé ✓"
                 if value else "Em cập nhật: không nuôi pet rồi nhé ✓")
+    if field in CODE_EDIT_FIELDS:
+        from listing_codes import label
+        return f"Em cập nhật: {label(field, value)} rồi nhé ✓"
     return "Em cập nhật rồi nhé ✓"
 
 

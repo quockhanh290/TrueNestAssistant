@@ -191,7 +191,11 @@ class ListingManageParity(unittest.TestCase):
         buttons = [button for row in outbox[-1]["markup"].inline_keyboard
                    for button in row]
         field_buttons = [b for b in buttons if b.callback_data and b.callback_data.startswith("editfield:")]
-        self.assertEqual(len(field_buttons), 12)
+        self.assertEqual(len(field_buttons), 17)
+        pet_buttons = [b for b in field_buttons if "🐾" in b.text]
+        self.assertEqual([feat_listings.parse_edit_cb(b.callback_data, "editfield")["field"]
+                          for b in pet_buttons],
+                         ["pet_policy"])
         app_button = next(b for b in buttons if b.text == "Sửa đầy đủ trong ứng dụng")
         self.assertEqual(app_button.web_app.url, f"{config.WEBAPP_URL}/v2/listings/{lid}/edit")
 

@@ -5,6 +5,8 @@ Returns: {field: value} plus per-field confidence and missing critical fields.
 """
 import re
 
+from listing_codes import pet_friendly_from_policy
+
 # ---------------------------------------------------------------- constants
 
 DISTRICTS = [
@@ -494,6 +496,7 @@ def parse_listing(text, photo_count=0):
     pet, c = parse_pet(text)
     if pet is not None:
         fields["pet_policy"] = pet
+        fields["pet_friendly"] = pet_friendly_from_policy(pet)
         conf["pet_policy"] = c
 
     for k, (v, c) in parse_deposit_lease(text).items():

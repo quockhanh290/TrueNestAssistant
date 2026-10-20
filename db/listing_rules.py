@@ -2,6 +2,7 @@
 import config
 import db
 from db.gate import feature_refusal, usable_listing
+from listing_codes import pet_friendly_from_policy
 
 
 # A post is useful while a listing is being prepared, offered, or needs a
@@ -43,7 +44,8 @@ EDITABLE_LISTING_FIELDS = (
     "building_name", "unit_number", "floor_number", "management_fee",
     "balcony_direction", "view", "alley_info", "house_floors", "furnished",
     "deposit", "min_lease_months", "electricity_price", "water_price",
-    "private_note", "amenities", "highlights",
+    "private_note", "amenities", "highlights", "pet_policy", "lease_type",
+    "electricity_unit", "water_unit", "foreigner_ok", "ev_policy",
 )
 
 LIST_TEXT_FIELDS = frozenset({"amenities", "highlights"})
@@ -180,6 +182,11 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
     if field in ("price_vnd", "primary_phone") and value in (None, ""):
         return {"ok": False, "kind": "missing_info", "missing_fields": [field]}
     db.update_listing_field(listing_id, field, value, changed_by=source)
+    # Keep the legacy filter field in the same state as a newly parsed listing.
+    if field == "pet_policy":
+        db.update_listing_field(listing_id, "pet_friendly",
+                                pet_friendly_from_policy(value),
+                                changed_by=source)
     fresh = db.get_listing(listing_id)
     # update_listing_field no longer publishes implicitly; this finalises via
     # submit_listing so approved counts, post generation and referrals agree.

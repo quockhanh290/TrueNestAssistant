@@ -481,6 +481,18 @@ def pet_policy(value):
     if value is True: return "allowed"
     if value is False: return "not_allowed"
     return value if value in codes("pet_policy") else None
+
+
+def pet_friendly_from_policy(value):
+    """Project the detailed pet policy onto the legacy filter field."""
+    return {
+        "allowed": True,
+        "small_only": True,
+        "not_allowed": False,
+        "ask": None,
+    }.get(value)
+
+
 def availability(parsed, status=None, today=None):
     """Return the shared human-facing availability state and label.
 
