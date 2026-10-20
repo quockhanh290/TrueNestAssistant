@@ -121,7 +121,8 @@ def parse_telegram(text):
 
 def parse_bedrooms(text):
     t = _norm(text)
-    if re.search(r"\bstudio\b", t):
+    if re.search(r"\bstudio\b", t) and not re.search(
+            r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:thue|thuê)\s+(?:(?:can|căn)\s+(?:ho|hộ)\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t):
         return 0.0, "high"
     # English: "2-bedroom", "2 bedroom", "2BR", "2 br", "2 bed", "2bd"
     m = re.search(r"(\d+)\s*[-]?\s*(?:bedrooms?|br\b|bed\b|bd\b)", t)
@@ -688,7 +689,8 @@ def parse_query(text):
     f = {}
 
     # bedrooms
-    if re.search(r"\bstudio\b", t):
+    if re.search(r"\bstudio\b", t) and not re.search(
+            r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:thue|thuê)\s+(?:(?:can|căn)\s+(?:ho|hộ)\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t):
         f["bedrooms"] = 0.0
     else:
         m = re.search(r"(\d+)\s*(?:pn|phòng ngủ|phong ngu)", t)
@@ -733,6 +735,9 @@ def parse_query(text):
 
     # property type
     ptype, _ = parse_property_type(text)
+    if ptype == "studio" and re.search(
+            r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:thue|thuê)\s+(?:(?:can|căn)\s+(?:ho|hộ)\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t):
+        ptype = None
     if ptype:
         f["property_type"] = ptype
 

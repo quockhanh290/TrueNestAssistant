@@ -1,0 +1,18 @@
+{
+  "my khe": {"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i", "areas": [{"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i"}, {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n"}], "source": "data/listing_codes.json: area_landmark.my_khe"},
+  "an thuong": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/listing_codes.json: area_landmark.an_thuong"},
+  "fpt": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "H\u00f2a H\u1ea3i", "source": "data/listing_codes.json: area_landmark.fpt_city"},
+  "fpt city": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/listing_codes.json: area_landmark.fpt_city"},
+  "furama": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/buildings.json: Furama Resort, Furama Villas"},
+  "marble mountains": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/listing_codes.json: area_landmark.marble_mountain"},
+  "non nuoc": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/listing_codes.json: area_landmark.non_nuoc"},
+  "nui ngu hanh son": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/listing_codes.json: area_landmark.marble_mountain"},
+  "dragon bridge": {"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u", "areas": [{"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u"}, {"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i"}], "source": "data/listing_codes.json: area_landmark.dragon_bridge"},
+  "cau rong": {"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u", "areas": [{"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u"}, {"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i"}], "source": "data/listing_codes.json: area_landmark.dragon_bridge"},
+  "nguyen van thoai": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/listing_codes.json: area_landmark.my_khe"},
+  "bach dang": {"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u", "areas": [{"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u"}, {"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i"}], "source": "data/listing_codes.json: area_landmark.bach_dang"},
+  "song han": {"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u", "areas": [{"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u"}, {"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i"}], "source": "data/listing_codes.json: area_landmark.han_river"},
+  "cau song han": {"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u", "areas": [{"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u"}, {"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i"}], "source": "data/listing_codes.json: area_landmark.han_river"},
+  "han river": {"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u", "areas": [{"district": "H\u1ea3i Ch\u00e2u", "ward": "H\u1ea3i Ch\u00e2u"}, {"district": "S\u01a1n Tr\u00e0", "ward": "An H\u1ea3i"}], "source": "data/listing_codes.json: area_landmark.han_river"},
+  "nam viet a": {"district": "Ng\u0169 H\u00e0nh S\u01a1n", "ward": "Ng\u0169 H\u00e0nh S\u01a1n", "source": "data/listing_codes.json: area_landmark.nam_viet_a"}
+}
