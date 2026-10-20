@@ -65,7 +65,7 @@ def get_share_page(token, path=None, bump_view=True):
         if not row:
             return None
         d = dict(row)
-        if d["expires_at"] and d["expires_at"] < _now():
+        if d["cancelled_at"] or (d["expires_at"] and d["expires_at"] <= _now()):
             return None
         if bump_view:
             conn.execute(

@@ -715,7 +715,7 @@ def get_share(broker_id, token):
                        if page.get("client_id") else None),
             "listings": listings, "view_count": page.get("view_count") or 0,
             "created_at": page.get("created_at"), "expires_at": page.get("expires_at"),
-            "active": not bool(page.get("cancelled_at")) and page.get("expires_at", 0) >= __import__('time').time(),
+            "active": not bool(page.get("cancelled_at")) and page.get("expires_at", 0) > __import__('time').time(),
             "bookings": page["bookings"]}, 200
 
 
