@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import datetime as dt
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from urllib.parse import quote, urljoin, urlparse
@@ -25,6 +26,7 @@ import test_flows  # noqa: E402,F401
 
 import config  # noqa: E402
 import db  # noqa: E402
+from db import vntime  # noqa: E402
 import feat_notify  # noqa: E402
 import server  # noqa: E402
 
@@ -107,11 +109,12 @@ class SharePageHTTPCase(unittest.TestCase):
         self.assertEqual(targets, [f"/s/{self.token}/book",
                                    f"/s/{self.token}/report"])
 
+        preferred_date = (vntime.today() + dt.timedelta(days=1)).isoformat()
         status, _ = self.request("POST", targets[0], {
             "listing_id": self.listing_id,
             "name": "Lan",
             "phone": "0901234567",
-            "preferred_date": "2026-10-20",
+            "preferred_date": preferred_date,
             "note": "Buoi sang",
         })
         self.assertEqual(status, 200)
@@ -139,8 +142,9 @@ class SharePageHTTPCase(unittest.TestCase):
         endpoint = f"/s/{self.token}/book"
         common = {"listing_id": self.listing_id, "name": "Lan",
                   "phone": "0901234567"}
+        preferred_date = (vntime.today() + dt.timedelta(days=1)).isoformat()
         status, _ = self.request("POST", endpoint, {
-            **common, "preferred_date": "2026-10-20"})
+            **common, "preferred_date": preferred_date})
         self.assertEqual(status, 200)
         status, _ = self.request("POST", endpoint, {
             **common, "preferred_date": "<b>mai</b>"})
@@ -149,7 +153,7 @@ class SharePageHTTPCase(unittest.TestCase):
         with sqlite3.connect(self.path) as conn:
             dates = [row[0] for row in conn.execute(
                 "SELECT preferred_date FROM share_bookings ORDER BY created_at, rowid")]
-        self.assertEqual(dates, ["2026-10-20", ""])
+        self.assertEqual(dates, [preferred_date, ""])
 
 
 class TestBookingNotification(unittest.IsolatedAsyncioTestCase):

@@ -1,6 +1,9 @@
 """Synthetic regressions for the client-request reader (never use raw FB posts)."""
+import datetime as dt
 import pytest
+from zoneinfo import ZoneInfo
 
+import client_request
 from client_request import is_renter_request, parse_client_request
 from parser import parse_query
 
@@ -187,9 +190,11 @@ def test_renter_signals_cover_vietnamese_and_supply(text, want):
     assert is_renter_request(text) is want
 
 
-def test_move_in_requires_a_date_phrase_and_pet_variants_are_recognised():
+def test_move_in_requires_a_date_phrase_and_pet_variants_are_recognised(monkeypatch):
+    calgary = dt.datetime(2026, 10, 19, 11, 30, tzinfo=ZoneInfo("America/Edmonton"))
+    monkeypatch.setattr(client_request.vntime, "now", lambda: calgary.astimezone(client_request.vntime.VN_TZ))
     got = parse_client_request("Looking near the beach from the beach road, move in from 15 November, with my dog.")
-    assert got["move_in"] == "move in from 15 november"
+    assert got["move_in"] == "2026-11-15"
     assert got["pets"] == "allowed"
     assert parse_client_request("Need a room, no pets.")["pets"] == "none"
 

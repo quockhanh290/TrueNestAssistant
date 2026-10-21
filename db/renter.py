@@ -113,7 +113,7 @@ def create_request(renter_telegram_id, name, parsed_fields, original_text,
     """Create a request. Supplied phone is intentionally not accepted here."""
     _ensure(path)
     now = _now() if now is None else now
-    expires_at = expires_at if expires_at is not None else now + 30 * 86400
+    expires_at = expires_at if expires_at is not None else now + 7 * 86400
     rid = "rr:" + uuid.uuid4().hex[:12]
     fields = json.dumps(parsed_fields or {}, ensure_ascii=False, sort_keys=True)
     with closing(connect(path)) as conn:

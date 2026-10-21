@@ -2,9 +2,12 @@
 import json
 import re
 import unicodedata
+import calendar
+import datetime as dt
 from pathlib import Path
 
 import locations
+from db import vntime
 
 USD_TO_VND = 26_000
 MIN_MONTHLY_BUDGET = 1_000_000
@@ -63,6 +66,21 @@ BUILDING_AREAS = _load_building_areas()
 def _accented(value):
     """Lower-case without losing the chó/cho distinction."""
     return unicodedata.normalize("NFC", (value or "").lower())
+
+
+def _vn_date(reference_time=None):
+    """Return the Vietnam date for an optional message timestamp."""
+    if reference_time is None:
+        return vntime.today()
+    if isinstance(reference_time, dt.datetime):
+        if reference_time.tzinfo is not None:
+            return reference_time.astimezone(vntime.VN_TZ).date()
+        return reference_time.date()
+    if isinstance(reference_time, (int, float)):
+        return vntime.from_ts(reference_time).date()
+    if isinstance(reference_time, dt.date):
+        return reference_time
+    raise TypeError("reference_time must be a date or datetime")
 
 
 def _num(value):
@@ -653,6 +671,131 @@ def _commercial_premises(t):
     return not bool(re.search(r"\b(?:to\s+live|live\s+in|de\s+o)\b", t))
 
 
+def _move_in_iso(t, reference_time=None):
+    """Read common Vietnamese/English move-in wording as an ISO date."""
+    today = _vn_date(reference_time)
+    # These are supply, travel or scheduling posts.  Their dates are not a
+    # renter's requested move-in date, so false negatives are safer here.
+    if (re.search(r"\b(?:renting\s+out|looking\s+for\s+a\s+tenant|take\s+over\s+my|available\s+for\s+rent)\b", t) or
+            re.search(r"\b(?:foster|forever\s+homes?|adopt(?:ed|ion)?)\b", t) or
+            (re.search(r"\b(?:can\s+)?thue\s+ngay\b", t) and not re.search(
+                r"(?:move\s*-?\s*in|don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|starting|start\s+from|tu\s+ngay|from)[^.;\n]{0,60}(?:\d{1,2}\s*[./-]\s*\d{1,2}|\b(?:january|february|march|april|may|june|july|august|september|october|november|december|thang)\b)", t)) or
+            (re.search(r"\b(?:travel\s+companion|flying\s+to|airport|flight)\b", t) and
+             not re.search(r"\b(?:apartment|house|home|room|studio|villa|can\s+ho|nha|phong)\b", t))):
+        return None
+    if (re.search(r"\b(?:viewing|viewings|view|tour|visit|stop\s+by|check\s+by\s+my\s+eyes|looking\s+at|xem|see)\b", t) and
+            not re.search(r"\b(?:move\s*-?\s*in|don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o)\b", t)):
+        return None
+    if re.search(r"\bavailability\s+starting\b", t) and not re.search(r"\b(?:move\s*-?\s*in|don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o)\b", t):
+        return None
+    months = {"january": 1, "february": 2, "march": 3, "april": 4,
+              "may": 5, "june": 6, "july": 7, "august": 8,
+              "september": 9, "october": 10, "november": 11, "december": 12}
+
+    def finish(month, day=1, year=None):
+        if not 1 <= month <= 12 or day < 1:
+            return None
+        supplied_year = year is not None
+        year = today.year if year is None else year
+        if year < 100:
+            year += 2000
+        if not supplied_year and year == today.year and month < today.month:
+            year += 1
+        day = min(day, calendar.monthrange(year, month)[1])
+        return dt.date(year, month, day).isoformat()
+
+    def nearby_range_year(end, supplied):
+        if supplied is not None:
+            return int(supplied)
+        tail = t[end:end + 45]
+        found = re.search(r"(?:to|until|through|[-\u2013\u2014])\s*(?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:jan\w*|feb\w*|mar\w*|apr\w*|may|jun\w*|jul\w*|aug\w*|sep\w*|oct\w*|nov\w*|dec\w*)?\s*,?\s*(20\d{2})\b", tail)
+        return int(found.group(1)) if found else None
+
+    def is_non_date_number(end):
+        tail = t[end:end + 42]
+        return bool(re.match(
+            r"\s*(?:(?:to|until|through|[-\u2013\u2014])\s*\d+(?:[.,]\d+)?\s*)?"
+            r"(?:million|millions|trieu|tr|mil|mln|months?|thang|years?|nam|"
+            r"bedrooms?|beds?|phong(?:\s+ngu)?|pn|m2|sqm)\b", tail))
+
+    # The cue is deliberately required: a bare price/date elsewhere in a
+    # request is not a move-in date.
+    cue = r"(?:don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|move\s*-?\s*in(?:\s+date)?|from|starting|start\s+from)"
+    prefix = rf"(?:{cue})\s*(?:la\s*)?(?:(?:tu|from|on)\s*)?(?:ngay\s*)?(?:the\s*)?(?:date\s*[:=-]?\s*)?[\s*_:-]*"
+    date_num = r"(?P<day>\d{1,2})\s*[./-]\s*(?P<month>\d{1,2})(?:\s*[./-]\s*(?P<year>\d{2,4}))?"
+    for match in re.finditer(prefix + date_num, t):
+        if is_non_date_number(match.end()):
+            continue
+        return finish(int(match.group("month")), int(match.group("day")),
+                      nearby_range_year(match.end(), match.group("year")))
+
+    vi_date_cue = r"(?:don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|tu\s+ngay|move\s*-?\s*in(?:\s+date)?)"
+    for match in re.finditer(vi_date_cue + r"\s*(?:tu\s+)?(?P<day>\d{1,2})\s*(?:-|den|toi|to)\s*\d{1,2}\s+thang\s+(?P<month>\d{1,2})(?:\s+nam\s+(?P<year>\d{4}))?", t):
+        return finish(int(match.group("month")), int(match.group("day")),
+                      int(match.group("year")) if match.group("year") else None)
+
+    # Vietnamese written dates keep the explicit day: "từ ngày 10 tháng 8".
+    # This must precede the broader month-only reader below.
+    vi_day_cue = r"(?:don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|move\s*-?\s*in(?:\s+date)?)"
+    for match in re.finditer(vi_day_cue + r"\s*(?:ngay\s+)?(?P<day>\d{1,2})(?!\d)\s+thang\s+(?P<month>\d{1,2})(?:\s+nam\s+(?P<year>\d{4}))?", t):
+        return finish(int(match.group("month")), int(match.group("day")),
+                      int(match.group("year")) if match.group("year") else None)
+
+    word_month = r"(?:january|february|march|april|may|june|july|august|september|october|november|december)"
+    for match in re.finditer(prefix + r"(?P<day>\d{1,2})(?!\d)(?:st|nd|rd|th)?\s+(?P<month>" + word_month + r")(?:\s+(?P<year>\d{4}))?", t):
+        if is_non_date_number(match.end()):
+            continue
+        return finish(months[match.group("month")], int(match.group("day")),
+                      nearby_range_year(match.end(), match.group("year")))
+    weekday = r"(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s*,?\s*)?"
+    for match in re.finditer(prefix + weekday + r"(?P<month>" + word_month + r")\s+(?P<day>\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:\s*,?\s*(?P<year>\d{4}))?", t):
+        if is_non_date_number(match.end()):
+            continue
+        return finish(months[match.group("month")], int(match.group("day")),
+                      nearby_range_year(match.end(), match.group("year")))
+
+    for match in re.finditer(prefix + r"(?P<part>early|mid|middle|late)\s+(?P<month>" + word_month + r")(?:\s+(?P<year>\d{4}))?", t):
+        day = {"early": 1, "mid": 15, "middle": 15, "late": 25}[match.group("part")]
+        return finish(months[match.group("month")], day,
+                      nearby_range_year(match.end(), match.group("year")))
+
+    for match in re.finditer(prefix + r"(?P<month>" + word_month + r")\s+(?P<year>\d{4})", t):
+        return finish(months[match.group("month")], 1, int(match.group("year")))
+
+    # Relative and named month expressions can be the cue themselves.
+    if re.search(r"\b(?:tuan\s+sau|next\s+week)\b", t):
+        return (today + dt.timedelta(days=7)).isoformat()
+    if re.search(r"\b(?:move\s*-?\s*in|don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo))\s+today\b", t):
+        return today.isoformat()
+    if re.search(r"\b(?:ngay\s+mai|tomorrow)\b", t):
+        return (today + dt.timedelta(days=1)).isoformat()
+    if re.search(r"\b(?:thang\s+sau|next\s+month)\b", t):
+        month = today.month + 1
+        year = today.year
+        if month == 13:
+            month, year = 1, year + 1
+        return dt.date(year, month, 1).isoformat()
+    if re.search(r"(?:move\s*-?\s*in|don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|thue|can\s+nha)\s*(?:la\s*)?(?:today|ngay|asap|immediately|right\s+away)\b|\basap\b", t):
+        return today.isoformat()
+
+    named = r"(?P<month>\d{1,2}|" + word_month + r")"
+    for match in re.finditer(r"\bthang\s+(?P<month>\d{1,2})\s+nam\s+(?P<year>\d{4})", t):
+        before = t[max(0, match.start() - 80):match.start()]
+        if re.search(r"(?:don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|move\s*-?\s*in|starting|start\s+from)", before):
+            return finish(int(match.group("month")), 1, int(match.group("year")))
+    for match in re.finditer(r"\b(?P<part>dau|giua|cuoi)\s+thang\s+" + named + r"(?:\s+(?P<year>\d{4}))?", t):
+        month = int(match.group("month")) if match.group("month").isdigit() else months[match.group("month")]
+        part = {"dau": 1, "giua": 15, "cuoi": calendar.monthrange(today.year if not match.group("year") else int(match.group("year")), month)[1]}[match.group("part")]
+        return finish(month, part, int(match.group("year")) if match.group("year") else None)
+    for match in re.finditer(r"\bthang\s+" + named + r"(?:\s+(?P<year>\d{4}))?", t):
+        before = t[max(0, match.start() - 80):match.start()]
+        if not re.search(r"(?:don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|move\s*-?\s*in|starting|start\s+from)\b", before):
+            continue
+        month = int(match.group("month")) if match.group("month").isdigit() else months[match.group("month")]
+        return finish(month, 1, int(match.group("year")) if match.group("year") else None)
+    return None
+
+
 def is_renter_request(text):
     t=_norm(text); accented=_accented(text)
     if _commercial_premises(t): return False
@@ -686,7 +829,7 @@ def is_renter_request(text):
     return bool(parsed.get("bedrooms") is not None and parsed.get("max_price") is not None and (parsed.get("district") or parsed.get("ward")))
 
 
-def parse_client_request(text):
+def parse_client_request(text, reference_time=None):
     t=_norm(text); accented=_accented(text)
     if _commercial_premises(t): return {}
     bedrooms,options=_bedrooms(t); low,high,people,period=_budgets(t, accented); areas,excluded=_area(t); types,excluded_types=_property_types(t); out={}
@@ -706,9 +849,11 @@ def parse_client_request(text):
     if excluded: out["excluded_areas"]=excluded
     if types: out.update(property_type_options=types,property_type=types[0])
     if excluded_types: out["excluded_property_types"]=excluded_types
-    if re.search(r"(?:\b(?:i|we)\s+(?:keep|have)\s+no\s+pets?\b|toi\s+khong\s+nuoi\s+(?:pet|cho|meo)|khong\s+(?:co|nuoi)\s+thu\s+cung\b|pets?\s+(?:none|no)\b|\bno\s+pets?\b(?=$|[^\w\s]))",t): out["pets"]="none"
+    if re.search(r"(?:\b(?:i|we)\s+(?:keep|have)\s+no\s+pets?\b|\b(?:no|without)\s+(?:any\s+)?(?:animals?|dogs?|cats?)\b|toi\s+(?:khong|ko)\s+nuoi\s+(?:pet|cho|meo)|khong\s+(?:co|nuoi)\s+(?:thu\s+cung|pet|cho|meo)\b|pets?\s+(?:none|no)\b|\bno\s+pets?\b(?=$|[^\w\s]))",t): out["pets"]="none"
     elif re.search(r"(?:pets?\s+not\s+allowed|no pets?\s+(?:please|building|allowed)|cam pets?)",t): out["pets"]="not_allowed"
     elif re.search(r"pet[- ]friendly|cho phep nuoi|co the nuoi|have (?:a )?(?:small )?(?:cat|dog)|with my (?:small )?(?:cat|dog)|\b(?:small )?(?:cat|dog)s?\b",t) or re.search(r"\b(?:có\s+(?:con\s+)?(?:chó|mèo)|nuôi\s+(?:chó|mèo))\b",accented): out["pets"]="allowed"
+    if "pets" not in out and re.search(r"(?:bringing|bring|owner of)\s+(?:my\s+|a\s+|an\s+|one\s+|two\s+|small\s+)*(?:cat|dog|puppy|kitten)s?", t):
+        out["pets"]="allowed"
     if re.search(r"full furnished|fully furnished|day du noi that",t): out["furnishing"]="full"
     elif re.search(r"unfurnished|khong noi that|nha trong",t): out["furnishing"]="empty"
     req=_requirements(t)
@@ -716,8 +861,13 @@ def parse_client_request(text):
     lease_months=_stay_months(t)
     if lease_months is not None:
         out["lease_months"]=lease_months
-    elif re.search(r"long[- ]term|dai han",t): out["lease_note"]="long_term"
-    elif re.search(r"short[- ]term|ngan han",t): out["lease_note"]="short_term"
-    move=re.search(r"(?:move[ -]?in|vao o|chuyen vao)\s*(?:from\s*)?(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{1,2}\s+(?:jan\w*|feb\w*|mar\w*|apr\w*|may|jun\w*|jul\w*|aug\w*|sep\w*|oct\w*|nov\w*|dec\w*)|next\s+(?:week|month)|this\s+(?:week|month))",t)
-    if move: out["move_in"]=move.group(0).strip()
+    elif re.search(r"\b(?:short[- ]term|ngan han|\d+\s*(?:w|wk|wks|week|weeks))\b",t): out["lease_note"]="short_term"
+    elif (re.search(r"\b(?:half|a half)\s+(?:a\s+)?year\b", t) and
+          re.search(r"\b(?:lease|stay|rental|rent|contract|duration|term|thue|o\s+trong)\b", t) and
+          not re.search(r"\b(?:year[- ]old|baby|child|daughter|son|sublet|sublease|take\s+over)\b", t)):
+        out["lease_months"]=6
+    elif re.search(r"\b(?:monthly\s+(?:lease|rental|contract)|month[- ]to[- ]month\s+(?:lease|rental|contract))\b", t): out["lease_note"]="long_term"
+    elif re.search(r"\b(?:long[- ]term|dai han)\b",t): out["lease_note"]="long_term"
+    move = _move_in_iso(t, reference_time=reference_time)
+    if move: out["move_in"] = move
     return out

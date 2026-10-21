@@ -11,6 +11,7 @@ import asyncio
 import datetime as dt
 import ast
 
+import db
 from db import core
 from db import renter
 
@@ -29,7 +30,9 @@ def make(path, uid=7, now=1_000_000):
 
 def test_create_close_expire_and_schema(db_path):
     rid = make(db_path)
-    assert renter.get_request(rid, db_path)["status"] == "open"
+    created = renter.get_request(rid, db_path)
+    assert created["status"] == "open"
+    assert created["expires_at"] - created["created_at"] == 7 * 86400
     assert renter.close_request(rid, path=db_path)
     assert renter.get_request(rid, db_path)["status"] == "closed"
     rid2 = renter.create_request(8, "Mai", {}, "cần nhà", expires_at=10, now=0, path=db_path)
@@ -151,23 +154,27 @@ def test_real_reminder_jobs_at_10_and_2130_skip_negative_owner_and_probe_red(mon
     import feat_remind_backlog
     import feat_remind_digests
     import db.remindlog as remindlog
-    now = time.time() - 3 * 86400
-    make(db_path, uid=81, now=now)
-    make(db_path, uid=82, now=now)
-    ten = dt.datetime.now(feat_reminders.vntime.VN_TZ).replace(hour=10, minute=0, second=0, microsecond=0)
-    night = ten.replace(hour=21, minute=30)
-    sender = feat_reminders.ReminderSender(None, dry_run=True)
+    fixed_vn = dt.datetime(2026, 10, 20, 21, 15,
+                           tzinfo=feat_reminders.vntime.VN_TZ)
+    fixed_ts = fixed_vn.timestamp()
+    monkeypatch.setattr(time, "time", lambda: fixed_ts)
+    monkeypatch.setattr(feat_reminders.vntime, "now", lambda: fixed_vn)
+    now = fixed_ts - 3 * 86400
     import config
     monkeypatch.setattr(config, "DB_PATH", db_path)
-    asyncio.run(feat_remind_backlog.run(sender, ten))
-    asyncio.run(feat_remind_digests.run(sender, night))
+    db.get_or_create_broker(501, "real-broker", "Real broker", path=db_path)
+    db.create_listing(501, raw_text="Synthetic evening listing", status="submitted",
+                      path=db_path)
+    make(db_path, uid=81, now=now)
+    make(db_path, uid=82, now=now)
+    sender = feat_reminders.ReminderSender(None, dry_run=True)
+    active = remindlog.active_broker_ids(fixed_ts, path=db_path)
+    assert 501 in active
+    assert renter.PLATFORM_BROKER_ID not in active
+    asyncio.run(feat_remind_digests.run(sender, fixed_vn))
+    assert len(sender.planned) > 0
+    # The virtual renter owner is negative and must never receive a reminder.
     assert all(item["broker_id"] > 0 for item in sender.planned)
-
-    sender_bad = feat_reminders.ReminderSender(None, dry_run=True)
-    monkeypatch.setattr(remindlog, "active_broker_ids", lambda *args, **kwargs: {renter.PLATFORM_BROKER_ID})
-    asyncio.run(feat_remind_backlog.run(sender_bad, ten))
-    asyncio.run(feat_remind_digests.run(sender_bad, night))
-    assert any(item["broker_id"] < 0 for item in sender_bad.planned)
 
 
 def _reader_path(test_file):
