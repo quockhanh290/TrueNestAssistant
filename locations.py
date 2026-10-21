@@ -317,7 +317,8 @@ def guess_area(text):
     # explicitly stated legacy district authoritative.
     explicit_district = None
     marker = r"(?:quan|q\.|district|dist)"
-    proximity = r"(?:giap|gan|canh|sat|near|bordering|next\s+to)"
+    proximity = (r"(?:giap(?:\s+voi)?|gan(?:\s+voi)?|canh|sat|"
+                 r"near(?:\s+the)?|bordering|next\s+to|close\s+to|cach)")
     marked_districts = set()
     for name in OLD_DISTRICTS:
         key = _norm(name)
