@@ -12,12 +12,32 @@ if (-not $env:TELEGRAM_BOT_TOKEN) {
     exit 1
 }
 
-# WEBAPP_URL: doc tu webapp_url.txt neu co (de doi tunnel URL khong can pull), khong thi dung default
+function Set-TrueNestWebAppUrl {
+    param([Parameter(Mandatory)][string]$UrlFile)
+
+    if (-not (Test-Path -LiteralPath $UrlFile -PathType Leaf)) {
+        Write-Host "Loi: Khong tim thay webapp_url.txt; hay dat mot URL HTTPS hop le truoc khi khoi dong." -ForegroundColor Red
+        return $false
+    }
+
+    $rawUrl = Get-Content -LiteralPath $UrlFile -Raw
+    $url = if ($null -eq $rawUrl) { "" } else { $rawUrl.Trim() }
+    $uri = $null
+    if ([string]::IsNullOrWhiteSpace($url) -or
+        -not [Uri]::TryCreate($url, [UriKind]::Absolute, [ref]$uri) -or
+        $uri.Scheme -ne "https" -or [string]::IsNullOrWhiteSpace($uri.Host)) {
+        Write-Host "Loi: webapp_url.txt phai chua mot URL HTTPS hop le; dung lai truoc khi khoi dong." -ForegroundColor Red
+        return $false
+    }
+
+    $env:WEBAPP_URL = $url
+    return $true
+}
+
+# WEBAPP_URL: doc tu webapp_url.txt; khong co fallback de tranh dung tunnel da het han.
 $urlFile = Join-Path $PSScriptRoot "webapp_url.txt"
-if (Test-Path $urlFile) {
-    $env:WEBAPP_URL = (Get-Content $urlFile -Raw).Trim()
-} else {
-    $env:WEBAPP_URL = "https://celebration-workers-knowledgestorm-yard.trycloudflare.com"
+if (-not (Set-TrueNestWebAppUrl -UrlFile $urlFile)) {
+    exit 1
 }
 
 # ADMIN_TELEGRAM_ID: optional local owner id for the self-service test tier.
