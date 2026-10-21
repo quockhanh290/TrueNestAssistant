@@ -9,6 +9,71 @@ import uuid
 import time
 
 
+def request_criteria(request, path=None):
+    """Return the complete matching input for one cross-broker request.
+
+    This is deliberately a data-layer reader.  It keeps the request-facing
+    callers from rebuilding a partial client dictionary and includes the two
+    policy fields that the matcher consumes but the old helper omitted.
+    """
+    from .clients import get_client
+    from .matching import client_criteria
+
+    request = request or {}
+    client = get_client(request.get("client_id"), path=path) if request.get("client_id") else None
+    criteria = client_criteria(client or {})
+    criteria["pets"] = (client or {}).get("pets")
+    criteria["status"] = (client or {}).get("status")
+    return criteria
+
+
+def request_matching_listings(request, *, responder_broker_id=None,
+                              limit=30, path=None):
+    """Return the receiving broker's shared ranked listing result."""
+    from . import matching
+
+    criteria = request_criteria(request, path=path)
+    if not matching.client_is_matchable(criteria):
+        return {"items": [], "total": 0}
+    responder = (responder_broker_id or request.get("responder_broker_id")
+                 or request.get("receiver_broker_id"))
+    if not responder:
+        raise ValueError("responder_broker_id is required for cross-broker matching")
+    return matching.responder_candidates(responder, criteria, limit=limit)
+
+
+def request_has_matching_listing(request, *, responder_broker_id=None,
+                                 minimum_score=40, path=None):
+    """Whether a request has at least one ranked listing at the gate score."""
+    result = request_matching_listings(
+        request, responder_broker_id=responder_broker_id, limit=None, path=path)
+    return any(float(item.get("score", 0)) >= minimum_score
+               for item in result.get("items", []))
+
+
+def request_summary_line(request, path=None):
+    """Build a compact, privacy-safe summary from request criteria."""
+    c = request_criteria(request, path=path)
+    bedrooms = c.get("accepted_bedrooms") or ([] if c.get("bedrooms") is None else [c.get("bedrooms")])
+    bedroom_text = ""
+    if bedrooms:
+        labels = ["Studio" if str(x).lower() == "studio" or x == 0 else f"{int(x)}PN" for x in bedrooms]
+        bedroom_text = " hoặc ".join(labels) if len(labels) <= 2 else ", ".join(labels)
+    areas = c.get("accepted_areas") or []
+    area_text = ", ".join(str(x) for x in areas) or (c.get("district") or "")
+    ward = c.get("ward")
+    if ward and not areas:
+        area_text = f"P. {ward}"
+    parts = [x for x in (bedroom_text, area_text) if x]
+    if c.get("excluded_areas"):
+        parts.append("trừ " + ", ".join(str(x) for x in c["excluded_areas"]))
+    if c.get("budget_max") is not None:
+        parts.append(f"dưới {int(c['budget_max']) // 1_000_000}tr")
+    if c.get("property_type"):
+        parts.append(str(c["property_type"]))
+    return " · ".join(parts)
+
+
 
 def get_match_response(request_id, responder_broker_id, path=None):
     """One broker's response row for a request (or None)."""

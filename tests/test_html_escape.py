@@ -185,10 +185,26 @@ def test_match_html_requirement_summary_escapes(monkeypatch):
         async def send_message(self, *args, **kwargs): sent.append((args, kwargs))
     ctx = type("C", (), {"bot": Bot()})()
     monkeypatch.setattr(feat_match.db, "set_match_consent", lambda *args, **kwargs: ({"id": "x"}, False))
-    monkeypatch.setattr(feat_match.db, "get_match_request",
-                        lambda _: {"requirements_summary": PAYLOAD})
+    monkeypatch.setattr(feat_match.db, "get_match_request", lambda _: {"requirements_summary": PAYLOAD})
     asyncio.run(feat_match.match_connect_request(type("U", (), {"callback_query": q})(), ctx))
-    assert ESCAPED in sent[-1][1]["text"]
+    assert sent and ESCAPED in sent[-1][1]["text"]
+    assert_telegram_html(sent[-1][1]["text"])
+
+
+@pytest.mark.xfail(strict=True, reason="XB4 sẽ parse callback request id thật và escape summary")
+def test_match_html_requirement_summary_escapes_real_request_id(monkeypatch):
+    db.get_or_create_broker(1, "owner", "Owner")
+    db.get_or_create_broker(2, "responder", "Responder")
+    cid = db.create_client(1, name="Lan", requirements={"bedrooms": 2})
+    req_id = db.match.create_match_request(1, cid, PAYLOAD)
+    db.match.add_match_response(req_id, 2, listing_ids=["tg:one"])
+    q = CaptureQuery(); q.data = f"mresp:connect:{req_id}:2"
+    sent = []
+    class Bot:
+        async def send_message(self, *args, **kwargs): sent.append((args, kwargs))
+    ctx = type("C", (), {"bot": Bot()})()
+    asyncio.run(feat_match.match_connect_request(type("U", (), {"callback_query": q})(), ctx))
+    assert sent and ESCAPED in sent[-1][1]["text"]
     assert_telegram_html(sent[-1][1]["text"])
 
 
