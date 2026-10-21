@@ -90,6 +90,49 @@ def _new_stale_session(uid):
     }
 
 
+def _stale_session_for_callback(uid, key, listing_id):
+    """Get a session, rebuilding progress from the callback after a restart.
+
+    The message callback contains the listing currently shown.  When the
+    process has restarted, listings before that one in the current stale
+    ordering have necessarily already been passed in this message, so they
+    can be reconstructed as skipped.  No in-memory session is required for
+    the callback to keep moving forward.
+    """
+    session = _STALE_SESSIONS.get(key)
+    if session is not None:
+        return session
+
+    session = _new_stale_session(uid)
+    try:
+        position = session["ids"].index(listing_id)
+    except ValueError:
+        return None
+    session["skipped"].update(session["ids"][:position])
+    session["skipped_count"] = position
+    _STALE_SESSIONS[key] = session
+    return session
+
+
+async def _stale_callback_expired(q):
+    """Give old/invalid stale buttons a visible, harmless response."""
+    await q.answer("Phiên cập nhật tin cũ đã hết hoặc tin không còn nữa.",
+                   show_alert=True)
+    await q.edit_message_text(
+        "Phiên cập nhật tin cũ đã hết. Hãy mở lại mục Tin cũ trong Menu.",
+        reply_markup=menu_button_keyboard())
+
+
+def _add_rewrite_row(text, kb, rewrite_row):
+    """Keep the Pro rewrite action, including on the final listing."""
+    if not rewrite_row or kb is None:
+        return kb
+    # python-telegram-bot 21.6 exposes inline_keyboard as a tuple.
+    rows = list(kb.inline_keyboard)
+    return InlineKeyboardMarkup(list(rows[:-1]) + [rewrite_row]
+                                + list(rows[-1:]))
+
+
 def _stale_session_view(uid, key, session):
     """Return the next unskipped stale listing for one message session."""
     current = {l["id"]: l for l in _stale_for_broker(uid)}
@@ -171,7 +214,10 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if act == "skip":
         listing_id = rest
         key = _stale_session_key(q, uid)
-        session = _STALE_SESSIONS.setdefault(key, _new_stale_session(uid))
+        session = _stale_session_for_callback(uid, key, listing_id)
+        if session is None:
+            await _stale_callback_expired(q)
+            return
         if listing_id in session["ids"] and listing_id not in session["skipped"]:
             session["skipped"].add(listing_id)
             session["skipped_count"] += 1
@@ -207,7 +253,10 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
 
     key = _stale_session_key(q, uid)
-    session = _STALE_SESSIONS.setdefault(key, _new_stale_session(uid))
+    session = _stale_session_for_callback(uid, key, listing_id)
+    if session is None:
+        await _stale_callback_expired(q)
+        return
 
     brief = _listing_brief(l)
     if act == "ok":
@@ -233,9 +282,5 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         rewrite_row = [InlineKeyboardButton(
             "✍️ Viết lại tin vừa rồi để đăng",
             callback_data=f"stale:rewrite:{listing_id}")]
-    if rewrite_row and kb is not None and text.startswith("Xong!") is False:
-        # python-telegram-bot 21.6 exposes inline_keyboard as a tuple.
-        rows = list(kb.inline_keyboard)
-        kb = InlineKeyboardMarkup(list(rows[:-1]) + [rewrite_row]
-                                  + list(rows[-1:]))
+    kb = _add_rewrite_row(text, kb, rewrite_row)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
