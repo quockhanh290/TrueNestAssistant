@@ -129,16 +129,6 @@ def test_morning_window_inactive_broker_and_preference_are_respected(tmp_path, m
         assert conn.execute("SELECT COUNT(*) FROM reminder_log WHERE broker_id = 107").fetchone()[0] == 0
 
 
-def test_stale_listing_part_is_sent_at_most_once_every_three_days(tmp_path, monkeypatch):
-    path = tmp_path / "stale.db"; _prepare(path, monkeypatch); now = make_now(2026, 10, 18, 8, 0); _active(path, 108, now)
-    listing = db.create_listing(108, status="uncertain")
-    with sqlite3.connect(path) as conn: conn.execute("UPDATE tg_listings SET confirmed_at = ? WHERE id = ?", (vntime.to_ts(now) - 15 * 86400, listing))
-    bot = FakeBot()
-    for offset in (0, 1, 2, 3, 6):
-        current = now + dt.timedelta(days=offset); _active(path, 108, current); _run(bot, current)
-    assert sum("Tin cũ:" in call[1] for call in bot.calls) == 3
-
-
 def test_stale_listing_uses_confirmed_at_not_updated_at(tmp_path, monkeypatch):
     path = tmp_path / "confirmed.db"; _prepare(path, monkeypatch); now = make_now(2026, 10, 18, 8, 0); _active(path, 109, now)
     listing = db.create_listing(109, status="submitted"); ts = vntime.to_ts(now)

@@ -89,12 +89,6 @@ def morning_parts(broker_id, now):
     sections = []
     if task_lines:
         sections.append(("📌 Việc khách hàng", [f"{i}. {line}" for i, line in enumerate(task_lines, 1)]))
-    stale = today.listings_to_refresh(broker_id, limit=None, now=now_ts)
-    stale_due = bool(stale) and not remindlog.sent_since(
-        "stale_listings", str(broker_id), now_ts - 3 * 86400 + 1)
-    if stale_due:
-        sections.append(("🏠 Tin cũ", [f"• {len(stale)} tin quá 14 ngày cần xác nhận"]))
-        task_keys.append(("stale_listings", str(broker_id), now.astimezone(vntime.VN_TZ).date().isoformat()))
     return sections, task_buttons, task_keys
 
 

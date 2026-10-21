@@ -19,6 +19,7 @@ import time
 
 import config
 import db
+from utils import fmt_price
 
 # Required schema fields (master schema "Bắt buộc") that the bot can collect,
 # in priority order. Only ONE is asked per follow-up.
@@ -122,7 +123,7 @@ def _short_desc(parsed):
     price = parsed.get("price_vnd")
     if price:
         try:
-            parts.append(f"{float(price) / 1e6:.0f}tr")
+            parts.append(fmt_price(float(price)))
         except (ValueError, TypeError):
             pass
     return " ".join(parts) if parts else "căn này"

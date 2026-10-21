@@ -4,6 +4,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 import db
 import db.remind_viewings as remind_viewings
 from db import vntime
+from followup import _short_desc
 from utils import get_pronoun
 
 
@@ -11,9 +12,8 @@ def _listings(viewing):
     values = []
     for listing_id in viewing.get("listing_ids") or []:
         listing = db.get_listing(listing_id)
-        if listing:
-            raw = (listing.get("raw_text") or "").strip().splitlines()
-            values.append(raw[0] if raw else listing_id)
+        if listing and listing.get("broker_id") == viewing.get("broker_id"):
+            values.append(_short_desc(listing.get("parsed") or {}))
     if not values:
         return "Chưa gắn căn"
     shown = values[:3]
@@ -25,9 +25,16 @@ def _listings(viewing):
 def _pre_text(viewing, now):
     when = vntime.from_ts(viewing["scheduled_at"])
     minutes = max(1, int((when - now).total_seconds() // 60))
+    if minutes >= 60:
+        hours, remainder = divmod(minutes, 60)
+        left = f"còn khoảng {hours} tiếng"
+        if remainder and minutes >= 90:
+            left += f" {remainder} phút"
+    else:
+        left = f"còn {minutes} phút"
     pronoun = get_pronoun(viewing["broker_id"])
     return (
-        "⏰ " + pronoun.capitalize() + " ơi, còn " + str(minutes) + " phút nữa là lịch xem nhà.\n\n"
+        "⏰ " + pronoun.capitalize() + " ơi, " + left + " nữa là lịch xem nhà.\n\n"
         "Khách: " + (viewing.get("client_name") or "khách") + "\n"
         "Thời gian: " + when.strftime("%H:%M, %d/%m/%Y") + "\n"
         "Căn xem:\n" + _listings(viewing)
@@ -38,10 +45,16 @@ def _day_part(scheduled_at, now):
     day = vntime.from_ts(scheduled_at).date()
     today = now.date()
     if day == today:
-        return "Sáng nay" if vntime.from_ts(scheduled_at).hour < 12 else "Chiều nay"
+        hour = vntime.from_ts(scheduled_at).hour
+        if hour < 12:
+            return "Sáng nay"
+        if hour < 18:
+            return "Chiều nay"
+        return "Tối nay"
     if (today - day).days == 1:
         return "Hôm qua"
-    return vntime.from_ts(scheduled_at).strftime("Ngày %d/%m")
+    weekdays = ("Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7")
+    return f"{weekdays[day.weekday() + 1 if day.weekday() < 6 else 0]}, {day:%d/%m}"
 
 
 def _feedback_text(viewing, now):

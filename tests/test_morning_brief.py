@@ -67,12 +67,15 @@ def test_each_switch_removes_only_its_part_and_all_off_is_silent(tmp_path, monke
     db.set_notify_pref(501, "notify_digest", False)
     bot = FakeBot()
     _run(bot, now)
-    assert "Hôm nay:" not in bot.calls[0][1] and "Việc khách hàng:" in bot.calls[0][1]
+    assert "Hôm nay:" in bot.calls[0][1]
+    assert "Tin cần làm mới" in bot.calls[0][1]
+    assert "Việc khách hàng:" in bot.calls[0][1]
     now2 = _setup(tmp_path / "second", monkeypatch)
     db.set_notify_pref(501, "notify_followup", False)
     bot2 = FakeBot()
     _run(bot2, now2)
     assert "Hôm nay:" in bot2.calls[0][1] and "Việc khách hàng:" not in bot2.calls[0][1]
+    assert "Tin cần làm mới" in bot2.calls[0][1]
     now3 = _setup(tmp_path / "third", monkeypatch)
     db.set_notify_pref(501, "notify_digest", False)
     db.set_notify_pref(501, "notify_followup", False)
@@ -89,7 +92,8 @@ def test_followup_off_has_no_task_lines_buttons_or_task_ledger(tmp_path, monkeyp
     assert len(bot.calls) == 1
     assert "Việc khách hàng:" not in bot.calls[0][1]
     callbacks = [b.callback_data for row in bot.calls[0][2].inline_keyboard for b in row if b.callback_data]
-    assert not any(value.startswith(("client:", "send2client:", "mresp:", "stale:")) for value in callbacks)
+    assert not any(value.startswith(("client:", "send2client:", "mresp:")) for value in callbacks)
+    assert "stale:more:0" in callbacks
     with sqlite3.connect(config.DB_PATH) as conn:
         assert conn.execute("SELECT COUNT(*) FROM reminder_log WHERE kind IN ('client_backlog', 'stale_listings')").fetchone()[0] == 0
 
@@ -198,7 +202,7 @@ def test_eighty_task_lines_remain_text_with_capped_buttons(tmp_path, monkeypatch
     text, markup = bot.calls[0][1:3]
     assert lines[0] in text and lines[1] in text and "80. task 80" not in text
     assert len(text) < 4096
-    assert "việc khác" in text
+    assert "… và " in text and "việc khác" in text
     assert "Hôm nay:" in text
     assert len([b for row in markup.inline_keyboard for b in row]) <= 6
     assert all(len(row) <= 3 for row in markup.inline_keyboard)

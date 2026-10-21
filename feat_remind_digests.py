@@ -102,33 +102,34 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         sections, task_buttons, ledger_keys = feat_remind_backlog.morning_parts(broker_id, now)
     else:
         sections, task_buttons, ledger_keys = [], [], []
-    visible = []
-    if today_lines:
-        visible.append(("📌 Hôm nay", today_lines))
-    if prefs["notify_followup"]:
-        visible.extend(sections)
+
     checklist_buttons = []
+    checklist_lines = []
     checklist = db.list_checklist(broker_id) if prefs["notify_digest"] else []
-    if checklist:
-        checklist_lines = []
-        for index, item in enumerate(checklist, 1):
-            label = escape(item.get("label") or item["kind"])
-            checklist_lines.append(f"{index}. {label}")
-            button = _checklist_button(index, item)
-            if button:
-                checklist_buttons.append(button)
-        visible.append(("📌 Việc để lại từ hôm qua", checklist_lines))
-    if not visible:
-        return None
+    for index, item in enumerate(checklist, 1):
+        label = escape(item.get("label") or item["kind"])
+        checklist_lines.append(f"{index}. {label}")
+        button = _checklist_button(index, item)
+        if button:
+            checklist_buttons.append(button)
+
     pronoun = get_pronoun(broker_id)
-    text = _fit_morning_text(pronoun, visible)
-    buttons = list(task_buttons[:3]) + checklist_buttons[:2]
-    if any(heading == "🏠 Tin cũ" for heading, _ in visible):
-        buttons.append(InlineKeyboardButton("Xử lý tin cũ", callback_data="stale:more:0"))
-    if prefs["notify_followup"]:
-        buttons.append(InlineKeyboardButton("Tắt nhắc follow-up", callback_data="notify:off:notify_followup"))
-    if prefs["notify_digest"]:
-        buttons.append(InlineKeyboardButton("Tắt bản tin sáng", callback_data="notify:off:notify_digest"))
+    stale_count = len(today.listings_to_refresh(
+        broker_id, limit=None, now=vntime.to_ts(now)))
+    brief = remind_digests.build_morning_brief(
+        pronoun, today_lines, sections, task_buttons,
+        checklist_lines=checklist_lines,
+        checklist_buttons=checklist_buttons,
+        stale_count=stale_count,
+        notify_followup=prefs["notify_followup"],
+        notify_digest=prefs["notify_digest"],
+        show_stale=(prefs["notify_digest"] or prefs["notify_followup"]))
+    if not brief:
+        return None
+    text, button_specs = brief
+    buttons = [InlineKeyboardButton(
+        item["text"], callback_data=item["callback_data"])
+        for item in button_specs]
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
     buttons = buttons[:5] + [dashboard]
     markup = InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)])
@@ -137,9 +138,9 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
 
 def _midday(broker_id, now, start_ts, noon_ts, end_ts):
     now_ts = vntime.to_ts(now)
-    viewings = today.viewings_for_day(broker_id, start_ts, end_ts)
-    morning = [item for item in viewings if item["scheduled_at"] < noon_ts]
-    afternoon = [item for item in viewings if item["scheduled_at"] >= noon_ts]
+    viewings = remind_digests.digest_viewings_for_day(
+        broker_id, start_ts, end_ts)
+    morning, afternoon = remind_digests.digest_viewing_parts(viewings, noon_ts)
     clients = today.followup_clients_for(broker_id, limit=None, now=now_ts)
     new_listings = remind_digests.listings_created(broker_id, start_ts, noon_ts)
     if not (morning or afternoon or clients or new_listings):
@@ -165,7 +166,8 @@ def _midday(broker_id, now, start_ts, noon_ts, end_ts):
 def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     new_listings = remind_digests.listings_created(broker_id, start_ts, end_ts)
     now_ts = vntime.to_ts(now)
-    viewings = today.viewings_for_day(broker_id, start_ts, end_ts)
+    viewings = remind_digests.digest_viewings_for_day(
+        broker_id, start_ts, end_ts)
     deals = remind_digests.deals_between(broker_id, start_ts, end_ts)
     feedback = remind_digests.feedback_viewings(broker_id, vntime.to_ts(now))
     listings = today.listings_to_refresh(broker_id, limit=None, now=now_ts)
@@ -180,8 +182,10 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     for item in clients[:3]:
         items.append(("call", item["id"], "Gọi lại %s" % (item.get("name") or "khách")))
     pronoun = get_pronoun(broker_id)
-    units = sum(len(item.get("listing_ids") or []) for item in viewings)
-    done = ["%s tin mới" % new_listings, "%s buổi xem (%s căn)" % (len(viewings), units)]
+    done_viewings = remind_digests.digest_done_viewings(viewings)
+    units = sum(len(item.get("listing_ids") or []) for item in done_viewings)
+    done = ["%s tin mới" % new_listings,
+            "%s buổi xem (%s căn)" % (len(done_viewings), units)]
     if deals:
         done.append("%s deal chốt (%s)" % (len(deals), _money(sum(item.get("commission_vnd") or 0 for item in deals))))
     lines = ["🌙 Tổng kết hôm nay %s:" % pronoun, "", "✅ Đã làm:", "• " + " | ".join(done)]

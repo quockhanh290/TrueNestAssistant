@@ -83,7 +83,7 @@ def test_morning_digest_uses_today_counts_and_lists(monkeypatch):
     text = bot.calls[0][1]
     assert len(followups) == 7 and len(viewings) == 2 and len(listings) == 3
     assert all(item["name"] in text for item in followups)
-    assert "3 tin quá 14 ngày cần xác nhận" in text
+    assert "Tin cần làm mới — 3 căn quá 14 ngày" in text
     assert text.count("Khách xem") == 2
     assert recent not in {row["id"] for row in listings}
     assert snapshot(("clients", "viewings", "tg_listings"))["clients"]
@@ -108,7 +108,7 @@ def test_morning_stale_part_uses_today_count_and_excludes_ten_day_listing(monkey
     _followups, _viewings, listings = _shared(now)
     text = bot.calls[0][1]
     assert len(listings) == 3
-    assert "3 tin quá 14 ngày" in text
+    assert "Tin cần làm mới — 3 căn quá 14 ngày" in text
     assert recent not in {row["id"] for row in listings}
 
 

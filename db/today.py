@@ -92,12 +92,7 @@ def listings_to_refresh(broker_id, limit=10, *, now=None, path=None):
 
 
 def viewings_for_day(broker_id, day_start, day_end, *, path=None):
-    """All of one broker's viewings in the Vietnam-day window, earliest first.
-
-    This is deliberately the same all-status selection that powers
-    ``/api/today``.  Reminder builders can further divide the returned day
-    into their existing time windows without introducing another DB rule.
-    """
+    """All of one broker's viewings in the Vietnam-day window, all statuses."""
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT * FROM viewings WHERE broker_id = ?"
@@ -152,8 +147,9 @@ def today_items(broker_id, now=None):
     """At most three hub items, in the exact order shown on the v2 home.
 
     The returned values are presentation-ready but remain plain data so both
-    chat and Mini App can render one shared Today decision: non-cancelled
-    viewings first, then stale listings, then only the first follow-up.
+    chat and Mini App can render one shared Today decision: open viewings
+    first, then stale listings, then only the first follow-up. A stale row
+    reserves one of the three slots.
     """
     if now is None:
         now_vn = vntime.now()
@@ -166,10 +162,12 @@ def today_items(broker_id, now=None):
     start = vntime.to_ts(start_dt)
     end = vntime.to_ts(start_dt + dt.timedelta(days=1))
 
+    stale = listings_to_refresh(broker_id, limit=None, now=now_ts)
+    viewings = [viewing for viewing in viewings_for_day(broker_id, start, end)
+                if viewing.get("status") not in ("done", "cancelled")]
+    max_viewings = 2 if stale else 3
     items = []
-    for viewing in viewings_for_day(broker_id, start, end):
-        if viewing.get("status") == "cancelled":
-            continue
+    for viewing in viewings[:max_viewings]:
         client_id = viewing.get("client_id")
         name = viewing.get("client_name") or ""
         if not name and client_id:
@@ -191,10 +189,6 @@ def today_items(broker_id, now=None):
             "target": (f"/clients/{client_id}" if client_id
                        else "/viewings"),
         })
-        if len(items) == 3:
-            return items
-
-    stale = listings_to_refresh(broker_id, limit=None, now=now_ts)
     if stale:
         items.append({"kind": "stale", "label": "Tin cần làm mới",
                       "sub": f"{len(stale)} căn quá {REFRESH_AFTER_DAYS} ngày",
