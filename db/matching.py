@@ -111,6 +111,23 @@ def _is_studio_listing(listing):
         or (property_type == "apartment" and bedrooms == 0)
 
 
+def _studio_listing_matches(listing, client):
+    """Studio branch, retaining a client's stated type when present."""
+    parsed = listing.get("parsed") or {}
+    property_type = _fold(parsed.get("property_type"))
+    bedrooms = _parsed_number(listing, "bedrooms")
+    if bedrooms not in (None, 0, 1):
+        return False
+    client_type = _fold(client.get("property_type"))
+    if client_type == "studio":
+        return _is_studio_listing(listing)
+    if property_type == "studio":
+        return True
+    if client_type:
+        return property_type == client_type and bedrooms == 0
+    return property_type == "apartment" and bedrooms == 0
+
+
 def _bedroom_choices(client):
     choices = client.get("accepted_bedrooms") or []
     out = set()
@@ -127,10 +144,15 @@ def _accepts_bedroom(listing, client):
     choices = client.get("accepted_bedrooms") or []
     has_studio = _has_studio_choice(choices)
     if _is_studio_client(client) and not has_studio:
-        return _is_studio_listing(listing)
-    if has_studio and _is_studio_listing(listing):
+        return _studio_listing_matches(listing, client)
+    if has_studio and _studio_listing_matches(listing, client):
         return True
     numeric_choices = {value for value in _bedroom_choices(client) if value != 0}
+    client_type = _fold(client.get("property_type"))
+    if numeric_choices and client_type and client_type != "studio":
+        return (_parsed_number(listing, "bedrooms") in numeric_choices
+                and _fold((listing.get("parsed") or {}).get("property_type"))
+                == client_type)
     return _parsed_number(listing, "bedrooms") in numeric_choices
 
 

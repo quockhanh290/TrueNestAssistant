@@ -147,6 +147,119 @@ def test_legacy_studio_scoring_and_studio_three_bedroom_exclusion(monkeypatch):
 
     # Mutation proof: allowing every studio bedroom makes the 3-bedroom row leak in.
     with pytest.raises(AssertionError):
-        monkeypatch.setattr(matching, "_is_studio_listing", lambda row: matching._fold(
+        monkeypatch.setattr(matching, "_studio_listing_matches", lambda row, c: matching._fold(
             (row.get("parsed") or {}).get("property_type")) == "studio")
         assert set(ids(matching._rank(rows, legacy, 30, False))) == {"l0", "l1", "l2"}
+
+
+def test_typed_studio_union_keeps_the_client_property_type(monkeypatch):
+    rows = [listing(0, bedrooms=0, property_type="studio"),
+            listing(1, bedrooms=1, property_type="studio"),
+            listing(2, bedrooms=None, property_type="studio"),
+            listing(3, bedrooms=0, property_type="apartment"),
+            listing(4, bedrooms=1, property_type="apartment"),
+            listing(5, bedrooms=1, property_type="room"),
+            listing(6, bedrooms=1, property_type="villa"),
+            listing(7, bedrooms=0, property_type="room"),
+            listing(8, bedrooms=None, property_type="apartment")]
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+
+    typed = client(1, accepted=["studio", 1], property_type="apartment")
+    expected = {"l0", "l1", "l2", "l3", "l4"}
+    assert set(ids(matching._rank(rows, typed, 30, False))) == expected
+
+    # A no-type client keeps the existing union across every normal 1-bedroom type.
+    untyped = client(2, accepted=["studio", 1])
+    assert set(ids(matching._rank(rows, untyped, 30, False))) == {
+        "l0", "l1", "l2", "l3", "l4", "l5", "l6"}
+
+    # Typed 0-bedroom clients retain their type on the studio branch.
+    room_zero = client(3, bedrooms=0, property_type="room")
+    assert set(ids(matching._rank(rows, room_zero, 30, False))) == {
+        "l0", "l1", "l2", "l7"}
+
+    apartment_zero = client(4, bedrooms=0, property_type="apartment")
+    assert set(ids(matching._rank(rows, apartment_zero, 30, False))) == {
+        "l0", "l1", "l2", "l3"}
+
+    # Mutation proof: accepting same-type 1PN/empty rows as studio leaks them.
+    with pytest.raises(AssertionError):
+        with monkeypatch.context() as mutation:
+            mutation.setattr(
+                matching, "_accepts_bedroom",
+                lambda row, c: (
+                    matching._fold((row.get("parsed") or {}).get("property_type")) == "studio"
+                    and matching._parsed_number(row, "bedrooms") in (None, 0, 1)
+                ) or matching._parsed_number(row, "bedrooms") in matching._bedroom_choices(c))
+            assert set(ids(matching._rank(rows, typed, 30, False))) == expected
+
+    # Mutation proof specifically for a typed 0-bedroom client.
+    with pytest.raises(AssertionError):
+        with monkeypatch.context() as mutation:
+            mutation.setattr(matching, "_studio_listing_matches",
+                              lambda row, c: matching._fold(
+                                  (row.get("parsed") or {}).get("property_type"))
+                              in {"studio", matching._fold(c.get("property_type"))})
+            assert set(ids(matching._rank(rows, apartment_zero, 30, False))) == {
+                "l0", "l1", "l2", "l3"}
+
+
+def test_studio_typed_client_matches_zero_bedroom_apartment(monkeypatch):
+    rows = [listing(0, bedrooms=0, property_type="studio"),
+            listing(1, bedrooms=0, property_type="apartment"),
+            listing(2, bedrooms=1, property_type="apartment")]
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+    studio_client = client(1, bedrooms=0, property_type="studio")
+
+    assert set(ids(matching._rank(rows, studio_client, 30, False))) == {"l0", "l1"}
+
+    # Mutation proof: requiring listing type studio drops the approved apartment-0 case.
+    with pytest.raises(AssertionError):
+        with monkeypatch.context() as mutation:
+            mutation.setattr(
+                matching, "_studio_listing_matches",
+                lambda row, c: matching._fold(
+                    (row.get("parsed") or {}).get("property_type")) == "studio")
+            assert set(ids(matching._rank(rows, studio_client, 30, False))) == {"l0", "l1"}
+
+
+def test_typed_studio_numeric_choice_is_unrestricted_but_typed_apartment_is_not(monkeypatch):
+    rows = [listing(0, bedrooms=0, property_type="studio"),
+            listing(1, bedrooms=1, property_type="studio"),
+            listing(2, bedrooms=1, property_type="apartment"),
+            listing(3, bedrooms=1, property_type="villa")]
+    monkeypatch.setattr(matching, "is_sendable", lambda row: True)
+    studio_client = client(1, property_type="studio", accepted=["studio", 1])
+    apartment_client = client(2, property_type="apartment", accepted=["studio", 1])
+
+    assert set(ids(matching._rank(rows, studio_client, 30, False))) == {
+        "l0", "l1", "l2", "l3"}
+    assert set(ids(matching._rank(rows, apartment_client, 30, False))) == {
+        "l0", "l1", "l2"}
+
+    # Mutation proof: the old numeric branch loses apartment 1PN for studio clients.
+    with pytest.raises(AssertionError):
+        with monkeypatch.context() as mutation:
+            mutation.setattr(
+                matching, "_accepts_bedroom",
+                lambda row, c: (
+                    matching._studio_listing_matches(row, c)
+                    if matching._has_studio_choice(c.get("accepted_bedrooms") or [])
+                    else False
+                ) or (
+                    matching._parsed_number(row, "bedrooms") in matching._bedroom_choices(c)
+                    and matching._fold((row.get("parsed") or {}).get("property_type"))
+                    == matching._fold(c.get("property_type"))
+                ))
+            assert set(ids(matching._rank(rows, studio_client, 30, False))) == {
+                "l0", "l1", "l2", "l3"}
+
+    # Mutation proof: dropping the stated non-studio type restriction admits the villa.
+    with pytest.raises(AssertionError):
+        with monkeypatch.context() as mutation:
+            mutation.setattr(
+                matching, "_accepts_bedroom",
+                lambda row, c: matching._parsed_number(row, "bedrooms") in
+                matching._bedroom_choices(c) or matching._studio_listing_matches(row, c))
+            assert set(ids(matching._rank(rows, apartment_client, 30, False))) == {
+                "l0", "l1", "l2"}
