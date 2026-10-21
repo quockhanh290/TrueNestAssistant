@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import time
 import unicodedata
+from functools import cmp_to_key
 
 import locations
 
 from . import gate
 from . import listing_rules
-from .clients import CLOSED_CLIENT_STATUSES, list_clients
+from .clients import list_clients
 from .listings import confirmed_ts, list_broker_listings
 
 
@@ -75,6 +76,41 @@ def client_criteria(client):
         "accepted_areas", "excluded_areas")}
 
 
+DONE_CLIENT_STATUSES = frozenset(("rented", "cancelled"))
+DONE_CLIENT_REASON = "Khách đã đóng, mở lại để ghép"
+PET_NO_VALUES = frozenset((
+    "no", "khong", "khong co", "ko", "khong nuoi", "khong nuoi thu cung",
+    "none", "0"))
+PET_RANK_THRESHOLD = 5.0
+
+
+def client_is_matchable(client):
+    """One status predicate shared by both matching directions."""
+    return (client or {}).get("status") not in DONE_CLIENT_STATUSES
+
+
+def _is_studio_client(client):
+    choices = client.get("accepted_bedrooms") or []
+    has_studio = _has_studio_choice(choices)
+    if has_studio:
+        return True
+    return (_number(client.get("bedrooms")) == 0
+            or _fold(client.get("property_type")) == "studio")
+
+
+def _has_studio_choice(choices):
+    return any((isinstance(value, str) and _fold(value) == "studio")
+               or _number(value) == 0 for value in choices)
+
+
+def _is_studio_listing(listing):
+    parsed = listing.get("parsed") or {}
+    property_type = _fold(parsed.get("property_type"))
+    bedrooms = _parsed_number(listing, "bedrooms")
+    return (property_type == "studio" and bedrooms in (None, 0, 1)) \
+        or (property_type == "apartment" and bedrooms == 0)
+
+
 def _bedroom_choices(client):
     choices = client.get("accepted_bedrooms") or []
     out = set()
@@ -89,12 +125,54 @@ def _bedroom_choices(client):
 
 def _accepts_bedroom(listing, client):
     choices = client.get("accepted_bedrooms") or []
+    has_studio = _has_studio_choice(choices)
+    if _is_studio_client(client) and not has_studio:
+        return _is_studio_listing(listing)
+    if has_studio and _is_studio_listing(listing):
+        return True
+    numeric_choices = {value for value in _bedroom_choices(client) if value != 0}
+    return _parsed_number(listing, "bedrooms") in numeric_choices
+
+
+PET_NOT_ALLOWED_REASON = "pet_not_allowed"
+
+
+def _pet_note(listing, client):
+    """Return a negotiation reason only for a pet-owning client and a ban."""
+    pets = (client or {}).get("pets")
+    normalized = _fold(pets)
+    if not normalized or normalized in PET_NO_VALUES:
+        return None
     parsed = listing.get("parsed") or {}
-    if any(isinstance(value, str) and _fold(value) == "studio"
-           for value in choices):
-        if _fold(parsed.get("property_type")) == "studio":
-            return True
-    return _parsed_number(listing, "bedrooms") in _bedroom_choices(client)
+    policy = _fold(parsed.get("pet_policy"))
+    if policy == "not_allowed" or parsed.get("pet_friendly") is False:
+        return PET_NOT_ALLOWED_REASON
+    return None
+
+
+def _pet_banned(listing, client):
+    return bool(_pet_note(listing, client))
+
+
+def _compare_rank_items(left, right):
+    """Keep main ordering except for the owner's narrow pet tie-break rule."""
+    left_uncertain = left["listing"].get("status") == UNCERTAIN_STATUS
+    right_uncertain = right["listing"].get("status") == UNCERTAIN_STATUS
+    if left_uncertain != right_uncertain:
+        return 1 if left_uncertain else -1
+    if left.get("_pet_banned") != right.get("_pet_banned"):
+        score_gap = abs(left["score"] - right["score"])
+        if score_gap < PET_RANK_THRESHOLD:
+            return 1 if left["_pet_banned"] else -1
+        if left["score"] != right["score"]:
+            return -1 if left["score"] > right["score"] else 1
+    left_key = (-left["raw_score"], -left["_kw"],
+                left["freshness"]["age_days"],
+                -left["photo_count"], left["id"])
+    right_key = (-right["raw_score"], -right["_kw"],
+                 right["freshness"]["age_days"],
+                 -right["photo_count"], right["id"])
+    return (left_key > right_key) - (left_key < right_key)
 
 
 def _area_matches_any(listing, areas):
@@ -149,11 +227,12 @@ def _passes_hard(listing, client):
     maximum = _number(client.get("budget_max"))
     bedrooms = _number(client.get("bedrooms"))
     bedroom_choices = _bedroom_choices(client)
-    has_bedroom_choices = bool(bedroom_choices) or any(
+    has_bedroom_choices = _is_studio_client(client) or bool(bedroom_choices) or any(
         isinstance(value, str) and _fold(value) == "studio"
         for value in (client.get("accepted_bedrooms") or []))
     district = (client.get("district") or "").strip()
     property_type = (client.get("property_type") or "").strip()
+    studio_client = _is_studio_client(client)
     price = _parsed_number(listing, "price_vnd")
     if maximum is not None and (price is None or price > maximum):
         return False
@@ -171,7 +250,8 @@ def _passes_hard(listing, client):
     if any(_excluded_area_matches(listing, area)
            for area in (client.get("excluded_areas") or [])):
         return False
-    if property_type and (parsed.get("property_type") or "").strip() != property_type:
+    if (property_type and not studio_client
+            and (parsed.get("property_type") or "").strip() != property_type):
         return False
     return True
 
@@ -223,7 +303,7 @@ def raw_score(listing, client, *, now=None):
     value = 0.0
     bedrooms = _number(client.get("bedrooms"))
     bedroom_choices = _bedroom_choices(client)
-    has_bedroom_choices = bool(bedroom_choices) or any(
+    has_bedroom_choices = _is_studio_client(client) or bool(bedroom_choices) or any(
         isinstance(value, str) and _fold(value) == "studio"
         for value in (client.get("accepted_bedrooms") or []))
     if has_bedroom_choices:
@@ -283,10 +363,13 @@ def _keyword_hits(listing, keywords):
     return sum(1 for k in keywords if any(k in h for h in highlights))
 
 
-def _empty():
-    return {"items": [], "total": 0, "hidden_draft_count": 0,
+def _empty(reason=None):
+    out = {"items": [], "total": 0, "hidden_draft_count": 0,
             "hidden_stale_count": 0, "hidden_budget_floor_count": 0,
             "hidden_stale_ids": []}
+    if reason:
+        out["reason"] = reason
+    return out
 
 
 def _rank(listings, client, limit, include_stale, keywords=(), now=None):
@@ -311,19 +394,26 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
             out["hidden_stale_ids"].append(listing["id"])
             continue
         raw = raw_score(listing, client, now=now)
-        candidates.append({"listing": listing, "score": score(listing, client, now=now),
+        item = {"listing": listing, "score": score(listing, client, now=now),
                            "raw_score": raw, "freshness": info,
                            "warning_label": warning_label(listing),
-                           "_kw": _keyword_hits(listing, keywords)})
+                           "_kw": _keyword_hits(listing, keywords),
+                           "_pet_banned": _pet_banned(listing, client),
+                           "photo_count": listing_rules.listing_photo_count(listing),
+                           "id": listing["id"]}
+        pet_note = _pet_note(listing, client)
+        if pet_note:
+            item["pet_note"] = pet_note
+        candidates.append(item)
     # Confirmed inventory always precedes uncertain inventory.  Within each
     # status group rank on the uncapped score; ties: typed keywords, freshness,
     # photo count, then id (deterministic).
-    candidates.sort(key=lambda item: (
-        item["listing"].get("status") == UNCERTAIN_STATUS,
-        -item["raw_score"], -item["_kw"], item["freshness"]["age_days"],
-        -listing_rules.listing_photo_count(item["listing"]), item["listing"]["id"]))
+    candidates.sort(key=cmp_to_key(_compare_rank_items))
     for item in candidates:
         item.pop("_kw")
+        item.pop("_pet_banned")
+        item.pop("photo_count")
+        item.pop("id")
     out["total"] = len(candidates)
     out["items"] = candidates if limit is None else candidates[:max(0, int(limit))]
     return out
@@ -340,6 +430,8 @@ def client_matches(broker_id, client, *, include_stale=False, limit=30,
     """
     if not client or client.get("broker_id") != broker_id:
         return _empty()
+    if not client_is_matchable(client):
+        return _empty(DONE_CLIENT_REASON)
     rows = list_broker_listings(broker_id, limit=1_000_000)
     return _rank(rows, client, limit, include_stale, keywords, now)
 
@@ -369,7 +461,8 @@ def listing_clients(broker_id, listing, limit=20, *, now=None):
         return out
     items = []
     for client in list_clients(broker_id, limit=1_000_000):
-        if client.get("status") in CLOSED_CLIENT_STATUSES:
+        # Apply the same done-status predicate as client_matches().
+        if not client_is_matchable(client):
             continue
         if not _passes_hard(row, client):
             continue
@@ -377,10 +470,23 @@ def listing_clients(broker_id, listing, limit=20, *, now=None):
             out["hidden_budget_floor_count"] += 1
             continue
         raw = raw_score(row, client, now=now)
-        items.append({"client": client, "score": score(row, client, now=now),
+        item = {"client": client, "score": score(row, client, now=now),
                       "raw_score": raw, "freshness": info,
-                      "warning_label": warning_label(row)})
-    items.sort(key=lambda item: (-item["raw_score"], item["client"]["id"]))
+                      "warning_label": warning_label(row),
+                      "_pet_banned": _pet_banned(row, client),
+                      "_kw": 0, "photo_count": listing_rules.listing_photo_count(row),
+                      "id": client["id"], "listing": row}
+        pet_note = _pet_note(row, client)
+        if pet_note:
+            item["pet_note"] = pet_note
+        items.append(item)
+    items.sort(key=cmp_to_key(_compare_rank_items))
+    for item in items:
+        item.pop("_pet_banned")
+        item.pop("_kw")
+        item.pop("photo_count")
+        item.pop("id")
+        item.pop("listing")
     out["total"] = len(items)
     out["items"] = items if limit is None else items[:max(0, int(limit))]
     return out
