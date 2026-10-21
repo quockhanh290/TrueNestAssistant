@@ -312,6 +312,28 @@ def guess_area(text):
         return key_count and key_count == landmark_count
 
     d = _load()
+    # A district marker disambiguates names shared by an old district and a
+    # current ward (notably Liên Chiểu).  Keep the ward guess, but make the
+    # explicitly stated legacy district authoritative.
+    explicit_district = None
+    marker = r"(?:quan|q\.|district|dist)"
+    proximity = r"(?:giap|gan|canh|sat|near|bordering|next\s+to)"
+    marked_districts = set()
+    for name in OLD_DISTRICTS:
+        key = _norm(name)
+        patterns = (
+            r"(?<![a-z0-9])" + marker + r"\s*" + re.escape(key) + r"(?![a-z0-9])",
+            r"(?<![a-z0-9])" + re.escape(key) + r"\s*" + marker + r"(?![a-z0-9])",
+        )
+        for pattern in patterns:
+            for match in re.finditer(pattern, t):
+                before = t[:match.start()]
+                if re.search(proximity + r"\s*$", before):
+                    continue
+                marked_districts.add(name)
+                break
+    if len(marked_districts) == 1:
+        explicit_district = next(iter(marked_districts))
     hits = []
     for key, unit in d["ward_by_norm"].items():
         entry = d["unit_map"].get(key, {})
@@ -343,7 +365,10 @@ def guess_area(text):
         return {"district": None, "ward": None}
     hits.sort(key=lambda x: (x[0], x[1], x[2]))
     _rural, _length, ward_name, source_key = hits[0]
-    return _levels_from_names(ward=source_key or ward_name)
+    result = _levels_from_names(ward=source_key or ward_name)
+    if explicit_district:
+        result["district"] = explicit_district
+    return result
 
 
 def areas_match(left, right):

@@ -137,6 +137,18 @@ def _decode_client(row):
     return d
 
 
+def _client_minimum(value, field):
+    """Read a client minimum, where every spelling of zero means no floor."""
+    if isinstance(value, str):
+        compact = "".join(value.strip().lower().split())
+        if compact in {"0đ", "0đồng", "0dong", "0vnd", "0vnđ"}:
+            value = "0"
+    amount = to_number(value, field, money=True)
+    if amount == 0:
+        return None
+    return client_money(amount, field)
+
+
 def _typed_requirements(r):
     """min/max price as money ("15tr" -> 15e6), bedrooms as a number.
     FieldError (webapp -> 400) for anything unreadable, e.g. "2PN"."""
@@ -149,7 +161,10 @@ def _typed_requirements(r):
     for k, field in (("min_price", "budget_min"), ("max_price", "budget_max")):
         if k in r:
             try:
-                r[k] = client_money(r[k], field)
+                if k == "min_price":
+                    r[k] = _client_minimum(r[k], field)
+                else:
+                    r[k] = client_money(r[k], field)
             except FieldError as e:
                 errors.append(e)
     if "bedrooms" in r:
@@ -355,7 +370,10 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     for k in ("budget_min", "budget_max"):
         if k in fields:
             try:
-                fields[k] = client_money(fields[k], k)
+                if k == "budget_min":
+                    fields[k] = _client_minimum(fields[k], k)
+                else:
+                    fields[k] = client_money(fields[k], k)
             except FieldError as e:
                 errors.append(e)
     if "bedrooms" in fields:
