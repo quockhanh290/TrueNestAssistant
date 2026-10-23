@@ -16,6 +16,7 @@ import parser as listing_parser
 from listing_photos import photo_count
 from normalize import normalize_phone
 
+from keyboard_policy import cap_rows
 from utils import (
     STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
@@ -350,6 +351,8 @@ def _responses_text_kb(r, resps):
         kb.append([InlineKeyboardButton(
             f"💬 Nhắn tin (Môi giới {i})",
             callback_data=f"mresp:msg:{r['id']}:{rp['responder_broker_id']}")])
+    if len(resps) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/xbroker"))
     return "\n".join(lines), InlineKeyboardMarkup(kb)
 
 
@@ -487,6 +490,8 @@ async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             callback_data=f"mreq:close:{r['id']}")])
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+    if len(reqs) + 1 > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/xbroker"), keep_tail=1)
     await q.edit_message_text("\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
 
@@ -517,6 +522,8 @@ async def _all_requests_overview(q, uid, pn):
         kb.append([InlineKeyboardButton(
             f"{i}. Đóng yêu cầu", callback_data=f"mreq:close:{r['id']}")])
     kb.append(back)
+    if len(reqs) + 1 > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/xbroker"), keep_tail=1)
     await q.edit_message_text("\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
 

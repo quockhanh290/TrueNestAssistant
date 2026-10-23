@@ -131,6 +131,21 @@ class TestReadRoutes(HTTPCase):
         status, data = self.req("GET", f"/api/listing/{ids[A]['listing']}/clients")
         self.assertEqual((status, data["items"]), (200, []))
 
+    def test_form_prefill_read_ids_are_owned_by_current_broker(self):
+        ids = self.world()
+        # The new-form route may carry these IDs, but the option/read endpoints
+        # must never expose another broker's records to the current broker.
+        for path in (f"/api/client/{ids[B]['client']}",
+                     f"/api/listing/{ids[B]['listing']}"):
+            status, data = self.req("GET", path, broker=A)
+            self.assertEqual((status, data.get("error")), (404, "not_found"), path)
+        status, clients = self.req("GET", "/api/clients", broker=A)
+        self.assertEqual(status, 200)
+        self.assertNotIn(ids[B]["client"], {row["id"] for row in clients["clients"]})
+        status, listings = self.req("GET", "/api/listings", broker=A)
+        self.assertEqual(status, 200)
+        self.assertNotIn(ids[B]["listing"], {row["id"] for row in listings["items"]})
+
     def test_unauthenticated_new_reads_stay_json_401(self):
         status, data = self.req("GET", "/api/templates", auth=False)
         self.assertEqual((status, data), (401, {"error": "unauthorized"}))

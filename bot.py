@@ -1011,6 +1011,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_write.on_write_view(update, ctx)
     elif data.startswith("writelang:"):
         await feat_write.on_write_generate(update, ctx)
+    elif data.startswith("writelpage:"):
+        await feat_write.on_write_language_page(update, ctx)
     elif data == "menu:help":
         await show_help(update, ctx)
     elif data == "menu:profile":
@@ -1106,12 +1108,23 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_viewings.vw_cancel(update, ctx)
         elif act == "del":
             await feat_viewings.vw_delete(update, ctx)
+        elif act == "card":
+            await feat_viewings.vw_card(update, ctx)
+        elif act == "more":
+            await feat_viewings.vw_more(update, ctx)
         elif act == "date":
             await feat_viewings.vw_pick_date(update, ctx)
+        elif act == "datepage":
+            await feat_viewings.vw_date_page(update, ctx)
         elif act == "time":
             await feat_viewings.vw_pick_time(update, ctx)
+        elif act == "timepage":
+            await feat_viewings.vw_time_page(update, ctx)
         elif act == "c":
-            await feat_viewings.vw_from_client(update, ctx)
+            if payload == "new":
+                await feat_viewings.vw_new_from_more(update, ctx)
+            else:
+                await feat_viewings.vw_from_client(update, ctx)
         elif act == "lc":
             await feat_viewings.vw_from_listing(update, ctx)
         elif act == "cc":
@@ -1134,6 +1147,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_viewings.vw_cancelrem(update, ctx)
         elif act == "fbcancel":
             await feat_viewings.vw_feedback_cancel(update, ctx)
+        elif act == "list":
+            text, markup = feat_viewings._viewings_list(
+                update.callback_query.from_user.id, int(payload or 0))
+            await update.callback_query.answer()
+            await update.callback_query.edit_message_text(
+                text, parse_mode="HTML", reply_markup=markup)
     elif data.startswith("tpl:"):
         act, _ = feat_templates._parse_tpl_cb(data)
         if act == "list":
@@ -1147,6 +1166,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("rpt:unpen:"):
         # admin /baocao "Gỡ phạt" (admin check inside)
         await feat_metrics.baocao_unpen_cb(update, ctx)
+    elif data.startswith("rpt:page:"):
+        await feat_metrics.baocao_page_cb(update, ctx)
     elif data.startswith("rpt:pen:") or data.startswith("rpt:dismiss:"):
         await feat_metrics.baocao_decide_cb(update, ctx)
     elif data.startswith("share:cancel:"):
@@ -1206,6 +1227,10 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_payment.pay_reject_cb(update, ctx)
     elif data.startswith("clients:list:"):
         await feat_clients.show_clients(update, ctx)
+    elif data.startswith("clients:filter:"):
+        await feat_clients.client_filter_picker(update, ctx)
+    elif data.startswith("clients:more:"):
+        await feat_clients.client_list_more(update, ctx)
     elif data == "clients:new":
         await feat_clients.client_add_start(update, ctx)
     elif data == "clients:cancel":
@@ -1218,6 +1243,10 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.client_paste_confirm_cb(update, ctx)
     elif data.startswith("clients:fixval:"):
         await feat_clients.client_paste_fixval_cb(update, ctx)
+    elif data.startswith("clients:fixpage:"):
+        await feat_clients.client_paste_fix_page(update, ctx)
+    elif data.startswith("clients:fixchoice:"):
+        await feat_clients.client_paste_choice_page(update, ctx)
     elif data.startswith("clients:fix:"):
         await feat_clients.client_paste_fix_cb(update, ctx)
     elif data == "clientadd:skipphone" or data.startswith("clientadd:urg:"):
@@ -1226,6 +1255,10 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.client_delete_confirm(update, ctx)
     elif data.startswith("client:delete:"):
         await feat_clients.client_delete_prompt(update, ctx)
+    elif data.startswith("client:manual:"):
+        await feat_clients.client_manual_page(update, ctx)
+    elif data.startswith("client:more:"):
+        await feat_clients.client_more_actions(update, ctx)
     elif data.startswith("client:send:"):
         import db.send_rules as send_rules
         client_id = data.split(":")[2] + ":" + data.split(":")[3]
@@ -1250,6 +1283,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         act, payload = feat_sendclient._parse_s2c_cb(data)
         if act == "start":
             await feat_sendclient.s2c_start(update, ctx)
+        elif act == "page":
+            await feat_sendclient.s2c_page(update, ctx)
         elif act == "toggle":
             await feat_sendclient.s2c_toggle(update, ctx)
         elif act == "done":
@@ -1283,7 +1318,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_match.match_responses_view(update, ctx)
     elif data.startswith("eve:"):
         act = data.split(":", 2)[1] if ":" in data else ""
-        if act == "now":
+        if act in ("now", "page"):
             await feat_evening.eve_now(update, ctx)
         elif act == "later":
             await feat_evening.eve_later(update, ctx)
@@ -1305,6 +1340,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.enrich_start_cb(update, ctx)
     elif data == "enrich:later":
         await feat_clients.enrich_later_cb(update, ctx)
+    elif data.startswith("enrich:page:"):
+        await feat_clients.enrich_page_cb(update, ctx)
+    elif data == "enrich:more":
+        await feat_clients.enrich_more_cb(update, ctx)
+    elif data == "enrich:back":
+        await feat_clients.enrich_back_cb(update, ctx)
     elif data.startswith("enrich:t:"):
         await feat_clients.enrich_toggle_cb(update, ctx)
     elif data == "enrich:next":

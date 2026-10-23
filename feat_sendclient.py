@@ -13,6 +13,7 @@ import re
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
 import config
@@ -32,6 +33,7 @@ from feat_write import (
     FURN_VI, FURN_EN, FURN_KO, FURN_ZH, FURN_RU,
 )
 from feat_clients import client_html, require_owned_client
+from utils import webapp_url
 
 log = logging.getLogger("linh")
 
@@ -214,20 +216,26 @@ async def s2c_start(update, ctx):
         return
     ctx.user_data["send2client"] = {
         "client_id": client_id, "selected": [],
-        "cands": [l["id"] for l in listings],
+        "cands": [l["id"] for l in listings], "page": 0, "auto": auto,
     }
     await _render_picker(q, ctx, uid, c, listings, auto)
 
 
 async def _render_picker(q, ctx, uid, c, listings, auto):
-    sel = set((ctx.user_data.get("send2client") or {}).get("selected", []))
+    s2c = ctx.user_data.get("send2client") or {}
+    sel = set(s2c.get("selected", []))
+    page = max(0, int(s2c.get("page", 0)))
+    per_page = 2
+    if page * per_page >= len(listings):
+        page = 0
+    visible = listings[page * per_page:(page + 1) * per_page]
     cname = client_html(c.get("name") or "(chưa có tên)")
     lines = [f"Chọn tin gửi cho <b>{cname}</b> "
              f"(đã chọn {len(sel)}/{MAX_PICK}):"]
     if auto:
         lines.append("<i>✨ Tự động gợi ý theo nhu cầu khách</i>")
     kb = []
-    for l in listings:
+    for l in visible:
         mark = "✅" if l["id"] in sel else "⬜"
         brief = listing_line(l).splitlines()[0]
         warning = (l.get("warning_label") or matching.warning_label(l))
@@ -240,8 +248,32 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại",
         callback_data=f"client:{c['id']}:0:a:a")])
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"send2client:page:{c['id']}:{page - 1}"))
+    if (page + 1) * per_page < len(listings):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"send2client:page:{c['id']}:{page + 1}"))
+    if nav:
+        kb.insert(-2, nav)
     await q.edit_message_text("\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
+
+
+async def s2c_page(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _act, payload = _parse_s2c_cb(q.data)
+    client_id, page_s = payload.rsplit(":", 1)
+    c = await require_owned_client(q, ctx, uid, client_id, "send2client")
+    if not c:
+        return
+    s2c = ctx.user_data.get("send2client") or {}
+    s2c["page"] = int(page_s)
+    ctx.user_data["send2client"] = s2c
+    listings = [db.get_listing(lid) for lid in s2c.get("cands", [])]
+    listings = [l for l in listings if l]
+    await _render_picker(q, ctx, uid, c, listings, bool(s2c.get("auto")))
 
 
 async def s2c_toggle(update, ctx):
@@ -550,45 +582,39 @@ async def s2c_sent(update, ctx):
 
 # ---------------------------------------------------------------- Step 3
 
+
+
 async def s2c_followup(update, ctx):
-    """Step 3: which unit did the client pick?"""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    act, client_id = _parse_s2c_cb(q.data)
+    _act, payload = _parse_s2c_cb(q.data)
+    parts = payload.rsplit(":", 1)
+    page = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else 0
+    client_id = parts[0] if len(parts) == 2 and parts[1].isdigit() else payload
     c = await require_owned_client(q, ctx, uid, client_id, "send2client")
     if not c:
         return
-    sent = c.get("sent_listings") or []
-    listings = []
-    for s in sent:
-        l = db.get_listing(s.get("id"))
-        if l:
-            listings.append(l)
+    listings = [db.get_listing(s.get("id")) for s in (c.get("sent_listings") or [])]
+    listings = [l for l in listings if l]
     if not listings:
-        await q.edit_message_text(
-            "Chưa gửi tin nào cho khách này.",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "⬅️ Quay lại",
-                    callback_data=f"client:{client_id}:0:a:a")]]))
+        await q.edit_message_text("Chưa gửi tin nào cho khách này.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")]]))
         return
+    per_page = 2
+    visible = listings[page * per_page:(page + 1) * per_page]
     cname = client_html(c.get("name") or "khách")
-    kb = []
-    for l in listings:
-        brief = listing_line(l).splitlines()[0]
-        kb.append([InlineKeyboardButton(
-            f"🏠 {brief[:52]}",
-            callback_data=f"send2client:chose:{l['id']}")])
-    kb.append([InlineKeyboardButton("❌ Khách không ưng căn nào",
-                                    callback_data="send2client:nochoice")])
-    kb.append([InlineKeyboardButton(
-        "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
-    ctx.user_data["send2client"] = {"client_id": client_id,
-                                    "followup": True}
-    await q.edit_message_text(
-        f"<b>{cname}</b> đã chọn căn nào chưa ạ?",
-        parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
+    rows = [[InlineKeyboardButton(f"🏠 {listing_line(l).splitlines()[0][:52]}", callback_data=f"send2client:chose:{l['id']}")] for l in visible]
+    rows.append([InlineKeyboardButton("❌ Khách không ưng căn nào", callback_data="send2client:nochoice")])
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"send2client:followup:{client_id}:{page - 1}"))
+    if (page + 1) * per_page < len(listings):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"send2client:followup:{client_id}:{page + 1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+    ctx.user_data["send2client"] = {"client_id": client_id, "followup": True}
+    await q.edit_message_text(f"<b>{cname}</b> đã chọn căn nào chưa ạ?", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def s2c_nochoice(update, ctx):

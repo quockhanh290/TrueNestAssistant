@@ -6,7 +6,8 @@ import logging
 import random
 import time
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
+from keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
 import config
@@ -18,6 +19,7 @@ from db import vntime
 import parser as listing_parser
 from normalize import normalize_phone
 from feat_clients import client_html, require_owned_client
+from utils import webapp_url
 
 from utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -99,19 +101,15 @@ async def vw_from_client(update, ctx):
     await _send_date_picker(q, ctx)
 
 
-async def _send_date_picker(q, ctx):
-    kb, row = [], []
-    for ymd, label in _next_days(7):
-        row.append(InlineKeyboardButton(label,
-                                        callback_data=f"vw:date:{ymd}"))
-        if len(row) == 3:
-            kb.append(row)
-            row = []
-    if row:
-        kb.append(row)
-    kb.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
-    await q.edit_message_text("Chọn ngày xem:",
-                              reply_markup=InlineKeyboardMarkup(kb))
+async def vw_new_from_more(update, ctx):
+    """Luồng mới từ danh sách: chọn client trong bot, không dùng state card cũ."""
+    q = update.callback_query
+    await q.answer()
+    cs = db.list_clients(q.from_user.id, limit=4)[:4]
+    rows = [[InlineKeyboardButton(c.get("name") or "(chưa có tên)", callback_data=f"vw:c:{c['id']}")] for c in cs]
+    rows.append([InlineKeyboardButton("Mở form trong app", web_app=WebAppInfo(url=webapp_url("/viewings/new")))])
+    rows.append([InlineKeyboardButton("Menu", callback_data="menu:back")])
+    await q.edit_message_text("Chọn khách để đặt lịch xem:", reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def vw_from_listing(update, ctx):
@@ -127,7 +125,7 @@ async def vw_from_listing(update, ctx):
                                   reply_markup=menu_button_keyboard())
         return
     ctx.user_data["scheduling"] = {"listing_ids": [listing_id]}
-    clients = db.list_clients(uid, limit=10)
+    clients = db.list_clients(uid, limit=4)[:4]
     if not clients:
         await q.edit_message_text(
             f"{pn.capitalize()} chưa có khách nào. Thêm khách trước nhé!",
@@ -136,7 +134,10 @@ async def vw_from_listing(update, ctx):
     kb = [[InlineKeyboardButton(
         f"👤 {c.get('name') or '(chưa có tên)'}",
         callback_data=f"vw:cc:{c['id']}")] for c in clients]
+    kb.append([InlineKeyboardButton("Xem thêm / đặt trong app", web_app=WebAppInfo(url=webapp_url("/viewings/new", listing_id=listing_id)))])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
+    if sum(len(row) for row in kb) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/viewings"), keep_tail=1)
     await q.edit_message_text(
         f"Dẫn khách xem tin "
         f"<b>{client_html(listing_line(l).splitlines()[0])}</b> — chọn khách:",
@@ -174,18 +175,7 @@ async def vw_pick_date(update, ctx):
         return
     sched["date"] = ymd
     ctx.user_data["scheduling"] = sched
-    kb, row = [], []
-    for t in VIEWING_TIMES:
-        row.append(InlineKeyboardButton(t,
-                                        callback_data=f"vw:time:{t.replace(':', '')}"))
-        if len(row) == 4:
-            kb.append(row)
-            row = []
-    if row:
-        kb.append(row)
-    kb.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
-    await q.edit_message_text(f"Ngày {_date_label(ymd)} — chọn giờ:",
-                              reply_markup=InlineKeyboardMarkup(kb))
+    await _send_time_picker(q, ctx, 0)
 
 
 def _date_label(ymd):
@@ -271,7 +261,9 @@ async def _send_listing_picker(q, ctx, uid, sched):
     lines = [f"Chọn căn sẽ dẫn xem (tích tối đa 3 căn, có thể bỏ trống; "
              f"đã chọn {len(sel)}/3):"]
     kb = []
-    for i, l in enumerate(cands, 1):
+    if len(cands) > 3:
+        kb.append([InlineKeyboardButton("Xem thêm / đặt trong app", web_app=WebAppInfo(url=webapp_url("/viewings/new", client_id=sched.get("client_id", ""))))])
+    for i, l in enumerate(cands[:3], 1):
         mark = "✅" if l["id"] in sel else "⬜"
         lines.append(
             f"{mark} {i}. {client_html(listing_line(l).splitlines()[0])}")
@@ -282,6 +274,8 @@ async def _send_listing_picker(q, ctx, uid, sched):
                                     callback_data="vw:lpick:done")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
     cname = sched.get("client_name") or "khách"
+    if sum(len(row) for row in kb) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/viewings"), keep_tail=2)
     await q.edit_message_text(
         f"Đặt lịch cho <b>{client_html(cname)}</b> — {lines[0]}\n"
         + "\n".join(lines[1:]),
@@ -424,6 +418,8 @@ async def vw_confirm(update, ctx):
             kb.append([InlineKeyboardButton("➕ Tạo hồ sơ khách",
                                             callback_data="clients:new")])
         kb.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
+        if sum(len(row) for row in kb) > 6:
+            kb = cap_rows(kb, more_url=webapp_url("/viewings"), keep_tail=2)
         await q.edit_message_text(result["text_vi"],
                                   reply_markup=InlineKeyboardMarkup(kb))
         return
@@ -484,43 +480,6 @@ def _viewing_listing_lines(uid, v):
     return out or ["  • Không gắn căn"]
 
 
-def _viewings_list(uid):
-    """(text, InlineKeyboardMarkup) from the shared viewings_overview."""
-    pn = get_pronoun(uid)
-    overview = viewing_rules.viewings_overview(uid)
-    items = overview["upcoming"][:20]
-    pending_fb = overview["awaiting_feedback"]
-    if not items and not pending_fb:
-        return (f"{pn.capitalize()} chưa có lịch xem nào sắp tới.",
-                menu_button_keyboard())
-    lines = []
-    kb = []
-    if items:
-        lines.append("<b>📅 Lịch xem sắp tới:</b>")
-        for v in items:
-            cname = client_html(v.get("client_name") or "?")
-            status = ("\n⏳ " + viewing_rules.VIEWING_STATUS_LABEL["pending"]
-                      if v.get("status") == "pending" else "")
-            lines.append(f"\n🕙 {_fmt_sched(v['scheduled_at'])}\n👤 {cname}{status}")
-            lines.extend(_viewing_listing_lines(uid, v))
-            if v.get("status") == "pending":
-                kb.append([
-                    InlineKeyboardButton("✅ Xác nhận", callback_data=f"vw:del:cf:{v['id']}"),
-                    InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:del:rs:{v['id']}"),
-                    InlineKeyboardButton("🚫 Từ chối", callback_data=f"vw:del:dc:{v['id']}")])
-            else:
-                kb.append([InlineKeyboardButton(
-                    "❌ Hủy lịch", callback_data=f"vw:del:{v['id']}")])
-    if pending_fb:
-        lines.append("\n<b>💬 Chưa có feedback:</b>")
-        for v in pending_fb:
-            cname = client_html(v.get("client_name") or "?")
-            lines.append(f"\n{_fmt_sched(v['scheduled_at'])} — 👤 {cname}")
-            kb.append([InlineKeyboardButton(
-                f"💬 Nhập feedback ({cname})",
-                callback_data=f"vw:fb:{v['id']}")])
-    kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
-    return "\n".join(lines), InlineKeyboardMarkup(kb)
 
 
 # Viewing-card actions ride on the existing "vw:del:" route of bot.py (owned
@@ -742,4 +701,127 @@ def parse_feedback_map(v):
 
 
 # ================================================================ templates
+
+
+async def _send_date_picker(q, ctx, page=0):
+    days = _next_days(7)
+    visible = days[page * 4:(page + 1) * 4]
+    rows = [[InlineKeyboardButton(label, callback_data=f"vw:date:{ymd}")] for ymd, label in visible]
+    nav = []
+    if page: nav.append(InlineKeyboardButton("⬅️", callback_data=f"vw:datepage:{page - 1}"))
+    if (page + 1) * 4 < len(days): nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"vw:datepage:{page + 1}"))
+    if nav: rows.append(nav)
+    rows.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
+    sched = ctx.user_data.get("scheduling", {}) if ctx is not None else {}
+    client_name = sched.get("client_name") or "khách"
+    await q.edit_message_text(
+        f"Đặt lịch cho <b>{client_html(client_name)}</b> — Chọn ngày xem:",
+        parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def vw_date_page(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    await _send_date_picker(q, ctx, int(q.data.rsplit(":", 1)[-1]))
+
+
+async def _send_time_picker(q, ctx, page=0):
+    visible = VIEWING_TIMES[page * 4:(page + 1) * 4]
+    rows = [[InlineKeyboardButton(t, callback_data=f"vw:time:{t.replace(':', '')}")] for t in visible]
+    nav = []
+    if page: nav.append(InlineKeyboardButton("⬅️", callback_data=f"vw:timepage:{page - 1}"))
+    if (page + 1) * 4 < len(VIEWING_TIMES): nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"vw:timepage:{page + 1}"))
+    if nav: rows.append(nav)
+    rows.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
+    sched = ctx.user_data.get("scheduling", {}) if ctx is not None else {}
+    ymd = sched.get("date")
+    text = f"Ngày {_date_label(ymd)} — chọn giờ:" if ymd else "Chọn giờ:"
+    await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def vw_time_page(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    await _send_time_picker(q, ctx, int(q.data.rsplit(":", 1)[-1]))
+
+
+def _viewing_records(uid):
+    overview = viewing_rules.viewings_overview(uid)
+    waiting = list(overview["awaiting_feedback"])
+    waiting_ids = {str(v.get("id")) for v in waiting}
+    pending = [v for v in overview["upcoming"] if v.get("status") == "pending"]
+    rest = [v for v in overview["upcoming"]
+            if v.get("status") != "pending" and str(v.get("id")) not in waiting_ids]
+    return ([ ("upcoming", v) for v in pending ] +
+            [("feedback", v) for v in waiting] +
+            [("upcoming", v) for v in rest])[:20]
+
+
+def _viewings_list(uid, page=0):
+    records = _viewing_records(uid)
+    if not records:
+        return "Chưa có lịch xem nào sắp tới.", menu_button_keyboard()
+    shown = records[page * 4:(page + 1) * 4]
+    direct_button_count = sum(
+        3 if v.get("status") == "pending" else 1 for _, v in shown)
+    use_direct_actions = direct_button_count <= 4
+    lines = [f"<b>Lịch xem ({len(records)}):</b>"]
+    rows = []
+    for i, (kind, v) in enumerate(shown, 1):
+        name = client_html(v.get("client_name") or "?")
+        pending = (f" — {viewing_rules.status_label(v.get('status'))}"
+                   if v.get("status") == "pending" else "")
+        lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {name}{pending}")
+        if not use_direct_actions:
+            rows.append([InlineKeyboardButton(
+                f"{i}. Mở thẻ lịch xem", callback_data=f"vw:card:{v['id']}")])
+        elif v.get("status") == "pending":
+            rows.append([
+                InlineKeyboardButton("Xác nhận", callback_data=f"vw:del:cf:{v['id']}"),
+                InlineKeyboardButton("Đổi giờ", callback_data=f"vw:del:rs:{v['id']}"),
+                InlineKeyboardButton("Từ chối", callback_data=f"vw:del:dc:{v['id']}")])
+        elif kind == "feedback":
+            rows.append([InlineKeyboardButton(
+                f"{i}. Nhập feedback", callback_data=f"vw:fb:{v['id']}")])
+        else:
+            rows.append([InlineKeyboardButton(
+                f"{i}. Huỷ lịch", callback_data=f"vw:del:{v['id']}")])
+    if len(records) > 4:
+        lines.append(f"\nCòn {len(records) - 4} lịch khác — xem toàn bộ trong app web.")
+    rows.append([InlineKeyboardButton("Xem tất cả trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
+    rows.append([InlineKeyboardButton("Thêm thao tác", callback_data="vw:more")])
+    return "\n".join(lines), InlineKeyboardMarkup(rows)
+
+
+async def vw_card(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    vid = q.data[len("vw:card:"):]
+    records = _viewing_records(q.from_user.id)
+    v = next((v for _, v in records if str(v.get("id")) == vid), None)
+    if not v:
+        await q.edit_message_text("Lịch xem không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    rows = []
+    if v.get("status") == "pending":
+        rows.append([InlineKeyboardButton("Xác nhận", callback_data=f"vw:del:cf:{vid}"),
+                     InlineKeyboardButton("Đổi giờ", callback_data=f"vw:del:rs:{vid}"),
+                     InlineKeyboardButton("Từ chối", callback_data=f"vw:del:dc:{vid}")])
+    elif v.get("status") not in ("cancelled", "completed"):
+        rows.append([InlineKeyboardButton("Huỷ lịch", callback_data=f"vw:del:{vid}")])
+    if v.get("client_id"):
+        rows.append([InlineKeyboardButton("Đặt lịch mới", callback_data=f"vw:c:{v['client_id']}")])
+    if v.get("id") in {x.get("id") for x in viewing_rules.viewings_overview(q.from_user.id)["awaiting_feedback"]}:
+        rows.append([InlineKeyboardButton("Nhập feedback", callback_data=f"vw:fb:{vid}")])
+    rows.append([InlineKeyboardButton("Danh sách", callback_data="menu:viewings")])
+    await q.edit_message_text(f"Lịch xem: {_fmt_sched(v['scheduled_at'])}\nKhách: {client_html(v.get('client_name') or '?')}", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def vw_more(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    await q.edit_message_text("Thêm thao tác lịch xem:", reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("Đặt lịch mới", callback_data="vw:c:new")],
+        [InlineKeyboardButton("Menu", callback_data="menu:back")],
+    ]))
 

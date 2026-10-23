@@ -6,6 +6,7 @@ import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
 import config
@@ -28,6 +29,7 @@ from utils import (
     maybe_send_hint, maybe_send_hint_to_chat,
     fmt_price, listing_line, _confirm_summary,
 )
+from utils import webapp_url
 
 log = logging.getLogger("linh")
 
@@ -116,8 +118,8 @@ def generate_post(listing, lang="vi"):
             amenities = _json.loads(amenities)
         except Exception:
             amenities = [amenities]
-    amenities, _legacy_views = display_amenities(p, "vi")
-    amenities_en, _legacy_views_en = display_amenities(p, "en")
+    amenities, _unused_views = display_amenities(p, "vi")
+    amenities_en, _unused_views_en = display_amenities(p, "en")
     deposit = p.get("deposit_months")
     n_photos = len(p.get("photos") or [])
 
@@ -449,6 +451,9 @@ async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             callback_data=f"writeaddlang:{listing_id}")])
     kb.append([InlineKeyboardButton("⬅️ Chọn căn khác",
                                     callback_data="menu:write")])
+    if sum(len(row) for row in kb) > 6:
+        kb = cap_rows(kb, more_url=webapp_url(
+            f"/listings/{listing_id}/post"), keep_tail=4)
     await natural_delay(update)
     await q.edit_message_text(
         f"📝 Bài đăng ({LANG_LABEL.get(lang, lang)}) — {listing_line(l)}:\n\n"
@@ -664,30 +669,44 @@ async def on_write_new(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     asyncio.create_task(_flush_after(uid, ctx))
 
 
+
+
 async def on_write_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Show language selection for the chosen listing."""
     q = update.callback_query
     await q.answer()
-    listing_id = q.data.split(":", 1)[1]  # "write:tg:<hex>"
+    if q.data.startswith("writelpage:"):
+        rest = q.data[len("writelpage:"):]
+        parts = rest.rsplit(":", 1)
+        listing_id = parts[0]
+        page = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else 0
+    else:
+        listing_id = q.data.split(":", 1)[1]
+        page = 0
     from db.gate import usable_listing
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Tin không còn nữa.", reply_markup=menu_button_keyboard())
         return
-    kb = InlineKeyboardMarkup([
-        [InlineKeyboardButton("🇻🇳 Việt", callback_data=f"writelang:{listing_id}:vi"),
-         InlineKeyboardButton("🇬🇧 Anh", callback_data=f"writelang:{listing_id}:en")],
-        [InlineKeyboardButton("🇰🇷 Hàn", callback_data=f"writelang:{listing_id}:ko"),
-         InlineKeyboardButton("🇨🇳 Trung", callback_data=f"writelang:{listing_id}:zh")],
-        [InlineKeyboardButton("🇷🇺 Nga", callback_data=f"writelang:{listing_id}:ru"),
-         InlineKeyboardButton("🌐 Tất cả", callback_data=f"writelang:{listing_id}:all")],
-        [InlineKeyboardButton("⬅️ Chọn căn khác",
-                              callback_data="menu:write")],
-    ])
+    languages = [("vi", "🇻🇳 Việt"), ("en", "🇬🇧 Anh"), ("ko", "🇰🇷 Hàn"),
+                 ("zh", "🇨🇳 Trung"), ("ru", "🇷🇺 Nga"), ("all", "🌐 Tất cả")]
+    per_page = 3
+    visible = languages[page * per_page:(page + 1) * per_page]
+    rows = [[InlineKeyboardButton(label, callback_data=f"writelang:{listing_id}:{code}")] for code, label in visible]
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"writelpage:{listing_id}:{page - 1}"))
+    if (page + 1) * per_page < len(languages):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"writelpage:{listing_id}:{page + 1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("⬅️ Chọn căn khác", callback_data="menu:write")])
     await natural_delay(update)
-    await q.edit_message_text(
-        f"Căn {html.escape(listing_line(l))} này viết tiếng nào anh? 😊",
-        parse_mode="HTML", reply_markup=kb)
+    await q.edit_message_text(f"Căn {html.escape(listing_line(l))} này viết tiếng nào anh? 😊",
+                              parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def on_write_language_page(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    await on_write_lang(update, ctx)
 
 
 async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

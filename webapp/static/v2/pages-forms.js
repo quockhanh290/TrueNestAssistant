@@ -77,6 +77,23 @@
     else if (pre.listing_labels) o = pre.listing_labels;
     return o;
   }
+  function validateRoutePrefill(pre, needListing) {
+    var notes = [], jobs = [];
+    if (pre.client_id) jobs.push(API.client(pre.client_id).then(function (c) {
+      pre.client_label = c.name || pre.client_label || '';
+    }, function (e) {
+      if (e.status === 404) { pre.client_id = ''; pre.client_label = ''; notes.push('Không tìm thấy khách hoặc khách không thuộc tài khoản này.'); return; }
+      throw e;
+    }));
+    var lid = needListing ? (pre.listing_id || (pre.listing_ids && pre.listing_ids[0])) : '';
+    if (lid) jobs.push(API.listing(lid).then(function (l) {
+      pre.listing_id = lid; pre.listing_ids = [lid]; pre.listing_labels = UI.listingTitle(l);
+    }, function (e) {
+      if (e.status === 404) { pre.listing_id = ''; pre.listing_ids = []; pre.listing_labels = ''; notes.push('Không tìm thấy căn hoặc căn không thuộc tài khoản này.'); return; }
+      throw e;
+    }));
+    return Promise.all(jobs).then(function () { return { note: notes.join(' '), pre: pre }; });
+  }
   function pill(text, key) { return UI.pill(text, key); }
 
   /* ---------- sheet thêm ghi chú (dùng ở form sửa khách và chi tiết khách) ---------- */
@@ -527,7 +544,10 @@
    * ĐẶT LỊCH XEM
    * ================================================================================================= */
   App.route('/viewings/new', 'Đặt lịch xem', function (ctx) {
-    var pre = F.take('/viewings/new'), clientName = pre.client_label || '';
+    var pre = F.take('/viewings/new'), routeQ = PF.query(), clientName = pre.client_label || '';
+    if (!pre.client_id && routeQ.client_id) pre.client_id = routeQ.client_id;
+    if (!pre.client_label && routeQ.client_label) pre.client_label = routeQ.client_label;
+    if ((!pre.listing_ids || !pre.listing_ids.length) && routeQ.listing_id) pre.listing_ids = [routeQ.listing_id];
     var page = F.create(ctx, {
       title: 'Đặt lịch xem', mainText: 'Đặt lịch', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
@@ -547,6 +567,11 @@
         var errs = {};
         if (!v.client_id && !String(v.client_name || '').trim()) errs.client_id = 'Chọn khách trong danh sách, hoặc gõ tên khách bên dưới';
         return errs;
+      },
+      load: function () {
+        return validateRoutePrefill(pre, true).then(function (r) {
+          return { sub: r.note, values: { client_id: pre.client_id || '', listing_ids: pre.listing_ids || [] }, labels: preLabels(pre) };
+        });
       },
       values: { client_id: pre.client_id || '', listing_ids: pre.listing_ids || [] },
       build: function (v) {
@@ -603,7 +628,10 @@
    * GHI NHẬN HOA HỒNG
    * ================================================================================================= */
   App.route('/deals/new', 'Ghi nhận hoa hồng', function (ctx) {
-    var pre = F.take('/deals/new');
+    var pre = F.take('/deals/new'), routeQ = PF.query();
+    if (!pre.client_id && routeQ.client_id) pre.client_id = routeQ.client_id;
+    if (!pre.client_label && routeQ.client_label) pre.client_label = routeQ.client_label;
+    if (!pre.listing_id && routeQ.listing_id) pre.listing_id = routeQ.listing_id;
     return F.create(ctx, {
       title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' },
@@ -613,6 +641,11 @@
         var errs = {};
         if (!v.client_id && !String(v.client_name || '').trim()) errs.client_id = 'Chọn khách trong danh sách, hoặc gõ tên khách bên dưới';
         return errs;
+      },
+      load: function () {
+        return validateRoutePrefill(pre, true).then(function (r) {
+          return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [] }, labels: preLabels(pre) };
+        });
       },
       sections: [
         { title: 'Khách', fields: [
@@ -626,7 +659,7 @@
         ] },
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú', type: 'textarea', optional: true, rows: 3 }] }
       ],
-      values: { client_id: pre.client_id || '', listing_id: pre.listing_ids || [], closed_date: today() },
+      values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() },
       build: function (v) {
         var b = { commission_amount: money(v.commission_amount) };
         if (v.client_id) b.client_id = v.client_id; else b.client_name = String(v.client_name || '').trim();   // đã chọn hồ sơ thì không gửi tên gõ

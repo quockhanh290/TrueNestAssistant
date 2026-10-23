@@ -1,5 +1,6 @@
 """Daily R3 morning, R4 midday and R5 evening digest reminders."""
 import datetime as dt
+import html
 import json
 from html import escape
 
@@ -155,6 +156,9 @@ def _midday(broker_id, now, start_ts, noon_ts, end_ts):
         for item in morning:
             feedback = _feedback(item)
             if feedback:
+                item = dict(item)
+                item["client_name"] = escape(item.get("client_name") or "khách")
+                feedback = escape(str(feedback))
                 lines.append("  💬 Feedback (%s): %s" % (item.get("client_name") or "khách", feedback))
     lines.extend(["", "⏳ Chiều còn:"])
     lines.extend(_viewing_line(item) for item in afternoon)
@@ -172,6 +176,10 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     feedback = remind_digests.feedback_viewings(broker_id, vntime.to_ts(now))
     listings = today.listings_to_refresh(broker_id, limit=None, now=now_ts)
     clients = today.followup_clients_for(broker_id, limit=None, now=now_ts)
+    feedback = [dict(item, client_name=escape(item.get("client_name") or "khách"))
+                for item in feedback]
+    clients = [dict(item, name=escape(item.get("name") or "khách"))
+               for item in clients]
     if not (new_listings or viewings or deals or feedback or listings or clients):
         return None
     items = []
@@ -181,6 +189,8 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
         items.append(("refresh", item["id"], "Cập nhật giá: %s" % remind_digests.listing_brief(item)))
     for item in clients[:3]:
         items.append(("call", item["id"], "Gọi lại %s" % (item.get("name") or "khách")))
+    # Keep task tuples raw; escape only when rendering this HTML message.
+    items = [(kind, ref, html.unescape(label)) for kind, ref, label in items]
     pronoun = get_pronoun(broker_id)
     done_viewings = remind_digests.digest_done_viewings(viewings)
     units = sum(len(item.get("listing_ids") or []) for item in done_viewings)
@@ -191,7 +201,7 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     lines = ["🌙 Tổng kết hôm nay %s:" % pronoun, "", "✅ Đã làm:", "• " + " | ".join(done)]
     if items:
         lines.extend(["", "⏳ Chưa xong:"])
-        lines.extend("%s. %s" % (index, item[2]) for index, item in enumerate(items, 1))
+        lines.extend("%s. %s" % (index, escape(item[2])) for index, item in enumerate(items, 1))
         lines.extend(["", "%s muốn xử lý ngay hay để mai?" % pronoun.capitalize()])
     else:
         lines.extend(["", "Không có gì tồn đọng. Ngủ ngon!"])

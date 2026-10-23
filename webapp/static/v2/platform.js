@@ -39,6 +39,11 @@
   function appSearch(p) {
     var q = new URLSearchParams(devSearch().slice(1));
     if (p === '/listings' && query('ids')) q.set('ids', query('ids'));
+    if (p === '/viewings/new' || p === '/deals/new') {
+      ['client_id', 'listing_id', 'client_label'].forEach(function (k) {
+        if (query(k)) q.set(k, query(k));
+      });
+    }
     var s = q.toString();
     return s ? '?' + s : '';
   }

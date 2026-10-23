@@ -113,12 +113,36 @@ def test_bot_client_filter_equals_web_list_statuses_without_legacy_viewing():
     before = snapshot(("clients",))
     outbox = asyncio.run(bot_call(feat_clients.cmd_clients, BROKER, text="/clients"))
     markup = next(message["markup"] for message in reversed(outbox) if message.get("markup"))
-    bot_codes = [button.callback_data.split(":")[3]
-                 for button in markup.inline_keyboard[0]]
     status, body = web_call("GET", "/api/clients", None, BROKER)
     web_codes = ["a"] + [item["status"] for item in body["statuses"]]
     assert status == 200
-    assert bot_codes == web_codes == ["a", *client_rules._WRITABLE_STATUSES]
-    assert "viewing" not in bot_codes
+    class Q:
+        from_user = type("U", (), {"id": BROKER})()
+        def __init__(self, page):
+            self.data = f"clients:filter:status:a:a:{page}"
+            self.markup = None
+        async def answer(self): pass
+        async def edit_message_text(self, text, reply_markup=None, **kwargs): self.markup = reply_markup
+    # feat_clients.py:42 builds this picker from every writable web status.
+    bot_codes = []
+    page = 0
+    while True:
+        q = Q(page)
+        asyncio.run(feat_clients.client_filter_picker(
+            type("U", (), {"callback_query": q})(), None))
+        buttons = [b for row in q.markup.inline_keyboard for b in row]
+        callbacks = [b.callback_data for b in buttons if b.callback_data]
+        bot_codes.extend(b.callback_data.split(":")[3] for b in buttons
+                         if b.callback_data.startswith("clients:list:0:")
+                         and "Danh sách" not in b.text)
+        next_pages = [cb for cb in callbacks
+                      if cb.startswith("clients:filter:status:") and cb.endswith(str(page + 1))]
+        if not next_pages:
+            break
+        page += 1
+    assert any(b.callback_data == "clients:more:a:a"
+               for row in markup.inline_keyboard for b in row)
+    assert web_codes == ["a", *client_rules._WRITABLE_STATUSES]
+    assert bot_codes == web_codes
     assert snapshot(("clients",)) == before
     # RED under mutation: restoring ('viewing', 'Đang xem') to CLIENT_STATUS_FILTERS.

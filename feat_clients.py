@@ -6,7 +6,8 @@ import random
 import re
 import time
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
+from keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
 import config
@@ -29,6 +30,7 @@ from utils import (
     maybe_send_hint, maybe_send_hint_to_chat,
     fmt_price, listing_line, _confirm_summary,
 )
+from utils import webapp_url
 
 log = logging.getLogger("linh")
 
@@ -186,70 +188,39 @@ async def cmd_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                             edit=False)
 
 
-async def _send_client_list(msg_or_q, uid, page, s, u_, edit):
-    """Render the client list. msg_or_q: message (new msg) or callback query."""
-    per = 5
-    status = None if s == "a" else s
-    urgency = None if u_ == "a" else u_
-    total = db.count_clients(uid, status=status, urgency=urgency)
-    items = db.list_clients(uid, status=status, urgency=urgency,
-                            limit=per, offset=page * per)
-    pn = get_pronoun(uid)
 
-    kb = []
-    # row 1: status filter
-    srow = []
-    for code, label in CLIENT_STATUS_FILTERS:
-        mark = "● " if s == code else ""
-        srow.append(InlineKeyboardButton(
-            f"{mark}{label}",
-            callback_data=f"clients:list:0:{code}:{u_}"))
-    kb.append(srow)
-    # row 2: urgency filter
-    urow = []
-    for code, label in CLIENT_URGENCY_FILTERS:
-        mark = "● " if u_ == code else ""
-        urow.append(InlineKeyboardButton(
-            f"{mark}{label}",
-            callback_data=f"clients:list:0:{s}:{code}"))
-    kb.append(urow)
 
-    if not items:
-        text = (f"{pn.capitalize()} chưa có khách nào. Bấm ➕ Thêm khách để bắt đầu nhé!"
-                if total == 0 else
-                "Không có khách nào khớp bộ lọc. Thử nới điều kiện ra nhé?")
-    else:
-        lines = [f"<b>👥 Khách hàng ({total}):</b>"]
-        for i, c in enumerate(items, start=page * per + 1):
-            if i > page * per + 1:
-                lines.append("━━━━━━━━━━━━")
-            lines.append(f"{i}. {_client_line(c)}")
-            kb.append([InlineKeyboardButton(
-                f"{i}. Chi tiết",
-                callback_data=f"client:{c['id']}:{page}:{s}:{u_}")])
-        text = "\n".join(lines)
-
-    kb.append([InlineKeyboardButton("➕ Thêm khách",
-                                    callback_data="clients:new"),
-               InlineKeyboardButton("💰 Hoa hồng",
-                                    callback_data="cms:cur")])
+async def client_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    parts = q.data.split(":")
+    _, _, kind, s, u_ = parts[:5]
+    page = int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 0
+    if kind == "menu":
+        rows = [[InlineKeyboardButton("Lọc trạng thái", callback_data=f"clients:filter:status:{s}:{u_}"),
+                 InlineKeyboardButton("Lọc độ gấp", callback_data=f"clients:filter:urgency:{s}:{u_}")],
+                [InlineKeyboardButton("⬅️ Danh sách", callback_data=f"clients:list:0:{s}:{u_}")]]
+        await q.edit_message_text("Chọn loại bộ lọc:", reply_markup=InlineKeyboardMarkup(rows))
+        return
+    choices = CLIENT_STATUS_FILTERS if kind == "status" else CLIENT_URGENCY_FILTERS
+    per_page = 3
+    visible = choices[page * per_page:(page + 1) * per_page]
+    rows = []
+    for code, label in visible:
+        selected = code == (s if kind == "status" else u_)
+        callback = (f"clients:list:0:{code}:{u_}" if kind == "status"
+                    else f"clients:list:0:{s}:{code}")
+        rows.append([InlineKeyboardButton(("● " if selected else "") + label,
+                                           callback_data=callback)])
     nav = []
-    if page > 0:
-        nav.append(InlineKeyboardButton(
-            "⬅️", callback_data=f"clients:list:{page-1}:{s}:{u_}"))
-    if (page + 1) * per < total:
-        nav.append(InlineKeyboardButton(
-            "➡️", callback_data=f"clients:list:{page+1}:{s}:{u_}"))
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"clients:filter:{kind}:{s}:{u_}:{page - 1}"))
+    if (page + 1) * per_page < len(choices):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"clients:filter:{kind}:{s}:{u_}:{page + 1}"))
     if nav:
-        kb.append(nav)
-    kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
-
-    markup = InlineKeyboardMarkup(kb)
-    if edit:
-        await msg_or_q.edit_message_text(text, parse_mode="HTML",
-                                         reply_markup=markup)
-    else:
-        await msg_or_q.reply_text(text, parse_mode="HTML", reply_markup=markup)
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("⬅️ Danh sách", callback_data=f"clients:list:0:{s}:{u_}")])
+    await q.edit_message_text("Chọn bộ lọc:", reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def show_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -407,26 +378,39 @@ def _paste_confirm_text(parsed):
 
 
 def _paste_confirm_kb():
-    return InlineKeyboardMarkup([
+    rows = [
         [InlineKeyboardButton("✅ Đúng rồi, tìm tin",
                               callback_data="clients:pasteok")],
         [InlineKeyboardButton("✏️ Có chỗ chưa đúng",
                               callback_data="clients:pastefix")],
         [InlineKeyboardButton("❌ Hủy", callback_data="clients:cancel")],
-    ])
+    ]
+    return InlineKeyboardMarkup(
+        cap_rows(rows, more_url=webapp_url("/clients"), keep_tail=1)
+        if len(rows) > 6 else rows)
 
 
-def _paste_fix_picker_kb():
-    return InlineKeyboardMarkup([
-        [InlineKeyboardButton("👤 Tên", callback_data="clients:fix:name"),
-         InlineKeyboardButton("📱 SĐT", callback_data="clients:fix:phone")],
-        [InlineKeyboardButton("🛏️ Phòng", callback_data="clients:fix:bedrooms"),
-         InlineKeyboardButton("💰 Ngân sách", callback_data="clients:fix:budget")],
-        [InlineKeyboardButton("📍 Khu vực", callback_data="clients:fix:district"),
-         InlineKeyboardButton("🔴 Độ gấp", callback_data="clients:fix:urgency")],
-        [InlineKeyboardButton("⬅️ Quay lại tóm tắt",
-                              callback_data="clients:fixback")],
-    ])
+
+
+def _paste_fix_picker_kb(page=0):
+    fields = [
+        ("name", "👤 Tên"), ("phone", "📱 SĐT"),
+        ("bedrooms", "🛏️ Phòng"), ("budget", "💰 Ngân sách"),
+        ("district", "📍 Khu vực"), ("urgency", "🔴 Độ gấp"),
+    ]
+    per_page = 4
+    visible = fields[page * per_page:(page + 1) * per_page]
+    rows = [[InlineKeyboardButton(label, callback_data=f"clients:fix:{field}")]
+            for field, label in visible]
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"clients:fixpage:{page - 1}"))
+    if (page + 1) * per_page < len(fields):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"clients:fixpage:{page + 1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("⬅️ Quay lại tóm tắt", callback_data="clients:fixback")])
+    return InlineKeyboardMarkup(rows)
 
 
 async def client_add_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -945,6 +929,9 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     field = q.data.split(":")[-1]
     addc["step"] = "paste_fix"
     addc["fixing_field"] = field
+    if field in ("bedrooms", "budget"):
+        await _paste_choice_page(q, field, 0)
+        return
     back_kb = InlineKeyboardMarkup([[
         InlineKeyboardButton("⬅️ Quay lại", callback_data="clients:pastefix")]])
 
@@ -970,7 +957,7 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     addc["fix_text"] = False
 
     if field == "bedrooms":
-        kb = InlineKeyboardMarkup([
+        rows = [
             [InlineKeyboardButton("Studio", callback_data="clients:fixval:bedrooms:0"),
              InlineKeyboardButton("1PN", callback_data="clients:fixval:bedrooms:1"),
              InlineKeyboardButton("2PN", callback_data="clients:fixval:bedrooms:2")],
@@ -979,12 +966,14 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
              InlineKeyboardButton("5PN+", callback_data="clients:fixval:bedrooms:5")],
             [InlineKeyboardButton("❌ Bỏ chọn", callback_data="clients:fixval:bedrooms:none")],
             [InlineKeyboardButton("⬅️ Quay lại", callback_data="clients:pastefix")],
-        ])
+        ]
+        kb = InlineKeyboardMarkup(
+            cap_rows(rows, more_url=webapp_url("/clients"), keep_tail=2))
         await q.edit_message_text("Khách cần mấy phòng ngủ ạ? 🛏️",
                                   reply_markup=kb)
         return
     if field == "budget":
-        kb = InlineKeyboardMarkup([
+        rows = [
             [InlineKeyboardButton("Dưới 5tr", callback_data="clients:fixval:budget:5"),
              InlineKeyboardButton("Dưới 10tr", callback_data="clients:fixval:budget:10")],
             [InlineKeyboardButton("Dưới 15tr", callback_data="clients:fixval:budget:15"),
@@ -995,7 +984,9 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   callback_data="clients:fixval:budget:custom")],
             [InlineKeyboardButton("❌ Bỏ chọn", callback_data="clients:fixval:budget:none")],
             [InlineKeyboardButton("⬅️ Quay lại", callback_data="clients:pastefix")],
-        ])
+        ]
+        kb = InlineKeyboardMarkup(
+            cap_rows(rows, more_url=webapp_url("/clients"), keep_tail=2))
         await q.edit_message_text("Ngân sách của khách khoảng bao nhiêu ạ? 💰",
                                   reply_markup=kb)
         return
@@ -1098,37 +1089,46 @@ def _client_detail_text(c, pn):
     return "\n".join(lines)
 
 
+
+
 def _client_detail_kb(c, page, s, u_):
     cid = c["id"]
     if c.get("status") == "cancelled":
         return InlineKeyboardMarkup([
-            [InlineKeyboardButton("Mở lại khách",
-                                  callback_data=f"client:delconfirm:{cid}:reopen")],
-            [InlineKeyboardButton("⬅️ Danh sách",
-                                  callback_data=f"clients:list:{page}:{s}:{u_}")],
+            [InlineKeyboardButton("Mở lại khách", callback_data=f"client:delconfirm:{cid}:reopen")],
+            [InlineKeyboardButton("⬅️ Danh sách", callback_data=f"clients:list:{page}:{s}:{u_}")],
         ])
+    rows = [
+        [InlineKeyboardButton("🏠 Gợi ý tin", callback_data=f"client:match:{cid}"),
+         InlineKeyboardButton("📤 Gửi tin cho khách 💎", callback_data=f"send2client:start:{cid}")],
+        [InlineKeyboardButton("📅 Đặt lịch xem", callback_data=f"vw:c:{cid}"),
+         InlineKeyboardButton("💬 Mẫu tin nhắn", callback_data=f"tpl:list:{cid}")],
+        [InlineKeyboardButton("➕ Thêm thao tác", callback_data=f"client:more:{cid}")],
+        [InlineKeyboardButton("⬅️ Danh sách", callback_data=f"clients:list:{page}:{s}:{u_}")],
+    ]
+    return InlineKeyboardMarkup(rows)
+
+
+def _client_more_kb(c, page=0, s="a", u_="a"):
+    cid = c["id"]
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton("🏠 Gợi ý tin",
-                              callback_data=f"client:match:{cid}"),
-         InlineKeyboardButton("📝 Thêm ghi chú",
-                              callback_data=f"client:note:{cid}")],
-        [InlineKeyboardButton("📤 Gửi tin cho khách 💎",
-                              callback_data=f"send2client:start:{cid}")],
-        [InlineKeyboardButton("📅 Đặt lịch xem",
-                              callback_data=f"vw:c:{cid}"),
-         InlineKeyboardButton("💬 Mẫu tin nhắn",
-                              callback_data=f"tpl:list:{cid}")],
-        [InlineKeyboardButton("📢 Yêu cầu đã đăng",
-                              callback_data=f"client:reqs:{cid}")],
-        [InlineKeyboardButton("🔄 Đổi trạng thái",
-                              callback_data=f"client:status:{cid}"),
-         InlineKeyboardButton("✏️ Sửa",
-                              callback_data=f"client:edit:{cid}")],
-        [InlineKeyboardButton("🗑 Xóa khách",
-                              callback_data=f"client:delete:{cid}")],
-        [InlineKeyboardButton("⬅️ Danh sách",
-                              callback_data=f"clients:list:{page}:{s}:{u_}")],
+        [InlineKeyboardButton("📢 Yêu cầu đã đăng", callback_data=f"client:reqs:{cid}")],
+        [InlineKeyboardButton("🔄 Đổi trạng thái", callback_data=f"client:status:{cid}")],
+        [InlineKeyboardButton("✏️ Sửa", callback_data=f"client:edit:{cid}")],
+        [InlineKeyboardButton("🗑 Xóa khách", callback_data=f"client:delete:{cid}")],
+        [InlineKeyboardButton("📝 Thêm ghi chú", callback_data=f"client:note:{cid}")],
+        [InlineKeyboardButton("⬅️ Thẻ khách", callback_data=f"client:{cid}:{page}:{s}:{u_}")],
     ])
+
+
+async def client_more_actions(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    cid = q.data[len("client:more:"):]
+    c = await require_owned_client(q, ctx, q.from_user.id, cid)
+    if c:
+        await q.edit_message_text(_client_detail_text(c, get_pronoun(q.from_user.id)),
+                                  parse_mode="HTML", reply_markup=_client_more_kb(c))
 
 
 async def show_client_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
@@ -1203,29 +1203,32 @@ async def _handle_add_note(update, ctx, addn, text):
 
 # ---- change status ----
 
+
+
 async def client_status_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    client_id, _ = parse_client_cb(q.data, "client:status")
+    client_id, rest = parse_client_cb(q.data, "client:status")
     c = await require_owned_client(q, ctx, uid, client_id)
     if not c:
         return
-    kb = []
-    # Group into 2 columns for phone readability (was 10 single rows)
+    page = int(rest[1]) if len(rest) >= 2 and rest[0] == "p" and rest[1].isdigit() else 0
     statuses = list(client_rules._WRITABLE_STATUSES)
-    for i in range(0, len(statuses), 2):
-        row = []
-        for st in statuses[i:i+2]:
-            mark = "● " if c.get("status") == st else ""
-            row.append(InlineKeyboardButton(
-                f"{mark}{CLIENT_STATUS_EMOJI[st]} {CLIENT_STATUS_LABEL[st]}",
-                callback_data=f"client:setstatus:{client_id}:{st}"))
-        kb.append(row)
-    kb.append([InlineKeyboardButton(
-        "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
-    await q.edit_message_text("Đổi trạng thái khách:",
-                              reply_markup=InlineKeyboardMarkup(kb))
+    per_page = 3
+    visible = statuses[page * per_page:(page + 1) * per_page]
+    rows = [[InlineKeyboardButton(
+        f"{'● ' if c.get('status') == st else ''}{CLIENT_STATUS_EMOJI[st]} {CLIENT_STATUS_LABEL[st]}",
+        callback_data=f"client:setstatus:{client_id}:{st}")] for st in visible]
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"client:status:{client_id}:p:{page - 1}"))
+    if (page + 1) * per_page < len(statuses):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"client:status:{client_id}:p:{page + 1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+    await q.edit_message_text("Đổi trạng thái khách:", reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def client_set_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1263,21 +1266,31 @@ async def client_set_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 # ---- edit client ----
 
+
+
 async def client_edit_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    client_id, _ = parse_client_cb(q.data, "client:edit")
+    client_id, rest = parse_client_cb(q.data, "client:edit")
     c = await require_owned_client(q, ctx, uid, client_id, "editing_client")
     if not c:
         return
-    kb = [[InlineKeyboardButton(label,
-                                callback_data=f"client:editfield:{client_id}:{f}")]
-           for f, label in CLIENT_EDIT_FIELDS]
-    kb.append([InlineKeyboardButton(
-        "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
-    await q.edit_message_text("Sửa thông tin gì?",
-                              reply_markup=InlineKeyboardMarkup(kb))
+    page = int(rest[1]) if len(rest) >= 2 and rest[0] == "p" and rest[1].isdigit() else 0
+    per_page = 3
+    fields = CLIENT_EDIT_FIELDS[page * per_page:(page + 1) * per_page]
+    rows = [[InlineKeyboardButton(label,
+                                  callback_data=f"client:editfield:{client_id}:{field}")]
+            for field, label in fields]
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"client:edit:{client_id}:p:{page - 1}"))
+    if (page + 1) * per_page < len(CLIENT_EDIT_FIELDS):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"client:edit:{client_id}:p:{page + 1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+    await q.edit_message_text("Sửa thông tin gì?", reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1403,7 +1416,7 @@ async def _handle_edit_client(update, ctx, ced, text):
 
 # ---- match listings ----
 
-def _manual_picker_content(uid, client_id, c, pn):
+def _manual_picker_content(uid, client_id, c, pn, page=0):
     """(text, kb) for the Free-tier manual listing picker."""
     listings = db.search_listings(uid, {"status": "active"}, limit=10)
     # fall back to any non-deleted listings if no 'active'
@@ -1417,14 +1430,40 @@ def _manual_picker_content(uid, client_id, c, pn):
         "<i>💎 Gói Pro tự động gợi ý tin phù hợp —"
         " /premium để nâng cấp</i>",
     ]
+    per_page = 3
+    page = max(0, int(page or 0))
+    visible = listings[page * per_page:(page + 1) * per_page]
     kb = []
-    for l in listings[:10]:
+    for l in visible:
         kb.append([InlineKeyboardButton(
             f"🏠 {listing_line(l)}",
             callback_data=f"client:send:{client_id}:{l['id']}")])
+    navigation = []
+    if page:
+        navigation.append(InlineKeyboardButton(
+            "⬅️", callback_data=f"client:manual:{client_id}:{page - 1}"))
+    if (page + 1) * per_page < len(listings):
+        navigation.append(InlineKeyboardButton(
+            "➡️ Xem thêm", callback_data=f"client:manual:{client_id}:{page + 1}"))
+    if navigation:
+        kb.append(navigation)
     kb.append([InlineKeyboardButton(
-        "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+        "↩️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     return "\n".join(lines), InlineKeyboardMarkup(kb)
+
+
+async def client_manual_page(update, ctx):
+    """Continue the free manual listing picker without exceeding BTN6."""
+    q = update.callback_query
+    await q.answer()
+    rest = q.data[len("client:manual:"):]
+    client_id, page_s = rest.rsplit(":", 1)
+    c = await require_owned_client(q, ctx, q.from_user.id, client_id)
+    if not c:
+        return
+    text, markup = _manual_picker_content(
+        q.from_user.id, client_id, c, get_pronoun(q.from_user.id), int(page_s))
+    await q.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
 
 
 def _nomatch_content(uid, client_id, c, pn):
@@ -1453,6 +1492,8 @@ def _nomatch_content(uid, client_id, c, pn):
         )
     else:
         text += " Thử nới nhu cầu ra nhé?"
+    if sum(len(row) for row in kb) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/clients"), keep_tail=1)
     return text, InlineKeyboardMarkup(kb)
 
 
@@ -1597,6 +1638,11 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
         lines.append("Lần sau khi nhập tin, anh nhớ điền thêm nhé!")
         lines.append("")
         lines.append("💡 Càng điền đầy đủ, lần sau em match càng chuẩn!")
+    if sum(len(row) for row in kb) > 6:
+        # Keep the common client-card action and menu alongside the deep link;
+        # the mini app page exposes the complete match list.
+        kb = cap_rows(kb, more_url=webapp_url(
+            f"/clients/{client_id}/matches"), keep_tail=2)
     return "\n".join(lines), InlineKeyboardMarkup(kb), matches, warnings
 
 
@@ -1635,6 +1681,8 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
             [InlineKeyboardButton("⏭️ Để sau",
                                   callback_data="enrich:later")],
         ]
+        if len(rows) > 6:
+            rows = cap_rows(rows, more_url=webapp_url("/clients"), keep_tail=2)
         kb = InlineKeyboardMarkup(rows)
         ctx.user_data["enrich_ctx"] = {
             "client_id": client_id, "limit": limit,
@@ -1677,67 +1725,76 @@ async def _enrich_finish(q, ctx, uid):
         parse_mode="HTML", reply_markup=menu_button_keyboard())
 
 
-async def _render_enrich_current(q, ctx, uid):
-    """Render the current listing in the enrichment queue (toggle UI).
 
-    Auto-skips listings that became complete or were deleted.
-    """
+
+async def _render_enrich_current(q, ctx, uid):
+    """Render one enrichment page; every toggle remains reachable."""
     en = ctx.user_data.get("enrich")
     if not en:
         return
     ids = en["ids"]
-    # advance past deleted / already-complete listings
     while en["pos"] < len(ids):
-        l = db.get_listing(ids[en["pos"]])
-        if not l or l.get("status") == "deleted":
-            en["pos"] += 1
-            continue
-        if not _enrich_missing(l):
+        listing = db.get_listing(ids[en["pos"]])
+        if not listing or listing.get("status") == "deleted" or not _enrich_missing(listing):
             en["pos"] += 1
             continue
         break
     if en["pos"] >= len(ids):
         await _enrich_finish(q, ctx, uid)
         return
-    l = db.get_listing(ids[en["pos"]])
-    total = len(ids)
-    pos = en["pos"]
+    listing = db.get_listing(ids[en["pos"]])
+    missing = _enrich_missing(listing)
+    page = max(0, int(en.get("page", 0)))
+    per_page = 3
+    visible = missing[page * per_page:(page + 1) * per_page]
+    if not visible and page:
+        page -= 1
+        en["page"] = page
+        visible = missing[page * per_page:(page + 1) * per_page]
     pending = set(en.get("pending") or [])
-    existing = (l.get("parsed") or {}).get("highlights") or []
-    missing = _enrich_missing(l)
-    lines = [f"📝 Cập nhật tin <b>{pos + 1}/{total}</b>:", "",
-             f"🏠 {client_html(listing_line(l))}"]
-    if existing:
-        lines.append(f"Đã có: ✅ {client_html(', '.join(existing))}")
-    else:
-        lines.append("Đã có: <i>(chưa có điểm nổi bật nào)</i>")
-    lines.append("Còn thiếu — chọn thêm nhé:")
-    kb = []
-    for cat, opts in ENRICH_CATEGORIES:
-        cat_missing = [o for o in opts if o in missing]
-        if not cat_missing:
-            continue
-        lines.append("")
-        lines.append(f"<b>{cat}:</b>")
-        row = []
-        for o in cat_missing:
-            idx = missing.index(o)
-            mark = "✓" if o in pending else "☐"
-            row.append(InlineKeyboardButton(
-                f"{mark} {o}", callback_data=f"enrich:t:{idx}"))
-            if len(row) == 2:
-                kb.append(row)
-                row = []
-        if row:
-            kb.append(row)
-    kb.append([InlineKeyboardButton("✅ Xong tin này →",
-                                    callback_data="enrich:next")])
-    kb.append([InlineKeyboardButton("⏭️ Bỏ qua tin này",
-                                    callback_data="enrich:skip")])
-    kb.append([InlineKeyboardButton("🏁 Xong luôn",
-                                    callback_data="enrich:done")])
+    lines = [f"📝 Cập nhật tin <b>{en['pos'] + 1}/{len(ids)}</b>:", "",
+             f"🏠 {client_html(listing_line(listing))}", "", "Còn thiếu — chọn thêm nhé:"]
+    rows = []
+    for option in visible:
+        idx = missing.index(option)
+        mark = "✓" if option in pending else "☐"
+        rows.append([InlineKeyboardButton(f"{mark} {option}", callback_data=f"enrich:t:{idx}")])
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data="enrich:page:%d" % (page - 1)))
+    if (page + 1) * per_page < len(missing):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data="enrich:page:%d" % (page + 1)))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("➕ Thêm thao tác", callback_data="enrich:more")])
     await q.edit_message_text("\n".join(lines), parse_mode="HTML",
-                              reply_markup=InlineKeyboardMarkup(kb))
+                              reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def enrich_page_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    en = ctx.user_data.get("enrich") or {}
+    en["page"] = int(q.data.rsplit(":", 1)[-1])
+    ctx.user_data["enrich"] = en
+    await _render_enrich_current(q, ctx, q.from_user.id)
+
+
+async def enrich_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    await q.edit_message_text("Thao tác với tin này:", reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("✅ Xong tin này →", callback_data="enrich:next")],
+        [InlineKeyboardButton("⏭️ Bỏ qua tin này", callback_data="enrich:skip")],
+        [InlineKeyboardButton("🏁 Xong luôn", callback_data="enrich:done")],
+        [InlineKeyboardButton("⬅️ Về lựa chọn", callback_data="enrich:back")],
+    ]))
+
+
+async def enrich_back_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    await _render_enrich_current(q, ctx, q.from_user.id)
 
 
 async def enrich_start_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1865,7 +1922,7 @@ async def enrich_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 LISTING_CLIENTS_LIMIT = 8
 
 
-def _listing_clients_content(uid, listing_id):
+def _listing_clients_content(uid, listing_id, page=0):
     """(text, kb) for "khách hợp với căn này" (C9), from the shared rule."""
     back = [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]
     if not db.gate.usable_listing(uid, listing_id):
@@ -1894,7 +1951,10 @@ def _listing_clients_content(uid, listing_id):
             InlineKeyboardMarkup([back])
     lines = [f"👥 <b>{result['total']}</b> khách hợp với căn này:"]
     kb = []
-    for i, item in enumerate(result["items"], start=1):
+    per_page = 4
+    page = max(0, int(page or 0))
+    visible = result["items"][page * per_page:(page + 1) * per_page]
+    for i, item in enumerate(visible, start=page * per_page + 1):
         c = item["client"]
         lines.append("")
         lines.append(f"{i}. <b>{client_html(c.get('name'))}</b> — "
@@ -1903,6 +1963,15 @@ def _listing_clients_content(uid, listing_id):
         kb.append([InlineKeyboardButton(
             f"{i}. Gửi cho {c.get('name') or 'khách'}"[:60],
             callback_data=f"client:send:{c['id']}:{listing_id}")])
+    navigation = []
+    if page:
+        navigation.append(InlineKeyboardButton(
+            "⬅️", callback_data=f"lclients:{listing_id}:{page - 1}"))
+    if (page + 1) * per_page < len(result["items"]):
+        navigation.append(InlineKeyboardButton(
+            "➡️ Xem thêm", callback_data=f"lclients:{listing_id}:{page + 1}"))
+    if navigation:
+        kb.append(navigation)
     kb.append(back)
     return "\n".join(lines), InlineKeyboardMarkup(kb)
 
@@ -1917,7 +1986,16 @@ async def listing_clients_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     uid = q.from_user.id
     listing_id = q.data[len("lclients:"):]
-    text, kb = _listing_clients_content(uid, listing_id)
+    page = 0
+    # Legacy lclients:<all-digit-id> has no page suffix; only the new
+    # lclients:<listing-id>:<page> form may be interpreted as pagination.
+    parts = listing_id.split(":")
+    # New paged callbacks are lclients:tg:<id>:<page>.  The legacy
+    # lclients:tg:<all-digit-id> is a complete listing id, not a page.
+    if len(parts) >= 3 and parts[-1].isdigit():
+        listing_id, page_s = ":".join(parts[:-1]), parts[-1]
+        page = int(page_s)
+    text, kb = _listing_clients_content(uid, listing_id, page)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
 
 
@@ -2036,3 +2114,71 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 # ================================================================ viewings
+
+
+async def _paste_choice_page(q, field, page):
+    if field == "bedrooms":
+        choices = [("Studio", "0"), ("1PN", "1"), ("2PN", "2"), ("3PN", "3"), ("4PN", "4"), ("5PN+", "5"), ("Bỏ chọn", "none")]
+        title = "Chọn số phòng ngủ:"
+    else:
+        choices = [("Dưới 5tr", "5"), ("Dưới 10tr", "10"), ("Dưới 15tr", "15"), ("Dưới 20tr", "20"), ("Dưới 30tr", "30"), ("Trên 30tr", "min30"), ("Tự gõ", "custom"), ("Bỏ chọn", "none")]
+        title = "Chọn ngân sách:"
+    visible = choices[page * 4:(page + 1) * 4]
+    rows = [[InlineKeyboardButton(label, callback_data=f"clients:fixval:{field}:{value}")] for label, value in visible]
+    nav = []
+    if page: nav.append(InlineKeyboardButton("⬅️", callback_data=f"clients:fixchoice:{field}:{page - 1}"))
+    if (page + 1) * 4 < len(choices): nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"clients:fixchoice:{field}:{page + 1}"))
+    if nav: rows.append(nav)
+    rows.append([InlineKeyboardButton("Quay lại", callback_data="clients:pastefix")])
+    await q.edit_message_text(title, reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def client_paste_choice_page(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    _, _, field, page = q.data.split(":")
+    await _paste_choice_page(q, field, int(page))
+
+
+async def client_paste_fix_page(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    page = int(q.data.rsplit(":", 1)[-1])
+    await q.edit_message_text("Chọn phần cần sửa:", reply_markup=_paste_fix_picker_kb(page))
+
+
+async def _send_client_list(msg_or_q, uid, page, s, u_, edit):
+    status = None if s == "a" else s
+    urgency = None if u_ == "a" else u_
+    total = db.count_clients(uid, status=status, urgency=urgency)
+    items = db.list_clients(uid, status=status, urgency=urgency,
+                            limit=4, offset=page * 4)[:4]
+    rows = []
+    lines = [f"<b>Khách hàng ({total}):</b>"]
+    for i, c in enumerate(items, page * 4 + 1):
+        lines.append(f"{i}. {_client_line(c)}")
+        rows.append([InlineKeyboardButton(
+            f"{i}. Chi tiết", callback_data=f"client:{c['id']}:{page}:{s}:{u_}")])
+    if total > len(items):
+        lines.append(f"\nCòn {total - len(items)} khách khác — xem toàn bộ trong app web.")
+    if not items:
+        lines = ["Chưa có khách nào."]
+    rows.append([InlineKeyboardButton("Xem tất cả trong app", web_app=WebAppInfo(url=webapp_url("/clients")))])
+    rows.append([InlineKeyboardButton("Thêm thao tác", callback_data=f"clients:more:{s}:{u_}")])
+    markup = InlineKeyboardMarkup(rows)
+    if edit:
+        await msg_or_q.edit_message_text("\n".join(lines), parse_mode="HTML", reply_markup=markup)
+    else:
+        await msg_or_q.reply_text("\n".join(lines), parse_mode="HTML", reply_markup=markup)
+
+
+async def client_list_more(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    _, _, s, u_ = q.data.split(":", 3)
+    await q.edit_message_text("Thêm thao tác khách hàng:", reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("Lọc", callback_data=f"clients:filter:menu:{s}:{u_}")],
+        [InlineKeyboardButton("Thêm khách", callback_data="clients:new")],
+        [InlineKeyboardButton("Hoa hồng", callback_data="cms:cur")],
+        [InlineKeyboardButton("Menu", callback_data="menu:back")],
+    ]))

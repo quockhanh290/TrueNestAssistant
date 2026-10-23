@@ -5,6 +5,7 @@ pending item as a button; tapping one marks it done and jumps straight
 into the relevant flow (feedback / price edit / client detail).
 """
 import logging
+import html
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
@@ -13,7 +14,7 @@ import db
 import feat_clients
 import feat_listings
 import feat_viewings
-from utils import menu_button_keyboard, get_pronoun
+from utils import menu_button_keyboard, get_pronoun, webapp_url
 
 log = logging.getLogger("linh")
 
@@ -39,22 +40,36 @@ async def eve_now(update, ctx):
     await q.answer()
     uid = q.from_user.id
     items = db.list_checklist(uid)
+    raw_page = (q.data or "").split(":", 2)
+    page = int(raw_page[2]) if len(raw_page) == 3 and raw_page[1] == "page" else 0
+    # Three tasks + two navigation buttons + Xong always fits BTN6,
+    # including middle pages.
+    per_page = 3
     if not items:
         await q.edit_message_text(
             "Hết việc rồi, đi ngủ thôi 😴", reply_markup=menu_button_keyboard())
         return
     lines = ["Việc nào trước ạ? (bấm theo thứ tự)"]
     kb = []
-    for i, it in enumerate(items, 1):
+    visible = items[page * per_page:(page + 1) * per_page]
+    for i, it in enumerate(visible, page * per_page + 1):
         kind_l = EVE_KIND_LABEL.get(it["kind"], it["kind"])
-        label = it.get("label") or it["ref_id"]
+        # Keep checklist data raw; escape only at this HTML render boundary.
+        raw_label = str(it.get("label") or it["ref_id"])
+        label = html.escape(raw_label, quote=False)
         lines.append(f"{i}. {kind_l}: {label}")
         kb.append([InlineKeyboardButton(
-            f"{i}. {kind_l}: {label[:30]}",
+            f"{i}. {kind_l}: {raw_label[:30]}",
             callback_data=f"eve:go:{it['kind']}:{it['ref_id']}")])
-    kb.append([InlineKeyboardButton("✅ Xong, đi ngủ",
-                                    callback_data="eve:done")])
-    await q.edit_message_text("\n".join(lines),
+    navigation = []
+    if page:
+        navigation.append(InlineKeyboardButton("⬅️", callback_data=f"eve:page:{page - 1}"))
+    if (page + 1) * per_page < len(items):
+        navigation.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"eve:page:{page + 1}"))
+    if navigation:
+        kb.append(navigation)
+    kb.append([InlineKeyboardButton("✅ Xong, đi ngủ", callback_data="eve:done")])
+    await q.edit_message_text("\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
 
 

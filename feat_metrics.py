@@ -184,27 +184,43 @@ def _report_line(r):
         f"Lý do: {html.escape(reason)} · Link: {link} · {state}")
 
 
-def _baocao_message():
-    """(text, keyboard or None) for the newest reports."""
+
+
+def _baocao_message(page=0):
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
     reports = db.list_recent_reports(REPORTS_SHOWN)
     if not reports:
         return "📭 Chưa có báo cáo nào từ trang chia sẻ.", None
-    lines = [f"🚩 <b>{len(reports)} báo cáo gần nhất</b> (giờ VN)\n"]
-    lines += [_report_line(r) for r in reports]
-    text = "\n\n".join(lines)
-    if len(text) > 4000:          # Telegram's limit is 4096
-        text = text[:3990].rsplit("\n\n", 1)[0] + "\n\n…"
-    kb = []
-    for r in reports:
+    per_page = 1
+    page = max(0, min(int(page or 0), max(0, (len(reports) - 1) // per_page)))
+    visible = reports[page * per_page:(page + 1) * per_page]
+    text = "\n\n".join([f"🚩 <b>{len(reports)} báo cáo gần nhất — trang {page + 1}</b>"] +
+                         [_report_line(r) for r in visible])
+    rows = []
+    for r in visible:
         rid = int(r["id"])
         if not r.get("reviewed"):
-            kb.append([InlineKeyboardButton(f"⚠️ Phạt #{rid}", callback_data=f"{_PEN_PREFIX}{rid}"),
-                       InlineKeyboardButton(f"✅ Bỏ qua #{rid}", callback_data=f"{_DISMISS_PREFIX}{rid}")])
+            rows.append([InlineKeyboardButton(f"⚠️ Phạt #{rid}", callback_data=f"{_PEN_PREFIX}{rid}"),
+                         InlineKeyboardButton(f"✅ Bỏ qua #{rid}", callback_data=f"{_DISMISS_PREFIX}{rid}")])
         elif r.get("penalty") == "applied":
-            kb.append([InlineKeyboardButton(f"↩️ Gỡ phạt #{rid}",
-                                            callback_data=f"{_UNPEN_PREFIX}{rid}")])
-    return text, (InlineKeyboardMarkup(kb) if kb else None)
+            rows.append([InlineKeyboardButton(f"↩️ Gỡ phạt #{rid}", callback_data=f"{_UNPEN_PREFIX}{rid}")])
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"rpt:page:{page - 1}"))
+    if (page + 1) * per_page < len(reports):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"rpt:page:{page + 1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    return text, InlineKeyboardMarkup(rows)
+
+
+async def baocao_page_cb(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    text, kb = _baocao_message(int(q.data.rsplit(":", 1)[-1]))
+    await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb,
+                              disable_web_page_preview=True)
 
 
 async def cmd_baocao(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

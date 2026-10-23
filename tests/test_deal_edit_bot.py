@@ -107,8 +107,9 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
         # all subsequent callbacks are also taken from rendered keyboards.
         await feat_deals._send_commission(Query(self.out, uid, "cms:cur"), uid,
                                            datetime.datetime.now().strftime("%Y%m"), edit=True)
-        self.assertEqual(self.callback_from_last_keyboard("✏️ Sửa / xoá deal"), f"deal:ed:{deal}")
-        await self.tap_button(uid, "✏️ Sửa / xoá deal")
+        # label changed by BTN6 item 4
+        self.assertEqual(self.callback_from_last_keyboard("1. ✏️ Sửa / xoá deal"), f"deal:ed:{deal}")
+        await self.tap_button(uid, "1. ✏️ Sửa / xoá deal")
 
     async def edit_amount_and_save(self, deal, value="3tr"):
         await self.show_deal_card(self.A, deal)

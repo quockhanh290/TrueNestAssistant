@@ -8,7 +8,9 @@ import random
 import re
 import time
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
+from keyboard_policy import cap_rows
+from utils import webapp_url
 from telegram.ext import ContextTypes
 
 import config
@@ -89,40 +91,20 @@ async def cmd_commission(update, ctx):
         await _send_commission(update.message, uid, _cur_yyyymm(), edit=False)
 
 
-async def _send_commission(msg_or_q, uid, yyyymm, edit):
-    pn = get_pronoun(uid)
-    summary = deal_rules.month_summary(uid, f"{yyyymm[:4]}-{yyyymm[4:]}")
-    deals = summary["deals"]
-    lines = [f"💰 <b>{_fmt_month_vn(yyyymm)}</b>",
-             f"✅ {summary['count']} deal đã chốt",
-             f"💵 Tổng hoa hồng: {_fmt_money_full(summary['total_commission_vnd'])}",
-             f"Phí sàn đã trả: {_fmt_money_full(summary['fee_paid_vnd'])} / còn nợ: {_fmt_money_full(summary['fee_owed_vnd'])}"]
-    if deals:
-        lines.append("\nChi tiết:")
-        lines += [_deal_line(uid, d) for d in deals]
-    else:
-        lines.append(f"\n{pn.capitalize()} chưa có deal nào trong tháng này.")
+
+
+async def cms_more(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    yyyymm = q.data[len("cms:more:"):]
     y, m = int(yyyymm[:4]), int(yyyymm[4:])
-    pm = (datetime.datetime(y, m - 1, 1) if m > 1
-          else datetime.datetime(y - 1, 12, 1))
-    kb = [
-        [InlineKeyboardButton("✏️ Sửa / xoá deal", callback_data=f"deal:ed:{d['id']}")]
-        for d in deals
-    ]
-    kb += [
-        [InlineKeyboardButton("➕ Thêm deal mới", callback_data="deal:new")],
-        [InlineKeyboardButton("◀ Tháng trước",
-                              callback_data=f"cms:m:{pm.strftime('%Y%m')}"),
-         InlineKeyboardButton("Tháng này", callback_data="cms:cur")],
+    pm = datetime.datetime(y, m - 1, 1) if m > 1 else datetime.datetime(y - 1, 12, 1)
+    await q.edit_message_text("Thao tác hoa hồng:", reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("Ghi deal mới", callback_data="deal:new")],
+        [InlineKeyboardButton("◀ Tháng trước", callback_data=f"cms:m:{pm.strftime('%Y%m')}")],
+        [InlineKeyboardButton("Tháng này", callback_data="cms:cur")],
         [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
-    ]
-    markup = InlineKeyboardMarkup(kb)
-    if edit:
-        await msg_or_q.edit_message_text("\n".join(lines), parse_mode="HTML",
-                                         reply_markup=markup)
-    else:
-        await msg_or_q.reply_text("\n".join(lines), parse_mode="HTML",
-                                  reply_markup=markup)
+    ]))
 
 
 async def cms_nav(update, ctx):
@@ -134,6 +116,14 @@ async def cms_nav(update, ctx):
         await feat_premium.send_gate(q, "commission", update.effective_user.id, edit=True)
         return
     rest = q.data[len("cms:"):]
+    if rest.startswith("page:"):
+        _, yyyymm, page_s = rest.split(":", 2)
+        await _send_commission(q, update.effective_user.id, yyyymm,
+                               edit=True, page=int(page_s))
+        return
+    if rest.startswith("more:"):
+        await cms_more(update, ctx)
+        return
     yyyymm = _cur_yyyymm() if rest == "cur" else rest[2:]
     await _send_commission(q, update.effective_user.id, yyyymm, edit=True)
 
@@ -353,7 +343,7 @@ async def deal_new(update, ctx):
     pn = get_pronoun(uid)
     pairs = db.suggested_deal_pairs(uid)
     if not pairs:
-        clients = db.list_clients(uid, limit=10)
+        clients = db.list_clients(uid, limit=4)
         if not clients:
             await q.edit_message_text(
                 f"{pn.capitalize()} chưa có khách ở trạng thái đàm phán/cọc/thuê "
@@ -363,7 +353,10 @@ async def deal_new(update, ctx):
         kb = [[InlineKeyboardButton(
             f"👤 {c.get('name') or '(chưa có tên)'}",
             callback_data=f"deal:mc:{c['id']}")] for c in clients]
+        kb.append([InlineKeyboardButton("Xem thêm / tạo trong app", web_app=WebAppInfo(url=webapp_url("/deals/new")))])
         kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
+        if sum(len(row) for row in kb) > 6:
+            kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=1)
         await q.edit_message_text(
             "Chưa có cặp gợi ý. Chọn khách cho deal này:",
             reply_markup=InlineKeyboardMarkup(kb))
@@ -386,6 +379,8 @@ async def deal_new(update, ctx):
             f"{i}. {cname} — {br_s} {loc}",
             callback_data=f"deal:pick:{c['id']}:{l['id']}")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
+    if sum(len(row) for row in kb) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=1)
     await q.edit_message_text("\n".join(lines),
                               reply_markup=InlineKeyboardMarkup(kb))
 
@@ -431,12 +426,15 @@ async def deal_pick_client(update, ctx):
         await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
         return
     ctx.user_data["deal_new"] = {"client_id": client_id}
-    listings = db.search_listings(uid, {"status": "active"}, limit=10)
+    listings = db.search_listings(uid, {"status": "active"}, limit=3)[:3]
     kb = [[InlineKeyboardButton(
         listing_line(l).splitlines()[0],
         callback_data=f"deal:ml:{l['id']}")] for l in listings]
+    kb.append([InlineKeyboardButton("Xem thêm / tạo trong app", web_app=WebAppInfo(url=webapp_url("/deals/new", client_id=client_id)))])
     kb.append([InlineKeyboardButton("Không gắn căn", callback_data="deal:ml:none")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
+    if sum(len(row) for row in kb) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=2)
     await q.edit_message_text(
         f"Deal cho <b>{client_html(c.get('name'))}</b> — chọn tin:",
         parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
@@ -692,3 +690,27 @@ async def deal_skip_auto(update, ctx):
 
 
 # ---------------------------------------------------------------- router
+
+
+async def _send_commission(msg_or_q, uid, yyyymm, edit, page=0):
+    summary = deal_rules.month_summary(uid, f"{yyyymm[:4]}-{yyyymm[4:]}")
+    deals = summary.get("deals") or []
+    visible = deals[page * 4:(page + 1) * 4]
+    lines = [f"<b>THÁNG {yyyymm[4:]}/{yyyymm[:4]} — Hoa hồng ({len(deals)}):</b>",
+             f"Tổng hoa hồng: {_fmt_money_full(summary.get('total_commission_vnd', 0))}",
+             f"Phí sàn đã trả: {_fmt_money_full(summary.get('fee_paid_vnd', 0))} / còn nợ: {_fmt_money_full(summary.get('fee_owed_vnd', 0))}"]
+    rows = []
+    for i, d in enumerate(visible, page * 4 + 1):
+        lines.append(f"{i}. {_deal_line(uid, d)}")
+        edit_label = f"{i}. ✏️ Sửa / xoá deal"
+        rows.append([InlineKeyboardButton(edit_label, callback_data=f"deal:ed:{d['id']}")])
+    if len(deals) > 4:
+        lines.append(f"\nCòn {len(deals) - 4} deal khác — xem toàn bộ trong app web.")
+    rows.append([InlineKeyboardButton("Xem tất cả trong app", web_app=WebAppInfo(url=webapp_url("/deals")))])
+    rows.append([InlineKeyboardButton("Thêm thao tác", callback_data=f"cms:more:{yyyymm}")])
+    markup = InlineKeyboardMarkup(rows)
+    text = "\n".join(lines)
+    if edit:
+        await msg_or_q.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
+    else:
+        await msg_or_q.reply_text(text, parse_mode="HTML", reply_markup=markup)

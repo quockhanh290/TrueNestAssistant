@@ -2,6 +2,8 @@
 import datetime
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from keyboard_policy import cap_rows
+from utils import webapp_url
 from telegram.ext import ContextTypes
 
 from db import share as share_db
@@ -26,6 +28,8 @@ async def cmd_shares(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         label += f" — {item['views']} lượt xem, {item['bookings']} lượt đặt"
         rows.append([InlineKeyboardButton(
             f"Huỷ link: {label[:42]}", callback_data=f"share:cancel:{page['token']}")])
+    if len(pages) + 1 > 6:
+        rows = cap_rows(rows, more_url=webapp_url("/shares"), keep_tail=1)
     await update.message.reply_text("Các link đã chia sẻ:", reply_markup=InlineKeyboardMarkup(rows))
 
 

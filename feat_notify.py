@@ -26,14 +26,23 @@ def _prefs_text(uid):
     return "\n".join(lines)
 
 
-def _prefs_kb(uid):
+
+
+def _prefs_kb(uid, page=0):
     prefs = db.get_notify_prefs(uid)
-    rows = []
-    for pref, label in db.NOTIFY_PREF_LABELS.items():
-        on = prefs.get(pref, True)
-        rows.append([InlineKeyboardButton(
-            f"{'✅' if on else '❌'} {label}",
-            callback_data=f"notify:pref:{pref}")])
+    entries = list(db.NOTIFY_PREF_LABELS.items())
+    per_page = 3
+    visible = entries[page * per_page:(page + 1) * per_page]
+    rows = [[InlineKeyboardButton(
+        f"{'✅' if prefs.get(pref, True) else '❌'} {label}",
+        callback_data=f"notify:pref:{pref}")] for pref, label in visible]
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton("⬅️", callback_data=f"notify:page:{page - 1}"))
+    if (page + 1) * per_page < len(entries):
+        nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"notify:page:{page + 1}"))
+    if nav:
+        rows.append(nav)
     rows.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
     return InlineKeyboardMarkup(rows)
 
@@ -52,6 +61,10 @@ async def notify_pref_toggle(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     uid = q.from_user.id
     parts = (q.data or "").split(":")
+    if len(parts) >= 3 and parts[1] == "page":
+        await q.edit_message_text(_prefs_text(uid), parse_mode="HTML",
+                                  reply_markup=_prefs_kb(uid, int(parts[2])))
+        return
     pref = parts[2] if len(parts) > 2 else ""
     if pref not in db.NOTIFY_PREFS:
         return

@@ -138,11 +138,13 @@ def test_1_bot_order_equals_shared_order_on_thirteen_listings(match_db):
     client = _client()
     shared = matching.client_matches(BROKER, client, limit=30)
     _text, bot_ids, _cbs = _bot_run(client, limit=30)
-    assert bot_ids == _ids(shared)
+    # BTN6 cap: the bot sends the first 3 shared matches; the rest opens the app.
+    assert len(_ids(shared)) > 3
+    assert bot_ids == _ids(shared)[:3]
     status, web = web_call("GET", f"/api/client/{client['id']}/matches?limit=30",
                            None, BROKER)
     assert status == 200, web
-    assert [item["id"] for item in web["items"]] == bot_ids
+    assert [item["id"] for item in web["items"]] == _ids(shared)
     assert web["total"] == shared["total"]
     assert web["hidden_draft_count"] == shared["hidden_draft_count"]
     # raw scores: 120, 120 (photos break the tie), 102 (90% of min: soft

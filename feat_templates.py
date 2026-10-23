@@ -6,6 +6,8 @@ import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from keyboard_policy import cap_rows
+from utils import webapp_url
 from telegram.ext import ContextTypes
 
 import config
@@ -59,6 +61,8 @@ async def _tpl_list_send(msg_or_q, uid, client_id, edit):
             "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     else:
         kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    if sum(len(row) for row in kb) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/tools/templates"), keep_tail=2)
     markup = InlineKeyboardMarkup(kb)
     text = "💬 <b>Mẫu tin nhắn:</b>\nChọn mẫu để điền thông tin và copy nhé."
     if edit:
