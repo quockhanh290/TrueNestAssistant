@@ -52,9 +52,12 @@ def test_pending_viewing_uses_picked_vietnam_date_at_ten_and_keeps_notes():
         "sb:kept-note", "Lan", "0905123456", listing_id=lid,
         preferred_date=date)
     assert result["ok"]
-    assert db.get_viewing(result["viewing_id"])["notes"] == (
-        "Đặt từ trang chia sẻ: sb:kept-note\n"
+    note = db.get_viewing(result["viewing_id"])["notes"]
+    # db/share.py:181-199 booking_pending_viewing keeps client_note but drops sb ids.
+    assert note == (
+        "Đặt từ trang chia sẻ\n"
         "Khách chưa chọn giờ, anh gọi khách để chốt giờ.")
+    assert "sb:kept-note" not in note
     assert share_db.PENDING_VIEWING_NO_TIME_NOTE == "Khách chưa chọn giờ, anh gọi khách để chốt giờ."
     # RED under mutation: schedule at now + 3600 instead of the picked 10:00.
 

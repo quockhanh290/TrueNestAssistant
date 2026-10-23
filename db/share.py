@@ -179,19 +179,25 @@ def pending_viewing_time(preferred_date="", *, now=None):
 
 
 def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
-                            preferred_date="", path=None, now=None):
+                            preferred_date="", client_note="", path=None, now=None):
     """Create the pending viewing for one accepted public booking."""
-    from . import client_rules, clients
+    from . import client_rules, clients, vntime
     import write_core
     broker_id = page["broker_id"]
-    scheduled_at = pending_viewing_time(preferred_date, now=now)
-    if refusal := write_core.viewing_time_refusal(scheduled_at):
+    clock_now = now or vntime.now()
+    scheduled_at = pending_viewing_time(preferred_date, now=clock_now)
+    if refusal := write_core.viewing_time_refusal(
+            scheduled_at, now=vntime.to_ts(clock_now)):
         return {**refusal, "viewing_id": None}
     client_id = page.get("client_id")
     if not client_id:
         matches = client_rules.find_duplicate_clients(broker_id, phone, name)
         client_id = matches[0]["id"] if matches else clients.create_client(broker_id, name=name, phone=phone)
-    notes = f"{PENDING_VIEWING_BOOKING_NOTE}: {booking_id}\n{PENDING_VIEWING_NO_TIME_NOTE}"
+    notes = "\n".join(x for x in (
+        PENDING_VIEWING_BOOKING_NOTE,
+        (client_note or "").strip(),
+        PENDING_VIEWING_NO_TIME_NOTE,
+    ) if x)
     return write_core.schedule_viewing(
         broker_id, client_id=client_id, listing_ids=[listing_id] if listing_id else [],
         scheduled_at=scheduled_at, notes=notes,
@@ -204,7 +210,7 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
     booking_id = "sb:" + uuid.uuid4().hex[:12]
     pending = booking_pending_viewing(
         page, booking_id, name, phone, listing_id=listing_id,
-        preferred_date=preferred_date, path=path)
+        preferred_date=preferred_date, client_note=note, path=path)
     if not pending.get("ok"):
         return {"ok": False, "pending": pending, "booking_id": None}
     try:

@@ -24,6 +24,11 @@ import schema as master_schema  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
 from listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
+from db import vntime  # noqa: E402
+from db import viewings as viewings_db  # noqa: E402
+from db import listing_rules  # noqa: E402
+from db import deals as deals_db  # noqa: E402
+from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
 from listing_photos import list_entries, web_url  # noqa: E402
 
 _RATE_WINDOW = 10 * 60
@@ -127,6 +132,19 @@ def _date_text(v):
     s = str(v or "").strip()
     m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", s)
     return f"{m.group(3)}/{m.group(2)}/{m.group(1)}" if m else s
+
+
+def _share_booking_error(pending):
+    """Return a client-safe reason; never expose broker workflow text."""
+    kind = (pending or {}).get("kind")
+    reason = (pending or {}).get("reason")
+    if kind == "bad_time" and reason == "in_the_past":
+        return "Ngày hẹn đã qua rồi ạ. Anh/chị chọn ngày khác giúp em nhé."
+    if kind == "bad_time" and reason == "too_far":
+        return "Ngày hẹn quá xa rồi ạ. Anh/chị chọn ngày gần hơn giúp em nhé."
+    if kind == "not_found":
+        return "Tin này không còn khả dụng. Anh/chị liên hệ trực tiếp môi giới giúp em nhé."
+    return "Chưa đặt được lịch, anh/chị liên hệ trực tiếp môi giới giúp em nhé."
 
 
 def _pet_text(v):
@@ -750,6 +768,15 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 PAGE_JS = """
 var shareToken=document.querySelector('.wrap').dataset.token;
 var sharePath='/s/'+encodeURIComponent(shareToken);
+/* Convenience only: the server remains the authority for Vietnam today. */
+(function(){
+  try{
+    var now=new Date(), parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now), vals={};
+    parts.forEach(function(p){if(p.type!=='literal'){vals[p.type]=p.value;}});
+    var min=vals.year+'-'+vals.month+'-'+vals.day;
+    document.querySelectorAll('input[name="date"]').forEach(function(input){input.min=min;});
+  }catch(_err){}
+})();
 function toggleForm(i){
   var f=document.getElementById('form-'+i);
   f.classList.toggle('open');
@@ -971,23 +998,51 @@ def handle_booking(token, data, client_ip=None):
     preferred_date = preferred_date[:20]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", preferred_date):
         preferred_date = ""
+    if preferred_date:
+        import datetime
+        try:
+            requested_day = datetime.date.fromisoformat(preferred_date)
+        except ValueError:
+            return {"error": "booking_failed",
+                    "error_vi": "Ngày hẹn không hợp lệ. Anh/chị kiểm tra lại giúp em nhé."}, 400
+        if requested_day < vntime.today():
+            return {"error": "booking_failed",
+                    "error_vi": "Ngày hẹn đã qua rồi ạ. Anh/chị chọn ngày khác giúp em nhé."}, 400
+    if listing_id:
+        listing = db.get_listing(listing_id)
+        allowed_statuses = listing_rules.AVAILABLE_LISTING_STATUSES + (
+            "negotiating", "deposited")
+        if not listing or listing.get("status") not in allowed_statuses:
+            return {"error": "booking_failed",
+                    "error_vi": "Tin này không còn khả dụng. Anh/chị liên hệ trực tiếp môi giới giúp em nhé."}, 400
+    note = data.get("note") or ""
+    if not isinstance(note, str):
+        note = ""
+    note = note[:300]
     created = share_db.create_share_booking_with_pending(
         page, token, name, phone, listing_id=listing_id,
-        preferred_date=preferred_date, note=(data.get("note") or "")[:300],
+        preferred_date=preferred_date, note=note,
     )
     if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True}, 200
     if not created.get("ok"):
         return {"error": "booking_failed",
-                "error_vi": "Chưa đặt được lịch, anh/chị liên hệ trực tiếp môi giới giúp em nhé."}, 400
+                "error_vi": _share_booking_error(created.get("pending"))}, 400
     bid, pending = created["booking_id"], created["pending"]
+    listing = db.get_listing(listing_id) if listing_id else None
+    listing_label = deals_db.deal_listing_label(page["broker_id"],
+                                                 {"listing_id": listing_id}) if listing_id else ""
     # Queue real-time push to broker via bot (Khanh 2026-10-16)
     try:
         db.queue_notification(
             "booking_created", None,
             {"broker_id": page["broker_id"], "booking_id": bid,
              "name": name, "phone": phone, "listing_id": listing_id,
-              "preferred_date": preferred_date, "viewing_id": pending["viewing_id"]})
+             "preferred_date": preferred_date,
+             "display_date": _share_date_text(preferred_date), "note": note,
+             "listing_label": listing_label,
+             "listing_status": listing.get("status") if listing else "",
+             "viewing_id": pending["viewing_id"]})
     except Exception:
         pass
     return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"]}, 200

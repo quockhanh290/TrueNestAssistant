@@ -1,5 +1,7 @@
 """Viewing appointments."""
 from contextlib import closing
+import datetime
+import html
 import uuid
 
 from .core import connect, _now
@@ -47,6 +49,64 @@ class _StatusLabelAlias(dict):
 VIEWING_STATUS_LABEL = _StatusLabelAlias(_STATUS_LABELS)
 
 
+def _share_date_text(value):
+    """Broker-facing short date, always using the Vietnam calendar."""
+    try:
+        day = datetime.date.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return str(value or "chưa chọn ngày")
+    weekdays = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
+    return f"{weekdays[day.weekday()]}, {day.day}/{day.month}"
+
+
+_SHARE_STATUS_TEXT = {
+    "submitted": "đang đăng", "uncertain": "cần xác nhận", "active": "đang trống",
+    "negotiating": "đang đàm phán", "deposited": "đã cọc",
+}
+
+
+def format_share_booking_lines(booking):
+    """Build HTML-safe broker notification lines for feat_notify to use."""
+    booking = dict(booking or {})
+    label = booking.get("listing_label")
+    if not label and booking.get("listing_id"):
+        try:
+            from . import deals
+            label = deals.deal_listing_label(
+                booking.get("broker_id"), {"listing_id": booking.get("listing_id")})
+        except Exception:
+            label = ""
+        # db/deals.py:237 may return a bedroom prefix with '?' when the
+        # legacy listing has no building or district; that is not a label.
+        if isinstance(label, str) and label.rstrip().endswith("?"):
+            label = ""
+        if not label:
+            try:
+                from .listings import get_listing
+                row = get_listing(booking.get("listing_id")) or {}
+                parsed = row.get("parsed") or {}
+                label = parsed.get("building_name") or parsed.get("district") or ""
+            except Exception:
+                label = ""
+    label = html.escape(str(label or "tin"))
+    name = html.escape(str(booking.get("name") or ""))
+    phone = html.escape(str(booking.get("phone") or ""))
+    preferred_date = booking.get("display_date") or _share_date_text(
+        booking.get("preferred_date"))
+    lines = [
+        "📅 <b>Khách vừa đặt lịch xem!</b>", "", f"👤 {name}",
+        f"📱 {phone}", f"🏠 {label}",
+        f"📅 Muốn xem: {html.escape(str(preferred_date))}",
+    ]
+    status = _SHARE_STATUS_TEXT.get(booking.get("listing_status"))
+    if status:
+        lines.append(f"📌 Trạng thái tin: {html.escape(status)}")
+    note = booking.get("note")
+    if isinstance(note, str) and note:
+        lines.append(f"📝 Ghi chú: {html.escape(note)}")
+    return lines
+
+
 def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
                    listing_ids=None, scheduled_at=None, notes="", path=None,
                    status="scheduled"):
@@ -87,6 +147,13 @@ def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
 
 def _parse_viewing_row(row):
     d = dict(row)
+    # Legacy share bookings stored a private sb:<hex> id in the note.  Keep
+    # the provenance label for broker/client reads, but never expose the id.
+    if isinstance(d.get("notes"), str):
+        import re
+        d["notes"] = re.sub(
+            r"(Đặt từ trang chia sẻ)\s*:\s*sb:[0-9a-fA-F]+",
+            r"\1", d["notes"])
     try:
         d["listing_ids"] = json.loads(d.get("listing_ids") or "[]")
     except (ValueError, TypeError):

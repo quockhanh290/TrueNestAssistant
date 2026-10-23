@@ -5,11 +5,13 @@ matching leads, quality drops, trial expiry, new bookings.
 """
 import logging
 import html
+import sqlite3
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
 from telegram.ext import ContextTypes
 
 import db
+from db.viewings import format_share_booking_lines
 from utils import get_pronoun, webapp_url
 
 log = logging.getLogger("linh")
@@ -186,27 +188,20 @@ async def notify_new_booking(ctx, broker_id, booking):
     prefs = db.get_notify_prefs(broker_id)
     if not prefs.get("notify_booking", True):
         return
-    lst = db.get_listing(booking.get("listing_id")) if booking.get("listing_id") else None
+    try:
+        lst = db.get_listing(booking.get("listing_id")) if booking.get("listing_id") else None
+    except sqlite3.OperationalError:
+        # Legacy databases may not have tg_listings yet; missing data is safe.
+        lst = None
+    payload = {**booking, "broker_id": broker_id}
     p = (lst.get("parsed") if lst else {}) or {}
-    booking = dict(booking)
-    for key in ("name", "phone", "preferred_date"):
-        if booking.get(key):
-            booking[key] = html.escape(str(booking[key]))
-    p = dict(p)
-    for key in ("building_name", "district"):
-        if p.get(key):
-            p[key] = html.escape(str(p[key]))
-    title = p.get("building_name") or p.get("district") or "tin"
-    date = booking.get("preferred_date") or "chưa chọn ngày"
+    if not payload.get("listing_label"):
+        payload["listing_label"] = p.get("building_name") or p.get("district") or ""
+    text = "\n".join(format_share_booking_lines(payload))
     try:
         await ctx.bot.send_message(
             chat_id=broker_id,
-            text=(
-                f"📅 <b>Khách vừa đặt lịch xem!</b>\n\n"
-                f"👤 {booking.get('name')}\n"
-                f"📱 {booking.get('phone')}\n"
-                f"🏠 {title}\n"
-                f"📅 Muốn xem: {date}"),
+            text=text,
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("✅ Xác nhận", callback_data=f"vw:cf:{booking.get('viewing_id', '')}"),
