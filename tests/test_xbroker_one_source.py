@@ -36,7 +36,6 @@ def _request(path, **requirements):
     return create_match_request(1001, cid, "old", path=path), cid
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ làm get_propose và submit_propose dùng đầy đủ tiêu chí")
 def test_one_source_lists_reach_web_propose(xb_db):
     a = _listing(1002, 2, "Hải Châu")
     b = _listing(1002, 3, "Hải Châu")
@@ -50,7 +49,6 @@ def test_one_source_lists_reach_web_propose(xb_db):
     assert code == 200 and sent["submitted_ids"] == [b], "submit phải nhận căn đã hiện trên web"
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ làm get_propose lọc phường thật")
 def test_ward_only_client_filters_on_web(xb_db):
     good = _listing(1002, 2, "Cẩm Lệ")
     bad = _listing(1002, 2, "Sơn Trà")
@@ -60,7 +58,6 @@ def test_ward_only_client_filters_on_web(xb_db):
     assert bad not in [r["id"] for r in view["listings"]], "căn sai phường không được hiện"
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ làm hold, get_propose và submit_propose cùng một tập")
 def test_bot_hold_lead_and_web_list_are_one_set(xb_db, monkeypatch):
     first = _listing(1002, 2, "Hải Châu")
     second = _listing(1002, 3, "Hải Châu")

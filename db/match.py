@@ -34,7 +34,7 @@ def request_matching_listings(request, *, responder_broker_id=None,
 
     criteria = request_criteria(request, path=path)
     if not matching.client_is_matchable(criteria):
-        return {"items": [], "total": 0}
+        return matching._empty()
     responder = (responder_broker_id or request.get("responder_broker_id")
                  or request.get("receiver_broker_id"))
     if not responder:
@@ -66,7 +66,16 @@ def request_summary_line(request, path=None):
         area_text = f"P. {ward}"
     parts = [x for x in (bedroom_text, area_text) if x]
     if c.get("excluded_areas"):
-        parts.append("trừ " + ", ".join(str(x) for x in c["excluded_areas"]))
+        labels = []
+        for area in c["excluded_areas"]:
+            if isinstance(area, dict):
+                label = area.get("ward") or area.get("district")
+            else:
+                label = area
+            if label:
+                labels.append(str(label))
+        if labels:
+            parts.append("trừ " + ", ".join(labels))
     if c.get("budget_max") is not None:
         parts.append(f"dưới {int(c['budget_max']) // 1_000_000}tr")
     if c.get("property_type"):

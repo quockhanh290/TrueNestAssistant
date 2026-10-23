@@ -852,17 +852,9 @@ def get_propose(broker_id, request_id):
     existing = db.get_propose_response(request_id, broker_id)
     already_submitted = existing["listing_ids"] if existing else []
 
-    # The request is deliberately shaped like a client for the one shared
-    # matching rule used by bot notifications and this web proposal screen.
-    client = {
-        "budget_min": req.get("budget_min"),
-        "budget_max": req.get("budget_max"),
-        "bedrooms": req.get("bedrooms"),
-        "district": req.get("district"),
-        "property_type": req.get("property_type"),
-    }
-
-    result = matching.responder_candidates(broker_id, client, now=now)
+    criteria = xmatch.request_criteria(req)
+    result = xmatch.request_matching_listings(
+        req, responder_broker_id=broker_id, limit=30)
     scored = []
     for candidate in result["items"]:
         r = candidate["listing"]
@@ -893,7 +885,7 @@ def get_propose(broker_id, request_id):
         "request": {
             "id": request_id,
             "summary": req.get("requirements_summary") or "",
-            "requirements": client,
+            "requirements": criteria,
             "requirements_raw": req.get("requirements_raw") or "",
             "urgency": req.get("urgency") or "normal",
             "expires_at": expires_at,
@@ -1032,14 +1024,8 @@ def submit_propose(broker_id, request_id, listing_ids):
 
     # Recompute the complete shared candidate set server-side: frontend
     # filtering is bypassable, and stored scores must exactly be shown scores.
-    client = {
-        "budget_min": req.get("budget_min"),
-        "budget_max": req.get("budget_max"),
-        "bedrooms": req.get("bedrooms"),
-        "district": req.get("district"),
-        "property_type": req.get("property_type"),
-    }
-    candidates = matching.responder_candidates(broker_id, client, limit=None)
+    candidates = xmatch.request_matching_listings(
+        req, responder_broker_id=broker_id, limit=None)
     candidates_by_id = {item["listing"]["id"]: item
                         for item in candidates["items"]}
     valid = [lid for lid in valid if lid in candidates_by_id]

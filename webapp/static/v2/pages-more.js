@@ -14,6 +14,7 @@
   function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s).replace(/^—\s*/, ''); }
   function bedLabel(n) {
     if (n === null || n === undefined || n === '') return '';
+    if (String(n).toLowerCase() === 'studio') return 'Studio';
     return Number(n) === 0 ? 'Studio' : n + 'PN';
   }
   function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -59,12 +60,27 @@
   var PTYPE = { apartment: 'Căn hộ', studio: 'Studio', house: 'Nhà phố', villa: 'Biệt thự', room: 'Phòng trọ' };
   function needTags(c) {
     var chips = [];
-    var b = bedLabel(c.bedrooms); if (b) chips.push(b);
+    var bedrooms = Array.isArray(c.accepted_bedrooms) ? c.accepted_bedrooms : [];
+    if (bedrooms.length) bedrooms.forEach(function (b) {
+      var label = bedLabel(b); if (label) chips.push(label);
+    });
+    if (!bedrooms.length) { var b = bedLabel(c.bedrooms); if (b) chips.push(b); }
     var lo = Number(c.budget_min) || 0, hi = Number(c.budget_max) || 0;
     if (lo && hi) chips.push(UI.fmtPrice(lo).replace(' tr', '') + ' – ' + UI.fmtPrice(hi) + '/tháng');
     else if (hi) chips.push('≤ ' + UI.fmtPrice(hi) + '/tháng');
     else if (lo) chips.push('≥ ' + UI.fmtPrice(lo) + '/tháng');
     if (c.district) chips.push(c.district);
+    if (c.ward) chips.push(c.ward);
+    (Array.isArray(c.accepted_areas) ? c.accepted_areas : []).forEach(function (area) {
+      if (area && typeof area === 'object') {
+        if (area.ward) chips.push(area.ward);
+        else if (area.district) chips.push(area.district);
+      } else if (area) chips.push(area);
+    });
+    (Array.isArray(c.excluded_areas) ? c.excluded_areas : []).forEach(function (area) {
+      var label = area && typeof area === 'object' ? (area.ward || area.district) : area;
+      if (label) chips.push('Trừ ' + label);
+    });
     if (c.property_type) chips.push(PTYPE[c.property_type] || c.property_type);
     return chips;
   }

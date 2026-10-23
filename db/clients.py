@@ -109,6 +109,15 @@ def _validated_choice_lists(fields):
                     continue
                 clean.append(int(number))
                 continue
+            if key == "excluded_areas" and isinstance(item, dict):
+                area = {}
+                for name in ("district", "ward"):
+                    value = item.get(name)
+                    if isinstance(value, str) and value.strip():
+                        area[name] = catalog_location(value.strip(), key)
+                if area:
+                    clean.append(area)
+                continue
             if not isinstance(item, str) or not item.strip():
                 continue
             try:
