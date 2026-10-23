@@ -39,9 +39,6 @@ def _echo(req, timeout):
                          "usage": {"input_tokens": 1, "output_tokens": 1}})
 
 
-@pytest.mark.xfail(strict=True, reason="AITRANS1-CLEAN2: a +84 phone broken across a line break gains an "
-                   "extra line on the post retranslation path (_protect_post_phones writes the inner line "
-                   "break before the token and the restored number still holds it)")
 def test_retranslate_echo_keeps_phone_broken_across_a_line(tmp_path, monkeypatch):
     path = str(tmp_path / "gate_r4.sqlite")
     monkeypatch.setenv("BOT_DB_PATH", path)

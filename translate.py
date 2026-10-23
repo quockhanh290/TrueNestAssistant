@@ -204,10 +204,9 @@ def _protect_post_phones(text):
     def replace(match, label, number, suffix):
         token = f"__PHONE_{len(phones)}__"
         phones.append((token, number))
-        newlines = "\n" * number.count("\n")
         if label and match.group(0).startswith(label):
-            return label + token + newlines + suffix
-        return newlines + token + suffix + label
+            return label + token + suffix
+        return token + suffix + label
 
     return _replace_phone_numbers(text, replace), phones
 
