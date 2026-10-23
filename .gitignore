@@ -5,6 +5,7 @@ __pycache__/
 .env
 .venv/
 token.txt
+anthropic_key.txt
 
 webapp_url.txt
 admin_id.txt

@@ -62,13 +62,21 @@ FURN_ZH = {"full": "全配", "basic": "简配", "empty": "空房"}
 FURN_RU = {"full": "с мебелью", "basic": "частично", "empty": "без мебели"}
 
 
-def generate_post(listing, lang="vi"):
+def generate_post(listing, lang="vi", use_translation=True):
     """Build a Facebook-ready post from a listing dict.
 
     lang: 'vi' | 'en' | 'ko' | 'zh' | 'ru' | 'both' (vi+en) | 'all'.
     Only includes fields that have values.
     """
-    p = listing["parsed"]
+    if lang == "all":
+        sections = [generate_post(listing, section_lang)
+                    for section_lang in ("vi", "en", "ko", "zh", "ru")]
+        return "\n\n---\n\n".join(sections)
+    p = dict(listing["parsed"])
+    if use_translation and lang in ("en", "ko", "zh", "ru"):
+        stored_translation = translate.translate_listing(
+            listing["id"], lang, include_fallback_label=False)
+        p = translate.merge_stored_translation(p, lang, stored_translation)
     labels_vi = listing_labels(p, listing.get("status"), "vi")
     labels_en = listing_labels(p, listing.get("status"), "en")
 
@@ -623,7 +631,7 @@ async def on_write_gen_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id, lang = rest.rsplit(":", 1)
     uid = q.from_user.id
     from db.listing_rules import generate_post_for
-    result = generate_post_for(uid, listing_id, lang)
+    result = await asyncio.to_thread(generate_post_for, uid, listing_id, lang)
     if not result["ok"]:
         await q.edit_message_text(
             result["error_vi"],
@@ -728,7 +736,7 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
-    post = generate_post(l, lang)
+    post = await asyncio.to_thread(generate_post, l, lang)
     await maybe_send_hint(q.message)
     # feel like Linh is actually sitting down and writing it
     await q.message.reply_text("Để em viết nhé... ✍️")

@@ -914,7 +914,9 @@ def render_share_page(token):
         # Only show active listings on the public page.
         if row.get("status") not in ("submitted", "uncertain"):
             continue
-        facts.append(_facts(row, len(facts) + 1))
+        import translate
+        localized = translate.listing_for_public_render(row, "vi")
+        facts.append(_facts(localized, len(facts) + 1))
     if not facts:
         return _error_page(
             "Các tin trong trang này đã gỡ",

@@ -7,6 +7,13 @@ $tokenFile = Join-Path $PSScriptRoot "token.txt"
 if (Test-Path $tokenFile) {
     $env:TELEGRAM_BOT_TOKEN = (Get-Content $tokenFile -Raw).Trim()
 }
+$anthropicKeyFile = Join-Path $PSScriptRoot "anthropic_key.txt"
+if (Test-Path $anthropicKeyFile) {
+    $anthropicKeyRaw = Get-Content $anthropicKeyFile -Raw
+    if ($null -ne $anthropicKeyRaw -and -not [string]::IsNullOrWhiteSpace($anthropicKeyRaw)) {
+        $env:ANTHROPIC_API_KEY = $anthropicKeyRaw.Trim()
+    }
+}
 if (-not $env:TELEGRAM_BOT_TOKEN) {
     Write-Host "Chua co token! Tao file token.txt va paste token vao." -ForegroundColor Red
     exit 1

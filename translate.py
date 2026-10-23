@@ -5,8 +5,15 @@ other existing language versions are auto-translated from the edited text.
 """
 import json
 import logging
+import os
+import re
 import urllib.parse
+import urllib.error
 import urllib.request
+import unicodedata
+import time as time_module
+from threading import Lock, Thread
+from time import time
 
 import config
 import db
@@ -24,10 +31,80 @@ MYMEMORY_PAIRS = {
 # Lingva Translate language codes (ISO 639-1)
 LINGVA_LANGS = {"en": "en", "ko": "ko", "zh": "zh", "ru": "ru"}
 
-TIMEOUT = 10  # seconds per request
+TIMEOUT = 10  # seconds per free-service request
+ANTHROPIC_TIMEOUT = 20
+ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+ANTHROPIC_VERSION = "2023-06-01"
+ANTHROPIC_MODEL = "claude-haiku-5-5"
+# Anthropic pricing, claude-api reference 2026-10-06: claude-haiku-5-5.
+ANTHROPIC_INPUT_USD_PER_MILLION = 0.10
+ANTHROPIC_OUTPUT_USD_PER_MILLION = 0.50
+_PHONE_SEP = r"[ \t\r\n()._/,\-\u2010-\u2015\"']*"
+_PHONE_BODY = rf"(?:\+?84{_PHONE_SEP}0?|\(?0){_PHONE_SEP}(?:\d{_PHONE_SEP}){{8,10}}\d"
+_PHONE_RE = re.compile(rf"(?<![A-Za-z0-9])(?P<number>{_PHONE_BODY})(?![A-Z0-9]|(?i:zalo|hotline|lh|tel|call))")
+_PHONE_PREFIX_RE = re.compile(rf"(?P<label>(?i:sdt|sđt|đt|zalo|hotline|lh|tel|call))(?P<number>{_PHONE_BODY})(?![A-Z0-9]|(?i:zalo|hotline|lh|tel|call))")
+_PHONE_SUFFIX_RE = re.compile(rf"(?<![A-Za-z0-9])(?P<number>{_PHONE_BODY})(?P<label>(?i:sdt|sđt|đt|zalo|hotline|lh|tel|call))(?![A-Z0-9]|(?i:zalo|hotline|lh|tel|call))")
+
+_sleep = time_module.sleep
+
+
+class _RetryableProviderError(Exception):
+    """A provider failure that is safe to retry."""
+
+
+def _valid_phone(candidate):
+    digits = re.sub(r"\D", "", candidate)
+    if len(digits) == 12 and digits.startswith("840"):
+        digits = digits[2:]
+    return ((len(digits) == 10 and digits[:2] in {"03", "05", "07", "08", "09"}) or
+            (len(digits) == 11 and digits.startswith("02")) or
+            (len(digits) == 11 and digits[:3] in {"843", "845", "847", "848", "849"}))
+
+
+def _phone_parts(match):
+    candidate = match.group("number")
+    end = len(candidate)
+    if not _valid_phone(candidate):
+        end = next((candidate_end for candidate_end in range(len(candidate) - 1, 0, -1)
+                    if _valid_phone(candidate[:candidate_end])), None)
+    if end is None:
+        return None
+    number, suffix = candidate[:end], candidate[end:]
+    trailing_newlines = re.search(r"\r?\n+$", number)
+    if trailing_newlines:
+        trailing = number[trailing_newlines.start():]
+        number = number[:trailing_newlines.start()]
+        suffix = trailing + suffix
+    return (match.groupdict().get("label", ""), number, suffix)
+
+
+def _replace_phone_numbers(text, replacement):
+    """Apply one phone rule to text, including valid truncated prefixes."""
+    normalized = unicodedata.normalize("NFKC", text or "")
+
+    def replace(match):
+        parts = _phone_parts(match)
+        if parts is None:
+            return match.group(0)
+        label, number, suffix = parts
+        return replacement(match, label, number, suffix)
+
+    for pattern in (_PHONE_PREFIX_RE, _PHONE_SUFFIX_RE, _PHONE_RE):
+        normalized = pattern.sub(replace, normalized)
+    return normalized
+
+
+def _phone_replacement(match, label, number, suffix):
+    newlines = "\n" * number.count("\n")
+    if label and match.group(0).startswith(label):
+        return label + newlines + suffix
+    return newlines + suffix + label
 
 # In-memory cache: (text, target_lang) -> translated text
 _cache = {}
+_failed_until = {}
+_background_inflight = set()
+_background_lock = Lock()
 
 
 def _mymemory(text, target_lang):
@@ -35,7 +112,7 @@ def _mymemory(text, target_lang):
     pair = MYMEMORY_PAIRS.get(target_lang)
     if not pair:
         return None
-    params = {"q": text, "langpair": pair}
+    params = {"q": strip_phone_numbers(text), "langpair": pair}
     if config.TRANSLATION_EMAIL:
         params["de"] = config.TRANSLATION_EMAIL
     url = ("https://api.mymemory.translated.net/get?"
@@ -43,23 +120,36 @@ def _mymemory(text, target_lang):
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "TrueNestBot/1.0"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            if resp.status == 429:
-                log.warning("MyMemory rate limited (429)")
+            if resp.status == 429 or resp.status >= 500:
+                raise _RetryableProviderError
+            if resp.status >= 400:
                 return None
             data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429 or exc.code >= 500:
+            raise _RetryableProviderError from exc
+        log.warning("MyMemory request failed")
+        return None
+    except (TimeoutError, OSError) as exc:
+        raise _RetryableProviderError from exc
+    except _RetryableProviderError:
+        raise
     except Exception:
         log.warning("MyMemory request failed", exc_info=True)
         return None
     # MyMemory returns responseStatus 200 on success, 429 on quota exceeded
+    if not isinstance(data, dict):
+        return None
     status = str(data.get("responseStatus", ""))
     if status == "429":
         log.warning("MyMemory quota exceeded (responseStatus 429)")
-        return None
+        raise _RetryableProviderError
     if status != "200":
         log.warning("MyMemory bad status: %s", status)
         return None
-    translated = (data.get("responseData") or {}).get("translatedText")
-    if not translated or not translated.strip():
+    response_data = data.get("responseData")
+    translated = response_data.get("translatedText") if isinstance(response_data, dict) else None
+    if not isinstance(translated, str) or not translated.strip():
         return None
     # MyMemory sometimes returns the query back with a warning prefix
     if "QUERY LENGTH LIMIT" in translated.upper():
@@ -72,25 +162,140 @@ def _lingva(text, target_lang):
     lang = LINGVA_LANGS.get(target_lang)
     if not lang:
         return None
-    encoded = urllib.parse.quote(text, safe="")
+    encoded = urllib.parse.quote(strip_phone_numbers(text), safe="")
     url = f"https://lingva.ml/api/v1/vi/{lang}/{encoded}"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "TrueNestBot/1.0"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            if resp.status == 429:
-                log.warning("Lingva rate limited (429)")
+            if resp.status == 429 or resp.status >= 500:
+                raise _RetryableProviderError
+            if resp.status >= 400:
                 return None
             data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429 or exc.code >= 500:
+            raise _RetryableProviderError from exc
+        log.warning("Lingva request failed")
+        return None
+    except (TimeoutError, OSError) as exc:
+        raise _RetryableProviderError from exc
+    except _RetryableProviderError:
+        raise
     except Exception:
         log.warning("Lingva request failed", exc_info=True)
         return None
+    if not isinstance(data, dict):
+        return None
     translated = data.get("translation")
-    if not translated or not translated.strip():
+    if not isinstance(translated, str) or not translated.strip():
         return None
     return translated.strip()
 
 
-def translate(text, target_lang, source_lang="vi"):
+def strip_phone_numbers(text):
+    """Remove phone-like numbers before any text is sent to a provider."""
+    return _replace_phone_numbers(text, _phone_replacement)
+
+
+def _protect_post_phones(text):
+    """Replace phone numbers with opaque tokens while retaining their layout."""
+    phones = []
+
+    def replace(match, label, number, suffix):
+        token = f"__PHONE_{len(phones)}__"
+        phones.append((token, number))
+        newlines = "\n" * number.count("\n")
+        if label and match.group(0).startswith(label):
+            return label + token + newlines + suffix
+        return newlines + token + suffix + label
+
+    return _replace_phone_numbers(text, replace), phones
+
+
+def estimate_anthropic_cost(input_tokens, output_tokens):
+    """Estimate one call's USD cost from the response usage counts."""
+    return ((int(input_tokens or 0) * ANTHROPIC_INPUT_USD_PER_MILLION) +
+            (int(output_tokens or 0) * ANTHROPIC_OUTPUT_USD_PER_MILLION)) / 1_000_000
+
+
+def _anthropic(text, target_lang):
+    """Translate with Claude, returning None for any unavailable AI result."""
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not key:
+        return None
+    safe_text = strip_phone_numbers(text).strip()
+    if not safe_text:
+        return None
+    prompt = ("Translate the following Vietnamese listing text into "
+              f"{target_lang}. Return translation only, with no comments. "
+              "Keep numbers, prices, and unit names unchanged.\n\n" + safe_text)
+    payload = json.dumps({
+        "model": ANTHROPIC_MODEL,
+        "max_tokens": 2048,
+        "messages": [{"role": "user", "content": prompt}],
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        ANTHROPIC_URL, data=payload, method="POST",
+        headers={"content-type": "application/json",
+                 "x-api-key": key, "anthropic-version": ANTHROPIC_VERSION})
+    try:
+        with urllib.request.urlopen(req, timeout=ANTHROPIC_TIMEOUT) as resp:
+            status = getattr(resp, "status", 200)
+            if status == 429 or status >= 500:
+                raise _RetryableProviderError
+            if status >= 400:
+                return None
+            data = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(data, dict):
+            return None
+        usage = data.get("usage")
+        content = data.get("content")
+        if not isinstance(usage, dict) or not isinstance(content, list):
+            return None
+        input_tokens = usage.get("input_tokens")
+        output_tokens = usage.get("output_tokens")
+        if (not isinstance(input_tokens, (int, float)) or
+                not isinstance(output_tokens, (int, float))):
+            return None
+        texts = [part.get("text") for part in content
+                 if isinstance(part, dict) and part.get("type") == "text"]
+        if not texts or not all(isinstance(value, str) for value in texts):
+            return None
+        result = "".join(texts).strip()
+        if not result:
+            return None
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429 or exc.code >= 500:
+            raise _RetryableProviderError from exc
+        log.warning("Anthropic translation request failed")
+        return None
+    except (TimeoutError, OSError) as exc:
+        raise _RetryableProviderError from exc
+    except _RetryableProviderError:
+        raise
+    except Exception:
+        # Never include the key or provider response in logs/exceptions.
+        log.warning("Anthropic translation request failed")
+        return None
+    log.info("Anthropic translation tokens input=%s output=%s",
+             input_tokens, output_tokens)
+    return result
+
+
+def _call_provider(provider, text, target_lang):
+    """Call one provider with the owner-approved retry policy."""
+    for attempt, delay in enumerate((0, 2, 5)):
+        if delay:
+            _sleep(delay)
+        try:
+            return provider(text, target_lang)
+        except _RetryableProviderError:
+            if attempt == 2:
+                return None
+    return None
+
+
+def translate(text, target_lang, source_lang="vi", force=False):
     """Translate text to target_lang. Returns translated text or None.
 
     Chain: cache → MyMemory → Lingva → None.
@@ -109,22 +314,152 @@ def translate(text, target_lang, source_lang="vi"):
     text = text.strip()
 
     key = (text, target_lang)
-    if key in _cache:
+    if key in _cache and not force:
         return _cache[key]
 
-    result = _mymemory(text, target_lang)
+    result = _call_provider(_anthropic, text, target_lang)
+    if result is None:
+        result = _call_provider(_mymemory, text, target_lang)
     if result is None:
         log.info("MyMemory failed for %s, trying Lingva", target_lang)
-        result = _lingva(text, target_lang)
+        result = _call_provider(_lingva, text, target_lang)
 
     if result:
         _cache[key] = result
     return result
 
 
+def translate_post(text, target_lang):
+    """Translate a complete saved post and restore its contact numbers."""
+    protected, phones = _protect_post_phones(text)
+    result = translate(protected, target_lang, force=True)
+    if not result:
+        return None
+    for token, number in phones:
+        result = result.replace(token, number)
+    return result
+
+
+def translate_listing(listing_id, target_lang, path=None, force=False,
+                      include_fallback_label=True):
+    """Get or refresh a stored public listing translation."""
+    from db import translations
+    listing = db.get_listing(listing_id, path=path)
+    if not listing:
+        return None
+    source = translations.public_source_text(listing)
+    if not source:
+        return None
+    if target_lang == "vi":
+        return source
+    saved = translations.get_translation(listing_id, target_lang, path=path)
+    if not config.TRANSLATION_ENABLED:
+        return saved["text"] if saved else source
+    failure_key = (str(path or os.environ.get("BOT_DB_PATH") or ""), listing_id, target_lang)
+    if _failed_until.get(failure_key, 0) > time() and not force:
+        return (source + "\n" + translations.FALLBACK_LABEL
+                if include_fallback_label else source)
+    if saved and saved["hand_edited"] and not force:
+        return saved["text"]
+    if (saved and saved.get("failed_at") and not saved["stale"] and not force and
+            time() - saved["failed_at"] < 3600):
+        return saved["text"]
+    if saved and not saved["stale"] and saved.get("provider") == "ai" and not force:
+        return saved["text"]
+    provider = None
+    free_saved = (saved and not saved["stale"] and
+                  saved.get("provider") in ("mymemory", "lingva") and not force)
+    if free_saved:
+        result = _call_provider(_anthropic, source, target_lang)
+        provider = "ai" if result else None
+        if result is None:
+            translations.mark_translation_failed(listing_id, target_lang,
+                                                 path=path, failed_at=time())
+            return saved["text"]
+    else:
+        result = _call_provider(_anthropic, source, target_lang)
+        provider = "ai" if result else None
+        if result is None:
+            result = _call_provider(_mymemory, source, target_lang)
+            provider = "mymemory" if result else None
+        if result is None:
+            result = _call_provider(_lingva, source, target_lang)
+            provider = "lingva" if result else None
+    if result:
+        _failed_until.pop(failure_key, None)
+        translations.save_translation(listing_id, target_lang, source, result,
+                                      path=path, hand_edited=False, provider=provider)
+        return result
+    _failed_until[failure_key] = time() + 3600
+    fallback = source
+    if include_fallback_label:
+        fallback += "\n" + translations.FALLBACK_LABEL
+    return fallback
+
+
+def schedule_listing_translation(listing_id, target_lang, path=None):
+    """Queue one best-effort refresh without doing provider I/O in the caller."""
+    if (not config.TRANSLATION_ENABLED or target_lang == "vi" or
+            target_lang not in MYMEMORY_PAIRS):
+        return False
+    from db import translations
+    saved = translations.get_translation(listing_id, target_lang, path=path)
+    if saved and saved["hand_edited"]:
+        return False
+    if saved and not saved["stale"] and saved.get("provider") == "ai":
+        return False
+    if (saved and saved.get("failed_at") and
+            time() - saved["failed_at"] < 3600):
+        return False
+    key = (str(path or os.environ.get("BOT_DB_PATH") or ""), listing_id, target_lang)
+    with _background_lock:
+        if key in _background_inflight:
+            return False
+        _background_inflight.add(key)
+
+    def run():
+        try:
+            translate_listing(listing_id, target_lang, path=path)
+        except Exception:
+            log.warning("background translation failed for %s/%s",
+                        listing_id, target_lang)
+        finally:
+            with _background_lock:
+                _background_inflight.discard(key)
+
+    Thread(target=run, name="listing-translation", daemon=True).start()
+    return True
+
+
 def clear_cache():
     """Clear the in-memory translation cache (for tests)."""
     _cache.clear()
+    _failed_until.clear()
+
+
+def merge_stored_translation(public_fields, lang, stored_translation):
+    """Copy public fields and replace only the description for a post render."""
+    fields = dict(public_fields or {})
+    if lang != "vi" and stored_translation:
+        fields["description"] = stored_translation
+    return fields
+
+
+def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
+    """Return a DB-only localized listing for a public renderer."""
+    if not listing or lang == "vi":
+        return listing
+    from db import translations
+    row = translations.get_translation(listing["id"], lang, path=path)
+    stored = row["text"] if row and not row["stale"] else None
+    if not stored:
+        description = str((listing.get("parsed") or {}).get("description") or "").strip()
+        stored = (description + "\n" + translations.FALLBACK_LABEL).strip()
+    if schedule_missing and (not row or row["stale"]):
+        schedule_listing_translation(listing["id"], lang, path=path)
+    localized = dict(listing)
+    localized["parsed"] = merge_stored_translation(listing.get("parsed"), lang, stored)
+    return localized
 
 
 def retranslate_posts(listing_id, langs):
@@ -133,29 +468,30 @@ def retranslate_posts(listing_id, langs):
     Translation remains best-effort; when it is unavailable, regenerate from
     the structured listing just as the former bot-only implementation did.
     """
-    source = db.get_saved_post(listing_id, "vi")
     listing = db.get_listing(listing_id)
-    if not source or not listing:
+    edited_post = db.get_saved_post(listing_id, "vi")
+    if not edited_post or not listing:
         return {"translated": [], "generated": []}
     translated, generated = [], []
     for lang in langs:
         if lang == "vi":
             continue
         try:
-            result = translate(source, lang)
+            result = translate_post(edited_post, lang)
         except Exception:
             log.warning("translate %s failed for %s", lang, listing_id,
                         exc_info=True)
             result = None
-        if result:
+        from db import translations
+        failed = not result
+        if result and not failed:
             db.save_post(listing_id, result.strip(), lang)
-            translated.append(lang)
-            continue
+            if result.strip():
+                translated.append(lang)
+                continue
         try:
-            # This is a replacement for an already-saved language, so the
-            # idempotent generate_post_for gate is intentionally not used.
             from feat_write import generate_post
-            fallback = generate_post(listing, lang)
+            fallback = generate_post(listing, lang, use_translation=False)
         except Exception:
             log.warning("regenerate %s post failed for %s", lang, listing_id,
                         exc_info=True)
