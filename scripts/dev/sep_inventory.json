@@ -1,0 +1,877 @@
+{
+  "base": "e41b781",
+  "bot.py": {
+    "\"deadline\": time.time() + COLLECT_WINDOW,": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "buf[\"deadline\"] = time.time() + COLLECT_WINDOW": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "conn.execute(\"UPDATE brokers SET last_seen_at = ? WHERE user_id = ?\", (now_ts, user.id))": {
+      "checks": [
+        "S2"
+      ],
+      "count": 1
+    },
+    "now = vntime.now()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "db/deals.py": {
+    "from feat_payment import platform_fee_for": {
+      "checks": [
+        "S1"
+      ],
+      "count": 1
+    }
+  },
+  "db/listing_rules.py": {
+    "from feat_write import generate_post": {
+      "checks": [
+        "S1"
+      ],
+      "count": 1
+    }
+  },
+  "feat_clients.py": {
+    "if (page + 1) * 4 < len(choices): nav.append(InlineKeyboardButton(\"\u27a1\ufe0f Xem th\u00eam\", callback_data=f\"clients:fixchoice:{field}:{page + 1}\"))": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(parts) >= 3 and parts[-1].isdigit():": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(picked) >= 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(rest) >= 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(rows) > 6 else rows)": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(rows) > 6:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "page = int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 0": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "page = int(rest[1]) if len(rest) >= 2 and rest[0] == \"p\" and rest[1].isdigit() else 0": {
+      "checks": [
+        "S5"
+      ],
+      "count": 2
+    }
+  },
+  "feat_deals.py": {
+    "if len(deals) > 4:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "return vntime.now().strftime(\"%Y%m\")": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "feat_evening.py": {
+    "act = parts[1] if len(parts) > 1 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "kind = parts[2] if len(parts) > 2 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "page = int(raw_page[2]) if len(raw_page) == 3 and raw_page[1] == \"page\" else 0": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "ref = parts[3] if len(parts) > 3 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_intake.py": {
+    "\"deadline\": time.time() + COLLECT_WINDOW,": {
+      "checks": [
+        "S3"
+      ],
+      "count": 6
+    },
+    "\"deadline\": time.time(),": {
+      "checks": [
+        "S3"
+      ],
+      "count": 3
+    },
+    "buf = {\"texts\": [], \"photos\": [], \"deadline\": time.time(),": {
+      "checks": [
+        "S3"
+      ],
+      "count": 2
+    },
+    "buf[\"deadline\"] = time.time() + 30": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "buf[\"deadline\"] = time.time() + COLLECT_WINDOW": {
+      "checks": [
+        "S3"
+      ],
+      "count": 4
+    },
+    "created_ago = time.time() - (lst.get(\"created_at\") or 0)": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "cutoff = time.time() - RESUME_DRAFT_DAYS * 86400": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "days = int((time.time() - old[\"created_at\"]) / 86400)": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "if len(t) < 2:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(t) < 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if target.get(\"expires_at\", 0) <= time.time():": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "now = time.time()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "target = {\"listing_id\": listing_id, \"expires_at\": time.time() + 600}": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "target[\"expires_at\"] = time.time() + 600": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "feat_listings.py": {
+    "age_days = (time.time() - db.confirmed_ts(l)) / 86400": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "and len(value) == 5):": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "fstr = parts[1] if len(parts) > 1 else \"s:a\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "fstr = parts[3] if len(parts) > 3 else \"s:a\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "short = raw[:120] + (\"\u2026\" if len(raw) > 120 else \"\")": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_match.py": {
+    "act = parts[1] if len(parts) > 1 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(parts) != 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 2
+    },
+    "if len(parts) != 4:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(resps) > 6:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "mr_id = (parts[2] + \":\" + parts[3]) if len(parts) > 3 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "mr_id = parts[2] + \":\" + parts[3] if len(parts) >= 4 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "target = parts[4] if len(parts) > 4 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_metrics.py": {
+    "rows = db.audit_for_admin(time.time() - WINDOW_DAYS * 86400)": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "since = time.time() - WINDOW_DAYS * 86400": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "feat_notify.py": {
+    "if len(parts) >= 3 and parts[1] == \"page\":": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "now = time.time()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "pref = parts[2] if len(parts) > 2 else \"\"": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_premium.py": {
+    "if len(args) < 2:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "tier = parts[2] if len(parts) > 2 else ctx.user_data.get(\"wanted_tier\")": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_remind_digests.py": {
+    "if len(text) >= 4096:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "now = now or vntime.now()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "feat_remind_viewings.py": {
+    "if len(values) > 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_reminders.py": {
+    "now = dt.datetime.fromisoformat(args.now).astimezone(vntime.VN_TZ) if args.now else vntime.now()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "now = now or vntime.now()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 3
+    },
+    "now_ts, max_attempts) if len(keys) == 1": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "remindlog.purge_older_than(90, vntime.to_ts(vntime.now()))": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "feat_sendclient.py": {
+    "client_id = parts[0] if len(parts) == 2 and parts[1].isdigit() else payload": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(row) == 2:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if ts < time.time():": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "now = now or vntime.now()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "page = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else 0": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_stale.py": {
+    "now_ts = time.time() if now is None else (": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "feat_viewings.py": {
+    "elif len(sel) < 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if (page + 1) * 4 < len(VIEWING_TIMES): nav.append(InlineKeyboardButton(\"\u27a1\ufe0f Xem th\u00eam\", callback_data=f\"vw:timepage:{page + 1}\"))": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if (page + 1) * 4 < len(days): nav.append(InlineKeyboardButton(\"\u27a1\ufe0f Xem th\u00eam\", callback_data=f\"vw:datepage:{page + 1}\"))": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(cands) > 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(records) > 4:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "feat_write.py": {
+    "\"deadline\": time.time() + COLLECT_WINDOW,": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "if len(langs) > 1:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(row) == 2:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if len(tab_row) == 3:": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "if not existing or len(kb) == 1: # only the back button": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    },
+    "page = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else 0": {
+      "checks": [
+        "S5"
+      ],
+      "count": 1
+    }
+  },
+  "translate.py": {
+    "from feat_write import generate_post": {
+      "checks": [
+        "S1"
+      ],
+      "count": 1
+    }
+  },
+  "utils.py": {
+    "age_d = (time.time() - created_at) / 86400": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "now = time.time()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/api.py": {
+    "import feat_payment # noqa: E402": {
+      "checks": [
+        "S6"
+      ],
+      "count": 1
+    },
+    "now = now if now is not None else time.time()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "now = time.time()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "now_vn = vntime.now()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/api_clients_deals.py": {
+    "from feat_clients import parse_client_freetext": {
+      "checks": [
+        "S6"
+      ],
+      "count": 1
+    },
+    "from feat_viewings import parse_feedback_map": {
+      "checks": [
+        "S6"
+      ],
+      "count": 2
+    },
+    "import feat_payment": {
+      "checks": [
+        "S6"
+      ],
+      "count": 3
+    },
+    "now = vntime.now()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/server.py": {
+    "conn.execute(\"DELETE FROM write_keys WHERE broker_id = ? AND key = ? AND status_code IS NULL AND created_at < ?\", (broker_id, key, now - 120))": {
+      "checks": [
+        "S2"
+      ],
+      "count": 1
+    },
+    "conn.execute(\"DELETE FROM write_keys WHERE broker_id = ? AND key = ? AND status_code IS NULL\", (broker_id, key))": {
+      "checks": [
+        "S2"
+      ],
+      "count": 2
+    },
+    "conn.execute(\"DELETE FROM write_keys WHERE created_at < ?\", (now - 86400,))": {
+      "checks": [
+        "S2"
+      ],
+      "count": 1
+    },
+    "conn.execute(\"UPDATE write_keys SET status_code = ?, response = ? WHERE broker_id = ? AND key = ?\", (code, json.dumps(data, ensure_ascii=False), broker_id, key))": {
+      "checks": [
+        "S2"
+      ],
+      "count": 1
+    },
+    "cur = conn.execute(": {
+      "checks": [
+        "S2"
+      ],
+      "count": 1
+    },
+    "if not auth_date or time.time() - auth_date > INIT_DATA_MAX_AGE:": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "now = time.time()": {
+      "checks": [
+        "S3"
+      ],
+      "count": 1
+    },
+    "row = conn.execute(\"SELECT route, body_hash, status_code, response FROM write_keys WHERE broker_id = ? AND key = ?\", (broker_id, key)).fetchone()": {
+      "checks": [
+        "S2"
+      ],
+      "count": 1
+    },
+    "row = conn.execute(\"SELECT route, body_hash, status_code, response, created_at FROM write_keys WHERE broker_id = ? AND key = ?\", (broker_id, key)).fetchone()": {
+      "checks": [
+        "S2"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/api2.js": {
+    "return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/forms.js": {
+    "if (name) { var d = new Date(); values[name] = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); clearOne(name); paint(); updateDirty(); }": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; }); items.forEach(function (l) { labels[l.id] = listingLabel(l); });": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/pages-forms.js": {
+    "available_from: s(d.available_from).slice(0, 10), min_lease_months: s(d.min_lease_months), electricity_price: s(d.electricity_price), water_price: s(d.water_price), management_fee: s(d.management_fee), balcony_direction: s(d.balcony_direction), view: s(d.view), house_floors: s(d.house_floors), amenities: d.amenity_codes || [], highlights: d.highlights || [], primary_phone: s(d.phone), description: s(d.description), private_note: s(d.private_note), lease_type: s(d.lease_type), electricity_unit: s(d.electricity_unit), water_unit: s(d.water_unit), foreigner_ok: s(d.foreigner_ok), ev_policy: s(d.ev_policy)": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "function today() { return UI.dayKey(Date.now() / 1000); } // ng\u00e0y theo gi\u1edd Vi\u1ec7t Nam": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "if (link && res.status === 'pending_info') return { main: { text: 'G\u1eedi \u1ea3nh qua bot', onClick: function () { PF.haptic.tap(); PF.openBotLink(link); } }, secondary: { text: 'Xem c\u0103n', onClick: view } };": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "res.listing && res.listing.status === 'pending_info' ? '<div>' + pill('Ch\u1edd \u1ea3nh', 'soon') + '</div>' : '');": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var waiting = res.status === 'pending_info';": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/pages-hub.js": {
+    "var rows = (d.today_items || []).slice(0, 3).map(function (item) {": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var vs = (d.viewings || []).filter(function (v) { return v.status !== 'cancelled'; });": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/pages-listings.js": {
+    "App.route('/listings/:id', function (d) { return d ? titleOf(d).slice(0, 60) : 'Chi ti\u1ebft c\u0103n'; }, function (ctx) {": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "if (d.status === 'deleted') { App.back(); return; }": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "if (d.status === 'deleted') { items = items.filter(function (x) { return x.id !== id; }); total = Math.max(0, total - 1); }": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "if (photos.length) h += '<div class=\"tn-thumbstrip\">' + photos.slice(0, 5).map(function (url, i) { return '<button type=\"button\" data-thumb=\"' + i + '\"><img src=\"' + esc(url) + '\" alt=\"\u1ea2nh ' + (i + 1) + '\">' + (i === 4 && photos.length > 5 ? '<b>+' + (photos.length - 5) + '</b>' : '') + '</button>'; }).join('') + '</div>';": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "min_price: state.minPrice ? Number(state.minPrice) * 1e6 : '', max_price: state.maxPrice ? Number(state.maxPrice) * 1e6 : '',": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/pages-lists.js": {
+    "App.route('/clients/:id', function (c) { return String((c && c.name) || 'Kh\u00e1ch').slice(0, 60); }, function (ctx) {": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "closed = c.closed === true || c.status === 'cancelled'; // m\u00e1y ch\u1ee7 tr\u1ea3 closed; kh\u00e1ch \u0111\u00e3 hu\u1ef7 kh\u00f4ng \u0111\u1eb7t l\u1ecbch, kh\u00f4ng ghi deal, kh\u00f4ng g\u1eedi c\u0103n": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "function dealDay(ts) { return new Date((Number(ts) + 7 * 3600) * 1000).toISOString().slice(0, 10); }": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var key = v.status === 'pending' ? 'urgent' : v.status === 'done' ? 'open' : v.status === 'cancelled' ? 'rented' : 'soon';": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var nowSec = Date.now() / 1000, today = UI.dayKey(nowSec), week = 0, todayN = 0, nextToday = null;": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var nowSec = Date.now() / 1000;": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var past = all.filter(function (v) { return v.status === 'done' || v.status === 'cancelled'; }).sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); });": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var today = UI.dayKey(Date.now() / 1000), dk = UI.dayKey(Number(v.scheduled_at)); if (dk < today) dk = today;": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/pages-more.js": {
+    "App.route('/xbroker/:id', function (d) { return String((d && d.request && d.request.summary) || '\u0110\u1ec1 xu\u1ea5t c\u0103n').slice(0, 60); }, function (ctx) {": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "items = (d.listings || []).slice(0, 30);": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var cur = st.tier || 'free', exp = Number(st.tier_expires_at) || 0, days = exp ? Math.ceil((exp - Date.now() / 1000) / 86400) : 0;": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var rq = d.request || {}, rr = rq.requirements || {}, now = Date.now() / 1000;": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/pages-tools.js": {
+    "App.route('/tools/templates/:key', function (item) { return String((item && (item.title || item.name)) || 'Chi ti\u1ebft m\u1eabu').slice(0, 60); }, function (ctx) {": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; });": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/platform.js": {
+    "var q = new URLSearchParams(devSearch().slice(1));": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "webapp/static/v2/ui2.js": {
+    "if (amenities.length) h += '<div class=\"tn-tags tn-tags--amenities\">' + amenities.slice(0, 2).map(function (x) { return '<span class=\"tn-am\">' + amenityIcon(x, 12) + esc(x) + '</span>'; }).join('') + (amenities.length > 2 ? '<span class=\"tn-morepill\" aria-label=\"C\u00f2n ' + (amenities.length - 2) + ' ti\u1ec7n \u00edch\">+' + (amenities.length - 2) + '</span>' : '') + '</div>';": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "if (highlights.length) h += '<div class=\"tn-highlights\">' + ICON.tag(13) + '<span>' + highlights.slice(0, 2).map(function (x) { return esc(x); }).join(' \u00b7 ') + '</span>' + (highlights.length > 2 ? '<span class=\"tn-morepill\" aria-label=\"C\u00f2n ' + (highlights.length - 2) + ' \u0111i\u1ec3m n\u1ed5i b\u1eadt\">+' + (highlights.length - 2) + '</span>' : '') + '</div>';": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var confirmed = Number(l.confirmed_at), created = Number(l.created_at), now = Date.now() / 1000;": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var days = Math.floor((Date.now() / 1000 - n) / 86400);": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    },
+    "var nowSec = Date.now() / 1000, keys = [], data = [], total = 0;": {
+      "checks": [
+        "S4"
+      ],
+      "count": 1
+    }
+  },
+  "write_core.py": {
+    "from feat_write import generate_post": {
+      "checks": [
+        "S1"
+      ],
+      "count": 1
+    }
+  }
+}
