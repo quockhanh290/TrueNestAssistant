@@ -804,9 +804,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "“Không có ảnh, tiếp tục”. Nếu muốn nhập một tin khác thì gõ "
             "/huy rồi gửi lại tin đó giúp em nhé.")
         return
-    if (buf and db.should_keep_buffer(buf.get("texts"), buf.get("photos"),
-                                      guided=buf.get("guided", False))
-            and not buf.get("photos")):
+    if buf and db.should_keep_text_buffer_before_next_text(
+            buf.get("texts"), buf.get("photos"),
+            guided=buf.get("guided", False)):
         await feat_intake._keep_and_tell(uid, buf, ctx)
         _buffers.pop(uid, None)
         buf = None

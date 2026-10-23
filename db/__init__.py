@@ -105,7 +105,8 @@ from .paste_drafts import (
     PASTE_DRAFT_MAX, PASTE_DRAFT_TTL, create_paste_draft,
     delete_paste_draft, expire_paste_drafts_for_broker, get_paste_draft,
     list_paste_drafts, route_photo, hold_photos_for_choice,
-    take_held_photos, route_text, should_keep_buffer, keep_buffer, finish_kept,
+    take_held_photos, route_text, should_keep_buffer,
+    should_keep_text_buffer_before_next_text, keep_buffer, finish_kept,
     expired_for_digest, mark_expiry_told,
     add_photos_to_draft,
 )

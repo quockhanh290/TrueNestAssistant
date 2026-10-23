@@ -156,6 +156,11 @@ def should_keep_buffer(texts, photos, *, guided=False):
     return not guided and bool(raw.strip()) != bool(list(photos or []))
 
 
+def should_keep_text_buffer_before_next_text(texts, photos, *, guided=False):
+    """Return whether a text-only buffer must be kept before new text starts."""
+    return should_keep_buffer(texts, photos, guided=guided) and not photos
+
+
 def keep_buffer(broker_id, chat_id, texts, photos, forward_source=None,
                 reply_to_message_id=None, now=None, guided=False):
     """Keep an incomplete collection and apply the live five-post cap."""
