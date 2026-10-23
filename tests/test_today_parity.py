@@ -142,8 +142,10 @@ def test_non_published_listing_statuses_never_require_refresh(monkeypatch):
 
 def test_today_over_http_matches_shared_followups(monkeypatch):
     """The mini app must expose precisely the selection the shared rule makes."""
+    fixed_vn = vntime.now().replace(microsecond=0)
+    monkeypatch.setattr(vntime, "now", lambda: fixed_vn)
     _setup_db(monkeypatch)
-    reference = time.time()
+    reference = vntime.to_ts(fixed_vn)
     quiet = _client(A, "quiet-four-days", contact_days=4)
     urgent = _client(A, "urgent-recent", urgency="urgent", contact_days=0)
     exact = _client(A, "exactly-three-days", contact_days=3)
@@ -156,7 +158,6 @@ def test_today_over_http_matches_shared_followups(monkeypatch):
     finally:
         conn.close()
     monkeypatch.setattr(today, "_now", lambda: reference)
-    monkeypatch.setattr(vntime, "now", lambda: vntime.from_ts(reference))
 
     status, body = web_call("GET", "/api/today", None, A)
     assert status == 200, body

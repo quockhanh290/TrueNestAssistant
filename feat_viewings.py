@@ -735,8 +735,12 @@ async def _send_time_picker(q, ctx, page=0):
     rows.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
     sched = ctx.user_data.get("scheduling", {}) if ctx is not None else {}
     ymd = sched.get("date")
-    text = f"Ngày {_date_label(ymd)} — chọn giờ:" if ymd else "Chọn giờ:"
-    await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(rows))
+    client_name = sched.get("client_name") or "khách"
+    text = (f"Đặt lịch cho <b>{client_html(client_name)}</b> — "
+            f"Ngày {_date_label(ymd)} — chọn giờ:"
+            if ymd else f"Đặt lịch cho <b>{client_html(client_name)}</b> — chọn giờ:")
+    await q.edit_message_text(text, parse_mode="HTML",
+                              reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def vw_time_page(update, ctx):

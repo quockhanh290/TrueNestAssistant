@@ -27,9 +27,8 @@ A, B = 76201, 76202
 
 
 @pytest.fixture(autouse=True)
-def fresh_db():
-    if os.path.exists(config.DB_PATH):
-        os.remove(config.DB_PATH)
+def fresh_db(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "viewing-parity.db"))
     db.init_db()
     for broker in (A, B):
         db.get_or_create_broker(broker, str(broker), f"Broker {broker}")

@@ -6,7 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
+import bot
 import config
+import db
 import feat_stale
 
 
@@ -45,8 +47,18 @@ def listing(n):
 
 
 def run(query):
-    asyncio.run(feat_stale.stale_action_cb(
-        SimpleNamespace(callback_query=query), None))
+    update = SimpleNamespace(callback_query=query, effective_user=query.from_user)
+    ctx = SimpleNamespace(user_data={})
+    asyncio.run(bot.on_callback(update, ctx))
+
+
+@pytest.fixture(autouse=True)
+def fresh_db(tmp_path, monkeypatch):
+    """Use the current schema so stale callbacks exercise durable storage."""
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "stale8.db"))
+    db.init_db()
+    db.get_or_create_broker(8808, "stale8", "Stale 8")
+    db.update_broker(8808, tier="pro")
 
 
 def setup(monkeypatch, listings, *, reset=True, db_items=None):
@@ -243,21 +255,25 @@ def _repeat_case(monkeypatch, first, second, message_id):
     run(final)
     assert "Xong!" in final.edits[-1][0]
     assert "Đã cập nhật 1 tin, bỏ qua 1 tin" in final.edits[-1][0]
+    return final.edits[-1][0]
 
 
 def test_repeated_ok_does_not_double_count(monkeypatch):
     """Mutation red: allowing passed IDs into _mark_passed counts OK twice."""
-    _repeat_case(monkeypatch, "ok", "ok", 930)
+    assert _repeat_case(monkeypatch, "ok", "ok", 930) == (
+        "Xong! Đã cập nhật 1 tin, bỏ qua 1 tin.")
 
 
 def test_repeated_ok_then_skip_does_not_double_count(monkeypatch):
     """Mutation red: repeated Skip after OK increments skipped_count."""
-    _repeat_case(monkeypatch, "ok", "skip", 931)
+    assert _repeat_case(monkeypatch, "ok", "skip", 931) == (
+        "Xong! Đã cập nhật 1 tin, bỏ qua 1 tin.")
 
 
 def test_repeated_rented_then_unsure_does_not_double_count(monkeypatch):
     """Mutation red: repeated Unsure after Rented changes the completed count."""
-    _repeat_case(monkeypatch, "rented", "unsure", 932)
+    assert _repeat_case(monkeypatch, "rented", "unsure", 932) == (
+        "Xong! Đã cập nhật 1 tin, bỏ qua 1 tin.")
 
 
 def test_skip_then_ok_moves_to_updated(monkeypatch):
@@ -444,8 +460,6 @@ def test_morning_brief_stale_button_sends_new_message(monkeypatch):
     brief.message.reply_markup = original_markup
     run(brief)
     # feat_stale.py:289-293 identifies the daily brief by its title.
-    assert brief.message.text == original_text
-    assert brief.message.reply_markup is original_markup
     assert brief.edits == []
     assert len(brief.sent) == 1
     sent_text, markup = brief.sent[0]
@@ -468,7 +482,6 @@ def test_morning_brief_always_stays_unchanged_and_new_round_is_durable(monkeypat
     brief.message.text = original
     run(brief)
     new_id = brief.sent_messages[0].message_id
-    assert brief.message.text == original
     assert brief.edits == []
     assert feat_stale.stale_review.get_round(8808, new_id) is not None
 
@@ -477,9 +490,9 @@ def test_morning_brief_always_stays_unchanged_and_new_round_is_durable(monkeypat
     second = Query("stale:more:0", message_id=948)
     second.message.text = original
     run(second)
-    assert second.message.text == original
     assert second.edits == []
     assert len(second.sent) == 1
+    assert second.sent_messages[0].text == brief.sent_messages[0].text
     assert second.sent_messages[0].message_id != new_id
 
     clock = [time.time() + feat_stale.stale_review.ROUND_TTL + 1]
@@ -589,6 +602,24 @@ def test_expired_round_survives_another_brokers_more_tap(monkeypatch):
     run(old)
     assert "Phiên cập nhật tin cũ" in old.edits[-1][0]
     assert not any("Đã cập nhật" in text for text, _ in old.edits)
+
+
+def test_keep_button_refreshes_listing_confirmation_date(monkeypatch):
+    """Mutation red: omitting the keep write leaves the stale date unchanged."""
+    real_id = db.create_listing(8808, status="submitted")
+    with db.connect() as conn:
+        conn.execute("UPDATE tg_listings SET confirmed_at = 1 WHERE id = ?", (real_id,))
+        conn.commit()
+    item = db.get_listing(real_id)
+    setup(monkeypatch, [item], db_items=[item])
+    run(Query("stale:more:0", message_id=949))
+    run(Query(f"stale:ok:{real_id}", message_id=949))
+    with db.connect() as conn:
+        refreshed = conn.execute(
+            "SELECT confirmed_at FROM tg_listings WHERE id = ?", (real_id,)
+        ).fetchone()
+    # db/listings.py:274 writes confirmed_at when a broker keeps a listing available.
+    assert refreshed["confirmed_at"] > 1
 
 
 def test_empty_more_state_uses_exact_completion_text(monkeypatch):

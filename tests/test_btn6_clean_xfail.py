@@ -31,7 +31,6 @@ def _time_picker_text(tmp_path, monkeypatch):
     return out[-1]["text"], day
 
 
-@pytest.mark.xfail(strict=True, reason="BTN6-CLEAN: time picker must name the client (round 6 item 1)")
 def test_time_picker_names_client_and_keeps_date(tmp_path, monkeypatch):
     text, day = _time_picker_text(tmp_path, monkeypatch)
     # feat_viewings.py:738 keeps main's "Ngày {date} — chọn giờ:".
