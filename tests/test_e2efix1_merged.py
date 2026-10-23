@@ -128,9 +128,7 @@ def setup_function():
     db.get_or_create_broker(BROKER, "merged", "Merged")
 
 
-@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: re-applies a snippet whose anchor is already merged; rewrite on the real path")
 def test_write_core_merge_runs_after_listing_transition_failure(monkeypatch):
-    _apply_write_core_merge(monkeypatch)
     client = db.create_client(BROKER, name="Closed")
     lid = _listing()
     import db.listing_rules as listing_rules
@@ -146,11 +144,7 @@ def test_write_core_merge_runs_after_listing_transition_failure(monkeypatch):
     assert result["enqueue_deal_fee_instructions"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: re-applies a snippet whose anchor is already merged; rewrite on the real path")
 def test_bot_and_web_merge_report_new_and_existing_rental(monkeypatch):
-    _apply_write_core_merge(monkeypatch)
-    _apply_bot_merge(monkeypatch)
-    _apply_api_merge(monkeypatch)
     new_lid = _listing()
     client = db.create_client(BROKER, name="Bot")
     replies = []
@@ -206,9 +200,7 @@ def test_dispatcher_merge_sends_exact_report_and_honours_preference(monkeypatch)
     assert db.pop_unsent_notifications() == []
 
 
-@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: re-applies a snippet whose anchor is already merged; rewrite on the real path")
 def test_duplicate_merge_result_has_no_rental_flag(monkeypatch):
-    _apply_write_core_merge(monkeypatch)
     client = db.create_client(BROKER, name="Dup")
     lid = _listing()
     first = write_core.record_deal(BROKER, client_id=client, listing_id=lid,

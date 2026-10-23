@@ -606,7 +606,6 @@ def list_deals_api(broker_id, month=None, months=None):
 
     month: "YYYY-MM" or None for current month.
     """
-    import feat_payment
     refusal = gate.feature_refusal(broker_id, "commission", readonly=True)
     if refusal:
         return {"error": refusal["kind"], "error_vi": refusal["text_vi"],
@@ -650,7 +649,7 @@ def list_deals_api(broker_id, month=None, months=None):
                                          "total_commission_vnd": 0,
                                          "fee_paid_vnd": 0,
                                          "fee_owed_vnd": 0}))
-        if not feat_payment.fee_is_shown(broker_id):
+        if not gate.fee_is_shown(broker_id):
             for row in result:
                 row["fee_paid_vnd"] = None
                 row["fee_owed_vnd"] = None
@@ -679,11 +678,11 @@ def list_deals_api(broker_id, month=None, months=None):
             "can_edit": not paid and d.get("bill_sent_at") is None,
             "bill_pending": d.get("bill_sent_at") is not None,
         }
-        if not feat_payment.fee_is_shown_for_deal(d):
+        if not gate.fee_is_shown_for_deal(d):
             item["fee_paid"] = None
             item["platform_fee_vnd"] = None
         item["listing_title"] = deal_rules.deal_listing_label(broker_id, d) or None
-        if paid:
+        if gate.deal_counts_as_settled(d):
             closed.append(item)
         else:
             negotiating.append(item)
@@ -695,14 +694,12 @@ def list_deals_api(broker_id, month=None, months=None):
         "closed": closed,
         "negotiating": negotiating,
     }
-    if not feat_payment.fee_is_shown(broker_id):
+    if not gate.fee_is_shown(broker_id):
         output["fee_paid_vnd"] = None
         output["fee_owed_vnd"] = None
     else:
-        output["fee_paid_vnd"] = sum(feat_payment.platform_fee_for(d.get("commission_vnd"))
-                                      for d in deals if d.get("paid") and feat_payment.fee_is_shown_for_deal(d))
-        output["fee_owed_vnd"] = sum(feat_payment.platform_fee_for(d.get("commission_vnd"))
-                                      for d in deals if not d.get("paid") and feat_payment.fee_is_shown_for_deal(d))
+        output["fee_paid_vnd"] = summary["fee_paid_vnd"]
+        output["fee_owed_vnd"] = summary["fee_owed_vnd"]
     return output, 200
 
 
@@ -761,10 +758,7 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
             broker_id, data.get("client_id"), data.get("listing_id"))}, 409
     deal = result["deal"]
     import feat_payment
-    if gate.pilot_mode_status().get("enabled"):
-        gate.mark_deal_fee_waived(result["deal_id"])
-        deal = db.get_deal(result["deal_id"]) or deal
-    show_fee = feat_payment.fee_is_shown(broker_id)
+    show_fee = gate.fee_is_shown(broker_id)
     if show_fee:
         db.queue_notification("deal_fee_instructions", payload={"broker_id": broker_id, "deal_id": result["deal_id"]})
     fee = feat_payment.platform_fee_for(deal.get("commission_vnd"))
@@ -780,10 +774,10 @@ def _deal_write_item(deal, changed):
     import feat_payment
     paid = bool(deal.get("paid"))
     return {"id": deal["id"], "commission_vnd": deal.get("commission_vnd"),
-            "platform_fee_vnd": (feat_payment.platform_fee_for(deal.get("commission_vnd"))
-                                  if feat_payment.fee_is_shown_for_deal(deal) else None),
+             "platform_fee_vnd": (feat_payment.platform_fee_for(deal.get("commission_vnd"))
+                                   if gate.fee_is_shown_for_deal(deal) else None),
             "closed_at": deal.get("closed_at"), "notes": deal.get("notes") or "",
-            "fee_paid": paid if feat_payment.fee_is_shown_for_deal(deal) else None,
+             "fee_paid": paid if gate.fee_is_shown_for_deal(deal) else None,
             "changed": changed,
             "can_edit": not paid and deal.get("bill_sent_at") is None,
             "bill_pending": deal.get("bill_sent_at") is not None}

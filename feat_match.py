@@ -927,9 +927,11 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 broker_id = payload.get("broker_id")
                 if broker_id:
                     plan = db.gate.real_tier(broker_id).capitalize()
+                    pronoun = get_pronoun(broker_id)
                     await ctx.bot.send_message(
                         chat_id=broker_id,
-                        text=feat_payment.pilot_ended_text(plan))
+                        text=feat_payment.pilot_ended_text(
+                            plan, pronoun))
             elif n["ntype"] == "deal_changed":
                 audit_id = (n.get("payload") or {}).get("audit_id")
                 rows = db.audit_for_admin(0)

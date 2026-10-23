@@ -1039,9 +1039,11 @@ def handle_booking(token, data, client_ip=None):
             {"broker_id": page["broker_id"], "booking_id": bid,
              "name": name, "phone": phone, "listing_id": listing_id,
              "preferred_date": preferred_date,
-             "display_date": _share_date_text(preferred_date), "note": note,
-             "listing_label": listing_label,
-             "listing_status": listing.get("status") if listing else "",
+              "display_date": _share_date_text(preferred_date), "note": note,
+              "listing_label": listing_label,
+              "client_id": page.get("client_id"),
+              "client_cancelled": bool(pending.get("client_cancelled")),
+              "listing_status": listing.get("status") if listing else "",
              "viewing_id": pending["viewing_id"]})
     except Exception:
         pass

@@ -329,6 +329,8 @@ def init_db(path=None):
         _migrate_trial_usage(conn)
         _migrate_share_pages(conn)
         _migrate_outbox(conn)
+        from .gate import _ensure_pilot_read_schema
+        _ensure_pilot_read_schema(conn)
         _migrate_match_notifications(conn)
         _migrate_match_waitlist(conn)
         _migrate_broker_notify_prefs(conn)
@@ -1108,6 +1110,11 @@ def get_metrics_summary(since, path=None):
         ).fetchone()
 
         # ---- debt (công nợ): all-time unpaid deals, per broker ----
+        has_waivers = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pilot_fee_waivers'"
+        ).fetchone()
+        waiver_clause = ("AND NOT EXISTS (SELECT 1 FROM pilot_fee_waivers w "
+                         "WHERE w.deal_id = d.id)" if has_waivers else "")
         debt_rows = conn.execute(
             """SELECT d.broker_id,
                       COALESCE(NULLIF(b.display_name, ''), b.username, '') AS name,
@@ -1116,7 +1123,7 @@ def get_metrics_summary(since, path=None):
                       MIN(d.closed_at) AS oldest_closed
                FROM deals d
                LEFT JOIN brokers b ON b.user_id = d.broker_id
-               WHERE d.paid = 0 AND d.commission_vnd > 0
+               WHERE d.paid = 0 AND d.commission_vnd > 0 """ + waiver_clause + """
                GROUP BY d.broker_id
                ORDER BY total DESC""",
         ).fetchall()

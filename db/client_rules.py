@@ -21,6 +21,8 @@ def client_status_rank(status):
     """Return the monotonic rank used by shared client progress rules."""
     if status == "cancelled":
         return len(CLIENT_PIPELINE) + 1
+    if status == "viewing":
+        return CLIENT_PIPELINE.index("scheduled")
     return CLIENT_PIPELINE.index(status) if status in CLIENT_PIPELINE else 0
 
 

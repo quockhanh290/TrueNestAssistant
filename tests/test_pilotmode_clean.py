@@ -55,7 +55,6 @@ def test_bot_recorded_pilot_deal_is_stored_waived_and_never_debt():
     assert db.deals.month_summary(BROKER)["fee_owed_vnd"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason=CLEAN + ": bot /commission marks a waived pilot deal with the red debt marker")
 def test_bot_commission_does_not_mark_waived_pilot_deal_as_debt():
     gate.set_pilot_mode(ADMIN, True)
     _record_pilot_deal_on_bot()
@@ -68,7 +67,6 @@ def test_bot_commission_does_not_mark_waived_pilot_deal_as_debt():
     assert "🔴" not in line, line
 
 
-@pytest.mark.xfail(strict=True, reason=CLEAN + ": /api/deals puts a waived pilot deal in the bucket the mini app titles 'Còn nợ phí sàn'")
 def test_web_deals_does_not_list_waived_pilot_deal_as_owed():
     gate.set_pilot_mode(ADMIN, True)
     deal = _record_pilot_deal_on_bot()
@@ -81,7 +79,6 @@ def test_web_deals_does_not_list_waived_pilot_deal_as_owed():
     assert deal["id"] not in [d["id"] for d in body["negotiating"]]
 
 
-@pytest.mark.xfail(strict=True, reason=CLEAN + ": admin /metrics debt list (db/core.py get_metrics_summary) counts waived pilot deals")
 def test_admin_metrics_debt_ignores_waived_pilot_deal():
     gate.set_pilot_mode(ADMIN, True)
     _record_pilot_deal_on_bot()
@@ -90,7 +87,6 @@ def test_admin_metrics_debt_ignores_waived_pilot_deal():
     assert BROKER not in [d["broker_id"] for d in debts], debts
 
 
-@pytest.mark.xfail(strict=True, reason=CLEAN + ": pilot_ended text hard-codes 'anh/chị' instead of the broker's chosen pronoun")
 def test_pilot_ended_message_uses_the_broker_pronoun():
     db.update_broker(BROKER, pronoun="chị")
     gate.set_pilot_mode(ADMIN, True)

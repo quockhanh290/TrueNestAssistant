@@ -74,7 +74,8 @@ def test_legacy_menu_callbacks_still_dispatch(monkeypatch):
     monkeypatch.setattr(bot.feat_clients, "show_clients", lambda *_: mark("clients"))
     monkeypatch.setattr(bot.feat_write, "on_write_post_prompt", lambda *_: mark("write"))
     monkeypatch.setattr(bot.feat_viewings, "cmd_viewings_cb", lambda *_: mark("viewings"))
-    monkeypatch.setattr(bot.feat_premium, "requires_tier", lambda *_: True)
+    # F11: readonly entitlement is owned by db.gate, so patch that shared seam.
+    monkeypatch.setattr(bot.feat_premium.gate, "requires_tier_readonly", lambda *_args, **_kwargs: True)
     monkeypatch.setattr(bot.feat_deals, "cmd_commission", lambda *_: mark("deals"))
     monkeypatch.setattr(bot.feat_templates, "tpl_list_cb", lambda *_: mark("templates"))
     monkeypatch.setattr(bot.feat_premium, "cmd_premium", lambda *_: mark("premium"))

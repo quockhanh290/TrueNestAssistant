@@ -66,7 +66,8 @@ def _deal_line(broker_id, d):
     if label:
         lst = f"🏠 {client_html(label)} - "
     cname = client_html(d.get("client_name") or "?")
-    state = "✅" if d.get("paid") else ("⏳" if d.get("bill_sent_at") is not None else "🔴")
+    state = ("✅" if db.gate.deal_counts_as_settled(d)
+             else ("⏳" if d.get("bill_sent_at") is not None else "🔴"))
     return (f"{state} {dt} - {lst}👤 {cname} - "
             f"{fmt_price(d.get('commission_vnd'))}")
 
@@ -585,8 +586,6 @@ async def _handle_add_deal(update, ctx, ad, text):
     # Ask for the platform fee transfer + receipt photo.
     import feat_payment  # lazy: avoid cycle
     deal_id = result.get("deal_id")
-    if db.gate.pilot_mode_status().get("enabled"):
-        db.gate.mark_deal_fee_waived(deal_id)
     deal = db.get_deal(deal_id) or result.get("deal")
     if deal and feat_payment.fee_is_shown_for_deal(deal):
         await update.message.reply_text(

@@ -9,8 +9,44 @@ import sys
 import tempfile
 import types
 import unittest
+import shutil
 from unittest.mock import AsyncMock, patch
 import pytest
+
+
+def _scan_tracked_queue_kinds(root):
+    """Scan only tracked product Python files below the supplied checkout."""
+    tracked = subprocess.check_output(
+        ["git", "ls-files", "--", "*.py"], cwd=root, text=True
+    ).splitlines()
+    kinds = set()
+    for rel in tracked:
+        if rel.replace("\\", "/").startswith("tests/"):
+            continue
+        tree = ast.parse(pathlib.Path(root, rel).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "queue_notification" and node.args
+                    and isinstance(node.args[0], ast.Constant)):
+                kinds.add(node.args[0].value)
+    return kinds
+
+
+def _scan_os_walk_queue_kinds(root):
+    """The old broad scan, retained to prove the .coord fake is observable."""
+    kinds = set()
+    for current, _dirs, files in os.walk(root):
+        for name in files:
+            if not name.endswith(".py") or os.path.join("tests", "") in current:
+                continue
+            path = pathlib.Path(current, name)
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                        and node.func.attr == "queue_notification" and node.args
+                        and isinstance(node.args[0], ast.Constant)):
+                    kinds.add(node.args[0].value)
+    return kinds
 
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.gettempdir(), "tn_write_core.db"))
 
@@ -717,20 +753,29 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
 
     async def test_every_enqueued_kind_is_behaviourally_dispatched(self):
         root = os.path.dirname(os.path.dirname(__file__))
-        kinds = set()
-        for base, _, files in os.walk(root):
-            if os.path.basename(base) in {".git", "tests"}:
-                continue
-            for name in files:
-                if not name.endswith(".py"):
-                    continue
-                text = open(os.path.join(base, name), encoding="utf-8").read()
-                tree = ast.parse(text)
-                for node in ast.walk(tree):
-                    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                            and node.func.attr == "queue_notification" and node.args
-                            and isinstance(node.args[0], ast.Constant)):
-                        kinds.add(node.args[0].value)
+        kinds = _scan_tracked_queue_kinds(root)
+        tracked = [rel for rel in subprocess.check_output(
+            ["git", "ls-files", "--", "*.py"], cwd=root, text=True
+        ).splitlines() if not rel.replace("\\", "/").startswith("tests/")]
+        # R19 proof: an untracked checkout folder must not contribute fake
+        # queue kinds to the tracked-source scan.
+        with tempfile.TemporaryDirectory(prefix="tn_coord_copy_") as copied:
+            for rel in tracked:
+                target = pathlib.Path(copied, rel)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(os.path.join(root, rel), target)
+            fake = pathlib.Path(copied, ".coord", "fake.py")
+            fake.parent.mkdir(parents=True)
+            fake.write_text("db.queue_notification('fake_untracked_kind')\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q"], cwd=copied, check=True)
+            subprocess.run(["git", "add", "."], cwd=copied, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(["git", "reset", "-q", "--", ".coord"], cwd=copied,
+                           check=True)
+            old_kinds = _scan_os_walk_queue_kinds(copied)
+            copied_kinds = _scan_tracked_queue_kinds(copied)
+            self.assertIn("fake_untracked_kind", old_kinds)
+            self.assertNotIn("fake_untracked_kind", copied_kinds)
         kinds.update({"referral_check", "deal_fee_instructions"})
         self.assertTrue(kinds)
         import feat_match

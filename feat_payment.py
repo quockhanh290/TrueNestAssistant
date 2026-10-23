@@ -79,19 +79,20 @@ def platform_fee_for(commission_vnd):
 
 
 def fee_is_shown(broker_id):
-    """Shared presentation gate; the stored commission is never changed."""
-    return not db.gate.pilot_mode_status().get("enabled", False)
+    """Compatibility re-export for the shared domain gate."""
+    return db.gate.fee_is_shown(broker_id)
 
 
 def fee_is_shown_for_deal(deal):
-    """Fee visibility for one deal, including permanent pilot waivers."""
-    return not db.gate.deal_fee_waived(deal) and fee_is_shown((deal or {}).get("broker_id"))
+    """Compatibility re-export for the shared domain gate."""
+    return db.gate.fee_is_shown_for_deal(deal)
 
 
-def pilot_ended_text(plan):
+def pilot_ended_text(plan, pronoun="anh/chị"):
     """Return the side-effect-free end-of-pilot message for a real plan."""
-    return (f"Chế độ dùng thử đã kết thúc, anh/chị nhé. Anh/chị đang dùng gói {plan}. "
-            "Các deal anh/chị ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
+    pronoun = pronoun if pronoun in ("anh", "chị", "anh/chị") else "anh"
+    return (f"Chế độ dùng thử đã kết thúc, {pronoun} nhé. {pronoun.capitalize()} đang dùng gói {plan}. "
+            f"Các deal {pronoun} ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
             "em không tính phí cho các deal đó.")
 
 

@@ -316,9 +316,19 @@
           body.addEventListener('click', function (ev) {
             var choice = ev.target.closest('[data-pilot]'); if (!choice) return;
             choice.disabled = true; PF.haptic.tap();
-            API.setPilotMode(choice.getAttribute('data-pilot') === 'true').then(function (res) {
+            var enabled = choice.getAttribute('data-pilot') === 'true';
+            if (!enabled) {
+              PF.confirm('Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.', function (ok) {
+                if (ok) setPilotMode(); else choice.disabled = false;
+              });
+              return;
+            }
+            setPilotMode();
+            function setPilotMode() {
+              API.setPilotMode(enabled).then(function (res) {
               PF.haptic.success(); sh.close(); load.reload(); UI.toast(res.enabled ? 'Đã bật chế độ dùng thử.' : 'Đã tắt chế độ dùng thử.');
-            }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast((err && err.data && err.data.error_vi) || err.message || 'Không đổi được chế độ dùng thử.'); });
+              }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast((err && err.data && err.data.error_vi) || err.message || 'Không đổi được chế độ dùng thử.'); });
+            }
           });
         });
         return;

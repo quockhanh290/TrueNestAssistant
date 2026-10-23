@@ -15,7 +15,8 @@ import feat_premium
 import feat_viewings
 import bot
 import feat_match
-from parity_helpers import bot_call
+from parity_helpers import bot_call, web_call
+from utils import get_pronoun
 
 
 ADMIN, BROKER = 91001, 91002
@@ -139,7 +140,7 @@ def test_pilot_ended_outbox_sends_once_per_broker_round():
     assert len(fake.sent) == 1
     # feat_match.py: pilot_ended dispatch recipient and exact shared template.
     assert fake.sent[0]["chat_id"] == BROKER
-    assert fake.sent[0]["text"] == feat_payment.pilot_ended_text("Free")
+    assert fake.sent[0]["text"] == feat_payment.pilot_ended_text("Free", get_pronoun(BROKER))
     # Mutation proof: unknown-kind handling, wrong recipient, or old text makes
     # this strict xfail red.
 
@@ -173,6 +174,43 @@ def test_pilot_deal_is_not_debt_or_match_refusal_after_off():
     # Mutation proof: the existing direct debt query makes this strict xfail red.
 
 
+def test_bot_and_web_pilot_deals_share_one_waiver_and_read_model():
+    """One pilot waiver decision is visible identically through bot and web."""
+    gate.set_pilot_mode(ADMIN, True)
+    bot_client = db.create_client(BROKER, name="Bot parity")
+    asyncio.run(bot_call(
+        lambda update, ctx: feat_deals._handle_add_deal(
+            update, ctx, {"client_id": bot_client, "client_name": "Bot parity",
+                          "listing_id": None}, "10tr"),
+        BROKER, text="10tr"))
+    from webapp.api_clients_deals import create_deal_api
+    web_client = db.create_client(BROKER, name="Web parity")
+    web_body, web_status = create_deal_api(
+        BROKER, {"client_id": web_client, "client_name": "Web parity",
+                 "commission_amount": "12tr"})
+    assert web_status == 200, web_body
+    bot_deal = next(d for d in db.deals.list_deals(BROKER, limit=100)
+                    if d.get("client_name") == "Bot parity")
+    web_deal = db.get_deal(web_body["id"])
+    assert gate.deal_fee_waived(bot_deal) is True
+    assert gate.deal_fee_waived(web_deal) is True
+    gate.note_bot_use(BROKER)
+    gate.set_pilot_mode(ADMIN, False)
+    bot_text = asyncio.run(bot_call(feat_deals.cmd_commission, BROKER,
+                                    text="/commission"))[-1]["text"]
+    web_status, web_list = web_call("GET", "/api/deals", None, BROKER)
+    assert web_status == 200
+    bot_lines = {name: next(line for line in bot_text.splitlines() if name in line)
+                 for name in ("Bot parity", "Web parity")}
+    # feat_deals.py:_deal_line: paid/waived deals use ✅, unpaid deals use 🔴.
+    assert all("\U0001f534" not in line and "\u2705" in line
+               for line in bot_lines.values())
+    closed_ids = {x["id"] for x in web_list["closed"]}
+    assert bot_deal["id"] in closed_ids
+    assert web_deal["id"] in closed_ids
+    assert web_list["fee_owed_vnd"] == 0
+
+
 def test_pilot_callback_handles_double_old_reload_interleaved_expired_and_other_user(monkeypatch):
     messages = asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN,
                                     callback="pilotmode:on"))
@@ -188,14 +226,78 @@ def test_pilot_callback_handles_double_old_reload_interleaved_expired_and_other_
     # Double tap is idempotent and does not create a new pilot round.
     asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN,
                          callback="pilotmode:on"))
-    assert gate.pilot_mode_status()["round_no"] == 2
+    assert gate.pilot_mode_status()["round_no"] == 1
     importlib.reload(feat_premium)
     asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN,
                          callback="pilotmode:off"))
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN,
+                         callback="pilotmode:off:confirm"))
     assert gate.pilot_mode_status()["enabled"] is False
-    asyncio.run(bot_call(feat_premium.pilot_mode_cb, BROKER,
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN,
                          callback="pilotmode:on"))
-    assert gate.pilot_mode_status()["enabled"] is False
+    assert gate.pilot_mode_status()["enabled"] is True
+    assert gate.pilot_mode_status()["round_no"] == 2
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, BROKER,
+                         callback="pilotmode:off"))
+    assert gate.pilot_mode_status()["enabled"] is True
     assert messages and "chế độ dùng thử" in messages[-1]["text"].lower()
     # feat_premium.py: the callback calls the durable shared switch; a stale
     # in-memory or missing admin check makes one of these asserts fail.
+
+
+def test_pilot_off_confirmation_uses_real_callback_path_and_is_reusable(monkeypatch):
+    """Every confirmation transition is durable and rechecked at callback time."""
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:on"))
+    asked = asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off"))
+    assert gate.pilot_mode_status()["enabled"] is True
+    # feat_premium.py:pilot_mode_cb: this is the exact off-question template.
+    assert asked[-1]["text"] == "Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn."
+
+    round_before = gate.pilot_mode_status()["round_no"]
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:cancel"))
+    assert gate.pilot_mode_status()["enabled"] is True
+    stale = asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off:confirm"))
+    assert gate.pilot_mode_status()["enabled"] is True
+    assert "hết hạn" in stale[-1]["text"]
+
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:on"))
+    assert gate.pilot_mode_status()["round_no"] == round_before
+
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off"))
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off:confirm"))
+    assert gate.pilot_mode_status()["enabled"] is False
+
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:on"))
+    assert gate.pilot_mode_status()["enabled"] is True
+    monkeypatch.setattr(gate, "_now", lambda: 5_000_301)
+    asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off"))
+    monkeypatch.setattr(gate, "_now", lambda: 5_000_602)
+    expired = asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off:confirm"))
+    assert gate.pilot_mode_status()["enabled"] is True
+    # feat_premium.py:pilot_mode_cb: expired confirmation has this exact refusal.
+    assert expired[-1]["text"] == "Yêu cầu tắt chế độ dùng thử đã hết hạn."
+
+
+def test_pilot_off_confirmation_rejects_non_admin_without_changing_pilot():
+    gate.set_pilot_mode(ADMIN, True)
+    out = asyncio.run(bot_call(feat_premium.pilot_mode_cb, BROKER, callback="pilotmode:off"))
+    assert out == []
+    assert gate.pilot_mode_status()["enabled"] is True
+
+
+def test_zero_commission_unpaid_deal_is_red_on_bot_and_negotiating_on_web():
+    db.update_broker(BROKER, tier="pro")
+    deal_id = db.create_deal(BROKER, client_name="Zero fee", commission_vnd=1_000_000)
+    with db.connect() as conn:
+        conn.execute("UPDATE deals SET commission_vnd = 0, paid = 0 WHERE id = ?", (deal_id,))
+        conn.commit()
+    messages = asyncio.run(bot_call(feat_deals.cmd_commission, BROKER,
+                                    text="/commission"))
+    line = next(line for line in messages[-1]["text"].splitlines()
+                if "Zero fee" in line)
+    # feat_deals.py:_deal_line: unpaid deals use the red-dot marker.
+    assert "\U0001f534" in line
+    status, body = web_call("GET", "/api/deals", None, BROKER)
+    assert status == 200
+    # webapp/api_clients_deals.py:list_deals_api: unpaid deals stay negotiating.
+    assert deal_id in {d["id"] for d in body["negotiating"]}

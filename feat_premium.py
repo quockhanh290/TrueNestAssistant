@@ -41,11 +41,7 @@ def requires_tier(uid, feature):
 
 
 def requires_tier_readonly(uid, feature):
-    # Keep the legacy two-argument requires_tier seam patchable for existing
-    # bot tests while granting the durable post-pilot read exception here.
-    if gate.pilot_was_used(uid) and feature in ("viewings", "commission"):
-        return True
-    return requires_tier(uid, feature)
+    return gate.requires_tier_readonly(uid, feature, source="bot")
 
 
 def _pilot_text(enabled):
@@ -67,7 +63,7 @@ async def cmd_pilot_mode(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         result = gate.set_pilot_mode(uid, args[0].lower() == "on")
         await update.message.reply_text(result.get("text_vi") or _pilot_text(result["enabled"]))
         return
-    if not config.ADMIN_TELEGRAM_ID or uid != config.ADMIN_TELEGRAM_ID:
+    if not gate.is_admin(uid):
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
     await update.message.reply_text(
@@ -77,9 +73,29 @@ async def cmd_pilot_mode(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def pilot_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
-    await q.answer()
     value = (q.data or "").rsplit(":", 1)[-1].lower()
-    result = gate.set_pilot_mode(q.from_user.id, value == "on")
+    uid = q.from_user.id
+    if value in ("off", "confirm", "cancel") and not gate.is_admin(uid):
+        await q.answer("Lệnh này chỉ dành cho admin ạ.", show_alert=True)
+        return
+    await q.answer()
+    if value == "off":
+        gate.begin_pilot_off_confirmation(uid)
+        await q.edit_message_text(
+            "Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("Xác nhận tắt", callback_data="pilotmode:off:confirm"),
+                InlineKeyboardButton("Huỷ", callback_data="pilotmode:cancel"),
+            ]]))
+        return
+    if value == "cancel":
+        gate.cancel_pilot_off_confirmation(uid)
+        await q.edit_message_text("Đã giữ nguyên chế độ dùng thử.", reply_markup=_pilot_keyboard())
+        return
+    if value == "confirm" and not gate.consume_pilot_off_confirmation(uid):
+        await q.edit_message_text("Yêu cầu tắt chế độ dùng thử đã hết hạn.", reply_markup=_pilot_keyboard())
+        return
+    result = gate.set_pilot_mode(uid, value == "on")
     await q.edit_message_text(result.get("text_vi") or _pilot_text(result["enabled"]),
                               reply_markup=_pilot_keyboard() if result["kind"] == "ok" else None)
 

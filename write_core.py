@@ -212,7 +212,7 @@ def _viewing_refusal(kind, **extra):
 
 def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=None,
                      scheduled_at=None, notes="", fill_client_name=True,
-                     status="scheduled"):
+                     status="scheduled", allow_cancelled=False):
     """Create a viewing and record contact; never schedules reminders.
 
     Order (same for bot and web): time window, number of listings, client
@@ -228,7 +228,7 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
                 "reason": "out_of_range", "text_vi": VIEWING_TOO_MANY_TEXT,
                 "viewing_id": None}
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
-    if refusal := client_rules.client_closed_refusal(client):
+    if not allow_cancelled and (refusal := client_rules.client_closed_refusal(client)):
         return {**refusal, "viewing_id": None}
     if client_id and not client:
         return {"ok": False, "kind": "not_found", "viewing_id": None}
@@ -436,6 +436,8 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
                 "listing_rented": False}
     if client and client.get("status") != "rented":
         db.update_client(client_id, broker_id=broker_id, status="rented")
+    if gate.pilot_mode_status().get("enabled"):
+        gate.mark_deal_fee_waived(deal_id)
     deal = db.get_deal(deal_id)
     return {"ok": True, "kind": "created", "deal_id": deal_id, "deal": deal,
             "commission_vnd": commission_vnd,

@@ -279,7 +279,6 @@ def test_sendclient_status_snippets_apply_and_run_real_handlers():
     assert db.get_client(client)["status"] == "scheduled"
 
 
-@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: asserts the wrong reply text (first tap / mojibake literal); behaviour checked by the gate on the real path")
 def test_existing_reopen_button_is_idempotent_and_owned():
     client = db.create_client(BROKER, name="Closed", status="cancelled")
 
@@ -299,8 +298,8 @@ def test_existing_reopen_button_is_idempotent_and_owned():
     update = type("Update", (), {"callback_query": q})()
     asyncio.run(feat_clients.client_delete_confirm(update, ctx))
     assert db.get_client(client)["status"] == "new"
-    # feat_clients.py:2019-2022: second tap keeps the existing client visible.
-    assert q.messages[-1][0] == "Khách đã được mở lại rồi ạ."
+    # feat_clients.py:2108: the real first-tap success sentence.
+    assert q.messages[-1][0] == "Em \u0111\u00e3 m\u1edf l\u1ea1i kh\u00e1ch r\u1ed3i \u1ea1."
     asyncio.run(feat_clients.client_delete_confirm(update, ctx))
     assert db.get_client(client)["status"] == "new"
 
@@ -317,7 +316,6 @@ def test_existing_reopen_button_is_idempotent_and_owned():
     assert db.get_client(other_client)["status"] == "cancelled"
 
 
-@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: asserts the wrong reply text (first tap / mojibake literal); behaviour checked by the gate on the real path")
 def test_reopen_callback_through_bot_handles_repeat_old_message_and_foreign():
     client = db.create_client(BROKER, name="Closed", status="cancelled")
     callback = f"client:delconfirm:{client}:reopen"
@@ -325,16 +323,16 @@ def test_reopen_callback_through_bot_handles_repeat_old_message_and_foreign():
                                  callback=callback))
     second = asyncio.run(bot_call(__import__("bot").on_callback, BROKER,
                                   callback=callback))
-    # feat_clients.py:2024 is the exact repeat-tap reply.
-    assert first[-1]["text"] == "Em Ä‘Ã£ má»Ÿ láº¡i khÃ¡ch rá»“i áº¡."
-    assert second[-1]["text"] == "KhÃ¡ch Ä‘Ã£ Ä‘Æ°á»£c má»Ÿ láº¡i rá»“i áº¡."
+    # feat_clients.py:2108 and 2102: first/repeat callback templates.
+    assert first[-1]["text"] == "Em \u0111\u00e3 m\u1edf l\u1ea1i kh\u00e1ch r\u1ed3i \u1ea1."
+    assert second[-1]["text"] == "Kh\u00e1ch \u0111\u00e3 \u0111\u01b0\u1ee3c m\u1edf l\u1ea1i r\u1ed3i \u1ea1."
     assert db.get_client(client)["status"] == "new"
 
     db.update_client(client, broker_id=BROKER, status="scheduled")
     old_message = asyncio.run(bot_call(__import__("bot").on_callback, BROKER,
                                        callback=callback))
     # An old message cannot regress scheduled; it still receives the repeat reply.
-    assert old_message[-1]["text"] == "KhÃ¡ch Ä‘Ã£ Ä‘Æ°á»£c má»Ÿ láº¡i rá»“i áº¡."
+    assert old_message[-1]["text"] == "Kh\u00e1ch \u0111\u00e3 \u0111\u01b0\u1ee3c m\u1edf l\u1ea1i r\u1ed3i \u1ea1."
     assert db.get_client(client)["status"] == "scheduled"
 
     other = 91032
@@ -344,7 +342,7 @@ def test_reopen_callback_through_bot_handles_repeat_old_message_and_foreign():
         __import__("bot").on_callback, BROKER,
         callback=f"client:delconfirm:{other_client}:reopen"))
     # feat_clients.py:60: ownership failures use CLIENT_MISSING_TEXT.
-    assert foreign[-1]["text"] == "KhÃ¡ch nÃ y khÃ´ng cÃ²n ná»¯a."
+    assert foreign[-1]["text"] == "Kh\u00e1ch n\u00e0y kh\u00f4ng c\u00f2n n\u1eefa."
     assert db.get_client(other_client)["status"] == "cancelled"
 
 

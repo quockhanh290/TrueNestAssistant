@@ -47,9 +47,6 @@ def test_viewing_time_step_through_bot_keeps_a_later_status(status):
     assert db.get_client(client)["status"] == status
 
 
-@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: client_status_rank gives the "
-                   "legacy status viewing rank 0, so raise_client_status moves it down "
-                   "to pending_viewing (round 1 item 8: rank viewing with scheduled)")
 def test_raise_client_status_keeps_legacy_viewing():
     from db import send_rules
     client = db.create_client(BROKER, name="Legacy", status="new")
@@ -60,9 +57,34 @@ def test_raise_client_status_keeps_legacy_viewing():
     assert db.get_client(client)["status"] == "viewing"
 
 
-@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: /s/ booking for a cancelled "
-                   "client is refused with 400 and the lead is lost (round 5 item 1, "
-                   "coordinator note round 4)")
+def test_send2client_chose_callback_preserves_later_client_statuses():
+    """bot.on_callback must use the shared monotonic status rule."""
+    listing = _listing()
+    clients = {
+        status: db.create_client(BROKER, name=status, status=status)
+        for status in ("rented", "deposited", "scheduled", "sent")
+    }
+
+    assert len(clients) == 4
+    for status, client in clients.items():
+        async def routed(update, ctx, client_id=client):
+            ctx.user_data = {"send2client": {"client_id": client_id,
+                                             "cands": [listing], "selected": []}}
+            await bot.on_callback(update, ctx)
+
+        outbox = asyncio.run(bot_call(
+            routed, BROKER, callback=f"send2client:chose:{listing}"))
+        # feat_sendclient.py:s2c_chose: the real callback asks for a datetime.
+        assert any("Chốt đi xem" in item.get("text", "") for item in outbox), outbox
+
+    # db/client_rules.py: client_status_rank treats scheduled and all later
+    # pipeline states as higher than pending_viewing; sent advances to it.
+    assert {status: db.get_client(client)["status"] for status, client in clients.items()} == {
+        "rented": "rented", "deposited": "deposited", "scheduled": "scheduled",
+        "sent": "pending_viewing",
+    }
+
+
 def test_share_booking_for_cancelled_client_keeps_lead_and_status():
     client = db.create_client(BROKER, name="Huỷ", status="cancelled")
     listing = _listing()

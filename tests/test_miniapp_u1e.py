@@ -87,3 +87,33 @@ def test_propose_renders_upfront_refusal_instead_of_form():
     assert "function askText(e)" in page
     assert "return UI.errorText(e);" in page
     assert "errorHtml: function (e)" in page
+
+
+def test_pilot_web_confirmation_controls_api_call_in_real_page_handler():
+    page = read("webapp/static/v2/pages-more.js")
+    script = r'''
+const fs = require('fs'), vm = require('vm');
+let route, click, bodyClick, answer, calls = 0;
+const el = { innerHTML: '', querySelector: () => ({ }), addEventListener: (_n, fn) => { click = fn; } };
+const UI = { ICON: {}, esc: s => s, tnPage: () => '', sec: () => '', rows: () => '', row: () => '',
+  load: (_el, _get, done) => { done({is_admin: true, tier: 'free', pilot_mode_enabled: true}); return {reload(){}}; },
+  skWrap: () => '', skRows: () => '', blockError: '',
+  sheet: (_title, build) => { const body = {innerHTML:'', addEventListener: (_n, fn) => {bodyClick=fn;}}; build(body, {close(){}}); },
+  toast: () => {}, stripLeadingEmoji: s => s };
+const API = { profile: () => Promise.resolve({is_admin:true, tier:'free', pilot_mode_enabled:true}),
+  setPilotMode: () => { calls++; return Promise.resolve({enabled:false}); } };
+const PF = {haptic:{tap(){},success(){},error(){}}, confirm: (_text, cb) => answer = cb};
+global.window = {TrueNestUI:UI, TrueNestAPI:API, TrueNestApp:{route: (_p,_t,fn) => {if (_p === '/settings') route=fn;}}, TrueNestPlatform:PF, navigator:{}};
+vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
+route({el});
+click({target:{closest: sel => sel === '[data-pilot-mode]' ? {} : null}});
+const choice = {disabled:false, getAttribute: () => 'false'};
+bodyClick({target:{closest: sel => sel === '[data-pilot]' ? choice : null}});
+answer(false); if (calls !== 0) throw new Error('cancel called API');
+bodyClick({target:{closest: sel => sel === '[data-pilot]' ? choice : null}});
+answer(true); setImmediate(() => { if (calls !== 1) throw new Error('confirm did not call API'); });
+setTimeout(() => console.log('ok'), 5);
+'''
+    result = subprocess.run(["node", "-e", script, str(ROOT / "webapp/static/v2/pages-more.js")],
+                            check=True, capture_output=True, text=True, encoding="utf-8")
+    assert result.stdout.strip() == "ok"

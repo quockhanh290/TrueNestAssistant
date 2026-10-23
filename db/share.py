@@ -192,6 +192,10 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
             scheduled_at, now=vntime.to_ts(clock_now)):
         return {**refusal, "viewing_id": None}
     client_id = page.get("client_id")
+    client_cancelled = False
+    if client_id:
+        client = clients.get_client(client_id, broker_id=broker_id)
+        client_cancelled = bool(client and client.get("status") == "cancelled")
     if not client_id:
         matches = client_rules.find_duplicate_clients(broker_id, phone, name)
         client_id = matches[0]["id"] if matches else clients.create_client(broker_id, name=name, phone=phone)
@@ -200,10 +204,11 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
         (client_note or "").strip(),
         PENDING_VIEWING_NO_TIME_NOTE,
     ) if x)
-    return write_core.schedule_viewing(
+    result = write_core.schedule_viewing(
         broker_id, client_id=client_id, listing_ids=[listing_id] if listing_id else [],
         scheduled_at=scheduled_at, notes=notes,
-        status="pending")
+        status="pending", allow_cancelled=True)
+    return {**result, "client_cancelled": client_cancelled}
 
 
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,

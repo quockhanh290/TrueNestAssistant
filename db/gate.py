@@ -21,7 +21,7 @@ def _ensure_pilot_read_schema(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS pilot_mode_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, changed_by INTEGER NOT NULL, changed_at REAL NOT NULL, enabled INTEGER NOT NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS pilot_round_usage (round_no INTEGER NOT NULL, broker_id INTEGER NOT NULL, used_at REAL NOT NULL, ended_at REAL, PRIMARY KEY (round_no, broker_id))")
     conn.execute("CREATE TABLE IF NOT EXISTS pilot_fee_waivers (deal_id TEXT PRIMARY KEY, round_no INTEGER NOT NULL, waived_at REAL NOT NULL)")
-    conn.execute("CREATE TABLE IF NOT EXISTS outbox_notifications (id TEXT PRIMARY KEY, ntype TEXT NOT NULL, request_id TEXT, payload TEXT NOT NULL DEFAULT '{}', created_at REAL NOT NULL, sent_at REAL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS pilot_off_confirmations (broker_id INTEGER PRIMARY KEY, expires_at REAL NOT NULL)")
 
 
 # Feature -> minimum tier required.
@@ -127,7 +127,6 @@ def note_bot_use(broker_id, path=None):
     if not status["enabled"]:
         return False
     with closing(connect(path)) as conn:
-        _ensure_pilot_read_schema(conn)
         conn.execute("INSERT OR IGNORE INTO pilot_round_usage (round_no, broker_id, used_at) VALUES (?, ?, ?)",
                      (max(1, status["round_no"]), broker_id, _now()))
         conn.commit()
@@ -173,6 +172,22 @@ def fee_owed_for_deal(deal, path=None):
     return bool(deal and (deal.get("commission_vnd") or 0) > 0 and not deal_fee_waived(deal, path=path) and not deal.get("paid"))
 
 
+def deal_counts_as_settled(deal, path=None):
+    """Return whether a deal belongs in the settled/closed presentation."""
+    return bool(deal and (deal.get("paid") or deal_fee_waived(deal, path=path)))
+
+
+def fee_is_shown(broker_id, path=None):
+    """Whether platform-fee fields are visible for a broker."""
+    return not pilot_mode_status(path).get("enabled", False)
+
+
+def fee_is_shown_for_deal(deal, path=None):
+    """Whether a deal's fee is visible, including permanent pilot waivers."""
+    return not deal_fee_waived(deal, path=path) and fee_is_shown(
+        (deal or {}).get("broker_id"), path=path)
+
+
 def set_pilot_mode(actor_id, enabled, path=None):
     """The single admin-controlled switch used by bot and web."""
     if not config.ADMIN_TELEGRAM_ID or actor_id != config.ADMIN_TELEGRAM_ID:
@@ -187,7 +202,8 @@ def set_pilot_mode(actor_id, enabled, path=None):
         old_enabled = bool(old["enabled"]) if old else False
         current = _current_round(path, conn=conn)
         old_round = int(old["round_no"] or 0) if old and "round_no" in old.keys() else current
-        round_no = old_round + 1 if enabled and not old_enabled else max(1, old_round)
+        round_no = (old_round + 1 if enabled and not old_enabled
+                    else max(1, old_round))
         conn.execute("INSERT INTO pilot_mode (id, enabled, changed_by, changed_at, round_no) VALUES (1, ?, ?, ?, ?) "
                      "ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled, changed_by=excluded.changed_by, changed_at=excluded.changed_at, round_no=excluded.round_no",
                      (1 if enabled else 0, actor_id, now, round_no))
@@ -207,6 +223,48 @@ def set_pilot_mode(actor_id, enabled, path=None):
         conn.commit()
     return {"kind": "ok", "enabled": enabled, "changed": old_enabled != enabled,
             "changed_at": now}
+
+
+def is_admin(actor_id):
+    """Return whether an actor may use admin-only controls."""
+    return bool(config.ADMIN_TELEGRAM_ID and actor_id == config.ADMIN_TELEGRAM_ID)
+
+
+def begin_pilot_off_confirmation(actor_id, path=None, ttl=300):
+    """Record one admin's expiring off confirmation without changing pilot mode."""
+    if not is_admin(actor_id):
+        return False
+    with closing(connect(path)) as conn:
+        _ensure_pilot_read_schema(conn)
+        status = conn.execute("SELECT enabled FROM pilot_mode WHERE id = 1").fetchone()
+        if not status or not status["enabled"]:
+            return False
+        conn.execute("INSERT INTO pilot_off_confirmations (broker_id, expires_at) VALUES (?, ?) "
+                     "ON CONFLICT(broker_id) DO UPDATE SET expires_at=excluded.expires_at",
+                     (actor_id, _now() + ttl))
+        conn.commit()
+    return True
+
+
+def consume_pilot_off_confirmation(actor_id, path=None):
+    """Consume an unexpired confirmation owned by this admin."""
+    if not is_admin(actor_id):
+        return False
+    with closing(connect(path)) as conn:
+        _ensure_pilot_read_schema(conn)
+        row = conn.execute("SELECT expires_at FROM pilot_off_confirmations WHERE broker_id = ?",
+                           (actor_id,)).fetchone()
+        conn.execute("DELETE FROM pilot_off_confirmations WHERE broker_id = ?", (actor_id,))
+        conn.commit()
+    return bool(row and row["expires_at"] >= _now())
+
+
+def cancel_pilot_off_confirmation(actor_id, path=None):
+    """Clear this admin's pending off confirmation."""
+    with closing(connect(path)) as conn:
+        _ensure_pilot_read_schema(conn)
+        conn.execute("DELETE FROM pilot_off_confirmations WHERE broker_id = ?", (actor_id,))
+        conn.commit()
 
 
 def feature_refusal(broker_id, feature, *, source=None, readonly=False):

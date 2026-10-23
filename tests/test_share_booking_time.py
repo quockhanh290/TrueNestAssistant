@@ -90,7 +90,7 @@ def test_share_booking_outside_viewing_window_is_refused_without_rows():
     # RED under mutation: skipping viewing_time_refusal creates a pending row.
 
 
-def test_share_route_cancelled_client_fails_as_one_unit_with_neutral_text():
+def test_share_route_cancelled_client_is_accepted_and_keeps_cancelled_status():
     lid = db.create_listing(BROKER, status="submitted", parsed={"district": "Sơn Trà"})
     open_page = {"broker_id": BROKER, "client_id": None, "listing_ids": [lid]}
     assert share_db.create_share_booking_with_pending(
@@ -98,14 +98,13 @@ def test_share_route_cancelled_client_fails_as_one_unit_with_neutral_text():
     cid = db.create_client(BROKER, name="Lan", phone="0905123456", status="new")
     client_rules.cancel_client(BROKER, cid)
     token = db.create_share_page(BROKER, [lid], client_id=cid)
-    before = snapshot(("share_bookings", "viewings"))
     status, body = web_call("POST", f"/s/{token}/book", {
         "listing_id": lid, "name": "Lan", "phone": "0905123456"}, BROKER)
-    assert (status, body) == (400, {
-        "error": "booking_failed",
-        "error_vi": "Chưa đặt được lịch, anh/chị liên hệ trực tiếp môi giới giúp em nhé."})
-    assert snapshot(("share_bookings", "viewings")) == before
-    # RED under mutation: inserting share_bookings before pending validation leaves a booking row.
+    # Owner decision: public booking reopens the lead flow without reopening the client.
+    assert status == 200 and body.get("viewing_id")
+    assert db.get_client(cid)["status"] == "cancelled"
+    notices = [n for n in db.pop_unsent_notifications() if n["ntype"] == "booking_created"]
+    assert notices and notices[-1]["payload"].get("client_cancelled") is True
 
 
 def test_bot_client_filter_equals_web_list_statuses_without_legacy_viewing():
