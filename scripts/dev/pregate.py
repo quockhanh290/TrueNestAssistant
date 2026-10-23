@@ -17,6 +17,8 @@ import xml.etree.ElementTree as ET
 
 CHECKS = ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8")
 EXCLUDED = ("_*.md", "_norm/", "TASK.md", "SCRATCHPAD.md")
+_PREGATE_TEST_DIRS = set()
+_PREGATE_CLEAN_DIRS = set()
 
 
 class Proc:
@@ -193,6 +195,7 @@ def _env_for(temp_path):
 
 def _run_one_test(root, relative, extra=()):
     temp = Path(tempfile.mkdtemp(prefix="pregate-test-"))
+    _PREGATE_TEST_DIRS.add(temp)
     xml = temp / "results.xml"
     proc = _run([sys.executable, "-m", "pytest", "-q", "-rxX", relative, *extra,
                  f"--junitxml={xml}"], root, _env_for(temp))
@@ -200,6 +203,20 @@ def _run_one_test(root, relative, extra=()):
     if proc.returncode in (4, 5) or (sum(counts.values()) == 0):
         counts["error"] = max(1, counts["error"])
     return counts, proc, temp
+
+
+def cleanup_pregate_test_dirs():
+    for temp in list(_PREGATE_TEST_DIRS) + list(_PREGATE_CLEAN_DIRS):
+        def clear_readonly(func, path, _exc):
+            try:
+                os.chmod(path, 0o700)
+                func(path)
+            except OSError:
+                pass
+        shutil.rmtree(temp, onerror=clear_readonly, ignore_errors=True)
+        if not temp.exists():
+            _PREGATE_TEST_DIRS.discard(temp)
+            _PREGATE_CLEAN_DIRS.discard(temp)
 
 
 def _run_files(root, files, extra=()):
@@ -240,6 +257,7 @@ def check_c2(root, names, cached=None, base=None, run_cache=None):
 
 def _copy_at_base(root, base, overlay):
     destination = Path(tempfile.mkdtemp(prefix="pregate-clean-"))
+    _PREGATE_CLEAN_DIRS.add(destination)
     clone = destination / "repo"
     p = _run(["git", "clone", "--shared", "--no-checkout", str(root), str(clone)], root)
     if p.returncode:
@@ -272,8 +290,24 @@ def check_c3(root, base, names):
 
 
 def _xfail_hint(path):
-    text = path.read_text(encoding="utf-8", errors="replace")
-    return ("xfail" in text and ("pytest.mark.xfail" in text or "marks=pytest.mark.xfail" in text))
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), str(path))
+    except (OSError, SyntaxError):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        return "xfail" in text and ("pytest.mark.xfail" in text or "marks=pytest.mark.xfail" in text)
+    mark_names = {alias.asname or alias.name for node in tree.body
+                  if isinstance(node, ast.ImportFrom) and node.module == "pytest"
+                  for alias in node.names if alias.name == "mark"}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Attribute) or node.attr != "xfail":
+            continue
+        mark = node.value
+        if (isinstance(mark, ast.Attribute) and mark.attr == "mark"
+                and isinstance(mark.value, ast.Name) and mark.value.id == "pytest"):
+            return True
+        if isinstance(mark, ast.Name) and mark.id in mark_names:
+            return True
+    return False
 
 
 def check_c4(root, names, cached=None):
@@ -398,12 +432,66 @@ def _has_assert_call(node):
     return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and (node.func.attr.startswith("assert") or node.func.attr.startswith("expect"))
 
 
+def _function_assertion_graph(tree):
+    functions = {node.name: node for node in tree.body
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    methods = {node.name: node for cls in tree.body if isinstance(cls, ast.ClassDef)
+               for node in cls.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+    def direct_assertion(fn):
+        for node in ast.walk(fn):
+            if node is not fn and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            if isinstance(node, ast.Assert) or _has_assert_call(node):
+                return True
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"raises", "assertRaises"}:
+                return True
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id.startswith(("assert", "expect")):
+                return True
+            if isinstance(node, ast.With) and any(
+                    isinstance(item.context_expr, ast.Call)
+                    and ((isinstance(item.context_expr.func, ast.Attribute)
+                          and item.context_expr.func.attr in {"assertRaises", "raises"})
+                         or (isinstance(item.context_expr.func, ast.Name)
+                             and item.context_expr.func.id == "raises"))
+                    for item in node.items):
+                return True
+        return False
+
+    calls = {}
+    for name, fn in {**functions, **methods}.items():
+        called = set()
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in functions:
+                    called.add(node.func.id)
+                elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                    if node.func.value.id in {"self", "cls"} and node.func.attr in methods:
+                        called.add(node.func.attr)
+        calls[name] = called
+    direct = {name: direct_assertion(fn) for name, fn in {**functions, **methods}.items()}
+    memo = {}
+
+    def has_assertion(name, visiting=()):
+        if name in memo:
+            return memo[name]
+        if name in visiting:
+            return False
+        value = direct.get(name, False) or any(has_assertion(child, (*visiting, name))
+                                              for child in calls.get(name, ()))
+        memo[name] = value
+        return value
+
+    return functions, methods, has_assertion
+
+
 def _fake_asserts(path):
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), str(path))
     except (OSError, SyntaxError) as exc:
         return [f"{path}: syntax error: {exc}"]
     failures = []
+    functions, methods, helper_has_assertion = _function_assertion_graph(tree)
     for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")]:
         bindings = {}
         def bind(name, literal):
@@ -414,7 +502,7 @@ def _fake_asserts(path):
                 if isinstance(item, ast.Name):
                     bind(item.id, literal)
 
-        real = False
+        real = helper_has_assertion(fn.name)
         for arg in [*fn.args.posonlyargs, *fn.args.args, *fn.args.kwonlyargs]:
                 bind(arg.arg, False)
         if fn.args.vararg:
@@ -482,22 +570,26 @@ def _fake_asserts(path):
             for n in ast.walk(fn):
                 if getattr(n, "lineno", 0) >= loop.lineno:
                     continue
-                test = n.test if isinstance(n, (ast.Assert, ast.If)) else None
+                test = n.test if isinstance(n, ast.Assert) else None
                 if test is None and isinstance(n, ast.Call) and _has_assert_call(n):
                     test = n
                 if test is None:
                     continue
+                owner = None
+                if isinstance(loop.iter, ast.Name):
+                    owner = loop.iter.id
+                elif (isinstance(loop.iter, ast.Call) and isinstance(loop.iter.func, ast.Attribute)
+                      and isinstance(loop.iter.func.value, ast.Name)):
+                    owner = loop.iter.func.value.id
+                if owner is None:
+                    continue
+
                 def checks_iter(expr):
-                    if isinstance(expr, ast.Name) and expr.id == it:
+                    if isinstance(expr, ast.Name) and expr.id == owner:
                         return True
                     if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id == "len":
-                        return any(isinstance(arg, ast.Name) and arg.id == it for arg in expr.args)
-                    return any(
-                        isinstance(child, ast.Call) and isinstance(child.func, ast.Name)
-                        and child.func.id == "len"
-                        and any(isinstance(arg, ast.Name) and arg.id == it for arg in child.args)
-                        for child in ast.walk(expr)
-                    )
+                        return any(isinstance(arg, ast.Name) and arg.id == owner for arg in expr.args)
+                    return any(isinstance(child, ast.Name) and child.id == owner for child in ast.walk(expr))
                 if checks_iter(test):
                     guarded = True
             if not guarded:
@@ -538,7 +630,7 @@ def _safe(label, func):
         return None, time.monotonic() - started, exc
 
 
-def main(argv=None):
+def _main_impl(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser()
@@ -612,6 +704,13 @@ def main(argv=None):
             ok = c8.returncode == 0; failed |= not ok
             print(f"{'PASS' if ok else 'FAIL'} C8 separation exit={c8.returncode}: {c8.stdout.strip()} [{elapsed:.2f}s]" )
     return 1 if failed else 0
+
+
+def main(argv=None):
+    try:
+        return _main_impl(argv)
+    finally:
+        cleanup_pregate_test_dirs()
 
 
 if __name__ == "__main__":

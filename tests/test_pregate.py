@@ -11,6 +11,12 @@ pregate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(pregate)
 
 
+@pytest.fixture(autouse=True)
+def cleanup_pregate_temp_dirs():
+    yield
+    pregate.cleanup_pregate_test_dirs()
+
+
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -221,13 +227,13 @@ def test_main_c8_crash_is_reported_and_does_not_abort(monkeypatch, tmp_path, cap
     base = repo_with_base(tmp_path)
     write(tmp_path / "scripts/dev/sep_check.py", "print('ok')\n")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(pregate, "check_c1", lambda *args: ([], []))
-    monkeypatch.setattr(pregate, "check_c2", lambda *args: ([], {}, []))
-    monkeypatch.setattr(pregate, "check_c3", lambda *args: ([], {}, []))
-    monkeypatch.setattr(pregate, "check_c4", lambda *args, **kwargs: ([], {}))
-    monkeypatch.setattr(pregate, "check_c5", lambda *args: [])
-    monkeypatch.setattr(pregate, "check_c6", lambda *args: [])
-    monkeypatch.setattr(pregate, "check_c7", lambda *args: [])
+    monkeypatch.setattr(pregate, "check_c1", lambda root, base: ([], []))
+    monkeypatch.setattr(pregate, "check_c2", lambda root, names, cached=None, base=None, run_cache=None: ([], {}, []))
+    monkeypatch.setattr(pregate, "check_c3", lambda root, base, names: ([], {}, []))
+    monkeypatch.setattr(pregate, "check_c4", lambda root, names, cached=None: ([], {}))
+    monkeypatch.setattr(pregate, "check_c5", lambda root, base=None: [])
+    monkeypatch.setattr(pregate, "check_c6", lambda root, names: [])
+    monkeypatch.setattr(pregate, "check_c7", lambda claims_path, results: [])
     original_run = pregate._run
     def broken_run(cmd, cwd, env=None):
         if "sep_check.py" in " ".join(map(str, cmd)):
@@ -235,7 +241,8 @@ def test_main_c8_crash_is_reported_and_does_not_abort(monkeypatch, tmp_path, cap
         return original_run(cmd, cwd, env)
     monkeypatch.setattr(pregate, "_run", broken_run)
     assert pregate.main(["--base", base]) == 1
-    assert "FAIL C8: crashed" in capsys.readouterr().out
+    fails = [line for line in capsys.readouterr().out.splitlines() if line.startswith("FAIL")]
+    assert fails and all(line.startswith("FAIL C8: crashed") for line in fails)
 
 
 def test_child_env_preserves_playwright_browsers_path(tmp_path, monkeypatch):
