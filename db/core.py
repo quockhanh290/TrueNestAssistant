@@ -360,6 +360,7 @@ def init_db(path=None):
         _migrate_match_notifications(conn)
         _migrate_match_waitlist(conn)
         _migrate_broker_notify_prefs(conn)
+        _migrate_broker_post_settings(conn)
         _migrate_refresh_reputation(conn)
         _migrate_refresh_log(conn)
         _migrate_listing_reports(conn)
@@ -858,6 +859,11 @@ def _migrate_broker_notify_prefs(conn):
             conn.execute(
                 f"ALTER TABLE brokers ADD COLUMN {pref} INTEGER NOT NULL DEFAULT 1"
             )
+
+def _migrate_broker_post_settings(conn):
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
+    if "post_settings" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN post_settings TEXT NOT NULL DEFAULT '{}'" )
 
 
 def _migrate_broker_last_seen_at(conn):

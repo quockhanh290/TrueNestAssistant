@@ -1,0 +1,207 @@
+"""Pure REGEN-A post assembler and post-setting validation."""
+import datetime as _dt
+
+from listing_codes import label as code_label
+
+DEFAULT_POST_SETTINGS = {
+    "location_level": "full",
+    "show_deposit": True,
+    "show_costs": True,
+    "show_terms": True,
+    "show_phone": True,
+}
+LOCATION_LEVELS = ("district", "ward", "street", "full")
+SWITCH_KEYS = ("show_deposit", "show_costs", "show_terms", "show_phone")
+
+LANG_TABLES = {
+    "vi": {"property_type": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio"}, "furnishing": {"full": "nội thất đầy đủ", "basic": "nội thất cơ bản", "empty": "nội thất trống"}},
+    "en": {"property_type": {"apartment": "apartment", "house": "house", "villa": "villa", "room": "room", "studio": "studio"}, "furnishing": {"full": "Fully furnished", "basic": "Basic furnishing", "empty": "Unfurnished"}},
+    "ko": {"property_type": {"apartment": "아파트", "house": "주택", "villa": "빌라", "room": "방", "studio": "스튜디오"}, "furnishing": {"full": "풀옵션", "basic": "기본옵션", "empty": "옵션없음"}},
+    "zh": {"property_type": {"apartment": "公寓", "house": "别墅", "villa": "别墅", "room": "房间", "studio": "单间"}, "furnishing": {"full": "全配", "basic": "简配", "empty": "空房"}},
+    "ru": {"property_type": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия"}, "furnishing": {"full": "с мебелью", "basic": "частично", "empty": "без мебели"}},
+}
+# Compatibility aliases are references to the one table, never copies.
+PTYPE_VI = LANG_TABLES["vi"]["property_type"]
+PTYPE_EN = LANG_TABLES["en"]["property_type"]
+PTYPE_KO = LANG_TABLES["ko"]["property_type"]
+PTYPE_ZH = LANG_TABLES["zh"]["property_type"]
+PTYPE_RU = LANG_TABLES["ru"]["property_type"]
+FURN_VI = LANG_TABLES["vi"]["furnishing"]
+FURN_EN = LANG_TABLES["en"]["furnishing"]
+FURN_KO = LANG_TABLES["ko"]["furnishing"]
+FURN_ZH = LANG_TABLES["zh"]["furnishing"]
+FURN_RU = LANG_TABLES["ru"]["furnishing"]
+FRAME = {
+    "vi": {"rent": "Cho thuê", "price": "đ/tháng", "floor": "tầng", "amenities": "Tiện ích", "highlights": "Nổi bật", "costs": "Chi phí", "terms": "Điều kiện", "inbox": "💬 Inbox để biết thêm", "deposit": "cọc", "minimum": "thuê tối thiểu", "bedrooms": "PN", "bathrooms": "WC", "balcony": "ban công hướng", "management": "quản lý", "electricity": "điện", "water": "nước", "available": "vào ở từ"},
+    "en": {"rent": "", "price": " VND/month", "floor": "floor", "amenities": "Amenities", "highlights": "Highlights", "costs": "Costs", "terms": "Terms", "inbox": "💬 Message for details", "deposit": "-month deposit", "minimum": "minimum", "bedrooms": "BR", "bathrooms": "BA", "balcony": "balcony facing", "management": "management", "electricity": "electricity", "water": "water", "available": "available from"},
+    "ko": {"rent": "임대", "price": " VND/월", "floor": "층", "amenities": "시설", "highlights": "특징", "costs": "비용", "terms": "조건", "inbox": "💬 문의해주세요", "deposit": "개월 보증금", "minimum": "최소 임대", "bedrooms": "침실", "bathrooms": "욕실", "balcony": "발코니 방향", "management": "관리비", "electricity": "전기", "water": "수도", "available": "입주 가능일", "month": "개월", "monthly": " VND/월", "water_unit": " VND/인/월"},
+    "zh": {"rent": "出租", "price": " VND/月", "floor": "楼", "amenities": "设施", "highlights": "亮点", "costs": "费用", "terms": "条件", "inbox": "💬 请留言详询", "deposit": "个月押金", "minimum": "最低租期", "bedrooms": "卧室", "bathrooms": "浴室", "balcony": "阳台朝向", "management": "管理费", "electricity": "电费", "water": "水费", "available": "入住日期", "month": "个月", "monthly": " VND/月", "water_unit": " VND/人/月"},
+    "ru": {"rent": "Сдаётся", "price": " VND/мес", "floor": "этаж", "amenities": "Удобства", "highlights": "Особенности", "costs": "Расходы", "terms": "Условия", "inbox": "💬 Пишите для подробностей", "deposit": "-месячный залог", "minimum": "минимальный срок", "bedrooms": "спальня", "bathrooms": "ванная", "balcony": "балкон на", "management": "управление", "electricity": "электричество", "water": "вода", "available": "доступно с", "month": "мес.", "monthly": " VND/мес", "water_unit": " VND/чел./мес."},
+}
+
+
+class FieldError(ValueError):
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def validate_post_settings(values):
+    if not isinstance(values, dict) or not values:
+        raise FieldError("Cài đặt bài đăng phải là một đối tượng không rỗng.")
+    unknown = set(values) - {"location_level", *SWITCH_KEYS}
+    if unknown:
+        raise FieldError("Có cài đặt bài đăng không hợp lệ.")
+    if "location_level" in values and values["location_level"] not in LOCATION_LEVELS:
+        raise FieldError("Mức địa chỉ không hợp lệ.")
+    for key in SWITCH_KEYS:
+        if key in values and type(values[key]) is not bool:
+            raise FieldError("Công tắc bài đăng phải là đúng hoặc sai.")
+    return dict(values)
+
+
+def _fmt_money(value, lang):
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return ""
+    return f"{n:,}" if lang == "en" else f"{n:,}".replace(",", ".")
+
+
+def _months(value):
+    if value in (None, ""):
+        return ""
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return str(int(n)) if n.is_integer() else str(n)
+
+
+def _values(value):
+    if isinstance(value, list):
+        return [str(v) for v in value if v not in (None, "")]
+    return [str(value)] if value not in (None, "") else []
+
+
+def _translated(text, lang, translator):
+    if not text or lang == "vi":
+        return text
+    result = translator(text, lang) if translator else None
+    return result or text
+
+
+def build_post(listing_parsed, lang, settings=None, translator=None):
+    """Build exactly one post; no DB, Telegram, HTTP or DOM access."""
+    p = dict(listing_parsed or {})
+    s = dict(DEFAULT_POST_SETTINGS)
+    s.update(settings or {})
+    vi = lang == "vi"
+    frame = FRAME.get(lang, FRAME["vi"])
+    def lab(field, value):
+        if field == "foreigner_ok" and isinstance(value, bool):
+            value = "yes" if value else "no"
+        raw = str(value)
+        result = LANG_TABLES.get(lang, {}).get(field, {}).get(raw)
+        if result is None:
+            result = code_label(field, value, lang if lang in ("vi", "en") else "en")
+        return result.lower() if vi and result != raw else result
+
+    ptype = lab("property_type", p.get("property_type")) if p.get("property_type") else ""
+    if lang == "en" and ptype:
+        ptype = ptype[:1].upper() + ptype[1:]
+    br = p.get("bedrooms")
+    studio = br == 0 or br == 0.0 or p.get("property_type") == "studio"
+    br_vi = "studio" if studio else (f"{int(br)}PN" if br not in (None, "") else "")
+    br_en = "" if studio else (f"{int(br)}BR" if br not in (None, "") else "")
+    br_local = "" if studio else (f"{int(br)} {frame['bedrooms']}" if br not in (None, "") else "")
+    level = s["location_level"]
+    district, ward, street, building = (p.get(k) or "" for k in ("district", "ward", "street", "building_name"))
+    title_loc = {"district": [district], "ward": [ward, district],
+                 "street": [ward, district], "full": [building, ward, district]}[level]
+    address = {"district": [district], "ward": [ward, district],
+               "street": [street, ward, district], "full": [street, ward, district]}[level]
+    title_loc = ", ".join(x for x in title_loc if x)
+    address = ", ".join(x for x in address if x)
+    floor = p.get("floor_number")
+    if level == "full" and floor not in (None, "") and (isinstance(floor, (int, float)) and float(floor).is_integer() or (isinstance(floor, str) and floor.isdigit())):
+        address += f" · {frame['floor']} {int(floor)}"
+    if vi:
+        title = " ".join(x for x in ["🏠", frame["rent"], ptype,
+                                      "" if studio else br_vi] if x)
+    else:
+        title = " ".join(x for x in ["🏠", br_en if lang == "en" else ("" if studio else br_local),
+                                      ptype, "for Rent" if lang == "en" else frame["rent"]] if x)
+    if title_loc:
+        title += f" — {title_loc}"
+    lines = [title]
+    price = _fmt_money(p.get("price_vnd"), lang)
+    if price:
+        unit = frame["price"]
+        bits = [f"{price}{unit}"]
+        if s["show_deposit"] and p.get("deposit_months") not in (None, ""):
+            n = _months(p["deposit_months"])
+            bits.append(f"{frame['deposit']} {n} tháng" if vi else f"{n}{frame['deposit']}")
+        if s["show_deposit"] and p.get("min_lease_months") not in (None, ""):
+            n = _months(p["min_lease_months"])
+            bits.append(f"{frame['minimum']} {n} tháng" if vi else f"{frame['minimum']} {n} {frame.get('month', 'months')}")
+        if s["show_deposit"] or len(bits) == 1:
+            lines.append("💰 " + " · ".join(bits))
+    if address:
+        lines.append("📍 " + address)
+    specs = []
+    if br_vi if vi else br_en:
+        specs.append("🛏️ " + (br_vi if vi else br_local if lang != "en" else br_en))
+    if p.get("bathrooms") not in (None, ""):
+        specs.append(f"🛁 {int(p['bathrooms'])}{'WC' if vi else (' ' + frame['bathrooms'] if lang not in ('en',) else 'BA')}")
+    if p.get("area_m2") not in (None, ""):
+        specs.append(f"📐 {p['area_m2']:g}m²")
+    furn = lab("furnishing", p.get("furnishing")) if p.get("furnishing") else ""
+    if furn:
+        specs.append(furn)
+    if specs:
+        lines.append(" · ".join(specs))
+    views = [lab("view", x) for x in _values(p.get("view"))]
+    balcony = lab("balcony_direction", p.get("balcony_direction")) if p.get("balcony_direction") else ""
+    if views or balcony:
+        lines.append("🌅 " + ", ".join(views) + (f" · {frame['balcony']} {balcony}" if balcony else ""))
+    amenities = [lab("amenities", x) for x in (p.get("amenities") or [])
+                 if isinstance(x, str)]
+    if amenities:
+        lines.append(f"✨ {frame['amenities']}: " + ", ".join(amenities))
+    highlights = [str(x).strip() for x in _values(p.get("highlights"))]
+    if highlights:
+        # Highlights are separate structured fields; the translator receives
+        # each highlight, never the stored description source.
+        lines.append(f"⭐ {frame['highlights']}: " + ", ".join(_translated(x, lang, translator) for x in highlights))
+    desc = _translated(str(p.get("description") or "").strip(), lang, translator)
+    if desc:
+        lines.extend(["", desc, ""])
+    costs = []
+    if s["show_costs"]:
+        if p.get("management_fee") not in (None, ""):
+            costs.append(f"{frame['management']} {_fmt_money(p['management_fee'], lang)}{'đ/tháng' if vi else frame.get('monthly', ' VND/month')}")
+        if p.get("electricity_price") not in (None, ""):
+            costs.append(f"{frame['electricity']} {_fmt_money(p['electricity_price'], lang)}{'đ/kWh' if vi else ' VND/kWh'}")
+        if p.get("water_price") not in (None, ""):
+            costs.append(f"{frame['water']} {_fmt_money(p['water_price'], lang)}{'đ/người/tháng' if vi else frame.get('water_unit', ' VND/person/month')}")
+    if costs:
+        lines.append(f"💡 {frame['costs']}: " + " · ".join(costs))
+    terms = []
+    if s["show_terms"]:
+        if p.get("available_from"):
+            try: date = _dt.date.fromisoformat(str(p["available_from"]))
+            except ValueError: date = None
+            if date: terms.append(frame['available'] + " " + date.strftime("%d/%m/%Y"))
+        for field in ("lease_type", "pet_policy", "foreigner_ok", "ev_policy"):
+            if p.get(field) not in (None, ""):
+                terms.append(lab(field, p[field]))
+    if terms:
+        lines.append(f"📋 {frame['terms']}: " + " · ".join(terms))
+    phone = str(p.get("primary_phone") or "")
+    shown = f"{phone[:4]} {phone[4:7]} {phone[7:]}" if len(phone) == 10 else phone
+    if s["show_phone"] and shown:
+        lines.append(f"📞 {shown} (Zalo/Call)")
+    else:
+        lines.append(frame["inbox"])
+    return "\n".join(lines)

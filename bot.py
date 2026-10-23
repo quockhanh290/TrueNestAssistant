@@ -1016,6 +1016,10 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_write.on_write_new(update, ctx)
     elif data.startswith("writeview:"):
         await feat_write.on_write_view(update, ctx)
+    elif data == "postset:open":
+        await feat_write.on_post_settings(update, ctx, "main")
+    elif data.startswith("postset:sw:") or data.startswith("postset:lvl:") or data in ("postset:levels", "postset:main"):
+        await feat_write.on_post_settings(update, ctx)
     elif data.startswith("writecopy:"):
         await feat_write.on_write_copy(update, ctx)
     elif data.startswith("writeedit:"):

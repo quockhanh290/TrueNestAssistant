@@ -458,7 +458,9 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                             for lang in old_post:
                                 expected_old = (new_post[lang]
                                                 .replace(" (cọc 1.0 tháng)", "")
-                                                .replace("\n🐾 Hỏi chủ nhà", ""))
+                                                .replace("\n🐾 Hỏi chủ nhà", "")
+                                                .replace(" · cọc 1 tháng · thuê tối thiểu 1 tháng", "")
+                                                .replace("vào ở từ " + db.vntime.today().strftime("%d/%m/%Y") + " · ", ""))
                                 self.assertEqual(old_post[lang], expected_old, key)
                     elif table == "tg_listings" and key == "status":
                         # E2EFIX1 (owner decision 21/10): submitted becomes rented.

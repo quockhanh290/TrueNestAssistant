@@ -175,6 +175,8 @@ from .deals import (
     update_deal,
 )
 
+from .post_settings import get_post_settings, update_post_settings
+
 from .match import (
     BROADCAST_EXPIRE_DAYS,
     MATCH_REQUEST_STATUSES,

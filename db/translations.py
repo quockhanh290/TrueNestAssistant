@@ -54,6 +54,30 @@ def get_translation(listing_id, lang, path=None):
     return result
 
 
+def get_translation_readonly(listing_id, lang, path=None):
+    """Read a current stored translation without creating or changing tables."""
+    if lang not in LANGUAGES:
+        return None
+    from db.listings import get_listing
+    listing = get_listing(listing_id, path=path)
+    if not listing:
+        return None
+    source_hash = _hash(public_source_text(listing))
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute(
+                "SELECT * FROM listing_translations WHERE listing_id=? AND lang=?",
+                (listing_id, lang)).fetchone()
+    except Exception:
+        return None
+    if not row:
+        return None
+    result = dict(row)
+    result["stale"] = result["source_hash"] != source_hash
+    result["hand_edited"] = bool(result["hand_edited"])
+    return result
+
+
 def save_translation(listing_id, lang, source, text, path=None, hand_edited=False,
                      provider="unknown", failed_at=None):
     if lang not in LANGUAGES or not text or not text.strip():

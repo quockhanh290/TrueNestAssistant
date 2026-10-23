@@ -320,6 +320,7 @@
   App.route('/settings', 'Cài đặt', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Cài đặt', UI.sec('Cài đặt') + UI.rows([
       UI.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
+      UI.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
       UI.row({ to: '/profile/upgrade', icon: 'tag', label: 'Nâng cấp gói' })
     ]) + '<div data-admin></div>');
     var admin = ctx.el.querySelector('[data-admin]'), tiers = { free: 'Miễn phí', pro: 'Pro', max: 'Max' }, load;
@@ -367,6 +368,33 @@
             UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Free (test).' : 'Đã chuyển sang gói ' + (tiers[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
           }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
         });
+      });
+    });
+    return { buttons: function () { return {}; } };
+  });
+  App.route('/settings/post', 'Bài đăng hiện gì', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Bài đăng hiện gì', '<div data-post-settings style="padding-top:12px"></div>');
+    var body = ctx.el.querySelector('[data-post-settings]');
+    var levels = { district: 'Chỉ quận', ward: 'Quận + phường', street: 'Thêm tên đường', full: 'Đầy đủ' };
+    var switches = { show_deposit: 'Cọc và thuê tối thiểu', show_costs: 'Chi phí', show_terms: 'Điều kiện thuê', show_phone: 'Số điện thoại' };
+    function paint(s) {
+      var h = UI.sec('Địa chỉ') + UI.rows(Object.keys(levels).map(function (k) { return '<button type="button" class="tn-row" data-post-key="location_level" data-post-value="' + k + '">' + (s.location_level === k ? '✅ ' : '⚪ ') + levels[k] + '</button>'; }));
+      h += UI.sec('Hiển thị') + UI.rows(Object.keys(switches).map(function (k) { return '<button type="button" class="tn-row" data-post-key="' + k + '" data-post-value="' + (!s[k]) + '">' + (s[k] ? '✅ ' : '⬜ ') + switches[k] + '</button>'; }));
+      body.innerHTML = h;
+    }
+    UI.load(body, function () { return API.postSettings(); }, function (r) { paint(r.settings); return body.innerHTML; }, { what: 'cài đặt bài đăng', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: UI.blockError });
+    body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-post-key]'); if (!b) return;
+      var key = b.getAttribute('data-post-key'), value = b.getAttribute('data-post-value');
+      if (key !== 'location_level') value = value === 'true';
+      var patch = {}; patch[key] = value;
+      API.setPostSettings(patch).then(function (r) {
+        PF.haptic.success(); paint(r.settings);
+      }, function (err) {
+        PF.haptic.error();
+        UI.toast((err && err.data && err.data.error_vi) ||
+          (err && err.status === 401 ? 'Phiên đăng nhập đã hết hạn.' :
+           (err && err.message) || 'Không lưu được cài đặt.'));
       });
     });
     return { buttons: function () { return {}; } };

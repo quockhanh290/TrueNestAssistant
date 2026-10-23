@@ -227,6 +227,8 @@
     /** POST /api/post/<id>/generate { lang } -> { lang, text, langs }. Idempotency-Key bắt buộc; gọi lại trả bài đã có.
      *  Lỗi: 404 not_found, 400 bad_lang | generation_failed | tier_required (+ required_tier, feature); đều có error_vi. */
     generatePost: function (id, lang, key) { return request('POST', '/api/post/' + seg(id) + '/generate', null, { lang: lang || 'vi' }, { 'Idempotency-Key': key || newKey() }); },
+    postSettings: function () { return request('GET', '/api/post-settings'); },
+    setPostSettings: function (values) { return request('PUT', '/api/post-settings', null, values); },
     /** PUT /api/post/<id> { lang, text } -> { lang, langs }. Lỗi 400 empty | bad_lang | tier_required, 404; đều có error_vi. */
     savePost: function (id, lang, text) { return request('PUT', '/api/post/' + seg(id), null, { lang: lang, text: text }); },
 

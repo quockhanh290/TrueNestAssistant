@@ -15,6 +15,11 @@ import parser as listing_parser
 import translate
 from normalize import normalize_phone
 from listing_labels import amenities as display_amenities, fields as listing_labels
+from post_template import PTYPE_VI, PTYPE_EN, PTYPE_KO, PTYPE_ZH, PTYPE_RU, FURN_VI, FURN_EN, FURN_KO, FURN_ZH, FURN_RU
+from db.send_message import FURN_MAP as _SEND_FURN_MAP
+# The legacy writer and the client send message keep the short Vietnamese furnishing labels
+# (SENDLINK parity); the post template uses the owner's 23/10 phrases.
+FURN_VI = _SEND_FURN_MAP["vi"]
 
 from utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -35,34 +40,7 @@ log = logging.getLogger("linh")
 
 _write_post_pending = set()
 
-PTYPE_VI = {"apartment": "căn hộ", "house": "nhà", "villa": "villa",
-            "room": "phòng", "studio": "studio"}
-
-PTYPE_EN = {"apartment": "apartment", "house": "house", "villa": "villa",
-            "room": "room", "studio": "studio"}
-
-PTYPE_KO = {"apartment": "아파트", "house": "주택", "villa": "빌라",
-            "room": "방", "studio": "스튜디오"}
-
-PTYPE_ZH = {"apartment": "公寓", "house": "别墅", "villa": "别墅",
-            "room": "房间", "studio": "单间"}
-
-PTYPE_RU = {"apartment": "квартира", "house": "дом", "villa": "вилла",
-            "room": "комната", "studio": "студия"}
-
-FURN_VI = {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}
-
-FURN_EN = {"full": "Fully furnished", "basic": "Basic furnishing",
-           "empty": "Unfurnished"}
-
-FURN_KO = {"full": "풀옵션", "basic": "기본옵션", "empty": "옵션없음"}
-
-FURN_ZH = {"full": "全配", "basic": "简配", "empty": "空房"}
-
-FURN_RU = {"full": "с мебелью", "basic": "частично", "empty": "без мебели"}
-
-
-def generate_post(listing, lang="vi", use_translation=True):
+def _legacy_generate_post(listing, lang="vi", use_translation=True):
     """Build a Facebook-ready post from a listing dict.
 
     lang: 'vi' | 'en' | 'ko' | 'zh' | 'ru' | 'both' (vi+en) | 'all'.
@@ -369,6 +347,27 @@ def generate_post(listing, lang="vi", use_translation=True):
     return build_vi()
 
 
+def generate_post(listing, lang="vi", use_translation=True):
+    """Thin compatibility wrapper around the pure REGEN assembler."""
+    from post_template import build_post
+    if lang in ("all", "both"):
+        langs = ("vi", "en", "ko", "zh", "ru") if lang == "all" else ("vi", "en")
+        return "\n\n---\n\n".join(generate_post(listing, item, use_translation) for item in langs)
+    settings = (db.get_post_settings(listing.get("broker_id"))
+                if listing.get("broker_id") is not None else None)
+    def translator(text, target_lang):
+        if not use_translation:
+            return None
+        from db import translations
+        stored = translations.get_translation_readonly(listing.get("id"), target_lang)
+        if (stored and not stored.get("stale") and
+                text == translations.public_source_text(listing)):
+            return stored["text"]
+        return translate.translate(text, target_lang)
+    return build_post(listing.get("parsed") or {}, lang, settings,
+                      translator if use_translation else None)
+
+
 LANG_LABEL = {
     "vi": "🇻🇳 Việt",
     "en": "🇬🇧 Anh",
@@ -404,6 +403,48 @@ async def on_write_post_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 "Bài đăng tiếng Việt được tự tạo khi anh thêm căn mới "
                 "bằng 📝 Nhập căn cho thuê mới.")
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(kb))
+
+POSTSET_LEVEL_LABELS = {"district": "Chỉ quận", "ward": "Quận + phường", "street": "Thêm tên đường", "full": "Đầy đủ"}
+POSTSET_SWITCH_LABELS = {"show_deposit": "Cọc và thuê tối thiểu", "show_costs": "Chi phí", "show_terms": "Điều kiện thuê", "show_phone": "Số điện thoại"}
+
+async def on_post_settings(update, ctx, screen="main"):
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    data = q.data
+    try:
+        if data.startswith("postset:sw:"):
+            _, _, key, raw = data.split(":")
+            if key not in POSTSET_SWITCH_LABELS or raw not in ("0", "1"):
+                raise ValueError
+            db.update_post_settings(uid, {key: raw == "1"})
+        elif data.startswith("postset:lvl:"):
+            level = data.rsplit(":", 1)[1]
+            if level not in POSTSET_LEVEL_LABELS:
+                raise ValueError
+            db.update_post_settings(uid, {"location_level": level})
+    except (ValueError, KeyError):
+        await q.edit_message_text("Lựa chọn cài đặt không hợp lệ, tôi đã mở lại màn hình.")
+        data = "postset:main"
+    if data == "postset:levels":
+        screen = "levels"
+    elif data == "postset:main":
+        screen = "main"
+    settings = db.get_post_settings(uid)
+    rows = []
+    if screen == "levels":
+        for key, label in POSTSET_LEVEL_LABELS.items():
+            mark = "✅ " if settings["location_level"] == key else "⚪ "
+            rows.append([InlineKeyboardButton(mark + label, callback_data=f"postset:lvl:{key}")])
+        rows.append([InlineKeyboardButton("⬅️ Quay lại", callback_data="postset:main")])
+    else:
+        cur = POSTSET_LEVEL_LABELS[settings["location_level"]]
+        rows.append([InlineKeyboardButton("📍 Địa chỉ: " + cur + " ›", callback_data="postset:levels")])
+        for key, label in POSTSET_SWITCH_LABELS.items():
+            mark = "✅ " if settings[key] else "⬜ "
+            rows.append([InlineKeyboardButton(mark + label, callback_data=f"postset:sw:{key}:{0 if settings[key] else 1}")])
+        rows.append([InlineKeyboardButton("⬅️ Quay lại", callback_data="menu:back")])
+    await q.edit_message_text("Bài đăng hiện gì", reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -451,6 +492,7 @@ async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     kb.append([InlineKeyboardButton(
         "✏️ Sửa bài đăng",
         callback_data=f"writeedit:{listing_id}:{lang}")])
+    kb.append([InlineKeyboardButton("⚙️ Bài đăng hiện gì", callback_data="postset:open")])
     # only offer "add language" if some language is still missing
     missing = [lg for lg in LANG_ORDER if lg not in langs]
     if missing:

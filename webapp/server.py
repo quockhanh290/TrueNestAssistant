@@ -305,6 +305,10 @@ ROUTES = [
     Route("GET", "/api/post/{listing}",
           lambda r: api.get_post(r.broker, r.p["listing"],
                                  lang=r.q.get("lang", "vi"))),
+    Route("GET", "/api/post-settings",
+          lambda r: api.get_post_settings(r.broker)),
+    Route("PUT", "/api/post-settings",
+          lambda r: api.put_post_settings(r.broker, r.body)),
     Route("PUT", "/api/post/{listing}",
           lambda r: api.put_post(r.broker, r.p["listing"],
                                  r.body.get("lang", "vi"),
@@ -466,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError):
             raise BadRequest({"error": "bad_json"}) from None
         if not isinstance(data, dict):
-            raise BadRequest({"error": "body_must_be_object"})
+            raise BadRequest({"error": "body_must_be_object", "error_vi": "Nội dung gửi lên phải là một đối tượng."})
         return data
 
     def _upload_photo(self, query):

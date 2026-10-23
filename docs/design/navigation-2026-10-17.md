@@ -19,6 +19,7 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Quản lý khách | `/v2/clients` | `c` | Thêm khách, Lịch xem, Deal và hoa hồng, rồi danh sách khách |
 | Hồ sơ | `/v2/profile` | `p` | sửa hồ sơ, liên kết broker, công cụ, hướng dẫn; hồ sơ/gói/giới thiệu giữ ở đây |
 | Cài đặt | `/v2/settings` | `settings` | thông báo, nâng cấp gói và Quản trị/Gói test nếu là admin |
+| Bài đăng hiện gì | `/v2/settings/post` | `settings/post` | mức địa chỉ và bốn công tắc hiển thị; lưu ngay qua `/api/post-settings` |
 
 | Hành động thường dùng | Đường đi | Chạm |
 |---|---|---:|

@@ -632,6 +632,16 @@ def get_post(broker_id, listing_id, lang="vi"):
         return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
     return {"lang": lang, "text": result["text"], "langs": result["langs"]}, 200
 
+def get_post_settings(broker_id):
+    return {"settings": db.get_post_settings(broker_id)}, 200
+
+def put_post_settings(broker_id, values):
+    from post_template import FieldError
+    try:
+        return {"settings": db.update_post_settings(broker_id, values)}, 200
+    except FieldError as exc:
+        return {"error": "invalid_post_settings", "error_vi": exc.reason}, 400
+
 
 def put_post(broker_id, listing_id, lang, text):
     """PUT /api/post/<id> — {lang, text}"""
