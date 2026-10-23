@@ -91,6 +91,11 @@ def listings_to_refresh(broker_id, limit=10, *, now=None, path=None):
     return stale if limit is None else stale[:limit]
 
 
+def stale_listing_count(broker_id, *, now=None, path=None):
+    """Return the uncapped stale-listing count for every Today surface."""
+    return len(listings_to_refresh(broker_id, limit=None, now=now, path=path))
+
+
 def viewings_for_day(broker_id, day_start, day_end, *, path=None):
     """All of one broker's viewings in the Vietnam-day window, all statuses."""
     with closing(connect(path)) as conn:

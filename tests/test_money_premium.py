@@ -391,7 +391,7 @@ class TestTodayApi(PendingMixin, LinhFlowTest):
         done = db.create_client(uid, name="Xong", urgency="urgent")
         db.update_client(done, status="rented")
         conn = db.connect()
-        now = time.time()
+        now = vn_epoch(*NOW)
         conn.execute("UPDATE clients SET last_contact_at = ?, updated_at = ? WHERE id = ?",
                      (now - 4 * DAY, now, quiet))
         conn.execute("UPDATE clients SET last_contact_at = ?, updated_at = ? WHERE id = ?",
@@ -422,7 +422,7 @@ class TestTodayApi(PendingMixin, LinhFlowTest):
         # confirmation), not updated_at, which moves on any edit
         conn.execute("UPDATE tg_listings SET updated_at = ?, confirmed_at = ?"
                      " WHERE id = ?",
-                     (time.time() - 15 * DAY, time.time() - 15 * DAY, old))
+                     (vn_epoch(*NOW) - 15 * DAY, vn_epoch(*NOW) - 15 * DAY, old))
         conn.commit()
         conn.close()
         data = self.today(uid)

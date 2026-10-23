@@ -123,3 +123,37 @@ def test_today_http_uses_the_same_shared_rows(monkeypatch):
     assert len(body["viewings"]) == len(viewings) == 2
     assert body["stale_listings"]["count"] == len(listings) == 3
     assert recent not in {row["id"] for row in listings}
+
+
+def test_today_counts_agree_when_host_and_vietnam_dates_differ(monkeypatch):
+    """The web count must use the Vietnam clock, not the host wall clock."""
+    now = dt.datetime(2026, 10, 23, 8, 30, tzinfo=vntime.VN_TZ)
+    _now, recent = _setup(monkeypatch)
+    now_ts = vntime.to_ts(now)
+    old = now_ts - 15 * 86400
+    with sqlite3.connect(config.DB_PATH) as conn:
+        conn.execute(
+            "UPDATE tg_listings SET confirmed_at = NULL, updated_at = ?, created_at = ?",
+            (old, old),
+        )
+        conn.execute(
+            "UPDATE tg_listings SET confirmed_at = NULL, updated_at = ?, created_at = ? WHERE id = ?",
+            (now_ts - 14 * 86400 - 3600, now_ts - 14 * 86400 - 3600, recent),
+        )
+        conn.commit()
+    monkeypatch.setattr(vntime, "now", lambda: now)
+    _followups, _viewings, listings = _shared(now)
+    status, body = web_call("GET", "/api/today", None, BROKER)
+    assert status == 200, body
+    # webapp/api.py:get_today must use vntime.now(), not the host wall clock.
+    # webapp/api.py:1115 uses the shared stale_listing_count with now_vn.
+    assert body["stale_listings"]["count"] == today.stale_listing_count(
+        BROKER, now=now_ts) == len(listings)
+
+    # Mutation proof: treating Calgary 22/10 19:30 as Vietnam wall time makes
+    # the 10-day listing stale, so this assertion must fail without the fix.
+    host_wall_as_vietnam = dt.datetime(2026, 10, 22, 19, 30, tzinfo=vntime.VN_TZ)
+    monkeypatch.setattr(vntime, "now", lambda: host_wall_as_vietnam)
+    status, mutated = web_call("GET", "/api/today", None, BROKER)
+    # webapp/api.py:1061 obtains the Vietnam wall clock through vntime.now.
+    assert mutated["stale_listings"]["count"] != len(listings)

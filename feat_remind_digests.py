@@ -115,8 +115,8 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
             checklist_buttons.append(button)
 
     pronoun = get_pronoun(broker_id)
-    stale_count = len(today.listings_to_refresh(
-        broker_id, limit=None, now=vntime.to_ts(now)))
+    stale_count = today.stale_listing_count(
+        broker_id, now=vntime.to_ts(now))
     brief = remind_digests.build_morning_brief(
         pronoun, today_lines, sections, task_buttons,
         checklist_lines=checklist_lines,

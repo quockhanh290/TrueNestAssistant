@@ -7,6 +7,7 @@ import time
 import config
 import db
 import db.today as today
+from db import vntime
 from parity_helpers import web_call
 
 
@@ -155,6 +156,7 @@ def test_today_over_http_matches_shared_followups(monkeypatch):
     finally:
         conn.close()
     monkeypatch.setattr(today, "_now", lambda: reference)
+    monkeypatch.setattr(vntime, "now", lambda: vntime.from_ts(reference))
 
     status, body = web_call("GET", "/api/today", None, A)
     assert status == 200, body

@@ -14,6 +14,7 @@ import db.matching as matching  # noqa: E402
 import db.match as xmatch  # noqa: E402
 import db.gate as gate  # noqa: E402
 import db.today as today  # noqa: E402
+from db import vntime  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
 import config  # noqa: E402
@@ -1052,8 +1053,6 @@ def get_today(broker_id):
     with what those screens show.
     """
     import datetime as _dt
-    import time as _time
-    from db import vntime
     if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import api_clients_deals as api2
@@ -1098,9 +1097,9 @@ def get_today(broker_id):
         })
 
     # -- shared Today rules: urgent or quiet > 3 days since last contact
-    now = _time.time()
+    now = vntime.to_ts(now_vn)
     followups = []
-    for c in today.followup_clients_for(broker_id):
+    for c in today.followup_clients_for(broker_id, now=now):
         contact_at = c.get("last_contact_at") or c.get("created_at") or now
         followups.append({
             "id": c["id"],
@@ -1112,7 +1111,7 @@ def get_today(broker_id):
 
     # -- shared Today rule: published and unconfirmed for more than 14 days
     window = today.REFRESH_AFTER_DAYS
-    stale = len(today.listings_to_refresh(broker_id, limit=None))
+    stale = today.stale_listing_count(broker_id, now=vntime.to_ts(now_vn))
 
     # -- counts: same db calls (and limits) as the single APIs
     status_counts = db.listing_status_counts(broker_id)
