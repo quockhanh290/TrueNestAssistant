@@ -162,13 +162,16 @@ def _month_bounds(month=None):
 
 def month_summary(broker_id, month=None, path=None):
     """Commission and platform-fee totals for one Vietnam calendar month."""
+    from . import gate
+
     label, start, end = _month_bounds(month)
     deals = list_deals(broker_id, start, end, limit=10000, path=path)
     total = sum(int(deal.get("commission_vnd") or 0) for deal in deals)
     fee_paid = sum(_platform_fee_for(deal.get("commission_vnd") or 0)
-                   for deal in deals if deal.get("paid"))
+                   for deal in deals
+                   if deal.get("paid") and not gate.deal_fee_waived(deal, path=path))
     fee_owed = sum(_platform_fee_for(deal.get("commission_vnd") or 0)
-                   for deal in deals if not deal.get("paid"))
+                   for deal in deals if gate.fee_owed_for_deal(deal, path=path))
     return {"month": label, "start": start, "end": end,
             "total_commission_vnd": total, "fee_paid_vnd": fee_paid,
             "fee_owed_vnd": fee_owed, "count": len(deals), "deals": deals}
@@ -204,6 +207,8 @@ def list_deals(broker_id, start_ts=None, end_ts=None, limit=100, path=None):
 
 def deal_month_summaries(broker_id, start_ts, end_ts, path=None):
     """Paid and owed commission totals grouped by Vietnam calendar month."""
+    from . import gate
+
     first = vntime.from_ts(start_ts)
     last = vntime.from_ts(end_ts - 1)
     rows = []
@@ -214,8 +219,9 @@ def deal_month_summaries(broker_id, start_ts, end_ts, path=None):
         rows.append({"month": summary["month"],
                      "paid_count": sum(bool(d.get("paid")) for d in deals),
                      "paid_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals if d.get("paid")),
-                     "owed_count": sum(not bool(d.get("paid")) for d in deals),
-                     "owed_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals if not d.get("paid")),
+                     "owed_count": sum(gate.fee_owed_for_deal(d, path=path) for d in deals),
+                     "owed_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals
+                                                if gate.fee_owed_for_deal(d, path=path)),
                      "total_commission_vnd": summary["total_commission_vnd"],
                      "fee_paid_vnd": summary["fee_paid_vnd"],
                      "fee_owed_vnd": summary["fee_owed_vnd"]})
@@ -376,6 +382,8 @@ def unpaid_deals(broker_id, path=None):
     Only deals with a positive commission count — zero/None commissions
     are not debts.
     """
+    from . import gate
+
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT * FROM deals WHERE broker_id = ? AND paid = 0"
@@ -383,19 +391,13 @@ def unpaid_deals(broker_id, path=None):
             (broker_id,),
         ).fetchall()
         conn.close()
-        return [dict(r) for r in rows]
+        return [deal for deal in (dict(r) for r in rows)
+                if gate.fee_owed_for_deal(deal, path=path)]
 
 
 def has_unpaid_debt(broker_id, path=None):
     """True if the broker has any unpaid deal (công nợ)."""
-    with closing(connect(path)) as conn:
-        n = conn.execute(
-            "SELECT COUNT(*) c FROM deals WHERE broker_id = ? AND paid = 0"
-            " AND commission_vnd > 0",
-            (broker_id,),
-        ).fetchone()["c"]
-        conn.close()
-        return n > 0
+    return bool(unpaid_deals(broker_id, path=path))
 
 
 def mark_deal_paid(deal_id, path=None):

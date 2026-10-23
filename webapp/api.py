@@ -18,6 +18,7 @@ from db import vntime  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
 import config  # noqa: E402
+import feat_payment  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import write_core  # noqa: E402
 import photo_rules  # noqa: E402
@@ -1124,6 +1125,10 @@ def get_today(broker_id):
         "xbroker_pending": len(xmatch.list_requests_for(
             broker_id, limit=XBROKER_LIST_LIMIT)),
     }
+    month_summary = {k: summary[k] for k in ("month", "total_commission_vnd", "fee_paid_vnd", "fee_owed_vnd")}
+    if not feat_payment.fee_is_shown(broker_id):
+        month_summary["fee_paid_vnd"] = None
+        month_summary["fee_owed_vnd"] = None
     return {
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,
@@ -1132,5 +1137,5 @@ def get_today(broker_id):
         "stale_listings": {"count": stale, "window_days": window},
         "status_counts": status_counts,
         "counts": counts,
-        "month_summary": {k: summary[k] for k in ("month", "total_commission_vnd", "fee_paid_vnd", "fee_owed_vnd")},
+        "month_summary": month_summary,
     }, 200

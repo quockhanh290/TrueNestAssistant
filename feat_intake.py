@@ -1554,7 +1554,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # (albums go through the normal listing flow — a receipt is 1 photo).
     mg_id = msg.media_group_id
     if not mg_id and not ctx.user_data.get("receipt_pending") \
-            and db.has_unpaid_debt(uid):
+            and db.unpaid_deals(uid):
         import feat_payment  # lazy: avoid cycle
         await feat_payment.ask_is_receipt(update, ctx, uid, file_id)
         return

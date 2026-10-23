@@ -1,10 +1,27 @@
 """Shared entitlement and ownership gates for bot and web writers."""
 from __future__ import annotations
 
-from .brokers import tier_allows
+from contextlib import closing
+import json
+
+import config
+from .core import connect, _now
+from .brokers import TIER_ORDER, get_broker
 from .clients import get_client
 from .listings import get_listing
 from .ownership import owner_of
+
+
+def _ensure_pilot_read_schema(conn):
+    """Create pilot tables only on an explicit write/migration path."""
+    conn.execute("CREATE TABLE IF NOT EXISTS pilot_mode (id INTEGER PRIMARY KEY CHECK (id = 1), enabled INTEGER NOT NULL DEFAULT 0, changed_by INTEGER, changed_at REAL, round_no INTEGER NOT NULL DEFAULT 0)")
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(pilot_mode)").fetchall()}
+    if "round_no" not in cols:
+        conn.execute("ALTER TABLE pilot_mode ADD COLUMN round_no INTEGER NOT NULL DEFAULT 0")
+    conn.execute("CREATE TABLE IF NOT EXISTS pilot_mode_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, changed_by INTEGER NOT NULL, changed_at REAL NOT NULL, enabled INTEGER NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS pilot_round_usage (round_no INTEGER NOT NULL, broker_id INTEGER NOT NULL, used_at REAL NOT NULL, ended_at REAL, PRIMARY KEY (round_no, broker_id))")
+    conn.execute("CREATE TABLE IF NOT EXISTS pilot_fee_waivers (deal_id TEXT PRIMARY KEY, round_no INTEGER NOT NULL, waived_at REAL NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS outbox_notifications (id TEXT PRIMARY KEY, ntype TEXT NOT NULL, request_id TEXT, payload TEXT NOT NULL DEFAULT '{}', created_at REAL NOT NULL, sent_at REAL)")
 
 
 # Feature -> minimum tier required.
@@ -38,10 +55,166 @@ FEATURE_NAME_VI = {
 }
 
 
-def feature_refusal(broker_id, feature):
+def pilot_mode_status(path=None):
+    """Read the durable global trial switch; never cache it in process memory."""
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute("SELECT enabled, changed_by, changed_at, round_no FROM pilot_mode WHERE id = 1").fetchone()
+    except Exception:
+        return {"enabled": False, "changed_by": None, "changed_at": None, "round_no": 0}
+    return {"enabled": bool(row["enabled"]) if row else False,
+            "changed_by": row["changed_by"] if row else None,
+            "changed_at": row["changed_at"] if row else None,
+            "round_no": int(row["round_no"] or 0) if row else 0}
+
+
+def _current_round(path=None, conn=None):
+    if conn is not None:
+        row = conn.execute(
+            "SELECT COALESCE(MAX(round_no), 0) AS n FROM pilot_round_usage"
+        ).fetchone()
+        return int(row["n"] or 0)
+    with closing(connect(path)) as own_conn:
+        _ensure_pilot_read_schema(own_conn)
+        return _current_round(path=path, conn=own_conn)
+
+
+def real_tier(broker_id, path=None):
+    """Return the stored, expiry-aware tier without mutating the database."""
+    broker = get_broker(broker_id, path=path) or {}
+    real = broker.get("tier") or "free"
+    expires = broker.get("tier_expires_at")
+    if expires and expires < _now():
+        real = "free"
+    if real not in TIER_ORDER:
+        real = "free"
+    return real
+
+
+def effective_tier(broker_id, path=None):
+    """Return the stored tier plus the global pilot entitlement."""
+    try:
+        with closing(connect(path)) as conn:
+            broker = conn.execute("SELECT tier, tier_expires_at FROM brokers WHERE user_id = ?", (broker_id,)).fetchone()
+            try:
+                pilot = conn.execute("SELECT enabled FROM pilot_mode WHERE id = 1").fetchone()
+            except Exception:
+                pilot = None
+    except Exception:
+        broker = None
+        pilot = None
+    real = (broker["tier"] if broker and broker["tier"] in TIER_ORDER else "free")
+    if broker and broker["tier_expires_at"] and broker["tier_expires_at"] < _now():
+        real = "free"
+    if pilot and pilot["enabled"] and TIER_ORDER.get(real, 0) < TIER_ORDER["pro"]:
+        return "pro"
+    return real
+
+
+def tier_allows(broker_id, min_tier, path=None):
+    return TIER_ORDER.get(effective_tier(broker_id, path=path), 0) >= TIER_ORDER.get(min_tier, 99)
+
+
+def pilot_unlimited_trial(broker_id, feature, path=None):
+    """Pilot-only exception: Free gets unlimited cross-broker leads."""
+    return (feature == "xbroker_match" and pilot_mode_status(path)["enabled"]
+            and TIER_ORDER.get(real_tier(broker_id, path=path), 0) < TIER_ORDER["pro"])
+
+
+def note_bot_use(broker_id, path=None):
+    """Record one broker's bot use during the current pilot, idempotently."""
+    status = pilot_mode_status(path)
+    if not status["enabled"]:
+        return False
+    with closing(connect(path)) as conn:
+        _ensure_pilot_read_schema(conn)
+        conn.execute("INSERT OR IGNORE INTO pilot_round_usage (round_no, broker_id, used_at) VALUES (?, ?, ?)",
+                     (max(1, status["round_no"]), broker_id, _now()))
+        conn.commit()
+    return True
+
+
+def pilot_was_used(broker_id, path=None):
+    with closing(connect(path)) as conn:
+        try:
+            row = conn.execute("SELECT 1 FROM pilot_round_usage WHERE broker_id = ? AND ended_at IS NOT NULL",
+                               (broker_id,)).fetchone()
+        except Exception:
+            row = None
+    return bool(row)
+
+
+def mark_deal_fee_waived(deal_id, path=None):
+    """Persist the pilot fee decision on the deal itself."""
+    with closing(connect(path)) as conn:
+        _ensure_pilot_read_schema(conn)
+        row = conn.execute("SELECT round_no, enabled FROM pilot_mode WHERE id = 1").fetchone()
+        if row and row["enabled"]:
+            conn.execute("INSERT OR IGNORE INTO pilot_fee_waivers (deal_id, round_no, waived_at) VALUES (?, ?, ?)",
+                         (deal_id, max(1, int(row["round_no"] or 1)), _now()))
+        conn.commit()
+
+
+def deal_fee_waived(deal, path=None):
+    """Read the durable fee waiver; never infer it from current pilot state."""
+    if not deal:
+        return False
+    if deal.get("pilot_fee_waived"):
+        return True
+    try:
+        with closing(connect(path)) as conn:
+            return bool(conn.execute("SELECT 1 FROM pilot_fee_waivers WHERE deal_id = ?", (deal.get("id"),)).fetchone())
+    except Exception:
+        return False
+
+
+def fee_owed_for_deal(deal, path=None):
+    """Shared fee/debt predicate used by bot and web callers."""
+    return bool(deal and (deal.get("commission_vnd") or 0) > 0 and not deal_fee_waived(deal, path=path) and not deal.get("paid"))
+
+
+def set_pilot_mode(actor_id, enabled, path=None):
+    """The single admin-controlled switch used by bot and web."""
+    if not config.ADMIN_TELEGRAM_ID or actor_id != config.ADMIN_TELEGRAM_ID:
+        return {"kind": "not_admin", "text_vi": "Lệnh này chỉ dành cho admin ạ 😊"}
+    enabled = bool(enabled)
+    now = _now()
+    with closing(connect(path)) as conn:
+        _ensure_pilot_read_schema(conn)
+        old = conn.execute(
+            "SELECT enabled, round_no FROM pilot_mode WHERE id = 1"
+        ).fetchone()
+        old_enabled = bool(old["enabled"]) if old else False
+        current = _current_round(path, conn=conn)
+        old_round = int(old["round_no"] or 0) if old and "round_no" in old.keys() else current
+        round_no = old_round + 1 if enabled and not old_enabled else max(1, old_round)
+        conn.execute("INSERT INTO pilot_mode (id, enabled, changed_by, changed_at, round_no) VALUES (1, ?, ?, ?, ?) "
+                     "ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled, changed_by=excluded.changed_by, changed_at=excluded.changed_at, round_no=excluded.round_no",
+                     (1 if enabled else 0, actor_id, now, round_no))
+        conn.execute("INSERT INTO pilot_mode_audit (changed_by, changed_at, enabled) VALUES (?, ?, ?)",
+                     (actor_id, now, 1 if enabled else 0))
+        if old_enabled and not enabled:
+            rows = conn.execute("SELECT broker_id FROM pilot_round_usage WHERE round_no = ? AND ended_at IS NULL", (old_round,)).fetchall()
+            for row in rows:
+                broker_id = row["broker_id"]
+                nid = f"pilot-ended:{old_round}:{broker_id}"
+                conn.execute("INSERT OR IGNORE INTO outbox_notifications "
+                             "(id, ntype, request_id, payload, created_at) VALUES (?, ?, ?, ?, ?)",
+                             (nid, "pilot_ended", str(broker_id),
+                              json.dumps({"broker_id": broker_id}), now))
+                conn.execute("UPDATE pilot_round_usage SET ended_at = ? WHERE round_no = ? AND broker_id = ?",
+                             (now, old_round, broker_id))
+        conn.commit()
+    return {"kind": "ok", "enabled": enabled, "changed": old_enabled != enabled,
+            "changed_at": now}
+
+
+def feature_refusal(broker_id, feature, *, source=None, readonly=False):
     """Return the stable refusal payload, or ``None`` when feature is usable."""
     required_tier = FEATURE_TIER.get(feature, "max")
     if tier_allows(broker_id, required_tier):
+        return None
+    if readonly and feature in ("viewings", "commission") and pilot_was_used(broker_id):
         return None
     return {
         "kind": "tier_required",
@@ -51,9 +224,14 @@ def feature_refusal(broker_id, feature):
     }
 
 
-def requires_tier(broker_id, feature):
+def requires_tier(broker_id, feature, *, source=None, readonly=False):
     """Compatibility boolean used by existing bot handlers."""
-    return feature_refusal(broker_id, feature) is None
+    return feature_refusal(broker_id, feature, source=source, readonly=readonly) is None
+
+
+def requires_tier_readonly(broker_id, feature, *, source=None):
+    """Compatibility helper for locked handlers that keep the old signature."""
+    return requires_tier(broker_id, feature, source=source, readonly=True)
 
 
 def premium_gate_text(feature, pn, tier_labels, tier_prices):

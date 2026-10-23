@@ -79,7 +79,7 @@ async def cmd_commission(update, ctx):
     q = update.callback_query
     if q is not None:
         await q.answer()
-    if not feat_premium.requires_tier(uid, "commission"):
+    if not feat_premium.requires_tier_readonly(uid, "commission"):
         if q is not None:
             await feat_premium.send_gate(q, "commission", uid, edit=True)
         else:
@@ -110,10 +110,10 @@ async def cms_more(update, ctx):
 async def cms_nav(update, ctx):
     q = update.callback_query
     await q.answer()
-    import db.gate as gate
-    if gate.feature_refusal(update.effective_user.id, "commission"):
-        import feat_premium
-        await feat_premium.send_gate(q, "commission", update.effective_user.id, edit=True)
+    import feat_premium
+    uid = update.effective_user.id
+    if not feat_premium.requires_tier_readonly(uid, "commission"):
+        await feat_premium.send_gate(q, "commission", uid, edit=True)
         return
     rest = q.data[len("cms:"):]
     if rest.startswith("page:"):
@@ -169,9 +169,12 @@ async def deal_edit_card(update, ctx):
         await _edit_or_reply(q, _deal_refusal(preview["kind"]), menu_button_keyboard())
         return
     deal = preview["deal"]
+    import feat_payment
+    fee_line = (f"Phí sàn: {fmt_price(feat_payment.platform_fee_for(deal.get('commission_vnd')))}\n"
+                if feat_payment.fee_is_shown_for_deal(deal) else "")
     text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(uid, deal)}\n"
             f"Hoa hồng: {fmt_price(deal.get('commission_vnd'))}\n"
-            f"Phí sàn: {fmt_price(__import__('feat_payment').platform_fee_for(deal.get('commission_vnd')))}\n"
+            f"{fee_line}"
             f"Ngày chốt: {vntime.fmt(deal['closed_at'])}\n"
             f"Ghi chú: {client_html(deal.get('notes') or '—')}")
     amount_code, amount_label = _EDIT_FIELDS["commission_vnd"]
@@ -222,9 +225,10 @@ async def _handle_edit_deal(update, ctx, state, text):
     ctx.user_data["editing_deal"] = {"deal_id": deal["id"], "field": field, "value": value}
     if field == "commission_vnd":
         import feat_payment
-        body = (f"Hoa hồng: {fmt_price(deal['commission_vnd'])} → {fmt_price(value)}\n"
-                f"Phí sàn: {fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))} → "
-                f"{fmt_price(feat_payment.platform_fee_for(value))}")
+        body = (f"Hoa hồng: {fmt_price(deal['commission_vnd'])} → {fmt_price(value)}")
+        if feat_payment.fee_is_shown_for_deal(deal):
+            body += (f"\nPhí sàn: {fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))} → "
+                     f"{fmt_price(feat_payment.platform_fee_for(value))}")
     elif field == "closed_at":
         body = f"Ngày chốt: {vntime.fmt(deal['closed_at'])} → {vntime.fmt(value)}"
     else:
@@ -278,9 +282,11 @@ async def deal_delete_ask(update, ctx):
         return
     deal = result["deal"]
     import feat_payment
+    fee_text = (f"\nPhí sàn {fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))}"
+                " sẽ không còn phải trả, admin sẽ được báo."
+                if feat_payment.fee_is_shown_for_deal(deal) else "")
     await _edit_or_reply(q, f"Xoá deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
-                          f"hoa hồng {fmt_price(deal['commission_vnd'])}?\nPhí sàn "
-                          f"{fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))} sẽ không còn phải trả, admin sẽ được báo.",
+                          f"hoa hồng {fmt_price(deal['commission_vnd'])}?{fee_text}",
                           InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xoá", callback_data=f"deal:delok:{deal_id}"),
                                                  InlineKeyboardButton("❌ Giữ lại", callback_data=f"deal:ed:{deal_id}")]]), True)
 
@@ -576,8 +582,11 @@ async def _handle_add_deal(update, ctx, ad, text):
         reply_markup=menu_button_keyboard())
     # Ask for the platform fee transfer + receipt photo.
     import feat_payment  # lazy: avoid cycle
-    deal = result.get("deal")
-    if deal:
+    deal_id = result.get("deal_id")
+    if db.gate.pilot_mode_status().get("enabled"):
+        db.gate.mark_deal_fee_waived(deal_id)
+    deal = db.get_deal(deal_id) or result.get("deal")
+    if deal and feat_payment.fee_is_shown_for_deal(deal):
         await update.message.reply_text(
             feat_payment.payment_instructions_text(deal),
             parse_mode="HTML")
@@ -693,12 +702,15 @@ async def deal_skip_auto(update, ctx):
 
 
 async def _send_commission(msg_or_q, uid, yyyymm, edit, page=0):
+    import feat_payment
     summary = deal_rules.month_summary(uid, f"{yyyymm[:4]}-{yyyymm[4:]}")
     deals = summary.get("deals") or []
     visible = deals[page * 4:(page + 1) * 4]
     lines = [f"<b>THÁNG {yyyymm[4:]}/{yyyymm[:4]} — Hoa hồng ({len(deals)}):</b>",
              f"Tổng hoa hồng: {_fmt_money_full(summary.get('total_commission_vnd', 0))}",
              f"Phí sàn đã trả: {_fmt_money_full(summary.get('fee_paid_vnd', 0))} / còn nợ: {_fmt_money_full(summary.get('fee_owed_vnd', 0))}"]
+    if not feat_payment.fee_is_shown(uid):
+        lines.pop()
     rows = []
     for i, d in enumerate(visible, page * 4 + 1):
         lines.append(f"{i}. {_deal_line(uid, d)}")

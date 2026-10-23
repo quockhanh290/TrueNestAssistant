@@ -40,11 +40,9 @@ def parse_text_api(kind, text):
 
 def premium_status_api(broker_id):
     """R14, deliberately avoiding get_tier's expiry downgrade write."""
+    tier = db.gate.effective_tier(broker_id)
     b = db.get_broker(broker_id) or {}
-    tier = b.get("tier") or "free"
     expires = b.get("tier_expires_at")
-    if tier not in db.TIER_ORDER or (expires and expires < time.time()):
-        tier = "free"
     pending = db.get_pending_premium_request(broker_id)
     trials = {}
     for feature, limit in db.TRIAL_LIMITS.items():
@@ -529,7 +527,7 @@ def list_viewings_api(broker_id, scope="upcoming"):
     also carries the awaiting-feedback list the bot shows on /viewings."""
     if scope not in ("upcoming", "past", "all"):
         return {"error": "bad_scope", "field": "scope"}, 400
-    refusal = gate.feature_refusal(broker_id, "viewings")
+    refusal = gate.feature_refusal(broker_id, "viewings", source="web", readonly=True)
     if refusal:
         return {"error": refusal["kind"], "error_vi": refusal["text_vi"],
                 "feature": refusal["feature"], "required_tier": refusal["required_tier"]}, 403
@@ -608,7 +606,8 @@ def list_deals_api(broker_id, month=None, months=None):
 
     month: "YYYY-MM" or None for current month.
     """
-    refusal = gate.feature_refusal(broker_id, "commission")
+    import feat_payment
+    refusal = gate.feature_refusal(broker_id, "commission", readonly=True)
     if refusal:
         return {"error": refusal["kind"], "error_vi": refusal["text_vi"],
                 "feature": refusal["feature"], "required_tier": refusal["required_tier"]}, 403
@@ -651,6 +650,10 @@ def list_deals_api(broker_id, month=None, months=None):
                                          "total_commission_vnd": 0,
                                          "fee_paid_vnd": 0,
                                          "fee_owed_vnd": 0}))
+        if not feat_payment.fee_is_shown(broker_id):
+            for row in result:
+                row["fee_paid_vnd"] = None
+                row["fee_owed_vnd"] = None
         return {"by_month": result}, 200
 
     try:
@@ -676,19 +679,31 @@ def list_deals_api(broker_id, month=None, months=None):
             "can_edit": not paid and d.get("bill_sent_at") is None,
             "bill_pending": d.get("bill_sent_at") is not None,
         }
+        if not feat_payment.fee_is_shown_for_deal(d):
+            item["fee_paid"] = None
+            item["platform_fee_vnd"] = None
         item["listing_title"] = deal_rules.deal_listing_label(broker_id, d) or None
         if paid:
             closed.append(item)
         else:
             negotiating.append(item)
-    return {
+    output = {
         "month_total": summary["total_commission_vnd"],
         "fee_paid_vnd": summary["fee_paid_vnd"],
         "fee_owed_vnd": summary["fee_owed_vnd"],
         "month": summary["month"],
         "closed": closed,
         "negotiating": negotiating,
-    }, 200
+    }
+    if not feat_payment.fee_is_shown(broker_id):
+        output["fee_paid_vnd"] = None
+        output["fee_owed_vnd"] = None
+    else:
+        output["fee_paid_vnd"] = sum(feat_payment.platform_fee_for(d.get("commission_vnd"))
+                                      for d in deals if d.get("paid") and feat_payment.fee_is_shown_for_deal(d))
+        output["fee_owed_vnd"] = sum(feat_payment.platform_fee_for(d.get("commission_vnd"))
+                                      for d in deals if not d.get("paid") and feat_payment.fee_is_shown_for_deal(d))
+    return output, 200
 
 
 def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
@@ -745,13 +760,18 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
         return {"error": "duplicate_deal", "existing_id": db.recent_duplicate_deal_id(
             broker_id, data.get("client_id"), data.get("listing_id"))}, 409
     deal = result["deal"]
-    db.queue_notification("deal_fee_instructions", payload={"broker_id": broker_id, "deal_id": result["deal_id"]})
     import feat_payment
+    if gate.pilot_mode_status().get("enabled"):
+        gate.mark_deal_fee_waived(result["deal_id"])
+        deal = db.get_deal(result["deal_id"]) or deal
+    show_fee = feat_payment.fee_is_shown(broker_id)
+    if show_fee:
+        db.queue_notification("deal_fee_instructions", payload={"broker_id": broker_id, "deal_id": result["deal_id"]})
     fee = feat_payment.platform_fee_for(deal.get("commission_vnd"))
     return {"id": result["deal_id"], "commission_vnd": deal.get("commission_vnd"),
-            "fee": {"platform_fee_vnd": fee, "paid": False,
+            "fee": ({"platform_fee_vnd": fee, "paid": False,
                     "bank": config.PAYMENT_BANK, "momo": config.PAYMENT_MOMO,
-                    "transfer_note": result["deal_id"][-6:]},
+                    "transfer_note": result["deal_id"][-6:]} if show_fee else None),
             "client_status": "rented" if data.get("client_id") else None}, route_status
 
 
@@ -759,9 +779,11 @@ def _deal_write_item(deal, changed):
     import feat_payment
     paid = bool(deal.get("paid"))
     return {"id": deal["id"], "commission_vnd": deal.get("commission_vnd"),
-            "platform_fee_vnd": feat_payment.platform_fee_for(deal.get("commission_vnd")),
+            "platform_fee_vnd": (feat_payment.platform_fee_for(deal.get("commission_vnd"))
+                                  if feat_payment.fee_is_shown_for_deal(deal) else None),
             "closed_at": deal.get("closed_at"), "notes": deal.get("notes") or "",
-            "fee_paid": paid, "changed": changed,
+            "fee_paid": paid if feat_payment.fee_is_shown_for_deal(deal) else None,
+            "changed": changed,
             "can_edit": not paid and deal.get("bill_sent_at") is None,
             "bill_pending": deal.get("bill_sent_at") is not None}
 
@@ -855,8 +877,7 @@ def get_profile_api(broker_id):
         "zalo": b.get("zalo") or "",
         "facebook": b.get("facebook") or "",
         "pronoun": b.get("pronoun") or "anh",
-        "tier": ("free" if (b.get("tier_expires_at") and b["tier_expires_at"] < time.time())
-                 else (b.get("tier") if b.get("tier") in db.TIER_ORDER else "free")),
+        "tier": db.gate.effective_tier(broker_id),
         "tier_expires_at": b.get("tier_expires_at"),
         "score": score.get("score"),
         "completeness": score.get("completeness"),
@@ -866,6 +887,7 @@ def get_profile_api(broker_id):
         "false_refresh_reports": score.get("false_refresh_reports") or 0,
         "is_admin": bool(config.ADMIN_TELEGRAM_ID and
                          broker_id == config.ADMIN_TELEGRAM_ID),
+        "pilot_mode_enabled": gate.pilot_mode_status().get("enabled", False),
         "stats": stats,
     }, 200
 
@@ -877,6 +899,16 @@ def set_test_tier_api(broker_id, tier):
         return {"error": result["kind"], "error_vi": result["text_vi"]}, 403
     if result["kind"] != "ok":
         return {"error": result["kind"], "error_vi": result["text_vi"]}, 400
+    return result, 200
+
+
+def set_pilot_mode_api(broker_id, enabled):
+    """PUT /api/admin/pilot-mode -- the same switch as /pilotmode."""
+    if not isinstance(enabled, bool):
+        return {"error": "bad_enabled", "error_vi": "Trạng thái phải là true hoặc false."}, 400
+    result = gate.set_pilot_mode(broker_id, enabled)
+    if result["kind"] != "ok":
+        return {"error": result["kind"], "error_vi": result["text_vi"]}, 403
     return result, 200
 
 

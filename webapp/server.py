@@ -395,6 +395,8 @@ ROUTES = [
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
     Route("PUT", "/api/admin/test-tier", lambda r: api2.set_test_tier_api(
           r.broker, r.body.get("tier"))),
+    Route("PUT", "/api/admin/pilot-mode", lambda r: api2.set_pilot_mode_api(
+          r.broker, r.body.get("enabled"))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
     Route("GET", "/api/templates", lambda r: api_templates.list_templates_api(
           r.broker, r.q.get("client_id"), r.q.get("listing_id"))),
@@ -523,6 +525,11 @@ class Handler(BaseHTTPRequestHandler):
         init_data = self.headers.get("X-Telegram-Init-Data", "")
         user = validate_init_data(init_data, BOT_TOKEN)
         if user:
+            try:
+                db.gate.note_bot_use(user["id"])
+            except Exception:
+                logging.getLogger("webapp.auth").warning(
+                    "pilot usage marker failed", exc_info=True)
             return user["id"]
         return None
 

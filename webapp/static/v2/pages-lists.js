@@ -422,18 +422,19 @@
     UI.load(list, function () { return API.deals(); }, function (data) {
       var closed = data.closed || [], pending = data.negotiating || [];
       var m = String(data.month || '').split('-');
+      var showFee = data.fee_paid_vnd !== null && data.fee_owed_vnd !== null;
       // Số lớn = tổng hoa hồng MỌI deal trong tháng (month_total của máy chủ, giống bot). paid = đã trả phí sàn cho TrueNest (admin duyệt biên lai).
       var label = 'Tổng hoa hồng mọi deal · ' + (m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này');
       /* Nút chỉ hiện khi dữ liệu đã tải được (nằm trong render): gói bị khoá Pro, lỗi mạng, hết phiên đều không có nút. */
       var h = '<p style="margin:0 0 16px"><a class="tn-btn tn-btn--soft" href="/v2/deals/new" data-go="/deals/new">' + I.plus(16) + 'Ghi nhận hoa hồng</a></p>' +
         '<div class="tn-card tn-sum">' + UI.tile('card', 'green', 40, 22) + '<div><div class="tn-hint">' + esc(label) + '</div><div class="tn-num tn-sum__v">' + UI.fmtMoney(data.month_total) + '</div></div></div>';
       if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
-      h += '<div class="tn-tiles tn-tiles--2" style="margin-top:8px">' +
+      if (showFee) h += '<div class="tn-tiles tn-tiles--2" style="margin-top:8px">' +
         UI.statTile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: UI.fmtMoney(data.fee_paid_vnd), hint: closed.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
         UI.statTile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: pending.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(pending)) }) + '</div>';
       h += UI.sec('6 tháng gần nhất', '<span class="tn-sec__n">triệu đồng</span>') + '<div data-chart>' + UI.skWrap(UI.skCard(60)) + '</div>';
-      if (closed.length) h += UI.sec('Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + UI.rows(closed.map(dealRow));
-      if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + UI.rows(pending.map(dealRow));
+      if (closed.length) h += UI.sec(showFee ? 'Đã trả phí sàn' : 'Đã chốt', '<span class="tn-sec__n">' + closed.length + '</span>') + UI.rows(closed.map(dealRow));
+      if (pending.length) h += UI.sec(showFee ? 'Còn nợ phí sàn' : 'Đang xử lý', '<span class="tn-sec__n">' + pending.length + '</span>') + UI.rows(pending.map(dealRow));
       return h;
     }, {
       what: 'hoa hồng', skeleton: UI.skWrap(UI.skCard(40) + gap(UI.skTiles(2)) + gap(UI.skRows(4, 'av'))),

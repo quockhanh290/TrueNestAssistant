@@ -37,7 +37,51 @@ FEATURE_NAME_VI = gate.FEATURE_NAME_VI
 
 def requires_tier(uid, feature):
     """True if the broker's tier unlocks this feature."""
-    return gate.requires_tier(uid, feature)
+    return gate.requires_tier(uid, feature, source="bot")
+
+
+def requires_tier_readonly(uid, feature):
+    # Keep the legacy two-argument requires_tier seam patchable for existing
+    # bot tests while granting the durable post-pilot read exception here.
+    if gate.pilot_was_used(uid) and feature in ("viewings", "commission"):
+        return True
+    return requires_tier(uid, feature)
+
+
+def _pilot_text(enabled):
+    return "Đã bật chế độ dùng thử: mọi broker được dùng tính năng Pro." if enabled else "Đã tắt chế độ dùng thử. Các broker trở về đúng gói thật."
+
+
+def _pilot_keyboard():
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton("Bật chế độ dùng thử", callback_data="pilotmode:on"),
+        InlineKeyboardButton("Tắt chế độ dùng thử", callback_data="pilotmode:off"),
+    ]])
+
+
+async def cmd_pilot_mode(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Admin-only /pilotmode [on|off], backed by the shared DB switch."""
+    uid = update.effective_user.id
+    args = getattr(ctx, "args", None) or []
+    if args and args[0].lower() in ("on", "off"):
+        result = gate.set_pilot_mode(uid, args[0].lower() == "on")
+        await update.message.reply_text(result.get("text_vi") or _pilot_text(result["enabled"]))
+        return
+    if not config.ADMIN_TELEGRAM_ID or uid != config.ADMIN_TELEGRAM_ID:
+        await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
+        return
+    await update.message.reply_text(
+        "Chế độ dùng thử đang " + ("bật." if gate.pilot_mode_status()["enabled"] else "tắt.") +
+        " Chọn trạng thái:", reply_markup=_pilot_keyboard())
+
+
+async def pilot_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    value = (q.data or "").rsplit(":", 1)[-1].lower()
+    result = gate.set_pilot_mode(q.from_user.id, value == "on")
+    await q.edit_message_text(result.get("text_vi") or _pilot_text(result["enabled"]),
+                              reply_markup=_pilot_keyboard() if result["kind"] == "ok" else None)
 
 
 def premium_gate_text(feature, pn="anh"):
@@ -63,7 +107,7 @@ async def send_gate(update_or_q, feature, uid, edit=False):
 
 
 def _plans_text(uid, pn):
-    tier = db.get_tier(uid)
+    tier = gate.effective_tier(uid)
     lines = ["💎 <b>NÂNG CẤP PREMIUM</b>\n"]
     cards = brokers.plan_cards()
     for card in cards:
@@ -76,7 +120,7 @@ def _plans_text(uid, pn):
 
 
 def _plans_kb(uid):
-    tier = db.get_tier(uid)
+    tier = gate.effective_tier(uid)
     kb = []
     if tier == "free":
         kb.append([InlineKeyboardButton(f"💎 Đăng ký Pro ({TIER_PRICE_K['pro']})",
@@ -291,7 +335,7 @@ async def cmd_test_tier(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         result = brokers.set_test_tier(uid, "free")
         await update.message.reply_text(result["text_vi"])
         return
-    current = db.get_tier(uid)
+    current = gate.effective_tier(uid)
     pn = get_pronoun(uid)
     await update.message.reply_text(
         f"{pn.capitalize()} đang dùng gói {current.capitalize()} (test). Chọn gói muốn thử:",

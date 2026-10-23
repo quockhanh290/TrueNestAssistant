@@ -84,6 +84,9 @@ async def record_last_seen(update, context):
         user = update.effective_user
         if not user:
             return
+        if (not user.is_bot
+                and getattr(update.effective_chat, "type", None) == "private"):
+            db.gate.note_bot_use(user.id)
         now = vntime.now()
         now_ts = vntime.to_ts(now)
         if now_ts - _last_seen_writes.get(user.id, 0) < 600:
@@ -1088,8 +1091,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_intake.guided_no_photos(update, ctx)
     elif data == "menu:viewings":
         async def _viewings_flow():
-            if not feat_premium.requires_tier(update.callback_query.from_user.id,
-                                              "viewings"):
+            if not feat_premium.requires_tier_readonly(
+                    update.callback_query.from_user.id, "viewings"):
                 await update.callback_query.answer()
                 await feat_premium.send_gate(update.callback_query, "viewings",
                                              update.callback_query.from_user.id,
@@ -1523,6 +1526,9 @@ def main():
     app.add_handler(CommandHandler("testtier", feat_premium.cmd_test_tier))
     app.add_handler(CallbackQueryHandler(feat_premium.test_tier_cb,
                                          pattern=r"^testtier:"))
+    app.add_handler(CommandHandler("pilotmode", feat_premium.cmd_pilot_mode))
+    app.add_handler(CallbackQueryHandler(feat_premium.pilot_mode_cb,
+                                         pattern=r"^pilotmode:"))
     app.add_handler(CommandHandler("matchstats", feat_match.cmd_matchstats))
     app.add_handler(CommandHandler("metrics", feat_metrics.cmd_metrics))
     app.add_handler(CommandHandler("deallog", feat_metrics.cmd_deallog))

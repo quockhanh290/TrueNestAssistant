@@ -69,7 +69,7 @@ def listing_create_gate(broker_id, *, source):
     blocked, text = db.is_muted_or_banned(broker_id)
     if blocked:
         return {"kind": "banned", "limit": 0, "text_vi": text}
-    tier = db.get_tier(broker_id)
+    tier = db.gate.effective_tier(broker_id)
     limit = config.RATE_LIMITS_PER_HOUR.get(tier, config.RATE_LIMITS_PER_HOUR["free"])
     if db.count_recent_listings(broker_id, hours=1) >= limit:
         return {"kind": "rate_limited", "limit": limit,

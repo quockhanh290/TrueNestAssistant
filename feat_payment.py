@@ -78,8 +78,29 @@ def platform_fee_for(commission_vnd):
     return round(commission_vnd * config.PLATFORM_FEE_RATE)
 
 
+def fee_is_shown(broker_id):
+    """Shared presentation gate; the stored commission is never changed."""
+    return not db.gate.pilot_mode_status().get("enabled", False)
+
+
+def fee_is_shown_for_deal(deal):
+    """Fee visibility for one deal, including permanent pilot waivers."""
+    return not db.gate.deal_fee_waived(deal) and fee_is_shown((deal or {}).get("broker_id"))
+
+
+def pilot_ended_text(plan):
+    """Return the side-effect-free end-of-pilot message for a real plan."""
+    return (f"Chế độ dùng thử đã kết thúc, anh/chị nhé. Anh/chị đang dùng gói {plan}. "
+            "Các deal anh/chị ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
+            "em không tính phí cho các deal đó.")
+
+
 def payment_instructions_text(deal):
     """Bank details + amount message sent right after a deal is recorded."""
+    if db.gate.deal_fee_waived(deal):
+        return "Đã ghi nhận deal. Deal trong chế độ dùng thử được miễn phí sàn ạ."
+    if not fee_is_shown_for_deal(deal):
+        return "Đã ghi nhận deal và tổng hoa hồng rồi ạ. Trong chế độ dùng thử, phí sàn đang được ẩn."
     fee = platform_fee_for(deal.get("commission_vnd"))
     short_id = (deal.get("id") or "")[-6:]
     return (

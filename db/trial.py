@@ -1,6 +1,6 @@
 """Trial usage / upsell gating."""
 from .core import connect, _now
-from .brokers import tier_allows
+from .gate import tier_allows, pilot_unlimited_trial
 
 
 
@@ -119,6 +119,8 @@ def check_trial(broker_id, feature, path=None):
     """
     if feature not in TRIAL_LIMITS:
         raise ValueError(f"unknown trial feature: {feature}")
+    if pilot_unlimited_trial(broker_id, feature, path=path):
+        return True, -1
     if tier_allows(broker_id, TRIAL_TIER[feature], path=path):
         return True, -1
     used = get_trial_usage(broker_id, feature, path=path)

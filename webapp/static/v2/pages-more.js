@@ -305,9 +305,26 @@
     var admin = ctx.el.querySelector('[data-admin]'), tiers = { free: 'Miễn phí', pro: 'Pro', max: 'Max' }, load;
     load = UI.load(admin, function () { return API.profile(); }, function (p) {
       if (!p.is_admin) return '';
-      return UI.sec('Quản trị') + UI.rows([UI.row({ btn: 'data-test-tier', icon: 'tag', label: 'Gói test', val: tiers[p.tier] || p.tier || 'Miễn phí' })]);
+      return UI.sec('Quản trị') + UI.rows([
+        UI.row({ btn: 'data-test-tier', icon: 'tag', label: 'Gói test', val: tiers[p.tier] || p.tier || 'Miễn phí' }),
+        UI.row({ btn: 'data-pilot-mode', icon: 'tag', label: 'Chế độ dùng thử', val: p.pilot_mode_enabled ? 'Đang bật' : 'Đang tắt' })
+      ]);
     }, { what: 'quản trị', skeleton: UI.skWrap(UI.skRows(1, 'tile')), errorHtml: UI.blockError });
     ctx.el.addEventListener('click', function (e) {
+      var pilot = e.target.closest('[data-pilot-mode]'); if (pilot) {
+        PF.haptic.tap();
+        UI.sheet('Chế độ dùng thử', function (body, sh) {
+          body.innerHTML = '<p class="tn-hint">Khi bật, broker Free dùng được tính năng Pro. Gói Max không bị hạ xuống.</p><div class="sheet__actions"><button type="button" class="btn btn--primary" data-pilot="true">Bật</button><button type="button" class="btn" data-pilot="false">Tắt</button></div>';
+          body.addEventListener('click', function (ev) {
+            var choice = ev.target.closest('[data-pilot]'); if (!choice) return;
+            choice.disabled = true; PF.haptic.tap();
+            API.setPilotMode(choice.getAttribute('data-pilot') === 'true').then(function (res) {
+              PF.haptic.success(); sh.close(); load.reload(); UI.toast(res.enabled ? 'Đã bật chế độ dùng thử.' : 'Đã tắt chế độ dùng thử.');
+            }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast((err && err.data && err.data.error_vi) || err.message || 'Không đổi được chế độ dùng thử.'); });
+          });
+        });
+        return;
+      }
       var test = e.target.closest('[data-test-tier]'); if (!test) return;
       PF.haptic.tap();
       UI.sheet('Gói test', function (body, sh) {

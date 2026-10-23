@@ -903,6 +903,15 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 elif broker_id and deal:
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)
+            elif n["ntype"] == "pilot_ended":
+                import feat_payment
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id:
+                    plan = db.gate.real_tier(broker_id).capitalize()
+                    await ctx.bot.send_message(
+                        chat_id=broker_id,
+                        text=feat_payment.pilot_ended_text(plan))
             elif n["ntype"] == "deal_changed":
                 audit_id = (n.get("payload") or {}).get("audit_id")
                 rows = db.audit_for_admin(0)

@@ -138,6 +138,7 @@
     profile: function () { return request('GET', '/api/profile'); },
     /** PUT /api/admin/test-tier { tier:'free'|'pro'|'max' } — owner-only test switch. */
     setTestTier: function (tier) { return request('PUT', '/api/admin/test-tier', null, { tier: tier }); },
+    setPilotMode: function (enabled) { return request('PUT', '/api/admin/pilot-mode', null, { enabled: !!enabled }); },
 
     /** GET /api/client/<id> -> chi tiết khách + viewings[] */
     client: function (id) { return request('GET', '/api/client/' + seg(id)); },
