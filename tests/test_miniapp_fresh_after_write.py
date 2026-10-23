@@ -74,7 +74,15 @@ A.listings().then(() => A.updateListing('x', {}).then(() => {
         router = (V2 / "router.js").read_text(encoding="utf-8")
         listings = (V2 / "pages-listings.js").read_text(encoding="utf-8")
         self.assertIn("if (!quiet) el.innerHTML", ui)
-        self.assertIn("toast(e.message || 'Không tải được. Kiểm tra mạng rồi thử lại.')", ui)
+        dom_script = r'''
+const fs = require('fs'), vm = require('vm');
+global.window = {document: {}, TrueNestPlatform: {}};
+vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
+const html = window.TrueNestUI.errorState({status: 409, code: 'debt', data: {error_vi: 'Server refusal.'}}, 'dữ liệu');
+if (!html.includes('Server refusal.')) throw new Error('server sentence missing from DOM');
+console.log('PASS server sentence in DOM');
+'''
+        self.assertEqual(node(dom_script, V2 / "ui2.js").stdout.strip(), "PASS server sentence in DOM")
         self.assertIn("root.TrueNestUI.reloadStale(e.el);", router)
         self.assertIn("var fresh = UI.watch(el, reload);", listings)
         self.assertIn("window.scrollTo(0, scrollY)", listings)

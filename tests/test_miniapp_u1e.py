@@ -84,5 +84,6 @@ def test_upgrade_prompt_reads_required_tier():
 def test_propose_renders_upfront_refusal_instead_of_form():
     page = read("webapp/static/v2/pages-more.js")
     assert "GET /api/propose có thể từ chối ngay" in page
-    assert "d.error_vi" in page
+    assert "function askText(e)" in page
+    assert "return UI.errorText(e);" in page
     assert "errorHtml: function (e)" in page

@@ -162,7 +162,7 @@
       /* Lỗi mạng: vẫn hiện hai dòng, chỉ bỏ con số. 401: trạng thái hết phiên như các màn khác. */
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'công cụ');
-        return toolRows('') + '<div class="tn-card" style="margin-top:12px" role="alert">' + UI.note('alert', 'Chưa lấy được số mẫu. Kiểm tra mạng rồi thử lại.', true) + '</div>';
+        return toolRows('') + '<div class="tn-card" style="margin-top:12px" role="alert">' + UI.note('alert', esc(UI.errorText(e)), true) + '</div>';
       }
     });
     return {
@@ -267,9 +267,9 @@
       onData: function (d) { data = d; },
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'danh sách mẫu');
-        /* Cả bốn mẫu có sẵn lẫn mẫu riêng đều do máy chủ trả (chữ điền sẵn do máy chủ tính), app không giữ bản cục bộ: lỗi mạng thì báo rõ và có Thử lại. */
+        /* Danh sách mẫu do máy chủ cung cấp; lỗi mạng cần nói rõ và cho phép thử lại. */
         if (UI.failKind(e) === 'net') {
-          return UI.rows([ctxRow(null, st)]) + UI.msg('alert', 'Không tải được danh sách mẫu', 'Mẫu có sẵn và mẫu riêng của bạn đều lấy từ máy chủ nên chưa hiện được. Kiểm tra mạng rồi thử lại.',
+            return UI.rows([ctxRow(null, st)]) + UI.msg('alert', 'Không tải được danh sách mẫu', 'Mẫu có sẵn và mẫu riêng của anh/chị đều lấy từ máy chủ nên chưa hiện được. Kiểm tra mạng rồi thử lại.',
             '<button type="button" class="add add--quiet" data-retry>' + UI.ICON.refresh(16) + 'Thử lại</button>', 'alert');
         }
         return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'danh sách mẫu');
@@ -374,7 +374,7 @@
   /** Lỗi của máy chủ ở dạng câu tiếng Việt cho từng ô (forms.js chưa biết các lý do too_long, unknown_placeholder). Trả true = đã xử lý. */
   function saveConflict(e, api) {
     var d = (e && e.data) || {};
-    if (e.status === 409 && e.code === 'limit_reached') { api.banner('bad', 'Đã đủ số mẫu riêng', d.error_vi || 'Tối đa 50 mẫu riêng. Xoá bớt một mẫu rồi lưu lại.'); return true; }
+    if (e.status === 409 && e.code === 'limit_reached') { api.banner('bad', 'Đã đủ số mẫu riêng', UI.errorText(e)); return true; }
     if (e.status !== 400 || e.code !== 'bad_field') return false;
     var list = (d.fields && d.fields.length) ? d.fields : [{ field: d.field, reason: d.reason }], shown = 0;
     list.forEach(function (it) {
@@ -383,7 +383,7 @@
       var text = it.reason === 'required' ? 'Bắt buộc nhập'
         : it.reason === 'too_long' ? (it.field === 'name' ? 'Tối đa ' + NAME_MAX + ' ký tự' : 'Tối đa 2.000 ký tự')
         : it.reason === 'unknown_placeholder' ? 'Chỗ trống lạ: ' + ((d.values || []).join(', ') || 'không nhận ra') + '. Dùng nhãn bên dưới để chèn chỗ trống.'
-        : (d.error_vi || 'Nội dung chưa hợp lệ');
+        : UI.errorText(e);
       row.classList.add('is-bad'); box.innerHTML = '<span>' + esc(text) + '</span>'; box.hidden = false; shown++;
     });
     if (!shown) return false;
@@ -519,7 +519,7 @@
         API.deleteTemplate(item.key).then(gone, function (e) {
           if (e && e.status === 404) { gone(); return; }   // đã mất ở máy khác: coi như đã xoá
           PF.haptic.error();
-          UI.toast(e && e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : 'Chưa xoá được. Kiểm tra mạng rồi thử lại.');
+          UI.toast(UI.errorText(e));
         });
       });
     }

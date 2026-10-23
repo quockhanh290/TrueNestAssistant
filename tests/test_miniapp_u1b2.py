@@ -20,6 +20,20 @@ def _all_sources():
     return {p.name: p.read_text(encoding="utf-8") for p in V2.iterdir() if p.suffix in {".js", ".css", ".html"}}
 
 
+def _assert_server_sentence_in_dom(testcase, path, code="bad_field"):
+    script = r'''
+const fs = require('fs'), vm = require('vm');
+global.window = {document: {}, TrueNestPlatform: {}};
+vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
+const html = window.TrueNestUI.errorState({status: 400, code: process.argv[2], data: {error_vi: 'Server refusal.'}}, 'dữ liệu');
+if (!html.includes('Server refusal.')) throw new Error('server sentence missing from DOM');
+console.log('PASS server sentence in DOM');
+'''
+    done = subprocess.run(["node", "-e", script, str(path), code], capture_output=True, text=True)
+    testcase.assertEqual(done.returncode, 0, done.stderr)
+    testcase.assertEqual(done.stdout.strip(), "PASS server sentence in DOM")
+
+
 class TestLayerGates(unittest.TestCase):
     def test_no_hex_telegram_fetch_or_tab_bar_leaks(self):
         for name, source in _all_sources().items():
@@ -67,7 +81,8 @@ class TestViewings(unittest.TestCase):
         self.assertRegex(lists, r"kind === 'overdue'\) acts = \[b\('resched'[^\n]*b\('decline'[^\n]*\];")
         self.assertNotRegex(lists, r"overdue'\) acts = \[b\('confirm'")
         # the server sentence is shown as is, not replaced by a made up one
-        self.assertIn("e.data.error_vi", lists)
+        # webapp/static/v2/ui2.js:errorText and errorState preserve server error_vi in the DOM.
+        _assert_server_sentence_in_dom(self, V2 / "ui2.js")
         # the status label comes from the server, the old three-entry table is gone
         self.assertNotIn("VIEW_ST", lists)
         self.assertIn("v.status_label || v.status_vi", lists)
@@ -98,7 +113,8 @@ class TestShares(unittest.TestCase):
         more = _src("pages-more.js")
         self.assertNotIn("Đã hết lượt thử gửi cho khách", more)
         self.assertIn("sendKey", more)
-        self.assertIn("e.data.error_vi", more)
+        # webapp/static/v2/ui2.js:errorText is the single renderer for server refusals.
+        _assert_server_sentence_in_dom(self, V2 / "ui2.js", "debt")
         self.assertIn("UI.tierPrompt(e)", more)
         # no client-side limit of 4: the server decides and says so
         self.assertNotRegex(more, r"(?i)tối đa 4 căn")
@@ -116,8 +132,10 @@ class TestShares(unittest.TestCase):
 class TestCrossBroker(unittest.TestCase):
     def test_propose_reads_slot_and_shows_server_refusals(self):
         more = _src("pages-more.js")
-        for needle in ("slot_minutes_left", "slot_expired", "d.error_vi", "REFUSAL_TITLE", "phút giữ chỗ"):
+        for needle in ("slot_minutes_left", "slot_expired", "REFUSAL_TITLE", "phút giữ chỗ"):
             self.assertIn(needle, more)
+        # webapp/static/v2/ui2.js:errorText renders the server refusal in the DOM.
+        _assert_server_sentence_in_dom(self, V2 / "ui2.js", "debt")
         # made up blocking sentences are gone
         for text in ("Hết giờ rồi ạ, yêu cầu này đã đóng.", "do báo sai trạng thái tin 3 lần", "Giữ chỗ trong bot rồi mở lại"):
             self.assertNotIn(text, more)

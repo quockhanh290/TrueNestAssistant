@@ -142,6 +142,139 @@
     if (kind === 'ok') h.success(); else if (kind === 'select') h.select(); else if (kind === 'err') h.error(); else h.tap();
   }
 
+  /* Mọi lỗi đi từ api2.js qua giao diện đều phải qua bảng này. error_vi hợp lệ
+   * của máy chủ được ưu tiên để bot và web hiển thị cùng một lời từ chối; mã
+   * thô hoặc HTTP nnn luôn rơi về câu cố định bên dưới. */
+  var ERROR_TEXT = {
+    network: 'Không kết nối được máy chủ, anh/chị kiểm tra mạng rồi thử lại giúp em nhé.',
+    timeout: 'Máy chủ phản hồi hơi lâu, anh/chị thử lại giúp em nhé.',
+    tier_required: 'Tính năng này cần nâng cấp gói, anh/chị xem các gói rồi thử lại nhé.',
+    enterprise_required: 'Tính năng này cần gói doanh nghiệp, anh/chị xem lại gói giúp em nhé.',
+    not_found: 'Không tìm thấy dữ liệu, anh/chị kiểm tra lại rồi thử lại giúp em nhé.',
+    invalid_status: 'Trạng thái hiện tại không phù hợp, anh/chị tải lại trang rồi thử lại nhé.',
+    bad_request: 'Thông tin gửi lên chưa đúng, anh/chị kiểm tra lại rồi thử lại giúp em nhé.',
+    bad_field: 'Có thông tin chưa hợp lệ, anh/chị kiểm tra lại các ô được đánh dấu nhé.',
+    required: 'Anh/chị bổ sung thông tin còn thiếu rồi thử lại giúp em nhé.',
+    duplicate_client: 'Khách này có thể đã có hồ sơ, anh/chị mở hồ sơ cũ hoặc chọn tạo mới nhé.',
+    duplicate_deal: 'Deal này có thể đã được ghi rồi, anh/chị kiểm tra danh sách deal nhé.',
+    possible_duplicate: 'Tin này có thể bị trùng, anh/chị kiểm tra tin gợi ý rồi chọn tiếp nhé.',
+    rate_limited: 'Anh/chị thao tác hơi nhanh, chờ một chút rồi thử lại giúp em nhé.',
+    trial_exhausted: 'Lượt dùng thử đã hết, anh/chị xem các gói để tiếp tục nhé.',
+    not_upgrade: 'Gói chọn chưa cao hơn gói hiện tại, anh/chị chọn lại giúp em nhé.',
+    pending_exists: 'Yêu cầu trước đang chờ duyệt, anh/chị đợi kết quả giúp em nhé.',
+    bad_tier: 'Gói được chọn chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    use_cancel: 'Anh/chị dùng nút Huỷ khách để xác nhận nhé.',
+    client_cancelled: 'Khách đã huỷ, anh/chị mở lại khách trước rồi thử lại nhé.',
+    not_cancelled: 'Khách chưa ở trạng thái đã huỷ nên chưa thể mở lại nhé.',
+    in_progress: 'Lần gửi trước còn đang xử lý, anh/chị đợi vài giây rồi thử lại nhé.',
+    empty: 'Nội dung đang trống, anh/chị bổ sung rồi thử lại giúp em nhé.',
+    bad_text: 'Nội dung chưa hợp lệ, anh/chị kiểm tra lại rồi thử lại giúp em nhé.',
+    bad_kind: 'Loại yêu cầu chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    no_fields: 'Chưa có thông tin thay đổi, anh/chị nhập ít nhất một mục nhé.',
+    no_eligible: 'Chưa có căn phù hợp, anh/chị chọn căn khác rồi thử lại nhé.',
+    no_slot: 'Suất đề xuất đã hết, anh/chị chọn yêu cầu khác giúp em nhé.',
+    propose_cooldown: 'Anh/chị đang bị hạn chế gửi đề xuất, anh/chị thử lại sau nhé.',
+    expired: 'Yêu cầu này đã hết hạn, anh/chị mở yêu cầu mới giúp em nhé.',
+    closed: 'Yêu cầu này đã đóng, anh/chị chọn yêu cầu khác giúp em nhé.',
+    stale: 'Thông tin căn đã cũ, anh/chị tải lại danh sách rồi thử lại nhé.',
+    no_valid_listings: 'Chưa có tin hợp lệ để gửi, anh/chị chọn căn khác giúp em nhé.',
+    too_many: 'Anh/chị giảm số căn xuống rồi thử lại giúp em nhé.',
+    no_photo: 'Căn cần có ảnh, anh/chị bổ sung ảnh rồi thử lại nhé.',
+    bad_lang: 'Ngôn ngữ bài đăng chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    generation_failed: 'Chưa tạo được bài đăng, anh/chị thử lại sau ít phút nhé.',
+    limit_reached: 'Anh/chị đã đạt giới hạn, xoá bớt mục cũ rồi thử lại nhé.',
+    deal_paid: 'Deal đã trả phí sàn nên chưa thể sửa hoặc xoá nhé.',
+    bill_pending: 'Bill đang chờ admin duyệt, anh/chị đợi rồi thử lại nhé.',
+    nothing_to_change: 'Chưa có thay đổi để lưu, anh/chị kiểm tra lại giúp em nhé.',
+    bad_amount: 'Số tiền chưa hợp lệ, anh/chị kiểm tra lại rồi thử lại nhé.',
+    bad_month: 'Tháng chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    unknown_feature: 'Tính năng chưa được hỗ trợ, anh/chị thử lại sau giúp em nhé.',
+    forbidden: 'Anh/chị không có quyền thực hiện thao tác này.',
+    not_admin: 'Thao tác này chỉ dành cho quản trị viên.',
+    bad_scope: 'Phạm vi xem chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    unknown_pref: 'Mục cài đặt chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    duplicate_field: 'Thông tin bị trùng, anh/chị kiểm tra lại rồi thử lại nhé.',
+    bad_date: 'Ngày chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    bad_time: 'Giờ hẹn chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    too_many_listings: 'Anh/chị chọn tối đa 3 căn cho một lịch xem nhé.',
+    viewing_closed: 'Lịch xem đã đóng, anh/chị chọn lịch khác giúp em nhé.',
+    not_pending: 'Lịch xem không còn chờ xác nhận nữa nhé.',
+    feedback_bad_type: 'Phản hồi phải là chữ, anh/chị kiểm tra lại nhé.',
+    feedback_too_long: 'Phản hồi hơi dài, anh/chị rút gọn giúp em nhé.',
+    feedback_foreign_listing: 'Căn này không thuộc lịch xem, anh/chị kiểm tra lại nhé.',
+    client_match: 'Có thể đã có hồ sơ khách phù hợp, anh/chị chọn hồ sơ đó nhé.',
+    client_profile_required: 'Anh/chị tạo hồ sơ khách trước rồi thử lại nhé.',
+    bad_duplicate_action: 'Cách xử lý tin trùng chưa hợp lệ, anh/chị chọn lại nhé.',
+    linked_duplicate: 'Tin đã liên kết với tin trùng, anh/chị kiểm tra lại danh sách nhé.',
+    missing_info: 'Còn thông tin cần bổ sung, anh/chị hoàn thiện rồi thử lại nhé.',
+    bad_transition: 'Trạng thái không thể chuyển như yêu cầu, anh/chị tải lại rồi thử lại nhé.',
+    bad_value: 'Giá trị chưa hợp lệ, anh/chị kiểm tra lại rồi thử lại nhé.',
+    bad_outcome: 'Kết quả chưa hợp lệ, anh/chị chọn lại giúp em nhé.',
+    too_far: 'Thời gian chọn quá xa, anh/chị chọn ngày gần hơn giúp em nhé.',
+    not_a_number: 'Giá trị phải là số, anh/chị kiểm tra lại giúp em nhé.',
+    not_allowed: 'Giá trị này chưa được hỗ trợ, anh/chị chọn lại giúp em nhé.',
+    invalid_choice: 'Lựa chọn chưa hợp lệ, anh/chị chọn lại giúp em nhé.'
+    ,not_an_integer: 'Giá trị phải là số nguyên, anh/chị kiểm tra lại giúp em nhé.'
+    ,min_gt_max: 'Mức tối thiểu đang lớn hơn mức tối đa, anh/chị kiểm tra lại nhé.'
+    ,must_be_positive: 'Giá trị phải lớn hơn 0, anh/chị kiểm tra lại nhé.'
+    ,not_in_catalog: 'Lựa chọn chưa có trong danh mục, anh/chị chọn lại giúp em nhé.'
+    ,not_an_object: 'Dữ liệu gửi lên chưa đúng, anh/chị kiểm tra lại giúp em nhé.'
+    ,price_maybe_millions: 'Số tiền có vẻ chưa đúng đơn vị, anh/chị kiểm tra lại nhé.'
+    ,unknown_field: 'Có trường thông tin chưa được hỗ trợ, anh/chị kiểm tra lại nhé.'
+    ,use_notes_route: 'Anh/chị dùng mục ghi chú riêng để lưu nội dung này nhé.'
+    ,bad_type: 'Kiểu dữ liệu chưa đúng, anh/chị kiểm tra lại giúp em nhé.'
+    ,not_a_boolean: 'Giá trị bật/tắt chưa đúng, anh/chị chọn lại giúp em nhé.'
+    ,not_a_list: 'Danh sách gửi lên chưa đúng, anh/chị kiểm tra lại giúp em nhé.'
+    ,not_a_list_of_ids: 'Danh sách lựa chọn chưa đúng, anh/chị chọn lại giúp em nhé.'
+    ,not_epoch_seconds: 'Thời gian chưa đúng, anh/chị chọn lại giúp em nhé.'
+    ,out_of_range: 'Giá trị nằm ngoài khoảng cho phép, anh/chị kiểm tra lại nhé.'
+    ,bad_phone: 'Số điện thoại chưa đúng, anh/chị kiểm tra lại nhé.'
+    ,invalid: 'Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé.'
+    ,too_large: 'Ảnh vượt quá 10 MB, anh/chị chọn ảnh nhỏ hơn giúp em nhé.'
+    ,unsupported_media_type: 'Anh/chị chọn ảnh JPEG, PNG hoặc WebP giúp em nhé.'
+    // webapp/server.py:464-674, webapp/api.py:476
+    ,unauthorized: 'Phiên đăng nhập không hợp lệ, anh/chị mở lại mini app từ bot giúp em nhé.'
+    ,server_error: 'Máy chủ đang gặp trục trặc, anh/chị thử lại sau ít phút giúp em nhé.'
+    ,key_reused: 'Yêu cầu này đã được gửi trước đó, anh/chị tải lại danh sách để kiểm tra nhé.'
+    ,idempotency_key_required: 'Yêu cầu cần mã gửi lại an toàn, anh/chị thử lại giúp em nhé.'
+    ,bad_json: 'Dữ liệu gửi lên chưa đúng định dạng, anh/chị kiểm tra rồi thử lại nhé.'
+    ,body_must_be_object: 'Dữ liệu gửi lên chưa đúng, anh/chị kiểm tra lại rồi thử lại nhé.'
+    ,bad_content_length: 'Kích thước dữ liệu chưa đúng, anh/chị thử lại với nội dung ngắn hơn nhé.'
+    ,empty_photo: 'Ảnh đang trống, anh/chị chọn lại ảnh rồi thử lại nhé.'
+    ,incomplete_body: 'Ảnh tải lên chưa đủ, anh/chị chọn lại ảnh rồi thử lại nhé.'
+    ,invalid_image: 'Ảnh chưa hợp lệ, anh/chị chọn ảnh JPEG, PNG hoặc WebP nhé.'
+    ,photo_store_failed: 'Chưa lưu được ảnh, anh/chị thử lại sau ít phút nhé.'
+    ,photo_not_found: 'Không tìm thấy ảnh, anh/chị chọn lại ảnh rồi thử lại nhé.'
+    // db/match.py:755-892
+    ,banned: 'Anh/chị đang bị hạn chế gửi đề xuất, anh/chị thử lại sau nhé.'
+    ,debt: 'Anh/chị còn phí sàn chưa thanh toán, anh/chị xử lý công nợ trước rồi thử lại nhé.'
+    ,own: 'Đây là yêu cầu của anh/chị, anh/chị chọn yêu cầu của khách khác nhé.'
+    ,no_inventory: 'Anh/chị chưa có tin đăng phù hợp với yêu cầu này, anh/chị kiểm tra lại kho căn nhé.'
+    // webapp/api.py:476 and validation rules used by webapp/api.py
+    ,not_an_id: 'Mã chưa đúng, anh/chị kiểm tra lại giúp em nhé.'
+    ,legacy_status: 'Trạng thái cũ không còn được hỗ trợ, anh/chị tải lại rồi thử lại nhé.'
+    ,in_the_past: 'Thời gian đã qua, anh/chị chọn thời gian sắp tới nhé.'
+    ,too_long: 'Nội dung hơi dài, anh/chị rút gọn giúp em nhé.'
+    ,unknown_placeholder: 'Có chỗ trống chưa được hỗ trợ, anh/chị chọn nhãn bên dưới nhé.'
+  };
+  var UNKNOWN_ERROR = 'Có lỗi, anh/chị thử lại giúp em nhé.';
+  function errorText(e) {
+    e = e || {};
+    if (e.status === 401) return 'Phiên đã hết hạn, anh/chị đóng ứng dụng rồi mở lại từ bot nhé.';
+    if (e.code === 'timeout' || e.timeout || e.status === 408 || e.status === 504) return ERROR_TEXT.timeout;
+    if (e.status === 0 || e.code === 'network') return ERROR_TEXT.network;
+    var d = e.data || {};
+    var serverText = d.error_vi;
+    if (typeof serverText === 'string' && serverText.trim() &&
+        !/^[a-z]+_[a-z_0-9]*\b/.test(serverText.trim()) &&
+        !/^HTTP\s+\d+\b/i.test(serverText.trim())) return serverText;
+    if (e.status === 413) return ERROR_TEXT.too_large;
+    if (e.status === 415) return ERROR_TEXT.unsupported_media_type;
+    if (e.status === 500 || e.status === 502 || e.status === 503) return ERROR_TEXT.server_error;
+    var reason = d.reason;
+    return ERROR_TEXT[reason] || ERROR_TEXT[e.code || d.error || d.kind] || UNKNOWN_ERROR;
+  }
+
   var toastTimer = null;
   function toast(msg) {
     var el = doc.getElementById('toast');
@@ -231,7 +364,7 @@
         if (opts.onData) opts.onData(data);
       }, function (e) {
         if (my !== seq) return;
-        if (quiet) { toast(e.message || 'Không tải được. Kiểm tra mạng rồi thử lại.'); throw e; }
+        if (quiet) { toast(errorText(e)); throw e; }
         el.innerHTML = opts.errorHtml ? opts.errorHtml(e) : errorState(e, opts.what);
         if (opts.onError) opts.onError(e);
         throw e;
@@ -275,8 +408,8 @@
       return msg('lock', 'Phiên đã hết hạn', esc(demoHint), '', 'alert');
     }
     if (isTier(e)) return tierPrompt(e);
-    if (e && e.status === 404) return msg('search', 'Không tìm thấy', 'Mục này không còn hoặc không thuộc tài khoản của bạn.', '', 'alert');
-    return msg('alert', 'Không tải được ' + (what || 'dữ liệu'), 'Kiểm tra kết nối mạng rồi thử lại. Dữ liệu của bạn không bị mất.',
+    if (e && e.status === 404) return msg('search', 'Không tìm thấy', esc(errorText(e)), '', 'alert');
+    return msg('alert', 'Không tải được ' + (what || 'dữ liệu'), esc(errorText(e)),
       '<button type="button" class="add add--quiet" data-retry>' + ICON.refresh(16) + 'Thử lại</button>', 'alert');
   }
   function emptyState(iconName, title, text, actionHtml) { return msg(iconName, title, esc(text || ''), actionHtml); }
@@ -287,7 +420,7 @@
   /** Khối mời nâng cấp: câu của máy chủ (error_vi) nguyên văn, kèm nút sang Nâng cấp gói. */
   function tierPrompt(e) {
     var d = (e && e.data) || {}, need = TIER_NAME[d.required_tier] || '';
-    return msg('lock', need ? 'Cần gói ' + need : 'Cần nâng cấp gói', esc(d.error_vi || e.message || 'Tính năng này cần gói cao hơn.'),
+    return msg('lock', need ? 'Cần gói ' + need : 'Cần nâng cấp gói', esc(errorText(e)),
       '<a class="tn-btn" href="/v2/profile/upgrade" data-go="/profile/upgrade">' + ICON.tag(16) + 'Xem các gói</a>', 'alert');
   }
 
@@ -575,9 +708,9 @@
   /** Khối lỗi gọn trong thẻ: 401 -> hướng dẫn mở lại từ bot (không có Thử lại); 404 -> chưa có dữ liệu; còn lại -> Thử lại. */
   function blockError(e) {
     if (e && e.status === 401) return '<div class="tn-card" role="alert">' + note('lock', 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot @truenest_bot.') + '</div>';
-    if (isTier(e)) return '<div class="tn-card" role="alert">' + note('lock', esc((e.data && e.data.error_vi) || 'Tính năng này cần gói cao hơn.') + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
+    if (isTier(e)) return '<div class="tn-card" role="alert">' + note('lock', esc(errorText(e)) + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
     if (e && e.status === 404) return '<div class="tn-card">' + note('alert', 'Chưa có dữ liệu') + '</div>';
-    return '<div class="tn-card" role="alert">' + note('alert', 'Không tải được. Kiểm tra mạng rồi thử lại.', true) + '</div>';
+    return '<div class="tn-card" role="alert">' + note('alert', esc(errorText(e)), true) + '</div>';
   }
 
 
@@ -678,7 +811,7 @@
   function skWrap(inner) { return '<div role="status" aria-label="Đang tải">' + inner + '</div>'; }
 
   root.TrueNestUI = {
-    esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt,
+    esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
     skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, emptyState: emptyState,

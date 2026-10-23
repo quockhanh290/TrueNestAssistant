@@ -4,6 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
+from test_miniapp_u1b2 import _assert_server_sentence_in_dom
+
 
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "webapp" / "static" / "v2"
@@ -58,7 +60,8 @@ class TestServerTextVerbatim(unittest.TestCase):
         self.assertNotIn("Tin còn thiếu thông tin bắt buộc", listings)
         self.assertNotIn("bad_transition", listings)
         body = listings.split("function mutateError")[1].split("function statusSheet")[0]
-        self.assertIn("d.error_vi", body)
+        # webapp/static/v2/ui2.js:errorText renders the real server sentence into the DOM.
+        _assert_server_sentence_in_dom(self, V2 / "ui2.js")
         self.assertNotIn("missing_info", body)
 
 

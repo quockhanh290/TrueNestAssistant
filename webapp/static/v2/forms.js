@@ -83,13 +83,14 @@
     bad_text: 'Nội dung chưa hợp lệ', use_notes_route: 'Ghi chú chỉ thêm mới, không sửa trong form này', not_an_object: 'Dữ liệu gửi lên chưa đúng',
     price_maybe_millions: 'Số tiền quá nhỏ', invalid_choice: 'Chọn một trong các lựa chọn có sẵn', bad_type: 'Dữ liệu gửi lên chưa đúng'
   };
-  function reasonText(r) { return REASON[r] || ('Giá trị chưa hợp lệ (' + r + ')'); }
+  function reasonText(r) { return UI.errorText({ code: r }); }
   /** Câu hiện cạnh ô lỗi. Máy chủ gửi error_vi ở lỗi đầu tiên (cấp ngoài) và, riêng hồ sơ, ở từng lỗi: dùng nguyên văn.
    *  Câu mở đầu bằng mã trường thô (vd "closed_at chưa hợp lệ...") không dùng được cho người đọc, khi đó rơi về câu theo lý do. */
   function serverText(it, top) {
-    var vi = (it && it.error_vi) || (top && top.error_vi && (top.field === it.field || !top.field) ? top.error_vi : '');
-    if (vi && !/^[a-z]+_[a-z_0-9]*\b/.test(vi)) return vi;
-    return reasonText(it && it.reason);
+    var vi = (it && it.error_vi) || (top && top.error_vi &&
+      (top.field === (it && it.field) || !top.field) ? top.error_vi : '');
+    if (vi && vi.trim() && !/^[a-z]+_[a-z_0-9]*\b/.test(vi.trim())) return vi;
+    return UI.errorText({ code: (it && it.reason) || (top && top.reason) || 'bad_field' });
   }
 
   /* ---------- HTML một ô ---------- */
@@ -238,7 +239,7 @@
         else html = '<span>' + esc(serverText(it, idx === 0 ? data : null)) + '</span>';
         if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
       });
-      if (stray.length) banner('bad', 'Chưa lưu được', stray.map(function (s) { return reasonText(s.reason); }).join('; ') + '.');
+      if (stray.length) banner('bad', 'Chưa lưu được', stray.map(function (s) { return UI.errorText({ code: s.reason }).replace(/[.]$/, ''); }).join('; ') + '.');
       else banner('bad', bad.length > 1 ? 'Có ' + bad.length + ' ô cần sửa' : 'Có 1 ô cần sửa', 'Sửa các ô màu đỏ rồi bấm ' + cfg.mainText + ' lại.');
       focusFirst(bad);
     }
@@ -277,18 +278,18 @@
       var d = (e && e.data) || {};
       if (e.status === 401) { sessionErr = e; mode = 'session'; PF.setClosingConfirm(false); paint(); return; }
       if (cfg.onConflict && cfg.onConflict(e, api)) return;
-      if (e.status === 0) { banner('bad', 'Chưa lưu được', 'Không kết nối được máy chủ. Những gì anh đã nhập vẫn còn nguyên. Kiểm tra mạng rồi bấm ' + cfg.mainText + ' để thử lại.'); return; }
-      if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', (cfg.rateLimitText || 'Anh vừa gửi nhiều lần trong thời gian ngắn nên cần chờ ít phút.') + ' Việc này không bị phạt. Những gì đã nhập vẫn còn, thử lại sau ít phút.'); return; }
-      if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', d.error_vi || 'Tính năng này cần gói cao hơn.', ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
-      if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Huỷ khách', d.error_vi || 'Anh dùng nút Huỷ khách để xác nhận nhé.'); return; }
-      if (e.code === 'client_cancelled') { banner('bad', 'Khách đã huỷ', d.error_vi || 'Mở lại khách trước rồi mới ghi tiếp.'); return; }
-      if (e.status === 402) { banner('bad', 'Cần nâng cấp gói', 'Tài khoản hiện chưa dùng được chức năng này. Xem mục Hồ sơ và gói dịch vụ.'); return; }
-      if (e.status === 422) { key = API.newKey(); banner('warn', 'Nội dung đã đổi sau lần gửi trước', 'Có thể lần gửi trước đã lưu được. Mở danh sách kiểm tra xem đã có chưa; nếu chưa, bấm ' + cfg.mainText + ' lại.'); return; }
-      if (e.status === 409 && e.code === 'in_progress') { banner('warn', 'Lần gửi trước còn đang xử lý', 'Đợi vài giây rồi bấm ' + cfg.mainText + ' lại, hệ thống sẽ không lưu trùng.'); return; }
-      if (e.status === 404) { banner('bad', 'Không tìm thấy', 'Mục này không còn hoặc không thuộc tài khoản của anh.'); return; }
+      if (e.status === 0) { banner('bad', 'Chưa lưu được', UI.errorText(e) + ' Những gì anh/chị đã nhập vẫn còn nguyên. Bấm ' + cfg.mainText + ' để thử lại.'); return; }
+      if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', UI.errorText(e)); return; }
+      if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e), ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
+      if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Huỷ khách', UI.errorText(e)); return; }
+      if (e.code === 'client_cancelled') { banner('bad', 'Khách đã huỷ', UI.errorText(e)); return; }
+      if (e.status === 402) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e)); return; }
+      if (e.status === 422) { key = API.newKey(); banner('warn', 'Nội dung đã đổi sau lần gửi trước', UI.errorText(e)); return; }
+      if (e.status === 409 && e.code === 'in_progress') { banner('warn', 'Lần gửi trước còn đang xử lý', UI.errorText(e)); return; }
+      if (e.status === 404) { banner('bad', 'Không tìm thấy', UI.errorText(e)); return; }
       if (e.status === 400 && (e.code === 'bad_field' || d.fields || d.field)) { showFieldErrors(d); return; }
       if (e.status === 400 && e.code === 'required') { showFieldErrors({ fields: [{ field: d.field, reason: 'required' }] }); return; }
-      banner('bad', 'Chưa lưu được', (e.message || 'Có lỗi không rõ') + '. Thử lại sau.');
+      banner('bad', 'Chưa lưu được', UI.errorText(e));
     }
 
     /* ---------- vẽ ---------- */
@@ -317,7 +318,7 @@
         clients.items = r.clients || []; clients.status = clients.items.length ? 'ok' : 'empty'; paintPickers();
       }, function (e) {
         if (e.status === 401) { sessionErr = e; mode = 'session'; paint(); chrome(); throw e; }
-        if (silent && clients.status === 'ok') { UI.toast(e.message || 'Không tải được. Kiểm tra mạng rồi thử lại.'); throw e; }   // tải lại ngầm thất bại: giữ danh sách đang có
+        if (silent && clients.status === 'ok') { UI.toast(UI.errorText(e)); throw e; }   // tải lại ngầm thất bại: giữ danh sách đang có
         clients.err = e; clients.status = 'error'; paintPickers();
         throw e;
       });
@@ -326,7 +327,7 @@
       el.querySelectorAll('[data-picker]').forEach(function (box) {
         var name = box.getAttribute('data-picker'), f = fields[name];
         if (clients.status === 'loading' || clients.status === 'idle') box.innerHTML = '<div role="status" aria-label="Đang tải danh sách khách">' + UI.sb('70%', 18, 'margin:6px 0') + '</div>';
-        else if (clients.status === 'error') box.innerHTML = UI.note('alert', 'Không tải được danh sách khách. Kiểm tra mạng rồi thử lại. Những gì đã nhập vẫn còn.', true).replace('data-retry', 'data-retry-pick');
+        else if (clients.status === 'error') box.innerHTML = UI.note('alert', esc(UI.errorText(clients.err)), true).replace('data-retry', 'data-retry-pick');
         else if (clients.status === 'empty') box.innerHTML = UI.note('users', 'Chưa có khách nào để chọn. Thêm khách trước, rồi quay lại đây.') + '<a class="tn-btn tn-btn--soft tn-btn--sm" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(16) + 'Thêm khách</a>';
         else {
           var cur = values[name];
@@ -557,7 +558,7 @@
   function clientMatchPrompt(host, o) {
     var d = (o.error && o.error.data) || {}, cs = d.candidates || [], name = String(o.name || '').trim(), busy = false, key = API.newKey();
     var match = !!(o.error && o.error.code === 'client_match') && cs.length > 0;
-    host.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + (match ? 'Có thể là khách đã có hồ sơ' : 'Chưa có hồ sơ khách này') + '</b>' + esc(d.error_vi || '') + '</div></div>' +
+      host.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + (match ? 'Có thể là khách đã có hồ sơ' : 'Chưa có hồ sơ khách này') + '</b>' + esc(UI.errorText(o.error)) + '</div></div>' +
       '<div data-cm>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào hồ sơ đúng để dùng:</p>' + UI.rows(cs.map(function (c) {
         return UI.row({ btn: 'data-cm-pick="' + esc(c.id) + '"', avatar: c.name || 'Khách', label: c.name || 'Khách', sub: c.phone || 'Chưa có số điện thoại', pill: root.TrueNestForms.clientPill ? root.TrueNestForms.clientPill(c) : '' });
       })) : '') +
@@ -567,8 +568,7 @@
     function fail(e) {
       busy = false; PF.haptic.error();
       var dd = (e && e.data) || {};
-      err.textContent = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm lại.' :
-        (dd.error_vi || 'Chưa tạo được hồ sơ khách. Thử lại sau ít phút.');
+      err.textContent = UI.errorText(e);
       err.hidden = false;
     }
     host.onclick = function (ev) {

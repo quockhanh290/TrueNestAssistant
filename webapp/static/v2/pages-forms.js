@@ -101,15 +101,10 @@
   F.clientPill = function (c) { return UI.pill(c.status_vi || c.status || 'Khách', CLIENT_PILL[c.status] || 'rented'); };
   /** Lỗi khi lưu ghi chú -> câu tiếng Việt: ưu tiên error_vi của máy chủ; 400 không kèm câu thì dùng câu dự phòng. */
   function noteError(e) {
-    if (e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.';
-    if (e.status === 0) return 'Không kết nối được máy chủ. Nội dung vẫn còn, bấm Lưu ghi chú để thử lại.';
-    var d = e.data || {};
-    if (d.error_vi) return d.error_vi;
-    if (e.status === 400 && d.reason === 'out_of_range') return 'Ghi chú tối đa 4.000 ký tự, anh rút gọn giúp em nhé.';
-    if (e.status === 400 && d.error === 'empty') return 'Nhập nội dung ghi chú.';
-    if (e.status === 400) return 'Ghi chú chưa hợp lệ, anh kiểm tra lại giúp em nhé.';
-    if (e.status === 404) return 'Không tìm thấy khách này.';
-    return 'Chưa lưu được ghi chú. Thử lại sau ít phút.';
+    if (e && e.code === 'bad_field' && e.data && e.data.field === 'notes' && e.data.reason === 'out_of_range') {
+      return 'Ghi chú tối đa 4.000 ký tự, anh/chị rút gọn giúp em nhé.';
+    }
+    return UI.errorText(e);
   }
   F.noteSheet = function (clientId, onSaved) {
     UI.sheet('Thêm ghi chú', function (body, sh) {
@@ -280,11 +275,7 @@
       };
     }
     function failText(e) {
-      if (e && e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.';
-      if (e && e.status === 0) return 'Lỗi mạng. Bấm Thử lại.';
-      if (e && (e.status === 413 || e.code === 'too_large')) return 'Ảnh vượt quá 10 MB.';
-      if (e && (e.status === 415 || e.code === 'unsupported_media_type')) return 'Chỉ nhận ảnh JPEG, PNG hoặc WebP.';
-      return 'Không tải được ảnh. Bấm Thử lại.';
+      return UI.errorText(e);
     }
     function upload(item, host) {
       if (!item || !item.file || item.state === 'uploading') return;
@@ -458,7 +449,7 @@
       onConflict: function (e, api) {
         if (e.status !== 409 || e.code !== 'duplicate_client') return false;
         var d = e.data || {}, cs = d.candidates || [], host = ctx.el.querySelector('[data-banner]');
-        api.banner('warn', 'Có thể trùng khách', d.error_vi || 'Em thấy có khách đang mở trùng thông tin. Anh muốn dùng khách cũ hay vẫn tạo mới?');
+        api.banner('warn', 'Có thể trùng khách', UI.errorText(e));
         host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một khách để mở khách đó.</p>' + UI.rows(cs.map(function (c) {
           return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: c.phone || 'Chưa có số điện thoại', pill: F.clientPill(c) });
         })) : '') + '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo khách mới</button></p></div>');

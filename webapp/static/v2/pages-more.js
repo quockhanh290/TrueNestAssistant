@@ -119,7 +119,7 @@
       var box = ctx.el.querySelector('[data-senderr]'); if (!box) return;
       if (!e) { box.innerHTML = ''; return; }
       if (UI.isTier(e)) { box.innerHTML = '<div class="tn-card" role="alert" style="margin-bottom:10px">' + UI.tierPrompt(e) + '</div>'; return; }
-      var text = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Những căn đã chọn vẫn còn. Kiểm tra mạng rồi bấm gửi lại.' : ((e.data && e.data.error_vi) || e.message || 'Chưa gửi được. Thử lại sau ít phút.');
+      var text = UI.errorText(e);
       box.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>Chưa gửi được</b>' + esc(text) + '</div></div>';
       try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
     }
@@ -249,9 +249,7 @@
       });
     }
     function genErrText(e) {
-      var d = (e && e.data) || {};
-      if (e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm Tạo bài đăng lại.';
-      return d.error_vi || 'Chưa tạo được bài. Thử lại sau ít phút.';
+      return UI.errorText(e);
     }
     /* Sửa bài: PUT /api/post/<id> { lang, text }. Bài trống / ngôn ngữ trả phí bị từ chối: hiện error_vi của máy chủ trong hộp. */
     function editPost() {
@@ -269,7 +267,7 @@
           }, function (e) {
             ok.disabled = false; PF.haptic.error();
             var d = e.data || {};
-            err.textContent = e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Nội dung vẫn còn, bấm Lưu bài để thử lại.' : (d.error_vi || 'Chưa lưu được bài. Thử lại sau ít phút.');
+            err.textContent = UI.errorText(e);
             err.hidden = false;
           });
         });
@@ -335,7 +333,7 @@
           API.setTestTier(choice.getAttribute('data-tier')).then(function (res) {
             PF.haptic.success(); sh.close(); load.reload();
             UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Free (test).' : 'Đã chuyển sang gói ' + (tiers[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
-          }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast((err && err.data && err.data.error_vi) || err.message || 'Không đổi được gói test.'); });
+          }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
         });
       });
     });
@@ -378,7 +376,7 @@
         sw.removeAttribute('aria-busy'); PF.haptic.success();
       }, function (er) {
         sw.removeAttribute('aria-busy'); sw.setAttribute('aria-checked', String(was)); paintSummary(); PF.haptic.error();
-        if (msg) { msg.textContent = er && er.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : 'Chưa lưu được. Thử lại.'; msg.classList.add('is-bad'); }
+        if (msg) { msg.textContent = UI.errorText(er); msg.classList.add('is-bad'); }
       });
     });
     return { buttons: function () { return {}; } };
@@ -398,10 +396,7 @@
     ctx.el.innerHTML = UI.tnPage('Nâng cấp gói', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]'), asking = false, askErr = '', askTier = '', handle = null;
     function askText(e) {
-      var d = (e && e.data) || {};
-      if (e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.';
-      if (e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm gửi lại.';
-      return d.error_vi || 'Chưa gửi được yêu cầu. Thử lại sau ít phút.';
+      return UI.errorText(e);
     }
     body.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-ask]'); if (!b || asking) return;
@@ -499,10 +494,7 @@
         sending = false;
         PF.haptic.error();
         var d = e.data || {};
-        if (e.status === 401) lastErr = 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot.';
-        else if (e.status === 0) lastErr = 'Không kết nối được máy chủ. Những căn đã chọn vẫn còn. Kiểm tra mạng rồi bấm gửi lại.';
-        else lastErr = d.error_vi || e.message || 'Không gửi được đề xuất';
-        /* Máy chủ trả error + kind (closed, debt, propose_cooldown, no_slot, expired, stale, no_eligible); câu error_vi giữ nguyên văn. */
+        lastErr = UI.errorText(e);
         refusal = e.status > 0 && e.status !== 401 ? { kind: d.kind || d.error || '', text: lastErr } : null;
         if (e.status === 403 || e.status === 410 || e.status === 404) handle.reload();   // chỗ giữ / hạn đã đổi: tải lại để thấy đúng (khung refusal được vẽ lại)
         else {
@@ -564,8 +556,8 @@
       /* GET /api/propose có thể từ chối ngay; không dựng form rồi mới để người dùng bị từ chối lần nữa. */
       errorHtml: function (e) {
         var d = (e && e.data) || {}, kind = d.kind || d.error || '';
-        if ((e.status === 410 || e.status === 403) && d.error_vi) {
-          return UI.msg('alert', REFUSAL_TITLE[kind] || 'Chưa thể đề xuất căn', esc(d.error_vi), '', 'alert');
+        if (e.status === 410 || e.status === 403) {
+          return UI.msg('alert', REFUSAL_TITLE[kind] || 'Chưa thể đề xuất căn', esc(UI.errorText(e)), '', 'alert');
         }
         return UI.errorState(e, 'đề xuất căn');
       },
@@ -592,7 +584,7 @@
         }, function (e) {
           releasing = false;
           PF.haptic.error();
-          UI.toast(e.message || 'Không nhả được chỗ đã giữ');
+          UI.toast(UI.errorText(e));
         });
       });
     });

@@ -35,14 +35,14 @@
       if (done) done(); PF.haptic.error();
       /* Lời từ chối là của máy chủ (error_vi), nguyên văn. Gói chưa đủ (402 tier_required) thì kèm lối sang Nâng cấp gói. */
       if (UI.isTier(er)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(er); body.addEventListener('click', function (e) { if (e.target.closest('[data-go]')) sh.close(); }); }); return; }
-      UI.toast(er.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' : (er.data && er.data.error_vi) || er.message || 'Không tạo được liên kết chia sẻ');
+      UI.toast(UI.errorText(er));
     });
   }
   function callListing(id, done) {
     API.listing(id).then(function (d) {
       if (done) done();
       if (!UI.callPhone(d.phone)) UI.toast('Căn này chưa có số chủ nhà');
-    }, function (er) { if (done) done(); UI.toast(er.message || 'Không lấy được số chủ nhà'); });
+    }, function (er) { if (done) done(); UI.toast(UI.errorText(er)); });
   }
   /** Đặt lịch xem: mở form đặt lịch với căn này điền sẵn (form chọn khách, ngày, giờ). */
   function bookSheet(id, title) { window.TrueNestForms.open('/viewings/new', { listing_ids: [id], listing_labels: title }); }
@@ -59,11 +59,7 @@
   var AVAILABLE = ['submitted', 'uncertain', 'active'];   // = db.listing_rules.AVAILABLE_LISTING_STATUSES
   /** Lỗi của lệnh đổi trạng thái / xác nhận -> câu cho người dùng (ưu tiên error_vi của máy chủ). */
   function mutateError(e) {
-    var d = (e && e.data) || {};
-    if (e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot @truenest_bot.';
-    if (e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
-    if (e.status === 404) return 'Tin này không còn nữa.';
-    return d.error_vi || 'Chưa đổi được. Thử lại sau ít phút.';
+    return UI.errorText(e);
   }
   /** Hộp "Trạng thái tin" cho một căn. l: { id, status }. onDone() gọi sau khi máy chủ đã nhận thay đổi. */
   function statusSheet(l, onDone) {
@@ -277,7 +273,7 @@
       }, function (e) {
         if (my !== seq) return;
         loading = false;
-        if (quiet) { UI.toast(e.message || 'Không tải được. Kiểm tra mạng rồi thử lại.'); throw e; }
+        if (quiet) { UI.toast(UI.errorText(e)); throw e; }
         items = []; total = 0; setCount(); listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
       });
     }
@@ -287,7 +283,7 @@
       API.listings(params(items.length)).then(function (data) {
         if (my !== seq) return;
         items = items.concat(data.items || []); absorb(data); loading = false; render();
-      }, function (e) { loading = false; UI.toast(e.message || 'Không tải thêm được'); });
+      }, function (e) { loading = false; UI.toast(UI.errorText(e)); });
     }
 
     listEl.addEventListener('click', function (e) {

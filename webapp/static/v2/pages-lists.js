@@ -193,7 +193,7 @@
       }, function (e) {
         reopening = false; App.refreshChrome(); PF.haptic.error();
         if (e.code === 'not_cancelled') { UI.toast('Khách này không ở trạng thái đã huỷ.'); handle.reload(); return; }
-        UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm Mở lại khách lại.' : e.status === 404 ? 'Không tìm thấy khách này.' : (e.data && e.data.error_vi) || 'Chưa mở lại được khách. Thử lại sau ít phút.');
+        UI.toast(UI.errorText(e));
       });
     }
     function cancelClient() {
@@ -206,7 +206,7 @@
           fresh = res.client || null; handle.reload();
         }, function (e) {
           cancelling = false; PF.haptic.error();
-          UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi bấm Huỷ khách lại.' : e.status === 404 ? 'Không tìm thấy khách này.' : (e.data && e.data.error_vi) || 'Chưa huỷ được khách. Thử lại sau ít phút.');
+          UI.toast(UI.errorText(e));
         });
       });
     }
@@ -231,9 +231,7 @@
     return UI.pill(v.status_label || v.status_vi || v.status || '', key, v.status === 'pending' ? 'clock' : '');
   }
   function vwErr(e) {
-    if (e && e.status === 401) return 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.';
-    if (e && e.status === 0) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
-    return (e && e.data && e.data.error_vi) || (e && e.status === 404 ? 'Không tìm thấy lịch xem này.' : (e && e.message) || 'Chưa làm được. Thử lại sau ít phút.');
+    return UI.errorText(e);
   }
   function vwTitleLine(v) {
     var titles = v.listing_titles || [], nl = (v.listing_ids || []).length;
@@ -501,8 +499,8 @@
     }
     function showError(e) {
       PF.haptic.error();
-      if (e.status === 409) { box.innerHTML = '<div class="tn-card" role="alert">' + UI.note('lock', (e.data && e.data.error_vi) || (e.code === 'deal_paid' ? 'Deal này đã trả phí sàn nên không sửa hoặc xoá được. Cần chỉnh thì nhắn admin ạ.' : 'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.')) + '</div>'; App.refreshChrome(); return; }
-      UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : 'Không lưu được thay đổi. Kiểm tra mạng rồi thử lại.');
+      if (e.status === 409) { box.innerHTML = '<div class="tn-card" role="alert">' + UI.note('lock', UI.errorText(e)) + '</div>'; App.refreshChrome(); return; }
+      UI.toast(UI.errorText(e));
     }
     function showStatusQuestion(client) {
       box.innerHTML = '<div class="tn-card"><b>Đã xoá deal ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
@@ -554,7 +552,7 @@
           busy[tok] = false; delete keys[tok]; PF.haptic.success(); UI.toast('Đã huỷ trang chia sẻ'); handle.reload();
         }, function (e) {
           busy[tok] = false; if (btn) btn.disabled = false; PF.haptic.error();
-          UI.toast(e.status === 401 ? 'Phiên đã hết hạn. Đóng ứng dụng rồi mở lại từ bot.' : e.status === 0 ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' : e.status === 404 ? 'Không tìm thấy trang này.' : (e.data && e.data.error_vi) || 'Chưa huỷ được trang. Thử lại sau ít phút.');
+          UI.toast(UI.errorText(e));
           if (e.status === 404) handle.reload();
         });
       });
@@ -630,7 +628,7 @@
         holding = false; PF.haptic.success(); loader.reload();
       }, function (e) {
         holding = false; PF.haptic.error();
-        holdError = (e && e.data && e.data.error_vi) || (e && e.message) || 'Chưa giữ được chỗ.';
+        holdError = UI.errorText(e);
         loader.reload();
       });
     });
