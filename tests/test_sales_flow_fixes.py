@@ -10,6 +10,7 @@ import sqlite3
 import time
 import unittest
 from unittest.mock import patch
+import pytest
 
 import test_flows  # noqa: F401 -- establishes BOT_DB_PATH before imports
 from test_flows import LinhFlowTest, MockUpdate
@@ -94,8 +95,9 @@ class TestSalesFlowFixes(LinhFlowTest):
         self.assertIn("rented", reasons)
         self.assertIn("amenity_wrong", reasons)
         self.assertTrue(all(r["penalty"] is None for r in share_db.list_recent_reports()))
-        self.assertTrue(any(n["payload"].get("kind") == "amenity_report"
-                            for n in db.pop_unsent_notifications()))
+        notices = db.pop_unsent_notifications()
+        self.assertEqual(sum(n["ntype"] == "listing_report" for n in notices), 1)
+        self.assertEqual(sum(n["ntype"] == "booking_created" for n in notices), 0)
         rented = next(r for r in share_db.list_recent_reports() if r["reason"] == "rented")
         self.assertIsNotNone(share_db.approve_listing_report_penalty(rented["id"]))
         self.assertEqual((db.get_broker(uid) or {}).get("false_refresh_reports"), 1)

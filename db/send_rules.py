@@ -4,6 +4,11 @@ import photo_rules
 
 SEND_MAX_LISTINGS = 4
 
+# One monotonic order for broker-facing client progress.  Sending a listing
+# may advance a client to ``sent``, but must never move an existing later
+# status backwards.
+CLIENT_STATUS_ORDER = client_rules.CLIENT_PIPELINE
+
 def send_refusal(broker_id, listing_ids, client_id=None):
     refusal = gate.feature_refusal(broker_id, "send2client")
     if refusal:
@@ -35,8 +40,32 @@ def record_sent_to_client(broker_id, client_id, listing_ids, *, source):
     clients.record_sent_listings(client_id, listing_ids, broker_id=broker_id)
     for listing_id in listing_ids:
         clients.link_listing(client_id, listing_id, broker_id=broker_id)
-    clients.update_client(client_id, broker_id=broker_id, status="sent")
+    client = clients.get_client(client_id, broker_id=broker_id)
+    current = (client or {}).get("status")
+    if current == "viewing" or (current in CLIENT_STATUS_ORDER and
+                                 client_rules.client_status_rank(current) >=
+                                 client_rules.client_status_rank("sent")):
+        next_status = current
+    else:
+        next_status = "sent"
+    if next_status != current:
+        clients.update_client(client_id, broker_id=broker_id, status=next_status)
     clients.touch_contact(client_id, broker_id=broker_id)
+
+
+def raise_client_status(broker_id, client_id, target, *, path=None):
+    """Advance an owned client only when ``target`` is further along."""
+    client = clients.get_client(client_id, broker_id=broker_id, path=path)
+    if not client:
+        return {"ok": False, "changed": False, "kind": "not_found"}
+    if client.get("status") == "cancelled":
+        return {"ok": True, "changed": False, "status": "cancelled",
+                "kind": "client_cancelled"}
+    current = client.get("status")
+    if client_rules.client_status_rank(target) <= client_rules.client_status_rank(current):
+        return {"ok": True, "changed": False, "status": current}
+    clients.update_client(client_id, broker_id=broker_id, status=target, path=path)
+    return {"ok": True, "changed": True, "status": target}
 
 def share_list(broker_id, client_id=None):
     import time

@@ -65,12 +65,9 @@ CLIENT_STATUS_EMOJI = {
 }
 
 from db.client_rules import CLIENT_STATUS_LABEL
-
-# Ordered pipeline for the visual progress bar in client detail
-CLIENT_PIPELINE = [
-    "new", "sent", "pending_viewing", "scheduled", "viewed",
-    "negotiating", "deposited", "contracted", "rented",
-]
+# Ordered pipeline for the visual progress bar in client detail; the order and
+# its rank live in the domain module so db/ never imports this Telegram module.
+from db.client_rules import CLIENT_PIPELINE, client_status_rank  # noqa: F401
 
 
 def client_pipeline_bar(status, full=True):
@@ -835,5 +832,4 @@ def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
                                   callback_data=f"cfm:edit:{l['id']}")],
         ])
     return "\n".join(lines), kb
-
 

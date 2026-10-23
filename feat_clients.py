@@ -2096,6 +2096,12 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if rest and rest[0] == "reopen":
         result = client_rules.reopen_client(uid, client_id, source="bot")
         if not result["ok"]:
+            if result.get("kind") == "not_cancelled":
+                c = db.get_client(client_id, broker_id=uid)
+                await q.edit_message_text(
+                    "Kh\u00e1ch \u0111\u00e3 \u0111\u01b0\u1ee3c m\u1edf l\u1ea1i r\u1ed3i \u1ea1.",
+                    reply_markup=_client_detail_kb(c, 0, "a", "a"))
+                return
             await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=menu_button_keyboard())
             return
         c = db.get_client(client_id, broker_id=uid)

@@ -267,11 +267,11 @@ async def send_gate(update_or_q, feature, uid, *, text, reply_markup, edit=False
                                              reply_markup=reply_markup)
 
 
-def usable_listing(broker_id, listing_id):
+def usable_listing(broker_id, listing_id, path=None):
     """Return a live listing owned by broker, otherwise ``None``."""
-    if owner_of("listing", listing_id) != broker_id:
+    if owner_of("listing", listing_id, path=path) != broker_id:
         return None
-    listing = get_listing(listing_id)
+    listing = get_listing(listing_id, path=path)
     if not listing or listing.get("status") == "deleted":
         return None
     return listing

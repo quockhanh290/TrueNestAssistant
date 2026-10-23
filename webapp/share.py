@@ -1074,14 +1074,4 @@ def handle_report(token, data, client_ip=None):
                 "error_vi": "Lý do không hợp lệ."}, 400
     # C-Q1/C-Q2: public reports only enter the review queue.  They never
     # invoke the false-refresh penalty pipeline automatically.
-    if reason == "amenity_wrong":
-        try:
-            # Reuse the broker's real-time notification transport.  The
-            # payload kind makes feat_notify render a report, never a booking.
-            db.queue_notification(
-                "booking_created", None,
-                {"kind": "amenity_report", "listing_id": listing_id,
-                 "report_id": rid, "broker_id": page["broker_id"]})
-        except Exception:
-            pass
     return {"ok": True, "report_id": rid}, 200

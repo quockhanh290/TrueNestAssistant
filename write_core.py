@@ -424,20 +424,25 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
     # omitted display name, so the denormalised deal remains readable.
     client_name = client_name or (client.get("name", "") if client else "")
     try:
-        deal_id = db.create_deal(broker_id, client_id=client_id, client_name=client_name,
-                                 listing_id=listing_id, commission_vnd=commission_vnd,
-                                 closed_at=closed_at, notes=notes)
+        created = db.create_deal(
+            broker_id, client_id=client_id, client_name=client_name,
+            listing_id=listing_id, commission_vnd=commission_vnd,
+            closed_at=closed_at, notes=notes, return_result=True)
+        deal_id = created["deal_id"]
+        listing_rented = bool(created["listing_rented"])
     except LookupError:
         return {"ok": False, "kind": "not_found", "deal_id": None,
                 "enqueue_deal_fee_instructions": False}
     if not deal_id:
         return {"ok": False, "kind": "duplicate_deal", "deal_id": None,
-                "enqueue_deal_fee_instructions": False}
+                "enqueue_deal_fee_instructions": False,
+                "listing_rented": False}
     if client and client.get("status") != "rented":
         db.update_client(client_id, broker_id=broker_id, status="rented")
     deal = db.get_deal(deal_id)
     return {"ok": True, "kind": "created", "deal_id": deal_id, "deal": deal,
             "commission_vnd": commission_vnd,
+            "listing_rented": listing_rented,
             "enqueue_deal_fee_instructions": True}
 
 

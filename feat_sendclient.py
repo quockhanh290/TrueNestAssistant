@@ -666,9 +666,18 @@ async def s2c_chose(update, ctx):
         await q.edit_message_text("Thông tin hết hạn, anh làm lại nhé.",
                                   reply_markup=menu_button_keyboard())
         return
+    status_result = send_rules.raise_client_status(uid, client_id,
+                                                    "pending_viewing")
+    if status_result.get("kind") == "client_cancelled":
+        await q.edit_message_text(
+            "Khách này đã huỷ.",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "Mở lại khách",
+                    callback_data=f"client:delconfirm:{client_id}:reopen")]]))
+        return
     db.record_client_choice(client_id, listing_id, broker_id=uid)
     db.link_listing(client_id, listing_id, broker_id=uid)
-    db.update_client(client_id, broker_id=uid, status="pending_viewing")
     s2c["awaiting_dt"] = listing_id
     ctx.user_data["send2client"] = s2c
     brief = listing_line(l).splitlines()[0]
@@ -725,7 +734,7 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
     if not booked.get("ok"):
         await update.message.reply_text(booked.get("text_vi") or "Không thể đặt lịch này.", reply_markup=menu_button_keyboard())
         return True
-    db.update_client(client_id, broker_id=uid, status="scheduled")
+    send_rules.raise_client_status(uid, client_id, "scheduled")
     db.touch_contact(client_id, broker_id=uid)
     cname = c.get("name") or "khách"
     brief = listing_line(l).splitlines()[0]

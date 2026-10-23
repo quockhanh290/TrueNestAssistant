@@ -772,6 +772,7 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
             "fee": ({"platform_fee_vnd": fee, "paid": False,
                     "bank": config.PAYMENT_BANK, "momo": config.PAYMENT_MOMO,
                     "transfer_note": result["deal_id"][-6:]} if show_fee else None),
+            "listing_rented": bool(result.get("listing_rented")),
             "client_status": "rented" if data.get("client_id") else None}, route_status
 
 

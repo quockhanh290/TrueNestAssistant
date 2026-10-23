@@ -696,7 +696,8 @@
             ['Phí sàn cần chuyển', fee.platform_fee_vnd != null ? F.fmtNum(fee.platform_fee_vnd) + ' đ' : ''],
             ['Ngân hàng', fee.bank], ['MoMo', fee.momo], ['Nội dung chuyển khoản', fee.transfer_note]]);
         return card + F.kv(rows) +
-          (res.client_status === 'rented' ? '<p class="tn-hint" style="margin:10px 4px 0">Khách đã được chuyển sang trạng thái Đã thuê.</p>' : '');
+          (res.client_status === 'rented' ? '<p class="tn-hint" style="margin:10px 4px 0">Khách đã được chuyển sang trạng thái Đã thuê.</p>' : '') +
+          (res.listing_rented ? '<p class="tn-hint" style="margin:10px 4px 0">Đã chuyển căn sang Đã cho thuê.</p>' : '');
       },
       doneButtons: function (res, api) {
         return { main: { text: 'Xem hoa hồng', onClick: function () { App.replace('/deals'); } }, secondary: { text: 'Ghi khoản khác', onClick: function () { api.reset(); } } };

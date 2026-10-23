@@ -109,6 +109,9 @@ class DBCase(unittest.TestCase):
                                     scheduled_at=time.time() + 3600)
             did = db.create_deal(uid, client_id=cid, listing_id=lid,
                                  commission_vnd=5_000_000)
+            # Fixture rows are deliberately returned to the status-route
+            # precondition; the deal itself remains attached for ownership tests.
+            db.set_listing_status(lid, "submitted")
             tok = db.create_share_page(uid, [lid], client_id=cid)
             template = db.create_template(uid, "Mẫu ma trận", "Chào {client_name}")
             rid = db.create_match_request(uid, cid, "2PN Sơn Trà")

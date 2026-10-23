@@ -10,6 +10,20 @@ from . import clients
 from .validate import FieldError
 
 
+# One ordered client pipeline for every progress rule (bot, web, progress bar).
+CLIENT_PIPELINE = [
+    "new", "sent", "pending_viewing", "scheduled", "viewed",
+    "negotiating", "deposited", "contracted", "rented",
+]
+
+
+def client_status_rank(status):
+    """Return the monotonic rank used by shared client progress rules."""
+    if status == "cancelled":
+        return len(CLIENT_PIPELINE) + 1
+    return CLIENT_PIPELINE.index(status) if status in CLIENT_PIPELINE else 0
+
+
 CLIENT_STATUS_LABEL = {
     "new": "Mới", "sent": "Đã gửi tin", "pending_viewing": "Chờ chốt xem",
     "scheduled": "Đã chốt xem", "viewed": "Đã xem", "negotiating": "Đàm phán",

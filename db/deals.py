@@ -10,6 +10,7 @@ from .validate import FieldError
 import json
 import time
 import datetime as _dt
+import logging
 from . import vntime
 from .gate import usable_listing
 
@@ -24,6 +25,7 @@ class DealConflictError(RuntimeError):
 
 _EDIT_GUARDS = "paid = 0 AND bill_sent_at IS NULL"
 _OWNERSHIP_GUARD = "broker_id = ?"
+log = logging.getLogger(__name__)
 
 
 def _platform_fee_for(commission_vnd):
@@ -103,7 +105,8 @@ def deal_field_values(commission_vnd, closed_at=None):
 
 
 def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
-                commission_vnd=None, closed_at=None, notes="", path=None):
+                commission_vnd=None, closed_at=None, notes="", path=None,
+                return_result=False):
     now = _now()
     commission_vnd, closed_at = deal_field_values(commission_vnd, closed_at)
     with closing(connect(path)) as conn:
@@ -129,7 +132,9 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
             if duplicate:
                 conn.rollback()
                 conn.close()
-                return None
+                return ({"deal_id": None, "listing_rented": False,
+                         "listing_transition_failed": False}
+                        if return_result else None)
         deal_id = "deal:" + uuid.uuid4().hex[:12]
         conn.execute(
             "INSERT INTO deals (id, broker_id, client_id, client_name, listing_id,"
@@ -140,6 +145,24 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
         )
         conn.commit()
         conn.close()
+        listing_rented = False
+        listing_transition_failed = False
+        if listing_id:
+            try:
+                # Preserve the exact broker/web Rented-button rule, including
+                # its optional DB path for isolated deal transactions.
+                from .listing_rules import change_listing_status
+                result = change_listing_status(
+                    broker_id, listing_id, "rented", source="deal", path=path)
+                listing_rented = bool(result.get("ok") and
+                                      result.get("kind") == "changed")
+            except Exception:
+                # The deal is durable; record_deal must still finish.
+                log.exception("listing rental transition failed for %s", listing_id)
+                listing_transition_failed = True
+        if return_result:
+            return {"deal_id": deal_id, "listing_rented": listing_rented,
+                    "listing_transition_failed": listing_transition_failed}
         return deal_id
 
 

@@ -124,9 +124,11 @@ def listing_photo_count(listing):
     return photo_count(listing or {})
 
 
-def change_listing_status(broker_id, listing_id, new_status, *, source):
+def change_listing_status(broker_id, listing_id, new_status, *, source,
+                          path=None):
     """Apply one of the broker-facing state changes to an owned live listing."""
-    listing = usable_listing(broker_id, listing_id)
+    listing = (usable_listing(broker_id, listing_id, path=path)
+               if path is not None else usable_listing(broker_id, listing_id))
     if not listing:
         return {"ok": False, "kind": "not_found"}
     if new_status not in ("submitted", "rented", "negotiating", "deposited",
@@ -143,7 +145,10 @@ def change_listing_status(broker_id, listing_id, new_status, *, source):
             return {"ok": False, "kind": "missing_info",
                     "missing_fields": result.get("missing_fields", [])}
         return {"ok": bool(result.get("ok")), "kind": result["kind"]}
-    db.set_listing_status(listing_id, new_status, changed_by=source)
+    db.set_listing_status(listing_id, new_status, changed_by=source, path=path)
+    updated = db.get_listing(listing_id, path=path)
+    if not updated or updated.get("status") != new_status:
+        return {"ok": False, "kind": "write_failed"}
     return {"ok": True, "kind": "changed"}
 
 

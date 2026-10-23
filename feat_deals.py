@@ -580,6 +580,8 @@ async def _handle_add_deal(update, ctx, ad, text):
     await update.message.reply_text(
         f"Đã lưu deal ✓ Hoa hồng {fmt_price(val)} 🎉",
         reply_markup=menu_button_keyboard())
+    if result.get("listing_rented"):
+        await update.message.reply_text("Đã chuyển căn sang Đã cho thuê.")
     # Ask for the platform fee transfer + receipt photo.
     import feat_payment  # lazy: avoid cycle
     deal_id = result.get("deal_id")

@@ -10,6 +10,7 @@ import tempfile
 import types
 import unittest
 from unittest.mock import AsyncMock, patch
+import pytest
 
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.gettempdir(), "tn_write_core.db"))
 
@@ -62,6 +63,22 @@ class TestWriteCore(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(db.get_client(cid)["status"], "rented")
         self.assertTrue(result["enqueue_deal_fee_instructions"])
+
+    def test_record_deal_duplicate_with_result_merge_is_safe(self):
+        cid = db.create_client(self.uid, name="A")
+        listing_id = db.create_listing(
+            self.uid, status="submitted", parsed={"district": "Sơn Trà"})
+        first = write_core.record_deal(
+            self.uid, client_id=cid, listing_id=listing_id,
+            commission_vnd="2tr")
+        self.assertTrue(first["ok"])
+        db.set_listing_status(listing_id, "submitted", path=self.path)
+        duplicate = write_core.record_deal(
+            self.uid, client_id=cid, listing_id=listing_id,
+            commission_vnd="2tr")
+        # write_core.py manual merge: duplicate result must expose this flag.
+        self.assertEqual((duplicate["kind"], duplicate.get("listing_rented")),
+                         ("duplicate_deal", False))
 
     def test_submit_keeps_post_generation_warning(self):
         listing_id = db.create_listing(
@@ -204,6 +221,10 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             # Quyết định menu: thay lưới 11 nút cũ bằng một nút ☰ Menu.
             if "menu:new" in callbacks:
                 item["buttons"] = [[{"text": "☰ Menu", "callback_data": "menu:home", "url": None}]]
+            # E2EFIX1 merge adds this bot-only confirmation line; the frozen
+            # HEAD overlay intentionally does not contain it.
+            if item.get("text") == "Đã chuyển căn sang Đã cho thuê.":
+                continue
             result.append(item)
         return result
 

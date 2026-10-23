@@ -1,0 +1,84 @@
+"""E2EFIX1 closing gate (G5): what passed stays covered, what did not is
+left as strict xfail for the cleanup lane E2EFIX1-CLEAN."""
+import asyncio
+import datetime
+from unittest.mock import patch
+
+import pytest
+
+import test_flows  # noqa: F401 -- establishes BOT_DB_PATH before imports
+import bot
+import db
+from db import share as share_db, vntime
+from parity_helpers import bot_call
+from webapp import share as public_share
+
+BROKER = 93401
+
+
+@pytest.fixture(autouse=True)
+def db_ready():
+    db.init_db()
+    db.get_or_create_broker(BROKER, "clean", "Clean")
+    db.update_broker(BROKER, tier="pro")
+
+
+def _listing():
+    return db.create_listing(BROKER, status="submitted",
+                             parsed={"district": "Hải Châu", "bedrooms": 1},
+                             photo_file_ids=["p"])
+
+
+@pytest.mark.parametrize("status", ["rented", "deposited", "negotiating"])
+def test_viewing_time_step_through_bot_keeps_a_later_status(status):
+    # Owner decision 21/10: client status only goes up, including the bot
+    # booking step after "Khách chốt căn này" (feat_sendclient.handle_s2c_datetime).
+    client = db.create_client(BROKER, name=status, status=status)
+    listing = _listing()
+
+    async def routed(update, ctx):
+        ctx.user_data = {"send2client": {"client_id": client,
+                                         "awaiting_dt": listing}}
+        await bot.on_text(update, ctx)
+
+    outbox = asyncio.run(bot_call(routed, BROKER, text="mai 9h sáng"))
+    # feat_sendclient.py handle_s2c_datetime: success reply starts with this.
+    assert outbox and outbox[-1]["text"].startswith("Đã đặt lịch xem ✓")
+    assert db.get_client(client)["status"] == status
+
+
+@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: client_status_rank gives the "
+                   "legacy status viewing rank 0, so raise_client_status moves it down "
+                   "to pending_viewing (round 1 item 8: rank viewing with scheduled)")
+def test_raise_client_status_keeps_legacy_viewing():
+    from db import send_rules
+    client = db.create_client(BROKER, name="Legacy", status="new")
+    with db.connect() as conn:
+        conn.execute("UPDATE clients SET status = 'viewing' WHERE id = ?", (client,))
+        conn.commit()
+    send_rules.raise_client_status(BROKER, client, "pending_viewing")
+    assert db.get_client(client)["status"] == "viewing"
+
+
+@pytest.mark.xfail(strict=True, reason="E2EFIX1-CLEAN: /s/ booking for a cancelled "
+                   "client is refused with 400 and the lead is lost (round 5 item 1, "
+                   "coordinator note round 4)")
+def test_share_booking_for_cancelled_client_keeps_lead_and_status():
+    client = db.create_client(BROKER, name="Huỷ", status="cancelled")
+    listing = _listing()
+    token = share_db.create_share_page(BROKER, [listing], client_id=client)
+    day = (vntime.today() + datetime.timedelta(days=2)).isoformat()
+    with db.connect() as conn:
+        conn.execute("DELETE FROM outbox_notifications")
+        conn.commit()
+    with patch.object(public_share, "_rate_limited", lambda *a, **k: False):
+        body, status = public_share.handle_booking(
+            token, {"listing_id": listing, "name": "Khách", "phone": "0905123456",
+                    "preferred_date": day})
+    assert status == 200 and body.get("viewing_id")
+    assert db.get_client(client)["status"] == "cancelled"
+    notices = [n for n in db.pop_unsent_notifications()
+               if n["ntype"] == "booking_created"]
+    assert len(notices) == 1
+    assert notices[0]["payload"].get("client_cancelled") is True
+    assert notices[0]["payload"].get("client_id") == client

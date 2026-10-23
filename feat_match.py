@@ -805,6 +805,22 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                         await feat_notify.notify_new_booking(ctx, broker_id, payload)
                     except Exception as e2:
                         log.warning("booking push failed: %s", e2)
+            elif n["ntype"] == "listing_report":
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id and db.get_notify_prefs(broker_id).get("notify_booking", True):
+                    listing_id = payload.get("listing_id") or ""
+                    await ctx.bot.send_message(
+                        chat_id=broker_id,
+                        text=payload.get("text_html") or "Có báo cáo mới.",
+                        parse_mode="HTML",
+                        reply_markup=InlineKeyboardMarkup([[
+                            InlineKeyboardButton(
+                                payload.get("button_text") or "Mở căn",
+                                web_app=WebAppInfo(
+                                    url=webapp_url("/listings/" + str(listing_id))),
+                            )
+                        ]]))
             elif n["ntype"] == "trial_expiring":
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")

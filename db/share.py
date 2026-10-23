@@ -1,10 +1,12 @@
 """Share pages, bookings, listing reports."""
 from contextlib import closing
 import datetime as _dt
+import html
 import secrets
 import uuid
 
 from .core import connect, _now, _migrate_listing_reports, _migrate_refresh_log
+from . import vntime
 import json
 
 
@@ -263,21 +265,59 @@ REPORT_REASON_VI = {
 }
 
 
+def format_listing_report_notification(listing, reason):
+    """Build the escaped broker notice for a public listing report."""
+    parsed = (listing or {}).get("parsed") or {}
+    name = parsed.get("building_name") or parsed.get("district") or "Tin đăng"
+    name = html.escape(str(name), quote=True)
+    public_reasons = {
+        "rented": "Đã cho thuê rồi",
+        "price_wrong": "Giá không đúng",
+        "photo_wrong": "Ảnh không đúng thực tế",
+        "address_wrong": "Địa chỉ sai",
+        "amenity_wrong": "Tiện ích không đúng thực tế",
+    }
+    reason_text = html.escape(public_reasons.get(reason, reason), quote=True)
+    return {
+        "text_html": ("\u26a0\ufe0f <b>Kh\u00e1ch b\u00e1o c\u00e1o tin</b>\n\n"
+                      f"\U0001f3e0 {name}\nL\u00fd do: <b>{reason_text}</b>"),
+        "button_text": "M\u1edf c\u0103n",
+    }
+
+
 def create_listing_report(token, listing_id, broker_id, reason, path=None):
     """Store a client report. Returns report id, or None on bad reason."""
     if reason not in REPORT_REASONS:
         return None
     with closing(connect(path)) as conn:
         _migrate_listing_reports(conn)
+        now = _now()
+        day = vntime.from_ts(now).date().isoformat()
+        existing = conn.execute(
+            "SELECT created_at FROM listing_reports WHERE listing_id = ?",
+            (listing_id,),
+        ).fetchall()
+        already_notified = any(
+            vntime.from_ts(row["created_at"]).date().isoformat() == day
+            for row in existing)
         cur = conn.execute(
             "INSERT INTO listing_reports"
             " (token, listing_id, broker_id, reason, created_at, reviewed)"
             " VALUES (?, ?, ?, ?, ?, 0)",
-            (token, listing_id, broker_id, reason, _now()),
+            (token, listing_id, broker_id, reason, now),
         )
         rid = cur.lastrowid
         conn.commit()
         conn.close()
+        if not already_notified:
+            from .listings import get_listing
+            from . import queue_notification
+            payload = format_listing_report_notification(
+                get_listing(listing_id, path=path), reason)
+            payload.update({"broker_id": broker_id, "listing_id": listing_id,
+                            "listing_name": ((get_listing(listing_id, path=path) or {}
+                                              ).get("parsed") or {}).get("district") or "Tin đăng"})
+            queue_notification("listing_report", payload=payload, path=path)
         return rid
 
 
