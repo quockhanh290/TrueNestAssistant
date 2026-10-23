@@ -180,7 +180,8 @@ async def cmd_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # /clients explicitly starts a client flow.  Do not leave an earlier
     # listing question ahead of its next pasted client message in on_text.
     from utils import clear_pending_steps
-    clear_pending_steps(ctx, u.id)
+    from feat_intake import release_pending_steps
+    await release_pending_steps(ctx, u.id, u.id)
     ctx.user_data["active_text_flow"] = "clients"
     db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
@@ -419,7 +420,8 @@ async def client_add_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(q.from_user.id)
     # Explicit flow switch: stale listing prompts must not take a pasted lead.
     from utils import clear_pending_steps
-    clear_pending_steps(ctx, q.from_user.id)
+    from feat_intake import release_pending_steps
+    await release_pending_steps(ctx, q.from_user.id, q.from_user.id)
     ctx.user_data["active_text_flow"] = "clients"
     await q.edit_message_text(
         f"Anh đã có thông tin khách viết sẵn chưa ạ?\n"
@@ -1159,7 +1161,8 @@ async def client_note_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not c:
         return
     from utils import clear_pending_steps
-    clear_pending_steps(ctx, uid)
+    from feat_intake import release_pending_steps
+    await release_pending_steps(ctx, uid, uid)
     ctx.user_data["active_text_flow"] = "clients"
     ctx.user_data["adding_note"] = {"client_id": client_id}
     await q.edit_message_text(
@@ -1327,7 +1330,8 @@ async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "lease_months": "Thời hạn thuê bao nhiêu tháng? (gõ “xóa” để bỏ)",
     }
     from utils import clear_pending_steps
-    clear_pending_steps(ctx, uid)
+    from feat_intake import release_pending_steps
+    await release_pending_steps(ctx, uid, uid)
     ctx.user_data["active_text_flow"] = "clients"
     ctx.user_data["editing_client"] = {"client_id": client_id, "field": field}
     await q.edit_message_text(

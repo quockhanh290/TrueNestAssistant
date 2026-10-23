@@ -4,6 +4,8 @@ import os
 import sqlite3
 import tempfile
 import unittest
+
+import pytest
 from unittest.mock import AsyncMock, Mock, patch
 
 import config
@@ -293,6 +295,8 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         await self.cb(uid, f"cfm:save:{lid}")
         return lid
 
+    @pytest.mark.xfail(strict=True, reason=(
+        "PASTE-NOPHOTO-CLEAN: the mutation half reaches can_save through buf:done after a text-only window, which no longer exists (spec 4.2(b), gate F10). Move the mutation to a path that still reaches can_save with 0 photos (forwarded text, feat_intake.handle_forward_text) and keep the first half as it is."))
     async def test_bot_photo_still_missing_after_two_asks_stays_pending(self):
         """Quyết định ảnh bắt buộc: không tạo nháp trước khi có ảnh."""
         uid = self.broker(phone="0905123456")

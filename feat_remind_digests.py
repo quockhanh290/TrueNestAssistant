@@ -98,7 +98,16 @@ def _fit_morning_text(pronoun, sections):
 
 def _morning(broker_id, now, start_ts, noon_ts, end_ts):
     prefs = db.get_notify_prefs(broker_id)
+    expired = []
     today_lines = _today_lines(broker_id, now) if prefs["notify_digest"] else []
+    if prefs["notify_digest"]:
+        expired = db.expired_for_digest(
+            broker_id, now=vntime.to_ts(now))
+        if expired:
+            count = len(expired)
+            today_lines = list(today_lines) + [
+                "• Bài dán hết hạn vì chưa có ảnh%s." %
+                (f" ({count} bài)" if count > 1 else "")]
     if prefs["notify_followup"]:
         sections, task_buttons, ledger_keys = feat_remind_backlog.morning_parts(broker_id, now)
     else:
@@ -134,7 +143,8 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
     buttons = buttons[:5] + [dashboard]
     markup = InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)])
-    return text, markup, ledger_keys
+    return text, markup, {"ledger": ledger_keys,
+                          "expired_ids": [row["id"] for row in expired]}
 
 
 def _midday(broker_id, now, start_ts, noon_ts, end_ts):
@@ -226,9 +236,10 @@ async def _send_window(rs, now, kind, builder, cleanup=False):
         if kind == "morning_brief" and rest:
             entries = rest[0]
             def callback(entries=entries, broker_id=broker_id):
-                for kind_, ref_id, window_key in entries:
+                for kind_, ref_id, window_key in entries.get("ledger", []):
                     if remindlog.claim(kind_, ref_id, window_key, broker_id, now_ts):
                         remindlog.mark_sent(kind_, ref_id, window_key, now_ts)
+                db.mark_expiry_told(broker_id, entries.get("expired_ids", []))
         elif rest:
             items = rest[0]
             callback = lambda broker_id=broker_id, items=items: [

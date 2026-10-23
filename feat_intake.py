@@ -40,6 +40,91 @@ from utils import (
 
 log = logging.getLogger("linh")
 
+
+def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
+    """Persist a non-listing collection buffer in the domain store."""
+    photos = list(buf.get("photos") or [])
+    return db.keep_buffer(
+        uid, buf.get("chat_id") or uid, buf.get("texts") or [], photos,
+        forward_source=buf.get("forward_source"),
+        guided=buf.get("guided", False),
+        reply_to_message_id=reply_to_message_id)
+
+
+def _kept_notice(row, *, dropped=False):
+    if row and not (row.get("raw_text") or "").strip():
+        text = ("Em đã nhận ảnh rồi 📝 Anh gửi giúp em text mô tả căn này, "
+                "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 3 ngày. "
+                "Nếu không đăng nữa anh bấm Huỷ bài này nhé.")
+    else:
+        text = ("Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 "
+                "ảnh của căn này, em sẽ ghép vào và lưu tin ngay. Bài được "
+                "giữ trong 3 ngày. Nếu không đăng nữa anh bấm Huỷ bài này nhé.")
+    if dropped:
+        text += ("\nEm đã bỏ bài cũ nhất vì anh đang có quá 5 bài "
+                 "chờ ảnh.")
+    return text
+
+
+def _kept_markup(row):
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        "Huỷ bài này", callback_data=f"paste:cancel:{row['id']}")]])
+
+
+async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None):
+    row, dropped = _keep_paste_buffer(
+        uid, buf, reply_to_message_id=reply_to_message_id)
+    if row:
+        kwargs = {"reply_markup": _kept_markup(row)}
+        if reply_to_message_id:
+            kwargs["reply_to_message_id"] = reply_to_message_id
+        await ctx.bot.send_message(buf.get("chat_id") or uid,
+                                   _kept_notice(row, dropped=dropped), **kwargs)
+    return row
+
+
+async def _complete_kept_photo(uid, row, photo_file_ids, ctx):
+    """Run the normal listing path for one broker-owned kept post."""
+    buf = {"texts": [row["raw_text"]], "photos": list(photo_file_ids),
+           "deadline": row.get("created_at") or 0, "chat_id": row["chat_id"],
+           "forward_source": row.get("forward_source"),
+           "paste_draft_id": row["id"]}
+    await _process_buffer(uid, buf, ctx,
+                          reply_to_message_id=row.get("reply_to_message_id"))
+
+
+async def complete_photo_first_text(uid, row, text, ctx):
+    """Complete a durable photo-first draft when its description arrives."""
+    buf = {"texts": [text], "photos": list(row.get("photo_file_ids") or []),
+           "deadline": row.get("created_at") or 0, "chat_id": row["chat_id"],
+           "paste_draft_id": row["id"]}
+    await _process_buffer(uid, buf, ctx)
+
+
+async def kept_paste_callback(update, ctx):
+    """Handle durable kept-post choice/cancel callbacks by id and owner."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    action, payload = q.data[len("paste:"):].split(":", 1)
+    if action == "cancel":
+        draft_id = payload
+        db.delete_paste_draft(draft_id, broker_id=uid)
+        await q.edit_message_text("Đã huỷ bài này rồi nhé.")
+        return
+    draft_id, marker, hold_tail = payload.partition(":ph:")
+    hold_id = "ph:" + hold_tail if marker else ""
+    row = db.get_paste_draft(draft_id, broker_id=uid)
+    if not row:
+        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        return
+    pending = db.take_held_photos(uid, hold_id) if hold_id else None
+    if not pending:
+        await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        return
+    await q.edit_message_text("Ok, em đang ghép ảnh vào bài anh chọn... ⏳")
+    await _complete_kept_photo(uid, row, pending, ctx)
+
 _BOT_FIELD_LABELS = {
     "price_vnd": "Giá thuê", "bedrooms": "Số phòng ngủ",
     "bathrooms": "Số phòng tắm", "area_m2": "Diện tích",
@@ -148,7 +233,23 @@ async def _flush_after(uid, ctx):    # Wait until the buffer deadline passes (ex
             return
         _buffers.pop(uid, None)
         return
-    # Ask: đủ chưa? (instead of auto-processing)
+    # An incomplete manual collection becomes a durable kept post at the end
+    # of its window and leaves RAM exactly once.
+    incomplete = db.should_keep_buffer(
+        buf.get("texts"), buf.get("photos"), guided=buf.get("guided", False))
+    if incomplete:
+        row = None
+        dropped = False
+        row, dropped = _keep_paste_buffer(uid, buf)
+        if row:
+            buf["paste_draft_id"] = row["id"]
+            buf["paste_draft_dropped"] = dropped
+        if row:
+            await ctx.bot.send_message(
+                buf["chat_id"], _kept_notice(row, dropped=dropped),
+                reply_markup=_kept_markup(row))
+            _buffers.pop(uid, None)
+            return
     n_photos = len(buf["photos"])
     n_texts = len([t for t in buf["texts"] if t.strip()])
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
@@ -347,6 +448,19 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     accepted, refused = photo_rules.can_add(0, len(photos))
     photos = photos[:accepted]
     ok, reason = photo_rules.can_save(photos)
+    if not ok and reason == "no_photo":
+        row = (db.get_paste_draft(buf.get("paste_draft_id"), broker_id=uid)
+               if buf.get("paste_draft_id") else None)
+        if row:
+            await ctx.bot.send_message(
+                chat_id, _kept_notice(row, dropped=buf.get("paste_draft_dropped", False)),
+                reply_markup=_kept_markup(row),
+                **({"reply_to_message_id": reply_to_message_id}
+                   if reply_to_message_id else {}))
+        else:
+            await _keep_and_tell(uid, buf, ctx,
+                                 reply_to_message_id=reply_to_message_id)
+        return
     if not ok and (reason != "no_photo" or not allow_no_photo_draft):
         await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[reason])
         return
@@ -397,6 +511,8 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         status="draft", content_hash=chash,
         lenient=True,
     )
+    if buf.get("paste_draft_id"):
+        db.finish_kept(uid, buf["paste_draft_id"])
     pn = get_pronoun(uid)
     phone_note = f" (SĐT của {pn})" if phone_autofilled else ""
     fwd_source = buf.get("forward_source") or ""
@@ -511,6 +627,15 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
     still in the DB, only the in-memory step pointing at them is gone."""
     from utils import clear_pending_steps, DRAFT_STEP_KEYS
     cleared = clear_pending_steps(ctx, uid, keep_guided=keep_guided)
+    kept_notice = ctx.user_data.pop("_paste_keep_notice", None)
+    if kept_notice and chat_id is not None:
+        row, dropped = kept_notice
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+        await ctx.bot.send_message(
+            chat_id,
+            _kept_notice(row, dropped=dropped),
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                "Huỷ bài này", callback_data=f"paste:cancel:{row['id']}")]]))
     if not any(k in cleared for k in DRAFT_STEP_KEYS):
         return cleared
     n = len(_unsaved_drafts(uid))
@@ -1510,6 +1635,27 @@ async def _flush_media_group(key, ctx):
             buf["texts"].append(entry["caption"])
         buf["deadline"] = time.time() + COLLECT_WINDOW
         return
+    if not _buffers.get(uid):
+        route = db.route_photo(uid, entry["photos"], entry.get("caption"))
+        if route["kind"] == "attach":
+            await _complete_kept_photo(uid, route["row"], entry["photos"], ctx)
+            return
+        if route["kind"] == "join_photo_first":
+            db.add_photos_to_draft(uid, route["row"]["id"], entry["photos"])
+            await ctx.bot.send_message(entry["chat_id"],
+                                       "Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+            return
+        if route["kind"] == "ask":
+            hold_id = db.hold_photos_for_choice(uid, entry["photos"])
+            await ctx.bot.send_message(
+                entry["chat_id"], "Anh muốn ghép ảnh này vào bài nào ạ?",
+                reply_markup=InlineKeyboardMarkup([
+                    [InlineKeyboardButton(
+                        f"Bài {i + 1}",
+                        callback_data=f"paste:pick:{row['id']}:{hold_id}")]
+                    for i, row in enumerate(route["rows"])
+                ]))
+            return
     buf = _buffers.get(uid)
     if buf:
         buf["photos"].extend(entry["photos"])
@@ -1794,6 +1940,26 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
         await _process_buffer(
             uid, buf, ctx, reply_to_message_id=msg.message_id)
         return
+    if not _buffers.get(uid):
+        route = db.route_photo(uid, [file_id], caption)
+        if route["kind"] == "attach":
+            await _complete_kept_photo(uid, route["row"], [file_id], ctx)
+            return
+        if route["kind"] == "join_photo_first":
+            db.add_photos_to_draft(uid, route["row"]["id"], [file_id])
+            await update.message.reply_text("Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+            return
+        if route["kind"] == "ask":
+            hold_id = db.hold_photos_for_choice(uid, [file_id])
+            from telegram import InlineKeyboardButton as _IB, InlineKeyboardMarkup as _IM
+            await update.message.reply_text(
+                "Anh muốn ghép ảnh này vào bài nào ạ?",
+                reply_markup=_IM([
+                    [_IB(f"Bài {i + 1}",
+                         callback_data=f"paste:pick:{row['id']}:{hold_id}")]
+                    for i, row in enumerate(route["rows"])
+                ]))
+            return
     buf = _buffers.get(uid)
     if buf:
         buf["photos"].append(file_id)

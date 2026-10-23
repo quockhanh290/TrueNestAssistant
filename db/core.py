@@ -67,6 +67,31 @@ CREATE TABLE IF NOT EXISTS tg_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_listing ON tg_events(listing_id);
 
+CREATE TABLE IF NOT EXISTS paste_drafts (
+    id                    TEXT PRIMARY KEY,
+    broker_id             INTEGER NOT NULL REFERENCES brokers(user_id),
+    chat_id               INTEGER NOT NULL,
+    raw_text              TEXT NOT NULL DEFAULT '',
+    photo_file_ids        TEXT NOT NULL DEFAULT '[]',
+    source                TEXT NOT NULL DEFAULT 'text',
+    forward_source        TEXT,
+    reply_to_message_id   INTEGER,
+    created_at            REAL NOT NULL,
+    expires_at            REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_paste_drafts_broker_expiry
+    ON paste_drafts(broker_id, expires_at, created_at);
+
+CREATE TABLE IF NOT EXISTS paste_photo_holds (
+    id             TEXT PRIMARY KEY,
+    broker_id      INTEGER NOT NULL REFERENCES brokers(user_id),
+    photo_file_ids TEXT NOT NULL DEFAULT '[]',
+    created_at     REAL NOT NULL,
+    expires_at     REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_paste_photo_holds_broker_expiry
+    ON paste_photo_holds(broker_id, expires_at);
+
 CREATE TABLE IF NOT EXISTS clients (
     id              TEXT PRIMARY KEY,
     broker_id       INTEGER NOT NULL REFERENCES brokers(user_id),

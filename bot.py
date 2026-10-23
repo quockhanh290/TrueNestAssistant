@@ -804,10 +804,21 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "“Không có ảnh, tiếp tục”. Nếu muốn nhập một tin khác thì gõ "
             "/huy rồi gửi lại tin đó giúp em nhé.")
         return
+    if (buf and db.should_keep_buffer(buf.get("texts"), buf.get("photos"),
+                                      guided=buf.get("guided", False))
+            and not buf.get("photos")):
+        await feat_intake._keep_and_tell(uid, buf, ctx)
+        _buffers.pop(uid, None)
+        buf = None
     if buf:
         buf["texts"].append(text)
         buf["deadline"] = time.time() + COLLECT_WINDOW
         feat_intake._wake_flush(uid, ctx, buf)
+        return
+
+    photo_first = db.route_text(uid)
+    if photo_first:
+        await feat_intake.complete_photo_first_text(uid, photo_first, text, ctx)
         return
 
     # 4. natural-language listing query? (not a new listing) — Pro feature
@@ -878,7 +889,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     fwd_note = f" (forward từ {fwd})" if fwd else ""
     await update.message.reply_text(
         f"Em nhận text{fwd_note} rồi! Đang đợi ảnh... 📥\n"
-        "(anh gửi ảnh trong 5s nhé, không có ảnh cũng được)")
+        "(anh gửi ít nhất 1 ảnh trong 5s nhé, em cần ảnh để lưu tin)")
     asyncio.create_task(feat_intake._flush_after(uid, ctx))
 
 
@@ -960,6 +971,9 @@ async def _release_steps(update, ctx, keep_guided):
 
 async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     data = update.callback_query.data
+    if data.startswith("paste:"):
+        await feat_intake.kept_paste_callback(update, ctx)
+        return
     if _leaves_pending_steps(data):
         # plain navigation keeps a guided intake; "new listing" restarts it
         await _release_steps(update, ctx, keep_guided=(data != "menu:new"))

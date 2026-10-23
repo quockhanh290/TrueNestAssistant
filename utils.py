@@ -603,6 +603,17 @@ def clear_pending_steps(ctx, uid=None, keep_guided=False):
     if uid is not None:
         buf = _buffers.get(uid)
         if buf is not None and not (keep_guided and buf.get("guided")):
+            if (db.should_keep_buffer(
+                    buf.get("texts"), buf.get("photos"),
+                    guided=buf.get("guided", False))
+                    and not buf.get("paste_draft_id")):
+                row, dropped = db.keep_buffer(
+                    uid, buf.get("chat_id") or uid,
+                    buf.get("texts") or [], buf.get("photos") or [],
+                    forward_source=buf.get("forward_source"),
+                    guided=buf.get("guided", False))
+                if row:
+                    ctx.user_data["_paste_keep_notice"] = (row, dropped)
             _buffers.pop(uid, None)
             cleared.append("buffer")
         pend = _addphoto_pending.pop(uid, None)

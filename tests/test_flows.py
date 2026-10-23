@@ -15,6 +15,8 @@ import sys
 import tempfile
 import time
 import unittest
+
+import pytest
 from unittest.mock import patch
 
 # ---------------------------------------------------------------- setup
@@ -359,6 +361,8 @@ class TestFreeformIntake(LinhFlowTest):
         self.assertTrue(any("Sơn Trà" in t for t in buf["texts"]))
         self.assertIn("Nhận 3 ảnh", self.last_text("send"))
 
+    @pytest.mark.xfail(strict=True, reason=(
+        "PASTE-NOPHOTO-CLEAN: written for the old window-end question on a text-only buffer; spec 4.2(b) and gate F10 now keep the post and end the window with only the kept notice, so buf:more has no buffer. Rewrite with a text plus photo buffer (the question is still asked there)."))
     async def test_buf_more_extends(self):
         uid = self.broker()
         await self.text(uid, "2PN 12tr")

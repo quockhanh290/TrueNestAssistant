@@ -72,7 +72,8 @@ def test_bot_intake_zero_photo_does_not_create_listing_and_guided_has_no_skip(
                    "chat_id": wired_db}, ctx))
 
     assert created == []
-    assert ctx.bot.messages[-1][1] == photo_rules.REASON_MESSAGES["no_photo"]
+    assert ctx.bot.messages[-1][1] != photo_rules.REASON_MESSAGES["no_photo"]
+    assert ctx.bot.messages[-1][1] == feat_intake._kept_notice(None)  # feat_intake._kept_notice:55-67
     text, markup = feat_intake._guided_step_content({"step": feat_intake.GUIDED_STEPS.index("photos"),
                                                       "answers": {}})
     assert "Không có ảnh" not in text
