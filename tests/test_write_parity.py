@@ -14,6 +14,7 @@ from unittest.mock import patch
 import config
 import db
 import write_core
+from db import vntime
 from webapp import api, api_clients_deals as api2
 
 TIME_COLUMNS = {"created_at", "updated_at", "scheduled_at", "closed_at", "last_contact_at", "received_at", "confirmed_at"}
@@ -78,6 +79,9 @@ def _run(path, web):
         db.get_or_create_broker(uid, "a", "A")
         client = db.create_client(uid, name="Khách")
         fields = {"price_vnd": 12_000_000, "district": "Sơn Trà", "primary_phone": "0905123456", "photo_urls": ["/media/" + "5" * 32 + ".jpg"]}
+        fields.update({"bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
+                       "furnishing": "full", "available_from": vntime.today().isoformat(),
+                       "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"})
         scheduled_at = time.time() + 3600
         if web:
             lid = api.create_listing(uid, {"fields": fields})[0]["id"]

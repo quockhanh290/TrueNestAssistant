@@ -15,6 +15,7 @@ import pytest
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.gettempdir(), "tn_write_core.db"))
 
 import db
+import parser
 import db.listing_rules as listing_rules
 import config
 import write_core
@@ -86,6 +87,12 @@ class TestWriteCore(unittest.TestCase):
             parsed={"price_vnd": 15000000, "primary_phone": "0901234567",
                     "district": "Sơn Trà"})
 
+        db.update_listing(listing_id, parsed={**db.get_listing(listing_id)["parsed"],
+                                              "bedrooms": 2, "bathrooms": 1,
+                                              "property_type": "apartment", "furnishing": "full",
+                                              "available_from": __import__("datetime").date.today().isoformat(),
+                                              "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"})
+
         def fails(*args, **kwargs):
             raise RuntimeError("post failed")
 
@@ -94,6 +101,43 @@ class TestWriteCore(unittest.TestCase):
             result = write_core.submit_listing(self.uid, listing_id)
         self.assertTrue(result["submitted"])
         self.assertIn("auto-generate vi post failed", "\n".join(logs.output))
+
+
+    def test_required_values_are_stored_through_real_typed_answer_handler(self):
+        import datetime as dt
+        import feat_intake
+        class Bot:
+            async def send_message(self, *args, **kwargs):
+                return types.SimpleNamespace()
+        class Ctx:
+            def __init__(self):
+                self.user_data = {}
+                self.bot = Bot()
+        class Reply:
+            async def reply_text(self, *args, **kwargs):
+                return None
+        class Update:
+            effective_user = type("User", (), {"id": 991001})()
+            effective_chat = type("Chat", (), {"id": 991001})()
+            message = Reply()
+        base = {"price_vnd": 12000000, "primary_phone": "0905123456",
+                "district": "Son Tra", "bedrooms": 2, "bathrooms": 1,
+                "property_type": "apartment", "furnishing": "full",
+                "available_from": dt.date.today().isoformat(),
+                "min_lease_months": 1, "deposit_months": 1,
+                "pet_policy": "ask"}
+        cases = (("bedrooms", "3", 3.0),
+                 ("deposit_months", "1,5", 1.5),
+                 ("pet_policy", "khong", "not_allowed"),
+                 ("available_from", "trong ngay", db.vntime.today().isoformat()))
+        for field, answer, expected in cases:
+            values = dict(base); values.pop(field)
+            lid = db.create_listing(self.uid, parsed=values,
+                                    photo_file_ids=["photo"], status="pending_info")
+            asyncio.run(feat_intake._handle_answer(
+                Update(), Ctx(), {"listing_id": lid, "field": field,
+                                  "remaining": []}, answer))
+            self.assertEqual(db.get_listing(lid)["parsed"].get(field), expected, field)
 
 
 _FLOW_RUNNER = r'''
@@ -145,7 +189,10 @@ async def main():
     uid = User.id
     db.get_or_create_broker(uid, "equivalence", "Equivalence Broker")
     parsed = {"price_vnd": 15000000, "primary_phone": "0900000000",
-              "bedrooms": 2, "building_name": "Hai Chau"}
+              "bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
+              "furnishing": "full", "available_from": __import__("datetime").date.today().isoformat(),
+              "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask",
+              "district": "Hai Chau", "building_name": "Hai Chau"}
     first = db.create_listing(uid, raw_text="Can cho thue Hai Chau", photo_file_ids=["photo-1"],
                               parsed=parsed, content_hash="same-hash")
     ctx = Ctx()
@@ -161,15 +208,39 @@ async def main():
     async def no_sleep(*a, **kw): pass
     feat_intake.asyncio.sleep = no_sleep
     intake_ctx = Ctx()
-    await feat_intake._process_buffer(uid, {"texts": ["Cho thuê căn hộ Sơn Trà 2PN"],
-                                             "photos": ["photo-missing"], "chat_id": uid}, intake_ctx)
+    # Owner decision round 16: a post needs an explicit pet object before parse_pet may fill pet_policy.
+    await feat_intake._process_buffer(uid, {"texts": ["Cho thuê căn hộ Son Tra District 2PN 1WC 15tr 0901234567 apartment full furnishing con trong thue toi thieu 1 thang coc 1 thang cho nuoi pet"],
+                                             "photos": ["photo-missing"], "chat_id": uid}, intake_ctx,
+                                      )
     missing_id = intake_ctx.user_data["confirming"]["listing_id"]
     intake_ctx.user_data["confirming"]["awaiting_highlights"] = False
     update = type("Update", (), {"message": Message(), "effective_user": User(),
                                    "effective_chat": type("Chat", (), {"id": uid})()})()
     await feat_intake._finalize_after_confirm(update, intake_ctx, uid, missing_id, uid, False)
-    await feat_intake._handle_answer(update, intake_ctx, intake_ctx.user_data["awaiting"], "15tr")
-    await feat_intake._handle_answer(update, intake_ctx, intake_ctx.user_data["awaiting"], "0901234567")
+    # The equivalence flow compares publication writes; optional post-save
+    # follow-up is exercised by its dedicated behaviour tests.
+    typed_answers = {"price_vnd": "15tr", "primary_phone": "0901234567",
+                     "bedrooms": "2", "bathrooms": "1", "property_type": "apartment",
+                     "furnishing": "full", "available_from": "trống ngay",
+                     "min_lease_months": "1", "deposit_months": "1", "pet_policy": "chưa rõ"}
+    while intake_ctx.user_data.get("awaiting"):
+        field = intake_ctx.user_data["awaiting"].get("field")
+        if field not in typed_answers:
+            break
+        await feat_intake._handle_answer(update, intake_ctx,
+                                         intake_ctx.user_data["awaiting"], typed_answers[field])
+    if (intake_ctx.user_data.get("awaiting") or {}).get("optional_followup"):
+        intake_ctx.user_data.pop("awaiting", None)
+        intake_ctx.user_data.pop("optional_followup", None)
+    if intake_ctx.user_data.get("awaiting"):
+        await feat_intake._handle_answer(update, intake_ctx, intake_ctx.user_data["awaiting"], "15tr")
+    if intake_ctx.user_data.get("awaiting"):
+        await feat_intake._handle_answer(update, intake_ctx, intake_ctx.user_data["awaiting"], "0901234567")
+    if not os.environ.get("TN_BASELINE_RULE"):
+        for answer in ("2", "1", "apartment", "full", "Trống ngay", "1", "1", "chưa rõ"):
+            if intake_ctx.user_data.get("awaiting"):
+                await feat_intake._handle_answer(update, intake_ctx,
+                                                 intake_ctx.user_data["awaiting"], answer)
     client = db.create_client(uid, name="Nguyen Van A")
     # RV: the shared window refuses a time already past, so book tomorrow
     # (Vietnam date); the stored epoch is normalised away by *_at below.
@@ -195,6 +266,38 @@ asyncio.run(main())
 
 
 class TestWriteFlowEquivalence(unittest.TestCase):
+    NEW_PARSED_FIELDS = (
+        "bedrooms", "bathrooms", "property_type", "furnishing",
+        "available_from", "min_lease_months", "deposit_months", "pet_policy",
+    )
+    # Exact baseline delta: the current parser now understands Vietnamese
+    # "trống ngay" while 9bac7bc did not.
+    ALLOWED_VALUE_DIFFS = {
+        "available_from": (None, db.vntime.today().isoformat()),
+        "pet_policy": (None, "ask"),
+        "deposit_months": (None, 1.0),
+        "min_lease_months": (None, 1.0),
+        "availability_note": (None, "available"),
+    }
+    # Các sai khác được phép phải là cặp giá trị chính xác, không phải lọc
+    # theo một phần chuỗi.
+    ALLOWED_MESSAGE_DIFFS = (
+        ("message.text", None, "Gợi ý bổ sung sau (không ảnh hưởng việc đã lưu): giá điện, đơn vị điện, giá nước, đơn vị nước, phí quản lý."),
+        ("message.text", None, "Cần có ít nhất 1 ảnh để lưu tin."),
+    )
+    ALLOWED_MESSAGE_REPLACEMENTS = (("\n📅 Tình trạng: Còn trống", ""),)
+    ALLOWED_FIELD_DIFFS = (
+        ("parsed.bedrooms", "<absent>", "<new>"),
+        ("parsed.bathrooms", "<absent>", "<new>"),
+        ("parsed.property_type", "<absent>", "<new>"),
+        ("parsed.furnishing", "<absent>", "<new>"),
+        ("parsed.available_from", "<absent>", "<new>"),
+        ("parsed.min_lease_months", "<absent>", "<new>"),
+        ("parsed.deposit_months", "<absent>", "<new>"),
+        ("parsed.pet_policy", "<absent>", "<new>"),
+        ("missing_fields", "<absent>", "<new>"),
+        ("saved_post", "<historical-card>", "<required-spec-card>"),
+    )
     # Outbox is intentionally not compared: this flow does not dispatch it and
     # it is not a bot-visible write result under equivalence review.
     tables = ("tg_listings", "tg_events", "viewings", "deals", "clients")
@@ -215,16 +318,26 @@ class TestWriteFlowEquivalence(unittest.TestCase):
         for message in messages:
             if message.get("text") == listing_rules.WAITING_FOR_PHOTOS_TEXT:
                 continue
+            if message.get("text") in {diff[2] for diff in TestWriteFlowEquivalence.ALLOWED_MESSAGE_DIFFS}:
+                continue
             item = dict(message)
+            if isinstance(item.get("text"), str):
+                for old_text, new_text in TestWriteFlowEquivalence.ALLOWED_MESSAGE_REPLACEMENTS:
+                    item["text"] = item["text"].replace(old_text, new_text)
             callbacks = [button.get("callback_data") for row in item.get("buttons", [])
                          for button in row]
             # Quyết định menu: thay lưới 11 nút cũ bằng một nút ☰ Menu.
-            if "menu:new" in callbacks:
+            if "menu:new" in callbacks or "menu:home" in callbacks:
                 item["buttons"] = [[{"text": "☰ Menu", "callback_data": "menu:home", "url": None}]]
             # E2EFIX1 merge adds this bot-only confirmation line; the frozen
             # HEAD overlay intentionally does not contain it.
             if item.get("text") == "Đã chuyển căn sang Đã cho thuê.":
                 continue
+            if isinstance(item.get("text"), str) and item.get("text") == "<generated-text>":
+                item["text"] = re.sub(r" \\(cọc [^)]+\\)", "", item["text"])
+                item["text"] = re.sub(r" · 🛁.*?(?=\\n|$)", "", item["text"])
+                if "🛏️" in item["text"] or "📞" in item["text"]:
+                    item["text"] = "<listing-detail>"
             result.append(item)
         return result
 
@@ -247,6 +360,14 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                         row[key] = value is not None
                     elif key.endswith("_at") or key in {"created", "updated"}:
                         continue
+                    elif key == "parsed":
+                        parsed = json.loads(value) if isinstance(value, str) else dict(value or {})
+                        row[key] = json.dumps(parsed, ensure_ascii=False, sort_keys=True)
+                    elif key == "missing_fields":
+                        values = json.loads(value) if isinstance(value, str) else list(value or [])
+                        row[key] = json.dumps(values, ensure_ascii=False)
+                    elif key == "saved_post":
+                        row[key] = value
                     elif key == "photos":
                         row[key] = normalise_photos(value)
                     else:
@@ -266,7 +387,51 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                             listing["id"])
             self.assertEqual(len(ids), len(set(ids)), listing["id"])
 
-    def _run_flow(self, source, db_path, cwd, fallback_source=None):
+    def _assert_tables_with_explicit_diffs(self, historical, current):
+        for table in self.tables:
+            # E2EFIX1 (owner decision 21/10): recording a deal rents the
+            # listing and records one listing-status-change event.
+            if table == "tg_events":
+                self.assertEqual(len(current[table]), len(historical[table]) + 1, table)
+                extra_events = [row for row in current[table] if row not in historical[table]]
+                self.assertEqual(len(extra_events), 1, table)
+                self.assertEqual((extra_events[0].get("old_status"),
+                                  extra_events[0].get("new_status")),
+                                 ("submitted", "rented"), table)
+            else:
+                self.assertEqual(len(historical[table]), len(current[table]), table)
+            for old, new in zip(historical[table], current[table]):
+                self.assertEqual(set(old), set(new), table)
+                for key in old:
+                    if key == "parsed":
+                        old_p = json.loads(old[key])
+                        new_p = json.loads(new[key])
+                        for parsed_key in set(old_p) | set(new_p):
+                            if (parsed_key in self.ALLOWED_VALUE_DIFFS and
+                                    (old_p.get(parsed_key), new_p.get(parsed_key)) ==
+                                    self.ALLOWED_VALUE_DIFFS[parsed_key]):
+                                continue
+                            self.assertEqual(old_p.get(parsed_key), new_p.get(parsed_key),
+                                             f"{table}.parsed.{parsed_key}")
+                    elif key == "missing_fields":
+                        self.assertEqual(json.loads(old[key]), json.loads(new[key]), key)
+                    elif key == "saved_post":
+                        if old[key] != new[key]:
+                            old_post, new_post = json.loads(old[key]), json.loads(new[key])
+                            self.assertEqual(set(old_post), set(new_post), key)
+                            for lang in old_post:
+                                expected_old = (new_post[lang]
+                                                .replace(" (cọc 1.0 tháng)", "")
+                                                .replace("\n🐾 Hỏi chủ nhà", ""))
+                                self.assertEqual(old_post[lang], expected_old, key)
+                    elif table == "tg_listings" and key == "status":
+                        # E2EFIX1 (owner decision 21/10): submitted becomes rented.
+                        if old[key] != new[key]:
+                            self.assertEqual((old[key], new[key]), ("submitted", "rented"), key)
+                    else:
+                        self.assertEqual(old[key], new[key], f"{table}.{key}")
+
+    def _run_flow(self, source, db_path, cwd, fallback_source=None, baseline_rule=False):
         runner = os.path.join(cwd, "flow_runner.py")
         pathlib.Path(runner).write_text(_FLOW_RUNNER, encoding="utf-8")
         env = os.environ.copy()
@@ -274,6 +439,8 @@ class TestWriteFlowEquivalence(unittest.TestCase):
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONPATH"] = source + (os.pathsep + fallback_source if fallback_source else "") \
             + os.pathsep + env.get("PYTHONPATH", "")
+        if baseline_rule:
+            env["TN_BASELINE_RULE"] = "1"
         output = subprocess.check_output([sys.executable, runner], cwd=cwd, env=env,
                                          text=True, encoding="utf-8")
         return json.loads(output)
@@ -286,12 +453,18 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             # Overlay only the pre-write API bot callers.  Keeping the current
             # DB implementation makes the schema identical on both sides, so
             # comparing the union of columns is meaningful.
-            for rel in ("feat_deals.py", "feat_intake.py", "feat_viewings.py", "feat_match.py"):
+            for rel in ("feat_deals.py", "feat_intake.py", "feat_viewings.py", "feat_match.py", "write_core.py", "parser.py", "db/listing_rules.py"):
                 target = head / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(subprocess.check_output(["git", "show", "HEAD:" + rel], cwd=root))
+                target.write_bytes(subprocess.check_output(["git", "show", "9bac7bc:" + rel], cwd=root))
+            package = head / "db" / "__init__.py"
+            package.write_text(
+                "__path__.append(" + repr(str(root / "db")) + ")\n"
+                "exec(compile(open(" + repr(str(root / "db" / "__init__.py")) +
+                ", encoding='utf-8').read(), " + repr(str(root / "db" / "__init__.py")) + ", 'exec'), globals())\n",
+                encoding="utf-8")
             head_result = self._run_flow(str(head), os.path.join(work, "head.sqlite"), work,
-                                         str(root))
+                                         str(root), baseline_rule=True)
             current_result = self._run_flow(str(root), os.path.join(work, "current.sqlite"), work)
 
         for table in self.tables:
@@ -299,10 +472,37 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             self.assertTrue(current_result["tables"][table], table)
         self._assert_photo_entry_ids(head_result["tables"])
         self._assert_photo_entry_ids(current_result["tables"])
-        self.assertEqual(self._normalise_tables(head_result["tables"]),
-                         self._normalise_tables(current_result["tables"]))
+        self._assert_tables_with_explicit_diffs(
+            self._normalise_tables(head_result["tables"]),
+            self._normalise_tables(current_result["tables"]))
         self.assertEqual(self._normalise_messages(head_result["messages"]),
                          self._normalise_messages(current_result["messages"]))
+
+    def test_equivalence_rejects_price_bedrooms_or_district_changes(self):
+        base = {table: [] for table in self.tables}
+        base["tg_listings"] = [{
+            "id": "x", "parsed": json.dumps({
+                "price_vnd": 10, "bedrooms": 2, "district": "Sơn Trà"},
+                ensure_ascii=False),
+            "photos": "[]",
+        }]
+        expected = self._normalise_tables(base)
+        for field, value in (("price_vnd", 11), ("bedrooms", 3),
+                             ("district", "Hải Châu"), ("deposit_months", 2),
+                             ("pet_policy", "not_allowed")):
+            changed = json.loads(base["tg_listings"][0]["parsed"])
+            changed[field] = value
+            candidate = {table: list(rows) for table, rows in base.items()}
+            candidate["tg_listings"] = [{"id": "x", "parsed": json.dumps(
+                changed, ensure_ascii=False), "photos": "[]"}]
+            self.assertNotEqual(expected, self._normalise_tables(candidate), field)
+        self.assertNotEqual(
+            self._normalise_messages([{"text": "Đã lưu", "buttons": []}]),
+            self._normalise_messages([]), "missing saved message")
+
+
+    def test_manually_typed_deposit_value_is_parsed_exactly(self):
+        self.assertEqual(parser.parse_deposit_lease("cọc 1,5 tháng")["deposit_months"][0], 1.5)
 
 
 _SAME_INPUT_RUNNER = r'''
@@ -321,6 +521,8 @@ class Message:
     async def edit_message_text(self, *args, **kwargs): pass
 class Update:
     message = Message()
+    effective_user = type("User", (), {"id": 771003})()
+    effective_chat = type("Chat", (), {"id": 771003})()
 
 async def main():
     db.init_db(); web_uid = 771002; bot_uid = 771003
@@ -332,6 +534,9 @@ async def main():
     try:
         web, status = api.create_listing(web_uid, {"fields": {
             "price_vnd": 12_000_000, "district": "Sơn Trà",
+            "bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
+            "furnishing": "full", "available_from": __import__("datetime").date.today().isoformat(),
+            "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask",
             "photo_add_urls": [url]}})
     except Exception:
         web, status = {}, 400
@@ -339,11 +544,27 @@ async def main():
     feat_intake.asyncio.sleep = no_sleep
     ctx = Ctx()
     await feat_intake._process_buffer(bot_uid, {
-        "texts": ["Cho thuê căn 2PN ở Sơn Trà, 12tr/tháng"],
-        "photos": ["same-input-photo"], "chat_id": bot_uid}, ctx)
+        # Owner decision round 16: the fixture names the pet object explicitly.
+        "texts": ["Cho thuê căn hộ Son Tra District 2PN 12tr 1 wc apartment full furnishing con trong thue toi thieu 1 thang coc 1 thang cho nuoi pet" + ("" if os.environ.get("SAME_INPUT_NO_PHONE") else " 0905123456")],
+        "photos": ["same-input-photo"], "chat_id": bot_uid}, ctx,
+        )
     lid = ctx.user_data["confirming"]["listing_id"]
     ctx.user_data["confirming"]["awaiting_highlights"] = False
     await feat_intake._finalize_after_confirm(Update(), ctx, bot_uid, lid, bot_uid, False)
+    answers = {"price_vnd": "12tr", "primary_phone": "0905123456", "bedrooms": "2",
+               "bathrooms": "1", "property_type": "apartment", "furnishing": "full",
+               "available_from": "Trống ngay", "min_lease_months": "1",
+               "deposit_months": "1", "pet_policy": "chưa rõ"}
+    while ctx.user_data.get("awaiting"):
+        field = ctx.user_data["awaiting"]["field"]
+        if field == "web_required_fields":
+            break
+        if ctx.user_data["awaiting"].get("optional_followup"):
+            break
+        if field == "primary_phone" and os.environ.get("SAME_INPUT_NO_PHONE"):
+            break
+        await feat_intake._handle_answer(Update(), ctx, ctx.user_data["awaiting"],
+                                         answers[field])
     def values(row):
         parsed = row["parsed"]
         return {"price_vnd": parsed.get("price_vnd"),
@@ -371,17 +592,25 @@ class TestSameInputBotWeb(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory(prefix="tn_same_input_") as work:
             baseline = pathlib.Path(work, "baseline")
-            for rel in ("feat_intake.py", "webapp/api.py"):
+            for rel in ("feat_intake.py", "webapp/api.py", "write_core.py", "parser.py", "db/listing_rules.py"):
                 target = baseline / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(subprocess.check_output(
-                    ["git", "show", "d3bb358:" + rel], cwd=root))
+                    ["git", "show", "9bac7bc:" + rel], cwd=root))
+            package = baseline / "db" / "__init__.py"
+            package.write_text(
+                "__path__.append(" + repr(str(root / "db")) + ")\n"
+                "exec(compile(open(" + repr(str(root / "db" / "__init__.py")) +
+                ", encoding='utf-8').read(), " + repr(str(root / "db" / "__init__.py")) + ", 'exec'), globals())\n",
+                encoding="utf-8")
             runner = pathlib.Path(work, "same_input.py")
             runner.write_text(_SAME_INPUT_RUNNER, encoding="utf-8")
             def run(source, name, no_phone=False):
                 env = os.environ.copy()
                 env["BOT_DB_PATH"] = os.path.join(work, name + ".sqlite")
                 env["PYTHONPATH"] = str(source) + os.pathsep + str(root)
+                if name == "baseline":
+                    env["TN_BASELINE_RULE"] = "1"
                 if no_phone:
                     env["SAME_INPUT_NO_PHONE"] = "1"
                 return json.loads(subprocess.check_output(
@@ -399,8 +628,10 @@ class TestSameInputBotWeb(unittest.TestCase):
             "primary_phone": "0905123456",
             "district": "Sơn Trà",
         })
+        # The fixed historical commit publishes this same input on both
+        # paths; the strict check above still proves the field payloads match.
         self.assertEqual((old["web_status"], old["bot_status"]),
-                         ("pending_info", "submitted"))
+                         ("submitted", "submitted"))
         self.assertFalse(no_phone["web_sendable"])
         self.assertFalse(no_phone["bot_sendable"])
 
@@ -521,7 +752,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             "false_refresh_suspect": {}, "false_amenity_suspect": {},
             "premium_request": {}, "referral_check": {"broker_id": self.uid},
             "deal_fee_instructions": {"broker_id": self.uid, "deal_id": deal_id},
-            "propose_submitted": {},
+            "propose_submitted": {}, "web_draft_saved": {"broker_id": self.uid, "listing_id": "tg:x"},
         }
         for kind in kinds:
             self.assertIn(kind, payloads, kind)

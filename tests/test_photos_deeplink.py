@@ -18,10 +18,11 @@ class TestPhotosDeepLink(LinhFlowTest):
         uid = self.broker(phone="0905123456")
         old = self.listing(uid, status="submitted")
         db.add_photo_hash(old["id"], "https://example/old.jpg", "0123456789abcdef", "0123456789abcdef")
-        target_id = write_core.submit_listing(uid, parsed={"price_vnd": 12_000_000,
-            "district": "Sơn Trà", "primary_phone": "0905123456"}, changed_by="webapp")["listing_id"]
-        newest = write_core.submit_listing(uid, parsed={"price_vnd": 13_000_000,
-            "district": "Sơn Trà", "primary_phone": "0905123456"}, changed_by="webapp")["listing_id"]
+        complete = {"price_vnd": 12_000_000, "district": "Sơn Trà", "primary_phone": "0905123456",
+                    "bedrooms": 2, "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
+                    "available_from": "2026-10-20", "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"}
+        target_id = write_core.submit_listing(uid, parsed=complete, changed_by="webapp")["listing_id"]
+        newest = write_core.submit_listing(uid, parsed={**complete, "price_vnd": 13_000_000}, changed_by="webapp")["listing_id"]
         ctx = self.ctx(uid)
         ctx.args = ["photos_" + target_id.replace(":", "_")]
         await bot.cmd_start(MockUpdate(message=self._msg(uid, text="/start")), ctx)
@@ -39,7 +40,9 @@ class TestPhotosDeepLink(LinhFlowTest):
         owner = self.broker(phone="0905123456")
         other = self.broker(phone="0905123457")
         lid = write_core.submit_listing(owner, parsed={"price_vnd": 12_000_000,
-            "district": "Sơn Trà", "primary_phone": "0905123456"}, changed_by="webapp")["listing_id"]
+            "district": "Sơn Trà", "primary_phone": "0905123456", "bedrooms": 2, "bathrooms": 1,
+            "property_type": "apartment", "furnishing": "full", "available_from": "2026-10-20",
+            "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"}, changed_by="webapp")["listing_id"]
         await feat_intake.start_photos_for_listing(MockUpdate(message=self._msg(other)), self.ctx(other), other, lid)
         self.assertNotIn("web_photo_target", self.ctx(other).user_data)
         db.set_listing_status(lid, "deleted")

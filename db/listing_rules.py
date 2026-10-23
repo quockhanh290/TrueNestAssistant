@@ -1,6 +1,8 @@
 """Shared listing-creation policy used by the bot and mini app."""
+import datetime as _dt
 import config
 import db
+from db import vntime
 from db.gate import feature_refusal, usable_listing
 from listing_codes import pet_friendly_from_policy
 
@@ -33,7 +35,61 @@ def listing_status_refusal_text(kind):
 
 # These are publication requirements, not merely questions the Telegram
 # intake happens to ask.  Both write paths consume this one definition.
-REQUIRED_LISTING_FIELDS = ("price_vnd", "primary_phone", "district", "photos")
+REQUIRED_LISTING_FIELDS = (
+    "price_vnd", "primary_phone", "district", "photos", "bedrooms",
+    "bathrooms", "property_type", "furnishing", "available_from",
+    "min_lease_months", "deposit_months", "pet_policy",
+)
+
+
+def normalize_available_from(value, *, today=None):
+    """Normalize bot/web availability input to the database's ISO date."""
+    if value is None:
+        return None
+    text = str(value).strip().lower()
+    import unicodedata
+    text = "".join(c for c in unicodedata.normalize("NFD", text)
+                   if unicodedata.category(c) != "Mn")
+    text = text.replace("đ", "d").replace("Đ", "D")
+    reference = today or vntime.today()
+    if text in {"now", "today", "available", "available now", "trống ngay", "trong ngay", "dọn vào ngay", "don vao ngay", "dọn vao ngay"}:
+        return reference.isoformat()
+    def six_month_cutoff(day):
+        month_index = day.year * 12 + day.month - 1 - 6
+        year, month_zero = divmod(month_index, 12)
+        month = month_zero + 1
+        import calendar
+        return _dt.date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+    cutoff = six_month_cutoff(reference)
+    m = __import__("re").fullmatch(r"dau thang\s+(\d{1,2})(?:/(\d{4}))?", text)
+    if m:
+        month = int(m.group(1))
+        year = int(m.group(2) or reference.year)
+        try:
+            parsed = _dt.date(year, month, 1)
+        except ValueError:
+            return value
+        if parsed < reference:
+            if m.group(2) or parsed >= cutoff:
+                parsed = reference
+            else:
+                parsed = parsed.replace(year=year + 1)
+        return parsed.isoformat()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y", "%d/%m", "%d-%m"):
+        try:
+            parsed = _dt.datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+        if fmt in ("%d/%m", "%d-%m"):
+            parsed = parsed.replace(year=reference.year)
+        if parsed < reference:
+            if fmt in ("%d/%m", "%d-%m") and parsed < cutoff:
+                parsed = parsed.replace(year=reference.year + 1)
+            else:
+                parsed = reference
+        return parsed.isoformat()
+    return value
 
 # These are the fields exposed by the listing edit form.  The Telegram picker
 # uses the same list (with ``location`` as its friendly district/street wrapper).
@@ -91,6 +147,8 @@ def listing_error_text(field, reason, suggested=None):
         "ward": "Phường/xã", "street": "Đường", "building_name": "Tên tòa nhà",
         "location": "Địa chỉ", "amenities": "Tiện ích", "highlights": "Điểm nổi bật",
     }
+    labels.update({"pet_policy": "Chính sách thú cưng", "available_from": "Ngày trống",
+                   "min_lease_months": "Thời hạn thuê tối thiểu"})
     label = labels.get(field, field)
     if reason == "required":
         return f"{label} là thông tin bắt buộc. Anh bổ sung giúp em nhé."
@@ -183,6 +241,8 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
         return {"ok": False, "kind": "not_found", "missing_fields": []}
     if field not in EDITABLE_LISTING_FIELDS:
         return {"ok": False, "kind": "bad_field", "missing_fields": []}
+    if field == "available_from":
+        value = normalize_available_from(value)
     if field in LIST_TEXT_FIELDS:
         try:
             value = clean_listing_text_list(field, value)
@@ -190,7 +250,7 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
             return {"ok": False, "kind": "bad_value", "missing_fields": [],
                     "field": field, "reason": exc.reason,
                     "error_vi": listing_error_text(field, exc.reason)}
-    if field in ("price_vnd", "primary_phone") and value in (None, ""):
+    if field in REQUIRED_LISTING_FIELDS and field != "photos" and value in (None, "", []):
         return {"ok": False, "kind": "missing_info", "missing_fields": [field]}
     db.update_listing_field(listing_id, field, value, changed_by=source)
     # Keep the legacy filter field in the same state as a newly parsed listing.
@@ -199,15 +259,18 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
                                 pet_friendly_from_policy(value),
                                 changed_by=source)
     fresh = db.get_listing(listing_id)
-    # update_listing_field no longer publishes implicitly; this finalises via
-    # submit_listing so approved counts, post generation and referrals agree.
-    if fresh and fresh["status"] == "pending_info":
+    # A summary-step edit must not promote a draft.  A pending-info listing,
+    # however, is the normal bot/web completion path and publishes as soon as
+    # the last required value is supplied.
+    if fresh and fresh.get("status") == "pending_info":
         import write_core
-        result = write_core.submit_listing(broker_id, listing_id, source=source,
-                                           duplicate_action="new", check_missing=True)
+        missing = write_core._critical_missing(fresh)
+        db.update_listing(listing_id, missing_fields=missing)
         fresh = db.get_listing(listing_id)
-        return {"ok": True, "kind": result["kind"],
-                "missing_fields": result.get("missing_fields", fresh.get("missing_fields", []))}
+        if not missing:
+            write_core.submit_listing(broker_id, listing_id, source=source,
+                                      duplicate_action="new", check_missing=True)
+            fresh = db.get_listing(listing_id)
     return {"ok": True, "kind": "changed",
             "missing_fields": (fresh or {}).get("missing_fields", [])}
 

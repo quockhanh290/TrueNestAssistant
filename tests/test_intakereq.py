@@ -33,6 +33,9 @@ class TestRequiredListingContract:
         try:
             api.create_listing(self.uid, {"fields": {
                 "price_vnd": 12_000_000, "district": "Sơn Trà",
+                "bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
+                "furnishing": "full", "available_from": "2026-10-20",
+                "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask",
                 "photo_add_urls": ["/media/" + "a" * 32 + ".jpg"],
             }})
         except db.FieldError as exc:
@@ -58,6 +61,9 @@ class TestRequiredListingContract:
         db.set_broker_phone(self.uid, "0905123456")
         body, status = api.create_listing(self.uid, {"fields": {
             "price_vnd": 12_000_000, "district": "Sơn Trà",
+            "bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
+            "furnishing": "full", "available_from": "2026-10-20",
+            "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask",
             "photo_add_urls": ["/media/" + "b" * 32 + ".jpg"],
         }})
         assert status == 201
@@ -67,7 +73,7 @@ class TestRequiredListingContract:
         forms = Path(__file__).parents[1] / "webapp" / "static" / "v2" / "forms.js"
         pages = Path(__file__).parents[1] / "webapp" / "static" / "v2" / "pages-forms.js"
         forms_text, pages_text = forms.read_text(encoding="utf-8"), pages.read_text(encoding="utf-8")
-        assert "!f.required || f.serverRequired" in forms_text
+        assert "f.serverRequired && !cfg.validateServerRequired" in forms_text
         assert "serverRequired: true" in pages_text
         assert "API.profile().then(function (profile) { return profile; }, function () { return { phone: ''; }; })" not in pages_text
         assert "return { phone: '' };" in pages_text
@@ -95,17 +101,12 @@ class TestBotRequiredAnswers(LinhFlowTest):
         await self.cb(uid, f"cfm:save:{lid}")
         return lid
 
-    async def test_paste_asks_every_missing_required_answer_then_submits(self):
-        """Red before: district was discarded after the two-question cap."""
+    async def test_paste_hands_off_when_required_questions_do_not_fit(self):
+        """More than two question messages hands the draft to the mini app."""
         uid = self.broker()  # no saved profile phone: all three are missing
         lid = await self._paste_and_confirm(uid)
-        assert self.ctx(uid).user_data["awaiting"]["field"] == "price_vnd"
-        await self.text(uid, "12tr")
-        assert self.ctx(uid).user_data["awaiting"]["field"] == "primary_phone"
-        await self.text(uid, "0905123456")
-        assert self.ctx(uid).user_data["awaiting"]["field"] == "district"
-        await self.text(uid, "Sơn Trà")
-        assert db.get_listing(lid)["status"] == "submitted"
+        assert self.ctx(uid).user_data["awaiting"]["field"] == "web_required_fields"
+        assert db.get_listing(lid)["status"] in ("draft", "pending_info")
 
     async def test_cancel_midway_keeps_an_unsendable_draft(self):
         """The cancellation path preserves work but never exposes it to clients."""

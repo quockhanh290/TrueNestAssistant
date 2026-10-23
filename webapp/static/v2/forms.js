@@ -148,6 +148,7 @@
       }
     }
     var hint = f.type === 'money' ? moneyHint(v) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
+    if (f.name === 'available_from') inner += '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-now-date>Trống ngay</button>';
     return '<div class="tn-fr" data-row="' + f.name + '">' + lb + inner +
       '<div class="tn-fr__hint" data-hint="' + f.name + '"' + (hint ? '' : ' hidden') + '>' + esc(hint) + '</div>' +
       '<div class="tn-fr__err" role="alert" data-err="' + f.name + '" hidden></div></div>';
@@ -158,6 +159,14 @@
     var requestedField = ctx.query && ctx.query.field;
     var fields = {}, order = [];
     cfg.sections.forEach(function (s) { s.fields.forEach(function (f) { fields[f.name] = f; order.push(f.name); }); });
+    /* Listing requirements are server-owned and shared with the bot. */
+    if (fields.price_vnd && fields.property_type && (fields.photos || fields.primary_phone)) {
+      ['price_vnd', 'primary_phone', 'district', 'photos', 'bedrooms', 'bathrooms',
+       'property_type', 'furnishing', 'available_from', 'min_lease_months',
+       'deposit_months', 'pet_policy'].forEach(function (n) {
+        if (fields[n]) { fields[n].required = true; fields[n].serverRequired = true; }
+      });
+    }
     var values = {}, initial = {};
     var key = API.newKey();
     var mode = cfg.load ? 'loading' : 'form';
@@ -248,7 +257,8 @@
     function clientValidate() {
       var errs = {};
       order.forEach(function (n) {
-        var f = fields[n]; if (!f.required || f.serverRequired) return;
+        var f = fields[n];
+        if (!f.required || (f.serverRequired && !cfg.validateServerRequired) || f.type === 'photo_picker') return;
         var v = values[n];
         if (f.type === 'listings' ? !v.length : !String(v == null ? '' : v).trim()) errs[n] = f.type === 'client' ? 'Chọn khách' : 'Bắt buộc nhập';
       });
@@ -261,7 +271,9 @@
       var errs = clientValidate(), names = Object.keys(errs);
       if (names.length) {
         names.forEach(function (n) { setError(n, '<span>' + esc(errs[n]) + '</span>'); });
-        PF.haptic.error(); banner('bad', names.length > 1 ? 'Còn ' + names.length + ' ô chưa điền' : 'Còn 1 ô chưa điền', 'Điền các ô màu đỏ rồi bấm ' + cfg.mainText + '.');
+        PF.haptic.error();
+        var labels = names.map(function (n) { return fields[n] && fields[n].label ? fields[n].label : n; });
+        banner('bad', names.length > 1 ? 'Còn ' + names.length + ' ô chưa điền' : 'Còn 1 ô chưa điền', labels.join(', ') + ' chưa điền.');
         focusFirst(names); return;
       }
       if (cfg.requireChange && !changedNames().length) return;
@@ -288,7 +300,11 @@
       if (e.status === 409 && e.code === 'in_progress') { banner('warn', 'Lần gửi trước còn đang xử lý', UI.errorText(e)); return; }
       if (e.status === 404) { banner('bad', 'Không tìm thấy', UI.errorText(e)); return; }
       if (e.status === 400 && (e.code === 'bad_field' || d.fields || d.field)) { showFieldErrors(d); return; }
-      if (e.status === 400 && e.code === 'required') { showFieldErrors({ fields: [{ field: d.field, reason: 'required' }] }); return; }
+      if (e.status === 400 && e.code === 'required') {
+        var requiredFields = (d.fields || [{ field: d.field, reason: 'required' }]);
+        showFieldErrors({ fields: requiredFields });
+        return;
+      }
       banner('bad', 'Chưa lưu được', UI.errorText(e));
     }
 
@@ -430,6 +446,11 @@
     });
     el.addEventListener('click', function (e) {
       var t = e.target;
+      if (t.closest && t.closest('[data-now-date]')) {
+        var row = t.closest('[data-row]'), name = row && row.getAttribute('data-row');
+        if (name) { var d = new Date(); values[name] = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); clearOne(name); paint(); updateDirty(); }
+        return;
+      }
       var chip = t.closest && t.closest('[data-chips] button');
       if (chip) {
         var g = chip.parentNode, name = g.getAttribute('data-chips'), v = chip.getAttribute('data-v');

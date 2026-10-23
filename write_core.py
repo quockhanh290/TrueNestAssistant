@@ -23,14 +23,11 @@ log = logging.getLogger(__name__)
 
 def _critical_missing(listing):
     parsed = listing.get("parsed") or {}
-    values = {
-        "price_vnd": parsed.get("price_vnd"),
-        "primary_phone": parsed.get("primary_phone"),
-        "district": parsed.get("district"),
-        "photos": photo_count(listing),
-    }
+    values = dict(parsed)
+    values["photos"] = photo_count(listing)
     return [field for field in listing_rules.REQUIRED_LISTING_FIELDS
-            if not values[field]]
+            if (values.get(field, 0) < 1 if field == "photos"
+                else field not in values or values.get(field) in (None, "", []))]
 
 
 def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,

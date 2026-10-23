@@ -16,6 +16,9 @@ def _fields(**extra):
     value = {"price_vnd": 12_000_000, "district": "Sơn Trà",
              "primary_phone": "0900000001",
              "photo_urls": ["/media/" + "a" * 32 + ".jpg"]}
+    value.update({"bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
+                  "furnishing": "full", "available_from": __import__("datetime").date.today().isoformat(),
+                  "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"})
     value.update(extra)
     return value
 

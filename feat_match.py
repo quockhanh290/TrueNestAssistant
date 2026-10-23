@@ -821,6 +821,8 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                                     url=webapp_url("/listings/" + str(listing_id))),
                             )
                         ]]))
+            elif n["ntype"] == "web_draft_saved":
+                await __import__("feat_intake").handle_web_draft_saved(ctx, n.get("payload") or {})
             elif n["ntype"] == "trial_expiring":
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")

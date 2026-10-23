@@ -160,6 +160,9 @@ def listing_detail(row):
     quality_parsed = dict(p)
     quality_parsed.setdefault("status", row.get("status"))
     d = listing_summary(row)
+    visible_private_note = "\n".join(
+        line for line in (row.get("private_note") or "").splitlines()
+        if "[bot_handoff_pending]" not in line).strip()
     photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
     _, missing = master_schema.quality_score(p, photo_count)
@@ -195,7 +198,7 @@ def listing_detail(row):
         "view_labels": d["view_labels"],
         "alley_info": p.get("alley_info"),
         "house_floors": p.get("house_floors"),
-        "private_note": row.get("private_note", ""),
+        "private_note": visible_private_note,
         "post_langs": db.get_saved_post_langs(row["id"]),
         "missing_fields": row.get("missing_fields") or [],
         "quality_score": score,
@@ -421,6 +424,8 @@ def update_listing(broker_id, listing_id, fields):
         if name in (legacy_urls_key, "photo_add_urls"):
             continue
         key = master_schema.FIELD_ALIASES.get(name, name)
+        if key == "available_from":
+            value = listing_rules.normalize_available_from(value)
         normalized_fields[key] = value
     # Validate the complete request before making any change: a bad later
     # value must never leave the listing half-updated.
@@ -437,14 +442,21 @@ def update_listing(broker_id, listing_id, fields):
         from db.validate import combined_field_error
         raise combined_field_error(errors)
     row = db.get_listing(listing_id)
+    private_note = (row or {}).get("private_note") or ""
+    was_handoff = "[bot_handoff_pending]" in private_note
     parsed = row.get("parsed") or {}
     updated = []
     for name, value in normalized_fields.items():
         if name not in EDITABLE_FIELDS:
             continue
         value = checked.get(name, value)
+        if name == "private_note" and was_handoff:
+            value = (str(value or "").rstrip() + "\n[bot_handoff_pending]").strip()
         field = "location" if name in ("district", "street", "building_name") else name
         edit_value = {name: value} if field == "location" else value
+        if name in listing_rules.REQUIRED_LISTING_FIELDS and name != "photos" and value in (None, "", []):
+            return {"error": "missing_info", "field": name, "reason": "required",
+                    "error_vi": listing_rules.listing_error_text(name, "required")}, 400
         old = parsed.get(name)
         if old == value:
             continue
@@ -465,6 +477,22 @@ def update_listing(broker_id, listing_id, fields):
         db.update_listing(listing_id, photos=entries)
         updated.append("photos")
     fresh = db.get_listing(listing_id)
+    # The web handoff is an explicit save boundary.  Field edits themselves
+    # never publish a draft; once the complete draft is saved, use the same
+    # writer as the bot to finish it.
+    if fresh and fresh.get("status") in ("draft", "pending_info"):
+        import write_core
+        missing = write_core._critical_missing(fresh)
+        db.update_listing(listing_id, missing_fields=missing)
+        if not missing:
+            write_core.submit_listing(broker_id, listing_id, source="webapp",
+                                      duplicate_action="new", check_missing=True)
+            fresh = db.get_listing(listing_id)
+    if was_handoff and fresh and fresh.get("status") == "submitted":
+        clean_note = (fresh.get("private_note") or "").replace("[bot_handoff_pending]", "").strip()
+        db.update_listing(listing_id, private_note=clean_note)
+        db.queue_notification("web_draft_saved", payload={
+            "broker_id": broker_id, "listing_id": listing_id})
     return {"updated": updated, "listing": listing_detail(fresh)}, 200
 
 
@@ -476,6 +504,9 @@ def delete_listing_photo(broker_id, listing_id, entry_id):
     entries, _ = delete_entry(list_entries(row), entry_id)
     if len(entries) == len(list_entries(row)):
         return {"error": "photo_not_found"}, 404
+    if not entries:
+        return {"error": "required", "field": "photos", "reason": "required",
+                "error_vi": listing_rules.listing_error_text("photos", "required")}, 400
     db.update_listing(listing_id, photos=entries)
     return {"listing": listing_detail(db.get_listing(listing_id))}, 200
 
@@ -518,6 +549,8 @@ def create_listing(broker_id, data):
         canonical = master_schema.FIELD_ALIASES.get(key, key)
         if canonical not in master_schema.MASTER_SCHEMA:
             continue
+        if canonical == "available_from":
+            value = listing_rules.normalize_available_from(value)
         try:
             normalized[canonical] = _check_parsed_value(canonical, value)
         except db.FieldError as exc:

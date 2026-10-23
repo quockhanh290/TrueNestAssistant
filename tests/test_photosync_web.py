@@ -20,17 +20,20 @@ def _db(monkeypatch, tmp_path):
 
 def test_web_delete_entry_removes_bot_media_and_sendable_photo(monkeypatch, tmp_path):
     path = _db(monkeypatch, tmp_path)
-    lid = db.create_listing(BROKER, path=path, status="submitted", photos=[{
+    lid = db.create_listing(BROKER, path=path, status="submitted", parsed={
+        "price_vnd": 12_000_000, "primary_phone": "0905123456", "district": "Sơn Trà",
+        "bedrooms": 2, "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
+        "available_from": "2026-10-20", "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"}, photos=[{
         "id": "both", "telegram_file_id": "telegram-file", "web_url": "https://img.example/a.jpg",
     }])
 
     body, status = api.delete_listing_photo(BROKER, lid, "both")
 
-    assert status == 200
+    assert status == 400
+    assert body["reason"] == "required"
     row = db.get_listing(lid, path=path)
-    assert row["photos"] == []
-    assert [telegram_media(entry) for entry in row["photos"]] == []
-    assert body["listing"]["photo_count"] == 0
+    assert len(row["photos"]) == 1
+    assert [telegram_media(entry) for entry in row["photos"]] == ["telegram-file"]
 
 
 def test_web_response_has_entries_placeholder_and_entry_based_thumbnails(monkeypatch, tmp_path):
@@ -47,3 +50,17 @@ def test_web_response_has_entries_placeholder_and_entry_based_thumbnails(monkeyp
         ("tg", None, None),
         ("web", "https://img.example/web.jpg", photos.thumb_url("https://img.example/web.jpg")),
     ]
+
+
+def test_web_delete_one_of_two_photos_syncs_remaining_photo_to_bot(monkeypatch, tmp_path):
+    path = _db(monkeypatch, tmp_path)
+    lid = db.create_listing(BROKER, path=path, status="submitted", parsed={
+        "price_vnd": 12_000_000, "primary_phone": "0905123456", "district": "Sơn Trà",
+        "bedrooms": 2, "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
+        "available_from": "2026-10-20", "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"}, photos=[
+        {"id": "one", "telegram_file_id": "tg-one", "web_url": "https://img.example/one.jpg"},
+        {"id": "two", "telegram_file_id": "tg-two", "web_url": "https://img.example/two.jpg"},
+    ])
+    body, status = api.delete_listing_photo(BROKER, lid, "one")
+    assert status == 200
+    assert [telegram_media(x) for x in db.get_listing(lid, path=path)["photos"]] == ["tg-two"]

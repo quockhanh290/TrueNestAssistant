@@ -191,7 +191,8 @@ class ListingManageParity(unittest.TestCase):
         buttons = [button for row in outbox[-1]["markup"].inline_keyboard
                    for button in row]
         field_buttons = [b for b in buttons if b.callback_data and b.callback_data.startswith("editfield:")]
-        self.assertEqual(len(field_buttons), 17)
+        # Thuê tối thiểu is now a first-class editable required field.
+        self.assertEqual(len(field_buttons), 18)
         pet_buttons = [b for b in field_buttons if "🐾" in b.text]
         self.assertEqual([feat_listings.parse_edit_cb(b.callback_data, "editfield")["field"]
                           for b in pet_buttons],

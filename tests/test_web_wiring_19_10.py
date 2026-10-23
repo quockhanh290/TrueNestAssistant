@@ -84,6 +84,9 @@ def test_web_create_refuses_zero_photo_and_card_uses_photo_badge(monkeypatch, tm
     _db(monkeypatch, tmp_path)
     body, status = api.create_listing(BROKER, {"fields": {
         "price_vnd": 8_000_000, "district": "Hải Châu", "primary_phone": "0905123456",
+        "bedrooms": 2, "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
+        "available_from": "2026-10-20", "min_lease_months": 1, "deposit_months": 1,
+        "pet_policy": "ask",
     }})
 
     assert (status, body["reason"], body["error_vi"]) == (400, "no_photo", photo_rules.REASON_MESSAGES["no_photo"])

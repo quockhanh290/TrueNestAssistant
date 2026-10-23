@@ -15,6 +15,7 @@ import re
 import json
 import os
 import unicodedata
+from db import vntime
 
 # epoch seconds between 2000-01-01 and 2100-01-01: a millisecond timestamp
 # or a bare small number is a bug, not a time
@@ -275,7 +276,9 @@ def listing_value(field, value, *, property_types, furnishing_values,
     if field in integer_ranges:
         amount = number()
         low, high = integer_ranges[field]
-        if not amount.is_integer() or not low <= amount <= high:
+        if field != "min_lease_months" and not amount.is_integer():
+            raise FieldError(field, "out_of_range")
+        if not low <= amount <= high:
             raise FieldError(field, "out_of_range")
         return amount
 
@@ -348,7 +351,7 @@ def listing_value(field, value, *, property_types, furnishing_values,
             day = _dt.date.fromisoformat(value)
         except ValueError:
             raise FieldError(field, "bad_date") from None
-        today = _dt.date.today()
+        today = vntime.today()
         try:
             earliest = today.replace(year=today.year - 1)
         except ValueError:  # 29 February -> 28 February in prior year

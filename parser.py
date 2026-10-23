@@ -41,13 +41,26 @@ PROPERTY_TYPES = {
     "phòng trọ": "room", "phong tro": "room", "phòng": "room",
 }
 
-CRITICAL = ["price_vnd", "primary_phone", "photos"]
+from db.listing_rules import REQUIRED_LISTING_FIELDS, normalize_available_from
+
+CRITICAL = list(REQUIRED_LISTING_FIELDS)
 
 
 # ---------------------------------------------------------------- helpers
 
 def _norm(text):
-    return text.lower()
+    raw = str(text or "").lower()
+    # Only repair the known mojibake marker.  Re-encoding a valid Vietnamese
+    # string containing ``ă``/``ơ`` can otherwise replace it with ``?`` and
+    # make the unaccented intake answers impossible to recognise.
+    if any(marker in raw for marker in ("Ã", "Â", "á", "â", "ð", "Ä", "Æ")):
+        try:
+            repaired = raw.encode("cp1252").decode("utf-8").lower()
+            if repaired != raw:
+                raw = repaired
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            pass
+    return raw
 
 
 def _parse_number(num):
@@ -281,27 +294,70 @@ def parse_furnishing(text):
 
 def parse_pet(text):
     t = _norm(text)
-    if re.search(r"(?:cho\s*)?(?:nuôi\s*)?pet|thú cưng|thu cung", t):
-        if re.search(r"không\s*(?:cho\s*)?(?:nuôi\s*)?pet|cấm pet", t):
-            return "not_allowed", "high"
-        if re.search(r"small\s*pet|thu\s*cung\s*nho|pet\s*nho", t):
-            return "small_only", "medium"
-        if re.search(r"on\s*request|subject\s*to\s*approval|hoi\s*chu", t):
+    folded = re.sub(r"\bdog\b", "__dog__", t, flags=re.IGNORECASE)
+    folded = re.sub(r"\bcat\b", "__cat__", folded, flags=re.IGNORECASE)
+    folded = folded.replace("ch\u00f3", "__dog__").replace("m\u00e8o", "__cat__")
+    folded = _strip_accents(folded).lower()
+    folded = re.sub(r"\b(?:dog|cat)\b", "__not_animal__", folded)
+    pet_term = r"(?:pets?|thu\s*cung|vat\s*nuoi|dong\s*vat)"
+    # Vietnamese chó/mèo and English dog/cat are pet words; English dog/cat
+    # are protected as whole words before accent folding, and any unprotected
+    # folded cat/dog token is discarded so Vietnamese cát never matches.
+    # Folded ``cho`` still needs the existing collocation guard.
+    animal = rf"(?:{pet_term}|__dog__|__cat__|dog|cat)"
+    if re.search(rf"\b(?:chua\s*ro\s+(?:ve\s+)?{pet_term}|hoi\s*chu\s*nha\s+(?:ve\s+)?{pet_term})\b", folded):
+        return "ask", "medium"
+    if re.search(rf"\b(?:khong\s*(?:cho\s*)?nuoi\s+{animal}|khong\s*(?:nhan|chap\s*nhan)\s+{animal}|khong\s+{pet_term}|cam\s+{animal})\b", folded):
+        return "not_allowed", "high"
+    if re.search(rf"\b(?:small\s*pets?|{animal}\s+nho)\b", folded):
+        return "small_only", "medium"
+    if re.search(rf"\b(?:cho\s*nuoi|co\s*nuoi|(?:chap\s*nhan|nhan))\s+{animal}\b", folded):
+        return "allowed", "high"
+    if re.search(rf"\b{pet_term}\b", folded):
+        if re.search(r"\b(?:on\s*request|subject\s*to\s*approval)\b", folded):
             return "ask", "medium"
         return "allowed", "medium"
     return None, None
 
 
 def parse_availability(text):
-    """Extract availability from English/Vietnamese listings.
-
-    "Available now", "available immediately" -> "available"
-    "Available from [date]" -> "available_from_date" (raw string)
-    """
-    t = _norm(text)
-    if re.search(r"available\s+(?:now|immediately|asap)", t):
+    """Read availability without confusing ``trống`` with ``trong``."""
+    raw = _norm(text)
+    t = _strip_accents(raw).lower()
+    answer = t.strip(" \t\r\n,.!?")
+    if answer == "trong ngay":
         return "available", "high"
-    if re.search(r"(?:còn trống|con trong|sẵn sàng|san sang)", t):
+    if re.search(r"\btrống\s+(?:trong\s+)?(?:ngày|ngay)\b", raw):
+        return "available", "high"
+    if re.search(r"\b(?:don(?:\s+vao)?|vao\s+o)\s+(?:trong\s+)?ngay\b", t):
+        return "available", "high"
+    if any(word in t for word in ("available now", "available immediately", "available asap")):
+        return "available", "high"
+    date = r"(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)"
+
+    def tail_word(value, end):
+        # Split first, then remove punctuation from the first token.  This
+        # keeps ``phòng,``/``căn.`` in the same unit class as the bare word.
+        tail = value[end:].split()
+        return tail[0].strip(" \t\r\n,.;:!?)]}") if tail else ""
+
+    m = re.search(r"(?:con trong|san sang|trong|don vao|vao o)\s+tu\s+(?:ngay\s+)?" + date, t)
+    if m and tail_word(t, m.end()) not in {"phong", "tang", "thang", "khu", "can"}:
+        return f"from {m.group(1)}", "high"
+    m = re.search(r"\btrống\s+" + date, raw)
+    if m and tail_word(raw, m.end()) not in {"phòng", "tầng", "tháng", "khu", "căn"}:
+        return f"from {m.group(1)}", "high"
+    m = re.search(r"(?:con trong|san sang|trong|don vao|vao o)\s+tu\s+dau\s+thang\s+(\d{1,2})", t)
+    if m:
+        return f"from 1/{m.group(1)}", "high"
+    m = re.search(r"\btrống\s+đầu\s+tháng\s+(\d{1,2})", raw)
+    if m:
+        return f"from 1/{m.group(1)}", "high"
+    if re.search(r"\btrong\s+\d+\s*/\s*\d+\s+(?:phong|can|tang)\b.*\btrong\b", t):
+        return "available", "high"
+    if re.search(r"\b(?:con\s+)?trong\s+\d+\s*/\s*\d+\s+(?:phong|can|tang)\b", t):
+        return None, None
+    if "con trong" in t or "san sang" in t:
         return "available", "high"
     m = re.search(r"available\s+from\s+([a-z0-9\s,/\-]{3,20})", t)
     if m:
@@ -318,6 +374,41 @@ def parse_deposit_lease(text):
     m = re.search(r"(?:hđ|hợp đồng|hop dong)\s*(\d+)\s*(?:-\s*(\d+))?\s*tháng", t)
     if m:
         out["min_lease_months"] = (int(m.group(1)), "medium")
+    m = re.search(r"(?:thuê tối thiểu|thue toi thieu|min(?:imum)?\s+lease)\s*(\d+(?:[.,]\d+)?)\s*(?:tháng|thang|months?|mo)\b", t)
+    if m:
+        value = float(m.group(1).replace(",", "."))
+        if 1 <= value <= 60:
+            out["min_lease_months"] = (int(value) if value.is_integer() else value, "medium")
+    clean = _strip_accents(str(text or "")).lower().replace(",", ".")
+    m = re.search(r"(?:coc|dat coc)\s*(\d+(?:\.\d+)?)\s*(?:thang|th)\b", clean)
+    if m:
+        out["deposit_months"] = (float(m.group(1)), "high")
+    if re.search(r"(?:khong coc|coc\s*0(?:\.0+)?(?!\.\d))\b", clean):
+        out["deposit_months"] = (0.0, "high")
+    m = re.search(r"(?:coc|dat coc)\s*(?:nua|1\s*thang\s+ruoi)\b", clean)
+    if m:
+        out["deposit_months"] = (0.5 if "nua" in m.group(0) else 1.5, "high")
+    # Canonical folded rules: years require a lease keyword and never
+    # override an explicit minimum-month value.
+    clean = _strip_accents(str(text or "")).lower().replace(",", ".")
+    explicit = re.search(r"(?:thue toi thieu|min(?:imum)? lease|hop dong|hd)\s*(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)\b", clean)
+    if explicit:
+        months = float(explicit.group(1))
+        if 1 <= months <= 60:
+            out["min_lease_months"] = (int(months) if months.is_integer() else months, "medium")
+    range_months = re.search(r"(\d+(?:\.\d+)?)\s*thang\s*[-–]\s*\d+(?:\.\d+)?\s*nam", clean)
+    range_context = clean[max(0, range_months.start() - 32):range_months.start()] if range_months else ""
+    payment_range = bool(range_months and re.search(r"thanh\s*toan\s*$", range_context))
+    if range_months and not payment_range and "min_lease_months" not in out:
+        value = float(range_months.group(1))
+        out["min_lease_months"] = (int(value) if value.is_integer() else value, "medium")
+    years = re.search(r"(?:thue|hop dong|hd|lease)\s*(\d+(?:\.\d+)?)\s*nam\b", clean)
+    if years and "min_lease_months" not in out:
+        months = float(years.group(1)) * 12
+        if 1 <= months <= 60:
+            out["min_lease_months"] = (int(months) if months.is_integer() else months, "medium")
+    if "min_lease_months" in out and not 1 <= float(out["min_lease_months"][0]) <= 60:
+        out.pop("min_lease_months")
     return out
 
 
@@ -469,6 +560,11 @@ def parse_listing(text, photo_count=0):
 
     avail, c = parse_availability(text)
     set_field("availability_note", avail, c)
+    if avail == "available":
+        set_field("available_from", normalize_available_from("now"), c)
+    elif isinstance(avail, str) and avail.startswith("from "):
+        normalized = normalize_available_from(avail[5:])
+        set_field("available_from", normalized if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(normalized or "")) else None, c)
 
     bld, c = parse_building(text)
     set_field("building_name", bld, c)
@@ -512,13 +608,9 @@ def parse_listing(text, photo_count=0):
         fields["photo_count"] = photo_count
         conf["photo_count"] = "high"
 
-    missing = []
-    if "price_vnd" not in fields:
-        missing.append("price_vnd")
-    if "primary_phone" not in fields:
-        missing.append("primary_phone")
-    if photo_count < 1:
-        missing.append("photos")
+    missing = [field for field in CRITICAL
+               if field == "photos" and photo_count < 1
+               or field != "photos" and not fields.get(field)]
 
     return {"fields": fields, "confidence": conf, "missing": missing}
 

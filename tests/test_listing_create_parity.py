@@ -29,6 +29,9 @@ class TestListingCreateParity(unittest.TestCase):
     def fields(self, **extra):
         value = {"price_vnd": 12_000_000, "district": "Sơn Trà",
                  "primary_phone": "0905123456"}
+        value.update({"bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
+                      "furnishing": "full", "available_from": __import__("datetime").date.today().isoformat(),
+                      "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"})
         value.update(extra)
         return value
 
@@ -279,6 +282,7 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         self._db_patch.stop()
 
     async def save(self, uid, text, photo_ids):
+        text += " full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed"
         await self.text(uid, text)
         for fid in photo_ids:
             await self.photo(uid, fid)
@@ -342,13 +346,15 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
     async def test_photo_attachment_duplicate_shows_normal_duplicate_question(self):
         """Mutation red: returning on possible_duplicate without _ask_duplicate_confirm."""
         uid = self.broker(phone="0905123456")
+        complete = {"price_vnd": 12_000_000, "district": "Sơn Trà",
+                    "primary_phone": "0905123456", "bedrooms": 2, "bathrooms": 1,
+                    "property_type": "apartment", "furnishing": "full",
+                    "available_from": __import__("datetime").date.today().isoformat(),
+                    "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"}
         old = write_core.submit_listing(
-            uid, parsed={"price_vnd": 12_000_000, "district": "Sơn Trà",
-                         "primary_phone": "0905123456"}, photo_file_ids=["old"],
+            uid, parsed=complete, photo_file_ids=["old"],
             source="bot", duplicate_action="new")
-        target = write_core.submit_listing(
-            uid, parsed={"price_vnd": 12_000_000, "district": "Sơn Trà",
-                         "primary_phone": "0905123456"}, source="bot")
+        target = write_core.submit_listing(uid, parsed=complete, source="bot")
         self.ctx(uid).user_data["awaiting"] = {
             "listing_id": target["listing_id"], "field": "photos", "remaining": []}
         with patch.object(feat_intake, "_dup_check_timeout", new=AsyncMock()):
@@ -428,7 +434,11 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         uid = self.broker(phone="0905123456")
         body, status = api.create_listing(uid, {
             "fields": {"price_vnd": 12_000_000, "district": "Sơn Trà",
-                       "primary_phone": "0905123456", "photo_urls": ["/media/" + "4" * 32 + ".jpg"]}})
+                       "primary_phone": "0905123456", "bedrooms": 2, "bathrooms": 1,
+                       "property_type": "apartment", "furnishing": "full",
+                       "available_from": "2026-10-20", "min_lease_months": 1,
+                       "deposit_months": 1, "pet_policy": "allowed",
+                       "photo_urls": ["/media/" + "4" * 32 + ".jpg"]}})
         self.assertEqual(status, 201)
         lid = body["id"]
         # The fixture supplies the web photo URL; the legacy handoff still

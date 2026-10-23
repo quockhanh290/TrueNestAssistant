@@ -171,7 +171,8 @@ async def _flush_after(uid, ctx):    # Wait until the buffer deadline passes (ex
     except Exception:
         buf = _buffers.pop(uid, None)
         if buf:
-            await _process_buffer(uid, buf, ctx)
+            await _process_buffer(uid, buf, ctx,
+                                  allow_no_photo_draft=buf.get("allow_no_photo_draft", False))
 
 
 def _wake_flush(uid, ctx, buf):
@@ -339,14 +340,14 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
 
 
 async def _process_buffer(uid, buf, ctx, field_overrides=None,
-                          reply_to_message_id=None):
+                          reply_to_message_id=None, allow_no_photo_draft=False):
     chat_id = buf["chat_id"]
     raw = "\n".join(buf["texts"])
     photos = list(buf["photos"])
     accepted, refused = photo_rules.can_add(0, len(photos))
     photos = photos[:accepted]
     ok, reason = photo_rules.can_save(photos)
-    if not ok:
+    if not ok and (reason != "no_photo" or not allow_no_photo_draft):
         await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[reason])
         return
     if refused:
@@ -463,6 +464,32 @@ async def _promote_next_confirming(ctx, chat_id, uid):
     return False
 
 
+async def handle_web_draft_saved(ctx, payload):
+    """Deliver the web-handoff completion and release that broker's intake."""
+    broker_id = payload.get("broker_id")
+    listing_id = payload.get("listing_id")
+    if not broker_id or not listing_id:
+        return
+    state = None
+    app = getattr(ctx, "application", None)
+    if app is not None:
+        state = getattr(app, "user_data", {}).get(broker_id)
+    if state is None and getattr(ctx, "user_data", None) is not None:
+        state = ctx.user_data
+    if state is None:
+        return
+    awaiting = state.get("awaiting") or {}
+    if awaiting.get("listing_id") != listing_id:
+        return
+    state.pop("awaiting", None)
+    state.pop("optional_followup", None)
+    handoff_ctx = type("HandoffContext", (), {
+        "user_data": state, "bot": ctx.bot})()
+    await ctx.bot.send_message(
+        chat_id=broker_id, text="Đã lưu căn từ mini app ✅")
+    await _promote_next_confirming(handoff_ctx, broker_id, broker_id)
+
+
 # Unsaved drafts offered back after a cleared step: the broker's most recent
 # ones only, so a pile of long-abandoned drafts is not resurfaced forever.
 RESUME_DRAFT_DAYS = 7
@@ -556,7 +583,8 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     """
     async def _say(text, kb=None):
         if via_callback:
-            await update_or_q.edit_message_text(text, reply_markup=kb)
+            query = getattr(update_or_q, "callback_query", update_or_q)
+            await query.edit_message_text(text, reply_markup=kb)
         else:
             await update_or_q.message.reply_text(text, reply_markup=kb)
 
@@ -625,6 +653,18 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     if await _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
         await _promote_next_confirming(ctx, chat_id, uid)
         return True
+    optional = db.get_listing(listing_id).get("parsed") or {}
+    optional_missing = []
+    if not optional.get("electricity_price"):
+        optional_missing.append("giá điện")
+    if not optional.get("electricity_unit"):
+        optional_missing.append("đơn vị điện")
+    if not optional.get("water_price"):
+        optional_missing.append("giá nước")
+    if not optional.get("water_unit"):
+        optional_missing.append("đơn vị nước")
+    if not optional.get("management_fee"):
+        optional_missing.append("phí quản lý")
     # Batch import flow: track saved IDs, offer to continue or finish.
     # "Xong" shows summary + web app deep link filtered to this batch.
     from utils import webapp_url  # lazy: avoid cycle
@@ -638,6 +678,20 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
         [InlineKeyboardButton("✅ Xong", callback_data="batch:done")],
     ])
     await _say(f"Đã lưu ✅ ({title})\n\nNhập tiếp căn nữa không?", batch_kb)
+    if optional_missing:
+        optional_fields = {
+            "giá điện": "electricity_price", "đơn vị điện": "electricity_unit",
+            "giá nước": "water_price", "đơn vị nước": "water_unit",
+            "phí quản lý": "management_fee"}
+        fields = [optional_fields[x] for x in optional_missing]
+        ctx.user_data["optional_followup"] = {"listing_id": listing_id, "fields": fields}
+        ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": fields[0],
+                                      "remaining": fields[1:], "optional_followup": True}
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+        await ctx.bot.send_message(
+            chat_id,
+            "Gợi ý bổ sung sau (không ảnh hưởng việc đã lưu): " + ", ".join(optional_missing) + ".",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("Bỏ qua", callback_data=f"editcancel:{listing_id}:0:s:a")]]))
     # proactive tip: 1st and 5th listing milestones (exact count only).
     # Sent as a new message via bot (not _say, which would edit).
     try:
@@ -690,7 +744,7 @@ async def batch_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     # Clear any in-progress intake state but keep the batch_import list.
-    for key in ("confirming", "awaiting", "guided", "dup_check"):
+    for key in ("confirming", "awaiting", "optional_followup", "guided", "dup_check"):
         ctx.user_data.pop(key, None)
     await q.edit_message_text(
         "Ok! Anh forward hoặc paste tin tiếp theo nhé 📋",
@@ -702,6 +756,8 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Broker finished batch import — show summary + web app deep link."""
     q = update.callback_query
     await q.answer()
+    ctx.user_data.pop("awaiting", None)
+    ctx.user_data.pop("optional_followup", None)
     from utils import webapp_url  # lazy: avoid cycle
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
     batch = ctx.user_data.pop("batch_import", [])
@@ -1287,14 +1343,129 @@ QUESTION_TEXT = {
     "primary_phone": "Còn thiếu SĐT để khách liên hệ, anh cho em nhé?",
     "photos": "Anh gửi thêm ảnh của căn này giúp em nhé? (càng nhiều càng tốt)",
     "district": "Căn này ở quận/khu vực nào ạ?",
+    "bedrooms": "Căn này mấy phòng ngủ ạ?",
+    "bathrooms": "Căn này mấy phòng tắm ạ?",
+    "property_type": "Loại hình căn này là gì ạ?",
+    "furnishing": "Nội thất căn này thế nào ạ?",
+    "available_from": "Ngày nào căn trống ạ? (VD: 15/11)",
+    "min_lease_months": "Thuê tối thiểu bao nhiêu tháng ạ?",
+    "deposit_months": "Cọc bao nhiêu tháng ạ?",
+    "pet_policy": "Căn này có chính sách thú cưng thế nào ạ?",
 }
 
 
-async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining):
-    ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": field,
-                                 "remaining": remaining}
+def _missing_choices():
+    """Return the single canonical option map for required intake questions."""
+    from listing_codes import options
+    return {
+        "bedrooms": [("0", "Studio"), ("1", "1PN"), ("2", "2PN"),
+                     ("3", "3PN"), ("4", "4PN+")],
+        "bathrooms": [(str(n), str(n)) for n in (1, 2, 3, 4)],
+        "property_type": [(x["code"], x["label"]) for x in options("property_type")],
+        "furnishing": [("full", "Đầy đủ"), ("basic", "Cơ bản"), ("empty", "Không")],
+        "available_from": [("now", "Trống ngay")],
+        "min_lease_months": [(str(n), f"Thuê tối thiểu {n} tháng") for n in (1, 3, 6, 12)],
+        "deposit_months": [("0", "Không cọc")] + [(str(n), f"Cọc {n} tháng") for n in (1, 2, 3)],
+        "pet_policy": [(x["code"], x["label"]) for x in options("pet_policy")],
+    }
+
+
+def _missing_keyboard(listing_id, field):
+    values = _missing_choices().get(field, [])
+    buttons = [InlineKeyboardButton(label, callback_data=(
+            f"editval:{listing_id}:{field}:{value}:0:s:a:i")) for value, label in values]
+    return InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)]) if buttons else None
+
+
+def _missing_keyboard_for_fields(listing_id, fields):
+    """Pack consecutive quick-choice questions without exceeding Telegram limits."""
+    choices = _missing_choices()
+    rows = []
+    for field in fields:
+        field_buttons = []
+        for value, label in choices.get(field, []):
+            field_buttons.append(InlineKeyboardButton(label, callback_data=(
+                f"editval:{listing_id}:{field}:{value}:0:s:a:i")))
+        rows.extend(field_buttons[i:i + 3] for i in range(0, len(field_buttons), 3))
+    return InlineKeyboardMarkup(rows) if rows else None
+
+
+async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=None):
+    all_fields = list(dict.fromkeys([field] + list(remaining or [])))
+    previous = ctx.user_data.get("awaiting") or {}
+    planned = previous.get("plan_groups")
+    if planned:
+        # Keep the original partition.  A button answer removes only that
+        # field; it must not cause a new bin-packing plan or duplicate a
+        # question that was already shown.
+        groups = [[name for name in group if name in all_fields]
+                  for group in planned]
+        groups = [group for group in groups if group]
+    else:
+        sizes = {name: sum(len(row) for row in
+                           (_missing_keyboard_for_fields(listing_id, [name]).inline_keyboard
+                            if _missing_keyboard_for_fields(listing_id, [name]) else []))
+                 for name in all_fields}
+        groups = [all_fields] if sum(sizes.values()) <= 6 else []
+        # Find a two-bin packing, rather than stopping at the first adjacent pair.
+        candidates = []
+        for mask in range(1 << len(all_fields)):
+            left = [name for i, name in enumerate(all_fields) if mask & (1 << i)]
+            right = [name for name in all_fields if name not in left]
+            if left and right and sum(sizes[x] for x in left) <= 6 and sum(sizes[x] for x in right) <= 6:
+                candidates.append((left, right))
+        if candidates:
+            # Keep the earliest question active and pack as many questions as
+            # possible into it; this makes the split stable across tap order.
+            candidates.sort(key=lambda pair: (
+                all_fields[0] not in pair[0], -len(pair[0])))
+            groups = list(candidates[0])
+    if not groups:
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+        from utils import webapp_url
+        try:
+            handoff_listing = db.get_listing(listing_id) or {}
+        except Exception:
+            handoff_listing = {}
+        note = handoff_listing.get("private_note") or ""
+        if "[bot_handoff_pending]" not in note:
+            if handoff_listing:
+                db.update_listing(listing_id,
+                                  private_note=(note + "\n[bot_handoff_pending]").strip())
+        labels = {"bedrooms": "số phòng", "bathrooms": "số phòng tắm",
+                  "property_type": "loại hình", "furnishing": "nội thất",
+                  "available_from": "ngày trống", "min_lease_months": "thuê tối thiểu",
+                  "deposit_months": "cọc", "pet_policy": "thú cưng"}
+        ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": "web_required_fields",
+                                      "remaining": [], "prompt_fields": []}
+        await ctx.bot.send_message(
+            chat_id,
+            "Căn còn thiếu: " + ", ".join(labels.get(name, name) for name in all_fields) + ".",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                "Mở form bổ sung", web_app=WebAppInfo(
+                    url=webapp_url(f"/listings/{listing_id}/edit")))]]))
+        return
+    groups.sort(key=lambda group: min(all_fields.index(name) for name in group))
+    fields = groups[0]
+    ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": fields[0],
+                                 "remaining": [name for group in groups[1:] for name in group],
+                                 "prompt_fields": fields,
+                                 "plan_groups": groups}
     await asyncio.sleep(1)
-    await ctx.bot.send_message(chat_id, QUESTION_TEXT[field])
+    text = "\n".join(QUESTION_TEXT[f] for f in fields)
+    markup = _missing_keyboard_for_fields(listing_id, fields)
+    old_prompt = set(previous.get("prompt_fields") or [])
+    active_group = set((previous.get("plan_groups") or [[]])[0])
+    if (update is not None and getattr(update, "callback_query", None)
+            and old_prompt and set(fields) < old_prompt
+            and set(fields).issubset(active_group)):
+        # Keep the original Telegram question message active while one of its
+        # grouped questions is still unanswered.  Sending a new message here
+        # would duplicate the remaining question and make an old tap fall
+        # through to the listing-management handler.
+        await update.callback_query.edit_message_text(text, reply_markup=markup)
+    else:
+        await ctx.bot.send_message(chat_id, text, reply_markup=markup)
 
 
 async def _flush_media_group(key, ctx):
@@ -1421,7 +1592,7 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
         return
     if still:
         await _ask_missing(chat_id, uid, listing_id, still[0], ctx,
-                           remaining=still[1:])
+                           remaining=still[1:], update=update)
     else:
         ctx.user_data.pop("awaiting", None)
         if result.get("kind") == "appended":
@@ -1682,9 +1853,27 @@ async def _handle_answer(update, ctx, awaiting, text):
     chat_id = update.effective_chat.id
     listing_id = awaiting["listing_id"]
     field = awaiting["field"]
+    reply = update.message.reply_text if getattr(update, "message", None) else update.callback_query.message.reply_text
     listing = db.get_listing(listing_id)
     if not listing:
         ctx.user_data.pop("awaiting", None)
+        return
+
+    if field == "web_required_fields":
+        # The mini app owns the save.  Once it submits the draft, release the
+        # web-wait state and route the next pasted text through the normal
+        # collector instead of re-asking the old missing list.
+        if listing.get("status") == "submitted":
+            ctx.user_data.pop("awaiting", None)
+            ctx.user_data.pop("optional_followup", None)
+            await _promote_next_confirming(ctx, chat_id, uid)
+            _buffers[uid] = {"texts": [str(text)], "photos": [],
+                             "deadline": time.time() + COLLECT_WINDOW,
+                             "chat_id": chat_id,
+                             }
+            await ctx.bot.send_message(
+                chat_id, "Em đã nhận tin mới, đang chờ ảnh hoặc thêm nội dung nhé 📥")
+            asyncio.create_task(_flush_after(uid, ctx))
         return
 
     parsed = listing["parsed"]
@@ -1695,7 +1884,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             parsed["price_vnd"] = price
             success_message = f"Ok, đã nhận giá {fmt_price(price)}/tháng ✓"
         else:
-            await update.message.reply_text(
+            await reply(
                 "Em chưa hiểu giá này lắm, anh ghi lại giúp em VD: 12tr ạ?")
             return  # stay on same question
     elif field == "primary_phone":
@@ -1708,21 +1897,129 @@ async def _handle_answer(update, ctx, awaiting, text):
                 db.update_broker(uid, zalo=phone)
             success_message = "Đã lưu SĐT ✓"
         else:
-            await update.message.reply_text(
+            await reply(
                 "Số này em chưa nhận ra, anh ghi lại 10 số giúp em nhé?")
             return
     elif field == "district":
         district, _ = listing_parser.parse_district(text)
         if not district:
-            await update.message.reply_text(
+            await reply(
                 "Em chưa nhận ra quận/khu vực này, anh ghi lại giúp em VD: Sơn Trà ạ?")
             return
         error = _try_bot_field_update(listing_id, "district", district)
         if error:
-            await update.message.reply_text(error)
+            await reply(error)
             return
         parsed = db.get_listing(listing_id)["parsed"]
         success_message = f"Đã lưu khu vực {district} ✓"
+
+    elif field in ("bedrooms", "bathrooms"):
+        try:
+            value = float(str(text).strip().rstrip("+"))
+        except ValueError:
+            value = None
+        maximum = 10 if field == "bedrooms" else 20
+        if value is None or value < 0 or value > maximum:
+            await reply("Anh nhập một con số hợp lệ giúp em nhé?")
+            return
+        parsed[field] = value
+        if field == "bedrooms" and value == 0:
+            parsed["property_type"] = "studio"
+        success_message = "Đã nhận thông tin ✓"
+    elif field == "property_type":
+        from listing_codes import codes
+        value = str(text).strip().lower()
+        if value not in codes("property_type"):
+            value, _ = listing_parser.parse_property_type(str(text))
+        if not value:
+            await reply("Anh chọn loại nhà hợp lệ giúp em nhé?")
+            return
+        parsed["property_type"] = value
+        if value == "studio":
+            parsed["bedrooms"] = 0.0
+        success_message = "Đã nhận loại nhà ✓"
+    elif field == "furnishing":
+        value, _ = listing_parser.parse_furnishing(str(text))
+        value = value or str(text).strip().lower()
+        if value not in ("full", "basic", "empty"):
+            await reply("Anh chọn Full, Cơ bản hoặc Trống giúp em nhé?")
+            return
+        parsed[field] = value
+        success_message = "Đã nhận nội thất ✓"
+    elif field == "available_from":
+        value = listing_rules.normalize_available_from(text)
+        try:
+            from db.listings import _check_parsed_value
+            value = _check_parsed_value(field, value)
+        except db.FieldError:
+            await reply("Ngày chưa đúng, anh nhập dạng 01/11 hoặc 2026-11-01 nhé?")
+            return
+        parsed[field] = value
+        success_message = "Đã nhận ngày trống ✓"
+    elif field in ("min_lease_months", "deposit_months"):
+        parsed_terms = listing_parser.parse_deposit_lease(str(text))
+        value = (parsed_terms.get(field) or (None,))[0]
+        if value is None:
+            try:
+                value = float(str(text).strip().rstrip("+").replace(",", "."))
+            except ValueError:
+                value = None
+        if value is None or (field == "min_lease_months" and not 1 <= value <= 60) or (field == "deposit_months" and not 0 <= value <= 12):
+            await reply("Anh chọn số tháng hợp lệ giúp em nhé?")
+            return
+        parsed[field] = value
+        success_message = "Đã nhận thời hạn/cọc ✓"
+    elif field == "pet_policy":
+        from listing_codes import codes, pet_friendly_from_policy
+        value = str(text).strip().lower()
+        aliases = {"cho": "allowed", "có": "allowed", "không": "not_allowed",
+                   "thuong luong": "ask", "thương lượng": "ask",
+                   "chưa rõ": "ask", "chua ro": "ask"}
+        value = aliases.get(value, value)
+        import unicodedata
+        folded = "".join(c for c in unicodedata.normalize("NFD", str(text).strip().lower())
+                         if unicodedata.category(c) != "Mn")
+        value = {"cho": "allowed", "co": "allowed", "khong": "not_allowed",
+                 "thuong luong": "ask", "chua ro": "ask",
+                 "hoi chu nha": "ask"}.get(folded, value)
+        if value not in codes("pet_policy"):
+            await reply("Anh chọn chính sách thú cưng giúp em nhé?")
+            return
+        parsed[field] = value
+        parsed["pet_friendly"] = pet_friendly_from_policy(value)
+        success_message = "Đã nhận chính sách thú cưng ✓"
+
+    elif field in ("electricity_price", "water_price", "management_fee",
+                   "electricity_unit", "water_unit"):
+        from feat_listings import _validate_edit
+        value, error = _validate_edit(field, str(text))
+        if error:
+            if awaiting.get("optional_followup"):
+                ctx.user_data.pop("awaiting", None)
+                ctx.user_data.pop("optional_followup", None)
+                await _process_buffer(uid, {"texts": [str(text)], "photos": [],
+                                            "chat_id": chat_id}, ctx,
+                                      )
+                return
+            await reply(error)
+            return
+        error = _try_bot_field_update(listing_id, field, value)
+        if error:
+            await reply(error)
+            return
+        parsed = db.get_listing(listing_id)["parsed"]
+        success_message = "Đã nhận thông tin bổ sung ✓"
+        if awaiting.get("optional_followup"):
+            remaining = list(awaiting.get("remaining") or [])
+            if remaining:
+                ctx.user_data["awaiting"] = {
+                    **awaiting, "field": remaining.pop(0),
+                    "remaining": remaining}
+            else:
+                ctx.user_data.pop("awaiting", None)
+                ctx.user_data.pop("optional_followup", None)
+            await reply(success_message)
+            return
 
     # Publication requirements are never truncated.  Any future optional
     # follow-up prompts can keep their own presentation limit.
@@ -1734,20 +2031,22 @@ async def _handle_answer(update, ctx, awaiting, text):
         listing_id, parsed=parsed,
         missing_fields=list(dict.fromkeys(retained + still)), lenient=True)
     if dropped:
-        await update.message.reply_text(
+        await reply(
             "\n".join(_dropped_field_messages(dropped, parsed)))
         return  # keep awaiting this answer
+    answered = ctx.user_data.setdefault("intake_answered_fields", {})
+    answered.setdefault(listing_id, set()).add(field)
     if success_message:
         await natural_delay(update)
-        await update.message.reply_text(success_message)
+        await reply(success_message)
     if still:
         await _ask_missing(chat_id, uid, listing_id, still[0], ctx,
-                           remaining=still[1:])
+                           remaining=still[1:], update=update)
     else:
         ctx.user_data.pop("awaiting", None)
         pn = get_pronoun(uid)
         await _try_final_submit(update, ctx, uid, listing_id, chat_id, pn,
-                                via_callback=False)
+                                via_callback=not getattr(update, "message", None))
 
 
 # ---------------------------------------------------------------- advanced query

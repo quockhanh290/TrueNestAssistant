@@ -820,6 +820,7 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 # ---------------------------------------------------------------- edit listing
 
 EDIT_FIELDS = [
+    ("min_lease_months", "Thuê tối thiểu"),
     ("price_vnd", "💰 Giá thuê"),
     ("primary_phone", "📱 SĐT"),
     ("description", "📝 Mô tả"),
@@ -865,7 +866,7 @@ def parse_edit_cb(data, action):
         return out
     if action == "editval":
         m = _re.match(
-            r"^(tg:[0-9a-f]+):([a-z_]+):([a-z_]+):(\d+)(?::(.+))?$", rest)
+            r"^(tg:[0-9a-f]+):([a-z_]+):([a-z0-9_+\-]+):(\d+)(?::(.+))?$", rest)
         if m:
             out.update({"lid": m.group(1), "field": m.group(2),
                         "val": m.group(3), "page": m.group(4),
@@ -954,6 +955,7 @@ def _edit_current_text(l, field):
 
 
 _EDIT_QUESTION = {
+    "min_lease_months": "Anh muốn đổi thời hạn thuê tối thiểu thành bao nhiêu tháng?",
     "price_vnd": "Anh muốn đổi thành bao nhiêu?",
     "primary_phone": "Anh muốn đổi thành số nào?",
     "description": "Anh gửi mô tả mới cho em nhé?",
@@ -1021,6 +1023,9 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(kb))
 
 
+_EDIT_QUESTION["available_from"] = "Anh muốn đổi ngày trống thành ngày nào? VD: 15/11"
+
+
 def _validate_edit(field, text):
     """Returns (value, error_msg). error_msg None when valid."""
     import re as _re
@@ -1081,7 +1086,18 @@ def _validate_edit(field, text):
         if not t:
             return None, "Anh gửi mô tả mới cho em nhé?"
         return t, None
-    if field in ("bathrooms", "deposit_months"):
+    if field in ("min_lease_months", "deposit_months"):
+        terms = listing_parser.parse_deposit_lease(t)
+        value = (terms.get(field) or (None,))[0]
+        if value is None:
+            try:
+                value = float(t.replace(",", "."))
+            except ValueError:
+                value = None
+        if value is None or (field == "deposit_months" and not 0 <= value <= 12) or (field == "min_lease_months" and not 1 <= value <= 60):
+            return None, "Anh nhập số tháng hợp lệ giúp em nhé?"
+        return value, None
+    if field == "bathrooms":
         try:
             value = float(t)
         except ValueError:
@@ -1093,7 +1109,39 @@ def _validate_edit(field, text):
         if not t:
             return None, "Anh chọn loại nhà giúp em nhé?"
         return t, None
+    if field == "pet_policy":
+        from listing_codes import codes
+        import unicodedata
+        folded = "".join(c for c in unicodedata.normalize("NFD", t)
+                         if unicodedata.category(c) != "Mn")
+        aliases = {"cho": "allowed", "co": "allowed", "khong": "not_allowed",
+                   "thuong luong": "ask", "chua ro": "ask",
+                   "hoi chu nha": "ask"}
+        value = aliases.get(folded, t)
+        if value not in codes("pet_policy"):
+            return None, "Anh chọn chính sách thú cưng giúp em nhé?"
+        return value, None
     if field == "available_from":
+        from db.listing_rules import normalize_available_from
+        value = normalize_available_from(t)
+        try:
+            from db.listings import _check_parsed_value
+            return _check_parsed_value(field, value), None
+        except db.FieldError:
+            return None, "Ngày chưa đúng, anh nhập dạng 01/11 hoặc 2026-11-01 nhé?"
+    if field in ("electricity_unit", "water_unit"):
+        if not t:
+            return None, "Anh nhập đơn vị tính giúp em nhé?"
+        return t, None
+    if field in ("electricity_price", "water_price", "management_fee"):
+        try:
+            value = float(t.replace(",", "."))
+        except ValueError:
+            value = None
+        if value is None or value < 0:
+            return None, "Anh nhập mức phí hợp lệ giúp em nhé?"
+        return value, None
+    if field == "available_from_legacy":
         if not t:
             return None, "Anh gửi ngày trống giúp em nhé?"
         return t, None
@@ -1213,13 +1261,59 @@ async def edit_field_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await _prompt_edit_field(q, c["lid"], c["field"], c["page"], c["filt"], ctx)
 
 
+def _intake_button_refusal(listing, active_listing_id):
+    """Return the persistent refusal for an intake button that is no longer live."""
+    status = (listing or {}).get("status")
+    if status == "draft" and active_listing_id != (listing or {}).get("id"):
+        return "Phiên nhập tin này đã hết, anh/chị nhập lại giúp em nhé."
+    if status in {"submitted", "active", "uncertain", "deposited", "rented"}:
+        return "Tin này đã lưu rồi ạ; anh sửa từ thẻ tin nhé."
+    return None
+
+
 async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Quick-set buttons: pet yes/no, furnishing full/basic/empty."""
     q = update.callback_query
-    await q.answer()
     c = parse_edit_cb(q.data, "editval")
     if not c["lid"] or not c["field"]:
+        await q.answer()
         return
+    # Intake keyboards carry a persistent marker.  After the listing is
+    # submitted, an old tap must be consumed as a stale intake answer even
+    # after a restart, rather than opening the normal edit card.
+    if q.data.endswith(":i"):
+        saved = db.get_listing(c["lid"]) or {}
+        awaiting_for_listing = ctx.user_data.get("awaiting") or {}
+        refusal = _intake_button_refusal(
+            saved, awaiting_for_listing.get("listing_id"))
+        if refusal:
+            await q.answer(refusal)
+            return
+    awaiting = ctx.user_data.get("awaiting")
+    answered_for_listing = (ctx.user_data.get("intake_answered_fields") or {}).get(c["lid"], set())
+    planned = {
+        field
+        for group in (awaiting or {}).get("plan_groups", [])
+        for field in group
+    }
+    prompt_fields = (awaiting or {}).get("prompt_fields") or [
+        (awaiting or {}).get("field")]
+    if (awaiting and awaiting.get("listing_id") == c["lid"] and
+            c["field"] in (set(prompt_fields) | planned | set(answered_for_listing))):
+        import feat_intake
+        # A stale tap from an already completed question is harmless.  It must
+        # still be consumed as an intake callback, never fall through to the
+        # listing-management card.
+        current = db.get_listing(c["lid"]) or {}
+        from write_core import _critical_missing
+        if c["field"] not in _critical_missing(current):
+            await q.answer("Trường này đã được trả lời rồi ạ.")
+            return
+        await q.answer()
+        selected = dict(awaiting, field=c["field"])
+        await feat_intake._handle_answer(update, ctx, selected, c["val"])
+        return
+    await q.answer()
     value = {"yes": True, "no": False}.get(c["val"], c["val"])
     await _finish_edit(q, ctx, c["lid"], c["field"], value,
                        c["page"], c["filt"], via_callback=True)
@@ -1229,6 +1323,11 @@ async def edit_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     c = parse_edit_cb(q.data, "editcancel")
+    optional = ctx.user_data.get("optional_followup") or {}
+    if optional.get("listing_id") == c.get("lid"):
+        ctx.user_data.pop("optional_followup", None)
+        ctx.user_data.pop("awaiting", None)
+        return
     ctx.user_data.pop("editing", None)
     if not c["lid"]:
         return

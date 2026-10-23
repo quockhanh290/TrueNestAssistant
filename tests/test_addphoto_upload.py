@@ -39,7 +39,10 @@ class TestAddPhotoUpload(LinhFlowTest):
     def pending_listing(self, uid):
         return write_core.submit_listing(uid, parsed={
             "price_vnd": 12_000_000, "district": "Sơn Trà",
-            "primary_phone": "0905123456",
+            "primary_phone": "0905123456", "bedrooms": 2, "bathrooms": 1,
+            "property_type": "apartment", "furnishing": "full",
+            "available_from": "2026-10-20", "min_lease_months": 1,
+            "deposit_months": 1, "pet_policy": "ask",
         }, source="webapp")["listing_id"]
 
     async def add_photos(self, uid, listing_id, file_ids):

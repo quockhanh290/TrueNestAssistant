@@ -9,7 +9,11 @@ from test_backend_hardening import A, B, HTTPCase, snapshot
 
 class TestWriteRoutes(HTTPCase):
     def _listing_body(self, **extra):
-        body = {"fields": {"price_vnd": 12_000_000, "district": "son tra", "photo_urls": ["/media/" + "9" * 32 + ".jpg"]}}
+        body = {"fields": {"price_vnd": 12_000_000, "district": "son tra", "bedrooms": 2,
+                             "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
+                             "available_from": "2026-10-20", "min_lease_months": 1,
+                             "deposit_months": 1, "pet_policy": "ask",
+                             "photo_urls": ["/media/" + "9" * 32 + ".jpg"]}}
         if "fields" in extra:
             body["fields"].update(extra.pop("fields"))
         body.update(extra)

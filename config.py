@@ -26,7 +26,7 @@ NUDGE_DAYS = 7
 MAX_MISSING_QUESTIONS = 2
 
 # Critical fields — bot asks if missing (max 2)
-CRITICAL_FIELDS = ("price_vnd", "primary_phone", "district", "photos")
+CRITICAL_FIELDS = ("price_vnd", "primary_phone", "district", "photos", "bedrooms", "bathrooms", "property_type", "furnishing", "available_from", "min_lease_months", "deposit_months", "pet_policy")
 
 # Response delay to feel natural (seconds) — kept short; the longer
 # "writing" pause lives only in the FB-post generator.

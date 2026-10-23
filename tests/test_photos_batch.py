@@ -22,7 +22,10 @@ class TestWebPhotoBatch(LinhFlowTest):
     def pending(self, uid):
         return write_core.submit_listing(uid, parsed={
             "price_vnd": 12_000_000, "district": "Sơn Trà",
-            "primary_phone": "0905123456"}, changed_by="webapp")["listing_id"]
+            "primary_phone": "0905123456", "bedrooms": 2, "bathrooms": 1,
+            "property_type": "apartment", "furnishing": "full",
+            "available_from": "2026-10-20", "min_lease_months": 1,
+            "deposit_months": 1, "pet_policy": "ask"}, changed_by="webapp")["listing_id"]
 
     async def arm(self, uid, listing_id):
         await feat_intake.start_photos_for_listing(

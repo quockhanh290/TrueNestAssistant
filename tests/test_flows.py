@@ -302,7 +302,10 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
         return uid
 
     def listing(self, uid, status="submitted", **parsed):
-        p = {"price_vnd": 12000000.0, "bedrooms": 2.0,
+        p = {"price_vnd": 12000000.0, "bedrooms": 2.0, "bathrooms": 1.0,
+             "property_type": "apartment", "furnishing": "full",
+             "available_from": "2026-10-20", "min_lease_months": 1,
+             "deposit_months": 1, "pet_policy": "ask",
              "district": "Sơn Trà", "primary_phone": "0905123456"}
         p.update(parsed)
         lid = db.create_listing(
@@ -315,7 +318,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
 class TestFreeformIntake(LinhFlowTest):
     async def test_text_then_photos_then_confirm_then_save(self):
         uid = self.broker(phone="0905123456")
-        await self.text(uid, "Cho thuê căn 2PN ở Sơn Trà, 12tr/tháng")
+        await self.text(uid, "Cho thuê căn 2PN ở Sơn Trà, 12tr/tháng full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed")
         self.assertIn(uid, _buffers)
         self.assertIn("Đang đợi ảnh", self.last_text("reply"))
 
@@ -430,7 +433,7 @@ class TestForwardHandling(LinhFlowTest):
     async def test_duplicate_forward_suggests_not_blocks(self):
         uid = self.broker(phone="0905123456")
         # first forward (album+caption) → draft → confirm → submit
-        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà",
+        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed",
                          forward_from_chat=self._fwd_chat("Kênh BĐS"))
         cfm1 = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm1)
@@ -438,7 +441,7 @@ class TestForwardHandling(LinhFlowTest):
         l1 = db.get_listing(cfm1["listing_id"])
         self.assertEqual(l1["status"], "submitted")
         # second identical forward → draft
-        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà",
+        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed",
                          forward_from_chat=self._fwd_chat("Kênh BĐS"))
         cfm2 = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm2)
@@ -566,6 +569,15 @@ class TestGuidedIntake(LinhFlowTest):
         self.assertEqual(l["parsed"]["district"], "Ngũ Hành Sơn")
         self.assertEqual(gd["answers"]["landmark"], names[0])
 
+        # Guided intake now reaches the shared save gate; keep this fixture
+        # explicit about every required field before exercising final save.
+        guided_parsed = dict(l["parsed"])
+        guided_parsed.update({
+            "available_from": __import__("datetime").date.today().isoformat(),
+            "min_lease_months": 12, "deposit_months": 2, "pet_policy": "allowed",
+            "bathrooms": 2, "property_type": "apartment", "furnishing": "full",
+        })
+        db.update_listing(lid, parsed=guided_parsed)
         await self.cb(uid, f"cfm:hl_done:{lid}")
         await self.cb(uid, f"cfm:save:{lid}")
         l = db.get_listing(lid)
@@ -578,7 +590,7 @@ class TestHighlights(LinhFlowTest):
         uid = self.broker(phone="0905123456")
         await self.text(
             uid, "Cho thuê 2PN Sơn Trà view biển trực diện, cách biển 3 phút đi bộ, "
-                 "có hồ bơi vô cực, 15tr/tháng")
+                 "có hồ bơi vô cực, 15tr/tháng full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed")
         await self.photo(uid, "h1")
         await self.fire_flush(uid)
         await self.cb(uid, "buf:done")

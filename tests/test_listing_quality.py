@@ -61,10 +61,12 @@ class TestSection3ValueRules(unittest.TestCase):
         self.assertEqual(_check_parsed_value("deposit_months", "2 thang"), 2)
         self.assertEqual(_check_parsed_value("deposit_months", "2 tháng"), 2)
         assert_bad(self, "deposit_months", 13, "out_of_range")
+        assert_bad(self, "deposit_months", 13.1, "out_of_range")
 
     def test_minimum_lease_rule(self):
         self.assertEqual(_check_parsed_value("min_lease_months", 1), 1)
         self.assertEqual(_check_parsed_value("min_lease_months", 60), 60)
+        assert_bad(self, "min_lease_months", 61, "out_of_range")
         assert_bad(self, "min_lease_months", 0, "out_of_range")
 
     def test_management_fee_rule(self):
@@ -88,7 +90,8 @@ class TestSection3ValueRules(unittest.TestCase):
             assert_bad(self, field, "invented", "not_allowed")
 
     def test_available_from_rule(self):
-        today = dt.date.today()
+        from db import vntime
+        today = vntime.today()
         try:
             earliest = today.replace(year=today.year - 1)
         except ValueError:

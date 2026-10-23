@@ -15,7 +15,7 @@
 
   /* ---------- hằng và tiện ích ---------- */
   var DISTRICTS = ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'];   // = data/locations.json (7 quận)
-  var BEDS = [['0', 'Studio'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
+  var BEDS = [['0', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4', '4PN+']];
   var BATHS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
   var LISTING_CODES = window.TrueNestListingCodes || {};
   var listingCodesRequest = null;
@@ -61,8 +61,9 @@
     }
     return scan(res) || scan(res && res.listing);
   }
-  var MISSING = { photos: 'ảnh', price_vnd: 'giá', primary_phone: 'số điện thoại', district: 'khu vực', bedrooms: 'số phòng ngủ', bathrooms: 'số phòng tắm', area_m2: 'diện tích', property_type: 'loại nhà', furnishing: 'nội thất', deposit_months: 'tiền cọc', available_from: 'ngày vào ở', building_name: 'tên toà nhà', description: 'mô tả' };
-  // Phone emptiness is validated by the server so its shared error_vi is shown.
+  var MISSING = { photos: 'ảnh', price_vnd: 'giá', primary_phone: 'số điện thoại', district: 'khu vực', bedrooms: 'số phòng ngủ', bathrooms: 'số phòng tắm', property_type: 'loại nhà', furnishing: 'nội thất', available_from: 'ngày trống', min_lease_months: 'thuê tối thiểu', deposit_months: 'tiền cọc', pet_policy: 'thú cưng', area_m2: 'diện tích', building_name: 'tên toà nhà', description: 'mô tả' };
+  // Listing required fields are marked serverRequired by forms.js so one
+  // server error is shown for bot and mini app alike.
   /** Mã trường còn thiếu -> nhãn tiếng Việt; mã lạ thì nói chung, không bao giờ in mã thô. */
   function missingText(list) {
     var out = [], other = false;
@@ -156,8 +157,9 @@
       { title: 'Chi tiết', fields: [
         { name: 'furnishing', label: 'Nội thất', type: 'chips', options: FURN },
         { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', placeholder: 'Ví dụ 2' },
-        { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', options: function () { return codeOptions('pet_policy'); } },
-        { name: 'available_from', label: 'Vào ở từ', type: 'date' }
+        { name: 'min_lease_months', label: 'Thuê tối thiểu (tháng)', type: 'number', required: true, serverRequired: true, placeholder: 'Ví dụ 6' },
+        { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', required: true, serverRequired: true, options: function () { return codeOptions('pet_policy'); } },
+        { name: 'available_from', label: 'Vào ở từ', type: 'date', required: true, serverRequired: true }
       ] },
       { title: 'Tiện ích', fields: [
         { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: amenitySuggestions },
@@ -176,8 +178,8 @@
   function listingEditSections(extraDistrict) {
     return [
       { title: 'Giá và phí', fields: [
-        { name: 'price_vnd', label: 'Giá thuê mỗi tháng (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
-        { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', placeholder: 'Ví dụ 2' },
+        { name: 'price_vnd', label: 'Giá thuê mỗi tháng (đồng)', type: 'money', required: true, serverRequired: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
+        { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', required: true, serverRequired: true, placeholder: 'Ví dụ 2' },
         { name: 'management_fee', label: 'Phí quản lý (đồng/tháng)', type: 'money', propertyTypes: ['apartment', 'studio'] },
         { name: 'electricity_price', label: 'Giá điện (đồng)', type: 'number', placeholder: 'Ví dụ 3500' },
         { name: 'electricity_unit', label: 'Đơn vị điện', type: 'chips', options: function () { return codeOptions('electricity_unit'); } },
@@ -185,7 +187,7 @@
         { name: 'water_unit', label: 'Đơn vị nước', type: 'chips', options: function () { return codeOptions('water_unit'); } }
       ] },
       { title: 'Vị trí', fields: [
-        { name: 'district', label: 'Khu vực (quận)', type: 'select', required: true, options: districtOpts(extraDistrict), placeholder: 'Chọn quận…' },
+        { name: 'district', label: 'Khu vực (quận)', type: 'select', required: true, serverRequired: true, options: districtOpts(extraDistrict), placeholder: 'Chọn quận…' },
         { name: 'ward', label: 'Phường/xã', type: 'text', placeholder: 'Nhập phường/xã' },
         { name: 'street', label: 'Đường / địa chỉ', type: 'text' },
         { name: 'building_name', label: 'Tòa nhà', type: 'text' },
@@ -194,19 +196,19 @@
         { name: 'alley_info', label: 'Hẻm / mặt tiền', type: 'text', propertyTypes: ['house', 'villa'] }
       ] },
       { title: 'Căn hộ', fields: [
-        { name: 'property_type', label: 'Loại', type: 'chips', options: function () { return codeOptions('property_type'); } },
-        { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
-        { name: 'bathrooms', label: 'Số phòng tắm', type: 'chips', options: BATHS },
+        { name: 'property_type', label: 'Loại', type: 'chips', required: true, serverRequired: true, options: function () { return codeOptions('property_type'); } },
+        { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', required: true, serverRequired: true, options: BEDS },
+        { name: 'bathrooms', label: 'Số phòng tắm', type: 'chips', required: true, serverRequired: true, options: BATHS },
         { name: 'area_m2', label: 'Diện tích (m²)', type: 'number', placeholder: 'Ví dụ 78' },
-        { name: 'furnishing', label: 'Nội thất', type: 'chips', options: FURN },
+        { name: 'furnishing', label: 'Nội thất', type: 'chips', required: true, serverRequired: true, options: FURN },
         { name: 'balcony_direction', label: 'Hướng ban công', type: 'select', options: BALCONY, propertyTypes: ['apartment', 'studio'] },
         { name: 'view', label: 'View', type: 'chips', options: function () { return codeOptions('view'); }, propertyTypes: ['apartment', 'studio'] },
         { name: 'house_floors', label: 'Số tầng của nhà', type: 'number', propertyTypes: ['house', 'villa'] }
       ] },
       { title: 'Điều kiện thuê', fields: [
-        { name: 'available_from', label: 'Vào ở từ', type: 'date' },
-        { name: 'min_lease_months', label: 'Thuê tối thiểu (tháng)', type: 'number', placeholder: 'Ví dụ 6' },
-        { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', options: function () { return codeOptions('pet_policy'); } },
+        { name: 'available_from', label: 'Vào ở từ', type: 'date', required: true, serverRequired: true },
+        { name: 'min_lease_months', label: 'Thuê tối thiểu (tháng)', type: 'number', required: true, serverRequired: true, placeholder: 'Ví dụ 6' },
+        { name: 'pet_policy', label: 'Nuôi thú cưng', type: 'chips', required: true, serverRequired: true, options: function () { return codeOptions('pet_policy'); } },
         { name: 'lease_type', label: 'Loại hợp đồng', type: 'chips', options: function () { return codeOptions('lease_type'); } },
         { name: 'foreigner_ok', label: 'Khách nước ngoài', type: 'chips', options: function () { return codeOptions('foreigner_ok'); } },
         { name: 'ev_policy', label: 'Xe điện', type: 'chips', options: function () { return codeOptions('ev_policy'); } }
@@ -313,8 +315,8 @@
     var pre = F.take('/listings/new');
     var picker = photoPicker([], function () {});
     return F.create(ctx, {
-      title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', rateLimitText: 'Anh vừa thêm nhiều căn trong một giờ nên cần chờ ít phút.', sections: [
-        { title: 'Ảnh', fields: [{ name: 'photos', type: 'photo_picker' }] }
+      title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', validateServerRequired: true, rateLimitText: 'Anh vừa thêm nhiều căn trong một giờ nên cần chờ ít phút.', sections: [
+        { title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }
       ].concat(listingSections()),
       values: pre.values || {},
       load: function () {
@@ -360,16 +362,17 @@
     var picker = photoPicker([], function () {});
     return F.create(ctx, {
       title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', requireChange: true, showChanged: true,
-      sections: [{ title: 'Ảnh', fields: [{ name: 'photos', type: 'photo_picker' }] }].concat(listingEditSections()), clientField: false,
+      sections: [{ title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }].concat(listingEditSections()), clientField: false,
       mainDisabled: function () { return picker.pending(); },
       extraChanged: function () { return picker.changed(); },
       afterPaint: function (body, formApi) { picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi); },
       load: function () {
         return loadListingCodes().then(function () { return API.listing(id); }).then(function (d) {
           original = d;
+          var missing = d.missing_fields || [];
           picker = photoPicker(d.photos || [], function () {}, function (entryId) { return API.deleteListingPhoto(id, entryId); });
           return {
-            sub: UI.listingTitle(d),
+            sub: UI.listingTitle(d).replace(/^—\s*/, '') + (missing.length ? ' · Còn thiếu: ' + esc(missingText(missing)) : ''),
             values: {
               price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
               district: s(d.district), ward: s(d.ward), building_name: s(d.building_name), street: s(d.address), unit_number: s(d.unit_number), floor_number: s(d.floor_number), alley_info: s(d.alley_info), furnishing: FURN_MAP[d.furnishing] || '',

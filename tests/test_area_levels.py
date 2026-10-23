@@ -110,7 +110,12 @@ def test_bot_and_web_store_the_same_area_for_the_same_text(monkeypatch):
     bot_row = db.list_broker_listings(701, limit=10)[0]["parsed"]
     status, parsed = web_call("POST", "/api/listings/parse", {"text": text}, 701)
     assert status == 200
-    status, created = web_call("POST", "/api/listings", {"fields": dict(parsed["fields"], photo_urls=["/media/" + "6" * 32 + ".jpg"])}, 701)
+    web_fields = dict(parsed["fields"], bedrooms=1, bathrooms=1,
+                      property_type="apartment", furnishing="full",
+                      available_from=__import__("datetime").date.today().isoformat(),
+                      min_lease_months=1, deposit_months=1, pet_policy="ask",
+                      photo_urls=["/media/" + "6" * 32 + ".jpg"])
+    status, created = web_call("POST", "/api/listings", {"fields": web_fields}, 701)
     assert status == 201
     web_row = db.get_listing(created["id"])["parsed"]
     assert {k: bot_row.get(k) for k in ("district", "ward")} == {
