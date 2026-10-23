@@ -339,6 +339,8 @@ def init_db(path=None):
         _migrate_listings_confirmed_at(conn)
         _migrate_broker_last_seen_at(conn)
         _migrate_area_levels(conn)
+        from .stale_review import _migrate_stale_review
+        _migrate_stale_review(conn)
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()

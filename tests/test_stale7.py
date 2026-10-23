@@ -2,7 +2,14 @@ import asyncio
 import importlib
 from types import SimpleNamespace
 
+import pytest
 import feat_stale
+
+
+@pytest.fixture(autouse=True)
+def _clean_stale_round():
+    feat_stale._STALE_SESSIONS.clear()
+    feat_stale.stale_review.delete_broker(707)
 
 
 def _listing(number, broker_id=707):

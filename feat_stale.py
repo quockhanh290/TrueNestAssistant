@@ -1,6 +1,6 @@
 """7-day stale listing refresh — per-listing availability check.
 
-The reminder job in feat_remind_backlog.py sends one batched message per broker:
+The reminder jobs send one batched message per broker:
 
     📋 Anh có 47 tin cũ cần cập nhật (đang hiện 1-10):
     1. 🏠 2PN An Thượng, 12tr — 12 ngày chưa update
@@ -21,6 +21,7 @@ Callbacks (all stateless — re-query on each tap):
 """
 
 import json
+import logging
 import time
 import db.listing_rules as listing_rules
 
@@ -29,6 +30,7 @@ from telegram.ext import ContextTypes
 
 import db
 from db import vntime
+from db import stale_review
 import db.today as today
 import feat_premium
 import feat_write
@@ -38,6 +40,18 @@ STALE_DAYS = today.REFRESH_AFTER_DAYS
 STALE_STATUSES = today.PUBLISHED_LISTING_STATUSES
 PAGE_SIZE = 10
 _STALE_SESSIONS = {}
+_LOG = logging.getLogger(__name__)
+
+
+def _write_succeeded(result):
+    """Accept the historical void return used by older test doubles."""
+    if result is None:
+        return True
+    if isinstance(result, bool):
+        return result
+    if isinstance(result, dict):
+        return bool(result["ok"]) if "ok" in result else True
+    return bool(result)
 
 
 def _stale_for_broker(uid, path=None, *, now=None):
@@ -81,13 +95,51 @@ def _stale_session_key(q, uid):
     return uid, message_id
 
 
-def _new_stale_session(uid):
+def _new_stale_session(uid, message_id):
+    saved = stale_review.get_round(uid, message_id)
+    if saved and saved.get("expired"):
+        return None
+    if saved:
+        saved["durable"] = True
+        return saved
     return {
         "ids": [l["id"] for l in _stale_for_broker(uid)],
         "skipped": set(),
+        "passed": set(),
+        "skipped_ids": set(),
         "updated": 0,
         "skipped_count": 0,
+        "durable": False,
     }
+
+
+def _save_stale_session(uid, session):
+    session["passed"] = set(session.get("passed", session.get("skipped", set())))
+    session["skipped"] = session["passed"]
+    stale_review.save_round(uid, session["message_id"], session)
+
+
+def _mark_passed(uid, session, listing_id, *, skipped=False):
+    passed = session.setdefault("passed", session.get("skipped", set()))
+    if listing_id in passed:
+        return
+    passed.add(listing_id)
+    session["skipped"] = passed
+    if skipped:
+        session["skipped_ids"].add(listing_id)
+        session["skipped_count"] += 1
+    _save_stale_session(uid, session)
+
+
+def _mark_updated(uid, session, listing_id):
+    if listing_id in session["skipped_ids"]:
+        session["skipped_ids"].remove(listing_id)
+        session["skipped_count"] -= 1
+        session["updated"] += 1
+    elif listing_id not in session["passed"]:
+        session["passed"].add(listing_id)
+        session["updated"] += 1
+    _save_stale_session(uid, session)
 
 
 def _stale_session_for_callback(uid, key, listing_id):
@@ -100,17 +152,39 @@ def _stale_session_for_callback(uid, key, listing_id):
     the callback to keep moving forward.
     """
     session = _STALE_SESSIONS.get(key)
+    saved = stale_review.get_round(uid, key[1])
+    if saved and saved.get("expired"):
+        _STALE_SESSIONS.pop(key, None)
+        return None
     if session is not None:
         return session
 
-    session = _new_stale_session(uid)
+    session = _new_stale_session(uid, key[1])
+    if session is None:
+        return None
+    session["message_id"] = key[1]
     try:
         position = session["ids"].index(listing_id)
     except ValueError:
-        return None
-    session["skipped"].update(session["ids"][:position])
-    session["skipped_count"] = position
+        position = 0
+    else:
+        if not session.get("durable"):
+            session["skipped"].update(session["ids"][:position])
+            session["passed"].update(session["ids"][:position])
+            session["skipped_ids"].update(session["ids"][:position])
+            session["skipped_count"] = position
+    _save_stale_session(uid, session)
     _STALE_SESSIONS[key] = session
+    return session
+
+
+def _start_stale_session(uid, key):
+    session = _new_stale_session(uid, key[1])
+    if session is None:
+        return None
+    session["message_id"] = key[1]
+    _STALE_SESSIONS[key] = session
+    _save_stale_session(uid, session)
     return session
 
 
@@ -118,6 +192,8 @@ async def _stale_callback_expired(q):
     """Give old/invalid stale buttons a visible, harmless response."""
     await q.answer("Phiên cập nhật tin cũ đã hết hoặc tin không còn nữa.",
                    show_alert=True)
+    if _is_morning_brief(q):
+        return
     await q.edit_message_text(
         "Phiên cập nhật tin cũ đã hết. Hãy mở lại mục Tin cũ trong Menu.",
         reply_markup=menu_button_keyboard())
@@ -133,11 +209,34 @@ def _add_rewrite_row(text, kb, rewrite_row):
                                 + list(rows[-1:]))
 
 
-def _stale_session_view(uid, key, session):
+def _stale_session_view(uid, key, session, *, include_other=True):
     """Return the next unskipped stale listing for one message session."""
+    passed = set(session.get("passed", set())).intersection(session["ids"])
+    skipped_ids = set(session.get("skipped_ids", set())).intersection(passed)
+    normalized_updated = len(passed - skipped_ids)
+    normalized_skipped = len(skipped_ids)
+    if (session.get("updated"), session.get("skipped_count")) != (
+            normalized_updated, normalized_skipped):
+        _LOG.warning("repairing stale review counts for broker=%s message=%s",
+                     uid, session["message_id"])
+        session["passed"] = passed
+        session["skipped"] = passed
+        session["skipped_ids"] = skipped_ids
+        session["updated"] = normalized_updated
+        session["skipped_count"] = normalized_skipped
+        _save_stale_session(uid, session)
     current = {l["id"]: l for l in _stale_for_broker(uid)}
+    other_passed = (stale_review.active_passed_ids(uid, session["message_id"])
+                    if include_other else set())
+    newly_hidden = other_passed.intersection(session["ids"]) - session["passed"]
+    if newly_hidden:
+        session["passed"].update(newly_hidden)
+        session["skipped"].update(newly_hidden)
+        session["skipped_ids"].update(newly_hidden)
+        session["skipped_count"] += len(newly_hidden)
+        _save_stale_session(uid, session)
     for position, listing_id in enumerate(session["ids"]):
-        if listing_id in session["skipped"]:
+        if listing_id in session["passed"]:
             continue
         listing = current.get(listing_id)
         if not listing:
@@ -147,6 +246,7 @@ def _stale_session_view(uid, key, session):
         return text, kb
 
     _STALE_SESSIONS.pop(key, None)
+    stale_review.delete_round(uid, session["message_id"])
     return (f"Xong! Đã cập nhật {session['updated']} tin, "
             f"bỏ qua {session['skipped_count']} tin.",
             menu_button_keyboard())
@@ -188,6 +288,12 @@ def build_stale_batch(uid, page=0, path=None, *, now=None, index=None):
     return text, kb, total
 
 
+def _is_morning_brief(q):
+    message = getattr(q, "message", None)
+    text = getattr(message, "text", "") or ""
+    return text.startswith("☀️ Chào buổi sáng ")
+
+
 async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Handle stale:* callbacks, preserving progress for this message."""
     q = update.callback_query
@@ -202,25 +308,66 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             page = int(rest)
         except ValueError:
             page = 0
-        text, kb, total = build_stale_batch(uid, index=page * PAGE_SIZE)
-        if text is None:
-            await q.edit_message_text("Hết tin cũ rồi ạ, tất cả đã cập nhật ✓",
-                                      reply_markup=menu_button_keyboard())
+        if page == 0:
+            if _is_morning_brief(q):
+                ids = [l["id"] for l in _stale_for_broker(uid)]
+                if ids:
+                    text, kb, _ = build_stale_batch(uid, index=0)
+                else:
+                    text, kb = ("Hết tin cũ rồi ạ, tất cả đã cập nhật ✓",
+                                menu_button_keyboard())
+                new_message = await q.message.reply_text(
+                    text, parse_mode="HTML", reply_markup=kb)
+                new_id = getattr(new_message, "message_id", None)
+                if ids and new_id is not None:
+                    new_key = (uid, new_id)
+                    session = _new_stale_session(uid, new_id)
+                    session["message_id"] = new_id
+                    _STALE_SESSIONS[new_key] = session
+                    _save_stale_session(uid, session)
+                return
+            key = _stale_session_key(q, uid)
+            session = _start_stale_session(uid, key)
+            if session is None:
+                await _stale_callback_expired(q)
+                return
+            if not session["ids"]:
+                _STALE_SESSIONS.pop(key, None)
+                stale_review.delete_round(uid, key[1])
+                text, kb = ("Hết tin cũ rồi ạ, tất cả đã cập nhật ✓",
+                            menu_button_keyboard())
+            else:
+                text, kb = _stale_session_view(uid, key, session,
+                                                include_other=False)
+            total = len(session["ids"])
         else:
-            await q.edit_message_text(text, parse_mode="HTML",
-                                      reply_markup=kb)
+            text, kb, total = build_stale_batch(uid, index=page * PAGE_SIZE)
+        if text is None:
+            text = "Hết tin cũ rồi ạ, tất cả đã cập nhật ✓"
+            kb = menu_button_keyboard()
+        if _is_morning_brief(q):
+            await q.message.reply_text(text, parse_mode="HTML",
+                                       reply_markup=kb)
+        elif text is not None:
+            if text == "Hết tin cũ rồi ạ, tất cả đã cập nhật ✓":
+                await q.edit_message_text(text, reply_markup=kb)
+            else:
+                await q.edit_message_text(text, parse_mode="HTML",
+                                          reply_markup=kb)
         return
 
     if act == "skip":
         listing_id = rest
         key = _stale_session_key(q, uid)
+        if db.get_listing(listing_id) is None:
+            await _stale_callback_expired(q)
+            return
         session = _stale_session_for_callback(uid, key, listing_id)
         if session is None:
             await _stale_callback_expired(q)
             return
-        if listing_id in session["ids"] and listing_id not in session["skipped"]:
-            session["skipped"].add(listing_id)
-            session["skipped_count"] += 1
+        if listing_id in session["ids"]:
+            _mark_passed(uid, session, listing_id, skipped=True)
         text, kb = _stale_session_view(uid, key, session)
         await q.edit_message_text(text, parse_mode="HTML",
                                   reply_markup=kb)
@@ -234,7 +381,8 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         listing_id = rest
         l = db.get_listing(listing_id)
         if not l or l["broker_id"] != uid:
-            await q.answer("Tin này không còn nữa.", show_alert=True)
+            await q.answer("Tin n\u00e0y kh\u00f4ng thu\u1ed9c v\u1ec1 anh ho\u1eb7c kh\u00f4ng c\u00f2n n\u1eefa.",
+                           show_alert=True)
             return
         # rewriting for repost confirms availability
         listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
@@ -249,7 +397,22 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id = rest
     l = db.get_listing(listing_id)
     if not l or l["broker_id"] != uid:
-        await q.answer("Tin này không còn nữa.", show_alert=True)
+        await q.answer("Tin n\u00e0y kh\u00f4ng c\u00f2n n\u1eefa.", show_alert=True)
+        return
+
+    # Telegram buttons can outlive a web edit, deletion, or another bot
+    # action.  Re-read the DB-backed stale list immediately before writing.
+    # The earlier read above is intentionally not trusted for this check.
+    if listing_id not in {item["id"] for item in _stale_for_broker(uid)}:
+        key = _stale_session_key(q, uid)
+        session = _stale_session_for_callback(uid, key, listing_id)
+        if session is None:
+            await _stale_callback_expired(q)
+            return
+        _mark_passed(uid, session, listing_id, skipped=True)
+        text, kb = _stale_session_view(uid, key, session)
+        await q.answer("Tin n\u00e0y \u0111\u00e3 thay \u0111\u1ed5i \u1edf n\u01a1i kh\u00e1c, em chuy\u1ec3n sang tin ti\u1ebfp theo nh\u00e9.")
+        await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
         return
 
     key = _stale_session_key(q, uid)
@@ -260,13 +423,34 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     brief = _listing_brief(l)
     if act == "ok":
-        listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+        result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+        if not _write_succeeded(result):
+            _mark_passed(uid, session, listing_id, skipped=True)
+            await q.answer("Không thể cập nhật tin này vì tin không còn tồn tại hoặc đã thay đổi.",
+                           show_alert=True)
+            text, kb = _stale_session_view(uid, key, session)
+            await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+            return
         toast = "Đã cập nhật: vẫn còn trống ✓"
     elif act == "rented":
-        listing_rules.change_listing_status(uid, listing_id, "rented", source="bot")
+        result = listing_rules.change_listing_status(uid, listing_id, "rented", source="bot")
+        if not _write_succeeded(result):
+            _mark_passed(uid, session, listing_id, skipped=True)
+            await q.answer("Không thể cập nhật tin này vì tin không còn tồn tại hoặc đã thay đổi.",
+                           show_alert=True)
+            text, kb = _stale_session_view(uid, key, session)
+            await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+            return
         toast = f"Đã đánh dấu đã cho thuê ✓ Chúc mừng {pn}!"
     elif act == "unsure":
-        listing_rules.change_listing_status(uid, listing_id, "uncertain", source="bot")
+        result = listing_rules.change_listing_status(uid, listing_id, "uncertain", source="bot")
+        if not _write_succeeded(result):
+            _mark_passed(uid, session, listing_id, skipped=True)
+            await q.answer("Không thể cập nhật tin này vì tin không còn tồn tại hoặc đã thay đổi.",
+                           show_alert=True)
+            text, kb = _stale_session_view(uid, key, session)
+            await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+            return
         toast = "Đã đánh dấu ko chắc — tin vẫn hiện nhưng có cảnh báo ⚠️"
     else:
         return
@@ -274,7 +458,12 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer(toast)
 
     # Rebuild this message's pass; decided listing drops out automatically.
-    session["updated"] += 1
+    if act in ("ok", "rented"):
+        _mark_updated(uid, session, listing_id)
+    else:
+        # uncertain remains in the broker's stale query, so explicitly pass
+        # it in this review round just like OK and Skip do.
+        _mark_passed(uid, session, listing_id, skipped=True)
     text, kb = _stale_session_view(uid, key, session)
     rewrite_row = None
     if act == "ok" and feat_premium.requires_tier(uid, "refresh"):

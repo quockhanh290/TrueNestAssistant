@@ -1,7 +1,14 @@
 import asyncio
 from types import SimpleNamespace
 
+import pytest
 import feat_stale
+
+
+@pytest.fixture(autouse=True)
+def _clean_stale_round():
+    feat_stale._STALE_SESSIONS.clear()
+    feat_stale.stale_review.delete_broker(7)
 
 
 def _buttons(markup):
@@ -70,6 +77,8 @@ def test_status_and_skip_edit_one_message_until_done(monkeypatch):
     assert len(_buttons(markup)) == 1
 
     remaining[:] = [_listing(i) for i in range(4)]
+    feat_stale._STALE_SESSIONS.clear()
+    feat_stale.stale_review.delete_broker(7)
     text, markup, _ = feat_stale.build_stale_batch(7)
     for _ in range(4):
         skip = next(button.callback_data for button in _buttons(markup)
