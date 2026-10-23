@@ -780,7 +780,8 @@ class TestTrialIsAtomic(DBCase):
         db.get_or_create_broker(A, "a", "A")
         db.update_broker(A, tier="pro")
         lid = db.create_listing(A, status="submitted", photo_file_ids=["photo"])
-        codes = self._parallel(lambda: api.create_share(A, [lid])[1])
+        with patch.object(config, "WEBAPP_URL", "https://mini.example"):
+            codes = self._parallel(lambda: api.create_share(A, [lid])[1])
         self.assertEqual(codes, [200] * 12)
         self.assertEqual(len(db.list_share_pages(A)), 12)
         self.assertEqual(db.get_trial_usage(A, "send2client"), 0)

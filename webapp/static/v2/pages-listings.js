@@ -22,7 +22,8 @@
 
   /* ---------- hành động dùng chung (thẻ + chi tiết) ---------- */
   function shareLink(url, text) {
-    if (PF.openTelegramShare(url, text)) return;
+      if (!url) { PF.copyText(text); UI.toast('Đã sao chép tin nhắn'); return; }
+      if (PF.openTelegramShare(url, text)) return;
     if (navigator.share) { navigator.share({ title: text, url: url }).catch(function () {}); }
     else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { UI.toast('Đã sao chép liên kết'); }, function () { UI.toast(url); });
@@ -30,7 +31,7 @@
   }
   function shareListing(id, title, done) {
     API.createShare({ listing_ids: [id], title: title }).then(function (r) {
-      if (done) done(); PF.haptic.success(); shareLink(r.url, title);
+      if (done) done(); PF.haptic.success(); shareLink(r.url, r.message || title);
     }, function (er) {
       if (done) done(); PF.haptic.error();
       /* Lời từ chối là của máy chủ (error_vi), nguyên văn. Gói chưa đủ (402 tier_required) thì kèm lối sang Nâng cấp gói. */

@@ -1,0 +1,191 @@
+"""SENDLINK acceptance, added by the gate in round 1 (NEW, rule G1: each test
+reproduces a product bug measured on the round 1 hand-in).
+
+ACCEPTANCE FILE (rule R21): Codex must not edit, rename or skip anything here;
+only the gate removes the xfail marks once the product is fixed.
+
+Golden texts below were produced by feat_sendclient._build_client_message on
+clean main f01dfb2 for the same two listings (spec B7: the template keeps
+today's text exactly and only gains the link lines).
+"""
+import os
+import re
+
+import pytest
+
+from sl_harness import Harness
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))))
+
+
+def xfail(why):
+    return pytest.mark.xfail(strict=True, raises=AssertionError,
+                             reason="SENDLINK gate r1: " + why)
+
+
+A = 81901
+
+GOLDEN = {
+    "vi": [
+        "Chào Lan! Em có 2 căn hợp với nhu cầu của chị đây ạ:",
+        "1. 🏠 2PN GTOA0, Sơn Trà, 9.5tr/tháng",
+        "   📐 60m², full nội thất",
+        "   ✨ View biển, Hồ bơi",
+        "2. 🏠 2PN Hà Bổng, Sơn Trà, 6tr/tháng",
+        "   📐 30m², nội thất cơ bản",
+        "Anh/chị ưng căn nào để em sắp xếp đi xem ạ? 😊",
+    ],
+    "en": [
+        "Hi Lan! I found 2 properties matching your needs:",
+        "1. 🏠 2BR apartment — GTOA0, Sơn Trà: 9.5M ₫/month",
+        "   📐 60m², Fully furnished",
+        "   ✨ View biển, Hồ bơi",
+        "2. 🏠 2BR apartment — Hà Bổng, Sơn Trà: 6M ₫/month",
+        "   📐 30m², Basic furnishing",
+        "Which one would you like to view? 😊",
+    ],
+    "ko": [
+        "안녕하세요 Lan님! 요청하신 조건에 맞는 매물 2개를 찾았습니다:",
+        "1. 🏠 2BR 아파트, GTOA0, Sơn Trà: 월 950만 VND",
+        "   📐 60m², 풀옵션",
+        "   ✨ View biển, Hồ bơi",
+        "2. 🏠 2BR 아파트, Hà Bổng, Sơn Trà: 월 600만 VND",
+        "   📐 30m², 기본옵션",
+        "어떤 매물을 보시겠어요? 😊",
+    ],
+    "zh": [
+        "您好Lan！我找到了2套符合您需求的房源：",
+        "1. 🏠 2房 公寓, GTOA0, Sơn Trà: 950万₫/月",
+        "   📐 60m², 全配",
+        "   ✨ View biển, Hồ bơi",
+        "2. 🏠 2房 公寓, Hà Bổng, Sơn Trà: 600万₫/月",
+        "   📐 30m², 简配",
+        "您想看哪一套呢？😊",
+    ],
+    "ru": [
+        "Здравствуйте, Lan! Нашёл 2 варианта по вашему запросу:",
+        "1. 🏠 2-комн. квартира — GTOA0, Sơn Trà: 9.5 млн ₫/мес",
+        "   📐 60m², с мебелью",
+        "   ✨ View biển, Hồ bơi",
+        "2. 🏠 2-комн. квартира — Hà Bổng, Sơn Trà: 6 млн ₫/мес",
+        "   📐 30m², частично",
+        "Какой вариант хотите посмотреть? 😊",
+    ],
+}
+
+
+@pytest.fixture
+def h(monkeypatch, tmp_path):
+    return Harness(monkeypatch, tmp_path)
+
+
+def _two_listings(uid):
+    import db
+    a = db.create_listing(
+        uid, status="submitted", photo_file_ids=["ph-G-0"],
+        raw_text="Cho thue can ho toa GTOA0",
+        parsed={"district": "Sơn Trà", "bedrooms": 2.0, "price_vnd": 9_500_000.0,
+                "building_name": "GTOA0", "area_m2": 60.0, "furnishing": "full",
+                "highlights": ["View biển", "Hồ bơi"], "property_type": "apartment"},
+        missing_fields=[])
+    b = db.create_listing(
+        uid, status="submitted", photo_file_ids=["ph-G-1"],
+        raw_text="Cho thue can ho Ha Bong",
+        parsed={"district": "Sơn Trà", "bedrooms": 2.0, "price_vnd": 6_000_000.0,
+                "street": "Hà Bổng", "area_m2": 30.0, "furnishing": "basic",
+                "property_type": "apartment"},
+        missing_fields=[])
+    return [a, b]
+
+
+def _body_lines(h, text):
+    """Non-empty lines without the share link lines (B1, B2)."""
+    out = []
+    for line in (text or "").splitlines():
+        if not line.strip() or h.link_re().search(line):
+            continue
+        out.append(line.rstrip())
+    return out
+
+
+# ------------------------------------------------- B7: template kept exactly
+@pytest.mark.parametrize("lang", ["vi", "en", "ko", "zh", "ru"])
+def test_bot_message_keeps_the_original_template(h, lang):
+    h.broker(A, pronoun="chị")
+    cid = h.client(A, name="Lan")
+    lids = _two_listings(A)
+    h.compose(A, cid, lids, lang)
+    msg = h.copy(A) or ""
+    assert h.tokens(msg), "no link in the composed message"
+    assert _body_lines(h, msg) == GOLDEN[lang]
+
+
+@pytest.mark.parametrize("lang", ["vi", "ru"])
+def test_web_message_keeps_the_original_template(h, lang):
+    h.broker(A, pronoun="chị")
+    cid = h.client(A, name="Lan")
+    lids = _two_listings(A)
+    status, body = h.web_send(A, cid, lids, lang, name="Lan")
+    assert status == 200, body
+    assert _body_lines(h, body.get("message")) == GOLDEN[lang]
+
+
+# ------------------------------- refusals that are not a deleted listing (kept)
+def test_bot_sent_for_cancelled_client_shows_the_refusal_text(h):
+    import db
+    from db import client_rules
+    h.broker(A)
+    cid = h.client(A)
+    lids = h.listings(A, 2, tag="GC")
+    h.compose(A, cid, lids, "vi")
+    db.update_client(cid, broker_id=A, status="cancelled")
+    since = h.tap(A, "send2client:sent")
+    assert h.sent_ids(cid) == []
+    shown = "\n".join(h.texts(A, since))
+    assert client_rules.CLIENT_CANCELLED_REFUSAL_TEXT in shown, shown
+
+
+def test_bot_compose_for_cancelled_client_shows_the_refusal_text(h):
+    import db
+    from db import client_rules
+    h.broker(A)
+    cid = h.client(A)
+    lids = h.listings(A, 2, tag="GD")
+    h.tap(A, f"send2client:start:{cid}")
+    for lid in lids:
+        h.tap(A, f"send2client:toggle:{lid}")
+    h.tap(A, "send2client:done")
+    db.update_client(cid, broker_id=A, status="cancelled")
+    since = h.tap(A, "send2client:lang:vi")
+    assert not h.pages(A), "a page was made for a refused send"
+    shown = "\n".join(h.texts(A, since))
+    assert client_rules.CLIENT_CANCELLED_REFUSAL_TEXT in shown, shown
+
+
+# ------------------------------------------ B5 / N6: no page without address
+def test_web_share_without_client_or_title_makes_no_page_without_address(h):
+    h.broker(A)
+    lids = h.listings(A, 1, tag="GN")
+    h.set_base("")
+    status, body = h.web("POST", "/api/share", {"listing_ids": lids}, A)
+    assert status == 200, body
+    assert not h.pages(A), "a page was created although there is no public address"
+    assert "/s/" not in str(body)
+
+
+# ---------------------------------------------- B8: mini app client send text
+def test_mini_app_client_send_shares_the_composed_message():
+    src = open(os.path.join(ROOT, "webapp", "static", "v2", "pages-more.js"),
+               encoding="utf-8").read()
+    start = src.index("function send()")
+    body = src[start:src.index("function showSendErr", start)]
+    assert re.search(r"openTelegramShare\([^)]*r\.message", body), body
+
+
+# ---------------------------------------------- B6: old single-listing message
+def test_single_listing_old_message_is_removed():
+    import inspect
+    import feat_clients
+    src = inspect.getsource(feat_clients.client_send_listing)
+    assert "Liên hệ" not in src and "record_sent_to_client" not in src

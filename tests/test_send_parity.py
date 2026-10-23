@@ -71,13 +71,12 @@ def test_free_bot_and_web_refuse_send_without_changing_client_or_creating_share(
 
 
 def test_pro_bot_and_web_send_record_the_same_client_fields_and_create_share():
+    config.WEBAPP_URL = "https://mini.example"  # B4: a page exists only with a usable public address.
     pro(); cid, lids = client(), [listing(), listing()]
     out = bot_callback("send2client:sent", {
         "send2client": {"client_id": cid, "selected": lids, "message": "gửi"}})
     bot_row = client_state(cid)
-    bot_page = db.list_share_pages(A)[0]
-    assert f"/s/{bot_page['token']}" in out[-1]["text"]
-    assert bot_page["expires_at"] - bot_page["created_at"] == 30 * 86400
+    assert db.list_share_pages(A) == []  # B3: "Đã gửi" never creates a page.
 
     # Fresh database state makes the comparison independent of IDs/timestamps.
     os.remove(config.DB_PATH); db.init_db(); db.get_or_create_broker(A, "a", "A"); pro()
@@ -130,11 +129,12 @@ def test_mutation_owned_unsendable_listing_refusal_turns_red(monkeypatch):
 
 def test_share_title_uncertain_label_and_cancel_are_visible_through_real_routes():
     pro(); cid, lid = client(), listing(status="uncertain")
+    config.WEBAPP_URL = "https://mini.example"  # B4: tests use a usable public address.
     status, created = web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid,
                                                          "title": "x" * 120}, A)
     assert status == 200
     page = db.get_share_page(created["token"], bump_view=False)
-    assert page["title"] == "x" * 100
+    assert page["title"] == "Căn cho Lan"  # B8: one shared title rule for bot and web.
     rendered, code = public_share.render_share_page(created["token"])
     assert code == 200 and "⚠️ Chưa xác nhận còn trống." in rendered
     status, cancelled = web_call("POST", f"/api/share/{created['token']}/cancel", {}, A)

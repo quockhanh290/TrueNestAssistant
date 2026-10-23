@@ -805,6 +805,11 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                         await feat_notify.notify_new_booking(ctx, broker_id, payload)
                     except Exception as e2:
                         log.warning("booking push failed: %s", e2)
+            elif n["ntype"] == "sendlink_missing_address":
+                payload = n.get("payload") or {}
+                if config.ADMIN_TELEGRAM_ID:
+                    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID,
+                                               "Chưa cấu hình địa chỉ công khai cho liên kết chia sẻ.")
             elif n["ntype"] == "listing_report":
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")

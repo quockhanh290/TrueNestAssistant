@@ -122,7 +122,13 @@
         sending = false; sendKey = API.newKey();
         App.refreshChrome();
         PF.haptic.success();
-        if (!PF.openTelegramShare(r.url, title)) copyText(r.url, 'Đã sao chép liên kết trang chia sẻ');
+        var text = r.message || title;
+        if (r.reminder) UI.toast(r.reminder);
+        if (r.url) {
+          if (!PF.openTelegramShare(r.url, r.message || title)) copyText(r.url, 'Đã sao chép liên kết trang chia sẻ');
+        } else {
+          copyText(text, 'Đã sao chép tin nhắn');
+        }
       }, function (e) {
         sending = false;
         App.refreshChrome();

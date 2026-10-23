@@ -718,7 +718,7 @@ def require_trial(broker_id, feature):
 
 # ---------------------------------------------------------------- share pages
 
-def create_share(broker_id, listing_ids, title="", client_id=None):
+def create_share(broker_id, listing_ids, title="", client_id=None, lang="vi"):
     """POST /api/share — create a Pro public share page and record the send."""
     import db.send_rules as send_rules
     if refusal := send_rules.send_refusal(broker_id, listing_ids, client_id):
@@ -728,13 +728,24 @@ def create_share(broker_id, listing_ids, title="", client_id=None):
                        required_tier=refusal["required_tier"])
         return out, 402 if refusal["kind"] == "tier_required" else 400
     valid = list(dict.fromkeys(listing_ids or []))
+    import db.send_rules as send_rules
+    result = send_rules.prepare_send(broker_id, valid, client_id, lang=lang, pronoun=__import__("utils").get_pronoun(broker_id))
+    if not result.get("ok"):
+        refusal = result["refusal"]
+        return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, 400
     if client_id:
         send_rules.record_sent_to_client(broker_id, client_id, valid, source="web")
-    token = db.create_share_page(broker_id, valid, title=title, client_id=client_id)
-    import config  # noqa: E402
-    url = f"{config.WEBAPP_URL.rstrip('/')}/s/{token}"
-    return {"token": token, "url": url,
-            "listing_count": len(valid)}, 200
+    if not result.get("base_url"):
+        send_rules.queue_missing_address_notice(broker_id)
+    links = send_rules.share_links(result.get("base_url"), result.get("token"), len(valid))
+    out = {"token": result.get("token"), "url": links.get("url"),
+           "listing_count": len(valid), "message": result["message"],
+           "title": result["title"]}
+    if result.get("reminder"):
+        out["reminder"] = result["reminder"]
+    if links.get("compare_url"):
+        out["compare_url"] = links["compare_url"]
+    return out, 200
 
 
 def list_shares(broker_id, client_id=None):

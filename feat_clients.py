@@ -2033,38 +2033,10 @@ async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     if not l:
         return
-    import db.send_rules as send_rules
-    if refusal := send_rules.send_refusal(uid, [listing_id], client_id):
-        await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
-        return
-    send_rules.record_sent_to_client(uid, client_id, [listing_id], source="bot")
-    p = l["parsed"]
-    broker = db.get_broker(uid) or {}
-    # A listing's contact is owner-only data.  This message may use only the
-    # broker's explicitly saved number, never the listing fallback.
-    contact = broker.get("phone") or ""
-    br = p.get("bedrooms")
-    br_s = "Studio" if br == 0.0 else (f"{int(br)}PN" if br else "")
-    addr_bits = [b for b in (p.get("building_name"), p.get("street"),
-                             p.get("district")) if b]
-    msg = (f"🏠 Em gợi ý cho {client_html(c.get('name'))} căn này:\n\n"
-           f"{client_html(br_s)} {client_html(', '.join(addr_bits))}, "
-           f"{fmt_price(p.get('price_vnd'))}/tháng\n")
-    if p.get("area_m2"):
-        msg += f"📐 {p['area_m2']:g}m²\n"
-    if contact:
-        msg += f"📱 Liên hệ: {client_html(contact)}\n"
-    msg += (f"\n{pn.capitalize()} xem thử có hợp không ạ? "
-            f"Em gửi thêm ảnh nếu cần nhé 😊")
-    await q.edit_message_text(
-        msg + "\n\n<i>👆 Copy đoạn trên gửi cho khách nhé</i>",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton(
-                "⬅️ Quay lại",
-                callback_data=f"client:match:{client_id}")]]))
-
-
+    import feat_sendclient
+    ctx.user_data["send2client"] = {"client_id": client_id, "selected": [listing_id],
+                                     "cands": [listing_id], "page": 0, "auto": False}
+    await feat_sendclient._render_picker(q, ctx, uid, c, [l], False)
 # ---- cross-broker match broadcast ----
 
 async def client_delete_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

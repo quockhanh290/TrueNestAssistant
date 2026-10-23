@@ -8,6 +8,7 @@ import uuid
 from .core import connect, _now, _migrate_listing_reports, _migrate_refresh_log
 from . import vntime
 import json
+from .send_message import normalize_lang
 
 
 
@@ -33,7 +34,7 @@ def _gen_share_token(conn):
 
 
 def create_share_page(broker_id, listing_ids, title="", client_id=None,
-                      path=None, ttl_days=SHARE_TTL_DAYS):
+                      path=None, ttl_days=SHARE_TTL_DAYS, lang="vi"):
     """Create a public share page. Returns the token."""
     title = (title or "").strip()[:100] or "Gợi ý nhà cho thuê"
     now = _now()
@@ -42,11 +43,12 @@ def create_share_page(broker_id, listing_ids, title="", client_id=None,
         token = _gen_share_token(conn)
         conn.execute(
             "INSERT INTO share_pages (token, broker_id, client_id,"
-            " listing_ids, title, created_at, expires_at, view_count)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+            " listing_ids, title, created_at, expires_at, lang, view_count)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
             (token, broker_id, client_id,
              json.dumps(list(listing_ids or []), ensure_ascii=False),
-             title or "", now, now + ttl_days * 86400),
+             title or "", now, now + ttl_days * 86400,
+             normalize_lang(lang)),
         )
         conn.commit()
         return token
@@ -111,6 +113,24 @@ def get_share_page_any(token, path=None):
         d = dict(row)
         d["listing_ids"] = json.loads(d["listing_ids"] or "[]")
         return d
+
+
+def session_token_usable(token, broker_id, client_id, listing_ids, path=None):
+    """Return whether a composed page can be reused in this send session."""
+    page = get_share_page_any(token, path=path)
+    return bool(page and page.get("broker_id") == broker_id
+                and page.get("client_id") == client_id
+                and sorted(page.get("listing_ids") or []) == sorted(listing_ids or [])
+                and not page.get("cancelled_at")
+                and page.get("expires_at", 0) > _now())
+
+
+def set_share_page_lang(token, lang, path=None):
+    from .send_message import normalize_lang
+    lang = normalize_lang(lang)
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE share_pages SET lang = ? WHERE token = ?", (lang, token))
+        conn.commit()
 
 
 def cancel_share_page(token, broker_id, path=None):

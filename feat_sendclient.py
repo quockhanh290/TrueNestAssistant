@@ -20,6 +20,14 @@ import config
 import db
 import photo_rules
 import db.send_rules as send_rules
+from db.send_message import (
+    _fmt_price_lang as _send_fmt_price_lang,
+    _br_label as _send_br_label,
+    _listing_brief as _send_listing_brief,
+    build_client_message as _send_build_client_message,
+    _ru_variant as _send_ru_variant,
+    normalize_lang as _send_normalize_lang,
+)
 import db.matching as matching
 from db import vntime
 
@@ -37,7 +45,7 @@ from utils import webapp_url
 
 log = logging.getLogger("linh")
 
-MAX_PICK = 4
+MAX_PICK = send_rules.SEND_MAX_LISTINGS
 
 # Language metadata for the send-to-client picker
 S2C_LANGS = [
@@ -308,144 +316,13 @@ async def s2c_toggle(update, ctx):
     await _render_picker(q, ctx, uid, c, listings, True)
 
 
-def _fmt_price_lang(v, lang):
-    """Price formatted for the client message language."""
-    if not v:
-        return "?"
-    if lang == "vi":
-        return f"{fmt_price(v)}/tháng"
-    if lang == "en":
-        return f"{v / 1_000_000:g}M ₫/month"
-    if lang == "ko":
-        return f"월 {v / 10_000:.0f}만 VND"
-    if lang == "zh":
-        return f"{v / 10_000:.0f}万₫/月"
-    if lang == "ru":
-        return f"{v / 1_000_000:g} млн ₫/мес"
-    return f"{fmt_price(v)}/tháng"
-
-
-def _br_label(br, lang):
-    """Bedroom label per language: 2PN / 2BR / 2房 / 2-комн. / Studio."""
-    if br == 0.0:
-        return {"vi": "Studio", "en": "Studio", "ko": "스튜디오",
-                "zh": "单间", "ru": "студия"}.get(lang, "Studio")
-    if br:
-        n = int(br)
-        return {"vi": f"{n}PN", "en": f"{n}BR", "ko": f"{n}BR",
-                "zh": f"{n}房", "ru": f"{n}-комн."}.get(lang, f"{n}PN")
-    return ""
-
-
-def _listing_brief(l, lang="vi"):
-    """One listing as a numbered message block for the client."""
-    p = l.get("parsed") or {}
-    br_s = _br_label(p.get("bedrooms"), lang)
-    addr_bits = [b for b in (p.get("building_name"), p.get("street"),
-                             p.get("district")) if b]
-    price_s = _fmt_price_lang(p.get("price_vnd"), lang)
-
-    if lang == "vi":
-        # Original template — keep exactly as-is
-        lines = [f"🏠 {br_s} {', '.join(addr_bits)}, "
-                 f"{price_s}".strip(" ,")]
-        det = []
-        if p.get("area_m2"):
-            det.append(f"📐 {p['area_m2']:g}m²")
-        furn = p.get("furnishing")
-        if furn:
-            det.append({"full": "full nội thất", "basic": "nội thất cơ bản",
-                        "empty": "nhà trống"}.get(furn, furn))
-        if det:
-            lines.append("   " + ", ".join(det))
-        hls = p.get("highlights") or []
-        if hls:
-            lines.append("   ✨ " + ", ".join(hls[:3]))
-        return "\n".join(lines)
-
-    # Other languages: property type + translated furnishing
-    # (skip ptype when bedrooms already says "Studio" to avoid duplication)
-    br = p.get("bedrooms")
-    ptype = ""
-    if br != 0.0:
-        ptype = PTYPE_MAP.get(lang, {}).get(p.get("property_type") or "",
-                                            p.get("property_type") or "")
-    addr = ", ".join(addr_bits)
-    head = f"🏠 {br_s} {ptype}".strip()
-    if addr:
-        head += f" — {addr}" if lang in ("en", "ru") else f", {addr}"
-    lines = [f"{head}: {price_s}".strip(" ,:")]
-
-    det = []
-    if p.get("area_m2"):
-        det.append(f"📐 {p['area_m2']:g}m²")
-    furn = p.get("furnishing")
-    if furn:
-        furn_t = FURN_MAP.get(lang, {}).get(furn, furn)
-        det.append(furn_t)
-    if det:
-        lines.append("   " + ", ".join(det))
-    hls = p.get("highlights") or []
-    if hls:
-        lines.append("   ✨ " + ", ".join(hls[:3]))
-    return "\n".join(lines)
-
-
-def _build_client_message(c, listings, pn, lang="vi"):
-    n = len(listings)
-    if lang == "vi":
-        # Original template — keep exactly as-is
-        cname = c.get("name") or "anh/chị"
-        lines = [f"Chào {cname}! Em có {n} căn hợp với nhu cầu "
-                 f"của {'anh' if pn == 'anh' else 'chị'} đây ạ:\n"]
-        for i, l in enumerate(listings, 1):
-            lines.append(f"{i}. {_listing_brief(l, lang)}\n")
-        lines.append("Anh/chị ưng căn nào để em sắp xếp đi xem ạ? 😊")
-        return "\n".join(lines)
-
-    cname = c.get("name") or ""
-    briefs = "\n".join(
-        f"{i}. {_listing_brief(l, lang)}\n"
-        for i, l in enumerate(listings, 1))
-
-    if lang == "en":
-        head = (f"Hi {cname}! I found {n} "
-                f"{'property' if n == 1 else 'properties'} "
-                f"matching your needs:\n" if cname else
-                f"Hi! I found {n} "
-                f"{'property' if n == 1 else 'properties'} "
-                f"matching your needs:\n")
-        tail = "Which one would you like to view? 😊"
-    elif lang == "ko":
-        head = (f"안녕하세요 {cname}님! 요청하신 조건에 맞는 "
-                f"매물 {n}개를 찾았습니다:\n" if cname else
-                f"안녕하세요! 요청하신 조건에 맞는 매물 {n}개를 "
-                f"찾았습니다:\n")
-        tail = "어떤 매물을 보시겠어요? 😊"
-    elif lang == "zh":
-        head = (f"您好{cname}！我找到了{n}套符合您需求的房源：\n"
-                if cname else
-                f"您好！我找到了{n}套符合您需求的房源：\n")
-        tail = "您想看哪一套呢？😊"
-    elif lang == "ru":
-        head = (f"Здравствуйте, {cname}! Нашёл {n} "
-                f"{_ru_variant(n)} по вашему запросу:\n" if cname else
-                f"Здравствуйте! Нашёл {n} {_ru_variant(n)} "
-                f"по вашему запросу:\n")
-        tail = "Какой вариант хотите посмотреть? 😊"
-    else:
-        return _build_client_message(c, listings, pn, "vi")
-
-    return f"{head}\n{briefs}\n{tail}"
-
-
-def _ru_variant(n):
-    """Russian noun agreement for 'вариант'."""
-    if n % 10 == 1 and n % 100 != 11:
-        return "вариант"
-    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
-        return "варианта"
-    return "вариантов"
+# Compatibility names are aliases to the domain composer; the domain module is
+# the only implementation used by callers below.
+_fmt_price_lang = _send_fmt_price_lang
+_br_label = _send_br_label
+_listing_brief = _send_listing_brief
+_build_client_message = _send_build_client_message
+_ru_variant = _send_ru_variant
 
 
 async def s2c_done(update, ctx):
@@ -489,8 +366,7 @@ async def s2c_lang(update, ctx):
     uid = q.from_user.id
     pn = get_pronoun(uid)
     act, lang = _parse_s2c_cb(q.data)
-    if lang not in ("vi", "en", "ko", "zh", "ru"):
-        lang = "vi"
+    lang = _send_normalize_lang(lang)
     s2c = ctx.user_data.get("send2client")
     if not s2c or not s2c.get("selected"):
         await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.",
@@ -500,15 +376,26 @@ async def s2c_lang(update, ctx):
                                    "send2client")
     if not c:
         return
-    listings = [db.get_listing(lid) for lid in s2c["selected"]]
-    listings = [l for l in listings if l]
-    if not listings:
-        await q.edit_message_text("Tin đã chọn không còn nữa.",
-                                  reply_markup=menu_button_keyboard())
+    result = send_rules.prepare_send(uid, s2c["selected"], s2c["client_id"],
+                                     lang=lang, existing_token=s2c.get("token"),
+                                     pronoun=pn)
+    if not result.get("ok"):
+        dropped = result.get("dropped_listing_ids", [])
+        if not dropped:
+            await q.edit_message_text(result["refusal"]["text_vi"],
+                                      reply_markup=menu_button_keyboard())
+            return
+        s2c["cands"] = [lid for lid in s2c.get("cands", []) if lid not in dropped]
+        s2c["selected"] = [lid for lid in s2c.get("selected", []) if lid not in dropped]
+        ctx.user_data["send2client"] = s2c
+        cands = [db.get_listing(lid) for lid in s2c["cands"] if db.get_listing(lid)]
+        await _render_picker(q, ctx, uid, c, cands, False)
         return
-    msg = _build_client_message(c, listings, pn, lang)
+    msg = result["message"]
     s2c["message"] = msg
     s2c["lang"] = lang
+    s2c["token"] = result.get("token")
+    s2c["reminder"] = result.get("reminder")
     ctx.user_data["send2client"] = s2c
     lang_label = dict(S2C_LANGS).get(lang, lang)
     await q.edit_message_text(
@@ -542,6 +429,22 @@ async def s2c_copy(update, ctx):
                                    "send2client")
     if not c:
         return
+    token = (s2c or {}).get("token")
+    if token and not db.share.session_token_usable(token, uid,
+                                                   s2c.get("client_id"),
+                                                   s2c.get("selected", [])):
+        result = send_rules.prepare_send(
+            uid, s2c["selected"], s2c["client_id"],
+            lang=s2c.get("lang", "vi"), pronoun=get_pronoun(uid))
+        if not result.get("ok"):
+            await q.edit_message_text(result["refusal"]["text_vi"],
+                                      reply_markup=menu_button_keyboard())
+            return
+        s2c["message"], s2c["token"] = result["message"], result.get("token")
+        ctx.user_data["send2client"] = s2c
+        await ctx.bot.send_message(q.message.chat_id, s2c["message"])
+        await q.message.reply_text("Liên kết cũ đã hết hạn, em đã tạo liên kết mới.")
+        return
     # plain text (no HTML) — easy to copy or forward to Zalo/Messenger
     await ctx.bot.send_message(q.message.chat_id, msg)
 
@@ -560,17 +463,26 @@ async def s2c_sent(update, ctx):
     if not c:
         return
     if refusal := send_rules.send_refusal(uid, s2c["selected"], s2c["client_id"]):
-        await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+        dropped = send_rules.dropped_listing_ids(uid, s2c["selected"], s2c["client_id"])
+        if not dropped:
+            await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+            return
+        s2c["cands"] = [lid for lid in s2c.get("cands", []) if lid not in dropped]
+        s2c["selected"] = [lid for lid in s2c.get("selected", []) if lid not in dropped]
+        ctx.user_data["send2client"] = s2c
+        await _render_picker(q, ctx, uid, c,
+                             [db.get_listing(lid) for lid in s2c["cands"] if db.get_listing(lid)], False)
         return
     send_rules.record_sent_to_client(uid, s2c["client_id"], s2c["selected"], source="bot")
-    import config
-    from db import share as share_db
-    token = share_db.create_share_page(uid, s2c["selected"], client_id=s2c["client_id"])
-    url = f"{config.WEBAPP_URL.rstrip('/')}/s/{token}"
+    if not send_rules.public_base_url():
+        send_rules.queue_missing_address_notice(uid)
     n = len(s2c["selected"])
     cname = client_html(c.get("name") or "khách")
+    link = ""
+    if s2c.get("token") and send_rules.public_base_url():
+        link = "\n🌐 " + send_rules.share_links(send_rules.public_base_url(), s2c["token"], n)["url"]
     await q.edit_message_text(
-        f"Đã lưu: gửi {n} tin cho <b>{cname}</b> ✓\n🌐 {url}",
+        f"Đã lưu: gửi {n} tin cho <b>{cname}</b> ✓" + link + (f"\n{s2c.get('reminder')}" if s2c.get("reminder") else ""),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(
