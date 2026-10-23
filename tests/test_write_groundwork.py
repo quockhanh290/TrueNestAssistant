@@ -115,6 +115,7 @@ class TestWriteGroundwork(unittest.TestCase):
         with self.assertRaisesRegex(FieldError, "min_gt_max"):
             db.update_client(cid, broker_id=1, budget_min=25_000_000)
 
+    @__import__("pytest").mark.real_init_db
     def test_init_db_twice_leaves_schema_and_rows_unchanged(self):
         db.create_client(1, name="A")
         c = sqlite3.connect(self.path)
@@ -131,6 +132,7 @@ class TestWriteGroundwork(unittest.TestCase):
         finally:
             c.close()
 
+    @__import__("pytest").mark.real_init_db
     def test_init_db_migrates_old_client_deal_and_listing_rows_without_data_loss(self):
         c = sqlite3.connect(self.path)
         try:

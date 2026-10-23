@@ -137,6 +137,7 @@ def test_raising_handler_does_not_stop_the_next_handler(monkeypatch):
     assert seen == [now]
 
 
+@__import__("pytest").mark.real_init_db
 def test_init_db_twice_keeps_schema_and_row_counts_unchanged(tmp_path):
     path = str(tmp_path / "idempotent.db")
     db.init_db(path)
@@ -152,6 +153,7 @@ def test_init_db_twice_keeps_schema_and_row_counts_unchanged(tmp_path):
                 for name, in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")} == counts
 
 
+@__import__("pytest").mark.real_init_db
 def test_migration_adds_new_preferences_enabled_for_existing_broker(tmp_path, monkeypatch):
     path = str(tmp_path / "migration.db")
     old = db.core.NOTIFY_PREFS

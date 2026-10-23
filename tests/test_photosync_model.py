@@ -48,6 +48,7 @@ def test_telegram_media_prioritizes_file_id_then_https_then_safe_local_path(tmp_
     assert telegram_media({"telegram_file_id": None, "web_url": "/media/../secret.jpg"}) is None
 
 
+@pytest.mark.real_init_db
 def test_db_reader_builds_legacy_entries_until_migration_and_db_writes_derivatives(tmp_path, monkeypatch):
     path = tmp_path / "photosync.sqlite"
     monkeypatch.setenv("BOT_DB_PATH", str(path))

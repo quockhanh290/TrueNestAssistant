@@ -8,6 +8,8 @@ from pathlib import Path
 
 import db
 
+pytestmark = __import__("pytest").mark.real_init_db
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "migrate_listing_codes.py"
 

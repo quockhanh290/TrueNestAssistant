@@ -38,6 +38,7 @@ def test_edit_amount_writes_old_and_new_value_and_both_fees_in_the_same_transact
     assert (log[0]["fee_old"], log[0]["fee_new"]) == (2_000_000, 2_000_001)
 
 
+@pytest.mark.real_init_db
 def test_deal_edit_migration_is_idempotent_and_keeps_existing_rows(deal_db):
     deal_id = make_deal(deal_db)
     db.update_deal(deal_id, BROKER, BROKER, "web", notes="before migrate", path=deal_db)

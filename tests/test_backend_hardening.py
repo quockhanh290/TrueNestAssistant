@@ -720,6 +720,7 @@ class TestTypeTriggers(DBCase):
     def test_text_into_time_and_number_columns_is_refused(self):
         self._assert_blocked()
 
+    @__import__("pytest").mark.real_init_db
     def test_migration_is_idempotent(self):
         db.init_db()
         db.init_db()

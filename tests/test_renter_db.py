@@ -249,6 +249,7 @@ def test_pages_events_shadow_and_expire_one_request(db_path):
     con.close()
 
 
+@pytest.mark.real_init_db
 def test_migration_twice_has_final_trigger_count_on_first_run(tmp_path):
     path = str(tmp_path / "migration.db")
     root = Path(__file__).resolve().parents[1]

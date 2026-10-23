@@ -28,6 +28,7 @@ def _bytes(path):
     return path.read_bytes()
 
 
+@__import__("pytest").mark.real_init_db
 def test_photo_backfill_reads_migrated_and_legacy_entries_and_is_idempotent(
         tmp_path, monkeypatch):
     path = tmp_path / "photos.sqlite"

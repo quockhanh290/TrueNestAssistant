@@ -77,6 +77,7 @@ def test_match_accepts_either_area_level_and_rejects_other_district(monkeypatch)
     assert matching.client_matches(701, c)["total"] == 0
 
 
+@pytest.mark.real_init_db
 def test_backfill_is_idempotent_and_preserves_typed_levels():
     # Red before WARD1: clients had no ward column and no migration filled it.
     conn = sqlite3.connect(config.DB_PATH)

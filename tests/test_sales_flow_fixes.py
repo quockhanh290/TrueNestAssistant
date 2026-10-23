@@ -174,6 +174,7 @@ class TestPublicShareClientIP(HTTPCase):
         status, body = self.share_post(f"/s/{token}/book", payload, "203.0.113.99")
         self.assertEqual((status, body.get("error")), (429, "rate_limited"))
 
+    @__import__("pytest").mark.real_init_db
     def test_share_migration_is_idempotent_and_keeps_type_trigger(self):
         path = os.environ["BOT_DB_PATH"]
         # init_db is the migration engine called by python -m db.migrate.
