@@ -5,7 +5,6 @@ import json
 import logging
 import re
 import time
-import unicodedata
 import urllib.error
 import urllib.parse
 
@@ -513,7 +512,7 @@ def test_retranslate_echo_keeps_phone_line_break_before_digit(tmp_path, monkeypa
     monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
     assert translate.retranslate_posts(lid, ["en"]) == {
         "translated": ["en"], "generated": []}
-    assert db.get_saved_post(lid, "en", path=path) == unicodedata.normalize("NFKC", edited)  # translate.py: phone restore preserves post layout
+    assert db.get_saved_post(lid, "en", path=path) == edited  # translate.py: phone restore preserves post layout
 
 
 def test_protected_phone_round_trip_keeps_existing_must_strip_probes():

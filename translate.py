@@ -80,23 +80,53 @@ def _phone_parts(match):
 
 def _replace_phone_numbers(text, replacement):
     """Apply one phone rule to text, including valid truncated prefixes."""
-    normalized = unicodedata.normalize("NFKC", text or "")
+    original = text or ""
+    if not original:
+        return original
 
-    def replace(match):
-        parts = _phone_parts(match)
-        if parts is None:
-            return match.group(0)
-        label, number, suffix = parts
-        return replacement(match, label, number, suffix)
+    # NFKC is a search aid only.  Keep a boundary for every normalized
+    # character so replacements can be applied to the original string.
+    normalized_parts = []
+    boundaries = []
+    for index, character in enumerate(original):
+        normalized_character = unicodedata.normalize("NFKC", character)
+        normalized_parts.append(normalized_character)
+        boundaries.extend((index, index + 1) for _ in normalized_character)
+    normalized = "".join(normalized_parts)
 
+    matches = []
     for pattern in (_PHONE_PREFIX_RE, _PHONE_SUFFIX_RE, _PHONE_RE):
-        normalized = pattern.sub(replace, normalized)
-    return normalized
+        for match in pattern.finditer(normalized):
+            parts = _phone_parts(match)
+            if parts is None:
+                continue
+            if any(match.start() < end and start < match.end()
+                   for start, end, _ in matches):
+                continue
+            matches.append((match.start(), match.end(), match))
+
+    for start, end, match in sorted(matches, reverse=True):
+        label, normalized_number, _normalized_suffix = _phone_parts(match)
+        number_start, number_end = match.span("number")
+        number_end = number_start + len(normalized_number)
+        original_match_start = boundaries[start][0]
+        original_match_end = boundaries[end - 1][1]
+        original_number_start = boundaries[number_start][0]
+        original_number_end = boundaries[number_end - 1][1]
+        original_label = original[original_match_start:original_number_start]
+        original_number = original[original_number_start:original_number_end]
+        original_suffix = original[original_number_end:original_match_end]
+        replacement_text = replacement(
+            match, original_label, original_number, original_suffix)
+        original = (original[:original_match_start] + replacement_text +
+                    original[original_match_end:])
+    return original
 
 
 def _phone_replacement(match, label, number, suffix):
     newlines = "\n" * number.count("\n")
-    if label and match.group(0).startswith(label):
+    normalized_label = unicodedata.normalize("NFKC", label)
+    if label and match.group(0).startswith(normalized_label):
         return label + newlines + suffix
     return newlines + suffix + label
 
@@ -204,7 +234,8 @@ def _protect_post_phones(text):
     def replace(match, label, number, suffix):
         token = f"__PHONE_{len(phones)}__"
         phones.append((token, number))
-        if label and match.group(0).startswith(label):
+        normalized_label = unicodedata.normalize("NFKC", label)
+        if label and match.group(0).startswith(normalized_label):
             return label + token + suffix
         return token + suffix + label
 
