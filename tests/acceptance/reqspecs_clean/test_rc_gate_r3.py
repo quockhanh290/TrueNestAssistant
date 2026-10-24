@@ -10,7 +10,6 @@ import pytest
 import parser
 
 
-@pytest.mark.xfail(strict=True, reason="REQSPECS-CLEAN2: HĐ glued to the number reads empty")
 @pytest.mark.parametrize("text,months", [("HĐ1 năm", 12), ("Giá 9tr, HĐ2 năm", 24)])
 def test_rc_gate3_contract_years_glued_to_number_are_read(text, months):
     assert parser.parse_listing(text)["fields"].get("min_lease_months") == months

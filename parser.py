@@ -307,7 +307,7 @@ def _parse_pet_legacy(text):
     animal = rf"(?:{pet_term}|__dog__|__cat__|dog|cat)"
     if re.search(rf"\b(?:chua\s*ro\s+(?:ve\s+)?{pet_term}|hoi\s*chu\s*nha\s+(?:ve\s+)?{pet_term}|{pet_term}\s+(?:hoi\s*chu\s*nha|thuong\s*luong|negotiable)|{pet_term}\s+(?:on\s+request|subject\s+to\s+approval)|{pet_term}\s+approval\s+on\s+request|{pet_term}\s+allowed\s+subject\s+to\s+approval)\b", folded):
         return "ask", "medium"
-    if re.search(rf"(?:\bno[-\s]+{animal}(?!\s+(?:extra\s+)?fee\b)\b|\b{animal}\s+(?:are\s+)?not\s+(?:allowed|accepted)\b|\bnot\s+{pet_term}\s+friendly\b|\b{pet_term}\s*:\s*(?:no(?!\s+extra\s+fee\b)|khong|not\s+allowed)\b|\b(?:do\s+not|don't)\s+accept\s+{animal}\b|\b(?:khong|ko|k)\s+(?:duoc\s+)?(?:cho\s+)?nuoi\s+{animal}\b|\b(?:khong|ko|k)\s+{animal}\b|\bkhong\s+duoc\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+cho\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+(?:nhan|chap\s*nhan)\s+(?:(?:khach\s+)?(?:co|nuoi)\s+)?{animal}\b|\bkhong\s+cho\s+(?:phep\s+)?{animal}\b|\bcam\s+(?:nuoi\s+)?{animal}\b|\b{pet_term}\s+(?:khong\s+duoc\s+phep|khong)(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b|\bkhong\s+co\s+{pet_term}\b|\bkhong\s+{animal}(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b)", folded):
+    if re.search(rf"(?:\bno[- \t]+{animal}(?![ \t]+(?:extra[ \t]+)?fee\b)\b|\b{animal}\s+(?:are\s+)?not\s+(?:allowed|accepted)\b|\bnot\s+{pet_term}\s+friendly\b|\b{pet_term}\s*:\s*(?:no(?!\s+extra\s+fee\b)|khong|not\s+allowed)\b|\b(?:do\s+not|don't)\s+accept\s+{animal}\b|\b(?:khong|ko|k)\s+(?:duoc\s+)?(?:cho\s+)?nuoi\s+{animal}\b|\b(?:khong|ko|k)\s+{animal}\b|\bkhong\s+duoc\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+cho\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+(?:nhan|chap\s*nhan)\s+(?:(?:khach\s+)?(?:co|nuoi)\s+)?{animal}\b|\bkhong\s+cho\s+(?:phep\s+)?{animal}\b|\bcam\s+(?:nuoi\s+)?{animal}\b|\b{pet_term}\s+(?:khong\s+duoc\s+phep|khong)(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b|\bkhong\s+co\s+{pet_term}\b|\bkhong\s+{animal}(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b)", folded):
         return "not_allowed", "high"
     policy = r"(?:ok(?:ay|e|ey)?|allowed|allow(?:ed)?|welcome|friendly|accept(?:ed)?|receive|cho\s*nuoi|nhan(?:\s+khach)?\s+nuoi|chap\s*nhan|duoc\s+phep|than\s*thien)"
     if re.search(rf"\bsmall\s*{animal}(?:\s+{policy})?\b|\b{animal}\s+nho\b", folded):
@@ -323,7 +323,7 @@ def _parse_pet_legacy(text):
 
 def parse_pet(text):
     """Read pet policy text; all bot, web, and paste paths use this reader."""
-    t = _norm(text).replace("*", "")
+    t = _norm(text).replace("\u00a0", " ").replace("*", "")
     folded = re.sub(r"\bdogs?\b", "__dog__", t, flags=re.IGNORECASE)
     folded = re.sub(r"\bcats?\b", "__cat__", folded, flags=re.IGNORECASE)
     folded = folded.replace("chó", "__dog__").replace("mèo", "__cat__")
@@ -331,10 +331,10 @@ def parse_pet(text):
     folded = re.sub(r"\b(?:dog|cat)\b", "__not_animal__", folded)
     pet_term = r"(?:pets?|thu\s*cung|vat\s*nuoi|dong\s*vat)"
     animal = rf"(?:{pet_term}|__dog__|__cat__|dog|cat)"
-    fee = r"(?:fee|fees|charge|surcharge|deposit|phi|phu\s+thu|coc)"
-    amount = r"(?:\d{1,3}(?:[.,]\d{3})+|\d+[ \t]*(?:k|tr|vnd|d)\b)"
+    fee = r"(?:fees|fee|charge|surcharge|deposit|phi|phu\s+thu|coc)"
+    amount = r"(?:\d{1,3}(?:[.,]\d{3})+|\d+[ \t]*(?:k|tr|vnd|d|months?|month|thang|nam)\b|\b(?:one|two|a|half|mot|hai|nua)(?:[ \t]+hundred)?[ \t]+(?:months?|month|thang|nam|k)\b|\bhalf[ \t]+a[ \t]+(?:months?|month|thang|nam)\b)"
 
-    if re.search(rf"\bnot[ \t]+{pet_term}[ \t-]+(?:friend[ \t-]+ly|friendl|fr)\b", folded):
+    if re.search(rf"\bnot[ \t\r\n]+{pet_term}[ \t-]+(?:friend[ \t-]+ly|friendl|fr)\b", folded):
         return "not_allowed", "high"
 
     # Preserve the existing negation precedence, including negation around a
@@ -343,12 +343,29 @@ def parse_pet(text):
     if legacy[0] == "ask":
         return legacy
     negated = legacy
-    no_pet_fee_amount = re.search(
-        rf"\b(?:no|without)[ \t]+{pet_term}[ \t]+{fee}(?=[^\r\n]*[\d+])",
+    cost_with_amount = re.search(
+        rf"\b(?:no|without)[ \t]+{pet_term}[ \t]+(?P<cost>{fee})(?P<tail>[^\r\n]*)",
         folded,
     )
-    if no_pet_fee_amount and negated[0] != "not_allowed":
-        return None, None
+    if cost_with_amount:
+        tail = cost_with_amount.group("tail")
+        same_line_amount = bool(re.search(amount, tail))
+        if (re.fullmatch(r"fee", cost_with_amount.group("cost"))
+                and not same_line_amount and re.search(r"[\d+]", tail)):
+            return None, None
+        remainder = folded[cost_with_amount.end():]
+        colon_next_line_amount = bool(
+            re.search(rf"^[ \t]*:[ \t]*\r?\n[ \t]*{amount}(?:[^\r\n]*)(?:\r?\n|$)", tail + remainder)
+        )
+        if same_line_amount or colon_next_line_amount:
+            cost = cost_with_amount.group("cost")
+            if not re.fullmatch(r"fee", cost):
+                return "not_allowed", "high"
+            phrase_end = cost_with_amount.start("tail")
+            masked = folded[:cost_with_amount.start()] + " " + folded[phrase_end:]
+            if _parse_pet_legacy(masked)[0] == "not_allowed":
+                return "not_allowed", "high"
+            return None, None
     if negated[0] == "not_allowed":
         if re.search(rf"\b(?:no|without)[ \t]+{pet_term}[ \t]+{fee}(?![^\r\n]*[\d+])", folded):
             without_amount = re.sub(rf"\b(?:no|without)[ \t]+{pet_term}[ \t]+{fee}(?![^\r\n]*[\d+])", " pet_fee_marker ", folded)
@@ -481,7 +498,7 @@ def parse_deposit_lease(text):
     if range_months and not payment_range and "min_lease_months" not in out:
         value = float(range_months.group(1))
         out["min_lease_months"] = (int(value) if value.is_integer() else value, "medium")
-    years = re.search(r"(?:(?<!full )\bhd\b|\b(?:hop dong|lease)\b|\bthue\s+toi\s+thieu\b|min(?:imum)?\s+lease|(?<!da cho )\bthue\b)\s*(?:tu\s+)?(\d+(?:\.\d+)?)\s*nam\b", clean)
+    years = re.search(r"(?:(?<!full )(?<![a-z])hd|\b(?:hop dong|lease)\b|\bthue\s+toi\s+thieu\b|min(?:imum)?\s+lease|(?<!da cho )\bthue\b)\s*(?:tu\s+)?(\d+(?:\.\d+)?)\s*nam\b", clean)
     if years and "min_lease_months" not in out:
         months = float(years.group(1)) * 12
         if 1 <= months <= 60:
