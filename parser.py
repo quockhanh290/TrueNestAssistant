@@ -292,7 +292,7 @@ def parse_furnishing(text):
     return None, None
 
 
-def parse_pet(text):
+def _parse_pet_legacy(text):
     t = _norm(text)
     folded = re.sub(r"\bdogs?\b", "__dog__", t, flags=re.IGNORECASE)
     folded = re.sub(r"\bcats?\b", "__cat__", folded, flags=re.IGNORECASE)
@@ -319,6 +319,70 @@ def parse_pet(text):
     if re.search(rf"\b{policy}\s+{animal}\b|\bthan\s+thien\s+(?:voi\s+)?{animal}\b|\bchao\s+don\s+{animal}\b|\bco\s+the\s+nuoi\s+{animal}\b|\b{animal}[-\s]+(?:are\s+)?{policy}\b|\b{animal}\s+(?:thoai\s+mai)\b|\b{pet_term}\s*:\s*(?:yes|co|allowed)\b|\b{pet_term}\s+no\s+problem\b|\b(?:duoc\s+(?:phep\s+)?nuoi|cho\s*phep(?:\s+nuoi)?|cho\s*nuoi|co\s*nuoi|(?:chap\s*nhan|nhan))\s+{animal}\b", folded):
         return "allowed", "high"
     return None, None
+
+
+def parse_pet(text):
+    """Read pet policy text; all bot, web, and paste paths use this reader."""
+    t = _norm(text).replace("*", "")
+    folded = re.sub(r"\bdogs?\b", "__dog__", t, flags=re.IGNORECASE)
+    folded = re.sub(r"\bcats?\b", "__cat__", folded, flags=re.IGNORECASE)
+    folded = folded.replace("chó", "__dog__").replace("mèo", "__cat__")
+    folded = _strip_accents(folded).lower()
+    folded = re.sub(r"\b(?:dog|cat)\b", "__not_animal__", folded)
+    pet_term = r"(?:pets?|thu\s*cung|vat\s*nuoi|dong\s*vat)"
+    animal = rf"(?:{pet_term}|__dog__|__cat__|dog|cat)"
+    fee = r"(?:fee|fees|charge|surcharge|deposit|phi|phu\s+thu|coc)"
+    amount = r"(?:\d{1,3}(?:[.,]\d{3})+|\d+[ \t]*(?:k|tr|vnd|d)\b)"
+
+    if re.search(rf"\bnot[ \t]+{pet_term}[ \t-]+(?:friend[ \t-]+ly|friendl|fr)\b", folded):
+        return "not_allowed", "high"
+
+    # Preserve the existing negation precedence, including negation around a
+    # newly recognised fee/consideration/friendly phrase.
+    legacy = _parse_pet_legacy(folded)
+    if legacy[0] == "ask":
+        return legacy
+    negated = legacy
+    no_pet_fee_amount = re.search(
+        rf"\b(?:no|without)[ \t]+{pet_term}[ \t]+{fee}(?=[^\r\n]*[\d+])",
+        folded,
+    )
+    if no_pet_fee_amount and negated[0] != "not_allowed":
+        return None, None
+    if negated[0] == "not_allowed":
+        if re.search(rf"\b(?:no|without)[ \t]+{pet_term}[ \t]+{fee}(?![^\r\n]*[\d+])", folded):
+            without_amount = re.sub(rf"\b(?:no|without)[ \t]+{pet_term}[ \t]+{fee}(?![^\r\n]*[\d+])", " pet_fee_marker ", folded)
+            if _parse_pet_legacy(without_amount)[0] != "not_allowed":
+                folded = without_amount
+            else:
+                return "not_allowed", "high"
+        else:
+            return "not_allowed", "high"
+
+    policy = r"(?:ok(?:ay|e|ey)?|allowed|allow(?:ed)?|welcome|friendly|accept(?:ed)?|receive|cho\s*nuoi|nhan(?:\s+khach)?\s+nuoi|chap\s*nhan|duoc\s+phep|than\s*thien)"
+    small_pet = rf"\bsmall(?:[ \t]*(?:,|and|&)[ \t]+\w+)?[ \t]+{animal}\b"
+    if re.search(rf"{small_pet}(?:\s+(?:are\s+)?(?:welcome|ok(?:ay)?|allowed|accepted))?\b|\b{animal}\s+nho\b", folded):
+        return "small_only", "medium"
+    if re.search(rf"\b(?:accept(?:s|ed|ing)?|allow(?:s|ed|ing)?|welcome)\s+{small_pet[2:]}", folded):
+        return "small_only", "medium"
+
+    # A negated consideration phrase is never an ask.
+    if re.search(rf"\b{animal}[ \t]+not[ \t]+consider|\b(?:do[ \t]+not|don't)[ \t]+consider[ \t]+{animal}\b|\b(?:khong|ko)[ \t]+xem[ \t]+xet[ \t]+{animal}\b", folded):
+        return "not_allowed", "high"
+    if re.search(rf"\b{animal}[ \t]+(?:(?:may|can|will|could|might)[ \t]+)?(?:be[ \t]+)?consider(?:ed|ing)?\b|\bconsider(?:s|ed|ing)?[ \t]+{animal}\b|\bxem[ \t]+xet[ \t]+{animal}\b|\b{animal}[ \t]+(?:(?:se|co[ \t]+the)[ \t]+)?(?:duoc[ \t]+)?xem[ \t]+xet\b", folded):
+        return "ask", "medium"
+
+    for line in folded.splitlines():
+        if re.search(rf"\b{animal}\b\s+(?:for\s+)?{fee}\b|\b{fee}\b(?:\s+(?:for|nuoi|them))?\s+\b{animal}\b", line):
+            return "allowed", "high"
+        if re.search(rf"\b{animal}\b\s*:?\s*\+\s*{amount}", line):
+            return "allowed", "high"
+
+    if re.search(rf"\b{pet_term}[-\s]+friendly\b|\b{pet_term}[ \t-]+(?:friend[ \t-]+ly|friendl|fr)\b|\bthan(?:h)?[ \t-]+thien[ \t-]+(?:voi[ \t-]+)?{animal}\b", folded):
+        return "allowed", "medium"
+    if "pet_fee_marker" in folded:
+        return "allowed", "medium"
+    return _parse_pet_legacy(folded)
 
 
 def parse_pet_answer(text):
