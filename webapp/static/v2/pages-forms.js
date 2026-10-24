@@ -463,7 +463,8 @@
       },
       renderDone: function (res) {
         var c = res.client || {};
-        return F.doneCard('check', 'green', 'Đã lưu khách', esc(c.name || 'Khách mới') + ' đã nằm trong danh sách khách.');
+        var notice = res.notice_vi ? '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + esc(res.notice_vi) + '</div></div>' : '';
+        return F.doneCard('check', 'green', 'Đã lưu khách', esc(c.name || 'Khách mới') + ' đã nằm trong danh sách khách.', notice);
       },
       doneButtons: function (res, api) {
         return { main: { text: 'Xem khách', onClick: function () { App.replace('/clients/' + encodeURIComponent(res.id)); } },
@@ -504,7 +505,8 @@
       renderDone: function (res) {
         var n = (res.updated || []).length;
         var c = res.client || {};
-        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị anh nhập giống bản đang có.') +
+        var notice = res.notice_vi ? '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + esc(res.notice_vi) + '</div></div>' : '';
+        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị anh nhập giống bản đang có.', notice) +
           /* Lời mời ghi hoa hồng nằm ngay trong nội dung: ngoài Telegram (không có showConfirm) đây là chỗ hỏi; trong Telegram afterDone hỏi bằng showConfirm và gỡ khối này khi đã trả lời. */
           (res.ask_commission ? '<div class="tn-card tn-text" style="margin-top:12px;padding:14px" data-comm role="group" aria-label="Ghi hoa hồng"><b>Ghi hoa hồng cho khách này?</b>' +
             '<p class="tn-hint" style="margin:4px 0 10px">' + esc(c.name || 'Khách') + ' vừa chuyển sang ' + esc(c.status_vi || 'trạng thái đã chốt') + '.</p>' +

@@ -20,7 +20,7 @@ from db import client_rules
 from db.client_rules import CLIENT_STATUS_LABEL, DUPLICATE_CLIENT_TEXT
 
 
-def parse_text_api(kind, text):
+def parse_text_api(kind, text, broker_id=None):
     """R10 parser endpoint. Parsers are pure and this function never writes."""
     if not isinstance(text, str) or len(text) > 5000:
         return {"error": "bad_text"}, 400
@@ -34,7 +34,11 @@ def parse_text_api(kind, text):
     if kind == "client":
         from feat_clients import parse_client_freetext
         parsed = parse_client_freetext(text)
-        return {"fields": parsed, "urgency": parsed["urgency"]}, 200
+        out = {"fields": parsed, "urgency": parsed["urgency"]}
+        if parsed.get("area_outside"):
+            out["notice_vi"] = client_rules.area_outside_text(
+                parsed["area_outside"], broker_id=broker_id)
+        return out, 200
     return {"error": "bad_kind", "field": "kind"}, 400
 
 
@@ -254,6 +258,7 @@ def _create_client(broker_id, data):
         if not isinstance(data["ward"], str):
             raise db.FieldError("ward", "bad_type")
         req["ward"] = data["ward"].strip()
+    outside_place = client_rules.outside_area_place(req)
     if data.get("property_type"):
         if not isinstance(data["property_type"], str):
             raise db.FieldError("property_type", "bad_type")
@@ -290,7 +295,11 @@ def _create_client(broker_id, data):
         urgency=data.get("urgency") or "normal",
         status="new",
     )
-    return {"id": cid, "client": get_client_api(broker_id, cid)[0]}, 201
+    out = {"id": cid, "client": get_client_api(broker_id, cid)[0]}
+    if outside_place:
+        out["notice_vi"] = client_rules.area_outside_text(
+            outside_place, broker_id=broker_id, saved=True)
+    return out, 201
 
 
 def update_client_api(broker_id, client_id, fields):
@@ -322,6 +331,7 @@ def _update_client(broker_id, client_id, fields):
         from db.validate import combined_field_error
         raise combined_field_error(errors)
     clean = dict(fields or {})
+    outside_place = client_rules.outside_area_place(clean)
     if not clean:
         return {"error": "no_fields"}, 400
     errors = client_rules.validate_client_fields(
@@ -363,8 +373,12 @@ def _update_client(broker_id, client_id, fields):
         if result["changed"]:
             updated.append("status")
         ask_commission = result["ask_commission"]
-    return {"updated": updated, "ask_commission": ask_commission,
-            "client": get_client_api(broker_id, client_id)[0]}, 200
+    out = {"updated": updated, "ask_commission": ask_commission,
+           "client": get_client_api(broker_id, client_id)[0]}
+    if outside_place:
+        out["notice_vi"] = client_rules.area_outside_text(
+            outside_place, broker_id=broker_id, saved=True)
+    return out, 200
 
 
 def add_client_note_api(broker_id, client_id, note):

@@ -375,7 +375,7 @@ ROUTES = [
     Route("POST", "/api/clients",
           lambda r: api2.create_client_api(r.broker, r.body), idempotent=True),
     Route("POST", "/api/clients/parse",
-          lambda r: api2.parse_text_api("client", r.body.get("text"))),
+          lambda r: api2.parse_text_api("client", r.body.get("text"), r.broker)),
     Route("GET", "/api/client/{client}/matches",
           lambda r: api.get_client_matches(r.broker, r.p["client"],
                                            include_stale=r.q.get("include_stale") == "1",

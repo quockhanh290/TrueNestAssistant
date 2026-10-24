@@ -304,19 +304,22 @@ def parse_client_freetext(text):
     phones = normalize_phone(text)
     phone = phones[0] if phones else ""
     req = listing_parser.parse_query(text)
+    area_outside = None
     try:
-        import locations
-        area = locations.guess_area(text)
+        area, area_outside = client_rules.client_area(text, req)
         if area.get("district"):
             req["district"] = area["district"]
         if area.get("ward"):
             req["ward"] = area["ward"]
+        elif area_outside:
+            req["ward"] = area_outside
     except Exception:
         pass
     return {
         "name": _extract_client_name(text, phone),
         "phone": phone,
         "requirements": req,
+        "area_outside": area_outside,
         "requirements_raw": text.strip(),
         "urgency": _detect_client_urgency(text),
     }
@@ -361,7 +364,7 @@ def _fmt_bedrooms(req):
         return "(chưa rõ)"
 
 
-def _paste_confirm_text(parsed):
+def _paste_confirm_text(parsed, pronoun=None):
     req = parsed.get("requirements") or {}
     urg_e = CLIENT_URGENCY_EMOJI.get(parsed.get("urgency"), "🟡")
     urg_l = CLIENT_URGENCY_LABEL.get(parsed.get("urgency"), "Bình thường")
@@ -372,8 +375,11 @@ def _paste_confirm_text(parsed):
         f"📱 SĐT: <b>{client_html(parsed.get('phone') or '(chưa có)')}</b>")
     lines.append(f"🛏️ Phòng: <b>{_fmt_bedrooms(req)}</b>")
     lines.append(f"💰 Ngân sách: <b>{_fmt_budget(req)}</b>")
-    lines.append(
-        f"📍 Khu vực: <b>{client_html(req.get('district') or '(chưa rõ)')}</b>")
+    area_label = req.get("district") or req.get("ward") or "(chưa rõ)"
+    lines.append(f"📍 Khu vực: <b>{client_html(area_label)}</b>")
+    if parsed.get("area_outside"):
+        lines.append(client_html(client_rules.area_outside_text(
+            parsed["area_outside"], pronoun)))
     lines.append(f"{urg_e} Độ gấp: <b>{urg_l}</b>")
     return "\n".join(lines)
 
@@ -507,15 +513,15 @@ async def _handle_add_client(update, ctx, addc, text):
                     return
                 parsed["phone"] = phones[0]
         elif field == "district":
-            import locations
-            area = locations.guess_area(text)
+            area, outside = client_rules.client_area(text)
             if area.get("district"):
                 req["district"] = area["district"]
                 if area.get("ward"):
                     req["ward"] = area["ward"]
             else:
-                # keep raw text as district if not in catalog
-                req["district"] = t
+                req.pop("district", None)
+                req.pop("ward", None)
+                parsed["area_outside"] = outside
         elif field == "budget":
             br = listing_parser.parse_query(text)
             req.pop("min_price", None)
@@ -535,7 +541,7 @@ async def _handle_add_client(update, ctx, addc, text):
         addc.pop("fixing_field", None)
         addc.pop("fix_text", None)
         await update.message.reply_text(
-            _paste_confirm_text(parsed),
+            _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
             reply_markup=_paste_confirm_kb())
         return
@@ -545,7 +551,7 @@ async def _handle_add_client(update, ctx, addc, text):
         addc["parsed"] = parsed
         addc["step"] = "paste_confirm"
         await update.message.reply_text(
-            _paste_confirm_text(parsed),
+            _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
             reply_markup=_paste_confirm_kb())
         return
@@ -555,7 +561,7 @@ async def _handle_add_client(update, ctx, addc, text):
         parsed = parse_client_freetext(text)
         addc["parsed"] = parsed
         await update.message.reply_text(
-            _paste_confirm_text(parsed),
+            _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
             reply_markup=_paste_confirm_kb())
         return
@@ -577,7 +583,7 @@ async def _handle_add_client(update, ctx, addc, text):
             addc["parsed"] = parsed
             addc["step"] = "paste_confirm"
             await update.message.reply_text(
-                _paste_confirm_text(parsed), parse_mode="HTML",
+                _paste_confirm_text(parsed, pn), parse_mode="HTML",
                 reply_markup=_paste_confirm_kb())
             return
         addc["step"] = "phone"
@@ -691,6 +697,9 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
     text = (f"Em đã lưu khách <b>{client_html(addc.get('name'))}</b> "
             f"{urg_e} ✓\n"
             f"💰 {client_html(_client_req_summary(db.get_client(cid)))}")
+    if addc.get("area_outside"):
+        text += "\n" + client_html(client_rules.area_outside_text(
+            addc["area_outside"], pn, saved=True))
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("🔍 Tìm tin phù hợp",
                               callback_data=f"client:match:{cid}")],
@@ -792,7 +801,7 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
         addc["step"] = "paste_confirm"
         addc.pop("fixing_field", None)
         await q.edit_message_text(
-            _paste_confirm_text(parsed),
+            _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
             reply_markup=_paste_confirm_kb())
         return
@@ -836,10 +845,12 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
         c = db.get_client(cid)
         ctx.user_data["client_extra_req"] = {"client_id": cid}
         await q.edit_message_text(
-            f"Đã lưu khách <b>{client_html(c.get('name') or 'mới')}</b> ✓\n\n"
-            f"Khách có yêu cầu đặc biệt gì thêm không ạ?\n"
-            f"(vd: “cần view biển”, “không chung chủ”, "
-            f"“có chỗ để ô tô”)",
+            (f"Đã lưu khách <b>{client_html(c.get('name') or 'mới')}</b> ✓\n\n"
+             + (client_html(client_rules.area_outside_text(parsed["area_outside"], pn, saved=True)) + "\n\n"
+                if parsed.get("area_outside") else "")
+             + "Khách có yêu cầu đặc biệt gì thêm không ạ?\n"
+             + "(vd: “cần view biển”, “không chung chủ”, "
+             + "“có chỗ để ô tô”)") ,
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton(
@@ -1055,7 +1066,7 @@ async def client_paste_fixval_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     addc.pop("fixing_field", None)
     # back to summary for re-confirmation
     await q.edit_message_text(
-        _paste_confirm_text(parsed),
+        _paste_confirm_text(parsed, get_pronoun(uid)),
         parse_mode="HTML",
         reply_markup=_paste_confirm_kb())
 

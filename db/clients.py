@@ -163,6 +163,7 @@ def _typed_requirements(r):
     """min/max price as money ("15tr" -> 15e6), bedrooms as a number.
     FieldError (webapp -> 400) for anything unreadable, e.g. "2PN"."""
     r = dict(r)
+    _drop_outside_area(r)
     errors = []
     try:
         r.update(_validated_choice_lists(r))
@@ -227,6 +228,23 @@ def _typed_requirements(r):
     if r.get("min_price") is not None and r.get("max_price") is not None and r["min_price"] > r["max_price"]:
         raise FieldError("budget_min", "min_gt_max")
     return r
+
+
+def _drop_outside_area(fields):
+    """Clear a recognized client-only area rejected by the write catalogue."""
+    from . import client_rules
+    if client_rules.outside_area_place(fields):
+        fields["district"] = None
+        fields["ward"] = None
+        fields["accepted_areas"] = []
+        fields["excluded_areas"] = []
+    elif fields.get("ward") and not fields.get("district"):
+        import locations
+        area = locations.guess_client_area(fields["ward"])
+        if area.get("district"):
+            fields["district"] = area["district"]
+            fields["ward"] = area.get("ward")
+    return fields
 
 
 def touch_contact(client_id, path=None, broker_id=None):
@@ -361,6 +379,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
             if key in r:
                 fields[key] = r[key]
+    _drop_outside_area(fields)
     if ("budget_min" in fields or "budget_max" in fields) and "budget_approx" not in fields:
         fields["budget_approx"] = False
     unknown = set(fields) - allowed - {"requirements"}

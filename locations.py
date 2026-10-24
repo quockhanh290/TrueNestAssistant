@@ -79,6 +79,12 @@ def _load():
             old_unit_by_norm.setdefault(_norm(old.get("name")), []).append(entry)
     alias_by_norm = {_norm(a["alias"]): a for a in ward_aliases}
 
+    # Derive current old-district/new-unit homonyms from the catalogs.
+    clashing_names = {
+        key for key in legacy_by_norm
+        if key in unit_map and legacy_by_norm[key] in OLD_DISTRICTS
+    }
+
     # streets: keep name + norm keys for search
     streets = []
     street_by_norm = {}
@@ -128,6 +134,7 @@ def _load():
         "unit_map": unit_map,
         "old_unit_by_norm": old_unit_by_norm,
         "alias_by_norm": alias_by_norm,
+        "clashing_names": clashing_names,
         "streets": streets,
         "street_by_norm": street_by_norm,
         "buildings": buildings,
@@ -257,6 +264,14 @@ def _levels_from_names(district=None, ward=None):
         if key in main_units:
             return _levels_from_names(district=old, ward=main_units[key])
         # Old unit split: retain its known former district, no new ward.
+        # These historical names have one unambiguous former Da Nang home even
+        # though the merger catalogue also contains a Quang Nam homonym.
+        danang_old = [e for e in choices if e.get("origin") == "danang_old"]
+        if len(danang_old) == 1:
+            choice = danang_old[0]
+            old = old or (choice.get("old_districts") or [None])[0]
+            if choice.get("new_unit"):
+                ward_name = choice["new_unit"]
         old_districts = {x for e in choices for x in e.get("old_districts", [])}
         old = old or (next(iter(old_districts)) if len(old_districts) == 1 else None)
         if len(choices) == 1:
@@ -274,6 +289,72 @@ def _levels_from_names(district=None, ward=None):
         # are broker-entered data: retain them rather than clearing a value.
         ward_name = ward_input
     return {"district": old, "ward": ward_name}
+
+
+def is_clashing_area_name(ward, district):
+    """Whether a ward name is also an old district name in the catalog."""
+    if not ward or not district:
+        return False
+    d = _load()
+    key = _norm(ward)
+    return key in d["clashing_names"] and key == _norm(district)
+
+
+def explicit_ward_phrase(text, ward):
+    """Whether text explicitly labels the named area as a phuong."""
+    key = _norm(ward).strip()
+    return bool(key and re.search(r"(?<![a-z0-9])phuong\s+" + re.escape(key)
+                                  + r"(?![a-z0-9])", _norm(text)))
+
+
+def guess_client_area(text):
+    """Read a client area using client-specific street and merger rules.
+
+    ``guess_area`` remains the listing reader.  Client needs also recognize
+    legacy/non-ward names and must not treat a street named after a former
+    Quang Nam unit as an administrative area.
+    """
+    original = str(text or "").lower()
+    t = _norm(original)
+    if not t:
+        return {"district": None, "ward": None}
+    if re.search(r"\bhoi an\s+(?:hoac|or)\s+da nang\b", t) or re.search(
+            r"\bda nang\s+(?:hoac|or)\s+hoi an\b", t):
+        return {"district": None, "ward": None}
+    if re.search(r"\bhoang sa\b", t):
+        named = [d for d in OLD_DISTRICTS if _whole_phrase(_norm(d), t)]
+        if named:
+            return {"district": named[0], "ward": None}
+        return {"district": "Sơn Trà", "ward": "Sơn Trà"}
+    # A place after a street marker is a street, not an area mention.
+    street_markers = r"(?:đường|street|duong)"
+    d = _load()
+    for marker in re.finditer(r"(?<!\w)(đường|street|duong)(?!\w)\s+([^,;]+)", original):
+        if marker.group(1) == "duong" and marker.group(1) != marker.group(1).lower():
+            continue
+        marked = _norm(marker.group(2)).strip()
+        for key in sorted(d["ward_by_norm"], key=len, reverse=True):
+            if re.match(r"^" + re.escape(key) + r"(?:\b|\s)", marked):
+                t = re.sub(r"\b(?:duong|street)\s+" + re.escape(key) + r"\b", " ", t)
+                break
+    area = guess_area(t)
+    if area.get("district") or area.get("ward"):
+        return area
+    # The old client catalogue contains useful named neighbourhoods that are
+    # not wards in the merger reader.
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "data", "locations.json"), encoding="utf-8") as fh:
+            catalog = json.load(fh)
+    except (OSError, ValueError):
+        catalog = {}
+    for item in catalog.get("non_ward_areas", []):
+        key = _norm(item.get("name"))
+        person_prefix = r"(?:tran|nguyen|le|pham|vo|ngo|do)\s+"
+        if key and _whole_phrase(key, t) and not re.search(
+                r"\b" + person_prefix + re.escape(key) + r"\b", t):
+            return {"district": item.get("district"), "ward": None}
+    return {"district": None, "ward": None}
 
 
 def area_levels(district=None, ward=None):

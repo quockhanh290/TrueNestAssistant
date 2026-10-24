@@ -94,6 +94,86 @@ def client_error_text(field, reason, broker_id=None, *, broker=None):
     return with_pronoun(_client_error_text_base(field, reason), broker_id, broker=broker)
 
 
+def client_area(text, parsed_area=None):
+    """Return the client area and an optional recognized outside-catalog place."""
+    import locations
+    from .validate import catalog_location
+    area = locations.guess_client_area(text)
+    parsed_area = parsed_area or {}
+    if parsed_area.get("district") and area.get("district") != parsed_area["district"]:
+        ward = area.get("ward")
+        if (ward and locations.is_clashing_area_name(ward, parsed_area["district"])
+                and not locations.explicit_ward_phrase(text, ward)):
+            ward = None
+        area = {"district": parsed_area["district"], "ward": ward}
+    elif (parsed_area.get("district") and area.get("district") and area.get("ward")
+          and locations.is_clashing_area_name(area["ward"], area["district"])
+          and not locations.explicit_ward_phrase(text, area["ward"])):
+        area["ward"] = None
+    outside = None
+    for field in ("district", "ward"):
+        value = area.get(field)
+        if not value:
+            continue
+        try:
+            area[field] = catalog_location(value, field)
+        except FieldError:
+            outside = value
+            area = {"district": None, "ward": None}
+            break
+    return area, outside
+
+
+def outside_area_place(fields):
+    """Recognize a structured client area rejected by the write catalogue."""
+    import locations
+    from .validate import catalog_location
+    for field in ("ward", "district"):
+        value = (fields or {}).get(field)
+        if not value:
+            continue
+        try:
+            catalog_location(value, field)
+        except FieldError:
+            guessed = locations.guess_client_area(value)
+            if guessed.get("district"):
+                try:
+                    catalog_location(guessed["district"], "district")
+                    return None
+                except FieldError:
+                    pass
+            if guessed.get("district") or guessed.get("ward"):
+                return value
+    return None
+
+
+def _area_outside_text_future(place, pronoun=None, *, broker_id=None):
+    """The one broker-facing sentence shared by bot and Mini App."""
+    if broker_id is not None:
+        from .brokers import broker_pronoun
+        pronoun = broker_pronoun(broker_id)
+    elif pronoun is None:
+        from .brokers import broker_pronoun
+        pronoun = broker_pronoun()
+    return (f"{pronoun.capitalize()}, {place} chưa có trong danh mục khu vực; "
+            "em sẽ lưu khách không lọc khu vực nhé.")
+
+
+def area_outside_text(place, pronoun=None, *, broker_id=None, saved=False):
+    """Return the shared outside-area notice in future or past tense."""
+    if broker_id is not None:
+        from .brokers import broker_pronoun
+        pronoun = broker_pronoun(broker_id)
+    elif pronoun is None:
+        from .brokers import broker_pronoun
+        pronoun = broker_pronoun()
+    action = ("em \u0111\u00e3 l\u01b0u kh\u00e1ch, kh\u00f4ng l\u1ecdc khu v\u1ef1c"
+              if saved else
+              "em s\u1ebd l\u01b0u kh\u00e1ch kh\u00f4ng l\u1ecdc khu v\u1ef1c nh\u00e9")
+    return (f"{pronoun.capitalize()}, {place} ch\u01b0a c\u00f3 trong danh m\u1ee5c "
+            f"khu v\u1ef1c; {action}.")
+
+
 def set_client_status(broker_id, client_id, status):
     """Set a current status; touch contact time only for a real transition."""
     if status == "cancelled":
