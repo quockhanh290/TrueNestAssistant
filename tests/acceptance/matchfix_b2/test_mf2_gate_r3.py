@@ -169,7 +169,9 @@ def test_gate_r3_web_listing_clients_page_shows_the_same_notes_as_the_bot(h, tmp
 def test_gate_r3_detail_banner_lists_missing_labels_and_none_when_complete(h):
     # Guard, green today: removing the banner in pages-listings.js renderDetail (gate mutation
     # M11, round 3) survived every test.
-    lid = h.listing(drop=("deposit_months", "pet_policy"))
+    # PETLEGACY owner ruling 23/10: a stored legacy pet_friendly bool counts as a pet policy on
+    # read surfaces, so the row drops pet_friendly too to keep the pet field missing.
+    lid = h.listing(drop=("deposit_months", "pet_policy", "pet_friendly"))
     d = _detail_payload(h, lid)
     labels = [m["label"] for m in d.get("missing_required") or []]
     assert len(labels) == 2, d.get("missing_required")

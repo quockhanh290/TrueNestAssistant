@@ -165,7 +165,9 @@ def listing_detail(row):
     photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
     _, missing = master_schema.quality_score(p, photo_count)
-    missing_required = listing_rules.missing_required_fields(row)
+    # Detail is for an already-stored row; creation still requires pet_policy.
+    missing_required = listing_rules.missing_required_fields(
+        row, allow_legacy_pet_friendly=True)
     d.update({
         "raw_text": row.get("raw_text", ""),
         "description": p.get("description", ""),

@@ -103,7 +103,9 @@ def incomplete_listings_for(broker_id):
                                 statuses=PUBLISHED_LISTING_STATUSES)
     out = []
     for row in rows:
-        missing = listing_rules.missing_required_fields(row)
+        # Today reads persisted rows; the write gate deliberately remains strict.
+        missing = listing_rules.missing_required_fields(
+            row, allow_legacy_pet_friendly=True)
         if missing:
             out.append((row, missing))
     out.sort(key=lambda pair: (pair[0].get("created_at") or 0, pair[0].get("id") or ""))

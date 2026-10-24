@@ -45,17 +45,26 @@ REQUIRED_LISTING_FIELDS = (
 )
 
 
-def missing_required_fields(listing):
+def missing_required_fields(listing, *, allow_legacy_pet_friendly=False):
     """Return required listing fields missing from a legacy row, in order."""
     return [{"field": field,
              "label": listing_error_text(field, "required").split(" là thông tin")[0]}
-            for field in critical_missing_fields(listing)]
+            for field in critical_missing_fields(
+                listing, allow_legacy_pet_friendly=allow_legacy_pet_friendly)]
 
 
-def critical_missing_fields(listing):
+def _legacy_pet_policy_present(parsed):
+    """Whether an old stored row has the boolean pet answer projection."""
+    return ("pet_policy" not in parsed or parsed.get("pet_policy") in (None, "", [])) and \
+        parsed.get("pet_friendly") in (True, False)
+
+
+def critical_missing_fields(listing, *, allow_legacy_pet_friendly=False):
     """Return required fields missing under the publication/save rule."""
     parsed = (listing or {}).get("parsed") or {}
     values = dict(parsed)
+    if allow_legacy_pet_friendly and _legacy_pet_policy_present(parsed):
+        values["pet_policy"] = parsed["pet_friendly"]
     values["photos"] = listing_photo_count(listing)
     return [field for field in REQUIRED_LISTING_FIELDS
             if (values.get(field, 0) < 1 if field == "photos"

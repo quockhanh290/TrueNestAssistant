@@ -396,7 +396,9 @@ def _detail_content(l, page, filt):
         for m in missing:
             lines.append(f"   • {m}")
 
-    missing_required = listing_rules.missing_required_fields(l)
+    # This is a persisted-row detail view; new-listing save validation stays strict.
+    missing_required = listing_rules.missing_required_fields(
+        l, allow_legacy_pet_friendly=True)
     if missing_required:
         lines.append("Thiếu thông tin: " + ", ".join(m["label"] for m in missing_required))
 
