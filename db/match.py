@@ -60,10 +60,10 @@ def request_summary_line(request, path=None):
         labels = ["Studio" if str(x).lower() == "studio" or x == 0 else f"{int(x)}PN" for x in bedrooms]
         bedroom_text = " hoặc ".join(labels) if len(labels) <= 2 else ", ".join(labels)
     areas = c.get("accepted_areas") or []
-    area_text = ", ".join(str(x) for x in areas) or (c.get("district") or "")
-    ward = c.get("ward")
-    if ward and not areas:
-        area_text = f"P. {ward}"
+    area_text = ", ".join(str(x) for x in areas)
+    if not area_text:
+        from .client_rules import client_area_label
+        area_text = client_area_label(c)
     parts = [x for x in (bedroom_text, area_text) if x]
     if c.get("excluded_areas"):
         labels = []

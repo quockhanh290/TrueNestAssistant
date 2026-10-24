@@ -75,6 +75,7 @@ NOT_FOUND_SCREENS = [
 GETS = [
     "/api/profile",
     "/api/listing-codes",
+    "/api/area-options",
     "/api/xbroker",
     "/api/templates",
     "/api/deals",
@@ -121,6 +122,7 @@ def server_replies(tmp_path_factory):
 EMPTY_MATCH_GETS = [
     "/api/profile",
     "/api/listing-codes",
+    "/api/area-options",
     "/api/listing/{lid}",
     "/api/listing/{lid}/clients",
     "/api/client/{cid}",

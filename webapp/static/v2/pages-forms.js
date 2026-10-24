@@ -19,12 +19,35 @@
   var BATHS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
   var LISTING_CODES = window.TrueNestListingCodes || {};
   var listingCodesRequest = null;
+  var AREA_OPTIONS = { districts: DISTRICTS, wards: [] };
+  var areaOptionsRequest = null;
   function loadListingCodes() {
     if (Object.keys(LISTING_CODES).length) return Promise.resolve(LISTING_CODES);
     if (!listingCodesRequest) listingCodesRequest = API.listingCodes().then(function (fields) {
       LISTING_CODES = fields || {}; window.TrueNestListingCodes = LISTING_CODES; return LISTING_CODES;
     }, function (e) { listingCodesRequest = null; throw e; });
     return listingCodesRequest;
+  }
+  function loadAreaOptions() {
+    if (AREA_OPTIONS.wards.length) return Promise.resolve(AREA_OPTIONS);
+    if (!areaOptionsRequest) areaOptionsRequest = API.areaOptions().then(function (data) {
+      AREA_OPTIONS = data && Array.isArray(data.wards) ? data : { districts: DISTRICTS, wards: [] };
+      return AREA_OPTIONS;
+    }, function (e) { areaOptionsRequest = null; throw e; });
+    return areaOptionsRequest;
+  }
+  function loadAreaOptionsForForm(onReady) {
+    return loadAreaOptions().catch(function (e) {
+      if (e && e.status === 401) return Promise.reject(e);
+      AREA_OPTIONS = { districts: DISTRICTS, wards: [] };
+      return AREA_OPTIONS;
+    }).then(function (data) {
+      if (onReady) { try { onReady(data); } catch (e) { /* area catalog must not reject the form */ } }
+      return data;
+    }).catch(function (e) {
+      if (e && e.status === 401 && onReady && onReady.session) onReady.session(e);
+      return null;
+    });
   }
   function codeOptions(field) {
     var table = LISTING_CODES[field] || {};
@@ -48,6 +71,12 @@
   function districtOpts(extra) {
     var l = DISTRICTS.slice(); if (extra && l.indexOf(extra) < 0) l.push(extra);
     return l.map(function (d) { return [d, d]; });
+  }
+  function wardOpts(values, current) {
+    var district = values && values.district;
+    var list = AREA_OPTIONS.wards.filter(function (w) { return !district || (w.districts || []).indexOf(district) >= 0; });
+    var out = list.map(function (w) { return [w.name, w.label || w.name]; });
+    return out;
   }
   /** Tìm liên kết mở bot trong phản hồi (máy chủ đang bổ sung; tên trường chưa chốt nên dò các khoá có "link"/"url"). */
   function botLink(res) {
@@ -403,6 +432,7 @@
       { name: 'budget_max', label: 'Ngân sách tối đa (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 15tr' },
       { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: districtOpts(), placeholder: 'Chọn quận…' },
+      { name: 'ward', label: 'Phường/xã', type: 'select', options: wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
       { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
       { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date' },
       { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: 'Ví dụ: 1 mèo, không nuôi' },
@@ -436,14 +466,20 @@
 
   App.route('/clients/new', 'Thêm khách', function (ctx) {
     var dupApi = null;
+    var formApi = null;
     ctx.el.addEventListener('click', function (e) {
       if (!e.target.closest || !e.target.closest('[data-dup-new]') || !dupApi) return;
       PF.haptic.tap(); dupApi.submit({ duplicate_action: 'new' });
     });
-    return F.create(ctx, {
+    formApi = F.create(ctx, {
       title: 'Thêm khách', mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
       values: { urgency: 'normal' },
-      load: function () { return loadListingCodes().then(function () { return { values: { urgency: 'normal' } }; }); },
+      load: function () {
+        var areaReady = function () { if (formApi) formApi.refreshField('ward'); };
+        areaReady.session = function (e) { if (formApi) formApi.setSessionError(e); };
+        loadAreaOptionsForForm(areaReady);
+        return loadListingCodes().then(function () { return { values: { urgency: 'normal' } }; });
+      },
       build: function (values) { return clientBody(values, null, false); },
       send: function (body, key, extra) {
         /* "Vẫn tạo mới" gửi lại đúng thân cũ + duplicate_action:'new' với CÙNG Idempotency-Key (lần 409 không được lưu nên mã còn trống). */
@@ -471,10 +507,12 @@
           secondary: { text: 'Thêm khách khác', onClick: function () { api.reset(); } } };
       }
     });
+    return formApi;
   });
 
   App.route('/clients/:id/edit', 'Sửa khách', function (ctx) {
     var id = ctx.params.id, notes = [], secs = clientSections(true), statusField = secs[secs.length - 1].fields[0];
+    var formApi = null;
     function askDeal(res) {
       var c = res.client || {};
       F.open('/deals/new', { client_id: id, client_label: c.name || '' });
@@ -487,7 +525,11 @@
       title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', notFound: 'clients', requireChange: true, showChanged: true, sections: secs,
       footer: notesHtml,
       load: function () {
-        return loadListingCodes().then(function () { return API.client(id); }).then(function (c) {
+        var areaReady = function () { if (formApi) formApi.refreshField('ward'); };
+        areaReady.session = function (e) { if (formApi) formApi.setSessionError(e); };
+        loadAreaOptionsForForm(areaReady);
+        return Promise.all([loadListingCodes(), API.client(id)]).then(function (parts) {
+          var c = parts[1];
           notes = c.notes_list || [];
           /* danh sách trạng thái do máy chủ trả (statuses: [{status, label}]); trạng thái cũ không còn được ghi thì hiện kèm "(cũ)" cho khỏi trống */
           statusField.options = (c.statuses || []).map(function (x) { return [x.status, x.label]; });
@@ -495,8 +537,7 @@
           statusField.placeholder = c.closed ? 'Đã huỷ. Dùng Mở lại khách ở trang khách' : 'Chọn…';
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { sub: c.name, values: {
-            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), bedrooms: s(c.bedrooms), district: s(c.district),
-            property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
+            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), bedrooms: s(c.bedrooms), district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
             requirements_raw: s(c.requirements_raw), status: s(c.status) } };
         });
       },
@@ -534,6 +575,7 @@
       PF.haptic.tap();
       F.noteSheet(id, function (t) { notes = notes.concat([t]); var host = ctx.el.querySelector('[data-note]'); if (host) { var sec = host.closest('p').previousElementSibling; if (sec) sec.innerHTML = notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join(''); } });
     });
+    formApi = page;
     return page;
   });
 

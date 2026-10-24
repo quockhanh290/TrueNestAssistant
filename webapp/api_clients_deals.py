@@ -110,8 +110,9 @@ def _client_summary(c):
     if bmax:
         t = bmax / 1000000
         req.append("<%s tr" % (int(t) if t == int(t) else round(t, 1)))
-    if c.get("district"):
-        req.append(c["district"])
+    area = client_rules.client_area_label(c)
+    if area:
+        req.append(area)
     return {
         "id": c["id"],
         "name": c.get("name") or "—",
@@ -156,6 +157,7 @@ def get_client_api(broker_id, client_id):
     out["bedrooms"] = c.get("bedrooms")
     out["district"] = c.get("district")
     out["ward"] = c.get("ward")
+    out["area_label"] = client_rules.client_area_label(c)
     out["property_type"] = c.get("property_type")
     out["move_in_date"] = c.get("move_in_date") or None
     out["pets"] = c.get("pets") or None

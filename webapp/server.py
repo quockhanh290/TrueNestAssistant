@@ -276,6 +276,7 @@ ROUTES = [
     # ---- public
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
     Route("GET", "/api/listing-codes", lambda r: api.get_listing_codes()),
+    Route("GET", "/api/area-options", lambda r: api.get_client_area_options()),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(r.p["token"]),
           public=True, html=True),
     Route("POST", "/s/{token}/book",

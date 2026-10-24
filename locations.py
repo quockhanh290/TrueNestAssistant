@@ -33,6 +33,11 @@ def _norm(s):
     return stripped.replace("đ", "d").replace("Đ", "D").lower()
 
 
+def normalize_location_name(value):
+    """Return the accent-insensitive key used by the location catalog."""
+    return _norm(value)
+
+
 def _strip_road_prefix(norm_name):
     """Remove leading duong/street markers for cleaner matching."""
     return re.sub(r"^(duong|street|st)\s+", "", norm_name).strip()
@@ -148,6 +153,27 @@ def reload():
     global _DATA
     _DATA = None
     return _load()
+
+
+def client_area_options():
+    """Return catalog-backed district and current ward choices for clients."""
+    data = _load()
+    wards = []
+    for entry in data["unit_map"].values():
+        if entry.get("origin") != "danang_old":
+            continue
+        districts = [d for d in OLD_DISTRICTS if d in (entry.get("old_districts") or [])]
+        if districts:
+            name = entry["new_unit"]
+            wards.append({"name": name, "districts": districts,
+                          "type": entry.get("catalog_type", entry.get("type", "ward"))})
+    return {"districts": list(OLD_DISTRICTS), "wards": wards}
+
+
+def client_unit_type(ward_name):
+    """Return the catalog unit type used for a client ward label."""
+    entry = _load()["unit_map"].get(_norm(ward_name), {})
+    return entry.get("catalog_type", entry.get("type", "ward"))
 
 
 # ------------------------------------------------------------------ wards

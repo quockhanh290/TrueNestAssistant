@@ -86,7 +86,7 @@
     var body = ctx.el.querySelector('[data-body]');
     UI.bindCalls(body);
     var handle = UI.load(body, function () { if (fresh) { var c0 = fresh; fresh = null; return Promise.resolve(c0); } return API.client(id); }, function (c) {
-      var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.district);
+      var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.area_label || c.district);
       cname = c.name || ''; ctx.setTitle(c);
       closed = c.closed === true || c.status === 'cancelled';   // máy chủ trả closed; khách đã huỷ không đặt lịch, không ghi deal, không gửi căn
       var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;

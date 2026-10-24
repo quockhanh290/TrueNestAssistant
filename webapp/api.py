@@ -19,6 +19,7 @@ import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
 import config  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
+import db.client_rules as client_rules  # noqa: E402
 import write_core  # noqa: E402
 import photo_rules  # noqa: E402
 import photos  # noqa: E402
@@ -151,6 +152,14 @@ def listing_summary(row):
 def get_listing_codes():
     """Browser config is served from the only on-disk code table."""
     return {"fields": CODE_TABLE}, 200
+
+
+def get_client_area_options():
+    import locations
+    options = locations.client_area_options()
+    for ward in options["wards"]:
+        ward["label"] = client_rules.client_area_label({"ward": ward["name"]})
+    return options, 200
 
 
 def listing_detail(row):
@@ -354,7 +363,7 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
         if candidate.get("over_budget_note"):
             item["over_budget_note"] = candidate["over_budget_note"]
         items.append(item)
-    wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "district", "property_type")
+    wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "district", "ward", "property_type")
     payload = {"client": {k: client.get(k) for k in wanted}, "items": items,
             "total": result["total"], "include_stale": include_stale,
             "hidden_draft_count": result["hidden_draft_count"],
@@ -363,6 +372,7 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
             "hidden": {"hard": [], "stale": result["hidden_stale_count"]}}
     if result.get("reason"):
         payload["reason"] = result["reason"]
+    payload["client"]["area_label"] = client_rules.client_area_label(client)
     return payload, 200
 
 

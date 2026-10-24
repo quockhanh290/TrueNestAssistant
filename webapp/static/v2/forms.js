@@ -97,13 +97,14 @@
   }
 
   /* ---------- HTML một ô ---------- */
-  function fieldHtml(f, v, st) {
+  function fieldHtml(f, v, st, allValues) {
     var id = 'f-' + f.name, lb;
     var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
     var tag = (f.type === 'chips' || f.type === 'tag_list' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
     lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + req + '</' + tag + '>';
-    var inner = '', options = typeof f.options === 'function' ? f.options() : (f.options || []),
+    var inner = '', options = typeof f.options === 'function' ? f.options(allValues || {}, v) : (f.options || []),
       suggestions = typeof f.suggestions === 'function' ? f.suggestions() : (f.suggestions || []);
+    if (f.keep && v && f.keep(allValues || {}, v) && !options.some(function (o) { return String(o[0]) === String(v); })) options = options.concat([[v, v]]);
     switch (f.type) {
       case 'chips':
         inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + options.map(function (o) {
@@ -316,7 +317,7 @@
       return cfg.sections.map(function (s) {
         var visible = s.fields.filter(function (f) { return !f.propertyTypes || f.propertyTypes.indexOf(values.property_type) >= 0; });
         if (!visible.length) return '';
-        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + visible.map(function (f) { return fieldHtml(f, values[f.name], f); }).join('') + '</div>';
+        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + visible.map(function (f) { return fieldHtml(f, values[f.name], f, values); }).join('') + '</div>';
       }).join('');
     }
     function paint() {
@@ -328,6 +329,21 @@
       bodyEl.innerHTML = (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '') + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
       paintPickers(); paintChosen();
       if (cfg.afterPaint) cfg.afterPaint(bodyEl, api);
+    }
+    function refreshField(name) {
+      if (!alive || mode !== 'form') return;
+      var f = fields[name], select = el.querySelector('select[name="' + name + '"]');
+      if (!f || !select || f.type !== 'select') return;
+      var v = values[name], options = typeof f.options === 'function' ? f.options(values, v) : (f.options || []);
+      if (f.keep && v && f.keep(values, v) && !options.some(function (o) { return String(o[0]) === String(v); })) options = options.concat([[v, v]]);
+      select.innerHTML = '<option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + options.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('');
+      select.value = v == null ? '' : String(v);
+    }
+    function setSessionError(e) {
+      if (!alive || !e || e.status !== 401) return;
+      sessionErr = e; mode = 'session'; paint(); chrome();
     }
 
     /* ---------- bộ chọn khách ---------- */
@@ -423,6 +439,13 @@
         var h = el.querySelector('[data-hint="' + name + '"]'), txt = moneyHint(t.value);
         if (h) { h.textContent = txt; h.hidden = !txt; }
       }
+      Object.keys(fields).forEach(function (child) {
+        if (fields[child].dependsOn === name) {
+          var allowed = fields[child].options(values, values[child]) || [];
+          if (values[child] && !allowed.some(function (o) { return String(o[0]) === String(values[child]); })) values[child] = '';
+          paint();
+        }
+      });
       updateDirty();
     }
     function addTag(name, raw) {
@@ -511,6 +534,7 @@
       mode = 'loading'; paint(); chrome();
       cfg.load().then(function (r) {
         if (!alive) return;
+        if (sessionErr && sessionErr.status === 401) { mode = 'session'; paint(); chrome(); return; }
         sub = r.sub || sub; if (r.labels) Object.keys(r.labels).forEach(function (k) { labels[k] = r.labels[k]; });
         setInitial(r.values); mode = 'form'; paint(); focusRequestedField(); chrome();
       }, function (e) {
@@ -528,6 +552,8 @@
       banner: banner, submit: submit, key: function () { return key; }, newKey: function () { key = API.newKey(); },
       reset: function () { setInitial(cfg.values || {}); key = API.newKey(); result = null; mode = 'form'; paint(); chrome(); try { root.scrollTo(0, 0); } catch (e) { /* bỏ qua */ } },
       chrome: chrome, labels: labels,
+      refresh: function () { if (mode === 'form') { paint(); chrome(); } },
+      refreshField: refreshField, setSessionError: setSessionError,
       bannerEl: bannerEl, clearBanner: clearBanner,
       /** Đặt giá trị một ô từ mã (vd chọn hồ sơ khách ở hộp client_match) rồi vẽ lại bộ chọn. */
       set: function (n, v) { values[n] = v; clearOne(n); paintPickers(); paintChosen(); updateDirty(); },
@@ -555,6 +581,8 @@
       },
       onHide: function () { PF.setClosingConfirm(false); },
       destroy: function () { alive = false; PF.setClosingConfirm(false); },
+      refresh: function () { if (alive && mode === 'form') { paint(); chrome(); } },
+      refreshField: refreshField, setSessionError: setSessionError,
       confirmLeave: function (proceed, cancel) {
         if (!dirty || mode !== 'form') { proceed(); return; }
         PF.confirm('Bỏ những thay đổi chưa lưu?', function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });

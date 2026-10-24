@@ -62,6 +62,7 @@
 
   var writeVersion = 0;
   var listingCodesCache = null, listingCodesRequest = null;
+  var areaOptionsCache = null, areaOptionsRequest = null;
 
   function request(method, path, params, body, extraHeaders) {
     var r = buildRequest(path, params);
@@ -124,6 +125,13 @@
         listingCodesCache = data.fields || {}; return listingCodesCache;
       }, function (e) { listingCodesRequest = null; throw e; });
       return listingCodesRequest;
+    },
+    areaOptions: function () {
+      if (areaOptionsCache) return Promise.resolve(areaOptionsCache);
+      if (!areaOptionsRequest) areaOptionsRequest = request('GET', '/api/area-options').then(function (data) {
+        areaOptionsCache = data || { districts: [], wards: [] }; return areaOptionsCache;
+      }, function (e) { areaOptionsRequest = null; throw e; });
+      return areaOptionsRequest;
     },
 
     /** GET /api/today -> { date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }

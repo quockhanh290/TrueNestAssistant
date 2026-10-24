@@ -144,8 +144,9 @@ def _client_req_summary(c):
             parts.append("Studio" if float(br) == 0 else f"{int(float(br))}PN")
         except (TypeError, ValueError):
             pass
-    if c.get("district"):
-        parts.append(c["district"])
+    area = client_rules.client_area_label(c)
+    if area:
+        parts.append(area)
     bmin, bmax = c.get("budget_min"), c.get("budget_max")
     if bmin and bmax:
         parts.append(f"{fmt_price(bmin)}-{fmt_price(bmax)}")
@@ -622,7 +623,7 @@ async def _handle_add_client(update, ctx, addc, text):
                 and addc.get("requirements")):
             pass  # keep pre-filled
         else:
-            req = listing_parser.parse_query(text)
+            req = client_rules.read_client_requirements(text)
             addc["requirements"] = req
             addc["requirements_raw"] = text.strip()
         addc["step"] = "urgency"

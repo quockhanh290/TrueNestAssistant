@@ -72,7 +72,7 @@ def _client_error_text_base(field, reason):
     labels = {
         "name": "Tên khách", "requirements_raw": "Phần nhu cầu", "notes": "Ghi chú",
         "budget_min": "Ngân sách", "budget_max": "Ngân sách", "bedrooms": "Số phòng ngủ",
-        "district": "Khu vực", "phone": "SĐT", "move_in_date": "Ngày dọn vào",
+        "district": "Khu vực", "ward": "Phường/xã", "phone": "SĐT", "move_in_date": "Ngày dọn vào",
         "pets": "Thông tin thú cưng", "lease_months": "Thời hạn thuê",
     }
     label = labels.get(field, "Thông tin này")
@@ -86,6 +86,8 @@ def _client_error_text_base(field, reason):
         return "Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. Anh nhập lại giúp em nhé."
     if reason == "price_maybe_millions":
         return "Ý anh là số tiền tính theo triệu phải không ạ?"
+    if reason == "not_in_catalog" and field in ("district", "ward"):
+        return f"{label} chưa có trong danh mục khu vực, anh nhập lại giúp em nhé."
     return f"{label} chưa đúng định dạng, anh nhập lại giúp em nhé."
 
 
@@ -110,6 +112,32 @@ def client_area(text, parsed_area=None):
           and locations.is_clashing_area_name(area["ward"], area["district"])
           and not locations.explicit_ward_phrase(text, area["ward"])):
         area["ward"] = None
+    if parsed_area.get("district") and not area.get("ward"):
+        original_ward = locations.guess_client_area(text).get("ward")
+        if (original_ward and locations.is_clashing_area_name(original_ward, parsed_area["district"])
+                and not locations.explicit_ward_phrase(text, original_ward)):
+            scrubbed = re.sub(r"(?<![a-z0-9])" + re.escape(locations.normalize_location_name(original_ward))
+                              + r"(?![a-z0-9])", " ", locations.normalize_location_name(text))
+            reread = locations.guess_client_area(scrubbed)
+            def is_catalogued(value, field):
+                if not value:
+                    return True
+                try:
+                    catalog_location(value, field)
+                    return True
+                except FieldError:
+                    return False
+
+            reread_is_catalogued = all(
+                is_catalogued(reread.get(field), field)
+                for field in ("district", "ward")
+            )
+            reread_districts = locations.old_districts_for_ward(reread.get("ward"))
+            if (reread.get("ward")
+                    and not locations.is_clashing_area_name(reread["ward"], parsed_area["district"])
+                    and parsed_area["district"] in reread_districts
+                    and reread_is_catalogued):
+                area["ward"] = reread["ward"]
     outside = None
     for field in ("district", "ward"):
         value = area.get(field)
@@ -122,6 +150,38 @@ def client_area(text, parsed_area=None):
             area = {"district": None, "ward": None}
             break
     return area, outside
+
+
+def client_area_label(client_or_area):
+    """Return the single public area label shared by bot and web."""
+    import locations
+    area = client_or_area or {}
+    district, ward = area.get("district"), area.get("ward")
+    if not district and not ward:
+        return ""
+    if ward:
+        prefix = "X." if locations.client_unit_type(ward) == "commune" else "P."
+        ward_text = f"{prefix} {ward}"
+        return f"{district} · {ward_text}" if district else ward_text
+    return str(district)
+
+
+def read_client_requirements(text):
+    """Parse typed client needs once, including both area levels."""
+    import parser as listing_parser
+    parsed = listing_parser.parse_query(text)
+    area, outside = client_area(text, parsed)
+    if area.get("district"):
+        parsed["district"] = area["district"]
+    else:
+        parsed.pop("district", None)
+    if area.get("ward"):
+        parsed["ward"] = area["ward"]
+    else:
+        parsed.pop("ward", None)
+    if outside:
+        parsed["ward"] = outside
+    return parsed
 
 
 def outside_area_place(fields):
@@ -230,11 +290,11 @@ def merge_requirements(broker_id, client_id, text):
     client = clients.get_client(client_id, broker_id=broker_id)
     if not client:
         return {}
-    import parser as listing_parser
-    parsed = listing_parser.parse_query(text)
+    parsed = read_client_requirements(text)
     merged = {
         "min_price": client.get("budget_min"), "max_price": client.get("budget_max"),
         "bedrooms": client.get("bedrooms"), "district": client.get("district"),
+        "ward": client.get("ward"),
         "property_type": client.get("property_type"),
         "budget_approx": bool(client.get("budget_approx")),
     }
@@ -243,6 +303,9 @@ def merge_requirements(broker_id, client_id, text):
     for key in tuple(merged):
         if key in parsed:
             merged[key] = parsed[key]
+    if "district" in parsed or "ward" in parsed:
+        merged["district"] = parsed.get("district")
+        merged["ward"] = parsed.get("ward")
     if "accepted_bedrooms" in parsed:
         merged["accepted_bedrooms"] = parsed["accepted_bedrooms"]
     if (parsed.get("property_type") == "studio" and parsed.get("bedrooms") == 0
