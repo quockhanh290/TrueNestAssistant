@@ -526,6 +526,38 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
         reply_markup=InlineKeyboardMarkup(kb))
 
 
+async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    listing_id = q.data.split(":", 1)[1]
+    from db import listing_rules
+    result = await asyncio.to_thread(
+        listing_rules.preview_post_description, q.from_user.id, listing_id, "vi")
+    if not result["ok"]:
+        await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
+        return
+    await q.edit_message_text(
+        "Toàn bộ mô tả hiện tại sẽ được thay bằng nội dung sau:\n\n" + result["description"],
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("✅ Thay mô tả", callback_data=f"postdescok:{listing_id}"),
+            InlineKeyboardButton("❌ Hủy", callback_data=f"writeview:{listing_id}:vi"),
+        ]]))
+
+
+async def on_post_use_as_description_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    listing_id = q.data.split(":", 1)[1]
+    from db import listing_rules
+    result = await asyncio.to_thread(
+        listing_rules.use_post_as_description, q.from_user.id, listing_id, "vi",
+        source="bot")
+    if not result["ok"]:
+        await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
+        return
+    await _show_post_view(update, ctx)
+
+
 async def on_post_regenerate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
@@ -607,13 +639,17 @@ async def on_write_edit_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "lang": lang,
         "chat_id": q.message.chat_id,
     }
+    from db import listing_rules
+    edit_buttons = [[InlineKeyboardButton(
+        "Dùng làm mô tả căn", callback_data=f"postdesc:{listing_id}")],
+                    [InlineKeyboardButton(
+        "❌ Hủy", callback_data=f"writeview:{listing_id}:{lang}")]]
+    if not listing_rules.can_use_post_as_description(uid, listing_id, lang):
+        edit_buttons = edit_buttons[1:]
     await q.edit_message_text(
         f"Gửi bản sửa của bài đăng ({LANG_LABEL.get(lang, lang)}) cho em nhé ✏️\n"
         f"(gõ /huy để hủy)",
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("❌ Hủy",
-                                 callback_data=f"writeview:{listing_id}:{lang}")
-        ]]))
+        reply_markup=InlineKeyboardMarkup(edit_buttons))
 
 
 async def handle_edit_post(update, ctx, ep, text):
@@ -882,4 +918,3 @@ async def _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
 
 
 # ---------------------------------------------------------------- clients (👥 Khách hàng)
-

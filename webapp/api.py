@@ -644,7 +644,18 @@ def get_post(broker_id, listing_id, lang="vi"):
     if not result["ok"]:
         return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
     return {"lang": lang, "text": result["text"], "langs": result["langs"],
-            "outdated": result["outdated"]}, 200
+            "outdated": result["outdated"],
+            "can_use_as_description": result["can_use_as_description"]}, 200
+
+
+def preview_post_description(broker_id, listing_id, lang="vi"):
+    """GET /api/post/<id>/description-preview?lang=vi."""
+    result = listing_rules.preview_post_description(broker_id, listing_id, lang)
+    if result["ok"]:
+        return {"description": result["description"]}, 200
+    if result["kind"] == "not_found":
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
+    return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
 
 def get_post_settings(broker_id):
     return {"settings": db.get_post_settings(broker_id)}, 200
@@ -687,6 +698,19 @@ def regenerate_post(broker_id, listing_id, body):
     if result["kind"] == "hand_edited":
         return {"error": result["kind"], "error_vi": result["error_vi"],
                 "langs": result["langs"]}, 409
+    return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
+
+
+def use_post_as_description(broker_id, listing_id, body):
+    """POST /api/post/<id>/use-as-description."""
+    if not isinstance(body, dict):
+        return {"error": "bad_body", "error_vi": "Nội dung gửi lên phải là một đối tượng."}, 400
+    result = listing_rules.use_post_as_description(
+        broker_id, listing_id, body.get("lang"), source="webapp")
+    if result["ok"]:
+        return {"description": result["description"]}, 200
+    if result["kind"] == "not_found":
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
     return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
 
 

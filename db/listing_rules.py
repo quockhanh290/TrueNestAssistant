@@ -435,7 +435,63 @@ def read_post(broker_id, listing_id, lang):
     meta = db.get_saved_post_meta(listing_id, lang)
     outdated = bool(meta and meta.get("fp") != template_fingerprint(listing.get("parsed"), settings))
     return {"ok": True, "kind": "read", "text": db.get_saved_post(listing_id, lang),
-            "langs": db.get_saved_post_langs(listing_id), "outdated": outdated}
+            "langs": db.get_saved_post_langs(listing_id), "outdated": outdated,
+            "can_use_as_description": can_use_post_as_description(
+                broker_id, listing_id, lang)}
+
+
+def can_use_post_as_description(broker_id, listing_id, lang):
+    """Return whether the description control is valid for this saved post."""
+    return bool(lang == "vi" and preview_post_description(
+        broker_id, listing_id, lang).get("ok"))
+
+
+def _description_builds(listing, broker_id, lang):
+    """Build empty-description templates from saved provenance and current data."""
+    from post_template import build_post
+    settings = db.get_post_settings(broker_id)
+    meta = db.get_saved_post_meta(listing["id"], lang) or {}
+    builds = []
+    snapshot = meta.get("inputs") or {}
+    if snapshot.get("parsed"):
+        parsed = dict(snapshot["parsed"])
+        parsed["description"] = ""
+        builds.append(build_post(parsed, lang, snapshot.get("settings") or {}))
+    current = dict(listing.get("parsed") or {})
+    current["description"] = ""
+    builds.append(build_post(current, lang, settings))
+    return builds
+
+
+def preview_post_description(broker_id, listing_id, lang="vi"):
+    """Extract the replacement description without writing it."""
+    listing = usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "error_vi": POST_ERROR_TEXT.get("not_found")}
+    if lang != "vi":
+        return {"ok": False, "kind": "bad_lang", "error_vi": POST_ERROR_TEXT.get("bad_lang")}
+    post = db.get_saved_post(listing_id, lang)
+    if not post:
+        return {"ok": False, "kind": "no_post", "error_vi": "Căn này chưa có bài đăng."}
+    from db.post_build import extract_free_text
+    text = extract_free_text(post, _description_builds(listing, broker_id, lang))
+    if not text:
+        return {"ok": False, "kind": "no_free_text",
+                "error_vi": "Bài đăng không có nội dung riêng để làm mô tả."}
+    return {"ok": True, "description": text}
+
+
+def use_post_as_description(broker_id, listing_id, lang="vi", *, source="webapp"):
+    """Replace the owned listing description with free text from its VI post."""
+    result = preview_post_description(broker_id, listing_id, lang)
+    if not result["ok"]:
+        return result
+    edited = edit_listing_field(broker_id, listing_id, "description",
+                                result["description"], source=source)
+    if not edited.get("ok"):
+        return {"ok": False, "kind": edited.get("kind", "write_failed"),
+                "error_vi": edited.get("error_vi", "Không lưu được mô tả.")}
+    return {"ok": True, "description": result["description"]}
 
 
 def generate_post_for(broker_id, listing_id, lang):

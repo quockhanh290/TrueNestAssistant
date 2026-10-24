@@ -223,7 +223,7 @@
    * ===================================================================== */
   var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
   App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
-    var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, handle = null, busy = false, genErr = null, regenNotice = '', genKey = API.newKey(), loadedPost = false;
+    var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, regenNotice = '', genKey = API.newKey(), loadedPost = false;
     ctx.el.innerHTML = UI.tnPage('Bài đăng', '<div data-head style="padding-top:12px"></div><div class="tn-chips noscroll" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body style="margin-top:12px"></div>');
     var headEl = ctx.el.querySelector('[data-head]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
     headEl.innerHTML = UI.skWrap(UI.skRows(1, 'tile'));
@@ -249,6 +249,7 @@
       langs = r.langs || [];
       text = r.text || '';
       outdated = r.outdated === true;
+      canUseDescription = r.can_use_as_description === true;
       loadedPost = true;
       paintLangs();
       if (!text) {
@@ -260,6 +261,7 @@
       var regenBanner = regenNotice ? '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t">' + esc(regenNotice) + '</div></div>' : '';
       return regenBanner + (outdated ? '<div class="tn-banner tn-banner--warn tn-banner--post-gap" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>Thông tin căn đã đổi</b> <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button></div></div>' : '') +
         '<div class="tn-card tn-post" tabindex="0">' + esc(text) + '</div>' +
+        (canUseDescription ? '<div style="margin-top:10px"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></div>' : '') +
         '<div class="tn-tiles" style="margin-top:10px">' +
         UI.statTile({ icon: 'doc', acc: 'blue', label: 'Ký tự', value: chars, hint: 'cả bài' }) +
         UI.statTile({ icon: 'grid', acc: 'orange', label: 'Dòng', value: lines, hint: 'có nội dung' }) +
@@ -300,8 +302,25 @@
       }
       send(false);
     }
+    function useAsDescription() {
+      if (busy) return;
+      API.previewPostDescription(id).then(function (r) {
+        /* Display-only cut required by Q11; the server preview is authoritative. */
+        var preview = Array.from(r.description || '').slice(0, 200).join(''); // display-only
+        PF.confirm('Thay toàn bộ mô tả căn hiện tại bằng nội dung sau?\n\n' + preview, function (yes) {
+          if (!yes) return;
+          busy = true; App.refreshChrome();
+          API.usePostAsDescription(id).then(function () {
+            busy = false; PF.haptic.success(); UI.toast('Đã thay mô tả căn'); handle.reload();
+          }, function (e) {
+            busy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); handle.reload();
+          });
+        });
+      }, function (e) { PF.haptic.error(); UI.toast(UI.errorText(e)); });
+    }
     body.addEventListener('click', function (e) {
       if (e.target.closest('[data-regen]')) regenerate();
+      if (e.target.closest('[data-use-desc]')) useAsDescription();
     });
     /* Sửa bài: PUT /api/post/<id> { lang, text }. Bài trống / ngôn ngữ trả phí bị từ chối: hiện error_vi của máy chủ trong hộp. */
     function editPost() {

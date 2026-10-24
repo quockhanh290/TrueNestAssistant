@@ -228,6 +228,8 @@
      *  Lỗi: 404 not_found, 400 bad_lang | generation_failed | tier_required (+ required_tier, feature); đều có error_vi. */
     generatePost: function (id, lang, key) { return request('POST', '/api/post/' + seg(id) + '/generate', null, { lang: lang || 'vi' }, { 'Idempotency-Key': key || newKey() }); },
     regeneratePost: function (id, confirm) { return request('POST', '/api/post/' + seg(id) + '/regenerate', null, confirm ? { confirm: true } : {}, { 'Idempotency-Key': newKey() }); },
+    usePostAsDescription: function (id) { return request('POST', '/api/post/' + seg(id) + '/use-as-description', null, { lang: 'vi' }, { 'Idempotency-Key': newKey() }); },
+    previewPostDescription: function (id) { return request('GET', '/api/post/' + seg(id) + '/description-preview', { lang: 'vi' }); },
     postSettings: function () { return request('GET', '/api/post-settings'); },
     setPostSettings: function (values) { return request('PUT', '/api/post-settings', null, values); },
     /** PUT /api/post/<id> { lang, text } -> { lang, langs }. Lỗi 400 empty | bad_lang | tier_required, 404; đều có error_vi. */
