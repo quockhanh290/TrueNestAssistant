@@ -213,7 +213,7 @@
     return {
       buttons: function () {
         if (loaded && closed) return { main: { text: 'Mở lại khách', onClick: reopenClient, disabled: reopening, loading: reopening } };
-        return loaded ? { main: { text: 'Căn hợp với khách', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } },
+        return loaded ? { main: { text: 'Gửi căn', onClick: function () { App.go('/clients/' + encodeURIComponent(id) + '/matches'); } },
           secondary: { text: 'Đặt lịch xem', onClick: function () { window.TrueNestForms.open('/viewings/new', { client_id: id, client_label: cname }); } } } : {};
       }
     };

@@ -780,18 +780,56 @@ def require_trial(broker_id, feature):
 
 # ---------------------------------------------------------------- share pages
 
-def create_share(broker_id, listing_ids, title="", client_id=None, lang="vi"):
+def send_listings(broker_id, client_id=None):
+    import db.send_rules as send_rules
+    result = send_rules.send_listing_options(broker_id, client_id)
+    if not result.get("ok"):
+        refusal = result["refusal"]
+        code = 402 if refusal.get("kind") == "tier_required" else (404 if refusal.get("kind") == "not_found" else 400)
+        out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}
+        if refusal.get("kind") == "tier_required":
+            out.update(feature=refusal.get("feature"), required_tier=refusal.get("required_tier"))
+        return out, code
+    return result, 200
+
+
+def send_clients(broker_id):
+    import db.send_rules as send_rules
+    result = send_rules.send_client_options(broker_id)
+    if not result.get("ok"):
+        refusal = result["refusal"]
+        out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}
+        return out, 402 if refusal.get("kind") == "tier_required" else 400
+    return result, 200
+
+
+def send_preview(broker_id, listing_ids, client_id=None, lang="vi", template="greet"):
+    import db.send_rules as send_rules
+    result = send_rules.preview_send(broker_id, listing_ids, client_id, lang=lang, template=template)
+    if not result.get("ok"):
+        refusal = result["refusal"]
+        out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
+        return out, 402 if refusal["kind"] == "tier_required" else 400
+    return {k: result[k] for k in ("text", "template", "templates", "max_chars", "listings", "reminder")}, 200
+
+
+def create_share(broker_id, listing_ids, title="", client_id=None, lang="vi",
+                 session_token=None, template="greet", text=None):
     """POST /api/share — create a Pro public share page and record the send."""
     import db.send_rules as send_rules
     if refusal := send_rules.send_refusal(broker_id, listing_ids, client_id):
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
+        out["listing_ids"] = send_rules.dropped_listing_ids(broker_id, listing_ids, client_id)
         if refusal["kind"] == "tier_required":
             out.update(feature=refusal["feature"],
                        required_tier=refusal["required_tier"])
         return out, 402 if refusal["kind"] == "tier_required" else 400
     valid = list(dict.fromkeys(listing_ids or []))
     import db.send_rules as send_rules
-    result = send_rules.prepare_send(broker_id, valid, client_id, lang=lang, pronoun=__import__("utils").get_pronoun(broker_id))
+    result = send_rules.prepare_send(broker_id, valid, client_id, lang=lang,
+                                     existing_token=session_token,
+                                     template=template or "greet", text=text,
+                                     pronoun=__import__("utils").get_pronoun(broker_id))
     if not result.get("ok"):
         refusal = result["refusal"]
         return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, 400
@@ -802,11 +840,13 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang="vi"):
     links = send_rules.share_links(result.get("base_url"), result.get("token"), len(valid))
     out = {"token": result.get("token"), "url": links.get("url"),
            "listing_count": len(valid), "message": result["message"],
-           "title": result["title"]}
+           "title": result["title"], "client_name": result.get("client_name")}
     if result.get("reminder"):
         out["reminder"] = result["reminder"]
     if links.get("compare_url"):
         out["compare_url"] = links["compare_url"]
+    if result.get("notice"):
+        out["notice"] = result["notice"]
     return out, 200
 
 

@@ -229,10 +229,8 @@ h.type('input[name="name"]', 'Chị Lan'); h.main(); await h.settle();
 return h.text('[data-banner]');""", "duplicate_client", prefix="Có thể trùng khách"),
 
     # ---------------- pages-listings.js ----------------
-    case("plistings_39_share_error", "pages-listings.js:39", "rate_limited",
-         {"GET /api/listings": LISTINGS, "POST /api/share": [429, {"error": "rate_limited"}]},
-         "h.mount('/listings'); await h.settle(); h.click('[data-act=\"share\"]'); await h.settle(); return h.toast();",
-         "rate_limited", exact=S["rate_limited"]),
+    # MULTI gate r6: the card "Chia sẻ" button now starts the multi-pick (owner 19/10), so
+    # the old one-tap share site moved to the choose-client page (no-client send) below.
     case("plistings_46_call_error", "pages-listings.js:46", "server_error",
          {"GET /api/listings": LISTINGS, "GET /api/listing/L1": [500, {"error": "zz_raw_call"}]},
          "h.mount('/listings'); await h.settle(); h.click('[data-act=\"call\"]'); await h.settle(); return h.toast();",
@@ -300,11 +298,17 @@ return h.toast();""", "zz_raw_list", exact=S["server_error"]),
          "trial_exhausted", exact="Chưa giữ được chỗ" + S["trial_exhausted"]),
 
     # ---------------- pages-more.js ----------------
-    case("pmore_144_send_matches_error", "pages-more.js:144", "too_many",
-         {"GET /api/client/c1/matches": [200, {"client": {"name": "Chị Lan"}, "items": [LISTING], "total": 1}],
-          "GET /api/client/c1": [200, CLIENT], "POST /api/share": [400, {"error": "too_many"}]},
-         "h.mount('/clients/c1/matches'); await h.settle(); h.click('[data-pick=\"L1\"]'); h.main(); await h.settle(); return h.text('[data-senderr]');",
-         "too_many", exact="Chưa gửi được" + S["too_many"]),
+    # MULTI gate r6: sending from "Căn hợp với khách" now goes through /send/review, so the
+    # send error site is the review page submit (and the no-client send on /send/clients).
+    case("pmore_112_no_client_send_error", "pages-more.js:112", "rate_limited",
+         {"GET /api/send/clients": [200, {"clients": []}], "POST /api/share": [429, {"error": "rate_limited"}]},
+         "h.mount('/send/clients', {ids: 'L1'}); await h.settle(); h.click('[data-client-none]'); await h.settle(); return h.toast();",
+         "rate_limited", exact=S["rate_limited"]),
+    case("pmore_135_review_send_error", "pages-more.js:135", "too_many",
+         {"POST /api/send/preview": [200, {"text": "Chào chị Lan", "listings": [{"id": "L1", "title": "Căn 1PN"}], "templates": []}],
+          "POST /api/share": [400, {"error": "too_many"}]},
+         "h.mount('/send/review', {ids: 'L1', client: 'c1'}); await h.settle(); h.main(); await h.settle(); return h.toast();",
+         "too_many", exact=S["too_many"]),
     case("pmore_284_generate_post_error", "pages-more.js:284", "generation_failed",
          {"GET /api/post/L1": [200, {"text": "", "langs": []}], "POST /api/post/L1/generate": [400, {"error": "generation_failed"}]},
          "h.mount('/listings/L1/post'); await h.settle(); h.main(); await h.settle(); return h.text('[data-body] .msg');",

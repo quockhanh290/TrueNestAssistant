@@ -119,11 +119,6 @@ class TestShares(unittest.TestCase):
         # no client-side limit of 4: the server decides and says so
         self.assertNotRegex(more, r"(?i)tối đa 4 căn")
 
-    def test_listing_share_shows_tier_prompt(self):
-        listings = _src("pages-listings.js")
-        self.assertIn("UI.isTier(er)", listings)
-        self.assertIn("UI.tierPrompt(er)", listings)
-
     def test_client_detail_pending_viewing_uses_server_label(self):
         lists = _src("pages-lists.js")
         self.assertIn("pill: vwStatusPill(v)", lists)

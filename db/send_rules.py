@@ -1,10 +1,98 @@
 """One send-to-client policy shared by Telegram and the mini app."""
-from . import gate, clients, client_rules, matching, share, vntime
+from . import gate, clients, client_rules, matching, share, vntime, listings as listings_db
 from .send_message import public_base_url as _public_base_url, normalize_lang, REMINDER_LINE, build_client_message
+from .send_message import TEMPLATE_KEYS
 import config
 import photo_rules
+import re
 
 SEND_MAX_LISTINGS = 4
+DEAD_PAGE_NOTICE = "Liên kết cũ đã hết hạn, em đã tạo liên kết mới."
+INVALID_REVIEW_LINK = "Liên kết chia sẻ không thuộc phiên gửi hiện tại hoặc đã hết hạn."
+_SHARE_LINK_RE = re.compile(r"/s/([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])")
+
+
+def edited_share_link_refusal(text, broker_id, client_id, listing_ids,
+                              session_token, *, path=None):
+    """Reject literal share links that are not this review's live page."""
+    tokens = _SHARE_LINK_RE.findall(str(text or ""))
+    if not tokens:
+        return None
+    if not session_token or any(token != session_token for token in tokens):
+        return {"kind": "bad_share_link", "text_vi": INVALID_REVIEW_LINK}
+    if not share.session_token_usable(session_token, broker_id, client_id,
+                                      listing_ids, path=path):
+        return {"kind": "bad_share_link", "text_vi": INVALID_REVIEW_LINK}
+    return None
+
+
+def _send_listing_item(listing, *, matched=False, score=None, candidate=None):
+    parsed = listing.get("parsed") or {}
+    photos = listing.get("photos") or []
+    return {
+        "id": listing["id"],
+        "title": listing.get("title") or parsed.get("building_name") or "",
+        "price_vnd": parsed.get("price_vnd") or listing.get("price_vnd"),
+        "district": parsed.get("district") or listing.get("district"),
+        "bedrooms": parsed.get("bedrooms"),
+        "photo": (photos[0].get("url") if photos and isinstance(photos[0], dict)
+                  else (photos[0] if photos else None)),
+        "matched": bool(matched),
+        "score": score,
+        "match_score": score,
+        "pet_note": (candidate or {}).get("pet_note_text"),
+        "over_budget_note": (candidate or {}).get("over_budget_note"),
+        "warning_label": (candidate or {}).get("warning_label"),
+    }
+
+
+def send_listing_options(broker_id, client_id=None):
+    """Return the complete, owned, sendable inventory in shared bot/web order."""
+    if refusal := gate.feature_refusal(broker_id, "send2client"):
+        return {"ok": False, "refusal": refusal}
+    client = None
+    if client_id is not None:
+        client = gate.owned_client(broker_id, client_id)
+        if not client:
+            return {"ok": False, "refusal": {"kind": "not_found",
+                    "text_vi": "Khách hoặc tin không còn nữa."}}
+        if refusal := client_rules.client_closed_refusal(client):
+            return {"ok": False, "refusal": {k: v for k, v in refusal.items() if k != "ok"}}
+    rows = listings_db.list_broker_listings(broker_id, limit=1_000_000)
+    rows = [row for row in rows if matching.is_sendable(row)]
+    match_result = matching.client_matches(broker_id, client, include_stale=True,
+                                           limit=None) if client else {}
+    ranked = match_result.get("items", [])
+    ranked_ids = [item["listing"]["id"] for item in ranked]
+    by_id = {row["id"]: row for row in rows}
+    ordered = [by_id[lid] for lid in ranked_ids if lid in by_id]
+    ordered += [row for row in rows if row["id"] not in set(ranked_ids)]
+    candidates = {item["listing"]["id"]: item for item in ranked}
+    return {"ok": True, "max_listings": SEND_MAX_LISTINGS,
+            "items": [_send_listing_item(
+                row, matched=row["id"] in candidates,
+                score=(candidates.get(row["id"]) or {}).get("score"),
+                candidate=candidates.get(row["id"])) for row in ordered],
+            "suggested_ids": [str(x) for x in ranked_ids[:3]] if client else [],
+            "client": {"id": client["id"], "name": client.get("name") or ""} if client else None,
+            **({"reason": match_result["reason"]} if match_result.get("reason") else {})}
+
+
+def send_client_options(broker_id):
+    """Return own clients, with cancelled clients retained but unselectable."""
+    if refusal := gate.feature_refusal(broker_id, "send2client"):
+        return {"ok": False, "refusal": refusal}
+    rows = clients.list_clients(broker_id, limit=10000)
+    rows.sort(key=lambda c: (c.get("status") == "cancelled",
+                             -(c.get("last_contact_at") or c.get("updated_at") or 0)))
+    out = []
+    for client in rows:
+        closed = client_rules.client_closed_refusal(client)
+        out.append({"id": client["id"], "name": client.get("name") or "",
+                    "status": client.get("status"), "selectable": not bool(closed),
+                    "reason_vi": (closed or {}).get("text_vi") if closed else None,
+                    "last_contact_at": client.get("last_contact_at")})
+    return {"ok": True, "clients": out}
 
 
 def public_base_url():
@@ -17,28 +105,67 @@ def share_links(base, token, count):
 
 
 def prepare_send(broker_id, listing_ids, client_id=None, *, lang="vi", existing_token=None,
-                 pronoun="chi", path=None):
+                 pronoun="chi", path=None, template="greet", text=None):
     ids = list(dict.fromkeys(listing_ids or []))
     refusal = send_refusal(broker_id, ids, client_id)
     if refusal:
         return {"ok": False, "refusal": refusal,
                 "dropped_listing_ids": dropped_listing_ids(broker_id, ids, client_id)}
+    if template not in TEMPLATE_KEYS:
+        return {"ok": False, "refusal": {"kind": "bad_text", "text_vi": "Mẫu tin nhắn không hợp lệ."}}
+    if text is not None:
+        import re
+        if not str(text).strip() or len(str(text)) > 1000 or any(x not in ("link", "compare_link") for x in re.findall(r"\{([^{}]+)\}", str(text))):
+            return {"ok": False, "refusal": {"kind": "bad_text", "text_vi": "Nội dung tin nhắn không hợp lệ hoặc quá dài."}}
+        if refusal := edited_share_link_refusal(text, broker_id, client_id, ids,
+                                                existing_token, path=path):
+            return {"ok": False, "refusal": refusal}
     base = public_base_url()
     lang = normalize_lang(lang)
     client = clients.get_client(client_id, broker_id=broker_id) if client_id else None
     if client_id and not client:
         return {"ok": False, "refusal": {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}}
     token = None
+    notice = None
+    existing_was_dead = False
     if base:
+        existing_was_dead = bool(existing_token) and not share.session_token_usable(
+            existing_token, broker_id, client_id, ids, path=path)
         if existing_token and share.session_token_usable(existing_token, broker_id, client_id, ids, path=path):
             token = existing_token
             share.set_share_page_lang(token, lang, path=path)
         if not token:
             title = f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"
             token = share.create_share_page(broker_id, ids, title=title, client_id=client_id, lang=lang, path=path)
-    message = build_client_message(client, [gate.usable_listing(broker_id, lid, path=path) for lid in ids], pronoun, lang, base_url=base, token=token)
+        if existing_was_dead:
+            notice = DEAD_PAGE_NOTICE
+    if existing_token and not token:
+        notice = DEAD_PAGE_NOTICE
+    message = build_client_message(client, [gate.usable_listing(broker_id, lid, path=path) for lid in ids], pronoun, lang, base_url=base, token=token, template=template, text=text)
     return {"ok": True, "token": token, "base_url": base, "lang": lang, "message": message,
+            "notice": notice,
             "reminder": None if base else REMINDER_LINE, "title": (f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"), "listing_ids": ids}
+
+
+def preview_send(broker_id, listing_ids, client_id=None, *, lang="vi", template="greet", path=None):
+    """Build the exact review message without creating a page or recording a send."""
+    refusal = send_refusal(broker_id, listing_ids, client_id)
+    if refusal:
+        return {"ok": False, "refusal": refusal}
+    client = clients.get_client(client_id, broker_id=broker_id, path=path) if client_id else None
+    if client_id and not client:
+        return {"ok": False, "refusal": {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}}
+    rows = [gate.usable_listing(broker_id, lid, path=path) for lid in dict.fromkeys(listing_ids or [])]
+    from .send_message import fill_template, TEMPLATES
+    import utils
+    text = fill_template(template or "greet", lang, client, rows, utils.get_pronoun(broker_id),
+                         {"url": "{link}", "compare_url": "{compare_link}"})
+    return {"ok": True, "text": text, "template": template or "greet",
+            "templates": [{"key": key, "label": {"greet": "Mẫu chào", "short": "Mẫu ngắn", "viewing": "Mẫu nhắc xem nhà"}[key]}
+                          for key in TEMPLATE_KEYS], "listings": [
+                              {"id": row.get("id"), "title": (row.get("parsed") or {}).get("building_name") or row.get("id")}
+                              for row in rows], "max_chars": 1000,
+            "reminder": None if public_base_url() else REMINDER_LINE}
 
 
 def queue_missing_address_notice(broker_id, *, path=None):
@@ -92,13 +219,26 @@ def dropped_listing_ids(broker_id, listing_ids, client_id=None):
         return []
     if len(ids) > SEND_MAX_LISTINGS:
         return []
+    if client_id:
+        client = gate.owned_client(broker_id, client_id)
+        if client and client_rules.client_closed_refusal(client):
+            return []
+    direct = []
+    for lid in ids:
+        listing = gate.usable_listing(broker_id, lid)
+        if (not listing or not matching.is_sendable(listing) or
+                photo_rules.photo_count(listing) <= 0):
+            direct.append(lid)
+    if direct:
+        return direct
     refusal = send_refusal(broker_id, ids, client_id)
     if not refusal or refusal.get("kind") not in {"not_found", "no_photo"}:
         return []
     dropped = []
     for lid in ids:
         listing = gate.usable_listing(broker_id, lid)
-        if not listing or not matching.is_sendable(listing):
+        if (not listing or not matching.is_sendable(listing)
+                or photo_rules.photo_count(listing) <= 0):
             dropped.append(lid)
     return dropped
 

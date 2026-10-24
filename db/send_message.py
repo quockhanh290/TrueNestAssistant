@@ -1,5 +1,6 @@
 """Pure client-message and share-link rules shared by bot and web."""
 from urllib.parse import urlparse
+import re
 
 LANGS = ("vi", "en", "ko", "zh", "ru")
 VI_MAIN_LABEL = "🔗 Xem ảnh và chi tiết:"
@@ -20,6 +21,123 @@ FURN_MAP = {
     "zh": {"full": "全配", "basic": "简配", "empty": "空房"},
     "ru": {"full": "с мебелью", "basic": "частично", "empty": "без мебели"},
 }
+
+TEMPLATE_KEYS = ("greet", "short", "viewing")
+TEMPLATES = {
+    "greet": {"vi": "Chào {client}! Em có {count} căn hợp với nhu cầu của {pronoun} đây ạ:\n\n{listings}\n{link}\n{compare_link}\n{pronoun} ưng căn nào để em sắp xếp đi xem ạ? 😊",
+              "en": "Hi {client}! I found {count} {property_word} matching your needs:\n\n{listings}\n{link}\n{compare_link}\nWhich one would you like to view? 😊",
+              "ko": "안녕하세요 {client}님! 요청하신 조건에 맞는 매물 {count}개를 찾았습니다:\n\n{listings}\n{link}\n{compare_link}\n어떤 매물을 보시겠어요? 😊",
+              "zh": "您好{client}！我找到了{count}套符合您需求的房源：\n\n{listings}\n{link}\n{compare_link}\n您想看哪一套呢？😊",
+              "ru": "Здравствуйте, {client}! Нашёл {count} варианта по вашему запросу:\n\n{listings}\n{link}\n{compare_link}\nКакой вариант хотите посмотреть? 😊"},
+    "short": {"vi": "Chào {client}, em gửi {pronoun} {count} căn nhé:\n{listings}\n{link}\n{pronoun} xem rồi nhắn em nha!",
+              "en": "Hi {client}, I am sending {pronoun} {count} {property_word}:\n{listings}\n{link}\n{pronoun}, message me after you view them!",
+              "ko": "{client}님, {pronoun}께 매물 {count}개를 보내요:\n{listings}\n{link}\n{pronoun}, 보신 뒤 연락 주세요!",
+              "zh": "{client}，我给{pronoun}发{count}套房源：\n{listings}\n{link}\n{pronoun}，看完请联系我！",
+              "ru": "{client}, отправляю {pronoun} {count} варианта:\n{listings}\n{link}\n{pronoun}, напишите после просмотра!"},
+    "viewing": {"vi": "Chào {client}! Em gửi lại {pronoun} {count} căn mình đã trao đổi:\n\n{listings}\n{link}\n{compare_link}\n{pronoun} muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
+                 "en": "Hi {client}! Here are the {count} {property_word} we discussed:\n\n{listings}\n{link}\n{compare_link}\n{pronoun}, tell me which one and when you would like to view it. 📅",
+                 "ko": "{client}님, 이야기한 매물 {count}개를 다시 보내요:\n\n{listings}\n{link}\n{compare_link}\n{pronoun}, 언제 어떤 집을 볼지 알려주세요. 📅",
+                 "zh": "{client}，这是我们讨论过的{count}套房源：\n\n{listings}\n{link}\n{compare_link}\n{pronoun}想看哪套、什么时候看请告诉我。📅",
+                 "ru": "{client}, вот {count} объекта, которые мы обсуждали:\n\n{listings}\n{link}\n{compare_link}\n{pronoun}, сообщите, что и когда посмотреть. 📅"},
+}
+
+# A nameless recipient needs a complete sentence, not a template with an
+# empty name slot.  Keep these variants beside the named template table so
+# both the bot and web use the same public wording.
+NO_NAME_TEMPLATES = {
+    "greet": {
+        "en": "Hi! I found {count} {property_word} matching your needs:\n\n{listings}\n{link}\n{compare_link}\nWhich one would you like to view? 😊",
+        "ko": "안녕하세요! 요청하신 조건에 맞는 매물 {count}개를 찾았습니다:\n\n{listings}\n{link}\n{compare_link}\n어떤 매물을 보시겠어요? 😊",
+        "zh": "您好！我找到了{count}套符合您需求的房源：\n\n{listings}\n{link}\n{compare_link}\n您想看哪一套呢？😊",
+        "ru": "Здравствуйте! Нашёл {count} варианта по вашему запросу:\n\n{listings}\n{link}\n{compare_link}\nКакой вариант хотите посмотреть? 😊",
+    },
+    "short": {
+        "vi": "Chào bạn! Em gửi bạn {count} căn nhé:\n{listings}\n{link}\nBạn xem rồi nhắn em nha!",
+        "en": "Hi! I am sending you {count} {property_word}:\n{listings}\n{link}\nMessage me after you view them!",
+        "ko": "안녕하세요! 요청하신 매물 {count}개를 보내요:\n{listings}\n{link}\n보신 뒤 연락 주세요!",
+        "zh": "您好！给您发{count}套房源：\n{listings}\n{link}\n看完请联系我！",
+        "ru": "Здравствуйте! Отправляю вам {count} варианта:\n{listings}\n{link}\nНапишите после просмотра!",
+    },
+    "viewing": {
+        "vi": "Chào bạn! Em gửi lại bạn {count} căn mình đã trao đổi:\n\n{listings}\n{link}\n{compare_link}\nBạn muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
+        "en": "Hi! Here are the {count} {property_word} we discussed:\n\n{listings}\n{link}\n{compare_link}\nTell me which one and when you would like to view it. 📅",
+        "ko": "안녕하세요! 이야기한 매물 {count}개를 다시 보내요:\n\n{listings}\n{link}\n{compare_link}\n언제 어떤 집을 볼지 알려주세요. 📅",
+        "zh": "您好！这是我们讨论过的{count}套房源：\n\n{listings}\n{link}\n{compare_link}\n想看哪套、什么时候看请告诉我。📅",
+        "ru": "Здравствуйте! Вот {count} объекта, которые мы обсуждали:\n\n{listings}\n{link}\n{compare_link}\nСообщите, что и когда посмотреть. 📅",
+    },
+}
+for _key in TEMPLATE_KEYS:
+    for _lang in LANGS:
+        TEMPLATES[_key].setdefault(_lang, TEMPLATES[_key]["vi"])
+
+_TEMPLATE_SLOT_RE = re.compile(r"\{([^{}]+)\}")
+_TEMPLATE_SLOTS = frozenset(("client", "listings", "link", "compare_link", "count", "pronoun", "property_word"))
+
+
+def client_pronoun(pn):
+    """How a client message addresses the tenant (REQSPECS-CLEAN, owner 23/10):
+    anh or chị when the broker chose it, otherwise anh/chị."""
+    return pn if pn in {"anh", "chị"} else "anh/chị"
+
+
+def fill_template(key, lang, client, listings, pronoun, links=None):
+    """Fill one approved template in one pass; unknown slots are refused."""
+    if key not in TEMPLATE_KEYS:
+        raise ValueError("unknown template")
+    normalized_lang = normalize_lang(lang)
+    raw = TEMPLATES[key].get(normalized_lang, TEMPLATES[key]["vi"])
+    name = (client or {}).get("name") or ""
+    if not name:
+        raw = NO_NAME_TEMPLATES.get(key, {}).get(normalized_lang, raw)
+    if normalized_lang == "ru":
+        raw = raw.replace("варианта", _ru_variant(len(listings)))
+    unknown = [m.group(0) for m in _TEMPLATE_SLOT_RE.finditer(raw)
+               if m.group(1) not in _TEMPLATE_SLOTS]
+    if unknown:
+        raise ValueError("unknown placeholders: " + ", ".join(unknown))
+    links = links or {}
+    brief = "\n".join(f"{i}. {_listing_brief(item, normalize_lang(lang))}"
+                       for i, item in enumerate(listings, 1))
+    if key == "short":
+        brief = "\n".join(line for line in brief.splitlines()
+                            if re.match(r"^\d+\. ", line))
+        brief = re.sub(r"^(\d+\. )🏠 ", r"\1", brief, flags=re.M)
+    url = links.get("url", "")
+    compare_url = links.get("compare_url", "")
+    labels = {
+        "vi": ("🔗 Ảnh và chi tiết: ", "🔗 Xem ảnh và chi tiết: ", "📊 So sánh {count} căn: "),
+        "en": ("🔗 Photos and details: ", "🔗 View photos and details: ", "📊 Compare {count} properties: "),
+        "ko": ("🔗 사진 및 상세 보기: ", "🔗 사진 및 상세 보기: ", "📊 {count}개 매물 비교: "),
+        "zh": ("🔗 查看照片和详情：", "🔗 查看照片和详情：", "📊 比较{count}套房源："),
+        "ru": ("🔗 Смотреть фото и детали: ", "🔗 Смотреть фото и детали: ", "📊 Сравнить варианты ({count}): "),
+    }
+    link_label = labels.get(lang, labels["vi"])[0 if key == "short" else 1]
+    compare_label = labels.get(lang, labels["vi"])[2]
+    if normalize_lang(lang) == "en" and len(listings) == 1:
+        compare_label = compare_label.replace("properties", "property")
+    values = {"client": (name or ("anh/chị" if normalize_lang(lang) == "vi" else "")),
+              "listings": brief, "link": (link_label + url) if url else "",
+              "compare_link": (compare_label.format(count=len(listings)) + compare_url) if compare_url else "",
+              "count": len(listings),
+              "property_word": "property" if len(listings) == 1 else "properties",
+              "pronoun": (client_pronoun(pronoun) if normalize_lang(lang) == "vi" else (name or ""))}
+    matches = list(_TEMPLATE_SLOT_RE.finditer(raw))
+    pronoun_slots = [m for m in matches if m.group(1) == "pronoun"]
+    last_pronoun = pronoun_slots[-1].span() if pronoun_slots else None
+    def render(m):
+        value = values[m.group(1)]
+        if m.span() == last_pronoun:
+            value = str(value)[:1].upper() + str(value)[1:]
+        return str(value)
+    rendered = _TEMPLATE_SLOT_RE.sub(render, raw).replace("\n\n\n", "\n\n")
+    if name:
+        # SENDLINK's named-message layout, including indented listing details,
+        # is an established public contract.
+        return rendered.strip()
+    rendered = re.sub(r"(?m)^[ \t]+", "", rendered)
+    rendered = re.sub(r"[ \t]{2,}", " ", rendered)
+    rendered = re.sub(r"\s+([,.!?])", r"\1", rendered)
+    return rendered.strip()
 
 
 def normalize_lang(lang):
@@ -131,39 +249,22 @@ def _ru_variant(n):
     return "вариантов"
 
 
-def build_client_message(c, listings, pn, lang="vi", *, base_url=None, token=None):
+def build_client_message(c, listings, pn, lang="vi", *, base_url=None, token=None,
+                         template="greet", text=None):
     """Build the f01dfb2 client message and append share lines when available."""
     lang = normalize_lang(lang)
-    c = c or {}
-    n = len(listings)
-    if lang == "vi":
-        cname = c.get("name") or "anh/chị"
-        tenant_pronoun = pn if pn in {"anh", "chị"} else "anh/chị"
-        lines = [f"Chào {cname}! Em có {n} căn hợp với nhu cầu của {tenant_pronoun} đây ạ:\n"]
-        for i, l in enumerate(listings, 1):
-            lines.append(f"{i}. {_listing_brief(l, lang)}\n")
-        closing = "Anh/chị ưng căn nào để em sắp xếp đi xem ạ? 😊"
-        lines.append(closing)
-    else:
-        cname = c.get("name") or ""
-        briefs = "\n".join(f"{i}. {_listing_brief(l, lang)}\n" for i, l in enumerate(listings, 1))
-        if lang == "en":
-            head = (f"Hi {cname}! I found {n} {'property' if n == 1 else 'properties'} matching your needs:\n" if cname else f"Hi! I found {n} {'property' if n == 1 else 'properties'} matching your needs:\n")
-            closing = "Which one would you like to view? 😊"
-        elif lang == "ko":
-            head = (f"안녕하세요 {cname}님! 요청하신 조건에 맞는 매물 {n}개를 찾았습니다:\n" if cname else f"안녕하세요! 요청하신 조건에 맞는 매물 {n}개를 찾았습니다:\n")
-            closing = "어떤 매물을 보시겠어요? 😊"
-        elif lang == "zh":
-            head = (f"您好{cname}！我找到了{n}套符合您需求的房源：\n" if cname else f"您好！我找到了{n}套符合您需求的房源：\n")
-            closing = "您想看哪一套呢？😊"
-        else:
-            head = (f"Здравствуйте, {cname}! Нашёл {n} {_ru_variant(n)} по вашему запросу:\n" if cname else f"Здравствуйте! Нашёл {n} {_ru_variant(n)} по вашему запросу:\n")
-            closing = "Какой вариант хотите посмотреть? 😊"
-        lines = [head, briefs, closing]
-    if base_url and token:
-        links = share_links(base_url, token, n)
-        labels = {"vi": (VI_MAIN_LABEL, VI_COMPARE_LABEL), "en": ("🔗 View photos and details:", "📊 Compare {n} properties:"), "ko": ("🔗 사진 및 상세 보기:", "📊 {n}개 매물 비교:"), "zh": ("🔗 查看照片和详情：", "📊 比较{n}套房源："), "ru": ("🔗 Смотреть фото и детали:", "📊 Сравнить варианты ({n}):")}[lang]
-        lines.insert(-1, f"{labels[0]} {links['main']}")
-        if n >= 2:
-            lines.insert(-1, f"{labels[1].format(n=n)} {links['compare_url']}")
-    return "\n".join(lines)
+    if text is not None:
+        links = share_links(base_url, token, len(listings))
+        edited = str(text).replace("{link}", links.get("main", "")).replace(
+            "{compare_link}", links.get("compare_url", ""))
+        if links.get("main") and "http" not in edited:
+            edited = edited.rstrip() + "\n🔗 Photos and details: " + links["main"]
+        return edited
+    if template in TEMPLATE_KEYS:
+        raw_links = share_links(base_url, token, len(listings)) if base_url and token else {}
+        links = {"url": raw_links.get("main", ""),
+                 "compare_url": raw_links.get("compare_url", "")}
+        return fill_template(template, lang, c, listings, pn, links)
+    return fill_template("greet", lang, c, listings, pn,
+                         {"url": share_links(base_url, token, len(listings)).get("main", "") if base_url and token else "",
+                          "compare_url": share_links(base_url, token, len(listings)).get("compare_url", "") if base_url and token else ""})

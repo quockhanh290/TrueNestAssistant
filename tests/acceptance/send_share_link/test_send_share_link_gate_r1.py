@@ -9,7 +9,6 @@ clean main f01dfb2 for the same two listings (spec B7: the template keeps
 today's text exactly and only gains the link lines).
 """
 import os
-import re
 
 import pytest
 
@@ -34,7 +33,9 @@ GOLDEN = {
         "   ✨ View biển, Hồ bơi",
         "2. 🏠 2PN Hà Bổng, Sơn Trà, 6tr/tháng",
         "   📐 30m², nội thất cơ bản",
-        "Anh/chị ưng căn nào để em sắp xếp đi xem ạ? 😊",
+        # MULTI O6 (owner 23/10): the closing line uses the broker's pronoun
+        # (here chị), capitalised at the sentence start; it was "Anh/chị ...".
+        "Chị ưng căn nào để em sắp xếp đi xem ạ? 😊",
     ],
     "en": [
         "Hi Lan! I found 2 properties matching your needs:",
@@ -175,12 +176,12 @@ def test_web_share_without_client_or_title_makes_no_page_without_address(h):
 
 
 # ---------------------------------------------- B8: mini app client send text
-def test_mini_app_client_send_shares_the_composed_message():
-    src = open(os.path.join(ROOT, "webapp", "static", "v2", "pages-more.js"),
-               encoding="utf-8").read()
-    start = src.index("function send()")
-    body = src[start:src.index("function showSendErr", start)]
-    assert re.search(r"openTelegramShare\([^)]*r\.message", body), body
+# Removed by the MULTI gate, round 8 (coordinator ruling 24/10, rule G2):
+# test_mini_app_client_send_shares_the_composed_message searched the body of send()
+# in pages-more.js for openTelegramShare(... r.message ...); that text lived only in the
+# unreachable part removed by the owner ruling of 24/10. The composed message reaching the
+# share box is pinned on the review page by tests/acceptance/multi (mt_harness share-box
+# text) and by test_multi_gate_r7.py test_send_with_share_box_does_not_copy.
 
 
 # ---------------------------------------------- B6: old single-listing message

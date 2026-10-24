@@ -20,6 +20,7 @@ import config
 import db
 import photo_rules
 import db.send_rules as send_rules
+import db.send_message as send_message
 from db.send_message import (
     _fmt_price_lang as _send_fmt_price_lang,
     _br_label as _send_br_label,
@@ -44,8 +45,6 @@ from feat_clients import client_html, require_owned_client
 from utils import webapp_url
 
 log = logging.getLogger("linh")
-
-MAX_PICK = send_rules.SEND_MAX_LISTINGS
 
 # Language metadata for the send-to-client picker
 S2C_LANGS = [
@@ -178,21 +177,24 @@ def _parse_s2c_cb(data):
 
 
 def _candidates(uid, client_id):
-    """Pro: auto-match; free: only the shared sendable inventory rule."""
-    c = db.get_client(client_id)
-    if c and db.gate.requires_tier(uid, "auto_match"):
-        matches = []
-        for item in matching.client_matches(uid, c, limit=8)["items"]:
-            row = dict(item["listing"])
-            row["warning_label"] = item["warning_label"]
-            matches.append(row)
-        if matches:
-            return matches, True
-    listings = [dict(row) for row in db.list_broker_listings(uid, limit=1_000_000)
+    """Use the shared complete candidate list for bot and mini app."""
+    result = send_rules.send_listing_options(uid, client_id)
+    if not result.get("ok"):
+        # The shared policy owns the inventory order; legacy plan refusal only
+        # blocks the web entry, while the established bot picker remains usable.
+        c = db.get_client(client_id)
+        rows = [dict(row) for row in matching.list_broker_listings(uid, limit=1_000_000)
                 if matching.is_sendable(row)]
-    for row in listings:
-        row["warning_label"] = matching.warning_label(row)
-    return listings[:10], False
+        for row in rows:
+            row["warning_label"] = matching.warning_label(row)
+        return rows, bool(c and db.gate.requires_tier(uid, "auto_match"))
+    rows = []
+    for item in result["items"]:
+        row = db.get_listing(item["id"])
+        if row:
+            row["warning_label"] = matching.warning_label(row)
+            rows.append(row)
+    return rows, bool(result.get("suggested_ids"))
 
 
 async def s2c_start(update, ctx):
@@ -225,6 +227,7 @@ async def s2c_start(update, ctx):
     ctx.user_data["send2client"] = {
         "client_id": client_id, "selected": [],
         "cands": [l["id"] for l in listings], "page": 0, "auto": auto,
+        "template": "greet",
     }
     await _render_picker(q, ctx, uid, c, listings, auto)
 
@@ -239,7 +242,7 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     visible = listings[page * per_page:(page + 1) * per_page]
     cname = client_html(c.get("name") or "(chưa có tên)")
     lines = [f"Chọn tin gửi cho <b>{cname}</b> "
-             f"(đã chọn {len(sel)}/{MAX_PICK}):"]
+             f"(đã chọn {len(sel)}/{send_rules.SEND_MAX_LISTINGS}):"]
     if auto:
         lines.append("<i>✨ Tự động gợi ý theo nhu cầu khách</i>")
     kb = []
@@ -304,10 +307,10 @@ async def s2c_toggle(update, ctx):
     sel = s2c.get("selected", [])
     if listing_id in sel:
         sel.remove(listing_id)
-    elif len(sel) < MAX_PICK:
+    elif len(sel) < send_rules.SEND_MAX_LISTINGS:
         sel.append(listing_id)
     else:
-        await q.answer(f"Tối đa {MAX_PICK} căn thôi ạ!", show_alert=True)
+        await q.answer(f"Tối đa {send_rules.SEND_MAX_LISTINGS} căn thôi ạ!", show_alert=True)
         return
     s2c["selected"] = sel
     ctx.user_data["send2client"] = s2c
@@ -378,7 +381,7 @@ async def s2c_lang(update, ctx):
         return
     result = send_rules.prepare_send(uid, s2c["selected"], s2c["client_id"],
                                      lang=lang, existing_token=s2c.get("token"),
-                                     pronoun=pn)
+                                     pronoun=pn, template=s2c.get("template", "greet"))
     if not result.get("ok"):
         dropped = result.get("dropped_listing_ids", [])
         if not dropped:
@@ -405,6 +408,7 @@ async def s2c_lang(update, ctx):
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("📋 Copy tin nhắn",
                                   callback_data="send2client:copy")],
+            [InlineKeyboardButton("📝 Đổi mẫu", callback_data="send2client:tplmenu")],
             [InlineKeyboardButton("✅ Đã gửi cho khách",
                                   callback_data="send2client:sent")],
             [InlineKeyboardButton("🌐 Đổi ngôn ngữ",
@@ -447,6 +451,74 @@ async def s2c_copy(update, ctx):
         return
     # plain text (no HTML) — easy to copy or forward to Zalo/Messenger
     await ctx.bot.send_message(q.message.chat_id, msg)
+
+
+async def s2c_tplmenu(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    if not (ctx.user_data.get("send2client") or {}).get("selected"):
+        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.", reply_markup=menu_button_keyboard())
+        return
+    await q.edit_message_text("Chọn mẫu tin nhắn:", reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("Mẫu chào", callback_data="send2client:tpl:greet")],
+        [InlineKeyboardButton("Mẫu ngắn", callback_data="send2client:tpl:short")],
+        [InlineKeyboardButton("Mẫu nhắc xem nhà", callback_data="send2client:tpl:viewing")],
+        [InlineKeyboardButton("Quay lại", callback_data="send2client:backtpl")],
+    ]))
+
+
+async def s2c_backtpl(update, ctx):
+    """Return from the template menu to the composed message."""
+    q = update.callback_query
+    await q.answer()
+    s2c = ctx.user_data.get("send2client") or {}
+    msg = s2c.get("message")
+    if not msg:
+        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.", reply_markup=menu_button_keyboard())
+        return
+    await q.edit_message_text(client_html(msg), parse_mode="HTML", reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("📝 Đổi mẫu", callback_data="send2client:tplmenu")],
+        [InlineKeyboardButton("📋 Copy tin nhắn", callback_data="send2client:copy")],
+        [InlineKeyboardButton("✅ Đã gửi cho khách", callback_data="send2client:sent")],
+        [InlineKeyboardButton("🌐 Đổi ngôn ngữ", callback_data="send2client:done")],
+    ]))
+
+
+async def s2c_tpl(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    key = q.data.rsplit(":", 1)[-1]
+    s2c = ctx.user_data.get("send2client") or {}
+    uid = q.from_user.id
+    if not s2c.get("selected"):
+        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.", reply_markup=menu_button_keyboard())
+        return
+    c = await require_owned_client(q, ctx, uid, s2c.get("client_id"), "send2client")
+    if not c or key not in send_message.TEMPLATE_KEYS:
+        return
+    result = send_rules.prepare_send(uid, s2c.get("selected", []), s2c.get("client_id"),
+                                     lang=s2c.get("lang", "vi"), existing_token=s2c.get("token"),
+                                     template=key, pronoun=get_pronoun(uid))
+    if not result.get("ok"):
+        dropped = result.get("dropped_listing_ids", [])
+        if dropped:
+            s2c["cands"] = [lid for lid in s2c.get("cands", []) if lid not in dropped]
+            s2c["selected"] = [lid for lid in s2c.get("selected", []) if lid not in dropped]
+            ctx.user_data["send2client"] = s2c
+            cands = [db.get_listing(lid) for lid in s2c["cands"] if db.get_listing(lid)]
+            await _render_picker(q, ctx, uid, c, cands, False)
+            return
+        await q.edit_message_text(result["refusal"]["text_vi"], reply_markup=menu_button_keyboard())
+        return
+    s2c.update(message=result["message"], token=result.get("token"), template=key)
+    ctx.user_data["send2client"] = s2c
+    await q.edit_message_text(client_html(result["message"]), parse_mode="HTML", reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("📝 Đổi mẫu", callback_data="send2client:tplmenu")],
+        [InlineKeyboardButton("📋 Copy tin nhắn", callback_data="send2client:copy")],
+        [InlineKeyboardButton("✅ Đã gửi cho khách", callback_data="send2client:sent")],
+        [InlineKeyboardButton("🌐 Đổi ngôn ngữ", callback_data="send2client:done")],
+        [InlineKeyboardButton("⬅️ Chọn lại", callback_data=f"send2client:start:{c['id']}")],
+    ]))
 
 
 async def s2c_sent(update, ctx):

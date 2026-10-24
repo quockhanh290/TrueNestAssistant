@@ -10,6 +10,12 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
+  if (typeof document !== 'undefined') document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-client-none]');
+    if (!b) return;
+    if (b.getAttribute('data-send-busy') === '1') { e.stopImmediatePropagation(); return; }
+    b.setAttribute('data-send-busy', '1');
+  }, true);
 
   function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s).replace(/^—\s*/, ''); }
   function bedLabel(n) {
@@ -94,8 +100,46 @@
   /* =====================================================================
    * Căn hợp với khách
    * ===================================================================== */
+  App.route('/send/clients', 'Chọn khách', function (ctx) {
+    var ids = String((ctx.query || {}).ids || '').split(',').filter(Boolean);
+    if (!ids.length) { App.go('/listings'); return { buttons: function () { return {}; } }; }
+    ctx.el.innerHTML = UI.tnPage('Chọn khách', '<div data-send-body></div>');
+    var box = ctx.el.querySelector('[data-send-body]');
+    UI.load(box, function () { return API.sendClients(); }, function (d) {
+      return '<button type="button" class="tn-row" data-client-none><b>Gửi không chọn khách</b></button>' +
+        (d.clients || []).map(function (c) { return '<button type="button" class="tn-row" data-client="' + esc(c.id) + '" aria-disabled="' + (!c.selectable) + '"><b>' + esc(c.name || 'Khách') + '</b><span>' + esc(c.reason_vi || '') + '</span></button>'; }).join('');
+    }, { what: 'khách', skeleton: UI.skWrap(UI.skRows(4)) });
+    ctx.el.addEventListener('click', function (e) { var row = e.target.closest('[data-client]'); if (row) { if (row.getAttribute('aria-disabled') === 'true') return; App.go('/send/review', { ids: ids.join(','), client: row.getAttribute('data-client') }); return; } if (e.target.closest('[data-client-none]')) API.createShare({ listing_ids: ids, lang: 'vi', template: 'greet' }).then(function (r) { var text = r.message || ''; if (!PF.openTelegramShare('', text)) { PF.copyText(text); UI.toast('Đã sao chép tin nhắn'); } }, function (er) { if (UI.isTier(er)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(er); body.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; } UI.toast(UI.errorText(er)); }); });
+    return { buttons: function () { return {}; } };
+  });
+
+  App.route('/send/review', 'Xem lại', function (ctx) {
+    var ids = String((ctx.query || {}).ids || '').split(',').filter(Boolean), cid = (ctx.query || {}).client || '', lang = 'vi', template = 'greet', busy = false, token = null, message = '';
+    if (!ids.length || !cid) { App.go('/listings'); return { buttons: function () { return {}; } }; }
+    ctx.el.innerHTML = UI.tnPage('Xem lại', '<div data-review-body role="status" aria-label="Đang tải">Đang tải</div>'); var body = ctx.el.querySelector('[data-review-body]');
+    var edited = false, key = API.newKey();
+    function paint(d) {
+      message = d.text || '';
+      var names = {}; (d.listings || []).forEach(function (row) { names[String(row.id)] = row.title || row.id; });
+      body.innerHTML = '<div class="tn-review-list">' + ids.map(function (id) { return '<div data-review="' + esc(id) + '"><span>' + esc(names[String(id)] || id) + '</span>' + (ids.length > 1 ? '<button type="button" data-remove="' + esc(id) + '">Bỏ</button>' : '') + '</div>'; }).join('') + '</div>' +
+        '<div>' + (d.templates || []).map(function (x) { return '<button type="button" data-template="' + esc(x.key) + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' +
+        '<div>' + ['vi','en','ko','zh','ru'].map(function (x) { return '<button type="button" data-lang="' + x + '">' + x + '</button>'; }).join('') + '</div>' +
+        '<textarea data-message rows="6" maxlength="1000">' + esc(message) + '</textarea><span data-counter>' + message.length + '/1000</span>' +
+        '<button type="button" data-copy>Sao chép nội dung</button>' + (d.reminder ? '<div role="note">' + esc(d.reminder) + '</div>' : '') + '<div class="tn-review-preview" data-preview>' + esc(message) + '</div><div data-result role="status"></div>';
+      var ta = body.querySelector('[data-message]');
+      ta.addEventListener('input', function () { edited = true; message = ta.value; body.querySelector('[data-counter]').textContent = message.length + '/1000'; body.querySelector('[data-preview]').textContent = message; });
+      App.refreshChrome();
+    }
+    function load() { return API.sendPreview({ listing_ids: ids, client_id: cid, lang: lang, template: template }).then(paint); }
+    function change(fn) { if (edited && !PF.confirm('Bỏ nội dung đã sửa?', function (ok) { if (ok) { edited = false; fn(); } })) return; edited = false; fn(); }
+    function submit(copy) { if (busy) return; busy = true; var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value; var p = { listing_ids: ids, client_id: cid, lang: lang, template: template, text: message }; if (token) p.session_token = token; API.createShare(p, key).then(function (r) { busy = false; token = r.token || token; key = API.newKey(); message = r.message || message; if (copy) PF.copyText(message); else if (!PF.openTelegramShare('', message)) { PF.copyText(message); UI.toast('Đã sao chép tin nhắn'); } if (r.notice) UI.toast(r.notice); var result = body.querySelector('[data-result]'); if (result) result.textContent = 'Đã gửi ' + ids.length + ' căn cho ' + (r.client_name || 'khách'); PF.haptic.success(); App.refreshChrome(); }, function (e) { busy = false; var dropped = e && e.data && e.data.listing_ids; if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (id) { return dropped.indexOf(id) < 0; }); if (ids.length) load(); else App.go('/listings'); } if (UI.isTier(e)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(e); body.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; } UI.toast(UI.errorText(e)); App.refreshChrome(); }); }
+    body.addEventListener('click', function (e) { var rem = e.target.closest('[data-remove]'); if (rem && ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); load(); } else if (e.target.closest('[data-lang]')) { var l = e.target.closest('[data-lang]').getAttribute('data-lang'); change(function () { lang = l; load(); }); } else if (e.target.closest('[data-template]')) { var t = e.target.closest('[data-template]').getAttribute('data-template'); change(function () { template = t; load(); }); } else if (e.target.closest('[data-copy]')) submit(true); });
+    UI.load(body, load, function (d) { paint(d); return body.innerHTML; }, { what: 'tin nhắn', skeleton: UI.skWrap(UI.skCard(80)) });
+    return { buttons: function () { return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } } }; } };
+  });
+
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
-    var id = ctx.params.id, sel = {}, items = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, sendKey = API.newKey();
+    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, sendKey = API.newKey();
     ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
@@ -115,35 +159,14 @@
       if (sending) return;
       var ids = Object.keys(sel).filter(function (k) { return sel[k]; });
       if (!ids.length) return;
-      sending = true; showSendErr(null);
-      App.refreshChrome();
-      var title = 'Căn cho ' + (clientName || 'khách');
-      API.createShare({ listing_ids: ids, title: title, client_id: id }, sendKey).then(function (r) {
-        sending = false; sendKey = API.newKey();
-        App.refreshChrome();
-        PF.haptic.success();
-        var text = r.message || title;
-        if (r.reminder) UI.toast(r.reminder);
-        if (r.url) {
-          if (!PF.openTelegramShare(r.url, r.message || title)) copyText(r.url, 'Đã sao chép liên kết trang chia sẻ');
-        } else {
-          copyText(text, 'Đã sao chép tin nhắn');
-        }
-      }, function (e) {
-        sending = false;
-        App.refreshChrome();
-        PF.haptic.error();
-        showSendErr(e);
-      });
+      App.go('/send/review', { ids: ids.join(','), client: id });
+      return;
     }
     /* Lời từ chối gửi là của máy chủ (db/send_rules: quá số căn cho một lần gửi, khách đã huỷ, tin không gửi được; tier_required): hiện nguyên văn, không tự đặt luật. */
     function showSendErr(e) {
       var box = ctx.el.querySelector('[data-senderr]'); if (!box) return;
       if (!e) { box.innerHTML = ''; return; }
       if (UI.isTier(e)) { box.innerHTML = '<div class="tn-card" role="alert" style="margin-bottom:10px">' + UI.tierPrompt(e) + '</div>'; return; }
-      var text = UI.errorText(e);
-      box.innerHTML = '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>Chưa gửi được</b>' + esc(text) + '</div></div>';
-      try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
     }
 
     function render(d) {
@@ -160,21 +183,25 @@
         '<div class="tn-id__stats"><div><b class="tn-num">' + (total !== null ? total : items.length) + '</b><span>căn khớp</span></div>' +
         '<div><b class="tn-num" data-selcount>0</b><span>đã chọn</span></div><div><b class="tn-num">' + (top ? Math.round(top) : '—') + '</b><span>khớp cao nhất</span></div></div></div>';
       if (!items.length) {
-        if (!d.reason) h += UI.emptyState('building', 'Chưa có căn khớp', 'Thử nới ngân sách hoặc khu vực của khách. Sửa nhu cầu hiện làm qua bot.');
+        if (!d.reason) h += UI.emptyState('building', 'Chưa có căn nào còn trống để gửi', 'Thử nới ngân sách hoặc khu vực của khách. Sửa nhu cầu hiện làm qua bot.');
       } else {
         var count = total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' :
           (total === null && items.length === limit ? items.length + '+ căn phù hợp' : items.length + ' căn phù hợp');
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
+        if (!closed && (d.suggested_ids || []).length) h += '<button type="button" class="tn-btn tn-btn--soft" data-best>Chọn 3 căn hợp nhất</button>';
         h += UI.countLine('<b>' + esc(count) + '</b>', closed ? '' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-all>Chọn tất cả</button>');
-        h += '<div class="tn-list" data-cards>' + items.map(function (l) {
-          /* warning_label: câu cảnh báo của máy chủ cho căn "uncertain", in nguyên văn */
+        function cardNotes(l) {
           var notes = [l.pet_note, l.over_budget_note].filter(Boolean);
-          var extra = (l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '') +
-            notes.map(function (note) {
-              var shown = esc(note);
-              return '<span class="tn-pk__warn">' + shown + '</span>';
-            }).join('');
-          return pickCard(l, closed ? null : sel, extra);
+          return (l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '') +
+            notes.map(function (note) { return '<span class="tn-pk__warn">' + esc(note) + '</span>'; }).join('');
+        }
+        h += '<h2>Hợp với khách</h2><div class="tn-list" data-cards>' + items.filter(function (l) { return l.matched; }).map(function (l) {
+          /* warning_label: câu cảnh báo của máy chủ cho căn "uncertain", in nguyên văn */
+          var card = pickCard(l, closed ? null : sel, cardNotes(l));
+          return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
+        }).join('') + '</div><h2>Tất cả căn còn trống</h2><div class="tn-list" data-cards>' + items.filter(function (l) { return !l.matched; }).map(function (l) {
+          var card = pickCard(l, closed ? null : sel, cardNotes(l));
+          return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
         }).join('') + '</div>';
       }
       /* Số căn bị ẩn do máy chủ đếm (db.matching): bản nháp / chờ bổ sung, quá 60 ngày chưa xác nhận, giá thấp hơn hẳn ngân sách tối thiểu. */
@@ -190,6 +217,9 @@
       return h;
     }
     body.addEventListener('click', function (e) {
+      if (e.target.closest('[data-best]')) {
+        PF.haptic.tap(); suggestedIds.forEach(function (k) { sel[k] = true; }); paintSel(); return;
+      }
       var p = e.target.closest('[data-pick]');
       if (p) { var k = p.getAttribute('data-pick'); PF.haptic.select(); sel[k] = !sel[k]; paintSel(); return; }
       if (e.target.closest('[data-all]')) {
@@ -203,8 +233,13 @@
     });
     /* Khách đã huỷ: máy chủ trả closed ở chi tiết khách (không ở /matches), nên đọc thêm để ẩn nút Gửi. Lỗi đọc thêm thì coi như chưa huỷ. */
     handle = UI.load(body, function () {
-      return API.clientMatches(id, includeStale).then(function (d) {
-        return API.client(id).then(function (c) { d.closed = !!(c && c.closed); return d; }, function (e) { if (e && e.status === 401) throw e; return d; });
+      return (API.sendListings ? API.sendListings(id) : API.clientMatches(id, includeStale)).then(function (d) {
+        d.client = d.client || { id: id, name: clientName };
+        d.total = (d.items || []).length;
+        d.closed = !!d.closed;
+        d.suggested_ids = d.suggested_ids || [];
+        suggestedIds = d.suggested_ids.map(String);
+        return d;
       });
     }, render,
       { what: 'danh sách căn hợp', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('60%', 16) + UI.sb('85%', 14, 'margin-top:8px') + '</div></div></div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
@@ -213,7 +248,7 @@
       buttons: function () {
         var n = nSel();
         if (!items.length || closed) return {};
-        return { main: { text: n ? 'Gửi ' + n + ' căn đã chọn' : 'Chọn căn để gửi', onClick: send, disabled: !n || sending, loading: sending } };
+        return { main: { text: 'Xem lại (' + n + ')', onClick: send, disabled: !n || sending, loading: sending } };
       }
     };
   });

@@ -184,6 +184,11 @@ def _ownership_ok(route, broker_id, params, body):
         for ident in items:
             if not isinstance(ident, str):
                 raise db.FieldError(key, "not_an_id")
+            if route.pattern == "/api/share" and kind == "listing":
+                # send_rules owns the client-facing refusal for deleted listings.
+                row = db.get_listing(ident)
+                if row and row.get("broker_id") == broker_id:
+                    continue
             if not check_owned(broker_id, kind, ident):
                 return False
     return True
@@ -326,6 +331,12 @@ ROUTES = [
     Route("POST", "/api/post/{listing}/use-as-description",
           lambda r: api.use_post_as_description(r.broker, r.p["listing"], r.body),
           idempotent=True),
+    # ---- MULTI send picker and review
+    Route("GET", "/api/send/listings", lambda r: api.send_listings(r.broker, r.q.get("client_id"))),
+    Route("GET", "/api/send/clients", lambda r: api.send_clients(r.broker)),
+    Route("POST", "/api/send/preview", lambda r: api.send_preview(
+        r.broker, r.body.get("listing_ids"), r.body.get("client_id"),
+        r.body.get("lang", "vi"), r.body.get("template", "greet"))),
     # ---- trials, shares, propose
     Route("GET", "/api/trial/{feature}",
           lambda r: api.get_trial(r.broker, r.p["feature"])),
@@ -339,7 +350,10 @@ ROUTES = [
           lambda r: api.create_share(r.broker, r.body.get("listing_ids"),
                                      title=r.body.get("title", ""),
                                       client_id=r.body.get("client_id"),
-                                      lang=r.body.get("lang", "vi")), idempotent=True),
+                                      lang=r.body.get("lang", "vi"),
+                                      session_token=r.body.get("session_token"),
+                                      template=r.body.get("template", "greet"),
+                                      text=r.body.get("text")), idempotent=True),
     Route("POST", "/api/share/{share}/cancel",
           lambda r: api.cancel_share(r.broker, r.p["share"]), idempotent=True),
     Route("GET", "/api/admin/reports",

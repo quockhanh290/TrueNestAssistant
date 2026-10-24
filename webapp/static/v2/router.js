@@ -112,7 +112,7 @@
   function chrome() {
     var e = top(); if (!e) return;
     var hub = e.path === '/' && stack.length === 1;
-    PF.setBack(hub ? null : function () { App.back(); });
+    PF.setBack(hub ? null : function () { if (e.page && e.page.onBack && e.page.onBack()) return; App.back(); });
     var spec = (e.page && e.page.buttons && e.page.buttons()) || {};
     PF.setButtons(spec);
     paintFallback(e, spec);

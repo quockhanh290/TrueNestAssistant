@@ -1,6 +1,7 @@
 # Thiết kế lại điều hướng Mini App TrueNest: trang chính dẫn vào trang con (17/10/2026)
 
 Người viết: phiên E (thiết kế). Chỉ đọc code và dựng mockup trong `docs/design/`; không sửa code, không commit.
+[MULTI] Page map: `docs/design/multi-send-page-map-r1.md`.
 Nhãn: **[đã xác minh]** = tôi đã đọc code/chạy/đo; **[nguồn]** = trang core.telegram.org đã fetch hoặc ảnh chủ dự án cung cấp; **[ý kiến]** = phán đoán thiết kế; **[giả định]** = con số tôi đặt tạm, chưa đo; **[chưa đo]** = cần dữ liệu thật.
 Tài liệu nền: `docs/research/tma-design-2026-10-17.md` (viết tắt "tài liệu nghiên cứu").
 

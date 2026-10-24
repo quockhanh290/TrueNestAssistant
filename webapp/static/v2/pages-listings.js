@@ -21,24 +21,6 @@
   var cleanLabel = UI.cleanLabel, titleOf = UI.listingTitle;
 
   /* ---------- hành động dùng chung (thẻ + chi tiết) ---------- */
-  function shareLink(url, text) {
-      if (!url) { PF.copyText(text); UI.toast('Đã sao chép tin nhắn'); return; }
-      if (PF.openTelegramShare(url, text)) return;
-    if (navigator.share) { navigator.share({ title: text, url: url }).catch(function () {}); }
-    else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { UI.toast('Đã sao chép liên kết'); }, function () { UI.toast(url); });
-    } else { UI.toast(url); }
-  }
-  function shareListing(id, title, done) {
-    API.createShare({ listing_ids: [id], title: title }).then(function (r) {
-      if (done) done(); PF.haptic.success(); shareLink(r.url, r.message || title);
-    }, function (er) {
-      if (done) done(); PF.haptic.error();
-      /* Lời từ chối là của máy chủ (error_vi), nguyên văn. Gói chưa đủ (402 tier_required) thì kèm lối sang Nâng cấp gói. */
-      if (UI.isTier(er)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(er); body.addEventListener('click', function (e) { if (e.target.closest('[data-go]')) sh.close(); }); }); return; }
-      UI.toast(UI.errorText(er));
-    });
-  }
   function callListing(id, done) {
     API.listing(id).then(function (d) {
       if (done) done();
@@ -107,6 +89,7 @@
     var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
     var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
+    var selectMode = false, selected = [], sendMax = 4, selectToast = '', sendableIds = null;
 
     el.innerHTML =
       '<div class="tn-page">' +
@@ -124,6 +107,9 @@
       '<div id="listings-list" aria-live="polite"></div><div class="tn-foot" id="l-foot"></div></div>';
     var $ = function (id) { return el.querySelector('#' + id); };
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
+    el.querySelector('.tn-sb').insertAdjacentHTML('beforebegin', '<button type="button" class="tn-btn tn-btn--soft" data-select-start>Chọn để gửi</button>');
+    el.addEventListener('click', function (e) { if (!e.target.closest('[data-select-start]')) return; selectMode = true; selected = []; render(); App.refreshChrome(); });
+    API.sendListings().then(function (d) { sendMax = d.max_listings || sendMax; sendableIds = {}; (d.items || []).forEach(function (x) { sendableIds[String(x.id)] = true; }); if (selectMode) { render(); App.refreshChrome(); } }, function () {});
 
     function activeChips() {
       var c = [];
@@ -242,7 +228,15 @@
           : UI.emptyState('building', 'Chưa có căn nào', 'Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot.',
             '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">' + I.plus(16) + 'Thêm căn</a>');
       } else {
-        listEl.innerHTML = '<div class="tn-list">' + items.map(UI.listingCard).join('') +
+        var cards = items.map(function (l) {
+          var card = UI.listingCard(l);
+          if (!selectMode) return card;
+          var bad = sendableIds ? !sendableIds[String(l.id)] : ['rented', 'draft', 'pending_info', 'deleted'].indexOf(l.status) >= 0;
+          var checked = selected.indexOf(String(l.id)) >= 0;
+          card = card.replace('</article>', '<button type="button" class="tn-select-ring" data-pick="' + esc(l.id) + '" aria-pressed="' + (checked ? 'true' : 'false') + '" aria-disabled="' + (bad ? 'true' : 'false') + '">' + (checked ? '✓' : '') + '</button></article>');
+          return card;
+        }).join('');
+        listEl.innerHTML = (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b></div>' : '') + '<div class="tn-list">' + cards +
           (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : '') + '</div>';
       }
       UI.fitMissingChips(listEl);
@@ -290,13 +284,32 @@
     listEl.addEventListener('click', function (e) {
       if (e.target.closest('[data-retry]')) { PF.haptic.tap(); return reload(); }
       if (e.target.closest('[data-more]')) return loadMore();
+      var pick = e.target.closest('[data-pick]');
+      if (pick && selectMode) {
+        e.preventDefault(); e.stopPropagation();
+        if (pick.getAttribute('aria-disabled') === 'true') return;
+        var pid = String(pick.getAttribute('data-pick')), pos = selected.indexOf(pid);
+        if (pos >= 0) selected.splice(pos, 1);
+        else if (selected.length >= sendMax) { selectToast = 'Tối đa ' + sendMax + ' căn; bỏ chọn một căn trước'; UI.toast(selectToast); PF.haptic.error(); return; }
+        else selected.push(pid);
+        PF.haptic.select(); render(); App.refreshChrome(); return;
+      }
       var btn = e.target.closest('[data-act]'); if (!btn) return;
       var card = btn.closest('.tn-lc'), id = card.getAttribute('data-id'), title = card.getAttribute('data-title');
       PF.haptic.tap();
       var act = btn.getAttribute('data-act');
       var done = function () { btn.disabled = false; };
       if (act === 'call') { btn.disabled = true; callListing(id, done); }
-      else if (act === 'share') { btn.disabled = true; shareListing(id, title, done); }
+      else if (act === 'share') {
+        if (selectMode) {
+          var sid = String(id), spos = selected.indexOf(sid);
+          if (spos >= 0) selected.splice(spos, 1);
+          else if (selected.length >= sendMax) { UI.toast('Tối đa ' + sendMax + ' căn; bỏ chọn một căn trước'); PF.haptic.error(); return; }
+          else if (!sendableIds || sendableIds[sid]) selected.push(sid);
+          render();
+        } else { selectMode = true; selected = [String(id)]; render(); }
+        App.refreshChrome();
+      }
       else if (act === 'book') bookSheet(id, title);
       else if (act === 'status') {
         var row = items.filter(function (x) { return x.id === id; })[0];
@@ -326,7 +339,12 @@
 
     var fresh = UI.watch(el, reload);
     fresh.reload(false);
-    return { buttons: function () { return {}; } };
+    return { buttons: function () {
+      if (!selectMode) return {};
+      return { main: { text: 'Tiếp (' + selected.length + ')', disabled: !selected.length, onClick: function () {
+        App.go('/send/clients', { ids: selected.join(',') });
+      } } };
+    }, onBack: function () { if (selectMode) { selectMode = false; selected = []; render(); App.refreshChrome(); return true; } return false; } };
   });
 
   /* ---------- chi tiết căn ---------- */
@@ -435,8 +453,7 @@
 
     function share() {
       if (!listing || busy) return;
-      busy = true; App.refreshChrome();
-      shareListing(id, titleOf(listing), function () { busy = false; App.refreshChrome(); });
+      App.go('/send/clients', { ids: String(id) });
     }
     function book() { if (listing) bookSheet(id, titleOf(listing)); }
 

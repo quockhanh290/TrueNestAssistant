@@ -112,6 +112,9 @@
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
      *          pet_friendly ('true'), furnishing, min_area, min_score, ids (<=20), limit (<=100), offset */
     listings: function (params) { return request('GET', '/api/listings', params); },
+    sendListings: function (clientId) { return request('GET', '/api/send/listings', clientId ? { client_id: clientId } : null); },
+    sendClients: function () { return request('GET', '/api/send/clients'); },
+    sendPreview: function (body) { return request('POST', '/api/send/preview', null, body); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },
     /** One cached code table for every listing form and display surface. */

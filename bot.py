@@ -1318,6 +1318,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_sendclient.s2c_done(update, ctx)
         elif act == "lang":
             await feat_sendclient.s2c_lang(update, ctx)
+        elif act == "tplmenu":
+            await feat_sendclient.s2c_tplmenu(update, ctx)
+        elif act == "backtpl":
+            await feat_sendclient.s2c_backtpl(update, ctx)
+        elif act == "tpl":
+            await feat_sendclient.s2c_tpl(update, ctx)
         elif act == "copy":
             await feat_sendclient.s2c_copy(update, ctx)
         elif act == "sent":
