@@ -919,9 +919,19 @@ def parse_query(text):
     if m:
         if not m.group(2):
             f["min_price"] = _parse_number(m.group(1)) * 1_000_000
+        f["max_price"] = _parse_number(m.group(3)) * 1_000_000
+    if not m:
+        m = re.search(r"(?:tu)\s+(\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|mil)?\s+den\s+"
+                      r"(\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|mil)", t)
+        if m:
+            f["min_price"] = _parse_number(m.group(1)) * 1_000_000
             f["max_price"] = _parse_number(m.group(3)) * 1_000_000
-        else:
-            f.pop("max_price", None)
+    # Every "from X to Y" budget keeps both ends, with or without bedrooms.
+    m = re.search(r"(?:từ|tu)\s+(\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|mil)?\s+(?:đến|den)\s+"
+                  r"(\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|mil)", t)
+    if m:
+        f["min_price"] = _parse_number(m.group(1)) * 1_000_000
+        f["max_price"] = _parse_number(m.group(3)) * 1_000_000
 
     # Owner decision 23/10: sub-million budgets are not actionable budgets.
     if f.get("max_price") is not None and f["max_price"] < 1_000_000:

@@ -39,13 +39,23 @@
   }
   function fmtNum(n) { return Number(n).toLocaleString('vi-VN'); }
   function moneyParse(raw) {
-    var digits = String(raw == null ? '' : raw).replace(/\D/g, '');
+    var s = String(raw == null ? '' : raw).trim();
+    var compact = s.replace(/[^\d.,]/g, '');
+    var decimal = compact.match(/^(\d+)[.,](\d{1,2})$/);
+    if (decimal) {
+      var dv = Number(decimal[1] + '.' + decimal[2]);
+      return isFinite(dv) ? { value: decimal[1] + '.' + decimal[2], n: dv, preview: dv } : { value: s, n: NaN, preview: '' };
+    }
+    var digits = s.replace(/\D/g, '');
     if (!digits) return { value: '', n: NaN, preview: '' };
     var n = Number(digits);
-    return isFinite(n) ? { value: digits, n: n, preview: n } : { value: '', n: NaN, preview: '' };
+    return isFinite(n) ? { value: digits, n: n, preview: n } : { value: s, n: NaN, preview: '' };
   }
   function moneyFormat(raw) {
-    var digits = String(raw == null ? '' : raw).replace(/\D/g, '');
+    var s = String(raw == null ? '' : raw).trim(), decimal = s.match(/^(\d+)([.,])(\d{1,2})$/), trailing = s.match(/^(\d+)([.,])$/);
+    if (decimal) return decimal[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + decimal[2] + decimal[3];
+    if (trailing) return trailing[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + trailing[2];
+    var digits = s.replace(/\D/g, '');
     return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
   function moneyFormatInput(input) {
@@ -58,6 +68,7 @@
       if (/\d/.test(formatted.charAt(caret))) seen++;
       caret++;
     }
+    if (/[.,]$/.test(before) && caret < formatted.length && /[.,]/.test(formatted.charAt(caret))) caret++;
     if (input.setSelectionRange) input.setSelectionRange(caret, caret);
     return { value: formatted, digits: formatted.replace(/\D/g, ''), caret: caret };
   }
@@ -70,6 +81,7 @@
   function trieu(vnd) { return (Math.round(Number(vnd) / 1e5) / 10).toString().replace('.', ',') + ' triệu'; }
 
   function moneyHint(raw) {
+    if (/^\s*\d+[.,]\d{1,2}\s*$/.test(String(raw == null ? '' : raw))) return '';
     var m = moneyParse(raw);
     if (!isFinite(m.n) || m.n >= 1000) return '';
     return 'Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo triệu.';
@@ -129,11 +141,11 @@
         return '<div class="tn-fr" data-row="' + f.name + '"><div data-photo-picker="' + f.name + '"></div><div class="tn-fr__err" role="alert" data-err="' + f.name + '" hidden></div></div>';
       default: {
         var type = f.type === 'money' ? 'text' : f.type;
-        var im = f.type === 'money' ? 'numeric' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text'));
+        var im = f.type === 'money' ? 'decimal' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text'));
         /* Ô ngày / giờ gốc của trình duyệt tự hiện "yyyy-mm-dd" hoặc "--:-- --" bằng tiếng Anh: che bằng chữ tiếng Việt khi còn trống (CSS .tn-dt.is-empty), lang="vi" để máy dùng định dạng Việt nếu được. */
         var dt = f.type === 'date' || f.type === 'time';
         inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(f.type === 'money' ? moneyFormat(v) : v) + '"' +
-          (f.type === 'money' ? ' pattern="[0-9]*" data-money' : '') +
+          (f.type === 'money' ? ' pattern="[0-9.,]*" data-money' : '') +
           (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ') + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
       }
@@ -603,5 +615,5 @@
     return { destroy: function () { host.onclick = null; host.innerHTML = ''; } };
   }
 
-  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, moneyFormat: moneyFormat, moneyFormatInput: moneyFormatInput, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv };
+  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, moneyFormat: moneyFormat, moneyFormatInput: moneyFormatInput, moneyHint: moneyHint, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv };
 })(window);

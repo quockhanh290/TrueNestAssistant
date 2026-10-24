@@ -31,6 +31,36 @@ AMOUNT_WORDS = frozenset(UNIT_WORDS) | frozenset(CURRENCY_WORDS)
 # human but is 15 đồng literally -> ambiguous -> ask again.
 MIN_BARE_AMOUNT = 1000
 
+
+def parse_price_answer(text):
+    """Read one listing price answer, including decimal millions."""
+    if text is None:
+        return None
+    s = str(text).strip().lower()
+    if not s:
+        return None
+    if re.search(r"(?:trieu|tr|ty|ti|k|nghin|m|cu)\s*$", s):
+        value = parse_money(s)
+        if value is not None:
+            return value
+    if re.fullmatch(r"\d+(?:[.,]\d+)?", s):
+        parts = re.split(r"[.,]", s)
+        if len(parts) == 2 and len(parts[1]) in (1, 2) and len(parts[0]) < 4:
+            return int(round(float(s.replace(',', '.')) * 1_000_000))
+        if len(parts) == 2 and len(parts[0]) >= 4:
+            return int(round(float(s.replace(',', '.'))))
+        value = _number(s, with_unit=False)
+        if value is not None and value >= MIN_BARE_AMOUNT:
+            return int(value)
+    value = parse_money(s)
+    if value is not None:
+        return value
+    # Keep the historical free-text reader used by the bot for amounts with
+    # surrounding words.
+    from parser import parse_price
+    value, _confidence = parse_price(s)
+    return None if value is None else int(value)
+
 _TOKEN = re.compile(r"\s*(?:(\d+(?:[.,]\d+)*)|([^\W\d_]+))", re.UNICODE)
 
 

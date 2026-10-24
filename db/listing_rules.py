@@ -238,6 +238,10 @@ def _listing_error_text_base(field, reason, suggested=None):
     if reason == "required":
         return f"{label} là thông tin bắt buộc. Anh bổ sung giúp em nhé."
     if reason == "price_maybe_millions":
+        if isinstance(suggested, (int, float)):
+            suggested = suggested / 1_000_000
+            if suggested.is_integer():
+                suggested = int(suggested)
         amount = suggested if suggested is not None else "số đó"
         return (f"{label} chưa rõ: ý anh là {amount} triệu/tháng phải không? "
                 "Anh nhập lại giúp em, VD: 8tr nhé.")

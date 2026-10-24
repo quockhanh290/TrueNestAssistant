@@ -47,6 +47,6 @@ def test_money_formatter_is_numeric_grouped_and_caret_stable():
 
 def test_all_money_fields_use_numeric_keyboard_and_no_repeated_helper():
     source = FORMS.read_text(encoding="utf-8")
-    assert "f.type === 'money' ? 'numeric'" in source
-    assert 'pattern="[0-9]*" data-money' in source
+    assert "f.type === 'money' ? 'decimal'" in source
+    assert 'pattern="[0-9.,]*" data-money' in source
     assert "if (!isFinite(m.n) || m.n >= 1000) return '';" in source

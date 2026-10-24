@@ -14,6 +14,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.money as money
 import db.listing_rules as listing_rules
 import feat_premium
 import write_core
@@ -1551,12 +1552,14 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
             right = [name for name in all_fields if name not in left]
             if left and right and sum(sizes[x] for x in left) <= 6 and sum(sizes[x] for x in right) <= 6:
                 candidates.append((left, right))
-        if candidates:
+        if candidates and not groups:
             # Keep the earliest question active and pack as many questions as
             # possible into it; this makes the split stable across tap order.
             candidates.sort(key=lambda pair: (
                 all_fields[0] not in pair[0], -len(pair[0])))
             groups = list(candidates[0])
+        if len(groups) > config.MAX_MISSING_QUESTIONS:
+            groups = []
     if not groups:
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
         from utils import webapp_url
@@ -2063,7 +2066,7 @@ async def _handle_answer(update, ctx, awaiting, text):
     parsed = listing["parsed"]
     success_message = None
     if field == "price_vnd":
-        price, _ = listing_parser.parse_price(text)
+        price = money.parse_price_answer(text)
         if price:
             parsed["price_vnd"] = price
             success_message = f"Ok, đã nhận giá {fmt_price(price)}/tháng ✓"

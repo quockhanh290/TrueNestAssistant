@@ -10,6 +10,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.money as money
 import db.listing_rules as listing_rules
 from db.gate import usable_listing
 import write_core
@@ -1041,7 +1042,7 @@ def _validate_edit(field, text):
     import re as _re
     t = (text or "").strip()
     if field == "price_vnd":
-        v, _ = listing_parser.parse_price(t)
+        v = money.parse_price_answer(t)
         if not v or v <= 0:
             return None, "Giá này em chưa hiểu, anh ghi lại giúp em VD: 13tr ạ?"
         return v, None

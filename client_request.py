@@ -92,6 +92,9 @@ def _negated(t, start):
                           t[max(0, start - 28):start]))
 
 
+STUDIO_NEGATION = r"\b(?:not|no|khong|ko|k)\s+(?:(?:can|phai|thue|lay|thich|muon)\s+)?(?:a\s+)?studios?\b"
+
+
 def _bedrooms(t):
     options = []
     combined_spans = []
@@ -124,9 +127,9 @@ def _bedrooms(t):
         options.append(max(0, count))
     # Studio is an option only when connected to a bedroom alternative.  This
     # avoids letting incidental "studio photos" lower an explicit requirement.
-    studio_alt = re.search(r"\bstudio\b(?:\s*(?:or|hoac|/|,|-|is also fine)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}(" + NUMBER_WORD + r")\s*" + BED_UNIT +
-                          r"|(" + NUMBER_WORD + r")\s*" + BED_UNIT + r"(?:\s*(?:or|hoac|/|,|-|is also fine)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}\bstudio\b", t)
-    studio_negated = bool(re.search(r"(?:not|no|khong)\s+(?:(?:phai|thue)\s+)?(?:a\s+)?studios?\b", t))
+    studio_alt = re.search(r"\bstudio\b(?:\s*(?:or|hoac|hay|/|,|-|is also fine|cung duoc|deu duoc)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}(" + NUMBER_WORD + r")\s*" + BED_UNIT +
+                          r"|(" + NUMBER_WORD + r")\s*" + BED_UNIT + r"(?:\s*(?:or|hoac|hay|/|,|-|is also fine|cung duoc|deu duoc)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}\bstudio\b", t)
+    studio_negated = bool(re.search(STUDIO_NEGATION, t))
     if studio_alt and not studio_negated:
         options.append(0)
     elif re.search(r"\bstudio\b", t) and not options and not studio_negated:
@@ -141,7 +144,9 @@ def _strip_phone_numbers(t):
 
 
 def _quantity(raw, million=False):
-    raw = raw.replace(" ", "")
+    if "\n" in raw or "\r" in raw:
+        return None
+    raw = re.sub(r"[ \t]", "", raw)
     if million and re.fullmatch(r"\d{1,2}(?:[.,]\d{3})", raw):
         return float(re.sub(r"[.,]", "", raw)) / 1000
     if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", raw):
@@ -200,7 +205,7 @@ def _price_basis(t, accented, start, end):
 def _budgets(t, accented=None):
     t = _strip_phone_numbers(t); accented = _strip_phone_numbers(accented or t); entries = []
     unit = r"(?:trieu\b|tr\b|mil(?:lion)?s?\b|mln\b|m\b|cu\b)"
-    amount = r"\d+(?:[.,]\d+)*(?:\s\d{3})*"
+    amount = r"\d+(?:[.,]\d+)*(?:[ \t]\d{3})*"
     def period_at(start, end):
         m = _following_amount_label(t, start, end, r"(?:\b(?:per|for|a|the|whole|moi|mot|cho)\s*|/\s*)(?:(?:a|the|whole)\s*)*(?:(?P<n>\d+)\s*)?(?P<label>nights?|days?|weeks?|dem|ngay|tuan)\b|\bweekly\b")
         if not m: return None
@@ -208,16 +213,20 @@ def _budgets(t, accented=None):
         n, label = m.group("n"), m.group("label"); label = {"dem":"nights", "ngay":"days", "tuan":"weeks"}.get(label, label)
         return f"{n}_{label}" if n else label.rstrip("s")
     def record(lo, hi, currency, start, end):
+        if lo is None or hi is None: return
         entries.append([lo, hi, currency, start, end, _price_basis(t, accented, start, end), period_at(start, end)])
-    def scaled(raw, currency): return _quantity(raw, currency == "million") * ({"vnd":1, "usd":USD_TO_VND, "million":1_000_000}[currency])
+    def scaled(raw, currency):
+        value = _quantity(raw, currency == "million")
+        return None if value is None else value * ({"vnd":1, "usd":USD_TO_VND, "million":1_000_000}[currency])
     range_spans=[]
-    for m in re.finditer(r"(?<![\d.,])\$\s*(\d+(?:[.,]\d+)*(?:\s\d{3})*)\s*" + RANGE_SEP + r"\s*\$\s*(\d+(?:[.,]\d+)*(?:\s\d{3})*)", t):
+    for m in re.finditer(r"(?<![\d.,])\$\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*" + RANGE_SEP + r"\s*\$\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)", t):
         record(scaled(m.group(1), "usd"), scaled(m.group(2), "usd"), "usd", m.start(), m.end()); range_spans.append((m.start(), m.end()))
-    for m in re.finditer(r"(?<![a-z0-9])(?:usd\b|dollars?\b)\s*(\d+(?:[.,]\d+)*(?:\s\d{3})*)\s*" + RANGE_SEP + r"\s*(?:usd\b|dollars?\b)\s*(\d+(?:[.,]\d+)*(?:\s\d{3})*)", t):
+    for m in re.finditer(r"(?<![a-z0-9])(?:usd\b|dollars?\b)\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*" + RANGE_SEP + r"\s*(?:usd\b|dollars?\b)\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)", t):
         record(scaled(m.group(1), "usd"), scaled(m.group(2), "usd"), "usd", m.start(), m.end()); range_spans.append((m.start(), m.end()))
-    for m in re.finditer(r"(?<![\d.,])(\d+(?:[.,]\d+)*(?:\s\d{3})*)\s*" + RANGE_SEP + r"\s*(\d+(?:[.,]\d+)*(?:\s\d{3})*)\s*(vnd\b|d\b|usd\b|dollars?\b|\$)", t):
+    for m in re.finditer(r"(?<![\d.,])(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*" + RANGE_SEP + r"\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*(vnd\b|d\b|usd\b|dollars?\b|\$)", t):
         c = "vnd" if m.group(3) == "d" or m.group(3).startswith("vnd") else "usd"
         lo, hi = scaled(m.group(1), c), scaled(m.group(2), c)
+        if lo is None or hi is None: continue
         shared_unit = c == "vnd" and re.fullmatch(r"\d{1,3}", m.group(1)) and re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", m.group(2))
         if shared_unit:
             lo *= 1_000_000
@@ -234,13 +243,18 @@ def _budgets(t, accented=None):
     # k is thousand VND only in a price/period context; its corpus count is 4.
     for m in re.finditer(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*k\b", t):
         if _money_context(t, m.start(), m.end()) or _price_basis(t, accented, m.start(), m.end()) or period_at(m.start(), m.end()):
-            record(_quantity(m.group(1)) * 1_000, _quantity(m.group(1)) * 1_000, "vnd", m.start(), m.end())
-    for m in re.finditer(r"(?<![\d.,])(\d{1,3}(?:[.,\s]\d{3})+|\d{7,})(?![\d.,])", t):
+            value = _quantity(m.group(1))
+            if value is not None:
+                record(value * 1_000, value * 1_000, "vnd", m.start(), m.end())
+    for m in re.finditer(r"(?<![\d.,])(\d{1,3}(?:[., \t]\d{3})+|\d{7,})(?![\d.,])", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
-        if _money_context(t,m.start(),m.end()): record(_quantity(m.group(1)),_quantity(m.group(1)),"vnd",m.start(),m.end())
+        value = _quantity(m.group(1))
+        if value is not None and _money_context(t,m.start(),m.end()): record(value,value,"vnd",m.start(),m.end())
     for m in re.finditer(r"\$\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:\$|usd\b|dollars?\b)", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
-        v = _quantity(m.group(1) or m.group(2))*USD_TO_VND; record(v,v,"usd",m.start(),m.end())
+        value = _quantity(m.group(1) or m.group(2))
+        if value is not None:
+            v = value * USD_TO_VND; record(v,v,"usd",m.start(),m.end())
     # A repeated amount before its single local label is a restatement, not a
     # separate monthly budget.  Do not carry labels across sentence boundaries.
     for entry in entries:
@@ -634,6 +648,8 @@ def _property_types(t):
             if name=="room" and (re.search(ROOM_COMPOUNDS,window) or re.search(r"(?:living|bath)\s+$|(?:\d+|one|two|three|four|five)\s*-?\s+$",t[max(0,m.start()-16):m.start()]) or re.match(r"\s*(?:apartment|flat|place|with|and)\b|\s+ngu\b",t[m.end():])): continue
             before=t[max(0,m.start()-32):m.start()]
             negated=_negated(t,m.start()) or bool(re.search(r"(?:do\s+not\s+(?:take|want)|not\s+looking\s+for|do\s+not\s+send)\s+(?:(?:a|an|the)\s+)?$",before))
+            if name == "studio" and re.search(STUDIO_NEGATION, t):
+                negated = True
             subkind = name == "apartment" and bool(re.search(r"\b(?:hotel|serviced)\s+apartments?\b|\bcan ho\s+khach san\b", t[max(0, m.start()-24):m.end()+24]))
             if negated and subkind: continue
             (excluded if negated else allowed).append((m.start(),name))

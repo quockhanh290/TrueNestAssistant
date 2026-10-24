@@ -15,7 +15,7 @@ from parser import parse_query
     ("tin không pet", {"pet_friendly": False}),
     ("tin còn trống", {"status": "active"}),
     ("tin đã cho thuê", {"status": "rented"}),
-    ("lọc tin từ 10tr đến 15tr", {"min_price": 10_000_000.0}),
+    ("lọc tin từ 10tr đến 15tr", {"min_price": 10_000_000.0, "max_price": 15_000_000.0}),  # coordinator ruling 24/10 (SMALLFIX gate round 2): both ends of every "từ X đến Y"
     ("tìm căn 1PN", {"bedrooms": 1.0}),
     ("xem studio", {"bedrooms": 0.0, "property_type": "studio"}),
     ("xem 1PN, không phải studio", {"bedrooms": 1.0}),

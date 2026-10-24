@@ -244,7 +244,16 @@ def listing_value(field, value, *, property_types, furnishing_values,
             raise FieldError(field, reason) from None
 
     if field == "price_vnd":
-        amount = number(money=True)
+        if isinstance(value, str):
+            from . import money
+            amount = money.parse_price_answer(value)
+            if amount is None:
+                try:
+                    amount = float(value.strip().replace(",", "."))
+                except (AttributeError, ValueError):
+                    raise FieldError(field, "not_a_number") from None
+        else:
+            amount = number(money=True)
         if 0 <= amount < 1_000:
             raise FieldError(field, "price_maybe_millions", int(amount * 1_000_000))
         if not 1_000_000 <= amount <= 200_000_000:
