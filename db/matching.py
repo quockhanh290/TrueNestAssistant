@@ -73,11 +73,13 @@ def client_criteria(client):
     return {key: client.get(key) for key in (
         "id", "broker_id", "budget_min", "budget_max", "bedrooms",
         "district", "ward", "property_type", "accepted_bedrooms",
-        "accepted_areas", "excluded_areas")}
+        "accepted_areas", "excluded_areas", "budget_approx")}
 
 
-DONE_CLIENT_STATUSES = frozenset(("rented", "cancelled"))
+DONE_CLIENT_STATUSES = frozenset(("deposited", "contracted", "rented", "cancelled"))
 DONE_CLIENT_REASON = "Khách đã đóng, mở lại để ghép"
+NO_CRITERIA_CLIENT_REASON = "Khách chưa có tiêu chí: hãy bổ sung khu, ngân sách hoặc số phòng."
+PET_NOT_ALLOWED_NOTE = "Chủ nhà không nhận thú cưng — hỏi chủ nhà thương lượng"
 PET_NO_VALUES = frozenset((
     "no", "khong", "khong co", "ko", "khong nuoi", "khong nuoi thu cung",
     "none", "0"))
@@ -85,8 +87,24 @@ PET_RANK_THRESHOLD = 5.0
 
 
 def client_is_matchable(client):
-    """One status predicate shared by both matching directions."""
-    return (client or {}).get("status") not in DONE_CLIENT_STATUSES
+    """One status and minimum-criteria predicate shared by every direction."""
+    client = client or {}
+    if client.get("status") in DONE_CLIENT_STATUSES:
+        return False
+    return bool(client.get("district") or client.get("ward")
+                or client.get("budget_min") is not None
+                or client.get("budget_max") is not None
+                or client.get("bedrooms") is not None
+                or client.get("accepted_bedrooms"))
+
+
+def client_matchability_reason(client):
+    client = client or {}
+    if client.get("status") in DONE_CLIENT_STATUSES:
+        return DONE_CLIENT_REASON
+    if not client_is_matchable(client):
+        return NO_CRITERIA_CLIENT_REASON
+    return None
 
 
 def _is_studio_client(client):
@@ -143,11 +161,19 @@ def _bedroom_choices(client):
 def _accepts_bedroom(listing, client):
     choices = client.get("accepted_bedrooms") or []
     has_studio = _has_studio_choice(choices)
-    if _is_studio_client(client) and not has_studio:
-        return _studio_listing_matches(listing, client)
     if has_studio and _studio_listing_matches(listing, client):
         return True
     numeric_choices = {value for value in _bedroom_choices(client) if value != 0}
+    if _is_studio_client(client) and numeric_choices and _fold(client.get("property_type")) == "studio":
+        listing_type = _fold((listing.get("parsed") or {}).get("property_type"))
+        return (_is_studio_listing(listing)
+                or (_parsed_number(listing, "bedrooms") in numeric_choices
+                    and (listing_type == "apartment" or numeric_choices == {1})))
+    if _is_studio_client(client) and not numeric_choices:
+        if _number(client.get("bedrooms")) not in (None, 0):
+            return (_is_studio_listing(listing)
+                    or _parsed_number(listing, "bedrooms") == _number(client.get("bedrooms")))
+        return _studio_listing_matches(listing, client)
     client_type = _fold(client.get("property_type"))
     if numeric_choices and client_type and client_type != "studio":
         return (_parsed_number(listing, "bedrooms") in numeric_choices
@@ -256,7 +282,10 @@ def _passes_hard(listing, client):
     property_type = (client.get("property_type") or "").strip()
     studio_client = _is_studio_client(client)
     price = _parsed_number(listing, "price_vnd")
-    if maximum is not None and (price is None or price > maximum):
+    allowed_maximum = maximum
+    if maximum is not None and client.get("budget_approx"):
+        allowed_maximum = maximum * 1.10
+    if allowed_maximum is not None and (price is None or price > allowed_maximum):
         return False
     listing_bedrooms = _parsed_number(listing, "bedrooms")
     if has_bedroom_choices and not _accepts_bedroom(listing, client):
@@ -284,6 +313,27 @@ def _above_budget_floor(listing, client):
         return True
     price = _parsed_number(listing, "price_vnd")
     return price is not None and price >= minimum * MIN_BUDGET_FLOOR
+
+
+def pet_note_text(listing, client):
+    return PET_NOT_ALLOWED_NOTE if _pet_note(listing, client) else None
+
+
+def over_budget_note(listing, client):
+    if not client.get("budget_approx"):
+        return None
+    price = _parsed_number(listing, "price_vnd")
+    maximum = _number(client.get("budget_max"))
+    if price is None or maximum is None or price <= maximum:
+        return None
+    amount = price - maximum
+    if amount >= 1_000_000:
+        shown = f"{amount / 1_000_000:g}tr"
+    elif amount % 1000 == 0:
+        shown = f"{int(amount / 1000):,}".replace(",", ".") + "k"
+    else:
+        shown = f"{amount:g}đ"
+    return f"Vượt ngân sách khoảng {shown}"
 
 
 def is_sendable(listing):
@@ -425,7 +475,11 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
                            "id": listing["id"]}
         pet_note = _pet_note(listing, client)
         if pet_note:
-            item["pet_note"] = pet_note
+            item["pet_note"] = PET_NOT_ALLOWED_REASON
+            item["pet_note_text"] = PET_NOT_ALLOWED_NOTE
+        over_note = over_budget_note(listing, client)
+        if over_note:
+            item["over_budget_note"] = over_note
         candidates.append(item)
     # Confirmed inventory always precedes uncertain inventory.  Within each
     # status group rank on the uncapped score; ties: typed keywords, freshness,
@@ -453,7 +507,8 @@ def client_matches(broker_id, client, *, include_stale=False, limit=30,
     if not client or client.get("broker_id") != broker_id:
         return _empty()
     if not client_is_matchable(client):
-        return _empty(DONE_CLIENT_REASON)
+        reason = client_matchability_reason(client)
+        return _empty(reason)
     rows = list_broker_listings(broker_id, limit=1_000_000)
     return _rank(rows, client, limit, include_stale, keywords, now)
 
@@ -500,7 +555,11 @@ def listing_clients(broker_id, listing, limit=20, *, now=None):
                       "id": client["id"], "listing": row}
         pet_note = _pet_note(row, client)
         if pet_note:
-            item["pet_note"] = pet_note
+            item["pet_note"] = PET_NOT_ALLOWED_REASON
+            item["pet_note_text"] = PET_NOT_ALLOWED_NOTE
+        over_note = over_budget_note(row, client)
+        if over_note:
+            item["over_budget_note"] = over_note
         items.append(item)
     items.sort(key=cmp_to_key(_compare_rank_items))
     for item in items:
@@ -525,6 +584,8 @@ def responder_candidates(responder_id, request, *, limit=None, now=None):
     client = request.get("client") if isinstance(request, dict) else None
     if client is None:
         client = request or {}
+    if not client_is_matchable(client):
+        return _empty(client_matchability_reason(client))
     rows = list_broker_listings(responder_id, limit=1_000_000)
     return _rank(rows, client, limit, False, (), now)
 

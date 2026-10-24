@@ -33,6 +33,19 @@
 
   function top() { return stack[stack.length - 1]; }
 
+  function splitPathQuery(raw) {
+    raw = String(raw || '/');
+    var at = raw.indexOf('?'), path = at < 0 ? raw : raw.slice(0, at), query = {};
+    if (at >= 0) raw.slice(at + 1).split('&').forEach(function (part) {
+      if (!part) return;
+      var bits = part.split('='), key, value;
+      try { key = decodeURIComponent(bits.shift().replace(/\+/g, ' ')); value = decodeURIComponent(bits.join('=').replace(/\+/g, ' ')); }
+      catch (e) { key = bits.shift(); value = bits.join('='); }
+      if (key) query[key] = value;
+    });
+    return { path: path || '/', query: query };
+  }
+
   function mount(path, query) {
     var m = match(path) || { route: routes.notFound, params: {} };
     var el = doc.createElement('section');
@@ -215,6 +228,7 @@
 
     /** Đi tới trang con (thêm vào ngăn xếp). */
     go: function (path, query) {
+      var parsed = splitPathQuery(path); path = parsed.path; query = query || parsed.query;
       if (top() && top().path === path) return;
       leave();
       PF.push(path, { i: stack.length });
@@ -245,13 +259,14 @@
     start: function (hostEl) {
       host = hostEl;
       installEdgeSwipe();
-      var path = PF.path();
+      var initial = splitPathQuery(PF.path()), path = initial.path, query = initial.query;
+      if (!Object.keys(query).length && PF.query) query = PF.query() || query;
       if (path === '/') {
         var mapped = fromStartParam(PF.startParam());
         if (mapped) { path = mapped; }
       }
       PF.replace(path, { i: 0 });
-      stack.push(mount(path));
+      stack.push(mount(path, query));
       show();
       PF.setSettings(function () { PF.haptic.tap(); App.go('/settings'); });
       PF.onPop(function (st) {

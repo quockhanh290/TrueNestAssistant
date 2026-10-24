@@ -272,7 +272,14 @@ def test_bot_and_web_today_share_three_line_cap_with_five_tasks_and_stale(monkey
     for index in range(5):
         db.create_viewing(BROKER, client_name=f"Task {index}",
                           scheduled_at=vntime.to_ts(_now(21, 9 + index)), path=path)
-    lid = db.create_listing(BROKER, status="submitted", path=path)
+    lid = db.create_listing(
+        BROKER, status="submitted", path=path,
+        parsed={"price_vnd": 12_000_000, "primary_phone": "0909123456",
+                "district": "Hải Châu", "bedrooms": 2, "bathrooms": 1,
+                "property_type": "apartment", "furnishing": "full",
+                "available_from": "2026-10-21", "min_lease_months": 6,
+                "deposit_months": 1, "pet_policy": "allowed"},
+        photo_file_ids=["p1", "p2", "p3"])
     stale = vntime.to_ts(now - dt.timedelta(days=15))
     with sqlite3.connect(path) as conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ?, updated_at = ?, created_at = ? WHERE id = ?",

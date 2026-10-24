@@ -641,6 +641,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-banner--warn > svg { color: var(--c-warn); }
 .tn-banner__t { flex: 1; min-width: 0; }
 .tn-banner__t b { display: block; font-weight: 600; }
+.tn-banner__action { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; color: var(--c-accent); font-weight: 600; white-space: nowrap; }
 .tn-btn--quiet { background: var(--c-icon-btn-bg); color: var(--c-text); }
 .tn-done { margin-top: 12px; padding: 18px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .tn-done h2 { margin: 4px 0 0; font: var(--t-title); }

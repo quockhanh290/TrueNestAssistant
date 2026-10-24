@@ -1501,6 +1501,17 @@ def _nomatch_content(uid, client_id, c, pn):
     return text, InlineKeyboardMarkup(kb)
 
 
+def _match_reason_content(client_id, c, reason):
+    rows = []
+    if reason == matching.NO_CRITERIA_CLIENT_REASON:
+        rows.append([InlineKeyboardButton(
+            "✏️ Sửa nhu cầu", callback_data=f"client:edit:{client_id}")])
+    rows.append([InlineKeyboardButton("⬅️ Quay lại",
+                                     callback_data=f"client:{client_id}:0:a:a")])
+    return (f"<b>{client_html(c.get('name'))}</b>: {client_html(reason)}",
+            InlineKeyboardMarkup(rows))
+
+
 def _strip_acc(s):
     return listing_parser._strip_accents(str(s or "").lower())
 
@@ -1624,6 +1635,10 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
         old = (f" ⛔ {item['freshness']['age_days']} ngày chưa xác nhận"
                if item["freshness"]["stale"] else "")
         lines.append(f"{i}. {client_html(listing_line(l))}{star}{old}")
+        if item.get("pet_note_text"):
+            lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
+        if item.get("over_budget_note"):
+            lines.append(f"   ⚠️ {client_html(item['over_budget_note'])}")
     if hidden_lines:
         lines.append("")
         lines.extend(hidden_lines)
@@ -1666,6 +1681,10 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
                                      limit=limit,
                                      keywords=extra_keywords or ())
     if not result["items"]:
+        if result.get("reason"):
+            text, kb = _match_reason_content(client_id, c, result["reason"])
+            await deliver(text, kb)
+            return
         text, kb = _nomatch_content(uid, client_id, c, pn)
         hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id,
                                                            result)
@@ -1964,6 +1983,10 @@ def _listing_clients_content(uid, listing_id, page=0):
         lines.append(f"{i}. <b>{client_html(c.get('name'))}</b> — "
                      f"{client_html(_client_req_summary(c))} "
                      f"(Match {int(item['score'])}%)")
+        if item.get("pet_note_text"):
+            lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
+        if item.get("over_budget_note"):
+            lines.append(f"   ⚠️ {client_html(item['over_budget_note'])}")
         kb.append([InlineKeyboardButton(
             f"{i}. Gửi cho {c.get('name') or 'khách'}"[:60],
             callback_data=f"client:send:{c['id']}:{listing_id}")])

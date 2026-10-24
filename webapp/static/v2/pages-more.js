@@ -156,11 +156,11 @@
       var top = 0; items.forEach(function (l) { var s = Number(l.match_score); if (isFinite(s) && s > top) top = s; });
       var tags = needTags(c);
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 44) + '<div class="tn-id__t">' +
-        (tags.length ? tagsHtml(tags) : '<div class="tn-hint">Khách này chưa có yêu cầu cụ thể, nên danh sách chỉ xếp theo điểm khớp chung.</div>') + '</div></div>' +
+        (tags.length ? tagsHtml(tags) : (d.reason ? '' : '<div class="tn-hint">Khách này chưa có yêu cầu cụ thể, nên danh sách chỉ xếp theo điểm khớp chung.</div>')) + '</div></div>' +
         '<div class="tn-id__stats"><div><b class="tn-num">' + (total !== null ? total : items.length) + '</b><span>căn khớp</span></div>' +
         '<div><b class="tn-num" data-selcount>0</b><span>đã chọn</span></div><div><b class="tn-num">' + (top ? Math.round(top) : '—') + '</b><span>khớp cao nhất</span></div></div></div>';
       if (!items.length) {
-        h += UI.emptyState('building', 'Chưa có căn khớp', 'Thử nới ngân sách hoặc khu vực của khách. Sửa nhu cầu hiện làm qua bot.');
+        if (!d.reason) h += UI.emptyState('building', 'Chưa có căn khớp', 'Thử nới ngân sách hoặc khu vực của khách. Sửa nhu cầu hiện làm qua bot.');
       } else {
         var count = total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' :
           (total === null && items.length === limit ? items.length + '+ căn phù hợp' : items.length + ' căn phù hợp');
@@ -168,12 +168,19 @@
         h += UI.countLine('<b>' + esc(count) + '</b>', closed ? '' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-all>Chọn tất cả</button>');
         h += '<div class="tn-list" data-cards>' + items.map(function (l) {
           /* warning_label: câu cảnh báo của máy chủ cho căn "uncertain", in nguyên văn */
-          return pickCard(l, closed ? null : sel, l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '');
+          var notes = [l.pet_note, l.over_budget_note].filter(Boolean);
+          var extra = (l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '') +
+            notes.map(function (note) {
+              var shown = esc(note);
+              return '<span class="tn-pk__warn">' + shown + '</span>';
+            }).join('');
+          return pickCard(l, closed ? null : sel, extra);
         }).join('') + '</div>';
       }
       /* Số căn bị ẩn do máy chủ đếm (db.matching): bản nháp / chờ bổ sung, quá 60 ngày chưa xác nhận, giá thấp hơn hẳn ngân sách tối thiểu. */
       var nDraft = n0(d.hidden_draft_count), nStale = n0(d.hidden_stale_count), nFloor = n0(d.hidden_budget_floor_count);
       var notes = [];
+      if (!items.length && d.reason) h += '<div class="tn-card tn-banner tn-banner--warn" role="status">' + esc(d.reason) + '</div>';
       if (nDraft > 0) notes.push(nDraft + ' căn chưa hoàn tất (nháp hoặc chờ bổ sung) bị ẩn.');
       if (nStale > 0) notes.push(nStale + ' căn quá cũ (trên 60 ngày chưa xác nhận) đang bị ẩn.');
       if (nFloor > 0) notes.push(nFloor + ' căn có giá thấp hơn hẳn ngân sách tối thiểu của khách bị ẩn.');

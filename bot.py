@@ -201,7 +201,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         f"Chào {pn}!\n\n{feat_menu.menu_text(u.id)}\n\n"
         "Gửi chữ + ảnh để nhập căn mới.",
-        reply_markup=feat_menu.main_menu_keyboard(),
+        reply_markup=feat_menu.main_menu_keyboard(u.id),
     )
     # onboarding: collect phone, then pronoun + display name (once each)
     if not broker.get("phone"):
@@ -319,7 +319,7 @@ async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
     await update.message.reply_text(feat_menu.menu_text(u.id),
-                                    reply_markup=feat_menu.main_menu_keyboard())
+                                    reply_markup=feat_menu.main_menu_keyboard(u.id))
 
 
 async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -336,7 +336,7 @@ async def show_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     await q.edit_message_text(feat_menu.menu_text(q.from_user.id),
-                              reply_markup=feat_menu.main_menu_keyboard())
+                              reply_markup=feat_menu.main_menu_keyboard(q.from_user.id))
 
 
 async def show_menu_button(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

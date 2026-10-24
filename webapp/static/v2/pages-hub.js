@@ -10,7 +10,7 @@
     return '<div class="tn-greet">' + UI.avatar(p.name || 'TrueNest', 46) + '<div class="tn-greet__t"><b>' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</b><div class="tn-hint">' + esc(sub || ' ') + '</div></div></div>';
   }
   function todayRows(d) {
-    var icons = { viewing: 'calendar', stale: 'refresh', followup: 'users' };
+    var icons = { viewing: 'calendar', stale: 'refresh', followup: 'users', missing_info: 'alert' };
     var rows = (d.today_items || []).slice(0, 3).map(function (item) {
       return UI.row({ to: item.target || '/dashboard', icon: icons[item.kind] || 'calendar', label: item.label || '', sub: item.sub || '' });
     });

@@ -16,14 +16,26 @@ def _app_button(label, path):
     return InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))
 
 
-def main_menu_keyboard():
+def main_menu_keyboard(broker_id=None):
     """The five navigation labels and order come from the v2 hub."""
-    return InlineKeyboardMarkup([
+    rows = [
         [_app_button("Dashboard", "/dashboard")],
         [InlineKeyboardButton("Quản lý căn", callback_data="menu:listings"),
          InlineKeyboardButton("Quản lý khách", callback_data="menu:clients:menu")],
         [_app_button("Hồ sơ", "/profile"), _app_button("Cài đặt", "/settings")],
-    ])
+    ]
+    if broker_id:
+        for item in today.today_items(broker_id):
+            if item.get("kind") == "missing_info":
+                listing_id = item.get("listing_id")
+                field = item.get("field")
+                if listing_id and field:
+                    callback = (f"addphoto:{listing_id}:0:s:a" if field == "photos"
+                                else f"editfield:{listing_id}:{field}:0:s:a")
+                    rows.insert(1, [InlineKeyboardButton(
+                        item["label"], callback_data=callback)])
+                break
+    return InlineKeyboardMarkup(rows)
 
 
 def listings_menu_keyboard():

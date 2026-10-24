@@ -43,6 +43,23 @@ REQUIRED_LISTING_FIELDS = (
 )
 
 
+def missing_required_fields(listing):
+    """Return required listing fields missing from a legacy row, in order."""
+    return [{"field": field,
+             "label": listing_error_text(field, "required").split(" là thông tin")[0]}
+            for field in critical_missing_fields(listing)]
+
+
+def critical_missing_fields(listing):
+    """Return required fields missing under the publication/save rule."""
+    parsed = (listing or {}).get("parsed") or {}
+    values = dict(parsed)
+    values["photos"] = listing_photo_count(listing)
+    return [field for field in REQUIRED_LISTING_FIELDS
+            if (values.get(field, 0) < 1 if field == "photos"
+                else field not in values or values.get(field) in (None, "", []))]
+
+
 def normalize_available_from(value, *, today=None):
     """Normalize bot/web availability input to the database's ISO date."""
     if value is None:

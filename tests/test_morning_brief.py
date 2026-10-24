@@ -29,7 +29,14 @@ def _setup(tmp_path, monkeypatch, broker=501):
         old = vntime.to_ts(now - dt.timedelta(days=5))
         conn.execute("UPDATE clients SET last_contact_at = ?, created_at = ? WHERE id = ?", (old, old, client))
     create_viewing(path, broker, now.replace(hour=10), client)
-    listing = db.create_listing(broker, status="uncertain")
+    listing = db.create_listing(
+        broker, status="uncertain",
+        parsed={"price_vnd": 12_000_000, "primary_phone": "0905123456",
+                "district": "Sơn Trà", "bedrooms": 2, "bathrooms": 1,
+                "property_type": "apartment", "furnishing": "full",
+                "available_from": "2026-11-01", "min_lease_months": 6,
+                "deposit_months": 1, "pet_policy": "allowed"},
+        photo_file_ids=["p1", "p2", "p3"])
     with sqlite3.connect(path) as conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ? WHERE id = ?", (vntime.to_ts(now - dt.timedelta(days=15)), listing))
     return now

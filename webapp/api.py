@@ -165,6 +165,7 @@ def listing_detail(row):
     photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
     _, missing = master_schema.quality_score(p, photo_count)
+    missing_required = listing_rules.missing_required_fields(row)
     d.update({
         "raw_text": row.get("raw_text", ""),
         "description": p.get("description", ""),
@@ -200,6 +201,7 @@ def listing_detail(row):
         "private_note": visible_private_note,
         "post_langs": db.get_saved_post_langs(row["id"]),
         "missing_fields": row.get("missing_fields") or [],
+        "missing_required": missing_required,
         "quality_score": score,
         "quality_missing": missing,
         "quality_breakdown": master_schema.quality_breakdown(p, photo_count)[1],
@@ -345,14 +347,21 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
                      "age_days": candidate["freshness"]["age_days"],
                      "freshness_label": candidate["freshness"]["label"],
                      "warning_label": candidate["warning_label"]})
+        if candidate.get("pet_note_text"):
+            item["pet_note"] = candidate["pet_note_text"]
+        if candidate.get("over_budget_note"):
+            item["over_budget_note"] = candidate["over_budget_note"]
         items.append(item)
     wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "district", "property_type")
-    return {"client": {k: client.get(k) for k in wanted}, "items": items,
+    payload = {"client": {k: client.get(k) for k in wanted}, "items": items,
             "total": result["total"], "include_stale": include_stale,
             "hidden_draft_count": result["hidden_draft_count"],
             "hidden_stale_count": result["hidden_stale_count"],
             "hidden_budget_floor_count": result["hidden_budget_floor_count"],
-            "hidden": {"hard": [], "stale": result["hidden_stale_count"]}}, 200
+            "hidden": {"hard": [], "stale": result["hidden_stale_count"]}}
+    if result.get("reason"):
+        payload["reason"] = result["reason"]
+    return payload, 200
 
 
 def get_listing_clients(broker_id, listing_id, limit=20):
@@ -369,7 +378,9 @@ def get_listing_clients(broker_id, listing_id, limit=20):
               "status": candidate["client"].get("status"),
               "urgency": candidate["client"].get("urgency"),
               "match_score": candidate["score"],
-              "warning_label": candidate["warning_label"]}
+              "warning_label": candidate["warning_label"],
+              "pet_note": candidate.get("pet_note_text"),
+              "over_budget_note": candidate.get("over_budget_note")}
              for candidate in result["items"]]
     return {"count": result["total"], "total": result["total"],
             "items": items, "include_stale": False,

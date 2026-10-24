@@ -4,7 +4,6 @@ import db.matching as matching
 from webapp import api
 
 
-@pytest.mark.xfail(strict=False, reason="needs webapp/api.py after INTAKEREQ")
 def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
     broker = 9301
     full_client = {"id": "cli:web-r2", "broker_id": broker,
@@ -22,6 +21,8 @@ def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
                         "district": "Sơn Trà", "property_type": "apartment"}}]
     monkeypatch.setattr(api.db, "get_propose_request", lambda rid: request)
     monkeypatch.setattr(api.db, "get_client", lambda cid: full_client)
+    import db.clients
+    monkeypatch.setattr(db.clients, "get_client", lambda cid, path=None: full_client)
     monkeypatch.setattr(api.db, "get_match_response", lambda *args: None)
     monkeypatch.setattr(api.db, "get_propose_response", lambda *args: None)
     monkeypatch.setattr(api.db, "get_refresh_cooldown", lambda *args: None)
@@ -33,6 +34,8 @@ def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
     bot = matching.responder_candidates(broker, full_client)
     result, status = api.get_propose(broker, request["id"])
     assert status == 200
-    assert result["request"]["requirements"] == matching.client_criteria(full_client)
+    expected = matching.client_criteria(full_client)
+    got = result["request"]["requirements"]
+    assert {key: got.get(key) for key in expected} == expected
     assert [item["listing"]["id"] for item in bot["items"]] == [
         item["id"] for item in result["listings"]]

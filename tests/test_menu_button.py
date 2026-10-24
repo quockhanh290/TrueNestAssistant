@@ -36,7 +36,7 @@ def test_menu_button_keyboard_has_one_button():
 def test_menu_button_opens_the_same_menu_as_menu_renderer(monkeypatch):
     monkeypatch.setattr(feat_menu, "menu_text", lambda _uid: "from feat_menu")
     marker = object()
-    monkeypatch.setattr(feat_menu, "main_menu_keyboard", lambda: marker)
+    monkeypatch.setattr(feat_menu, "main_menu_keyboard", lambda broker_id=None: marker)
     update = _Update()
 
     asyncio.run(bot.on_callback(update, type("Ctx", (), {"user_data": {}})()))

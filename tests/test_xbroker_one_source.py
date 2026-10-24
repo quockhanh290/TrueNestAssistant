@@ -105,7 +105,6 @@ def test_pet_rule_survives_on_propose_screen(xb_db):
     assert "pet_note" in rows[banned], "căn cấm thú cưng phải mang pet_note"
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ từ chối giữ slot cho client đã đóng bằng no_inventory/403")
 def test_closed_client_request_has_no_fit(xb_db):
     _listing(1002, 2, "Hải Châu")
     rid, cid = _request(xb_db, bedrooms=2)
@@ -158,7 +157,6 @@ def test_summary_prints_lists_and_ward(xb_db, monkeypatch):
     assert "2PN" in plain_text, "tóm tắt khách thường phải in tiêu chí phòng"
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ từ chối giữ slot cho request mất client bằng no_inventory/403")
 def test_missing_client_has_no_fit(xb_db):
     _listing(1002, 2, "Hải Châu")
     rid = create_match_request(1001, "cli:missing", "2PN")

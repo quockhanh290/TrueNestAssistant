@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS clients (
     move_in_date    TEXT,
     pets            TEXT,
     lease_months    INTEGER,
+    budget_approx   INTEGER NOT NULL DEFAULT 0,
     created_at      REAL NOT NULL,
     updated_at      REAL NOT NULL,
     last_contact_at REAL
@@ -440,7 +441,9 @@ def _migrate_clients(conn):
             "ALTER TABLE clients ADD COLUMN client_choice"
             " TEXT NOT NULL DEFAULT ''"
         )
-    for col, ddl in (("move_in_date", "TEXT"), ("pets", "TEXT"), ("lease_months", "INTEGER")):
+    for col, ddl in (("move_in_date", "TEXT"), ("pets", "TEXT"),
+                     ("lease_months", "INTEGER"),
+                     ("budget_approx", "INTEGER NOT NULL DEFAULT 0")):
         if col not in cols:
             conn.execute(f"ALTER TABLE clients ADD COLUMN {col} {ddl}")
     for col in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):

@@ -6,6 +6,8 @@ import json
 from .clients import CLOSED_CLIENT_STATUSES
 from .core import _now, connect
 from . import vntime
+from . import listing_rules
+from .listings import list_broker_listings
 
 
 FOLLOWUP_QUIET_DAYS = 3
@@ -96,6 +98,18 @@ def stale_listing_count(broker_id, *, now=None, path=None):
     return len(listings_to_refresh(broker_id, limit=None, now=now, path=path))
 
 
+def incomplete_listings_for(broker_id):
+    rows = list_broker_listings(broker_id, limit=100000,
+                                statuses=PUBLISHED_LISTING_STATUSES)
+    out = []
+    for row in rows:
+        missing = listing_rules.missing_required_fields(row)
+        if missing:
+            out.append((row, missing))
+    out.sort(key=lambda pair: (pair[0].get("created_at") or 0, pair[0].get("id") or ""))
+    return out
+
+
 def viewings_for_day(broker_id, day_start, day_end, *, path=None):
     """All of one broker's viewings in the Vietnam-day window, all statuses."""
     with closing(connect(path)) as conn:
@@ -168,9 +182,11 @@ def today_items(broker_id, now=None):
     end = vntime.to_ts(start_dt + dt.timedelta(days=1))
 
     stale = listings_to_refresh(broker_id, limit=None, now=now_ts)
+    incomplete = incomplete_listings_for(broker_id)
     viewings = [viewing for viewing in viewings_for_day(broker_id, start, end)
                 if viewing.get("status") not in ("done", "cancelled")]
-    max_viewings = 2 if stale else 3
+    reserved_slots = int(bool(stale)) + int(bool(incomplete))
+    max_viewings = max(0, 3 - reserved_slots)
     items = []
     for viewing in viewings[:max_viewings]:
         client_id = viewing.get("client_id")
@@ -198,6 +214,13 @@ def today_items(broker_id, now=None):
         items.append({"kind": "stale", "label": "Tin cần làm mới",
                       "sub": f"{len(stale)} căn quá {REFRESH_AFTER_DAYS} ngày",
                       "target": "/listings"})
+    if incomplete and len(items) < 3:
+        row, missing = incomplete[0]
+        items.append({"kind": "missing_info",
+                      "label": f"{len(incomplete)} căn thiếu thông tin",
+                      "sub": "",
+                      "target": f"/listings/{row['id']}/edit?field={missing[0]['field']}",
+                      "listing_id": row["id"], "field": missing[0]["field"]})
     if len(items) == 3:
         return items
 

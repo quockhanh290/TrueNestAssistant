@@ -799,7 +799,7 @@ class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
         # RS9: a holder must have matching inventory before a stored slot is
         # created; keep this regression focused on surviving/releasing it.
         self.listing(uid)
-        cid = db.create_client(requester, name="Lead")
+        cid = db.create_client(requester, name="Lead", requirements={"bedrooms": 2, "district": "Sơn Trà"})
         rid = db.create_match_request(requester, cid, "2PN Sơn Trà")
         self.assertEqual(db.match.hold_slot(rid, uid)["kind"], "held")
         await self.cb(uid, "menu:back")

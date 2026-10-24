@@ -67,7 +67,14 @@ def test_today_items_add_stale_then_first_followup_and_menu_renders_them(monkeyp
     db.create_viewing(BROKER, client_name="Lan xem căn", scheduled_at=vntime.to_ts(now.replace(hour=10)))
     client_id = db.create_client(BROKER, name="Lan", urgency="urgent",
                                  requirements={"bedrooms": 2, "max_price": "12tr"})
-    listing_id = db.create_listing(BROKER, status="submitted")
+    listing_id = db.create_listing(
+        BROKER, status="submitted",
+        parsed={"price_vnd": 12_000_000, "primary_phone": "0905123456",
+                "district": "Sơn Trà", "bedrooms": 2, "bathrooms": 1,
+                "property_type": "apartment", "furnishing": "full",
+                "available_from": "2026-11-01", "min_lease_months": 6,
+                "deposit_months": 1, "pet_policy": "allowed"},
+        photo_file_ids=["p1", "p2", "p3"])
     with sqlite3.connect(path) as conn:
         conn.execute("UPDATE clients SET last_contact_at = ? WHERE id = ?",
                      (now_ts - 4 * 86400, client_id))

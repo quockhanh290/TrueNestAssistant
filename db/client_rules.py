@@ -151,10 +151,26 @@ def merge_requirements(broker_id, client_id, text):
         "min_price": client.get("budget_min"), "max_price": client.get("budget_max"),
         "bedrooms": client.get("bedrooms"), "district": client.get("district"),
         "property_type": client.get("property_type"),
+        "budget_approx": bool(client.get("budget_approx")),
     }
+    if client.get("accepted_bedrooms"):
+        merged["accepted_bedrooms"] = client["accepted_bedrooms"]
     for key in tuple(merged):
         if key in parsed:
             merged[key] = parsed[key]
+    if "accepted_bedrooms" in parsed:
+        merged["accepted_bedrooms"] = parsed["accepted_bedrooms"]
+    if (parsed.get("property_type") == "studio" and parsed.get("bedrooms") == 0
+            and client.get("bedrooms") not in (None, 0)):
+        merged["accepted_bedrooms"] = ["studio", int(client["bedrooms"])]
+        merged["bedrooms"] = client["bedrooms"]
+    elif "bedrooms" in parsed and "accepted_bedrooms" not in parsed:
+        merged["accepted_bedrooms"] = [int(parsed["bedrooms"])]
+    if parsed.get("accepted_bedrooms") == ["studio"] and client.get("bedrooms") not in (None, 0):
+        merged["accepted_bedrooms"] = ["studio", int(client["bedrooms"])]
+        merged["bedrooms"] = client["bedrooms"]
+    if "max_price" in parsed or "min_price" in parsed:
+        merged["budget_approx"] = bool(parsed.get("budget_approx"))
     return merged
 
 

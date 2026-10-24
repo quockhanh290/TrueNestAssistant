@@ -229,7 +229,7 @@ def _create_client(broker_id, data):
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "district", "ward", "property_type",
-               "move_in_date", "pets", "lease_months", "duplicate_action"}
+               "move_in_date", "pets", "lease_months", "budget_approx", "duplicate_action"}
     unknown = set(data) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -258,6 +258,8 @@ def _create_client(broker_id, data):
         if not isinstance(data["property_type"], str):
             raise db.FieldError("property_type", "bad_type")
         req["property_type"] = data["property_type"].strip()
+    if data.get("budget_approx"):
+        req["budget_approx"] = True
     for key in ("move_in_date", "pets", "lease_months"):
         if key in data:
             req[key] = data[key]
@@ -313,7 +315,7 @@ def _update_client(broker_id, client_id, fields):
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "budget_min", "budget_max",
                "bedrooms", "district", "ward", "property_type", "move_in_date",
-               "pets", "lease_months"}
+               "pets", "lease_months", "budget_approx"}
     unknown = set(fields or {}) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]

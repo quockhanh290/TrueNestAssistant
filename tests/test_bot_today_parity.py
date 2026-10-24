@@ -19,6 +19,14 @@ from reminder_helpers import FakeBot
 
 BROKER = 916006
 
+FULL_LISTING = {
+    "price_vnd": 12_000_000, "primary_phone": "0909123456",
+    "district": "Hải Châu", "bedrooms": 2, "bathrooms": 1,
+    "property_type": "apartment", "furnishing": "full",
+    "available_from": "2026-10-18", "min_lease_months": 6,
+    "deposit_months": 1, "pet_policy": "allowed",
+}
+
 
 def _setup(monkeypatch):
     path = os.path.join(tempfile.mkdtemp(prefix="tn_bot_today_"), "bot_today.db")
@@ -42,9 +50,11 @@ def _setup(monkeypatch):
             )
         conn.commit()
     old = now_ts - 20 * 86400
-    stale_ids = [db.create_listing(BROKER, status=status)
+    stale_ids = [db.create_listing(BROKER, status=status, parsed=dict(FULL_LISTING),
+                                   photo_file_ids=["p1", "p2", "p3"])
                  for status in ("submitted", "submitted", "uncertain")]
-    recent = db.create_listing(BROKER, status="submitted")
+    recent = db.create_listing(BROKER, status="submitted", parsed=dict(FULL_LISTING),
+                               photo_file_ids=["p1", "p2", "p3"])
     ten_days = now_ts - 10 * 86400
     with sqlite3.connect(path) as conn:
         for listing_id in stale_ids:

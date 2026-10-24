@@ -360,7 +360,8 @@
       var items = d.items || [];
       if (!items.length) return UI.emptyState('users', 'Chưa có khách phù hợp', 'Khi có khách khớp với căn này, họ sẽ hiện ở đây.');
       return UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') + UI.rows(items.map(function (c) {
-        return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: [c.urgency, c.match_score != null ? 'Khớp ' + c.match_score + '%' : ''].filter(Boolean).join(' · ') });
+        var notes = [c.pet_note_text || c.pet_note, c.over_budget_note].filter(Boolean);
+        return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: [c.urgency, c.match_score != null ? 'Khớp ' + c.match_score + '%' : ''].concat(notes).filter(Boolean).join(' · ') });
       }));
     }, { what: 'khách phù hợp', skeleton: UI.skWrap(UI.skRows(3, 'av')) });
     return {};
@@ -389,6 +390,13 @@
     var photos = (d.photos || []).map(function (entry) { return entry && entry.web_url; }).filter(Boolean);
     var h = '<div class="tn-detail" data-detail-id="' + esc(d.id) + '"><div class="tn-detail__hero">' + gallery +
       (options.mode === 'broker' ? '<button type="button" class="tn-ai-pill tn-s-' + scoreKey + '" data-act="quality"><i></i>Điểm AI ' + score + '</button>' : '') + '</div>';
+    var missing = d.missing_required || [];
+    if (missing.length) {
+      var firstMissing = missing[0];
+      h += '<div class="tn-card tn-banner tn-banner--warn" role="status">' + I.alert(20) +
+        '<div class="tn-banner__t"><b>Thiếu thông tin:</b> ' + missing.map(function (x) { return esc(x.label || x.field); }).join(', ') +
+        '</div><a class="tn-banner__action" href="/v2/listings/' + id + '/edit?field=' + esc(firstMissing.field) + '" data-go="/listings/' + id + '/edit?field=' + esc(firstMissing.field) + '">Bổ sung</a></div>';
+    }
     if (photos.length) h += '<div class="tn-thumbstrip">' + photos.slice(0, 5).map(function (url, i) { return '<button type="button" data-thumb="' + i + '"><img src="' + esc(url) + '" alt="Ảnh ' + (i + 1) + '">' + (i === 4 && photos.length > 5 ? '<b>+' + (photos.length - 5) + '</b>' : '') + '</button>'; }).join('') + '</div>';
     h += '<div class="tn-dhead"><div class="tn-dhead__price"><div class="tn-price">' + esc(UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '<small>/tháng</small></div><button type="button" class="tn-pill tn-s-' + st.key + '" data-act="status">' + I[st.key === 'urgent' ? 'alert' : 'check'](13) + esc(st.label) + '</button></div></div>';
     if (options.mode === 'broker') h += '<div class="tn-detail-actions"><button type="button" data-tile="call">' + I.phone(18) + '<span>Gọi</span></button><a href="/v2/listings/' + id + '/edit" data-go="/listings/' + id + '/edit">' + I.pencil(18) + '<span>Sửa</span></a><a href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(18) + '<span>Bài đăng</span></a></div>';

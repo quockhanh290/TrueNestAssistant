@@ -795,9 +795,10 @@ def parse_query(text):
     t = _norm(text)
     f = {}
 
+    studio_negated = bool(re.search(
+        r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:(?:cần|can|thue|thuê)\s+)?(?:căn\s+hộ\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t))
     # bedrooms
-    if re.search(r"\bstudio\b", t) and not re.search(
-            r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:thue|thuê)\s+(?:(?:can|căn)\s+(?:ho|hộ)\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t):
+    if re.search(r"\bstudio\b", t) and not studio_negated:
         f["bedrooms"] = 0.0
     else:
         m = re.search(r"(\d+)\s*(?:pn|phòng ngủ|phong ngu)", t)
@@ -817,6 +818,40 @@ def parse_query(text):
     if m:
         f["min_price"] = float(m.group(1).replace(",", ".")) * 1_000_000
         f["max_price"] = float(m.group(2).replace(",", ".")) * 1_000_000
+
+    money = r"(\d+(?:[.,]\d+)?)\s*(tr|triệu|mil|củ|k|đ|đồng)(?![\w])"
+    m = re.search(r"(?:budget\s+)?đến\s+" + money + r"(?:/tháng)?", t)
+    if not m:
+        m = re.search(r"(?:tối\s+đa|max)\s+" + money, t)
+    approx = False
+    if not m:
+        m = re.search(r"(?:tầm|khoảng)\s+" + money, t)
+        approx = bool(m)
+    if m:
+        unit = m.group(2)
+        factor = 1000 if unit == "k" else 1_000_000 if unit in ("tr", "triệu", "mil", "củ") else 1
+        f["max_price"] = _parse_number(m.group(1)) * factor
+        if approx:
+            f["budget_approx"] = True
+    m = re.search(r"(?:từ|tu)\s+(\d+(?:[.,]\d+)?)\s*(tr|triệu|mil)?\s+đến\s+"
+                  r"(\d+(?:[.,]\d+)?)\s*(tr|triệu|mil)", t)
+    if m:
+        if not m.group(2):
+            f["min_price"] = _parse_number(m.group(1)) * 1_000_000
+            f["max_price"] = _parse_number(m.group(3)) * 1_000_000
+        else:
+            f.pop("max_price", None)
+
+    # Owner decision 23/10: sub-million budgets are not actionable budgets.
+    if f.get("max_price") is not None and f["max_price"] < 1_000_000:
+        f.pop("max_price", None)
+        f.pop("budget_approx", None)
+
+    numeric = [int(x) for x in re.findall(r"(\d+)\s*(?:pn|phòng ngủ|phong ngu)", t)]
+    if not studio_negated and re.search(r"\bstudio\b", t) and numeric:
+        f["accepted_bedrooms"] = list(dict.fromkeys(["studio"] + numeric))
+    elif numeric and re.search(r"(?:cũng được|hoặc|\bor\b)", t):
+        f["accepted_bedrooms"] = list(dict.fromkeys(numeric))
 
     # district
     dist, _ = parse_district(text)
@@ -842,8 +877,7 @@ def parse_query(text):
 
     # property type
     ptype, _ = parse_property_type(text)
-    if ptype == "studio" and re.search(
-            r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:thue|thuê)\s+(?:(?:can|căn)\s+(?:ho|hộ)\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t):
+    if ptype == "studio" and studio_negated:
         ptype = None
     if ptype:
         f["property_type"] = ptype

@@ -398,6 +398,13 @@ async def match_broadcast_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     "⬅️ Quay lại",
                     callback_data=f"client:match:{client_id}")]]))
         return
+    match_reason = matching.client_matchability_reason(c)
+    if match_reason:
+        await q.edit_message_text(
+            match_reason,
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")]]))
+        return
     # ---- anti-spam gates: ALL checks run BEFORE posting to the group ----
     ok, reason, info = db.can_broadcast(uid, c)
     if not ok:

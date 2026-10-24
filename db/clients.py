@@ -37,16 +37,16 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
             "INSERT INTO clients (id, broker_id, name, phone, budget_min,"
             " budget_max, bedrooms, district, ward, property_type,"
             " accepted_bedrooms, accepted_areas, excluded_areas, requirements_raw,"
-            " status, urgency, notes, move_in_date, pets, lease_months, viewed_listings, created_at, updated_at,"
+            " status, urgency, notes, move_in_date, pets, lease_months, budget_approx, viewed_listings, created_at, updated_at,"
             " last_contact_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, '[]', ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, '[]', ?, ?, ?)",
             (client_id, broker_id, name, phone,
              r.get("min_price"), r.get("max_price"), r.get("bedrooms"),
              r.get("district"), r.get("ward"), r.get("property_type"),
              json.dumps(accepted_bedrooms, ensure_ascii=False),
              json.dumps(accepted_areas, ensure_ascii=False),
              json.dumps(excluded_areas, ensure_ascii=False), requirements_raw,
-             status, urgency, r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), now, now, now),
+             status, urgency, r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), 1 if r.get("budget_approx") else 0, now, now, now),
         )
         conn.commit()
         conn.close()
@@ -143,6 +143,7 @@ def _decode_client(row):
         d["client_choice"] = None
     for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
         d[key] = _json_list(d.get(key))
+    d["budget_approx"] = bool(d.get("budget_approx"))
     return d
 
 
@@ -344,7 +345,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     allowed = {"name", "phone", "budget_min", "budget_max", "bedrooms",
                "district", "ward", "property_type", "requirements_raw", "status",
                "urgency", "notes", "move_in_date", "pets", "lease_months",
-               "accepted_bedrooms", "accepted_areas", "excluded_areas"}
+               "accepted_bedrooms", "accepted_areas", "excluded_areas", "budget_approx"}
     sets, vals = [], []
     requirements_update = "requirements" in fields
     requirements_input = fields.get("requirements") if requirements_update else None
@@ -356,9 +357,12 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         fields["district"] = r.get("district")
         fields["ward"] = r.get("ward")
         fields["property_type"] = r.get("property_type")
+        fields["budget_approx"] = bool(r.get("budget_approx"))
         for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
             if key in r:
                 fields[key] = r[key]
+    if ("budget_min" in fields or "budget_max" in fields) and "budget_approx" not in fields:
+        fields["budget_approx"] = False
     unknown = set(fields) - allowed - {"requirements"}
     if unknown:
         unknown_errors = [FieldError(name, "unknown_field") for name in sorted(unknown)]

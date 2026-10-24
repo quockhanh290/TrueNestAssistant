@@ -396,7 +396,15 @@ def _detail_content(l, page, filt):
         for m in missing:
             lines.append(f"   • {m}")
 
+    missing_required = listing_rules.missing_required_fields(l)
+    if missing_required:
+        lines.append("Thiếu thông tin: " + ", ".join(m["label"] for m in missing_required))
+
     kb = []
+    if missing_required and missing_required[0]["field"] in listing_rules.EDITABLE_LISTING_FIELDS:
+        kb.append([InlineKeyboardButton(
+            "✏️ Bổ sung " + missing_required[0]["label"],
+            callback_data=f"editfield:{l['id']}:{missing_required[0]['field']}:{page}:{filt}")])
 
     # refresh prompt for old listings (>30 days)
     age_days = (time.time() - db.confirmed_ts(l)) / 86400
