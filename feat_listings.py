@@ -1267,7 +1267,8 @@ def _intake_button_refusal(listing, active_listing_id):
     if status == "draft" and active_listing_id != (listing or {}).get("id"):
         return "Phiên nhập tin này đã hết, anh/chị nhập lại giúp em nhé."
     if status in {"submitted", "active", "uncertain", "deposited", "rented"}:
-        return "Tin này đã lưu rồi ạ; anh sửa từ thẻ tin nhé."
+        pronoun = get_pronoun((listing or {}).get("broker_id"))
+        return f"Tin này đã lưu rồi ạ; {pronoun} sửa từ thẻ tin nhé."
     return None
 
 

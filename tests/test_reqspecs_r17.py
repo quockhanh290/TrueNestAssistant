@@ -89,25 +89,17 @@ def test_pet_reader_does_not_fold_vietnamese_cat_sand_into_cat(text):
     assert parser.parse_pet(text) == (None, None)
 
 
-@pytest.mark.parametrize("text", ["no dogs", "cats ok"])
-def test_pet_reader_keeps_non_whole_english_animal_words_empty(text):
-    # parser.py:295-305 matches dog/cat only as whole English words.
-    assert parser.parse_pet(text) == (None, None)
-
-
 def test_pet_reader_still_accepts_pet_friendly_dog():
-    # parser.py:313-316 treats the explicit pet term as an allowed policy.
+    # parser.py:319-322 treats the explicit pet term as an allowed policy.
     assert parser.parse_pet("pet friendly dog") == ("allowed", "medium")
 
 
-@pytest.mark.xfail(strict=True, reason="REQSPECS-CLEAN: lease parser cleanup")
 def test_clean_lease_rejects_duration_in_context():
     assert "min_lease_months" not in parser.parse_listing("đã cho thuê 3 năm nay")["fields"]
     assert "min_lease_months" not in parser.parse_listing("full HD 2 năm")["fields"]
     assert parser.parse_listing("HĐ từ 3 tháng - 6 tháng - 1 năm")["fields"]["min_lease_months"] == 3
 
 
-@pytest.mark.xfail(strict=True, reason="REQSPECS-CLEAN: shared form of address")
 def test_clean_saved_listing_refusal_uses_shared_address():
     # feat_listings.py:1269-1275 currently uses the fixed legacy salutation.
     refusal = feat_listings._intake_button_refusal(
@@ -115,7 +107,6 @@ def test_clean_saved_listing_refusal_uses_shared_address():
     assert "anh" not in refusal.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="REQSPECS-CLEAN: bot/web available_from parity")
 def test_clean_submit_listing_normalizes_available_from_like_web(monkeypatch):
     # write_core.submit_listing must accept the same user-facing date value as web create.
     db.init_db()
@@ -138,7 +129,6 @@ def test_clean_submit_listing_normalizes_available_from_like_web(monkeypatch):
     assert calls == ["2026-11-01"]
 
 
-@pytest.mark.xfail(strict=True, reason="REQSPECS-CLEAN: English date normalization")
 def test_clean_english_from_october_date_is_normalized():
     from datetime import date
     from db.listing_rules import normalize_available_from

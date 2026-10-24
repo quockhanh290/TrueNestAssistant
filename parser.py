@@ -294,8 +294,8 @@ def parse_furnishing(text):
 
 def parse_pet(text):
     t = _norm(text)
-    folded = re.sub(r"\bdog\b", "__dog__", t, flags=re.IGNORECASE)
-    folded = re.sub(r"\bcat\b", "__cat__", folded, flags=re.IGNORECASE)
+    folded = re.sub(r"\bdogs?\b", "__dog__", t, flags=re.IGNORECASE)
+    folded = re.sub(r"\bcats?\b", "__cat__", folded, flags=re.IGNORECASE)
     folded = folded.replace("ch\u00f3", "__dog__").replace("m\u00e8o", "__cat__")
     folded = _strip_accents(folded).lower()
     folded = re.sub(r"\b(?:dog|cat)\b", "__not_animal__", folded)
@@ -305,19 +305,34 @@ def parse_pet(text):
     # folded cat/dog token is discarded so Vietnamese cát never matches.
     # Folded ``cho`` still needs the existing collocation guard.
     animal = rf"(?:{pet_term}|__dog__|__cat__|dog|cat)"
-    if re.search(rf"\b(?:chua\s*ro\s+(?:ve\s+)?{pet_term}|hoi\s*chu\s*nha\s+(?:ve\s+)?{pet_term})\b", folded):
+    if re.search(rf"\b(?:chua\s*ro\s+(?:ve\s+)?{pet_term}|hoi\s*chu\s*nha\s+(?:ve\s+)?{pet_term}|{pet_term}\s+(?:hoi\s*chu\s*nha|thuong\s*luong|negotiable)|{pet_term}\s+(?:on\s+request|subject\s+to\s+approval)|{pet_term}\s+approval\s+on\s+request|{pet_term}\s+allowed\s+subject\s+to\s+approval)\b", folded):
         return "ask", "medium"
-    if re.search(rf"\b(?:khong\s*(?:cho\s*)?nuoi\s+{animal}|khong\s*(?:nhan|chap\s*nhan)\s+{animal}|khong\s+{pet_term}|cam\s+{animal})\b", folded):
+    if re.search(rf"(?:\bno[-\s]+{animal}(?!\s+(?:extra\s+)?fee\b)\b|\b{animal}\s+(?:are\s+)?not\s+(?:allowed|accepted)\b|\bnot\s+{pet_term}\s+friendly\b|\b{pet_term}\s*:\s*(?:no(?!\s+extra\s+fee\b)|khong|not\s+allowed)\b|\b(?:do\s+not|don't)\s+accept\s+{animal}\b|\b(?:khong|ko|k)\s+(?:duoc\s+)?(?:cho\s+)?nuoi\s+{animal}\b|\b(?:khong|ko|k)\s+{animal}\b|\bkhong\s+duoc\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+cho\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+(?:nhan|chap\s*nhan)\s+(?:(?:khach\s+)?(?:co|nuoi)\s+)?{animal}\b|\bkhong\s+cho\s+(?:phep\s+)?{animal}\b|\bcam\s+(?:nuoi\s+)?{animal}\b|\b{pet_term}\s+(?:khong\s+duoc\s+phep|khong)(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b|\bkhong\s+co\s+{pet_term}\b|\bkhong\s+{animal}(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b)", folded):
         return "not_allowed", "high"
-    if re.search(rf"\b(?:small\s*pets?|{animal}\s+nho)\b", folded):
+    policy = r"(?:ok(?:ay|e|ey)?|allowed|allow(?:ed)?|welcome|friendly|accept(?:ed)?|receive|cho\s*nuoi|nhan(?:\s+khach)?\s+nuoi|chap\s*nhan|duoc\s+phep|than\s*thien)"
+    if re.search(rf"\bsmall\s*{animal}(?:\s+{policy})?\b|\b{animal}\s+nho\b", folded):
         return "small_only", "medium"
-    if re.search(rf"\b(?:cho\s*nuoi|co\s*nuoi|(?:chap\s*nhan|nhan))\s+{animal}\b", folded):
-        return "allowed", "high"
-    if re.search(rf"\b{pet_term}\b", folded):
-        if re.search(r"\b(?:on\s*request|subject\s*to\s*approval)\b", folded):
-            return "ask", "medium"
+    if re.search(rf"\bsmall\s*{animal}\b", folded) and re.search(rf"\b{policy}\b", folded):
+        return "small_only", "medium"
+    if re.search(rf"\b{pet_term}[-\s]+friendly\b", folded):
         return "allowed", "medium"
+    if re.search(rf"\b{policy}\s+{animal}\b|\bthan\s+thien\s+(?:voi\s+)?{animal}\b|\bchao\s+don\s+{animal}\b|\bco\s+the\s+nuoi\s+{animal}\b|\b{animal}[-\s]+(?:are\s+)?{policy}\b|\b{animal}\s+(?:thoai\s+mai)\b|\b{pet_term}\s*:\s*(?:yes|co|allowed)\b|\b{pet_term}\s+no\s+problem\b|\b(?:duoc\s+(?:phep\s+)?nuoi|cho\s*phep(?:\s+nuoi)?|cho\s*nuoi|co\s*nuoi|(?:chap\s*nhan|nhan))\s+{animal}\b", folded):
+        return "allowed", "high"
     return None, None
+
+
+def parse_pet_answer(text):
+    """Read a typed pet answer using the same domain rules as pasted text."""
+    value = str(text or "").strip().lower()
+    if value in {"allowed", "not_allowed", "small_only", "ask"}:
+        return value
+    folded = _strip_accents(_norm(value)).lower()
+    short = {"cho": "allowed", "co": "allowed", "khong": "not_allowed",
+             "thuong luong": "ask", "chua ro": "ask",
+             "hoi chu nha": "ask"}
+    if folded in short:
+        return short[folded]
+    return parse_pet(text)[0]
 
 
 def parse_availability(text):
@@ -396,13 +411,13 @@ def parse_deposit_lease(text):
         months = float(explicit.group(1))
         if 1 <= months <= 60:
             out["min_lease_months"] = (int(months) if months.is_integer() else months, "medium")
-    range_months = re.search(r"(\d+(?:\.\d+)?)\s*thang\s*[-–]\s*\d+(?:\.\d+)?\s*nam", clean)
+    range_months = re.search(r"(\d+(?:\.\d+)?)\s*thang(?:\s*[-–—]\s*\d+(?:\.\d+)?\s*thang)?\s*[-–—]\s*\d+(?:\.\d+)?\s*nam", clean)
     range_context = clean[max(0, range_months.start() - 32):range_months.start()] if range_months else ""
     payment_range = bool(range_months and re.search(r"thanh\s*toan\s*$", range_context))
     if range_months and not payment_range and "min_lease_months" not in out:
         value = float(range_months.group(1))
         out["min_lease_months"] = (int(value) if value.is_integer() else value, "medium")
-    years = re.search(r"(?:thue|hop dong|hd|lease)\s*(\d+(?:\.\d+)?)\s*nam\b", clean)
+    years = re.search(r"(?:(?<!full )\bhd\b|\b(?:hop dong|lease)\b|\bthue\s+toi\s+thieu\b|min(?:imum)?\s+lease|(?<!da cho )\bthue\b)\s*(?:tu\s+)?(\d+(?:\.\d+)?)\s*nam\b", clean)
     if years and "min_lease_months" not in out:
         months = float(years.group(1)) * 12
         if 1 <= months <= 60:

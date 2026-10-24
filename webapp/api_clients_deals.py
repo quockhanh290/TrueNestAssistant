@@ -871,7 +871,7 @@ def get_profile_api(broker_id):
         "phone": b.get("phone") or "",
         "zalo": b.get("zalo") or "",
         "facebook": b.get("facebook") or "",
-        "pronoun": b.get("pronoun") or "anh",
+        "pronoun": utils.get_pronoun(broker_id, broker=b),
         "tier": db.gate.effective_tier(broker_id),
         "tier_expires_at": b.get("tier_expires_at"),
         "score": score.get("score"),

@@ -78,8 +78,8 @@ def test_pre_reminder_uses_real_minutes_and_hours(monkeypatch, tmp_path):
     viewing = {"broker_id": BROKER, "listing_ids": [],
                "scheduled_at": vntime.to_ts(_now(21, 15)), "client_name": "Lan"}
 
-    assert feat_remind_viewings._pre_text(viewing, _now(21, 13, 59)).splitlines()[0] == "⏰ Anh ơi, còn khoảng 1 tiếng nữa là lịch xem nhà."
-    assert feat_remind_viewings._pre_text(viewing, _now(21, 13, 31)).splitlines()[0] == "⏰ Anh ơi, còn khoảng 1 tiếng nữa là lịch xem nhà."
+    assert feat_remind_viewings._pre_text(viewing, _now(21, 13, 59)).splitlines()[0] == "⏰ Bạn ơi, còn khoảng 1 tiếng nữa là lịch xem nhà."
+    assert feat_remind_viewings._pre_text(viewing, _now(21, 13, 31)).splitlines()[0] == "⏰ Bạn ơi, còn khoảng 1 tiếng nữa là lịch xem nhà."
     assert "còn 40 phút" in feat_remind_viewings._pre_text(viewing, _now(21, 14, 20))
 
 
@@ -89,7 +89,7 @@ def test_pre_reminder_90_minutes_is_pure_text_rule(monkeypatch, tmp_path):
     _db(monkeypatch, tmp_path)
     viewing = {"broker_id": BROKER, "listing_ids": [],
                "scheduled_at": vntime.to_ts(_now(21, 15)), "client_name": "Lan"}
-    assert feat_remind_viewings._pre_text(viewing, _now(21, 13, 30)).splitlines()[0] == "⏰ Anh ơi, còn khoảng 1 tiếng 30 phút nữa là lịch xem nhà."
+    assert feat_remind_viewings._pre_text(viewing, _now(21, 13, 30)).splitlines()[0] == "⏰ Bạn ơi, còn khoảng 1 tiếng 30 phút nữa là lịch xem nhà."
 
 
 def test_feedback_opener_uses_the_real_vietnam_day(monkeypatch, tmp_path):

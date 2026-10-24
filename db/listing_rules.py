@@ -1,5 +1,6 @@
 """Shared listing-creation policy used by the bot and mini app."""
 import datetime as _dt
+import re
 import config
 import db
 from db import vntime
@@ -88,6 +89,18 @@ def normalize_available_from(value, *, today=None):
                 parsed = parsed.replace(year=reference.year + 1)
             else:
                 parsed = reference
+        return parsed.isoformat()
+    months = {"january": 1, "february": 2, "march": 3, "april": 4,
+              "may": 5, "june": 6, "july": 7, "august": 8,
+              "september": 9, "october": 10, "november": 11, "december": 12}
+    m = re.fullmatch(r"(?:from\s+)?([a-z]+)(?:\s+(\d{1,2}))?", text)
+    if m and m.group(1) in months:
+        try:
+            parsed = _dt.date(reference.year, months[m.group(1)], int(m.group(2) or 1))
+        except ValueError:
+            return value
+        if parsed < reference:
+            parsed = parsed.replace(year=reference.year + 1)
         return parsed.isoformat()
     return value
 

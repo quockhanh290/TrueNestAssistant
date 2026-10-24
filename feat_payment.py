@@ -90,7 +90,7 @@ def fee_is_shown_for_deal(deal):
 
 def pilot_ended_text(plan, pronoun="anh/chị"):
     """Return the side-effect-free end-of-pilot message for a real plan."""
-    pronoun = pronoun if pronoun in ("anh", "chị", "anh/chị") else "anh"
+    pronoun = pronoun if pronoun in ("anh", "chị", "anh/chị", "bạn") else "anh"
     return (f"Chế độ dùng thử đã kết thúc, {pronoun} nhé. {pronoun.capitalize()} đang dùng gói {plan}. "
             f"Các deal {pronoun} ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
             "em không tính phí cho các deal đó.")

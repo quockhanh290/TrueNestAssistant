@@ -293,9 +293,9 @@ def profile_score_text(broker_id, pronoun="anh"):
 
 
 def get_pronoun(uid, broker=None):
-    """'anh' or 'chị' for this broker. Defaults to 'anh'."""
+    """Return the broker's pronoun, defaulting to the shared client form 'bạn'."""
     b = broker if broker is not None else db.get_broker(uid)
-    return (b or {}).get("pronoun") or "anh"
+    return (b or {}).get("pronoun") or "bạn"
 
 # filter option codes (compact for callback_data)
 

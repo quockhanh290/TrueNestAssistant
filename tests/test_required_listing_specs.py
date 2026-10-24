@@ -532,7 +532,7 @@ def test_old_missing_keyboard_tap_is_blocked_for_each_terminal_status(status):
         query = Query(button.callback_data, uid)
         asyncio.run(feat_listings.edit_value_cb(
             SimpleNamespace(callback_query=query), SimpleNamespace(user_data={})))
-        assert query.answers == ["Tin này đã lưu rồi ạ; anh sửa từ thẻ tin nhé."]
+        assert query.answers == ["Tin này đã lưu rồi ạ; bạn sửa từ thẻ tin nhé."]
         assert db.get_listing(lid)["parsed"]["deposit_months"] == 1
 
 

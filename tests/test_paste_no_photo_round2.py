@@ -41,7 +41,7 @@ class TestPasteNoPhotoRound2(LinhFlowTest):
                 "🛏️ Phòng ngủ: 2 | 🛁 Phòng tắm: 1\n"
                 "🛋️ Nội thất: Full\n"
                 "🐾 Pet: Cho phép\n"
-                "📱 SĐT: 0905123456 (SĐT của anh)\n"
+                "📱 SĐT: 0905123456 (SĐT của bạn)\n"
                 "📅 Tình trạng: Còn trống\n"
                 "📸 Ảnh: 1 ảnh\n\n"
                 "✨ Anh có muốn thêm điểm nào để thu hút khách không?\n"

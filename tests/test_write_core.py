@@ -126,7 +126,7 @@ class TestWriteCore(unittest.TestCase):
         db.update_listing(listing_id, parsed={**db.get_listing(listing_id)["parsed"],
                                               "bedrooms": 2, "bathrooms": 1,
                                               "property_type": "apartment", "furnishing": "full",
-                                              "available_from": __import__("datetime").date.today().isoformat(),
+                                              "available_from": db.vntime.today().isoformat(),
                                               "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask"})
 
         def fails(*args, **kwargs):
@@ -226,7 +226,7 @@ async def main():
     db.get_or_create_broker(uid, "equivalence", "Equivalence Broker")
     parsed = {"price_vnd": 15000000, "primary_phone": "0900000000",
               "bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
-              "furnishing": "full", "available_from": __import__("datetime").date.today().isoformat(),
+              "furnishing": "full", "available_from": db.vntime.today().isoformat(),
               "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask",
               "district": "Hai Chau", "building_name": "Hai Chau"}
     first = db.create_listing(uid, raw_text="Can cho thue Hai Chau", photo_file_ids=["photo-1"],
@@ -434,6 +434,8 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                 self.assertEqual((extra_events[0].get("old_status"),
                                   extra_events[0].get("new_status")),
                                  ("submitted", "rented"), table)
+                # E2EFIX1, owner decision 21/10: db/deals.py:156 records a deal-origin event.
+                self.assertEqual(extra_events[0].get("changed_by"), "deal", table)
             else:
                 self.assertEqual(len(historical[table]), len(current[table]), table)
             for old, new in zip(historical[table], current[table]):
@@ -573,7 +575,7 @@ async def main():
         web, status = api.create_listing(web_uid, {"fields": {
             "price_vnd": 12_000_000, "district": "Sơn Trà",
             "bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
-            "furnishing": "full", "available_from": __import__("datetime").date.today().isoformat(),
+            "furnishing": "full", "available_from": db.vntime.today().isoformat(),
             "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask",
             "photo_add_urls": [url]}})
     except Exception:

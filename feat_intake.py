@@ -2136,19 +2136,9 @@ async def _handle_answer(update, ctx, awaiting, text):
         parsed[field] = value
         success_message = "Đã nhận thời hạn/cọc ✓"
     elif field == "pet_policy":
-        from listing_codes import codes, pet_friendly_from_policy
-        value = str(text).strip().lower()
-        aliases = {"cho": "allowed", "có": "allowed", "không": "not_allowed",
-                   "thuong luong": "ask", "thương lượng": "ask",
-                   "chưa rõ": "ask", "chua ro": "ask"}
-        value = aliases.get(value, value)
-        import unicodedata
-        folded = "".join(c for c in unicodedata.normalize("NFD", str(text).strip().lower())
-                         if unicodedata.category(c) != "Mn")
-        value = {"cho": "allowed", "co": "allowed", "khong": "not_allowed",
-                 "thuong luong": "ask", "chua ro": "ask",
-                 "hoi chu nha": "ask"}.get(folded, value)
-        if value not in codes("pet_policy"):
+        from listing_codes import pet_friendly_from_policy
+        value = listing_parser.parse_pet_answer(text)
+        if value is None:
             await reply("Anh chọn chính sách thú cưng giúp em nhé?")
             return
         parsed[field] = value

@@ -138,7 +138,8 @@ def build_client_message(c, listings, pn, lang="vi", *, base_url=None, token=Non
     n = len(listings)
     if lang == "vi":
         cname = c.get("name") or "anh/chị"
-        lines = [f"Chào {cname}! Em có {n} căn hợp với nhu cầu của {'anh' if pn == 'anh' else 'chị'} đây ạ:\n"]
+        tenant_pronoun = pn if pn in {"anh", "chị"} else "anh/chị"
+        lines = [f"Chào {cname}! Em có {n} căn hợp với nhu cầu của {tenant_pronoun} đây ạ:\n"]
         for i, l in enumerate(listings, 1):
             lines.append(f"{i}. {_listing_brief(l, lang)}\n")
         closing = "Anh/chị ưng căn nào để em sắp xếp đi xem ạ? 😊"

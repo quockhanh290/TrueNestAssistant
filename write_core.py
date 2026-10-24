@@ -87,6 +87,14 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
                     "missing_fields": missing, "submitted": False,
                     "enqueue_referral_check": False}
 
+    parsed = dict(listing.get("parsed") or {})
+    if "available_from" in parsed:
+        normalized_available = listing_rules.normalize_available_from(parsed["available_from"])
+        if normalized_available != parsed["available_from"]:
+            parsed["available_from"] = normalized_available
+            db.update_listing(listing_id, parsed=parsed)
+            listing["parsed"] = parsed
+
     exact = (db.find_exact_duplicate_by_hash(broker_id, listing.get("content_hash"),
                                               exclude_id=listing_id)
              if listing.get("content_hash") else None)
