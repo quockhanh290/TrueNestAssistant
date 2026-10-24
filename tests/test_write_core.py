@@ -464,6 +464,18 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                                                 .replace(" · cọc 1 tháng · thuê tối thiểu 1 tháng", "")
                                                 .replace("vào ở từ " + db.vntime.today().strftime("%d/%m/%Y") + " · ", ""))
                                 self.assertEqual(old_post[lang], expected_old, key)
+                    elif table == "tg_listings" and key == "saved_post_meta":
+                        old_meta = json.loads(old[key] or "{}")
+                        new_meta = json.loads(new[key] or "{}")
+                        self.assertEqual(old_meta, {})
+                        saved_langs = set(json.loads(new["saved_post"] or "{}"))
+                        self.assertEqual(set(new_meta), saved_langs)
+                        for lang, meta in new_meta.items():
+                            self.assertEqual(set(meta), {"fp", "inputs", "settings", "built_text_hash"}, lang)
+                            self.assertTrue(meta["fp"], lang)
+                            self.assertTrue(meta["inputs"], lang)
+                            self.assertTrue(meta["settings"], lang)
+                            self.assertTrue(meta["built_text_hash"], lang)
                     elif table == "tg_listings" and key == "status":
                         # E2EFIX1 (owner decision 21/10): submitted becomes rented.
                         if old[key] != new[key]:

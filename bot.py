@@ -954,6 +954,7 @@ _LEAVE_STEP_BUTTONS = frozenset({
 _LEAVE_STEP_PREFIXES = (
     "menu:", "cms:", "editcancel:", "tpl:list:",
     "clients:list:", "vw:fbcancel:", "writeview:",
+    "postregen:", "postregenok:",
 )
 
 
@@ -1016,6 +1017,10 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_write.on_write_new(update, ctx)
     elif data.startswith("writeview:"):
         await feat_write.on_write_view(update, ctx)
+    elif data.startswith("postregenok:"):
+        await feat_write.on_post_regenerate_confirm(update, ctx)
+    elif data.startswith("postregen:"):
+        await feat_write.on_post_regenerate(update, ctx)
     elif data == "postset:open":
         await feat_write.on_post_settings(update, ctx, "main")
     elif data.startswith("postset:sw:") or data.startswith("postset:lvl:") or data in ("postset:levels", "postset:main"):

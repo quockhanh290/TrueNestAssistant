@@ -1,5 +1,7 @@
 """Pure REGEN-A post assembler and post-setting validation."""
 import datetime as _dt
+import hashlib
+import json
 
 from listing_codes import label as code_label
 
@@ -10,6 +12,19 @@ DEFAULT_POST_SETTINGS = {
     "show_terms": True,
     "show_phone": True,
 }
+
+# These are the only listing values read by build_post.  Keeping this list in
+# the pure template module makes the saved-post fingerprint independent of DB
+# columns that are deliberately not shown (photos, unit number, private note).
+TEMPLATE_FIELDS = (
+    "property_type", "bedrooms", "district", "ward", "street",
+    "building_name", "floor_number", "price_vnd", "deposit_months",
+    "min_lease_months", "bathrooms", "area_m2", "furnishing", "view",
+    "balcony_direction", "amenities", "highlights", "description",
+    "management_fee", "electricity_price", "water_price", "available_from",
+    "lease_type", "pet_policy", "foreigner_ok", "ev_policy",
+    "primary_phone",
+)
 LOCATION_LEVELS = ("district", "ward", "street", "full")
 SWITCH_KEYS = ("show_deposit", "show_costs", "show_terms", "show_phone")
 
@@ -58,6 +73,21 @@ def validate_post_settings(values):
         if key in values and type(values[key]) is not bool:
             raise FieldError("Công tắc bài đăng phải là đúng hoặc sai.")
     return dict(values)
+
+
+def template_snapshot(listing_parsed, settings=None):
+    """Return the stable input snapshot used by the assembler."""
+    parsed = listing_parsed or {}
+    merged = dict(DEFAULT_POST_SETTINGS)
+    merged.update(settings or {})
+    return {"parsed": {key: parsed.get(key) for key in TEMPLATE_FIELDS},
+            "settings": {key: merged[key] for key in DEFAULT_POST_SETTINGS}}
+
+
+def template_fingerprint(listing_parsed, settings=None):
+    payload = json.dumps(template_snapshot(listing_parsed, settings),
+                         ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _fmt_money(value, lang):

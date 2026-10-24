@@ -1,11 +1,13 @@
 """Shared listing-creation policy used by the bot and mini app."""
 import datetime as _dt
+import hashlib
 import re
 import config
 import db
 from db import vntime
 from db.gate import feature_refusal, usable_listing
 from listing_codes import pet_friendly_from_policy
+from db.post_build import build_post_for_listing
 
 
 # A post is useful while a listing is being prepared, offered, or needs a
@@ -282,6 +284,19 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
                     "error_vi": listing_error_text(field, exc.reason)}
     if field in REQUIRED_LISTING_FIELDS and field != "photos" and value in (None, "", []):
         return {"ok": False, "kind": "missing_info", "missing_fields": [field]}
+    # Legacy posts acquire a baseline immediately before the first edit of a
+    # field the template reads.  They are intentionally not treated as hand
+    # edited until a later generated post has a template-text hash.
+    template_fields = set(__import__("post_template").TEMPLATE_FIELDS)
+    if field == "location" or field in template_fields:
+        current = db.get_listing(listing_id)
+        if current:
+            settings = db.get_post_settings(broker_id)
+            metas = current.get("saved_post_meta") or {}
+            for lang in db.get_saved_post_langs(listing_id):
+                if lang not in metas:
+                    db.save_post_meta(listing_id, lang,
+                                      post_meta(current.get("parsed"), settings))
     db.update_listing_field(listing_id, field, value, changed_by=source)
     # Keep the legacy filter field in the same state as a newly parsed listing.
     if field == "pet_policy":
@@ -357,8 +372,12 @@ def read_post(broker_id, listing_id, lang):
         return {"ok": False, "kind": "not_found", "error_vi": POST_ERROR_TEXT["not_found"]}
     if lang not in POST_LANGUAGES:
         return {"ok": False, "kind": "bad_lang", "error_vi": POST_ERROR_TEXT["bad_lang"]}
+    from post_template import template_fingerprint
+    settings = db.get_post_settings(broker_id)
+    meta = db.get_saved_post_meta(listing_id, lang)
+    outdated = bool(meta and meta.get("fp") != template_fingerprint(listing.get("parsed"), settings))
     return {"ok": True, "kind": "read", "text": db.get_saved_post(listing_id, lang),
-            "langs": db.get_saved_post_langs(listing_id)}
+            "langs": db.get_saved_post_langs(listing_id), "outdated": outdated}
 
 
 def generate_post_for(broker_id, listing_id, lang):
@@ -383,6 +402,56 @@ def generate_post_for(broker_id, listing_id, lang):
     if not isinstance(text, str) or not text.strip():
         return {"ok": False, "kind": "generation_failed",
                 "error_vi": POST_ERROR_TEXT["generation_failed"]}
-    db.save_post(listing_id, text.strip(), lang)
+    settings = db.get_post_settings(broker_id)
+    db.save_post(listing_id, text.strip(), lang,
+                 meta=post_meta(listing.get("parsed"), settings, text))
     return {"ok": True, "kind": "generated", "text": text.strip(),
             "langs": db.get_saved_post_langs(listing_id)}
+
+
+def regenerate_posts(broker_id, listing_id, *, confirm=False):
+    """Rebuild every saved language from the current listing and settings."""
+    listing = usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "error_vi": POST_ERROR_TEXT["not_found"]}
+    langs = db.get_saved_post_langs(listing_id)
+    if not langs:
+        return {"ok": False, "kind": "no_post", "error_vi": "Căn này chưa có bài đăng để tạo lại."}
+    settings = db.get_post_settings(broker_id)
+    metas = db.get_saved_post_meta(listing_id) or {}
+    hand = []
+    for lang in langs:
+        meta = metas.get(lang) or {}
+        built_hash = meta.get("built_text_hash")
+        saved = db.get_saved_post(listing_id, lang) or ""
+        if built_hash and hashlib.sha256(saved.encode("utf-8")).hexdigest() != built_hash:
+            hand.append(lang)
+    if hand and not confirm:
+        return {"ok": False, "kind": "hand_edited",
+                "error_vi": "Bài đã được sửa tay. Vẫn tạo lại bài theo thông tin mới?",
+                "langs": hand}
+    regenerated, skipped = [], []
+    for lang in langs:
+        if lang in ("ko", "zh", "ru"):
+            refusal = feature_refusal(broker_id, "fb_multilang")
+            if refusal:
+                skipped.append({"lang": lang, "error_vi": refusal["text_vi"]})
+                continue
+        text = build_post_for_listing(listing, lang, settings)
+        db.save_post(listing_id, text.strip(), lang, meta={
+            **post_meta(listing.get("parsed"), settings, text),
+        })
+        regenerated.append(lang)
+    return {"ok": True, "regenerated": regenerated, "skipped": skipped}
+
+
+def post_meta(parsed, settings, built_text=None):
+    """Return the canonical saved-post provenance record for every write path."""
+    from post_template import template_fingerprint, template_snapshot
+    return {
+        "fp": template_fingerprint(parsed, settings),
+        "inputs": template_snapshot(parsed, settings),
+        "settings": settings,
+        "built_text_hash": (hashlib.sha256(built_text.strip().encode("utf-8")).hexdigest()
+                             if built_text is not None else None),
+    }

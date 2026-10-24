@@ -317,6 +317,9 @@ ROUTES = [
           lambda r: api.generate_post(r.broker, r.p["listing"],
                                       r.body.get("lang", "vi")),
           idempotent=True),
+    Route("POST", "/api/post/{listing}/regenerate",
+          lambda r: api.regenerate_post(r.broker, r.p["listing"], r.body),
+          idempotent=True),
     # ---- trials, shares, propose
     Route("GET", "/api/trial/{feature}",
           lambda r: api.get_trial(r.broker, r.p["feature"])),

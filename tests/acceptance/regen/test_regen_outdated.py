@@ -21,7 +21,6 @@ import db
 from regen_harness import (OUTDATED_TEXT, REGEN_LABEL, Harness,
                            fake_translation, fold)
 
-pytestmark = pytest.mark.xfail(strict=True, reason="REGEN: outdated mark not built yet")
 
 
 @pytest.fixture

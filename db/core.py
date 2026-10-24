@@ -349,6 +349,7 @@ def init_db(path=None):
         _migrate_deal_edit(conn)
         _migrate_listings_content_hash(conn)
         _migrate_listings_saved_post(conn)
+        _migrate_listings_saved_post_meta(conn)
         _migrate_listings_photos(conn)
         _migrate_listings_photo_urls(conn)
         _migrate_listings_photo_hashes(conn)
@@ -665,6 +666,16 @@ def _migrate_listings_saved_post(conn):
         conn.execute(
             "ALTER TABLE tg_listings ADD COLUMN saved_post"
             " TEXT NOT NULL DEFAULT ''"
+        )
+
+
+def _migrate_listings_saved_post_meta(conn):
+    """Add per-language REGEN inputs and template-text fingerprints."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "saved_post_meta" not in cols:
+        conn.execute(
+            "ALTER TABLE tg_listings ADD COLUMN saved_post_meta"
+            " TEXT NOT NULL DEFAULT '{}'"
         )
 
 

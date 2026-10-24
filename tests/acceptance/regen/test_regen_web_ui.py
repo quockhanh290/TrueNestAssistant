@@ -21,7 +21,6 @@ import pytest
 
 from regen_harness import OUTDATED_TEXT, REGEN_LABEL, Harness, lines_of
 
-pytestmark = pytest.mark.xfail(strict=True, reason="REGEN: mini app regenerate not built yet")
 
 POST_ROUTE = "/listings/:id/post"
 HAND = "Gọi em trước 9h tối nhé."

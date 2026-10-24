@@ -641,7 +641,8 @@ def get_post(broker_id, listing_id, lang="vi"):
     result = listing_rules.read_post(broker_id, listing_id, lang)
     if not result["ok"]:
         return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
-    return {"lang": lang, "text": result["text"], "langs": result["langs"]}, 200
+    return {"lang": lang, "text": result["text"], "langs": result["langs"],
+            "outdated": result["outdated"]}, 200
 
 def get_post_settings(broker_id):
     return {"settings": db.get_post_settings(broker_id)}, 200
@@ -671,6 +672,20 @@ def generate_post(broker_id, listing_id, lang="vi"):
     if not result["ok"]:
         return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
     return {"lang": lang, "text": result["text"], "langs": result["langs"]}, 200
+
+
+def regenerate_post(broker_id, listing_id, body):
+    """POST /api/post/<id>/regenerate; the domain owns all policy."""
+    result = listing_rules.regenerate_posts(
+        broker_id, listing_id, confirm=body.get("confirm") is True)
+    if result["ok"]:
+        return {"regenerated": result["regenerated"], "skipped": result["skipped"]}, 200
+    if result["kind"] == "not_found":
+        return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
+    if result["kind"] == "hand_edited":
+        return {"error": result["kind"], "error_vi": result["error_vi"],
+                "langs": result["langs"]}, 409
+    return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
 
 
 # ---------------------------------------------------------------- trials

@@ -29,10 +29,6 @@ import db
 from regen_harness import (HAND_EDITED_ERROR, OUTDATED_TEXT, REGEN_CONFIRM_LABEL,
                            REGEN_LABEL, Harness, fake_translation, fold, lines_of)
 
-# The module mark became one mark per test (gate AITRANS1-CLEAN3): the hand edit
-# retranslate test below passes once m² survives retranslation.
-_NOT_BUILT = pytest.mark.xfail(strict=True, reason="REGEN: regenerate not built yet")
-
 NEW_PRICE_VI = "💰 16.000.000đ/tháng · cọc 1 tháng · thuê tối thiểu 6 tháng"
 
 
@@ -60,7 +56,6 @@ def _regen_ok(h, uid, lid):
     return body
 
 
-@_NOT_BUILT
 def test_web_regenerate_rewrites_every_saved_language(h):
     uid = h.broker(54001, tier="pro")
     h.translator = fake_translation
@@ -94,7 +89,6 @@ def _hand_edited_and_outdated(h, uid):
     return lid, hand
 
 
-@_NOT_BUILT
 def test_regenerate_over_a_hand_edit_asks_first_on_the_web(h):
     """Owner 23/10 (Q4): the server refuses with 409 hand_edited until the
     request carries confirm: true; nothing changes before that."""
@@ -112,7 +106,6 @@ def test_regenerate_over_a_hand_edit_asks_first_on_the_web(h):
     assert HAND not in h.stored_posts(lid)["vi"]
 
 
-@_NOT_BUILT
 def test_regenerate_without_a_hand_edit_does_not_ask(h):
     """Q4: asks only when the post differs from the template it was built
     from; a listing edit alone is not a hand edit."""
@@ -125,7 +118,6 @@ def test_regenerate_without_a_hand_edit_does_not_ask(h):
     assert lines_of(h.stored_posts(lid)["vi"])[1] == NEW_PRICE_VI
 
 
-@_NOT_BUILT
 def test_bot_regenerate_over_a_hand_edit_asks_and_cancel_keeps_it(h):
     uid = h.broker(54008)
     lid, hand = _hand_edited_and_outdated(h, uid)
@@ -145,7 +137,6 @@ def test_bot_regenerate_over_a_hand_edit_asks_and_cancel_keeps_it(h):
     assert h.outdated(uid, lid, "vi") is False
 
 
-@_NOT_BUILT
 def test_free_broker_keeps_a_paid_language_and_it_stays_outdated(h):
     uid = h.broker(54003)
     lid = h.listing(uid)
@@ -164,7 +155,6 @@ def test_free_broker_keeps_a_paid_language_and_it_stays_outdated(h):
     assert h.outdated(uid, lid, "vi") is False
 
 
-@_NOT_BUILT
 def test_regenerate_without_a_saved_post_is_a_400_with_a_reason(h):
     uid = h.broker(54004)
     lid = h.listing(uid)
@@ -174,7 +164,6 @@ def test_regenerate_without_a_saved_post_is_a_400_with_a_reason(h):
     assert h.stored_posts(lid) == {}
 
 
-@_NOT_BUILT
 def test_another_brokers_listing_is_404_and_untouched(h):
     owner, other = h.broker(54005), h.broker(54006)
     lid = h.listing(owner)
@@ -188,7 +177,6 @@ def test_another_brokers_listing_is_404_and_untouched(h):
     assert lines_of(h.stored_posts(lid)["vi"])[1] == NEW_PRICE_VI
 
 
-@_NOT_BUILT
 def test_bot_regenerate_button_rewrites_and_shows_the_fresh_view(h):
     uid = h.broker(54010)
     lid = h.listing(uid)
@@ -203,7 +191,6 @@ def test_bot_regenerate_button_rewrites_and_shows_the_fresh_view(h):
     assert not h.has_button(last, REGEN_LABEL)
 
 
-@_NOT_BUILT
 def test_bot_regenerate_tapped_twice_after_restart_or_from_an_old_message(h):
     """R11: same button twice, after a restart, and an old message after a
     later edit (it must use the listing as it is now)."""
@@ -223,7 +210,6 @@ def test_bot_regenerate_tapped_twice_after_restart_or_from_an_old_message(h):
     assert h.outdated(uid, lid, "vi") is False
 
 
-@_NOT_BUILT
 def test_another_broker_tapping_the_regenerate_button_changes_nothing(h):
     owner, other = h.broker(54012), h.broker(54013)
     lid = h.listing(owner)
@@ -238,7 +224,6 @@ def test_another_broker_tapping_the_regenerate_button_changes_nothing(h):
     assert entries and "không còn" in entries[-1]["text"], entries
 
 
-@_NOT_BUILT
 def test_bot_and_web_regenerate_store_the_same_posts(h):
     uid = h.broker(54020, tier="pro")
     h.translator = fake_translation
@@ -254,7 +239,6 @@ def test_bot_and_web_regenerate_store_the_same_posts(h):
     assert lines_of(h.stored_posts(bot_lid)["vi"])[1] == NEW_PRICE_VI
 
 
-@_NOT_BUILT
 def test_translation_unavailable_during_regenerate_keeps_vietnamese_free_text(h):
     uid = h.broker(54030)
     h.translator = fake_translation

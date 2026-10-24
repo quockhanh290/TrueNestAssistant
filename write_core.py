@@ -119,7 +119,11 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
         from feat_write import generate_post
         post = generate_post(db.get_listing(listing_id), "vi")
         if post and post.strip():
-            db.save_post(listing_id, post.strip(), "vi")
+            from db.listing_rules import post_meta
+            current = db.get_listing(listing_id)
+            settings = db.get_post_settings(broker_id)
+            db.save_post(listing_id, post.strip(), "vi",
+                         meta=post_meta(current.get("parsed"), settings, post))
             post_saved = True
     except Exception:
         # Post generation has always been best-effort in the bot flow.

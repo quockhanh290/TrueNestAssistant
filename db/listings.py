@@ -42,6 +42,10 @@ def _listing_dict(row):
     d["parsed"] = json.loads(d["parsed"])
     if "missing_fields" in d:
         d["missing_fields"] = json.loads(d["missing_fields"])
+    try:
+        d["saved_post_meta"] = json.loads(d.get("saved_post_meta") or "{}")
+    except (TypeError, ValueError):
+        d["saved_post_meta"] = {}
     return d
 
 
@@ -147,7 +151,7 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
                "photo_phashes",
                "parsed", "missing_fields",
                "status", "view_count", "inquiry_count", "duplicate_of",
-               "content_hash", "saved_post", "private_note"}
+               "content_hash", "saved_post", "saved_post_meta", "private_note"}
     json_fields = {"photos", "photo_file_ids", "photo_urls", "photo_hashes",
                    "photo_phashes",
                    "parsed", "missing_fields"}
@@ -488,7 +492,7 @@ def _parse_saved_post(raw):
     return {k: v for k, v in d.items() if isinstance(v, str) and v.strip()}
 
 
-def save_post(listing_id, post_text, lang="vi", path=None):
+def save_post(listing_id, post_text, lang="vi", path=None, meta=None):
     """Save a generated FB post for a language. Merges into existing
     languages — never overwrites other languages' posts."""
     l = get_listing(listing_id, path=path)
@@ -498,8 +502,29 @@ def save_post(listing_id, post_text, lang="vi", path=None):
     posts[lang or "vi"] = post_text or ""
     # drop emptied languages
     posts = {k: v for k, v in posts.items() if v.strip()}
+    fields = {"saved_post": json.dumps(posts, ensure_ascii=False)}
+    if meta is not None:
+        stored_meta = dict(l.get("saved_post_meta") or {})
+        stored_meta[lang or "vi"] = dict(meta)
+        fields["saved_post_meta"] = json.dumps(stored_meta, ensure_ascii=False)
+    update_listing(listing_id, path=path, **fields)
+    return True
+
+
+def get_saved_post_meta(listing_id, lang=None, path=None):
+    l = get_listing(listing_id, path=path) or {}
+    meta = l.get("saved_post_meta") or {}
+    return meta.get(lang) if lang else meta
+
+
+def save_post_meta(listing_id, lang, meta, path=None):
+    l = get_listing(listing_id, path=path)
+    if not l:
+        return False
+    stored = dict(l.get("saved_post_meta") or {})
+    stored[lang] = dict(meta)
     update_listing(listing_id, path=path,
-                   saved_post=json.dumps(posts, ensure_ascii=False))
+                   saved_post_meta=json.dumps(stored, ensure_ascii=False))
     return True
 
 

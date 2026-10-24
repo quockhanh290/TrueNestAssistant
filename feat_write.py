@@ -349,23 +349,19 @@ def _legacy_generate_post(listing, lang="vi", use_translation=True):
 
 def generate_post(listing, lang="vi", use_translation=True):
     """Thin compatibility wrapper around the pure REGEN assembler."""
-    from post_template import build_post
     if lang in ("all", "both"):
         langs = ("vi", "en", "ko", "zh", "ru") if lang == "all" else ("vi", "en")
         return "\n\n---\n\n".join(generate_post(listing, item, use_translation) for item in langs)
     settings = (db.get_post_settings(listing.get("broker_id"))
                 if listing.get("broker_id") is not None else None)
-    def translator(text, target_lang):
-        if not use_translation:
-            return None
-        from db import translations
-        stored = translations.get_translation_readonly(listing.get("id"), target_lang)
-        if (stored and not stored.get("stale") and
-                text == translations.public_source_text(listing)):
-            return stored["text"]
-        return translate.translate(text, target_lang)
-    return build_post(listing.get("parsed") or {}, lang, settings,
-                      translator if use_translation else None)
+    return post_text_for_listing(listing, lang, settings, use_translation=use_translation)
+
+
+def post_text_for_listing(listing, lang, settings=None, *, use_translation=True):
+    """Shared translation-aware post formatter used by generate and regenerate."""
+    from db.post_build import build_post_for_listing
+    return build_post_for_listing(listing, lang, settings,
+                                  use_translation=use_translation)
 
 
 LANG_LABEL = {
@@ -448,12 +444,17 @@ async def on_post_settings(update, ctx, screen="main"):
 
 
 async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Show a listing's saved post with actions: copy, edit, add language."""
     q = update.callback_query
     await q.answer()
+    await _show_post_view(update, ctx)
+
+
+async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice=None):
+    """Show a listing's saved post with actions: copy, edit, add language."""
+    q = update.callback_query
     # "writeview:<listing_id>:<lang>" or legacy "write:<listing_id>"
     rest = q.data.split(":", 1)[1]
-    if q.data.startswith("writeview:"):
+    if q.data.startswith(("writeview:", "postregen:", "postregenok:")):
         listing_id, lang = rest.rsplit(":", 1)
     else:
         listing_id, lang = rest, "vi"
@@ -471,6 +472,9 @@ async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if lang not in langs:
         lang = langs[0]
     post = db.get_saved_post(listing_id, lang)
+    from db import listing_rules
+    post_read = listing_rules.read_post(uid, listing_id, lang)
+    is_outdated = bool(post_read.get("outdated"))
     pn = get_pronoun(uid)
     # language tabs (only if more than one language saved)
     kb = []
@@ -493,6 +497,8 @@ async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "✏️ Sửa bài đăng",
         callback_data=f"writeedit:{listing_id}:{lang}")])
     kb.append([InlineKeyboardButton("⚙️ Bài đăng hiện gì", callback_data="postset:open")])
+    if is_outdated:
+        kb.append([InlineKeyboardButton("🔄 Tạo lại bài", callback_data=f"postregen:{listing_id}:{lang}")])
     # only offer "add language" if some language is still missing
     missing = [lg for lg in LANG_ORDER if lg not in langs]
     if missing:
@@ -501,14 +507,59 @@ async def on_write_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             callback_data=f"writeaddlang:{listing_id}")])
     kb.append([InlineKeyboardButton("⬅️ Chọn căn khác",
                                     callback_data="menu:write")])
+    if is_outdated:
+        regen_row = next(row for row in kb if row and row[0].callback_data.startswith("postregen:"))
+        copy_row = next(row for row in kb if row and row[0].callback_data.startswith("writecopy:"))
+        edit_row = next(row for row in kb if row and row[0].callback_data.startswith("writeedit:"))
+        tail = [copy_row, edit_row, regen_row, kb[-1]]
+        kb = [row for row in kb if row not in tail] + tail
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url(
             f"/listings/{listing_id}/post"), keep_tail=4)
+    banner = "\n\n⚠️ Thông tin căn đã đổi" if is_outdated else ""
+    if notice:
+        post = post + "\n\n" + notice
     await natural_delay(update)
     await q.edit_message_text(
         f"📝 Bài đăng ({LANG_LABEL.get(lang, lang)}) — {listing_line(l)}:\n\n"
-        f"{post}",
+        f"{post}{banner}",
         reply_markup=InlineKeyboardMarkup(kb))
+
+
+async def on_post_regenerate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    rest = q.data.split(":", 1)[1]
+    listing_id, lang = rest.rsplit(":", 1)
+    from db.listing_rules import regenerate_posts
+    result = await asyncio.to_thread(regenerate_posts, q.from_user.id, listing_id)
+    if not result["ok"] and result["kind"] == "hand_edited":
+        await q.edit_message_text(result["error_vi"], reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("✅ Vẫn tạo lại", callback_data=f"postregenok:{listing_id}:{lang}"),
+            InlineKeyboardButton("❌ Hủy", callback_data=f"writeview:{listing_id}:{lang}"),
+        ]]))
+        return
+    if not result["ok"]:
+        await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
+        return
+    notice = "\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
+                          if item.get("error_vi"))
+    await _show_post_view(update, ctx, notice=notice)
+
+
+async def on_post_regenerate_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    rest = q.data.split(":", 1)[1]
+    listing_id, lang = rest.rsplit(":", 1)
+    from db.listing_rules import regenerate_posts
+    result = await asyncio.to_thread(regenerate_posts, q.from_user.id, listing_id, confirm=True)
+    if not result["ok"]:
+        await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
+        return
+    notice = "\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
+                          if item.get("error_vi"))
+    await _show_post_view(update, ctx, notice=notice)
 
 
 async def on_write_copy(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
