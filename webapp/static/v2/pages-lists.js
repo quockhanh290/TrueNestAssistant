@@ -137,7 +137,7 @@
       if (!closed) acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', danger: true, label: 'Huỷ khách', sub: 'Chuyển khách sang Đã huỷ, vẫn xem lại được' }));
       h += UI.sec('Thao tác') + UI.rows(acts);
       return h;
-    }, { what: 'thông tin khách', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
+    }, { what: 'thông tin khách', notFound: 'clients', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
     function unusedClientFeedbackSheet(v) {
       return;
       UI.sheet(v.client_name || 'Khách', function (body, sh) {
@@ -509,10 +509,10 @@
     }
     UI.load(box, function () { return API.deals(); }, function (data) {
       var all = (data.closed || []).concat(data.negotiating || []), found = all.filter(function (d) { return d.id === id; })[0];
-      if (!found) return UI.emptyState('wallet', 'Không còn deal này', 'Deal có thể đã bị xoá.');
+      if (!found) return UI.notFoundState('deals');
       deal = found;
       return '<div data-ready></div>';
-    }, { what: 'deal', skeleton: UI.skWrap(UI.skCard(60) + gap(UI.skCard(120))), errorHtml: UI.blockError,
+    }, { what: 'deal', notFound: 'deals', skeleton: UI.skWrap(UI.skCard(60) + gap(UI.skCard(120))), errorHtml: UI.blockError,
       onData: function () { if (deal) render(deal); } });
     return { buttons: function () { return deal && deal.can_edit ? { main: { text: saving ? 'Đang lưu…' : 'Lưu thay đổi', disabled: saving, onClick: function () { var body = bodyForChanges(); if (!Object.keys(body).length) { UI.toast('Chưa có thay đổi để lưu.'); return; } saving = true; App.refreshChrome(); API.updateDeal(id, body, key).then(function (res) { saving = false; key = API.newKey(); PF.haptic.success(); render(res); UI.toast('Đã sửa ✓'); }, function (e) { saving = false; App.refreshChrome(); showError(e); }); } } } : {}; } };
   });
@@ -618,7 +618,8 @@
       }));
     }, {
       what: 'yêu cầu từ broker khác', skeleton: listSkeleton(3, 4, 'tile'),
-      empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Khi broker khác cần tìm căn, yêu cầu sẽ hiện ở đây.')
+      empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật thông báo Lead phù hợp.',
+        '<a class="tn-btn tn-btn--soft" href="/v2/profile/notifications" data-go="/profile/notifications">Cài đặt thông báo</a>')
     });
     list.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-hold]'); if (!b || holding) return;

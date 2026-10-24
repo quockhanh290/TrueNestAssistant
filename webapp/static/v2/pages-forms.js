@@ -362,7 +362,7 @@
     var id = ctx.params.id, original = null;
     var picker = photoPicker([], function () {});
     return F.create(ctx, {
-      title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', requireChange: true, showChanged: true,
+      title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', notFound: 'listings', requireChange: true, showChanged: true,
       sections: [{ title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }].concat(listingEditSections()), clientField: false,
       mainDisabled: function () { return picker.pending(); },
       extraChanged: function () { return picker.changed(); },
@@ -484,7 +484,7 @@
         '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-note>' + I.plus(16) + 'Thêm ghi chú</button></p>';
     }
     var page = F.create(ctx, {
-      title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', requireChange: true, showChanged: true, sections: secs,
+      title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', notFound: 'clients', requireChange: true, showChanged: true, sections: secs,
       footer: notesHtml,
       load: function () {
         return loadListingCodes().then(function () { return API.client(id); }).then(function (c) {

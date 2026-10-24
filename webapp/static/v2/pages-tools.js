@@ -267,11 +267,6 @@
       onData: function (d) { data = d; },
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'danh sách mẫu');
-        /* Danh sách mẫu do máy chủ cung cấp; lỗi mạng cần nói rõ và cho phép thử lại. */
-        if (UI.failKind(e) === 'net') {
-          return UI.rows([ctxRow(null, st)]) + UI.msg('alert', 'Không tải được danh sách mẫu', 'Mẫu có sẵn và mẫu riêng của anh/chị đều lấy từ máy chủ nên chưa hiện được. Kiểm tra mạng rồi thử lại.',
-            '<button type="button" class="add add--quiet" data-retry>' + UI.ICON.refresh(16) + 'Thử lại</button>', 'alert');
-        }
         return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'danh sách mẫu');
       }
     });
@@ -412,7 +407,7 @@
   App.route('/tools/templates/:id/edit', 'Sửa mẫu', function (ctx) {
     var id = ctx.params.id;
     return F.create(ctx, {
-      title: 'Sửa mẫu', mainText: 'Lưu mẫu', what: 'mẫu', requireChange: true, showChanged: true,
+      title: 'Sửa mẫu', mainText: 'Lưu mẫu', what: 'mẫu', notFound: 'templates', requireChange: true, showChanged: true,
       sections: formSections(), footer: formFooter, afterPaint: formAfterPaint, validate: formValidate, onConflict: saveConflict,
       load: function () {
         return API.templates().then(function (d) {
@@ -443,9 +438,7 @@
     var item = null, data = null, ta = null, edited = false, loader;
     ctx.el.innerHTML = UI.tnPage('Chi tiết mẫu', '<div data-body style="padding-top:12px"></div>');
 
-    function missing() {
-      return UI.msg('doc', 'Mẫu này không còn nữa.', 'Có thể mẫu đã bị xoá ở bot hoặc trên máy khác.', '<button type="button" class="tn-btn" data-back>Về danh sách mẫu</button>');
-    }
+    function missing() { return UI.notFoundState('templates'); }
     function fit() { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 120) + 'px'; }
     function backdrop() {
       var bd = ctx.el.querySelector('[data-bd]'); if (!bd || !ta) return;
@@ -497,7 +490,7 @@
       canRefresh: function () { return !edited; },
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'mẫu');
-        return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'mẫu');
+        return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'mẫu', 'templates');
       }
     });
 
@@ -524,7 +517,6 @@
       });
     }
     ctx.el.addEventListener('click', function (ev) {
-      if (ev.target.closest('[data-back]')) { PF.haptic.tap(); App.back(); return; }
       if (ev.target.closest('[data-delete]')) { removeNow(); return; }
       if (ev.target.closest('[data-ctx]')) {
         PF.haptic.tap();

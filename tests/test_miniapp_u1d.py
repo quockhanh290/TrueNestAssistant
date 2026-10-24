@@ -54,9 +54,9 @@ class TestTemplatesNetworkError(unittest.TestCase):
     def test_net_error_has_retry_and_says_why(self):
         tools = _src("pages-tools.js")
         route = _slice(tools, "App.route('/tools/templates', 'Mẫu tin nhắn', function", 4500)
-        self.assertIn("UI.failKind(e) === 'net'", route)
-        self.assertIn("data-retry", route)
-        self.assertIn("đều lấy từ máy chủ", route)
+        self.assertIn("UI.errorState(e, 'danh sách mẫu')", route)
+        self.assertNotIn("failKind(e) === 'net'", route)
+        self.assertNotIn("anh/chị", route)
 
 
 class TestOneErrorPerScreen(unittest.TestCase):

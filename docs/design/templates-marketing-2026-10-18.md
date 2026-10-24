@@ -98,6 +98,8 @@ Sửa [đề xuất]:
 
 ### 2.2 Danh sách mẫu `/v2/tools/templates`
 
+Ngày 23/10/2026: trạng thái lỗi mạng dùng khối lỗi dùng chung của mini app thay cho câu riêng của màn này.
+
 **Câu hỏi chính:** *"Mẫu nào gửi được ngay cho khách này, và nó nói gì?"* Khung đầu tiên (390 px) phải thấy: thanh ngữ cảnh, và ít nhất 3 mẫu kèm hai dòng xem trước đã điền và nút "Sao chép".
 
 Bố cục từ trên xuống [đề xuất]:

@@ -177,14 +177,20 @@
       sel = {};
       var limit = 100, total = typeof d.total === 'number' ? d.total : null;
       var top = 0; items.forEach(function (l) { var s = Number(l.match_score); if (isFinite(s) && s > top) top = s; });
+      var sendInventory = Object.prototype.hasOwnProperty.call(d, 'empty_state');
+      var matchedItems = sendInventory ? items.filter(function (l) { return l.matched === true; }) : items;
+      var unmatchedItems = sendInventory ? items.filter(function (l) { return l.matched !== true; }) : [];
+      var hasMatch = matchedItems.length > 0;
       var tags = needTags(c);
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 44) + '<div class="tn-id__t">' +
         (tags.length ? tagsHtml(tags) : (d.reason ? '' : '<div class="tn-hint">Khách này chưa có yêu cầu cụ thể, nên danh sách chỉ xếp theo điểm khớp chung.</div>')) + '</div></div>' +
-        '<div class="tn-id__stats"><div><b class="tn-num">' + (total !== null ? total : items.length) + '</b><span>căn khớp</span></div>' +
+        '<div class="tn-id__stats"><div><b class="tn-num">' + (total !== null ? total : matchedItems.length) + '</b><span>căn khớp</span></div>' +
         '<div><b class="tn-num" data-selcount>0</b><span>đã chọn</span></div><div><b class="tn-num">' + (top ? Math.round(top) : '—') + '</b><span>khớp cao nhất</span></div></div></div>';
-      if (!items.length) {
-        if (!d.reason) h += UI.emptyState('building', 'Chưa có căn nào còn trống để gửi', 'Thử nới ngân sách hoặc khu vực của khách. Sửa nhu cầu hiện làm qua bot.');
-      } else {
+      if (!items.length || (sendInventory && !hasMatch)) {
+        h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới ngân sách hoặc khu vực của khách.' : '',
+          d.empty_state === 'no_match' ? '<a class="tn-btn tn-btn--soft" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Sửa nhu cầu</a>' : '');
+      }
+      if (items.length) {
         var count = total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' :
           (total === null && items.length === limit ? items.length + '+ căn phù hợp' : items.length + ' căn phù hợp');
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
@@ -195,11 +201,11 @@
           return (l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '') +
             notes.map(function (note) { return '<span class="tn-pk__warn">' + esc(note) + '</span>'; }).join('');
         }
-        h += '<h2>Hợp với khách</h2><div class="tn-list" data-cards>' + items.filter(function (l) { return l.matched; }).map(function (l) {
+        h += '<h2>Hợp với khách</h2><div class="tn-list" data-cards>' + matchedItems.map(function (l) {
           /* warning_label: câu cảnh báo của máy chủ cho căn "uncertain", in nguyên văn */
           var card = pickCard(l, closed ? null : sel, cardNotes(l));
           return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
-        }).join('') + '</div><h2>Tất cả căn còn trống</h2><div class="tn-list" data-cards>' + items.filter(function (l) { return !l.matched; }).map(function (l) {
+        }).join('') + '</div><h2>Tất cả căn còn trống</h2><div class="tn-list" data-cards>' + unmatchedItems.map(function (l) {
           var card = pickCard(l, closed ? null : sel, cardNotes(l));
           return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
         }).join('') + '</div>';
@@ -207,7 +213,7 @@
       /* Số căn bị ẩn do máy chủ đếm (db.matching): bản nháp / chờ bổ sung, quá 60 ngày chưa xác nhận, giá thấp hơn hẳn ngân sách tối thiểu. */
       var nDraft = n0(d.hidden_draft_count), nStale = n0(d.hidden_stale_count), nFloor = n0(d.hidden_budget_floor_count);
       var notes = [];
-      if (!items.length && d.reason) h += '<div class="tn-card tn-banner tn-banner--warn" role="status">' + esc(d.reason) + '</div>';
+      if (d.reason) h += '<div class="tn-card tn-banner tn-banner--warn" role="status">' + esc(d.reason) + '</div>';
       if (nDraft > 0) notes.push(nDraft + ' căn chưa hoàn tất (nháp hoặc chờ bổ sung) bị ẩn.');
       if (nStale > 0) notes.push(nStale + ' căn quá cũ (trên 60 ngày chưa xác nhận) đang bị ẩn.');
       if (nFloor > 0) notes.push(nFloor + ' căn có giá thấp hơn hẳn ngân sách tối thiểu của khách bị ẩn.');
@@ -235,14 +241,14 @@
     handle = UI.load(body, function () {
       return (API.sendListings ? API.sendListings(id) : API.clientMatches(id, includeStale)).then(function (d) {
         d.client = d.client || { id: id, name: clientName };
-        d.total = (d.items || []).length;
+        if (typeof d.total !== 'number') d.total = (d.items || []).filter(function (l) { return l.matched === true; }).length || (d.items || []).length;
         d.closed = !!d.closed;
         d.suggested_ids = d.suggested_ids || [];
         suggestedIds = d.suggested_ids.map(String);
         return d;
       });
     }, render,
-      { what: 'danh sách căn hợp', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('60%', 16) + UI.sb('85%', 14, 'margin-top:8px') + '</div></div></div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
+      { what: 'danh sách căn hợp', notFound: 'clients', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('60%', 16) + UI.sb('85%', 14, 'margin-top:8px') + '</div></div></div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
         onData: function () { App.refreshChrome(); }, onError: function () { items = []; App.refreshChrome(); } });
     return {
       buttons: function () {
@@ -302,7 +308,7 @@
         UI.statTile({ icon: 'grid', acc: 'orange', label: 'Dòng', value: lines, hint: 'có nội dung' }) +
         UI.statTile({ icon: 'nodes', acc: 'teal', label: 'Ngôn ngữ', value: langs.length + '/' + LANGS.length, hint: 'đã có bài' }) + '</div>' +
         '<div class="tn-fnote">Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</div>';
-    }, { what: 'bài đăng', skeleton: UI.skWrap('<div class="tn-card tn-post">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>' + gap(UI.skTiles(3))),
+    }, { what: 'bài đăng', notFound: 'listings', skeleton: UI.skWrap('<div class="tn-card tn-post">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>' + gap(UI.skTiles(3))),
       onData: function () { App.refreshChrome(); }, onError: function () { text = ''; App.refreshChrome(); } });
     /* Tạo bài: POST /api/post/<id>/generate (idempotent: bài đã có thì trả lại bài đó). */
     function generate() {
@@ -694,14 +700,14 @@
       if (Number(d.stale_count) > 0) notes.push(d.stale_count + ' căn quá cũ (trên 60 ngày) bị ẩn.');
       if (notes.length) h += '<div class="tn-fnote">' + esc(notes.join(' ')) + '</div>';
       return h;
-    }, { what: 'đề xuất căn', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:10px;flex:none') + '<div style="flex:1">' + UI.sb('70%', 16) + UI.sb('50%', 20, 'margin-top:8px') + '</div></div>' + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
+    }, { what: 'đề xuất căn', notFound: 'xbroker', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:10px;flex:none') + '<div style="flex:1">' + UI.sb('70%', 16) + UI.sb('50%', 20, 'margin-top:8px') + '</div></div>' + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
       /* GET /api/propose có thể từ chối ngay; không dựng form rồi mới để người dùng bị từ chối lần nữa. */
       errorHtml: function (e) {
         var d = (e && e.data) || {}, kind = d.kind || d.error || '';
         if (e.status === 410 || e.status === 403) {
           return UI.msg('alert', REFUSAL_TITLE[kind] || 'Chưa thể đề xuất căn', esc(UI.errorText(e)), '', 'alert');
         }
-        return UI.errorState(e, 'đề xuất căn');
+        return UI.errorState(e, 'đề xuất căn', 'xbroker');
       },
       onData: function () { App.refreshChrome(); }, onError: function () { items = []; sel = {}; App.refreshChrome(); } });
 

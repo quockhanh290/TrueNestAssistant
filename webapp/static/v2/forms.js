@@ -311,7 +311,7 @@
       clearBanner();
       if (mode === 'loading') { bodyEl.innerHTML = UI.skWrap(UI.skCard(40) + '<div style="height:12px"></div>' + UI.skRows(4, 'tile')); return; }
       if (mode === 'session') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'form'); return; }
-      if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu'); return; }
+      if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu', cfg.notFound); return; }
       if (mode === 'done') { bodyEl.innerHTML = cfg.renderDone(result, api); if (cfg.afterDone) cfg.afterDone(result, bodyEl, api); return; }
       bodyEl.innerHTML = (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '') + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
       paintPickers(); paintChosen();

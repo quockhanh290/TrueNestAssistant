@@ -365,7 +365,7 @@
       }, function (e) {
         if (my !== seq) return;
         if (quiet) { toast(errorText(e)); throw e; }
-        el.innerHTML = opts.errorHtml ? opts.errorHtml(e) : errorState(e, opts.what);
+        el.innerHTML = opts.errorHtml ? opts.errorHtml(e) : errorState(e, opts.what, opts.notFound);
         if (opts.onError) opts.onError(e);
         throw e;
       });
@@ -400,7 +400,21 @@
       (text ? '<p>' + text + '</p>' : '') + (actionHtml || '') + '</div>';
   }
   /** Lỗi tải: 401 thì hướng dẫn mở lại từ bot, KHÔNG có nút Thử lại (initData cố định nên gọi lại vẫn 401). */
-  function errorState(e, what) {
+  var NOT_FOUND_KINDS = {
+    listings: { title: 'căn này', href: '/listings', label: 'Về danh sách căn' },
+    clients: { title: 'khách này', href: '/clients', label: 'Về danh sách khách' },
+    deals: { title: 'deal này', href: '/deals', label: 'Về danh sách hoa hồng' },
+    xbroker: { title: 'yêu cầu này', href: '/xbroker', label: 'Về danh sách yêu cầu' },
+    templates: { title: 'mẫu này', href: '/tools/templates', label: 'Về danh sách mẫu' },
+    hub: { title: 'mục này', href: '/', label: 'Về trang chính' }
+  };
+  function notFoundState(list) {
+    var kind = NOT_FOUND_KINDS[list] || NOT_FOUND_KINDS.hub;
+    return msg('search', 'Không tìm thấy ' + kind.title,
+      esc('Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăng nhập.'),
+      '<a class="tn-btn tn-btn--soft" href="/v2' + kind.href + '" data-go="' + kind.href + '">' + esc(kind.label) + '</a>', 'alert');
+  }
+  function errorState(e, what, notFound) {
     if (e && e.status === 401) {
       var demoHint = PF().authMode() === 'none'
         ? 'Mở ứng dụng từ bot @truenest_bot, hoặc thêm ?demo=1&broker_id=… vào địa chỉ khi thử trên máy.'
@@ -408,7 +422,7 @@
       return msg('lock', 'Phiên đã hết hạn', esc(demoHint), '', 'alert');
     }
     if (isTier(e)) return tierPrompt(e);
-    if (e && e.status === 404) return msg('search', 'Không tìm thấy', esc(errorText(e)), '', 'alert');
+    if (e && e.status === 404) return notFoundState(notFound);
     return msg('alert', 'Không tải được ' + (what || 'dữ liệu'), esc(errorText(e)),
       '<button type="button" class="add add--quiet" data-retry>' + ICON.refresh(16) + 'Thử lại</button>', 'alert');
   }
@@ -814,7 +828,7 @@
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
-    skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, emptyState: emptyState,
+    skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery, fitMissingChips: fitMissingChips,
     cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingCard: listingCard,

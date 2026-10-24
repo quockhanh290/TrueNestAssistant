@@ -119,7 +119,11 @@ return h.toast();""", "zz_raw_deals", exact=S["server_error"]),
     case("ui2_411_not_found_state", "ui2.js:411", "not_found",
          {"GET /api/deals": [404, {"error": "not_found"}]},
          "h.mount('/deals'); await h.settle(); return h.text('.msg');", "not_found",
-         exact="Không tìm thấy" + S["not_found"]),
+         # UISTATES gate r1 (owner ruling 23/10, shared not-found state replaces the old 404
+         # block; ui2.js notFoundState, hub kind since /deals names no list): still a sentence, never the raw code
+         exact="Không tìm thấy mục này"
+               "Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăng nhập."
+               "Về trang chính"),
     case("ui2_412_load_error_state", "ui2.js:412", "server_error",
          {"GET /api/deals": [500, {"error": "zz_raw_load"}]},
          "h.mount('/deals'); await h.settle(); return h.text('.msg');", "zz_raw_load",

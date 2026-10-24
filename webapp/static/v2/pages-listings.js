@@ -376,12 +376,13 @@
     el.innerHTML = '<div class="tn-page"><div id="lc-match"></div></div>';
     UI.load(el.querySelector('#lc-match'), function () { return API.listingClients(id); }, function (d) {
       var items = d.items || [];
-      if (!items.length) return UI.emptyState('users', 'Chưa có khách phù hợp', 'Khi có khách khớp với căn này, họ sẽ hiện ở đây.');
+      if (!items.length) return UI.emptyState('users', 'Chưa có khách phù hợp', 'Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách hơn.',
+        '<a class="tn-btn tn-btn--soft" href="/v2/listings/' + encodeURIComponent(id) + '/edit" data-go="/listings/' + encodeURIComponent(id) + '/edit">Sửa căn</a>');
       return UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') + UI.rows(items.map(function (c) {
         var notes = [c.pet_note_text || c.pet_note, c.over_budget_note].filter(Boolean);
         return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: [c.urgency, c.match_score != null ? 'Khớp ' + c.match_score + '%' : ''].concat(notes).filter(Boolean).join(' · ') });
       }));
-    }, { what: 'khách phù hợp', skeleton: UI.skWrap(UI.skRows(3, 'av')) });
+    }, { what: 'khách phù hợp', notFound: 'listings', skeleton: UI.skWrap(UI.skRows(3, 'av')) });
     return {};
   });
 
@@ -549,7 +550,7 @@
         if (listing && listing.phone) { if (!UI.callPhone(listing.phone)) UI.toast('Không mở được ứng dụng gọi điện'); }
         else { t.disabled = true; callListing(id, function () { t.disabled = false; }); }
       }
-    });
+    }, { notFound: 'listings' });
     function bookingRows(r) {
       var list = r.items || [];
       if (!list.length) return '';
@@ -566,7 +567,7 @@
     }
     var handle = UI.load(body, function () {
       return Promise.all([API.listing(id), API.profile ? API.profile() : Promise.resolve({ tier: 'pro' })]);
-    }, render, { what: 'căn này', skeleton: detailSkeleton(), onData: function (data) {
+    }, render, { what: 'căn này', notFound: 'listings', skeleton: detailSkeleton(), onData: function (data) {
         var d = data[0], tier = data[1].tier;
         listing = d; ctx.setTitle(d); App.refreshChrome();
         bindGalleryCounters(body);

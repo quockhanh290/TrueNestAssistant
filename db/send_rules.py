@@ -68,7 +68,17 @@ def send_listing_options(broker_id, client_id=None):
     ordered = [by_id[lid] for lid in ranked_ids if lid in by_id]
     ordered += [row for row in rows if row["id"] not in set(ranked_ids)]
     candidates = {item["listing"]["id"]: item for item in ranked}
+    match_count = len(ranked)
+    empty_state = None
+    if not rows:
+        empty_state = "no_sendable"
+    elif client is not None and not match_count:
+        empty_state = "no_match"
     return {"ok": True, "max_listings": SEND_MAX_LISTINGS,
+            "total": match_count, "matched_count": match_count,
+            "empty_state": empty_state,
+            "empty_title": ("Chưa có căn nào còn trống để gửi" if empty_state == "no_sendable"
+                             else "Chưa có căn khớp" if empty_state == "no_match" else None),
             "items": [_send_listing_item(
                 row, matched=row["id"] in candidates,
                 score=(candidates.get(row["id"]) or {}).get("score"),
