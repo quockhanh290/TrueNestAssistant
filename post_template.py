@@ -31,8 +31,8 @@ SWITCH_KEYS = ("show_deposit", "show_costs", "show_terms", "show_phone")
 LANG_TABLES = {
     "vi": {"property_type": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio"}, "furnishing": {"full": "nội thất đầy đủ", "basic": "nội thất cơ bản", "empty": "nội thất trống"}},
     "en": {"property_type": {"apartment": "apartment", "house": "house", "villa": "villa", "room": "room", "studio": "studio"}, "furnishing": {"full": "Fully furnished", "basic": "Basic furnishing", "empty": "Unfurnished"}},
-    "ko": {"property_type": {"apartment": "아파트", "house": "주택", "villa": "빌라", "room": "방", "studio": "스튜디오"}, "furnishing": {"full": "풀옵션", "basic": "기본옵션", "empty": "옵션없음"}},
-    "zh": {"property_type": {"apartment": "公寓", "house": "别墅", "villa": "别墅", "room": "房间", "studio": "单间"}, "furnishing": {"full": "全配", "basic": "简配", "empty": "空房"}},
+    "ko": {"property_type": {"apartment": "아파트", "house": "주택", "villa": "단독 빌라", "room": "방", "studio": "스튜디오"}, "furnishing": {"full": "풀옵션", "basic": "기본옵션", "empty": "옵션없음"}},
+    "zh": {"property_type": {"apartment": "公寓", "house": "整栋房屋", "villa": "别墅", "room": "房间", "studio": "单间"}, "furnishing": {"full": "全配", "basic": "简配", "empty": "空房"}},
     "ru": {"property_type": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия"}, "furnishing": {"full": "с мебелью", "basic": "частично", "empty": "без мебели"}},
 }
 # Compatibility aliases are references to the one table, never copies.
@@ -49,9 +49,9 @@ FURN_RU = LANG_TABLES["ru"]["furnishing"]
 FRAME = {
     "vi": {"rent": "Cho thuê", "price": "đ/tháng", "floor": "tầng", "amenities": "Tiện ích", "highlights": "Nổi bật", "costs": "Chi phí", "terms": "Điều kiện", "inbox": "💬 Inbox để biết thêm", "deposit": "cọc", "minimum": "thuê tối thiểu", "bedrooms": "PN", "bathrooms": "WC", "balcony": "ban công hướng", "management": "quản lý", "electricity": "điện", "water": "nước", "available": "vào ở từ"},
     "en": {"rent": "", "price": " VND/month", "floor": "floor", "amenities": "Amenities", "highlights": "Highlights", "costs": "Costs", "terms": "Terms", "inbox": "💬 Message for details", "deposit": "-month deposit", "minimum": "minimum", "bedrooms": "BR", "bathrooms": "BA", "balcony": "balcony facing", "management": "management", "electricity": "electricity", "water": "water", "available": "available from"},
-    "ko": {"rent": "임대", "price": " VND/월", "floor": "층", "amenities": "시설", "highlights": "특징", "costs": "비용", "terms": "조건", "inbox": "💬 문의해주세요", "deposit": "개월 보증금", "minimum": "최소 임대", "bedrooms": "침실", "bathrooms": "욕실", "balcony": "발코니 방향", "management": "관리비", "electricity": "전기", "water": "수도", "available": "입주 가능일", "month": "개월", "monthly": " VND/월", "water_unit": " VND/인/월"},
-    "zh": {"rent": "出租", "price": " VND/月", "floor": "楼", "amenities": "设施", "highlights": "亮点", "costs": "费用", "terms": "条件", "inbox": "💬 请留言详询", "deposit": "个月押金", "minimum": "最低租期", "bedrooms": "卧室", "bathrooms": "浴室", "balcony": "阳台朝向", "management": "管理费", "electricity": "电费", "water": "水费", "available": "入住日期", "month": "个月", "monthly": " VND/月", "water_unit": " VND/人/月"},
-    "ru": {"rent": "Сдаётся", "price": " VND/мес", "floor": "этаж", "amenities": "Удобства", "highlights": "Особенности", "costs": "Расходы", "terms": "Условия", "inbox": "💬 Пишите для подробностей", "deposit": "-месячный залог", "minimum": "минимальный срок", "bedrooms": "спальня", "bathrooms": "ванная", "balcony": "балкон на", "management": "управление", "electricity": "электричество", "water": "вода", "available": "доступно с", "month": "мес.", "monthly": " VND/мес", "water_unit": " VND/чел./мес."},
+    "ko": {"rent": "임대", "price": " VND/월", "floor": "층", "amenities": "시설", "highlights": "특징", "costs": "비용", "terms": "조건", "inbox": "💬 문의해주세요", "deposit": "개월 보증금", "minimum": "최소 임대", "bedrooms": "침실", "bathrooms": "욕실", "balcony": "발코니 방향", "management": "관리비", "electricity": "전기", "water": "수도", "available": "입주 가능일", "month": "개월", "monthly": " VND/월", "water_unit": " VND/인/월", "phone_suffix": "전화"},
+    "zh": {"rent": "出租", "price": " VND/月", "floor": "楼", "amenities": "设施", "highlights": "亮点", "costs": "费用", "terms": "条件", "inbox": "💬 请留言详询", "deposit": "个月押金", "minimum": "最低租期", "bedrooms": "卧室", "bathrooms": "浴室", "balcony": "阳台朝向", "management": "管理费", "electricity": "电费", "water": "水费", "available": "入住日期", "month": "个月", "monthly": " VND/月", "water_unit": " VND/人/月", "phone_suffix": "电话"},
+    "ru": {"rent": "Сдаётся", "price": " VND/мес", "floor": "этаж", "amenities": "Удобства", "highlights": "Особенности", "costs": "Расходы", "terms": "Условия", "inbox": "💬 Пишите для подробностей", "deposit": "-месячный залог", "minimum": "минимальный срок", "bedrooms": "спальня", "bathrooms": "ванная", "balcony": "балкон на", "management": "управление", "electricity": "электричество", "water": "вода", "available": "доступно с", "month": "мес.", "monthly": " VND/мес", "water_unit": " VND/чел./мес.", "phone_suffix": "звонки", "bedroom_forms": ("спальней", "спальнями"), "bedroom_specs_forms": ("спальня", "спальни", "спален"), "bathroom_forms": ("ванная", "ванные", "ванных")},
 }
 
 
@@ -121,6 +121,18 @@ def _translated(text, lang, translator):
     return result or text
 
 
+def _ru_count_form(value, forms):
+    """Return the Russian noun form for a validated 0..10 count."""
+    n = int(value)
+    if len(forms) == 2:
+        return forms[0] if n % 10 == 1 and n % 100 != 11 else forms[1]
+    if n % 10 == 1 and n % 100 != 11:
+        return forms[0]
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return forms[1]
+    return forms[2]
+
+
 def build_post(listing_parsed, lang, settings=None, translator=None):
     """Build exactly one post; no DB, Telegram, HTTP or DOM access."""
     p = dict(listing_parsed or {})
@@ -132,9 +144,14 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
         if field == "foreigner_ok" and isinstance(value, bool):
             value = "yes" if value else "no"
         raw = str(value)
-        result = LANG_TABLES.get(lang, {}).get(field, {}).get(raw)
-        if result is None:
-            result = code_label(field, value, lang if lang in ("vi", "en") else "en")
+        if lang in ("vi", "en"):
+            result = LANG_TABLES.get(lang, {}).get(field, {}).get(raw)
+            if result is None:
+                result = code_label(field, value, lang)
+        else:
+            result = code_label(field, value, lang)
+            if result == value:
+                result = code_label(field, value, "en")
         return result.lower() if vi and result != raw else result
 
     ptype = lab("property_type", p.get("property_type")) if p.get("property_type") else ""
@@ -145,6 +162,11 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
     br_vi = "studio" if studio else (f"{int(br)}PN" if br not in (None, "") else "")
     br_en = "" if studio else (f"{int(br)}BR" if br not in (None, "") else "")
     br_local = "" if studio else (f"{int(br)} {frame['bedrooms']}" if br not in (None, "") else "")
+    ru_title_br = br_local
+    if lang == "ru" and br not in (None, "") and p.get("property_type") not in ("studio", "room", "commercial"):
+        br_local = f"{int(br)} {_ru_count_form(br, frame['bedroom_forms'])}"
+    elif lang == "ru":
+        ru_title_br = ""
     level = s["location_level"]
     district, ward, street, building = (p.get(k) or "" for k in ("district", "ward", "street", "building_name"))
     title_loc = {"district": [district], "ward": [ward, district],
@@ -159,6 +181,10 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
     if vi:
         title = " ".join(x for x in ["🏠", frame["rent"], ptype,
                                       "" if studio else br_vi] if x)
+    elif lang == "ru":
+        title = " ".join(x for x in ["🏠", frame["rent"], ptype] if x)
+        if ru_title_br:
+            title += " с " + br_local
     else:
         title = " ".join(x for x in ["🏠", br_en if lang == "en" else ("" if studio else br_local),
                                       ptype, "for Rent" if lang == "en" else frame["rent"]] if x)
@@ -181,9 +207,14 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
         lines.append("📍 " + address)
     specs = []
     if br_vi if vi else br_en:
-        specs.append("🛏️ " + (br_vi if vi else br_local if lang != "en" else br_en))
+        if lang == "ru" and br not in (None, ""):
+            bedroom = f"{int(br)} {_ru_count_form(br, frame['bedroom_specs_forms'])}"
+        else:
+            bedroom = br_vi if vi else br_local if lang != "en" else br_en
+        specs.append("🛏️ " + bedroom)
     if p.get("bathrooms") not in (None, ""):
-        specs.append(f"🛁 {int(p['bathrooms'])}{'WC' if vi else (' ' + frame['bathrooms'] if lang not in ('en',) else 'BA')}")
+        bathroom = frame['bathrooms'] if lang not in ('en', 'ru') else ('BA' if lang == 'en' else _ru_count_form(p['bathrooms'], frame['bathroom_forms']))
+        specs.append(f"🛁 {int(p['bathrooms'])}{'WC' if vi else (' ' + bathroom if lang not in ('en',) else 'BA')}")
     if p.get("area_m2") not in (None, ""):
         specs.append(f"📐 {p['area_m2']:g}m²")
     furn = lab("furnishing", p.get("furnishing")) if p.get("furnishing") else ""
@@ -231,7 +262,7 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
     phone = str(p.get("primary_phone") or "")
     shown = f"{phone[:4]} {phone[4:7]} {phone[7:]}" if len(phone) == 10 else phone
     if s["show_phone"] and shown:
-        lines.append(f"📞 {shown} (Zalo/Call)")
+        lines.append(f"📞 {shown} (Zalo/{frame.get('phone_suffix', 'Call')})")
     else:
         lines.append(frame["inbox"])
     return "\n".join(lines)

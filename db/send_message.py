@@ -9,8 +9,8 @@ REMINDER_LINE = "Chưa có địa chỉ công khai nên tin này chưa kèm liê
 PTYPE_MAP = {
     "vi": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio"},
     "en": {"apartment": "apartment", "house": "house", "villa": "villa", "room": "room", "studio": "studio"},
-    "ko": {"apartment": "아파트", "house": "주택", "villa": "빌라", "room": "방", "studio": "스튜디오"},
-    "zh": {"apartment": "公寓", "house": "别墅", "villa": "别墅", "room": "房间", "studio": "单间"},
+    "ko": {"apartment": "아파트", "house": "주택", "villa": "단독 빌라", "room": "방", "studio": "스튜디오"},
+    "zh": {"apartment": "公寓", "house": "整栋房屋", "villa": "别墅", "room": "房间", "studio": "单间"},
     "ru": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия"},
 }
 FURN_MAP = {
