@@ -124,7 +124,7 @@ SENDLINK.
 Chào {tên khách}! Em có {số căn} căn hợp với nhu cầu của {xưng hô} đây ạ:
 
 1. 🏠 2PN Toà A, Sơn Trà, 9tr/tháng
-   📐 60m², full nội thất
+   📐 60m², nội thất đầy đủ
 
 2. 🏠 ...
 
@@ -150,7 +150,7 @@ Chào {tên khách}, em gửi {xưng hô} {số căn} căn nhé:
 Chào {tên khách}! Em gửi lại {xưng hô} {số căn} căn mình đã trao đổi:
 
 1. 🏠 2PN Toà A, Sơn Trà, 9tr/tháng
-   📐 60m², full nội thất
+   📐 60m², nội thất đầy đủ
 
 2. 🏠 ...
 

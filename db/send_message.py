@@ -2,6 +2,8 @@
 from urllib.parse import urlparse
 import re
 
+import post_template
+
 LANGS = ("vi", "en", "ko", "zh", "ru")
 VI_MAIN_LABEL = "🔗 Xem ảnh và chi tiết:"
 VI_COMPARE_LABEL = "📊 So sánh {n} căn:"
@@ -14,13 +16,8 @@ PTYPE_MAP = {
     "zh": {"apartment": "公寓", "house": "整栋房屋", "villa": "别墅", "room": "房间", "studio": "单间"},
     "ru": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия"},
 }
-FURN_MAP = {
-    "vi": {"full": "Full", "basic": "Cơ bản", "empty": "Trống"},
-    "en": {"full": "Fully furnished", "basic": "Basic furnishing", "empty": "Unfurnished"},
-    "ko": {"full": "풀옵션", "basic": "기본옵션", "empty": "옵션없음"},
-    "zh": {"full": "全配", "basic": "简配", "empty": "空房"},
-    "ru": {"full": "с мебелью", "basic": "частично", "empty": "без мебели"},
-}
+FURN_MAP = {lang: post_template.LANG_TABLES[lang]["furnishing"]
+            for lang in LANGS}
 
 TEMPLATE_KEYS = ("greet", "short", "viewing")
 TEMPLATES = {
@@ -211,7 +208,7 @@ def _listing_brief(l, lang="vi"):
             det.append(f"📐 {p['area_m2']:g}m²")
         furn = p.get("furnishing")
         if furn:
-            det.append({"full": "full nội thất", "basic": "nội thất cơ bản", "empty": "nhà trống"}.get(furn, furn))
+            det.append(post_template.post_label("furnishing", furn, lang))
         if det:
             lines.append("   " + ", ".join(det))
         hls = p.get("highlights") or []
@@ -232,7 +229,7 @@ def _listing_brief(l, lang="vi"):
         det.append(f"📐 {p['area_m2']:g}m²")
     furn = p.get("furnishing")
     if furn:
-        det.append(FURN_MAP.get(lang, {}).get(furn, furn))
+        det.append(post_template.post_label("furnishing", furn, lang))
     if det:
         lines.append("   " + ", ".join(det))
     hls = p.get("highlights") or []

@@ -133,6 +133,22 @@ def _ru_count_form(value, forms):
     return forms[2]
 
 
+def post_label(field, value, lang):
+    """Return the post's label for one coded field at call time."""
+    if field == "foreigner_ok" and isinstance(value, bool):
+        value = "yes" if value else "no"
+    raw = str(value)
+    if lang in ("vi", "en"):
+        result = LANG_TABLES.get(lang, {}).get(field, {}).get(raw)
+        if result is None:
+            result = code_label(field, value, lang)
+    else:
+        result = code_label(field, value, lang)
+        if result == value:
+            result = code_label(field, value, "en")
+    return result.lower() if lang == "vi" and result != raw else result
+
+
 def build_post(listing_parsed, lang, settings=None, translator=None):
     """Build exactly one post; no DB, Telegram, HTTP or DOM access."""
     p = dict(listing_parsed or {})
@@ -141,18 +157,7 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
     vi = lang == "vi"
     frame = FRAME.get(lang, FRAME["vi"])
     def lab(field, value):
-        if field == "foreigner_ok" and isinstance(value, bool):
-            value = "yes" if value else "no"
-        raw = str(value)
-        if lang in ("vi", "en"):
-            result = LANG_TABLES.get(lang, {}).get(field, {}).get(raw)
-            if result is None:
-                result = code_label(field, value, lang)
-        else:
-            result = code_label(field, value, lang)
-            if result == value:
-                result = code_label(field, value, "en")
-        return result.lower() if vi and result != raw else result
+        return post_label(field, value, lang)
 
     ptype = lab("property_type", p.get("property_type")) if p.get("property_type") else ""
     if lang == "en" and ptype:

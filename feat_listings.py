@@ -31,7 +31,7 @@ from utils import (
     _addphoto_pending, ADD_PHOTO_WINDOW,
     natural_delay, PROCESSING_HINTS, react_heart,
     maybe_send_hint, maybe_send_hint_to_chat,
-    fmt_price, listing_line, _confirm_summary, webapp_url,
+    fmt_price, listing_line, _confirm_summary, _FURN_SHORT, webapp_url,
 )
 
 log = logging.getLogger("linh")
@@ -186,7 +186,7 @@ async def show_query_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if p.get("area_m2"):
         lines.append(f"Diện tích: {p['area_m2']:g}m²")
     if p.get("furnishing"):
-        lines.append(f"Nội thất: {p['furnishing']}")
+        lines.append(f"Nội thất: {_FURN_SHORT.get(p['furnishing'], p['furnishing'])}")
     kb = []
     if l["status"] not in ("rented", "negotiating", "deposited", "deleted"):
         kb.append([InlineKeyboardButton("🔑 Đánh dấu đã cho thuê",
@@ -379,7 +379,7 @@ def _detail_content(l, page, filt):
     if p.get("area_m2"):
         lines.append(f"Diện tích: {p['area_m2']:g}m²")
     if p.get("furnishing"):
-        lines.append(f"Nội thất: {p['furnishing']}")
+        lines.append(f"Nội thất: {_FURN_SHORT.get(p['furnishing'], p['furnishing'])}")
 
     if labels["availability"]["label"]:
         lines.append("Availability: " + labels["availability"]["label"])

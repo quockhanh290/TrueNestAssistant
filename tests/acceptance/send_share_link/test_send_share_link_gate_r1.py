@@ -29,7 +29,9 @@ GOLDEN = {
     "vi": [
         "Chào Lan! Em có 2 căn hợp với nhu cầu của chị đây ạ:",
         "1. 🏠 2PN GTOA0, Sơn Trà, 9.5tr/tháng",
-        "   📐 60m², full nội thất",
+        # FURN-SEND (owner 23/10, gate G2): the client message uses the post
+        # words; this line said "full nội thất" before.
+        "   📐 60m², nội thất đầy đủ",
         "   ✨ View biển, Hồ bơi",
         "2. 🏠 2PN Hà Bổng, Sơn Trà, 6tr/tháng",
         "   📐 30m², nội thất cơ bản",

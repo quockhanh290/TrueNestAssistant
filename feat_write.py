@@ -16,10 +16,6 @@ import translate
 from normalize import normalize_phone
 from listing_labels import amenities as display_amenities, fields as listing_labels
 from post_template import PTYPE_VI, PTYPE_EN, PTYPE_KO, PTYPE_ZH, PTYPE_RU, FURN_VI, FURN_EN, FURN_KO, FURN_ZH, FURN_RU
-from db.send_message import FURN_MAP as _SEND_FURN_MAP
-# The legacy writer and the client send message keep the short Vietnamese furnishing labels
-# (SENDLINK parity); the post template uses the owner's 23/10 phrases.
-FURN_VI = _SEND_FURN_MAP["vi"]
 
 from utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
