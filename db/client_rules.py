@@ -4,6 +4,7 @@ This module deliberately imports ``db.clients`` directly: it must not add
 exports to the busy package facade in ``db.__init__``.
 """
 import re
+import parser as listing_parser
 
 from normalize import normalize_phone
 from . import clients
@@ -308,6 +309,19 @@ def merge_requirements(broker_id, client_id, text):
         merged["ward"] = parsed.get("ward")
     if "accepted_bedrooms" in parsed:
         merged["accepted_bedrooms"] = parsed["accepted_bedrooms"]
+    if (listing_parser.studio_negated(text)
+            and "bedrooms" not in parsed and "accepted_bedrooms" not in parsed):
+        kept = [x for x in (merged.get("accepted_bedrooms") or [])
+                if str(x).lower() != "studio"]
+        if kept:
+            merged["accepted_bedrooms"] = kept
+            if len(kept) == 1 and merged.get("bedrooms") in (None, 0):
+                merged["bedrooms"] = int(kept[0])
+        else:
+            merged.pop("accepted_bedrooms", None)
+            merged["bedrooms"] = None
+        if merged.get("property_type") == "studio":
+            merged["property_type"] = None
     if (parsed.get("property_type") == "studio" and parsed.get("bedrooms") == 0
             and client.get("bedrooms") not in (None, 0)):
         merged["accepted_bedrooms"] = ["studio", int(client["bedrooms"])]

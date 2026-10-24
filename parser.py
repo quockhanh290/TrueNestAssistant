@@ -132,12 +132,67 @@ def parse_telegram(text):
     return None, None
 
 
-def parse_bedrooms(text):
+def studio_negated(text):
+    """Return whether a whole-word studio mention is explicitly refused."""
+    t = _strip_accents(str(text or "")).lower()
+    return bool(re.search(
+        r"\b(?:khong|ko|kg|not|no)\b"
+        r"(?:\s+(?:can|phai|thue|lay|thich|muon|tim|o|chon|la)\b)?"
+        r"(?:\s+(?:can\s+ho|can|ho|phong|loai|dang|kieu|a)\b){0,2}"
+        r"\s+studios?\b", t))
+
+
+def _studio_is_business(t):
+    business = (r"spa|salon|office|van phong|homestay|creative|"
+                r"dance|photo|recording|tattoo")
+    for studio in re.finditer(r"\bstudio\b", t):
+        if (re.search(rf"\b(?:{business})\b[^\n.]{{0,12}}\bstudio\b$",
+                      t[:studio.end()])
+                or re.search(r"\b(?:gym|yoga)\s+studio\b$", t[:studio.end()])):
+            continue
+        if re.match(rf"\bstudio\s*-\s*style\b|\bstudio\b\s*(?:,|/|>)\s*"
+                    rf"(?:{business})\b", t[studio.start():]):
+            continue
+        return False
+    return bool(re.search(r"\bstudio\b", t))
+
+
+def _listing_bedroom_count(t):
+    m = re.search(r"(\d+)\s*[-]?\s*(?:pn\b|phong ngu\b|bedrooms?\b|br\b|bd\b)", t)
+    return float(m.group(1)) if m else None
+
+
+def _listing_has_multiple_room_types(t):
+    """Return whether a studio listing names several room types."""
+    count_re = r"(\d+)\s*[-]?\s*(?:pn\b|phong ngu\b|bedrooms?\b|br\b|beds?\b|bd\b)"
+    values = {int(n) for n in re.findall(count_re, t)}
+    signs = (r"\b(?:toa nha|building|units?|apartments\b|cac loai|loai phong|nhieu loai)\b|"
+             r"\b(?:[2-9]\d*|1\d+)\s*can(?:\s+ho)?\s+studio\b|\bp\s*\d{2,4}\b|"
+             r"\bstudio\b[^\n]{0,50}[:\-]\s*\d[\d,.]*\s*(?:vnd|/|month|tr|million|k)\b|"
+             r"\bstudio\b\s*(?:/|&|hoac|va)\s*\d|"
+             r"\d\s*[-]?\s*(?:pn|phong ngu|bedrooms?|br|beds?|bd)\s*(?:/|&|hoac|va)\s*studio\b")
+    return len(values) > 1 or bool(re.search(signs, t))
+
+
+def parse_bedrooms(text, listing=False):
     t = _norm(text)
-    if re.search(r"\bstudio\b", t) and not re.search(
-            r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:thue|thuê)\s+(?:(?:can|căn)\s+(?:ho|hộ)\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t):
+    folded = _strip_accents(str(text or "")).lower()
+    if studio_negated(text) and re.search(r"\bstudio\b", t):
+        m = re.search(r"(\d+)\s*[-]?\s*(?:pn\b|phong ngu\b|bedrooms?\b|br\b|beds?\b|bd\b)", folded)
+        return (float(m.group(1)), "high") if m else (None, None)
+    if listing and re.search(r"\bstudio\b", str(text or "").lower()):
+        header = re.search(r"\b(\d+)\s+phong ngu\s+\d+\s+phong tam\b", folded[:80])
+        if header:
+            return float(header.group(1)), "high"
+        count = _listing_bedroom_count(folded)
+        if count is not None:
+            if _listing_has_multiple_room_types(folded):
+                return None, None
+            return count, "high"
+        if _studio_is_business(folded):
+            return None, None
+    if re.search(r"\bstudio\b", t) and not studio_negated(text):
         return 0.0, "high"
-    # English: "2-bedroom", "2 bedroom", "2BR", "2 br", "2 bed", "2bd"
     m = re.search(r"(\d+)\s*[-]?\s*(?:bedrooms?|br\b|bed\b|bd\b)", t)
     if m:
         return float(m.group(1)), "high"
@@ -273,9 +328,13 @@ def parse_floor_unit(text):
     return floor, unit
 
 
-def parse_property_type(text):
+def parse_property_type(text, skip_negated_studio=False):
     t = _norm(text)
     for key, val in PROPERTY_TYPES.items():
+        if key == "studio" and skip_negated_studio:
+            folded = _strip_accents(str(text or "")).lower()
+            if studio_negated(text) or _studio_is_business(folded):
+                continue
         if key in t:
             return val, "medium"
     return None, None
@@ -633,7 +692,7 @@ def parse_listing(text, photo_count=0):
     tg, c = parse_telegram(text)
     set_field("telegram_username", tg, c)
 
-    br, c = parse_bedrooms(text)
+    br, c = parse_bedrooms(text, listing=True)
     set_field("bedrooms", br, c)
 
     ba, c = parse_bathrooms(text)
@@ -680,7 +739,7 @@ def parse_listing(text, photo_count=0):
     set_field("floor_number", floor, "high" if floor else None)
     set_field("unit_number", unit, "medium" if unit else None)
 
-    ptype, c = parse_property_type(text)
+    ptype, c = parse_property_type(text, skip_negated_studio=True)
     set_field("property_type", ptype, c)
 
     furn, c = parse_furnishing(text)
@@ -875,11 +934,10 @@ def parse_query(text):
     """
     t = _norm(text)
     f = {}
+    studio_is_negated = studio_negated(text)
 
-    studio_negated = bool(re.search(
-        r"(?:not\s+(?:a\s+)?studio|no\s+studios?|kh(?:o|ô)ng\s+(?:(?:cần|can|thue|thuê)\s+)?(?:căn\s+hộ\s+)?studio|kh(?:o|ô)ng\s+ph(?:a|ả)i\s+studio)", t))
     # bedrooms
-    if re.search(r"\bstudio\b", t) and not studio_negated:
+    if re.search(r"\bstudio\b", t) and not studio_is_negated:
         f["bedrooms"] = 0.0
     else:
         m = re.search(r"(\d+)\s*(?:pn|phòng ngủ|phong ngu)", t)
@@ -944,6 +1002,31 @@ def parse_query(text):
     elif numeric and re.search(r"(?:cũng được|hoặc|\bor\b)", t):
         f["accepted_bedrooms"] = list(dict.fromkeys(numeric))
 
+    query_text = _strip_accents(str(text or "")).lower()
+    units = r"(?:pn\b|phong ngu\b|bedrooms?\b|br\b|beds?\b|bd\b)"
+    choices = []
+    for m in re.finditer(r"\b(\d+)\s+(?:hoac|hay|or)\s+(\d+)\s*" + units, query_text):
+        choices.extend((int(m.group(1)), int(m.group(2))))
+    for m in re.finditer(r"\b(\d+)\s*[-–—]\s*(\d+)\s*" + units, query_text):
+        lo, hi = int(m.group(1)), int(m.group(2))
+        if 0 < lo < hi <= 10 and hi - lo <= 3:
+            choices.extend(range(lo, hi + 1))
+    choices.extend(int(m.group(1)) for m in re.finditer(r"(\d+)\s*[-]?\s*" + units, query_text))
+    choices = list(dict.fromkeys(choices))
+    if studio_is_negated:
+        f.pop("accepted_bedrooms", None)
+        if choices:
+            f["bedrooms"] = float(min(choices))
+        else:
+            f.pop("bedrooms", None)
+    elif choices and re.search(r"\bstudio\b", t):
+        f["bedrooms"] = 0.0
+        f["accepted_bedrooms"] = list(dict.fromkeys(["studio"] + choices))
+    elif choices:
+        f["bedrooms"] = float(min(choices))
+        if re.search(r"(?:cung duoc|hoac|hay|\bor\b|\d\s*-\s*\d)", query_text):
+            f["accepted_bedrooms"] = choices
+
     # district
     dist, _ = parse_district(text)
     if dist:
@@ -968,7 +1051,11 @@ def parse_query(text):
 
     # property type
     ptype, _ = parse_property_type(text)
-    if ptype == "studio" and studio_negated:
+    if ptype == "studio" and studio_is_negated:
+        ptype, _ = parse_property_type(text, skip_negated_studio=True)
+    if ptype == "room" and not re.search(r"\bphong\s+tro\b", _strip_accents(t)) and re.search(
+            r"\b(?:phong ngu|phong tam|phong khach|phong ve sinh|phong wc|phong bep|phong lam viec)\b",
+            _strip_accents(t)):
         ptype = None
     if ptype:
         f["property_type"] = ptype

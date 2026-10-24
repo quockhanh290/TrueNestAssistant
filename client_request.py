@@ -92,9 +92,6 @@ def _negated(t, start):
                           t[max(0, start - 28):start]))
 
 
-STUDIO_NEGATION = r"\b(?:not|no|khong|ko|k)\s+(?:(?:can|phai|thue|lay|thich|muon)\s+)?(?:a\s+)?studios?\b"
-
-
 def _bedrooms(t):
     options = []
     combined_spans = []
@@ -129,10 +126,11 @@ def _bedrooms(t):
     # avoids letting incidental "studio photos" lower an explicit requirement.
     studio_alt = re.search(r"\bstudio\b(?:\s*(?:or|hoac|hay|/|,|-|is also fine|cung duoc|deu duoc)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}(" + NUMBER_WORD + r")\s*" + BED_UNIT +
                           r"|(" + NUMBER_WORD + r")\s*" + BED_UNIT + r"(?:\s*(?:or|hoac|hay|/|,|-|is also fine|cung duoc|deu duoc)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}\bstudio\b", t)
-    studio_negated = bool(re.search(STUDIO_NEGATION, t))
-    if studio_alt and not studio_negated:
+    from parser import studio_negated
+    studio_is_negated = studio_negated(t)
+    if studio_alt and not studio_is_negated:
         options.append(0)
-    elif re.search(r"\bstudio\b", t) and not options and not studio_negated:
+    elif re.search(r"\bstudio\b", t) and not options and not studio_is_negated:
         options.append(0)
     options = sorted(set(options))
     return (options[0], options) if options else (None, [])
@@ -648,7 +646,7 @@ def _property_types(t):
             if name=="room" and (re.search(ROOM_COMPOUNDS,window) or re.search(r"(?:living|bath)\s+$|(?:\d+|one|two|three|four|five)\s*-?\s+$",t[max(0,m.start()-16):m.start()]) or re.match(r"\s*(?:apartment|flat|place|with|and)\b|\s+ngu\b",t[m.end():])): continue
             before=t[max(0,m.start()-32):m.start()]
             negated=_negated(t,m.start()) or bool(re.search(r"(?:do\s+not\s+(?:take|want)|not\s+looking\s+for|do\s+not\s+send)\s+(?:(?:a|an|the)\s+)?$",before))
-            if name == "studio" and re.search(STUDIO_NEGATION, t):
+            if name == "studio" and __import__("parser").studio_negated(t):
                 negated = True
             subkind = name == "apartment" and bool(re.search(r"\b(?:hotel|serviced)\s+apartments?\b|\bcan ho\s+khach san\b", t[max(0, m.start()-24):m.end()+24]))
             if negated and subkind: continue
