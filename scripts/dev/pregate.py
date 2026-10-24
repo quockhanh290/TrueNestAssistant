@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import atexit
 import ast
 import json
 import os
@@ -213,10 +214,22 @@ def cleanup_pregate_test_dirs():
                 func(path)
             except OSError:
                 pass
-        shutil.rmtree(temp, onerror=clear_readonly, ignore_errors=True)
+        _remove_pregate_dir(temp, clear_readonly)
         if not temp.exists():
             _PREGATE_TEST_DIRS.discard(temp)
             _PREGATE_CLEAN_DIRS.discard(temp)
+
+
+def _remove_pregate_dir(temp, onerror):
+    # ignore_errors=True suppresses the retry path, so read-only files can
+    # survive even though clear_readonly is supplied.
+    try:
+        shutil.rmtree(temp, onerror=onerror)
+    except OSError:
+        pass
+
+
+atexit.register(cleanup_pregate_test_dirs)
 
 
 def _run_files(root, files, extra=()):
@@ -428,6 +441,73 @@ def _literal(v):
     return isinstance(v, (ast.Constant, ast.List, ast.Tuple, ast.Dict, ast.Set))
 
 
+def _loop_guard_matches(loop, expr, owner, owner_from_collection_view):
+    def same_call(left, right):
+        return isinstance(left, ast.Call) and isinstance(right, ast.Call) and ast.dump(left) == ast.dump(right)
+
+    def nonempty_literal(node):
+        return (isinstance(node, ast.Constant) and bool(node.value)) or (
+            isinstance(node, (ast.List, ast.Tuple, ast.Set, ast.Dict)) and bool(node.elts)
+        )
+
+    def proves_name_nonempty(node):
+        if isinstance(node, ast.Name) and node.id == owner:
+            return True
+        if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == owner:
+            return isinstance(node.slice, ast.Constant) and node.slice.value == 0
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "len":
+            return len(node.args) == 1 and isinstance(node.args[0], ast.Name) and node.args[0].id == owner
+        return False
+
+    def proves_collection_nonempty(node):
+        return proves_name_nonempty(node) or same_call(node, loop.iter)
+
+    def call_len_guard(call):
+        return (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "len"
+                and len(call.args) == 1 and proves_collection_nonempty(call.args[0]))
+
+    def compares_nonempty(test):
+        if isinstance(test, ast.Compare) and len(test.ops) == 1 and len(test.comparators) == 1:
+            left, right = test.left, test.comparators[0]
+            if isinstance(test.ops[0], (ast.Is, ast.IsNot, ast.NotIn, ast.In)):
+                return False
+            if proves_name_nonempty(left) and nonempty_literal(right):
+                return isinstance(test.ops[0], (ast.Eq, ast.Gt, ast.GtE, ast.NotEq))
+            if isinstance(left, ast.Constant) and nonempty_literal(left) and proves_name_nonempty(right):
+                return isinstance(test.ops[0], (ast.Eq, ast.Lt, ast.LtE, ast.NotEq))
+            if isinstance(left, ast.Call) and isinstance(left.func, ast.Name) and left.func.id == "len":
+                return (len(left.args) == 1 and proves_collection_nonempty(left.args[0])
+                        and isinstance(right, ast.Constant)
+                        and isinstance(right.value, (int, float))
+                        and ((isinstance(test.ops[0], ast.Gt) and right.value >= 0)
+                             or (isinstance(test.ops[0], (ast.Eq, ast.GtE, ast.NotEq)) and right.value > 0)))
+        return False
+
+    if isinstance(expr, ast.BoolOp) and isinstance(expr.op, ast.And):
+        if any(proves_collection_nonempty(value) for value in expr.values):
+            return True
+
+    if same_call(expr, loop.iter):
+        return True
+    if isinstance(expr, ast.Name) and expr.id == owner:
+        return True
+    if compares_nonempty(expr) or proves_name_nonempty(expr):
+        return True
+    if (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute)
+            and expr.func.attr in {"assertTrue", "assertEqual", "assertGreater", "assertGreaterEqual"}):
+        if expr.func.attr == "assertTrue":
+            return any(proves_collection_nonempty(arg) for arg in expr.args)
+        if expr.func.attr in {"assertGreater", "assertGreaterEqual"}:
+            return len(expr.args) == 2 and call_len_guard(expr.args[0]) and isinstance(expr.args[1], ast.Constant)
+        return (any(compares_nonempty(arg) or proves_collection_nonempty(arg) for arg in expr.args)
+                or (len(expr.args) == 2 and isinstance(expr.args[0], ast.Call)
+                    and isinstance(expr.args[0].func, ast.Name) and expr.args[0].func.id == "len"
+                    and proves_collection_nonempty(expr.args[0].args[0])
+                    and isinstance(expr.args[1], ast.Constant) and isinstance(expr.args[1].value, int)
+                    and expr.args[1].value > 0))
+    return False
+
+
 def _has_assert_call(node):
     return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and (node.func.attr.startswith("assert") or node.func.attr.startswith("expect"))
 
@@ -445,6 +525,12 @@ def _function_assertion_graph(tree):
             if isinstance(node, ast.Assert) or _has_assert_call(node):
                 return True
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"raises", "assertRaises"}:
+                return True
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "fail":
+                return True
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "fail":
+                return True
+            if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and isinstance(node.exc.func, ast.Name) and node.exc.func.id == "AssertionError":
                 return True
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id.startswith(("assert", "expect")):
                 return True
@@ -485,6 +571,149 @@ def _function_assertion_graph(tree):
     return functions, methods, has_assertion
 
 
+def _local_module_path(path, module_name):
+    """Resolve a local import beside the test (or one of its parents)."""
+    parts = module_name.split(".")
+    for parent in (path.parent, *path.parents):
+        candidate = parent.joinpath(*parts).with_suffix(".py")
+        if candidate.is_file():
+            return candidate.resolve()
+        package = parent.joinpath(*parts, "__init__.py")
+        if package.is_file():
+            return package.resolve()
+    return None
+
+
+def _cross_module_assertion_context(path, tree):
+    """Return a bounded resolver for assertions made by imported helpers."""
+    module_cache = {}
+    result_cache = {}
+    active = set()
+    import_cache = {}
+    module_aliases = {}
+    symbol_aliases = {}
+    class_aliases = {}
+
+    def load(module_path):
+        module_path = Path(module_path).resolve()
+        if module_path in module_cache:
+            return module_cache[module_path]
+        try:
+            parsed = ast.parse(module_path.read_text(encoding="utf-8", errors="replace"), str(module_path))
+        except (OSError, SyntaxError):
+            parsed = ast.Module(body=[], type_ignores=[])
+        functions, methods, local_has = _function_assertion_graph(parsed)
+        module_cache[module_path] = (parsed, functions, methods, local_has)
+        return module_cache[module_path]
+
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                module_path = _local_module_path(path, alias.name)
+                if module_path:
+                    module_aliases[alias.asname or alias.name.split(".")[0]] = module_path
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            module_path = _local_module_path(path, node.module)
+            if not module_path:
+                continue
+            for alias in node.names:
+                local = alias.asname or alias.name
+                symbol_aliases[local] = (module_path, alias.name)
+                parsed = load(module_path)[0]
+                if any(isinstance(item, ast.ClassDef) and item.name == alias.name for item in parsed.body):
+                    class_aliases[local] = (module_path, alias.name)
+
+    # A pytest fixture often constructs the imported helper class and returns
+    # it; map the corresponding test parameter to that class.
+    fixture_types = {}
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        calls = {n.func.id for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        for local, target in class_aliases.items():
+            if local in calls:
+                fixture_types[node.name] = target
+
+    def direct_or_called(module_path, symbol, depth):
+        if depth > 8:
+            return False
+        key = (str(module_path), symbol)
+        if key in result_cache:
+            return result_cache[key]
+        if key in active:
+            return False
+        active.add(key)
+        parsed, functions, methods, local_has = load(module_path)
+        fn = functions.get(symbol) or methods.get(symbol)
+        if fn is None:
+            result_cache[key] = False
+            active.discard(key)
+            return False
+        if local_has(symbol):
+            result_cache[key] = True
+            active.discard(key)
+            return True
+
+        if module_path not in import_cache:
+            module_aliases_local = {}
+            symbol_aliases_local = {}
+            for node in parsed.body:
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        imported = _local_module_path(Path(module_path), alias.name)
+                        if imported:
+                            module_aliases_local[alias.asname or alias.name.split(".")[0]] = imported
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    imported = _local_module_path(Path(module_path), node.module)
+                    if imported:
+                        for alias in node.names:
+                            symbol_aliases_local[alias.asname or alias.name] = (imported, alias.name)
+            import_cache[module_path] = (module_aliases_local, symbol_aliases_local)
+        module_aliases_local, symbol_aliases_local = import_cache[module_path]
+
+        value = False
+        for node in ast.walk(fn):
+            if not isinstance(node, ast.Call):
+                continue
+            target = None
+            if isinstance(node.func, ast.Name):
+                target = symbol_aliases_local.get(node.func.id)
+            elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                imported = module_aliases_local.get(node.func.value.id)
+                if imported:
+                    target = (imported, node.func.attr)
+            if target and direct_or_called(*target, depth + 1):
+                value = True
+                break
+        result_cache[key] = value
+        active.discard(key)
+        return value
+
+    def call_has_assertion(call, depth=0):
+        if depth > 8 or not isinstance(call, ast.Call):
+            return False
+        if isinstance(call.func, ast.Name):
+            target = symbol_aliases.get(call.func.id)
+            return bool(target and direct_or_called(*target, depth + 1))
+        if not (isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name)):
+            return False
+        owner = call.func.value.id
+        if owner in module_aliases:
+            return direct_or_called(module_aliases[owner], call.func.attr, depth + 1)
+        target_class = fixture_types.get(owner)
+        if target_class:
+            module_path, class_name = target_class
+            parsed, _, methods, _ = load(module_path)
+            cls = next((n for n in parsed.body if isinstance(n, ast.ClassDef) and n.name == class_name), None)
+            if cls is None:
+                return False
+            method_names = {n.name for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+            return call.func.attr in method_names and direct_or_called(module_path, call.func.attr, depth + 1)
+        return False
+
+    return call_has_assertion
+
+
 def _fake_asserts(path):
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), str(path))
@@ -492,6 +721,7 @@ def _fake_asserts(path):
         return [f"{path}: syntax error: {exc}"]
     failures = []
     functions, methods, helper_has_assertion = _function_assertion_graph(tree)
+    imported_call_has_assertion = _cross_module_assertion_context(path, tree)
     for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")]:
         bindings = {}
         def bind(name, literal):
@@ -535,6 +765,8 @@ def _fake_asserts(path):
                     failures.append(f"{path}:{n.lineno}: same expression on both sides")
             elif isinstance(n, ast.Call) and (_has_assert_call(n) or (isinstance(n.func, ast.Attribute) and n.func.attr == "raises") or (isinstance(n.func, ast.Name) and n.func.id.startswith(("assert", "expect")))):
                 real = True
+            elif imported_call_has_assertion(n):
+                real = True
             elif isinstance(n, ast.With):
                 if any(isinstance(i.context_expr, ast.Call) and ((isinstance(i.context_expr.func, ast.Attribute) and (i.context_expr.func.attr == "assertRaises" or i.context_expr.func.attr == "raises")) or (isinstance(i.context_expr.func, ast.Name) and i.context_expr.func.id == "raises")) for i in n.items):
                     real = True
@@ -576,20 +808,18 @@ def _fake_asserts(path):
                 if test is None:
                     continue
                 owner = None
+                owner_from_collection_view = False
                 if isinstance(loop.iter, ast.Name):
                     owner = loop.iter.id
                 elif (isinstance(loop.iter, ast.Call) and isinstance(loop.iter.func, ast.Attribute)
                       and isinstance(loop.iter.func.value, ast.Name)):
                     owner = loop.iter.func.value.id
+                    owner_from_collection_view = loop.iter.func.attr in {"items", "values", "keys"}
                 if owner is None:
                     continue
 
                 def checks_iter(expr):
-                    if isinstance(expr, ast.Name) and expr.id == owner:
-                        return True
-                    if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id == "len":
-                        return any(isinstance(arg, ast.Name) and arg.id == owner for arg in expr.args)
-                    return any(isinstance(child, ast.Name) and child.id == owner for child in ast.walk(expr))
+                    return _loop_guard_matches(loop, expr, owner, owner_from_collection_view)
                 if checks_iter(test):
                     guarded = True
             if not guarded:
