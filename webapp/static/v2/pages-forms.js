@@ -102,6 +102,7 @@
   F.clientPill = function (c) { return UI.pill(c.status_vi || c.status || 'Khách', CLIENT_PILL[c.status] || 'rented'); };
   /** Lỗi khi lưu ghi chú -> câu tiếng Việt: ưu tiên error_vi của máy chủ; 400 không kèm câu thì dùng câu dự phòng. */
   function noteError(e) {
+    if (e && e.data && e.data.error_vi && e.data.error_vi.trim() && !/^[a-z]+_[a-z_0-9]*\b/.test(e.data.error_vi.trim())) return UI.errorText(e);
     if (e && e.code === 'bad_field' && e.data && e.data.field === 'notes' && e.data.reason === 'out_of_range') {
       return 'Ghi chú tối đa 4.000 ký tự, anh/chị rút gọn giúp em nhé.';
     }
@@ -315,7 +316,7 @@
     var pre = F.take('/listings/new');
     var picker = photoPicker([], function () {});
     return F.create(ctx, {
-      title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', validateServerRequired: true, rateLimitText: 'Anh vừa thêm nhiều căn trong một giờ nên cần chờ ít phút.', sections: [
+      title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', validateServerRequired: true, sections: [
         { title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }
       ].concat(listingSections()),
       values: pre.values || {},
@@ -717,7 +718,7 @@
       load: function () {
         return API.profile().then(function (p) {
           /* GET /api/profile trả cả zalo và facebook (chuỗi rỗng khi chưa đặt): điền sẵn cả hai ô. */
-          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) || 'anh' } };
+          return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
         });
       },
       build: function (v, changed) { var f = {}; changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); }); return { fields: f }; },

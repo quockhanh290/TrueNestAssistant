@@ -110,7 +110,9 @@ def test_rc_gate_web_profile_pronoun_default_is_ban():
     uid = _unset_broker()
     status, body = web_call("GET", "/api/profile", None, uid)
     assert status == 200
-    assert body["pronoun"] == "bạn"
+    # Owner Q6 (23/10, ERR1-CLEAN): an unset broker gets no pre-selected chip, so the
+    # profile returns an empty pronoun; texts still address them as "bạn". Never "anh".
+    assert body["pronoun"] == ""
 
 
 # 9. G4 corpus: the lane's new year reading in parser.parse_deposit_lease accepts

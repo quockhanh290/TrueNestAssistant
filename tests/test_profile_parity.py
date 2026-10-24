@@ -96,7 +96,7 @@ def test_mutation_profile_refusal_text_turns_red(monkeypatch):
     monkeypatch.setitem(brokers.CONTACT_REFUSAL_TEXT, ("phone", "bad_phone"), "sai")
     with pytest.raises(AssertionError):
         assert brokers.contact_refusal_text("phone", "bad_phone") == (
-            "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱")
+            "SĐT này chưa đúng định dạng, bạn kiểm tra lại giúp em nhé? 📱")
 
 
 def test_max_cannot_request_pro():

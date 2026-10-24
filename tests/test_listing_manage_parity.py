@@ -171,7 +171,7 @@ class ListingManageParity(unittest.TestCase):
         with patch.dict(rules.STATUS_REFUSAL_TEXT, {"missing_info": "sai"}):
             with self.assertRaises(AssertionError):
                 self.assertEqual(rules.listing_status_refusal_text("missing_info"),
-                                 "Tin còn thiếu thông tin bắt buộc, anh bổ sung giúp em nhé.")
+                                 "Tin còn thiếu thông tin bắt buộc, bạn bổ sung giúp em nhé.")
 
     def test_new_edit_fields_store_same_values_as_web(self):
         values = {"property_type": "house", "bathrooms": 2,

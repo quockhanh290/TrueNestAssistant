@@ -11,7 +11,7 @@ Nguồn chi tiết:
 
 | Dữ liệu | Thêm mới | Sửa | Xoá | Bị chặn khi |
 |---|---|---|---|---|
-| **Căn** | Trên mini app hoặc bot. Ảnh gửi qua bot. Căn chưa có ảnh nằm ở trạng thái "chờ bổ sung". | Được sửa. Mô tả lưu vào ô riêng, không ghi đè tin gốc (cả bot lẫn web). | Như hiện nay | Giá ngoài khoảng hợp lý. Quá 10 tin trong 1 giờ thì báo chờ, không bị phạt. |
+| **Căn** | Trên mini app hoặc bot. Ảnh gửi qua bot. Căn chưa có ảnh nằm ở trạng thái "chờ bổ sung". | Được sửa. Mô tả lưu vào ô riêng, không ghi đè tin gốc (cả bot lẫn web). | Như hiện nay | Giá ngoài khoảng hợp lý. Quá 10 tin trong 1 giờ thì từ chối và tính một lần cảnh báo spam (một album là một lần), kèm dòng báo mức cảnh báo; bot và mini app cùng câu. |
 | **Khách** | Trên mini app hoặc bot | Được sửa, ghi chú lưu thật | Như hiện nay | Ngân sách ngoài 1–200 triệu, hoặc mức thấp lớn hơn mức cao |
 | **Lịch xem** | Bắt buộc chọn khách, căn chọn hay không cũng được | Như hiện nay | Huỷ được | Giờ xem đã qua quá 5 phút, hoặc xa hơn 1 năm |
 | **Deal** (khách thuê căn) | Hoa hồng phải lớn hơn 0, trong khoảng 100 nghìn – 5 tỷ. Luôn bắt đầu ở "chờ nhận". Khách tự chuyển sang "đã thuê". | Chỉ sửa được **số tiền, ngày chốt, ghi chú** | **Xoá hẳn**, có nhật ký giữ lại bản cũ | Đã trả phí sàn, hoặc đã gửi bill mà admin chưa duyệt |

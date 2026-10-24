@@ -180,7 +180,7 @@ _VIEWING_TIME_TEXT = {"required": VIEWING_TIME_REQUIRED_TEXT,
                       "in_the_past": VIEWING_PAST_TEXT, "too_far": VIEWING_TOO_FAR_TEXT}
 
 
-def viewing_time_refusal(scheduled_at, now=None):
+def viewing_time_refusal(scheduled_at, now=None, broker_id=None):
     """The one time window for every viewing write, or None when it is fine."""
     import time as _time
     now = _time.time() if now is None else now
@@ -193,8 +193,12 @@ def viewing_time_refusal(scheduled_at, now=None):
         reason = "too_far"
     if reason is None:
         return None
+    text = _VIEWING_TIME_TEXT[reason]
+    if broker_id is not None:
+        from db.brokers import with_pronoun
+        text = with_pronoun(text, broker_id)
     return {"ok": False, "kind": "bad_time", "field": "scheduled_at",
-            "reason": reason, "text_vi": _VIEWING_TIME_TEXT[reason]}
+            "reason": reason, "text_vi": text}
 
 
 def _viewing_overlap(broker_id, viewing_id, scheduled_at):
@@ -228,11 +232,11 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
     end-client booking waiting for the broker (Chờ xác nhận)."""
     from db.validate import to_id_list
     ids = list(dict.fromkeys(to_id_list(listing_ids, "listing_ids")))
-    if refusal := viewing_time_refusal(scheduled_at):
+    if refusal := viewing_time_refusal(scheduled_at, broker_id=broker_id):
         return {**refusal, "viewing_id": None}
     if len(ids) > VIEWING_MAX_LISTINGS:
         return {"ok": False, "kind": "too_many_listings", "field": "listing_ids",
-                "reason": "out_of_range", "text_vi": VIEWING_TOO_MANY_TEXT,
+                "reason": "out_of_range", "text_vi": db.brokers.with_pronoun(VIEWING_TOO_MANY_TEXT, broker_id),
                 "viewing_id": None}
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if not allow_cancelled and (refusal := client_rules.client_closed_refusal(client)):

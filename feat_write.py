@@ -750,7 +750,7 @@ async def on_write_new(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     uid = q.from_user.id
     import db.listing_rules as listing_rules
-    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot")
     if refusal:
         await q.edit_message_text(
             refusal["text_vi"],

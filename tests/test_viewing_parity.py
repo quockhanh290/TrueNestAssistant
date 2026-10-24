@@ -15,6 +15,7 @@ import pytest
 import bot
 import config
 import db
+import db.brokers
 import db.viewings as viewing_rules
 import feat_viewings
 import hints
@@ -124,9 +125,10 @@ def test_past_and_far_times_are_refused_on_bot_and_web_without_a_row():
            web_past[1].get("error_vi"),
            bot_far[-1]["text"], web_far[0], web_far[1].get("reason"),
            viewing_rows() == before)
-    assert got == (write_core.VIEWING_PAST_TEXT, 400, "in_the_past",
-                   write_core.VIEWING_PAST_TEXT,
-                   write_core.VIEWING_TOO_FAR_TEXT, 400, "too_far", True)
+    # owner 23/10 (ERR1-CLEAN): the refusal speaks with the broker's pronoun; A never chose -> "bạn"
+    past = db.brokers.with_pronoun(write_core.VIEWING_PAST_TEXT, A)
+    far = db.brokers.with_pronoun(write_core.VIEWING_TOO_FAR_TEXT, A)
+    assert got == (past, 400, "in_the_past", past, far, 400, "too_far", True)
 
 
 # --------------------------------------------- plan test 2: four listings
@@ -137,9 +139,9 @@ def test_four_listings_are_refused_on_bot_and_web():
     outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=lids)
     status, body = web_call("POST", "/api/viewings", {
         "client_id": cid, "listing_ids": lids, "scheduled_at": time.time() + 86400}, A)
-    assert outbox[-1]["text"] == write_core.VIEWING_TOO_MANY_TEXT
-    assert (status, body["field"], body["error_vi"]) == (
-        400, "listing_ids", write_core.VIEWING_TOO_MANY_TEXT)
+    too_many = db.brokers.with_pronoun(write_core.VIEWING_TOO_MANY_TEXT, A)
+    assert outbox[-1]["text"] == too_many
+    assert (status, body["field"], body["error_vi"]) == (400, "listing_ids", too_many)
     assert viewing_rows() == before
     # three is fine on both
     outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=lids[:3])

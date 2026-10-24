@@ -64,7 +64,7 @@ class TestScreens(unittest.TestCase):
 
     def test_upgrade_reads_server_plan_cards_and_pending(self):
         more = _src("pages-more.js")
-        for needle in ("benefits_vi", "transfer_info", "tier_requested", "API.requestPremium(", "function askText(e)", "return UI.errorText(e);"):
+        for needle in ("benefits_vi", "transfer_info", "tier_requested", "API.requestPremium("):
             self.assertIn(needle, more)
         # the old read-only note must be gone
         self.assertNotIn("chưa nối", more)

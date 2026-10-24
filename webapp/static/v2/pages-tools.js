@@ -269,7 +269,7 @@
         if (e && e.status === 401) return UI.errorState(e, 'danh sách mẫu');
         /* Danh sách mẫu do máy chủ cung cấp; lỗi mạng cần nói rõ và cho phép thử lại. */
         if (UI.failKind(e) === 'net') {
-            return UI.rows([ctxRow(null, st)]) + UI.msg('alert', 'Không tải được danh sách mẫu', 'Mẫu có sẵn và mẫu riêng của anh/chị đều lấy từ máy chủ nên chưa hiện được. Kiểm tra mạng rồi thử lại.',
+          return UI.rows([ctxRow(null, st)]) + UI.msg('alert', 'Không tải được danh sách mẫu', 'Mẫu có sẵn và mẫu riêng của anh/chị đều lấy từ máy chủ nên chưa hiện được. Kiểm tra mạng rồi thử lại.',
             '<button type="button" class="add add--quiet" data-retry>' + UI.ICON.refresh(16) + 'Thử lại</button>', 'alert');
         }
         return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'danh sách mẫu');

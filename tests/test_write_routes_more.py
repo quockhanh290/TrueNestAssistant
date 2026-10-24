@@ -55,7 +55,8 @@ class TestMoreWriteRoutes(HTTPCase):
         status, body = self.req("POST", "/api/listings", self.listing_body())
         self.assertEqual((status, body["error"]), (429, "rate_limited"))
         conn = self.raw()
-        self.assertEqual(conn.execute("SELECT count(*) FROM spam_strikes WHERE broker_id=?", (A,)).fetchone()[0], 0)
+        # owner Q7 (ERR1-CLEAN, 23/10): the hourly cap now counts one spam strike
+        self.assertEqual(conn.execute("SELECT count(*) FROM spam_strikes WHERE broker_id=?", (A,)).fetchone()[0], 1)
         conn.close()
         with patch.object(db, "count_recent_listings", return_value=0):
             status, _ = self.req("POST", "/api/listings", self.listing_body())

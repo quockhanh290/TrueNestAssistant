@@ -592,7 +592,7 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     try:
         db.brokers.update_broker_contact(uid, field, text)
     except db.FieldError as exc:
-        await update.message.reply_text(db.brokers.contact_refusal_text(field, exc.reason))
+        await update.message.reply_text(db.brokers.contact_refusal_text(field, exc.reason, uid))
         return
     broker = db.get_broker(uid) or {}
     if field == "phone":
@@ -654,7 +654,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # Processed immediately, no 5s wait.
     fwd_here = get_forward_source(update.message)
     if fwd_here:
-        refusal = listing_rules.listing_create_gate(uid, source="bot")
+        refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot", subject="Tin này")
         if refusal:
             await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
             return
@@ -866,15 +866,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             )
         return
     # Tier-based rate limit
-    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot", subject="Tin này")
     if refusal:
-        # rate-limit breach → immediate strike (fully automatic)
-        action = db.record_spam_violation(uid, "rate_limit")
         await natural_delay(update)
         await update.message.reply_text(
-            db.spam_violation_message(
-                action, "rate_limit",
-                refusal["text_vi"]),
+            refusal["text_vi"],
             reply_markup=menu_button_keyboard(),
         )
         return

@@ -174,7 +174,51 @@ def listing_create_gate(broker_id, *, source):
     return None
 
 
-def listing_error_text(field, reason, suggested=None):
+def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=None):
+    """Apply the hourly-listing rule once and return the shared refusal text."""
+    refusal = listing_create_gate(broker_id, source=source)
+    if not refusal or refusal.get("kind") != "rate_limited":
+        return refusal
+    if album_key:
+        from .core import _now
+        from contextlib import closing
+        with closing(db.connect()) as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS rate_limit_albums (broker_id INTEGER, album_key TEXT, created_at REAL, PRIMARY KEY (broker_id, album_key))")
+            seen = conn.execute("SELECT 1 FROM rate_limit_albums WHERE broker_id=? AND album_key=?", (broker_id, str(album_key))).fetchone()
+            if seen:
+                refusal = dict(refusal)
+                refusal["already_recorded"] = True
+                return refusal
+            conn.execute("INSERT INTO rate_limit_albums VALUES (?, ?, ?)", (broker_id, str(album_key), _now()))
+            conn.commit()
+    action = db.record_spam_violation(broker_id, "rate_limit")
+    level = db.get_spam_status(broker_id).get("strikes", 0)
+    from .brokers import broker_pronoun, with_pronoun
+    p = broker_pronoun(broker_id)
+    refusal["text_vi"] = with_pronoun(refusal["text_vi"], broker_id)
+    if subject:
+        if level >= 4:
+            line = f"Tài khoản đã bị khóa vĩnh viễn. {subject} chưa được lưu."
+        else:
+            line = f"Đây là cảnh báo {min(level, 3)}/3. {subject} chưa được lưu, {p} gửi lại sau "
+        if level >= 4:
+            pass
+        else:
+            line += "24 giờ" if level == 3 else ("1 giờ" if level in (1, 2) else "")
+            line += " nhé."
+    else:
+        if level == 1: tail = "Đây là cảnh báo 1/3, lần sau em sẽ tạm khóa 1 giờ."
+        elif level == 2: tail = "Đây là cảnh báo 2/3, hiện bị tạm khóa 1 giờ."
+        elif level == 3: tail = "Đây là cảnh báo 3/3, hiện bị tạm khóa 24 giờ."
+        else: tail = "Tài khoản đã bị khóa vĩnh viễn."
+        line = f"Những gì {p} đã nhập vẫn còn. {tail}"
+    refusal = dict(refusal)
+    refusal.update(action=action, strikes=level, line_vi=line,
+                   text_vi=refusal["text_vi"] + "\n" + line)
+    return refusal
+
+
+def _listing_error_text_base(field, reason, suggested=None):
     """One Vietnamese validation message for both listing entry points."""
     labels = {
         "price_vnd": "Giá thuê", "primary_phone": "Số điện thoại",
@@ -204,6 +248,11 @@ def listing_error_text(field, reason, suggested=None):
     if field in LIST_TEXT_FIELDS and reason == "out_of_range":
         return f"{label} có tối đa 20 mục. Anh nhập lại giúp em nhé."
     return f"{label} chưa hợp lệ. Anh kiểm tra và nhập lại giúp em nhé."
+
+
+def listing_error_text(field, reason, suggested=None, broker_id=None, *, broker=None):
+    from .brokers import with_pronoun
+    return with_pronoun(_listing_error_text_base(field, reason, suggested), broker_id, broker=broker)
 
 
 def listing_quality(listing):

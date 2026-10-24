@@ -380,7 +380,7 @@
             function setPilotMode() {
               API.setPilotMode(enabled).then(function (res) {
               PF.haptic.success(); sh.close(); load.reload(); UI.toast(res.enabled ? 'Đã bật chế độ dùng thử.' : 'Đã tắt chế độ dùng thử.');
-              }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast((err && err.data && err.data.error_vi) || err.message || 'Không đổi được chế độ dùng thử.'); });
+              }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
             }
           });
         });
@@ -422,9 +422,7 @@
         PF.haptic.success(); paint(r.settings);
       }, function (err) {
         PF.haptic.error();
-        UI.toast((err && err.data && err.data.error_vi) ||
-          (err && err.status === 401 ? 'Phiên đăng nhập đã hết hạn.' :
-           (err && err.message) || 'Không lưu được cài đặt.'));
+        UI.toast(err && err.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : UI.errorText(err));
       });
     });
     return { buttons: function () { return {}; } };

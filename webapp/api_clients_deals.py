@@ -82,19 +82,19 @@ def _client_statuses():
             for s in client_rules._WRITABLE_STATUSES]
 
 
-def _client_field_error(exc):
+def _client_field_error(exc, broker_id=None):
     """400 body for a client FieldError, with the bot's field-specific text."""
     body = {"error": "bad_field", "field": exc.field, "reason": exc.reason,
             "fields": exc.fields,
-            "error_vi": client_rules.client_error_text(exc.field, exc.reason)}
+            "error_vi": client_rules.client_error_text(exc.field, exc.reason, broker_id)}
     if exc.suggested_value is not None:
         body["suggested_value"] = exc.suggested_value
     return body, 400
 
 
-def _client_errors(errors):
+def _client_errors(errors, broker_id=None):
     from db.validate import combined_field_error
-    return _client_field_error(combined_field_error(errors))
+    return _client_field_error(combined_field_error(errors), broker_id)
 
 def _client_summary(c):
     """Compact dict for list views."""
@@ -217,7 +217,7 @@ def create_client_api(broker_id, data):
     try:
         return _create_client(broker_id, data or {})
     except db.FieldError as exc:
-        return _client_field_error(exc)
+        return _client_field_error(exc, broker_id)
 
 
 def _create_client(broker_id, data):
@@ -225,7 +225,7 @@ def _create_client(broker_id, data):
         {k: data[k] for k in ("name", "requirements_raw") if k in data},
         creating=True)
     if errors:
-        return _client_errors(errors)
+        return _client_errors(errors, broker_id)
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "district", "ward", "property_type",
@@ -303,7 +303,7 @@ def update_client_api(broker_id, client_id, fields):
     try:
         return _update_client(broker_id, client_id, fields)
     except db.FieldError as exc:
-        return _client_field_error(exc)
+        return _client_field_error(exc, broker_id)
 
 
 def _update_client(broker_id, client_id, fields):
@@ -329,7 +329,7 @@ def _update_client(broker_id, client_id, fields):
          if k == "name" or (k == "requirements_raw" and v is not None)},
         creating=False)
     if errors:
-        return _client_errors(errors)
+        return _client_errors(errors, broker_id)
     if "name" in clean:
         clean["name"] = clean["name"].strip()
     if "phone" in clean:
@@ -376,7 +376,7 @@ def add_client_note_api(broker_id, client_id, note):
         note = ""
     errors = client_rules.validate_client_fields({"notes": note}, creating=False)
     if errors:
-        return _client_errors(errors)
+        return _client_errors(errors, broker_id)
     note = note.strip()
     if not note:
         return {"error": "empty"}, 400
@@ -873,7 +873,7 @@ def get_profile_api(broker_id):
         "phone": b.get("phone") or "",
         "zalo": b.get("zalo") or "",
         "facebook": b.get("facebook") or "",
-        "pronoun": utils.get_pronoun(broker_id, broker=b),
+        "pronoun": b.get("pronoun") or "",
         "tier": db.gate.effective_tier(broker_id),
         "tier_expires_at": b.get("tier_expires_at"),
         "score": score.get("score"),
@@ -923,7 +923,7 @@ def update_profile_api(broker_id, fields):
                 broker_id, "name" if field == "display_name" else field, value)
     except db.FieldError as exc:
         return {"error": "bad_field", "field": exc.field, "reason": exc.reason,
-                "error_vi": db.brokers.contact_refusal_text(exc.field, exc.reason)}, 400
+                "error_vi": db.brokers.contact_refusal_text(exc.field, exc.reason, broker_id)}, 400
     return {"ok": True}, 200
 
 

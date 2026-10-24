@@ -468,7 +468,7 @@ def update_listing(broker_id, listing_id, fields):
         edit_value = {name: value} if field == "location" else value
         if name in listing_rules.REQUIRED_LISTING_FIELDS and name != "photos" and value in (None, "", []):
             return {"error": "missing_info", "field": name, "reason": "required",
-                    "error_vi": listing_rules.listing_error_text(name, "required")}, 400
+                    "error_vi": listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
         old = parsed.get(name)
         if old == value:
             continue
@@ -479,7 +479,7 @@ def update_listing(broker_id, listing_id, fields):
                 return {"error": "not_found"}, 404
             return {"error": result["kind"], "field": name,
                     "reason": result.get("reason"),
-                    "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required")}, 400
+                    "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
         if result["kind"] != "unchanged":
             updated.append(name)
     if photo_add_urls:
@@ -518,7 +518,7 @@ def delete_listing_photo(broker_id, listing_id, entry_id):
         return {"error": "photo_not_found"}, 404
     if not entries:
         return {"error": "required", "field": "photos", "reason": "required",
-                "error_vi": listing_rules.listing_error_text("photos", "required")}, 400
+                "error_vi": listing_rules.listing_error_text("photos", "required", broker_id=broker_id)}, 400
     db.update_listing(listing_id, photos=entries)
     return {"listing": listing_detail(db.get_listing(listing_id))}, 200
 
@@ -577,7 +577,7 @@ def create_listing(broker_id, data):
         raise db.FieldError("duplicate_of", "required")
     if db.requires_enterprise_tier(broker_id):
         return {"error": "enterprise_required"}, 402
-    refusal = listing_rules.listing_create_gate(broker_id, source="webapp")
+    refusal = listing_rules.listing_rate_limit_attempt(broker_id, source="webapp")
     if refusal:
         return ({"error": refusal["kind"], "error_vi": refusal["text_vi"]},
                 429 if refusal["kind"] == "rate_limited" else 403)

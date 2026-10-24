@@ -85,6 +85,12 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None):
 
 async def _complete_kept_photo(uid, row, photo_file_ids, ctx):
     """Run the normal listing path for one broker-owned kept post."""
+    refusal = listing_rules.listing_rate_limit_attempt(
+        uid, source="bot", album_key=row.get("id"), subject="Ảnh")
+    if refusal:
+        if not refusal.get("already_recorded"):
+            await ctx.bot.send_message(row["chat_id"], refusal["text_vi"])
+        return
     buf = {"texts": [row["raw_text"]], "photos": list(photo_file_ids),
            "deadline": row.get("created_at") or 0, "chat_id": row["chat_id"],
            "forward_source": row.get("forward_source"),
@@ -95,6 +101,12 @@ async def _complete_kept_photo(uid, row, photo_file_ids, ctx):
 
 async def complete_photo_first_text(uid, row, text, ctx):
     """Complete a durable photo-first draft when its description arrives."""
+    refusal = listing_rules.listing_rate_limit_attempt(
+        uid, source="bot", album_key=row.get("id"), subject="Tin này")
+    if refusal:
+        if not refusal.get("already_recorded"):
+            await ctx.bot.send_message(row["chat_id"], refusal["text_vi"])
+        return
     buf = {"texts": [text], "photos": list(row.get("photo_file_ids") or []),
            "deadline": row.get("created_at") or 0, "chat_id": row["chat_id"],
            "paste_draft_id": row["id"]}
@@ -186,7 +198,7 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if db.requires_enterprise_tier(uid):
         await feat_premium.send_gate(q, "enterprise_volume", uid, edit=True)
         return
-    refusal = listing_rules.listing_create_gate(uid, source="bot")
+    refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot")
     if refusal:
         await q.edit_message_text(
             refusal["text_vi"],
@@ -1798,6 +1810,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # F0. A forward is always a new import, even while a web target is armed.
     if fwd_src:
+        refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot", album_key=mg_id or f"photo:{file_id}", subject="Ảnh")
+        if refusal and refusal.get("already_recorded"):
+            return
         if refusal:
             await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
             return
@@ -1878,6 +1893,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # 2. part of a manual album? buffer by media_group_id, debounce,
     # then merge into the collection buffer.
+    refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot", album_key=mg_id or f"photo:{file_id}", subject="Ảnh")
+    if refusal and refusal.get("already_recorded"):
+        return
     if refusal:
         await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return

@@ -67,7 +67,7 @@ def validate_client_fields(fields, *, creating):
     return errors
 
 
-def client_error_text(field, reason):
+def _client_error_text_base(field, reason):
     """Vietnamese retry text tied to the field that actually failed."""
     labels = {
         "name": "Tên khách", "requirements_raw": "Phần nhu cầu", "notes": "Ghi chú",
@@ -87,6 +87,11 @@ def client_error_text(field, reason):
     if reason == "price_maybe_millions":
         return "Ý anh là số tiền tính theo triệu phải không ạ?"
     return f"{label} chưa đúng định dạng, anh nhập lại giúp em nhé."
+
+
+def client_error_text(field, reason, broker_id=None, *, broker=None):
+    from .brokers import with_pronoun
+    return with_pronoun(_client_error_text_base(field, reason), broker_id, broker=broker)
 
 
 def set_client_status(broker_id, client_id, status):

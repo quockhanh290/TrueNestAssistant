@@ -8,7 +8,7 @@
  *   - Mã Idempotency-Key sinh một lần khi mở form, gửi lại đúng mã đó ở mọi lần gửi/thử lại; mở form mới (hoặc
  *     "Thêm căn khác") thì mã mới.
  *   - Lỗi: ô sai hiện lỗi ngay dưới ô (mảng fields của máy chủ); tiền dưới 1.000 đ (price_maybe_millions) hiện
- *     "Ý anh là X triệu?" kèm nút điền sẵn suggested_value; 429 nói thẳng là không bị phạt; 401 là trạng thái hết phiên;
+ *     "Ý anh là X triệu?" kèm nút điền sẵn suggested_value; 429 hiện câu của máy chủ kèm dòng của máy chủ (dữ liệu còn giữ, mức cảnh báo); 401 là trạng thái hết phiên;
  *     lỗi mạng giữ nguyên những gì đã nhập và cho thử lại cùng mã.
  */
 (function (root) {
@@ -75,15 +75,6 @@
     return 'Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo triệu.';
   }
 
-  var REASON = {
-    required: 'Bắt buộc nhập', not_a_number: 'Nhập một con số', not_an_integer: 'Nhập số nguyên', out_of_range: 'Giá trị ngoài khoảng cho phép',
-    bad_phone: 'Số điện thoại chưa đúng', not_in_catalog: 'Khu vực chưa có trong danh mục', not_allowed: 'Lựa chọn chưa hợp lệ',
-    bad_date: 'Ngày chưa đúng', min_gt_max: 'Mức tối thiểu đang lớn hơn mức tối đa', must_be_positive: 'Phải lớn hơn 0',
-    in_the_past: 'Giờ này đã qua, chọn giờ sau bây giờ', too_far: 'Xa quá, chọn trong vòng 1 năm tới', unknown_field: 'Trường này không được hỗ trợ',
-    bad_text: 'Nội dung chưa hợp lệ', use_notes_route: 'Ghi chú chỉ thêm mới, không sửa trong form này', not_an_object: 'Dữ liệu gửi lên chưa đúng',
-    price_maybe_millions: 'Số tiền quá nhỏ', invalid_choice: 'Chọn một trong các lựa chọn có sẵn', bad_type: 'Dữ liệu gửi lên chưa đúng'
-  };
-  function reasonText(r) { return UI.errorText({ code: r }); }
   /** Câu hiện cạnh ô lỗi. Máy chủ gửi error_vi ở lỗi đầu tiên (cấp ngoài) và, riêng hồ sơ, ở từng lỗi: dùng nguyên văn.
    *  Câu mở đầu bằng mã trường thô (vd "closed_at chưa hợp lệ...") không dùng được cho người đọc, khi đó rơi về câu theo lý do. */
   function serverText(it, top) {
@@ -291,7 +282,7 @@
       if (e.status === 401) { sessionErr = e; mode = 'session'; PF.setClosingConfirm(false); paint(); return; }
       if (cfg.onConflict && cfg.onConflict(e, api)) return;
       if (e.status === 0) { banner('bad', 'Chưa lưu được', UI.errorText(e) + ' Những gì anh/chị đã nhập vẫn còn nguyên. Bấm ' + cfg.mainText + ' để thử lại.'); return; }
-      if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', UI.errorText(e)); return; }
+      if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', UI.errorText(e) + (e.data && e.data.line_vi ? '\n' + e.data.line_vi : '')); return; }
       if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e), ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
       if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Huỷ khách', UI.errorText(e)); return; }
       if (e.code === 'client_cancelled') { banner('bad', 'Khách đã huỷ', UI.errorText(e)); return; }
@@ -612,5 +603,5 @@
     return { destroy: function () { host.onclick = null; host.innerHTML = ''; } };
   }
 
-  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, moneyFormat: moneyFormat, moneyFormatInput: moneyFormatInput, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv, reasonText: reasonText };
+  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, moneyFormat: moneyFormat, moneyFormatInput: moneyFormatInput, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv };
 })(window);
