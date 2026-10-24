@@ -132,12 +132,15 @@ def test_chosen_amenity_chip_shows_the_label_but_sends_the_code():
     assert got["saved"] == ["seaview", "pool"]
 
 
+# FURN-UI gate ruling 24/10 (G2): the page now draws labels.furnishing sent by the server
+# (listing_labels.fields), so this hand-written detail object carries it like the real API
+# reply; fixture residue, not a design rule, and the 6-tile expectation stays.
 SPEC_JS = r'''
 const vm=require('vm');
 global.window={TrueNestApp:{route(){},refreshChrome(){}},TrueNestAPI:{},TrueNestPlatform:{}};
 vm.runInThisContext(__P[0]);
 vm.runInThisContext(__P[1].replace('})();','window.__r=renderDetail;})();'));
-const d={id:'tg:1',property_type:'apartment',bedrooms:2,bedroom_label:'2 PN',bathrooms:2,area_m2:80,furnishing:'full',floor_number:12,labels:{pet_policy:'Cho phép'},quality_rows:[{field:'description',label:'Mô tả',earned:0,max:2,ok:false,reason:'x'}]};
+const d={id:'tg:1',property_type:'apartment',bedrooms:2,bedroom_label:'2 PN',bathrooms:2,area_m2:80,furnishing:'full',floor_number:12,labels:{pet_policy:'Cho phép',furnishing:'Đầy đủ'},quality_rows:[{field:'description',label:'Mô tả',earned:0,max:2,ok:false,reason:'x'}]};
 const h=window.__r(d,{mode:'broker',tier:'pro'});
 const a=h.indexOf('<div class="tn-spec'); const b=h.indexOf('</button></div>',a)+15;
 console.log(h.slice(a,b));

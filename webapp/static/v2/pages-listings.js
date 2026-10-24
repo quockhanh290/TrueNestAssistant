@@ -16,7 +16,6 @@
   /* Bộ lọc tình trạng do máy chủ định nghĩa (db.search_listings): active = submitted + uncertain + active; waiting = draft + pending_info; rented. */
   var STATUS_LABEL = { active: 'Còn trống', waiting: 'Chờ bổ sung', rented: 'Đã thuê' };
   var BED_LABEL = { studio: 'Studio', '1': '1PN', '2': '2PN', '3+': '3PN trở lên' };
-  var FURN = { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Trống', fully_furnished: 'Đầy đủ', semi_furnished: 'Cơ bản', unfurnished: 'Trống' };
 
   var cleanLabel = UI.cleanLabel, titleOf = UI.listingTitle;
 
@@ -420,7 +419,7 @@
     h += '<div class="tn-dhead"><div class="tn-dhead__price"><div class="tn-price">' + esc(UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '<small>/tháng</small></div><button type="button" class="tn-pill tn-s-' + st.key + '" data-act="status">' + I[st.key === 'urgent' ? 'alert' : 'check'](13) + esc(st.label) + '</button></div></div>';
     if (options.mode === 'broker') h += '<div class="tn-detail-actions"><button type="button" data-tile="call">' + I.phone(18) + '<span>Gọi</span></button><a href="/v2/listings/' + id + '/edit" data-go="/listings/' + id + '/edit">' + I.pencil(18) + '<span>Sửa</span></a><a href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(18) + '<span>Bài đăng</span></a></div>';
     var specs = [
-      ['bed','blue','Phòng ngủ', 'bedrooms', cleanLabel(d.bedroom_label) || (d.bedrooms != null ? d.bedrooms + ' PN' : '')], ['bath','teal','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms + ' WC' : ''], ['area','purple','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','orange','Nội thất','furnishing', FURN[d.furnishing] || d.furnishing || '']
+      ['bed','blue','Phòng ngủ', 'bedrooms', cleanLabel(d.bedroom_label) || (d.bedrooms != null ? d.bedrooms + ' PN' : '')], ['bath','teal','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms + ' WC' : ''], ['area','purple','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','orange','Nội thất','furnishing', d.labels && d.labels.furnishing || '']
     ];
     var pt = String(d.property_type || '').toLowerCase();
     if (pt === 'apartment' || pt === 'studio') specs.push(['stairs','green','Tầng','floor_number', d.floor_number != null ? d.floor_number : ''], ['paw','red','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || '']);

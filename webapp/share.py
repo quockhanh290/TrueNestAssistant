@@ -68,7 +68,6 @@ _DIRECTION_VI = {
     "southeast": "Đông Nam", "south": "Nam", "southwest": "Tây Nam",
     "west": "Tây", "northwest": "Tây Bắc",
 }
-_FURNISHING_VI = {"full": "Đầy đủ", "basic": "Cơ bản", "empty": "Trống"}
 _DEFAULT_TITLE = "Gợi ý nhà cho thuê"
 
 
@@ -179,7 +178,6 @@ def _facts(lst, number):
                          else "Căn hộ cho thuê")
     floor = _int_text(p.get("floor_number")) or _int_text(p.get("house_floors"))
     direction = str(p.get("balcony_direction") or "").strip()
-    furnishing = str(p.get("furnishing") or "").strip()
     desc = str(p.get("description") or "").strip()
     street = str(p.get("street") or "").strip()
     if desc and len(street) >= 3:
@@ -212,7 +210,7 @@ def _facts(lst, number):
         else "Số tầng",
         "direction": _DIRECTION_VI.get(direction.lower(), direction),
         "view": ", ".join(labels["view"]),
-        "furnishing": _FURNISHING_VI.get(furnishing.lower(), furnishing),
+        "furnishing": labels["furnishing"],
         "amenities": labels["amenities"],
         "highlights": _clean_list(p.get("highlights")),
         "description": desc.strip(),

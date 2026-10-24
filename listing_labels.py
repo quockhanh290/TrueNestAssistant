@@ -1,11 +1,20 @@
 """Presentation adapters for listing code labels.
 
-Readers use this module for legacy shapes; label text always comes from
-``listing_codes`` and therefore from ``data/listing_codes.json``.
+Readers use this module for legacy shapes; label text usually comes from
+``listing_codes`` and therefore from ``data/listing_codes.json``.  The short
+broker furnishing table is the one label set that does not come from that
+file.
 """
 from listing_codes import availability, label, pet_policy
 
 _LEGACY_AMENITY_VIEWS = {"seaview": "sea", "cityview": "city"}
+FURNISHING_SHORT_VI = {"full": "Đầy đủ", "basic": "Cơ bản", "empty": "Trống"}
+
+
+def furnishing_short(raw):
+    """Return the shared short broker label for a stored furnishing code."""
+    text = str(raw or "").strip()
+    return FURNISHING_SHORT_VI.get(text.lower(), text)
 
 
 def value(field, raw, lang="vi"):
@@ -51,6 +60,7 @@ def fields(parsed, status=None, lang="vi"):
         "area_landmark") if parsed.get(field) not in (None, "")})
     out["pet_policy"] = value("pet_policy", parsed.get("pet_policy",
                                       parsed.get("pet_friendly")), lang)
+    out["furnishing"] = furnishing_short(parsed.get("furnishing"))
     shown_amenities, _ = amenities(parsed, lang)
     out["amenities"] = shown_amenities
     out["view"] = view_values(parsed, lang)
