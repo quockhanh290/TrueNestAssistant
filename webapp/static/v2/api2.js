@@ -205,6 +205,8 @@
     /** POST /api/clients (thân phẳng: name, phone, budget_min, budget_max, bedrooms, district, property_type, urgency, requirements_raw, move_in_date, pets, lease_months, duplicate_action?) -> 201 { id, client }
      *  Lỗi: 409 duplicate_client (+error_vi, candidates[{id,name,phone,status,status_vi}]) trừ khi thân có duplicate_action:'new'. */
     createClient: function (body, key) { return request('POST', '/api/clients', null, body, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/clients/parse { kind:'client', text } -> parsed client fields. */
+    parseClient: function (text) { return request('POST', '/api/clients/parse', null, { kind: 'client', text: text }); },
     /** PUT /api/client/<id> { fields } -> 200 { updated[], ask_commission, client }. `notes` bị từ chối (use_notes_route).
      *  ask_commission = true khi trạng thái thật sự đổi sang đã ký / đã thuê: giao diện hỏi có ghi hoa hồng không. */
     updateClient: function (id, fields) { return request('PUT', '/api/client/' + seg(id), null, { fields: fields }); },

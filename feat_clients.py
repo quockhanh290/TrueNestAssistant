@@ -302,17 +302,7 @@ def parse_client_freetext(text):
     phones = normalize_phone(text)
     phone = phones[0] if phones else ""
     req = client_rules.read_client_requirements(text)
-    area_outside = None
-    try:
-        area, area_outside = client_rules.client_area(text, req)
-        if area.get("district"):
-            req["district"] = area["district"]
-        if area.get("ward"):
-            req["ward"] = area["ward"]
-        elif area_outside:
-            req["ward"] = area_outside
-    except Exception:
-        pass
+    area_outside = client_rules.outside_area_place(req)
     return {
         "name": _extract_client_name(text, phone),
         "phone": phone,
@@ -377,8 +367,12 @@ def _paste_confirm_text(parsed, pronoun=None):
         f"📱 SĐT: <b>{client_html(parsed.get('phone') or '(chưa có)')}</b>")
     lines.append(f"🛏️ Phòng: <b>{_fmt_bedrooms(req)}</b>")
     lines.append(f"💰 Ngân sách: <b>{_fmt_budget(req)}</b>")
-    area_label = req.get("district") or req.get("ward") or "(chưa rõ)"
+    if req.get("accepted_areas"):
+        area_label = client_rules.client_area_label(req)
+    else:
+        area_label = req.get("district") or req.get("ward") or "(chưa rõ)"
     lines.append(f"📍 Khu vực: <b>{client_html(area_label)}</b>")
+    lines.append(f"📅 Dọn vào: <b>{client_html(client_rules.move_in_text(req.get('move_in_date')))}</b>")
     if parsed.get("area_outside"):
         lines.append(client_html(client_rules.area_outside_text(
             parsed["area_outside"], pronoun)))
@@ -405,7 +399,8 @@ def _paste_fix_picker_kb(page=0):
     fields = [
         ("name", "👤 Tên"), ("phone", "📱 SĐT"),
         ("bedrooms", "🛏️ Phòng"), ("budget", "💰 Ngân sách"),
-        ("district", "📍 Khu vực"), ("urgency", "🔴 Độ gấp"),
+        ("district", "📍 Khu vực"), ("move_in", "📅 Dọn vào"),
+        ("urgency", "🔴 Độ gấp"),
     ]
     per_page = 4
     visible = fields[page * per_page:(page + 1) * per_page]
@@ -515,15 +510,19 @@ async def _handle_add_client(update, ctx, addc, text):
                     return
                 parsed["phone"] = phones[0]
         elif field == "district":
-            area, outside = client_rules.client_area(text)
-            if area.get("district"):
-                req["district"] = area["district"]
-                if area.get("ward"):
-                    req["ward"] = area["ward"]
+            parsed_area = listing_parser.parse_query(text, read_budget=True)
+            req, outside = client_rules.apply_client_area(req, text, parsed_area)
+            parsed["area_outside"] = outside
+        elif field == "move_in":
+            from client_request import read_move_in_answer
+            answer = read_move_in_answer(text)
+            if answer == "__clear__":
+                req.pop("move_in_date", None)
+            elif answer:
+                req["move_in_date"] = answer
             else:
-                req.pop("district", None)
-                req.pop("ward", None)
-                parsed["area_outside"] = outside
+                await update.message.reply_text("Em chưa hiểu ngày dọn vào, gõ lại giúp em nhé (vd: 15/11, 15/11/2026)?")
+                return
         elif field == "budget":
             br = listing_parser.parse_query(text, read_budget=True)
             req.pop("min_price", None)
@@ -1005,6 +1004,13 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(
             "Khách muốn ở khu vực nào ạ? (vd: Sơn Trà)\n"
             "Gõ vào đây nhé 👇",
+            reply_markup=back_kb)
+        return
+    if field == "move_in":
+        addc["fix_text"] = True
+        await q.edit_message_text(
+            "Khách dọn vào ngày nào ạ? (vd: 15/11, 15/11/2026)\n"
+            "Gõ “xóa” để bỏ. Gõ vào đây nhé 👇",
             reply_markup=back_kb)
         return
     addc["fix_text"] = False

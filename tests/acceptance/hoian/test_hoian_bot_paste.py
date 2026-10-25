@@ -79,7 +79,9 @@ def test_hoian_bot_area_fix_replaces_the_out_of_area_ward(fresh_db, monkeypatch)
     _shown, _reply, errors2, rows2 = _paste_then_fix_area(
         UID + 1, client_text("Hội An"), "Hải Châu", monkeypatch)
     assert errors2 == []
-    assert [(r.get("district"), r.get("ward")) for r in rows2] == [("Hải Châu", "Hải Châu")]
+    # G2 (coordinator 24/10): owner ruling 24/10 (test_hoian_gate_r3.py) - a clashing name written
+    # without "phường" is the district only, so the bare fix "Hải Châu" stores no ward.
+    assert [(r.get("district"), r.get("ward")) for r in rows2] == [("Hải Châu", None)]
 
 
 STREETS = [

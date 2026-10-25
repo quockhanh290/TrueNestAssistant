@@ -79,6 +79,43 @@
     var out = list.map(function (w) { return [w.name, w.label || w.name]; });
     return out;
   }
+
+  function clientPasteBox(ctx, formApi, meta) {
+    var host = ctx.el.querySelector('[data-body]');
+    if (!host) return;
+    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin khách</label><textarea id="client-paste-text" data-paste-text maxlength="5000" rows="4" placeholder="Dán tin nhắn của khách vào đây"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
+    var box = host.querySelector('[data-paste-text]'), button = host.querySelector('[data-paste-read]');
+    var message = host.querySelector('[data-paste-message]');
+    if (!box || !button) return;
+    box.value = meta.text || '';
+    function setState(value, text) {
+      var liveState = ctx.el.querySelector('[data-paste-state]'), liveMessage = ctx.el.querySelector('[data-paste-message]'), liveButton = ctx.el.querySelector('[data-paste-read]');
+      if (liveState) liveState.setAttribute('data-paste-state', value);
+      if (liveMessage) liveMessage.textContent = (meta.accepted && meta.accepted.length ? 'Khu đọc được: ' + meta.accepted.join(', ') + '. Chọn quận ở ô Khu vực để thay. ' : '') + (text || '');
+      if (liveButton) liveButton.disabled = value === 'loading';
+    }
+    function fill(res) {
+      var f = (res && res.fields) || {}, r = f.requirements || {}, any = false;
+      function put(name, value) { if (value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length)) { formApi.set(name, value); any = true; } }
+      put('phone', f.phone); put('budget_min', r.min_price); put('budget_max', r.max_price);
+      put('accepted_bedrooms', r.accepted_bedrooms); put('district', r.district); put('ward', r.ward); put('property_type', r.property_type);
+      put('move_in_date', r.move_in_date); put('pets', r.pets); put('lease_months', r.lease_months);
+      if (any) { put('name', f.name); put('requirements_raw', f.requirements_raw); put('urgency', f.urgency); }
+      meta.accepted = r.accepted_areas || []; meta.approx = !!r.budget_approx; meta.max = r.max_price;
+      if (meta.accepted.length) message.textContent = 'Khu đọc được: ' + meta.accepted.join(', ') + '. Chọn quận ở ô Khu vực để thay.';
+      if (!any) { setState('empty', 'Không đọc được khu, ngân sách hay số phòng từ tin này. Điền tay các ô dưới.'); return; }
+      formApi.refresh(); setState('done', 'Đã điền sẵn từ tin nhắn. Kiểm tra lại rồi bấm Lưu khách.');
+    }
+    button.addEventListener('click', function () {
+      var text = box.value.trim();
+      if (!text) { setState('empty', 'Chưa có tin để đọc. Dán tin nhắn của khách vào ô trên.'); return; }
+      meta.text = text; setState('loading', 'Đang đọc…');
+      API.parseClient(text).then(fill).catch(function (e) {
+        if (!(e && e.status === 401)) setState('error', UI.errorText(e) + ' Bấm Đọc tin để thử lại.');
+        if (e && e.status === 401) formApi.setSessionError(e);
+      });
+    });
+  }
   /** Tìm liên kết mở bot trong phản hồi (máy chủ đang bổ sung; tên trường chưa chốt nên dò các khoá có "link"/"url"). */
   function botLink(res) {
     function scan(o) {
@@ -431,7 +468,7 @@
     var need = [
       { name: 'budget_min', label: 'Ngân sách tối thiểu (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 10tr' },
       { name: 'budget_max', label: 'Ngân sách tối đa (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 15tr' },
-      { name: 'accepted_bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
+      { name: 'accepted_bedrooms', uiName: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: districtOpts(), placeholder: 'Chọn quận…' },
       { name: 'ward', label: 'Phường/xã', type: 'select', options: wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
       { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
@@ -484,7 +521,14 @@
         loadAreaOptionsForForm(areaReady);
         return loadListingCodes().then(function () { return { values: { urgency: 'normal' } }; });
       },
-      build: function (values) { return clientBody(values, null, false); },
+      afterPaint: function () { if (!ctx.el.querySelector('[data-paste-text]')) clientPasteBox(ctx, formApi, pasteMeta); },
+      build: function (values) {
+        var body = clientBody(values, null, false);
+        if (pasteMeta.accepted && pasteMeta.accepted.length && !values.district) body.accepted_areas = pasteMeta.accepted;
+        if (pasteMeta.max != null && String(values.budget_max || '') !== String(pasteMeta.max)) body.budget_approx = false;
+        else if (pasteMeta.approx) body.budget_approx = true;
+        return body;
+      },
       send: function (body, key, extra) {
         /* "Vẫn tạo mới" gửi lại đúng thân cũ + duplicate_action:'new' với CÙNG Idempotency-Key (lần 409 không được lưu nên mã còn trống). */
         if (extra && extra.duplicate_action) body.duplicate_action = extra.duplicate_action;
@@ -511,6 +555,7 @@
           secondary: { text: 'Thêm khách khác', onClick: function () { api.reset(); } } };
       }
     });
+    var pasteMeta = { accepted: [], approx: false, max: null };
     return formApi;
   });
 

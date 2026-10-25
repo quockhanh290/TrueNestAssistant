@@ -164,6 +164,7 @@ def get_client_api(broker_id, client_id):
     out["bedroom_choice_labels"] = client_rules.bedroom_choice_labels_for_values(out["accepted_bedrooms"])
     out["district"] = c.get("district")
     out["ward"] = c.get("ward")
+    out["accepted_areas"] = c.get("accepted_areas") or []
     out["area_label"] = client_rules.client_area_label(c)
     out["property_type"] = c.get("property_type")
     out["move_in_date"] = c.get("move_in_date") or None
@@ -242,7 +243,7 @@ def _create_client(broker_id, data):
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type",
-               "move_in_date", "pets", "lease_months", "budget_approx", "duplicate_action"}
+               "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "duplicate_action"}
     unknown = set(data) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -261,6 +262,8 @@ def _create_client(broker_id, data):
         req["bedrooms"] = br
     if "accepted_bedrooms" in data:
         req.update(client_rules.bedroom_choice_fields(data["accepted_bedrooms"]))
+    if "accepted_areas" in data:
+        req["accepted_areas"] = data["accepted_areas"]
     if data.get("district"):
         if not isinstance(data["district"], str):
             raise db.FieldError("district", "bad_type")
@@ -335,7 +338,7 @@ def _update_client(broker_id, client_id, fields):
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "budget_min", "budget_max",
                "bedrooms", "accepted_bedrooms", "district", "ward", "property_type", "move_in_date",
-               "pets", "lease_months", "budget_approx"}
+               "pets", "lease_months", "budget_approx", "accepted_areas"}
     unknown = set(fields or {}) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]

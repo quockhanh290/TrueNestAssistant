@@ -403,6 +403,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         fields["district"] = r.get("district")
         fields["ward"] = r.get("ward")
         fields["property_type"] = r.get("property_type")
+        fields["move_in_date"] = r.get("move_in_date")
         fields["budget_approx"] = bool(r.get("budget_approx"))
         for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
             if key in r:

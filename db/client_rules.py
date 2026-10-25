@@ -5,6 +5,7 @@ exports to the busy package facade in ``db.__init__``.
 """
 import json
 import re
+from datetime import date
 import parser as listing_parser
 
 from normalize import normalize_phone
@@ -20,7 +21,6 @@ CLIENT_PIPELINE = [
 
 BEDROOM_OPTIONS = ("studio", 1, 2, 3, "4+")
 
-
 def normalize_bedroom_choices(values):
     """Return canonical bedroom choices while preserving first-seen order."""
     clean = clients._validated_choice_lists({"accepted_bedrooms": values})[
@@ -35,7 +35,6 @@ def normalize_bedroom_choices(values):
             out.append(value)
     return out
 
-
 def bedroom_choice_fields(values, current=None):
     """Build the shared bedroom write, including the studio-type cleanup."""
     choices = normalize_bedroom_choices(values)
@@ -44,7 +43,6 @@ def bedroom_choice_fields(values, current=None):
     if current and current.get("property_type") == "studio" and "studio" not in choices:
         fields["property_type"] = None
     return fields
-
 
 def toggle_bedroom_choice(choices, value):
     """Toggle one canonical choice, keeping the picker order."""
@@ -55,7 +53,6 @@ def toggle_bedroom_choice(choices, value):
     else:
         current.append(value)
     return current
-
 
 def bedroom_choice_text(value):
     if isinstance(value, str) and value.lower() == "studio":
@@ -75,16 +72,13 @@ def bedroom_choice_labels(choices):
     ordered = sorted(normalized, key=order)
     return [bedroom_choice_text(value) for value in ordered]
 
-
 def bedroom_choice_labels_for_values(choices):
     """Return server labels aligned with the supplied choice order for UIs."""
     return [bedroom_choice_text(value) for value in normalize_bedroom_choices(choices or [])]
 
-
 def bedroom_choices_label(choices):
     labels = bedroom_choice_labels(choices)
     return "" if not labels else (" hoặc ".join(labels) if len(labels) == 2 else ", ".join(labels))
-
 
 def client_bedroom_choices(client):
     """Read legacy and current client rows as canonical choices."""
@@ -236,7 +230,29 @@ def client_area(text, parsed_area=None):
             outside = value
             area = {"district": None, "ward": None}
             break
+    if not outside and not area.get("district") and not area.get("ward"):
+        from client_request import read_client_area
+        area.update(read_client_area(text))
     return area, outside
+
+
+def apply_client_area(requirements, text, parsed_area=None):
+    """Read and replace every client-area field, including outside notices."""
+    area, outside = client_area(text, parsed_area)
+    result = dict(requirements or {})
+    for key in ("district", "ward", "accepted_areas"):
+        result.pop(key, None)
+    if area.get("accepted_areas"):
+        result["accepted_areas"] = list(area["accepted_areas"])
+    if area.get("district"):
+        result["district"] = area["district"]
+    if area.get("ward"):
+        result["ward"] = area["ward"]
+    elif outside:
+        # Preserve the outside place through the parse/create handoff; the
+        # write layer clears it and the API renders the shared notice.
+        result["ward"] = outside
+    return result, outside
 
 
 def client_area_label(client_or_area):
@@ -245,12 +261,22 @@ def client_area_label(client_or_area):
     area = client_or_area or {}
     district, ward = area.get("district"), area.get("ward")
     if not district and not ward:
-        return ""
+        return ", ".join(area.get("accepted_areas") or [])
     if ward:
         prefix = "X." if locations.client_unit_type(ward) == "commune" else "P."
         ward_text = f"{prefix} {ward}"
         return f"{district} · {ward_text}" if district else ward_text
     return str(district)
+
+
+def move_in_text(value):
+    """Render an ISO move-in date for client-facing confirmation text."""
+    if not value:
+        return "(chưa rõ)"
+    try:
+        return date.fromisoformat(str(value)).strftime("%d/%m/%Y")
+    except (TypeError, ValueError):
+        return "(chưa rõ)"
 
 
 def read_client_requirements(text):
@@ -266,6 +292,14 @@ def read_client_requirements(text):
         parsed["ward"] = area["ward"]
     else:
         parsed.pop("ward", None)
+    if area.get("accepted_areas"):
+        parsed["accepted_areas"] = area["accepted_areas"]
+        parsed.pop("district", None)
+        parsed.pop("ward", None)
+    from client_request import read_move_in
+    move_in = read_move_in(text)
+    if move_in:
+        parsed["move_in_date"] = move_in
     if outside:
         parsed["ward"] = outside
     if ("bedrooms" in parsed and "accepted_bedrooms" not in parsed
@@ -386,6 +420,8 @@ def merge_requirements(broker_id, client_id, text):
         "min_price": client.get("budget_min"), "max_price": client.get("budget_max"),
         "bedrooms": client.get("bedrooms"), "district": client.get("district"),
         "ward": client.get("ward"),
+        "accepted_areas": client.get("accepted_areas") or [],
+        "move_in_date": client.get("move_in_date"),
         "property_type": client.get("property_type"),
         "budget_approx": bool(client.get("budget_approx")),
     }
@@ -397,6 +433,13 @@ def merge_requirements(broker_id, client_id, text):
     if "district" in parsed or "ward" in parsed:
         merged["district"] = parsed.get("district")
         merged["ward"] = parsed.get("ward")
+        merged["accepted_areas"] = []
+    if "accepted_areas" in parsed:
+        merged["district"] = None
+        merged["ward"] = None
+        merged["accepted_areas"] = parsed["accepted_areas"]
+    if "move_in_date" in parsed:
+        merged["move_in_date"] = parsed["move_in_date"]
     if "accepted_bedrooms" in parsed:
         merged["accepted_bedrooms"] = parsed["accepted_bedrooms"]
     if (listing_parser.studio_negated(text)

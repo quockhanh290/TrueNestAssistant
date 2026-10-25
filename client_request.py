@@ -486,6 +486,83 @@ def _area(t):
     return deduped,excluded
 
 
+def _beach_requested(t):
+    """Return whether an English beach clause is a required area filter."""
+    optional = re.compile(
+        r"\b(?:not\s+(?:so\s+|that\s+|very\s+)?important|"
+        r"no\s+matter|does\s+not\s+matter|doesn['’]?t\s+matter|"
+        r"not\s+(?:a\s+)?(?:top\s+)?(?:priority|requirement|must|"
+        r"necessary|essential|required|mandatory)|would\s+be\s+"
+        r"(?:nice|great|good)|nice\s+to\s+have|a\s+(?:plus|bonus)|"
+        r"optional)\b")
+    beach = re.compile(r"\b(?:beach(?:es)?|beachside|beachfront)\b")
+    exclusions = _exclusion_spans(t)
+    for match in beach.finditer(t):
+        if re.search(r"\b(?:an\s+bang|cua\s+dai)\s+beach\b", t[max(0, match.start()-20):match.end()+5]):
+            continue
+        if any(a <= match.start() < b for a, b in exclusions):
+            continue
+        if re.search(r"\b(?:except|exclude|excluding)\b.{0,35}\bbeach\b",
+                     t[max(0, match.start()-45):match.end()]):
+            continue
+        start = max([t.rfind(ch, 0, match.start()) for ch in ".,;!?\n()"] + [-1]) + 1
+        end_points = [p for p in (t.find(ch, match.end()) for ch in ".,;!?\n()") if p >= 0]
+        clause = t[start:min(end_points or [len(t)])]
+        before = t[max(start, match.start()-55):match.start()]
+        neutral_distance = re.search(r"\bnot\s+(?:too\s+)?far\s+from\b", before)
+        generic_negation = re.search(
+            r"\b(?:not|no|without|never|nor)\b(?:\s+\w+){0,6}\s+beach(?:es)?\b",
+            before + match.group(0))
+        negation_before = re.sub(r"\bnot\s+(?:too\s+)?far\s+from\b", "", before)
+        if (re.search(r"\b(?:does\s+not|do\s+not|don't|doesn't|no\s+need|away\s+from|far\s+from|avoid)\b", negation_before)
+                or (generic_negation and not neutral_distance)):
+            continue
+        if optional.search(clause):
+            continue
+        return True
+    return False
+
+
+def read_client_area(text):
+    """Read an English client place into catalog fields or accepted districts."""
+    areas, _excluded = _area(_norm(text or ""))
+    if not areas and _beach_requested(_norm(text or "")):
+        return {"district": None, "ward": None,
+                "accepted_areas": [x for x in locations.OLD_DISTRICTS
+                                   if x in ("Sơn Trà", "Ngũ Hành Sơn")]}
+    districts = []
+    for item in areas:
+        if item.get("district") and item["district"] not in districts:
+            districts.append(item["district"])
+    ordered = [x for x in locations.OLD_DISTRICTS if x in districts]
+    if len(ordered) >= 2:
+        return {"district": None, "ward": None, "accepted_areas": ordered}
+    if ordered:
+        item = next(x for x in areas if x.get("district") == ordered[0])
+        return {"district": ordered[0], "ward": item.get("ward"), "accepted_areas": []}
+    return {"district": None, "ward": None, "accepted_areas": []}
+
+
+def read_move_in(text, reference_time=None):
+    """Public move-in reader shared by bot and web client parsing."""
+    return _move_in_iso(_norm(text or ""), reference_time=reference_time)
+
+
+def read_move_in_answer(text, reference_time=None):
+    """Read a broker's move-in answer as a move-in request."""
+    if (text or "").strip().casefold() in {"xóa", "xoa", "delete", "clear"}:
+        return "__clear__"
+    if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", (text or "").strip()):
+        value = (text or "").strip()
+        try:
+            from datetime import date
+            date.fromisoformat(value)
+        except ValueError:
+            return None
+        return value
+    return read_move_in("move in " + (text or ""), reference_time=reference_time)
+
+
 def _stay_months(t):
     """Return the duration requested by the renter, never a price period."""
     unmasked = t

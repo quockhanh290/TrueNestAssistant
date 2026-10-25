@@ -108,7 +108,8 @@
     switch (f.type) {
       case 'chips':
         if (f.multi && typeof f.extraOptions === 'function') options = options.concat(f.extraOptions(v, allValues) || []);
-        inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + options.map(function (o) {
+        var chipsAttr = f.uiName ? ' data-chips="' + esc(f.uiName) + '" data-field="' + esc(f.name) + '"' : ' data-chips="' + f.name + '"';
+        inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '"' + chipsAttr + '>' + options.map(function (o) {
           var on = f.multi ? (Array.isArray(v) && v.some(function (x) { return String(x) === String(o[0]); })) : String(v) === String(o[0]);
           return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + on + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>';
@@ -484,7 +485,7 @@
       }
       var chip = t.closest && t.closest('[data-chips] button');
       if (chip) {
-        var g = chip.parentNode, name = g.getAttribute('data-chips'), v = chip.getAttribute('data-v');
+        var g = chip.parentNode, name = g.getAttribute('data-field') || g.getAttribute('data-chips'), v = chip.getAttribute('data-v');
         if (fields[name].multi) {
           var selected = Array.isArray(values[name]) ? values[name].slice() : [], pos = selected.map(String).indexOf(String(v));
           if (pos >= 0) selected.splice(pos, 1); else selected.push(v);
@@ -579,6 +580,8 @@
     if (cfg.load) loadEntity(); else { paint(); focusRequestedField(); }
 
     return {
+      values: function () { return values; },
+      set: function (name, value) { values[name] = value; clearOne(name); paintPickers(); paintChosen(); updateDirty(); },
       buttons: function () {
         if (mode === 'form') return { main: { text: cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length && !(cfg.extraChanged && cfg.extraChanged())) || (cfg.mainDisabled && cfg.mainDisabled()), loading: busy } };
         if (mode === 'done') return cfg.doneButtons ? cfg.doneButtons(result, api) : {};

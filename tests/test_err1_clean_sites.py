@@ -232,6 +232,14 @@ h.mount('/clients/new'); await h.settle();
 h.type('input[name="name"]', 'Chị Lan'); h.main(); await h.settle();
 return h.text('[data-banner]');""", "duplicate_client", prefix="Có thể trùng khách"),
 
+    case("pforms_499_client_paste_error", "pages-forms.js:499", "server_error",
+         {"POST /api/clients/parse": [500, {"error": "zz_raw_paste"}]},
+         """
+h.mount('/clients/new'); await h.settle();
+h.type('[data-paste-text]', 'client needs 2 bedrooms');
+h.click('[data-paste-read]'); await h.settle();
+return h.text('[data-paste-message]');""", "zz_raw_paste", exact=S["server_error"] + " Bấm Đọc tin để thử lại."),
+
     # ---------------- pages-listings.js ----------------
     # MULTI gate r6: the card "Chia sẻ" button now starts the multi-pick (owner 19/10), so
     # the old one-tap share site moved to the choose-client page (no-client send) below.
