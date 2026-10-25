@@ -57,8 +57,8 @@ def request_summary_line(request, path=None):
     bedrooms = c.get("accepted_bedrooms") or ([] if c.get("bedrooms") is None else [c.get("bedrooms")])
     bedroom_text = ""
     if bedrooms:
-        labels = ["Studio" if str(x).lower() == "studio" or x == 0 else f"{int(x)}PN" for x in bedrooms]
-        bedroom_text = " hoặc ".join(labels) if len(labels) <= 2 else ", ".join(labels)
+        from .client_rules import bedroom_choices_label
+        bedroom_text = bedroom_choices_label(bedrooms)
     areas = c.get("accepted_areas") or []
     area_text = ", ".join(str(x) for x in areas)
     if not area_text:

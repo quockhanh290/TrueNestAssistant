@@ -171,7 +171,9 @@ def test_added_link_line_is_in_vietnamese_for_a_vietnamese_text(h):
 
 
 # ---------------------------------------------------------------- R5N5
-@xf("R5N5 client-first picker header and count")
+# G2 (CLIENTBR-WEB gate r1, 24/10): mark removed, the test passes on the lane because
+# /api/send/listings now carries the client's accepted_bedrooms and bedroom_choice_labels;
+# the district/budget-only case stays pinned in clientbr_web/test_cbw_gate_r1.py.
 def test_client_first_picker_header_tells_the_truth(h, mini):
     me = h.broker(8801)
     near = h.listings(me, 2, "G5P")

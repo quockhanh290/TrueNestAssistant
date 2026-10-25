@@ -1270,6 +1270,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.client_paste_confirm_cb(update, ctx)
     elif data.startswith("clients:fixval:"):
         await feat_clients.client_paste_fixval_cb(update, ctx)
+    elif data.startswith("clients:bedpick:"):
+        await feat_clients.client_bedroom_picker_cb(update, ctx)
     elif data.startswith("clients:fixpage:"):
         await feat_clients.client_paste_fix_page(update, ctx)
     elif data.startswith("clients:fixchoice:"):

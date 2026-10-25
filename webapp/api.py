@@ -363,7 +363,7 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
         if candidate.get("over_budget_note"):
             item["over_budget_note"] = candidate["over_budget_note"]
         items.append(item)
-    wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "district", "ward", "property_type")
+    wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type")
     payload = {"client": {k: client.get(k) for k in wanted}, "items": items,
             "total": result["total"], "include_stale": include_stale,
             "hidden_draft_count": result["hidden_draft_count"],
@@ -373,6 +373,8 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
     if result.get("reason"):
         payload["reason"] = result["reason"]
     payload["client"]["area_label"] = client_rules.client_area_label(client)
+    payload["client"]["accepted_bedrooms"] = client_rules.client_bedroom_choices(client)
+    payload["client"]["bedroom_choice_labels"] = client_rules.bedroom_choice_labels_for_values(payload["client"]["accepted_bedrooms"])
     return payload, 200
 
 
@@ -800,6 +802,11 @@ def send_listings(broker_id, client_id=None):
         if refusal.get("kind") == "tier_required":
             out.update(feature=refusal.get("feature"), required_tier=refusal.get("required_tier"))
         return out, code
+    if result.get("client") and client_id:
+        client = db.get_client(client_id, broker_id=broker_id)
+        choices = client_rules.client_bedroom_choices(client or {})
+        result["client"]["accepted_bedrooms"] = choices
+        result["client"]["bedroom_choice_labels"] = client_rules.bedroom_choice_labels_for_values(choices)
     return result, 200
 
 

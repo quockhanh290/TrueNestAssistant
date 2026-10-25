@@ -103,9 +103,10 @@ def _client_errors(errors, broker_id=None):
 def _client_summary(c):
     """Compact dict for list views."""
     req = []
-    br = c.get("bedrooms")
-    if br is not None:
-        req.append("Studio" if br == 0 else "%dPN" % int(br))
+    bedroom_choices = client_rules.client_bedroom_choices(c)
+    bedroom_label = client_rules.bedroom_choices_label(bedroom_choices)
+    if bedroom_label:
+        req.append(bedroom_label)
     bmax = c.get("budget_max")
     if bmax:
         t = bmax / 1000000
@@ -123,6 +124,9 @@ def _client_summary(c):
         "req_summary": " · ".join(req) or (c.get("requirements_raw") or "—"),
         "notes": c.get("notes") or "",
         "updated_at": c.get("updated_at"),
+        "accepted_bedrooms": bedroom_choices,
+        "bedroom_label": bedroom_label,
+        "bedroom_choice_labels": client_rules.bedroom_choice_labels_for_values(bedroom_choices),
     }
 
 
@@ -155,6 +159,9 @@ def get_client_api(broker_id, client_id):
     out["budget_min"] = c.get("budget_min")
     out["budget_max"] = c.get("budget_max")
     out["bedrooms"] = c.get("bedrooms")
+    out["accepted_bedrooms"] = client_rules.client_bedroom_choices(c)
+    out["bedroom_label"] = client_rules.bedroom_choices_label(out["accepted_bedrooms"])
+    out["bedroom_choice_labels"] = client_rules.bedroom_choice_labels_for_values(out["accepted_bedrooms"])
     out["district"] = c.get("district")
     out["ward"] = c.get("ward")
     out["area_label"] = client_rules.client_area_label(c)
@@ -234,7 +241,7 @@ def _create_client(broker_id, data):
         return _client_errors(errors, broker_id)
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
-               "budget_max", "bedrooms", "district", "ward", "property_type",
+               "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type",
                "move_in_date", "pets", "lease_months", "budget_approx", "duplicate_action"}
     unknown = set(data) - allowed
     if unknown:
@@ -252,6 +259,8 @@ def _create_client(broker_id, data):
     br = data.get("bedrooms")
     if br not in (None, ""):
         req["bedrooms"] = br
+    if "accepted_bedrooms" in data:
+        req.update(client_rules.bedroom_choice_fields(data["accepted_bedrooms"]))
     if data.get("district"):
         if not isinstance(data["district"], str):
             raise db.FieldError("district", "bad_type")
@@ -325,7 +334,7 @@ def _update_client(broker_id, client_id, fields):
         raise db.FieldError("notes", "use_notes_route")
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "budget_min", "budget_max",
-               "bedrooms", "district", "ward", "property_type", "move_in_date",
+               "bedrooms", "accepted_bedrooms", "district", "ward", "property_type", "move_in_date",
                "pets", "lease_months", "budget_approx"}
     unknown = set(fields or {}) - allowed
     if unknown:
@@ -333,6 +342,9 @@ def _update_client(broker_id, client_id, fields):
         from db.validate import combined_field_error
         raise combined_field_error(errors)
     clean = dict(fields or {})
+    if "accepted_bedrooms" in clean:
+        choices = clean.pop("accepted_bedrooms")
+        clean.update(client_rules.bedroom_choice_fields(choices, c))
     outside_place = client_rules.outside_area_place(clean)
     if not clean:
         return {"error": "no_fields"}, 400

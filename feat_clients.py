@@ -138,12 +138,9 @@ def parse_client_cb(data, action):
 def _client_req_summary(c):
     """'2PN Sơn Trà <15tr' — compact requirement summary."""
     parts = []
-    br = c.get("bedrooms")
-    if br is not None:
-        try:
-            parts.append("Studio" if float(br) == 0 else f"{int(float(br))}PN")
-        except (TypeError, ValueError):
-            pass
+    bedroom_label = client_rules.bedroom_choices_label(client_rules.client_bedroom_choices(c))
+    if bedroom_label:
+        parts.append(bedroom_label)
     area = client_rules.client_area_label(c)
     if area:
         parts.append(area)
@@ -304,7 +301,7 @@ def parse_client_freetext(text):
     """
     phones = normalize_phone(text)
     phone = phones[0] if phones else ""
-    req = listing_parser.parse_query(text, read_budget=True)
+    req = client_rules.read_client_requirements(text)
     area_outside = None
     try:
         area, area_outside = client_rules.client_area(text, req)
@@ -334,6 +331,7 @@ def _req_dict_summary(req):
         ptype = None
     pseudo = {
         "bedrooms": req.get("bedrooms"),
+        "accepted_bedrooms": req.get("accepted_bedrooms"),
         "district": req.get("district"),
         "budget_min": req.get("min_price"),
         "budget_max": req.get("max_price"),
@@ -356,6 +354,9 @@ def _fmt_budget(req):
 
 
 def _fmt_bedrooms(req):
+    label = client_rules.bedroom_choices_label(req.get("accepted_bedrooms") or [])
+    if label:
+        return label
     br = req.get("bedrooms")
     if br is None:
         return "(chưa rõ)"
@@ -930,6 +931,41 @@ async def _handle_extra_req(update, ctx, er, text):
                               _deliver)
 
 
+async def _bedroom_picker(q, addc):
+    req = addc.setdefault("parsed", {}).setdefault("requirements", {})
+    choices = client_rules.client_bedroom_choices(req)
+    rows = []
+    for index, value in enumerate(client_rules.BEDROOM_OPTIONS):
+        label = client_rules.bedroom_choice_text(value)
+        if value in choices:
+            label = "✓ " + label
+        rows.append([InlineKeyboardButton(label, callback_data=f"clients:bedpick:{index}")])
+    rows.append([InlineKeyboardButton("✅ Xong", callback_data="clients:bedpick:done")])
+    await q.edit_message_text(
+        "Khách cần mấy phòng ngủ ạ? Chọn một hoặc nhiều 🛏️\n"
+        f"Đang chọn: {_fmt_bedrooms(req)}",
+        reply_markup=InlineKeyboardMarkup(rows))
+
+
+async def client_bedroom_picker_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    addc = ctx.user_data.get("adding_client")
+    if not addc:
+        return
+    req = addc.setdefault("parsed", {}).setdefault("requirements", {})
+    if q.data.endswith(":done"):
+        addc["step"] = "paste_confirm"
+        await q.edit_message_text(_paste_confirm_text(addc["parsed"], get_pronoun(q.from_user.id)),
+                                  parse_mode="HTML", reply_markup=_paste_confirm_kb())
+        return
+    index = int(q.data.rsplit(":", 1)[-1])
+    choices = client_rules.toggle_bedroom_choice(
+        client_rules.client_bedroom_choices(req), client_rules.BEDROOM_OPTIONS[index])
+    req.update(client_rules.bedroom_choice_fields(choices, req))
+    await _bedroom_picker(q, addc)
+
+
 async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """callback: clients:fix:<field> — show fix options for one field."""
     q = update.callback_query
@@ -944,7 +980,10 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     addc["step"] = "paste_fix"
     addc["fixing_field"] = field
     if field in ("bedrooms", "budget"):
-        await _paste_choice_page(q, field, 0)
+        if field == "bedrooms":
+            await _bedroom_picker(q, addc)
+        else:
+            await _paste_choice_page(q, field, 0)
         return
     back_kb = InlineKeyboardMarkup([[
         InlineKeyboardButton("⬅️ Quay lại", callback_data="clients:pastefix")]])

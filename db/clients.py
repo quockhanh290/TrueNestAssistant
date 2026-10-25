@@ -70,13 +70,30 @@ def _bedroom_scalar_from_choices(choices):
     for value in choices or ():
         if isinstance(value, str) and value.strip().lower() == "studio":
             continue
-        try:
-            number = to_number(value, "bedrooms")
-        except FieldError:
-            continue
-        if number is not None:
-            numbers.append(int(number))
+        if isinstance(value, str) and value.strip().endswith("+"):
+            try:
+                number = int(value.strip()[:-1])
+            except (TypeError, ValueError):
+                continue
+            numbers.append(number)
+        else:
+            try:
+                number = to_number(value, "bedrooms")
+            except FieldError:
+                continue
+            if number is not None:
+                numbers.append(int(number))
     return min(numbers) if numbers else None
+
+
+def bedroom_or_more(value):
+    """Return the lower bound for a canonical n+ choice, otherwise None."""
+    if isinstance(value, str) and value.strip().endswith("+"):
+        try:
+            return int(value.strip()[:-1])
+        except (TypeError, ValueError):
+            return None
+    return None
 
 
 def _validated_choice_lists(fields):
@@ -98,6 +115,17 @@ def _validated_choice_lists(fields):
             if key == "accepted_bedrooms":
                 if isinstance(item, str) and item.strip().lower() == "studio":
                     clean.append("studio")
+                    continue
+                if isinstance(item, str) and item.strip().endswith("+"):
+                    try:
+                        number = int(item.strip()[:-1])
+                    except (TypeError, ValueError):
+                        errors.append(FieldError(key, "not_a_number"))
+                        continue
+                    if not 1 <= number <= 10:
+                        errors.append(FieldError(key, "out_of_range"))
+                        continue
+                    clean.append(f"{number}+")
                     continue
                 try:
                     number = to_number(item, key)

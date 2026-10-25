@@ -91,14 +91,17 @@ def test_edit_form_selects_a_saved_ward_that_does_not_cover_the_saved_district(h
     assert (db.get_client(cid)["district"], db.get_client(cid)["ward"]) == ("Hải Châu", "An Hải")
     client = h.web_client(cid)
     api = {"listingCodes": h.listing_codes(), "areaOptions": h.area_options(),
-           "client": client, "updateClient": {"updated": ["bedrooms"], "client": client}}
+           "client": client, "updateClient": {"updated": ["lease_months"], "client": client}}
+    # CLIENTBR-WEB gate r2 (G2, fixture residue): the client form has no single
+    # "bedrooms" select any more (multi-choice chips); the other field changed
+    # before saving is now the lease length, the ward rule under test is unchanged.
     res = run_form(tmp_path, "/clients/:id/edit", f"/clients/{cid}/edit", api,
-                   [{"snap": "loaded"}, {"change": ["bedrooms", "1"]}, {"submit": True}],
+                   [{"snap": "loaded"}, {"change": ["lease_months", "9"]}, {"submit": True}],
                    params={"id": cid})
     assert not res["errors"], res["errors"]
     wards, selected = select_options(res["snaps"]["loaded"]["html"], "ward")
     assert selected == "An Hải", (wards, selected)
-    assert sent_body(res, "updateClient") == {"bedrooms": 1}
+    assert sent_body(res, "updateClient") == {"lease_months": 9}
 
 
 # ---------------------------------------------------------------- NEW 3

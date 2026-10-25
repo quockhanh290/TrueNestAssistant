@@ -17,6 +17,16 @@ REFRESH_AFTER_DAYS = 14
 PUBLISHED_LISTING_STATUSES = ("submitted", "uncertain")
 
 
+def _safe_json_list(value):
+    if isinstance(value, list):
+        return value
+    try:
+        value = json.loads(value or "[]")
+    except (TypeError, ValueError):
+        return []
+    return value if isinstance(value, list) else []
+
+
 def listing_needs_refresh(row, now=None):
     """Return whole unconfirmed days when a published listing needs refresh.
 
@@ -61,7 +71,8 @@ def followup_clients_for(broker_id, limit=10, *, now=None, path=None):
             values,
         ).fetchall()
         return [
-            {**dict(row), "viewed_listings": json.loads(row["viewed_listings"])}
+            {**dict(row), "accepted_bedrooms": _safe_json_list(row["accepted_bedrooms"]),
+             "viewed_listings": json.loads(row["viewed_listings"])}
             for row in rows
         ]
 

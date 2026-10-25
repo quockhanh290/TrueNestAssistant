@@ -16,6 +16,7 @@
   /* ---------- hằng và tiện ích ---------- */
   var DISTRICTS = ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'];   // = data/locations.json (7 quận)
   var BEDS = [['0', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4', '4PN+']];
+  var CLIENT_BEDS = [['studio', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4+', '4PN+']];
   var BATHS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
   var LISTING_CODES = window.TrueNestListingCodes || {};
   var listingCodesRequest = null;
@@ -430,7 +431,7 @@
     var need = [
       { name: 'budget_min', label: 'Ngân sách tối thiểu (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 10tr' },
       { name: 'budget_max', label: 'Ngân sách tối đa (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 15tr' },
-      { name: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', options: BEDS },
+      { name: 'accepted_bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: districtOpts(), placeholder: 'Chọn quận…' },
       { name: 'ward', label: 'Phường/xã', type: 'select', options: wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
       { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
@@ -456,8 +457,11 @@
     var out = {}, names = edit ? changed : Object.keys(values);
     names.forEach(function (n) {
       var v = values[n], empty = v === '' || v == null;
-      if (empty) { if (edit && n !== 'lease_months' && n !== 'name' && n !== 'urgency' && n !== 'status') out[n] = ''; return; }
+      if (empty) { if (n === 'accepted_bedrooms') out.accepted_bedrooms = []; else if (edit && n !== 'lease_months' && n !== 'name' && n !== 'urgency' && n !== 'status') out[n] = ''; return; }
       if (n === 'budget_min' || n === 'budget_max') out[n] = money(v);
+      else if (n === 'accepted_bedrooms') {
+        out.accepted_bedrooms = v.slice().map(function (x) { return typeof x === 'string' && /^\d+$/.test(x) ? Number(x) : x; }).sort(function (a, b) { function key(x) { var i = CLIENT_BEDS.map(function (o) { return String(o[0]); }).indexOf(String(x)); return i < 0 ? 99 : i; } return key(a) - key(b); });
+      }
       else if (CLIENT_NUMS[n]) out[n] = num(v);
       else out[n] = typeof v === 'string' ? v.trim() : v;
     });
@@ -537,7 +541,7 @@
           statusField.placeholder = c.closed ? 'Đã huỷ. Dùng Mở lại khách ở trang khách' : 'Chọn…';
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { sub: c.name, values: {
-            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), bedrooms: s(c.bedrooms), district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
+            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
             requirements_raw: s(c.requirements_raw), status: s(c.status) } };
         });
       },

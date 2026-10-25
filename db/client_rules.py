@@ -3,6 +3,7 @@
 This module deliberately imports ``db.clients`` directly: it must not add
 exports to the busy package facade in ``db.__init__``.
 """
+import json
 import re
 import parser as listing_parser
 
@@ -16,6 +17,91 @@ CLIENT_PIPELINE = [
     "new", "sent", "pending_viewing", "scheduled", "viewed",
     "negotiating", "deposited", "contracted", "rented",
 ]
+
+BEDROOM_OPTIONS = ("studio", 1, 2, 3, "4+")
+
+
+def normalize_bedroom_choices(values):
+    """Return canonical bedroom choices while preserving first-seen order."""
+    clean = clients._validated_choice_lists({"accepted_bedrooms": values})[
+        "accepted_bedrooms"]
+    out = []
+    for value in clean:
+        if value == 0:
+            value = "studio"
+        if isinstance(value, str) and value.lower() == "studio":
+            value = "studio"
+        if value not in out:
+            out.append(value)
+    return out
+
+
+def bedroom_choice_fields(values, current=None):
+    """Build the shared bedroom write, including the studio-type cleanup."""
+    choices = normalize_bedroom_choices(values)
+    fields = {"accepted_bedrooms": choices,
+              "bedrooms": clients._bedroom_scalar_from_choices(choices)}
+    if current and current.get("property_type") == "studio" and "studio" not in choices:
+        fields["property_type"] = None
+    return fields
+
+
+def toggle_bedroom_choice(choices, value):
+    """Toggle one canonical choice, keeping the picker order."""
+    current = normalize_bedroom_choices(choices or [])
+    value = normalize_bedroom_choices([value])[0]
+    if value in current:
+        current.remove(value)
+    else:
+        current.append(value)
+    return current
+
+
+def bedroom_choice_text(value):
+    if isinstance(value, str) and value.lower() == "studio":
+        return "Studio"
+    if clients.bedroom_or_more(value) is not None:
+        return f"{clients.bedroom_or_more(value)}PN+"
+    return f"{int(value)}PN"
+
+
+def bedroom_choice_labels(choices):
+    normalized = normalize_bedroom_choices(choices or [])
+    def order(value):
+        if value == "studio":
+            return (0, 0, 0)
+        return (1, clients.bedroom_or_more(value) if clients.bedroom_or_more(value) is not None else int(value),
+                1 if clients.bedroom_or_more(value) is not None else 0)
+    ordered = sorted(normalized, key=order)
+    return [bedroom_choice_text(value) for value in ordered]
+
+
+def bedroom_choice_labels_for_values(choices):
+    """Return server labels aligned with the supplied choice order for UIs."""
+    return [bedroom_choice_text(value) for value in normalize_bedroom_choices(choices or [])]
+
+
+def bedroom_choices_label(choices):
+    labels = bedroom_choice_labels(choices)
+    return "" if not labels else (" hoặc ".join(labels) if len(labels) == 2 else ", ".join(labels))
+
+
+def client_bedroom_choices(client):
+    """Read legacy and current client rows as canonical choices."""
+    stored = client.get("accepted_bedrooms") or []
+    if isinstance(stored, str):
+        try:
+            stored = json.loads(stored)
+        except (TypeError, ValueError):
+            stored = []
+    if stored:
+        return normalize_bedroom_choices(stored)
+    bedrooms = client.get("bedrooms")
+    if bedrooms is not None:
+        return ["studio" if float(bedrooms) == 0 else int(float(bedrooms))]
+    if client.get("property_type") == "studio":
+        return ["studio"]
+    return []
 
 
 def client_status_rank(status):
@@ -182,6 +268,10 @@ def read_client_requirements(text):
         parsed.pop("ward", None)
     if outside:
         parsed["ward"] = outside
+    if ("bedrooms" in parsed and "accepted_bedrooms" not in parsed
+            and parsed["bedrooms"] is not None
+            and 0 <= parsed["bedrooms"] <= 10):
+        parsed["accepted_bedrooms"] = [int(parsed["bedrooms"])]
     return parsed
 
 
@@ -316,7 +406,9 @@ def merge_requirements(broker_id, client_id, text):
         if kept:
             merged["accepted_bedrooms"] = kept
             if len(kept) == 1 and merged.get("bedrooms") in (None, 0):
-                merged["bedrooms"] = int(kept[0])
+                value = kept[0]
+                merged["bedrooms"] = (clients.bedroom_or_more(value)
+                                       if clients.bedroom_or_more(value) is not None else int(value))
         else:
             merged.pop("accepted_bedrooms", None)
             merged["bedrooms"] = None
@@ -324,10 +416,11 @@ def merge_requirements(broker_id, client_id, text):
             merged["property_type"] = None
     if (parsed.get("property_type") == "studio" and parsed.get("bedrooms") == 0
             and client.get("bedrooms") not in (None, 0)):
-        merged["accepted_bedrooms"] = ["studio", int(client["bedrooms"])]
+        merged["accepted_bedrooms"] = list(dict.fromkeys(client_bedroom_choices(client) + ["studio"]))
         merged["bedrooms"] = client["bedrooms"]
     elif "bedrooms" in parsed and "accepted_bedrooms" not in parsed:
-        merged["accepted_bedrooms"] = [int(parsed["bedrooms"])]
+        value = parsed["bedrooms"]
+        merged["accepted_bedrooms"] = [int(value)]
     if parsed.get("accepted_bedrooms") == ["studio"] and client.get("bedrooms") not in (None, 0):
         merged["accepted_bedrooms"] = ["studio", int(client["bedrooms"])]
         merged["bedrooms"] = client["bedrooms"]

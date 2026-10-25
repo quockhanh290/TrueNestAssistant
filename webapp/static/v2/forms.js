@@ -107,8 +107,10 @@
     if (f.keep && v && f.keep(allValues || {}, v) && !options.some(function (o) { return String(o[0]) === String(v); })) options = options.concat([[v, v]]);
     switch (f.type) {
       case 'chips':
+        if (f.multi && typeof f.extraOptions === 'function') options = options.concat(f.extraOptions(v, allValues) || []);
         inner = '<div class="seg" role="group" aria-label="' + esc(f.label) + '" data-chips="' + f.name + '">' + options.map(function (o) {
-          return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(v) === String(o[0])) + '">' + esc(o[1]) + '</button>';
+          var on = f.multi ? (Array.isArray(v) && v.some(function (x) { return String(x) === String(o[0]); })) : String(v) === String(o[0]);
+          return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + on + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>';
         break;
       case 'tag_list':
@@ -180,7 +182,8 @@
     if (cfg.labels) Object.keys(cfg.labels).forEach(function (k) { labels[k] = cfg.labels[k]; });
 
     function setInitial(v) {
-      values = {}; order.forEach(function (n) { var f = fields[n]; values[n] = v && v[n] !== undefined ? v[n] : ((f.type === 'listings' || f.type === 'tag_list') ? [] : ''); });
+      values = {}; order.forEach(function (n) { var f = fields[n]; values[n] = v && v[n] !== undefined ? v[n] : ((f.type === 'listings' || f.type === 'tag_list' || f.multi) ? [] : ''); });
+      if (v && v.bedroom_choice_labels) values.bedroom_choice_labels = v.bedroom_choice_labels;
       initial = JSON.parse(JSON.stringify(values));
       dirty = false;
     }
@@ -430,7 +433,9 @@
 
     /* ---------- sự kiện ---------- */
     function onValue(t) {
-      var name = t.name; if (!name || !fields[name]) return;
+      var name = t.name;
+      if (!name) return;
+      if (!fields[name]) return;
       if (fields[name].type === 'money') moneyFormatInput(t);
       values[name] = t.value;
       if (t.classList && t.classList.contains('tn-dt')) t.classList.toggle('is-empty', !t.value);
@@ -480,8 +485,12 @@
       var chip = t.closest && t.closest('[data-chips] button');
       if (chip) {
         var g = chip.parentNode, name = g.getAttribute('data-chips'), v = chip.getAttribute('data-v');
-        values[name] = (values[name] === v && !fields[name].noClear) ? '' : v;
-        g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === values[name])); });
+        if (fields[name].multi) {
+          var selected = Array.isArray(values[name]) ? values[name].slice() : [], pos = selected.map(String).indexOf(String(v));
+          if (pos >= 0) selected.splice(pos, 1); else selected.push(v);
+          values[name] = selected;
+        } else values[name] = (values[name] === v && !fields[name].noClear) ? '' : v;
+        g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', fields[name].multi ? String((values[name] || []).map(String).indexOf(b.getAttribute('data-v')) >= 0) : String(b.getAttribute('data-v') === values[name])); });
         PF.haptic.select(); clearOne(name); updateDirty(); if (name === 'property_type') paint(); return;
       }
       var tagAdd = t.closest && t.closest('[data-tag-add]');

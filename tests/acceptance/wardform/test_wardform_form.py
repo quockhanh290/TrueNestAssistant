@@ -134,13 +134,16 @@ def test_edit_form_keeps_a_stored_ward_missing_from_the_list(h, tmp_path):
     client = h.web_client(cid)
     assert client.get("ward") == "Phước Mỹ"
     res = run_form(tmp_path, "/clients/:id/edit", f"/clients/{cid}/edit",
-                   _api(h, client=client, updateClient={"updated": ["bedrooms"], "client": client}),
-                   [{"snap": "loaded"}, {"change": ["bedrooms", "1"]}, {"submit": True}],
+                   _api(h, client=client, updateClient={"updated": ["lease_months"], "client": client}),
+                   # CLIENTBR-WEB gate r2 (G2, fixture residue): the client form has no
+                   # single "bedrooms" select any more (multi-choice chips), so "another
+                   # field" is now the lease length; the ward rule under test is unchanged.
+                   [{"snap": "loaded"}, {"change": ["lease_months", "9"]}, {"submit": True}],
                    params={"id": cid})
     wards, selected = select_options(res["snaps"]["loaded"]["html"], "ward")
     assert wards is not None and selected == "Phước Mỹ", (wards, selected)
     # Saving another field does not send the ward at all.
-    assert sent_body(res, "updateClient") == {"bedrooms": 1}
+    assert sent_body(res, "updateClient") == {"lease_months": 9}
 
 
 def test_area_options_401_puts_the_form_in_the_session_state(h, tmp_path):

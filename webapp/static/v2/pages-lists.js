@@ -107,7 +107,7 @@
         UI.statTile({ icon: 'eye', acc: 'orange', label: 'Căn đã xem', value: seen, hint: seen ? 'khách đã đi xem' : 'chưa đi xem' }) + '</div>';
 
       var needs = [
-        ['bed', 'blue', 'Phòng ngủ', bedLabel(c.bedrooms)],
+        ['bed', 'blue', 'Phòng ngủ', c.bedroom_label || bedLabel(c.bedrooms)],
         ['pin', 'orange', 'Khu vực', dist],
         ['building', 'purple', 'Loại nhà', PTYPE[c.property_type] || clean(c.property_type)],
         ['calendar', 'green', 'Dọn vào', clean(c.move_in_date)],

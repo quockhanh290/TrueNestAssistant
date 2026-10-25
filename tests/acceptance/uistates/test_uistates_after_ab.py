@@ -43,7 +43,9 @@ def _page(replies, tmp_path, path, name):
     return scan(r["first"]["html"])
 
 
-@pytest.mark.xfail(strict=True, reason=AFTER_AB + ": the client card ignores the client's needs")
+# G2 (CLIENTBR-WEB gate r1, 24/10): mark removed, the test passes on the lane because
+# /api/send/listings now carries the client's accepted_bedrooms and bedroom_choice_labels;
+# the district/budget-only case stays pinned in clientbr_web/test_cbw_gate_r1.py.
 def test_client_with_needs_is_not_called_without_needs(empty_match_replies, tmp_path):
     replies, _lid, cid = empty_match_replies
     s = _page(replies, tmp_path, "/clients/" + cid + "/matches", "ab1")

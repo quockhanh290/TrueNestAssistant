@@ -21,7 +21,7 @@ import locations
 
 from . import gate
 from . import listing_rules
-from .clients import list_clients
+from .clients import bedroom_or_more, list_clients
 from .listings import confirmed_ts, list_broker_listings
 
 
@@ -152,10 +152,24 @@ def _bedroom_choices(client):
     for value in choices:
         if isinstance(value, str) and _fold(value) == "studio":
             continue
-        number = _number(value)
+        number = bedroom_or_more(value) if bedroom_or_more(value) is not None else _number(value)
         if number is not None:
             out.add(number)
     return out
+
+
+def _bedroom_accepts(listing_bedrooms, choices):
+    if listing_bedrooms is None:
+        return False
+    for value in choices or ():
+        if value == 0 or (isinstance(value, str) and _fold(value) == "studio"):
+            continue
+        if bedroom_or_more(value) is not None:
+            if listing_bedrooms >= bedroom_or_more(value):
+                return True
+        elif _number(value) == listing_bedrooms:
+            return True
+    return False
 
 
 def _accepts_bedroom(listing, client):
@@ -167,19 +181,20 @@ def _accepts_bedroom(listing, client):
     if _is_studio_client(client) and numeric_choices and _fold(client.get("property_type")) == "studio":
         listing_type = _fold((listing.get("parsed") or {}).get("property_type"))
         return (_is_studio_listing(listing)
-                or (_parsed_number(listing, "bedrooms") in numeric_choices
+                or (_bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
                     and (listing_type == "apartment" or numeric_choices == {1})))
     if _is_studio_client(client) and not numeric_choices:
         if _number(client.get("bedrooms")) not in (None, 0):
             return (_is_studio_listing(listing)
+                    or _bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
                     or _parsed_number(listing, "bedrooms") == _number(client.get("bedrooms")))
         return _studio_listing_matches(listing, client)
     client_type = _fold(client.get("property_type"))
     if numeric_choices and client_type and client_type != "studio":
-        return (_parsed_number(listing, "bedrooms") in numeric_choices
+        return (_bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
                 and _fold((listing.get("parsed") or {}).get("property_type"))
                 == client_type)
-    return _parsed_number(listing, "bedrooms") in numeric_choices
+    return _bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
 
 
 PET_NOT_ALLOWED_REASON = "pet_not_allowed"
@@ -275,9 +290,7 @@ def _passes_hard(listing, client):
     maximum = _number(client.get("budget_max"))
     bedrooms = _number(client.get("bedrooms"))
     bedroom_choices = _bedroom_choices(client)
-    has_bedroom_choices = _is_studio_client(client) or bool(bedroom_choices) or any(
-        isinstance(value, str) and _fold(value) == "studio"
-        for value in (client.get("accepted_bedrooms") or []))
+    has_bedroom_choices = _is_studio_client(client) or bool(client.get("accepted_bedrooms"))
     district = (client.get("district") or "").strip()
     property_type = (client.get("property_type") or "").strip()
     studio_client = _is_studio_client(client)
@@ -375,9 +388,7 @@ def raw_score(listing, client, *, now=None):
     value = 0.0
     bedrooms = _number(client.get("bedrooms"))
     bedroom_choices = _bedroom_choices(client)
-    has_bedroom_choices = _is_studio_client(client) or bool(bedroom_choices) or any(
-        isinstance(value, str) and _fold(value) == "studio"
-        for value in (client.get("accepted_bedrooms") or []))
+    has_bedroom_choices = _is_studio_client(client) or bool(client.get("accepted_bedrooms"))
     if has_bedroom_choices:
         if _accepts_bedroom(listing, client):
             value += 40

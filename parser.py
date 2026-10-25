@@ -1016,24 +1016,45 @@ def parse_query(text, *, read_budget=False):
     choices = []
     for m in re.finditer(r"\b(\d+)\s+(?:hoac|hay|or)\s+(\d+)\s*" + units, query_text):
         choices.extend((int(m.group(1)), int(m.group(2))))
+    for m in re.finditer(r"tu\s+(\d+)\s*" + units + r"\s+den\s+(\d+)\s*" + units, query_text):
+        choices.extend(range(int(m.group(1)), int(m.group(2)) + 1))
     for m in re.finditer(r"\b(\d+)\s*[-–—]\s*(\d+)\s*" + units, query_text):
         lo, hi = int(m.group(1)), int(m.group(2))
         if 0 < lo < hi <= 10 and hi - lo <= 3:
             choices.extend(range(lo, hi + 1))
     choices.extend(int(m.group(1)) for m in re.finditer(r"(\d+)\s*[-]?\s*" + units, query_text))
     choices = list(dict.fromkeys(choices))
+    # Client bedroom needs use lower bounds from four upward.  Keep the
+    # scalar for legacy readers, but expose the canonical range in the list.
+    plus_counts = set()
+    for m in re.finditer(r"(?:tu|it nhat|toi thieu|at least)\s+(\d+)\s*" + units, query_text):
+        if not re.match(r"\s*(?:den)\b|\s*-\s*\d", query_text[m.end():]):
+            plus_counts.add(int(m.group(1)))
+    for m in re.finditer(r"(\d+)\s*(?:pn\s*\+|\+\s*pn|phong ngu\s+tro len|pn\s+tro len|bedrooms?\s+or\s+more)", query_text):
+        plus_counts.add(int(m.group(1)))
+        if int(m.group(1)) not in choices:
+            choices.append(int(m.group(1)))
+    bedroom_range_or_alt = bool(re.search(r"\d+\s*(?:[-/–—]|hoac|hay|or)\s*\d+\s*" + units, query_text)
+                                         or re.search(r"tu\s+\d+\s*" + units + r"\s+den\s+\d+\s*" + units, query_text))
+    if not bedroom_range_or_alt and len(set(choices)) == 1 and 4 <= choices[0] <= 10:
+        plus_counts.add(choices[0])
+    from db.clients import bedroom_or_more
+    choices = [f"{n}+" if n in plus_counts and n <= 10 else n for n in choices]
+    numeric_counts = [bedroom_or_more(x) if bedroom_or_more(x) is not None else int(x)
+                      for x in choices]
     if studio_is_negated:
         f.pop("accepted_bedrooms", None)
         if choices:
-            f["bedrooms"] = float(min(choices))
+            f["bedrooms"] = float(min(numeric_counts))
         else:
             f.pop("bedrooms", None)
     elif choices and re.search(r"\bstudio\b", t):
         f["bedrooms"] = 0.0
         f["accepted_bedrooms"] = list(dict.fromkeys(["studio"] + choices))
     elif choices:
-        f["bedrooms"] = float(min(choices))
-        if re.search(r"(?:cung duoc|hoac|hay|\bor\b|\d\s*-\s*\d)", query_text):
+        f["bedrooms"] = float(min(numeric_counts))
+        if bedroom_range_or_alt or re.search(r"(?:cung duoc|\bhoac\b|\bhay\b|\bor\b|tu\s+\d+\s*" + units + r"\s+den\s+\d+)", query_text) or any(
+                bedroom_or_more(value) is not None for value in choices):
             f["accepted_bedrooms"] = choices
 
     # district
