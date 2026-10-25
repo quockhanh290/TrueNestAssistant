@@ -1027,13 +1027,18 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
         ) for item in options(field)]
         for index in range(0, len(chips), 2):
             kb.append(chips[index:index + 2])
-    kb.append([InlineKeyboardButton(
-        "❌ Giữ nguyên",
-        callback_data=f"editcancel:{listing_id}:{page}:{filt}")])
+    kb.extend(_edit_cancel_keyboard(listing_id, page, filt))
     text = (_edit_current_text(l, field) + "\n" +
             _EDIT_QUESTION[field].format(
                 pn=get_pronoun(q.from_user.id).capitalize()))
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(kb))
+
+
+def _edit_cancel_keyboard(listing_id, page, filt):
+    """The exit action shared by the first prompt and every retry prompt."""
+    return [[InlineKeyboardButton(
+        "❌ Giữ nguyên",
+        callback_data=f"editcancel:{listing_id}:{page}:{filt}")]]
 
 
 _EDIT_QUESTION["available_from"] = "{pn} muốn đổi ngày trống thành ngày nào? VD: 15/11"
@@ -1199,15 +1204,27 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
     try:
         uid = update_or_q.from_user.id if via_callback else update_or_q.effective_user.id
         result = listing_rules.edit_listing_field(uid, listing_id, field, value, source="bot")
+        if not result["ok"] and result.get("kind") == "not_found":
+            ctx.user_data.pop("editing", None)
+            message = "Tin này không còn nữa."
+            if via_callback:
+                await update_or_q.edit_message_text(message, reply_markup=menu_button_keyboard())
+            else:
+                await update_or_q.message.reply_text(message, reply_markup=menu_button_keyboard())
+            return
         if not result["ok"]:
             raise db.FieldError(field, "required" if result["kind"] == "missing_info" else "unknown_field")
     except db.FieldError as exc:
         from feat_intake import bot_field_error_message
         message = bot_field_error_message(exc, value)
         if via_callback:
-            await update_or_q.edit_message_text(message)
+            await update_or_q.edit_message_text(message,
+                                                reply_markup=InlineKeyboardMarkup(
+                                                    _edit_cancel_keyboard(listing_id, page, filt)))
         else:
-            await update_or_q.message.reply_text(message)
+            await update_or_q.message.reply_text(
+                message, reply_markup=InlineKeyboardMarkup(
+                    _edit_cancel_keyboard(listing_id, page, filt)))
         return
     ctx.user_data.pop("editing", None)
     l = usable_listing(uid, listing_id)
@@ -1248,9 +1265,16 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
 async def _handle_edit_answer(update, ctx, editing, text):
     listing_id = editing["listing_id"]
     field = editing["field"]
+    if field == "price_vnd" and listing_rules.price_answer_is_new_post(text):
+        ctx.user_data.pop("editing", None)
+        await update.message.reply_text(
+            f"Em tạm gác bước sửa giá nhé, {get_pronoun(update.effective_user.id)} vừa dán bài mới nên em nhận như tin mới ạ.")
+        return False
     value, err = _validate_edit(field, text, update.effective_user.id)
     if err:
-        await update.message.reply_text(err)
+        await update.message.reply_text(
+            err, reply_markup=InlineKeyboardMarkup(_edit_cancel_keyboard(
+                listing_id, editing["page"], editing["filt"])))
         return  # stay in editing state
     await _finish_edit(update, ctx, listing_id, field, value,
                        editing["page"], editing["filt"], via_callback=False)

@@ -9,6 +9,7 @@ from db.gate import feature_refusal, usable_listing
 from listing_codes import pet_friendly_from_policy
 from db.post_build import build_post_for_listing
 from db.brokers import broker_pronoun, with_pronoun as _address_text
+import db.money as money
 
 
 # A post is useful while a listing is being prepared, offered, or needs a
@@ -16,6 +17,17 @@ from db.brokers import broker_pronoun, with_pronoun as _address_text
 # deliberately use this one set.
 POST_TARGET_STATUSES = ("draft", "pending_info", "submitted", "uncertain")
 POST_LANGUAGES = ("vi", "en", "ko", "zh", "ru")
+
+
+def price_answer_is_new_post(text):
+    """Whether text is a pasted listing rather than an amount answer."""
+    if money.looks_like_amount(text):
+        return False
+    import parser as listing_parser
+    fields = (listing_parser.parse_listing(str(text)).get("fields") or {})
+    post_fields = {"bedrooms", "area_m2", "primary_phone", "district",
+                   "street", "building_name"}
+    return len(post_fields.intersection(fields)) >= 2
 
 POST_ERROR_TEXT = {
     "not_found": "Tin này không còn nữa.",

@@ -2069,6 +2069,11 @@ async def _handle_answer(update, ctx, awaiting, text):
     parsed = listing["parsed"]
     success_message = None
     if field == "price_vnd":
+        if listing_rules.price_answer_is_new_post(text):
+            ctx.user_data.pop("awaiting", None)
+            ctx.user_data.pop("optional_followup", None)
+            await reply(f"Em tạm gác bước nhập giá nhé, {get_pronoun(uid)} vừa dán bài mới nên em nhận như tin mới ạ.")
+            return False
         price = money.parse_price_answer(text)
         if price:
             parsed["price_vnd"] = price

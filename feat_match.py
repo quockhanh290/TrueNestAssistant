@@ -18,7 +18,7 @@ from normalize import normalize_phone
 
 from keyboard_policy import cap_rows
 from utils import (
-    STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
     DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
@@ -544,6 +544,8 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     mr_id = parts[2] + ":" + parts[3] if len(parts) >= 4 else ""
     r = db.get_match_request(mr_id) if mr_id else None
     if not r or r["broker_id"] != uid:
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
         return
     db.close_match_request(mr_id, reason="closed_by_owner")
     # Best-effort: mark the group message closed so others stop replying.
@@ -1087,6 +1089,8 @@ async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _, mr_id, _ = _parse_mresp_cb(q.data)
     r = db.get_match_request(mr_id)
     if not r or r["broker_id"] != uid:
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
         return
     db.mark_responses_seen(r["id"])
     resps = db.list_responses(r["id"])
@@ -1114,16 +1118,22 @@ async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     act, mr_id, target = _parse_mresp_cb(q.data)
     r = db.get_match_request(mr_id)
     if not r or not target.isdigit():
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
         return
     target_id = int(target)
     if uid == r["broker_id"]:
         # Requester side: can only message brokers that responded.
         if not db.has_responded(r["id"], target_id):
+            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                      reply_markup=menu_button_keyboard())
             return
         responder_id = target_id
     else:
         # Responder side: can only reply within their own thread.
         if not db.has_responded(r["id"], uid):
+            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                      reply_markup=menu_button_keyboard())
             return
         responder_id = uid
     ctx.user_data["relaying"] = {

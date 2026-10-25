@@ -701,14 +701,16 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # 1. answering a missing-field question?
     awaiting = ctx.user_data.get("awaiting")
     if awaiting:
-        await feat_intake._handle_answer(update, ctx, awaiting, text)
-        return
+        handled = await feat_intake._handle_answer(update, ctx, awaiting, text)
+        if handled is not False:
+            return
 
     # 1b. answering an edit-field prompt?
     editing = ctx.user_data.get("editing")
     if editing:
-        await feat_listings._handle_edit_answer(update, ctx, editing, text)
-        return
+        handled = await feat_listings._handle_edit_answer(update, ctx, editing, text)
+        if handled is not False:
+            return
 
     # 1b2. adding a new client step-by-step?
     addc = ctx.user_data.get("adding_client")
@@ -969,6 +971,21 @@ async def _release_steps(update, ctx, keep_guided):
     await feat_intake.release_pending_steps(
         ctx, q.from_user.id, chat.id if chat else q.from_user.id,
         keep_guided=keep_guided)
+
+
+STALE_BUTTON_TEXT = "Nút này đã cũ, {pn} bấm Menu để làm tiếp giúp em nhé."
+
+
+async def _stale_callback(update, ctx):
+    q = update.callback_query
+    chat = getattr(update, "effective_chat", None)
+    pn = get_pronoun(q.from_user.id)
+    text = STALE_BUTTON_TEXT.format(pn=pn)
+    if chat is not None and getattr(chat, "type", None) != "private":
+        await q.answer(text)
+        return
+    await q.answer()
+    await q.message.reply_text(text, reply_markup=menu_button_keyboard())
 
 
 async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1473,6 +1490,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_notify.notify_pref_toggle(update, ctx)
     elif data.startswith("referral:"):
         await feat_referral.handle_referral_callback(update, ctx)
+    else:
+        await _stale_callback(update, ctx)
 
 
 ERROR_REPLY = ("Em gặp trục trặc khi xử lý thao tác này 😥 {pn} thử lại giúp em,"

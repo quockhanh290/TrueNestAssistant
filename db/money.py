@@ -39,6 +39,11 @@ def parse_price_answer(text):
     s = str(text).strip().lower()
     if not s:
         return None
+    # A leading minus is a rejected amount, not punctuation that the free-text
+    # listing parser may discard.  Keep this shared reader authoritative for
+    # both Telegram and the mini app.
+    if re.match(r"^-\s*\d", s):
+        return None
     if re.search(r"(?:trieu|tr|ty|ti|k|nghin|m|cu)\s*$", s):
         value = parse_money(s)
         if value is not None:
