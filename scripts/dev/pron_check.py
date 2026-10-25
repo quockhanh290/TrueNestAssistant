@@ -21,6 +21,7 @@ EXEMPTIONS = [
     {"what": "bạn bè", "reason": "bạn means friend"},
     {"what": "2 bạn", "reason": "the cross-broker group address is intentional"},
     {"what": "regular expressions", "reason": "the word is regex syntax"},
+    {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
 RENTER_FILES = {"webapp/share.py", "templates_core.py"}
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
@@ -97,6 +98,12 @@ def _js(rel, src):
     for m in _JSTOK.finditer(src):
         if m.group(0).startswith(("//", "/*")): continue
         text = _decode(m.group(0)[1:-1])
+        is_first_paint = (rel == "webapp/static/v2/ui2.js" and text.strip() == "bạn" and
+                          re.search(r"\bvar\s+ADDRESS\s*=\s*$", src[:m.start()]))
+        line_text = lines[src.count("\n", 0, m.start())]
+        is_choice = (rel == "webapp/static/v2/pages-forms.js" and "name: 'pronoun'" in line_text and "type: 'chips'" in line_text)
+        if is_first_paint or is_choice:
+            continue
         if WORD.search(text) and not _skip(rel, lines[src.count("\n", 0, m.start())], text):
             line = src.count("\n", 0, m.start()) + 1
             rows.append((rel, line, "second_rule" if BARE.fullmatch(text) else "address", text))

@@ -28,9 +28,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pronoun"))
 from parity_helpers import web_call  # noqa: E402
 from pron_harness import (Harness, KINDS, V2, address_problems, run_node, word_for)  # noqa: E402
 
-pytestmark = pytest.mark.xfail(strict=True, raises=AssertionError,
-                               reason="PRONOUN-2 not built yet (gate round 0)")
-
 
 # fixed lines that address the broker at 2d7f582 and must keep doing so
 MUST_ADDRESS = {"__401", "__network", "__unknown", "network", "timeout", "not_found"}

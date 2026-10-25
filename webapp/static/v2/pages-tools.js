@@ -214,7 +214,7 @@
         var kind = UI.failKind(e);
         return kind === '401' ? UI.errorState(e, 'bài đăng sẵn') : UI.errorState(e, 'bài đăng sẵn');
       },
-      empty: UI.emptyState('image', 'Chưa có căn nào để lên bài', 'Bài đăng chỉ có cho các căn đang cho thuê của bạn. Thêm căn, rồi tạo bài đăng cho căn đó.',
+      empty: UI.emptyState('image', 'Chưa có căn nào để lên bài', `Bài đăng chỉ có cho các căn đang cho thuê của ${UI.address()}. Thêm căn, rồi tạo bài đăng cho căn đó.`,
         '<a class="tn-btn" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>')
     });
     ctx.el.addEventListener('click', function (ev) {
@@ -256,9 +256,9 @@
       var lim = d.limits || {}, full = lim.custom_max && lim.custom_count >= lim.custom_max;
       var h = UI.rows([ctxRow(d.context, st)]);
       h += UI.sec('Mẫu có sẵn', '<span class="tn-sec__n">' + builtin.length + '</span>') + UI.rows([builtin.map(listRow).join('')]);
-      h += UI.sec('Mẫu của bạn', '<span class="tn-sec__n">' + mine.length + '</span>');
+      h += UI.sec(`Mẫu của ${UI.address()}`, '<span class="tn-sec__n">' + mine.length + '</span>');
       if (mine.length) h += UI.rows([mine.map(listRow).join('')]);
-      else h += '<div class="tn-card">' + UI.note('doc', 'Bạn chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu bạn hay dùng.') + (full ? '' : '<div style="padding:0 12px 12px">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</div>') + '</div>';
+      else h += '<div class="tn-card">' + UI.note('doc', `${UI.address()} chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu ${UI.address()} hay dùng.`) + (full ? '' : '<div style="padding:0 12px 12px">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</div>') + '</div>';
       if (mine.length && !full) h += '<p style="margin:12px 4px 0">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</p>';
       if (full) h += '<p class="tn-hint" style="margin:10px 4px 0">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xoá bớt một mẫu để thêm mẫu mới.</p>';
       return h;
@@ -300,7 +300,7 @@
   /* =====================================================================
    * Thêm mẫu / Sửa mẫu
    * ===================================================================== */
-  var PLACEHOLDERS = [['Tên khách', '{client_name}'], ['Tên bạn', '{broker_name}'], ['Số phòng', '{bedrooms}'], ['Khu vực', '{district}'], ['Giá', '{price}'], ['Giờ', '{time}'], ['Ngày', '{date}']];
+  var PLACEHOLDERS = [['Tên khách', '{client_name}'], [`Tên ${UI.address()}`, '{broker_name}'], ['Số phòng', '{bedrooms}'], ['Khu vực', '{district}'], ['Giá', '{price}'], ['Giờ', '{time}'], ['Ngày', '{date}']];
   var LABEL_OF = {};
   PLACEHOLDERS.forEach(function (p) { LABEL_OF[p[1]] = p[0]; });
   var NAME_MAX = 60, CONTENT_MAX = 2000;
@@ -322,7 +322,7 @@
   function formSections() {
     return [{ fields: [
       { name: 'name', label: 'Tên mẫu', type: 'text', required: true, maxlength: NAME_MAX, placeholder: 'Ví dụ: Nhắc lịch xem nhà' },
-      { name: 'content', label: 'Nội dung', type: 'textarea', required: true, rows: 7, placeholder: 'Viết câu bạn hay gửi. Bấm nhãn bên dưới để chèn chỗ trống như tên khách, giá, giờ hẹn.' }
+      { name: 'content', label: 'Nội dung', type: 'textarea', required: true, rows: 7, placeholder: `Viết câu ${UI.address()} hay gửi. Bấm nhãn bên dưới để chèn chỗ trống như tên khách, giá, giờ hẹn.` }
     ] }];
   }
   function formFooter() {
@@ -459,7 +459,7 @@
       var lk = look(item);
       ctx.setTitle(item);
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile(lk[0], lk[1], 56, 28) + '<div class="tn-id__t"><div class="tn-id__pills">' +
-        UI.pill(item.builtin ? 'Có sẵn' : 'Mẫu của bạn', item.builtin ? 'soon' : 'open') + '</div></div></div></div>';
+        UI.pill(item.builtin ? 'Có sẵn' : `Mẫu của ${UI.address()}`, item.builtin ? 'soon' : 'open') + '</div></div></div></div>';
       h += '<div style="margin-top:12px">' + UI.rows([ctxRow(d.context, st)]) + '</div>';
       h += '<div class="tn-card" style="margin-top:12px"><div style="position:relative">' +
         '<div data-bd aria-hidden="true" style="' + AREA + ';position:absolute;top:0;left:0;right:0;bottom:0;color:transparent;pointer-events:none"></div>' +
@@ -470,7 +470,7 @@
         esc(item.content).replace(/\{[^{}]+\}/g, function (m) { return '<mark style="background:var(--c-accent-soft);color:var(--c-accent-text);border-radius:4px;padding:0 3px">' + m + '</mark>'; }) +
         '</div></details>';
       if (!item.builtin) {
-        h += UI.sec('Mẫu của bạn') + '<div class="tn-rows">' +
+        h += UI.sec(`Mẫu của ${UI.address()}`) + '<div class="tn-rows">' +
           UI.row({ to: '/tools/templates/' + encodeURIComponent(item.key) + '/edit', icon: 'pencil', label: 'Sửa mẫu' }) +
           '<button type="button" class="tn-row" data-delete>' + UI.tile('close', 'red', 30) + '<span class="tn-row__lb" style="color:var(--c-bad)">Xoá mẫu</span></button></div>';
       }
@@ -524,7 +524,7 @@
         pickContext(st, function () {
           if (sameCtx(prev, st)) return;
           if (!edited) { loader.reload(); return; }
-          PF.confirm('Điền lại sẽ bỏ phần bạn đã sửa trong ô. Tiếp tục?', function (ok) {
+          PF.confirm(`Điền lại sẽ bỏ phần ${UI.address()} đã sửa trong ô. Tiếp tục?`, function (ok) {
             if (ok) loader.reload(); else { st.client_id = prev.client_id; st.listing_id = prev.listing_id; }
           });
         });

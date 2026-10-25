@@ -61,7 +61,7 @@
        biểu đồ chặn các khối tổng quan miễn phí. */
     UI.load(body, function () { return API.today(); }, function (d) {
       return dashboardToday(d) + stats(d) + overview(d) + '<div data-week-chart style="margin-top:10px"></div>';
-    }, { what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(3) + UI.skCard(80)), empty: UI.emptyState('chart', 'Chưa có dữ liệu', 'Dữ liệu sẽ hiện khi bạn có căn hoặc lịch xem.'), onData: function () {
+    }, { what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(3) + UI.skCard(80)), empty: UI.emptyState('chart', 'Chưa có dữ liệu', `Dữ liệu sẽ hiện khi ${UI.address()} có căn hoặc lịch xem.`), onData: function () {
       var week = body.querySelector('[data-week-chart]'); if (!week) return;
       UI.load(week, function () { return API.viewings(); }, function (viewings) {
         return UI.weekBars(viewings.viewings || viewings);

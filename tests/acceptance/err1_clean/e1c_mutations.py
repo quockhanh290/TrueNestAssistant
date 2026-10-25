@@ -100,12 +100,13 @@ NAMED = [
     Mutation("named:ui2_reason_before_code", "ui2.js",
              "ui2.js:274-275 a bad_field error with a reason and no error_vi reads the reason sentence "
              "(e.g. not_epoch_seconds -> 'Thời gian chưa đúng...'), not the generic bad_field sentence",
-             _replace("return ERROR_TEXT[reason] || ERROR_TEXT[e.code || d.error || d.kind] || UNKNOWN_ERROR;",
-                      "return ERROR_TEXT[e.code || d.error || d.kind] || UNKNOWN_ERROR;")),
+             # PRONOUN-2 (G2): anchors follow the addressText wrapper and the __ADDRESS__ templates
+             _replace("return addressText(ERROR_TEXT[reason] || ERROR_TEXT[e.code || d.error || d.kind] || UNKNOWN_ERROR);",
+                      "return addressText(ERROR_TEXT[e.code || d.error || d.kind] || UNKNOWN_ERROR);")),
     Mutation("named:ui2_propose_cooldown_wording", "ui2.js",
              "ui2.js:176 propose_cooldown reads as restricted; webapp/api.py sends it only for a banned broker",
-             _replace("propose_cooldown: 'Anh/chị đang bị hạn chế gửi đề xuất, anh/chị thử lại sau nhé.'",
-                      "propose_cooldown: 'Anh/chị vừa gửi đề xuất, chờ thêm một chút nhé.'")),
+             _replace("propose_cooldown: `__ADDRESS__ đang bị hạn chế gửi đề xuất, __ADDRESS__ thử lại sau nhé.`",
+                      "propose_cooldown: `__ADDRESS__ vừa gửi đề xuất, chờ thêm một chút nhé.`")),
     Mutation("named:forms_stray_double_period", "forms.js",
              "forms.js:251 field errors with no matching input are joined into one banner ending in one '.'",
              _replace(".replace(/[.]$/, '')", "")),

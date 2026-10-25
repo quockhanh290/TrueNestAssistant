@@ -258,6 +258,16 @@
     /** Mở app: đọc đường dẫn hiện tại (hoặc start_param ở trang chính) rồi dựng trang đầu. */
     start: function (hostEl) {
       host = hostEl;
+      var kept = PF.prefGet && PF.prefGet('address');
+      if (kept) root.TrueNestUI.setAddress(kept);
+      if (root.TrueNestAPI && root.TrueNestAPI.profile) {
+        root.TrueNestAPI.profile().then(function (profile) {
+          if (profile && profile.address) {
+            root.TrueNestUI.setAddress(profile.address);
+            if (PF.prefSet) PF.prefSet('address', profile.address);
+          }
+        }).catch(function () {});
+      }
       installEdgeSwipe();
       var initial = splitPathQuery(PF.path()), path = initial.path, query = initial.query;
       if (!Object.keys(query).length && PF.query) query = PF.query() || query;

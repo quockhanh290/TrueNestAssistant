@@ -171,7 +171,7 @@
   function noteError(e) {
     if (e && e.data && e.data.error_vi && e.data.error_vi.trim() && !/^[a-z]+_[a-z_0-9]*\b/.test(e.data.error_vi.trim())) return UI.errorText(e);
     if (e && e.code === 'bad_field' && e.data && e.data.field === 'notes' && e.data.reason === 'out_of_range') {
-      return 'Ghi chú tối đa 4.000 ký tự, anh/chị rút gọn giúp em nhé.';
+      return `Ghi chú tối đa 4.000 ký tự, ${UI.address()} rút gọn giúp em nhé.`;
     }
     return UI.errorText(e);
   }
@@ -193,7 +193,7 @@
       ok.addEventListener('click', function () {
         var t = ta.value.trim();
         if (!t) { err.textContent = 'Nhập nội dung ghi chú.'; err.hidden = false; PF.haptic.error(); return; }
-        if (Array.from(t).length > NOTE_MAX) { err.textContent = 'Ghi chú tối đa 4.000 ký tự, anh rút gọn giúp em nhé.'; err.hidden = false; PF.haptic.error(); return; }
+        if (Array.from(t).length > NOTE_MAX) { err.textContent = `Ghi chú tối đa 4.000 ký tự, ${UI.address()} rút gọn giúp em nhé.`; err.hidden = false; PF.haptic.error(); return; }
         ok.disabled = true; err.hidden = true; PF.haptic.tap();
         API.addClientNote(clientId, t, key).then(function () {
           PF.haptic.success(); sh.close(); UI.toast('Đã thêm ghi chú'); if (onSaved) onSaved(t);
@@ -454,7 +454,7 @@
       send: function (body) { return API.updateListing(id, body.fields); },
       renderDone: function (res) {
         var n = (res.updated || []).length;
-        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của căn.' : 'Những giá trị anh nhập giống bản đang có.',
+        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của căn.' : `Những giá trị ${UI.address()} nhập giống bản đang có.`,
           res.listing && res.listing.status === 'pending_info' ? '<div>' + pill('Chờ ảnh', 'soon') + '</div>' : '');
       },
       doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
@@ -596,7 +596,7 @@
         var n = (res.updated || []).length;
         var c = res.client || {};
         var notice = res.notice_vi ? '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + esc(res.notice_vi) + '</div></div>' : '';
-        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : 'Những giá trị anh nhập giống bản đang có.', notice) +
+        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của khách.' : `Những giá trị ${UI.address()} nhập giống bản đang có.`, notice) +
           /* Lời mời ghi hoa hồng nằm ngay trong nội dung: ngoài Telegram (không có showConfirm) đây là chỗ hỏi; trong Telegram afterDone hỏi bằng showConfirm và gỡ khối này khi đã trả lời. */
           (res.ask_commission ? '<div class="tn-card tn-text" style="margin-top:12px;padding:14px" data-comm role="group" aria-label="Ghi hoa hồng"><b>Ghi hoa hồng cho khách này?</b>' +
             '<p class="tn-hint" style="margin:4px 0 10px">' + esc(c.name || 'Khách') + ' vừa chuyển sang ' + esc(c.status_vi || 'trạng thái đã chốt') + '.</p>' +
@@ -642,7 +642,7 @@
       sections: [
         { title: 'Khách', fields: [
           { name: 'client_id', label: 'Khách', type: 'client', placeholder: 'Chọn khách…' },
-          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: 'Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi anh có tạo không.' }
+          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: `Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ${UI.address()} có tạo không.` }
         ] },
         { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
         { title: 'Thời gian (giờ Việt Nam)', fields: [
@@ -738,7 +738,7 @@
       sections: [
         { title: 'Khách', fields: [
           { name: 'client_id', label: 'Khách', type: 'client', placeholder: 'Chọn khách…' },
-          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: 'Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi anh có tạo không.' }
+          { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: `Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ${UI.address()} có tạo không.` }
         ] },
         { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
         { title: 'Số tiền', fields: [

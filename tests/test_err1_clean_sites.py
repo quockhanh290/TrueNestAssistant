@@ -53,6 +53,9 @@ S = {
     "too_long": "Nội dung hơi dài, anh/chị rút gọn giúp em nhé.",                              # ui2.js:257
     "expired": "Phiên đã hết hạn, anh/chị đóng ứng dụng rồi mở lại từ bot nhé.",              # ui2.js:263 (401)
 }
+# PRONOUN-2 (G2): the mini app addresses the broker with the "address" word of /api/profile;
+# PROFILE below gives none, so every sentence uses the unchosen word "bạn" (owner 23/10).
+S = {k: v.replace("Anh/chị", "Bạn").replace("anh/chị", "bạn") for k, v in S.items()}
 
 PROFILE = {"name": "Kevin", "phone": "0905123456", "zalo": "", "facebook": "", "pronoun": "anh"}
 LISTING = {"id": "L1", "title": "Căn 1PN Sơn Trà", "price_vnd": 8000000, "status": "submitted", "refresh_days": 20,
@@ -155,7 +158,7 @@ return h.toast();""", "zz_raw_deals", exact=S["server_error"]),
          exact="Chưa lưu được" + S["out_of_range"][:-1] + "; " + S["bad_text"]),
     case("forms_292_network_keeps_input", "forms.js:292", "network",
          profile_put([0, ""]), PROFILE_SAVE, None,
-         exact="Chưa lưu được" + S["network"] + " Những gì anh/chị đã nhập vẫn còn nguyên. Bấm Lưu hồ sơ để thử lại."),
+         exact="Chưa lưu được" + S["network"] + " Những gì bạn đã nhập vẫn còn nguyên. Bấm Lưu hồ sơ để thử lại."),
     case("forms_293_rate_limited", "forms.js:293", "rate_limited",
          profile_put([429, {"error": "rate_limited"}]), PROFILE_SAVE, "rate_limited", prefix="Đang gửi hơi nhiều"),
     case("forms_294_tier", "forms.js:294", "tier_required",

@@ -18,6 +18,11 @@
   }
   function safe(fn) { try { return fn(); } catch (e) { return undefined; } }
 
+  /* Browser preferences are deliberately isolated here so UI code has no
+   * storage dependency (and can run in the mini-app test driver). */
+  function prefGet(key) { return safe(function () { return root.localStorage.getItem(key); }) || null; }
+  function prefSet(key, value) { safe(function () { root.localStorage.setItem(key, value); }); }
+
   /* ---------- URL ---------- */
   var DEV_KEYS = ['demo', 'broker_id'];   // chỉ dùng khi máy chủ bật WEBAPP_DEV=1
   function qs() { try { return new URLSearchParams(root.location.search); } catch (e) { return new URLSearchParams(); } }
@@ -280,6 +285,7 @@
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, authMode: authMode, authParams: authParams, initData: initData,
+    prefGet: prefGet, prefSet: prefSet,
     applyTheme: applyTheme,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm,

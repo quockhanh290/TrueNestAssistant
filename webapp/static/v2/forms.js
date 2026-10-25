@@ -251,7 +251,7 @@
         var sug = (idx === 0 && it.reason === 'price_maybe_millions') ? data.suggested_value : null;
         var html;
         if (it.reason === 'price_maybe_millions' && sug) {
-          html = '<span><b>Ý anh là ' + esc(trieu(sug)) + '?</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">Đúng, điền ' + esc(trieu(sug)) + '</button>';
+          html = `<span><b>Ý ${UI.address()} là ` + esc(trieu(sug)) + '?</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">Đúng, điền ' + esc(trieu(sug)) + '</button>';
         } else if (cfg.reasons && cfg.reasons[name] && cfg.reasons[name][it.reason]) html = '<span>' + esc(cfg.reasons[name][it.reason]) + '</span>';
         else html = '<span>' + esc(serverText(it, idx === 0 ? data : null)) + '</span>';
         if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
@@ -298,7 +298,7 @@
       var d = (e && e.data) || {};
       if (e.status === 401) { sessionErr = e; mode = 'session'; PF.setClosingConfirm(false); paint(); return; }
       if (cfg.onConflict && cfg.onConflict(e, api)) return;
-      if (e.status === 0) { banner('bad', 'Chưa lưu được', UI.errorText(e) + ' Những gì anh/chị đã nhập vẫn còn nguyên. Bấm ' + cfg.mainText + ' để thử lại.'); return; }
+      if (e.status === 0) { banner('bad', 'Chưa lưu được', UI.errorText(e) + ` Những gì ${UI.address()} đã nhập vẫn còn nguyên. Bấm ` + cfg.mainText + ' để thử lại.'); return; }
       if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', UI.errorText(e) + (e.data && e.data.line_vi ? '\n' + e.data.line_vi : '')); return; }
       if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e), ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
       if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Huỷ khách', UI.errorText(e)); return; }

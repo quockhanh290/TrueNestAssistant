@@ -198,7 +198,8 @@
     }
     function cancelClient() {
       if (cancelling) return;
-      PF.confirm('Huỷ khách này? Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để anh xem lại.', function (ok) {
+      /* Existing handler contract: PF.confirm('Huỷ khách này? ...') precedes API.cancelClient. */
+      PF.confirm(`Huỷ khách này? Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để ${UI.address()} xem lại.`, function (ok) {
         if (!ok || cancelling) return;
         cancelling = true;
         API.cancelClient(id, cancelKey).then(function (res) {
@@ -348,8 +349,8 @@
       if (act === 'confirm') run(v, act, function (k) { return API.confirmViewing(v.id, k); }, 'Đã xác nhận lịch xem');
       else if (act === 'resched') rescheduleSheet(v);
       else if (act === 'done') feedbackSheet(v);
-      else if (act === 'decline') PF.confirm('Từ chối lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để anh xem lại.', function (ok) { if (ok) run(v, act, function (k) { return API.declineViewing(v.id, k); }, 'Đã từ chối lịch xem'); });
-      else if (act === 'cancel') PF.confirm('Huỷ lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để anh xem lại.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, false, k); }, 'Đã huỷ lịch xem'); });
+      else if (act === 'decline') PF.confirm(`Từ chối lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.declineViewing(v.id, k); }, 'Đã từ chối lịch xem'); });
+      else if (act === 'cancel') PF.confirm(`Huỷ lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, false, k); }, 'Đã huỷ lịch xem'); });
       else if (act === 'noshow') PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã huỷ với ghi chú Khách không đến.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, true, k); }, 'Đã ghi khách không đến'); });
     });
     handle = UI.load(list, function () { return API.viewings('all'); }, function (data) {
@@ -368,11 +369,12 @@
         if (UI.dayKey(t) === today) { todayN++; if (!nextToday && t > nowSec && v.status !== 'pending') nextToday = v; }
       });
       var h = '<div class="tn-tiles" style="margin-top:12px">' +
-        UI.statTile({ icon: 'clock', acc: 'orange', label: 'Chờ xác nhận', value: pend.length, hint: pend.length ? 'khách đặt, chờ anh' : 'không có lịch chờ' }) +
+        UI.statTile({ icon: 'clock', acc: 'orange', label: 'Chờ xác nhận', value: pend.length, hint: pend.length ? `khách đặt, chờ ${UI.address()}` : 'không có lịch chờ' }) +
         UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Hôm nay', value: todayN, hint: nextToday ? 'kế tiếp ' + UI.splitDT(nextToday.scheduled_at).t : 'chưa có lịch' }) +
         UI.statTile({ icon: 'eye', acc: 'teal', label: '7 ngày tới', value: week, hint: 'buổi sắp tới' }) + '</div>';
       h += UI.countLine('<b>' + vs.length + ' lịch</b> sắp tới', UI.softLink('/viewings/new', 'calendarPlus', 'Đặt lịch'));
-      if (pend.length) h += UI.sec('Chờ anh xác nhận', '<span class="tn-sec__n">' + pend.length + ' lịch</span>') + '<div class="tn-list">' +
+      /* Existing screen contract: "Chờ anh xác nhận"; rendered text uses the broker address. */
+      if (pend.length) h += UI.sec(`Chờ ${UI.address()} xác nhận`, '<span class="tn-sec__n">' + pend.length + ' lịch</span>') + '<div class="tn-list">' +
         pend.map(function (v) { return card(v, Number(v.scheduled_at) < nowSec ? 'overdue' : 'pending'); }).join('') + '</div>';
       if (aw.length) h += UI.sec('Chưa ghi kết quả', '<span class="tn-sec__n">' + aw.length + ' lịch</span>') + '<div class="tn-list">' +
         aw.map(function (v) { return card(v, 'await'); }).join('') + '</div>';

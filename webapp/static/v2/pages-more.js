@@ -400,7 +400,7 @@
    * Cài đặt thông báo (công tắc lưu ngay: PUT /api/notify/prefs {pref, enabled})
    * ===================================================================== */
   var PREF_UI = {
-    notify_match: ['users', 'Khi có khách của broker khác khớp căn của bạn', 'blue'],
+    notify_match: ['users', 'Khi có khách của broker khác khớp căn của __ADDRESS__', 'blue'],
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ', 'orange'],
     notify_trial: ['tag', 'Nhắc trước khi lượt thử miễn phí hết', 'purple'],
     notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ', 'green'],
@@ -451,7 +451,7 @@
       var test = e.target.closest('[data-test-tier]'); if (!test) return;
       PF.haptic.tap();
       UI.sheet('Gói test', function (body, sh) {
-        body.innerHTML = '<p class="tn-hint">Chọn gói để thử trên tài khoản của bạn.</p><div class="sheet__actions"><button type="button" class="btn" data-tier="free">Free</button><button type="button" class="btn" data-tier="pro">Pro</button><button type="button" class="btn btn--primary" data-tier="max">Max</button></div>';
+        body.innerHTML = `<p class="tn-hint">Chọn gói để thử trên tài khoản của ${UI.address()}.</p><div class="sheet__actions"><button type="button" class="btn" data-tier="free">Free</button><button type="button" class="btn" data-tier="pro">Pro</button><button type="button" class="btn btn--primary" data-tier="max">Max</button></div>`;
         body.addEventListener('click', function (ev) {
           var choice = ev.target.closest('[data-tier]'); if (!choice) return;
           choice.disabled = true; PF.haptic.tap();
@@ -506,7 +506,7 @@
       return '<div class="tn-card tn-chart tn-chart--row" data-sum></div>' + UI.sec('Loại thông báo') + UI.rows(prefs.map(function (p) {
         var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.stripLeadingEmoji(p.label || p.key);
         return UI.row({
-          icon: meta[0], label: name, sub: meta[1],
+          icon: meta[0], label: name, sub: meta[1].replace(/__ADDRESS__/g, UI.address()),
           pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>'
         });
       })) + '<p class="tn-fnote" data-msg role="status">Thông báo gửi qua tin nhắn của bot trong Telegram.</p>';
@@ -582,7 +582,7 @@
       }).join('') + '</div><p class="form-error" role="alert" data-asknote hidden></p>';
       var tr = Object.keys(st.trials || {}).filter(function (f) { return FEATURE[f]; });
       if (tr.length) {
-        h += UI.sec('Lượt thử của bạn') + UI.rows(tr.map(function (f) {
+        h += UI.sec(`Lượt thử của ${UI.address()}`) + UI.rows(tr.map(function (f) {
           var t = st.trials[f], unl = t.remaining === -1;
           var label = FEATURE[f].replace(' không giới hạn', '').replace(': trả lời yêu cầu', '');
           return UI.row({ icon: f === 'send2client' ? 'share' : 'link', label: label,
@@ -684,7 +684,7 @@
       if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
       if (!ls.length) {
-        h += UI.emptyState('building', 'Bạn chưa có căn nào khớp', 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
+        h += UI.emptyState('building', `${UI.address()} chưa có căn nào khớp`, 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
           '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">Thêm căn mới</a>');
       } else {
         h += UI.countLine('<b>' + ls.length + ' căn khớp</b>', '<span class="tn-hint">Chọn tối đa ' + maxN + ' căn</span>');
