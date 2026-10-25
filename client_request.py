@@ -7,11 +7,17 @@ import datetime as dt
 from pathlib import Path
 
 import locations
+import config
 from db import vntime
 
-USD_TO_VND = 26_000
 MIN_MONTHLY_BUDGET = 1_000_000
 MAX_MONTHLY_BUDGET = 200_000_000
+
+
+def __getattr__(name):
+    if name == "USD_TO_VND":
+        return config.USD_TO_VND
+    raise AttributeError(name)
 RANGE_SEP = r"(?:-|\u2013|\u2014|~|->|to|den|đến|tới|hoac|hoặc|or|,)"
 RANGE_SEP = r"(?:-|–|—|~|to|den)"
 
@@ -212,16 +218,24 @@ def _budgets(t, accented=None):
         return f"{n}_{label}" if n else label.rstrip("s")
     def record(lo, hi, currency, start, end):
         if lo is None or hi is None: return
-        entries.append([lo, hi, currency, start, end, _price_basis(t, accented, start, end), period_at(start, end)])
+        basis = _price_basis(t, accented, start, end)
+        if not basis and not period_at(start, end):
+            before = t[max(0, start - 24):start]
+            if re.search(r"(?:\bfrom|\bat\s+least|\bover|(?<!no )(?<!not )\bmore\s+than|\bminimum|\bmin|\bstarting\s+at|\bstarting\s+from)\s*$", before):
+                basis = "floor"
+        approximate = bool(re.search(r"(?:\baround|\babout|\bapproximately|\bapprox(?:imately)?|\broughly|~)\s*$", t[max(0, start - 24):start]))
+        entries.append([lo, hi, currency, start, end, basis, period_at(start, end), approximate])
     def scaled(raw, currency):
         value = _quantity(raw, currency == "million")
-        return None if value is None else value * ({"vnd":1, "usd":USD_TO_VND, "million":1_000_000}[currency])
+        return None if value is None else value * ({"vnd":1, "usd":config.USD_TO_VND, "million":1_000_000}[currency])
     range_spans=[]
-    for m in re.finditer(r"(?<![\d.,])\$\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*" + RANGE_SEP + r"\s*\$\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)", t):
+    for m in re.finditer(r"(?<![\d.,])\$\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*" + RANGE_SEP + r"\s*\$?\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)", t):
         record(scaled(m.group(1), "usd"), scaled(m.group(2), "usd"), "usd", m.start(), m.end()); range_spans.append((m.start(), m.end()))
     for m in re.finditer(r"(?<![a-z0-9])(?:usd\b|dollars?\b)\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*" + RANGE_SEP + r"\s*(?:usd\b|dollars?\b)\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)", t):
         record(scaled(m.group(1), "usd"), scaled(m.group(2), "usd"), "usd", m.start(), m.end()); range_spans.append((m.start(), m.end()))
     for m in re.finditer(r"(?<![\d.,])(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*" + RANGE_SEP + r"\s*(\d+(?:[.,]\d+)*(?:[ \t]\d{3})*)\s*(vnd\b|d\b|usd\b|dollars?\b|\$)", t):
+        if re.search(r"(?:trieu|tr|mil|mln|m)\s*[-~]\s*$", t[m.start(1):m.start(2)]):
+            continue
         c = "vnd" if m.group(3) == "d" or m.group(3).startswith("vnd") else "usd"
         lo, hi = scaled(m.group(1), c), scaled(m.group(2), c)
         if lo is None or hi is None: continue
@@ -232,8 +246,11 @@ def _budgets(t, accented=None):
             # an independently requested floor; retain the upper cap only.
             lo = hi
         record(lo, hi, c, m.start(),m.end()); range_spans.append((m.start(),m.end()))
-    for m in re.finditer(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*" + RANGE_SEP + r"\s*(\d+(?:[.,]\d+)?)\s*" + unit, t):
-        record(scaled(m.group(1),"million"),scaled(m.group(2),"million"),"vnd",m.start(),m.end()); range_spans.append((m.start(),m.end()))
+    for m in re.finditer(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*" + unit + r"\s*[-~]\s*(\d+(?:[.,]\d+)?)\s*" + unit + r"(?:\s+vnd\b)?", t):
+        record(scaled(m.group(1), "million"), scaled(m.group(2), "million"), "vnd", m.start(), m.end()); range_spans.append((m.start(), m.end()))
+    for m in re.finditer(r"(?<![\d.,])(?:(?:between\s+)?(\d+(?:[.,]\d+)?)\s*" + RANGE_SEP + r"\s*(\d+(?:[.,]\d+)?)|between\s+(\d+(?:[.,]\d+)?)\s+and\s+(\d+(?:[.,]\d+)?))\s*" + unit, t):
+        lo_raw, hi_raw = (m.group(1), m.group(2)) if m.group(1) is not None else (m.group(3), m.group(4))
+        record(scaled(lo_raw,"million"),scaled(hi_raw,"million"),"vnd",m.start(),m.end()); range_spans.append((m.start(),m.end()))
     for m in re.finditer(r"(?<![\d.,])(" + amount + r")\s*(" + unit + r")(?![a-z0-9])", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
         if m.group(2) == "m" and (not _money_context(t,m.start(),m.end()) or re.match(r"\s*(?:from|away|to\s+the\s+beach|sqm|m2|square)\b",t[m.end():])): continue
@@ -252,7 +269,7 @@ def _budgets(t, accented=None):
         if any(start <= m.start() < end for start,end in range_spans): continue
         value = _quantity(m.group(1) or m.group(2))
         if value is not None:
-            v = value * USD_TO_VND; record(v,v,"usd",m.start(),m.end())
+            v = value * config.USD_TO_VND; record(v,v,"usd",m.start(),m.end())
     # A repeated amount before its single local label is a restatement, not a
     # separate monthly budget.  Do not carry labels across sentence boundaries.
     for entry in entries:
@@ -266,15 +283,38 @@ def _budgets(t, accented=None):
             entry[5], entry[6] = labelled[5], labelled[6]
             break
     monthly = []; people = []; periods = []
-    for lo, hi, currency, _start, _end, basis, period in entries:
+    for lo, hi, currency, _start, _end, basis, period, _approximate in entries:
         if basis == "per_person": people.append((lo, hi, currency))
         elif basis == "non_monthly" or period: periods.append((lo, hi, currency, period or "period"))
-        elif MIN_MONTHLY_BUDGET <= lo <= MAX_MONTHLY_BUDGET and MIN_MONTHLY_BUDGET <= hi <= MAX_MONTHLY_BUDGET: monthly.append((lo, hi, currency))
+        elif MIN_MONTHLY_BUDGET <= lo <= MAX_MONTHLY_BUDGET and MIN_MONTHLY_BUDGET <= hi <= MAX_MONTHLY_BUDGET: monthly.append((lo, hi, currency, basis, _approximate))
     def choose(items): return [x for x in items if x[2] == "vnd"] or items
     monthly, people, periods = choose(monthly), choose(people), choose(periods)
-    return (min((x[0] for x in monthly if x[0] != x[1]),default=None), max((x[1] for x in monthly),default=None),
+    low = min((x[0] for x in monthly if x[0] != x[1]), default=None)
+    high = max((x[1] for x in monthly), default=None)
+    floors = [x[0] for x in monthly if x[3] == "floor"]
+    if floors:
+        floor_low = min(floors)
+        non_floor_high = max((x[1] for x in monthly if x[3] != "floor"), default=None)
+        if non_floor_high is None:
+            low = floor_low
+            high = None if all(x[0] == x[1] for x in monthly if x[3] == "floor") else high
+        elif floor_low <= non_floor_high:
+            low, high = floor_low, non_floor_high
+        else:
+            low, high = None, max(x[1] for x in monthly)
+    budget_approx = len(monthly) == 1 and monthly[0][0] == monthly[0][1] and monthly[0][4]
+    return (low, high,
             [min(x[0] for x in people),max(x[1] for x in people)] if people else None,
-            max(periods,key=lambda x:x[1]) if periods else None)
+            max(periods,key=lambda x:x[1]) if periods else None,
+            budget_approx)
+
+
+def read_budget(text):
+    """Read one free-text budget for both broker and renter client flows."""
+    low, high, people, period, budget_approx = _budgets(_norm(text), _accented(text))
+    return {"min_price": low, "max_price": high,
+            "people": people, "period": period,
+            "budget_approx": budget_approx}
 
 
 VISIT_CUE = r"(?:\bvisited\b|\bwent\s+to\b|\bda\s+(?:di|tham)\b)"
@@ -846,7 +886,8 @@ def is_renter_request(text):
 def parse_client_request(text, reference_time=None):
     t=_norm(text); accented=_accented(text)
     if _commercial_premises(t): return {}
-    bedrooms,options=_bedrooms(t); low,high,people,period=_budgets(t, accented); areas,excluded=_area(t); types,excluded_types=_property_types(t); out={}
+    bedrooms,options=_bedrooms(t); budget=read_budget(text); low,high=budget["min_price"],budget["max_price"]; people,period=budget["people"],budget["period"]; areas,excluded=_area(t); types,excluded_types=_property_types(t); out={}
+    if budget["budget_approx"]: out["budget_approx"] = True
     if bedrooms is not None: out.update(bedrooms=bedrooms,bedroom_options=options)
     if low is not None: out["min_price"]=low
     if high is not None and high not in ({people[1]} if people else set()) and high != (period[1] if period else None): out["max_price"]=high

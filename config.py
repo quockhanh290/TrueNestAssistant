@@ -9,6 +9,7 @@ BOT_USERNAME = os.getenv("BOT_USERNAME", "")
 BOT_FULL_NAME = "Linh - Trợ lý TrueNest"
 
 DB_PATH = os.environ.get("BOT_DB_PATH", "broker_bot.db")
+USD_TO_VND = 26_000
 
 # Policies (Khanh to confirm)
 MIN_PHOTOS = 3

@@ -304,7 +304,7 @@ def parse_client_freetext(text):
     """
     phones = normalize_phone(text)
     phone = phones[0] if phones else ""
-    req = listing_parser.parse_query(text)
+    req = listing_parser.parse_query(text, read_budget=True)
     area_outside = None
     try:
         area, area_outside = client_rules.client_area(text, req)
@@ -524,7 +524,7 @@ async def _handle_add_client(update, ctx, addc, text):
                 req.pop("ward", None)
                 parsed["area_outside"] = outside
         elif field == "budget":
-            br = listing_parser.parse_query(text)
+            br = listing_parser.parse_query(text, read_budget=True)
             req.pop("min_price", None)
             req.pop("max_price", None)
             if br.get("min_price"):
@@ -893,7 +893,7 @@ async def _handle_extra_req(update, ctx, er, text):
                                    "client_extra_req")
     if not c:
         return
-    req = listing_parser.parse_query(text)
+    req = listing_parser.parse_query(text, read_budget=True)
     hls = listing_parser.parse_highlights(text)
     updates = {}
     # only fill in blanks — never overwrite what the broker confirmed

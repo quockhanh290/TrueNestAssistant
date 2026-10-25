@@ -167,13 +167,13 @@ def test_bot_and_web_edits_preserve_or_replace_lists_consistently(tmp_path, monk
                         lambda client_id, broker_id=None, path=None: db.get_client(
                             client_id, path=db_path, broker_id=broker_id))
     import parser
-    monkeypatch.setattr(parser, "parse_query", lambda text: {"max_price": 12_000_000})
+    monkeypatch.setattr(parser, "parse_query", lambda text, **_kw: {"max_price": 12_000_000})
     merged = client_rules.merge_requirements(BROKER, cid, "ngân sách 12tr")
     db.update_client(cid, path=path, requirements=merged)
     kept = db.get_client(cid, path=path)
     assert kept["accepted_bedrooms"] == [1, 2]
     assert kept["accepted_areas"] and kept["excluded_areas"]
-    monkeypatch.setattr(parser, "parse_query", lambda text: {"bedrooms": 3})
+    monkeypatch.setattr(parser, "parse_query", lambda text, **_kw: {"bedrooms": 3})
     db.update_client(cid, path=path,
                      requirements=client_rules.merge_requirements(BROKER, cid, "3PN"))
     assert db.get_client(cid, path=path)["accepted_bedrooms"] == [3]

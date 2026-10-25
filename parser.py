@@ -921,7 +921,7 @@ def is_rental_relevant(text):
     return False, "không giống tin cho thuê"
 
 
-def parse_query(text):
+def parse_query(text, *, read_budget=False):
     """Extract search filters from a natural-language broker query.
 
     Examples:
@@ -995,6 +995,15 @@ def parse_query(text):
     if f.get("max_price") is not None and f["max_price"] < 1_000_000:
         f.pop("max_price", None)
         f.pop("budget_approx", None)
+    if read_budget and f.get("min_price") is None and f.get("max_price") is None:
+        from client_request import read_budget as read_free_text_budget
+        budget = read_free_text_budget(text)
+        if budget["min_price"] is not None:
+            f["min_price"] = budget["min_price"]
+        if budget["max_price"] is not None:
+            f["max_price"] = budget["max_price"]
+        if budget.get("budget_approx"):
+            f["budget_approx"] = True
 
     numeric = [int(x) for x in re.findall(r"(\d+)\s*(?:pn|phòng ngủ|phong ngu)", t)]
     if not studio_negated and re.search(r"\bstudio\b", t) and numeric:

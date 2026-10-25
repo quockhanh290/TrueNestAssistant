@@ -170,7 +170,7 @@ def client_area_label(client_or_area):
 def read_client_requirements(text):
     """Parse typed client needs once, including both area levels."""
     import parser as listing_parser
-    parsed = listing_parser.parse_query(text)
+    parsed = listing_parser.parse_query(text, read_budget=True)
     area, outside = client_area(text, parsed)
     if area.get("district"):
         parsed["district"] = area["district"]
