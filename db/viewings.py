@@ -235,7 +235,7 @@ def due_viewings(within_seconds=3600, path=None):
     now = _now()
     with closing(connect(path)) as conn:
         rows = conn.execute(
-            "SELECT v.*, b.username, b.display_name, b.pronoun FROM viewings v"
+            "SELECT v.*, b.username, b.display_name FROM viewings v"
             " JOIN brokers b ON b.user_id = v.broker_id"
             " WHERE v.status = 'scheduled'"
             " AND v.scheduled_at > ? AND v.scheduled_at <= ?"
@@ -252,7 +252,7 @@ def due_feedback_viewings(hours_after=0, hours_before=24, path=None):
     now = _now()
     with closing(connect(path)) as conn:
         rows = conn.execute(
-            "SELECT v.*, b.username, b.display_name, b.pronoun FROM viewings v"
+            "SELECT v.*, b.username, b.display_name FROM viewings v"
             " JOIN brokers b ON b.user_id = v.broker_id"
             " WHERE v.status = 'scheduled'"
             " AND v.scheduled_at <= ? AND v.scheduled_at > ?"

@@ -16,6 +16,7 @@ import db.listing_rules as listing_rules
 from db.validate import commission_money
 from listing_photos import add_entry, list_entries, photo_count
 from utils import fmt_price
+from db.brokers import broker_pronoun as get_pronoun
 
 
 log = logging.getLogger(__name__)
@@ -162,22 +163,29 @@ VIEWING_MAX_AHEAD_S = 365 * 86400
 VIEWING_OVERLAP_WINDOW_S = 3600
 NO_SHOW_NOTE = "Khách không đến"
 DECLINE_NOTE = "Môi giới từ chối"
-VIEWING_TIME_REQUIRED_TEXT = "Lịch xem cần có ngày giờ. Anh chọn giờ giúp em nhé."
-VIEWING_PAST_TEXT = "Giờ hẹn đã qua rồi ạ. Anh chọn giờ khác giúp em nhé."
-VIEWING_TOO_FAR_TEXT = "Giờ hẹn xa hơn 1 năm. Anh chọn giờ gần hơn giúp em nhé."
-VIEWING_TOO_MANY_TEXT = "Mỗi lịch xem tối đa 3 căn thôi ạ. Anh bỏ bớt căn giúp em nhé."
-VIEWING_LISTING_GONE_TEXT = ("Có căn trong lịch không còn dùng được (đã xoá hoặc không phải "
-                             "của anh). Anh chọn lại căn giúp em nhé.")
-VIEWING_CLIENT_MATCH_TEXT = "Em tìm thấy hồ sơ khách “{name}”. Anh chọn hồ sơ này để đặt lịch nhé?"
-VIEWING_CLIENT_REQUIRED_TEXT = ("Chưa có hồ sơ khách này. Anh tạo hồ sơ trước "
-                                "rồi tiếp tục đặt lịch nhé?")
 VIEWING_NOT_FOUND_TEXT = "Lịch xem này không còn nữa."
 VIEWING_CLOSED_TEXT = "Lịch xem này đã đóng rồi ạ."
-VIEWING_NOT_PENDING_TEXT = ("Lịch này không còn chờ xác nhận. "
-                            "Muốn bỏ lịch thì anh dùng nút Huỷ lịch nhé.")
 VIEWING_OVERLAP_TEXT = "⚠️ Giờ này trùng với {n} lịch khác trong vòng 1 tiếng."
-_VIEWING_TIME_TEXT = {"required": VIEWING_TIME_REQUIRED_TEXT,
-                      "in_the_past": VIEWING_PAST_TEXT, "too_far": VIEWING_TOO_FAR_TEXT}
+
+
+def _viewing_address_texts(broker_id):
+    from db.brokers import broker_pronoun
+    pn = broker_pronoun(broker_id)
+    Pn = pn.capitalize()
+    return {
+        "required": f"Lịch xem cần có ngày giờ. {Pn} chọn giờ giúp em nhé.",
+        "in_the_past": f"Giờ hẹn đã qua rồi ạ. {Pn} chọn giờ khác giúp em nhé.",
+        "too_far": f"Giờ hẹn xa hơn 1 năm. {Pn} chọn giờ gần hơn giúp em nhé.",
+        "too_many": f"Mỗi lịch xem tối đa 3 căn thôi ạ. {Pn} bỏ bớt căn giúp em nhé.",
+        "listing_gone": ("Có căn trong lịch không còn dùng được (đã xoá hoặc không phải "
+                         f"của {pn}). {Pn} chọn lại căn giúp em nhé."),
+        "client_match": "Em tìm thấy hồ sơ khách “{name}”. "
+                        f"{Pn} chọn hồ sơ này để đặt lịch nhé?",
+        "client_required": (f"Chưa có hồ sơ khách này. {Pn} tạo hồ sơ trước "
+                            "rồi tiếp tục đặt lịch nhé?"),
+        "not_pending": ("Lịch này không còn chờ xác nhận. "
+                        f"Muốn bỏ lịch thì {pn} dùng nút Huỷ lịch nhé."),
+    }
 
 
 def viewing_time_refusal(scheduled_at, now=None, broker_id=None):
@@ -193,10 +201,7 @@ def viewing_time_refusal(scheduled_at, now=None, broker_id=None):
         reason = "too_far"
     if reason is None:
         return None
-    text = _VIEWING_TIME_TEXT[reason]
-    if broker_id is not None:
-        from db.brokers import with_pronoun
-        text = with_pronoun(text, broker_id)
+    text = _viewing_address_texts(broker_id)[reason]
     return {"ok": False, "kind": "bad_time", "field": "scheduled_at",
             "reason": reason, "text_vi": text}
 
@@ -214,9 +219,9 @@ def _owned_viewing(broker_id, viewing_id):
     return v if v and v.get("broker_id") == broker_id else None
 
 
-def _viewing_refusal(kind, **extra):
+def _viewing_refusal(kind, broker_id=None, **extra):
     texts = {"not_found": VIEWING_NOT_FOUND_TEXT, "viewing_closed": VIEWING_CLOSED_TEXT,
-             "not_pending": VIEWING_NOT_PENDING_TEXT}
+             "not_pending": _viewing_address_texts(broker_id)["not_pending"]}
     return {"ok": False, "kind": kind, "text_vi": texts.get(kind, VIEWING_NOT_FOUND_TEXT),
             "viewing_id": None, **extra}
 
@@ -231,12 +236,13 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
     listing must be usable, then the insert.  status "pending" is an
     end-client booking waiting for the broker (Chờ xác nhận)."""
     from db.validate import to_id_list
+    texts = _viewing_address_texts(broker_id)
     ids = list(dict.fromkeys(to_id_list(listing_ids, "listing_ids")))
     if refusal := viewing_time_refusal(scheduled_at, broker_id=broker_id):
         return {**refusal, "viewing_id": None}
     if len(ids) > VIEWING_MAX_LISTINGS:
         return {"ok": False, "kind": "too_many_listings", "field": "listing_ids",
-                "reason": "out_of_range", "text_vi": db.brokers.with_pronoun(VIEWING_TOO_MANY_TEXT, broker_id),
+                "reason": "out_of_range", "text_vi": texts["too_many"],
                 "viewing_id": None}
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if not allow_cancelled and (refusal := client_rules.client_closed_refusal(client)):
@@ -247,14 +253,14 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
         candidates = client_rules.match_clients_by_name(broker_id, client_name)
         if candidates:
             return {"ok": False, "kind": "client_match", "viewing_id": None,
-                    "text_vi": VIEWING_CLIENT_MATCH_TEXT.format(
+                    "text_vi": texts["client_match"].format(
                         name=candidates[0].get("name") or client_name.strip()),
                     "candidates": candidates}
         return {"ok": False, "kind": "client_profile_required", "viewing_id": None,
-                "text_vi": VIEWING_CLIENT_REQUIRED_TEXT, "candidates": []}
+                "text_vi": texts["client_required"], "candidates": []}
     if any(not gate.usable_listing(broker_id, lid) for lid in ids):
         return {"ok": False, "kind": "not_found", "viewing_id": None,
-                "text_vi": VIEWING_LISTING_GONE_TEXT}
+                "text_vi": texts["listing_gone"]}
     name = client_name or (client.get("name", "") if client and fill_client_name else "")
     viewing_id = db.create_viewing(broker_id, client_id=client_id, client_name=name,
                                    listing_ids=ids, scheduled_at=scheduled_at,
@@ -291,7 +297,7 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
         return _viewing_refusal("viewing_closed", status=v.get("status"))
     fields = {"status": target}
     if note:
-        fields["notes"] = "\n".join(lines + [note])
+        fields["notes"] = f"\n".join(lines + [note])
     if feedback is not None:
         fields["feedback"] = feedback
     db.update_viewing(viewing_id, **fields)
@@ -357,7 +363,7 @@ def confirm_viewing(broker_id, viewing_id, *, source):
                 "scheduled_at": v.get("scheduled_at"), "overlap_warning": []}
     if v.get("status") != "pending":
         return _viewing_refusal("viewing_closed", status=v.get("status"))
-    if refusal := viewing_time_refusal(v.get("scheduled_at")):
+    if refusal := viewing_time_refusal(v.get("scheduled_at"), broker_id=broker_id):
         return {**refusal, "viewing_id": viewing_id}
     db.update_viewing(viewing_id, status="scheduled")
     if v.get("client_id"):
@@ -376,7 +382,7 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
     import db.viewings as viewing_rules
     if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
         return _viewing_refusal("viewing_closed", status=v.get("status"))
-    if refusal := viewing_time_refusal(new_time):
+    if refusal := viewing_time_refusal(new_time, broker_id=broker_id):
         return {**refusal, "viewing_id": viewing_id}
     if v.get("status") == "scheduled" and v.get("scheduled_at") == new_time:
         return {"ok": True, "kind": "unchanged", "changed": False, "viewing_id": viewing_id,
@@ -398,7 +404,7 @@ def decline_viewing(broker_id, viewing_id, *, source):
     if not v:
         return _viewing_refusal("not_found")
     if v.get("status") == "scheduled":
-        return _viewing_refusal("not_pending", status="scheduled")
+        return _viewing_refusal("not_pending", broker_id=broker_id, status="scheduled")
     return close_viewing(broker_id, viewing_id, "cancelled", DECLINE_NOTE)
 
 
@@ -420,10 +426,10 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
         candidates = client_rules.match_clients_by_name(broker_id, client_name)
         if candidates:
             return {"ok": False, "kind": "client_match", "deal_id": None,
-                    "text_vi": f"Em tìm thấy hồ sơ khách “{candidates[0].get('name') or client_name}”. Anh chọn hồ sơ này nhé?",
+                    "text_vi": f"Em tìm thấy hồ sơ khách “{candidates[0].get('name') or client_name}”. {get_pronoun(broker_id).capitalize()} chọn hồ sơ này nhé?",
                     "candidates": candidates, "enqueue_deal_fee_instructions": False}
         return {"ok": False, "kind": "client_profile_required", "deal_id": None,
-                "text_vi": "Chưa có hồ sơ khách này. Anh tạo hồ sơ trước rồi tiếp tục deal nhé?",
+                "text_vi": f"Chưa có hồ sơ khách này. {get_pronoun(broker_id).capitalize()} tạo hồ sơ trước rồi tiếp tục deal nhé?",
                 "candidates": [], "enqueue_deal_fee_instructions": False}
     if listing_id and not gate.usable_listing(broker_id, listing_id):
         return {"ok": False, "kind": "not_found", "deal_id": None,

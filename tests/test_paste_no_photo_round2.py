@@ -31,8 +31,8 @@ class TestPasteNoPhotoRound2(LinhFlowTest):
         self.assertEqual(
             self.texts(),
             [
-                "Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n(anh gửi trong 5s nhé, em chờ)",
-                "Em nhận được 1 đoạn text + 1 ảnh rồi. Anh gửi đủ chưa ạ? 🤔",
+                "Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n(bạn gửi trong 5s nhé, em chờ)",
+                "Em nhận được 1 đoạn text + 1 ảnh rồi. Bạn gửi đủ chưa ạ? 🤔",
                 "Ok, em đang xử lý... ⏳",
                 "Em tóm tắt lại tin này nhé:\n\n"
                 "🏠 Loại: Căn hộ 2PN\n"
@@ -44,7 +44,7 @@ class TestPasteNoPhotoRound2(LinhFlowTest):
                 "📱 SĐT: 0905123456 (SĐT của bạn)\n"
                 "📅 Tình trạng: Còn trống\n"
                 "📸 Ảnh: 1 ảnh\n\n"
-                "✨ Anh có muốn thêm điểm nào để thu hút khách không?\n"
+                "✨ Bạn có muốn thêm điểm nào để thu hút khách không?\n"
                 "(vd: \"view siêu đẹp\", \"chủ dễ tính\", \"khu yên tĩnh\")\n"
                 "Gõ thêm hoặc bấm nút bên dưới nhé 👇",
             ],

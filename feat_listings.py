@@ -130,7 +130,7 @@ async def _handle_query(update, ctx, uid, text):
     await natural_delay(update)
     if not filters:
         await update.message.reply_text(
-            "Em chưa hiểu anh muốn lọc kiểu gì 😅 Anh thử kiểu "
+            f"Em chưa hiểu {get_pronoun(uid)} muốn lọc kiểu gì 😅 {get_pronoun(uid).capitalize()} thử kiểu "
             "'cho xem căn 2PN dưới 15tr' hoặc bấm 🏠 Quản lý căn nhé.",
             reply_markup=menu_button_keyboard(),
         )
@@ -141,7 +141,7 @@ async def _handle_query(update, ctx, uid, text):
     desc = _describe_filters(filters)
     if not items:
         await update.message.reply_text(
-            f"Em không tìm thấy tin nào ({desc}) anh ơi. "
+            f"Em không tìm thấy tin nào ({desc}) {get_pronoun(uid)} ơi. "
             "Thử nới điều kiện ra nhé?",
             reply_markup=menu_button_keyboard(),
         )
@@ -202,7 +202,7 @@ async def mark_query_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id = q.data.split(":", 1)[1]  # qrented:tg:<hex>
     listing_rules.change_listing_status(q.from_user.id, listing_id, "rented", source="bot")
     await natural_delay(update)
-    await q.edit_message_text("Đã đánh dấu cho thuê 🔑 Chúc mừng anh!",
+    await q.edit_message_text(f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!",
                               reply_markup=menu_button_keyboard())
 
 
@@ -231,9 +231,9 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     desc = _describe_ui_filters(f)
     has_extra = any(k in f for k in ("br", "pr", "di"))
     if not items:
-        msg = ("Anh chưa có tin nào. Bấm 📝 Gửi tin mới để bắt đầu nhé!"
+        msg = (f"{get_pronoun(uid).capitalize()} chưa có tin nào. Bấm 📝 Gửi tin mới để bắt đầu nhé!"
                if total == 0 and not has_extra else
-               f"Không có tin nào khớp bộ lọc ({desc}) anh ơi. "
+               f"Không có tin nào khớp bộ lọc ({desc}) {get_pronoun(uid)} ơi. "
                "Thử nới điều kiện ra nhé?")
         kb = [[InlineKeyboardButton("❌ Xóa hết lọc",
                                     callback_data="menu:list:0:s:a")]] \
@@ -243,7 +243,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             reply_markup=InlineKeyboardMarkup(kb) if kb else menu_button_keyboard())
         return
 
-    lines = [f"<b>📋 Tin của anh ({total}):</b>"]
+    lines = [f"<b>📋 Tin của {get_pronoun(uid)} ({total}):</b>"]
     if has_extra or f.get("s", "a") != "a":
         lines.append(f"🔍 Đang lọc: {desc}")
     kb = []
@@ -393,7 +393,7 @@ def _detail_content(l, page, filt):
     _, missing = completeness_score(l)
     lines.append(f"📊 Độ đầy đủ: {score}%")
     if missing:
-        lines.append("💡 Để tin nổi bật hơn, anh bổ sung giúp em:")
+        lines.append(f"💡 Để tin nổi bật hơn, {get_pronoun(l.get('broker_id'))} bổ sung giúp em:")
         for m in missing:
             lines.append(f"   • {m}")
 
@@ -414,7 +414,7 @@ def _detail_content(l, page, filt):
     if age_days > 30:
         lines.append(
             f"\n💡 Tin này đã {int(age_days)} ngày rồi, "
-            "anh có muốn làm mới không?")
+            f"{get_pronoun(l.get('broker_id')).capitalize()} có muốn làm mới không?")
         kb.append([InlineKeyboardButton(
             "🔄 Làm mới tin",
             callback_data=f"refresh:{l['id']}:{page}:{filt}")])
@@ -488,7 +488,7 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                      "negotiating", "deposited"):
         result = listing_rules.change_listing_status(
             q.from_user.id, listing_id, new_status, source="bot")
-    refusal_text = listing_rules.listing_status_refusal_text(result["kind"])
+    refusal_text = listing_rules.listing_status_refusal_text(result["kind"], q.from_user.id)
     await q.answer(refusal_text, show_alert=bool(refusal_text))
     l = usable_listing(q.from_user.id, listing_id) if listing_id else None
     if not l:
@@ -530,7 +530,7 @@ async def mark_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     await natural_delay(update)
-    await q.edit_message_text("Đã đánh dấu cho thuê 🔑 Chúc mừng anh!",
+    await q.edit_message_text(f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(
                                       "⬅️ Danh sách",
@@ -548,7 +548,7 @@ async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=menu_button_keyboard())
         return
     text = (
-        "Anh chắc chắn muốn xoá tin này không? "
+        f"{get_pronoun(q.from_user.id).capitalize()} chắc chắn muốn xoá tin này không? "
         "Hành động này không thể hoàn tác.\n\n"
         f"🏠 {listing_line(l)}"
     )
@@ -626,7 +626,7 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     media_entries = [(entry, media) for entry, media in media_entries if media]
     if not media_entries:
         await q.message.reply_text(
-            "Tin này chưa có ảnh. Anh gửi ảnh cho em nhé? 😊")
+            f"Tin này chưa có ảnh. {get_pronoun(q.from_user.id).capitalize()} gửi ảnh cho em nhé? 😊")
         return
     chat_id = update.effective_chat.id
     caption = _photo_caption(l)
@@ -642,7 +642,7 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         except Exception:
             log.warning("send_media_group failed for %s", listing_id)
             await q.message.reply_text(
-                "Em gửi ảnh bị lỗi, anh thử lại giúp em nhé 😅")
+                f"Em gửi ảnh bị lỗi, {get_pronoun(q.from_user.id)} thử lại giúp em nhé 😅")
             return
     ctx.user_data["photo_delete"] = {
         "listing_id": listing_id, "page": page, "filt": filt,
@@ -651,7 +651,7 @@ async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     photos = media_entries
     await ctx.bot.send_message(
         chat_id,
-        "Anh muốn xóa ảnh nào không? Gửi số thứ tự ảnh muốn xóa "
+        f"{get_pronoun(q.from_user.id).capitalize()} muốn xóa ảnh nào không? Gửi số thứ tự ảnh muốn xóa "
         f"(vd: 1, 3 — tổng {len(photos)} ảnh), hoặc gõ “bỏ qua” nhé.")
 
 
@@ -681,7 +681,7 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
                 nums.add(i)
     if not nums:
         await update.message.reply_text(
-            f"Anh gửi số từ 1 đến {n} giúp em nhé (vd: 1, 3), "
+            f"{get_pronoun(uid).capitalize()} gửi số từ 1 đến {n} giúp em nhé (vd: 1, 3), "
             "hoặc gõ “bỏ qua”.")
         return
     remaining_entries = entries
@@ -729,7 +729,7 @@ async def add_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "listing_id": listing_id, "page": page, "filt": filt,
     }
     await q.message.reply_text(
-        "Anh gửi ảnh muốn thêm vào tin này nhé "
+        f"{get_pronoun(uid).capitalize()} gửi ảnh muốn thêm vào tin này nhé "
         "(gửi nhiều ảnh cùng lúc được ạ) 📥\n"
         "Gõ /huy để hủy bỏ.")
 
@@ -916,7 +916,7 @@ async def _show_edit_picker(q, listing_id, page, filt):
     kb.append([InlineKeyboardButton(
         "Sửa đầy đủ trong ứng dụng",
         web_app=WebAppInfo(url=webapp_url(f"/listings/{listing_id}/edit")))])
-    await q.edit_message_text("Anh muốn sửa gì?",
+    await q.edit_message_text(f"{get_pronoun(q.from_user.id).capitalize()} muốn sửa gì?",
                               reply_markup=InlineKeyboardMarkup(kb))
 
 
@@ -966,25 +966,25 @@ def _edit_current_text(l, field):
 
 
 _EDIT_QUESTION = {
-    "min_lease_months": "Anh muốn đổi thời hạn thuê tối thiểu thành bao nhiêu tháng?",
-    "price_vnd": "Anh muốn đổi thành bao nhiêu?",
-    "primary_phone": "Anh muốn đổi thành số nào?",
-    "description": "Anh gửi mô tả mới cho em nhé?",
-    "bedrooms": "Anh muốn đổi thành mấy PN? (ghi 0 nếu là studio)",
-    "area_m2": "Anh muốn đổi thành bao nhiêu m²?",
-    "location": "Anh muốn đổi địa chỉ thành gì? (VD: The Monarchy, Sơn Trà)",
-    "furnishing": "Anh muốn đổi nội thất? (Full / Cơ bản / Trống)",
-    "pet_friendly": "Anh muốn đổi chính sách pet?",
-    "property_type": "Anh muốn đổi loại nhà thành gì?",
-    "bathrooms": "Anh muốn đổi thành mấy phòng tắm?",
-    "deposit_months": "Anh muốn đổi số tháng cọc thành bao nhiêu?",
-    "available_from": "Anh muốn đổi ngày trống thành ngày nào?",
-    "pet_policy": "Anh chọn chính sách nuôi thú cưng giúp em nhé?",
-    "lease_type": "Anh chọn loại hợp đồng giúp em nhé?",
-    "electricity_unit": "Anh chọn cách tính tiền điện giúp em nhé?",
-    "water_unit": "Anh chọn cách tính tiền nước giúp em nhé?",
-    "foreigner_ok": "Anh chọn chính sách khách nước ngoài giúp em nhé?",
-    "ev_policy": "Anh chọn chính sách xe điện giúp em nhé?",
+    "min_lease_months": "{pn} muốn đổi thời hạn thuê tối thiểu thành bao nhiêu tháng?",
+    "price_vnd": "{pn} muốn đổi thành bao nhiêu?",
+    "primary_phone": "{pn} muốn đổi thành số nào?",
+    "description": "{pn} gửi mô tả mới cho em nhé?",
+    "bedrooms": "{pn} muốn đổi thành mấy PN? (ghi 0 nếu là studio)",
+    "area_m2": "{pn} muốn đổi thành bao nhiêu m²?",
+    "location": "{pn} muốn đổi địa chỉ thành gì? (VD: The Monarchy, Sơn Trà)",
+    "furnishing": "{pn} muốn đổi nội thất? (Full / Cơ bản / Trống)",
+    "pet_friendly": "{pn} muốn đổi chính sách pet?",
+    "property_type": "{pn} muốn đổi loại nhà thành gì?",
+    "bathrooms": "{pn} muốn đổi thành mấy phòng tắm?",
+    "deposit_months": "{pn} muốn đổi số tháng cọc thành bao nhiêu?",
+    "available_from": "{pn} muốn đổi ngày trống thành ngày nào?",
+    "pet_policy": "{pn} chọn chính sách nuôi thú cưng giúp em nhé?",
+    "lease_type": "{pn} chọn loại hợp đồng giúp em nhé?",
+    "electricity_unit": "{pn} chọn cách tính tiền điện giúp em nhé?",
+    "water_unit": "{pn} chọn cách tính tiền nước giúp em nhé?",
+    "foreigner_ok": "{pn} chọn chính sách khách nước ngoài giúp em nhé?",
+    "ev_policy": "{pn} chọn chính sách xe điện giúp em nhé?",
 }
 
 
@@ -1030,33 +1030,37 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
     kb.append([InlineKeyboardButton(
         "❌ Giữ nguyên",
         callback_data=f"editcancel:{listing_id}:{page}:{filt}")])
-    text = _edit_current_text(l, field) + "\n" + _EDIT_QUESTION[field]
+    text = (_edit_current_text(l, field) + "\n" +
+            _EDIT_QUESTION[field].format(
+                pn=get_pronoun(q.from_user.id).capitalize()))
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(kb))
 
 
-_EDIT_QUESTION["available_from"] = "Anh muốn đổi ngày trống thành ngày nào? VD: 15/11"
+_EDIT_QUESTION["available_from"] = "{pn} muốn đổi ngày trống thành ngày nào? VD: 15/11"
 
 
-def _validate_edit(field, text):
+def _validate_edit(field, text, broker_id=None):
     """Returns (value, error_msg). error_msg None when valid."""
     import re as _re
     t = (text or "").strip()
+    pn = get_pronoun(broker_id)
+    Pn = pn.capitalize()
     if field == "price_vnd":
         v = money.parse_price_answer(t)
         if not v or v <= 0:
-            return None, "Giá này em chưa hiểu, anh ghi lại giúp em VD: 13tr ạ?"
+            return None, f"Giá này em chưa hiểu, {pn} ghi lại giúp em VD: 13tr ạ?"
         return v, None
     if field == "primary_phone":
         v, _ = listing_parser.parse_phone(t)
         if not v:
-            return None, "Số này em chưa nhận ra, anh ghi lại 10 số giúp em nhé?"
+            return None, f"Số này em chưa nhận ra, {pn} ghi lại 10 số giúp em nhé?"
         return v, None
     if field == "bedrooms":
         v, _ = listing_parser.parse_bedrooms(t)
         if v is None and _re.fullmatch(r"\d{1,2}", t):
             v = float(t)
         if v is None or not (0 <= v <= 10):
-            return None, "Anh ghi số phòng ngủ giúp em VD: 2 (ghi 0 nếu là studio) ạ?"
+            return None, f"{Pn} ghi số phòng ngủ giúp em VD: 2 (ghi 0 nếu là studio) ạ?"
         return v, None
     if field == "area_m2":
         v, _ = listing_parser.parse_area(t)
@@ -1066,7 +1070,7 @@ def _validate_edit(field, text):
             except ValueError:
                 v = None
         if v is None or v <= 0:
-            return None, "Diện tích này em chưa hiểu, anh ghi lại VD: 52m2 ạ?"
+            return None, f"Diện tích này em chưa hiểu, {pn} ghi lại VD: 52m2 ạ?"
         return v, None
     if field == "location":
         loc = {}
@@ -1080,22 +1084,22 @@ def _validate_edit(field, text):
         if b:
             loc["building_name"] = b
         if not loc:
-            return None, ("Em chưa nhận ra địa chỉ này, anh ghi rõ hơn giúp em "
+            return None, (f"Em chưa nhận ra địa chỉ này, {pn} ghi rõ hơn giúp em "
                           "VD: The Monarchy, Sơn Trà ạ?")
         return loc, None
     if field == "furnishing":
         v, _ = listing_parser.parse_furnishing(t)
         if not v:
-            return None, "Anh chọn giúp em: Full / Cơ bản / Trống ạ?"
+            return None, f"{Pn} chọn giúp em: Full / Cơ bản / Trống ạ?"
         return v, None
     if field == "pet_friendly":
         v, _ = listing_parser.parse_pet(t)
         if v is None:
-            return None, "Anh ghi “cho pet” hoặc “không pet” giúp em ạ?"
+            return None, f"{Pn} ghi “cho pet” hoặc “không pet” giúp em ạ?"
         return v, None
     if field == "description":
         if not t:
-            return None, "Anh gửi mô tả mới cho em nhé?"
+            return None, f"{Pn} gửi mô tả mới cho em nhé?"
         return t, None
     if field in ("min_lease_months", "deposit_months"):
         terms = listing_parser.parse_deposit_lease(t)
@@ -1106,7 +1110,7 @@ def _validate_edit(field, text):
             except ValueError:
                 value = None
         if value is None or (field == "deposit_months" and not 0 <= value <= 12) or (field == "min_lease_months" and not 1 <= value <= 60):
-            return None, "Anh nhập số tháng hợp lệ giúp em nhé?"
+            return None, f"{Pn} nhập số tháng hợp lệ giúp em nhé?"
         return value, None
     if field == "bathrooms":
         try:
@@ -1114,11 +1118,11 @@ def _validate_edit(field, text):
         except ValueError:
             value = None
         if value is None or value < 0:
-            return None, "Anh nhập một số hợp lệ giúp em nhé?"
+            return None, f"{Pn} nhập một số hợp lệ giúp em nhé?"
         return value, None
     if field == "property_type":
         if not t:
-            return None, "Anh chọn loại nhà giúp em nhé?"
+            return None, f"{Pn} chọn loại nhà giúp em nhé?"
         return t, None
     if field == "pet_policy":
         from listing_codes import codes
@@ -1130,7 +1134,7 @@ def _validate_edit(field, text):
                    "hoi chu nha": "ask"}
         value = aliases.get(folded, t)
         if value not in codes("pet_policy"):
-            return None, "Anh chọn chính sách thú cưng giúp em nhé?"
+            return None, f"{Pn} chọn chính sách thú cưng giúp em nhé?"
         return value, None
     if field == "available_from":
         from db.listing_rules import normalize_available_from
@@ -1139,10 +1143,10 @@ def _validate_edit(field, text):
             from db.listings import _check_parsed_value
             return _check_parsed_value(field, value), None
         except db.FieldError:
-            return None, "Ngày chưa đúng, anh nhập dạng 01/11 hoặc 2026-11-01 nhé?"
+            return None, f"Ngày chưa đúng, {pn.lower()} nhập dạng 01/11 hoặc 2026-11-01 nhé?"
     if field in ("electricity_unit", "water_unit"):
         if not t:
-            return None, "Anh nhập đơn vị tính giúp em nhé?"
+            return None, f"{Pn} nhập đơn vị tính giúp em nhé?"
         return t, None
     if field in ("electricity_price", "water_price", "management_fee"):
         try:
@@ -1150,11 +1154,11 @@ def _validate_edit(field, text):
         except ValueError:
             value = None
         if value is None or value < 0:
-            return None, "Anh nhập mức phí hợp lệ giúp em nhé?"
+            return None, f"{Pn} nhập mức phí hợp lệ giúp em nhé?"
         return value, None
     if field == "available_from_legacy":
         if not t:
-            return None, "Anh gửi ngày trống giúp em nhé?"
+            return None, f"{Pn} gửi ngày trống giúp em nhé?"
         return t, None
     return None, "Em chưa hỗ trợ sửa mục này ạ."
 
@@ -1244,7 +1248,7 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
 async def _handle_edit_answer(update, ctx, editing, text):
     listing_id = editing["listing_id"]
     field = editing["field"]
-    value, err = _validate_edit(field, text)
+    value, err = _validate_edit(field, text, update.effective_user.id)
     if err:
         await update.message.reply_text(err)
         return  # stay in editing state
@@ -1276,7 +1280,7 @@ def _intake_button_refusal(listing, active_listing_id):
     """Return the persistent refusal for an intake button that is no longer live."""
     status = (listing or {}).get("status")
     if status == "draft" and active_listing_id != (listing or {}).get("id"):
-        return "Phiên nhập tin này đã hết, anh/chị nhập lại giúp em nhé."
+        return f"Phiên nhập tin này đã hết, {get_pronoun((listing or {}).get('broker_id'))} nhập lại giúp em nhé."
     if status in {"submitted", "active", "uncertain", "deposited", "rented"}:
         pronoun = get_pronoun((listing or {}).get("broker_id"))
         return f"Tin này đã lưu rồi ạ; {pronoun} sửa từ thẻ tin nhé."
@@ -1369,7 +1373,7 @@ async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
              if usable_listing(u.id, l["id"])][:5]
     if not items:
         await update.message.reply_text(
-            "Anh chưa có tin nào để sửa. Bấm 📝 Gửi tin mới nhé!",
+            f"{get_pronoun(u.id).capitalize()} chưa có tin nào để sửa. Bấm 📝 Gửi tin mới nhé!",
             reply_markup=menu_button_keyboard())
         return
     kb = []
@@ -1378,7 +1382,7 @@ async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             f"{i}. {listing_line(l)}",
             callback_data=f"editpick:{l['id']}")])
     await update.message.reply_text(
-        "Anh muốn sửa tin nào?",
+        f"{get_pronoun(u.id).capitalize()} muốn sửa tin nào?",
         reply_markup=InlineKeyboardMarkup(kb))
 
 
@@ -1395,4 +1399,3 @@ async def edit_pick_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 # user_ids currently in "write post" mode: after intake completes,
 # go to language selection instead of the normal "done" message.
-

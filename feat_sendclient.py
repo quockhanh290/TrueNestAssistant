@@ -294,7 +294,7 @@ async def s2c_toggle(update, ctx):
     act, listing_id = _parse_s2c_cb(q.data)
     s2c = ctx.user_data.get("send2client")
     if not s2c:
-        await q.edit_message_text("Phiên chọn tin hết hạn, anh làm lại nhé.",
+        await q.edit_message_text(f"Phiên chọn tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c.get("client_id"),
@@ -335,7 +335,7 @@ async def s2c_done(update, ctx):
     uid = q.from_user.id
     s2c = ctx.user_data.get("send2client")
     if not s2c or not s2c.get("selected"):
-        await q.answer("Anh tích ít nhất 1 căn nhé!", show_alert=True)
+        await q.answer(f"{get_pronoun(uid).capitalize()} tích ít nhất 1 căn nhé!", show_alert=True)
         return
     c = await require_owned_client(q, ctx, uid, s2c["client_id"],
                                    "send2client")
@@ -372,7 +372,7 @@ async def s2c_lang(update, ctx):
     lang = _send_normalize_lang(lang)
     s2c = ctx.user_data.get("send2client")
     if not s2c or not s2c.get("selected"):
-        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.",
+        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c["client_id"],
@@ -422,10 +422,11 @@ async def s2c_copy(update, ctx):
     """Send the message as plain text so the broker can copy/forward."""
     q = update.callback_query
     await q.answer()
+    uid = q.from_user.id
     s2c = ctx.user_data.get("send2client")
     msg = (s2c or {}).get("message")
     if not msg:
-        await q.edit_message_text("Tin nhắn hết hạn, anh làm lại nhé.",
+        await q.edit_message_text(f"Tin nhắn hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     uid = q.from_user.id
@@ -456,8 +457,9 @@ async def s2c_copy(update, ctx):
 async def s2c_tplmenu(update, ctx):
     q = update.callback_query
     await q.answer()
+    uid = q.from_user.id
     if not (ctx.user_data.get("send2client") or {}).get("selected"):
-        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.", reply_markup=menu_button_keyboard())
         return
     await q.edit_message_text("Chọn mẫu tin nhắn:", reply_markup=InlineKeyboardMarkup([
         [InlineKeyboardButton("Mẫu chào", callback_data="send2client:tpl:greet")],
@@ -471,10 +473,11 @@ async def s2c_backtpl(update, ctx):
     """Return from the template menu to the composed message."""
     q = update.callback_query
     await q.answer()
+    uid = q.from_user.id
     s2c = ctx.user_data.get("send2client") or {}
     msg = s2c.get("message")
     if not msg:
-        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.", reply_markup=menu_button_keyboard())
         return
     await q.edit_message_text(client_html(msg), parse_mode="HTML", reply_markup=InlineKeyboardMarkup([
         [InlineKeyboardButton("📝 Đổi mẫu", callback_data="send2client:tplmenu")],
@@ -491,7 +494,7 @@ async def s2c_tpl(update, ctx):
     s2c = ctx.user_data.get("send2client") or {}
     uid = q.from_user.id
     if not s2c.get("selected"):
-        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.", reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c.get("client_id"), "send2client")
     if not c or key not in send_message.TEMPLATE_KEYS:
@@ -528,7 +531,7 @@ async def s2c_sent(update, ctx):
     uid = q.from_user.id
     s2c = ctx.user_data.pop("send2client", None)
     if not s2c or not s2c.get("selected"):
-        await q.edit_message_text("Phiên gửi tin hết hạn, anh làm lại nhé.",
+        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     c = await require_owned_client(q, ctx, uid, s2c["client_id"])
@@ -642,12 +645,12 @@ async def s2c_chose(update, ctx):
         if client_id else None
     if not c:
         if not client_id:
-            await q.edit_message_text("Thông tin hết hạn, anh làm lại nhé.",
+            await q.edit_message_text(f"Thông tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                       reply_markup=menu_button_keyboard())
         return
     l = db.get_listing(listing_id)
     if not l:
-        await q.edit_message_text("Thông tin hết hạn, anh làm lại nhé.",
+        await q.edit_message_text(f"Thông tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     status_result = send_rules.raise_client_status(uid, client_id,
@@ -691,24 +694,24 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
     if not c:
         if not client_id:
             ctx.user_data.pop("send2client", None)
-            await update.message.reply_text("Phiên hết hạn, anh làm lại nhé.",
+            await update.message.reply_text(f"Phiên hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                             reply_markup=menu_button_keyboard())
         return True
     l = db.get_listing(listing_id) if listing_id else None
     if not l:
         ctx.user_data.pop("send2client", None)
-        await update.message.reply_text("Phiên hết hạn, anh làm lại nhé.",
+        await update.message.reply_text(f"Phiên hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                         reply_markup=menu_button_keyboard())
         return True
     ts = parse_vn_datetime(t)
     if not ts:
         await update.message.reply_text(
-            "Em chưa hiểu ngày giờ này 😅 Anh gõ lại giúp em nhé\n"
+            f"Em chưa hiểu ngày giờ này 😅 {get_pronoun(uid).capitalize()} gõ lại giúp em nhé\n"
             "(vd: \"mai 9h sáng\" / \"thứ 7 2h chiều\" / \"15/11 14:00\")")
         return True
     if ts < time.time():
         await update.message.reply_text(
-            "Giờ này đã qua rồi ạ 😅 Anh chọn giờ khác nhé!")
+            f"Giờ này đã qua rồi ạ 😅 {get_pronoun(uid).capitalize()} chọn giờ khác nhé!")
         return True
     ctx.user_data.pop("send2client", None)
     import write_core

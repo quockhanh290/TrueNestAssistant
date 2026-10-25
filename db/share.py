@@ -17,7 +17,8 @@ SHARE_TOKEN_BYTES = 9       # secrets.token_urlsafe(9) -> 12 chars
 
 SHARE_TTL_DAYS = 30
 
-PENDING_VIEWING_NO_TIME_NOTE = "Khách chưa chọn giờ, anh gọi khách để chốt giờ."
+from .brokers import pending_viewing_no_time_note
+PENDING_VIEWING_NO_TIME_NOTE = pending_viewing_no_time_note()
 PENDING_VIEWING_BOOKING_NOTE = "Đặt từ trang chia sẻ"
 
 
@@ -222,7 +223,7 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
     notes = "\n".join(x for x in (
         PENDING_VIEWING_BOOKING_NOTE,
         (client_note or "").strip(),
-        PENDING_VIEWING_NO_TIME_NOTE,
+        pending_viewing_no_time_note(broker_id),
     ) if x)
     result = write_core.schedule_viewing(
         broker_id, client_id=client_id, listing_ids=[listing_id] if listing_id else [],

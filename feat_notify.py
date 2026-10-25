@@ -19,7 +19,7 @@ log = logging.getLogger("linh")
 
 def _prefs_text(uid):
     prefs = db.get_notify_prefs(uid)
-    lines = ["🔔 <b>Thông báo của anh:</b>", ""]
+    lines = [f"🔔 <b>Thông báo của {get_pronoun(uid)}:</b>", ""]
     for pref, label in db.NOTIFY_PREF_LABELS.items():
         state = "✅ Bật" if prefs.get(pref) else "❌ Tắt"
         lines.append(f"• {label}: {state}")
@@ -105,7 +105,7 @@ async def notify_quality_drop(ctx, broker_id, listing_id, old_score, new_score,
         await ctx.bot.send_message(
             chat_id=broker_id,
             text=(
-                f"📉 Tin <b>{title}</b> của anh đang có điểm {new_score}đ"
+                f"📉 Tin <b>{title}</b> của {get_pronoun(broker_id)} đang có điểm {new_score}đ"
                 f" (trước {old_score}đ)\n\n"
                 f"💡 Bổ sung để tăng điểm:\n{tips}\n\n"
                 f"Tin điểm cao dễ được khách chọn hơn!"),
@@ -134,7 +134,7 @@ async def notify_trial_expiring(ctx, broker_id, feature, remaining):
         await ctx.bot.send_message(
             chat_id=broker_id,
             text=(
-                f"🎁 Anh còn <b>1/3</b> lượt dùng thử"
+                f"🎁 {get_pronoun(broker_id).capitalize()} còn <b>1/3</b> lượt dùng thử"
                 f" <b>{feature_names.get(feature, feature)}</b>\n\n"
                 f"Nâng cấp gói {tier.upper()} để dùng không giới hạn nhé!"),
             parse_mode="HTML",
@@ -160,7 +160,7 @@ async def notify_velocity_warning(ctx, broker_id, count, window_min):
         await ctx.bot.send_message(
             chat_id=broker_id,
             text=(
-                f"⚠️ Anh vừa cập nhật <b>{count} tin</b>"
+                f"⚠️ {get_pronoun(broker_id).capitalize()} vừa cập nhật <b>{count} tin</b>"
                 f" trong {window_min} phút\n\n"
                 "Tốc độ này khó có thể kiểm tra kỹ từng tin.\n"
                 "Hệ thống sẽ ưu tiên kiểm tra ngẫu nhiên các tin này.\n\n"
@@ -248,7 +248,7 @@ async def notify_stale_listings(ctx, broker_id, stale):
         await ctx.bot.send_message(
             chat_id=broker_id,
             text=(
-                f"📅 <b>{n} tin của anh đã cũ (&gt;14 ngày)</b>\n\n"
+                f"📅 <b>{n} tin của {get_pronoun(broker_id)} đã cũ (&gt;14 ngày)</b>\n\n"
                 f"{lines}\n\n"
                 f"Tin cũ khó được khách chọn. Cập nhật trạng thái nhé!"),
             parse_mode="HTML",
@@ -310,7 +310,7 @@ async def notify_false_refresh(ctx, broker_id, listing_title, old_score,
     from utils import broker_profile_score  # noqa: E402
     _ = broker_profile_score  # referenced for clarity; scores passed in
     if false_count >= db.FALSE_REFRESH_BAN_COUNT:
-        tail = ("🚫 Anh đã bị hạn chế quyền đề xuất trong 7 ngày.")
+        tail = (f"🚫 {get_pronoun(broker_id).capitalize()} đã bị hạn chế quyền đề xuất trong 7 ngày.")
     else:
         left = db.FALSE_REFRESH_BAN_COUNT - false_count
         tail = (f"Báo sai {left} lần nữa sẽ bị hạn chế quyền propose.")
@@ -319,7 +319,7 @@ async def notify_false_refresh(ctx, broker_id, listing_title, old_score,
             chat_id=broker_id,
             text=(
                 f"⚠️ <b>Cảnh báo uy tín</b>\n\n"
-                f"Tin \"{html.escape(str(listing_title))}\" anh báo \"còn trống\"\n"
+                f"Tin \"{html.escape(str(listing_title))}\" {get_pronoun(broker_id)} báo \"còn trống\"\n"
                 f"nhưng thực tế đã cho thuê.\n\n"
                 f"Điểm uy tín: {old_score} → {new_score} (-10đ)\n"
                 f"{tail}"),
@@ -370,12 +370,7 @@ async def penalize_false_amenity(ctx, listing_id):
     after = broker_profile_score(broker_id).get("score")
     p = lst.get("parsed") or {}
     title = html.escape(str(p.get("building_name") or p.get("district") or "Tin"))
-    pn = "anh/chị"
-    try:
-        from utils import get_pronoun
-        pn = get_pronoun(broker_id)
-    except Exception:
-        pass
+    pn = get_pronoun(broker_id)
     msg = (
         f"⚠️ <b>Cảnh báo uy tín</b>\n\n"
         f"Tin \"{title}\" của {pn} bị khách báo "

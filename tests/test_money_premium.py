@@ -177,7 +177,7 @@ class TestCommissionStepReadsAmounts(PendingMixin, LinhFlowTest):
         # the shared commission_money check and asks whether it means
         # millions; the other ambiguous replies still ask again.
         for text, want in (("7.500.000k", "chưa hiểu số tiền"),
-                           ("15", "Ý anh là 15 triệu?"),
+                           ("15", "Ý bạn là 15 triệu?"),
                            ("15 triệu 1500 nghìn", "chưa hiểu số tiền")):
             with self.subTest(text=text):
                 uid = self.broker()

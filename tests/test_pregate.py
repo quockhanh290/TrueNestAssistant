@@ -194,12 +194,12 @@ def test_c8_uses_utf8_child_and_crash_guard(tmp_path, monkeypatch, capsys):
     assert "cảnh báo" in output
 
 
-def test_main_clean_repo_returns_zero_and_prints_eight_lines(tmp_path, capsys, monkeypatch):
+def test_main_clean_repo_returns_zero_and_prints_nine_lines(tmp_path, capsys, monkeypatch):
     base = repo_with_base(tmp_path)
     monkeypatch.chdir(tmp_path)
     assert pregate.main(["--base", base]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert len(lines) == 8
+    assert len(lines) == 9
     assert all(line.startswith(("PASS", "SKIP")) for line in lines)
 
 
@@ -461,4 +461,4 @@ def test_c8_utf8_pipe_is_verified_in_subprocess(tmp_path):
                             text=False, check=False)
     output = result.stdout.decode("utf-8")
     lines = output.splitlines()
-    assert result.returncode == 0 and len(lines) == 8 and "cảnh báo — hợp lệ" in lines[-1]
+    assert result.returncode == 0 and len(lines) == 9 and "cảnh báo — hợp lệ" in lines[-2]

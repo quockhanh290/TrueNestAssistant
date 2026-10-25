@@ -219,7 +219,7 @@ def test_web_hold_has_bot_slot_parity_and_is_idempotent(xdb):
     assert (status, again["kind"], again["submitted"]) == (200, "already", False)
     assert snapshot(["match_responses"]) == after_hold
     # The real bot handler observes precisely the same stored slot.
-    assert any("Anh đang chọn tin" in text for text in _reply(xdb, B1))
+    assert any("Bạn đang chọn tin" in text for text in _reply(xdb, B1))
 
 
 def test_inventory_gate_refuses_bot_and_web_without_creating_a_slot(xdb):
@@ -430,9 +430,9 @@ def test_expired_slot_is_released_by_one_tick_and_told_once(xdb):
     assert _held(rid) == [B2, B3]
     holder = [m["text"] for m in sent if m["chat_id"] == B1]
     waiter = [m["text"] for m in sent if m["chat_id"] == B4]
-    assert holder == [feat_match.SLOT_EXPIRED_HOLDER_TEXT.format(
+    assert holder == [feat_match._slot_expired_holder_text(B1,
         summary="2PN Sơn Trà <15tr")]
-    assert waiter == [feat_match.SLOT_REOPENED_WAITER_TEXT.format(
+    assert waiter == [feat_match._slot_reopened_waiter_text(B4,
         summary="2PN Sơn Trà <15tr")]
     assert [m for m in sent if m["chat_id"] == B2] == []
     assert _tick(xdb) == []
@@ -468,8 +468,8 @@ def test_free_receiver_with_trial_left_gets_the_lead_with_the_count(xdb):
     ctx = _ctx(xdb)
     asyncio.run(feat_match.notify_matching_brokers(ctx, rid))
     got = {m["chat_id"]: m["text"] for m in xdb.outbox if m["kind"] == "send"}
-    assert got[B1].startswith("🎯 Có lead mới phù hợp với tin của anh!")
-    assert got[B1].endswith("\n\n🎁 Anh còn 2 lượt dùng thử Match liên broker.")
+    assert got[B1].startswith("🎯 Có lead mới phù hợp với tin của bạn!")
+    assert got[B1].endswith("\n\n🎁 Bạn còn 2 lượt dùng thử Match liên broker.")
     assert B2 not in got                                     # no use left
     assert "lượt dùng thử" not in got[B3]                    # Pro as before
     assert matching.receiver_may_get_lead(B1) == (True, 2)

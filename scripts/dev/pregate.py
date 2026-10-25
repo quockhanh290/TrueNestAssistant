@@ -16,7 +16,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-CHECKS = ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8")
+CHECKS = ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9")
 EXCLUDED = ("_*.md", "_norm/", "TASK.md", "SCRATCHPAD.md")
 _PREGATE_TEST_DIRS = set()
 _PREGATE_CLEAN_DIRS = set()
@@ -831,6 +831,34 @@ def check_c6(root, names):
     return [x for f in sorted(x for x in names if _is_test(x) and (root / x).is_file()) for x in _fake_asserts(root / f)]
 
 
+def check_c9(root, base, names):
+    """Report only scanner rows newly introduced relative to base."""
+    import importlib.util
+    path = Path(__file__).with_name("pron_check.py")
+    if not path.is_file():
+        return []
+    spec = importlib.util.spec_from_file_location("pregate_pron_check", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    found = []
+    for rel in names:
+        # C9 is a product-source check; scanners and acceptance helpers are
+        # fixtures, not broker-facing source.
+        if rel.startswith(("scripts/dev/", "tests/")):
+            continue
+        p = root / rel
+        if not p.is_file() or not (rel.endswith(".py") or rel.endswith(".js")):
+            continue
+        now = mod.scan_source(rel.replace("\\", "/"), p.read_text(encoding="utf-8-sig"))
+        old_result = _run(["git", "show", f"{base}:{rel}"], root) if base else Proc(1, "")
+        old_text = old_result.stdout if old_result.returncode == 0 else ""
+        old = {(r[2], r[3]) for r in mod.scan_source(rel.replace("\\", "/"), old_text)}
+        for row in now:
+            if (row[2], row[3]) not in old:
+                found.append(f"{rel}:{row[1]} {row[2]} {row[3]}")
+    return found
+
+
 def _load_claims(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     return data.get("files", data) if isinstance(data, dict) else data
@@ -933,6 +961,13 @@ def _main_impl(argv=None):
         else:
             ok = c8.returncode == 0; failed |= not ok
             print(f"{'PASS' if ok else 'FAIL'} C8 separation exit={c8.returncode}: {c8.stdout.strip()} [{elapsed:.2f}s]" )
+    c9, elapsed, exc = _safe("C9", lambda: check_c9(root, args.base, names))
+    if exc:
+        failed = True
+        print(f"FAIL C9: crashed: {exc} [{elapsed:.2f}s]")
+    else:
+        failed |= bool(c9)
+        print((f"FAIL C9: {'; '.join(c9)}" if c9 else "PASS C9 pronoun scanner diff") + f" [{elapsed:.2f}s]")
     return 1 if failed else 0
 
 

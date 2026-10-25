@@ -13,6 +13,7 @@ from telegram.ext import ContextTypes
 import config
 import db
 from db import vntime
+from utils import get_pronoun
 
 log = logging.getLogger("linh")
 
@@ -33,20 +34,21 @@ def _moi_text(uid, broker=None):
     prog = db.get_referral_progress(uid)
     q, n = prog["qualified"], prog["needed"]
     link = referral_link(uid)
+    pn = get_pronoun(uid, broker)
     lines = [
         "🎁 <b>Mời bạn dùng TrueNest</b>",
         "",
         "Mỗi người bạn mời nhập <b>5 tin đạt chuẩn</b>",
         "(điểm AI ≥ 50, có ảnh, còn trống ≥ 7 ngày)",
-        f"→ đủ <b>{n} người</b>, anh được tặng",
+        f"→ đủ <b>{n} người</b>, {pn} được tặng",
         "<b>1 tháng Pro miễn phí!</b> 🎉",
         "",
         f"Tiến độ: {q}/{n} {_progress_bar(q, n)}",
     ]
     if q >= n:
-        lines.append("✅ Anh đã nhận thưởng rồi — mời thêm để tích tháng Pro!")
+        lines.append(f"✅ {get_pronoun(uid).capitalize()} đã nhận thưởng rồi — mời thêm để tích tháng Pro!")
     if link:
-        lines += ["", "Link của anh:", link]
+        lines += ["", f"Link của {get_pronoun(uid)}:", link]
     else:
         lines += ["",
                   "⚠️ Chưa cấu hình BOT_USERNAME — báo Khanh nhé."]
@@ -69,7 +71,7 @@ async def cmd_moi(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     broker = db.get_broker(uid)
     if not broker:
         await update.message.reply_text(
-            "Anh/chị chưa đăng ký. Bấm /start để bắt đầu nhé.")
+            f"{get_pronoun(uid).capitalize()} chưa đăng ký. Bấm /start để bắt đầu nhé.")
         return
     await update.message.reply_text(
         _moi_text(uid, broker), parse_mode="HTML",
@@ -89,7 +91,7 @@ async def handle_referral_callback(update: Update, ctx: ContextTypes.DEFAULT_TYP
         return
     try:
         await q.edit_message_text(
-            "📋 <b>Link mời của anh</b> (chạm giữ để copy):\n\n"
+            f"📋 <b>Link mời của {get_pronoun(uid)}</b> (chạm giữ để copy):\n\n"
             f"<code>{link}</code>\n\n"
             "Gửi cho bạn bè môi giới nhé! 🎁",
             parse_mode="HTML", disable_web_page_preview=True,
@@ -129,9 +131,9 @@ async def announce_inviter(ctx, inviter_id, invitee_name):
     try:
         await ctx.bot.send_message(
             inviter_id,
-            "🎉 <b>Có bạn mới tham gia!</b>\n\n"
-            f"{invitee_name} vừa đăng ký qua link mời của anh.\n"
-            "Khi bạn ấy nhập đủ 5 tin đạt chuẩn, anh được tính 1 lượt nhé!",
+            f"🎉 <b>Có bạn mới tham gia!</b>\n\n"
+            f"{invitee_name} vừa đăng ký qua link mời của {get_pronoun(inviter_id)}.\n"
+            f"Khi bạn ấy nhập đủ 5 tin đạt chuẩn, {get_pronoun(inviter_id)} được tính 1 lượt nhé!",
             parse_mode="HTML")
     except Exception as e:
         log.warning("announce_inviter failed: %s", e)
@@ -158,7 +160,7 @@ async def on_listing_submitted(ctx, broker_id):
         try:
             await ctx.bot.send_message(
                 ref["inviter_id"],
-                "⚠️ <b>Lượt mời không được tính</b>\n\n"
+                f"⚠️ <b>Lượt mời không được tính</b>\n\n"
                 "Hệ thống phát hiện dấu hiệu gian lận"
                 f" ({', '.join(fraud['reasons'])})."
                 " Lượt này không tính vào tiến độ mời bạn.",
@@ -188,9 +190,9 @@ async def on_listing_submitted(ctx, broker_id):
         try:
             await ctx.bot.send_message(
                 inviter_id,
-                "🎉 <b>Chúc mừng!</b>\n\n"
-                f"Anh đã mời đủ {db.REFERRAL_REQUIRED} người đạt chuẩn!\n"
-                f"Tặng anh <b>1 tháng Pro miễn phí</b> (đến {date_str}). 🎁",
+                f"🎉 <b>Chúc mừng!</b>\n\n"
+                f"{get_pronoun(inviter_id).capitalize()} đã mời đủ {db.REFERRAL_REQUIRED} người đạt chuẩn!\n"
+                f"Tặng {get_pronoun(inviter_id)} <b>1 tháng Pro miễn phí</b> (đến {date_str}). 🎁",
                 parse_mode="HTML")
         except Exception as e:
             log.warning("referral reward DM failed: %s", e)

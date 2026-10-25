@@ -79,7 +79,7 @@ async def _handle_refresh_discount(update, ctx, rd, text):
     val, _ = listing_parser.parse_price(text)
     if not val or val <= 0:
         await update.message.reply_text(
-            "Em chưa hiểu giá, anh nhập lại giúp em nhé? (vd: 11tr)")
+            f"Em chưa hiểu giá, {get_pronoun(uid)} nhập lại giúp em nhé? (vd: 11tr)")
         return
     try:
         result = listing_rules.edit_listing_field(uid, rd["listing_id"], "price_vnd", val, source="bot")

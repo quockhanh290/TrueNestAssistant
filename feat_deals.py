@@ -213,9 +213,9 @@ async def _handle_edit_deal(update, ctx, state, text):
     try:
         result = write_core.preview_deal_edit(uid, state["deal_id"], state["field"], text)
     except db.FieldError as exc:
-        prompts = {"commission_vnd": "Số hoa hồng chưa đúng, anh nhập lại giúp em nhé.",
-                   "closed_at": "Ngày chưa đúng hoặc ở tương lai, anh nhập lại dd/mm/yyyy nhé.",
-                   "notes": "Ghi chú tối đa 500 ký tự, anh nhập lại giúp em nhé."}
+        prompts = {"commission_vnd": f"Số hoa hồng chưa đúng, {get_pronoun(uid)} nhập lại giúp em nhé.",
+                   "closed_at": f"Ngày chưa đúng hoặc ở tương lai, {get_pronoun(uid)} nhập lại dd/mm/yyyy nhé.",
+                   "notes": f"Ghi chú tối đa 500 ký tự, {get_pronoun(uid)} nhập lại giúp em nhé."}
         await update.message.reply_text(prompts.get(exc.field, "Dữ liệu chưa đúng."))
         return True
     if not result["ok"]:
@@ -527,7 +527,7 @@ async def _handle_add_deal(update, ctx, ad, text):
                 "💰 Hoa hồng ạ.")
             return False
         await update.message.reply_text(
-            "Em chưa hiểu số tiền, anh nhập lại giúp em nhé? (vd: 15tr)")
+            f"Em chưa hiểu số tiền, {get_pronoun(uid)} nhập lại giúp em nhé? (vd: 15tr)")
         return True
     # db.money reads the WHOLE reply or nothing: "15tr5" is 15,5 triệu,
     # and an ambiguous reply ("7.500.000k") is asked again instead of being
@@ -542,7 +542,7 @@ async def _handle_add_deal(update, ctx, ad, text):
         val = 0
     if val is None:
         await update.message.reply_text(
-            "Em chưa hiểu số tiền, anh nhập lại giúp em nhé?"
+            f"Em chưa hiểu số tiền, {get_pronoun(uid)} nhập lại giúp em nhé?"
             " (vd: 15tr, 15tr5, 500k, 1,5 tỷ)")
         return True
     try:
@@ -551,14 +551,14 @@ async def _handle_add_deal(update, ctx, ad, text):
             listing_id=ad.get("listing_id"), commission_vnd=val)
     except db.FieldError as exc:
         if exc.reason == "must_be_positive":
-            message = "Hoa hồng phải lớn hơn 0, anh nhập lại giúp em nhé."
+            message = f"Hoa hồng phải lớn hơn 0, {get_pronoun(uid)} nhập lại giúp em nhé."
         elif exc.reason == "out_of_range":
-            message = "Hoa hồng chỉ trong khoảng 100 nghìn đến 5 tỷ, anh nhập lại giúp em nhé."
+            message = f"Hoa hồng chỉ trong khoảng 100 nghìn đến 5 tỷ, {get_pronoun(uid)} nhập lại giúp em nhé."
         elif exc.reason == "price_maybe_millions":
             suggested = f"{exc.suggested_value / 1_000_000:g}" if exc.suggested_value else ""
-            message = f"Ý anh là {suggested} triệu?"
+            message = f"Ý {get_pronoun(uid)} là {suggested} triệu?"
         else:
-            message = "Số hoa hồng chưa đúng, anh nhập lại giúp em nhé."
+            message = f"Số hoa hồng chưa đúng, {get_pronoun(uid)} nhập lại giúp em nhé."
         await update.message.reply_text(message)
         return True
     if result.get("kind") in ("client_match", "client_profile_required"):

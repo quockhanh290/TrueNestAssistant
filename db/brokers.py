@@ -12,23 +12,23 @@ import logging
 log = logging.getLogger("linh")
 
 
-# One broker-contact refusal catalogue for every entry point. Keys retain the
-# validation reason so web responses and Telegram replies cannot drift.
+# One broker-contact refusal catalogue for every entry point. Values are
+# factories so the address is selected at call time, not at import time.
 CONTACT_REFUSAL_TEXT = {
-    ("phone", "bad_phone"): "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
-    ("phone", "bad_type"): "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
-    ("zalo", "bad_phone"): "Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
-    ("zalo", "bad_type"): "Số Zalo này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱",
-    ("name", "required"): "Anh nhập tên giúp em nhé? 😊",
-    ("name", "out_of_range"): "Anh nhập tên giúp em nhé? 😊",
-    ("name", "bad_type"): "Anh nhập tên giúp em nhé? 😊",
-    ("facebook", "required"): "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
-    ("facebook", "out_of_range"): "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
-    ("facebook", "bad_type"): "Anh gửi link hoặc tên Facebook giúp em nhé? 📘",
-    ("pronoun", "invalid_choice"): "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé.",
-    ("pronoun", "bad_type"): "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé.",
+    ("phone", "bad_phone"): lambda pn: f"SĐT này chưa đúng định dạng, {pn} kiểm tra lại giúp em nhé? 📱",
+    ("phone", "bad_type"): lambda pn: f"SĐT này chưa đúng định dạng, {pn} kiểm tra lại giúp em nhé? 📱",
+    ("zalo", "bad_phone"): lambda pn: f"Số Zalo này chưa đúng định dạng, {pn} kiểm tra lại giúp em nhé? 📱",
+    ("zalo", "bad_type"): lambda pn: f"Số Zalo này chưa đúng định dạng, {pn} kiểm tra lại giúp em nhé? 📱",
+    ("name", "required"): lambda pn: f"{pn.capitalize()} nhập tên giúp em nhé? 😊",
+    ("name", "out_of_range"): lambda pn: f"{pn.capitalize()} nhập tên giúp em nhé? 😊",
+    ("name", "bad_type"): lambda pn: f"{pn.capitalize()} nhập tên giúp em nhé? 😊",
+    ("facebook", "required"): lambda pn: f"{pn.capitalize()} gửi link hoặc tên Facebook giúp em nhé? 📘",
+    ("facebook", "out_of_range"): lambda pn: f"{pn.capitalize()} gửi link hoặc tên Facebook giúp em nhé? 📘",
+    ("facebook", "bad_type"): lambda pn: f"{pn.capitalize()} gửi link hoặc tên Facebook giúp em nhé? 📘",
+    ("pronoun", "invalid_choice"): lambda pn: f"Thông tin chưa hợp lệ, {pn} kiểm tra lại nhé.",
+    ("pronoun", "bad_type"): lambda pn: f"Thông tin chưa hợp lệ, {pn} kiểm tra lại nhé.",
 }
-DEFAULT_CONTACT_REFUSAL_TEXT = "Thông tin chưa hợp lệ, anh/chị kiểm tra lại nhé."
+DEFAULT_CONTACT_REFUSAL_TEXT = lambda pn: f"Thông tin chưa hợp lệ, {pn} kiểm tra lại nhé."
 
 
 def broker_pronoun(broker_id=None, broker=None, *, path=None):
@@ -38,8 +38,15 @@ def broker_pronoun(broker_id=None, broker=None, *, path=None):
     return choice if choice in {"anh", "chị"} else "bạn"
 
 
+def broker_pronoun_choice(broker_id=None, broker=None, *, path=None):
+    """Return the stored choice, without applying the address fallback."""
+    row = broker if broker is not None else (get_broker(broker_id, path=path) if broker_id is not None else None)
+    choice = (row or {}).get("pronoun")
+    return choice if choice in {"anh", "chị"} else ""
+
+
 def with_pronoun(text, broker_id=None, *, broker=None):
-    """Swap the whole words anh/chị, Anh and anh for the broker's pronoun (never inside a word such as danh)."""
+    """Swap whole-word broker addresses for the broker's pronoun."""
     import re
     p = broker_pronoun(broker_id, broker=broker)
     text = re.sub(r"\banh/chị\b", p, text)
@@ -47,10 +54,15 @@ def with_pronoun(text, broker_id=None, *, broker=None):
     return re.sub(r"\banh\b", p, text)
 
 
+def pending_viewing_no_time_note(broker_id=None, *, broker=None):
+    return f"Kh\u00e1ch ch\u01b0a ch\u1ecdn gi\u1edd, {broker_pronoun(broker_id, broker=broker)} g\u1ecdi kh\u00e1ch \u0111\u1ec3 ch\u1ed1t gi\u1edd."
+
+
 def contact_refusal_text(field, reason, broker_id=None, *, broker=None):
     """Vietnamese contact-validation text shared by bot and profile API."""
+    pn = broker_pronoun(broker_id, broker=broker)
     text = CONTACT_REFUSAL_TEXT.get((field, reason), DEFAULT_CONTACT_REFUSAL_TEXT)
-    return with_pronoun(text, broker_id, broker=broker)
+    return text(pn) if callable(text) else text
 
 
 
@@ -446,7 +458,8 @@ def premium_request_refusal(broker_id, tier, path=None):
     if tier not in {"pro", "max"}:
         return {"kind": "bad_tier", "text_vi": "Gói nâng cấp không hợp lệ."}
     if TIER_ORDER.get(tier, 0) <= TIER_ORDER.get(get_tier(broker_id, path=path), 0):
-        return {"kind": "not_upgrade", "text_vi": "Gói này không cao hơn gói anh/chị đang dùng."}
+        pn = broker_pronoun(broker_id)
+        return {"kind": "not_upgrade", "text_vi": f"Gói này không cao hơn gói {pn} đang dùng."}
     if get_pending_premium_request(broker_id, path=path):
         return {"kind": "pending_exists", "text_vi": "Yêu cầu nâng cấp đang chờ duyệt."}
     return None

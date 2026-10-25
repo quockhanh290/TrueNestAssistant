@@ -8,6 +8,7 @@ from db import vntime
 from db.gate import feature_refusal, usable_listing
 from listing_codes import pet_friendly_from_policy
 from db.post_build import build_post_for_listing
+from db.brokers import broker_pronoun, with_pronoun as _address_text
 
 
 # A post is useful while a listing is being prepared, offered, or needs a
@@ -18,7 +19,7 @@ POST_LANGUAGES = ("vi", "en", "ko", "zh", "ru")
 
 POST_ERROR_TEXT = {
     "not_found": "Tin này không còn nữa.",
-    "empty": "Anh gửi nội dung bài đăng cho em nhé.",
+    "empty": "{pn} gửi nội dung bài đăng cho em nhé.",
     "bad_lang": "Ngôn ngữ bài đăng không hợp lệ.",
     "generation_failed": "Không sinh được bài đăng (thiếu thông tin).",
 }
@@ -27,13 +28,15 @@ REFRESH_VELOCITY_WARNING = (
 
 STATUS_REFUSAL_TEXT = {
     "bad_transition": "Không thể chuyển tin sang trạng thái này.",
-    "missing_info": "Tin còn thiếu thông tin bắt buộc, anh bổ sung giúp em nhé.",
+    "missing_info": "Tin còn thiếu thông tin bắt buộc, {pn} bổ sung giúp em nhé.",
 }
 
 
-def listing_status_refusal_text(kind):
+def listing_status_refusal_text(kind, broker_id=None):
     """Vietnamese refusal text for a listing status change, if applicable."""
-    return STATUS_REFUSAL_TEXT.get(kind)
+    text = STATUS_REFUSAL_TEXT.get(kind)
+    pn = broker_pronoun(broker_id)
+    return text.format(pn=pn) if text else text
 
 
 # These are publication requirements, not merely questions the Telegram
@@ -157,7 +160,7 @@ WAITING_LISTING_STATUSES = ("draft", "pending_info")
 # Kept here so every entry point can describe the same pending state.
 WAITING_FOR_PHOTOS_TEXT = (
     "Tin đã được lưu ở trạng thái chờ bổ sung ảnh. "
-    "Anh có thể thêm ảnh sau bằng nút ➕ Thêm ảnh trong chi tiết tin."
+    "{pn} có thể thêm ảnh sau bằng nút ➕ Thêm ảnh trong chi tiết tin."
 )
 
 
@@ -170,7 +173,7 @@ def listing_create_gate(broker_id, *, source):
     limit = config.RATE_LIMITS_PER_HOUR.get(tier, config.RATE_LIMITS_PER_HOUR["free"])
     if db.count_recent_listings(broker_id, hours=1) >= limit:
         return {"kind": "rate_limited", "limit": limit,
-                "text_vi": f"Anh đã gửi đủ {limit} tin trong giờ này rồi, nghỉ một chút rồi gửi tiếp nhé."}
+                "text_vi": f"{broker_pronoun(broker_id).capitalize()} đã gửi đủ {limit} tin trong giờ này rồi, nghỉ một chút rồi gửi tiếp nhé."}
     return None
 
 
@@ -193,9 +196,9 @@ def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=Non
             conn.commit()
     action = db.record_spam_violation(broker_id, "rate_limit")
     level = db.get_spam_status(broker_id).get("strikes", 0)
-    from .brokers import broker_pronoun, with_pronoun
     p = broker_pronoun(broker_id)
-    refusal["text_vi"] = with_pronoun(refusal["text_vi"], broker_id)
+    addressed = _address_text(refusal["text_vi"], broker_id)
+    refusal["text_vi"] = addressed if addressed != refusal["text_vi"] else f"{p} {addressed}"
     if subject:
         if level >= 4:
             line = f"Tài khoản đã bị khóa vĩnh viễn. {subject} chưa được lưu."
@@ -218,7 +221,7 @@ def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=Non
     return refusal
 
 
-def _listing_error_text_base(field, reason, suggested=None):
+def _listing_error_text_base(field, reason, suggested=None, broker_id=None):
     """One Vietnamese validation message for both listing entry points."""
     labels = {
         "price_vnd": "Giá thuê", "primary_phone": "Số điện thoại",
@@ -236,27 +239,27 @@ def _listing_error_text_base(field, reason, suggested=None):
                    "min_lease_months": "Thời hạn thuê tối thiểu"})
     label = labels.get(field, field)
     if reason == "required":
-        return f"{label} là thông tin bắt buộc. Anh bổ sung giúp em nhé."
+        return f"{label} là thông tin bắt buộc. {broker_pronoun(broker_id).capitalize()} bổ sung giúp em nhé."
     if reason == "price_maybe_millions":
         if isinstance(suggested, (int, float)):
             suggested = suggested / 1_000_000
             if suggested.is_integer():
                 suggested = int(suggested)
         amount = suggested if suggested is not None else "số đó"
-        return (f"{label} chưa rõ: ý anh là {amount} triệu/tháng phải không? "
-                "Anh nhập lại giúp em, VD: 8tr nhé.")
+        pn = broker_pronoun(broker_id)
+        return (f"{label} chưa rõ: ý {pn} là {amount} triệu/tháng phải không? "
+                f"{pn.capitalize()} nhập lại giúp em, VD: 8tr nhé.")
     if field in LIST_TEXT_FIELDS and reason == "bad_type":
-        return f"{label} phải là danh sách các mục bằng chữ. Anh nhập lại giúp em nhé."
+        return f"{label} phải là danh sách các mục bằng chữ. {broker_pronoun(broker_id).capitalize()} nhập lại giúp em nhé."
     if field in LIST_TEXT_FIELDS and reason == "bad_text":
-        return f"Mỗi {label.lower()} dài tối đa 40 ký tự. Anh nhập lại giúp em nhé."
+        return f"Mỗi {label.lower()} dài tối đa 40 ký tự. {broker_pronoun(broker_id).capitalize()} nhập lại giúp em nhé."
     if field in LIST_TEXT_FIELDS and reason == "out_of_range":
-        return f"{label} có tối đa 20 mục. Anh nhập lại giúp em nhé."
-    return f"{label} chưa hợp lệ. Anh kiểm tra và nhập lại giúp em nhé."
+        return f"{label} có tối đa 20 mục. {broker_pronoun(broker_id).capitalize()} nhập lại giúp em nhé."
+    return f"{label} chưa hợp lệ. {broker_pronoun(broker_id).capitalize()} kiểm tra và nhập lại giúp em nhé."
 
 
 def listing_error_text(field, reason, suggested=None, broker_id=None, *, broker=None):
-    from .brokers import with_pronoun
-    return with_pronoun(_listing_error_text_base(field, reason, suggested), broker_id, broker=broker)
+    return _listing_error_text_base(field, reason, suggested, broker_id)
 
 
 def listing_quality(listing):
@@ -414,7 +417,7 @@ def save_post_edit(broker_id, listing_id, lang, text):
         return {"ok": False, "kind": "bad_lang", "error_vi": POST_ERROR_TEXT["bad_lang"],
                 "retranslate": []}
     if not isinstance(text, str) or not text.strip():
-        return {"ok": False, "kind": "empty", "error_vi": POST_ERROR_TEXT["empty"],
+        return {"ok": False, "kind": "empty", "error_vi": POST_ERROR_TEXT["empty"].format(pn=broker_pronoun(broker_id).capitalize()),
                 "retranslate": []}
     if lang in ("ko", "zh", "ru"):
         refusal = feature_refusal(broker_id, "fb_multilang")

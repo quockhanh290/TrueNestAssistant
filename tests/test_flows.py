@@ -369,7 +369,7 @@ class TestFreeformIntake(LinhFlowTest):
         self.assertIn(uid, _buffers)  # spec 4.2(b): text+photo remains interactive
         self.assertEqual(  # feat_intake.py:327 is the current buf:more template
             self.last_text("edit"),
-            "Ok anh cứ gửi tiếp nhé, em chờ thêm 30s 📥")
+            "Ok bạn cứ gửi tiếp nhé, em chờ thêm 30s 📥")
 
 
 class TestForwardHandling(LinhFlowTest):
@@ -472,7 +472,7 @@ class TestForwardHandling(LinhFlowTest):
         lid = self.listing(uid)["id"]
         await self.photo(uid, "stray1")  # no forward, no buffer
         self.assertIn("stray_photo", self.ctx(uid).user_data)
-        self.assertIn("phải không anh", self.last_text("reply"))
+        self.assertIn("phải không bạn", self.last_text("reply"))
         await self.cb(uid, "stray:yes")
         l = db.get_listing(lid)
         self.assertIn("stray1", l["photo_file_ids"])

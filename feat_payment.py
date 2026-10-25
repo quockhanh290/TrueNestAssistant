@@ -88,9 +88,10 @@ def fee_is_shown_for_deal(deal):
     return db.gate.fee_is_shown_for_deal(deal)
 
 
-def pilot_ended_text(plan, pronoun="anh/chị"):
+def pilot_ended_text(plan, pronoun=None, *, broker_id=None):
     """Return the side-effect-free end-of-pilot message for a real plan."""
-    pronoun = pronoun if pronoun in ("anh", "chị", "anh/chị", "bạn") else "anh"
+    if pronoun is None:
+        pronoun = get_pronoun(broker_id)
     return (f"Chế độ dùng thử đã kết thúc, {pronoun} nhé. {pronoun.capitalize()} đang dùng gói {plan}. "
             f"Các deal {pronoun} ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
             "em không tính phí cho các deal đó.")
@@ -104,14 +105,15 @@ def payment_instructions_text(deal):
         return "Đã ghi nhận deal và tổng hoa hồng rồi ạ. Trong chế độ dùng thử, phí sàn đang được ẩn."
     fee = platform_fee_for(deal.get("commission_vnd"))
     short_id = (deal.get("id") or "")[-6:]
+    pronoun = get_pronoun(deal.get("broker_id"))
     return (
-        f"💰 Anh chuyển phí platform ({int(config.PLATFORM_FEE_RATE * 100)}%"
+        f"💰 {pronoun.capitalize()} chuyển phí platform ({int(config.PLATFORM_FEE_RATE * 100)}%"
         f" hoa hồng) giúp em nhé:\n\n"
         f"🏦 {config.PAYMENT_BANK}\n"
         f"📱 MoMo: {config.PAYMENT_MOMO}\n"
         f"💵 Số tiền: <b>{fmt_price(fee)}</b>\n"
         f"📝 Nội dung: <code>{short_id}</code>\n\n"
-        f"Chuyển xong anh <b>up ảnh bill</b> lên đây giúp em 📸"
+        f"Chuyển xong {pronoun} <b>up ảnh bill</b> lên đây giúp em 📸"
     )
 
 
@@ -139,7 +141,7 @@ async def ask_is_receipt(update, ctx, uid, file_id):
     """Broker has unpaid debt and sent a single photo — ask if it's a receipt."""
     ctx.user_data["receipt_pending"] = {"file_id": file_id}
     await update.message.reply_text(
-        "Anh ơi, anh còn công nợ chưa thanh toán.\n"
+        f"{get_pronoun(uid).capitalize()} ơi, {get_pronoun(uid)} còn công nợ chưa thanh toán.\n"
         "Ảnh này có phải bill chuyển khoản không ạ?",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("✅ Đúng là bill",
@@ -156,12 +158,12 @@ async def receipt_yes_cb(update, ctx):
     uid = q.from_user.id
     pend = ctx.user_data.pop("receipt_pending", None)
     if not pend:
-        await q.edit_message_text("Hết hạn rồi, anh up lại ảnh giúp em nhé.")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} up lại ảnh giúp em nhé.")
         return
     debts = db.unpaid_deals(uid)
     if not debts:
         await q.edit_message_text(
-            "Anh không còn công nợ nào. Ảnh này em bỏ qua nhé 😊",
+            f"{get_pronoun(uid).capitalize()} không còn công nợ nào. Ảnh này em bỏ qua nhé 😊",
             reply_markup=menu_button_keyboard())
         return
     deal = debts[0]  # oldest unpaid deal
@@ -195,7 +197,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
             await ctx.bot.send_message(
                 chat_id=broker_id,
                 text="Em chưa gửi được bill cho admin (chưa cấu hình)."
-                     " Anh liên hệ trực tiếp nhé.",
+                     f" {get_pronoun(broker_id).capitalize()} liên hệ trực tiếp nhé.",
                 reply_markup=menu_button_keyboard())
         except Exception:
             pass
@@ -211,7 +213,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
         f"💵 Số tiền: <b>{fmt_price(fee)}</b>\n"
         f"📝 Deal: {html.escape(str(deal_label(deal)))}\n"
         f"📅 Ngày chốt: {date_s}\n\n"
-        f"Anh check tài khoản giúp em nhé 👇"
+        f"{get_pronoun(admin_id).capitalize()} check tài khoản giúp em nhé 👇"
     )
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Đã nhận tiền",
@@ -229,7 +231,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
         try:
             await ctx.bot.send_message(
                 chat_id=broker_id,
-                text="Em chưa gửi được bill. Anh thử up lại giúp em nhé.",
+                text=f"Em chưa gửi được bill. {get_pronoun(broker_id).capitalize()} thử up lại giúp em nhé.",
                 reply_markup=menu_button_keyboard())
         except Exception:
             pass
@@ -254,13 +256,13 @@ async def pay_confirm_cb(update, ctx):
     db.mark_deal_paid(deal_id)
     pn = get_pronoun(deal["broker_id"])
     await q.edit_message_caption(
-        q.message.caption + "\n\n✅ <b>Đã xác nhận nhận tiền</b>",
+        q.message.caption + f"\n\n✅ <b>Đã xác nhận nhận tiền</b>",
         parse_mode="HTML")
     try:
         await ctx.bot.send_message(
             chat_id=deal["broker_id"],
             text=(f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\n"
-                  f"Công nợ đã được xóa. Anh tiếp tục nhé 🎉"),
+                  f"Công nợ đã được xóa. {pn.capitalize()} tiếp tục nhé 🎉"),
             reply_markup=menu_button_keyboard())
     except Exception as e:
         log.warning("notify broker paid failed: %s", e)
@@ -281,14 +283,14 @@ async def pay_reject_cb(update, ctx):
     db.clear_deal_bill_sent(deal_id)
     pn = get_pronoun(deal["broker_id"])
     await q.edit_message_caption(
-        q.message.caption + "\n\n❌ <b>Chưa thấy tiền về</b>",
+        q.message.caption + f"\n\n❌ <b>Chưa thấy tiền về</b>",
         parse_mode="HTML")
     try:
         await ctx.bot.send_message(
             chat_id=deal["broker_id"],
             text=(f"{pn.capitalize()} kiểm tra lại giúp em nhé,"
                   f" em chưa thấy tiền về 😅\n"
-                  f"Anh up lại bill giúp em 📸"),
+                  f"{pn.capitalize()} up lại bill giúp em 📸"),
             reply_markup=menu_button_keyboard())
     except Exception as e:
         log.warning("notify broker reject failed: %s", e)

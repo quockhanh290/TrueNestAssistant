@@ -381,7 +381,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         listing_id = rest
         l = db.get_listing(listing_id)
         if not l or l["broker_id"] != uid:
-            await q.answer("Tin n\u00e0y kh\u00f4ng thu\u1ed9c v\u1ec1 anh ho\u1eb7c kh\u00f4ng c\u00f2n n\u1eefa.",
+            await q.answer(f"Tin n\u00e0y kh\u00f4ng thu\u1ed9c v\u1ec1 {pn} ho\u1eb7c kh\u00f4ng c\u00f2n n\u1eefa.",
                            show_alert=True)
             return
         # rewriting for repost confirms availability

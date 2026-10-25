@@ -71,7 +71,7 @@ def test_typed_small_amount_asks_millions_without_writing():
     outbox = asyncio.run(bot_call(
         lambda update, ctx: feat_deals._handle_add_deal(
             update, ctx, {"client_id": cid, "client_name": "Lan", "listing_id": None}, "15"), A, text="15"))
-    assert "Ý anh là 15 triệu?" in outbox[-1]["text"]
+    assert "Ý bạn là 15 triệu?" in outbox[-1]["text"]
     status, body = web_call("POST", "/api/deals", {"client_id": cid, "commission_amount": 15}, A)
     assert (status, body["field"], body["suggested_value"]) == (400, "commission_amount", 15_000_000)
     assert snapshot(["deals"]) == before
@@ -135,7 +135,7 @@ def test_bad_amount_is_refused_before_the_name_rule_on_bot_and_web():
         lambda update, ctx: feat_deals._handle_add_deal(
             update, ctx, {"client_name": "Tên Trùng", "listing_id": None}, "8"), A, text="8"))
     status, body = web_call("POST", "/api/deals", {"client_name": "Tên Trùng", "commission_amount": 8}, A)
-    assert "Ý anh là 8 triệu?" in outbox[-1]["text"]
+    assert "Ý bạn là 8 triệu?" in outbox[-1]["text"]
     assert "tìm thấy hồ sơ" not in outbox[-1]["text"]
     assert (status, body.get("field"), body.get("suggested_value")) == (400, "commission_amount", 8_000_000)
     # A future date is also a field refusal ahead of the name rule.

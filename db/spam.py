@@ -10,17 +10,8 @@ STRIKE_DECAY_DAYS = 30
 
 SPAM_EVENT_WINDOW = 3600  # 1 hour window for "3x" counting
 
-
-_SPAM_MESSAGES = {
-    "banned": (
-        "🚫 Tài khoản của anh đã bị khóa do vi phạm nhiều lần.\n"
-        "Anh liên hệ admin để được hỗ trợ nhé."
-    ),
-    "muted": (
-        "🔇 Anh đang bị tạm khóa đến {until}.\n"
-        "Hết giờ anh gửi lại bình thường nhé."
-    ),
-}
+# Kept as a compatibility export; broker-facing text is built at call time.
+_SPAM_MESSAGES = {}
 
 
 def get_spam_status(broker_id, path=None):
@@ -44,13 +35,17 @@ def is_muted_or_banned(broker_id, path=None):
     Returns (blocked: bool, message: str). Message is "" when not blocked.
     """
     st = get_spam_status(broker_id, path=path)
+    from .brokers import broker_pronoun
+    pn = broker_pronoun(broker_id)
     if st["banned"]:
-        return True, _SPAM_MESSAGES["banned"]
+        return True, (f"🚫 Tài khoản của {pn} đã bị khóa do vi phạm nhiều lần.\n"
+                      f"{pn.capitalize()} liên hệ admin để được hỗ trợ nhé.")
     now = _now()
     if st["muted_until"] and st["muted_until"] > now:
         from .vntime import fmt as _vn_fmt
         until = _vn_fmt(st["muted_until"], "%H:%M %d/%m")
-        return True, _SPAM_MESSAGES["muted"].format(until=until)
+        return True, (f"🔇 {pn.capitalize()} đang bị tạm khóa đến {until}.\n"
+                      f"Hết giờ {pn} gửi lại bình thường nhé.")
     return False, ""
 
 
@@ -207,7 +202,7 @@ def count_recent_identical_texts(broker_id, text, hours=1, path=None):
         return n
 
 
-def spam_violation_message(action, violation_type, detail=""):
+def _spam_violation_message_base(action, violation_type, detail="", broker_id=None):
     """Vietnamese user-facing message for a strike action.
 
     action: "warn" | "mute_1h" | "mute_24h" | "ban"
@@ -218,11 +213,14 @@ def spam_violation_message(action, violation_type, detail=""):
       - duplicate: unused (fixed message)
     Every message states the specific reason — never generic.
     """
+    from .brokers import broker_pronoun
+    pn = broker_pronoun(broker_id)
+    Pn = pn.capitalize()
     reason = _VIOLATION_REASONS.get(violation_type, "vi phạm quy định")
     if action == "warn":
         if violation_type == "rate_limit":
             return (
-                "⚠️ Cảnh báo 1/3: Anh gửi quá nhanh!\n"
+                f"⚠️ Cảnh báo 1/3: {Pn} gửi quá nhanh!\n"
                 f"{detail}.\n"
                 "Chậm lại nhé, tái phạm em sẽ tạm khóa 1 giờ ạ."
             )
@@ -231,23 +229,23 @@ def spam_violation_message(action, violation_type, detail=""):
             return (
                 "⚠️ Cảnh báo 1/3: Tin vừa rồi không phải tin cho thuê!\n"
                 f'("{snippet}...")\n'
-                "Anh chỉ gửi tin cho thuê nhà giúp em nhé.\n"
+                f"{Pn} chỉ gửi tin cho thuê nhà giúp em nhé.\n"
                 "Tái phạm em sẽ tạm khóa 1 giờ ạ."
             )
         # duplicate
         return (
-            "⚠️ Cảnh báo 1/3: Anh gửi tin này 3 lần rồi!\n"
+            f"⚠️ Cảnh báo 1/3: {Pn} gửi tin này 3 lần rồi!\n"
             "Em đã bỏ qua các bản trùng. Đừng gửi lặp lại nhé.\n"
             "Tái phạm em sẽ tạm khóa 1 giờ ạ."
         )
     if action == "mute_1h":
         head = f"🔇 Tạm khóa 1 giờ (cảnh báo 2/3): {reason}!"
         if violation_type == "rate_limit":
-            return f"{head}\n{detail}.\nHết giờ anh gửi lại bình thường nhé."
+            return f"{head}\n{detail}.\nHết giờ {pn} gửi lại bình thường nhé."
         if violation_type == "spam_content":
             snippet = (detail or "")[:60]
-            return f'{head}\n("{snippet}...")\nHết giờ anh gửi lại bình thường nhé.'
-        return f"{head}\nHết giờ anh gửi lại bình thường nhé."
+            return f'{head}\n("{snippet}...")\nHết giờ {pn} gửi lại bình thường nhé.'
+        return f"{head}\nHết giờ {pn} gửi lại bình thường nhé."
     if action == "mute_24h":
         head = f"🔇 Tạm khóa 24 giờ (cảnh báo 3/3): {reason}!"
         if violation_type == "rate_limit":
@@ -260,9 +258,13 @@ def spam_violation_message(action, violation_type, detail=""):
         return f"{head}\nĐây là cảnh báo cuối cùng ạ."
     # ban
     return (
-        f"🚫 Tài khoản của anh đã bị khóa vĩnh viễn (vi phạm: {reason}).\n"
-        "Anh liên hệ admin để được hỗ trợ nhé."
+        f"🚫 Tài khoản của {pn} đã bị khóa vĩnh viễn (vi phạm: {reason}).\n"
+        f"{Pn} liên hệ admin để được hỗ trợ nhé."
     )
+
+
+def spam_violation_message(action, violation_type, detail="", broker_id=None):
+    return _spam_violation_message_base(action, violation_type, detail, broker_id)
 
 
 _VIOLATION_REASONS = {

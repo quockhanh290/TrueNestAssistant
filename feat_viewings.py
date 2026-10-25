@@ -168,7 +168,7 @@ async def vw_pick_date(update, ctx):
     _, ymd = _parse_vw_cb(q.data)
     sched = ctx.user_data.get("scheduling")
     if not sched:
-        await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
+        await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(q.from_user.id)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, q.from_user.id, sched):
@@ -196,7 +196,7 @@ async def vw_pick_time(update, ctx):
     _, hhmm = _parse_vw_cb(q.data)
     sched = ctx.user_data.get("scheduling")
     if not sched or not sched.get("date"):
-        await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
+        await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, uid, sched):
@@ -288,7 +288,7 @@ async def vw_lpick_toggle(update, ctx, listing_id):
     uid = q.from_user.id
     sched = ctx.user_data.get("scheduling")
     if not sched:
-        await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
+        await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, uid, sched):
@@ -312,7 +312,7 @@ async def vw_lpick_done(update, ctx):
     uid = q.from_user.id
     sched = ctx.user_data.get("scheduling")
     if not sched or not sched.get("date") or not sched.get("time"):
-        await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
+        await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     sched.setdefault("listing_ids", [])
@@ -357,7 +357,7 @@ async def vw_lpick_back(update, ctx):
     uid = q.from_user.id
     sched = ctx.user_data.get("scheduling")
     if not sched:
-        await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
+        await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     if not await _require_scheduling_client(q, ctx, uid, sched):
@@ -389,7 +389,7 @@ async def vw_confirm(update, ctx):
     uid = q.from_user.id
     sched = ctx.user_data.pop("scheduling", None)
     if not sched or not sched.get("date") or not sched.get("time"):
-        await q.edit_message_text("Phiên đặt lịch hết hạn, anh làm lại giúp em nhé.",
+        await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
     if sched.get("client_id"):
@@ -828,4 +828,3 @@ async def vw_more(update, ctx):
         [InlineKeyboardButton("Đặt lịch mới", callback_data="vw:c:new")],
         [InlineKeyboardButton("Menu", callback_data="menu:back")],
     ]))
-

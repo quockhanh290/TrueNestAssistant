@@ -29,7 +29,7 @@ class TestRequiredListingContract:
     def test_missing_phone_uses_web_error_and_preserves_bot_question(self):
         """Web validation is shared with its own error text; bot prompts stay conversational."""
         expected = listing_rules.listing_error_text("primary_phone", "required")
-        assert feat_intake.QUESTION_TEXT["primary_phone"] == "Còn thiếu SĐT để khách liên hệ, anh cho em nhé?"
+        assert feat_intake._question_text("anh")["primary_phone"] == "Còn thiếu SĐT để khách liên hệ, anh cho em nhé?"
         try:
             api.create_listing(self.uid, {"fields": {
                 "price_vnd": 12_000_000, "district": "Sơn Trà",

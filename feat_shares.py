@@ -3,7 +3,7 @@ import datetime
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from keyboard_policy import cap_rows
-from utils import webapp_url
+from utils import webapp_url, get_pronoun
 from telegram.ext import ContextTypes
 
 from db import share as share_db
@@ -51,7 +51,7 @@ async def share_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     token = (q.data or "").split(":", 2)[-1]
     if not send_rules.cancel_share(q.from_user.id, token):
-        await q.edit_message_text("Link không còn hiệu lực hoặc không thuộc về anh/chị.")
+        await q.edit_message_text(f"Link không còn hiệu lực hoặc không thuộc về {get_pronoun(q.from_user.id)}.")
         return
     await q.edit_message_text("Đã huỷ link. Người mở link sẽ thấy thông báo trung tính.")
 

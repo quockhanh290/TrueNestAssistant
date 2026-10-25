@@ -389,7 +389,7 @@ def test_lead_notification_free_responder_needs_trial_uses_left(match_db):
     [msg] = ctx.sent
     assert msg["chat_id"] == OTHER
     assert msg["text"].endswith(
-        "\n\n🎁 Anh còn 2 lượt dùng thử Match liên broker.")
+        "\n\n🎁 Bạn còn 2 lượt dùng thử Match liên broker.")
     db.increment_trial_usage(OTHER, "xbroker_match")
     db.increment_trial_usage(OTHER, "xbroker_match")
     ctx = _Ctx()

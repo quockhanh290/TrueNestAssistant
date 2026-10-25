@@ -126,8 +126,8 @@ def test_past_and_far_times_are_refused_on_bot_and_web_without_a_row():
            bot_far[-1]["text"], web_far[0], web_far[1].get("reason"),
            viewing_rows() == before)
     # owner 23/10 (ERR1-CLEAN): the refusal speaks with the broker's pronoun; A never chose -> "bạn"
-    past = db.brokers.with_pronoun(write_core.VIEWING_PAST_TEXT, A)
-    far = db.brokers.with_pronoun(write_core.VIEWING_TOO_FAR_TEXT, A)
+    past = "Giờ hẹn đã qua rồi ạ. Bạn chọn giờ khác giúp em nhé."
+    far = "Giờ hẹn xa hơn 1 năm. Bạn chọn giờ gần hơn giúp em nhé."
     assert got == (past, 400, "in_the_past", past, far, 400, "too_far", True)
 
 
@@ -139,7 +139,7 @@ def test_four_listings_are_refused_on_bot_and_web():
     outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=lids)
     status, body = web_call("POST", "/api/viewings", {
         "client_id": cid, "listing_ids": lids, "scheduled_at": time.time() + 86400}, A)
-    too_many = db.brokers.with_pronoun(write_core.VIEWING_TOO_MANY_TEXT, A)
+    too_many = "Mỗi lịch xem tối đa 3 căn thôi ạ. Bạn bỏ bớt căn giúp em nhé."
     assert outbox[-1]["text"] == too_many
     assert (status, body["field"], body["error_vi"]) == (400, "listing_ids", too_many)
     assert viewing_rows() == before
@@ -221,7 +221,7 @@ def test_typed_name_with_a_profile_suggests_it_on_bot_and_web_without_a_row():
     outbox, _ = bot_schedule(86400, client_name="Tên Trùng")
     status, body = web_call("POST", "/api/viewings", {
         "client_name": "Tên Trùng", "scheduled_at": time.time() + 86400}, A)
-    expected = write_core.VIEWING_CLIENT_MATCH_TEXT.format(name="Tên Trùng")
+    expected = "Em tìm thấy hồ sơ khách “Tên Trùng”. Bạn chọn hồ sơ này để đặt lịch nhé?"
     assert outbox[-1]["text"] == expected
     assert f"vw:cc:{cid}" in buttons(outbox)
     assert (status, body["error"], body["error_vi"], body["candidates"][0]["id"]) == (
@@ -238,10 +238,10 @@ def test_typed_unknown_name_suggests_creating_the_profile_and_writes_nothing():
     outbox = bot_cb("vw:ok", ud)
     status, body = web_call("POST", "/api/viewings", {
         "client_name": "Chưa Có", "scheduled_at": time.time() + 86400}, A)
-    assert outbox[-1]["text"] == write_core.VIEWING_CLIENT_REQUIRED_TEXT
+    assert outbox[-1]["text"] == "Chưa có hồ sơ khách này. Bạn tạo hồ sơ trước rồi tiếp tục đặt lịch nhé?"
     assert "clients:new" in buttons(outbox)
     assert (status, body["error"], body["error_vi"], body["candidates"]) == (
-        409, "client_profile_required", write_core.VIEWING_CLIENT_REQUIRED_TEXT, [])
+        409, "client_profile_required", "Chưa có hồ sơ khách này. Bạn tạo hồ sơ trước rồi tiếp tục đặt lịch nhé?", [])
     assert viewing_rows() == before
     # the session is kept so the viewing continues once a profile is picked
     assert ud["scheduling"]["date"] == ymd
@@ -280,7 +280,8 @@ def test_deleted_or_foreign_listing_is_not_found_on_bot_and_web():
     before = viewing_rows()
     for lid in (dead, foreign):
         outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=[lid])
-        assert outbox[-1]["text"] == write_core.VIEWING_LISTING_GONE_TEXT
+        assert outbox[-1]["text"] == ("Có căn trong lịch không còn dùng được (đã xoá hoặc không phải "
+                                       "của bạn). Bạn chọn lại căn giúp em nhé.")
         assert web_call("POST", "/api/viewings", {
             "client_id": cid, "listing_ids": [lid],
             "scheduled_at": time.time() + 86400}, A)[0] == 404
@@ -414,7 +415,9 @@ def test_decline_on_bot_and_web_closes_as_cancelled_with_note():
                                             scheduled_at=time.time() + 86400)["viewing_id"]
     refused = bot_cb(f"vw:del:dc:{scheduled}")
     status, body = web_call("POST", f"/api/viewing/{scheduled}/decline", {}, A)
-    assert refused[-1]["text"] == write_core.VIEWING_NOT_PENDING_TEXT
+    assert refused[-1]["text"] == ("Lịch này không còn chờ xác nhận. "
+                                    "Muốn bỏ lịch thì bạn dùng nút Huỷ lịch nhé.")
     assert (status, body["error"], body["error_vi"]) == (
-        409, "not_pending", write_core.VIEWING_NOT_PENDING_TEXT)
+        409, "not_pending", ("Lịch này không còn chờ xác nhận. "
+                              "Muốn bỏ lịch thì bạn dùng nút Huỷ lịch nhé."))
     assert db.get_viewing(scheduled)["status"] == "scheduled"

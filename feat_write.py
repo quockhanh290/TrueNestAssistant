@@ -347,7 +347,7 @@ def generate_post(listing, lang="vi", use_translation=True):
     """Thin compatibility wrapper around the pure REGEN assembler."""
     if lang in ("all", "both"):
         langs = ("vi", "en", "ko", "zh", "ru") if lang == "all" else ("vi", "en")
-        return "\n\n---\n\n".join(generate_post(listing, item, use_translation) for item in langs)
+        return f"\n\n---\n\n".join(generate_post(listing, item, use_translation) for item in langs)
     settings = (db.get_post_settings(listing.get("broker_id"))
                 if listing.get("broker_id") is not None else None)
     return post_text_for_listing(listing, lang, settings, use_translation=use_translation)
@@ -388,11 +388,11 @@ async def on_write_post_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
     await natural_delay(update)
     if items:
-        text = ("Anh muốn lấy bài đăng của căn nào? "
-                "Bài tiếng Việt được tự tạo khi anh thêm căn mới:")
+        text = (f"{get_pronoun(uid).capitalize()} muốn lấy bài đăng của căn nào? "
+                f"Bài tiếng Việt được tự tạo khi {get_pronoun(uid)} thêm căn mới:")
     else:
-        text = ("Anh chưa có căn nào có bài đăng. "
-                "Bài đăng tiếng Việt được tự tạo khi anh thêm căn mới "
+        text = (f"{get_pronoun(uid).capitalize()} chưa có căn nào có bài đăng. "
+                f"Bài đăng tiếng Việt được tự tạo khi {get_pronoun(uid)} thêm căn mới "
                 "bằng 📝 Nhập căn cho thuê mới.")
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(kb))
 
@@ -512,9 +512,9 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url(
             f"/listings/{listing_id}/post"), keep_tail=4)
-    banner = "\n\n⚠️ Thông tin căn đã đổi" if is_outdated else ""
+    banner = f"\n\n⚠️ Thông tin căn đã đổi" if is_outdated else ""
     if notice:
-        post = post + "\n\n" + notice
+        post = post + f"\n\n" + notice
     await natural_delay(update)
     await q.edit_message_text(
         f"📝 Bài đăng ({LANG_LABEL.get(lang, lang)}) — {listing_line(l)}:\n\n"
@@ -533,7 +533,7 @@ async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_T
         await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
         return
     await q.edit_message_text(
-        "Toàn bộ mô tả hiện tại sẽ được thay bằng nội dung sau:\n\n" + result["description"],
+        f"Toàn bộ mô tả hiện tại sẽ được thay bằng nội dung sau:\n\n" + result["description"],
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("✅ Thay mô tả", callback_data=f"postdescok:{listing_id}"),
             InlineKeyboardButton("❌ Hủy", callback_data=f"writeview:{listing_id}:vi"),
@@ -570,7 +570,7 @@ async def on_post_regenerate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
         return
-    notice = "\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
+    notice = f"\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
                           if item.get("error_vi"))
     await _show_post_view(update, ctx, notice=notice)
 
@@ -585,7 +585,7 @@ async def on_post_regenerate_confirm(update: Update, ctx: ContextTypes.DEFAULT_T
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
         return
-    notice = "\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
+    notice = f"\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
                           if item.get("error_vi"))
     await _show_post_view(update, ctx, notice=notice)
 
@@ -691,7 +691,7 @@ async def handle_edit_post(update, ctx, ep, text):
         notes.append(f"dùng bản sinh tự động cho {'/'.join(auto_gen).upper()}")
     if notes:
         sync_note = (f"\nEm đã {', '.join(notes)} theo nội dung mới. "
-                     f"Anh kiểm tra lại giúp em nhé.")
+                     f"{pn.capitalize()} kiểm tra lại giúp em nhé.")
     else:
         sync_note = ""
     await ctx.bot.send_message(
@@ -795,7 +795,7 @@ async def on_write_new(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                      "chat_id": q.message.chat_id}
     await natural_delay(update)
     await q.edit_message_text(
-        "Ok anh, anh gửi thông tin căn hộ cho em — text + ảnh, "
+        f"Ok {get_pronoun(uid)}, {get_pronoun(uid)} gửi thông tin căn hộ cho em — text + ảnh, "
         "em chờ 30 giây rồi viết tin luôn 📥"
     )
     from feat_intake import _flush_after  # lazy: avoid cycle
@@ -834,7 +834,7 @@ async def on_write_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         rows.append(nav)
     rows.append([InlineKeyboardButton("⬅️ Chọn căn khác", callback_data="menu:write")])
     await natural_delay(update)
-    await q.edit_message_text(f"Căn {html.escape(listing_line(l))} này viết tiếng nào anh? 😊",
+    await q.edit_message_text(f"Căn {html.escape(listing_line(l))} này viết tiếng nào {get_pronoun(q.from_user.id)}? 😊",
                               parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
 
@@ -880,7 +880,7 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("📝 Gửi tin khác", callback_data="menu:write")],
     ])
     await q.message.reply_text(
-        "Xong rồi anh! Copy đoạn trên để đăng FB nhé. "
+        f"Xong rồi {get_pronoun(q.from_user.id)}! Copy đoạn trên để đăng FB nhé. "
         "Thấy chỗ nào chưa ưng thì bảo em sửa.",
         reply_markup=kb)
 
@@ -905,10 +905,10 @@ async def _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
     if l:
         await ctx.bot.send_message(
             chat_id,
-            f"Nhận tin xong! Căn {listing_line(l)} này viết tiếng nào anh? 😊",
+            f"Nhận tin xong! Căn {listing_line(l)} này viết tiếng nào {get_pronoun(uid)}? 😊",
             reply_markup=kb)
     else:
-        await ctx.bot.send_message(chat_id, "Có lỗi rồi, anh thử lại nhé.",
+        await ctx.bot.send_message(chat_id, f"Có lỗi rồi, {get_pronoun(uid)} thử lại nhé.",
                                    reply_markup=menu_button_keyboard())
     return True
 

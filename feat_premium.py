@@ -100,9 +100,9 @@ async def pilot_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                               reply_markup=_pilot_keyboard() if result["kind"] == "ok" else None)
 
 
-def premium_gate_text(feature, pn="anh"):
+def premium_gate_text(feature, pn=None):
     """Upgrade prompt shown when a free user hits a paid feature."""
-    return gate.premium_gate_text(feature, pn, TIER_LABEL, TIER_PRICE)
+    return gate.premium_gate_text(feature, pn or get_pronoun(None), TIER_LABEL, TIER_PRICE)
 
 
 def premium_gate_kb():
@@ -124,15 +124,15 @@ async def send_gate(update_or_q, feature, uid, edit=False):
 
 def _plans_text(uid, pn):
     tier = gate.effective_tier(uid)
-    lines = ["💎 <b>NÂNG CẤP PREMIUM</b>\n"]
+    lines = [f"💎 <b>NÂNG CẤP PREMIUM</b>\n"]
     cards = brokers.plan_cards()
     for card in cards:
         mark = " ✅ <i>(đang dùng)</i>" if tier == card["tier"] else ""
         price = "Miễn phí" if not card["price_vnd"] else f"{card['price_vnd'] // 1000}k/tháng"
         lines.append(f"\n<b>{TIER_LABEL[card['tier']]} — {price}</b>{mark}\n" +
-                     "\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]))
+                     f"\n".join(f"• {_html.escape(item)}" for item in card["benefits_vi"]))
     lines.append(f"\n💳 <b>Chuyển khoản tới:</b>\n{_html.escape(cards[0]['transfer_info'])}\nNội dung: <code>{uid}</code>\n\nChuyển xong bấm nút bên dưới nhé 👇")
-    return "\n".join(lines)
+    return f"\n".join(lines)
 
 
 def _plans_kb(uid):
@@ -267,7 +267,7 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 f" {TIER_LABEL.get(r['tier_requested'])}"
                 f" (<code>/approve {r['broker_id']}"
                 f" {r['tier_requested']}</code>)")
-        await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+        await update.message.reply_text(f"\n".join(lines), parse_mode="HTML")
         return
     try:
         target = int(args[0])
@@ -311,7 +311,7 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     try:
         await ctx.bot.send_message(
             target,
-            f"🎉 Gói <b>{TIER_LABEL.get(tier)}</b> của anh đã được kích hoạt!\n"
+            f"🎉 Gói <b>{TIER_LABEL.get(tier)}</b> của {get_pronoun(target)} đã được kích hoạt!\n"
             + (f"{conv_txt}\n" if conv_txt else "")
             + f"Dùng tới {exp_txt}. Dùng /premium để xem chi tiết nhé 😊",
             parse_mode="HTML")

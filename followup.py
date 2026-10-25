@@ -19,7 +19,7 @@ import time
 
 import config
 import db
-from utils import fmt_price
+from utils import fmt_price, get_pronoun
 
 # Required schema fields (master schema "Bắt buộc") that the bot can collect,
 # in priority order. Only ONE is asked per follow-up.
@@ -133,33 +133,33 @@ def _short_desc(parsed):
 # Honest framing: "khách hay hỏi" — never fabricate a specific client.
 FIELD_TEMPLATES = {
     "pet_friendly": (
-        "Anh ơi, khách xem tin {desc} của anh hay hỏi về pet lắm. "
-        "Tin mình chưa ghi, anh xác nhận giúp em để em trả lời khách được ngay nhé?",
+        "{Pn} ơi, khách xem tin {desc} của {pn} hay hỏi về pet lắm. "
+        "Tin mình chưa ghi, {pn} xác nhận giúp em để em trả lời khách được ngay nhé?",
         ["Có, cho nuôi pet", "Không cho pet"],
     ),
     "furnishing": (
-        "Anh ơi, khách hay hỏi tin {desc} có full nội thất không. "
-        "Anh xác nhận giúp em để em báo khách cho chuẩn nhé?",
+        "{Pn} ơi, khách hay hỏi tin {desc} có full nội thất không. "
+        "{Pn} xác nhận giúp em để em báo khách cho chuẩn nhé?",
         ["Full nội thất", "Cơ bản", "Trống"],
     ),
     "allow_foreigners": (
-        "Anh ơi, khách nước ngoài hay hỏi tin {desc} có nhận không. "
-        "Anh xác nhận giúp em để em trả lời họ ngay nhé?",
+        "{Pn} ơi, khách nước ngoài hay hỏi tin {desc} có nhận không. "
+        "{Pn} xác nhận giúp em để em trả lời họ ngay nhé?",
         ["Có nhận", "Không nhận"],
     ),
     "curfew_type": (
-        "Anh ơi, khách hay hỏi về giờ giấc của tin {desc}. "
-        "Chỗ mình giờ giấc tự do hay có giờ giới nghiêm anh?",
+        "{Pn} ơi, khách hay hỏi về giờ giấc của tin {desc}. "
+        "Chỗ mình giờ giấc tự do hay có giờ giới nghiêm {pn}?",
         ["Tự do 24/7", "Có giới nghiêm"],
     ),
     "ev_charging": (
-        "Anh ơi, khách đi xe điện hay hỏi tin {desc} có chỗ sạc không. "
-        "Anh xác nhận giúp em nhé?",
+        "{Pn} ơi, khách đi xe điện hay hỏi tin {desc} có chỗ sạc không. "
+        "{Pn} xác nhận giúp em nhé?",
         ["Có chỗ sạc", "Không có"],
     ),
     "amenities": (
-        "Anh ơi, để em ghi tin {desc} nổi bật hơn cho khách dễ tìm, "
-        "chỗ mình có những tiện ích nào anh nhỉ? (thang máy, hồ bơi, máy giặt...)",
+        "{Pn} ơi, để em ghi tin {desc} nổi bật hơn cho khách dễ tìm, "
+        "chỗ mình có những tiện ích nào {pn} nhỉ? (thang máy, hồ bơi, máy giặt...)",
         ["Để em ghi sau"],
     ),
 }
@@ -175,7 +175,9 @@ def build_followup_message(listing, field=None):
         raise ValueError(f"no template for field {field!r}")
     template, buttons = FIELD_TEMPLATES[field]
     desc = _short_desc(listing.get("parsed", {}))
-    return template.format(desc=desc), buttons
+    broker_id = listing.get("broker_id") or listing.get("tg_user_id")
+    pn = get_pronoun(broker_id)
+    return template.format(desc=desc, pn=pn, Pn=pn.capitalize()), buttons
 
 
 def record_followup(listing_id, path=None):

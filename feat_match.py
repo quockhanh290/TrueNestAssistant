@@ -267,7 +267,7 @@ def _gate_message(reason, info, pn):
         return (f"{pn.capitalize()} vừa đăng cách đây"
                 f" {_h_txt(info.get('hours_since', 0))} tiếng."
                 f" Đợi thêm {_h_txt(info.get('hours_left', 0))} tiếng nữa nhé.")
-    return "Chưa đăng được lúc này, anh thử lại sau nhé."
+    return f"Chưa đăng được lúc này, {pn} thử lại sau nhé."
 
 
 def _parse_mresp_cb(data):
@@ -499,7 +499,7 @@ async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     if len(reqs) + 1 > 6:
         kb = cap_rows(kb, more_url=webapp_url("/xbroker"), keep_tail=1)
-    await q.edit_message_text("\n".join(lines), parse_mode="HTML",
+    await q.edit_message_text(f"\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
 
 
@@ -531,7 +531,7 @@ async def _all_requests_overview(q, uid, pn):
     kb.append(back)
     if len(reqs) + 1 > 6:
         kb = cap_rows(kb, more_url=webapp_url("/xbroker"), keep_tail=1)
-    await q.edit_message_text("\n".join(lines), parse_mode="HTML",
+    await q.edit_message_text(f"\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
 
 
@@ -574,6 +574,11 @@ async def _send_picker_dm(ctx, user_id, r, scored):
     web app instead of Telegram inline keyboard.
     """
     req = r["requirements_summary"]
+    try:
+        pn = get_pronoun(user_id)
+    except Exception:
+        pn = get_pronoun(None)
+    Pn = pn.capitalize()
     url = webapp_url("/xbroker/" + r["id"])
     kb = InlineKeyboardMarkup([[
         InlineKeyboardButton("📱 Chọn tin đề xuất",
@@ -583,7 +588,7 @@ async def _send_picker_dm(ctx, user_id, r, scored):
     # from the row; the bot tick releases it, X10).
     await ctx.bot.send_message(
         chat_id=user_id,
-        text=(f"✅ Anh đã giữ slot! Em mở web app để chọn tin nhé.\n\n"
+        text=(f"✅ {Pn} đã giữ slot! Em mở web app để chọn tin nhé.\n\n"
               f"Yêu cầu: [{req}]\n"
               f"⏰ Còn 60 phút để submit (tối đa 5 tin)"),
         reply_markup=kb)
@@ -667,6 +672,7 @@ async def notify_matching_brokers(ctx, request_id):
                   for item in matching.responder_candidates(uid, c)["items"][:3]]
         if not scored:
             continue
+        pn = get_pronoun(uid)
         lines = []
         for l, s in scored:
             p = l.get("parsed") or {}
@@ -681,10 +687,10 @@ async def notify_matching_brokers(ctx, request_id):
             await ctx.bot.send_message(
                 chat_id=uid,
                 text=(
-                    f"🎯 Có lead mới phù hợp với tin của anh!\n\n"
+                    f"🎯 Có lead mới phù hợp với tin của {pn}!\n\n"
                     f"Cần: {req_summary}\n\n"
-                    f"Tin phù hợp:\n" + "\n".join(lines)
-                    + (LEAD_TRIAL_LEFT_TEXT.format(n=trial_left)
+                    f"Tin phù hợp:\n" + f"\n".join(lines)
+                    + (_lead_trial_left_text(uid, trial_left)
                        if trial_left else "")
                 ),
                 reply_markup=InlineKeyboardMarkup([
@@ -705,13 +711,21 @@ async def notify_matching_brokers(ctx, request_id):
 
 
 # Round RX texts (X10 answer A, 18/10/2026).
-LEAD_TRIAL_LEFT_TEXT = "\n\n🎁 Anh còn {n} lượt dùng thử Match liên broker."
-SLOT_EXPIRED_HOLDER_TEXT = (
-    "⏰ Hết 60 phút mà anh chưa gửi đề xuất, slot đã mở lại cho người khác."
-    "\n\nYêu cầu: {summary}")
-SLOT_REOPENED_WAITER_TEXT = (
-    "📢 Slot mở lại rồi ạ!\n\nYêu cầu: {summary}\n\n"
-    "Anh reply lại tin gốc trong nhóm để giữ slot nhé 🤝")
+def _lead_trial_left_text(broker_id, n):
+    pn = get_pronoun(broker_id)
+    return f"\n\n🎁 {pn.capitalize()} còn {n} lượt dùng thử Match liên broker."
+
+
+def _slot_expired_holder_text(broker_id, summary):
+    pn = get_pronoun(broker_id)
+    return (f"⏰ Hết 60 phút mà {pn} chưa gửi đề xuất, slot đã mở lại cho người khác."
+            f"\n\nYêu cầu: {summary}")
+
+
+def _slot_reopened_waiter_text(broker_id, summary):
+    pn = get_pronoun(broker_id)
+    return (f"📢 Slot mở lại rồi ạ!\n\nYêu cầu: {summary}\n\n"
+            f"{pn.capitalize()} reply lại tin gốc trong nhóm để giữ slot nhé 🤝")
 
 
 async def release_expired_slots_tick(ctx):
@@ -727,7 +741,7 @@ async def release_expired_slots_tick(ctx):
         try:
             await ctx.bot.send_message(
                 chat_id=slot["broker_id"],
-                text=SLOT_EXPIRED_HOLDER_TEXT.format(summary=summary))
+                text=_slot_expired_holder_text(slot["broker_id"], summary))
         except Exception as e:
             log.warning("slot expiry notice to %s failed: %s",
                         slot.get("broker_id"), e)
@@ -771,8 +785,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                     try:
                         await ctx.bot.send_message(
                             chat_id=waiter,
-                            text=SLOT_REOPENED_WAITER_TEXT.format(
-                                summary=summary))
+                            text=_slot_reopened_waiter_text(waiter, summary))
                     except Exception as e2:
                         log.warning("slot reopen notice to %s failed: %s",
                                     waiter, e2)
@@ -1015,9 +1028,11 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if kind == "own":
         return  # don't answer the requester's own replies
     if kind == "already":
+        pn = get_pronoun(replier.id)
+        Pn = pn.capitalize()
         if not result.get("submitted"):
             await reply(
-                "Anh đang chọn tin rồi, check tin nhắn riêng với em nhé! 📩")
+                f"{Pn} đang chọn tin rồi, check tin nhắn riêng với em nhé! 📩")
         return  # already proposed: ignore silently
     if kind == "full":
         # 4th+ responder -> tell them it's full, but point them to the
@@ -1043,6 +1058,8 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # closed | expired | debt | banned: one shared text per kind
         await reply(result.get("text_vi") or db.match.REFUSAL_TEXT_VI["closed"])
         return
+    pn = get_pronoun(replier.id)
+    Pn = pn.capitalize()
     # The shared db.match hold gate has already verified inventory before it
     # created this slot.  Rebuild the ranked picker payload for the DM.
     c = db.get_client(r["client_id"])
@@ -1054,12 +1071,12 @@ async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         log.warning("picker DM failed: %s", e)
         db.release_empty_slot(r["id"], replier.id)
         await reply(
-            "Em không nhắn riêng được cho anh. Anh mở chat riêng"
+            f"Em không nhắn riêng được cho {pn}. {Pn} mở chat riêng"
             " với em và bấm /start trước nhé!")
         return
     await reply(
         "Em đã gửi danh sách tin phù hợp vào tin nhắn riêng,"
-        " anh check nhé! 📩")
+        f" {pn} check nhé! 📩")
 
 
 async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1162,7 +1179,7 @@ async def _handle_relay_message(update, ctx, rl, text):
     except Exception as e:
         log.warning("relay forward failed: %s", e)
         await update.message.reply_text(
-            "Em chưa chuyển được tin này, anh thử lại sau nhé.")
+            f"Em chưa chuyển được tin này, {get_pronoun(uid)} thử lại sau nhé.")
         return
     db.log_relay_message(r["id"], rl["responder_id"], uid, t)
     ctx.user_data.pop("relaying", None)
@@ -1202,6 +1219,8 @@ async def match_connect_request(update, ctx):
     except ValueError:
         return
     uid = q.from_user.id
+    pn = get_pronoun(responder_id)
+    Pn = pn.capitalize()
 
     row, just_unlocked = db.set_match_consent(
         req_id, responder_id, requester_consent=True)
@@ -1220,9 +1239,9 @@ async def match_connect_request(update, ctx):
     try:
         await ctx.bot.send_message(
             chat_id=responder_id,
-            text=(f"🤝 <b>🔍 Cần tìm listing</b> muốn kết nối với anh!\n"
+            text=(f"🤝 <b>🔍 Cần tìm listing</b> muốn kết nối với {pn}!\n"
                   f"Yêu cầu: {summary}\n\n"
-                  f"Anh đồng ý chia sẻ thông tin liên hệ không?"),
+                  f"{Pn} đồng ý chia sẻ thông tin liên hệ không?"),
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("✅ Đồng ý kết nối",
@@ -1233,7 +1252,7 @@ async def match_connect_request(update, ctx):
     except Exception as e:
         log.warning("connect notify failed: %s", e)
     await q.edit_message_text(
-        "Đã gửi yêu cầu kết nối! Em báo anh khi bên kia phản hồi nhé ⏳")
+        f"Đã gửi yêu cầu kết nối! Em báo {get_pronoun(uid)} khi bên kia phản hồi nhé ⏳")
 
 
 async def match_connect_accept(update, ctx):
@@ -1246,6 +1265,8 @@ async def match_connect_accept(update, ctx):
         return
     req_id = parts[2]
     uid = q.from_user.id
+    pn = get_pronoun(uid)
+    Pn = pn.capitalize()
 
     row, just_unlocked = db.set_match_consent(
         req_id, uid, responder_consent=True)
@@ -1257,7 +1278,7 @@ async def match_connect_accept(update, ctx):
         await _reveal_contacts(ctx, req_id, uid)
     else:
         await q.edit_message_text(
-            "Anh đã đồng ý! Đợi bên kia xác nhận nữa là em kết nối 2 anh nhé ⏳")
+            f"{Pn} đã đồng ý! Đợi bên kia xác nhận nữa là em kết nối 2 bạn nhé ⏳")
 
 
 async def match_connect_decline(update, ctx):
@@ -1280,11 +1301,12 @@ async def match_connect_decline(update, ctx):
     # Notify requester (stay anonymous)
     r = db.get_match_request(req_id)
     if r:
+        pn = get_pronoun(r["broker_id"])
         try:
             await ctx.bot.send_message(
                 chat_id=r["broker_id"],
                 text="🏠 <b>Có listing</b> đã từ chối kết nối. "
-                     "Anh thử với tin khác nhé!",
+                     f"{pn.capitalize()} thử với tin khác nhé!",
                 parse_mode="HTML")
         except Exception as e:
             log.warning("decline notify failed: %s", e)
@@ -1304,7 +1326,7 @@ async def _reveal_contacts(ctx, request_id, responder_id):
         await ctx.bot.send_message(
             chat_id=requester_id,
             text=f"🎉 <b>Kết nối thành công!</b>\n\n{_contact_card(rb)}\n\n"
-                 f"2 anh tự trao đổi tiếp nhé!",
+                 f"2 bạn tự trao đổi tiếp nhé!",
             parse_mode="HTML")
     except Exception as e:
         log.warning("reveal to requester failed: %s", e)
@@ -1312,7 +1334,7 @@ async def _reveal_contacts(ctx, request_id, responder_id):
         await ctx.bot.send_message(
             chat_id=responder_id,
             text=f"🎉 <b>Kết nối thành công!</b>\n\n{_contact_card(qb)}\n\n"
-                 f"2 anh tự trao đổi tiếp nhé!",
+                 f"2 bạn tự trao đổi tiếp nhé!",
             parse_mode="HTML")
     except Exception as e:
         log.warning("reveal to responder failed: %s", e)
@@ -1329,7 +1351,7 @@ async def cmd_matchstats(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     b = db.get_broker(uid)
     if not b:
         await update.message.reply_text(
-            "Anh/chị chưa đăng ký. Bấm /start để bắt đầu nhé.")
+            f"{pn.capitalize()} chưa đăng ký. Bấm /start để bắt đầu nhé.")
         return
     reqs = db.list_broker_requests(uid)
     total = len(reqs)

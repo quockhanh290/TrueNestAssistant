@@ -38,6 +38,7 @@ from utils import (
     fmt_price, listing_line, _confirm_summary,
     get_forward_source, strip_forward_noise, content_hash_for_listing,
 )
+from db.brokers import with_pronoun
 
 log = logging.getLogger("linh")
 
@@ -52,17 +53,17 @@ def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
         reply_to_message_id=reply_to_message_id)
 
 
-def _kept_notice(row, *, dropped=False):
+def _kept_notice(row, *, dropped=False, broker_id=None):
     if row and not (row.get("raw_text") or "").strip():
-        text = ("Em đã nhận ảnh rồi 📝 Anh gửi giúp em text mô tả căn này, "
+        text = (f"Em đã nhận ảnh rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em text mô tả căn này, "
                 "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 3 ngày. "
-                "Nếu không đăng nữa anh bấm Huỷ bài này nhé.")
+                f"Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
     else:
-        text = ("Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 "
+        text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                 "ảnh của căn này, em sẽ ghép vào và lưu tin ngay. Bài được "
-                "giữ trong 3 ngày. Nếu không đăng nữa anh bấm Huỷ bài này nhé.")
+                f"giữ trong 3 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
     if dropped:
-        text += ("\nEm đã bỏ bài cũ nhất vì anh đang có quá 5 bài "
+        text += (f"\nEm đã bỏ bài cũ nhất vì {get_pronoun(broker_id)} đang có quá 5 bài "
                  "chờ ảnh.")
     return text
 
@@ -80,7 +81,7 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None):
         if reply_to_message_id:
             kwargs["reply_to_message_id"] = reply_to_message_id
         await ctx.bot.send_message(buf.get("chat_id") or uid,
-                                   _kept_notice(row, dropped=dropped), **kwargs)
+                                   _kept_notice(row, dropped=dropped, broker_id=uid), **kwargs)
     return row
 
 
@@ -135,7 +136,7 @@ async def kept_paste_callback(update, ctx):
     if not pending:
         await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
         return
-    await q.edit_message_text("Ok, em đang ghép ảnh vào bài anh chọn... ⏳")
+    await q.edit_message_text(f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
     await _complete_kept_photo(uid, row, pending, ctx)
 
 _BOT_FIELD_LABELS = {
@@ -144,7 +145,7 @@ _BOT_FIELD_LABELS = {
     "floor_number": "Số tầng", "house_floors": "Số tầng của nhà",
     "min_lease_months": "Thời hạn thuê tối thiểu",
     "deposit_months": "Tiền cọc", "management_fee": "Phí quản lý",
-    "primary_phone": "Số điện thoại", "property_type": "Loại hình",
+    "primary_phone": f"Số điện thoại", "property_type": "Loại hình",
     "furnishing": "Nội thất", "balcony_direction": "Hướng ban công",
     "available_from": "Ngày trống", "electricity_price": "Giá điện",
     "water_price": "Giá nước", "district": "Quận/khu vực",
@@ -164,7 +165,7 @@ def bot_field_error_message(error, value=None):
     return listing_rules.listing_error_text(error.field, error.reason, suggested)
 
 
-def _dropped_field_messages(dropped, values):
+def _dropped_field_messages(dropped, values, broker_id=None):
     messages = []
     from db.listings import _check_parsed_value
     for field in dropped:
@@ -176,7 +177,7 @@ def _dropped_field_messages(dropped, values):
         else:
             messages.append(
                 f"{_BOT_FIELD_LABELS.get(field, field)} chưa hợp lệ. "
-                "Anh nhập lại giúp em nhé.")
+                f"{get_pronoun(broker_id).capitalize()} nhập lại giúp em nhé.")
     return messages
 
 
@@ -210,7 +211,7 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data.pop("guided", None)
     await natural_delay(update)
     await q.edit_message_text(
-        "Anh muốn nhập căn mới kiểu nào ạ?",
+        f"{get_pronoun(uid).capitalize()} muốn nhập căn mới kiểu nào ạ?",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("✍️ Nhập từ đầu (em hỏi từng bước)",
                                   callback_data="guided:mode:guided")],
@@ -259,7 +260,7 @@ async def _flush_after(uid, ctx):    # Wait until the buffer deadline passes (ex
             buf["paste_draft_dropped"] = dropped
         if row:
             await ctx.bot.send_message(
-                buf["chat_id"], _kept_notice(row, dropped=dropped),
+                buf["chat_id"], _kept_notice(row, dropped=dropped, broker_id=uid),
                 reply_markup=_kept_markup(row))
             _buffers.pop(uid, None)
             return
@@ -275,7 +276,7 @@ async def _flush_after(uid, ctx):    # Wait until the buffer deadline passes (ex
     try:
         await ctx.bot.send_message(
             buf["chat_id"],
-            f"Em nhận được {desc} rồi. Anh gửi đủ chưa ạ? 🤔",
+            f"Em nhận được {desc} rồi. {get_pronoun(uid).capitalize()} gửi đủ chưa ạ? 🤔",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("✅ Đủ rồi, xử lý đi",
                                       callback_data="buf:done")],
@@ -303,7 +304,7 @@ async def buf_confirm_done(update, ctx):
     uid = q.from_user.id
     buf = _buffers.pop(uid, None)
     if not buf:
-        await q.edit_message_text("Hết hạn rồi, anh gửi lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
     gd = ctx.user_data.get("guided")
     if gd and buf.get("guided") and GUIDED_STEPS[gd["step"]] == "photos":
@@ -324,11 +325,11 @@ async def buf_confirm_more(update, ctx):
     uid = q.from_user.id
     buf = _buffers.get(uid)
     if not buf:
-        await q.edit_message_text("Hết hạn rồi, anh gửi lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
     buf["deadline"] = time.time() + 30
     await q.edit_message_text(
-        "Ok anh cứ gửi tiếp nhé, em chờ thêm 30s 📥")
+        f"Ok {get_pronoun(uid)} cứ gửi tiếp nhé, em chờ thêm 30s 📥")
     asyncio.create_task(_flush_after(uid, ctx))
 
 
@@ -339,7 +340,7 @@ async def stray_confirm_yes(update, ctx):
     uid = q.from_user.id
     sp = ctx.user_data.pop("stray_photo", None)
     if not sp:
-        await q.edit_message_text("Hết hạn rồi, anh gửi lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
     listing_id = sp["listing_id"]
     file_id = sp["file_id"]
@@ -356,7 +357,7 @@ async def stray_confirm_yes(update, ctx):
     db.update_listing(listing_id, photos=entries)
     photos = entries
     await q.edit_message_text(
-        f"Đã thêm ảnh vào tin rồi anh ✓ 📸 (tổng {len(photos)} ảnh)")
+        f"Đã thêm ảnh vào tin rồi {get_pronoun(uid)} ✓ 📸 (tổng {len(photos)} ảnh)")
 
 
 async def start_photos_for_listing(update, ctx, uid, listing_id):
@@ -364,7 +365,7 @@ async def start_photos_for_listing(update, ctx, uid, listing_id):
     listing = db.get_listing(listing_id)
     if (not listing or listing.get("broker_id") != uid
             or listing.get("status") == "deleted"):
-        await update.message.reply_text("Không tìm thấy tin này hoặc tin không thuộc về anh.")
+        await update.message.reply_text(f"Không tìm thấy tin này hoặc tin không thuộc về {get_pronoun(uid)}.")
         return
     p = listing.get("parsed") or {}
     label = p.get("building_name") or p.get("district") or listing_id
@@ -374,7 +375,7 @@ async def start_photos_for_listing(update, ctx, uid, listing_id):
     target = {"listing_id": listing_id, "expires_at": time.time() + 600}
     ctx.user_data["web_photo_target"] = target
     await update.message.reply_text(
-        f"Đang chờ ảnh cho tin <b>{html.escape(str(label))}</b>. Anh gửi ảnh ngay nhé 📸",
+        f"Đang chờ ảnh cho tin <b>{html.escape(str(label))}</b>. {get_pronoun(uid).capitalize()} gửi ảnh ngay nhé 📸",
         parse_mode="HTML")
 
 
@@ -416,7 +417,7 @@ async def stray_confirm_new(update, ctx):
     uid = q.from_user.id
     sp = ctx.user_data.pop("stray_photo", None)
     if not sp:
-        await q.edit_message_text("Hết hạn rồi, anh gửi lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
     from utils import _buffers, COLLECT_WINDOW
     _buffers[uid] = {"texts": [sp["caption"]] if sp.get("caption") else [],
@@ -424,7 +425,7 @@ async def stray_confirm_new(update, ctx):
                      "deadline": time.time() + COLLECT_WINDOW,
                      "chat_id": sp["chat_id"]}
     await q.edit_message_text(
-        "Ok, tin mới nhé! Anh gửi thêm text/ảnh giúp em 📥 (em chờ 5s)")
+        f"Ok, tin mới nhé! {get_pronoun(uid).capitalize()} gửi thêm text/ảnh giúp em 📥 (em chờ 5s)")
     asyncio.create_task(_flush_after(uid, ctx))
 
 
@@ -439,7 +440,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
     clean = strip_forward_noise(text)
     if not clean:
         await msg.reply_text(
-            "Tin forward này trống, anh kiểm tra lại giúp em nhé 😅",
+            f"Tin forward này trống, {get_pronoun(uid)} kiểm tra lại giúp em nhé 😅",
             reply_to_message_id=msg.message_id)
         return
     buf = {
@@ -466,7 +467,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                if buf.get("paste_draft_id") else None)
         if row:
             await ctx.bot.send_message(
-                chat_id, _kept_notice(row, dropped=buf.get("paste_draft_dropped", False)),
+                chat_id, _kept_notice(row, dropped=buf.get("paste_draft_dropped", False), broker_id=uid),
                 reply_markup=_kept_markup(row),
                 **({"reply_to_message_id": reply_to_message_id}
                    if reply_to_message_id else {}))
@@ -533,7 +534,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                        "phone_note": phone_note,
                        "forward_source": fwd_source,
                        "field_errors": _dropped_field_messages(
-                           dropped, source_fields),
+                           dropped, source_fields, broker_id=uid),
                        "awaiting_highlights": True,
                        "reply_to_message_id": reply_to_message_id}
     if ctx.user_data.get("confirming"):
@@ -548,15 +549,15 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         prefix = (retry + "\n\n" if retry else "")
         await ctx.bot.send_message(
             chat_id,
-            prefix + "Em đã lưu nháp tin này rồi 📝"
-            " Anh xác nhận tin trước xong, em hiện tin này tiếp nhé!",
+            prefix + f"Em đã lưu nháp tin này rồi 📝"
+            f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!",
             **send_kw)
         return
     ctx.user_data["confirming"] = confirming_data
     l = db.get_listing(listing_id)
     text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=True)
     if dropped:
-        retry = "\n".join(_dropped_field_messages(dropped, source_fields))
+        retry = "\n".join(_dropped_field_messages(dropped, source_fields, broker_id=uid))
         text = retry + "\n\nEm vẫn lưu các thông tin hợp lệ vào nháp rồi.\n\n" + text
     send_kw = {"reply_markup": kb}
     if reply_to_message_id:
@@ -646,7 +647,7 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
         await ctx.bot.send_message(
             chat_id,
-            _kept_notice(row, dropped=dropped),
+            _kept_notice(row, dropped=dropped, broker_id=uid),
             reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
                 "Huỷ bài này", callback_data=f"paste:cancel:{row['id']}")]]))
     if not any(k in cleared for k in DRAFT_STEP_KEYS):
@@ -657,7 +658,7 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
         try:
             await ctx.bot.send_message(
                 chat_id,
-                f"📝 Còn {n} tin nháp chưa lưu. Khi nào rảnh anh bấm nút "
+                f"📝 Còn {n} tin nháp chưa lưu. Khi nào rảnh {get_pronoun(uid)} bấm nút "
                 "dưới để xác nhận tiếp nhé.",
                 reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
                     "📝 Mở lại tin nháp", callback_data="drafts:resume")]]))
@@ -764,7 +765,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     if not result.get("submitted"):
         if (result.get("kind") == "pending_info"
                 and "photos" in result.get("missing_fields", [])):
-            await _say(listing_rules.WAITING_FOR_PHOTOS_TEXT, menu_button_keyboard())
+            await _say(listing_rules.WAITING_FOR_PHOTOS_TEXT.format(pn=pn), menu_button_keyboard())
         return False
     # Vietnamese post generation/storage is now part of write_core.
     # Upload photos to R2 in the background so the web app can display
@@ -885,7 +886,7 @@ async def batch_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     for key in ("confirming", "awaiting", "optional_followup", "guided", "dup_check"):
         ctx.user_data.pop(key, None)
     await q.edit_message_text(
-        "Ok! Anh forward hoặc paste tin tiếp theo nhé 📋",
+        f"Ok! {get_pronoun(q.from_user.id).capitalize()} forward hoặc paste tin tiếp theo nhé 📋",
         reply_markup=None,
     )
 
@@ -901,7 +902,7 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     batch = ctx.user_data.pop("batch_import", [])
     n = len(batch)
     if n == 0:
-        await q.edit_message_text("Xong! Hẹn gặp lại anh nhé 👋",
+        await q.edit_message_text(f"Xong! Hẹn gặp lại {get_pronoun(q.from_user.id)} nhé 👋",
                                   reply_markup=menu_button_keyboard())
         return
     if n == 1:
@@ -941,7 +942,7 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if confirming and confirming.get("listing_id") != lid:
         # another draft is on screen (this one is queued or abandoned):
         # leave both untouched
-        await q.answer("Anh xác nhận tin đang hiện trước nhé 🙏",
+        await q.answer(f"{get_pronoun(uid).capitalize()} xác nhận tin đang hiện trước nhé 🙏",
                        show_alert=True)
         return
     await q.answer()
@@ -1015,7 +1016,7 @@ async def _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=60):
 
     await ctx.bot.send_message(
         chat_id,
-        "⏰ Anh không chọn nên em tạo tin mới bình thường nhé ✓")
+        f"⏰ {get_pronoun(uid).capitalize()} không chọn nên em tạo tin mới bình thường nhé ✓")
     await _finalize_after_confirm(_Shim(), ctx, uid, draft_id, chat_id,
                                   via_callback=True)
 
@@ -1057,7 +1058,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
 
     if not draft_id:
-        await q.edit_message_text("Hết hạn rồi, anh gửi lại giúp em nhé 😅",
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅",
                                   reply_markup=menu_button_keyboard())
         return
     l = db.get_listing(draft_id)
@@ -1085,7 +1086,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             reply_markup=menu_button_keyboard())
         await _promote_next_confirming(ctx, q.message.chat_id, uid)
     else:
-        await q.answer("Anh chọn giúp em nhé 👆")
+        await q.answer(f"{get_pronoun(uid).capitalize()} chọn giúp em nhé 👆")
 
 
 async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
@@ -1476,10 +1477,11 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         reply_markup=kb)
 
 
-QUESTION_TEXT = {
+def _question_text(pn):
+    return {
     "price_vnd": "Giá thuê bao nhiêu một tháng ạ?",
-    "primary_phone": "Còn thiếu SĐT để khách liên hệ, anh cho em nhé?",
-    "photos": "Anh gửi thêm ảnh của căn này giúp em nhé? (càng nhiều càng tốt)",
+    "primary_phone": f"Còn thiếu SĐT để khách liên hệ, {pn} cho em nhé?",
+    "photos": f"{pn.capitalize()} gửi thêm ảnh của căn này giúp em nhé? (càng nhiều càng tốt)",
     "district": "Căn này ở quận/khu vực nào ạ?",
     "bedrooms": "Căn này mấy phòng ngủ ạ?",
     "bathrooms": "Căn này mấy phòng tắm ạ?",
@@ -1592,7 +1594,8 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
                                  "prompt_fields": fields,
                                  "plan_groups": groups}
     await asyncio.sleep(1)
-    text = "\n".join(QUESTION_TEXT[f] for f in fields)
+    pn = get_pronoun(uid)
+    text = "\n".join(_question_text(pn)[f] for f in fields)
     markup = _missing_keyboard_for_fields(listing_id, fields)
     old_prompt = set(previous.get("prompt_fields") or [])
     active_group = set((previous.get("plan_groups") or [[]])[0])
@@ -1663,7 +1666,7 @@ async def _flush_media_group(key, ctx):
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, entry["photos"])
             await ctx.bot.send_message(
-                entry["chat_id"], "Anh muốn ghép ảnh này vào bài nào ạ?",
+                entry["chat_id"], f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
                 reply_markup=InlineKeyboardMarkup([
                     [InlineKeyboardButton(
                         f"Bài {i + 1}",
@@ -1695,9 +1698,9 @@ async def _flush_media_group(key, ctx):
             await ctx.bot.send_message(
                 entry["chat_id"],
                 f"Nhận {len(entry['photos'])} ảnh{fwd_note}! " +
-                ("Anh gửi thêm ảnh nếu có nhé 📥"
+                (f"{get_pronoun(uid).capitalize()} gửi thêm ảnh nếu có nhé 📥"
                  if has_caption else
-                 "Anh gửi thêm text mô tả giúp em nhé 📝"))
+                 f"{get_pronoun(uid).capitalize()} gửi thêm text mô tả giúp em nhé 📝"))
         except Exception:
             pass
         asyncio.create_task(_flush_after(uid, ctx))
@@ -1803,7 +1806,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     if ctx.user_data.get("onboarding") or ctx.user_data.get("editing_contact"):
         await update.message.reply_text(
-            "Anh trả lời tin nhắn trên giúp em trước nhé? 😊")
+            f"{get_pronoun(uid).capitalize()} trả lời tin nhắn trên giúp em trước nhé? 😊")
         return
     msg = update.message
     file_id = msg.photo[-1].file_id  # largest size
@@ -1974,7 +1977,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             hold_id = db.hold_photos_for_choice(uid, [file_id])
             from telegram import InlineKeyboardButton as _IB, InlineKeyboardMarkup as _IM
             await update.message.reply_text(
-                "Anh muốn ghép ảnh này vào bài nào ạ?",
+                f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
                 reply_markup=_IM([
                     [_IB(f"Bài {i + 1}",
                          callback_data=f"paste:pick:{row['id']}:{hold_id}")]
@@ -2011,7 +2014,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                 }
                 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
                 await update.message.reply_text(
-                    f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không anh? 🤔",
+                    f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không {get_pronoun(uid)}? 🤔",
                     parse_mode="HTML",
                     reply_markup=InlineKeyboardMarkup([
                         [InlineKeyboardButton("✅ Đúng rồi",
@@ -2026,12 +2029,12 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                          "chat_id": msg.chat.id}
         if caption and caption.strip():
             await update.message.reply_text(
-                "Em nhận ảnh + text rồi! Anh gửi thêm ảnh nếu có nhé 📥\n"
+                f"Em nhận ảnh + text rồi! {get_pronoun(uid).capitalize()} gửi thêm ảnh nếu có nhé 📥\n"
                 "(em chờ 5s)")
         else:
             await update.message.reply_text(
-                "Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n"
-                "(anh gửi trong 5s nhé, em chờ)")
+                f"Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n"
+                f"({get_pronoun(uid)} gửi trong 5s nhé, em chờ)")
         asyncio.create_task(_flush_after(uid, ctx))
 
 
@@ -2072,7 +2075,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             success_message = f"Ok, đã nhận giá {fmt_price(price)}/tháng ✓"
         else:
             await reply(
-                "Em chưa hiểu giá này lắm, anh ghi lại giúp em VD: 12tr ạ?")
+                f"Em chưa hiểu giá này lắm, {get_pronoun(uid)} ghi lại giúp em VD: 12tr ạ?")
             return  # stay on same question
     elif field == "primary_phone":
         phone, _ = listing_parser.parse_phone(text)
@@ -2085,13 +2088,13 @@ async def _handle_answer(update, ctx, awaiting, text):
             success_message = "Đã lưu SĐT ✓"
         else:
             await reply(
-                "Số này em chưa nhận ra, anh ghi lại 10 số giúp em nhé?")
+                f"Số này em chưa nhận ra, {get_pronoun(uid)} ghi lại 10 số giúp em nhé?")
             return
     elif field == "district":
         district, _ = listing_parser.parse_district(text)
         if not district:
             await reply(
-                "Em chưa nhận ra quận/khu vực này, anh ghi lại giúp em VD: Sơn Trà ạ?")
+                f"Em chưa nhận ra quận/khu vực này, {get_pronoun(uid)} ghi lại giúp em VD: Sơn Trà ạ?")
             return
         error = _try_bot_field_update(listing_id, "district", district)
         if error:
@@ -2107,7 +2110,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             value = None
         maximum = 10 if field == "bedrooms" else 20
         if value is None or value < 0 or value > maximum:
-            await reply("Anh nhập một con số hợp lệ giúp em nhé?")
+            await reply(f"{get_pronoun(uid).capitalize()} nhập một con số hợp lệ giúp em nhé?")
             return
         parsed[field] = value
         if field == "bedrooms" and value == 0:
@@ -2119,7 +2122,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         if value not in codes("property_type"):
             value, _ = listing_parser.parse_property_type(str(text))
         if not value:
-            await reply("Anh chọn loại nhà hợp lệ giúp em nhé?")
+            await reply(f"{get_pronoun(uid).capitalize()} chọn loại nhà hợp lệ giúp em nhé?")
             return
         parsed["property_type"] = value
         if value == "studio":
@@ -2129,7 +2132,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         value, _ = listing_parser.parse_furnishing(str(text))
         value = value or str(text).strip().lower()
         if value not in ("full", "basic", "empty"):
-            await reply("Anh chọn Full, Cơ bản hoặc Trống giúp em nhé?")
+            await reply(f"{get_pronoun(uid).capitalize()} chọn Full, Cơ bản hoặc Trống giúp em nhé?")
             return
         parsed[field] = value
         success_message = "Đã nhận nội thất ✓"
@@ -2139,7 +2142,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             from db.listings import _check_parsed_value
             value = _check_parsed_value(field, value)
         except db.FieldError:
-            await reply("Ngày chưa đúng, anh nhập dạng 01/11 hoặc 2026-11-01 nhé?")
+            await reply(f"Ngày chưa đúng, {get_pronoun(uid)} nhập dạng 01/11 hoặc 2026-11-01 nhé?")
             return
         parsed[field] = value
         success_message = "Đã nhận ngày trống ✓"
@@ -2152,7 +2155,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             except ValueError:
                 value = None
         if value is None or (field == "min_lease_months" and not 1 <= value <= 60) or (field == "deposit_months" and not 0 <= value <= 12):
-            await reply("Anh chọn số tháng hợp lệ giúp em nhé?")
+            await reply(f"{get_pronoun(uid).capitalize()} chọn số tháng hợp lệ giúp em nhé?")
             return
         parsed[field] = value
         success_message = "Đã nhận thời hạn/cọc ✓"
@@ -2160,7 +2163,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         from listing_codes import pet_friendly_from_policy
         value = listing_parser.parse_pet_answer(text)
         if value is None:
-            await reply("Anh chọn chính sách thú cưng giúp em nhé?")
+            await reply(f"{get_pronoun(uid).capitalize()} chọn chính sách thú cưng giúp em nhé?")
             return
         parsed[field] = value
         parsed["pet_friendly"] = pet_friendly_from_policy(value)
@@ -2169,7 +2172,7 @@ async def _handle_answer(update, ctx, awaiting, text):
     elif field in ("electricity_price", "water_price", "management_fee",
                    "electricity_unit", "water_unit"):
         from feat_listings import _validate_edit
-        value, error = _validate_edit(field, str(text))
+        value, error = _validate_edit(field, str(text), uid)
         if error:
             if awaiting.get("optional_followup"):
                 ctx.user_data.pop("awaiting", None)
@@ -2209,7 +2212,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         missing_fields=list(dict.fromkeys(retained + still)), lenient=True)
     if dropped:
         await reply(
-            "\n".join(_dropped_field_messages(dropped, parsed)))
+            "\n".join(_dropped_field_messages(dropped, parsed, broker_id=uid)))
         return  # keep awaiting this answer
     answered = ctx.user_data.setdefault("intake_answered_fields", {})
     answered.setdefault(listing_id, set()).add(field)
@@ -2291,7 +2294,7 @@ def _guided_back_kb(extra_rows=None):
     return InlineKeyboardMarkup(rows)
 
 
-def _guided_step_content(gd):
+def _guided_step_content(gd, broker_id=None):
     """(text, keyboard) for the current guided step."""
     step = GUIDED_STEPS[gd["step"]]
     n = gd["step"] + 1
@@ -2373,7 +2376,7 @@ def _guided_step_content(gd):
         if opts:
             q = f"Gần landmark nào? (tòa nhà, chợ, trường...) {tag}"
         else:
-            q = f"Gần landmark nào không anh? {tag}"
+                q = f"Gần landmark nào không {get_pronoun(broker_id)}? {tag}"
         return q, _guided_back_kb(kb)
 
     if step == "building_detail":
@@ -2473,7 +2476,7 @@ def _guided_step_content(gd):
                 f"{tag}", _guided_back_kb(kb))
 
     if step == "photos":
-        return ("Anh gửi ít nhất 1 ảnh nhé 📸 (gửi tối đa 20 ảnh — "
+            return (f"{get_pronoun(broker_id).capitalize()} gửi ít nhất 1 ảnh nhé 📸 (gửi tối đa 20 ảnh — "
                 f"5s không gửi thêm thì em hỏi) {tag}",
                 _guided_back_kb())
 
@@ -2491,7 +2494,10 @@ async def _guided_show(update, ctx, edit=True):
     gd = ctx.user_data.get("guided")
     if not gd:
         return
-    text, kb = _guided_step_content(gd)
+    broker_id = getattr(getattr(update, "effective_user", None), "id", None)
+    if broker_id is None and getattr(update, "callback_query", None):
+        broker_id = update.callback_query.from_user.id
+    text, kb = _guided_step_content(gd, broker_id)
     if edit and update.callback_query:
         q = update.callback_query
         await q.edit_message_text(text, reply_markup=kb)
@@ -2514,7 +2520,7 @@ async def guided_mode_free(update, ctx):
                      "deadline": time.time() + COLLECT_WINDOW,
                      "chat_id": q.message.chat_id}
     await q.edit_message_text(
-        "Anh forward tin nhắn hoặc paste bài đăng FB vào đây nhé 📋\n\n"
+        f"{get_pronoun(uid).capitalize()} forward tin nhắn hoặc paste bài đăng FB vào đây nhé 📋\n\n"
         "Em sẽ tự bóc tách: giá, diện tích, địa chỉ, tiện ích, mô tả...\n"
         "Thiếu gì em hỏi thêm, đủ rồi em lưu vào kho luôn 📥\n\n"
         "💡 <b>Càng nhiều thông tin chính xác, điểm tin càng cao</b> — "
@@ -2534,8 +2540,8 @@ async def guided_mode_guided(update, ctx):
     # Brokers who enter more accurate detail outscore aggregators.
     # Anti-gaming warning: false amenities are penalized.
     await q.message.reply_text(
-        "💡 <b>Mẹo tăng điểm tin:</b>\n\n"
-        "Anh càng nhập nhiều thông tin <b>chính xác</b> "
+        f"💡 <b>Mẹo tăng điểm tin:</b>\n\n"
+        f"{get_pronoun(uid).capitalize()} càng nhập nhiều thông tin <b>chính xác</b> "
         "(địa chỉ chi tiết, tiện ích, điểm nổi bật...), "
         "điểm tin càng cao.\n\n"
         "🏆 Tin điểm cao được <b>ưu tiên hiển thị</b> cho khách "
@@ -2578,7 +2584,7 @@ async def guided_set(update, ctx):
         if value == "more":
             gd["awaiting_free"] = "ward"
             await q.edit_message_text(
-                "Anh gõ tên xã/phường giúp em (vd: hòa tiến) 🔍",
+                f"{get_pronoun(q.from_user.id).capitalize()} gõ tên xã/phường giúp em (vd: hòa tiến) 🔍",
                 reply_markup=_guided_back_kb())
             return
         try:
@@ -2594,7 +2600,7 @@ async def guided_set(update, ctx):
         if value == "custom":
             gd["awaiting_free"] = step
             await q.edit_message_text(
-                "Gõ tên tòa nhà (3 chữ trở lên), em tìm trong danh sách giúp anh 🔍",
+                f"Gõ tên tòa nhà (3 chữ trở lên), em tìm trong danh sách giúp {get_pronoun(q.from_user.id)} 🔍",
                 reply_markup=_guided_back_kb())
             return
         opts = gd.get("landmark_options") or []
@@ -2648,7 +2654,7 @@ async def guided_bset(update, ctx):
         idx = int(q.data.rsplit(":", 1)[-1])
         name = gd["bsearch"]["names"][idx]
     except (KeyError, IndexError, ValueError):
-        await q.edit_message_text("Hết hạn rồi, anh gõ lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gõ lại giúp em nhé 😅")
         return
     answers = gd["answers"]
     answers["landmark"] = name
@@ -2680,7 +2686,7 @@ async def guided_sset(update, ctx):
         idx = int(q.data.rsplit(":", 1)[-1])
         name = gd["ssearch"]["names"][idx]
     except (KeyError, IndexError, ValueError):
-        await q.edit_message_text("Hết hạn rồi, anh gõ lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gõ lại giúp em nhé 😅")
         return
     gd["answers"]["street"] = name
     gd.pop("ssearch", None)
@@ -2697,7 +2703,7 @@ async def guided_sset_custom(update, ctx):
         return
     query = ((gd.get("ssearch") or {}).get("query") or "").strip()
     if not query:
-        await q.edit_message_text("Hết hạn rồi, anh gõ lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gõ lại giúp em nhé 😅")
         return
     gd["answers"]["street"] = query
     gd.pop("ssearch", None)
@@ -2727,7 +2733,7 @@ async def guided_wset(update, ctx):
         idx = int(q.data.rsplit(":", 1)[-1])
         name = gd["wsearch"]["names"][idx]
     except (KeyError, IndexError, ValueError):
-        await q.edit_message_text("Hết hạn rồi, anh gõ lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gõ lại giúp em nhé 😅")
         return
     gd["answers"]["ward"] = name
     gd["answers"]["district"] = name  # backward compat: parsed field
@@ -2757,7 +2763,7 @@ async def guided_badd(update, ctx):
     bs = gd.get("bsearch") or {}
     query = (bs.get("query") or "").strip()
     if not query:
-        await q.edit_message_text("Hết hạn rồi, anh gõ lại giúp em nhé 😅")
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gõ lại giúp em nhé 😅")
         return
     try:
         import buildings as _bld
@@ -2765,7 +2771,7 @@ async def guided_badd(update, ctx):
         name = entry["name"]
     except Exception:
         await q.edit_message_text(
-            "Em chưa lưu được, anh thử lại giúp em nhé 😅")
+            f"Em chưa lưu được, {get_pronoun(q.from_user.id)} thử lại giúp em nhé 😅")
         return
     gd["answers"]["landmark"] = name
     gd.pop("bsearch", None)
@@ -2806,7 +2812,7 @@ async def guided_back(update, ctx):
     if gd["step"] == 0:
         ctx.user_data.pop("guided", None)
         await q.edit_message_text(
-            "Anh muốn nhập căn mới kiểu nào ạ?",
+            f"{get_pronoun(uid).capitalize()} muốn nhập căn mới kiểu nào ạ?",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("✍️ Nhập từ đầu (em hỏi từng bước)",
                                       callback_data="guided:mode:guided")],
@@ -2882,7 +2888,7 @@ async def _guided_arm_photos(update, uid, ctx, chat_id, edit=False):
     _buffers[uid] = {"texts": [], "photos": list(existing),
                      "deadline": time.time() + COLLECT_WINDOW,
                      "chat_id": chat_id, "guided": True}
-    text, kb = _guided_step_content(gd)
+    text, kb = _guided_step_content(gd, uid)
     if edit and update.callback_query:
         await update.callback_query.edit_message_text(text, reply_markup=kb)
     else:
@@ -2924,7 +2930,7 @@ async def handle_guided_text(update, ctx, gd, text):
         if not m or int(m.group(1)) < 5:
             label = "phòng ngủ" if awaiting == "bedrooms" else "phòng tắm"
             await update.message.reply_text(
-                f"Anh gõ số {label} giúp em nhé (từ 5 trở lên) 🤔")
+                f"{get_pronoun(uid).capitalize()} gõ số {label} giúp em nhé (từ 5 trở lên) 🤔")
             gd["awaiting_free"] = awaiting  # keep waiting
             return True
         answers[awaiting] = m.group(1)
@@ -2946,12 +2952,12 @@ async def handle_guided_text(update, ctx, gd, text):
     if awaiting == "landmark":
         # typed building name -> fuzzy search the catalog
         if not t:
-            await update.message.reply_text("Anh gõ lại giúp em nhé 🤔")
+            await update.message.reply_text(f"{get_pronoun(uid).capitalize()} gõ lại giúp em nhé 🤔")
             gd["awaiting_free"] = awaiting
             return True
         if len(t) < 3:
             await update.message.reply_text(
-                "Anh gõ thêm vài chữ nữa giúp em nhé (tối thiểu 3 chữ) 🔍")
+                f"{get_pronoun(uid).capitalize()} gõ thêm vài chữ nữa giúp em nhé (tối thiểu 3 chữ) 🔍")
             gd["awaiting_free"] = awaiting
             return True
         import buildings as _bld
@@ -2967,10 +2973,10 @@ async def handle_guided_text(update, ctx, gd, text):
         rows.append([InlineKeyboardButton("⬅️ Quay lại",
                                          callback_data="guided:bback")])
         if results:
-            msg = f"Em tìm được {len(results)} tòa, phải cái này không anh?"
+            msg = f"Em tìm được {len(results)} tòa, phải cái này không {get_pronoun(uid)}?"
         else:
             msg = (f"Em không tìm thấy \"{t}\" trong danh sách 😅\n"
-                   f"Anh thêm mới nhé?")
+                   f"{get_pronoun(uid).capitalize()} thêm mới nhé?")
         await update.message.reply_text(msg,
                                         reply_markup=InlineKeyboardMarkup(rows))
         return True
@@ -2978,12 +2984,12 @@ async def handle_guided_text(update, ctx, gd, text):
         # typed street -> search the 3682-street catalog
         if not t:
             await update.message.reply_text(
-                "Anh gõ lại giúp em nhé 🤔")
+                f"{get_pronoun(uid).capitalize()} gõ lại giúp em nhé 🤔")
             gd["awaiting_free"] = awaiting
             return True
         if len(t) < 2:
             await update.message.reply_text(
-                "Anh gõ thêm vài chữ nữa giúp em nhé (tối thiểu 2 chữ) 🔍")
+                f"{get_pronoun(uid).capitalize()} gõ thêm vài chữ nữa giúp em nhé (tối thiểu 2 chữ) 🔍")
             gd["awaiting_free"] = awaiting
             return True
         results = _loc().search_streets(t, limit=5)
@@ -2998,10 +3004,10 @@ async def handle_guided_text(update, ctx, gd, text):
         rows.append([InlineKeyboardButton("⬅️ Quay lại",
                                          callback_data="guided:sback")])
         if results:
-            msg = f"Em tìm được {len(results)} đường, phải cái này không anh?"
+            msg = f"Em tìm được {len(results)} đường, phải cái này không {get_pronoun(uid)}?"
         else:
             msg = (f"Em không tìm thấy \"{t}\" trong danh sách 😅\n"
-                   f"Anh dùng đúng chữ đã gõ nhé?")
+                   f"{get_pronoun(uid).capitalize()} dùng đúng chữ đã gõ nhé?")
         await update.message.reply_text(msg,
                                         reply_markup=InlineKeyboardMarkup(rows))
         return True
@@ -3010,7 +3016,7 @@ async def handle_guided_text(update, ctx, gd, text):
         # typed ward/commune -> search all 94 units + legacy names
         if not t:
             await update.message.reply_text(
-                "Anh gõ lại giúp em nhé 🤔")
+                f"{get_pronoun(uid).capitalize()} gõ lại giúp em nhé 🤔")
             gd["awaiting_free"] = awaiting
             return True
         results = _loc().search_wards(t, limit=5)
@@ -3026,10 +3032,10 @@ async def handle_guided_text(update, ctx, gd, text):
         rows.append([InlineKeyboardButton("⬅️ Quay lại",
                                          callback_data="guided:wback")])
         if results:
-            msg = f"Em tìm được {len(results)}, phải cái này không anh?"
+            msg = f"Em tìm được {len(results)}, phải cái này không {get_pronoun(uid)}?"
         else:
             msg = (f"Em không tìm thấy \"{t}\" 😅\n"
-                   f"Anh gõ lại hoặc bấm Quay lại chọn từ danh sách nhé.")
+                   f"{get_pronoun(uid).capitalize()} gõ lại hoặc bấm Quay lại chọn từ danh sách nhé.")
         await update.message.reply_text(msg,
                                         reply_markup=InlineKeyboardMarkup(rows))
         return True
@@ -3037,7 +3043,7 @@ async def handle_guided_text(update, ctx, gd, text):
     if step in ("bedrooms", "bathrooms", "ptype", "ward",
                 "furnishing", "pet", "amenities",
                 "pay_schedule"):
-        await update.message.reply_text("Anh bấm nút giúp em nhé 👆")
+        await update.message.reply_text(f"{get_pronoun(uid).capitalize()} bấm nút giúp em nhé 👆")
         return True
 
     if step == "street":
@@ -3055,14 +3061,14 @@ async def handle_guided_text(update, ctx, gd, text):
         if gd.get("bsearch"):
             gd["awaiting_free"] = "landmark"
             return await handle_guided_text(update, ctx, gd, text)
-        await update.message.reply_text("Anh bấm nút giúp em nhé 👆")
+        await update.message.reply_text(f"{get_pronoun(uid).capitalize()} bấm nút giúp em nhé 👆")
         return True
 
     if step == "price":
         price, _ = listing_parser.parse_price(t)
         if price is None:
             await update.message.reply_text(
-                "Em chưa hiểu giá, anh gõ lại giúp em nhé (vd: 12tr) 🤔")
+                f"Em chưa hiểu giá, {get_pronoun(uid)} gõ lại giúp em nhé (vd: 12tr) 🤔")
             return True
         answers["price_vnd"] = price
     elif step == "area":

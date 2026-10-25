@@ -260,7 +260,9 @@ def broker_profile_score(broker_id):
     }
 
 
-def profile_score_text(broker_id, pronoun="anh"):
+def profile_score_text(broker_id, pronoun=None):
+    if pronoun is None:
+        pronoun = get_pronoun(broker_id)
     """Vietnamese profile card text for the broker's own score."""
     s = broker_profile_score(broker_id)
     pn = pronoun.capitalize()
@@ -293,9 +295,9 @@ def profile_score_text(broker_id, pronoun="anh"):
 
 
 def get_pronoun(uid, broker=None):
-    """Return the broker's pronoun, defaulting to the shared client form 'bạn'."""
-    b = broker if broker is not None else db.get_broker(uid)
-    return (b or {}).get("pronoun") or "bạn"
+    """Return the broker address from the single domain rule."""
+    from db.brokers import broker_pronoun
+    return broker_pronoun(uid, broker=broker)
 
 # filter option codes (compact for callback_data)
 
@@ -636,10 +638,10 @@ async def natural_delay(update: Update):
 
 
 PROCESSING_HINTS = [
-    "Anh đợi em 1 xíu nhé, em đang xử lý... ⏳",
+    "{Pn} đợi em 1 xíu nhé, em đang xử lý... ⏳",
     "Để em xem nào... 🔍",
     "Sắp xong rồi ạ! ✨",
-    "Em đang làm đây, anh đợi xíu nhé 💪",
+    "Em đang làm đây, {pn} đợi xíu nhé 💪",
 ]
 
 
@@ -655,7 +657,9 @@ async def maybe_send_hint(message, chance=0.3):
     """Occasionally send a processing hint to feel more human."""
     if random.random() < chance:
         try:
-            await message.reply_text(random.choice(PROCESSING_HINTS))
+            pn = get_pronoun(message.chat.id)
+            await message.reply_text(random.choice(PROCESSING_HINTS).format(
+                pn=pn, Pn=pn.capitalize()))
         except Exception:
             pass
 
@@ -664,7 +668,10 @@ async def maybe_send_hint_to_chat(ctx, chat_id, chance=0.3):
     """Same as maybe_send_hint, when we only have chat_id (no message)."""
     if random.random() < chance:
         try:
-            await ctx.bot.send_message(chat_id, random.choice(PROCESSING_HINTS))
+            pn = get_pronoun(chat_id)
+            await ctx.bot.send_message(
+                chat_id, random.choice(PROCESSING_HINTS).format(
+                    pn=pn, Pn=pn.capitalize()))
         except Exception:
             pass
 
@@ -723,7 +730,7 @@ _PTYPE_SHORT = {"apartment": "Căn hộ", "house": "Nhà", "villa": "Villa",
 _FURN_SHORT = {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}
 
 
-def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
+def _confirm_summary(l, pn=None, phone_note="", forward_source="",
                    hl_stage=False):
     """Full pre-save summary of every parsed field.
 
@@ -734,6 +741,7 @@ def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
     hl_stage: when True, show the selling-points prompt with a
     [Bỏ qua, tiếp tục] button instead of the [Đúng rồi]/[Sửa] buttons.
     """
+    pn = pn or get_pronoun(l.get("broker_id"))
     p = l.get("parsed") or {}
     from listing_photos import photo_count
     photos = photo_count(l)
@@ -827,7 +835,7 @@ def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
                 None)
     if hl_stage:
         lines += ["",
-                  "✨ Anh có muốn thêm điểm nào để thu hút khách không?",
+                  f"✨ {pn.capitalize()} có muốn thêm điểm nào để thu hút khách không?",
                   '(vd: "view siêu đẹp", "chủ dễ tính", "khu yên tĩnh")',
                   "Gõ thêm hoặc bấm nút bên dưới nhé 👇"]
         kb = InlineKeyboardMarkup([
@@ -842,5 +850,5 @@ def _confirm_summary(l, pn="anh", phone_note="", forward_source="",
             [InlineKeyboardButton("✏️ Sửa",
                                   callback_data=f"cfm:edit:{l['id']}")],
         ])
-    return "\n".join(lines), kb
+    return f"\n".join(lines), kb
 

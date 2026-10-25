@@ -70,6 +70,7 @@ from utils import (
     fmt_price, listing_line, _confirm_summary,
     get_forward_source, strip_forward_noise,
 )
+from db.brokers import broker_pronoun_choice
 
 logging.basicConfig(level=logging.INFO)
 # httpx INFO includes full Bot API URLs (and therefore the bot token).
@@ -122,11 +123,11 @@ def register_jobs(app):
 HELP_TEXT = (
     "📖 <b>HƯỚNG DẪN SỬ DỤNG</b>\n\n"
     "📝 <b>Nhập căn cho thuê mới:</b>\n"
-    "- Thêm căn mới vào kho tin của anh\n"
+    "- Thêm căn mới vào kho tin của {pn}\n"
     "- 2 cách: viết từ đầu (em hỏi từng bước) hoặc nhập từ tin có sẵn (forward/paste bài FB)\n"
-    "- Em sẽ tóm tắt lại để anh xác nhận, thiếu gì em hỏi thêm (tối đa 2 câu)\n\n"
+    "- Em sẽ tóm tắt lại để {pn} xác nhận, thiếu gì em hỏi thêm (tối đa 2 câu)\n\n"
     "🏠 <b>Quản lý căn:</b>\n"
-    "- Xem tất cả căn của anh\n"
+    "- Xem tất cả căn của {pn}\n"
     "- Lọc theo phòng ngủ, giá tiền, khu vực, trạng thái\n"
     "- Đánh dấu “đã cho thuê” / “còn trống” để em cập nhật\n"
     "- Xem / thêm / xóa ảnh ngay trong chi tiết từng tin\n"
@@ -137,7 +138,7 @@ HELP_TEXT = (
     "- ⏰ Em tự nhắc khi 3+ ngày chưa liên lạc với khách\n"
     "- 💎 Gói Pro: em tự gợi ý tin phù hợp cho từng khách\n\n"
     "✍️ <b>Viết bài đăng từ căn đã có:</b>\n"
-    "- Chọn 1 căn trong kho tin của anh\n"
+    "- Chọn 1 căn trong kho tin của {pn}\n"
     "- Em viết bài đăng FB hoàn chỉnh từ thông tin căn đó\n"
     "- Free: Việt, Anh\n"
     "- 💎 Gói Pro: thêm Hàn, Trung, Nga\n\n"
@@ -152,7 +153,7 @@ HELP_TEXT = (
     "- Theo dõi deal đã chốt theo từng tháng\n"
     "/commission — báo cáo hoa hồng\n\n"
     "🤝 <b>Match liên broker</b> 💎💎:\n"
-    "- Khách không khớp tin của anh? Em đăng lên nhóm môi giới\n"
+    "- Khách không khớp tin của {pn}? Em đăng lên nhóm môi giới\n"
     "- Broker khác có tin phù hợp sẽ phản hồi (ẩn danh)\n\n"
     "🔔 <b>Trợ lý thật sự:</b>\n"
     "- Sáng 8h: nhắc việc hôm nay | Trưa 12h: tổng kết buổi sáng\n"
@@ -212,7 +213,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("Bỏ qua", callback_data="onboard:skip_phone")]]),
         )
-    elif not broker.get("pronoun"):
+    elif not broker_pronoun_choice(u.id, broker=broker):
         await _onboard_ask_pronoun_msg(update, ctx)
 
 
@@ -221,13 +222,15 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Step 1: welcome + pronoun choice. Only for brand-new brokers."""
     await natural_delay(update)
+    uid = update.effective_user.id
+    choices = ("anh", "chị")
     await update.message.reply_text(
-        "👋 Chào anh! Em là Linh, trợ lý quản lý tin cho thuê.\n\n"
-        "Em giúp anh:\n"
+        f"👋 Chào {get_pronoun(uid)}! Em là Linh, trợ lý quản lý tin cho thuê.\n\n"
+        f"Em giúp {get_pronoun(uid)}:\n"
         "📝 Lưu tin nhanh (gửi text/ảnh là xong)\n"
         "👥 Quản lý khách + nhắc follow-up\n"
         "🤝 Kết nối với môi giới khác khi cần\n\n"
-        "Anh xưng hô với em là \"anh\" hay \"chị\" ạ?",
+        f"{get_pronoun(uid).capitalize()} xưng hô với em là \"{choices[0]}\" hay \"{choices[1]}\" ạ?",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("Anh", callback_data="onboard2:pronoun:anh"),
             InlineKeyboardButton("Chị", callback_data="onboard2:pronoun:chi"),
@@ -245,7 +248,7 @@ async def onboard2_pronoun_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data["onboarding2"] = {"step": "phone"}
     await q.edit_message_text(
         f"Rõ ạ! Số điện thoại của {pronoun} là gì?\n"
-        "(để khách liên hệ khi cần — anh có thể bỏ qua)",
+        f"(để khách liên hệ khi cần — {pronoun} có thể bỏ qua)",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("⏭️ Bỏ qua", callback_data="onboard2:skip_phone"),
         ]]),
@@ -264,7 +267,7 @@ async def _onboard2_finish(update_or_q, ctx, uid, via_callback=False):
     """Step 3: score explainer + done → CTA to send first listing + show menu."""
     ctx.user_data.pop("onboarding2", None)
     broker = db.get_broker(uid) or {}
-    pn = broker.get("pronoun") or "anh"
+    pn = get_pronoun(uid, broker)
     text = (
         f"💎 {pn.capitalize()} biết không? Hồ sơ của {pn} có <b>điểm uy tín</b>.\n"
         f"Điểm càng cao → càng được ưu tiên giới thiệu "
@@ -293,7 +296,7 @@ async def _handle_onboarding2(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     """Step 2: collect phone number (typed)."""
     uid = update.effective_user.id
     broker = db.get_broker(uid) or {}
-    pn = broker.get("pronoun") or "anh"
+    pn = get_pronoun(uid, broker)
     t = text.strip().lower()
     if t in ("bỏ qua", "bo qua", "skip"):
         await _onboard2_finish(update, ctx, uid)
@@ -301,7 +304,7 @@ async def _handle_onboarding2(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     phones = normalize_phone(text)
     if not phones:
         await update.message.reply_text(
-            "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱\n"
+            f"SĐT này chưa đúng định dạng, {get_pronoun(uid)} kiểm tra lại giúp em nhé? 📱\n"
             "(10 số, VD: 0905123456)")
         return
     db.set_broker_phone(uid, phones[0])
@@ -325,7 +328,7 @@ async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await natural_delay(update)
     await update.message.reply_text(
-        HELP_TEXT,
+        HELP_TEXT.format(pn=get_pronoun(update.effective_user.id)),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]]),
@@ -349,7 +352,7 @@ async def show_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     await natural_delay(update)
     await q.edit_message_text(
-        HELP_TEXT,
+        HELP_TEXT.format(pn=get_pronoun(q.from_user.id)),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]]),
@@ -401,7 +404,7 @@ async def _onboard_ask_pronoun_msg(update: Update,
     ctx.user_data["onboarding"] = {"step": "pronoun"}
     await asyncio.sleep(0.8)
     await update.message.reply_text(
-        "Anh muốn em gọi là anh hay chị ạ?",
+        (lambda p: f"{p.capitalize()} muốn em gọi là anh hay chị ạ?")(get_pronoun(update.effective_user.id)),
         reply_markup=_pronoun_kb())
 
 
@@ -418,7 +421,7 @@ async def _handle_onboarding(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         phones = normalize_phone(text)
         if not phones:
             await update.message.reply_text(
-                "SĐT này chưa đúng định dạng, anh kiểm tra lại giúp em nhé? 📱\n"
+                f"SĐT này chưa đúng định dạng, {get_pronoun(uid)} kiểm tra lại giúp em nhé? 📱\n"
                 "(10 số, VD: 0905123456)")
             return
         db.set_broker_phone(uid, phones[0])
@@ -427,7 +430,7 @@ async def _handle_onboarding(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             db.update_broker(uid, zalo=phones[0])
         await natural_delay(update)
         await update.message.reply_text(
-            "Em lưu SĐT rồi nhé ✓ Từ giờ tin nào em cũng tự điền SĐT này cho anh.")
+            f"Em lưu SĐT rồi nhé ✓ Từ giờ tin nào em cũng tự điền SĐT này cho {get_pronoun(uid)}.")
         await _onboard_ask_pronoun_msg(update, ctx)
 
     elif step == "pronoun":
@@ -438,7 +441,7 @@ async def _handle_onboarding(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             pronoun = "chị"
         else:
             await update.message.reply_text(
-                "Anh chọn giúp em một trong hai nút bên dưới nhé 👆",
+                f"{get_pronoun(uid).capitalize()} chọn giúp em một trong hai nút bên dưới nhé 👆",
                 reply_markup=_pronoun_kb())
             return
         db.update_broker(uid, pronoun=pronoun)
@@ -455,7 +458,7 @@ async def _handle_onboarding(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
 async def _onboard_finish_name(update_or_q, ctx, uid, name, via_callback):
     broker = db.get_broker(uid) or {}
-    pn = broker.get("pronoun") or "anh"
+    pn = get_pronoun(uid, broker)
     if name:
         db.update_broker(uid, display_name=name)
         greet = f"Dạ, từ giờ em gọi {pn} là {name} nhé 😊"
@@ -473,10 +476,11 @@ async def _onboard_finish_name(update_or_q, ctx, uid, name, via_callback):
 async def onboard_skip_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
+    uid = q.from_user.id
     ctx.user_data["onboarding"] = {"step": "pronoun"}
     await q.edit_message_text(
-        "Dạ ok anh, để sau cũng được ạ 😊\n\n"
-        "Anh muốn em gọi là anh hay chị ạ?",
+            f"Dạ ok {get_pronoun(uid)}, để sau cũng được ạ 😊\n\n"
+            f"{get_pronoun(uid).capitalize()} muốn em gọi là anh hay chị ạ?",
         reply_markup=_pronoun_kb())
 
 
@@ -498,7 +502,7 @@ async def onboard_dname_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = q.from_user.id
     choice = q.data.rsplit(":", 1)[-1]  # tg | custom
     broker = db.get_broker(uid) or {}
-    pn = broker.get("pronoun") or "anh"
+    pn = get_pronoun(uid, broker)
     if choice == "tg":
         username = broker.get("username")
         dname = f"@{username}" if username else (broker.get("display_name") or "")
@@ -523,7 +527,7 @@ def _contacts_text(broker: dict) -> str:
         zalo = "—"
         zalo_note = ""
     fb = _html.escape(broker.get("facebook") or "—")
-    pn = (broker.get("pronoun") or "anh").upper()
+    pn = get_pronoun(broker.get("user_id"), broker).upper()
     return (
         f"📇 <b>THÔNG TIN CỦA {pn}</b>\n\n"
         f"👤 Tên: {name}\n"
@@ -563,9 +567,9 @@ async def cmd_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await natural_delay(update)
     if broker.get("phone"):
         await update.message.reply_text(
-            f"SĐT hiện tại của anh là {broker['phone']}. Anh muốn đổi thành số nào ạ? 📱")
+            f"SĐT hiện tại của {get_pronoun(u.id)} là {broker['phone']}. {get_pronoun(u.id).capitalize()} muốn đổi thành số nào ạ? 📱")
     else:
-        await update.message.reply_text("Anh chưa có SĐT nào. Anh cho em xin SĐT nhé? 📱")
+        await update.message.reply_text(f"{get_pronoun(u.id).capitalize()} chưa có SĐT nào. {get_pronoun(u.id).capitalize()} cho em xin SĐT nhé? 📱")
 
 
 async def contact_edit_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -573,13 +577,13 @@ async def contact_edit_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     field = q.data.rsplit(":", 1)[-1]
     prompts = {
-        "name": "Anh muốn đổi tên thành gì ạ?",
-        "phone": "SĐT mới của anh là số nào ạ? 📱",
-        "zalo": "Số Zalo mới của anh là gì ạ?\n(Gõ “xóa” để Zalo dùng lại SĐT)",
-        "facebook": "Anh gửi link Facebook hoặc tên FB giúp em nhé? 📘",
+        "name": f"{get_pronoun(q.from_user.id).capitalize()} muốn đổi tên thành gì ạ?",
+        "phone": f"SĐT mới của {get_pronoun(q.from_user.id)} là số nào ạ? 📱",
+        "zalo": f"Số Zalo mới của {get_pronoun(q.from_user.id)} là gì ạ?\n(Gõ “xóa” để Zalo dùng lại SĐT)",
+        "facebook": f"{get_pronoun(q.from_user.id).capitalize()} gửi link Facebook hoặc tên FB giúp em nhé? 📘",
     }
     ctx.user_data["editing_contact"] = field
-    await q.edit_message_text(prompts.get(field, "Anh nhập giá trị mới nhé?"))
+    await q.edit_message_text(prompts.get(field, f"{get_pronoun(q.from_user.id).capitalize()} nhập giá trị mới nhé?"))
 
 
 async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
@@ -782,7 +786,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # 1c. adding photos to a listing? text is not expected here
     if ctx.user_data.get("adding_photos"):
         await update.message.reply_text(
-            "Anh gửi ảnh giúp em nhé 📥 (hoặc gõ /huy để hủy)")
+            f"{get_pronoun(uid).capitalize()} gửi ảnh giúp em nhé 📥 (hoặc gõ /huy để hủy)")
         return
 
     # 1d. choosing photos to delete by number?
@@ -800,7 +804,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # silently vanish. The user has one buffer slot, so the text cannot
         # start a second listing either -- say so instead of eating it.
         await update.message.reply_text(
-            "Bước này em chỉ nhận ảnh 📸 Anh gửi ảnh, hoặc bấm "
+            f"Bước này em chỉ nhận ảnh 📸 {get_pronoun(uid).capitalize()} gửi ảnh, hoặc bấm "
             "“Không có ảnh, tiếp tục”. Nếu muốn nhập một tin khác thì gõ "
             "/huy rồi gửi lại tin đó giúp em nhé.")
         return
@@ -839,13 +843,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await natural_delay(update)
         if action:
             await update.message.reply_text(
-                db.spam_violation_message(action, "spam_content", text),
+                db.spam_violation_message(action, "spam_content", text, uid),
                 reply_markup=menu_button_keyboard(),
             )
         else:
             await update.message.reply_text(
                 f"Tin này em thấy {reason}, không giống tin cho thuê nhà 😅\n"
-                f"Anh gửi tin cho thuê giúp em nhé!",
+                f"{get_pronoun(uid).capitalize()} gửi tin cho thuê giúp em nhé!",
                 reply_markup=menu_button_keyboard(),
             )
         return
@@ -856,12 +860,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await natural_delay(update)
         if action:
             await update.message.reply_text(
-                db.spam_violation_message(action, "duplicate"),
+                db.spam_violation_message(action, "duplicate", broker_id=uid),
                 reply_markup=menu_button_keyboard(),
             )
         else:
             await update.message.reply_text(
-                "Tin này anh gửi trùng rồi 😅 Em bỏ qua nhé!",
+                f"Tin này {get_pronoun(uid)} gửi trùng rồi 😅 Em bỏ qua nhé!",
                 reply_markup=menu_button_keyboard(),
             )
         return
@@ -885,7 +889,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     fwd_note = f" (forward từ {fwd})" if fwd else ""
     await update.message.reply_text(
         f"Em nhận text{fwd_note} rồi! Đang đợi ảnh... 📥\n"
-        "(anh gửi ít nhất 1 ảnh trong 5s nhé, em cần ảnh để lưu tin)")
+        f"({get_pronoun(uid)} gửi ít nhất 1 ảnh trong 5s nhé, em cần ảnh để lưu tin)")
     asyncio.create_task(feat_intake._flush_after(uid, ctx))
 
 
@@ -1471,7 +1475,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_referral.handle_referral_callback(update, ctx)
 
 
-ERROR_REPLY = ("Em gặp trục trặc khi xử lý thao tác này 😥 Anh thử lại giúp em,"
+ERROR_REPLY = ("Em gặp trục trặc khi xử lý thao tác này 😥 {pn} thử lại giúp em,"
                " hoặc gõ /menu để quay về menu nhé.")
 
 
@@ -1501,7 +1505,7 @@ async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
         chat = getattr(update, "effective_chat", None)
         # apologise only in a private chat -- never into the broker group
         if chat is not None and getattr(chat, "type", None) == "private":
-            await ctx.bot.send_message(chat.id, ERROR_REPLY)
+            await ctx.bot.send_message(chat.id, ERROR_REPLY.format(pn=get_pronoun(chat.id).capitalize()))
     except Exception as e:  # never let the error handler raise
         log.warning("error reply failed: %r", e)
 
