@@ -17,7 +17,7 @@ import utils
 import config
 from db.validate import choice
 from db import client_rules
-from db.client_rules import CLIENT_STATUS_LABEL, DUPLICATE_CLIENT_TEXT
+from db.client_rules import CLIENT_STATUS_LABEL
 
 
 def parse_text_api(kind, text, broker_id=None):
@@ -294,7 +294,7 @@ def _create_client(broker_id, data):
     if duplicate_action != "new":
         duplicates = client_rules.find_duplicate_clients(broker_id, phone, name)
         if duplicates:
-            return {"error": "duplicate_client", "error_vi": DUPLICATE_CLIENT_TEXT,
+            return {"error": "duplicate_client", "error_vi": client_rules.duplicate_client_text(broker_id),
                     "candidates": [{
                         "id": c["id"], "name": c.get("name") or "—",
                         "phone": c.get("phone") or "",

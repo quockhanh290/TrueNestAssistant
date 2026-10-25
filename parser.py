@@ -770,11 +770,13 @@ def parse_listing(text, photo_count=0):
     return {"fields": fields, "confidence": conf, "missing": missing}
 
 
-def reflective_summary(parsed):
+def reflective_summary(parsed, broker_id=None):
     """Build the natural 'reflective listening' summary in Vietnamese.
 
     Returns a fallback prompt when nothing was parsed (0 fields).
     """
+    from db.brokers import broker_pronoun
+    pn = broker_pronoun(broker_id)
     f = parsed["fields"]
 
     # empty parse: don't show a broken "À em thấy đây là căn này..."
@@ -782,7 +784,7 @@ def reflective_summary(parsed):
     content_fields = {k: v for k, v in f.items()
                       if k not in ("photo_count",)}
     if not content_fields:
-        return ("Anh gửi thêm thông tin giúp em nhé? "
+        return (f"{pn.capitalize()} gửi thêm thông tin giúp em nhé? "
                 "(giá, số phòng ngủ, địa chỉ...)")
 
     parts = []
@@ -831,9 +833,9 @@ def reflective_summary(parsed):
     # one soft confirm for a medium-confidence field
     pet = f.get("pet_friendly")
     if pet and parsed["confidence"].get("pet_friendly") == "medium":
-        parts.append("Có vẻ như cho nuôi pet nữa đúng không anh? 🏠")
+        parts.append(f"Có vẻ như cho nuôi pet nữa đúng không {pn}? 🏠")
     else:
-        parts.append("đúng không anh? 🏠")
+        parts.append(f"đúng không {pn}? 🏠")
 
     return " ".join(parts)
 

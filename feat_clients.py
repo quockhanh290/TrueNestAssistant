@@ -67,18 +67,19 @@ def client_html(value):
     return html.escape(str(value or ""), quote=False)
 
 
-def _client_field_error_message(exc):
+def _client_field_error_message(exc, broker_id=None):
     """A retryable Vietnamese prompt for validation on client bot flows."""
+    pn = get_pronoun(broker_id)
     if exc.field in ("name", "requirements_raw", "notes", "bedrooms"):
-        return client_rules.client_error_text(exc.field, exc.reason)
+        return client_rules.client_error_text(exc.field, exc.reason, broker_id)
     if exc.reason == "out_of_range":
-        return "Giá trị này ngoài khoảng cho phép: 1 triệu đến 200 triệu/tháng. Anh nhập lại nhé."
+        return f"Giá trị này ngoài khoảng cho phép: 1 triệu đến 200 triệu/tháng. {pn.capitalize()} nhập lại nhé."
     if exc.reason == "min_gt_max":
-        return "Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. Anh nhập lại giúp em nhé."
+        return f"Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. {pn.capitalize()} nhập lại giúp em nhé."
     if exc.reason == "price_maybe_millions":
         value = f"{exc.suggested_value / 1_000_000:g} triệu" if exc.suggested_value else ""
-        return f"Ý anh là {value}?"
-    return "Thông tin này chưa đúng, anh nhập lại giúp em nhé."
+        return f"Ý {pn} là {value}?"
+    return f"Thông tin này chưa đúng, {pn} nhập lại giúp em nhé."
 
 
 async def require_owned_client(target, ctx, uid, client_id, *step_keys):
@@ -427,7 +428,7 @@ async def client_add_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await release_pending_steps(ctx, q.from_user.id, q.from_user.id)
     ctx.user_data["active_text_flow"] = "clients"
     await q.edit_message_text(
-        f"Anh đã có thông tin khách viết sẵn chưa ạ?\n"
+        f"{pn.capitalize()} đã có thông tin khách viết sẵn chưa ạ?\n"
         f"(vd: copy từ Zalo/chat với khách rồi gửi em)",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("✅ Có, em gửi luôn",
@@ -675,7 +676,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
         addc["duplicate_action"] = "ask"
         send = (update_or_msg.edit_message_text if hasattr(update_or_msg, "edit_message_text")
                 else update_or_msg.reply_text)
-        await send(client_rules.DUPLICATE_CLIENT_TEXT,
+        await send(client_rules.duplicate_client_text(uid),
                    reply_markup=InlineKeyboardMarkup([
                        [InlineKeyboardButton("Dùng khách cũ", callback_data="clientadd:urg:dup:use")],
                        [InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")],
@@ -818,14 +819,14 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
             "requirements_raw": parsed.get("requirements_raw", ""),
         }, creating=True)
         if errors:
-            await q.message.reply_text(_client_field_error_message(errors[0]))
+            await q.message.reply_text(_client_field_error_message(errors[0], uid))
             return
         duplicates = client_rules.find_duplicate_clients(uid, parsed.get("phone", ""),
                                                          parsed.get("name", ""))
         if duplicates and not addc.get("duplicate_action"):
             addc["duplicate_client_id"] = duplicates[0]["id"]
             addc["duplicate_action"] = "ask"
-            await q.edit_message_text("Em thấy có khách đang mở trùng thông tin. Anh muốn dùng khách cũ hay vẫn tạo mới?",
+            await q.edit_message_text(client_rules.duplicate_client_text(uid),
                                       reply_markup=InlineKeyboardMarkup([
                                           [InlineKeyboardButton("Dùng khách cũ", callback_data="clientadd:urg:dup:use")],
                                           [InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")],
@@ -840,7 +841,7 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
                 urgency=parsed.get("urgency") or "normal")
         except db.FieldError as exc:
             addc["step"] = "paste_confirm"
-            await q.message.reply_text(_client_field_error_message(exc))
+            await q.message.reply_text(_client_field_error_message(exc, uid))
             return
         ctx.user_data.pop("adding_client", None)
         c = db.get_client(cid)
@@ -916,7 +917,7 @@ async def _handle_extra_req(update, ctx, er, text):
     try:
         db.update_client(cid, broker_id=uid, **updates)
     except db.FieldError as exc:
-        await update.message.reply_text(_client_field_error_message(exc))
+        await update.message.reply_text(_client_field_error_message(exc, uid))
         return
     extra_keywords = list(hls) if hls else [text.strip()]
     ctx.user_data.pop("client_extra_req", None)
@@ -1250,7 +1251,7 @@ async def _handle_add_note(update, ctx, addn, text):
         return
     errors = client_rules.validate_client_fields({"notes": t}, creating=False)
     if errors:
-        await update.message.reply_text(_client_field_error_message(errors[0]))
+        await update.message.reply_text(_client_field_error_message(errors[0], uid))
         return
     db.add_note(addn["client_id"], t, broker_id=uid)
     ctx.user_data.pop("adding_note", None)
@@ -1437,7 +1438,7 @@ async def _handle_edit_client(update, ctx, ced, text):
             return
         errors = client_rules.validate_client_fields({"name": t}, creating=False)
         if errors:
-            await update.message.reply_text(_client_field_error_message(errors[0]))
+            await update.message.reply_text(_client_field_error_message(errors[0], uid))
             return
         db.update_client(client_id, broker_id=uid, name=t)
     elif field == "phone":
@@ -1456,7 +1457,7 @@ async def _handle_edit_client(update, ctx, ced, text):
             db.update_client(client_id, broker_id=uid, requirements_raw=t,
                              requirements=req)
         except db.FieldError as exc:
-            await update.message.reply_text(_client_field_error_message(exc))
+            await update.message.reply_text(_client_field_error_message(exc, uid))
             return
     elif field in ("move_in_date", "pets", "lease_months"):
         value = None if t.lower() in ("xóa", "xoa", "delete", "") else t
@@ -1465,7 +1466,7 @@ async def _handle_edit_client(update, ctx, ced, text):
         try:
             db.update_client(client_id, broker_id=uid, **{field: value})
         except db.FieldError as exc:
-            await update.message.reply_text(_client_field_error_message(exc))
+            await update.message.reply_text(_client_field_error_message(exc, uid))
             return
     ctx.user_data.pop("editing_client", None)
     c = db.get_client(client_id, broker_id=uid)
@@ -1631,8 +1632,9 @@ def _enrichment_warnings(uid, c, extra_keywords):
     return warns[:3]
 
 
-def _match_hidden_lines_kb(uid, client_id, result):
+def _match_hidden_lines_kb(uid, client_id, result, pn=None):
     """Lines + button rows telling the broker what the shared rule hid."""
+    pn = pn if pn is not None else get_pronoun(uid)
     lines, rows = [], []
     drafts = result.get("hidden_draft_count") or 0
     stale = result.get("hidden_stale_count") or 0
@@ -1646,7 +1648,7 @@ def _match_hidden_lines_kb(uid, client_id, result):
                 "📝 Hoàn thiện tin nháp", callback_data="drafts:resume")])
         else:
             rows.append([InlineKeyboardButton(
-                "📋 Mở tin của anh", callback_data="menu:list:0:s:t")])
+                f"📋 Mở tin của {pn}", callback_data="menu:list:0:s:t")])
     if stale:
         lines.append(
             f"🕰 Đang ẩn <b>{stale}</b> căn quá {matching.STALE_AFTER_DAYS}"
@@ -1669,7 +1671,7 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
                                          keywords=extra_keywords or ())
     items = result["items"]
     matches = [item["listing"] for item in items]
-    hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id, result)
+    hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id, result, pn)
     kb = []
     for i, l in enumerate(matches, start=1):
         kb.append([InlineKeyboardButton(
@@ -1709,9 +1711,9 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
         for label, missing, total in warnings:
             lines.append("")
             lines.append(
-                f'⚠️ "{client_html(label)}" — {missing}/{total} tin của anh '
+                f'⚠️ "{client_html(label)}" — {missing}/{total} tin của {pn} '
                 f"chưa có thông tin này.")
-        lines.append("Lần sau khi nhập tin, anh nhớ điền thêm nhé!")
+        lines.append(f"Lần sau khi nhập tin, {pn} nhớ điền thêm nhé!")
         lines.append("")
         lines.append("💡 Càng điền đầy đủ, lần sau em match càng chuẩn!")
     if sum(len(row) for row in kb) > 6:
@@ -1744,7 +1746,7 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
             return
         text, kb = _nomatch_content(uid, client_id, c, pn)
         hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id,
-                                                           result)
+                                                           result, pn)
         if hidden_lines:
             text += "\n\n" + "\n".join(hidden_lines)
             kb = InlineKeyboardMarkup(hidden_rows + list(kb.inline_keyboard))
@@ -1753,7 +1755,7 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
     text, kb, matches, warnings = _match_hits_content(
         uid, client_id, c, pn, limit, extra_keywords, result=result)
     if warnings and show_enrich_prompt:
-        text += ("\n\nAnh có muốn cập nhật hàng của mình luôn không?\n"
+        text += (f"\n\n{pn.capitalize()} có muốn cập nhật hàng của mình luôn không?\n"
                  "Để lần sau em match chuẩn hơn ạ! 💪")
         rows = list(kb.inline_keyboard) + [
             [InlineKeyboardButton("✅ Cập nhật ngay",
@@ -1799,9 +1801,10 @@ async def _enrich_finish(q, ctx, uid):
     en = ctx.user_data.pop("enrich", None) or {}
     total = len(en.get("ids") or [])
     updated = en.get("updated", 0)
+    pn = get_pronoun(uid)
     await q.edit_message_text(
         f"Xong! Đã cập nhật <b>{updated}/{total}</b> tin. 🎉\n"
-        f"Lần sau em match chuẩn hơn cho anh nhé 😊",
+        f"Lần sau em match chuẩn hơn cho {pn} nhé 😊",
         parse_mode="HTML", reply_markup=menu_button_keyboard())
 
 
@@ -1895,7 +1898,7 @@ async def enrich_start_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ids = [lid for _, lid in scored[:ENRICH_QUEUE_CAP]]
     if not ids:
         await q.edit_message_text(
-            "Tin của anh đã đầy đủ thông tin rồi! 🎉",
+            f"Tin của {get_pronoun(uid)} đã đầy đủ thông tin rồi! 🎉",
             reply_markup=menu_button_keyboard())
         return
     ctx.user_data["enrich"] = {"ids": ids, "pos": 0, "updated": 0,
@@ -2004,6 +2007,7 @@ LISTING_CLIENTS_LIMIT = 8
 
 def _listing_clients_content(uid, listing_id, page=0):
     """(text, kb) for "khách hợp với căn này" (C9), from the shared rule."""
+    pn = get_pronoun(uid)
     back = [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]
     if not db.gate.usable_listing(uid, listing_id):
         return "Tin này không còn nữa.", InlineKeyboardMarkup([back])
@@ -2027,7 +2031,7 @@ def _listing_clients_content(uid, listing_id, page=0):
         return "Căn này không còn trống nên em không tìm khách cho căn này.", \
             InlineKeyboardMarkup([back])
     if not result["items"]:
-        return "Chưa có khách nào của anh hợp với căn này.", \
+        return f"Chưa có khách nào của {pn} hợp với căn này.", \
             InlineKeyboardMarkup([back])
     lines = [f"👥 <b>{result['total']}</b> khách hợp với căn này:"]
     kb = []
@@ -2123,13 +2127,14 @@ async def client_delete_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    pn = get_pronoun(uid)
     client_id, _ = parse_client_cb(q.data, "client:delete")
     c = await require_owned_client(q, ctx, uid, client_id)
     if not c:
         return
     await q.edit_message_text(
         f"Xóa khách <b>{client_html(c.get('name'))}</b>? "
-        "Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để anh xem lại và có thể mở lại.",
+        f"Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để {pn} xem lại và có thể mở lại.",
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(

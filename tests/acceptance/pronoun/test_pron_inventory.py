@@ -122,9 +122,8 @@ def test_python_files_clean_at_base_stay_clean():
 PART_B_FILES = {"parser.py", "feat_clients.py", "db/client_rules.py", "db/match.py"}
 
 
-@pytest.mark.parametrize("rel", [
-    pytest.param(rel, marks=XFAIL) if rel in PART_B_FILES else rel
-    for rel in sorted(BASE_COUNTS)])
+# PRONOUN-1b gate: the four part b files are clean now, so no file keeps the mark.
+@pytest.mark.parametrize("rel", sorted(BASE_COUNTS))
 def test_no_fixed_address_left_in_file(rel):
     rows = _by_file().get(rel, [])
     assert rows == [], (rel, len(rows), [(r[1], r[2], r[3][:80]) for r in rows[:15]])

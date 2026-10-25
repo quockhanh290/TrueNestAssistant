@@ -119,11 +119,30 @@ CLIENT_STATUS_LABEL = {
 _WRITABLE_STATUSES = tuple(s for s in clients.CLIENT_STATUSES
                            if s not in ("viewing", "cancelled"))
 
-DUPLICATE_CLIENT_TEXT = ("Em thấy có khách đang mở trùng thông tin. "
-                         "Anh muốn dùng khách cũ hay vẫn tạo mới?")
-CANCEL_VIA_CANCEL_TEXT = "Anh dùng nút Huỷ khách để xác nhận nhé."
-CLIENT_CANCELLED_REFUSAL_TEXT = (
-    "Khách này đã huỷ. Anh mở lại khách trước rồi mới đặt lịch, ghi deal hay gửi căn nhé.")
+_DUPLICATE_CLIENT_TEMPLATE = ("Em thấy có khách đang mở trùng thông tin. "
+                              "{Pn} muốn dùng khách cũ hay vẫn tạo mới?")
+_CANCEL_VIA_CANCEL_TEMPLATE = "{Pn} dùng nút Huỷ khách để xác nhận nhé."
+_CLIENT_CANCELLED_REFUSAL_TEMPLATE = (
+    "Khách này đã huỷ. {Pn} mở lại khách trước rồi mới đặt lịch, ghi deal hay gửi căn nhé.")
+
+
+def _broker_text(template, broker_id=None, *, broker=None):
+    from .brokers import broker_pronoun
+    pn = broker_pronoun(broker_id, broker=broker)
+    return template.format(Pn=pn.capitalize(), pn=pn)
+
+
+def duplicate_client_text(broker_id=None, *, broker=None):
+    return _broker_text(_DUPLICATE_CLIENT_TEMPLATE, broker_id, broker=broker)
+
+
+def cancel_via_cancel_text(broker_id=None, *, broker=None):
+    return _broker_text(_CANCEL_VIA_CANCEL_TEMPLATE, broker_id, broker=broker)
+
+
+DUPLICATE_CLIENT_TEXT = duplicate_client_text()
+CANCEL_VIA_CANCEL_TEXT = cancel_via_cancel_text()
+CLIENT_CANCELLED_REFUSAL_TEXT = _broker_text(_CLIENT_CANCELLED_REFUSAL_TEMPLATE)
 
 
 def validate_client_fields(fields, *, creating):
@@ -158,23 +177,22 @@ def _client_error_text_base(field, reason):
     }
     label = labels.get(field, "Thông tin này")
     if reason == "required":
-        return f"{label} là bắt buộc, anh nhập lại giúp em nhé."
+        return f"{label} là bắt buộc, {{pn}} nhập lại giúp em nhé."
     if reason == "out_of_range":
         limits = {"name": "tối đa 100 ký tự", "requirements_raw": "tối đa 2.000 ký tự",
                   "notes": "tối đa 4.000 ký tự", "bedrooms": "từ 0 đến 10 phòng"}
-        return f"{label} {limits.get(field, 'ngoài khoảng cho phép')}, anh nhập lại giúp em nhé."
+        return f"{label} {limits.get(field, 'ngoài khoảng cho phép')}, {{pn}} nhập lại giúp em nhé."
     if reason == "min_gt_max":
-        return "Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. Anh nhập lại giúp em nhé."
+        return "Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. {Pn} nhập lại giúp em nhé."
     if reason == "price_maybe_millions":
-        return "Ý anh là số tiền tính theo triệu phải không ạ?"
+        return "Ý {pn} là số tiền tính theo triệu phải không ạ?"
     if reason == "not_in_catalog" and field in ("district", "ward"):
-        return f"{label} chưa có trong danh mục khu vực, anh nhập lại giúp em nhé."
-    return f"{label} chưa đúng định dạng, anh nhập lại giúp em nhé."
+        return f"{label} chưa có trong danh mục khu vực, {{pn}} nhập lại giúp em nhé."
+    return f"{label} chưa đúng định dạng, {{pn}} nhập lại giúp em nhé."
 
 
 def client_error_text(field, reason, broker_id=None, *, broker=None):
-    from .brokers import with_pronoun
-    return with_pronoun(_client_error_text_base(field, reason), broker_id, broker=broker)
+    return _broker_text(_client_error_text_base(field, reason), broker_id, broker=broker)
 
 
 def client_area(text, parsed_area=None):
@@ -363,7 +381,7 @@ def set_client_status(broker_id, client_id, status):
     """Set a current status; touch contact time only for a real transition."""
     if status == "cancelled":
         return {"ok": False, "changed": False, "ask_commission": False,
-                "kind": "use_cancel", "text_vi": CANCEL_VIA_CANCEL_TEXT}
+                "kind": "use_cancel", "text_vi": cancel_via_cancel_text(broker_id)}
     if status not in _WRITABLE_STATUSES:
         return {"ok": False, "changed": False, "ask_commission": False,
                 "kind": "invalid_status"}
@@ -402,11 +420,11 @@ def reopen_client(broker_id, client_id, *, source):
     return {"ok": True, "kind": "reopened", "changed": True}
 
 
-def client_closed_refusal(client):
+def client_closed_refusal(client, broker_id=None):
     """Return the common refusal for writes against a cancelled client."""
     if client and client.get("status") == "cancelled":
         return {"ok": False, "kind": "client_cancelled",
-                "text_vi": CLIENT_CANCELLED_REFUSAL_TEXT}
+                "text_vi": _broker_text(_CLIENT_CANCELLED_REFUSAL_TEMPLATE, broker_id)}
     return None
 
 

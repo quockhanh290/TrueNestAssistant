@@ -758,30 +758,44 @@ SLOT_HOLD_SECONDS = PROPOSE_TIMEOUT_SECONDS   # 60 minutes per held slot
 OPEN_REQUEST_STATUSES = ("open", "matched")
 MATCH_INVENTORY_MIN = 40
 
-REFUSAL_TEXT_VI = {
+_REFUSAL_TEMPLATES = {
     "closed": "Yêu cầu này đã đóng rồi ạ.",
     "expired": "Yêu cầu này đã hết hạn rồi ạ.",
-    "debt": ("Anh còn công nợ chưa thanh toán 💰\n"
-             "Anh up bill chuyển khoản vào chat riêng với em"
+    "debt": ("{Pn} còn công nợ chưa thanh toán 💰\n"
+             "{Pn} up bill chuyển khoản vào chat riêng với em"
              " để tiếp tục nhé!"),
-    "banned": ("Anh đang bị hạn chế đề xuất đến {until}"
+    "banned": ("{Pn} đang bị hạn chế đề xuất đến {until}"
                " do báo sai trạng thái tin 3 lần."),
-    "no_slot": "Anh chưa giữ slot cho yêu cầu này.",
+    "no_slot": "{Pn} chưa giữ slot cho yêu cầu này.",
     "slot_expired": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.",
-    "no_inventory": ("Anh chưa có tin nào phù hợp với yêu cầu này. "
-                     "Anh gửi tin vào bot trước đã nhé! 📝"),
+    "no_inventory": ("{Pn} chưa có tin nào phù hợp với yêu cầu này. "
+                     "{Pn} gửi tin vào bot trước đã nhé! 📝"),
     "stale": ("Các căn {listing_titles} đã quá 60 ngày chưa xác nhận còn trống."
-              " Anh xác nhận còn trống trước rồi đề xuất lại nhé."),
+              " {Pn} xác nhận còn trống trước rồi đề xuất lại nhé."),
 }
 
 
-def _refusal(kind, **extra):
+def _format_refusal(template, broker_id=None, **extra):
+    from .brokers import broker_pronoun
+    pn = broker_pronoun(broker_id)
+    class _Values(dict):
+        def __missing__(self, key):
+            return "{" + key + "}"
+    values = _Values(Pn=pn.capitalize(), pn=pn, **extra)
+    return template.format_map(values)
+
+
+REFUSAL_TEXT_VI = {kind: _format_refusal(template)
+                   for kind, template in _REFUSAL_TEMPLATES.items()}
+
+
+def _refusal(kind, broker_id=None, **extra):
     out = {"kind": kind}
     out.update(extra)
-    text = REFUSAL_TEXT_VI.get(kind)
+    text = _REFUSAL_TEMPLATES.get(kind)
     if text is not None:
-        out["text_vi"] = text.format(**{k: v for k, v in extra.items()
-                                        if isinstance(v, str)})
+        values = {k: v for k, v in extra.items() if isinstance(v, str)}
+        out["text_vi"] = _format_refusal(text, broker_id, **values)
     return out
 
 
@@ -833,10 +847,10 @@ def _broker_refusal(broker_id, path=None):
     from .refresh import get_refresh_cooldown
     from . import vntime
     if has_unpaid_debt(broker_id, path=path):
-        return _refusal("debt")
+        return _refusal("debt", broker_id=broker_id)
     until = get_refresh_cooldown(broker_id, path=path)
     if until:
-        return _refusal("banned", until=vntime.fmt(until, "%d/%m/%Y"),
+        return _refusal("banned", broker_id=broker_id, until=vntime.fmt(until, "%d/%m/%Y"),
                         until_ts=until)
     return None
 
@@ -855,7 +869,7 @@ def inventory_refusal(request, broker_id, *, now=None, path=None):
     client = get_client(client_id, path=path) if client_id else None
     candidates = matching.responder_candidates(broker_id, client or {}, now=now)
     best = candidates["items"][0]["score"] if candidates["items"] else None
-    return None if best is not None and best >= MATCH_INVENTORY_MIN else _refusal("no_inventory")
+    return None if best is not None and best >= MATCH_INVENTORY_MIN else _refusal("no_inventory", broker_id=broker_id)
 
 
 @contextmanager
@@ -896,11 +910,11 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     now = _now() if now is None else now
     req = get_match_request(request_id, path=path)
     if not req:
-        return _refusal("closed")
+        return _refusal("closed", broker_id=broker_id)
     if req["broker_id"] == broker_id:
         return {"kind": "own"}
     if not request_open(req, now):
-        return _refusal(_closed_kind(req))
+        return _refusal(_closed_kind(req), broker_id=broker_id)
     row = get_match_response(request_id, broker_id, path=path)
     if row:
         return {"kind": "already", "submitted": bool(_row_listing_ids(row))}
@@ -916,7 +930,7 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
         req = conn.execute("SELECT * FROM match_requests WHERE id = ?",
                            (request_id,)).fetchone()
         if not req or not request_open(dict(req), now):
-            return _refusal(_closed_kind(dict(req) if req else None))
+            return _refusal(_closed_kind(dict(req) if req else None), broker_id=broker_id)
         if conn.execute(
                 "SELECT 1 FROM match_responses WHERE request_id = ?"
                 " AND responder_broker_id = ?",
@@ -950,23 +964,23 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
     from .gate import usable_listing
     now = _now() if now is None else now
     if not request_open(request, now):
-        return _refusal(_closed_kind(request))
+        return _refusal(_closed_kind(request), broker_id=broker_id)
     refusal = _broker_refusal(broker_id, path=path)
     if refusal:
         return refusal
     row = get_match_response(request["id"], broker_id, path=path)
     if not row:
-        return _refusal("no_slot")
+        return _refusal("no_slot", broker_id=broker_id)
     expires = slot_expires_at(row)
     if expires is not None and now >= expires:
-        return _refusal("slot_expired")
+        return _refusal("slot_expired", broker_id=broker_id)
     stale_titles = []
     for listing_id in listing_ids or ():
         listing = usable_listing(broker_id, listing_id)
         if listing and matching.freshness(listing, now)["stale"]:
             stale_titles.append(_listing_title(listing))
     if stale_titles:
-        return _refusal("stale", listing_titles=", ".join(stale_titles))
+        return _refusal("stale", broker_id=broker_id, listing_titles=", ".join(stale_titles))
     return None
 
 
