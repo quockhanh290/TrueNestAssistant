@@ -134,7 +134,8 @@ def parse_pytest(text, xml=None):
 
     counts = {"passed": 0, "failed": 0, "xfailed": 0, "xpassed": 0, "errors": 0, "skipped": 0}
     fails = []
-    if xml and Path(xml).exists():
+    has_xml_report = bool(xml and Path(xml).exists())
+    if has_xml_report:
         try:
             root = ET.parse(xml).getroot()
             for case in root.iter("testcase"):
@@ -148,6 +149,10 @@ def parse_pytest(text, xml=None):
                     failure = case.find("failure")
                     marker = ((failure.attrib.get("message", "") if failure is not None else "") + " " + (failure.text or ""))
                     counts["xpassed" if "XPASS" in marker else "failed"] += 1
+                    if "XPASS" not in marker:
+                        ident = "::".join(x for x in (case.attrib.get("classname"), case.attrib.get("name")) if x)
+                        if ident:
+                            fails.append(ident)
                 elif case.find("skipped") is not None:
                     msg = (case.find("skipped").attrib.get("message", "") + " " + case.find("skipped").attrib.get("type", "")).lower()
                     counts["xfailed" if "xfail" in msg else "skipped"] += 1
@@ -158,25 +163,87 @@ def parse_pytest(text, xml=None):
         word = "errors" if m.group("word").startswith("error") else m.group("word")
         if counts.get(word, 0) == 0:
             counts[word] = max(counts[word], int(m.group("n")))
-    pending_error = None
-    for line in text.splitlines():
-        m = re.search(r"FAILED\s+([^\s]+)|ERROR\s+([^\s]+)", line)
-        if m:
-            ident = m.group(1) or m.group(2)
-            if "ERROR" in m.group(0):
-                pending_error = ident
-            else:
-                fails.append(ident)
-        elif pending_error and line.strip() and not line.lstrip().startswith(("-", "=")):
-            fails.append(f"{pending_error}: {exception_line(line)}")
-            pending_error = None
+    if not has_xml_report:
+        pending_error = None
+        for line in text.splitlines():
+            m = re.search(r"FAILED\s+([^\s]+)|ERROR\s+([^\s]+)", line)
+            if m:
+                ident = m.group(1) or m.group(2)
+                if "ERROR" in m.group(0):
+                    pending_error = ident
+                else:
+                    fails.append(ident)
+            elif pending_error and line.strip() and not line.lstrip().startswith(("-", "=")):
+                fails.append(f"{pending_error}: {exception_line(line)}")
+                pending_error = None
     return counts, fails
 
 
-def pytest_run(root, target, outlog, runxfail=False, timeout=1200, plugin=None, mutation=None):
+def junit_failed_ids(xml):
+    """Return failed/error test ids from a pytest JUnit report."""
+    if not Path(xml).exists():
+        return []
+    try:
+        root = ET.parse(xml).getroot()
+    except (ET.ParseError, OSError):
+        return []
+    result = []
+    for case in root.iter("testcase"):
+        if case.find("failure") is not None or case.find("error") is not None:
+            ident = "::".join(x for x in (case.attrib.get("classname"), case.attrib.get("name")) if x)
+            if ident:
+                result.append(ident)
+    return result
+
+
+def junit_failed_nodes(xml):
+    """Return pytest-selectable node ids for failed/error JUnit cases."""
+    nodes = []
+    for ident in junit_failed_ids(xml):
+        module, sep, test_name = ident.rpartition("::")
+        if not sep:
+            nodes.append(ident)
+            continue
+        if "/" not in module and "." in module:
+            module = module.replace(".", "/")
+        if not module.endswith(".py"):
+            module += ".py"
+        nodes.append(f"{module}::{test_name}")
+    return nodes
+
+
+def merge_junit_results(final_xml, rerun_xml):
+    """Replace parallel testcases with their serial rerun testcase results."""
+    if not Path(final_xml).exists() or not Path(rerun_xml).exists():
+        return
+    try:
+        report = ET.parse(final_xml)
+        rerun = ET.parse(rerun_xml)
+    except (ET.ParseError, OSError):
+        return
+    replacements = {}
+    for case in rerun.getroot().iter("testcase"):
+        ident = "::".join(x for x in (case.attrib.get("classname"), case.attrib.get("name")) if x)
+        if ident:
+            replacements[ident] = case
+    for parent in report.getroot().iter():
+        for child in list(parent):
+            if child.tag != "testcase":
+                continue
+            ident = "::".join(x for x in (child.attrib.get("classname"), child.attrib.get("name")) if x)
+            replacement = replacements.get(ident)
+            if replacement is not None:
+                parent.remove(child)
+                parent.append(replacement)
+    report.write(final_xml, encoding="utf-8", xml_declaration=True)
+
+
+def pytest_run(root, target, outlog, runxfail=False, timeout=1200, plugin=None, mutation=None, workers=0):
     xml = Path(outlog).with_suffix(".xml")
     targets = target if isinstance(target, (list, tuple)) else [target]
     cmd = [sys.executable, "-m", "pytest", *[str(x) for x in targets], "-q", "-p", "no:cacheprovider", "--tb=line", "-rf", f"--junitxml={xml}"]
+    if workers:
+        cmd[3:3] = ["-n", str(workers)]
     if runxfail: cmd.append("--runxfail")
     env = env_for(root)
     if plugin:
@@ -192,6 +259,28 @@ def pytest_run(root, target, outlog, runxfail=False, timeout=1200, plugin=None, 
         text = (exc.stdout or "") if isinstance(exc.stdout, str) else "TIMEOUT\n"
         Path(outlog).write_text(text + "\nTIMEOUT\n", encoding="utf-8")
         return 124, {"passed": 0, "failed": 0, "xfailed": 0, "xpassed": 0, "errors": 1, "skipped": 0}, [], "TIMEOUT"
+
+
+def full_suite_run(root, label, logs, workers, timeout):
+    """Run a full suite in parallel, then serially verify only its failures."""
+    log = logs / f"full_{label}.log"
+    started = time.monotonic()
+    result = pytest_run(root, ".", log, False, timeout, workers=workers)
+    rerun = 0
+    flaky = []
+    if workers > 0:
+        failed_ids = junit_failed_ids(log.with_suffix(".xml"))
+        failed_nodes = junit_failed_nodes(log.with_suffix(".xml"))
+        rerun = len(failed_ids)
+        if failed_nodes:
+            pytest_run(root, failed_nodes, logs / f"full_{label}_rerun.log", False, timeout, workers=0)
+            rerun_ids = set(junit_failed_ids(logs / f"full_{label}_rerun.xml"))
+            flaky = [test_id for test_id in failed_ids if test_id not in rerun_ids]
+            merge_junit_results(log.with_suffix(".xml"), logs / f"full_{label}_rerun.xml")
+            counts, fails = parse_pytest("", log.with_suffix(".xml"))
+            result = (0 if counts["failed"] == counts["errors"] == 0 else 1, counts, fails)
+    elapsed = time.monotonic() - started
+    return result, elapsed, rerun, flaky
 
 
 def full_test_file_list(root):
@@ -352,6 +441,7 @@ def main(argv=None):
     ap.add_argument("--mutations"); ap.add_argument("--precheck", action="store_true")
     ap.add_argument("--cache-dir", default=r"C:\tmp\gate_prep_cache")
     ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--workers", type=int, default=12, help="full-suite xdist workers (0 = serial)")
     ap.add_argument("--step-timeout", type=int, default=1200); ap.add_argument("--full-timeout", type=int, default=2400)
     a = ap.parse_args(argv); started = time.monotonic(); out = None
     try:
@@ -394,6 +484,8 @@ def main(argv=None):
             for name, (_, targets) in modspec.get("MUTATIONS", {}).items(): names.append(mutation_result(merged, Path(a.mutations), name, targets, logs, a.step_timeout))
             lines.append("- mutations: " + " | ".join(f"{n}={s} first={f or 'none'}" for n, s, f in names))
         if a.full:
+            if a.workers < 0:
+                raise ValueError("--workers must be >= 0")
             main_tree = out / "main"; p = run(["git", "clone", "--no-hardlinks", str(main_repo), str(main_tree)], out, timeout=a.step_timeout)
             if p.returncode: raise RuntimeError(p.stdout)
             p = git(main_tree, "checkout", "--detach", main_sha)
@@ -405,14 +497,19 @@ def main(argv=None):
                 lines.extend(cached_lines)
                 cm, fm = parse_pytest("", main_xml)
                 rm = 0 if cm["failed"] == cm["errors"] == 0 else 1
+                lines.append(f"- full main run: workers={a.workers} seconds=0.00 rerun=0 flaky=none (cache)")
             else:
-                rm, cm, fm = pytest_run(main_tree, ".", logs / "full_main.log", False, a.full_timeout)
+                (rm, cm, fm), main_seconds, main_rerun, main_flaky = full_suite_run(
+                    main_tree, "main", logs, a.workers, a.full_timeout)
                 if main_xml.exists() and not a.no_cache:
                     store_full_cache(a.cache_dir, main_sha, full_test_file_list(main_tree), main_xml,
                                      [summary_line("full main", cm, fm, "logs/full_main.log")])
                 lines.append(summary_line("full main", cm, fm, "logs/full_main.log"))
-            rg, cg, fg = pytest_run(merged, ".", logs / "full_merged.log", False, a.full_timeout)
+                lines.append(f"- full main run: workers={a.workers} seconds={main_seconds:.2f} rerun={main_rerun} flaky={'; '.join(main_flaky[:10]) or 'none'}")
+            (rg, cg, fg), merged_seconds, merged_rerun, merged_flaky = full_suite_run(
+                merged, "merged", logs, a.workers, a.full_timeout)
             lines.append(summary_line("full merged", cg, fg, "logs/full_merged.log")); lines.append(f"- full-suite diff: new={sorted(set(fg)-set(fm))[:10]}; fixed={sorted(set(fm)-set(fg))[:10]}; common={sorted(set(fm)&set(fg))[:10]}")
+            lines.append(f"- full merged run: workers={a.workers} seconds={merged_seconds:.2f} rerun={merged_rerun} flaky={'; '.join(merged_flaky[:10]) or 'none'}")
         lines.append(f"- wall time: {time.monotonic()-started:.2f}s")
         (out / "PREP_SUMMARY.md").write_text("\n".join(line[:200] for line in lines[:150]) + "\n", encoding="utf-8")
         return 1 if conflicts else 0
