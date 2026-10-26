@@ -20,6 +20,11 @@ def test_midday_and_evening_escape_client_names(monkeypatch):
     monkeypatch.setattr(feat_remind_digests.today, "listings_to_refresh",
                         lambda *args, **kwargs: [])
     monkeypatch.setattr(feat_remind_digests, "get_pronoun", lambda _uid: "anh")
+    # GROUPC-3 skips items already mentioned today; this test has no database.
+    monkeypatch.setattr(feat_remind_digests.remind_budget, "mention_count",
+                        lambda *args, **kwargs: 0)
+    monkeypatch.setattr(feat_remind_digests.remind_digests, "listing_ids_created",
+                        lambda *args, **kwargs: [])
 
     start, noon, end = feat_remind_digests._bounds(now)
     midday = feat_remind_digests._midday(1, now, start, noon, end)[0]

@@ -119,6 +119,13 @@ def listings_created(broker_id, start_ts, end_ts, path=None):
         return conn.execute("SELECT COUNT(*) FROM tg_listings WHERE broker_id = ? AND status != 'draft' AND created_at >= ? AND created_at < ?", (broker_id, start_ts, end_ts)).fetchone()[0]
 
 
+def listing_ids_created(broker_id, start_ts, end_ts, path=None):
+    with closing(connect(path)) as conn:
+        return [row[0] for row in conn.execute(
+            "SELECT id FROM tg_listings WHERE broker_id = ? AND status != 'draft' "
+            "AND created_at >= ? AND created_at < ?", (broker_id, start_ts, end_ts))]
+
+
 def feedback_viewings(broker_id, now_ts, minimum_hours=1, maximum_hours=72, limit=5, path=None):
     with closing(connect(path)) as conn:
         return _rows(conn, "SELECT * FROM viewings WHERE broker_id = ? AND status = 'scheduled' AND scheduled_at <= ? AND scheduled_at > ? AND (feedback IS NULL OR feedback = '') ORDER BY scheduled_at DESC LIMIT ?", (broker_id, now_ts - minimum_hours * 3600, now_ts - maximum_hours * 3600, limit))

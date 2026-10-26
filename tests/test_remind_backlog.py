@@ -54,7 +54,7 @@ def test_backlog_sends_nothing_when_every_line_is_already_in_the_ledger(tmp_path
     bot = FakeBot(); _run(bot, now); assert not bot.calls
 
 
-def test_unseen_reply_line_is_sent_on_days_zero_three_and_six(tmp_path, monkeypatch):
+def test_unseen_reply_line_is_sent_on_days_zero_and_three_then_folds_on_six(tmp_path, monkeypatch):
     path = tmp_path / "responses.db"; _prepare(path, monkeypatch)
     first = make_now(2026, 10, 19, 8, 0); _active(path, 120, first)
     _client(path, 120, "cli:reply", vntime.to_ts(first), "Reply client")
@@ -65,10 +65,18 @@ def test_unseen_reply_line_is_sent_on_days_zero_three_and_six(tmp_path, monkeypa
         conn.execute("INSERT INTO match_responses (id, request_id, responder_broker_id, created_at, updated_at) VALUES ('resp:reply', 'req:reply', 999, ?, ?)", (ts - 2 * 86400, ts - 2 * 86400))
     db.set_notify_pref(120, "notify_digest", False)
     bot = FakeBot(); ctx = type("Ctx", (), {"bot": bot})()
+    daily = []
     for day in range(7):
         current = first + dt.timedelta(days=day); _active(path, 120, current)
         asyncio.run(feat_reminders.reminder_tick(ctx, current))
-    assert sum("phản hồi chưa xem" in call[1] for call in bot.calls) == 3, [call[1] for call in bot.calls]
+        daily.append(bot.calls[-1][1:])
+    reply = "phản hồi chưa xem"
+    fold = "• Còn 1 việc cũ"
+    assert reply in daily[0][0]
+    assert reply in daily[3][0]
+    assert reply not in daily[6][0]
+    assert fold in daily[6][0]
+    assert any(button.text == "Hôm nay" for row in daily[6][1].inline_keyboard for button in row)
 
 
 def test_backlog_sends_one_message_per_broker_for_four_kinds_of_lines(tmp_path, monkeypatch):

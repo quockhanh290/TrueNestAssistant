@@ -10,6 +10,8 @@ from telegram.error import Forbidden
 
 import db
 from db import remindlog, vntime
+from db import remind_budget
+from db import viewings
 
 import feat_remind_viewings
 import feat_remind_digests
@@ -34,6 +36,11 @@ class ReminderSender:
                    max_attempts=1, parse_mode="HTML", on_sent=None, now=None):
         now = now or vntime.now()
         now_ts = vntime.to_ts(now)
+        if not remind_budget.may_send(broker_id, kind, now):
+            for ref_id, window_key in keys:
+                remindlog.record_skip(kind, ref_id, window_key, broker_id,
+                                      "skipped_cap", now_ts)
+            return "skipped_cap"
         if self.dry_run:
             if pref:
                 db.get_notify_prefs(broker_id)[pref]
@@ -68,6 +75,15 @@ class ReminderSender:
             return "failed"
         for ref_id, window_key in keys:
             remindlog.mark_sent(kind, ref_id, window_key, now_ts)
+        if kind in ("viewing_pre", "viewing_feedback"):
+            for ref_id, _window_key in keys:
+                row = viewings.get_viewing(ref_id)
+                if row:
+                    mention_keys = ("viewing:%s" % ref_id,
+                                    "client:%s" % row.get("client_id"))
+                    if kind == "viewing_feedback":
+                        mention_keys += ("feedback:%s" % ref_id,)
+                    remind_budget.record_mentions(broker_id, mention_keys, now)
         if on_sent:
             result = on_sent()
             if inspect.isawaitable(result):

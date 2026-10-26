@@ -107,7 +107,6 @@ def _busy_day(h, day):
     return old, guest, lid
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_busy_day_with_nothing_new_after_morning_stays_within_three(h):
     day = next_vn_day()
     _busy_day(h, day)
@@ -122,7 +121,6 @@ def test_busy_day_with_nothing_new_after_morning_stays_within_three(h):
     assert len(named) <= 2, f"the old follow-up is named in {len(named)} messages"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_noon_digest_names_only_what_is_new_since_morning(h):
     day = next_vn_day()
     _busy_day(h, day)
@@ -141,7 +139,6 @@ def test_noon_digest_names_only_what_is_new_since_morning(h):
         f"the noon digest repeats the old follow-up told in the morning: {text!r}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_cap_holds_the_evening_digest_and_carries_its_new_task_to_next_morning(h):
     """Q1 = B: the morning brief plus counted rows logged before 19:00 make 3
     counted; the evening digest with a task found after the morning brief is held
@@ -166,7 +163,6 @@ def test_cap_holds_the_evening_digest_and_carries_its_new_task_to_next_morning(h
         f"the held task must reach the next morning brief: {[e['text'][:200] for e in morning]}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_viewing_feedback_is_sent_past_the_cap_and_uses_no_slot(h):
     """Owner Q1 = B, 25/10 (red on main: no cap, the noon digest makes a 4th
     counted message). Day 1: 3 counted messages went
@@ -219,7 +215,6 @@ def test_viewing_reminder_is_never_held_by_the_cap(h):
     assert str(vid) in [str(r) for r in pre], f"20:00 viewing reminder missing: {pre}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_week_with_half_the_work_done_stays_within_the_targets(h):
     """T3: seven days, each day one 15:00 viewing and one new client at 09:00; the
     broker answers the result question every other day. Per day <= 3 counted,

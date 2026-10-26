@@ -210,7 +210,7 @@ def test_listing_age_uses_confirmed_at_not_updated_at():
     assert "quá 14 ngày" in bot.calls[0][1]
 
 
-def test_three_digests_for_one_broker_are_three_separate_messages():
+def test_noon_digest_is_skipped_when_nothing_is_new():
     broker = 8319
     create_broker(_path(), broker)
     _viewing(broker, make_now(2026, 10, 31, 15, 0))
@@ -218,8 +218,8 @@ def test_three_digests_for_one_broker_are_three_separate_messages():
     _run(bot, make_now(2026, 10, 31, 8, 0))
     _run(bot, make_now(2026, 10, 31, 12, 0))
     _run(bot, make_now(2026, 10, 31, 20, 0))
-    assert len(bot.calls) == 3
-    assert len({call[1] for call in bot.calls}) == 3
+    assert len(bot.calls) == 2
+    assert bot.calls[0][1] != bot.calls[1][1]
 
 
 def test_digest_uses_the_recipients_pronoun():

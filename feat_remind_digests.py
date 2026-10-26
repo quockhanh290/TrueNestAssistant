@@ -7,7 +7,7 @@ from html import escape
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import db
-from db import remind_digests, remindlog, vntime
+from db import remind_digests, remindlog, remind_budget, vntime
 import db.today as today
 import feat_remind_backlog
 from utils import get_pronoun
@@ -147,7 +147,14 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
     buttons = buttons[:5] + [dashboard]
     markup = InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)])
-    return text, markup, {"ledger": ledger_keys,
+    digest_keys = ["client:" + str(ref_id).split(":", 1)[1]
+                   for _kind, ref_id, _window in ledger_keys if ":" in str(ref_id)]
+    for row in remind_digests.digest_viewings_for_day(broker_id, start_ts, end_ts):
+        digest_keys.extend(("viewing:%s" % row["id"],
+                            "client:%s" % row.get("client_id")))
+    digest_keys.extend("listing:%s" % listing_id for listing_id in
+                       remind_digests.listing_ids_created(broker_id, start_ts, noon_ts))
+    return text, markup, {"ledger": ledger_keys, "digest_keys": digest_keys,
                           "expired_ids": [row["id"] for row in expired]}
 
 
@@ -156,9 +163,20 @@ def _midday(broker_id, now, start_ts, noon_ts, end_ts):
     viewings = remind_digests.digest_viewings_for_day(
         broker_id, start_ts, end_ts)
     morning, afternoon = remind_digests.digest_viewing_parts(viewings, noon_ts)
-    clients = today.followup_clients_for(broker_id, limit=None, now=now_ts)
-    new_listings = remind_digests.listings_created(broker_id, start_ts, noon_ts)
-    if not (morning or afternoon or clients or new_listings):
+    item_key = lambda item: "viewing:%s" % item.get(
+        "id", "%s:%s" % (item.get("client_name", ""), item.get("scheduled_at", "")))
+    morning = [item for item in morning
+               if remind_budget.mention_count(broker_id, item_key(item), now=now) == 0]
+    afternoon = [item for item in afternoon
+                 if remind_budget.mention_count(broker_id, item_key(item), now=now) == 0]
+    listing_ids = [listing_id for listing_id in remind_digests.listing_ids_created(
+        broker_id, start_ts, noon_ts)
+        if remind_budget.mention_count(broker_id, "listing:%s" % listing_id, now=now) == 0]
+    new_listings = len(listing_ids)
+    clients = [item for item in today.followup_clients_for(broker_id, limit=None, now=now_ts)
+               if remind_budget.mention_count(
+                   broker_id, "client:%s" % item["id"], now=now) == 0]
+    if not (morning or afternoon or new_listings):
         return None
     pronoun = get_pronoun(broker_id)
     units = sum(len(item.get("listing_ids") or []) for item in morning)
@@ -178,11 +196,17 @@ def _midday(broker_id, now, start_ts, noon_ts, end_ts):
     lines.extend(_viewing_line(item) for item in afternoon)
     if clients:
         lines.append("• %s khách cần gọi" % len(clients))
-    return "\n".join(lines), _with_off([])
+    return "\n".join(lines), _with_off([]), (
+        [("viewing", item.get("id", item_key(item)), item_key(item))
+         for item in morning + afternoon]
+        + [("client", item["id"], "client:%s" % item["id"]) for item in clients]
+        + [("listing", listing_id, "listing:%s" % listing_id) for listing_id in listing_ids])
 
 
 def _evening(broker_id, now, start_ts, noon_ts, end_ts):
-    new_listings = remind_digests.listings_created(broker_id, start_ts, end_ts)
+    new_listings = sum(
+        remind_budget.mention_count(broker_id, "listing:%s" % listing_id, now=now) == 0
+        for listing_id in remind_digests.listing_ids_created(broker_id, start_ts, end_ts))
     now_ts = vntime.to_ts(now)
     viewings = remind_digests.digest_viewings_for_day(
         broker_id, start_ts, end_ts)
@@ -204,7 +228,18 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     for item in clients[:3]:
         items.append(("call", item["id"], "Gọi lại %s" % (item.get("name") or "khách")))
     # Keep task tuples raw; escape only when rendering this HTML message.
-    items = [(kind, ref, html.unescape(label)) for kind, ref, label in items]
+    visible_items, folded = [], 0
+    for kind, ref, label in items:
+        key = "client:%s" % ref if kind == "call" else "%s:%s" % (kind, ref)
+        if remind_budget.mention_count(broker_id, key, now=now):
+            continue
+        if remind_budget.mention_count(broker_id, key) >= 2:
+            folded += 1
+        else:
+            visible_items.append((kind, ref, html.unescape(label)))
+    items = visible_items
+    if not items and not (new_listings or deals):
+        return None
     pronoun = get_pronoun(broker_id)
     done_viewings = remind_digests.digest_done_viewings(viewings)
     units = sum(len(item.get("listing_ids") or []) for item in done_viewings)
@@ -216,11 +251,20 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     if items:
         lines.extend(["", "⏳ Chưa xong:"])
         lines.extend("%s. %s" % (index, escape(item[2])) for index, item in enumerate(items, 1))
+        if folded:
+            lines.append("• Còn %s việc cũ" % folded)
         lines.extend(["", "%s muốn xử lý ngay hay để mai?" % pronoun.capitalize()])
+    elif folded:
+        lines.extend(["", "⏳ Chưa xong:", "• Còn %s việc cũ" % folded,
+                      "", "%s muốn xử lý ngay hay để mai?" % pronoun.capitalize()])
     else:
         lines.extend(["", "Không có gì tồn đọng. Ngủ ngon!"])
-    markup = _with_off([[InlineKeyboardButton("🔨 Làm luôn", callback_data="eve:now"),
-                         InlineKeyboardButton("😴 Để mai", callback_data="eve:later")]])
+    action_row = [InlineKeyboardButton("🔨 Làm luôn", callback_data="eve:now"),
+                  InlineKeyboardButton("😴 Để mai", callback_data="eve:later")]
+    if folded:
+        action_row.append(InlineKeyboardButton(
+            "Hôm nay", web_app=WebAppInfo(url=webapp_url("/dashboard"))))
+    markup = _with_off([action_row])
     return "\n".join(lines), markup, items
 
 
@@ -244,12 +288,20 @@ async def _send_window(rs, now, kind, builder, cleanup=False):
                     if remindlog.claim(kind_, ref_id, window_key, broker_id, now_ts):
                         remindlog.mark_sent(kind_, ref_id, window_key, now_ts)
                 db.mark_expiry_told(broker_id, entries.get("expired_ids", []))
+                remind_budget.record_mentions(broker_id, entries.get("digest_keys", []), now)
         elif rest:
             items = rest[0]
-            callback = lambda broker_id=broker_id, items=items: [
-                db.add_checklist_item(broker_id, item[0], item[1], item[2])
-                for item in items
-            ]
+            if kind == "digest_midday":
+                keys = [item[2] for item in items]
+            else:
+                keys = ["client:%s" % item[1] if item[0] == "call" else
+                        "%s:%s" % (item[0], item[1]) for item in items
+                        if item[0] != "folded"]
+            def callback(broker_id=broker_id, items=items, keys=keys):
+                for item in items:
+                    if item[0] != "folded":
+                        db.add_checklist_item(broker_id, item[0], item[1], item[2])
+                remind_budget.record_mentions(broker_id, keys, now)
         pref = None if kind == "morning_brief" else "notify_digest"
         await rs.send(kind, broker_id, [(broker_id, window_key)], text,
                       markup=markup, pref=pref, on_sent=callback,

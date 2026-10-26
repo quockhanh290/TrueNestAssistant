@@ -1,11 +1,12 @@
 """Các phần nhắc việc và tin cũ được ghép vào bản tin buổi sáng."""
 from html import escape
-from telegram import InlineKeyboardButton
+from telegram import InlineKeyboardButton, WebAppInfo
 
 import db
-from db import remind_backlog, remindlog, vntime
+from db import remind_backlog, remind_budget, remindlog, vntime
 import db.today as today
 import feat_premium
+from utils import webapp_url
 
 
 def _client_button(client_id, name):
@@ -54,7 +55,7 @@ def morning_parts(broker_id, now):
     from feat_reminders import three_day_bucket
     now_ts = vntime.to_ts(now)
     bucket = str(three_day_bucket(now.astimezone(vntime.VN_TZ).date()))
-    response_rows = remind_backlog.unseen_match_responses(broker_id, now_ts - 86400)
+    response_rows = remind_backlog.unseen_match_responses(broker_id, now_ts)
     candidates = (
         ("response", response_rows),
         ("idle", remind_backlog.idle_new_clients(broker_id, now_ts - 2 * 86400)),
@@ -64,12 +65,13 @@ def morning_parts(broker_id, now):
     response_refs = {}
     for response in response_rows:
         response_refs.setdefault(response.get("client_id"), []).append(
-            f"response:{response['id']}")
+            f"response:{response['client_id']}")
     task_lines, task_buttons, task_keys, seen_clients = [], [], [], set()
+    folded = 0
     for kind, rows in candidates:
         for row in rows:
-            ref_id = f"{kind}:{row['id']}"
             client_id = row.get("client_id") or row.get("id")
+            ref_id = f"response:{client_id}" if kind == "response" else f"{kind}:{row['id']}"
             refs = [ref_id]
             if kind != "response":
                 refs.extend(f"{candidate}:{client_id}"
@@ -82,13 +84,25 @@ def morning_parts(broker_id, now):
                 if client_id in seen_clients:
                     continue
                 seen_clients.add(client_id)
+                if remind_budget.mention_count(broker_id, "client:%s" % client_id) >= 2:
+                    folded += 1
+                    task_keys.append(("client_backlog", ref_id, bucket))
+                    continue
                 task_lines.append(built[1])
                 task_buttons.append(built[2])
                 task_keys.append(("client_backlog", ref_id, bucket))
 
     sections = []
     if task_lines:
-        sections.append(("📌 Việc khách hàng", [f"{i}. {line}" for i, line in enumerate(task_lines, 1)]))
+        numbered = [f"{i}. {line}" for i, line in enumerate(task_lines, 1)]
+        if folded:
+            numbered.append("• Còn %s việc cũ" % folded)
+        sections.append(("📌 Việc khách hàng", numbered))
+    elif folded:
+        sections.append(("📌 Việc khách hàng", ["• Còn %s việc cũ" % folded]))
+    if folded:
+        task_buttons.append(InlineKeyboardButton(
+            "Hôm nay", web_app=WebAppInfo(url=webapp_url("/dashboard"))))
     return sections, task_buttons, task_keys
 
 

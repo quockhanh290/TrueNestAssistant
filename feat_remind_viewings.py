@@ -50,7 +50,7 @@ def _feedback_text(viewing, now):
     pronoun = get_pronoun(viewing["broker_id"])
     return (
         "💬 " + _day_part(viewing["scheduled_at"], now) + " " + pronoun
-        + " dẫn " + (viewing.get("client_name") or "khách") + " đi xem:\n"
+        + " dẫn khách đi xem:\n"
         + _listings(viewing) + "\n\nKhách phản ứng thế nào ạ?"
     )
 
