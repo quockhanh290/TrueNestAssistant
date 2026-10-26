@@ -349,6 +349,25 @@ def prepare_photo_bytes(data):
         return data, False, None
 
 
+def check_image_bytes(data):
+    try:
+        from PIL import Image
+    except ImportError:
+        if data.startswith(b"\xff\xd8\xff") or data.startswith(b"\x89PNG\r\n\x1a\n") or (
+                len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"):
+            return None
+        return "invalid_image"
+    try:
+        from io import BytesIO
+        with Image.open(BytesIO(data)) as image:
+            if image.format not in {"JPEG", "PNG", "WEBP"}:
+                return "invalid_image"
+            image.load()
+        return None
+    except Exception:
+        return "invalid_image"
+
+
 def _r2_put_with_thumb(key, filepath):
     """Upload the original and, best effort, its deterministic JPEG thumb."""
     if not _r2_put(key, filepath):
@@ -421,6 +440,8 @@ def store_photo_bytes(data, content_type="image/jpeg"):
         return None
     ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get(content_type)
     if not ext:
+        return None
+    if check_image_bytes(data):
         return None
     data, compressed, reason = prepare_photo_bytes(data)
     if reason:

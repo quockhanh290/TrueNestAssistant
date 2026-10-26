@@ -278,7 +278,7 @@ def _drop_outside_area(fields):
 def touch_contact(client_id, path=None, broker_id=None):
     """Mark now as the last time the broker contacted this client."""
     with closing(connect(path)) as conn:
-        sql = "UPDATE clients SET last_contact_at = ?, updated_at = ? WHERE id = ?"
+        sql = "UPDATE clients SET last_contact_at = ?, noshow_at = NULL, updated_at = ? WHERE id = ?"
         vals = [_now(), _now(), client_id]
         if broker_id is not None:
             sql += " AND broker_id = ?"
@@ -391,7 +391,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     allowed = {"name", "phone", "budget_min", "budget_max", "bedrooms",
                "district", "ward", "property_type", "requirements_raw", "status",
                "urgency", "notes", "move_in_date", "pets", "lease_months",
-               "accepted_bedrooms", "accepted_areas", "excluded_areas", "budget_approx"}
+               "accepted_bedrooms", "accepted_areas", "excluded_areas", "budget_approx", "noshow_at"}
     sets, vals = [], []
     requirements_update = "requirements" in fields
     requirements_input = fields.get("requirements") if requirements_update else None

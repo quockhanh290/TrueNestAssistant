@@ -303,6 +303,8 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
     db.update_viewing(viewing_id, **fields)
     client_id = v.get("client_id")
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    if outcome == "no_show" and client_id and client:
+        db.update_client(client_id, broker_id=broker_id, noshow_at=db.core._now())
     if target == "done" and client:
         db.touch_contact(client_id, broker_id=broker_id)
         # pipeline: viewing done -> client has viewed (auto-transition is
@@ -313,6 +315,29 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
             db.update_client(client_id, broker_id=broker_id, status="viewed")
     return {"ok": True, "kind": target, "changed": True,
             "viewing_id": viewing_id, "status": target}
+
+
+def delete_listing_photos(broker_id, listing_id, entry_ids, *, source="bot"):
+    from db.gate import usable_listing
+    import photo_rules
+    import listing_photos
+    listing = usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "deleted": 0, "remaining": 0, "hidden": False}
+    entries = listing_photos.list_entries(listing)
+    kept, deleted = entries, 0
+    for entry_id in entry_ids:
+        kept, dropped = listing_photos.delete_entry(kept, entry_id)
+        if dropped:
+            deleted += 1
+    if not deleted:
+        return {"ok": False, "kind": "photo_not_found", "deleted": 0,
+                "remaining": listing_photos.photo_count(entries), "hidden": False}
+    remaining = listing_photos.photo_count(kept)
+    db.update_listing(listing_id, photos=kept)
+    _status, hidden = photo_rules.after_delete(listing.get("status"), remaining)
+    return {"ok": True, "kind": "deleted", "deleted": deleted,
+            "remaining": remaining, "hidden": hidden}
 
 
 VIEWING_FEEDBACK_FOREIGN_TEXT = "Phản hồi có căn không thuộc lịch xem này."

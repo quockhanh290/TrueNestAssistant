@@ -293,18 +293,23 @@
   var LISTING_NUMS = { bedrooms: 1, bathrooms: 1, area_m2: 1, deposit_months: 1, management_fee: 1, electricity_price: 1, water_price: 1, floor_number: 1, house_floors: 1, min_lease_months: 1 };
   function listingValue(n, v) {
     if (n === 'price_vnd') return money(v);
-    if (LISTING_NUMS[n]) return num(v);
+    if (LISTING_NUMS[n]) return v === '' || v == null ? null : num(v);
     if (n === 'pet_friendly') return v === 'true';
     return typeof v === 'string' ? v.trim() : v;
   }
-  function listingBody(values, changed, edit) {
+  function listingBody(values, changed, edit, initial) {
     var out = {}, names = edit ? changed : Object.keys(values);
     names.forEach(function (n) {
       var v = values[n];
       if (v === '' || v == null) { if (edit) out[n] = ''; return; }
       out[n] = listingValue(n, v);
     });
-    return edit ? { fields: out } : { fields: out };
+    if (edit) {
+      var expected = {};
+      names.forEach(function (n) { expected[n] = listingValue(n, initial[n]); });
+      return { fields: out, expected: expected };
+    }
+    return { fields: out };
   }
 
   /* Uploads stay detached until save for a new listing.  Existing entries
@@ -340,7 +345,7 @@
       input.onchange = function () { add(Array.prototype.slice.call(input.files || []), host); };
       host.onclick = function (ev) {
         var rm = ev.target.closest && ev.target.closest('[data-photo-remove]'), retry = ev.target.closest && ev.target.closest('[data-photo-retry]');
-        if (rm) { remove(Number(rm.getAttribute('data-photo-remove'))); render(host); }
+        if (rm) { remove(Number(rm.getAttribute('data-photo-remove')), host); }
         if (retry) { upload(items[Number(retry.getAttribute('data-photo-retry'))], host); }
       };
     }
@@ -366,15 +371,24 @@
       });
       render(host); notify();
     }
-    function remove(i) {
-      var x = items.splice(i, 1)[0];
-      if (x && x.preview && window.URL) URL.revokeObjectURL(x.preview);
-      if (x && x.id && deletePersisted) {
-        deletePersisted(x.id).then(function () {
-          baseline = baseline.filter(function (entry) { return entry.id !== x.id; }); notify();
-        }, function () { items.splice(i, 0, x); notify(); });
+    function remove(i, host) {
+      var x = items[i];
+      if (!x) return;
+      function applyRemove() {
+         items.splice(i, 1);
+         if (x.preview && window.URL) URL.revokeObjectURL(x.preview);
+         render(host);
+         if (x.id && deletePersisted) {
+            deletePersisted(x.id).then(function () {
+            baseline = baseline.filter(function (entry) { return entry.id !== x.id; }); render(host); notify();
+          }, function () { items.splice(i, 0, x); render(host); notify(); });
+         }
+         notify();
       }
-      notify();
+      if (x.id && deletePersisted) {
+        var message = items.length === 1 ? 'Xoá ảnh cuối? Căn sẽ thiếu ảnh và ẩn khỏi gửi khách.' : 'Xoá ảnh đã lưu này?';
+        PF.confirm(message, function (yes) { if (yes) applyRemove(); });
+      } else applyRemove();
     }
     return { newUrls: newUrls, pending: pending, bind: function (host, api) { apiRef = api; render(host); }, changed: function () { return JSON.stringify(items.map(function (x) { return x.id || x.url; })) !== JSON.stringify(baseline.map(function (x) { return x.id; })); } };
   }
@@ -450,8 +464,13 @@
           };
         });
       },
-      build: function (values, changed) { var b = listingBody(values, changed, true); if (picker.newUrls().length) b.fields.photo_add_urls = picker.newUrls(); return b; },
-      send: function (body) { return API.updateListing(id, body.fields); },
+      build: function (values, changed, initial) { var b = listingBody(values, changed, true, initial); if (picker.newUrls().length) b.fields.photo_add_urls = picker.newUrls(); return b; },
+      send: function (body) { return API.updateListing(id, body.fields, body.expected); },
+      onConflict: function (e, api) {
+        if (e.status !== 409 || e.code !== 'conflict') return false;
+        api.banner('warn', 'Căn đã được sửa ở nơi khác', 'Những gì ' + UI.address() + ' đã nhập vẫn còn nguyên.', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-reload>Tải lại</button>');
+        return true;
+      },
       renderDone: function (res) {
         var n = (res.updated || []).length;
         return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của căn.' : `Những giá trị ${UI.address()} nhập giống bản đang có.`,

@@ -12,6 +12,7 @@ from .listings import list_broker_listings
 
 FOLLOWUP_QUIET_DAYS = 3
 REFRESH_AFTER_DAYS = 14
+NO_SHOW_TEXT = "Khách không đến"
 # Listings treated as currently published on Today. db.listings.py has no
 # shared published-status constant; its duplicate check uses this same pair.
 PUBLISHED_LISTING_STATUSES = ("submitted", "uncertain")
@@ -65,9 +66,12 @@ def followup_clients_for(broker_id, limit=10, *, now=None, path=None):
             "SELECT * FROM clients WHERE broker_id = ?"
             f" AND status NOT IN ({placeholders})"
             " AND (urgency = 'urgent'"
+            "      OR noshow_at IS NOT NULL"
             "      OR COALESCE(last_contact_at, created_at) < ?)"
             " ORDER BY CASE urgency WHEN 'urgent' THEN 0 ELSE 1 END,"
-            " COALESCE(last_contact_at, created_at) ASC" + limit_sql,
+             " CASE WHEN noshow_at IS NOT NULL THEN 0 ELSE 1 END,"
+             " CASE WHEN noshow_at IS NOT NULL THEN noshow_at END DESC,"
+             " CASE WHEN noshow_at IS NULL THEN COALESCE(last_contact_at, created_at) END ASC" + limit_sql,
             values,
         ).fetchall()
         return [
@@ -147,6 +151,8 @@ def viewings_for_day(broker_id, day_start, day_end, *, path=None):
 
 def _client_summary(client):
     """The compact client requirement text used by the Today surface."""
+    if client.get("noshow_at") is not None:
+        return NO_SHOW_TEXT
     parts = []
     bedrooms = client.get("bedrooms")
     if bedrooms is not None:

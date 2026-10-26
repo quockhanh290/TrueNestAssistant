@@ -286,7 +286,7 @@
       }
       if (cfg.requireChange && !changedNames().length) return;
       busy = true; chrome();
-      var req = cfg.send(cfg.build(values, changedNames()), key, extra || {}, values);
+      var req = cfg.send(cfg.build(values, changedNames(), initial), key, extra || {}, values);
       req.then(function (res) {
         busy = false; dirty = false; PF.setClosingConfirm(false); PF.haptic.success();
         result = res; mode = 'done';

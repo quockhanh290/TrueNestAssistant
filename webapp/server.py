@@ -140,6 +140,17 @@ def _obj(body, key):
     return v
 
 
+def _expected(body):
+    """The optimistic-lock snapshot is optional, but must be an object."""
+    v = body.get("expected")
+    if v is None:
+        return None
+    if not isinstance(v, dict):
+        raise BadRequest({"error": "bad_expected",
+                          "error_vi": "Dữ liệu đối chiếu không hợp lệ, thử lại nhé."})
+    return v
+
+
 # ---------------------------------------------------------------- ownership
 # Route parameter kinds that name a broker-owned row (db.owner_of).
 OWNED_KINDS = tuple(db.OWNER_TABLES)
@@ -298,7 +309,8 @@ ROUTES = [
                                              limit=_limit(r.q, 20))),
     Route("PUT", "/api/listing/{listing}",
           lambda r: api.update_listing(r.broker, r.p["listing"],
-                                       _obj(r.body, "fields"))),
+                                       _obj(r.body, "fields"),
+                                       _expected(r.body))),
     Route("DELETE", "/api/listing/{listing}/photo/{entry}",
           lambda r: api.delete_listing_photo(r.broker, r.p["listing"],
                                              r.p["entry"])),

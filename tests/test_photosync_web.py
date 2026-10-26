@@ -29,11 +29,11 @@ def test_web_delete_entry_removes_bot_media_and_sendable_photo(monkeypatch, tmp_
 
     body, status = api.delete_listing_photo(BROKER, lid, "both")
 
-    assert status == 400
-    assert body["reason"] == "required"
+    assert status == 200
+    assert body["hidden"] is True
     row = db.get_listing(lid, path=path)
-    assert len(row["photos"]) == 1
-    assert [telegram_media(entry) for entry in row["photos"]] == ["telegram-file"]
+    assert row["photos"] == []
+    assert row["status"] == "submitted"
 
 
 def test_web_response_has_entries_placeholder_and_entry_based_thumbnails(monkeypatch, tmp_path):

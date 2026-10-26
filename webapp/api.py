@@ -14,6 +14,7 @@ import db.matching as matching  # noqa: E402
 import db.match as xmatch  # noqa: E402
 import db.gate as gate  # noqa: E402
 import db.today as today  # noqa: E402
+import db.money as money  # noqa: E402
 from db import vntime  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
@@ -23,6 +24,7 @@ import db.client_rules as client_rules  # noqa: E402
 import write_core  # noqa: E402
 import photo_rules  # noqa: E402
 import photos  # noqa: E402
+from db.brokers import broker_pronoun  # noqa: E402
 from listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
 from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
@@ -416,7 +418,53 @@ def get_listing(broker_id, listing_id):
 EDITABLE_FIELDS = set(listing_rules.EDITABLE_LISTING_FIELDS)
 
 
-def update_listing(broker_id, listing_id, fields):
+def _expected_value_matches(field, expected, current):
+    """Compare a form snapshot with the stored parsed value by field type."""
+    expected_empty = (expected is None or expected == "" or
+                      expected == "null" or expected == [])
+    current_empty = (current is None or current == "" or
+                     current == "null" or current == [])
+    if expected_empty or current_empty:
+        return expected_empty and current_empty
+    if field == "price_vnd":
+        try:
+            parsed_expected = money.parse_price_answer(expected)
+            return (parsed_expected is not None and current is not None and
+                    float(parsed_expected) == float(current))
+        except (TypeError, ValueError):
+            return False
+    if field in ("electricity_price", "water_price"):
+        try:
+            return float(expected) == float(current)
+        except (TypeError, ValueError):
+            return (isinstance(expected, str) and isinstance(current, str) and
+                    expected.strip().casefold() == current.strip().casefold())
+    if field == "furnishing":
+        aliases = {"full": "full", "fully_furnished": "full",
+                   "basic": "basic", "semi_furnished": "basic",
+                   "empty": "empty", "none": "empty",
+                   "unfurnished": "empty"}
+        return aliases.get(str(expected).strip().casefold(), str(expected).strip().casefold()) == \
+            aliases.get(str(current).strip().casefold(), str(current).strip().casefold())
+    spec = master_schema.COMMON_SCHEMA.get(field)
+    if spec is None:
+        for group in master_schema.TYPE_DETAIL_SCHEMAS.values():
+            if field in group:
+                spec = group[field]
+                break
+    if spec and spec[0] == "number":
+        try:
+            return float(expected) == float(current)
+        except (TypeError, ValueError):
+            return False
+    if isinstance(expected, bool):
+        return bool(current) is expected
+    if current is None:
+        return False
+    return str(current).strip() == str(expected).strip()
+
+
+def update_listing(broker_id, listing_id, fields, expected=None):
     """PUT /api/listing/<id>  — fields: {name: value}"""
     if not listing_rules.usable_listing(broker_id, listing_id):
         return {"error": "not_found"}, 404
@@ -466,9 +514,20 @@ def update_listing(broker_id, listing_id, fields):
         from db.validate import combined_field_error
         raise combined_field_error(errors)
     row = db.get_listing(listing_id)
+    if expected is not None and not isinstance(expected, dict):
+        return {"error": "bad_expected",
+                "error_vi": f"Dữ liệu đối chiếu không hợp lệ, {broker_pronoun(broker_id)} thử lại nhé."}, 400
+    expected = expected or {}
     private_note = (row or {}).get("private_note") or ""
     was_handoff = "[bot_handoff_pending]" in private_note
     parsed = row.get("parsed") or {}
+    conflicts = [name for name in normalized_fields
+                 if name in expected and not _expected_value_matches(
+                     name, expected[name], parsed.get(name))]
+    if conflicts:
+        return {"error": "conflict", "fields": conflicts,
+                "current": {name: parsed.get(name) for name in conflicts},
+                "error_vi": f"Căn đã được sửa ở nơi khác, {broker_pronoun(broker_id)} tải lại giúp em nhé."}, 409
     updated = []
     for name, value in normalized_fields.items():
         if name not in EDITABLE_FIELDS:
@@ -525,14 +584,10 @@ def delete_listing_photo(broker_id, listing_id, entry_id):
     if not listing_rules.usable_listing(broker_id, listing_id):
         return {"error": "not_found"}, 404
     row = db.get_listing(listing_id)
-    entries, _ = delete_entry(list_entries(row), entry_id)
-    if len(entries) == len(list_entries(row)):
-        return {"error": "photo_not_found"}, 404
-    if not entries:
-        return {"error": "required", "field": "photos", "reason": "required",
-                "error_vi": listing_rules.listing_error_text("photos", "required", broker_id=broker_id)}, 400
-    db.update_listing(listing_id, photos=entries)
-    return {"listing": listing_detail(db.get_listing(listing_id))}, 200
+    result = write_core.delete_listing_photos(broker_id, listing_id, [entry_id], source="web")
+    if not result["ok"]:
+        return {"error": result["kind"]}, 404
+    return {"listing": listing_detail(db.get_listing(listing_id)), "hidden": result["hidden"]}, 200
 
 
 def create_listing(broker_id, data):
@@ -622,7 +677,8 @@ def set_status(broker_id, listing_id, status):
         return ({"error": "not_found"}, 404) if result["kind"] == "not_found" else (
             {"error": result["kind"], "missing_fields": result.get("missing_fields", []),
              "error_vi": listing_rules.listing_status_refusal_text(result["kind"])}, 400)
-    return {"status": status}, 200
+    offer = db.deals.offer_deal_after_status(broker_id, status, result.get("kind"))
+    return {"status": status, "offer_deal": offer}, 200
 
 
 def refresh_listing(broker_id, listing_id, claimed_status):
@@ -1253,9 +1309,11 @@ def get_today(broker_id):
         followups.append({
             "id": c["id"],
             "name": c.get("name") or "—",
-            "summary": api2._client_summary(c)["req_summary"],
+            "summary": (today.NO_SHOW_TEXT if c.get("noshow_at") is not None else
+                        api2._client_summary(c)["req_summary"]),
             "urgency": c.get("urgency"),
             "days_since_update": int(max(0, now - contact_at) // 86400),
+            **({"reason": "no_show"} if c.get("noshow_at") is not None else {}),
         })
 
     # -- shared Today rule: published and unconfirmed for more than 14 days

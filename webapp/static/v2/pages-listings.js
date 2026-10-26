@@ -63,10 +63,22 @@
         if (act === 'refresh') {
           API.refreshListing(l.id, 'available').then(function (r) { ok(r && r.warning_vi && r.velocity_flagged ? r.warning_vi : 'Đã xác nhận còn trống'); }, fail);
         } else {
-          API.setListingStatus(l.id, s).then(function () { ok(s === 'deleted' ? 'Đã xoá tin' : 'Đã đổi trạng thái'); }, fail);
+          API.setListingStatus(l.id, s).then(function (r) {
+            if (r && r.offer_deal) {
+              busy = false; PF.haptic.success();
+              body.innerHTML = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p><button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi deal cho căn này ›</button>';
+              return;
+            }
+            ok(s === 'deleted' ? 'Đã xoá tin' : 'Đã đổi trạng thái');
+          }, fail);
         }
       }
       body.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-deal-offer]')) {
+          sh.close(); if (onDone) onDone();
+          window.TrueNestForms.open('/deals/new', { listing_id: l.id });
+          return;
+        }
         var b = ev.target.closest('[data-do]'); if (!b) return;
         PF.haptic.tap();
         var act = b.getAttribute('data-do'), s = b.getAttribute('data-s');

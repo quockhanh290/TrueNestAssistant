@@ -1,5 +1,7 @@
 """Pure, shared rules for listing photos and their publication state."""
 
+import hashlib
+
 from db.matching import is_sendable as _matching_is_sendable
 from listing_photos import photo_count as _entry_photo_count
 
@@ -51,6 +53,42 @@ def after_delete(status, remaining_count):
     """Return ``(new_status, hidden_from_sending)`` after photo deletion."""
     remaining = max(0, int(remaining_count or 0))
     return status, not sendable(status, remaining)
+
+
+def delete_choice_token(entry_ids, picked_indexes):
+    mask = 0
+    for index in picked_indexes:
+        if 1 <= int(index) <= len(entry_ids):
+            mask |= 1 << (int(index) - 1)
+    return format(mask, "x"), hashlib.sha1("|".join(entry_ids).encode()).hexdigest()[:8]
+
+
+def resolve_delete_choice(entry_ids, mask_hex, sig):
+    expected = hashlib.sha1("|".join(entry_ids).encode()).hexdigest()[:8]
+    if sig != expected:
+        return None
+    try:
+        mask = int(mask_hex, 16)
+    except (TypeError, ValueError):
+        return None
+    return [entry_id for i, entry_id in enumerate(entry_ids) if mask & (1 << i)]
+
+
+def delete_question_text(pronoun, numbers, remaining_after):
+    text = (f"{pronoun.capitalize()} xoá {len(numbers)} ảnh (số {', '.join(map(str, numbers))}) "
+            f"của căn này nhé? Xoá rồi không lấy lại được, còn {remaining_after} ảnh.")
+    if remaining_after == 0:
+        text += ("\nĐây là ảnh cuối: căn vẫn giữ trạng thái hiện tại nhưng sẽ tạm ẩn khỏi gửi khách "
+                 f"tới khi {pronoun} thêm ảnh mới.")
+    return text
+
+
+def delete_result_text(pronoun, deleted, remaining):
+    text = f"Em đã xóa {deleted} ảnh rồi nhé ✓ (còn {remaining} ảnh)"
+    if remaining == 0:
+        text += ("\nCăn này tạm ẩn khỏi gửi khách (Nháp · thiếu ảnh). "
+                 f"{pronoun.capitalize()} bấm ➕ Thêm ảnh khi có ảnh mới nhé.")
+    return text
 
 
 def sendable(status, count):

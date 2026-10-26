@@ -237,7 +237,7 @@ def test_no_show_and_cancel_buttons_close_once_through_shared_rule():
         vid = _viewing(broker, make_now(2026, 10, 20, 10, 0))
         outbox = []
         message = MockMessage(outbox, MockChat(broker), MockUser(broker))
-        query = MockCallbackQuery(outbox, "vw:" + action + ":" + vid,
+        query = MockCallbackQuery(outbox, "vw:" + action + ":y:" + vid,
                                   MockUser(broker), message)
         handler = getattr(feat_viewings, "vw_" + action)
         asyncio.run(handler(MockUpdate(callback_query=query), MockContext(outbox)))
@@ -255,7 +255,7 @@ def test_no_show_button_matches_the_web_close_route():
     bot_viewing = _viewing(broker, when)
     web_viewing = _viewing(broker, when)
     asyncio.run(bot_call(feat_viewings.vw_noshow, broker,
-                         callback="vw:noshow:" + bot_viewing))
+                         callback="vw:noshow:y:" + bot_viewing))
     status, body = web_call("POST", "/api/viewing/" + web_viewing + "/cancel",
                             {"no_show": True}, broker)
     bot_row = db.get_viewing(bot_viewing)

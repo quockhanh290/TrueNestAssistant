@@ -432,6 +432,8 @@ def _migrate_clients(conn):
         )
     if "last_contact_at" not in cols:
         conn.execute("ALTER TABLE clients ADD COLUMN last_contact_at REAL")
+    if "noshow_at" not in cols:
+        conn.execute("ALTER TABLE clients ADD COLUMN noshow_at REAL")
     if "sent_listings" not in cols:
         conn.execute(
             "ALTER TABLE clients ADD COLUMN sent_listings"

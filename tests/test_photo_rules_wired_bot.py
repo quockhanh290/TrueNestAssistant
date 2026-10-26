@@ -45,6 +45,10 @@ class _Update:
         self.message = _Message()
 
 
+async def _noop():
+    return None
+
+
 @pytest.fixture
 def wired_db(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "wired.db"))
@@ -113,6 +117,16 @@ def test_delete_last_photo_keeps_status(status, wired_db):
     update, ctx = _Update(), _Ctx()
     asyncio.run(feat_listings._handle_photo_delete_answer(
         update, ctx, {"listing_id": listing_id, "page": 0, "filt": "s:a"}, "1"))
+    ids = [e["id"] for e in listing_photos.list_entries(db.get_listing(listing_id))
+           if listing_photos.telegram_media(e)]
+    mask, sig = photo_rules.delete_choice_token(ids, [1])
+    user = type("User", (), {"id": 901})()
+    query = type("Query", (), {
+        "data": f"photos:del:{listing_id}:{mask}:{sig}", "from_user": user,
+        "answer": staticmethod(lambda *a, **k: _noop()),
+        "edit_message_text": staticmethod(lambda *a, **k: _noop())})()
+    asyncio.run(feat_listings.photo_delete_confirm_cb(
+        type("Upd", (), {"callback_query": query})(), ctx))
 
     row = db.get_listing(listing_id)
     assert row["status"] == status

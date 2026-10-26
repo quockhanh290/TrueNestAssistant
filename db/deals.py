@@ -28,6 +28,12 @@ _OWNERSHIP_GUARD = "broker_id = ?"
 log = logging.getLogger(__name__)
 
 
+def offer_deal_after_status(broker_id, new_status, result_kind):
+    from . import gate
+    return (result_kind == "changed" and new_status == "rented" and
+            gate.requires_tier_readonly(broker_id, "commission"))
+
+
 def _platform_fee_for(commission_vnd):
     # Keep the single fee/rounding rule owned by the payment feature.  A local
     # import avoids the db <-> feat_payment import cycle at module load time.

@@ -3,6 +3,8 @@ import asyncio
 
 import db
 import feat_listings
+import listing_photos
+import photo_rules
 from test_flows import LinhFlowTest, MockCallbackQuery, MockUpdate, MockUser
 
 
@@ -28,6 +30,17 @@ class TestPhotoSyncBot(LinhFlowTest):
         await feat_listings.view_photos_cb(update, ctx)
         return ctx
 
+    async def _confirm_delete(self, uid, listing_id, ctx, picked):
+        # entry_ids come from the displayed list saved by the viewer.
+        pd = ctx.user_data.get("photo_delete") or {}
+        ids = pd.get("entry_ids") or [
+            e["id"] for e in listing_photos.list_entries(db.get_listing(listing_id))
+            if listing_photos.telegram_media(e)]
+        mask, sig = photo_rules.delete_choice_token(ids, picked)
+        query = MockCallbackQuery(self.outbox, f"photos:del:{listing_id}:{mask}:{sig}",
+                                  MockUser(uid), self._msg(uid))
+        await feat_listings.photo_delete_confirm_cb(MockUpdate(callback_query=query), ctx)
+
     async def test_web_only_entry_is_viewed_and_deleted_by_its_display_number(self):
         uid = self.broker(phone="0905123456")
         listing = self.listing(uid)
@@ -43,6 +56,7 @@ class TestPhotoSyncBot(LinhFlowTest):
         await feat_listings._handle_photo_delete_answer(
             MockUpdate(message=self._msg(uid, text="1")), ctx,
             ctx.user_data["photo_delete"], "1")
+        await self._confirm_delete(uid, listing["id"], ctx, [1])
         self.assertEqual(db.get_listing(listing["id"])["photos"], [])
 
     async def test_mixed_entries_keep_canonical_order_and_count(self):
@@ -72,6 +86,7 @@ class TestPhotoSyncBot(LinhFlowTest):
         await feat_listings._handle_photo_delete_answer(
             MockUpdate(message=self._msg(uid, text="2")), ctx,
             ctx.user_data["photo_delete"], "2")
+        await self._confirm_delete(uid, listing["id"], ctx, [2])
         remaining = db.get_listing(listing["id"])["photos"]
         self.assertEqual([entry["id"] for entry in remaining], ["first", "last"])
         self.assertEqual(remaining[0]["web_url"], "https://images.example/u1.jpg")

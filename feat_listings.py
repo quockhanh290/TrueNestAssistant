@@ -12,6 +12,7 @@ import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
+import db.deals as deals
 from db.gate import usable_listing
 import write_core
 import photo_rules
@@ -495,6 +496,9 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     text, kb = _detail_content(l, page, filt)
+    if deals.offer_deal_after_status(q.from_user.id, new_status, result.get("kind")):
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")]] + list(kb.inline_keyboard))
+        text = (f"🔑 Đã chuyển sang Đã cho thuê. {get_pronoun(q.from_user.id).capitalize()} ghi deal luôn để tính hoa hồng nhé?\n\n" + text)
     await natural_delay(update)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
 
@@ -529,12 +533,16 @@ async def mark_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not result["ok"]:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
+    offer = deals.offer_deal_after_status(q.from_user.id, "rented", result.get("kind"))
+    buttons = []
+    if offer:
+        buttons.append([InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")])
+    buttons.append([InlineKeyboardButton("⬅️ Danh sách", callback_data=f"menu:list:{page}:{filt}")])
     await natural_delay(update)
-    await q.edit_message_text(f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!",
-                              reply_markup=InlineKeyboardMarkup([[
-                                  InlineKeyboardButton(
-                                      "⬅️ Danh sách",
-                                      callback_data=f"menu:list:{page}:{filt}")]]))
+    text = f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!"
+    if offer:
+        text += "\n\n📝 Ghi deal để tính hoa hồng nhé?"
+    await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(buttons))
 
 
 async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -610,6 +618,10 @@ def _photo_caption(l):
 
 
 async def view_photos_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if update.callback_query.data.startswith("photos:del:"):
+        return await photo_delete_confirm_cb(update, ctx)
+    if update.callback_query.data.startswith("photos:keep:"):
+        return await photo_delete_keep_cb(update, ctx)
     """[📸 Xem ảnh] — send all listing photos back as Telegram album(s),
     then offer to delete individual photos by number."""
     q = update.callback_query
@@ -684,23 +696,47 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
             f"{get_pronoun(uid).capitalize()} gửi số từ 1 đến {n} giúp em nhé (vd: 1, 3), "
             "hoặc gõ “bỏ qua”.")
         return
-    remaining_entries = entries
-    for index in sorted(nums, reverse=True):
-        entry_id = displayed_ids[index - 1]
-        remaining_entries, _dropped_hashes = listing_photos.delete_entry(
-            remaining_entries, entry_id)
-    keep = remaining_entries
-    # Photo deletion is allowed at zero and never changes the listing status.
-    # ``after_delete`` only supplies the derived send-hidden state.
-    remaining = listing_photos.photo_count(remaining_entries)
-    _unchanged_status, hidden = photo_rules.after_delete(
-        listing.get("status"), remaining)
-    db.update_listing(pd["listing_id"], photos=remaining_entries)
+    picked = sorted(nums)
+    mask, sig = photo_rules.delete_choice_token(displayed_ids, picked)
+    remaining_after = max(0, listing_photos.photo_count(entries) - len(picked))
     ctx.user_data.pop("photo_delete", None)
-    suffix = ("\n" + photo_rules.REASON_MESSAGES["no_photo"]
-              if hidden and not remaining else "")
     await update.message.reply_text(
-        f"Em đã xóa {len(nums)} ảnh rồi nhé ✓ (còn {len(keep)} ảnh)" + suffix,
+        photo_rules.delete_question_text(get_pronoun(uid), picked, remaining_after),
+        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+            f"🗑 Xoá {len(picked)} ảnh", callback_data=f"photos:del:{pd['listing_id']}:{mask}:{sig}"),
+            InlineKeyboardButton("↩️ Giữ lại", callback_data=f"photos:keep:{pd['listing_id']}")]]))
+
+
+async def photo_delete_keep_cb(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    await q.edit_message_text("Ok, giữ nguyên ảnh nhé ✓", reply_markup=menu_button_keyboard())
+
+
+async def photo_delete_confirm_cb(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    parts = q.data.split(":")
+    if len(parts) < 6:
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    _prefix, _kind = parts[:2]
+    lid, mask, sig = ":".join(parts[2:-2]), parts[-2], parts[-1]
+    listing = usable_listing(q.from_user.id, lid)
+    if not listing:
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    ids = [e["id"] for e in listing_photos.list_entries(listing) if listing_photos.telegram_media(e)]
+    selected = photo_rules.resolve_delete_choice(ids, mask, sig)
+    if selected is None:
+        await q.edit_message_text(f"Danh sách ảnh đã đổi từ lúc {get_pronoun(q.from_user.id)} chọn nên {get_pronoun(q.from_user.id)} chưa xoá gì.", reply_markup=menu_button_keyboard())
+        return
+    result = write_core.delete_listing_photos(q.from_user.id, lid, selected, source="bot")
+    if not result["ok"]:
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    await q.edit_message_text(photo_rules.delete_result_text(
+        get_pronoun(q.from_user.id), result["deleted"], result["remaining"]),
         reply_markup=menu_button_keyboard())
 
 

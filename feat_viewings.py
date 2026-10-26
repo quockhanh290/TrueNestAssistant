@@ -16,6 +16,7 @@ import db.gate as gate
 import db.viewings as viewing_rules
 import write_core
 from db import vntime
+from db.vntime import now as shared_now
 import parser as listing_parser
 from normalize import normalize_phone
 from feat_clients import client_html, require_owned_client
@@ -561,6 +562,27 @@ async def vw_noshow(update, ctx):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    parts = q.data.split(":")
+    if len(parts) >= 4 and parts[2] in ("y", "n"):
+        vid = ":".join(parts[3:])
+        v = db.get_viewing(vid)
+        if not v or v.get("broker_id") != uid or v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
+            await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+            return
+        if parts[2] == "y":
+            result = write_core.close_viewing(uid, vid, "no_show")
+            await q.edit_message_text("Đã ghi khách không đến ạ." if result.get("ok") else (result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT), reply_markup=menu_button_keyboard())
+            return
+        if parts[2] == "n":
+            import feat_remind_viewings
+            v = db.get_viewing(vid)
+            await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), reply_markup=feat_remind_viewings._feedback_markup(vid))
+            return
+    v = db.get_viewing(":".join(q.data.split(":")[2:]))
+    if v and v.get("broker_id") == uid and v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES:
+        vid = v["id"]
+        await q.edit_message_text("Ghi khách không đến? Lịch chuyển sang Đã huỷ với ghi chú Khách không đến.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚫 Ghi khách không đến", callback_data=f"vw:noshow:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:noshow:n:{vid}")]]))
+        return
     _, vid = _parse_vw_cb(q.data)
     result = write_core.close_viewing(uid, vid, "no_show")
     text = "Đã ghi khách không đến ạ." if result.get("ok") else (
@@ -572,6 +594,27 @@ async def vw_cancelrem(update, ctx):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    parts = q.data.split(":")
+    if len(parts) >= 4 and parts[2] in ("y", "n"):
+        vid = ":".join(parts[3:])
+        v = db.get_viewing(vid)
+        if not v or v.get("broker_id") != uid or v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
+            await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+            return
+        if parts[2] == "y":
+            result = write_core.close_viewing(uid, vid, "cancelled")
+            await q.edit_message_text("Đã huỷ lịch xem ạ." if result.get("ok") else (result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT), reply_markup=menu_button_keyboard())
+            return
+        if parts[2] == "n":
+            import feat_remind_viewings
+            v = db.get_viewing(vid)
+            await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), reply_markup=feat_remind_viewings._feedback_markup(vid))
+            return
+    v = db.get_viewing(":".join(q.data.split(":")[2:]))
+    if v and v.get("broker_id") == uid and v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES:
+        vid = v["id"]
+        await q.edit_message_text(f"Huỷ lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để {get_pronoun(uid)} xem lại.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("❌ Huỷ lịch", callback_data=f"vw:cancelrem:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:cancelrem:n:{vid}")]]))
+        return
     _, vid = _parse_vw_cb(q.data)
     result = write_core.close_viewing(uid, vid, "cancelled")
     text = "Đã hủy lịch xem ạ." if result.get("ok") else (

@@ -198,7 +198,7 @@
      *  Lỗi: 400 bad_field(+fields[]), 402 enterprise_required, 409 possible_duplicate(+candidates[]), 429 rate_limited. */
     createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** PUT /api/listing/<id> { fields } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi. */
-    updateListing: function (id, fields) { return request('PUT', '/api/listing/' + seg(id), null, { fields: fields }); },
+    updateListing: function (id, fields, expected) { var body = { fields: fields }; if (expected) body.expected = expected; return request('PUT', '/api/listing/' + seg(id), null, body); },
     /** Xoá đúng một entry ảnh ổn định, không thay thế mảng URL. */
     deleteListingPhoto: function (id, entryId) { return request('DELETE', '/api/listing/' + seg(id) + '/photo/' + seg(entryId)); },
     uploadPhoto: uploadPhoto,
