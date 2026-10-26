@@ -56,7 +56,9 @@ def test_today_items_limit_viewings_to_three(monkeypatch, tmp_path):
 
     items = today.today_items(BROKER, now=now)
 
-    assert [item["label"] for item in items] == ["Khách 10", "Khách 11", "Khách 12"]
+    # db/today.py:205-210 orders viewings by scheduled_at and takes the first three.
+    assert [item["label"] for item in items] == [
+        "Khách 10", "Khách 11", "Khách 12"]
     assert all(item["kind"] == "viewing" for item in items)
 
 

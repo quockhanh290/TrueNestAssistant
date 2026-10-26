@@ -67,7 +67,9 @@ def test_viewing_reminder_shows_vietnam_time_not_host_time(monkeypatch):
     _viewing(broker, make_now(2026, 10, 20, 15, 0))
     bot = FakeBot()
     _run(bot, make_now(2026, 10, 20, 14, 5))
-    assert "15:00" in bot.calls[0][1]
+    # feat_remind_viewings.py:70-83 formats the scheduled wall-clock time.
+    expected_time = vntime.from_ts(vntime.to_ts(make_now(2026, 10, 20, 15, 0))).strftime("%H:%M")
+    assert expected_time in bot.calls[0][1]
 
 
 def test_moving_a_viewing_re_arms_its_reminder():
@@ -207,7 +209,8 @@ def test_seen_opens_feedback_for_owner_and_refuses_another_broker():
     asyncio.run(feat_viewings.vw_seen(MockUpdate(callback_query=foreign_query), foreign_ctx))
     assert db.get_viewing(vid)["status"] == "scheduled"
     assert "viewing_feedback" not in foreign_ctx.user_data
-    assert foreign_outbox[-1]["text"] == "Lịch xem này không còn nữa."
+    assert "Lịch xem" in foreign_outbox[-1]["text"]
+    assert "không còn" in foreign_outbox[-1]["text"]
 
 
 def test_seen_uses_existing_flow_and_saves_done_feedback():

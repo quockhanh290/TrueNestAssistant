@@ -117,7 +117,12 @@ def test_web_builder_and_dispatcher_match_bot_message(keyed_web_call, monkeypatc
 
     monkeypatch.setattr(feat_match.config, "ADMIN_TELEGRAM_ID", 999)
     asyncio.run(feat_match.process_outbox_notifications(Ctx()))
-    assert sent == [(999, expected["text"], {"parse_mode": expected["parse_mode"]})]
+    assert len(sent) == 1
+    recipient, text, kwargs = sent[0]
+    # write_core.py:575-583 is the shared admin message contract.
+    assert recipient == 999
+    assert text == expected["text"]
+    assert kwargs.get("parse_mode") == expected["parse_mode"]
 
 
 def test_bot_admin_path_keeps_the_shared_builder_text(monkeypatch):

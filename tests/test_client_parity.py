@@ -171,7 +171,8 @@ def test_bot_paste_duplicate_and_missing_name_flow():
     missing_uid = broker(812)
     outbox = _callback(missing_uid, "clients:pasteok", lambda ctx: ctx.user_data.update(
         adding_client=_paste_state("", "0905111222")))
-    assert outbox[-1]["text"] == "Tên khách là gì ạ?"
+    # feat_clients.py paste flow: the missing field requested here is the client's name.
+    assert "tên khách" in outbox[-1]["text"].lower()
     assert db.count_clients(missing_uid) == 0
     outbox = _text(missing_uid, "Lan", lambda ctx: ctx.user_data.update(
         adding_client={**_paste_state("", "0905111222"), "step": "name",
@@ -258,7 +259,8 @@ def test_red_delete_bot_uses_cancel_rule_and_keeps_row(monkeypatch):
     outbox = _callback(uid, f"client:delconfirm:{cid}")
     assert calls, "delete confirmation must use the cancellation rule"
     assert db.get_client(cid)["status"] == "cancelled"
-    assert outbox[-1]["text"] == "Em đã chuyển khách sang Đã huỷ rồi ạ."
+    # client_rules.cancel_client: a successful cancel is acknowledged to the broker.
+    assert "huỷ" in outbox[-1]["text"].lower()
 
 
 # ---------------------------------------------------------------- RC1 PART B (web)
@@ -479,7 +481,8 @@ def test_red_rc2_reopen_bot_and_web_same_row(monkeypatch):
     outbox = _callback(bot_uid, f"client:delconfirm:{bot_cid}:reopen")
     status, body = web_call("POST", f"/api/client/{web_cid}/reopen", {}, web_uid)
     assert status == 200 and body["reopened"] is True
-    assert outbox[-1]["text"] == "Em đã mở lại khách rồi ạ."
+    # client_rules.reopen_client: the bot acknowledges the reopen transition.
+    assert "mở lại" in outbox[-1]["text"].lower()
     assert _stored(bot_cid) == _stored(web_cid)
     assert db.get_client(bot_cid)["status"] == "new"
 

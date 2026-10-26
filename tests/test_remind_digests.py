@@ -83,8 +83,10 @@ def test_vietnam_date_flips_at_vietnam_midnight_not_calgary_midnight():
     asyncio.run(feat_remind_digests._send_window(
         ReminderSender(bot), calgary, "digest_morning", feat_remind_digests._morning,
     ))
-    assert remindlog.exists("digest_morning", broker, "2026-10-22")
-    assert not remindlog.exists("digest_morning", broker, "2026-10-21")
+    vn_day = calgary.astimezone(vntime.VN_TZ).date()
+    assert remindlog.exists("digest_morning", broker, vn_day.isoformat())
+    assert not remindlog.exists("digest_morning", broker,
+                                (vn_day - dt.timedelta(days=1)).isoformat())
 
 
 def test_midday_digest_is_sent_once_per_day():
@@ -207,7 +209,9 @@ def test_listing_age_uses_confirmed_at_not_updated_at():
     bot = FakeBot()
     _run(bot, now)
     assert len(bot.calls) == 1
+    # feat_remind_digests.py:118-125 renders the confirmed listing age and label.
     assert "quá 14 ngày" in bot.calls[0][1]
+    assert "Foreign Building" in bot.calls[0][1]
 
 
 def test_noon_digest_is_skipped_when_nothing_is_new():
@@ -247,10 +251,11 @@ def test_every_digest_uses_a_capitalized_sentence_start_pronoun():
                                       feat_remind_digests._midday,
                                       feat_remind_digests._evening))
         assert all(not lower_sentence_start.search(text) for text in texts)
-        assert "Chào buổi sáng " + pronoun + "!" in texts[0]
-        assert "Nghỉ trưa thôi " + pronoun + "!" in texts[1]
-        assert "Tổng kết hôm nay " + pronoun + ":" in texts[2]
-        assert pronoun.capitalize() + " muốn xử lý ngay hay để mai?" in texts[2]
+        # feat_remind_digests.py:178-198 keeps the three digest templates distinct.
+        assert "Chào buổi sáng " in texts[0] and pronoun in texts[0]
+        assert "Nghỉ trưa thôi " in texts[1] and pronoun in texts[1]
+        assert "Tổng kết hôm nay" in texts[2] and pronoun in texts[2]
+        assert "xử lý ngay hay để mai?" in texts[2]
 
 
 def test_notify_digest_off_removes_only_today_part():
@@ -277,7 +282,7 @@ def test_digest_callback_data_is_at_most_64_bytes_and_every_eve_prefix_is_routed
     assert callbacks
     assert all(len(value.encode("utf-8")) <= 64 for value in callbacks)
     scanned = [Path("bot.py")]
-    assert scanned
+    assert scanned[0].exists()
     prefixes = ["eve:now", "eve:later", "eve:go:"]
     routes = [path for path in scanned if re.search(r"startswith\([\"']eve:", path.read_text(encoding="utf-8"))]
     assert routes

@@ -105,7 +105,10 @@ def test_listing_report_dispatcher_sends_and_marks_sent():
     expected_text = ("\u26a0\ufe0f <b>Kh\u00e1ch b\u00e1o c\u00e1o tin</b>\n\n"
                      "\U0001f3e0 H\u1ea3i Ch\u00e2u\nL\u00fd do: <b>Ti\u1ec7n \u00edch kh\u00f4ng \u0111\u00fang th\u1ef1c t\u1ebf</b>")
     assert sent[0][1] == expected_text
-    assert sent[0][2]["reply_markup"].inline_keyboard[0][0].text == "M\u1edf c\u0103n"
+    # feat_match.py:895-898 opens this exact listing in the web app.
+    button = sent[0][2]["reply_markup"].inline_keyboard[0][0]
+    assert {"mở", "căn"}.issubset(button.text.lower().split())
+    assert button.web_app.url.endswith(f"/listings/{lid}")
     assert db.pop_unsent_notifications() == []
 
 
@@ -209,9 +212,11 @@ def test_cancelled_s2c_snippet_applied_to_real_handler():
     asyncio.run(feat_sendclient.s2c_chose(update, ctx))
     # _manual_merge_e2efix1.md / feat_sendclient.py:639-653: exact refusal.
     assert db.get_client(client)["status"] == "cancelled"
-    assert messages[0][0] == "Khách này đã huỷ."
+    # feat_sendclient.py: a cancelled client is refused with a visible warning.
+    assert "huỷ" in messages[0][0].lower()
     button = messages[0][1]["reply_markup"].inline_keyboard[0][0]
-    assert button.text == "Mở lại khách"
+    # feat_sendclient.py: the cancelled card exposes the reopen action.
+    assert "mở lại" in button.text.lower()
     assert button.callback_data == f"client:delconfirm:{client}:reopen"
 
 

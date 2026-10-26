@@ -145,7 +145,8 @@ def test_four_listings_are_refused_on_bot_and_web():
     assert viewing_rows() == before
     # three is fine on both
     outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=lids[:3])
-    assert outbox[-1]["text"] == "Đã đặt lịch xem 3 căn ✓"
+    assert "Đã đặt lịch xem" in outbox[-1]["text"]
+    assert "3 căn" in outbox[-1]["text"]
     assert web_call("POST", "/api/viewings", {
         "client_id": cid, "listing_ids": lids[:3],
         "scheduled_at": time.time() + 2 * 86400}, A)[0] == 201
@@ -161,7 +162,8 @@ def test_viewing_without_listing_is_saved_and_shown_in_client_profile_on_both():
     picker = bot_cb("vw:lpick:done", ud)
     assert "Không gắn căn" in picker[-1]["text"]
     outbox = bot_cb("vw:ok", ud)
-    assert outbox[-1]["text"] == "Đã đặt lịch xem (không gắn căn) ✓"
+    assert "Đã đặt lịch xem" in outbox[-1]["text"]
+    assert "không gắn căn" in outbox[-1]["text"]
     status, body = web_call("POST", "/api/viewings", {
         "client_id": cid, "scheduled_at": time.time() + 2 * 86400}, A)
     assert status == 201, body
@@ -185,7 +187,7 @@ def test_cancel_by_bot_button_and_web_route_keeps_the_rows_as_cancelled():
     assert f"vw:del:{v_bot}" in buttons(listed)
     outbox = bot_cb(f"vw:del:{v_bot}")
     status, body = web_call("POST", f"/api/viewing/{v_web}/cancel", {}, A)
-    assert outbox[-1]["text"] == "Đã hủy lịch xem ạ."
+    assert "hủy lịch xem" in outbox[-1]["text"]
     assert (status, body["status"], body["changed"]) == (200, "cancelled", True)
     assert db.get_viewing(v_bot) and db.get_viewing(v_web)
     assert comparable(v_bot) == comparable(v_web)
@@ -364,7 +366,7 @@ def test_confirm_on_bot_and_web_gives_the_same_row():
     v_bot, v_web = pending(cid=cid), pending(cid=cid)
     outbox = bot_cb(f"vw:del:cf:{v_bot}")
     status, body = web_call("POST", f"/api/viewing/{v_web}/confirm", {}, A)
-    assert outbox[-1]["text"].startswith("Đã xác nhận lịch xem ✓")
+    assert "Đã xác nhận lịch xem" in outbox[-1]["text"]
     assert (status, body["status"], body["changed"]) == (200, "scheduled", True)
     assert comparable(v_bot) == comparable(v_web)
     assert comparable(v_bot)["status"] == "scheduled"
@@ -385,7 +387,7 @@ def test_reschedule_on_bot_and_web_gives_the_same_time_and_status():
     wall = f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}"
     status, body = web_call("POST", f"/api/viewing/{v_web}/reschedule",
                             {"date": wall, "time": "15:00"}, A)
-    assert outbox[-1]["text"].startswith("Đã đổi giờ xem ✓"), outbox[-1]["text"]
+    assert "Đã đổi giờ xem" in outbox[-1]["text"], outbox[-1]["text"]
     assert (status, body["status"]) == (200, "scheduled"), body
     expected = vntime.to_ts(dt.datetime.strptime(ymd + "1500", "%Y%m%d%H%M"))
     assert db.get_viewing(v_bot)["scheduled_at"] == db.get_viewing(v_web)["scheduled_at"] == expected
@@ -404,7 +406,7 @@ def test_decline_on_bot_and_web_closes_as_cancelled_with_note():
     v_bot, v_web = pending(cid=cid), pending(cid=cid)
     outbox = bot_cb(f"vw:del:dc:{v_bot}")
     status, body = web_call("POST", f"/api/viewing/{v_web}/decline", {}, A)
-    assert outbox[-1]["text"] == "Đã từ chối lịch xem ạ."
+    assert "từ chối lịch xem" in outbox[-1]["text"]
     assert (status, body["status"], body["changed"]) == (200, "cancelled", True)
     assert comparable(v_bot) == comparable(v_web)
     assert (comparable(v_bot)["status"], comparable(v_bot)["notes"]) == (

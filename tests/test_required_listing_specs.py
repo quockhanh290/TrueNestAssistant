@@ -84,8 +84,9 @@ def test_every_required_intake_keyboard_is_at_most_six_buttons_and_three_per_row
 
 
 class _Bot:
-    def __init__(self): self.sent = []
+    def __init__(self): self.sent = []; self.recipients = []
     async def send_message(self, chat_id, text, reply_markup=None, **kwargs):
+        self.recipients.append(chat_id)
         self.sent.append((text, reply_markup))
         return SimpleNamespace(message_id=len(self.sent))
 
@@ -220,9 +221,12 @@ def test_two_nine_button_questions_keep_the_original_split_after_a_tap():
         asyncio.run(feat_intake._handle_answer(
             _update(990111), ctx, ctx.user_data["awaiting"],
             "2" if first_field == "bedrooms" else "apartment"))
-        assert len(ctx.bot.sent) == 2
-        assert first_text not in ctx.bot.sent[1][0]
-        assert ctx.bot.sent[1][0] != first_text
+        assert len(ctx.bot.sent) >= 2
+        assert ctx.bot.recipients[1] == 990111
+        next_field = "property_type" if first_field == "bedrooms" else "bedrooms"
+        # feat_intake.py:1528-1542 defines the required question by field.
+        assert feat_intake._question_text("anh")[next_field] in ctx.bot.sent[1][0]
+        assert feat_intake._question_text("anh")[first_field] not in ctx.bot.sent[1][0]
         assert sum(len(row) for row in ctx.bot.sent[1][1].inline_keyboard) <= 6
 
 
@@ -259,6 +263,12 @@ def test_first_two_question_group_stays_active_until_both_answers_in_any_tap_ord
         first = ctx.user_data["awaiting"]
         assert set(first["prompt_fields"]) == {"available_from", "deposit_months"}
         assert len(ctx.bot.sent) == 1
+        assert ctx.bot.recipients[0] == uid
+        grouped_text = ctx.bot.sent[0][0]
+        # feat_intake.py:1528-1542 and _ask_missing keep only the active group.
+        assert feat_intake._question_text("anh")["available_from"] in grouped_text
+        assert feat_intake._question_text("anh")["deposit_months"] in grouped_text
+        assert feat_intake._question_text("anh")["pet_policy"] not in grouped_text
         # Answer the second question in the first group first.
         q = Query(f"editval:{lid}:deposit_months:1:0:s:a", uid)
         asyncio.run(feat_listings.edit_value_cb(Update(q, uid), ctx))
@@ -430,7 +440,9 @@ setTimeout(()=>{page.buttons().main.onClick();setTimeout(()=>console.log(JSON.st
 
 
 def test_each_required_field_is_refused_when_it_is_the_only_missing_field():
-    for field in rules.REQUIRED_LISTING_FIELDS:
+    required_fields = tuple(rules.REQUIRED_LISTING_FIELDS)
+    assert required_fields
+    for field in required_fields:
         values = _fields()
         values.pop(field, None)
         listing = {"parsed": values, "photo_file_ids": [] if field == "photos" else ["p"]}

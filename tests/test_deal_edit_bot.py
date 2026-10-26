@@ -105,8 +105,11 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
     async def show_deal_card(self, uid, deal):
         # The edit-card callback comes from the commission screen's keyboard;
         # all subsequent callbacks are also taken from rendered keyboards.
-        await feat_deals._send_commission(Query(self.out, uid, "cms:cur"), uid,
-                                           datetime.datetime.now().strftime("%Y%m"), edit=True)
+        # feat_deals.py:50-51 derives the month from the shared Vietnam clock.
+        fake_now = datetime.datetime(2026, 10, 20, 12, tzinfo=datetime.timezone.utc)
+        with patch.object(feat_deals.vntime, "now", return_value=fake_now):
+            await feat_deals._send_commission(Query(self.out, uid, "cms:cur"), uid,
+                                               feat_deals._cur_yyyymm(), edit=True)
         # label changed by BTN6 item 4
         self.assertEqual(self.callback_from_last_keyboard("1. ✏️ Sửa / xoá deal"), f"deal:ed:{deal}")
         await self.tap_button(uid, "1. ✏️ Sửa / xoá deal")

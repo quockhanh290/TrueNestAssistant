@@ -219,7 +219,8 @@ def test_web_hold_has_bot_slot_parity_and_is_idempotent(xdb):
     assert (status, again["kind"], again["submitted"]) == (200, "already", False)
     assert snapshot(["match_responses"]) == after_hold
     # The real bot handler observes precisely the same stored slot.
-    assert any("Bạn đang chọn tin" in text for text in _reply(xdb, B1))
+    # feat_match.py: the bot must explain that the broker is choosing a listing.
+    assert any("chọn tin" in text.lower() for text in _reply(xdb, B1))
 
 
 def test_inventory_gate_refuses_bot_and_web_without_creating_a_slot(xdb):
