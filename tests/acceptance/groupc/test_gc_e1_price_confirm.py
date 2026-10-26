@@ -36,7 +36,6 @@ def _edit_price(h, lid, typed="10tr"):
     return prompt, answer
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_price_confirm_is_one_line_with_old_and_new_price(h):
     lid = h.listing(price_vnd=9_500_000)
     _prompt, answer = _edit_price(h, lid)
@@ -48,7 +47,6 @@ def test_price_confirm_is_one_line_with_old_and_new_price(h):
         f"confirm must show old 9,5tr then new 10tr: {text!r}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_price_confirm_does_not_resend_the_card_but_offers_the_way_back(h):
     lid = h.listing(price_vnd=9_500_000)
     _prompt, answer = _edit_price(h, lid)
@@ -60,7 +58,6 @@ def test_price_confirm_does_not_resend_the_card_but_offers_the_way_back(h):
         f"one button must lead back to the listing: {labels(answer[-1])} {datas}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_price_prompt_and_shared_formatter_use_a_comma(h):
     lid = h.listing(price_vnd=9_500_000)
     prompt, _answer = _edit_price(h, lid)

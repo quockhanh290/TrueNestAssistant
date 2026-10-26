@@ -22,34 +22,16 @@ class TestPasteNoPhotoRound2(LinhFlowTest):
                 "pet allowed",
             )
             await self.fire_flush(uid)
-            await self.cb(uid, "buf:done")
 
-        # feat_intake.py:2012 — photo-only waiting reply.
-        # feat_intake.py:265 — 1-text + 1-photo completion question.
-        # feat_intake.py:303 — processing acknowledgement.
-        # feat_intake.py:544 — confirmation summary.
-        self.assertEqual(
-            self.texts(),
-            [
-                "Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n(bạn gửi trong 5s nhé, em chờ)",
-                "Em nhận được 1 đoạn text + 1 ảnh rồi. Bạn gửi đủ chưa ạ? 🤔",
-                "Ok, em đang xử lý... ⏳",
-                "Em tóm tắt lại tin này nhé:\n\n"
-                "🏠 Loại: Căn hộ 2PN\n"
-                "📍 Địa chỉ: Sơn Trà, căn 2PN\n"
-                "💰 Giá: 12tr/tháng\n"
-                "🛏️ Phòng ngủ: 2 | 🛁 Phòng tắm: 1\n"
-                "🛋️ Nội thất: Full\n"
-                "🐾 Pet: Cho phép\n"
-                "📱 SĐT: 0905123456 (SĐT của bạn)\n"
-                "📅 Tình trạng: Còn trống\n"
-                "📸 Ảnh: 1 ảnh\n\n"
-                "✨ Bạn có muốn thêm điểm nào để thu hút khách không?\n"
-                "(vd: \"view siêu đẹp\", \"chủ dễ tính\", \"khu yên tĩnh\")\n"
-                "Gõ thêm hoặc bấm nút bên dưới nhé 👇",
-            ],
-        )
-        self.assertNotIn("Em đã nhận ảnh rồi", "\n".join(self.texts()))
+        # feat_intake.py:252-256 and utils.py:796-866 — one collection path.
+        self.assertEqual(len(self.texts()), 2)
+        self.assertNotIn("đủ chưa", "\n".join(self.texts()))
+        summary = self.last_text("send")
+        self.assertIn("Cọc: 1 tháng", summary)
+        self.assertIn("Thuê tối thiểu: 1 tháng", summary)
+        btns = self.sent_buttons()
+        self.assertTrue(any(d.startswith("cfm:save:") for _, d in btns),
+                        f"no save button: {btns}")
 
     def test_should_keep_text_buffer_before_next_text_contract(self):
         # db/paste_drafts.py:161 — only text-only buffers split before text.

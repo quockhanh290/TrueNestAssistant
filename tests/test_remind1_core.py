@@ -67,7 +67,7 @@ def test_viewing_label_keeps_decimal_price_and_rejects_another_broker(monkeypatc
 
     text = feat_remind_viewings._pre_text(viewing, _now(21, 10))
 
-    assert "14.5tr" in text
+    assert "14,5tr" in text
     assert "99tr" not in text
     assert "Ngũ Hành Sơn" not in text
 

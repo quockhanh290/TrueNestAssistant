@@ -184,12 +184,16 @@ def test_real_callback_path_saves_after_button_taps_and_opens_next_draft():
         q.data = f"editval:{first}:property_type:studio:0:s:a"
         asyncio.run(feat_listings.edit_value_cb(Update(q, uid), ctx))
         assert db.get_listing(first)["status"] == "submitted"
-        assert any("Đã lưu" in text for text, _ in q.edited)
-        assert any("Nhập tiếp" in text for text, _ in q.edited)
+        saved_messages = [(text, markup) for text, markup in q.edited
+                           if "Đã lưu" in text]
+        assert len(saved_messages) == 1
+        saved_text, saved_markup = saved_messages[0]
+        assert "Gợi ý bổ sung sau" in saved_text
+        assert "Bỏ qua" in saved_text or any(
+            b.text == "Bỏ qua" for row in (saved_markup.inline_keyboard if saved_markup else [])
+            for b in row)
+        assert saved_text.count("Đã lưu") == 1
         assert ctx.user_data["confirming"]["listing_id"] == next_id
-        saved_index = next(i for i, (text, _) in enumerate(q.edited) if "Đã lưu" in text)
-        soft_index = next(i for i, (text, _) in enumerate(ctx.bot.sent) if "Gợi ý bổ sung" in text)
-        assert soft_index >= 0
 
 
 def test_five_missing_fields_are_grouped_into_at_most_three_keyboard_messages():
@@ -360,11 +364,15 @@ def test_optional_soft_message_has_skip_button_after_listing_is_saved():
              patch.object(feat_intake.asyncio, "sleep", new=AsyncMock()):
             asyncio.run(feat_intake._try_final_submit(_update(uid, ctx.bot.sent), ctx, uid, lid, uid, "anh", False))
         assert db.get_listing(lid)["status"] == "submitted"
-        saved_index = next(i for i, (text, _) in enumerate(ctx.bot.sent) if "Đã lưu" in text)
-        soft_index = next(i for i, (text, _) in enumerate(ctx.bot.sent) if "Gợi ý bổ sung" in text)
-        assert saved_index < soft_index
-        assert any(any(b.text == "Bỏ qua" for row in markup.inline_keyboard for b in row)
-                   for _, markup in ctx.bot.sent if markup)
+        saved_messages = [(text, markup) for text, markup in ctx.bot.sent
+                           if "Đã lưu" in text]
+        assert len(saved_messages) == 1
+        saved_text, saved_markup = saved_messages[0]
+        assert "Gợi ý bổ sung sau" in saved_text
+        assert saved_text.count("Đã lưu") == 1
+        assert any(b.text == "Bỏ qua"
+                   for row in (saved_markup.inline_keyboard if saved_markup else [])
+                   for b in row)
 
 
 def test_optional_followup_accepts_typed_fee_and_saved_listing_is_not_replaced():

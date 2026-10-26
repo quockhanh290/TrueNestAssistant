@@ -73,7 +73,6 @@ def _finish_by_saving(h, out):
     return entries
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_full_post_with_album_takes_three_messages_and_two_taps(h):
     before = h.listing_ids()
     out = _paste(h, FULL_POST)
@@ -88,7 +87,6 @@ def test_full_post_with_album_takes_three_messages_and_two_taps(h):
     assert len(saved_said) == 1, f"'Đã lưu' said {len(saved_said)} times"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_summary_shows_deposit_and_minimum_lease(h):
     out = _paste(h, FULL_POST)
     allout = _finish_by_saving(h, out) if not any("tóm tắt" in t for t in texts(out)) else out
@@ -99,7 +97,6 @@ def test_summary_shows_deposit_and_minimum_lease(h):
     assert "tối thiểu" in s.lower() and "3 tháng" in s, f"summary misses the minimum lease: {s!r}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_text_and_album_together_are_not_asked_if_complete(h):
     out = _paste(h, FULL_POST)
     asked = [t for t in texts(out) if "đủ chưa" in t.lower()]
@@ -108,7 +105,6 @@ def test_text_and_album_together_are_not_asked_if_complete(h):
         f"the summary must come without a tap: {texts(out)}"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_photo_then_text_within_the_window_is_not_asked_if_complete(h):
     out = _paste(h, FULL_POST, photos=1, album=False, photo_first=True)
     asked = [t for t in texts(out) if "đủ chưa" in t.lower()]
@@ -116,7 +112,6 @@ def test_photo_then_text_within_the_window_is_not_asked_if_complete(h):
     assert any("tóm tắt" in t.lower() for t in texts(out)), texts(out)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_one_missing_field_is_asked_once_naming_the_listing_and_saves_on_answer(h):
     before = h.listing_ids()
     out = _paste(h, FULL_POST.replace("cọc 1 tháng, ", ""), photos=1, album=False)
@@ -135,7 +130,9 @@ def test_one_missing_field_is_asked_once_naming_the_listing_and_saves_on_answer(
     l = db.get_listing(new[0])
     assert l["status"] == "submitted" and l["parsed"].get("deposit_months") == 1.0, \
         f"the answer must save: {l['status']} {l['parsed'].get('deposit_months')}"
-    assert not any("?" in t for t in texts(after)), f"asked again after the answer: {texts(after)}"
+    # Gate ruling 26/10: the single "Đã lưu" message ends with the standard
+    # "Nhập tiếp căn nữa không?" prompt (spec L); only other questions count.
+    assert not any("?" in t for t in texts(after) if "Đã lưu" not in t),         f"asked again after the answer: {texts(after)}"
     assert taps_before <= 2, f"{taps_before} taps before the question > 2"
     saved_said = [t for t in texts(after) if "Đã lưu" in t]
     assert len(saved_said) == 1, f"'Đã lưu' said {len(saved_said)} times after the answer"
@@ -159,7 +156,6 @@ def test_text_alone_is_kept_until_photos_come(h):
                 if db.get_listing(i)["status"] == "submitted"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF)
 def test_missing_field_question_speaks_with_the_broker_pronoun(h):
     """A broker who chose "chị": the question names the listing and never says "anh"
     (sentences take {Pn}/{pn} from db.brokers.broker_pronoun)."""

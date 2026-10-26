@@ -156,6 +156,12 @@ def should_keep_buffer(texts, photos, *, guided=False):
     return not guided and bool(raw.strip()) != bool(list(photos or []))
 
 
+def buffer_ready(texts, photos, *, guided=False):
+    """Return whether a manual buffer has both sides needed for processing."""
+    raw = "\n".join(text for text in (texts or []) if text)
+    return not guided and bool(raw.strip()) and bool(list(photos or []))
+
+
 def should_keep_text_buffer_before_next_text(texts, photos, *, guided=False):
     """Return whether a text-only buffer must be kept before new text starts."""
     return should_keep_buffer(texts, photos, guided=guided) and not photos

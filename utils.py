@@ -680,7 +680,7 @@ def fmt_price(v):
     if not v:
         return "?"
     if v >= 1_000_000:
-        return f"{v / 1_000_000:g}tr"
+        return f"{v / 1_000_000:g}".replace(".", ",") + "tr"
     return f"{int(v):,}".replace(",", ".")
 
 
@@ -780,6 +780,18 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         lines.append(f"💰 Giá: {fmt_price(p['price_vnd'])}/tháng")
         has = True
 
+    if p.get("deposit_months") is not None:
+        value = p["deposit_months"]
+        shown = int(value) if float(value).is_integer() else value
+        lines.append(f"💵 Cọc: {shown} tháng")
+        has = True
+
+    if p.get("min_lease_months") is not None:
+        value = p["min_lease_months"]
+        shown = int(value) if float(value).is_integer() else value
+        lines.append(f"📆 Thuê tối thiểu: {shown} tháng")
+        has = True
+
     if p.get("area_m2"):
         lines.append(f"📐 Diện tích: {p['area_m2']:g}m²")
         has = True
@@ -847,6 +859,8 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         kb = InlineKeyboardMarkup([
             [InlineKeyboardButton("✅ Đúng rồi, lưu tin",
                                   callback_data=f"cfm:save:{l['id']}")],
+            [InlineKeyboardButton("✨ Thêm điểm nổi bật",
+                                  callback_data=f"cfm:add_hl:{l['id']}")],
             [InlineKeyboardButton("✏️ Sửa",
                                   callback_data=f"cfm:edit:{l['id']}")],
         ])

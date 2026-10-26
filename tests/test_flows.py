@@ -329,18 +329,16 @@ class TestFreeformIntake(LinhFlowTest):
         self.assertEqual(len(buf["photos"]), 2)
 
         await self.fire_flush(uid)
-        self.assertIn("đủ chưa", self.last_text("send"))
-        btns = self.sent_buttons()
-        self.assertTrue(any(d == "buf:done" for _, d in btns))
-
-        await self.cb(uid, "buf:done")
         confirming = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(confirming)
         lid = confirming["listing_id"]
 
-        await self.cb(uid, f"cfm:hl_done:{lid}")
-        btns = self.buttons("edit")
-        self.assertTrue(any(d.startswith("cfm:save:") for _, d in btns),
+        # utils.py:733-866 — direct processing renders the summary.
+        summary = self.last_text("send")
+        self.assertIn("Em tóm tắt lại", summary)
+        self.assertIn("Ảnh: 2 ảnh", summary)
+        btns = self.sent_buttons()
+        self.assertTrue(any(d == f"cfm:save:{lid}" for _, d in btns),
                         f"no save button: {btns}")
 
         await self.cb(uid, f"cfm:save:{lid}")
@@ -365,11 +363,15 @@ class TestFreeformIntake(LinhFlowTest):
         await self.text(uid, "2PN 12tr")
         await self.photo(uid, "buf-more-photo")
         await self.fire_flush(uid)
+        # feat_intake.py:252-256 — text+photo is processed at flush.
+        self.assertNotIn(uid, _buffers)
+        self.assertIn("Em tóm tắt lại", self.last_text("send"))
+
+    async def test_buf_more_old_button_still_replies(self):
+        uid = self.broker()
         await self.cb(uid, "buf:more")
-        self.assertIn(uid, _buffers)  # spec 4.2(b): text+photo remains interactive
-        self.assertEqual(  # feat_intake.py:327 is the current buf:more template
-            self.last_text("edit"),
-            "Ok bạn cứ gửi tiếp nhé, em chờ thêm 30s 📥")
+        # feat_intake.py:329-340 — expired legacy buttons are not silent.
+        self.assertIn("Hết hạn rồi", self.last_text("edit"))
 
 
 class TestForwardHandling(LinhFlowTest):
@@ -597,7 +599,6 @@ class TestHighlights(LinhFlowTest):
                  "có hồ bơi vô cực, 15tr/tháng full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed")
         await self.photo(uid, "h1")
         await self.fire_flush(uid)
-        await self.cb(uid, "buf:done")
         confirming = self.ctx(uid).user_data["confirming"]
         lid = confirming["listing_id"]
         self.assertIn("✨", self.last_text("send"))
@@ -606,7 +607,8 @@ class TestHighlights(LinhFlowTest):
         self.assertTrue(any("View biển" in h for h in hls),
                         f"highlights missing view biển: {hls}")
 
-        # broker adds more selling points as free text
+        # utils.py:862-863 — the summary exposes the opt-in highlights action.
+        await self.cb(uid, f"cfm:add_hl:{lid}")
         await self.text(uid, "chủ dễ tính, khu yên tĩnh")
         l = db.get_listing(lid)
         hls = (l["parsed"] or {}).get("highlights") or []

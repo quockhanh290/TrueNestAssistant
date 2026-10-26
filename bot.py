@@ -1452,6 +1452,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_intake.batch_done_cb(update, ctx)
     elif data.startswith("cfm:hl_done:"):
         await feat_intake.hl_done_cb(update, ctx)
+    elif data.startswith("cfm:add_hl:"):
+        await feat_intake.hl_add_cb(update, ctx)
     elif data.startswith("cfm:edit:"):
         await feat_listings.confirm_edit_cb(update, ctx)
     elif data.startswith("contact:edit:"):

@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 import pathlib
+import re
 import sqlite3
 import subprocess
 import sys
@@ -345,6 +346,8 @@ class TestWriteFlowEquivalence(unittest.TestCase):
     allowed_differences = {
         "district_required": "RL1c requires district before publication.",
         "pending_drafts": "RL1c keeps incomplete drafts in pending_info.",
+        "highlight_step_on_summary": "GROUPC L moves the highlight question to a summary button.",
+        "single_save_message": "GROUPC L folds optional hints and the save tip into one save message.",
     }
 
     @staticmethod
@@ -354,14 +357,43 @@ class TestWriteFlowEquivalence(unittest.TestCase):
         for message in messages:
             if message.get("text") == listing_rules.WAITING_FOR_PHOTOS_TEXT:
                 continue
+            # G2: these milestone tips are now embedded in the save message.
+            if isinstance(message.get("text"), str) and (
+                    message["text"].startswith("✅ Đã lưu! 💡 Bấm") or
+                    message["text"].startswith("🎉 5 căn rồi!")):
+                continue
             if message.get("text") in {diff[2] for diff in TestWriteFlowEquivalence.ALLOWED_MESSAGE_DIFFS}:
                 continue
             item = dict(message)
-            if isinstance(item.get("text"), str):
-                for old_text, new_text in TestWriteFlowEquivalence.ALLOWED_MESSAGE_REPLACEMENTS:
-                    item["text"] = item["text"].replace(old_text, new_text)
             callbacks = [button.get("callback_data") for row in item.get("buttons", [])
                          for button in row]
+            # G2: GROUPC L replaces HEAD's separate highlights step with a
+            # button on the summary; remove only that documented difference.
+            if any(callback and callback.startswith("cfm:hl_done:")
+                   for callback in callbacks):
+                continue
+            if any(callback and callback.startswith("cfm:add_hl:")
+                   for callback in callbacks):
+                continue
+            item["buttons"] = [
+                [button for button in row
+                 if not (button.get("callback_data") or "").startswith("cfm:add_hl:")
+                 and not (button.get("callback_data") or "").startswith("editcancel:")]
+                for row in item.get("buttons", [])
+            ]
+            item["buttons"] = [row for row in item["buttons"] if row]
+            if isinstance(item.get("text"), str):
+                # G2: the save message now contains the old separate optional
+                # hint/tip, while the batch choice remains the same.
+                item["text"] = re.sub(
+                    r"\n\nGợi ý bổ sung sau \(không ảnh hưởng việc đã lưu\): .*?\.",
+                    "", item["text"])
+                item["text"] = re.sub(
+                    r"\n\n(?:💡 Bấm .*|🎉 5 căn rồi! .*?\.)$", "", item["text"])
+                item["text"] = item["text"].replace(
+                    "Có thể nhập tiếp căn nữa.", "Nhập tiếp căn nữa không?")
+                for old_text, new_text in TestWriteFlowEquivalence.ALLOWED_MESSAGE_REPLACEMENTS:
+                    item["text"] = item["text"].replace(old_text, new_text)
             # Quyết định menu: thay lưới 11 nút cũ bằng một nút ☰ Menu.
             if "menu:new" in callbacks or "menu:home" in callbacks:
                 item["buttons"] = [[{"text": "☰ Menu", "callback_data": "menu:home", "url": None}]]

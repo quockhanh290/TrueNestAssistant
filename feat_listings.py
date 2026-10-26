@@ -1204,8 +1204,11 @@ def _validate_edit(field, text, broker_id=None):
     return None, "Em chưa hỗ trợ sửa mục này ạ."
 
 
-def _edit_confirm_text(field, value):
+def _edit_confirm_text(field, value, old_value=None):
     if field == "price_vnd":
+        if old_value is not None:
+            return (f"Em cập nhật giá {fmt_price(old_value)} → "
+                    f"{fmt_price(value)}/tháng rồi nhé ✓")
         return f"Em cập nhật giá thành {fmt_price(value)}/tháng rồi nhé ✓"
     if field == "primary_phone":
         return f"Em cập nhật SĐT thành {value} rồi nhé ✓"
@@ -1237,6 +1240,8 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
     When the listing is being pre-save confirmed (ctx.user_data["confirming"]),
     re-render the full confirmation summary instead of the detail view.
     """
+    before = db.get_listing(listing_id)
+    old_value = ((before or {}).get("parsed") or {}).get(field)
     try:
         uid = update_or_q.from_user.id if via_callback else update_or_q.effective_user.id
         result = listing_rules.edit_listing_field(uid, listing_id, field, value, source="bot")
@@ -1272,7 +1277,7 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
         pn = get_pronoun(uid)
         phone_note = (ctx.user_data.get("confirming") or {}).get("phone_note", "")
         text, kb = _confirm_summary(l, pn, phone_note)
-        confirm = _edit_confirm_text(field, value)
+        confirm = _edit_confirm_text(field, value, old_value)
         if via_callback:
             q = update_or_q
             await natural_delay(q)
@@ -1284,18 +1289,18 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
             await update.message.reply_text(confirm + "\n\n" + text,
                                             reply_markup=kb)
         return
-    text, kb = _detail_content(l, page, filt)
-    confirm = _edit_confirm_text(field, value)
+    _, detail_kb = _detail_content(l, page, filt)
+    confirm = _edit_confirm_text(field, value, old_value)
     if via_callback:
         q = update_or_q
         await natural_delay(q)
-        await q.edit_message_text(confirm + "\n\n" + text,
-                                  parse_mode="HTML", reply_markup=kb)
+        await q.edit_message_text(confirm,
+                                  parse_mode="HTML", reply_markup=detail_kb)
     else:
         update = update_or_q
         await natural_delay(update)
-        await update.message.reply_text(confirm + "\n\n" + text,
-                                        parse_mode="HTML", reply_markup=kb)
+        await update.message.reply_text(confirm, parse_mode="HTML",
+                                        reply_markup=detail_kb)
 
 
 async def _handle_edit_answer(update, ctx, editing, text):

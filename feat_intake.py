@@ -16,6 +16,7 @@ import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
+from db.paste_drafts import buffer_ready
 import feat_premium
 import write_core
 import parser as listing_parser
@@ -247,6 +248,12 @@ async def _flush_after(uid, ctx):    # Wait until the buffer deadline passes (ex
             buf["idle"] = True
             return
         _buffers.pop(uid, None)
+        return
+    if buffer_ready(buf.get("texts"), buf.get("photos"),
+                    guided=buf.get("guided", False)):
+        _buffers.pop(uid, None)
+        await _process_buffer(uid, buf, ctx,
+                              allow_no_photo_draft=buf.get("allow_no_photo_draft", False))
         return
     # An incomplete manual collection becomes a durable kept post at the end
     # of its window and leaves RAM exactly once.
@@ -540,7 +547,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                        "field_errors": _dropped_field_messages(
                            dropped, source_fields, broker_id=uid),
                        "area_notice": area_notice,
-                       "awaiting_highlights": True,
+                       "awaiting_highlights": False,
                        "reply_to_message_id": reply_to_message_id}
     if ctx.user_data.get("confirming"):
         # Another draft is awaiting confirmation (e.g. back-to-back
@@ -560,7 +567,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         return
     ctx.user_data["confirming"] = confirming_data
     l = db.get_listing(listing_id)
-    text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=True)
+    text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     if area_notice:
         text = area_notice + "\n\n" + text
     if dropped:
@@ -720,6 +727,35 @@ async def hl_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text(t, reply_markup=kb)
 
 
+async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Broker chose to add selling points from the normal summary."""
+    q = update.callback_query
+    await q.answer()
+    lid = q.data.split(":", 2)[2]  # "cfm:add_hl:<listing_id>"
+    l = db.get_listing(lid)
+    if not l:
+        await q.edit_message_text(
+            f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gửi lại giúp em nhé 😅",
+            reply_markup=menu_button_keyboard())
+        return
+    confirming = ctx.user_data.get("confirming")
+    if not confirming or confirming.get("listing_id") != lid:
+        confirming = {
+            "listing_id": lid,
+            "phone_note": "",
+            "forward_source": "",
+            "awaiting_highlights": True,
+        }
+        ctx.user_data["confirming"] = confirming
+    else:
+        confirming["awaiting_highlights"] = True
+    pn = get_pronoun(q.from_user.id)
+    t, kb = _confirm_summary(
+        l, pn, confirming.get("phone_note", ""),
+        confirming.get("forward_source", ""), hl_stage=True)
+    await q.edit_message_text(t, reply_markup=kb)
+
+
 async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                             via_callback, reply_to_message_id=None):
     """Shared final-submit path: enterprise gate -> dedup check -> submit.
@@ -819,11 +855,10 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     if listing_id not in batch:
         batch.append(listing_id)
     title = listing_line(l).split("\n")[0] if listing_line else listing_id
-    batch_kb = InlineKeyboardMarkup([
+    batch_rows = [
         [InlineKeyboardButton("➕ Nhập tiếp", callback_data="batch:more")],
         [InlineKeyboardButton("✅ Xong", callback_data="batch:done")],
-    ])
-    await _say(f"Đã lưu ✅ ({title})\n\nNhập tiếp căn nữa không?", batch_kb)
+    ]
     if optional_missing:
         optional_fields = {
             "giá điện": "electricity_price", "đơn vị điện": "electricity_unit",
@@ -833,23 +868,29 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
         ctx.user_data["optional_followup"] = {"listing_id": listing_id, "fields": fields}
         ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": fields[0],
                                       "remaining": fields[1:], "optional_followup": True}
-        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-        await ctx.bot.send_message(
-            chat_id,
-            "Gợi ý bổ sung sau (không ảnh hưởng việc đã lưu): " + ", ".join(optional_missing) + ".",
-            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("Bỏ qua", callback_data=f"editcancel:{listing_id}:0:s:a")]]))
+        batch_rows.append([
+            InlineKeyboardButton("Bỏ qua", callback_data=f"editcancel:{listing_id}:0:s:a")
+        ])
+    # The acceptance contract allows one post-save bot message. Keep the
+    # optional-fields hint and milestone tip in that same message; the
+    # optional follow-up state above remains available for a typed answer.
+    batch_kb = InlineKeyboardMarkup(batch_rows)
+    save_text = f"Đã lưu ✅ ({title})\n\nNhập tiếp căn nữa không?"
+    if optional_missing:
+        save_text += ("\n\nGợi ý bổ sung sau (không ảnh hưởng việc đã lưu): "
+                      + ", ".join(optional_missing) + ".")
     # proactive tip: 1st and 5th listing milestones (exact count only).
-    # Sent as a new message via bot (not _say, which would edit).
     try:
         import hints as _hints  # lazy: avoid cycle
         n = db.count_broker_listings(uid)
         tip = _hints.tip_after_listing(n, pronoun=pn)
-        if tip and ctx.bot:
-            await ctx.bot.send_message(
-                chat_id=chat_id, text=tip,
-                reply_markup=menu_button_keyboard(), parse_mode="HTML")
+        if tip:
+            # The first-listing tip repeats the save lead; embed only its
+            # actionable part so the single save message says it once.
+            save_text += "\n\n" + tip.removeprefix("✅ Đã lưu! ")
     except Exception:
         log.warning("proactive listing tip failed", exc_info=True)
+    await _say(save_text, batch_kb)
     await _promote_next_confirming(ctx, chat_id, uid)
     return True
 
@@ -1603,6 +1644,14 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
     await asyncio.sleep(1)
     pn = get_pronoun(uid)
     text = "\n".join(_question_text(pn)[f] for f in fields)
+    if len(all_fields) == 1:
+        listing = db.get_listing(listing_id) or {}
+        parsed = listing.get("parsed") or {}
+        building = parsed.get("building_name") or parsed.get("district")
+        price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else None
+        context = " · ".join(str(x) for x in (building, price) if x)
+        if context:
+            text = f"🏠 {context} — {text}"
     markup = _missing_keyboard_for_fields(listing_id, fields)
     old_prompt = set(previous.get("prompt_fields") or [])
     active_group = set((previous.get("plan_groups") or [[]])[0])
