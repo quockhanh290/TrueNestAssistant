@@ -664,7 +664,7 @@
           { name: 'client_id', label: 'Khách', type: 'client', placeholder: 'Chọn khách…' },
           { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: `Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ${UI.address()} có tạo không.` }
         ] },
-        { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
+        { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, clientField: 'client_id', optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
         { title: 'Thời gian (giờ Việt Nam)', fields: [
           { name: 'date', label: 'Ngày', type: 'date', required: true, min: today },
           { name: 'time', label: 'Giờ', type: 'time', required: true }

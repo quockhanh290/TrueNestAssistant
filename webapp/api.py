@@ -21,6 +21,7 @@ import schema as master_schema  # noqa: E402
 import config  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import db.client_rules as client_rules  # noqa: E402
+import db.viewings as viewing_rules  # noqa: E402
 import write_core  # noqa: E402
 import photo_rules  # noqa: E402
 import photos  # noqa: E402
@@ -378,6 +379,20 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
     payload["client"]["accepted_bedrooms"] = client_rules.client_bedroom_choices(client)
     payload["client"]["bedroom_choice_labels"] = client_rules.bedroom_choice_labels_for_values(payload["client"]["accepted_bedrooms"])
     return payload, 200
+
+
+def get_client_viewing_listings(broker_id, client_id):
+    """Return the exact ordered listing sheet used by the bot picker."""
+    client = db.get_client(client_id)
+    if not client or client.get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    items = []
+    for listing_id in viewing_rules.viewing_listing_candidates(broker_id, client_id):
+        row = db.get_listing(listing_id)
+        if row and row.get("broker_id") == broker_id and row.get("status") != "deleted":
+            items.append(listing_summary(row))
+    return {"client": {"id": client_id, "name": client.get("name") or ""},
+            "items": items, "total": len(items)}, 200
 
 
 def get_listing_clients(broker_id, listing_id, limit=20):

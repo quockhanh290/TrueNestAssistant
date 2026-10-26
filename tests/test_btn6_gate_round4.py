@@ -141,6 +141,8 @@ def test_vw_new_fresh_session_and_card_callback_use_right_client(monkeypatch):
     asyncio.run(feat_viewings.vw_new_from_more(SimpleNamespace(callback_query=q), ctx))
     assert "vw:c:cli:0" in cb(q.markup)
     monkeypatch.setattr(feat_viewings, "require_owned_client", lambda *a, **k: asyncio.sleep(0, result=cs[0]))
+    # GROUPC-2 ranks listings by fit from the database; this test has no database.
+    monkeypatch.setattr(feat_viewings.viewing_rules, "viewing_listing_candidates", lambda *a, **k: [])
     pick = Q("vw:c:cli:0"); asyncio.run(feat_viewings.vw_from_client(SimpleNamespace(callback_query=pick), ctx))
     assert ctx.user_data["scheduling"]["client_id"] == "cli:0"
     # feat_viewings.py:716 reads the selected name from scheduling state.

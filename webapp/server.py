@@ -393,6 +393,8 @@ ROUTES = [
           lambda r: api.get_client_matches(r.broker, r.p["client"],
                                            include_stale=r.q.get("include_stale") == "1",
                                             limit=_limit(r.q, 30))),
+    Route("GET", "/api/client/{client}/viewing-listings",
+          lambda r: api.get_client_viewing_listings(r.broker, r.p["client"])),
     Route("GET", "/api/client/{client}",
           lambda r: api2.get_client_api(r.broker, r.p["client"])),
     Route("PUT", "/api/client/{client}",

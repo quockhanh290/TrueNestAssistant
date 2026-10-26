@@ -87,7 +87,7 @@ async def _require_scheduling_client(q, ctx, uid, sched):
 
 
 async def vw_from_client(update, ctx):
-    """Start scheduling from a client: pick date first, listings later."""
+    """Start scheduling from a client: pick listing, date, then time."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
@@ -98,8 +98,8 @@ async def vw_from_client(update, ctx):
         return
     ctx.user_data["scheduling"] = {"client_id": client_id,
                                    "client_name": c.get("name") or "",
-                                   "listing_ids": []}
-    await _send_date_picker(q, ctx)
+                                   "listing_ids": [], "single_listing": True}
+    await _send_listing_picker(q, ctx, uid, ctx.user_data["scheduling"])
 
 
 async def vw_new_from_more(update, ctx):
@@ -197,6 +197,9 @@ async def vw_pick_time(update, ctx):
     _, hhmm = _parse_vw_cb(q.data)
     sched = ctx.user_data.get("scheduling")
     if not sched or not sched.get("date"):
+        message = getattr(q, "message", None)
+        if "Đã đặt lịch xem" in (getattr(message, "text", "") or ""):
+            return
         await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
                                   reply_markup=menu_button_keyboard())
         return
@@ -213,24 +216,23 @@ async def vw_pick_time(update, ctx):
         await q.edit_message_text(_viewing_result_text(result, "rescheduled"),
                                   reply_markup=menu_button_keyboard())
         return
+    if sched.get("single_listing"):
+        await _save_scheduling(q, ctx, saved_keyboard=True)
+        return
     sched.setdefault("listing_ids", [])
     ctx.user_data["scheduling"] = sched
     await _send_listing_picker(q, ctx, uid, sched)
 
 
 def _picker_candidates(uid, sched):
-    """Client's viewed listings first, else broker's active listings."""
+    """Shared fit order followed by newest active listings."""
     cands = []
     client_id = sched.get("client_id")
     if client_id:
-        c = db.get_client(client_id, broker_id=uid)
-        if not c:
-            return []
-        for lid in (c.get("viewed_listings") or []):
-            l = gate.usable_listing(uid, lid)
-            if l:
-                cands.append(l)
-    if not cands:
+        ids = viewing_rules.viewing_listing_candidates(uid, client_id)
+        cands = [gate.usable_listing(uid, lid) for lid in ids]
+        cands = [l for l in cands if l]
+    else:
         cands = db.search_listings(uid, {"status": "active"}, limit=12)
     # keep pre-selected ones even if not in candidates
     seen = {l["id"] for l in cands}
@@ -248,6 +250,22 @@ async def _send_listing_picker(q, ctx, uid, sched):
     sched["candidates"] = [l["id"] for l in cands]
     ctx.user_data["scheduling"] = sched
     sel = set(sched.get("listing_ids", []))
+    if sched.get("single_listing"):
+        kb = []
+        for i, l in enumerate(cands[:3], 1):
+            kb.append([InlineKeyboardButton(
+                f"Căn {i} · {listing_line(l).splitlines()[0]}",
+                callback_data=f"vw:lpick:toggle:{l['id']}")])
+        kb.append([InlineKeyboardButton("Không gắn căn", callback_data="vw:lpick:toggle:_none")])
+        kb.append([InlineKeyboardButton("Chọn nhiều căn trong app",
+                                       web_app=WebAppInfo(url=webapp_url(
+                                           "/viewings/new", client_id=sched.get("client_id", ""))))])
+        kb.append([InlineKeyboardButton("❌ Hủy", callback_data="vw:no")])
+        cname = sched.get("client_name") or "khách"
+        await q.edit_message_text(
+            f"Đặt lịch cho <b>{client_html(cname)}</b> — chọn căn:",
+            parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
+        return
     if not cands:
         # A listing is optional (RV V4): continue without one.
         pn = get_pronoun(uid)
@@ -294,6 +312,20 @@ async def vw_lpick_toggle(update, ctx, listing_id):
         return
     if not await _require_scheduling_client(q, ctx, uid, sched):
         return
+    if sched.get("single_listing") and listing_id == "_none":
+        sched["listing_ids"] = []
+        ctx.user_data["scheduling"] = sched
+        await _send_date_picker(q, ctx)
+        return
+    if sched.get("single_listing"):
+        if listing_id not in sched.get("candidates", []):
+            await q.edit_message_text("Căn này không còn trong danh sách chọn.",
+                                      reply_markup=menu_button_keyboard())
+            return
+        sched["listing_ids"] = [listing_id]
+        ctx.user_data["scheduling"] = sched
+        await _send_date_picker(q, ctx)
+        return
     sel = sched.get("listing_ids", [])
     if listing_id in sel:
         sel.remove(listing_id)
@@ -305,6 +337,8 @@ async def vw_lpick_toggle(update, ctx, listing_id):
     sched["listing_ids"] = sel
     ctx.user_data["scheduling"] = sched
     await _send_listing_picker(q, ctx, uid, sched)
+
+
 
 
 async def vw_lpick_done(update, ctx):
@@ -382,6 +416,43 @@ def _viewing_result_text(result, success_kind):
         text += "\n" + write_core.VIEWING_OVERLAP_TEXT.format(
             n=len(result["overlap_warning"]))
     return text
+
+
+async def _save_scheduling(q, ctx, saved_keyboard=False):
+    """Save a validated Vietnam wall-clock slot once."""
+    uid = q.from_user.id
+    sched = ctx.user_data.pop("scheduling", None)
+    if not sched or not sched.get("date") or not sched.get("time"):
+        await q.edit_message_text(f"Phiên đặt lịch hết hạn, {get_pronoun(uid)} làm lại giúp em nhé.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    if sched.get("client_id") and not await require_owned_client(
+            q, ctx, uid, sched["client_id"]):
+        return
+    dt = datetime.datetime.strptime(sched["date"] + sched["time"], "%Y%m%d%H%M")
+    listing_ids = list(sched.get("listing_ids") or [])
+    result = write_core.schedule_viewing(
+        uid, client_id=sched.get("client_id"),
+        client_name=sched.get("client_name") or "", listing_ids=listing_ids,
+        scheduled_at=vntime.to_ts(dt), fill_client_name=False)
+    if not result.get("ok"):
+        await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT,
+                                  reply_markup=menu_button_keyboard())
+        return
+    text = (f"Đã đặt lịch xem {len(listing_ids)} căn ✓ — {_fmt_sched(vntime.to_ts(dt))}"
+            if listing_ids else
+            f"Đã đặt lịch xem ✓ — {_fmt_sched(vntime.to_ts(dt))}")
+    if result.get("overlap_warning"):
+        text += "\n" + write_core.VIEWING_OVERLAP_TEXT.format(n=len(result["overlap_warning"]))
+    if saved_keyboard:
+        vid = result["viewing_id"]
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("❌ Huỷ lịch", callback_data=f"vw:del:{vid}"),
+             InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:del:rs:{vid}")],
+            [InlineKeyboardButton("Menu", callback_data="menu:back")]])
+        await q.edit_message_text(text, reply_markup=kb)
+    else:
+        await q.edit_message_text(text, reply_markup=menu_button_keyboard())
 
 
 async def vw_confirm(update, ctx):
@@ -819,7 +890,10 @@ def _viewing_records(uid):
 def _viewings_list(uid, page=0):
     records = _viewing_records(uid)
     if not records:
-        return "Chưa có lịch xem nào sắp tới.", menu_button_keyboard()
+        return "Chưa có lịch xem nào sắp tới.", InlineKeyboardMarkup([
+            [InlineKeyboardButton("📅 Đặt lịch mới", callback_data="vw:c:new")],
+            [InlineKeyboardButton("☰ Menu", callback_data="menu:back")],
+        ])
     shown = records[page * 4:(page + 1) * 4]
     direct_button_count = sum(
         3 if v.get("status") == "pending" else 1 for _, v in shown)

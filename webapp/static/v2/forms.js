@@ -406,10 +406,15 @@
         function load() {
           var my = ++seq;
           list.innerHTML = UI.skRows(3, 'tile');
-          API.listings({ q: q.value.trim(), limit: 30 }).then(function (r) {
+          var query = q.value.trim(), clientId = f.clientField && values[f.clientField];
+          var request = (clientId && !query) ? API.clientViewingListings(clientId) :
+            API.listings({ q: query, limit: 30 });
+          request.then(function (r) {
             if (my !== seq) return;
-            items = (r.items || []).filter(function (l) { return l.status !== 'deleted'; }); items.forEach(function (l) { labels[l.id] = listingLabel(l); });
-            if (!items.length) list.innerHTML = UI.emptyState('building', q.value.trim() ? 'Không có căn nào khớp' : 'Chưa có căn nào', q.value.trim() ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
+            items = (r.items || []).map(function (it) { return it.listing || it; })
+              .filter(function (l) { return l.status !== 'deleted'; }); // display-only
+            items.forEach(function (l) { labels[l.id] = listingLabel(l); });
+            if (!items.length) list.innerHTML = UI.emptyState('building', query ? 'Không có căn nào khớp' : 'Chưa có căn nào', query ? 'Thử đổi từ khoá.' : 'Thêm căn trước, rồi quay lại chọn.');
             else paintList();
           }, function (e) {
             if (my !== seq) return;
