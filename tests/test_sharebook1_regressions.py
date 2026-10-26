@@ -8,10 +8,15 @@ from unittest.mock import AsyncMock
 
 import pytest
 import webapp.share as share
-from db import viewings
+from db import viewings, vntime
 
 
-def _body(date="2026-10-24", note="s\u00e1ng th\u1ee9 6, chi\u1ec1u 3h", listing_id="lid-1"):
+_BOOKING_DAY = vntime.today() + dt.timedelta(days=3)
+_BOOKING_DATE = _BOOKING_DAY.isoformat()
+_BOOKING_DISPLAY_DATE = viewings._share_date_text(_BOOKING_DATE)
+
+
+def _body(date=_BOOKING_DATE, note="s\u00e1ng th\u1ee9 6, chi\u1ec1u 3h", listing_id="lid-1"):
     return {"name": "Lan", "phone": "0905123456", "listing_id": listing_id,
             "preferred_date": date, "note": note}
 
@@ -109,7 +114,7 @@ def test_not_found_listing_has_client_reason_through_real_writer(monkeypatch):
     db.get_or_create_broker(7, "sharebook1-gone", "Sharebook1")
     lid = db.create_listing(7, status="rented", parsed={"building_name": "Hiyori"})
     token = db.create_share_page(7, [lid])
-    result, status = share.handle_booking(token, _body(date="2026-10-24", listing_id=lid))
+    result, status = share.handle_booking(token, _body(date=_BOOKING_DATE, listing_id=lid))
     assert status == 400
     # webapp/share.py:1015-1017 is the public listing-gone branch.
     assert result["error_vi"] == "Tin này không còn khả dụng. Anh/chị liên hệ trực tiếp môi giới giúp em nhé."
@@ -121,7 +126,7 @@ def test_writer_not_found_branch_has_client_reason(monkeypatch):
     db.get_or_create_broker(8, "sharebook1-foreign", "Foreign")
     lid = db.create_listing(8, status="submitted", parsed={"building_name": "Hiyori"})
     token = db.create_share_page(7, [lid])
-    result, status = share.handle_booking(token, _body(date="2026-10-24", listing_id=lid))
+    result, status = share.handle_booking(token, _body(date=_BOOKING_DATE, listing_id=lid))
     assert status == 400
     # write_core.py:247-249 is the real ownership/not_found branch.
     assert result["error_vi"] == "Tin này không còn khả dụng. Anh/chị liên hệ trực tiếp môi giới giúp em nhé."
@@ -176,12 +181,12 @@ def test_note_is_kept_without_internal_code_and_outbox_has_broker_fields(monkeyp
     # db/viewings.py:146-152 sanitizes legacy shared notes on broker reads.
     assert row["notes"] == (
         "\u0110\u1eb7t t\u1eeb trang chia s\u1ebb\ns\u00e1ng th\u1ee9 6, chi\u1ec1u 3h\n"
-        "Kh\u00e1ch ch\u01b0a ch\u1ecdn gi\u1edd, anh g\u1ecdi kh\u00e1ch \u0111\u1ec3 ch\u1ed1t gi\u1edd.")
+        "Kh\u00e1ch ch\u01b0a ch\u1ecdn gi\u1edd, b\u1ea1n g\u1ecdi kh\u00e1ch \u0111\u1ec3 ch\u1ed1t gi\u1edd.")
     assert "sb:" not in row["notes"]
     payload = queued[0][2]
     # webapp/share.py:1037-1045 defines the broker outbox payload.
     assert payload["note"] == "s\u00e1ng th\u1ee9 6, chi\u1ec1u 3h"
-    assert payload["display_date"] == "Th\u1ee9 7, 24/10"
+    assert payload["display_date"] == _BOOKING_DISPLAY_DATE
     assert payload["listing_label"] == "2PN Sunrise Tower"
     assert "time_to_agree" not in payload
 

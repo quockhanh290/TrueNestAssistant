@@ -66,7 +66,7 @@ const icon = new Proxy({}, { get: () => () => '' });
 const esc = value => String(value == null ? '' : value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 context.TrueNestUI = {
-  ICON: icon, esc,
+  ICON: icon, esc, address: () => 'bạn',
   dayKey: () => '2026-10-22',
   sec: title => '<h2>' + esc(title) + '</h2>',
   chip: text => '<span>' + esc(text) + '</span>',

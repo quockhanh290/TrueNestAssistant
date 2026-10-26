@@ -53,7 +53,7 @@ function el() {
 }
 const UI = { ICON: new Proxy({}, { get: () => () => '' }), esc, tnPage: (t,h) => h,
   bindCalls() {}, load(body, loader, render, opts) { Promise.resolve(loader()).then(x => { body.innerHTML = render(x); if (opts && opts.onData) opts.onData(); }); return { reload() {} }; },
-  avatar: () => '', pill: () => '', statTile: () => '', sec: () => '', specGrid: () => '', skTiles: () => '',
+  avatar: () => '', address: () => 'bạn', pill: () => '', statTile: () => '', sec: () => '', specGrid: () => '', skTiles: () => '',
   tile: () => '', numTile: () => '', dayKey: () => '2026-10-24',
   note: () => '', rows: () => '', row: o => o.btn ? '<button '+o.btn+'>'+o.label+'</button>' : '',
   splitDT: () => '', skWrap: x => x, skCard: () => '', skRows: () => '', sb: () => '',
