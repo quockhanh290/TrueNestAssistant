@@ -131,6 +131,8 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
         log.warning(
             "auto-generate vi post failed for %s", listing_id, exc_info=True)
     db.queue_notification("referral_check", payload={"broker_id": broker_id})
+    db.queue_notification("listing_match", payload={"broker_id": broker_id,
+                                                     "listing_id": listing_id})
     return {"ok": True, "kind": "submitted", "listing_id": listing_id,
             "submitted": True, "post_saved": post_saved,
             "enqueue_referral_check": True}
@@ -315,6 +317,17 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
             db.update_client(client_id, broker_id=broker_id, status="viewed")
     return {"ok": True, "kind": target, "changed": True,
             "viewing_id": viewing_id, "status": target}
+
+
+VIEWING_LIKED_TEXT = "Khách thích"
+
+
+def close_viewing_liked(broker_id, viewing_id):
+    """Close a viewing with the shared one-tap liked result."""
+    return close_viewing(
+        broker_id, viewing_id, "done",
+        feedback=json.dumps({"_all": VIEWING_LIKED_TEXT}, ensure_ascii=False),
+    )
 
 
 def delete_listing_photos(broker_id, listing_id, entry_ids, *, source="bot"):

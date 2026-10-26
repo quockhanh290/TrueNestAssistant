@@ -814,6 +814,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             "premium_request": {}, "referral_check": {"broker_id": self.uid},
             "deal_fee_instructions": {"broker_id": self.uid, "deal_id": deal_id},
             "propose_submitted": {}, "web_draft_saved": {"broker_id": self.uid, "listing_id": "tg:x"},
+            "listing_match": {"broker_id": self.uid, "listing_id": "tg:x"},
         }
         for kind in kinds:
             self.assertIn(kind, payloads, kind)
@@ -821,7 +822,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
         fake_notify = types.SimpleNamespace(
             notify_new_booking=noted, notify_trial_expiring=noted,
             notify_velocity_warning=noted, penalize_false_refresh=noted,
-            penalize_false_amenity=noted)
+            penalize_false_amenity=noted, send_listing_match_notice=noted)
         with patch.object(feat_match.log, "error", side_effect=lambda *a: errors.append(a)), \
              patch.dict(sys.modules, {
                  "feat_notify": fake_notify,

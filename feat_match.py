@@ -888,17 +888,24 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 broker_id = payload.get("broker_id")
                 if broker_id and db.get_notify_prefs(broker_id).get("notify_booking", True):
                     listing_id = payload.get("listing_id") or ""
+                    rows = [[InlineKeyboardButton(
+                        b["text"], callback_data=b["callback_data"])]
+                            for b in (payload.get("buttons") or [])]
+                    rows.append([InlineKeyboardButton(
+                        payload.get("button_text") or "Mở căn",
+                        web_app=WebAppInfo(
+                            url=webapp_url("/listings/" + str(listing_id)))
+                    )])
                     await ctx.bot.send_message(
                         chat_id=broker_id,
                         text=payload.get("text_html") or "Có báo cáo mới.",
                         parse_mode="HTML",
-                        reply_markup=InlineKeyboardMarkup([[
-                            InlineKeyboardButton(
-                                payload.get("button_text") or "Mở căn",
-                                web_app=WebAppInfo(
-                                    url=webapp_url("/listings/" + str(listing_id))),
-                            )
-                        ]]))
+                        reply_markup=InlineKeyboardMarkup(rows))
+            elif n["ntype"] == "listing_match":
+                payload = n.get("payload") or {}
+                if payload.get("broker_id"):
+                    import feat_notify
+                    await feat_notify.send_listing_match_notice(ctx, payload)
             elif n["ntype"] == "web_draft_saved":
                 await __import__("feat_intake").handle_web_draft_saved(ctx, n.get("payload") or {})
             elif n["ntype"] == "trial_expiring":

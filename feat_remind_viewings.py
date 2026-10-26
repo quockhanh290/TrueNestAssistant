@@ -43,19 +43,7 @@ def _pre_text(viewing, now):
 
 
 def _day_part(scheduled_at, now):
-    day = vntime.from_ts(scheduled_at).date()
-    today = now.date()
-    if day == today:
-        hour = vntime.from_ts(scheduled_at).hour
-        if hour < 12:
-            return "Sáng nay"
-        if hour < 18:
-            return "Chiều nay"
-        return "Tối nay"
-    if (today - day).days == 1:
-        return "Hôm qua"
-    weekdays = ("Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7")
-    return f"{weekdays[day.weekday() + 1 if day.weekday() < 6 else 0]}, {day:%d/%m}"
+    return db.viewings.day_part(scheduled_at, now)
 
 
 def _feedback_text(viewing, now):
@@ -75,6 +63,7 @@ def _pre_markup():
 def _feedback_markup(viewing_id):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Đã xem", callback_data="vw:seen:" + viewing_id),
+         InlineKeyboardButton("👍 Đã xem, khách thích", callback_data="vw:liked:" + viewing_id),
          InlineKeyboardButton("🚫 Khách không đến", callback_data="vw:noshow:" + viewing_id)],
         [InlineKeyboardButton("❌ Huỷ lịch", callback_data="vw:cancelrem:" + viewing_id)],
         [_off_button()],

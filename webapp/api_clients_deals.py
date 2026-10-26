@@ -606,6 +606,9 @@ def close_viewing_api(broker_id, viewing_id, outcome, data=None):
     /done.  The row is kept; a repeat is 200 with changed false."""
     data = data or {}
     if outcome == "done":
+        if data.get("liked") is True and set(data) == {"liked"}:
+            return _viewing_write_response(
+                broker_id, write_core.close_viewing_liked(broker_id, viewing_id))
         unknown = set(data) - {"feedback"}
         if unknown:
             from db.validate import combined_field_error

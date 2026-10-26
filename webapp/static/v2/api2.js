@@ -256,7 +256,7 @@
 
     /* ---------- vòng U1b phần 2: lịch xem có xác nhận, bài đăng sẵn ---------- */
     /** POST /api/viewing/<id>/done {} -> { id, status, changed, viewing }. Lỗi 409 viewing_closed | not_found. */
-    doneViewing: function (id, feedback, key) { return request('POST', '/api/viewing/' + seg(id) + '/done', null, feedback ? { feedback: feedback } : {}, { 'Idempotency-Key': key || newKey() }); },
+    doneViewing: function (id, feedback, key, liked) { return request('POST', '/api/viewing/' + seg(id) + '/done', null, liked ? { liked: true } : (feedback ? { feedback: feedback } : {}), { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewing/<id>/cancel { no_show? } -> { id, status, changed, viewing }. no_show=true: lưu Đã huỷ với lý do Khách không đến. */
     cancelViewing: function (id, noShow, key) { return request('POST', '/api/viewing/' + seg(id) + '/cancel', null, noShow ? { no_show: true } : {}, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewing/<id>/confirm {} -> { id, status, changed, viewing, warnings?, warning_vi? }. Lỗi 400 bad_time (giờ đã qua), 409 not_pending | viewing_closed. */

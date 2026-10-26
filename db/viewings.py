@@ -5,6 +5,7 @@ import html
 import uuid
 
 from .core import connect, _now
+from .vntime import VN_TZ
 import json
 
 from .validate import choice, to_epoch, to_id_list
@@ -22,6 +23,26 @@ _STATUS_LABELS = {"scheduled": "Đã hẹn", "pending": "Chờ xác nhận",
 # A scheduled viewing in the past without feedback is "awaiting feedback"
 # for this long, then it moves to "past".
 AWAITING_FEEDBACK_HOURS = 72
+
+
+def day_part(scheduled_at, now=None):
+    """Return the broker-facing Vietnam day phrase for a viewing."""
+    if now is None:
+        from . import vntime
+        now = vntime.now()
+    day = datetime.datetime.fromtimestamp(scheduled_at, VN_TZ).date()
+    today = now.astimezone(VN_TZ).date()
+    if day == today:
+        hour = datetime.datetime.fromtimestamp(scheduled_at, VN_TZ).hour
+        if hour < 12:
+            return "Sáng nay"
+        if hour < 18:
+            return "Chiều nay"
+        return "Tối nay"
+    if (today - day).days == 1:
+        return "Hôm qua"
+    weekdays = ("Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7")
+    return f"{weekdays[day.weekday() + 1 if day.weekday() < 6 else 0]}, {day:%d/%m}"
 
 
 def status_label(status):

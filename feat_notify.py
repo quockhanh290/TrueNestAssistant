@@ -17,6 +17,21 @@ from utils import get_pronoun, webapp_url
 log = logging.getLogger("linh")
 
 
+async def send_listing_match_notice(ctx, payload):
+    """Render the domain-produced S8 notice as a Telegram message."""
+    from db.listing_match_notice import new_listing_match_notice
+    broker_id = payload.get("broker_id")
+    notice = new_listing_match_notice(
+        broker_id, payload.get("listing_id"), payload.get("now_ts") or db.core._now())
+    if not notice:
+        return
+    rows = [[InlineKeyboardButton(b["text"], callback_data=b["callback_data"])]
+            for b in notice["buttons"]]
+    await ctx.bot.send_message(chat_id=broker_id, text=notice["text"],
+                               parse_mode="HTML",
+                               reply_markup=InlineKeyboardMarkup(rows))
+
+
 def _prefs_text(uid):
     prefs = db.get_notify_prefs(uid)
     lines = [f"🔔 <b>Thông báo của {get_pronoun(uid)}:</b>", ""]

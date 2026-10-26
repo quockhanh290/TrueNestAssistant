@@ -178,6 +178,7 @@ def test_feedback_nudge_has_three_actions_and_no_duplicate_feedback_button():
                  for button in row]
     assert callbacks == [
         "vw:seen:vw:123456789012",
+        "vw:liked:vw:123456789012",
         "vw:noshow:vw:123456789012",
         "vw:cancelrem:vw:123456789012",
         "notify:off:notify_viewing",

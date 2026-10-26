@@ -315,6 +315,12 @@ def format_listing_report_notification(listing, reason):
         "text_html": ("\u26a0\ufe0f <b>Kh\u00e1ch b\u00e1o c\u00e1o tin</b>\n\n"
                       f"\U0001f3e0 {name}\nL\u00fd do: <b>{reason_text}</b>"),
         "button_text": "M\u1edf c\u0103n",
+        "buttons": ([
+            {"text": "🏠 Đã cho thuê", "callback_data":
+             f"rented:{listing.get('id')}:0:s:a"},
+            {"text": "✅ Vẫn còn", "callback_data":
+             f"refresh:{listing.get('id')}:0:s:a"},
+        ] if reason == "rented" else []),
     }
 
 

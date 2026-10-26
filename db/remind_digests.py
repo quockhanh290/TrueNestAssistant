@@ -64,7 +64,7 @@ def _fit_morning_sections(pronoun, sections):
 def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                         checklist_lines=(), checklist_buttons=(),
                         stale_count=0, notify_followup=True,
-                        notify_digest=True, show_stale=True):
+                        notify_digest=True, show_stale=True, stale_names=()):
     """Pure morning text/button assembly with one actionable stale fact.
 
     ``today_lines`` is already rendered text from the shared Today rows. The
@@ -78,6 +78,12 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                                                for line in today_lines):
         today_lines = list(today_lines) + [
             f"• Tin cần làm mới — {stale_count} căn quá 14 ngày"]
+    if stale_names and stale_count:
+        named = ", ".join(str(name) for name in list(stale_names)[:3])
+        today_lines = [
+            line + ": " + named if "Tin cần làm mới" in line else line
+            for line in today_lines
+        ]
     if today_lines:
         visible.append(("📌 Hôm nay", list(today_lines)))
     visible.extend((heading, list(values)) for heading, values in sections

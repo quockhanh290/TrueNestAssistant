@@ -126,6 +126,9 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
     pronoun = get_pronoun(broker_id)
     stale_count = today.stale_listing_count(
         broker_id, now=vntime.to_ts(now))
+    stale_names = [today._listing_title(db.get_listing(row["id"]) or row)
+                   for row in today.listings_to_refresh(
+                       broker_id, limit=3, now=vntime.to_ts(now))]
     brief = remind_digests.build_morning_brief(
         pronoun, today_lines, sections, task_buttons,
         checklist_lines=checklist_lines,
@@ -133,7 +136,8 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         stale_count=stale_count,
         notify_followup=prefs["notify_followup"],
         notify_digest=prefs["notify_digest"],
-        show_stale=(prefs["notify_digest"] or prefs["notify_followup"]))
+        show_stale=(prefs["notify_digest"] or prefs["notify_followup"]),
+        stale_names=stale_names)
     if not brief:
         return None
     text, button_specs = brief

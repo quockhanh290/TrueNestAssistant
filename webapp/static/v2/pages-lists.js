@@ -289,7 +289,7 @@
           return '<div class="field"><label for="fb-' + esc(id) + '">' + esc(titles[i] || 'Căn đã xem') + '</label><textarea id="fb-' + esc(id) + '" data-feedback="' + esc(id) + '" maxlength="1000" placeholder="Khách nói gì về căn này?"></textarea></div>';
         }).join('') : '<div class="field"><label for="fb-all">Nhận xét chung</label><textarea id="fb-all" data-feedback="_all" maxlength="1000" placeholder="Khách nói gì về căn này?"></textarea></div>';
         body.innerHTML = '<p class="tn-hint tn-feedback-sheet__intro">Lưu lại ý kiến của khách để tiện theo dõi sau buổi xem.</p>' + fields +
-          '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn tn-btn--quiet" data-skip>Bỏ qua, chỉ ghi đã xem</button>' +
+          '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn btn--primary" data-liked>👍 Khách thích</button><button type="button" class="btn tn-btn--quiet" data-skip>Bỏ qua, chỉ ghi đã xem</button>' +
           (PF.inTelegram() ? '' : '<button type="button" class="btn btn--primary" data-save>Lưu phản hồi</button>') + '</div>';
         var err = body.querySelector('[data-err]'), areas = body.querySelectorAll('textarea[data-feedback]');
         function map() { var out = {}; areas.forEach(function (area) { if (area.value.trim()) out[area.getAttribute('data-feedback')] = area.value; }); return out; }
@@ -307,8 +307,18 @@
             sheetMain = { text: 'Lưu phản hồi', onClick: function () { submit(true); } }; App.refreshChrome();
           });
         }
+        function submitLiked() {
+          if (saving) return;
+          saving = true; err.hidden = true; PF.haptic.tap();
+          API.doneViewing(v.id, null, key, true).then(function () {
+            PF.haptic.success(); teardown(); sh.close(); UI.toast('Đã ghi khách thích'); handle.reload();
+          }, function (e) {
+            saving = false; PF.haptic.error(); err.textContent = vwErr(e); err.hidden = false;
+          });
+        }
         areas.forEach(function (area) { area.addEventListener('input', function () { PF.setClosingConfirm(dirty()); }); });
         body.querySelector('[data-skip]').addEventListener('click', function () { submit(false); });
+        body.querySelector('[data-liked]').addEventListener('click', submitLiked);
         var save = body.querySelector('[data-save]'); if (save) save.addEventListener('click', function () { submit(true); });
         sheetMain = { text: 'Lưu phản hồi', onClick: function () { submit(true); } }; App.refreshChrome();
         sh.box.querySelector('.icon-btn').addEventListener('click', teardown);

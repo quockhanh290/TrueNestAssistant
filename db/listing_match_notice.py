@@ -1,0 +1,63 @@
+"""Domain rules for one-time new-listing match notices."""
+
+import html
+
+from . import gate, matching, remindlog
+from .brokers import broker_pronoun
+from .listings import get_listing
+from .notify import get_notify_prefs
+
+
+def _client_summary(client):
+    req = client.get("requirements") or {}
+    parts = []
+    if req.get("district"):
+        parts.append(str(req["district"]))
+    if req.get("bedrooms"):
+        parts.append(f"{req['bedrooms']}PN")
+    if req.get("max_price"):
+        parts.append(f"tối đa {int(req['max_price']):,}đ".replace(",", "."))
+    return ", ".join(parts) or "nhu cầu phù hợp"
+
+
+def new_listing_match_notice(broker_id, listing_id, now_ts):
+    """Claim and render the broker's new-listing matches, once per pair."""
+    if gate.feature_refusal(broker_id, "auto_match"):
+        return None
+    if not get_notify_prefs(broker_id).get("notify_match", True):
+        return None
+    listing = get_listing(listing_id)
+    if not listing or listing.get("broker_id") != broker_id:
+        return None
+    result = matching.listing_clients(broker_id, {"id": listing_id}, limit=None)
+    items = []
+    for item in result.get("items", []):
+        client = item.get("client") or {}
+        if remindlog.claim("listing_match", listing_id, client.get("id"),
+                           broker_id, now_ts):
+            items.append(item)
+    if not items:
+        return None
+    parsed = listing.get("parsed") or {}
+    name = html.escape(str(parsed.get("building_name") or
+                           parsed.get("district") or "Tin đăng"))
+    pn = broker_pronoun(broker_id)
+    lines = [f"🏠 Căn vừa đăng {name} hợp với {len(items)} khách của {pn}:"]
+    for index, item in enumerate(items[:4], 1):
+        client = item.get("client") or {}
+        lines.append(f"{index}. {html.escape(str(client.get('name') or 'Khách'))} — "
+                     f"{html.escape(_client_summary(client))}")
+        if item.get("pet_note_text"):
+            lines.append(f"   ⚠️ {html.escape(str(item['pet_note_text']))}")
+        if item.get("over_budget_note"):
+            lines.append(f"   ⚠️ {html.escape(str(item['over_budget_note']))}")
+    if len(items) > 4:
+        lines.append(f"và {len(items) - 4} khách nữa")
+    buttons = [{"text": f"{i}. Gửi cho {item['client'].get('name') or 'khách'}",
+                "callback_data": f"client:send:{item['client']['id']}:{listing_id}"}
+               for i, item in enumerate(items[:4], 1)]
+    if len(items) > 4:
+        buttons.append({"text": f"👥 Xem cả {len(items)} khách",
+                        "callback_data": f"lclients:{listing_id}:0"})
+    buttons.append({"text": "Tắt loại này", "callback_data": "notify:off:notify_match"})
+    return {"text": "\n".join(lines), "buttons": buttons}

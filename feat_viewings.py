@@ -558,6 +558,18 @@ async def vw_seen(update, ctx):
     await _begin_feedback(q, ctx, uid, vid)
 
 
+async def vw_liked(update, ctx):
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _, vid = _parse_vw_cb(q.data)
+    result = write_core.close_viewing_liked(uid, vid)
+    await q.edit_message_text(
+        "Đã ghi: Khách thích ✓" if result.get("ok") else
+        (result.get("text_vi") or write_core.VIEWING_CLOSED_TEXT),
+        reply_markup=menu_button_keyboard())
+
+
 async def vw_noshow(update, ctx):
     q = update.callback_query
     await q.answer()
@@ -647,7 +659,7 @@ async def _begin_feedback(q, ctx, uid, vid):
             "viewing_id": vid, "listing_ids": ["_all"], "idx": 0, "fb": {},
         }
         await q.edit_message_text(
-            f"Hôm qua {get_pronoun(uid)} dẫn <b>{cname}</b> đi xem nhà"
+            f"{viewing_rules.day_part(v['scheduled_at'])} {get_pronoun(uid)} dẫn <b>{cname}</b> đi xem nhà"
             f" (không gắn căn). Khách nói sao ạ?"
             f" (gõ “bỏ qua” nếu không có ý kiến)",
             parse_mode="HTML",
@@ -659,7 +671,7 @@ async def _begin_feedback(q, ctx, uid, vid):
     }
     n = len(lids)
     await q.edit_message_text(
-        f"Hôm qua {get_pronoun(uid)} dẫn <b>{cname}</b> xem {n} căn."
+        f"{viewing_rules.day_part(v['scheduled_at'])} {get_pronoun(uid)} dẫn <b>{cname}</b> xem {n} căn."
         f" Cho em xin feedback từng căn nhé.\n\n"
         f"Căn 1/{n}: {client_html(_feedback_brief(lids[0]))}\n"
         f"Khách nói sao ạ? (gõ “bỏ qua” nếu không có ý kiến)",
