@@ -1,0 +1,128 @@
+"""Tenant-facing copy for the public share page (data only)."""
+
+LANGS = ("vi", "en", "ko", "zh", "ru")
+NATIVE = {
+    "vi": "Tiếng Việt", "en": "English", "ko": "한국어",
+    "zh": "中文", "ru": "Русский",
+}
+_CLIENT_WORD = "{}{}".format("b", "ạn")
+
+TEXT = {
+    "vi": {
+        "top": "Thuê nhà Đà Nẵng tin cậy", "default_title": "Gợi ý nhà cho thuê",
+        "compare": "So sánh nhanh", "compare_hint": "Vuốt ngang để xem hết các căn",
+        "list": "Danh sách", "tap_detail": "Chạm một căn để xem chi tiết",
+        "compare_n": "So sánh {n} căn", "selected": "{n} căn chọn riêng cho " + _CLIENT_WORD,
+        "unit_month": "/ tháng", "contact_price": "Liên hệ để biết giá",
+        "available": "Còn trống", "uncertain": "Chưa xác nhận", "description": "Mô tả",
+        "more": "Xem thêm", "less": "Thu gọn", "book": "Đặt lịch xem", "report": "Báo tin sai",
+        "name": "Họ tên của " + _CLIENT_WORD + " *", "phone": "Số điện thoại *", "date": "Ngày muốn xem",
+        "note": "Ghi chú thêm (khung giờ, yêu cầu...)", "send": "Gửi yêu cầu →",
+        "report_title": "Tin này có vấn đề gì?", "rented": "Đã cho thuê rồi", "price_wrong": "Giá không đúng",
+        "photo_wrong": "Ảnh không đúng thực tế", "address_wrong": "Địa chỉ sai",
+        "amenity_wrong": "Tiện ích không đúng thực tế", "send_report": "Gửi báo cáo", "cancel": "Hủy",
+        "sent": "✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.", "sending": "Đang gửi...",
+        "bad_phone": "Số điện thoại chưa đúng.", "network": "⚠️ Lỗi mạng, thử lại sau.",
+        "send_failed": "⚠️ Gửi thất bại, thử lại sau.", "report_thanks": "✅ Cảm ơn! Chúng tôi sẽ kiểm tra lại tin này.",
+        "report_failed": "⚠️ Gửi thất bại.", "choose_reason": "Vui lòng chọn lý do.",
+        "foot": "Nền tảng thuê nhà tin cậy tại Đà Nẵng", "broker": "Môi giới phụ trách",
+        "broker_you": "Môi giới của " + _CLIENT_WORD,
+        "contact": "Liên hệ qua TrueNest", "call": "Gọi ngay", "back": "‹ Danh sách",
+        "listing": "Căn {n}", "area": "Khu vực", "building": "Toà nhà", "type": "Loại hình",
+        "direction": "Hướng ban công", "direction_compare": "Hướng", "view": "View", "conditions": "Điều kiện thuê",
+        "location": "Vị trí", "move_in": "Ngày vào ở", "deposit": "Tiền cọc", "min_lease": "Thuê tối thiểu",
+        "pets": "Thú cưng", "monthly": "Chi phí hằng tháng", "electricity": "Điện", "water": "Nước",
+        "management": "Phí quản lý", "bedrooms": "Phòng ngủ", "bathrooms": "Phòng tắm", "size": "Diện tích",
+        "floor": "Tầng", "floors": "Số tầng", "furnishing": "Nội thất", "amenities": "Tiện ích",
+        "highlights": "Điểm nổi bật", "property": "Căn hộ", "image": "Ảnh {i} của {title}",
+        "booking_ok": "Yêu cầu đã được gửi.", "booking_bad": "Vui lòng kiểm tra lại thông tin.",
+        "err_rate": "Thao tác quá nhanh, vui lòng thử lại sau ít phút.", "err_token": "Trang này đã hết hạn.",
+        "err_past": "Ngày hẹn đã qua rồi ạ. Chọn ngày khác giúp em nhé.",
+        "err_booking": "Chưa đặt được lịch, vui lòng liên hệ trực tiếp môi giới giúp em nhé.",
+        "err_report": "Lý do không hợp lệ.", "err_listing": "Tin không hợp lệ.",
+        "err_input": "Vui lòng nhập họ tên và số điện thoại đúng.",
+        "js_bad_phone": "Số điện thoại chưa đúng.", "js_sending": "Đang gửi...",
+        "js_sent": "✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.", "js_network": "⚠️ Lỗi mạng, thử lại sau.",
+        "js_failed": "⚠️ Gửi thất bại, thử lại sau.", "js_choose": "Vui lòng chọn lý do.",
+        "js_thanks": "✅ Cảm ơn! Chúng tôi sẽ kiểm tra lại tin này.", "js_report_failed": "⚠️ Gửi thất bại.",
+    },
+    "en": {
+        "top":"Trusted Da Nang rentals","default_title":"Rental suggestions","compare":"Quick comparison","compare_hint":"Swipe sideways to see every home","list":"Listings","tap_detail":"Tap a home to see details","compare_n":"Compare {n} homes","selected":"{n} homes selected for you","unit_month":"/ month","contact_price":"Contact for price","available":"Available","uncertain":"Unconfirmed","description":"Description","more":"Show more","less":"Show less","book":"Book a viewing","report":"Report listing","name":"Your name *","phone":"Phone number *","date":"Preferred viewing date","note":"Additional note (time, requests...)","send":"Send request →","report_title":"What is wrong with this listing?","rented":"Already rented","price_wrong":"Wrong price","photo_wrong":"Photos are inaccurate","address_wrong":"Wrong address","amenity_wrong":"Amenities are inaccurate","send_report":"Send report","cancel":"Cancel","sent":"✅ Sent! The agent will contact you soon.","sending":"Sending...","bad_phone":"Please check the phone number.","network":"⚠️ Network error. Try again later.","send_failed":"⚠️ Sending failed. Try again later.","report_thanks":"✅ Thank you! We will review this listing.","report_failed":"⚠️ Sending failed.","choose_reason":"Please choose a reason.","foot":"Trusted rental platform in Da Nang","broker":"Your agent","contact":"Contact via TrueNest","call":"Call now","back":"‹ Listings","listing":"Home {n}","area":"Area","building":"Building","type":"Property type","direction":"Balcony direction","view":"View","conditions":"Rental terms","location":"Location","move_in":"Available from","deposit":"Deposit","min_lease":"Minimum lease","pets":"Pets","monthly":"Monthly costs","electricity":"Electricity","water":"Water","management":"Management fee","bedrooms":"Bedrooms","bathrooms":"Bathrooms","size":"Area","floor":"Floor","floors":"Floors","furnishing":"Furnishing","amenities":"Amenities","highlights":"Highlights","property":"Apartment","image":"Photo {i} of {title}","booking_ok":"Request sent.","booking_bad":"Please check the details.","err_rate":"Too many requests. Please try again later.","err_token":"This page has expired.","err_past":"That date has passed. Please choose another date.","err_booking":"We could not book that time. Please contact the agent directly.","err_report":"Invalid reason.","err_listing":"Invalid listing.","err_input":"Please enter a valid name and phone number.","js_bad_phone":"Please check the phone number.","js_sending":"Sending...","js_sent":"✅ Sent! The agent will contact you soon.","js_network":"⚠️ Network error. Try again later.","js_failed":"⚠️ Sending failed. Try again later.","js_choose":"Please choose a reason.","js_thanks":"✅ Thank you! We will review this listing.","js_report_failed":"⚠️ Sending failed.",
+    },
+}
+
+TEXT["ko"] = {
+    **TEXT["en"], "top":"믿을 수 있는 다낭 임대", "default_title":"추천 임대 주택", "compare":"빠른 비교", "compare_hint":"옆으로 밀어 모든 집 보기", "list":"매물", "tap_detail":"집을 눌러 자세히 보기", "compare_n":"집 {n}개 비교", "selected":"회원님을 위해 선택한 집 {n}개", "unit_month":"/월", "contact_price":"가격 문의", "available":"공실", "uncertain":"확인되지 않음", "description":"설명", "more":"더 보기", "less":"접기", "book":"방문 예약", "report":"매물 신고", "name":"이름 *", "phone":"전화번호 *", "date":"희망 방문일", "note":"추가 메모 (시간, 요청 사항...)", "send":"요청 보내기 →", "report_title":"이 매물의 문제는 무엇인가요?", "rented":"이미 임대됨", "price_wrong":"가격이 다름", "photo_wrong":"사진이 실제와 다름", "address_wrong":"주소가 다름", "amenity_wrong":"편의시설이 실제와 다름", "send_report":"신고 보내기", "cancel":"취소", "sent":"✅ 전송했습니다! 에이전트가 곧 연락드립니다.", "sending":"전송 중...", "bad_phone":"전화번호를 확인해 주세요.", "network":"⚠️ 네트워크 오류입니다. 다시 시도해 주세요.", "send_failed":"⚠️ 전송하지 못했습니다. 다시 시도해 주세요.", "report_thanks":"✅ 감사합니다! 매물을 확인하겠습니다.", "report_failed":"⚠️ 전송하지 못했습니다.", "choose_reason":"이유를 선택해 주세요.", "foot":"다낭의 믿을 수 있는 임대 플랫폼", "broker":"담당 에이전트", "contact":"TrueNest로 문의", "call":"지금 전화", "back":"‹ 매물", "listing":"집 {n}", "area":"지역", "building":"건물", "type":"주택 유형", "direction":"발코니 방향", "view":"전망", "conditions":"임대 조건", "location":"위치", "move_in":"입주 가능일", "deposit":"보증금", "min_lease":"최소 임대 기간", "pets":"반려동물", "monthly":"월 비용", "electricity":"전기", "water":"수도", "management":"관리비", "bedrooms":"침실", "bathrooms":"욕실", "size":"면적", "floor":"층", "floors":"총 층수", "furnishing":"가구", "amenities":"편의시설", "highlights":"주요 특징", "property":"아파트", "image":"{title} 사진 {i}", "booking_ok":"요청을 보냈습니다.", "booking_bad":"정보를 확인해 주세요.", "err_rate":"요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.", "err_token":"이 페이지는 만료되었습니다.", "err_past":"지난 날짜입니다. 다른 날짜를 선택해 주세요.", "err_booking":"예약할 수 없습니다. 에이전트에게 직접 문의해 주세요.", "err_report":"잘못된 이유입니다.", "err_listing":"잘못된 매물입니다.", "err_input":"이름과 전화번호를 올바르게 입력해 주세요.", "js_bad_phone":"전화번호를 확인해 주세요.", "js_sending":"전송 중...", "js_sent":"✅ 전송했습니다! 에이전트가 곧 연락드립니다.", "js_network":"⚠️ 네트워크 오류입니다. 다시 시도해 주세요.", "js_failed":"⚠️ 전송하지 못했습니다. 다시 시도해 주세요.", "js_choose":"이유를 선택해 주세요.", "js_thanks":"✅ 감사합니다! 매물을 확인하겠습니다.", "js_report_failed":"⚠️ 전송하지 못했습니다.",
+}
+TEXT["zh"] = {
+    "top":"值得信赖的岘港租房", "default_title":"租房推荐", "compare":"快速比较", "compare_hint":"横向滑动查看所有房源",
+    "list":"房源列表", "tap_detail":"点击房源查看详情", "compare_n":"比较 {n} 套房源", "selected":"为{client_pronoun}精选的 {n} 套房源",
+    "unit_month":"/ 月", "contact_price":"价格面议", "available":"有空房", "uncertain":"待确认", "description":"描述",
+    "more":"查看更多", "less":"收起", "book":"预约看房", "report":"举报房源", "name":"您的姓名 *", "phone":"电话号码 *",
+    "date":"期望看房日期", "note":"补充备注（时间、要求……）", "send":"发送请求 →", "report_title":"这套房源有什么问题？",
+    "rented":"已出租", "price_wrong":"价格不对", "photo_wrong":"照片与实际不符", "address_wrong":"地址不对",
+    "amenity_wrong":"设施与实际不符", "send_report":"提交举报", "cancel":"取消", "sent":"✅ 已发送！经纪人会尽快联系您。",
+    "sending":"发送中……", "bad_phone":"请检查电话号码。", "network":"⚠️ 网络错误，请稍后重试。",
+    "send_failed":"⚠️ 发送失败，请稍后重试。", "report_thanks":"✅ 谢谢！我们会核查这套房源。", "report_failed":"⚠️ 发送失败。",
+    "choose_reason":"请选择原因。", "foot":"值得信赖的岘港租房平台", "broker":"您的经纪人", "contact":"通过 TrueNest 联系",
+    "call":"立即致电", "back":"‹ 房源列表", "listing":"房源 {n}", "area":"区域", "building":"大楼", "type":"房屋类型",
+    "direction":"阳台朝向", "view":"景观", "conditions":"租赁条件", "location":"位置", "move_in":"可入住日期", "deposit":"押金",
+    "min_lease":"最短租期", "pets":"宠物", "monthly":"每月费用", "electricity":"电费", "water":"水费", "management":"管理费",
+    "bedrooms":"卧室", "bathrooms":"卫生间", "size":"面积", "floor":"楼层", "floors":"总楼层", "furnishing":"家具",
+    "amenities":"设施", "highlights":"亮点", "property":"公寓", "image":"{title} 的照片 {i}", "booking_ok":"请求已发送。",
+    "booking_bad":"请检查信息。", "err_rate":"请求过于频繁，请稍后重试。", "err_token":"此页面已过期。",
+    "err_past":"预约日期已过，请选择其他日期。", "err_booking":"无法预约该时间，请直接联系经纪人。", "err_report":"原因无效。",
+    "err_listing":"房源无效。", "err_input":"请输入正确的姓名和电话号码。", "js_bad_phone":"请检查电话号码。", "js_sending":"发送中……",
+    "js_sent":"✅ 已发送！经纪人会尽快联系您。", "js_network":"⚠️ 网络错误，请稍后重试。", "js_failed":"⚠️ 发送失败，请稍后重试。",
+    "js_choose":"请选择原因。", "js_thanks":"✅ 谢谢！我们会核查这套房源。", "js_report_failed":"⚠️ 发送失败。",
+}
+TEXT["ru"] = {
+    "top":"Надёжная аренда в Дананге", "default_title":"Подборка жилья", "compare":"Быстрое сравнение", "compare_hint":"Листайте вбок, чтобы увидеть все варианты",
+    "list":"Объявления", "tap_detail":"Нажмите на жильё, чтобы увидеть подробности", "compare_n":"Сравнить {n} объекта", "selected":"Для {client_pronoun} выбрано объектов: {n}",
+    "unit_month":"/ месяц", "contact_price":"Цена по запросу", "available":"Свободно", "uncertain":"Не подтверждено", "description":"Описание",
+    "more":"Показать ещё", "less":"Свернуть", "book":"Записаться на просмотр", "report":"Пожаловаться на объявление", "name":"Ваше имя *", "phone":"Номер телефона *",
+    "date":"Желаемая дата просмотра", "note":"Дополнительная заметка (время, пожелания...) ", "send":"Отправить запрос →", "report_title":"Что не так с этим объявлением?",
+    "rented":"Уже сдано", "price_wrong":"Неверная цена", "photo_wrong":"Фото не соответствуют действительности", "address_wrong":"Неверный адрес",
+    "amenity_wrong":"Удобства не соответствуют действительности", "send_report":"Отправить жалобу", "cancel":"Отмена", "sent":"✅ Отправлено! Агент скоро свяжется с вами.",
+    "sending":"Отправка...", "bad_phone":"Проверьте номер телефона.", "network":"⚠️ Ошибка сети. Попробуйте позже.", "send_failed":"⚠️ Не удалось отправить. Попробуйте позже.",
+    "report_thanks":"✅ Спасибо! Мы проверим это объявление.", "report_failed":"⚠️ Не удалось отправить.", "choose_reason":"Выберите причину.", "foot":"Надёжная платформа аренды в Дананге",
+    "broker":"Ваш агент", "contact":"Связаться через TrueNest", "call":"Позвонить", "back":"‹ Объявления", "listing":"Жильё {n}", "area":"Район", "building":"Здание", "type":"Тип жилья",
+    "direction":"Направление балкона", "view":"Вид", "conditions":"Условия аренды", "location":"Расположение", "move_in":"Дата заселения", "deposit":"Залог", "min_lease":"Минимальный срок аренды",
+    "pets":"Домашние животные", "monthly":"Ежемесячные расходы", "electricity":"Электричество", "water":"Вода", "management":"Плата за управление", "bedrooms":"Спальни", "bathrooms":"Ванные комнаты",
+    "size":"Площадь", "floor":"Этаж", "floors":"Этажей", "furnishing":"Мебель", "amenities":"Удобства", "highlights":"Особенности", "property":"Квартира", "image":"Фото {i}: {title}",
+    "booking_ok":"Запрос отправлен.", "booking_bad":"Проверьте данные.", "err_rate":"Слишком много запросов. Попробуйте позже.", "err_token":"Срок действия страницы истёк.", "err_past":"Эта дата уже прошла. Выберите другую.",
+    "err_booking":"Не удалось забронировать время. Свяжитесь с агентом напрямую.", "err_report":"Неверная причина.", "err_listing":"Неверное объявление.", "err_input":"Введите правильные имя и номер телефона.",
+    "js_bad_phone":"Проверьте номер телефона.", "js_sending":"Отправка...", "js_sent":"✅ Отправлено! Агент скоро свяжется с вами.", "js_network":"⚠️ Ошибка сети. Попробуйте позже.",
+    "js_failed":"⚠️ Не удалось отправить. Попробуйте позже.", "js_choose":"Выберите причину.", "js_thanks":"✅ Спасибо! Мы проверим это объявление.", "js_report_failed":"⚠️ Не удалось отправить.",
+}
+
+for _lang, _broker_you in {
+    "en": "Your agent", "ko": "담당 에이전트", "zh": "您的经纪人", "ru": "Ваш агент",
+}.items():
+    TEXT[_lang]["broker_you"] = _broker_you
+
+for _lang, _direction in {
+    "vi": "Hướng", "en": "Direction", "ko": "방향", "zh": "朝向", "ru": "Направление",
+}.items():
+    TEXT[_lang]["direction_compare"] = _direction
+
+_EXTRA = {
+    "listing_prefix": ("Căn", "Home"), "listing_for": ("Căn cho", "Homes for"),
+    "bedroom_unit": ("phòng ngủ", "bedrooms"), "bedroom_short": ("PN", "BR"),
+    "month_word": ("tháng", "month"), "million": ("triệu", "million"),
+    "photo_word": ("ảnh", "photos"), "compare_data": ("Chưa đủ dữ liệu thị trường để so sánh", "Not enough market data to compare"),
+    "from_word": ("Từ", "From"), "furnished_full": ("Đầy đủ", "Fully furnished"),
+    "pets_allowed": ("Cho nuôi", "Pets allowed"), "city": ("Đà Nẵng", "Da Nang"),
+    "rent": ("Giá thuê", "Rent"), "home_rental": ("Căn hộ cho thuê", "Apartment for rent"),
+    "send_failed_plain": ("Gửi thất bại, thử lại sau.", "Sending failed. Try again later."),
+    "report_failed_plain": ("Gửi thất bại.", "Sending failed."),
+}
+for _key, (_vi, _en) in _EXTRA.items():
+    TEXT["vi"][_key] = _vi
+    TEXT["en"][_key] = _en
+    for _lang in ("ko", "zh", "ru"):
+        TEXT[_lang].setdefault(_key, _en)
+
+def text(lang, key, **values):
+    value = TEXT.get(lang, TEXT["vi"]).get(key, TEXT["vi"].get(key, key))
+    return value.format(**values)

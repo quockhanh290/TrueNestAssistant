@@ -23,7 +23,7 @@ EXEMPTIONS = [
     {"what": "regular expressions", "reason": "the word is regex syntax"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
-RENTER_FILES = {"webapp/share.py", "templates_core.py"}
+RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "templates_core.py"}
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
                 ("db/send_message.py", "fill_template"),
                 ("db/send_message.py", "client_pronoun"),

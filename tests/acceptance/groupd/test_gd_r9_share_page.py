@@ -74,7 +74,6 @@ def test_control_link_language_is_stored(h):
     assert share_lang(_share(h, "en")) == "en"
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_english_link_opens_an_english_page(h):
     html = _page(h, _share(h, "en"))
     assert html_lang(html) == "en", html_lang(html)
@@ -83,14 +82,12 @@ def test_english_link_opens_an_english_page(h):
     assert vietnamese_words(text, allowed=(BUILDING, NATIVE["vi"])) == []
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_english_page_script_has_no_vietnamese_text(h):
     """Booking and report texts shown by the page script are in the page language."""
     html = _page(h, _share(h, "en"))
     assert vietnamese_words(script_text(html)) == []
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_english_page_shows_the_stored_translation(h):
     html = _page(h, _share(h, "en"))
     text = visible_text(html)
@@ -100,7 +97,6 @@ def test_english_page_shows_the_stored_translation(h):
     assert translations.FALLBACK_LABEL not in text
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_english_compare_page_is_english_too(h):
     html = _page(h, _share(h, "en", [h.lid, h.lid2]))
     text = visible_text(html)
@@ -110,7 +106,6 @@ def test_english_compare_page_is_english_too(h):
 
 
 # ---------------------------------------------------------------- switch
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_english_page_offers_the_other_four_languages_once_each(h):
     token = _share(h, "en")
     sw = _switch(_page(h, token), token)
@@ -118,7 +113,6 @@ def test_english_page_offers_the_other_four_languages_once_each(h):
     assert texts == sorted([NATIVE["vi"], NATIVE["ko"], NATIVE["zh"], NATIVE["ru"]]), sw
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_switch_to_vietnamese_turns_the_whole_page_and_survives_reload(h):
     token = _share(h, "en")
     vi = [href for href, t in _switch(_page(h, token), token) if t == NATIVE["vi"]]
@@ -133,20 +127,17 @@ def test_switch_to_vietnamese_turns_the_whole_page_and_survives_reload(h):
     assert share_lang(token) == "en"
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_switching_does_not_change_the_link_itself(h):
     token = _share(h, "en")
     _page(h, token, "?lang=vi")
     assert html_lang(_page(h, token)) == "en"
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_unknown_language_in_the_address_keeps_the_link_language(h):
     token = _share(h, "en")
     assert html_lang(_page(h, token, "?lang=xx")) == "en"
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_korean_link_without_translation_shows_vietnamese_description_and_label(h):
     token = _share(h, "ko")
     html = _page(h, token)
@@ -177,7 +168,6 @@ def _past_booking(lang=None):
     return body
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_booking_reply_on_an_english_page_is_english(h):
     token = _share(h, "en")
     body = _past_booking("en")
@@ -188,7 +178,6 @@ def test_booking_reply_on_an_english_page_is_english(h):
     assert msg and vietnamese_words(msg) == [], reply
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_bad_input_reply_on_an_english_page_is_english(h):
     token = _share(h, "en")
     s, reply = public_post(h, f"/s/{token}/book", {"listing_id": h.lid, "name": "", "phone": "1", "lang": "en"})

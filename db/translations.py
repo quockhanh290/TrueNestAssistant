@@ -6,6 +6,13 @@ from .core import connect
 
 LANGUAGES = ("vi", "en", "ko", "zh", "ru")
 FALLBACK_LABEL = "(Bản dịch tự động hiện không khả dụng.)"
+FALLBACK_LABELS = {
+    "vi": FALLBACK_LABEL,
+    "en": "(Automatic translation is not available.)",
+    "ko": "(자동 번역을 사용할 수 없습니다.)",
+    "zh": "（暂时无法提供自动翻译。）",
+    "ru": "(Автоматический перевод недоступен.)",
+}
 
 
 def _ensure(path=None):

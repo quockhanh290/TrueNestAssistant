@@ -17,6 +17,14 @@ SHARE_TOKEN_BYTES = 9       # secrets.token_urlsafe(9) -> 12 chars
 
 SHARE_TTL_DAYS = 30
 
+def page_language(page, requested=None):
+    """Choose a public page language without mutating the stored link."""
+    from .send_message import LANGS
+    if requested in LANGS:
+        return requested
+    stored = (page or {}).get("lang")
+    return stored if stored in LANGS else "vi"
+
 def page_client_pronoun(page):
     client_id = (page or {}).get("client_id")
     if not client_id:

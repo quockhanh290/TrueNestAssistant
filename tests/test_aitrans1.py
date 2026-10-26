@@ -372,7 +372,7 @@ def test_stale_failure_posts_use_current_vi_and_public_page_labels_then_recovers
     assert post_result == {"translated": [], "generated": ["en"]}
     assert "Mô tả mới" in post and translations.FALLBACK_LABEL not in post
     assert "Old English" not in post
-    assert translations.FALLBACK_LABEL in public["parsed"]["description"]
+    assert translations.FALLBACK_LABELS["en"] in public["parsed"]["description"]  # G2: page language is en; db/translations.py:9-14
     assert "Old English" not in public["parsed"]["description"]
     now = translate.time()
     monkeypatch.setattr(translate, "time", lambda: now + 3601)

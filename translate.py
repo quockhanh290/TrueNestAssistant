@@ -484,7 +484,8 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
     stored = row["text"] if row and not row["stale"] else None
     if not stored:
         description = str((listing.get("parsed") or {}).get("description") or "").strip()
-        stored = (description + "\n" + translations.FALLBACK_LABEL).strip()
+        stored = (description + "\n" +
+                  translations.FALLBACK_LABELS.get(lang, translations.FALLBACK_LABEL)).strip()
     if schedule_missing and (not row or row["stale"]):
         schedule_listing_translation(listing["id"], lang, path=path)
     localized = dict(listing)

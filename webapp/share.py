@@ -30,6 +30,44 @@ from db import listing_rules  # noqa: E402
 from db import deals as deals_db  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
 from listing_photos import list_entries, web_url  # noqa: E402
+from webapp import share_text
+NATIVE = share_text.NATIVE
+
+
+def _localized_reply(payload, lang):
+    """Keep the Vietnamese compatibility field and add tenant-facing copy."""
+    if payload.get("duplicate"):
+        return dict(payload)
+    if payload.get("ok"):
+        key = "report_thanks" if payload.get("report_id") else "booking_ok"
+        return dict(payload, message=share_text.text(lang, key))
+    messages = {"invalid_input": "err_input", "booking_failed": "err_booking",
+                "invalid_token": "err_token", "rate_limited": "err_rate",
+                "invalid_listing": "err_listing", "invalid_reason": "err_report"}
+    key = messages.get(payload.get("error"), "booking_bad")
+    if payload.get("error") == "booking_failed" and "đã qua" in payload.get("error_vi", ""):
+        key = "err_past"
+    return dict(payload, message=share_text.text(lang, key))
+
+
+def _translate_fixed(value, lang, protected=()):
+    """Translate only fixed table strings; protected values are user data."""
+    if lang == "vi":
+        return value
+    held = []
+    for item in sorted({str(x) for x in protected if x}, key=len, reverse=True):
+        marker = "\x00%s\x00" % len(held)
+        value = value.replace(item, marker)
+        held.append((marker, item))
+    for key, vi in sorted(share_text.TEXT["vi"].items(), key=lambda pair: len(pair[1]), reverse=True):
+        target = share_text.TEXT.get(lang, share_text.TEXT["vi"]).get(key, vi)
+        if vi:
+            value = value.replace(vi, target)
+    for marker, item in held:
+        value = value.replace(marker, item)
+    value = re.sub(r"So sánh (\d+) căn", r"Compare \1 homes", value)
+    value = value.replace("r.j.error_vi", "r.j.message")
+    return value
 
 _RATE_WINDOW = 10 * 60
 _RATE_MAX = 3
@@ -526,7 +564,7 @@ def _detail(f, total):
     </section>"""
 
 
-def _compare_table(facts):
+def _compare_table(facts, lang="vi"):
     def row(label, key, num=False):
         vals = [f[key] for f in facts]
         if not any(vals):
@@ -543,46 +581,42 @@ def _compare_table(facts):
     for f in facts:
         f["price_cell"] = f'{f["price_num"]} {f["price_unit"]}' if f["price_num"] else ""
         f["area_cell"] = f'{f["area"]} m²' if f["area"] else ""
+    labels = {key: share_text.text(lang, key) for key in (
+        "rent", "bedrooms", "bathrooms", "size", "floor", "direction_compare", "view",
+        "furnishing", "area", "type", "move_in", "deposit", "min_lease", "pets",
+        "electricity", "water", "management")}
     rows = "".join([
-        row("Giá thuê", "price_cell", num=True),
-        row("Phòng ngủ", "bedrooms"),
-        row("Phòng tắm", "bathrooms"),
-        row("Diện tích", "area_cell"),
-        row("Tầng", "floor"),
-        row("Hướng", "direction"),
-        row("View", "view"),
-        row("Nội thất", "furnishing"),
-        row("Khu vực", "area_label"),
-        row("Loại hình", "type_text"),
-        row("Ngày vào ở", "available"),
-        row("Tiền cọc", "deposit"),
-        row("Thuê tối thiểu", "min_lease"),
-        row("Thú cưng", "pet"),
-        row("Điện", "electricity"),
-        row("Nước", "water"),
-        row("Phí quản lý", "mgmt_fee"),
+        row(labels["rent"], "price_cell", num=True), row(labels["bedrooms"], "bedrooms"),
+        row(labels["bathrooms"], "bathrooms"), row(labels["size"], "area_cell"),
+            row(labels["floor"], "floor"), row(labels["direction_compare"], "direction"),
+        row(labels["view"], "view"), row(labels["furnishing"], "furnishing"),
+        row(labels["area"], "area_label"), row(labels["type"], "type_text"),
+        row(labels["move_in"], "available"), row(labels["deposit"], "deposit"),
+        row(labels["min_lease"], "min_lease"), row(labels["pets"], "pet"),
+        row(labels["electricity"], "electricity"), row(labels["water"], "water"),
+        row(labels["management"], "mgmt_fee"),
     ])
-    return (f'<section class="cmp"><h2>So sánh nhanh</h2>'
-            f'<p class="hint">Vuốt ngang để xem hết các căn</p>'
+    return (f'<section class="cmp"><h2>{_esc(share_text.text(lang, "compare"))}</h2>'
+            f'<p class="hint">{_esc(share_text.text(lang, "compare_hint"))}</p>'
             f'<div class="cmpw"><table><thead><tr><th></th>{head}</tr></thead>'
             f'<tbody>{rows}</tbody></table></div></section>')
 
 
-def _contact_bar(bname, bphone, bzalo):
+def _contact_bar(bname, bphone, bzalo, lang="vi"):
     initial = (bname.strip()[:1] or "T").upper()
     phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
     zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
-    sub = "Môi giới của bạn" + (f" · {bphone}" if bphone else "")
+    sub = share_text.text(lang, "broker_you") + (f" · {bphone}" if bphone else "")
     buttons = []
     if zalo_digits:
         buttons.append(f'<a class="cta s" href="https://zalo.me/{zalo_digits}">'
                        f'{_ic("chat")} Zalo</a>')
     if phone_digits:
         buttons.append(f'<a class="cta p" href="tel:{_esc(phone_digits)}">'
-                       f'{_ic("phone")} Gọi ngay</a>')
+                       f'{_ic("phone")} {_esc(share_text.text(lang, "call"))}</a>')
     row = f'<div class="row">{"".join(buttons)}</div>' if buttons else ""
     if not buttons:
-        sub = "Liên hệ qua TrueNest"
+        sub = share_text.text(lang, "contact")
     return (f'<nav class="bar" id="bar"><div class="who"><span class="av">{_esc(initial)}</span>'
             f'<div>{_esc(bname)}<small>{_esc(sub)}</small></div></div>{row}</nav>')
 
@@ -788,7 +822,7 @@ function submitBooking(e,i,listingId){
   if(phone.replace(/[^0-9]/g,'').length<8){msg.className='form-msg err';msg.textContent='Số điện thoại chưa đúng.';return false;}
   msg.className='form-msg';msg.textContent='Đang gửi...';
   fetch(sharePath+'/book',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({listing_id:listingId,name:fd.get('name'),phone:fd.get('phone'),preferred_date:fd.get('date'),note:fd.get('note')})})
+    body:JSON.stringify({listing_id:listingId,name:fd.get('name'),phone:fd.get('phone'),preferred_date:fd.get('date'),note:fd.get('note'),lang:document.documentElement.lang})})
   .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
   .then(function(r){
     if(r.s===200){msg.className='form-msg ok';msg.textContent='✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.';f.querySelector('button').disabled=true;}
@@ -809,7 +843,7 @@ function submitReport(e,i,listingId){
   if(!sel){msg.className='form-msg err';msg.textContent='Vui lòng chọn lý do.';return false;}
   msg.className='form-msg';msg.textContent='Đang gửi...';
   fetch(sharePath+'/report',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({listing_id:listingId,reason:sel.value})})
+    body:JSON.stringify({listing_id:listingId,reason:sel.value,lang:document.documentElement.lang})})
   .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
   .then(function(r){
     if(r.s===200){msg.className='form-msg ok';msg.textContent='✅ Cảm ơn! Chúng tôi sẽ kiểm tra lại tin này.';closeReport(i);}
@@ -884,9 +918,10 @@ function submitReport(e,i,listingId){
 """
 
 
-def render_share_page(token):
+def render_share_page(token, requested_lang=None):
     """(html, status). Public — no auth."""
     page = db.get_share_page(token, bump_view=True)
+    lang = share_db.page_language(page, requested_lang) if page else "vi"
     if not page:
         old = share_db.get_share_page_any(token)
         if old and old.get("cancelled_at"):
@@ -913,7 +948,7 @@ def render_share_page(token):
         if row.get("status") not in ("submitted", "uncertain"):
             continue
         import translate
-        localized = translate.listing_for_public_render(row, "vi")
+        localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1))
     if not facts:
         return _error_page(
@@ -929,10 +964,13 @@ def render_share_page(token):
     if n == 1:
         views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1)}</div>')
     else:
-        heading = (f"{n} căn chọn riêng cho bạn" if title == _DEFAULT_TITLE
+        pronoun = share_db.page_client_pronoun(page)
+        selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
+        tap_detail = share_text.text(lang, "tap_detail")
+        heading = (selected if title == _DEFAULT_TITLE
                    else title)
-        sub = ("Chạm một căn để xem chi tiết" if title == _DEFAULT_TITLE
-               else f"{n} căn chọn riêng cho bạn · Chạm một căn để xem chi tiết")
+        sub = (tap_detail if title == _DEFAULT_TITLE
+               else f"{selected} · {tap_detail}")
         views.append(
             f'<div class="view" id="v-list">{top}<div class="intro"><h1>{_esc(heading)}</h1>'
             f'<p>{_esc(sub)}</p></div>'
@@ -947,23 +985,37 @@ def render_share_page(token):
         views.append(
             f'<div class="view" id="v-so-sanh" hidden>'
             f'<div class="backbar"><button type="button" data-go="list">‹ Danh sách</button></div>'
-            f'{_compare_table(facts)}</div>')
+            f'{_compare_table(facts, lang)}</div>')
+    switches = "".join(f'<a href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>'
+                        for code, name in NATIVE.items() if code != lang)
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}">
+      <nav class="langs">{switches}</nav>
       <main>{"".join(views)}</main>
       <div class="foot"><b>TrueNest</b><br>Nền tảng thuê nhà tin cậy tại Đà Nẵng</div>
     </div>
-    {_contact_bar(bname, bphone, bzalo)}"""
-    return _page(title, body), 200
+    {_contact_bar(bname, bphone, bzalo, lang)}"""
+    dynamic = [bname]
+    for f in facts:
+        dynamic.extend([f.get("building"), f.get("description"), f.get("area_label")])
+        dynamic.extend(f.get("highlights") or [])
+        dynamic.extend(f.get("amenities") or [])
+    return _page(title, body, lang, dynamic,
+                 share_db.page_client_pronoun(page)), 200
 
 
-def _page(title, body):
-    return f"""<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
+    # The table owns the tenant-facing form label; fill its slot before the
+    # fixed-string translator runs so no replacement is performed over data.
+    body = body.replace(
+        "Họ tên của bạn *",
+        share_text.text(lang, "name", client_pronoun=client_pronoun))
+    return f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>{_esc(title)} · TrueNest</title>
+<title>{_esc(_translate_fixed(title, lang, protected))} · TrueNest</title>
 <style>{PAGE_CSS}</style></head>
-<body>{body}<script>{PAGE_JS}</script></body></html>"""
+<body>{_translate_fixed(body, lang, protected)}<script>{_translate_fixed(PAGE_JS, lang)}</script></body></html>"""
 
 
 def _error_page(heading, sub):
@@ -974,7 +1026,7 @@ def _error_page(heading, sub):
       <div class="foot"><b>TrueNest</b></div></div>""")
 
 
-def handle_booking(token, data, client_ip=None):
+def _handle_booking_raw(token, data, client_ip=None):
     """POST /s/<token>/book — {listing_id,name,phone,preferred_date,note}."""
     page = db.get_share_page(token, bump_view=False)
     if page and _rate_limited("booking", token, client_ip):
@@ -1050,7 +1102,7 @@ def handle_booking(token, data, client_ip=None):
     return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"]}, 200
 
 
-def handle_report(token, data, client_ip=None):
+def _handle_report_raw(token, data, client_ip=None):
     """POST /s/<token>/report — client reports incorrect listing.
 
     Body: {listing_id, reason}. Auto-checks against recent refresh claims;
@@ -1077,3 +1129,18 @@ def handle_report(token, data, client_ip=None):
     # C-Q1/C-Q2: public reports only enter the review queue.  They never
     # invoke the false-refresh penalty pipeline automatically.
     return {"ok": True, "report_id": rid}, 200
+
+
+def _reply_language(token, data):
+    page = db.get_share_page(token, bump_view=False)
+    return share_db.page_language(page, (data or {}).get("lang"))
+
+
+def handle_booking(token, data, client_ip=None):
+    payload, status = _handle_booking_raw(token, data, client_ip)
+    return _localized_reply(payload, _reply_language(token, data)), status
+
+
+def handle_report(token, data, client_ip=None):
+    payload, status = _handle_report_raw(token, data, client_ip)
+    return _localized_reply(payload, _reply_language(token, data)), status

@@ -288,7 +288,8 @@ ROUTES = [
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
     Route("GET", "/api/listing-codes", lambda r: api.get_listing_codes()),
     Route("GET", "/api/area-options", lambda r: api.get_client_area_options()),
-    Route("GET", "/s/{token}", lambda r: share.render_share_page(r.p["token"]),
+    Route("GET", "/s/{token}", lambda r: share.render_share_page(
+        r.p["token"], r.q.get("lang")),
           public=True, html=True),
     Route("POST", "/s/{token}/book",
           lambda r: share.handle_booking(r.p["token"], r.body, r.client_ip), public=True),
