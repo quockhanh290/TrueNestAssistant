@@ -19,7 +19,7 @@ CLIENT_STATUSES = ("new", "sent", "pending_viewing", "scheduled", "viewed",
 
 def create_client(broker_id, name="", phone="", requirements_raw="",
                   requirements=None, urgency="normal", path=None,
-                  status="new", gender=None):
+                  status="new", gender=None, language=None):
     """Create a client. requirements is a parse_query-style filter dict.
     urgency: 'urgent' | 'normal' | 'low'."""
     choice(urgency, "urgency", ("urgent", "normal", "low"))
@@ -27,6 +27,7 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
         raise FieldError("status", "legacy_status")
     choice(status, "status", CLIENT_STATUSES)
     from .client_rules import clean_gender
+    choice(language, "language", ("vi", "en", "ko", "zh", "ru")) if language is not None else None
     gender = clean_gender(gender)
     client_id = "cli:" + uuid.uuid4().hex[:12]
     now = _now()
@@ -37,21 +38,13 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
     accepted_areas = _json_list(r.get("accepted_areas"))
     excluded_areas = _json_list(r.get("excluded_areas"))
     with closing(connect(path)) as conn:
-        conn.execute(
-            "INSERT INTO clients (id, broker_id, name, phone, budget_min,"
-            " budget_max, bedrooms, district, ward, property_type,"
-            " accepted_bedrooms, accepted_areas, excluded_areas, requirements_raw,"
-            " status, urgency, notes, move_in_date, pets, lease_months, budget_approx, gender, viewed_listings, created_at, updated_at,"
-            " last_contact_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, '[]', ?, ?, ?)",
-            (client_id, broker_id, name, phone,
-             r.get("min_price"), r.get("max_price"), r.get("bedrooms"),
-             r.get("district"), r.get("ward"), r.get("property_type"),
-             json.dumps(accepted_bedrooms, ensure_ascii=False),
-             json.dumps(accepted_areas, ensure_ascii=False),
-             json.dumps(excluded_areas, ensure_ascii=False), requirements_raw,
-             status, urgency, r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), 1 if r.get("budget_approx") else 0, gender, now, now, now),
-        )
+        columns = ["id", "broker_id", "name", "phone", "budget_min", "budget_max", "bedrooms", "district", "ward", "property_type", "accepted_bedrooms", "accepted_areas", "excluded_areas", "requirements_raw", "status", "urgency", "notes", "move_in_date", "pets", "lease_months", "budget_approx", "gender", "viewed_listings", "created_at", "updated_at", "last_contact_at"]
+        values = [client_id, broker_id, name, phone, r.get("min_price"), r.get("max_price"), r.get("bedrooms"), r.get("district"), r.get("ward"), r.get("property_type"), json.dumps(accepted_bedrooms, ensure_ascii=False), json.dumps(accepted_areas, ensure_ascii=False), json.dumps(excluded_areas, ensure_ascii=False), requirements_raw, status, urgency, "", r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), 1 if r.get("budget_approx") else 0, gender, "[]", now, now, now]
+        if "language" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:
+            columns.insert(22, "language")
+            values.insert(22, language)
+        marks = ", ".join("?" for _ in columns)
+        conn.execute(f"INSERT INTO clients ({', '.join(columns)}) VALUES ({marks})", values)
         conn.commit()
         conn.close()
         return client_id
@@ -396,7 +389,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
                "district", "ward", "property_type", "requirements_raw", "status",
                "urgency", "notes", "move_in_date", "pets", "lease_months",
                "accepted_bedrooms", "accepted_areas", "excluded_areas", "budget_approx", "noshow_at",
-               "gender"}
+               "gender", "language"}
     sets, vals = [], []
     requirements_update = "requirements" in fields
     requirements_input = fields.get("requirements") if requirements_update else None
@@ -427,6 +420,11 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         try:
             from .client_rules import clean_gender
             fields["gender"] = clean_gender(fields["gender"])
+        except FieldError as e:
+            errors.append(e)
+    if "language" in fields:
+        try:
+            fields["language"] = choice(fields["language"], "language", ("vi", "en", "ko", "zh", "ru"))
         except FieldError as e:
             errors.append(e)
     if "urgency" in fields:

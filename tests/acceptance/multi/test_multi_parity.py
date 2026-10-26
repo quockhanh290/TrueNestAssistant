@@ -60,7 +60,7 @@ def test_web_message_equals_bot_copy(h, lang):
         _review(m, order, cid)
         if lang != "vi":
             m.lang(lang)
-        m.tap("[data-copy]", "Sao chép nội dung")
+        m.tap_text("Sao chép nội dung", "Sao chép nội dung", exact=True)
         assert wait_until(lambda: m.tg()["copied"]), "Copy put nothing on the clipboard"
         m.press_main("review: Gửi cho khách", expect=r"Gửi cho khách")
         assert wait_until(lambda: m.share_texts()), "nothing handed to Telegram"

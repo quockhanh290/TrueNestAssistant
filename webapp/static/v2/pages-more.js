@@ -116,18 +116,19 @@
   });
 
   App.route('/send/review', 'Xem lại', function (ctx) {
-    var ids = String((ctx.query || {}).ids || '').split(',').filter(Boolean), cid = (ctx.query || {}).client || '', lang = 'vi', template = 'greet', busy = false, token = null, message = '';
+    var ids = String((ctx.query || {}).ids || '').split(',').filter(Boolean), cid = (ctx.query || {}).client || '', lang = null, template = 'greet', busy = false, token = null, message = '';
     if (!ids.length || !cid) { App.go('/listings'); return { buttons: function () { return {}; } }; }
     ctx.el.innerHTML = UI.tnPage('Xem lại', '<div data-review-body role="status" aria-label="Đang tải">Đang tải</div>'); var body = ctx.el.querySelector('[data-review-body]');
     var edited = false, key = API.newKey();
     function paint(d) {
+      lang = d.lang || lang || 'vi';
       message = d.text || '';
       var names = {}; (d.listings || []).forEach(function (row) { names[String(row.id)] = row.title || row.id; });
       body.innerHTML = '<div class="tn-review-list">' + ids.map(function (id) { return '<div data-review="' + esc(id) + '"><span>' + esc(names[String(id)] || id) + '</span>' + (ids.length > 1 ? '<button type="button" data-remove="' + esc(id) + '">Bỏ</button>' : '') + '</div>'; }).join('') + '</div>' +
         '<div>' + (d.templates || []).map(function (x) { return '<button type="button" data-template="' + esc(x.key) + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' +
-        '<div>' + ['vi','en','ko','zh','ru'].map(function (x) { return '<button type="button" data-lang="' + x + '">' + x + '</button>'; }).join('') + '</div>' +
+        '<div>' + ['vi','en','ko','zh','ru'].map(function (x) { return '<button type="button" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + x + '</button>'; }).join('') + '</div>' +
         '<textarea data-message rows="6" maxlength="1000">' + esc(message) + '</textarea><span data-counter>' + message.length + '/1000</span>' +
-        '<button type="button" data-copy>Sao chép nội dung</button>' + (d.reminder ? '<div role="note">' + esc(d.reminder) + '</div>' : '') + '<div class="tn-review-preview" data-preview>' + esc(message) + '</div><div data-result role="status"></div>';
+        (d.reminder ? '<div role="note">' + esc(d.reminder) + '</div>' : '') + '<div class="tn-review-preview" data-preview>' + esc(message) + '</div><div data-result role="status"></div>';
       var ta = body.querySelector('[data-message]');
       ta.addEventListener('input', function () { edited = true; message = ta.value; body.querySelector('[data-counter]').textContent = message.length + '/1000'; body.querySelector('[data-preview]').textContent = message; });
       App.refreshChrome();
@@ -137,7 +138,7 @@
     function submit(copy) { if (busy) return; busy = true; var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value; var p = { listing_ids: ids, client_id: cid, lang: lang, template: template, text: message }; if (token) p.session_token = token; API.createShare(p, key).then(function (r) { busy = false; token = r.token || token; key = API.newKey(); message = r.message || message; if (copy) PF.copyText(message); else if (!PF.openTelegramShare('', message)) { PF.copyText(message); UI.toast('Đã sao chép tin nhắn'); } if (r.notice) UI.toast(r.notice); var result = body.querySelector('[data-result]'); if (result) result.textContent = 'Đã gửi ' + ids.length + ' căn cho ' + (r.client_name || 'khách'); PF.haptic.success(); App.refreshChrome(); }, function (e) { busy = false; var dropped = e && e.data && e.data.listing_ids; if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (id) { return dropped.indexOf(id) < 0; }); if (ids.length) load(); else App.go('/listings'); } if (UI.isTier(e)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(e); body.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; } UI.toast(UI.errorText(e)); App.refreshChrome(); }); }
     body.addEventListener('click', function (e) { var rem = e.target.closest('[data-remove]'); if (rem && ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); load(); } else if (e.target.closest('[data-lang]')) { var l = e.target.closest('[data-lang]').getAttribute('data-lang'); change(function () { lang = l; load(); }); } else if (e.target.closest('[data-template]')) { var t = e.target.closest('[data-template]').getAttribute('data-template'); change(function () { template = t; load(); }); } else if (e.target.closest('[data-copy]')) submit(true); });
     UI.load(body, load, function (d) { paint(d); return body.innerHTML; }, { what: 'tin nhắn', skeleton: UI.skWrap(UI.skCard(80)) });
-    return { buttons: function () { return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } } }; } };
+    return { buttons: function () { return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } }, secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } }; } };
   });
 
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
@@ -201,6 +202,7 @@
         function cardNotes(l) {
           var notes = [l.pet_note, l.over_budget_note].filter(Boolean);
           return (l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '') +
+            (l.sent_label_vi ? '<span class="tn-pk__d">' + esc(l.sent_label_vi) + '</span>' : '') +
             notes.map(function (note) { return '<span class="tn-pk__warn">' + esc(note) + '</span>'; }).join('');
         }
         h += '<h2>Hợp với khách</h2><div class="tn-list" data-cards>' + matchedItems.map(function (l) {

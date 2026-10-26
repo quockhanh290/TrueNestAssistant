@@ -105,19 +105,28 @@ def premium_gate_text(feature, pn=None):
     return gate.premium_gate_text(feature, pn or get_pronoun(None), TIER_LABEL, TIER_PRICE)
 
 
-def premium_gate_kb():
-    return InlineKeyboardMarkup([
+def premium_gate_kb(manual_client_id=None):
+    rows = [
         [InlineKeyboardButton("💎 Xem các gói",
                               callback_data="premium:plans")],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
-    ])
+    ]
+    if manual_client_id is not None:
+        rows.append([InlineKeyboardButton(
+            "\U0001f4cb Sao ch\u00e9p tay",
+            callback_data=f"client:manual:{manual_client_id}:0")])
+    rows.append([InlineKeyboardButton("\u2b05\ufe0f Menu", callback_data="menu:back")])
+    return InlineKeyboardMarkup(rows)
 
 
 async def send_gate(update_or_q, feature, uid, edit=False):
     """Show the upgrade gate for a gated feature."""
     pn = get_pronoun(uid)
     text = premium_gate_text(feature, pn)
-    kb = premium_gate_kb()
+    data = getattr(update_or_q, "data", "") or ""
+    manual_client_id = None
+    if feature == "send2client" and data.startswith("send2client:start:"):
+        manual_client_id = data[len("send2client:start:"):]
+    kb = premium_gate_kb(manual_client_id)
     await gate.send_gate(update_or_q, feature, uid, text=text,
                          reply_markup=kb, edit=edit)
 

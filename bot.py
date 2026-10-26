@@ -1301,7 +1301,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.client_paste_choice_page(update, ctx)
     elif data.startswith("clients:fix:"):
         await feat_clients.client_paste_fix_cb(update, ctx)
-    elif data == "clientadd:skipphone" or data.startswith("clientadd:urg:"):
+    elif data.startswith("clients:reqbed:") or data == "clientadd:skipphone" or data.startswith("clientadd:urg:"):
         await feat_clients.client_add_urgency_cb(update, ctx)
     elif data.startswith("client:delconfirm:"):
         await feat_clients.client_delete_confirm(update, ctx)

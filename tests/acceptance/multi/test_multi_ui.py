@@ -254,7 +254,7 @@ def test_copy_then_language_one_page(h, mini):
     me, ids, cid = _setup(h)
     m = mini(me)
     to_review(m, ids[:2], cid)
-    m.tap("[data-copy]", "Sao chép nội dung")
+    m.tap_text("Sao chép nội dung", "Sao chép nội dung", exact=True)
     assert wait_until(lambda: m.tg()["copied"]), "Copy must put the message on the clipboard"
     m.lang("en")
     m.press_main("Gửi cho khách", expect=r"Gửi cho khách")
@@ -270,7 +270,7 @@ def test_dead_page_notice_visible(h, mini):
     me, ids, cid = _setup(h)
     m = mini(me)
     to_review(m, ids[:2], cid)
-    m.tap("[data-copy]", "Sao chép nội dung")
+    m.tap_text("Sao chép nội dung", "Sao chép nội dung", exact=True)
     assert wait_until(lambda: h.pages(me)), "Copy must have made the page"
     old = h.pages(me)[0]["token"]
     assert share_db.cancel_share_page(old, me), "setup: cancel the page"

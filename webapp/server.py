@@ -349,7 +349,7 @@ ROUTES = [
     Route("GET", "/api/send/clients", lambda r: api.send_clients(r.broker)),
     Route("POST", "/api/send/preview", lambda r: api.send_preview(
         r.broker, r.body.get("listing_ids"), r.body.get("client_id"),
-        r.body.get("lang", "vi"), r.body.get("template", "greet"))),
+        r.body.get("lang"), r.body.get("template", "greet"))),
     # ---- trials, shares, propose
     Route("GET", "/api/trial/{feature}",
           lambda r: api.get_trial(r.broker, r.p["feature"])),
@@ -363,7 +363,7 @@ ROUTES = [
           lambda r: api.create_share(r.broker, r.body.get("listing_ids"),
                                      title=r.body.get("title", ""),
                                       client_id=r.body.get("client_id"),
-                                      lang=r.body.get("lang", "vi"),
+                                      lang=r.body.get("lang"),
                                       session_token=r.body.get("session_token"),
                                       template=r.body.get("template", "greet"),
                                       text=r.body.get("text")), idempotent=True),

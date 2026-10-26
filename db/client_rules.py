@@ -49,6 +49,33 @@ def read_client_gender(text):
         return None
     return found[0] if found else None
 
+
+_ENGLISH_LANGUAGE_WORDS = frozenset(
+    "looking need budget near bedroom bedrooms br apartment house month per usd rent move from with the for and hi hello please beach".split()
+)
+_VIETNAMESE_PLAIN_WORDS = frozenset(
+    "can thue tim phong pn tr trieu gan bien khach".split()
+)
+
+
+def read_client_language(text):
+    """Infer one of the five client languages from pasted text."""
+    value = str(text or "")
+    if re.search(r"[\uac00-\ud7af]", value):
+        return "ko"
+    if re.search(r"[\u0400-\u04ff]", value):
+        return "ru"
+    if re.search(r"[\u4e00-\u9fff]", value):
+        return "zh"
+    if re.search(r"[ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]", value):
+        return "vi"
+    words = set(re.findall(r"[a-z]+", value.lower()))
+    if len(words & _ENGLISH_LANGUAGE_WORDS) >= 2:
+        return "en"
+    if words & _VIETNAMESE_PLAIN_WORDS:
+        return "vi"
+    return None
+
 def normalize_bedroom_choices(values):
     """Return canonical bedroom choices while preserving first-seen order."""
     clean = clients._validated_choice_lists({"accepted_bedrooms": values})[
@@ -203,7 +230,7 @@ def _client_error_text_base(field, reason):
         "district": "Khu vực", "ward": "Phường/xã", "phone": "SĐT", "move_in_date": "Ngày dọn vào",
         "pets": "Thông tin thú cưng", "lease_months": "Thời hạn thuê",
     }
-    label = labels.get(field, "Thông tin này")
+    label = "Ngôn ngữ" if field == "language" else labels.get(field, "Thông tin này")
     if reason == "required":
         return f"{label} là bắt buộc, {{pn}} nhập lại giúp em nhé."
     if reason == "out_of_range":
@@ -329,6 +356,7 @@ def read_client_requirements(text):
     """Parse typed client needs once, including both area levels."""
     import parser as listing_parser
     parsed = listing_parser.parse_query(text, read_budget=True)
+    parsed["language"] = read_client_language(text)
     gender = read_client_gender(text)
     if gender:
         parsed["gender"] = gender
@@ -349,6 +377,11 @@ def read_client_requirements(text):
     move_in = read_move_in(text)
     if move_in:
         parsed["move_in_date"] = move_in
+    extras = parse_client_extras(text)
+    if extras.get("pets"):
+        parsed["pets"] = extras["pets"]
+    if extras.get("lease_months") is not None:
+        parsed["lease_months"] = extras["lease_months"]
     if outside:
         parsed["ward"] = outside
     if ("bedrooms" in parsed and "accepted_bedrooms" not in parsed
@@ -356,6 +389,51 @@ def read_client_requirements(text):
             and 0 <= parsed["bedrooms"] <= 10):
         parsed["accepted_bedrooms"] = [int(parsed["bedrooms"])]
     return parsed
+
+
+def extract_client_name(text, phone=""):
+    """Extract the name after 'ten'/'tên', excluding requirement words."""
+    value = str(text or "").strip()
+    match = re.search(r"(?:\+?84|0)(?:[\s.\-]*\d){9}", value) if phone else None
+    before = value[:match.start()] if match else value
+    after = value[match.end():] if match else ""
+    named = re.search(r"(?i)\b(?:tên|ten)\s+([^,\.\n]+)", before)
+    stop = {"tên", "ten", "cần", "can", "tìm", "tim", "muốn", "muon",
+            "thuê", "thue", "phòng", "phong", "pn", "tr", "triệu",
+            "trieu", "ở", "o", "khu", "đường", "duong", "quận", "quan",
+            "dưới", "duoi", "trên", "tren", "gấp", "gap", "người", "nguoi"}
+    if named:
+        words = re.findall(r"[A-Za-zÀ-ỹà-ỹ0-9]+", named.group(1))
+        words = [w for w in words if not any(ch.isdigit() for ch in w)
+                 and w.casefold() not in stop]
+        if words:
+            return " ".join(w.capitalize() for w in words[:3])
+    for fragment in (before, after):
+        words = re.findall(r"[A-Za-zÀ-ỹà-ỹ0-9]+", fragment)
+        while words and words[0].casefold() in {"tên", "ten"}:
+            words.pop(0)
+        picked = []
+        for word in words:
+            if any(ch.isdigit() for ch in word) or word.casefold() in stop:
+                break
+            picked.append(word)
+            if len(picked) >= 3:
+                break
+        if picked:
+            return " ".join(w.capitalize() for w in picked)
+    return ""
+
+
+def merge_typed_requirements(existing, text, *, preserve_bedroom=False):
+    """Merge typed fields while retaining a bedroom selected by button."""
+    current = dict(existing or {})
+    parsed = read_client_requirements(text)
+    current.update(parsed)
+    if preserve_bedroom:
+        current.update({k: (existing or {})[k]
+                        for k in ("bedrooms", "accepted_bedrooms")
+                        if k in (existing or {})})
+    return current
 
 
 def outside_area_place(fields):
@@ -552,13 +630,23 @@ def parse_client_extras(text):
         out["move_in"] = date.group(1)
     elif re.search(r"\b(?:vào ở|dọn vào|move in)\s*(?:ngay|liền)\b", lower):
         out["move_in"] = "ngay"
-    pets = re.search(r"\b(?:nuôi|có)\s+([^,.\n]*(?:mèo|chó|pet)[^,.\n]*)", lower)
+    negated = re.search(r"\bkhông\s+(?:nuôi|có)|\bkhông\s+cho\s+nuôi", lower)
+    pets = None if negated else re.search(
+        r"\b(?:nuôi|có)\s+([^,.\n]*(?:mèo|chó|pet)[^,.\n]*)", lower)
     if pets:
         out["pets"] = pets.group(1).strip()
     lease = re.search(r"\b(?:hợp đồng|hđ|thuê)\s*(\d+)\s*(?:tháng|thang|th)\b", lower)
     if lease:
         out["lease_months"] = int(lease.group(1))
     return out
+
+
+def duplicate_client_row(client):
+    """Build the named duplicate choice shared by bot and web."""
+    phone = str(client.get("phone") or "")
+    tail = phone[-4:] if phone else "—"
+    status = CLIENT_STATUS_LABEL.get(client.get("status"), client.get("status") or "—")
+    return f"{client.get('name') or '—'} · …{tail} · {status}"
 
 
 def find_duplicate_clients(broker_id, phone, name):

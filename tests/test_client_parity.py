@@ -82,6 +82,13 @@ def _button_labels(outbox):
             return [button.text for row in markup.inline_keyboard for button in row]
     return []
 
+def _buttons(outbox):
+    for message in reversed(outbox):
+        markup = message.get("markup")
+        if markup:
+            return [button for row in markup.inline_keyboard for button in row]
+    return []
+
 
 def _callback(uid, data, seed=None):
     """Route an actual callback through bot.py, optionally seeding its session."""
@@ -127,12 +134,13 @@ def test_red_duplicate_lookup_called_by_typed_bot_and_choices_work(monkeypatch):
     outbox = _callback(uid, "clientadd:urg:normal", lambda ctx: ctx.user_data.update(
         adding_client=_guided_urgency_state("Khách mới", "+84 905 123 456")))
     assert calls, "bot typed-add must consult duplicate lookup"
-    assert {"Dùng khách cũ", "Vẫn tạo mới"} <= set(_button_labels(outbox))
+    assert "Vẫn tạo mới" in _button_labels(outbox)
+    assert any(existing in (b.callback_data or "") for b in _buttons(outbox))
     assert db.count_clients(uid) == 1
 
-    outbox = _callback(uid, "clientadd:urg:dup:use", lambda ctx: ctx.user_data.update(
+    outbox = _callback(uid, f"client:{existing}:0:a:a", lambda ctx: ctx.user_data.update(
         adding_client={**_guided_urgency_state("Khách mới", "0905123456"),
-                       "duplicate_action": "ask", "duplicate_client_id": existing}))
+                       "duplicate_action": "ask"}))
     assert db.count_clients(uid) == 1
     assert "Khách cũ" in outbox[-1]["text"]
 
@@ -147,12 +155,13 @@ def test_bot_paste_duplicate_and_missing_name_flow():
     existing = db.create_client(uid, name="Khách cũ", phone="0905123456")
     outbox = _callback(uid, "clients:pasteok", lambda ctx: ctx.user_data.update(
         adding_client=_paste_state("Khách mới", "+84 905 123 456")))
-    assert {"Dùng khách cũ", "Vẫn tạo mới"} <= set(_button_labels(outbox))
+    assert "Vẫn tạo mới" in _button_labels(outbox)
+    assert any(existing in (b.callback_data or "") for b in _buttons(outbox))
     assert db.count_clients(uid) == 1
 
-    _callback(uid, "clientadd:urg:dup:use", lambda ctx: ctx.user_data.update(
+    _callback(uid, f"client:{existing}:0:a:a", lambda ctx: ctx.user_data.update(
         adding_client={**_paste_state("Khách mới", "0905123456"),
-                       "duplicate_action": "ask", "duplicate_client_id": existing}))
+                       "duplicate_action": "ask"}))
     assert db.count_clients(uid) == 1
     _callback(uid, "clientadd:urg:dup:new", lambda ctx: ctx.user_data.update(
         adding_client={**_paste_state("Khách mới", "0905123456"),
@@ -295,7 +304,8 @@ def test_red_web_duplicate_phone_asks_like_bot_then_create_anyway():
 
     outbox = _callback(bot_uid, "clientadd:urg:normal", lambda ctx: ctx.user_data.update(
         adding_client=_guided_urgency_state("Khách mới", "+84 905 123 456")))
-    assert {"Dùng khách cũ", "Vẫn tạo mới"} <= set(_button_labels(outbox))
+    assert "Vẫn tạo mới" in _button_labels(outbox)
+    assert any(bot_old in (b.callback_data or "") for b in _buttons(outbox))
 
     status, body = web_call("POST", "/api/clients",
                             {"name": "Khách mới", "phone": "+84 905 123 456"}, web_uid)
@@ -304,7 +314,8 @@ def test_red_web_duplicate_phone_asks_like_bot_then_create_anyway():
     assert body["error_vi"] == outbox[-1]["text"]
     assert body["candidates"] == [{"id": web_old, "name": "Khách cũ",
                                    "phone": "0905123456", "status": "new",
-                                   "status_vi": "Mới"}]
+                                   "status_vi": "Mới",
+                                   "row_text": rules.duplicate_client_row(db.get_client(web_old))}]
     assert db.count_clients(bot_uid) == db.count_clients(web_uid) == 1
 
     # Name only (no phone) is a duplicate too; another broker's client is not.

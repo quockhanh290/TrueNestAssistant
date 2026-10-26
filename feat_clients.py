@@ -63,6 +63,9 @@ CLIENT_EDIT_FIELDS = [
 CLIENT_MISSING_TEXT = "Khách này không còn nữa."
 
 
+CLIENT_LANGUAGE_LABELS = {"vi": "Tiếng Việt", "en": "English", "ko": "한국어", "zh": "中文", "ru": "Русский"}
+
+
 def client_html(value):
     """Escape a user-entered value before interpolating Telegram HTML."""
     return html.escape(str(value or ""), quote=False)
@@ -242,18 +245,6 @@ async def show_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 # ---- free-text client intake ----
 
-# Only strip the literal word "tên" (as in "tên Minh"); keep titles like
-# "Anh"/"Chị" per spec ("anh/chị + name").
-_NAME_STRIP_PREFIXES = {"tên", "ten"}
-
-_REQ_KEYWORDS = {
-    "cần", "can", "tìm", "tim", "muốn", "muon", "thuê", "thue",
-    "phòng", "phong", "pn", "tr", "triệu", "trieu", "gấp", "gap",
-    "ở", "khu", "đường", "duong", "quận", "quan", "cho",
-    "tham", "khao", "khảo", "thôi", "thoi", "ạ", "a",
-}
-
-
 def _detect_client_urgency(text):
     """Detect urgency from free text. Returns 'urgent' | 'normal' | 'low'."""
     t = text.lower()
@@ -264,35 +255,6 @@ def _detect_client_urgency(text):
                  r"xem chơi|xem choi", t):
         return "low"
     return "normal"
-
-
-def _pick_name_words(fragment):
-    words = re.findall(r"[A-Za-zÀ-ỹà-ỹ]+", fragment)
-    while words and words[0].lower() in _NAME_STRIP_PREFIXES:
-        words.pop(0)
-    picked = []
-    for w in words:
-        if w.lower() in _REQ_KEYWORDS:
-            break
-        picked.append(w)
-        if len(picked) >= 3:
-            break
-    if not picked:
-        return ""
-    return " ".join(w.capitalize() for w in picked)
-
-
-def _extract_client_name(text, phone):
-    """Best-effort name extraction: words before the phone number,
-    falling back to words after it."""
-    t = text.strip()
-    before, after = t, ""
-    if phone:
-        m = re.search(r"(?:\+?84|0)(?:[\s.\-]*\d){9}", t)
-        if m:
-            before = t[:m.start()]
-            after = t[m.end():]
-    return _pick_name_words(before) or _pick_name_words(after)
 
 
 def parse_client_freetext(text):
@@ -306,9 +268,10 @@ def parse_client_freetext(text):
     req = client_rules.read_client_requirements(text)
     area_outside = client_rules.outside_area_place(req)
     return {
-        "name": _extract_client_name(text, phone),
+        "name": client_rules.extract_client_name(text, phone),
         "phone": phone,
         "requirements": req,
+        "language": req.get("language"),
         "area_outside": area_outside,
         "requirements_raw": text.strip(),
         "urgency": _detect_client_urgency(text),
@@ -376,6 +339,10 @@ def _paste_confirm_text(parsed, pronoun=None):
         area_label = req.get("district") or req.get("ward") or "(chưa rõ)"
     lines.append(f"📍 Khu vực: <b>{client_html(area_label)}</b>")
     lines.append(f"📅 Dọn vào: <b>{client_html(client_rules.move_in_text(req.get('move_in_date')))}</b>")
+    if req.get("pets"):
+        lines.append(f"🐾 Thú cưng: <b>{client_html(req['pets'])}</b>")
+    if req.get("lease_months") is not None:
+        lines.append(f"📆 Thuê: <b>{int(req['lease_months'])} tháng</b>")
     if parsed.get("area_outside"):
         lines.append(client_html(client_rules.area_outside_text(
             parsed["area_outside"], pronoun)))
@@ -615,9 +582,13 @@ async def _handle_add_client(update, ctx, addc, text):
                 return
             addc["phone"] = phones[0]
         addc["step"] = "req"
+        rows = [[InlineKeyboardButton(client_rules.bedroom_choice_text(v), callback_data=f"clients:reqbed:{client_rules.bedroom_choice_text(v)}")
+                 for v in client_rules.BEDROOM_OPTIONS],
+                [InlineKeyboardButton("Mở form trong app", web_app=WebAppInfo(url=webapp_url("/clients")))]]
+        keep_hint = " — gõ “giữ nguyên” để giữ nhu cầu đã bóc" if addc.get("requirements") else ""
         await update.message.reply_text(
-            f"Khách cần tìm gì? (vd: 2PN Sơn Trà dưới 15tr)"
-            f" — gõ “giữ nguyên” để giữ nhu cầu đã bóc")
+            f"Khách cần tìm gì? (vd: 2PN Sơn Trà dưới 15tr){keep_hint}",
+            reply_markup=InlineKeyboardMarkup(rows))
         return
 
     if step == "req":
@@ -626,7 +597,9 @@ async def _handle_add_client(update, ctx, addc, text):
                 and addc.get("requirements")):
             pass  # keep pre-filled
         else:
-            req = client_rules.read_client_requirements(text)
+            req = client_rules.merge_typed_requirements(
+                addc.get("requirements"), text,
+                preserve_bedroom=bool(addc.get("bed_from_button")))
             addc["requirements"] = req
             addc["requirements_raw"] = text.strip()
         addc["step"] = "urgency"
@@ -659,6 +632,18 @@ async def _handle_add_client(update, ctx, addc, text):
         await _finish_add_client(update.message, ctx, uid, addc, urg, pn)
 
 
+def _duplicate_kb(duplicates):
+    overflow = len(duplicates) > 5
+    visible = duplicates[:4] if overflow else duplicates[:5]
+    rows = [[InlineKeyboardButton(client_rules.duplicate_client_row(client),
+                                  callback_data=f"client:{client['id']}:0:a:a")]
+            for client in visible]
+    rows.append([InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")])
+    if overflow:
+        rows.append([InlineKeyboardButton("Xem thêm", web_app=WebAppInfo(url=webapp_url("/clients")))])
+    return InlineKeyboardMarkup(cap_rows(rows))
+
+
 async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
     addc["urgency"] = urgency
     errors = client_rules.validate_client_fields({
@@ -674,15 +659,11 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
     duplicates = client_rules.find_duplicate_clients(uid, addc.get("phone", ""),
                                                      addc.get("name", ""))
     if duplicates and not addc.get("duplicate_action"):
-        addc["duplicate_client_id"] = duplicates[0]["id"]
         addc["duplicate_action"] = "ask"
         send = (update_or_msg.edit_message_text if hasattr(update_or_msg, "edit_message_text")
                 else update_or_msg.reply_text)
         await send(client_rules.duplicate_client_text(uid),
-                   reply_markup=InlineKeyboardMarkup([
-                       [InlineKeyboardButton("Dùng khách cũ", callback_data="clientadd:urg:dup:use")],
-                       [InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")],
-                   ]))
+                   reply_markup=_duplicate_kb(duplicates))
         return
     try:
         cid = db.create_client(
@@ -746,28 +727,25 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=menu_button_keyboard())
         return
     data = q.data
-    if data.startswith("clientadd:urg:dup:"):
+    if data.startswith("clients:reqbed:"):
+        value = data.rsplit(":", 1)[-1]
+        if value in {client_rules.bedroom_choice_text(v) for v in client_rules.BEDROOM_OPTIONS}:
+            addc["requirements"] = client_rules.read_client_requirements(value)
+            addc["bed_from_button"] = True
+            addc["step"] = "req"
+            await q.edit_message_text("Đã chọn phòng. Nhập khu vực và ngân sách (vd: Hải Châu dưới 10tr).")
+        return
+    if data == "clientadd:urg:dup:new":
         if not addc or addc.get("duplicate_action") != "ask":
             return
-        action = data.rsplit(":", 1)[-1]
-        if action == "use":
-            existing = await require_owned_client(q, ctx, uid, addc.get("duplicate_client_id"))
-            ctx.user_data.pop("adding_client", None)
-            if existing:
-                await q.edit_message_text(
-                    f"Đang dùng khách cũ <b>{client_html(existing.get('name'))}</b> ✓\n\n"
-                    f"{_client_detail_text(existing, pn)}", parse_mode="HTML",
-                    reply_markup=_client_detail_kb(existing, 0, "a", "a"))
-            return
-        if action == "new":
-            addc["duplicate_action"] = "new"
-            if addc.get("parsed"):
-                parsed = addc["parsed"]
-                addc.update({"name": parsed.get("name", ""),
-                             "phone": parsed.get("phone", ""),
-                             "requirements_raw": parsed.get("requirements_raw", ""),
-                             "requirements": parsed.get("requirements") or {}})
-            await _finish_add_client(q, ctx, uid, addc, addc.get("urgency") or "normal", pn)
+        addc["duplicate_action"] = "new"
+        if addc.get("parsed"):
+            parsed = addc["parsed"]
+            addc.update({"name": parsed.get("name", ""),
+                         "phone": parsed.get("phone", ""),
+                         "requirements_raw": parsed.get("requirements_raw", ""),
+                         "requirements": parsed.get("requirements") or {}})
+        await _finish_add_client(q, ctx, uid, addc, addc.get("urgency") or "normal", pn)
         return
     if data == "clientadd:skipphone":
         addc["phone"] = ""
@@ -826,13 +804,9 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
         duplicates = client_rules.find_duplicate_clients(uid, parsed.get("phone", ""),
                                                          parsed.get("name", ""))
         if duplicates and not addc.get("duplicate_action"):
-            addc["duplicate_client_id"] = duplicates[0]["id"]
             addc["duplicate_action"] = "ask"
             await q.edit_message_text(client_rules.duplicate_client_text(uid),
-                                      reply_markup=InlineKeyboardMarkup([
-                                          [InlineKeyboardButton("Dùng khách cũ", callback_data="clientadd:urg:dup:use")],
-                                          [InlineKeyboardButton("Vẫn tạo mới", callback_data="clientadd:urg:dup:new")],
-                                      ]))
+                                      reply_markup=_duplicate_kb(duplicates))
             return
         # Save the client, then ask for extra requirements before matching.
         try:
@@ -840,7 +814,8 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
                 uid, name=parsed.get("name", ""), phone=parsed.get("phone", ""),
                 requirements_raw=parsed.get("requirements_raw", ""),
                 requirements=parsed.get("requirements") or {},
-                urgency=parsed.get("urgency") or "normal")
+                urgency=parsed.get("urgency") or "normal",
+                language=parsed.get("language"))
         except db.FieldError as exc:
             addc["step"] = "paste_confirm"
             await q.message.reply_text(_client_field_error_message(exc, uid))
@@ -1144,6 +1119,8 @@ def _client_detail_text(c, pn):
         f"📱 SĐT: {client_html(c.get('phone') or 'chưa có')}",
         f"💰 Nhu cầu: {client_html(_client_req_summary(c))}",
     ]
+    if c.get("language"):
+        lines.append(f"🌐 Ngôn ngữ: {CLIENT_LANGUAGE_LABELS.get(c['language'], c['language'])}")
     if c.get("gender"):
         lines.insert(2, f"🚻 Giới tính: {client_rules.gender_label(c.get('gender'))}")
     if c.get("requirements_raw"):
@@ -1594,6 +1571,12 @@ def _nomatch_content(uid, client_id, c, pn):
         )
     else:
         text += " Thử nới nhu cầu ra nhé?"
+    kb.insert(-1, [InlineKeyboardButton(
+        "\u270f\ufe0f S\u1eeda nhu c\u1ea7u",
+        callback_data=f"client:edit:{client_id}")])
+    kb.insert(-1, [InlineKeyboardButton(
+        "\U0001f4cb Xem t\u1ea5t c\u1ea3 c\u0103n c\u00f2n tr\u1ed1ng",
+        callback_data=f"send2client:start:{client_id}")])
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url("/clients"), keep_tail=1)
     return text, InlineKeyboardMarkup(kb)

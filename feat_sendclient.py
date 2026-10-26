@@ -21,6 +21,7 @@ import db
 import photo_rules
 import db.send_rules as send_rules
 import db.send_message as send_message
+import feat_premium
 from db.send_message import (
     _fmt_price_lang as _send_fmt_price_lang,
     _br_label as _send_br_label,
@@ -209,7 +210,10 @@ async def s2c_start(update, ctx):
         return
     if refusal := send_rules.send_refusal(uid, [], client_id):
         if refusal["kind"] in ("tier_required", "client_cancelled"):
-            await q.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
+            markup = (feat_premium.premium_gate_kb(client_id)
+                      if refusal["kind"] == "tier_required"
+                      else menu_button_keyboard())
+            await q.edit_message_text(refusal["text_vi"], reply_markup=markup)
             return
     listings, auto = _candidates(uid, client_id)
     if not listings:
@@ -251,8 +255,11 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
         brief = listing_line(l).splitlines()[0]
         warning = (l.get("warning_label") or matching.warning_label(l))
         prefix = f"{warning} " if warning else ""
+        sent_at = next((item.get("sent_at") for item in (c.get("sent_listings") or [])
+                        if isinstance(item, dict) and str(item.get("id")) == str(l["id"])), None)
+        sent_label = send_rules.sent_label_vi(sent_at)
         kb.append([InlineKeyboardButton(
-            f"{mark} {prefix}{brief[:52]}",
+            f"{mark} {prefix}{brief[:52]}{(' ' + sent_label) if sent_label else ''}",
             callback_data=f"send2client:toggle:{l['id']}")])
     kb.append([InlineKeyboardButton("✅ Xong, tạo tin nhắn",
                                     callback_data="send2client:done")])
@@ -341,6 +348,11 @@ async def s2c_done(update, ctx):
                                    "send2client")
     if not c:
         return
+    stored_lang = send_rules.send_language(c)
+    if stored_lang:
+        q.data = f"send2client:lang:{stored_lang}"
+        await s2c_lang(update, ctx)
+        return
     kb = []
     row = []
     for code, label in S2C_LANGS:
@@ -369,6 +381,18 @@ async def s2c_lang(update, ctx):
     uid = q.from_user.id
     pn = get_pronoun(uid)
     act, lang = _parse_s2c_cb(q.data)
+    if lang == "pick":
+        s2c = ctx.user_data.get("send2client") or {}
+        c = await require_owned_client(q, ctx, uid, s2c.get("client_id"), "send2client")
+        if not c:
+            return
+        rows = [[InlineKeyboardButton(label, callback_data=f"send2client:lang:{code}")]
+                for code, label in S2C_LANGS]
+        fallback_name = "khách"
+        await q.edit_message_text(
+            f"Chọn ngôn ngữ tin nhắn gửi cho <b>{client_html(c.get('name') or fallback_name)}</b> ({len(s2c.get('selected', []))} căn):",
+            parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+        return
     lang = _send_normalize_lang(lang)
     s2c = ctx.user_data.get("send2client")
     if not s2c or not s2c.get("selected"):
@@ -412,7 +436,7 @@ async def s2c_lang(update, ctx):
             [InlineKeyboardButton("✅ Đã gửi cho khách",
                                   callback_data="send2client:sent")],
             [InlineKeyboardButton("🌐 Đổi ngôn ngữ",
-                                  callback_data="send2client:done")],
+                                  callback_data="send2client:lang:pick")],
             [InlineKeyboardButton("⬅️ Chọn lại",
                                   callback_data=f"send2client:start:{c['id']}")],
         ]))
@@ -483,7 +507,7 @@ async def s2c_backtpl(update, ctx):
         [InlineKeyboardButton("📝 Đổi mẫu", callback_data="send2client:tplmenu")],
         [InlineKeyboardButton("📋 Copy tin nhắn", callback_data="send2client:copy")],
         [InlineKeyboardButton("✅ Đã gửi cho khách", callback_data="send2client:sent")],
-        [InlineKeyboardButton("🌐 Đổi ngôn ngữ", callback_data="send2client:done")],
+        [InlineKeyboardButton("🌐 Đổi ngôn ngữ", callback_data="send2client:lang:pick")],
     ]))
 
 
@@ -519,7 +543,7 @@ async def s2c_tpl(update, ctx):
         [InlineKeyboardButton("📝 Đổi mẫu", callback_data="send2client:tplmenu")],
         [InlineKeyboardButton("📋 Copy tin nhắn", callback_data="send2client:copy")],
         [InlineKeyboardButton("✅ Đã gửi cho khách", callback_data="send2client:sent")],
-        [InlineKeyboardButton("🌐 Đổi ngôn ngữ", callback_data="send2client:done")],
+        [InlineKeyboardButton("🌐 Đổi ngôn ngữ", callback_data="send2client:lang:pick")],
         [InlineKeyboardButton("⬅️ Chọn lại", callback_data=f"send2client:start:{c['id']}")],
     ]))
 

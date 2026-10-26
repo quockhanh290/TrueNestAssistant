@@ -12,6 +12,16 @@ INVALID_REVIEW_LINK = "Liên kết chia sẻ không thuộc phiên gửi hiện 
 _SHARE_LINK_RE = re.compile(r"/s/([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])")
 
 
+def send_language(client):
+    """Return the stored client language, or None when unknown."""
+    value = (client or {}).get("language")
+    return value if value in ("vi", "en", "ko", "zh", "ru") else None
+
+
+def _effective_send_language(client, requested):
+    return requested if requested is not None else (send_language(client) or "vi")
+
+
 def edited_share_link_refusal(text, broker_id, client_id, listing_ids,
                               session_token, *, path=None):
     """Reject literal share links that are not this review's live page."""
@@ -26,7 +36,15 @@ def edited_share_link_refusal(text, broker_id, client_id, listing_ids,
     return None
 
 
-def _send_listing_item(listing, *, matched=False, score=None, candidate=None):
+def sent_label_vi(sent_at):
+    """Return the Vietnam-calendar label for a previously sent listing."""
+    if not sent_at:
+        return ""
+    return f"\u0111\u00e3 g\u1eedi ng\u00e0y {vntime.fmt(sent_at, '%d/%m')}"
+
+
+def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
+                       sent_at=None):
     parsed = listing.get("parsed") or {}
     photos = listing.get("photos") or []
     return {
@@ -43,6 +61,8 @@ def _send_listing_item(listing, *, matched=False, score=None, candidate=None):
         "pet_note": (candidate or {}).get("pet_note_text"),
         "over_budget_note": (candidate or {}).get("over_budget_note"),
         "warning_label": (candidate or {}).get("warning_label"),
+        "sent_at": sent_at,
+        "sent_label_vi": sent_label_vi(sent_at),
     }
 
 
@@ -68,6 +88,11 @@ def send_listing_options(broker_id, client_id=None):
     ordered = [by_id[lid] for lid in ranked_ids if lid in by_id]
     ordered += [row for row in rows if row["id"] not in set(ranked_ids)]
     candidates = {item["listing"]["id"]: item for item in ranked}
+    sent_by_id = {
+        str(item.get("id")): item.get("sent_at")
+        for item in (client or {}).get("sent_listings", [])
+        if isinstance(item, dict) and item.get("id")
+    }
     match_count = len(ranked)
     empty_state = None
     if not rows:
@@ -82,7 +107,8 @@ def send_listing_options(broker_id, client_id=None):
             "items": [_send_listing_item(
                 row, matched=row["id"] in candidates,
                 score=(candidates.get(row["id"]) or {}).get("score"),
-                candidate=candidates.get(row["id"])) for row in ordered],
+                candidate=candidates.get(row["id"]),
+                sent_at=sent_by_id.get(str(row["id"]))) for row in ordered],
             "suggested_ids": [str(x) for x in ranked_ids[:3]] if client else [],
             "client": {"id": client["id"], "name": client.get("name") or ""} if client else None,
             **({"reason": match_result["reason"]} if match_result.get("reason") else {})}
@@ -114,7 +140,7 @@ def share_links(base, token, count):
     return _share_links(base, token, count)
 
 
-def prepare_send(broker_id, listing_ids, client_id=None, *, lang="vi", existing_token=None,
+def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_token=None,
                  pronoun="chi", path=None, template="greet", text=None):
     ids = list(dict.fromkeys(listing_ids or []))
     refusal = send_refusal(broker_id, ids, client_id)
@@ -130,11 +156,13 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang="vi", existing_
         if refusal := edited_share_link_refusal(text, broker_id, client_id, ids,
                                                 existing_token, path=path):
             return {"ok": False, "refusal": refusal}
-    base = public_base_url()
-    lang = normalize_lang(lang)
     client = clients.get_client(client_id, broker_id=broker_id) if client_id else None
     if client_id and not client:
         return {"ok": False, "refusal": {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}}
+    lang = normalize_lang(_effective_send_language(client, lang))
+    if client_id:
+        clients.update_client(client_id, broker_id=broker_id, language=lang)
+    base = public_base_url()
     token = None
     notice = None
     existing_was_dead = False
@@ -157,7 +185,7 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang="vi", existing_
             "reminder": None if base else REMINDER_LINE, "title": (f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"), "listing_ids": ids}
 
 
-def preview_send(broker_id, listing_ids, client_id=None, *, lang="vi", template="greet", path=None):
+def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template="greet", path=None):
     """Build the exact review message without creating a page or recording a send."""
     refusal = send_refusal(broker_id, listing_ids, client_id)
     if refusal:
@@ -165,12 +193,13 @@ def preview_send(broker_id, listing_ids, client_id=None, *, lang="vi", template=
     client = clients.get_client(client_id, broker_id=broker_id, path=path) if client_id else None
     if client_id and not client:
         return {"ok": False, "refusal": {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}}
+    lang = normalize_lang(_effective_send_language(client, lang))
     rows = [gate.usable_listing(broker_id, lid, path=path) for lid in dict.fromkeys(listing_ids or [])]
     from .send_message import fill_template, TEMPLATES
     import utils
     text = fill_template(template or "greet", lang, client, rows, utils.get_pronoun(broker_id),
                          {"url": "{link}", "compare_url": "{compare_link}"})
-    return {"ok": True, "text": text, "template": template or "greet",
+    return {"ok": True, "text": text, "lang": lang, "template": template or "greet",
             "templates": [{"key": key, "label": {"greet": "Mẫu chào", "short": "Mẫu ngắn", "viewing": "Mẫu nhắc xem nhà"}[key]}
                           for key in TEMPLATE_KEYS], "listings": [
                               {"id": row.get("id"), "title": (row.get("parsed") or {}).get("building_name") or row.get("id")}

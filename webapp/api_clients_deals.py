@@ -176,6 +176,7 @@ def get_client_api(broker_id, client_id):
     out["pets"] = c.get("pets") or None
     out["lease_months"] = c.get("lease_months")
     out["gender"] = c.get("gender") or None
+    out["language"] = c.get("language") or None
     out["sent_listings"] = c.get("sent_listings") or []
     out["viewed_listings"] = c.get("viewed_listings") or []
     def listing_id(value):
@@ -249,7 +250,7 @@ def _create_client(broker_id, data):
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type",
-                "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "duplicate_action"}
+                "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language", "duplicate_action"}
     unknown = set(data) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -289,6 +290,7 @@ def _create_client(broker_id, data):
         if key in data:
             req[key] = data[key]
     raw = (data.get("requirements_raw") or "").strip()
+    language = data.get("language") if "language" in data else client_rules.read_client_language(raw)
     if not isinstance(data.get("phone", ""), str):
         raise db.FieldError("phone", "bad_type")
     phone = (data.get("phone") or "").strip()
@@ -307,6 +309,7 @@ def _create_client(broker_id, data):
                         "status": c.get("status"),
                         "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"),
                                                              c.get("status")),
+                        "row_text": client_rules.duplicate_client_row(c),
                     } for c in duplicates]}, 409
     cid = db.create_client(
         broker_id,
@@ -314,6 +317,7 @@ def _create_client(broker_id, data):
         requirements=req,
         urgency=data.get("urgency") or "normal",
         gender=client_rules.clean_gender(data.get("gender")),
+        language=language,
         status="new",
     )
     out = {"id": cid, "client": get_client_api(broker_id, cid)[0]}
@@ -345,7 +349,7 @@ def _update_client(broker_id, client_id, fields):
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "budget_min", "budget_max",
                "bedrooms", "accepted_bedrooms", "district", "ward", "property_type", "move_in_date",
-                "pets", "lease_months", "budget_approx", "accepted_areas", "gender"}
+                "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language"}
     unknown = set(fields or {}) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]

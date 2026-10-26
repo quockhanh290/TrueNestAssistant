@@ -99,6 +99,7 @@
         ? '<div class="tn-id__tel"><span>' + I.phone(16) + '<span class="tn-id__num">' + esc(c.phone) + '</span></span><button type="button" class="tn-btn tn-btn--soft" data-call="' + esc(c.phone) + '">' + I.phone(16) + 'Gọi</button></div>'
         : '<div class="tn-id__tel tn-id__tel--none">' + I.phone(16) + '<span>Chưa có số điện thoại</span></div>';
       h += '</div>';
+      if (c.language) h += '<div class="tn-hint">Ngôn ngữ: ' + esc({vi:'Tiếng Việt',en:'English',ko:'한국어',zh:'中文',ru:'Русский'}[c.language] || c.language) + '</div>';
 
       if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       h += '<div class="tn-tiles" style="margin-top:12px">' +

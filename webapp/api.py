@@ -341,6 +341,7 @@ def _tier_refusal_body(refusal):
 
 def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
     """Return the shared matcher result, enriched for the mini-app cards."""
+    import db.send_rules as send_rules
     client = db.get_client(client_id)
     if not client or client.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
@@ -352,6 +353,11 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
     result = matching.client_matches(
         broker_id, client, include_stale=include_stale, limit=limit)
     items = []
+    sent_by_id = {
+        str(item.get("id")): item.get("sent_at")
+        for item in (client.get("sent_listings") or [])
+        if isinstance(item, dict) and item.get("id")
+    }
     for candidate in result["items"]:
         row = candidate["listing"]
         item = listing_summary(row)
@@ -360,7 +366,10 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
                                         (item.get("price_vnd") or 0)),
                      "age_days": candidate["freshness"]["age_days"],
                      "freshness_label": candidate["freshness"]["label"],
-                     "warning_label": candidate["warning_label"]})
+                     "warning_label": candidate["warning_label"],
+                     "sent_at": sent_by_id.get(str(row["id"])),
+                     "sent_label_vi": send_rules.sent_label_vi(
+                         sent_by_id.get(str(row["id"])))})
         if candidate.get("pet_note_text"):
             item["pet_note"] = candidate["pet_note_text"]
         if candidate.get("over_budget_note"):
@@ -891,17 +900,17 @@ def send_clients(broker_id):
     return result, 200
 
 
-def send_preview(broker_id, listing_ids, client_id=None, lang="vi", template="greet"):
+def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="greet"):
     import db.send_rules as send_rules
     result = send_rules.preview_send(broker_id, listing_ids, client_id, lang=lang, template=template)
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
         return out, 402 if refusal["kind"] == "tier_required" else 400
-    return {k: result[k] for k in ("text", "template", "templates", "max_chars", "listings", "reminder")}, 200
+    return {k: result[k] for k in ("text", "lang", "template", "templates", "max_chars", "listings", "reminder")}, 200
 
 
-def create_share(broker_id, listing_ids, title="", client_id=None, lang="vi",
+def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
                  session_token=None, template="greet", text=None):
     """POST /api/share — create a Pro public share page and record the send."""
     import db.send_rules as send_rules
