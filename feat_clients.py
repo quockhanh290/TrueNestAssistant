@@ -1572,10 +1572,10 @@ def _nomatch_content(uid, client_id, c, pn):
     else:
         text += " Thử nới nhu cầu ra nhé?"
     kb.insert(-1, [InlineKeyboardButton(
-        "\u270f\ufe0f S\u1eeda nhu c\u1ea7u",
+        "N\u1edbi ti\u00eau ch\u00ed",
         callback_data=f"client:edit:{client_id}")])
     kb.insert(-1, [InlineKeyboardButton(
-        "\U0001f4cb Xem t\u1ea5t c\u1ea3 c\u0103n c\u00f2n tr\u1ed1ng",
+        "Xem t\u1ea5t c\u1ea3 c\u0103n c\u00f2n tr\u1ed1ng",
         callback_data=f"send2client:start:{client_id}")])
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url("/clients"), keep_tail=1)

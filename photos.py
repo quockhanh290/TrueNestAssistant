@@ -298,7 +298,7 @@ def _r2_exists(key, timeout=15):
         return False
 
 
-def make_thumb(src_path, dst_path, width=336):
+def make_thumb(src_path, dst_path, width=480):
     """Write a stripped, orientation-correct JPEG thumbnail when PIL exists."""
     if not _pil_ok():
         return None

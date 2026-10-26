@@ -108,7 +108,7 @@
       UI.sec('Quản lý căn') + UI.rows([
         UI.row({ to: '/listings/new', icon: 'plus', action: true, label: 'Thêm căn' }),
         UI.row({ to: '/shares', icon: 'share', label: 'Trang đã chia sẻ' }),
-        UI.row({ to: '/tools/templates', icon: 'doc', label: 'Bài đăng sẵn' })
+        UI.row({ to: '/tools/marketing', icon: 'doc', label: 'Bài đăng sẵn' })
       ]) +
       '<div class="tn-sb"><label class="tn-search">' + I.search(18) +
       '<input type="search" id="search" aria-label="Tìm theo tên hoặc khu vực" placeholder="Tìm theo tên, khu vực…" autocomplete="off" enterkeyhint="search"></label>' +

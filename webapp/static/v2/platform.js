@@ -164,7 +164,7 @@
     hideButton('secondary');
     return { main: false, secondary: false };
   }
-  /** SettingsButton (7.0): một nút, dẫn tới Hồ sơ. Luôn có dòng Hồ sơ trong nội dung nên không cần đường lùi. */
+  /** SettingsButton (7.0): một nút, dẫn tới Cài đặt, khớp với router và dòng Cài đặt trong nội dung. */
   function setSettings(handler) {
     var t = tg(), b = t && t.SettingsButton;
     if (!since('7.0') || !b) return false;
@@ -233,7 +233,7 @@
     });
   }
   /** Mở liên kết t.me (vd deep link bot ?start=photos_<mã căn>). Trong Telegram: openTelegramLink (Bot API 6.1) rồi openLink; ngoài Telegram: tab mới. */
-  function openBotLink(url) {
+  function openTelegramLink(url) {
     var t = tg(); if (!url) return false;
     if (inTelegram() && t.openTelegramLink && since('6.1')) { safe(function () { t.openTelegramLink(url); }); return true; }
     if (inTelegram() && t.openLink) { safe(function () { t.openLink(url); }); return true; }
@@ -289,6 +289,6 @@
     applyTheme: applyTheme,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm,
-    close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, copyText: copyText, openBotLink: openBotLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

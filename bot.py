@@ -121,54 +121,34 @@ def register_jobs(app):
                             name="purge_reminder_log")
 
 HELP_TEXT = (
-    "📖 <b>HƯỚNG DẪN SỬ DỤNG</b>\n\n"
-    "📝 <b>Nhập căn cho thuê mới:</b>\n"
-    "- Thêm căn mới vào kho tin của {pn}\n"
-    "- 2 cách: viết từ đầu (em hỏi từng bước) hoặc nhập từ tin có sẵn (forward/paste bài FB)\n"
-    "- Em sẽ tóm tắt lại để {pn} xác nhận, thiếu gì em hỏi thêm (tối đa 2 câu)\n\n"
-    "🏠 <b>Quản lý căn:</b>\n"
-    "- Xem tất cả căn của {pn}\n"
-    "- Lọc theo phòng ngủ, giá tiền, khu vực, trạng thái\n"
-    "- Đánh dấu “đã cho thuê” / “còn trống” để em cập nhật\n"
-    "- Xem / thêm / xóa ảnh ngay trong chi tiết từng tin\n"
-    "- 💎 Gói Pro: gõ “cho xem tin 2PN dưới 15tr” để em tìm giúp\n\n"
-    "👥 <b>Khách hàng:</b>\n"
-    "- Lưu thông tin khách + nhu cầu tìm nhà\n"
-    "- Theo dõi trạng thái: mới → đang xem → đã cọc → đã thuê\n"
-    "- ⏰ Em tự nhắc khi 3+ ngày chưa liên lạc với khách\n"
-    "- 💎 Gói Pro: em tự gợi ý tin phù hợp cho từng khách\n\n"
-    "✍️ <b>Viết bài đăng từ căn đã có:</b>\n"
-    "- Chọn 1 căn trong kho tin của {pn}\n"
-    "- Em viết bài đăng FB hoàn chỉnh từ thông tin căn đó\n"
+    "📖 <b>Em giúp được gì?</b>\n\n"
+    "1. Gửi chữ + ảnh để thêm căn mới\n"
+    "2. Xem, sửa, cập nhật trạng thái căn\n"
+    "3. Lưu khách và theo dõi nhu cầu\n"
+    "4. Viết bài gửi khách từ căn có sẵn\n"
+    "5. Đặt lịch xem và nhận nhắc việc\n"
+    "6. Xem gói Pro/Max và nâng cấp\n\n"
     "- Free: Việt, Anh\n"
-    "- 💎 Gói Pro: thêm Hàn, Trung, Nga\n\n"
-    "📅 <b>Lịch xem nhà</b> 💎:\n"
-    "- Đặt lịch dẫn khách xem tin\n"
-    "- Sau buổi xem em hỏi feedback từng căn\n"
-    "/viewings — xem lịch sắp tới\n\n"
-    "💬 <b>Mẫu tin nhắn</b> 💎:\n"
-    "- Mẫu trả lời khách nhanh, bấm là copy được ngay\n"
-    "/templates — xem / thêm mẫu\n\n"
-    "💰 <b>Hoa hồng</b> 💎:\n"
-    "- Theo dõi deal đã chốt theo từng tháng\n"
-    "/commission — báo cáo hoa hồng\n\n"
-    "🤝 <b>Match liên broker</b> 💎💎:\n"
-    "- Khách không khớp tin của {pn}? Em đăng lên nhóm môi giới\n"
-    "- Broker khác có tin phù hợp sẽ phản hồi (ẩn danh)\n\n"
-    "🔔 <b>Trợ lý thật sự:</b>\n"
-    "- Sáng 8h: nhắc việc hôm nay | Trưa 12h: tổng kết buổi sáng\n"
-    "- Tối 21h: tổng kết ngày + checklist mai\n"
-    "- Nhắc feedback sau buổi xem, nhắc tin cũ cần cập nhật\n\n"
-    "💎 <b>Premium:</b> /premium — xem các gói Pro (99k) và Max (199k)\n\n"
-    "⌨️ <b>Lệnh nhanh:</b>\n"
-    "/menu — mở menu chính\n"
-    "/edit — sửa thông tin tin đã đăng\n"
-    "/clients — danh sách khách hàng\n"
-    "/premium — nâng cấp gói\n"
-    "/help — xem hướng dẫn này\n"
-    "/contacts — xem / sửa thông tin liên hệ\n"
-    "/phone — đổi SĐT nhanh"
+    "- kho tin của {pn}\n\n"
+    "Chọn chủ đề bên dưới để xem hướng dẫn chi tiết."
 )
+
+HELP_TOPICS = {
+    "listings": "🏠 <b>Căn</b>\n\n/menu → Quản lý căn\n/edit → sửa tin đã đăng\nGửi chữ + ảnh để thêm căn mới.\nTrong chi tiết căn có thể đổi trạng thái, ảnh và ngày trống.",
+    "clients": "👥 <b>Khách</b>\n\n/clients → danh sách khách\nLưu nhu cầu, trạng thái và lịch sử liên hệ.\nEm sẽ nhắc khi khách cần follow-up.",
+    "send": "✍️ <b>Gửi khách</b>\n\nChọn căn → Viết bài để tạo bài đăng.\nChọn khách → Gửi tin để gửi căn phù hợp.\nPro hỗ trợ thêm ngôn ngữ và gợi ý tự động.",
+    "premium": "💎 <b>Gói</b>\n\n/premium → xem Pro và Max\nPro mở match, tìm kiếm tự nhiên, lịch xem và mẫu tin.\nMax mở thêm match liên môi giới và thống kê.",
+}
+
+
+def _help_keyboard():
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("🏠 Căn", callback_data="help:topic:listings"),
+         InlineKeyboardButton("👥 Khách", callback_data="help:topic:clients")],
+        [InlineKeyboardButton("✍️ Gửi khách", callback_data="help:topic:send"),
+         InlineKeyboardButton("💎 Gói", callback_data="help:topic:premium")],
+        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+    ])
 
 
 async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -330,8 +310,7 @@ async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         HELP_TEXT.format(pn=get_pronoun(update.effective_user.id)),
         parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]]),
+        reply_markup=_help_keyboard(),
     )
 
 
@@ -354,8 +333,30 @@ async def show_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text(
         HELP_TEXT.format(pn=get_pronoun(q.from_user.id)),
         parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]]),
+        reply_markup=_help_keyboard(),
+    )
+
+
+async def show_help_topic(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    topic = (q.data or "").rsplit(":", 1)[-1]
+    await q.edit_message_text(
+        HELP_TOPICS.get(topic, HELP_TEXT), parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("⬅️ Quay lại hướng dẫn", callback_data="menu:help")],
+            [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+        ] if topic in HELP_TOPICS else _help_keyboard().inline_keyboard))
+
+
+async def on_unsupported_message(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Acknowledge media the intake flow cannot parse; never answer groups."""
+    chat = getattr(update, "effective_chat", None)
+    if not chat or getattr(chat, "type", None) != "private":
+        return
+    await update.effective_message.reply_text(
+        "Em hiểu chữ và ảnh ạ. Gửi chữ hoặc ảnh để em xử lý nhé.",
+        reply_markup=menu_button_keyboard(),
     )
 
 
@@ -1063,6 +1064,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_write.on_write_language_page(update, ctx)
     elif data == "menu:help":
         await show_help(update, ctx)
+    elif data.startswith("help:topic:"):
+        await show_help_topic(update, ctx)
     elif data == "menu:profile":
         await _maybe_show_hint(
             update, ctx, data,
@@ -1604,6 +1607,11 @@ def main():
     # Registered before on_text so group replies are caught first.
     app.add_handler(MessageHandler(
         filters.ChatType.GROUPS & filters.REPLY, feat_match.on_group_reply))
+    app.add_handler(MessageHandler(
+        filters.ChatType.PRIVATE & (
+            filters.Sticker.ALL | filters.VOICE | filters.Document.ALL |
+            filters.LOCATION | filters.VIDEO_NOTE | filters.VIDEO |
+            filters.ANIMATION), on_unsupported_message))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     app.add_handler(MessageHandler(filters.PHOTO, feat_intake.on_photo))
     app.add_error_handler(on_error)

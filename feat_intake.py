@@ -810,6 +810,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                 and "photos" in result.get("missing_fields", [])):
             await _say(listing_rules.WAITING_FOR_PHOTOS_TEXT.format(pn=pn), menu_button_keyboard())
         return False
+    fast_single_required = ctx.user_data.pop("single_required_fastpath", False)
     # Vietnamese post generation/storage is now part of write_core.
     # Upload photos to R2 in the background so the web app can display
     # them. Non-blocking — the bot responds immediately; failures are
@@ -833,6 +834,12 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                     listing_id, exc_info=True)
     from feat_write import _maybe_write_post_finish  # lazy: avoid cycle
     if await _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
+        await _promote_next_confirming(ctx, chat_id, uid)
+        return True
+    if fast_single_required:
+        # L2: one missing required answer ends intake immediately.  Do not
+        # open the optional-cost follow-up or the batch-import prompt.
+        await _say("Đã lưu ✅")
         await _promote_next_confirming(ctx, chat_id, uid)
         return True
     optional = db.get_listing(listing_id).get("parsed") or {}
@@ -919,6 +926,8 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
     if result.get("kind") == "pending_info":
         missing = result["missing_fields"]
         await _say(f"Ok {pn}, em lưu nháp rồi nhé. Còn thiếu chút thông tin:")
+        if listing_rules.has_exactly_one_required_missing(missing):
+            ctx.user_data["single_required_fastpath"] = True
         await _ask_missing(chat_id, uid, listing_id, missing[0], ctx,
                            remaining=missing[1:])
     else:
@@ -1649,9 +1658,9 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
         parsed = listing.get("parsed") or {}
         building = parsed.get("building_name") or parsed.get("district")
         price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else None
-        context = " · ".join(str(x) for x in (building, price) if x)
+        context = " ".join(str(x) for x in (building, price) if x)
         if context:
-            text = f"🏠 {context} — {text}"
+            text = f"Căn {context}: {text}"
     markup = _missing_keyboard_for_fields(listing_id, fields)
     old_prompt = set(previous.get("prompt_fields") or [])
     active_group = set((previous.get("plan_groups") or [[]])[0])

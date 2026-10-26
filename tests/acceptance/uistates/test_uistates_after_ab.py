@@ -67,7 +67,6 @@ def test_no_match_count_line_does_not_call_unmatched_listings_suitable(empty_mat
     assert not re.search(r"\d+ căn phù hợp", s.alltext), s.alltext[:600]
 
 
-@pytest.mark.xfail(strict=True, reason=AFTER_AB + ": no-criteria client gets the loosen-budget advice")
 def test_no_criteria_client_is_not_told_to_loosen_the_budget(no_criteria_replies, tmp_path):
     replies, _lid, cid = no_criteria_replies
     s = _page(replies, tmp_path, "/clients/" + cid + "/matches", "ab4")

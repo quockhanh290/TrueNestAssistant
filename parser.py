@@ -73,6 +73,11 @@ def _parse_number(num):
 def parse_price(text):
     """12tr, 12 triệu, 12,000,000, 12.000.000, $500 -> VND float."""
     t = _norm(text)
+    # A nightly/weekly quote is not a monthly rent.  Keep it unread so the
+    # intake asks again instead of silently storing the wrong unit.
+    if re.search(r"(?:/|per\s+)(?:night|day|week)|\b(?:nightly|daily|weekly)\b",
+                 t):
+        return None, None
     # "12tr" / "12 tr" / "12triệu" / "12 triệu"
     m = re.search(
         r"(\d+(?:[.,]\d+)?)\s*(?:triệu\b|trieu\b|trieuj\b|mil\b|củ\b|tr(?![^\W\d_]))"
@@ -89,7 +94,7 @@ def parse_price(text):
     m = re.search(r"\$\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:usd|\$)", t)
     if m:
         val = _parse_number(m.group(1) or m.group(2))
-        return val * 25_000, "medium"  # rough USD->VND
+        return val * 26_000, "medium"
     # "Rent: 18,500,000" / "rent 18500000" (English prefix)
     m = re.search(r"(?:rent|price)\s*[:\-]?\s*(\d[\d.,]{5,})", t)
     if m:
@@ -283,6 +288,11 @@ def parse_street(text):
 
 
 def parse_building(text):
+    # Preserve explicit all-caps project tokens before catalog fuzzy matching
+    # can shorten them to a generic catalog hit such as "Tower".
+    m = re.search(r"\b(?:căn|can|toà|toa)\s+([A-Z][A-Z0-9-]{2,})\b", str(text or ""))
+    if m:
+        return m.group(1), "high"
     # catalog first: names + aliases, accent-insensitive (Khanh's curated list)
     try:
         import buildings as _bld
@@ -299,6 +309,12 @@ def parse_building(text):
             if b.lower() in ("muong thanh",):
                 return "Mường Thanh", "high"
             return b, "high"
+    # Imported posts often use an all-caps project name not present in the
+    # catalog (for example ``căn SIM-TOWER-E2E``).  Keep this narrow so
+    # ordinary "căn hộ" does not become a building.
+    m = re.search(r"\b(?:căn|can|toà|toa)\s+([A-Z][A-Z0-9-]{2,})\b", str(text or ""))
+    if m:
+        return m.group(1), "medium"
     return None, None
 
 
@@ -342,7 +358,7 @@ def parse_property_type(text, skip_negated_studio=False):
 
 def parse_furnishing(text):
     t = _norm(text)
-    if re.search(r"full\s*(?:nội thất|noi that|nt|furnish)", t):
+    if re.search(r"fully?\s+furnished|full\s*(?:nội thất|noi that|nt|furnish)", t):
         return "full", "high"
     if re.search(r"nội thất cơ bản|noi that co ban|basic furnish", t):
         return "basic", "medium"
@@ -514,6 +530,9 @@ def parse_availability(text):
         return None, None
     if "con trong" in t or "san sang" in t:
         return "available", "high"
+    m = re.search(r"available\s+from\s+(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)", t)
+    if m:
+        return f"from {m.group(1)}", "high"
     m = re.search(r"available\s+from\s+([a-z0-9\s,/\-]{3,20})", t)
     if m:
         return f"from {m.group(1).strip()}", "medium"
@@ -526,10 +545,14 @@ def parse_deposit_lease(text):
     m = re.search(r"cọc\s*(\d+)\s*(?:tháng|thang|th)\b", t)
     if m:
         out["deposit_months"] = (int(m.group(1)), "high")
+    m = re.search(r"(?:deposit|security\s+deposit)\s*(?:is|:)?\s*(\d+(?:\.\d+)?)\s*months?\b", t)
+    if m:
+        value = float(m.group(1))
+        out["deposit_months"] = (int(value) if value.is_integer() else value, "high")
     m = re.search(r"(?:hđ|hợp đồng|hop dong)\s*(\d+)\s*(?:-\s*(\d+))?\s*tháng", t)
     if m:
         out["min_lease_months"] = (int(m.group(1)), "medium")
-    m = re.search(r"(?:thuê tối thiểu|thue toi thieu|min(?:imum)?\s+lease)\s*(\d+(?:[.,]\d+)?)\s*(?:tháng|thang|months?|mo)\b", t)
+    m = re.search(r"(?:thuê tối thiểu|thue toi thieu|min(?:imum)?\s+(?:lease\s*)?)\s*(\d+(?:[.,]\d+)?)\s*(?:tháng|thang|months?|mo)\b", t)
     if m:
         value = float(m.group(1).replace(",", "."))
         if 1 <= value <= 60:

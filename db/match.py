@@ -1031,6 +1031,13 @@ def slot_expires_at(row):
     return (row.get("created_at") or 0) + SLOT_HOLD_SECONDS
 
 
+def _has_slot_history(request_id, broker_id, path=None):
+    with closing(connect(path)) as conn:
+        return bool(conn.execute(
+            "SELECT 1 FROM match_slot_history WHERE request_id = ? AND broker_id = ?",
+            (request_id, broker_id)).fetchone())
+
+
 def _broker_refusal(broker_id, path=None):
     """Fee debt, then the 7-day propose ban (X11): same order both sides."""
     from .deals import has_unpaid_debt
@@ -1143,6 +1150,9 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
             " VALUES (?, ?, ?, ?, '[]', '{}', '[]', ?, ?)",
             ("mresp:" + uuid.uuid4().hex[:12], request_id, broker_id,
              username, now, now))
+        conn.execute(
+            "INSERT OR IGNORE INTO match_slot_history (request_id, broker_id, held_at)"
+            " VALUES (?, ?, ?)", (request_id, broker_id, now))
         conn.execute("DELETE FROM match_waitlist WHERE request_id = ?"
                      " AND broker_id = ?", (request_id, broker_id))
     bump_match_stats(broker_id, path=path)
@@ -1164,6 +1174,8 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
         return refusal
     row = get_match_response(request["id"], broker_id, path=path)
     if not row:
+        if _has_slot_history(request["id"], broker_id, path=path):
+            return _refusal("slot_expired", broker_id=broker_id)
         return _refusal("no_slot", broker_id=broker_id)
     expires = slot_expires_at(row)
     if expires is not None and now >= expires:

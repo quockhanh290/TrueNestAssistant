@@ -74,6 +74,11 @@ REQUIRED_LISTING_FIELDS = (
 )
 
 
+def has_exactly_one_required_missing(fields):
+    """Whether the L2 single-question intake rule applies."""
+    return len(list(fields or [])) == 1
+
+
 def missing_required_fields(listing, *, allow_legacy_pet_friendly=False):
     """Return required listing fields missing from a legacy row, in order."""
     return [{"field": field,
@@ -177,6 +182,7 @@ EDITABLE_LISTING_FIELDS = (
 LIST_TEXT_FIELDS = frozenset({"amenities", "highlights"})
 LIST_TEXT_MAX_ITEMS = 20
 LIST_TEXT_MAX_LENGTH = 40
+
 
 # A listing offered to renters.  Draft/pending rows belong in the separate
 # waiting-for-information filter, not under “Còn trống”.

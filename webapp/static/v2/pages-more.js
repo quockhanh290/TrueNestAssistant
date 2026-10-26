@@ -190,8 +190,8 @@
         '<div class="tn-id__stats"><div><b class="tn-num">' + (total !== null ? total : matchedItems.length) + '</b><span>căn khớp</span></div>' +
         '<div><b class="tn-num" data-selcount>0</b><span>đã chọn</span></div><div><b class="tn-num">' + (top ? Math.round(top) : '—') + '</b><span>khớp cao nhất</span></div></div></div>';
       if (!items.length || (sendInventory && !hasMatch)) {
-        h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới ngân sách hoặc khu vực của khách.' : '',
-          d.empty_state === 'no_match' ? '<a class="tn-btn tn-btn--soft" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Sửa nhu cầu</a>' : '');
+        h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
+          d.empty_state === 'no_match' ? '<div class="tn-list"><a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' : '');
       }
       if (items.length) {
         var count = total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' :

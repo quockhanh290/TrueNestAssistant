@@ -442,3 +442,7 @@ Cổng kiểm khi sửa: đếm lại bảng này, rồi cập nhật mục 3.3 
 Đã quyết (chủ dự án, 18/10/2026; làm ở U1c): hai hành động của màn Bài đăng sẵn (hàng 38 sao chép bài, hàng 39 mở bài đăng của căn) về 2 chạm nhờ dòng "Bài đăng sẵn" đặt trên trang chính, cụm 2, ngay trên dòng Công cụ. Dòng Công cụ vẫn dẫn tới Mẫu tin nhắn và Bài đăng sẵn.
 
 Ngoại lệ thêm 18/10/2026 (Mẫu tin nhắn, `templates-marketing-2026-10-18.md` mục 9): mẫu đã điền cho một khách (3 chạm, chủ dự án chấp nhận ở Q7), mở chi tiết mẫu (3), thêm mẫu riêng (3), xoá mẫu riêng (4, kèm hộp xác nhận). Hai việc đầu tiên dùng thường xuyên nhất, sao chép mẫu (2 chạm) và xem các mẫu (2 chạm), vẫn trong luật.
+
+### Cập nhật lượt `miniapp` — S11 (26/10/2026)
+
+Hàng **Bài đăng sẵn** trên trang Quản lý căn dẫn thẳng tới `/v2/tools/marketing`; thẻ bài đăng mở `/v2/listings/<id>/post`. Từ chi tiết căn, hành động **Bài đăng** vẫn là một chạm vào màn bài đăng. Không còn đường vòng `/v2/tools/templates` cho hàng này.

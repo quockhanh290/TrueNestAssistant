@@ -14,6 +14,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, I = UI.ICON, esc = UI.esc;
+  var titleOf = UI.listingTitle;
 
   function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
   function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -123,7 +124,7 @@
       h += UI.sec('Lịch xem', '<span class="tn-sec__n">' + vs.length + '</span>');
       if (!vs.length) h += '<div class="tn-card">' + UI.note('calendar', 'Chưa có lịch xem nào với khách này.') + '</div>';
       else h += UI.rows(vs.map(function (v) {
-        var titles = v.listing_titles || [], nl = (v.listing_ids || []).length;
+        var titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), nl = (v.listing_ids || []).length;
         var label = titles[0] || (nl ? nl + ' căn' : 'Buổi xem');
         var sub = [titles.length > 1 ? '+' + (titles.length - 1) + ' căn khác' : '', clean(v.notes), feedbackLines(v)].filter(Boolean).join(' · ');
         return UI.row({ time: UI.splitDT(v.scheduled_at), label: label, sub: sub, pill: vwStatusPill(v) });   // nhãn là status_label của máy chủ (có Chờ xác nhận)
@@ -142,7 +143,7 @@
     function unusedClientFeedbackSheet(v) {
       return;
       UI.sheet(v.client_name || 'Khách', function (body, sh) {
-        var ids = v.listing_ids || [], titles = v.listing_titles || [], key = API.newKey(), saving = false;
+        var ids = v.listing_ids || [], titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), key = API.newKey(), saving = false;
         var fields = ids.length ? ids.map(function (id, i) {
           return '<div class="field"><label for="fb-' + esc(id) + '">' + esc(titles[i] || 'Căn đã xem') + '</label><textarea id="fb-' + esc(id) + '" data-feedback="' + esc(id) + '" maxlength="1000" placeholder="Khách nói gì về căn này?"></textarea></div>';
         }).join('') : '<div class="field"><label for="fb-all">Nhận xét chung</label><textarea id="fb-all" data-feedback="_all" maxlength="1000" placeholder="Khách nói gì về căn này?"></textarea></div>';
@@ -236,11 +237,11 @@
     return UI.errorText(e);
   }
   function vwTitleLine(v) {
-    var titles = v.listing_titles || [], nl = (v.listing_ids || []).length;
+    var titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), nl = (v.listing_ids || []).length;
     return [titles[0] ? titles[0] + (titles.length > 1 ? ' +' + (titles.length - 1) : '') : (nl ? nl + ' căn' : ''), clean(v.notes)].filter(Boolean).join(' · ');
   }
   function feedbackLines(v) {
-    var map = v.feedback || {}, ids = v.listing_ids || [], titles = v.listing_titles || [], out = [];
+    var map = v.feedback || {}, ids = v.listing_ids || [], titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), out = [];
     if (!ids.length && map._all) out.push('Nhận xét chung: ' + map._all);
     ids.forEach(function (id, i) {
       if (map[id]) out.push((titles[i] || 'Căn đã xem') + ': ' + map[id]);
@@ -285,7 +286,7 @@
     }
     function feedbackSheet(v) {
       UI.sheet(v.client_name || 'Khách', function (body, sh) {
-        var ids = v.listing_ids || [], titles = v.listing_titles || [], key = API.newKey(), saving = false;
+        var ids = v.listing_ids || [], titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), key = API.newKey(), saving = false;
         var fields = ids.length ? ids.map(function (id, i) {
           return '<div class="field"><label for="fb-' + esc(id) + '">' + esc(titles[i] || 'Căn đã xem') + '</label><textarea id="fb-' + esc(id) + '" data-feedback="' + esc(id) + '" maxlength="1000" placeholder="Khách nói gì về căn này?"></textarea></div>';
         }).join('') : '<div class="field"><label for="fb-all">Nhận xét chung</label><textarea id="fb-all" data-feedback="_all" maxlength="1000" placeholder="Khách nói gì về căn này?"></textarea></div>';
@@ -413,7 +414,7 @@
 
   /* ---------- Hoa hồng ---------- */
   function dealRow(d) {
-    var sub = [clean(d.listing_title), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
+    var sub = [titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
     return UI.row({ to: '/deals/' + encodeURIComponent(d.id), avatar: d.client_name || 'Giao dịch', label: d.client_name || 'Giao dịch', sub: sub, pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') });
   }
   function sumMoney(list) { return list.reduce(function (a, d) { return a + n0(d.commission_vnd); }, 0); }
@@ -491,12 +492,12 @@
       var locked = !d.can_edit;
       if (locked) {
         box.innerHTML = '<div class="tn-card" role="status">' + UI.note('lock', lockedText(d)) + '</div>' + UI.rows([
-          UI.row({ avatar: d.client_name || 'Khách', label: d.client_name || 'Khách', sub: [clean(d.listing_title), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · '), pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') })
+          UI.row({ avatar: d.client_name || 'Khách', label: d.client_name || 'Khách', sub: [titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · '), pill: UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') })
         ]);
         App.refreshChrome(); return;
       }
       var day = dealDay(d.closed_at);
-      box.innerHTML = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(d.client_name || 'Khách', 48) + '<div class="tn-id__t"><h1>' + esc(d.client_name || 'Giao dịch') + '</h1><div class="tn-hint">' + esc([clean(d.listing_title), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · ')) + '</div></div></div></div>' +
+      box.innerHTML = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(d.client_name || 'Khách', 48) + '<div class="tn-id__t"><h1>' + esc(d.client_name || 'Giao dịch') + '</h1><div class="tn-hint">' + esc([titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · ')) + '</div></div></div></div>' +
         '<div class="tn-sec"><span>Thông tin deal</span></div><div class="tn-card"><div class="field"><label>Hoa hồng nhận được (đồng)</label><input name="commission_amount" inputmode="numeric" value="' + esc(String(d.commission_vnd)) + '"></div><div class="field"><label>Ngày chốt</label><input name="closed_date" type="date" value="' + esc(day) + '"></div><div class="field"><label>Ghi chú</label><textarea name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
         '<button type="button" class="tn-btn tn-btn--soft" data-delete>Xoá deal</button>';
       box.querySelector('[data-delete]').addEventListener('click', function () {

@@ -612,7 +612,9 @@
   }
   function listingTitle(l) {
     var br = cleanLabel(l.bedroom_label);
-    return cleanLabel(l.title) || [br, l.district].filter(Boolean).join(' ') || 'Chưa có tiêu đề';
+    var area = cleanLabel(l.ward) || cleanLabel(l.district);
+    var price = fmtPrice(l.price_vnd);
+    return cleanLabel(l.title) || [br, area, price].filter(Boolean).join(' · ') || 'Căn chưa có tiêu đề';
   }
   /** Đưa trạng thái máy chủ về bốn nhóm của mẫu 3. Trả { key, label, quiet, days (số ngày chưa xác nhận) }.
    *  "Sắp trống" của mẫu 3 chưa có trạng thái tương ứng trong API (xem báo cáo): chưa dùng. */

@@ -127,12 +127,12 @@ class SharePageLayoutCase(unittest.TestCase):
                                                     status="rented"),
                self.listing("Monarchy", 9_500_000)]
         _, html = self.page(ids)
-        self.assertEqual(html.count('class="mc"'), 2)
-        self.assertNotIn("Rented Tower", html)
-        self.assertIn("So sánh 2 căn", html)
+        self.assertEqual(html.count('class="mc'), 3)
+        self.assertIn("Rented Tower", html)
+        self.assertIn("So sánh 3 căn", html)
         row = re.search(r"<tr><th>Giá thuê</th>(.*?)</tr>", html, re.S).group(1)
-        self.assertEqual(row.count("<td"), 2)
-        self.assertNotIn('id="v-can-3"', html)
+        self.assertEqual(row.count("<td"), 3)
+        self.assertIn('id="v-can-3"', html)
 
     def test_uncertain_listing_keeps_its_availability_warning(self):
         _, html = self.page([self.listing("Azura", status="uncertain")])
@@ -239,8 +239,8 @@ class SharePageLayoutCase(unittest.TestCase):
         gone = self.listing("Azura", status="rented")
         token = db.create_share_page(BROKER, [gone])
         html, status = share.render_share_page(token)
-        self.assertEqual(status, 410)
-        self.assertIn("Các tin trong trang này đã gỡ", html)
+        self.assertEqual(status, 200)
+        self.assertIn("Đã cho thuê", html)
 
 
 if __name__ == "__main__":

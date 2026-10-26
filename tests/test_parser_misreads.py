@@ -27,8 +27,8 @@ def test_phone_requires_an_exact_valid_length():
 
 
 def test_usd_thousands_separators_are_not_decimals():
-    assert parse_listing("$1,200/month")["fields"]["price_vnd"] == 30_000_000
-    assert parse_listing("gi\u00e1 3.000 USD")["fields"]["price_vnd"] == 75_000_000
+    assert parse_listing("$1,200/month")["fields"]["price_vnd"] == 31_200_000
+    assert parse_listing("gi\u00e1 3.000 USD")["fields"]["price_vnd"] == 78_000_000
 
 
 def test_area_thousands_separator_is_preserved():

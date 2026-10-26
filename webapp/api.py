@@ -7,6 +7,7 @@ SQL or schema knowledge here. Functions take plain arguments and return
 import json
 import os
 import sys
+import threading
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
@@ -29,6 +30,15 @@ from db.brokers import broker_pronoun  # noqa: E402
 from listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
 from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
+
+_listing_update_locks = {}
+_listing_update_locks_guard = threading.Lock()
+
+
+def _listing_update_lock(listing_id):
+    """Return the per-listing lock used by the single-process webapp."""
+    with _listing_update_locks_guard:
+        return _listing_update_locks.setdefault(listing_id, threading.Lock())
 
 
 # ---------------------------------------------------------------- helpers
@@ -483,6 +493,9 @@ def _expected_value_matches(field, expected, current):
             return False
     if isinstance(expected, bool):
         return bool(current) is expected
+    if field == "amenities" and isinstance(expected, (list, tuple)) and isinstance(current, (list, tuple)):
+        # Amenity chips are a set; their display order is not user data.
+        return {str(x).strip() for x in expected} == {str(x).strip() for x in current}
     if current is None:
         return False
     return str(current).strip() == str(expected).strip()
@@ -537,46 +550,49 @@ def update_listing(broker_id, listing_id, fields, expected=None):
     if errors:
         from db.validate import combined_field_error
         raise combined_field_error(errors)
-    row = db.get_listing(listing_id)
     if expected is not None and not isinstance(expected, dict):
         return {"error": "bad_expected",
                 "error_vi": f"Dữ liệu đối chiếu không hợp lệ, {broker_pronoun(broker_id)} thử lại nhé."}, 400
-    expected = expected or {}
-    private_note = (row or {}).get("private_note") or ""
-    was_handoff = "[bot_handoff_pending]" in private_note
-    parsed = row.get("parsed") or {}
-    conflicts = [name for name in normalized_fields
-                 if name in expected and not _expected_value_matches(
-                     name, expected[name], parsed.get(name))]
-    if conflicts:
-        return {"error": "conflict", "fields": conflicts,
-                "current": {name: parsed.get(name) for name in conflicts},
-                "error_vi": f"Căn đã được sửa ở nơi khác, {broker_pronoun(broker_id)} tải lại giúp em nhé."}, 409
     updated = []
-    for name, value in normalized_fields.items():
-        if name not in EDITABLE_FIELDS:
-            continue
-        value = checked.get(name, value)
-        if name == "private_note" and was_handoff:
-            value = (str(value or "").rstrip() + "\n[bot_handoff_pending]").strip()
-        field = "location" if name in ("district", "street", "building_name") else name
-        edit_value = {name: value} if field == "location" else value
-        if name in listing_rules.REQUIRED_LISTING_FIELDS and name != "photos" and value in (None, "", []):
-            return {"error": "missing_info", "field": name, "reason": "required",
-                    "error_vi": listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
-        old = parsed.get(name)
-        if old == value:
-            continue
-        result = listing_rules.edit_listing_field(broker_id, listing_id, field,
-                                                  edit_value, source="webapp")
-        if not result["ok"]:
-            if result["kind"] == "not_found":
-                return {"error": "not_found"}, 404
-            return {"error": result["kind"], "field": name,
-                    "reason": result.get("reason"),
-                    "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
-        if result["kind"] != "unchanged":
-            updated.append(name)
+    expected = expected or {}
+    # The webapp is one process (start-all.ps1); this lock covers the snapshot
+    # read, expected comparison and the sole edit_listing_field write loop.
+    with _listing_update_lock(listing_id):
+        row = db.get_listing(listing_id)
+        private_note = (row or {}).get("private_note") or ""
+        was_handoff = "[bot_handoff_pending]" in private_note
+        parsed = row.get("parsed") or {}
+        conflicts = [name for name in normalized_fields
+                     if name in expected and not _expected_value_matches(
+                         name, expected[name], parsed.get(name))]
+        if conflicts:
+            return {"error": "conflict", "fields": conflicts,
+                    "current": {name: parsed.get(name) for name in conflicts},
+                    "error_vi": f"Căn đã được sửa ở nơi khác, {broker_pronoun(broker_id)} tải lại giúp em nhé."}, 409
+        for name, value in normalized_fields.items():
+            if name not in EDITABLE_FIELDS:
+                continue
+            value = checked.get(name, value)
+            if name == "private_note" and was_handoff:
+                value = (str(value or "").rstrip() + "\n[bot_handoff_pending]").strip()
+            field = "location" if name in ("district", "street", "building_name") else name
+            edit_value = {name: value} if field == "location" else value
+            if name in listing_rules.REQUIRED_LISTING_FIELDS and name != "photos" and value in (None, "", []):
+                return {"error": "missing_info", "field": name, "reason": "required",
+                        "error_vi": listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
+            old = parsed.get(name)
+            if old == value:
+                continue
+            result = listing_rules.edit_listing_field(broker_id, listing_id, field,
+                                                      edit_value, source="webapp")
+            if not result["ok"]:
+                if result["kind"] == "not_found":
+                    return {"error": "not_found"}, 404
+                return {"error": result["kind"], "field": name,
+                        "reason": result.get("reason"),
+                        "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
+            if result["kind"] != "unchanged":
+                updated.append(name)
     if photo_add_urls:
         entries = list_entries(row)
         for url in photo_add_urls:
@@ -882,6 +898,10 @@ def send_listings(broker_id, client_id=None):
         if refusal.get("kind") == "tier_required":
             out.update(feature=refusal.get("feature"), required_tier=refusal.get("required_tier"))
         return out, code
+    for item in result.get("items", []):
+        if not item.get("title"):
+            parts = [item.get("bedrooms"), item.get("district"), _fmt_price(item.get("price_vnd"))]
+            item["title"] = " · ".join(str(part) for part in parts if part not in (None, "", "—")) or "Căn chưa có tiêu đề"
     if result.get("client") and client_id:
         client = db.get_client(client_id, broker_id=broker_id)
         choices = client_rules.client_bedroom_choices(client or {})
@@ -1304,6 +1324,12 @@ def get_today(broker_id):
     with what those screens show.
     """
     import datetime as _dt
+    # Valid Telegram users may open the mini app before sending /start.
+    # Return only the onboarding envelope; do not expose dashboard data.
+    if not db.get_broker(broker_id):
+        username = (getattr(config, "BOT_USERNAME", "") or "").strip().lstrip("@")
+        return {"registered": False,
+                "bot_link": f"https://t.me/{username}" if username else ""}, 200
     if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import api_clients_deals as api2
@@ -1370,7 +1396,8 @@ def get_today(broker_id):
     status_counts = db.listing_status_counts(broker_id)
     summary = db.deals.month_summary(broker_id)
     counts = {
-        "listings": sum(status_counts.values()),
+        "listings": sum(value for status, value in status_counts.items()
+                         if status != "deleted"),
         "clients": sum(db.client_status_counts(broker_id).values()),
         "viewings_upcoming": len(db.list_viewings(
             broker_id, upcoming_only=True, limit=10000)),
@@ -1382,6 +1409,7 @@ def get_today(broker_id):
         month_summary["fee_paid_vnd"] = None
         month_summary["fee_owed_vnd"] = None
     return {
+        "registered": True,
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,
         "followups": followups,

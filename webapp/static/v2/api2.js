@@ -134,7 +134,7 @@
       return areaOptionsRequest;
     },
 
-    /** GET /api/today -> { date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
+    /** GET /api/today -> { registered, bot_link?, date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function () { return request('GET', '/api/today'); },
     /** GET /api/post/<id>?lang=vi -> { lang, text, ... } */

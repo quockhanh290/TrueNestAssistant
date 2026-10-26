@@ -363,6 +363,7 @@ def init_db(path=None):
         _ensure_pilot_read_schema(conn)
         _migrate_match_notifications(conn)
         _migrate_match_waitlist(conn)
+        _migrate_match_slot_history(conn)
         _migrate_broker_notify_prefs(conn)
         _migrate_broker_post_settings(conn)
         _migrate_refresh_reputation(conn)
@@ -871,6 +872,18 @@ def _migrate_match_waitlist(conn):
             broker_id   INTEGER NOT NULL,
             asked_at    REAL NOT NULL,
             notified_at REAL,
+            PRIMARY KEY (request_id, broker_id)
+        )"""
+    )
+
+
+def _migrate_match_slot_history(conn):
+    """Remember a broker's hold after the expiring response row is deleted."""
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS match_slot_history (
+            request_id TEXT NOT NULL,
+            broker_id INTEGER NOT NULL,
+            held_at REAL NOT NULL,
             PRIMARY KEY (request_id, broker_id)
         )"""
     )

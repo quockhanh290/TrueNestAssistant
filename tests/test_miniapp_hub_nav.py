@@ -38,7 +38,7 @@ def test_home_has_exact_five_navigation_rows_in_order_and_three_row_cap():
 
 def test_management_groups_and_settings_ownership():
     listings, lists, more, router = map(source, ["pages-listings.js", "pages-lists.js", "pages-more.js", "router.js"])
-    assert "/shares" in listings and "/tools/templates" in listings
+    assert "/shares" in listings and "/tools/marketing" in listings  # S11: marketing is the intentional destination.
     clients = lists[lists.index("App.route('/clients'"):lists.index("App.route('/clients/:id'")]
     assert "/viewings" in clients and "/deals" in clients
     profile = lists[lists.index("App.route('/profile'"):]

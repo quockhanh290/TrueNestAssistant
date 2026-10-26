@@ -14,7 +14,7 @@ import pytest
 import db
 from sf_harness import OWNER, Harness
 
-pytestmark = pytest.mark.xfail(strict=True, reason="after A+B: known gap kept by the coordinator 24/10")
+# The 26.000 USD rate gap was closed by SMALL-INTAKE (L9, 26/10); the strict xfail is lifted (G2).
 
 
 @pytest.fixture

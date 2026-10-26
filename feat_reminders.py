@@ -5,21 +5,41 @@ import datetime as dt
 import inspect
 import logging
 
-from telegram import InlineKeyboardButton
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.error import Forbidden
 
 import db
 from db import remindlog, vntime
 from db import remind_budget
 from db import viewings
+from db import premium
 
 import feat_remind_viewings
 import feat_remind_digests
 import feat_remind_backlog
+from utils import get_pronoun
 
 log = logging.getLogger("linh")
 
+
+async def premium_expiry(rs, now):
+    """Tell each expired paid-Pro broker exactly once via remindlog."""
+    if premium.premium_expiry_suppressed():
+        return
+    for row in premium.expired_pro_brokers(now=now):
+        broker_id = row["user_id"]
+        markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+            "💎 Xem gói", callback_data="premium:plans")]])
+        await rs.send(
+            "premium_expiry", broker_id,
+            [(str(broker_id), str(row["tier_expires_at"]))],
+            f"Gói Pro của {get_pronoun(broker_id)} đã hết hạn ạ. "
+            "Từ nay tài khoản dùng gói Free; xem lại các gói bên dưới nhé.",
+            markup=markup, pref="notify_trial", now=now)
+
+
 HANDLERS = [
+    ("premium_expiry", premium_expiry),
     ("viewings", feat_remind_viewings.run),
     ("digests", feat_remind_digests.run),
     ("backlog", feat_remind_backlog.run),

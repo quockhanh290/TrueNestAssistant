@@ -123,6 +123,31 @@ for _key, (_vi, _en) in _EXTRA.items():
     for _lang in ("ko", "zh", "ru"):
         TEXT[_lang].setdefault(_key, _en)
 
+# Public-share decisions use the same language table as the existing page.
+_SHARE_STATUS = {
+    "vi": ("Đã cho thuê", "Môi giới có thể giới thiệu căn khác phù hợp cho " + _CLIENT_WORD + "."),
+    "en": ("Already rented", "Contact the agent for another suitable home."),
+    "ko": ("이미 임대됨", "다른 알맞은 집을 에이전트에게 문의해 주세요."),
+    "zh": ("已出租", "请联系经纪人了解其他合适的房源。"),
+    "ru": ("Уже сдано", "Свяжитесь с агентом, чтобы узнать о других вариантах."),
+}
+for _lang, (_status, _contact) in _SHARE_STATUS.items():
+    TEXT[_lang]["rented_status"] = _status
+    TEXT[_lang]["rented_contact"] = _contact
+    TEXT[_lang]["rented_note"] = _status + " — " + _contact
+
+_VALIDATION_TEXT = {
+    "vi": ("Vui lòng nhập họ tên.", "Vui lòng nhập số điện thoại đúng.", "Ngày hẹn không hợp lệ. Chọn ngày khác giúp em nhé."),
+    "en": ("Please enter your name.", "Please enter a valid phone number.", "Please choose a valid viewing date."),
+    "ko": ("이름을 입력해 주세요.", "올바른 전화번호를 입력해 주세요.", "올바른 방문 날짜를 선택해 주세요."),
+    "zh": ("请输入姓名。", "请输入正确的电话号码。", "请选择有效的看房日期。"),
+    "ru": ("Введите имя.", "Введите правильный номер телефона.", "Выберите правильную дату просмотра."),
+}
+for _lang, (_name, _phone, _date) in _VALIDATION_TEXT.items():
+    TEXT[_lang]["err_name"] = _name
+    TEXT[_lang]["err_phone"] = _phone
+    TEXT[_lang]["err_date"] = _date
+
 def text(lang, key, **values):
     value = TEXT.get(lang, TEXT["vi"]).get(key, TEXT["vi"].get(key, key))
     return value.format(**values)

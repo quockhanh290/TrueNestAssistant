@@ -30,6 +30,7 @@ from db import listing_rules  # noqa: E402
 from db import deals as deals_db  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
 from listing_photos import list_entries, web_url  # noqa: E402
+import photos  # noqa: E402
 from webapp import share_text
 NATIVE = share_text.NATIVE
 
@@ -41,7 +42,9 @@ def _localized_reply(payload, lang):
     if payload.get("ok"):
         key = "report_thanks" if payload.get("report_id") else "booking_ok"
         return dict(payload, message=share_text.text(lang, key))
-    messages = {"invalid_input": "err_input", "booking_failed": "err_booking",
+    messages = {"invalid_input": "err_input", "invalid_name": "err_name",
+                "invalid_phone": "err_phone", "invalid_date": "err_date",
+                "booking_failed": "err_booking",
                 "invalid_token": "err_token", "rate_limited": "err_rate",
                 "invalid_listing": "err_listing", "invalid_reason": "err_report"}
     key = messages.get(payload.get("error"), "booking_bad")
@@ -71,7 +74,9 @@ def _translate_fixed(value, lang, protected=()):
 
 _RATE_WINDOW = 10 * 60
 _RATE_MAX = 3
+_INVALID_RATE_MAX = 20
 _rate_hits = defaultdict(deque)
+_invalid_rate_hits = defaultdict(deque)
 _rate_lock = threading.Lock()
 
 
@@ -85,6 +90,22 @@ def _rate_limited(kind, token, client_ip):
             while queue and queue[0] <= now - _RATE_WINDOW:
                 queue.popleft()
         if any(len(queue) >= _RATE_MAX for queue in queues):
+            return True
+        for queue in queues:
+            queue.append(now)
+    return False
+
+
+def _invalid_rate_limited(kind, token, client_ip):
+    """Wider abuse guard for rejected submissions; valid-rate is separate."""
+    now = time.monotonic()
+    keys = ((kind, "link", token), (kind, "ip", client_ip or "unknown"))
+    with _rate_lock:
+        queues = [_invalid_rate_hits[key] for key in keys]
+        for queue in queues:
+            while queue and queue[0] <= now - _RATE_WINDOW:
+                queue.popleft()
+        if any(len(queue) >= _INVALID_RATE_MAX for queue in queues):
             return True
         for queue in queues:
             queue.append(now)
@@ -253,9 +274,16 @@ def _facts(lst, number):
         "highlights": _clean_list(p.get("highlights")),
         "description": desc.strip(),
         "photos": photos,
+        "photo_thumbs": [photos_module_thumb_url(url) for url in photos],
+        "rented": lst.get("status") == "rented",
         "uncertain": lst.get("status") == "uncertain",
         "insight": market.get_market_insight(p, exclude_id=lst.get("id")),
     }
+
+
+def photos_module_thumb_url(url):
+    """Return a deterministic thumb URL, or the original for legacy photos."""
+    return photos.thumb_url(url) or url
 
 
 def _clean_list(v):
@@ -373,17 +401,20 @@ def _insight_badge(insight):
             f'<small>Dựa trên {_esc(count)} tin cùng khu vực · TrueNest phân tích</small></div>')
 
 
-def _status_pill(f):
-    if f["uncertain"]:
+def _status_pill(f, lang="vi"):
+    if f.get("rented"):
+        return (f'<i class="pill pill-rented">'
+                f'{_esc(share_text.text(lang, "rented_status"))}</i>')
+    if f.get("uncertain"):
         return '<i class="pill pill-warn">Chưa xác nhận</i>'
     return '<i class="pill">Còn trống</i>'
 
 
-def _compact_card(f):
+def _compact_card(f, lang="vi"):
     photos = f["photos"]
     if photos:
-        thumb = (f'<img src="{_esc(photos[0])}" alt="" loading="lazy"'
-                 ' onerror="this.remove()">')
+        thumb = (f'<img src="{_esc(f["photo_thumbs"][0])}" data-full="{_esc(photos[0])}" alt="" loading="lazy"'
+                 ' onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >')
     else:
         thumb = _ic("home")
     count = f" · {len(photos)} ảnh" if photos else ""
@@ -402,9 +433,12 @@ def _compact_card(f):
              f'<small>{_esc(f["price_unit"])} / tháng</small></span>'
              if f["price_num"] else
              '<span class="noprice">Liên hệ để biết giá</span>')
-    warn = ' <i class="pill pill-warn">Chưa xác nhận</i>' if f["uncertain"] else ""
+    warn = (f' <i class="pill pill-rented">{_esc(share_text.text(lang, "rented_status"))}</i>'
+            if f["rented"] else
+            (' <i class="pill pill-warn">Chưa xác nhận</i>' if f["uncertain"] else ""))
+    rented_cls = ' rented' if f["rented"] else ''
     return (
-        f'<a class="mc" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+        f'<a class="mc{rented_cls}" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
         f'<span class="th">{thumb}</span>'
         f'<div class="t"><span class="nn">Căn {f["n"]}{count}{warn}</span>'
         f'<h2>{_esc(f["title"])}</h2>{price}'
@@ -478,15 +512,15 @@ def _chips(title, items, icon, per_item=None):
     return f'<h3>{title}</h3><ul class="chips chips-{icon}">{chips}</ul>'
 
 
-def _detail(f, total):
+def _detail(f, total, lang="vi"):
     k = f["n"]
     photos = f["photos"]
     if photos:
         lazy = lambda i: "" if (i == 1 and total == 1) else ' loading="lazy"'
         imgs = "".join(
-            f'<img src="{_esc(u)}" alt="Ảnh {i} của {_esc(f["title"])}"'
-            f'{lazy(i)}'
-            ' onerror="this.remove()">'
+            f'<img src="{_esc(f["photo_thumbs"][i-1])}" data-full="{_esc(u)}" alt="Ảnh {i} của {_esc(f["title"])}"'
+            f'{lazy(i)} onclick="this.src=this.dataset.full;this.removeAttribute(\'data-full\')"'
+            ' onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >'
             for i, u in enumerate(photos, 1))
         gallery = (f'<div class="galwrap"><div class="gal">{imgs}</div>'
                    f'<span class="cnt">1/{len(photos)}</span></div>')
@@ -515,11 +549,30 @@ def _detail(f, total):
                 '<button class="more" type="button">Xem thêm</button>')
 
     lid = _esc(f["id"])
+    booking_section = f'''<section class="book">
+      <div class="brow">
+        <div class="t"><b>{_esc(f["title"])}</b><small>{_esc(f["price_text"])}</small></div>
+        <button class="btn2" type="button" onclick="toggleForm({k})">{_ic("cal")} Đặt lịch xem</button>
+        <button class="rep" type="button" onclick="openReport({k}, '{lid}')">Báo tin sai</button>
+      </div>
+      <form class="book-form" id="form-{k}" onsubmit="return submitBooking(event, {k}, '{lid}')">
+        <input name="name" placeholder="Họ tên của bạn *" required maxlength="80"><small class="field-error" data-error="name"></small>
+        <input name="phone" placeholder="Số điện thoại *" required maxlength="20" inputmode="tel"><small class="field-error" data-error="phone"></small>
+        <input name="date" type="date" placeholder="Ngày muốn xem"><small class="field-error" data-error="date"></small>
+        <textarea name="note" placeholder="Ghi chú thêm (khung giờ, yêu cầu...)" rows="2" maxlength="300"></textarea>
+        <button type="submit">Gửi yêu cầu →</button>
+        <div class="form-msg" id="msg-{k}"></div>
+      </form>'''
+    if f["rented"]:
+        booking_section = f'''<section class="book rented-book"><div class="brow">
+          <div class="t"><b>{_esc(f["title"])}</b><small>{_esc(share_text.text(lang, "rented_note"))}</small></div>
+          <button class="rep" type="button" onclick="openReport({k}, '{lid}')">Báo tin sai</button>
+        </div>'''
     return f"""
     <section class="detail" id="detail-{k}">
       {gallery}
       <div class="pad">
-        <p class="kick">{kick_no} · {_esc(f["kicker_type"])} {_status_pill(f)}</p>
+        <p class="kick">{kick_no} · {_esc(f["kicker_type"])} {_status_pill(f, lang)}</p>
         <h1>{_esc(f["title"])}</h1>
         {price}
         {loc}
@@ -532,20 +585,7 @@ def _detail(f, total):
         {desc}
       </div>
     </section>
-    <section class="book">
-      <div class="brow">
-        <div class="t"><b>{_esc(f["title"])}</b><small>{_esc(f["price_text"])}</small></div>
-        <button class="btn2" type="button" onclick="toggleForm({k})">{_ic("cal")} Đặt lịch xem</button>
-        <button class="rep" type="button" onclick="openReport({k}, '{lid}')">Báo tin sai</button>
-      </div>
-      <form class="book-form" id="form-{k}" onsubmit="return submitBooking(event, {k}, '{lid}')">
-        <input name="name" placeholder="Họ tên của bạn *" required maxlength="80">
-        <input name="phone" placeholder="Số điện thoại *" required maxlength="20" inputmode="tel">
-        <input name="date" type="date" placeholder="Ngày muốn xem">
-        <textarea name="note" placeholder="Ghi chú thêm (khung giờ, yêu cầu...)" rows="2" maxlength="300"></textarea>
-        <button type="submit">Gửi yêu cầu →</button>
-        <div class="form-msg" id="msg-{k}"></div>
-      </form>
+    {booking_section}
       <div class="report-modal" id="report-{k}" style="display:none">
         <div class="report-box">
           <h3>Tin này có vấn đề gì?</h3>
@@ -575,9 +615,17 @@ def _compare_table(facts, lang="vi"):
             for v in vals)
         return f"<tr><th>{label}</th>{cells}</tr>"
 
-    head = "".join(
-        f'<th><a href="#can-{f["n"]}" data-go="can-{f["n"]}">{_esc(f["title"])}</a>'
-        f'<small>{_esc(f["area_label"])}</small></th>' for f in facts)
+    def compare_head(f):
+        image = (f'<img class="cmp-thumb" src="{_esc(f["photo_thumbs"][0])}" '
+                 f'data-full="{_esc(f["photos"][0])}" loading="lazy" alt="" '
+                 'onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >' if f["photos"] else "")
+        rented = (f'<i class="pill pill-rented">'
+                  f'{_esc(share_text.text(lang, "rented_status"))}</i>'
+                  if f["rented"] else "")
+        return (f'<th><a href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+                f'{image}{_esc(f["title"])}</a>{rented}'
+                f'<small>{_esc(f["area_label"])}</small></th>')
+    head = "".join(compare_head(f) for f in facts)
     for f in facts:
         f["price_cell"] = f'{f["price_num"]} {f["price_unit"]}' if f["price_num"] else ""
         f["area_cell"] = f'{f["area"]} m²' if f["area"] else ""
@@ -726,6 +774,8 @@ button{font:inherit;cursor:pointer;border:0}
 .kick{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{font-style:normal;background:var(--ok-bg);color:var(--ok-fg);padding:1px 8px;border-radius:99px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:600}
 .pill-warn{background:var(--attn-bg);color:var(--attn-fg)}
+.pill-rented{background:var(--tile);color:var(--muted)}
+.mc.rented{opacity:.68}.rented-book{opacity:.82}.rented-note{background:var(--tile);color:var(--muted)}
 h1{font-size:28px;line-height:1.2;font-weight:600;margin-top:6px;letter-spacing:-.01em}
 .price{margin-top:10px;display:flex;align-items:baseline;gap:8px}
 .price .num{font-size:44px;line-height:1;color:var(--ink);letter-spacing:-.02em}
@@ -762,6 +812,8 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .form-msg{font-size:13px;margin-top:6px;min-height:18px}
 .form-msg.ok{color:var(--ok-fg)}
 .form-msg.err{color:var(--bad)}
+.field-error{display:block;color:var(--bad);font-size:12px;min-height:0;margin:-4px 0 5px}
+.cmp-thumb{display:block;width:64px;height:42px;object-fit:cover;border-radius:8px;margin-bottom:5px}
 .report-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--scrim);z-index:100;align-items:center;justify-content:center;padding:20px}
 .report-box{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;max-width:360px;width:100%}
 .report-box h3{font-size:16px;letter-spacing:0;text-transform:none;color:var(--ink);margin:0 0 12px}
@@ -819,14 +871,16 @@ function submitBooking(e,i,listingId){
   var f=e.target, msg=document.getElementById('msg-'+i);
   var fd=new FormData(f);
   var phone=(fd.get('phone')||'').replace(/[^0-9+]/g,'');
-  if(phone.replace(/[^0-9]/g,'').length<8){msg.className='form-msg err';msg.textContent='Số điện thoại chưa đúng.';return false;}
+  f.querySelectorAll('.field-error').forEach(function(x){x.textContent='';});
+  if(!(fd.get('name')||'').trim()){var ne=f.querySelector('[data-error="name"]');ne.textContent='Vui lòng nhập họ tên.';return false;}
+  if(phone.replace(/[^0-9]/g,'').length<8){var pe=f.querySelector('[data-error="phone"]');pe.textContent='Số điện thoại chưa đúng.';return false;}
   msg.className='form-msg';msg.textContent='Đang gửi...';
   fetch(sharePath+'/book',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({listing_id:listingId,name:fd.get('name'),phone:fd.get('phone'),preferred_date:fd.get('date'),note:fd.get('note'),lang:document.documentElement.lang})})
   .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
   .then(function(r){
     if(r.s===200){msg.className='form-msg ok';msg.textContent='✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.';f.querySelector('button').disabled=true;}
-    else{msg.className='form-msg err';msg.textContent='⚠️ '+(r.j.error_vi||'Gửi thất bại, thử lại sau.');}
+    else{var fe=r.j.field&&f.querySelector('[data-error="'+r.j.field+'"]');if(fe){fe.textContent=r.j.message||r.j.error_vi||'';}msg.className='form-msg err';msg.textContent=fe?'':'⚠️ '+(r.j.message||r.j.error_vi||'Gửi thất bại, thử lại sau.');}
   }).catch(function(){msg.className='form-msg err';msg.textContent='⚠️ Lỗi mạng, thử lại sau.';});
   return false;
 }
@@ -944,8 +998,9 @@ def render_share_page(token, requested_lang=None):
         row = db.get_listing(lid)
         if not row:
             continue
-        # Only show active listings on the public page.
-        if row.get("status") not in ("submitted", "uncertain"):
+        # Deleted/withdrawn listings stay hidden; rented listings remain visible
+        # so the page can offer the tenant another home.
+        if row.get("status") not in ("submitted", "uncertain", "rented"):
             continue
         import translate
         localized = translate.listing_for_public_render(row, lang)
@@ -962,7 +1017,7 @@ def render_share_page(token, requested_lang=None):
     top = ('<header class="top"><b>TrueNest</b>'
            '<span>Thuê nhà Đà Nẵng tin cậy</span></header>')
     if n == 1:
-        views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1)}</div>')
+        views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1, lang)}</div>')
     else:
         pronoun = share_db.page_client_pronoun(page)
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
@@ -974,14 +1029,14 @@ def render_share_page(token, requested_lang=None):
         views.append(
             f'<div class="view" id="v-list">{top}<div class="intro"><h1>{_esc(heading)}</h1>'
             f'<p>{_esc(sub)}</p></div>'
-            f'<div class="cards">{"".join(_compact_card(f) for f in facts)}</div>'
+            f'<div class="cards">{"".join(_compact_card(f, lang) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
             f' So sánh {n} căn</button></div>')
         for f in facts:
             views.append(
                 f'<div class="view" id="v-can-{f["n"]}" hidden>'
                 f'<div class="backbar"><button type="button" data-go="list">‹ Danh sách</button>'
-                f'<span>Căn {f["n"]}/{n}</span></div>{_detail(f, n)}</div>')
+                f'<span>Căn {f["n"]}/{n}</span></div>{_detail(f, n, lang)}</div>')
         views.append(
             f'<div class="view" id="v-so-sanh" hidden>'
             f'<div class="backbar"><button type="button" data-go="list">‹ Danh sách</button></div>'
@@ -1029,18 +1084,23 @@ def _error_page(heading, sub):
 def _handle_booking_raw(token, data, client_ip=None):
     """POST /s/<token>/book — {listing_id,name,phone,preferred_date,note}."""
     page = db.get_share_page(token, bump_view=False)
-    if page and _rate_limited("booking", token, client_ip):
-        return {"error": "rate_limited",
-                "error_vi": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút."}, 429
     if not page:
         return {"error": "invalid_token",
                 "error_vi": "Trang này đã hết hạn."}, 404
     name = (data.get("name") or "").strip()[:80]
     phone = (data.get("phone") or "").strip()[:20]
     digits = re.sub(r"[^0-9]", "", phone)
-    if not name or len(digits) < 8:
-        return {"error": "invalid_input",
-                "error_vi": "Vui lòng nhập họ tên và số điện thoại đúng."}, 400
+    def invalid(payload):
+        if _invalid_rate_limited("booking", token, client_ip):
+            return {"error": "rate_limited",
+                    "error_vi": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút."}, 429
+        return payload, 400
+    if not name:
+        return invalid({"error": "invalid_name", "field": "name",
+                        "error_vi": "Vui lòng nhập họ tên."})
+    if len(digits) < 8:
+        return invalid({"error": "invalid_phone", "field": "phone",
+                        "error_vi": "Vui lòng nhập số điện thoại đúng."})
     listing_id = data.get("listing_id")
     if listing_id and listing_id not in (page["listing_ids"] or []):
         listing_id = None
@@ -1056,17 +1116,20 @@ def _handle_booking_raw(token, data, client_ip=None):
             requested_day = datetime.date.fromisoformat(preferred_date)
         except ValueError:
             p = share_db.page_client_pronoun(page)
-            return {"error": "booking_failed", "error_vi": f"Ngày hẹn không hợp lệ. {p[:1].upper()+p[1:]} kiểm tra lại giúp em nhé."}, 400
+            return invalid({"error": "invalid_date", "field": "date", "error_vi": f"Ngày hẹn không hợp lệ. {p[:1].upper()+p[1:]} kiểm tra lại giúp em nhé."})
         if requested_day < vntime.today():
             p = share_db.page_client_pronoun(page)
-            return {"error": "booking_failed", "error_vi": f"Ngày hẹn đã qua rồi ạ. {p[:1].upper()+p[1:]} chọn ngày khác giúp em nhé."}, 400
+            return invalid({"error": "invalid_date", "field": "date", "error_vi": f"Ngày hẹn đã qua rồi ạ. {p[:1].upper()+p[1:]} chọn ngày khác giúp em nhé."})
     if listing_id:
         listing = db.get_listing(listing_id)
         allowed_statuses = listing_rules.AVAILABLE_LISTING_STATUSES + (
             "negotiating", "deposited")
         if not listing or listing.get("status") not in allowed_statuses:
             p = share_db.page_client_pronoun(page)
-            return {"error": "booking_failed", "error_vi": f"Tin này không còn khả dụng. {p[:1].upper()+p[1:]} liên hệ trực tiếp môi giới giúp em nhé."}, 400
+            return invalid({"error": "booking_failed", "error_vi": f"Tin này không còn khả dụng. {p[:1].upper()+p[1:]} liên hệ trực tiếp môi giới giúp em nhé."})
+    if page and _rate_limited("booking", token, client_ip):
+        return {"error": "rate_limited",
+                "error_vi": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút."}, 429
     note = data.get("note") or ""
     if not isinstance(note, str):
         note = ""

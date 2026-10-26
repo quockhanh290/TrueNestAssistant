@@ -941,14 +941,23 @@ async def _show_edit_picker(q, listing_id, page, filt):
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
         return
-    kb = []
-    for field, label in EDIT_FIELDS:
-        kb.append([InlineKeyboardButton(
-            label,
-            callback_data=f"editfield:{listing_id}:{field}:{page}:{filt}")])
-    kb.append([InlineKeyboardButton(
-        "❌ Hủy",
-        callback_data=f"editcancel:{listing_id}:{page}:{filt}")])
+    # Compact picker: the old picker rendered every field (18 buttons).  Keep
+    # the five high-frequency actions here; old messages still dispatch every
+    # legacy editfield/editval/editcancel callback through bot.py.
+    status_target = "rented" if l.get("status") not in ("rented", "negotiating", "deposited") else "submitted"
+    status_label = "🔑 Đánh dấu đã cho thuê" if status_target == "rented" else "✅ Đánh dấu còn trống"
+    kb = [
+        [InlineKeyboardButton("💰 Giá thuê",
+                             callback_data=f"editfield:{listing_id}:price_vnd:{page}:{filt}")],
+        [InlineKeyboardButton(status_label,
+                             callback_data=f"setstatus:{listing_id}:{status_target}:{page}:{filt}")],
+        [InlineKeyboardButton("📸 Ảnh",
+                             callback_data=f"photos:{listing_id}:{page}:{filt}")],
+        [InlineKeyboardButton("📅 Ngày trống",
+                             callback_data=f"editfield:{listing_id}:available_from:{page}:{filt}")],
+        [InlineKeyboardButton("📱 Liên hệ",
+                             callback_data=f"editfield:{listing_id}:primary_phone:{page}:{filt}")],
+    ]
     kb.append([InlineKeyboardButton(
         "Sửa đầy đủ trong ứng dụng",
         web_app=WebAppInfo(url=webapp_url(f"/listings/{listing_id}/edit")))])
@@ -1434,8 +1443,9 @@ async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
     db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
-    items = [l for l in db.list_broker_listings(u.id, limit=50, offset=0)
-             if usable_listing(u.id, l["id"])][:5]
+    usable_items = [l for l in db.list_broker_listings(u.id, limit=50, offset=0)
+                    if usable_listing(u.id, l["id"])]
+    items = usable_items[:5]
     if not items:
         await update.message.reply_text(
             f"{get_pronoun(u.id).capitalize()} chưa có tin nào để sửa. Bấm 📝 Gửi tin mới nhé!",
@@ -1446,6 +1456,10 @@ async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         kb.append([InlineKeyboardButton(
             f"{i}. {listing_line(l)}",
             callback_data=f"editpick:{l['id']}")])
+    if len(usable_items) > len(items):
+        kb.append([InlineKeyboardButton(
+            "Xem thêm",
+            web_app=WebAppInfo(url=webapp_url("/listings")))])
     await update.message.reply_text(
         f"{get_pronoun(u.id).capitalize()} muốn sửa tin nào?",
         reply_markup=InlineKeyboardMarkup(kb))

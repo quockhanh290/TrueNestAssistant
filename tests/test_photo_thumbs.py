@@ -42,7 +42,7 @@ def test_make_thumb_has_width_aspect_orientation_and_no_metadata(tmp_path):
     assert photos.make_thumb(source, destination) is None
 
     with Image.open(destination) as thumb:
-        assert thumb.size == (336, 672)
+        assert thumb.size == (420, 840)  # R10: thumbnail long edge is about 480px.
         assert thumb.format == "JPEG"
         assert not thumb.getexif()
 
@@ -79,7 +79,7 @@ def test_local_photo_save_creates_best_effort_sibling_thumb(tmp_path, monkeypatc
     thumb = tmp_path / "photos" / ("a" * 32 + ".jpg.thumb.jpg")
     assert thumb.is_file()
     with Image.open(thumb) as image:
-        assert image.size == (336, 168)
+        assert image.size == (480, 240)  # R10: list/detail thumbnails use ~480px.
 
 
 def test_r2_upload_adds_best_effort_thumb_without_breaking_main_upload(

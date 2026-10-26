@@ -302,6 +302,13 @@
         }
       }
       host.addEventListener('click', function (ev) {
+        var bot = ev.target.closest && ev.target.closest('[data-open-bot]');
+        if (bot && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.button) {
+          ev.preventDefault();
+          PF.haptic.tap();
+          PF.openBotLink(bot.getAttribute('data-open-bot'));
+          return;
+        }
         var photo = ev.target.closest && ev.target.closest('[data-photo-link]');
         if (photo && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.button) {
           ev.preventDefault();

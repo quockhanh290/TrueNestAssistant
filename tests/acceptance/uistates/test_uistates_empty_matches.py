@@ -87,8 +87,9 @@ def test_client_matches_empty_links_to_edit_this_client(empty_match_replies, tmp
     s = scan(r["first"]["html"])
     card = "/listings/" + lid
     goes = [unquote(g) for g in go_targets(s)]
-    # one way out besides the listing cards themselves
-    assert [g for g in goes if g != card] == [target], (goes, s.alltext[:300])
+    # G2/S7: besides listing cards, the empty state keeps the edit-client step and adds the inventory step.
+    assert target in goes, (goes, s.alltext[:300])
+    assert "/listings" in goes, (goes, s.alltext[:300])
     assert "Chưa có căn khớp" in s.headings, s.headings                # ruling B: listings exist, none match
     # nothing hidden: the available listing stays pickable and the bottom button stays (main/MULTI)
     assert any(a.get("data-pick") == lid for _t, a in s.attrs), s.alltext[-300:]
