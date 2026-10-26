@@ -154,7 +154,7 @@ def test_real_reminder_jobs_at_10_and_2130_skip_negative_owner_and_probe_red(mon
     import feat_remind_backlog
     import feat_remind_digests
     import db.remindlog as remindlog
-    fixed_vn = dt.datetime(2026, 10, 20, 21, 15,
+    fixed_vn = dt.datetime(2026, 10, 20, 20, 15,
                            tzinfo=feat_reminders.vntime.VN_TZ)
     fixed_ts = fixed_vn.timestamp()
     monkeypatch.setattr(time, "time", lambda: fixed_ts)

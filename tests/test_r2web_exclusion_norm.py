@@ -59,8 +59,9 @@ def test_closed_client_propose_route_returns_empty_for_both_statuses(tmp_path, m
         rid, cid = h.request(bedrooms=2)
         db.update_client(cid, status=status)
         code, body = web_call("GET", f"/api/propose/{rid}", None, 7302)
-        assert code == 200, body  # webapp/api.py:822 get_propose returns the route payload.
-        assert body["listings"] == [], body  # db/matching.py:393 _empty defines empty items.
+        assert code == 410, body
+        assert body["error"] == "closed", body
+        assert body.get("error_vi"), body
 
 
 def test_propose_page_labels_studio_choice_as_studio(tmp_path):

@@ -111,8 +111,8 @@ def test_evening_digest_is_sent_once_per_day():
     create_broker(_path(), broker)
     _viewing(broker, make_now(2026, 10, 24, 18, 0))
     bot = FakeBot()
-    _run(bot, make_now(2026, 10, 24, 21, 0))
-    _run(bot, make_now(2026, 10, 24, 21, 30))
+    _run(bot, make_now(2026, 10, 24, 20, 0))
+    _run(bot, make_now(2026, 10, 24, 20, 30))
     assert len(bot.calls) == 1
 
 
@@ -121,12 +121,12 @@ def test_evening_digest_is_dropped_after_2230():
     create_broker(_path(), broker)
     _viewing(broker, make_now(2026, 10, 24, 18, 0))
     bot = FakeBot()
-    _run(bot, make_now(2026, 10, 24, 22, 30))
+    _run(bot, make_now(2026, 10, 24, 21, 0))
     assert bot.calls == []
 
 
 def test_evening_checklist_rows_are_absent_when_preference_send_or_window_blocks_summary():
-    now = make_now(2026, 10, 25, 21, 0)
+    now = make_now(2026, 10, 25, 20, 0)
     pref_off, failed, outside = 8308, 8309, 8310
     for broker in (pref_off, failed):
         create_broker(_path(), broker)
@@ -135,7 +135,7 @@ def test_evening_checklist_rows_are_absent_when_preference_send_or_window_blocks
     _run(FakeBot({failed: RuntimeError("network")}), now)
     create_broker(_path(), outside)
     _viewing(outside, make_now(2026, 10, 25, 18, 0))
-    _run(FakeBot(), make_now(2026, 10, 25, 22, 30))
+    _run(FakeBot(), make_now(2026, 10, 25, 21, 0))
     assert db.list_checklist(pref_off) == []
     assert db.list_checklist(failed) == []
     assert db.list_checklist(outside) == []
@@ -145,7 +145,7 @@ def test_evening_checklist_is_idempotent_across_two_runs():
     broker = 8311
     create_broker(_path(), broker)
     _viewing(broker, make_now(2026, 10, 26, 18, 0))
-    now = make_now(2026, 10, 26, 21, 0)
+    now = make_now(2026, 10, 26, 20, 0)
     _run(FakeBot(), now)
     first = db.list_checklist(broker)
     _run(FakeBot(), now)
@@ -178,7 +178,7 @@ def test_broker_with_nothing_to_say_gets_nothing():
     bot = FakeBot()
     _run(bot, make_now(2026, 10, 28, 8, 0))
     _run(bot, make_now(2026, 10, 28, 12, 0))
-    _run(bot, make_now(2026, 10, 28, 21, 0))
+    _run(bot, make_now(2026, 10, 28, 20, 0))
     assert bot.calls == []
 
 
@@ -217,7 +217,7 @@ def test_three_digests_for_one_broker_are_three_separate_messages():
     bot = FakeBot()
     _run(bot, make_now(2026, 10, 31, 8, 0))
     _run(bot, make_now(2026, 10, 31, 12, 0))
-    _run(bot, make_now(2026, 10, 31, 21, 0))
+    _run(bot, make_now(2026, 10, 31, 20, 0))
     assert len(bot.calls) == 3
     assert len({call[1] for call in bot.calls}) == 3
 
@@ -234,7 +234,7 @@ def test_digest_uses_the_recipients_pronoun():
 
 
 def test_every_digest_uses_a_capitalized_sentence_start_pronoun():
-    now = make_now(2026, 11, 1, 21, 0)
+    now = make_now(2026, 11, 1, 20, 0)
     start_ts, noon_ts, end_ts = feat_remind_digests._bounds(now)
     lower_sentence_start = re.compile(
         r"(?:^|[\n.!?]\s*|[\u2300-\U0001FAFF]\s)(?:anh|chị)\b")
@@ -288,7 +288,7 @@ def test_digest_callback_data_is_at_most_64_bytes_and_every_eve_prefix_is_routed
 
 def test_no_digest_includes_another_brokers_client_viewing_or_listing():
     first, second = 8323, 8324
-    now = make_now(2026, 11, 4, 21, 0)
+    now = make_now(2026, 11, 4, 20, 0)
     for broker in (first, second):
         create_broker(_path(), broker)
     first_client = db.create_client(first, name="First Client")

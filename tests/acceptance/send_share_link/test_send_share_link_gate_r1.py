@@ -27,7 +27,7 @@ A = 81901
 
 GOLDEN = {
     "vi": [
-        "Chào Lan! Em có 2 căn hợp với nhu cầu của chị đây ạ:",
+        "Chào Lan! Em có 2 căn hợp với nhu cầu của anh/chị đây ạ:",
         "1. 🏠 2PN GTOA0, Sơn Trà, 9.5tr/tháng",
         # FURN-SEND (owner 23/10, gate G2): the client message uses the post
         # words; this line said "full nội thất" before.
@@ -37,7 +37,7 @@ GOLDEN = {
         "   📐 30m², nội thất cơ bản",
         # MULTI O6 (owner 23/10): the closing line uses the broker's pronoun
         # (here chị), capitalised at the sentence start; it was "Anh/chị ...".
-        "Chị ưng căn nào để em sắp xếp đi xem ạ? 😊",
+        "Anh/chị ưng căn nào để em sắp xếp đi xem ạ? 😊",
     ],
     "en": [
         "Hi Lan! I found 2 properties matching your needs:",

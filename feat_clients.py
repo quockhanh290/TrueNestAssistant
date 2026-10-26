@@ -57,6 +57,7 @@ CLIENT_EDIT_FIELDS = [
     ("move_in_date", "📅 Ngày dọn vào"),
     ("pets", "🐾 Thú cưng"),
     ("lease_months", "📄 Thời hạn thuê"),
+    ("gender", "🚻 Giới tính"),
 ]
 
 CLIENT_MISSING_TEXT = "Khách này không còn nữa."
@@ -366,6 +367,7 @@ def _paste_confirm_text(parsed, pronoun=None):
         f"👤 Tên: <b>{client_html(parsed.get('name') or '(chưa rõ)')}</b>")
     lines.append(
         f"📱 SĐT: <b>{client_html(parsed.get('phone') or '(chưa có)')}</b>")
+    lines.append(f"🚻 Giới tính: <b>{client_rules.gender_label(req.get('gender'))}</b>")
     lines.append(f"🛏️ Phòng: <b>{_fmt_bedrooms(req)}</b>")
     lines.append(f"💰 Ngân sách: <b>{_fmt_budget(req)}</b>")
     if req.get("accepted_areas"):
@@ -401,7 +403,7 @@ def _paste_fix_picker_kb(page=0):
         ("name", "👤 Tên"), ("phone", "📱 SĐT"),
         ("bedrooms", "🛏️ Phòng"), ("budget", "💰 Ngân sách"),
         ("district", "📍 Khu vực"), ("move_in", "📅 Dọn vào"),
-        ("urgency", "🔴 Độ gấp"),
+        ("urgency", "🔴 Độ gấp"), ("gender", "🚻 Giới tính"),
     ]
     per_page = 4
     visible = fields[page * per_page:(page + 1) * per_page]
@@ -1063,6 +1065,13 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Mức độ gấp của khách này thế nào ạ? ⏰",
                                   reply_markup=kb)
         return
+    if field == "gender":
+        rows = [[InlineKeyboardButton("Nam", callback_data="clients:fixval:gender:male"),
+                 InlineKeyboardButton("Nữ", callback_data="clients:fixval:gender:female")],
+                [InlineKeyboardButton("Chưa rõ", callback_data="clients:fixval:gender:none")],
+                [InlineKeyboardButton("⬅️ Quay lại", callback_data="clients:pastefix")]]
+        await q.edit_message_text("Giới tính của khách:", reply_markup=InlineKeyboardMarkup(rows))
+        return
     # unknown field — back to picker
     await q.edit_message_text("Chỗ nào chưa đúng ạ? 👇",
                               reply_markup=_paste_fix_picker_kb())
@@ -1107,6 +1116,11 @@ async def client_paste_fixval_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     elif field == "urgency":
         parsed["urgency"] = value
 
+    if field == "gender":
+        if value == "none":
+            req.pop("gender", None)
+        else:
+            req["gender"] = value
     parsed["requirements"] = req
     addc["parsed"] = parsed
     addc["step"] = "paste_confirm"
@@ -1130,6 +1144,8 @@ def _client_detail_text(c, pn):
         f"📱 SĐT: {client_html(c.get('phone') or 'chưa có')}",
         f"💰 Nhu cầu: {client_html(_client_req_summary(c))}",
     ]
+    if c.get("gender"):
+        lines.insert(2, f"🚻 Giới tính: {client_rules.gender_label(c.get('gender'))}")
     if c.get("requirements_raw"):
         lines.append(f"   <i>“{client_html(c['requirements_raw'])}”</i>")
     lines.append(f"⏰ Mức gấp: {urg_e} {urg_l}")
@@ -1375,6 +1391,13 @@ async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Chọn mức gấp:",
                                   reply_markup=InlineKeyboardMarkup(kb))
         return
+    if field == "gender":
+        rows = [[InlineKeyboardButton("Nam", callback_data=f"client:setgender:{client_id}:male"),
+                 InlineKeyboardButton("Nữ", callback_data=f"client:setgender:{client_id}:female")],
+                [InlineKeyboardButton("Chưa rõ", callback_data=f"client:setgender:{client_id}:none")],
+                [InlineKeyboardButton("⬅️ Quay lại", callback_data=f"client:edit:{client_id}")]]
+        await q.edit_message_text("Chọn giới tính:", reply_markup=InlineKeyboardMarkup(rows))
+        return
     prompts = {
         "name": (f"Tên hiện tại: {client_html(c.get('name') or 'chưa có')}. "
                  "Tên mới là gì?"),
@@ -1415,6 +1438,23 @@ async def client_set_urgency(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         f"Đã đổi mức gấp ✓\n\n{_client_detail_text(c, pn)}",
         parse_mode="HTML",
         reply_markup=_client_detail_kb(c, 0, "a", "a"))
+
+
+async def client_set_gender(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    client_id, rest = parse_client_cb(q.data, "client:setgender")
+    value = rest[0] if rest else "none"
+    if value not in ("male", "female", "none"):
+        await q.answer("Lựa chọn này không còn dùng được.", show_alert=True)
+        return
+    c = await require_owned_client(q, ctx, uid, client_id)
+    if not c:
+        return
+    db.update_client(client_id, broker_id=uid, gender=None if value == "none" else value)
+    c = db.get_client(client_id, broker_id=uid)
+    await q.edit_message_text("Đã đổi giới tính ✓\n\n" + _client_detail_text(c, get_pronoun(uid)), parse_mode="HTML", reply_markup=_client_detail_kb(c, 0, "a", "a"))
 
 
 async def _handle_edit_client(update, ctx, ced, text):

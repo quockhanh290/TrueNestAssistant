@@ -49,7 +49,6 @@ def _run(handler, rid, uid, action="connect", target=4003):
     return q, ctx
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ thêm Connect đúng cho hai proposer, không cho holder")
 def test_connect_button_only_for_proposers(connect_db):
     _, rid = connect_db
     text, keyboard = feat_match._responses_text_kb(db.get_match_request(rid), db.match.list_responses(rid))
@@ -60,7 +59,6 @@ def test_connect_button_only_for_proposers(connect_db):
         "holder 4002 không được có nút Connect"
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ parse request id thật và mở consent hai chiều")
 def test_connect_accept_reveal_with_real_request_id(connect_db):
     _, rid = connect_db
     q, ctx = _run(feat_match.match_connect_request, rid, 4001)
@@ -76,7 +74,6 @@ def test_connect_accept_reveal_with_real_request_id(connect_db):
                for _, kwargs in ctx.sent), "responder phải nhận card của owner 4001"
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ parse request id thật và báo owner khi từ chối")
 def test_decline_with_real_request_id_tells_owner(connect_db):
     _, rid = connect_db
     _run(feat_match.match_connect_request, rid, 4001, target=4003)
@@ -86,7 +83,6 @@ def test_decline_with_real_request_id_tells_owner(connect_db):
                for _, kwargs in ctx.sent), "K5 phải gửi đúng owner 4001"
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ kiểm owner sau đối chứng dương")
 def test_connect_by_non_owner_is_refused(connect_db):
     _, rid = connect_db
     owner_q, owner_ctx = _run(feat_match.match_connect_request, rid, 4001)
@@ -99,7 +95,6 @@ def test_connect_by_non_owner_is_refused(connect_db):
         "broker 4004 không được nhận invite khi owner chưa mời"
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ kiểm người nhận đã đề xuất sau đối chứng dương")
 def test_connect_on_holder_without_proposal_is_refused(connect_db):
     _, rid = connect_db
     _run(feat_match.match_connect_request, rid, 4001, target=4003)
@@ -112,7 +107,6 @@ def test_connect_on_holder_without_proposal_is_refused(connect_db):
         "holder 4002 không được nhận lời mời Connect"
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ cho mời lại đúng một lần sau decline")
 def test_reinvite_once_after_decline(connect_db):
     _, rid = connect_db
     _run(feat_match.match_connect_request, rid, 4001)
@@ -128,7 +122,6 @@ def test_reinvite_once_after_decline(connect_db):
         "sau hai lần từ chối responder 4003 không được nhận lời mời lần thứ ba"
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ đi qua bot.on_callback với mã request thật")
 def test_connect_router_handles_real_request_id(connect_db):
     _, rid = connect_db
     q, ctx = Q(f"mresp:connect:{rid}:4003", 4001), Ctx()

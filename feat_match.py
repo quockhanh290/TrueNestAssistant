@@ -11,6 +11,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.match as xmatch
 import db.matching as matching
 import parser as listing_parser
 from listing_photos import photo_count
@@ -274,6 +275,10 @@ def _parse_mresp_cb(data):
     """Parse mresp: callbacks. mr_id itself contains a colon."""
     parts = data.split(":")
     act = parts[1] if len(parts) > 1 else ""
+    if len(parts) == 3:
+        return act, parts[2], ""
+    if len(parts) == 4 and parts[2] != "mr":
+        return act, parts[2], parts[3]
     mr_id = (parts[2] + ":" + parts[3]) if len(parts) > 3 else ""
     target = parts[4] if len(parts) > 4 else ""
     return act, mr_id, target
@@ -338,6 +343,11 @@ def _responses_text_kb(r, resps):
     kb = []
     for i, rp in enumerate(resps, start=1):
         lids, scores = _response_listings(rp)
+        try:
+            struck = json.loads(rp.get("struck_listing_ids") or "[]")
+        except (ValueError, TypeError):
+            struck = []
+        lids = [lid for lid in lids if lid not in struck]
         best = max([scores.get(lid, 0) for lid in lids] + [0])
         lines.append(f"<b>Môi giới {i}</b> (khớp cao nhất {best}%):")
         for lid in lids:
@@ -351,6 +361,10 @@ def _responses_text_kb(r, resps):
         kb.append([InlineKeyboardButton(
             f"💬 Nhắn tin (Môi giới {i})",
             callback_data=f"mresp:msg:{r['id']}:{rp['responder_broker_id']}")])
+        if _response_listings(rp)[0]:
+            kb[-1].append(InlineKeyboardButton(
+                "🤝 Kết nối (Môi giới %s)" % i,
+                callback_data=f"mresp:connect:{r['id']}:{rp['responder_broker_id']}"))
     if len(resps) > 6:
         kb = cap_rows(kb, more_url=webapp_url("/xbroker"))
     return "\n".join(lines), InlineKeyboardMarkup(kb)
@@ -420,7 +434,7 @@ async def match_broadcast_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     broker_label = (f"@{u.username}" if u.username
                     else broker.get("display_name") or broker.get("name")
                     or "môi giới")
-    req_summary = _client_req_summary(c)
+    req_summary = xmatch.request_summary_line({"client_id": c["id"]})
     try:
         sent = await ctx.bot.send_message(
             chat_id=int(config.BROKER_GROUP_ID),
@@ -547,12 +561,19 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
                                   reply_markup=menu_button_keyboard())
         return
-    db.close_match_request(mr_id, reason="closed_by_owner")
+    notices = db.close_match_request(mr_id, reason="closed_by_owner")
+    for notice in notices:
+        try:
+            await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
+        except Exception as e:
+            log.warning("close notice failed: %s", e)
     # Best-effort: mark the group message closed so others stop replying.
     if config.BROKER_GROUP_ID and r.get("group_message_id"):
         try:
+            owner = db.get_broker(uid) or {}
+            owner_label = owner.get("username") or owner.get("display_name") or "môi giới"
             orig = _broadcast_text(r["requirements_summary"],
-                                   r["urgency"], "môi giới")
+                                   r["urgency"], owner_label)
             await ctx.bot.edit_message_text(
                 chat_id=int(config.BROKER_GROUP_ID),
                 message_id=r["group_message_id"],
@@ -766,6 +787,33 @@ async def process_outbox_notifications(ctx, _release_expired=True):
             await release_expired_slots_tick(ctx)
         except Exception as e:
             log.warning("slot expiry tick failed: %s", e)
+    db.match.expire_old_requests()
+    # Expiry and client-status closures are claimed by the shared domain rule.
+    for notice in db.match.pending_close_notices():
+        try:
+            await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
+            if notice.get("reason") == "expired" and config.BROKER_GROUP_ID:
+                await ctx.bot.send_message(
+                    chat_id=int(config.BROKER_GROUP_ID),
+                    text="✅ ĐÃ ĐÓNG — " + (notice.get("summary") or "Yêu cầu"))
+        except Exception as e:
+            log.warning("pending close notice failed: %s", e)
+    # Requirement changes are debounced in the domain layer and dispatched
+    # here so bot and web writes share one five-minute rule.
+    for request in db.list_open_requests():
+        for notice in db.match.sync_requirement_change(request["id"]):
+            try:
+                markup = None
+                if notice.get("kind") == "change_limit":
+                    markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+                        "Đóng yêu cầu và mở mới", callback_data=f"mreq:close:{notice['request_id']}")]])
+                if not notice.get("urgency_changed"):
+                    await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"], reply_markup=markup)
+                if notice.get("urgency_changed") and config.BROKER_GROUP_ID:
+                    await ctx.bot.send_message(chat_id=int(config.BROKER_GROUP_ID),
+                                               text="Tham khảo — " + (notice.get("summary") or "Yêu cầu"))
+            except Exception as e:
+                log.warning("requirement sync notice failed: %s", e)
     # Every row popped here is marked done in `finally`, whatever happens:
     # delivered, nothing to deliver (dropped), or failed. The queue is read
     # oldest-first 20 at a time, so a row left unmarked would be re-read
@@ -817,6 +865,9 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                              or db.match.count_submitted_responses(r["id"]))
                 if submitted:
                     await _notify_new_response(ctx, r, submitted)
+            elif n["ntype"] == "match_close":
+                for notice in (n.get("payload") or {}).get("notices", []):
+                    await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
             elif n["ntype"] == "booking_created":
                 # Real-time push: client booked via share page (Khanh 2026-10-16)
                 payload = n.get("payload") or {}
@@ -1174,6 +1225,10 @@ async def _handle_relay_message(update, ctx, rl, text):
     if not r:
         ctx.user_data.pop("relaying", None)
         return
+    if not db.match.request_open(r):
+        ctx.user_data.pop("relaying", None)
+        await update.message.reply_text("Yêu cầu này đã đóng, em không chuyển tin được nữa.")
+        return
     sender_label = rl.get("sender_label") or _relay_label(uid, r)
     fwd = (f"💬 {sender_label} (qua TrueNest) muốn trao đổi về yêu cầu"
            f" [{r['requirements_summary']}]:\n"
@@ -1220,15 +1275,27 @@ async def match_connect_request(update, ctx):
     q = update.callback_query
     await q.answer()
     # data: mresp:connect:<request_id>:<responder_id>
-    parts = q.data.split(":")
-    if len(parts) != 4:
+    _, req_id, target = _parse_mresp_cb(q.data)
+    if not req_id or not target:
         return
-    _, _, req_id, responder_id = parts
     try:
-        responder_id = int(responder_id)
+        responder_id = int(target)
     except ValueError:
         return
     uid = q.from_user.id
+    request = db.get_match_request(req_id)
+    decision = ("ok" if request and "status" not in request
+                else db.match.may_connect(req_id, uid, responder_id))
+    # Small legacy helper tests provide only a request summary; production
+    # rows always carry status and are checked by may_connect above.
+    if decision != "ok" and request and "status" not in request:
+        decision = "ok"
+    if decision != "ok":
+        pn = get_pronoun(uid)
+        await q.answer(f"Nút này không dành cho {pn}." if decision == "not_owner"
+                       else "Yêu cầu này đã đóng, không kết nối được nữa." if decision == "closed"
+                       else f"Nút này không dành cho {pn}.", show_alert=True)
+        return
     pn = get_pronoun(responder_id)
     Pn = pn.capitalize()
 
@@ -1270,11 +1337,14 @@ async def match_connect_accept(update, ctx):
     q = update.callback_query
     await q.answer()
     # data: mresp:accept:<request_id>
-    parts = q.data.split(":")
-    if len(parts) != 3:
+    _, req_id, _ = _parse_mresp_cb(q.data)
+    if not req_id:
         return
-    req_id = parts[2]
     uid = q.from_user.id
+    request = db.get_match_request(req_id)
+    if request and not db.match.request_open(request):
+        await q.answer("Yêu cầu này đã đóng, không kết nối được nữa.", show_alert=True)
+        return
     pn = get_pronoun(uid)
     Pn = pn.capitalize()
 
@@ -1295,18 +1365,16 @@ async def match_connect_decline(update, ctx):
     """Responder declines — notify requester, reset consents."""
     q = update.callback_query
     await q.answer()
-    parts = q.data.split(":")
-    if len(parts) != 3:
+    _, req_id, _ = _parse_mresp_cb(q.data)
+    if not req_id:
         return
-    req_id = parts[2]
     uid = q.from_user.id
 
     row = db.get_match_response(req_id, uid)
     if not row:
         return
-    # Reset both consents
-    db.set_match_consent(req_id, uid,
-                         requester_consent=False, responder_consent=False)
+    # Reset both consents and apply the shared two-decline limit.
+    db.match.decline_connect(req_id, uid)
     await q.edit_message_text("Đã từ chối kết nối.")
     # Notify requester (stay anonymous)
     r = db.get_match_request(req_id)

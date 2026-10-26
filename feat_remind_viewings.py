@@ -4,6 +4,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 import db
 import db.remind_viewings as remind_viewings
 from db import vntime
+import feat_reminders
 from followup import _short_desc
 from utils import get_pronoun
 
@@ -85,10 +86,6 @@ def _off_button():
     return off_button("notify_viewing")
 
 
-def _in_quiet_hours(now):
-    return now.hour < 8 or now.hour >= 21
-
-
 async def run(rs, now):
     """Send due viewing reminders using the supplied Vietnam wall clock."""
     now = now.astimezone(vntime.VN_TZ)
@@ -98,7 +95,7 @@ async def run(rs, now):
                       [(viewing["id"], int(viewing["scheduled_at"]))],
                       _pre_text(viewing, now), _pre_markup(),
                       pref="notify_viewing", max_attempts=3, now=now)
-    if _in_quiet_hours(now):
+    if feat_reminders.in_quiet_hours(now):
         return
     sent = {}
     for viewing in remind_viewings.feedback_viewings(now_ts):

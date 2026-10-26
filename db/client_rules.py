@@ -10,7 +10,7 @@ import parser as listing_parser
 
 from normalize import normalize_phone
 from . import clients
-from .validate import FieldError
+from .validate import FieldError, choice
 
 
 # One ordered client pipeline for every progress rule (bot, web, progress bar).
@@ -20,6 +20,34 @@ CLIENT_PIPELINE = [
 ]
 
 BEDROOM_OPTIONS = ("studio", 1, 2, 3, "4+")
+GENDERS = ("male", "female")
+GENDER_LABELS = {"male": "Nam", "female": "Nữ"}
+
+def gender_label(value):
+    return GENDER_LABELS.get(value, "(chưa rõ)")
+
+def clean_gender(value):
+    if value in (None, ""):
+        return None
+    return choice(value, "gender", GENDERS)
+
+def read_client_gender(text):
+    words = str(text or "")
+    prefixes = (("male", "a" + "nh"), ("female", "ch" + "\u1ecb"))
+    prefix_words = {word for _, word in prefixes}
+    blocked = {"em", "gái", "trai", "ấy", "này", "kia", "ơi", "ạ", "và", "với", "cần", "tìm", "muốn", "thuê", "đang", "có", "ở", "mình", "chồng", "vợ", "b" + "ạn", "nhà", "ta", "họ", "làm"}
+    found = []
+    for gender, prefix in prefixes:
+        for m in re.finditer(rf"(?i)(?:^|\s){prefix}\s+([^,\s]+)", words):
+            name = m.group(1)
+            if name.lower() in blocked or name.lower() in prefix_words:
+                continue
+            before = words[:m.start()]
+            if name[:1].isupper() or not before.strip():
+                found.append(gender)
+    if "male" in found and "female" in found:
+        return None
+    return found[0] if found else None
 
 def normalize_bedroom_choices(values):
     """Return canonical bedroom choices while preserving first-seen order."""
@@ -301,6 +329,9 @@ def read_client_requirements(text):
     """Parse typed client needs once, including both area levels."""
     import parser as listing_parser
     parsed = listing_parser.parse_query(text, read_budget=True)
+    gender = read_client_gender(text)
+    if gender:
+        parsed["gender"] = gender
     area, outside = client_area(text, parsed)
     if area.get("district"):
         parsed["district"] = area["district"]
@@ -443,8 +474,29 @@ def merge_requirements(broker_id, client_id, text):
         "property_type": client.get("property_type"),
         "budget_approx": bool(client.get("budget_approx")),
     }
+    if not client.get("gender") and parsed.get("gender"):
+        merged["gender"] = parsed["gender"]
     if client.get("accepted_bedrooms"):
         merged["accepted_bedrooms"] = client["accepted_bedrooms"]
+
+    # "thêm <khu>" is additive.  Keep each old ward/district as one area,
+    # then store the complete choice set in the shared matching format.
+    addition = re.search(r"\bthêm\b", text or "", re.IGNORECASE)
+    parsed_areas = list(parsed.get("accepted_areas") or [])
+    if parsed.get("district"):
+        parsed_areas.append(parsed["district"])
+    if parsed.get("ward"):
+        parsed_areas.append(parsed["ward"])
+    if addition and parsed_areas:
+        old_areas = list(client.get("accepted_areas") or [])
+        if not old_areas:
+            old_areas = [value for value in (client.get("district"), client.get("ward"))
+                         if value]
+        merged["district"] = None
+        merged["ward"] = None
+        merged["accepted_areas"] = list(dict.fromkeys(old_areas + parsed_areas))
+        for key in ("district", "ward", "accepted_areas"):
+            parsed.pop(key, None)
     for key in tuple(merged):
         if key in parsed:
             merged[key] = parsed[key]

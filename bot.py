@@ -1414,6 +1414,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.client_match(update, ctx)
     elif data.startswith("client:seturg:"):
         await feat_clients.client_set_urgency(update, ctx)
+    elif data.startswith("client:setgender:"):
+        await feat_clients.client_set_gender(update, ctx)
     elif data.startswith("client:editfield:"):
         await feat_clients.client_edit_field(update, ctx)
     elif data.startswith("client:edit:"):

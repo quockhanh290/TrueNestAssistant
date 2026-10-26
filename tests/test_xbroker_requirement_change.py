@@ -95,7 +95,6 @@ def _run_tick(ctx, monkeypatch):
     return now
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ móc mọi đường ghi khách và xử lý trong tick thật")
 @pytest.mark.parametrize("label,write", [
     ("bot requirement edit", _bot_requirement_edit),
     ("bot single field edit", _bot_single_field_edit),
@@ -111,7 +110,6 @@ def test_every_client_write_path_marks_the_request(change_db, label, write, monk
                for _, kwargs in ctx.bot.sent), f"đường ghi {label} phải đặt cờ nhu cầu đổi"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ chỉ đánh dấu thay đổi tiêu chí, không đánh dấu tên/số điện thoại/ghi chú")
 def test_name_phone_notes_do_not_mark(change_db, monkeypatch):
     path, cid, rid = change_db
     ctx = _Ctx()
@@ -124,7 +122,6 @@ def test_name_phone_notes_do_not_mark(change_db, monkeypatch):
     assert positive > 0 and not ctx.bot.sent, "criteria phải kích hoạt sync nhưng tên/số/ghi chú thì không"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ tính thay đổi pets là một lần và báo người giữ")
 def test_pets_only_change_counts_and_notifies(change_db, monkeypatch):
     path, cid, rid = change_db
     db.match.hold_slot(rid, 2002)
@@ -135,7 +132,6 @@ def test_pets_only_change_counts_and_notifies(change_db, monkeypatch):
                for _, kwargs in ctx.bot.sent), "N2 phải gửi đúng holder 2002"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ gom 5 sửa thành một đồng bộ trong tick thật")
 def test_five_edits_one_sync(change_db, monkeypatch):
     path, cid, _ = change_db
     ctx = _Ctx()
@@ -156,7 +152,6 @@ def test_five_edits_one_sync(change_db, monkeypatch):
     assert len(edits) == 1, "N7 phải là đúng một tin đồng bộ gửi cho broker chủ"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ đặt lại hạn 60 phút khi holder còn căn")
 def test_holder_with_fit_gets_fresh_60_minutes(change_db, monkeypatch):
     path, _, rid = change_db
     original_hold = time.time()
@@ -182,7 +177,6 @@ def test_holder_with_fit_gets_fresh_60_minutes(change_db, monkeypatch):
         "holder phải được nhả ở tick + 61 phút theo hạn 60 phút mới"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ báo N3/N10 và xếp suất mở lại khi holder hết căn")
 def test_holder_without_fit_is_told_not_blamed(change_db, monkeypatch):
     path, cid, rid = change_db
     db.match.hold_slot(rid, 2002)
@@ -193,7 +187,6 @@ def test_holder_without_fit_is_told_not_blamed(change_db, monkeypatch):
                for _, kwargs in ctx.bot.sent), "N3 phải gửi đúng holder 2002"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ chấm lại proposal và gạch căn hết hợp")
 def test_unfit_proposals_hidden_for_owner_struck_for_proposer(change_db, monkeypatch):
     path, cid, rid = change_db
     listing = db.create_listing(2002, status="submitted", parsed={"price_vnd": 12_000_000, "bedrooms": 2, "district": "Hải Châu"}, raw_text="x" * 80, photo_file_ids=["1", "2", "3"])
@@ -209,7 +202,6 @@ def test_unfit_proposals_hidden_for_owner_struck_for_proposer(change_db, monkeyp
     assert brief not in summary, "summary owner không được giữ brief listing đã hết hợp"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ chỉ báo lead mới khi có căn đạt điểm 40 trở lên")
 def test_widening_does_not_notify_new_brokers_while_holder_fits(change_db, monkeypatch):
     path, cid, rid = change_db
     db.create_listing(2003, status="submitted", parsed={
@@ -233,7 +225,6 @@ def test_widening_does_not_notify_new_brokers_while_holder_fits(change_db, monke
     assert not any(kwargs.get("chat_id") == 2003 for _, kwargs in ctx.bot.sent), "broker 2003 không được nhận lead mới"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ từ chối lần 4, giữ snapshot lần 3 và gửi N8")
 def test_fourth_change_is_refused_and_request_keeps_third(change_db, monkeypatch):
     path, cid, rid = change_db
     ctx = _Ctx()
@@ -249,7 +240,6 @@ def test_fourth_change_is_refused_and_request_keeps_third(change_db, monkeypatch
         "get_propose phải còn đưa căn 3PN của snapshot lần ba"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ cập nhật nhãn urgency qua đường bot mà không tính revision")
 def test_urgency_only_changes_label(change_db, monkeypatch):
     path, cid, rid = change_db
     ctx = _Ctx()
@@ -274,7 +264,6 @@ def test_urgency_only_changes_label(change_db, monkeypatch):
     assert any("lần 1/3" in kwargs.get("text", "") for _, kwargs in ctx.bot.sent), "criteria edit phải tạo revision 1/3"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2/XB3 sẽ chạy sync ngày 6 và đóng qua tick thật ở ngày 7")
 def test_expiry_not_extended_by_edits(change_db, monkeypatch):
     path, cid, rid = change_db
     with db.core.connect(path) as conn:
@@ -298,7 +287,6 @@ def test_expiry_not_extended_by_edits(change_db, monkeypatch):
     assert status == "closed", "tick thật ở ngày 7 phải đóng request theo mốc đăng ban đầu"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ giữ cặp connected và báo N6 cho cả hai")
 def test_connected_pair_keeps_connection_and_both_are_told(change_db, monkeypatch):
     path, cid, rid = change_db
     listing_id = db.create_listing(2002, status="submitted", parsed={
@@ -319,7 +307,6 @@ def test_connected_pair_keeps_connection_and_both_are_told(change_db, monkeypatc
                for kwargs in owner), "N7 cũng phải gửi owner 2001"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ xử lý việc đồng bộ trong dispatcher tick")
 def test_sync_kind_is_handled_by_the_bot_dispatcher(change_db, monkeypatch):
     path, cid, _ = change_db
     ctx = _Ctx()
@@ -330,7 +317,6 @@ def test_sync_kind_is_handled_by_the_bot_dispatcher(change_db, monkeypatch):
                for _, kwargs in ctx.bot.sent), "dispatcher phải xử lý notification kind đồng bộ N7"
 
 
-@pytest.mark.xfail(strict=True, reason="XB2 sẽ giữ parity bot/web sau đồng bộ thật")
 def test_bot_equals_web_after_change(change_db, monkeypatch):
     path, cid, rid = change_db
     db.match.hold_slot(rid, 2002)

@@ -12,6 +12,20 @@ from db.brokers import broker_pronoun, with_pronoun as _address_text
 import db.money as money
 
 
+def listing_area_notice(fields, broker_id):
+    """Clean an outside listing area and return the shared broker notice."""
+    clean = dict(fields or {})
+    from . import client_rules
+    place = client_rules.outside_area_place(clean)
+    if not place:
+        return clean, None
+    clean.pop("ward", None)
+    clean.pop("district", None)
+    shared = client_rules.area_outside_text(place, broker_id=broker_id)
+    head = shared.split(";", 1)[0]
+    return clean, head + "; em lưu căn không lọc khu vực nhé."
+
+
 # A post is useful while a listing is being prepared, offered, or needs a
 # broker's confirmation.  Both the Telegram picker and web post endpoints
 # deliberately use this one set.

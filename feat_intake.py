@@ -154,7 +154,7 @@ _BOT_FIELD_LABELS = {
 }
 
 
-def bot_field_error_message(error, value=None):
+def bot_field_error_message(error, value=None, broker_id=None):
     """Vietnamese retry prompt for a DB listing ``FieldError``."""
     suggested = None
     if error.reason == "price_maybe_millions" and value is not None:
@@ -162,7 +162,8 @@ def bot_field_error_message(error, value=None):
             suggested = f"{float(value):g}"
         except (TypeError, ValueError):
             pass
-    return listing_rules.listing_error_text(error.field, error.reason, suggested)
+    return listing_rules.listing_error_text(error.field, error.reason, suggested,
+                                            broker_id=broker_id)
 
 
 def _dropped_field_messages(dropped, values, broker_id=None):
@@ -173,7 +174,7 @@ def _dropped_field_messages(dropped, values, broker_id=None):
         try:
             _check_parsed_value(field, value)
         except db.FieldError as exc:
-            messages.append(bot_field_error_message(exc, value))
+            messages.append(bot_field_error_message(exc, value, broker_id=broker_id))
         else:
             messages.append(
                 f"{_BOT_FIELD_LABELS.get(field, field)} chưa hợp lệ. "
@@ -510,12 +511,15 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                 _check_parsed_value(field, result["fields"][field])
             except db.FieldError as exc:
                 await ctx.bot.send_message(
-                    chat_id, bot_field_error_message(exc, result["fields"][field]))
+                    chat_id, bot_field_error_message(exc, result["fields"][field],
+                                                     broker_id=uid))
                 return
 
     # create as DRAFT — the broker must confirm the full summary first
     chash = content_hash_for_listing(buf["texts"], photos)
     source_fields = dict(result["fields"])
+    source_fields, area_notice = listing_rules.listing_area_notice(source_fields, uid)
+    result["fields"] = source_fields
     entries = []
     for file_id in photos:
         entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
@@ -535,6 +539,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                        "forward_source": fwd_source,
                        "field_errors": _dropped_field_messages(
                            dropped, source_fields, broker_id=uid),
+                       "area_notice": area_notice,
                        "awaiting_highlights": True,
                        "reply_to_message_id": reply_to_message_id}
     if ctx.user_data.get("confirming"):
@@ -556,6 +561,8 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     ctx.user_data["confirming"] = confirming_data
     l = db.get_listing(listing_id)
     text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=True)
+    if area_notice:
+        text = area_notice + "\n\n" + text
     if dropped:
         retry = "\n".join(_dropped_field_messages(dropped, source_fields, broker_id=uid))
         text = retry + "\n\nEm vẫn lưu các thông tin hợp lệ vào nháp rồi.\n\n" + text

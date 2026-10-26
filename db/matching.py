@@ -73,7 +73,8 @@ def client_criteria(client):
     return {key: client.get(key) for key in (
         "id", "broker_id", "budget_min", "budget_max", "bedrooms",
         "district", "ward", "property_type", "accepted_bedrooms",
-        "accepted_areas", "excluded_areas", "budget_approx")}
+        "accepted_areas", "excluded_areas", "budget_approx", "pets",
+        "status")}
 
 
 DONE_CLIENT_STATUSES = frozenset(("deposited", "contracted", "rented", "cancelled"))

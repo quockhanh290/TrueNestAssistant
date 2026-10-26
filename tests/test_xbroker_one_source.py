@@ -92,7 +92,6 @@ def test_bot_hold_lead_and_web_list_are_one_set(xb_db, monkeypatch):
     assert submit_code == 200 and set(sent["submitted_ids"]) == web_ids, "submit phải chấp nhận đúng tập web"
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ truyền pets và pet_note tới get_propose")
 def test_pet_rule_survives_on_propose_screen(xb_db):
     allowed = _listing(1002, 2, "Hải Châu", pet_friendly=True)
     banned = _listing(1002, 2, "Hải Châu", pet_friendly=False)
@@ -117,7 +116,6 @@ def test_closed_client_request_has_no_fit(xb_db):
     assert 400 <= api_code < 500 and api_code != 200, "API phải từ chối khách đã đóng bằng mã 4xx"
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ sửa summary mà bot thật đăng trong nhóm")
 def test_summary_prints_lists_and_ward(xb_db, monkeypatch):
     cid = db.create_client(1001, name="Lan", requirements={
         "accepted_bedrooms": [2, 3], "accepted_areas": ["Hải Châu", "Thanh Khê"],
@@ -168,7 +166,6 @@ def test_missing_client_has_no_fit(xb_db):
     assert 400 <= api_code < 500 and api_code != 200, "API phải từ chối request mất client bằng mã 4xx"
 
 
-@pytest.mark.xfail(strict=True, reason="XB1 sẽ đưa pets và status vào mọi khoá policy được đọc")
 def test_criteria_function_names_every_field_the_policy_reads(xb_db):
     cid = db.create_client(1001, name="Lan", requirements={"bedrooms": 2})
     client = db.get_client(cid)

@@ -200,7 +200,6 @@ def test_share_reply_carries_the_client_name(h):
 
 
 # ---------------------------------------------------------------- R5N7
-@xf("R5N7 nameless short/viewing call the tenant 'bạn'")
 @pytest.mark.parametrize("key", ["short", "viewing"])
 @pytest.mark.parametrize("pn", ["chị", "anh"])
 def test_nameless_vietnamese_templates_use_the_tenant_pronoun(h, key, pn):

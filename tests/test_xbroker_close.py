@@ -60,7 +60,6 @@ def _listing_id(broker_id):
     return db.list_broker_listings(broker_id, limit=1)[0]["id"]
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ báo holder và proposer mỗi bên đúng một lần")
 def test_owner_close_tells_holders_and_proposers_once(close_db):
     path, _, rid = close_db
     db.match.hold_slot(rid, 3002)
@@ -77,7 +76,6 @@ def test_owner_close_tells_holders_and_proposers_once(close_db):
         "đóng lần hai không được gửi lại Đ1 cho holder 3002"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ hết hạn chủ động trong tick và báo chủ cùng holder")
 def test_expiry_runs_on_the_tick_and_tells_everyone(close_db):
     path, _, rid = close_db
     db.match.hold_slot(rid, 3002)
@@ -95,7 +93,6 @@ def test_expiry_runs_on_the_tick_and_tells_everyone(close_db):
                for _, kwargs in ctx.sent), "tin nhóm phải được edit khi hết hạn"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ đóng request qua client write khi khách huỷ")
 def test_cancelled_client_closes_request(close_db):
     path, cid, rid = close_db
     db.client_rules.cancel_client(3001, cid)
@@ -104,7 +101,6 @@ def test_cancelled_client_closes_request(close_db):
     assert db.match.hold_slot(rid, 3002)["kind"] == "closed", "request đã đóng phải từ chối giữ slot"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ đóng request khi khách đã thuê")
 def test_rented_client_closes_request(close_db):
     path, cid, rid = close_db
     db.update_client(cid, path=path, status="rented")
@@ -112,7 +108,6 @@ def test_rented_client_closes_request(close_db):
     assert get_match_request(rid)["status"] == "closed", "khách đã thuê phải đóng request"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ đóng request khi khách huỷ và không mở lại khi khách mở lại")
 def test_reopen_client_does_not_reopen_request(close_db):
     path, cid, rid = close_db
     db.client_rules.cancel_client(3001, cid)
@@ -122,7 +117,6 @@ def test_reopen_client_does_not_reopen_request(close_db):
     assert get_match_request(rid)["status"] == "closed", "reopen client không được mở lại request cũ"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ gửi Đ1 khi đóng và không gửi thông báo hết slot lần nữa")
 def test_closed_request_after_close_no_expiry_notice(close_db):
     path, _, rid = close_db
     db.match.hold_slot(rid, 3002)
@@ -138,7 +132,6 @@ def test_closed_request_after_close_no_expiry_notice(close_db):
     assert len(ctx.sent) == 0, "tick hết slot sau khi đóng không được gửi thêm thông báo"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 H12 sẽ dừng relay và báo hai bên sau khi đóng")
 def test_relay_stops_after_close_and_both_told(close_db):
     path, _, rid = close_db
     db.match.add_match_response(rid, 3002, listing_ids=[_listing_id(3002)])
@@ -171,7 +164,6 @@ def test_relay_stops_after_close_and_both_told(close_db):
         "relay sau khi đóng phải bị chặn bằng câu yêu cầu đã đóng"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 H12 sẽ từ chối Connect với request đóng")
 def test_connect_after_close_is_refused(close_db):
     path, _, rid = close_db
     db.match.add_match_response(rid, 3002, listing_ids=[_listing_id(3002)])
@@ -186,7 +178,6 @@ def test_connect_after_close_is_refused(close_db):
     assert q.answers and "đóng" in popup.lower(), "K7 phải là callback popup báo yêu cầu đã đóng"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ cho N8 đóng qua hàm chung và mở yêu cầu mới")
 def test_fourth_change_close_and_reopen_button_closes_through_shared_function(close_db, monkeypatch):
     path, cid, rid = close_db
     ctx = Ctx()
@@ -207,14 +198,12 @@ def test_fourth_change_close_and_reopen_button_closes_through_shared_function(cl
     assert get_match_request(rid)["status"] == "closed", "bấm N8 phải đóng request qua handler thật"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ giữ tên Telegram owner trong tin nhóm đóng")
 def test_close_edit_keeps_owner_label(close_db):
     path, _, rid = close_db
     q, ctx = _close(path, rid)
     assert any("b3001" in kwargs.get("text", "") for _, kwargs in ctx.sent), "tin nhóm phải giữ tên Telegram b3001"
 
 
-@pytest.mark.xfail(strict=True, reason="XB3 sẽ dùng hàm đóng chung ở mọi đường")
 def test_one_close_function_for_every_path(close_db):
     path, cid, rid = close_db
     calls = []
@@ -245,7 +234,6 @@ def test_one_close_function_for_every_path(close_db):
         db.close_match_request = original_export
 
 
-@pytest.mark.xfail(strict=True, reason="dispatcher phải đóng request và xử lý outbox close, không rơi vào unknown kind")
 def test_close_kind_is_handled_by_the_bot_dispatcher(close_db, caplog):
     path, _, rid = close_db
     db.match.hold_slot(rid, 3002)

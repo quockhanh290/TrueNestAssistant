@@ -32,7 +32,6 @@ def _proposal(rid, listing):
     return api.submit_propose(5002, rid, [listing])
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ trừ lượt qua submit_propose lần đầu")
 def test_first_proposal_consumes_one_trial(trial_db):
     _, listing = trial_db
     rid = _request()
@@ -40,7 +39,6 @@ def test_first_proposal_consumes_one_trial(trial_db):
     assert code == 200 and trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ không trừ lần gửi lại qua submit_propose")
 def test_resubmit_does_not_consume(trial_db):
     _, listing = trial_db
     rid = _request(); _proposal(rid, listing)
@@ -48,7 +46,6 @@ def test_resubmit_does_not_consume(trial_db):
     assert code == 200 and trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ lưu dấu cặp sau release_propose_slot rồi giữ lại")
 def test_release_and_rehold_does_not_consume_twice(trial_db):
     _, listing = trial_db
     rid = _request(); _proposal(rid, listing)
@@ -58,7 +55,6 @@ def test_release_and_rehold_does_not_consume_twice(trial_db):
     assert trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ không trừ lượt cho request do bot renter tạo")
 def test_renter_bot_request_does_not_consume(trial_db):
     _, listing = trial_db
     ordinary = _request(); _proposal(ordinary, listing)
@@ -69,7 +65,6 @@ def test_renter_bot_request_does_not_consume(trial_db):
     assert code == 200 and trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 H14 sẽ coi Pro và Max đều unlimited qua submit_propose")
 def test_unlimited_tier_does_not_consume(trial_db):
     _, listing = trial_db
     free = _request(); _proposal(free, listing)
@@ -82,7 +77,6 @@ def test_unlimited_tier_does_not_consume(trial_db):
     assert trial.get_trial_usage(5002, "xbroker_match") == 1
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ refund khi save proposal lỗi bên trong submit_propose")
 def test_failed_save_refunds(trial_db, monkeypatch):
     _, listing = trial_db
     rid = _request(); calls = []
@@ -96,7 +90,6 @@ def test_failed_save_refunds(trial_db, monkeypatch):
     assert len(calls) == 1 and trial.get_trial_usage(5002, "xbroker_match") == 0
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ giới hạn trừ theo cặp trong submit_propose")
 def test_parallel_first_proposals_take_one_trial_each_at_most(trial_db):
     _, listing = trial_db
     for _ in range(3): _proposal(_request(), listing)
@@ -104,7 +97,6 @@ def test_parallel_first_proposals_take_one_trial_each_at_most(trial_db):
     assert api.hold_xbroker_slot(5002, _request())[1] != 200
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ đồng nhất số lượt bot/web cho Free, Pro và Max")
 def test_trial_count_same_on_bot_and_web(trial_db):
     _, listing = trial_db
     rid = _request(); _proposal(rid, listing)
@@ -115,7 +107,6 @@ def test_trial_count_same_on_bot_and_web(trial_db):
     assert code == 200 and web["trial"]["remaining"] == -1
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 H15 sẽ chặn giữ suất hết lượt ở bot và web")
 def test_exhausted_blocks_hold_on_bot_and_web(trial_db):
     path, listing = trial_db
     for _ in range(3): _proposal(_request(), listing)
@@ -131,7 +122,6 @@ def test_exhausted_blocks_hold_on_bot_and_web(trial_db):
     assert "hết 3 lượt" in msg.text.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="XB5 sẽ làm câu màn hình khớp luật H14/H15")
 def test_exhausted_rule_matches_screen_text(trial_db):
     _, listing = trial_db
     for _ in range(3): _proposal(_request(), listing)

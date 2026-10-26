@@ -100,7 +100,7 @@
       put('phone', f.phone); put('budget_min', r.min_price); put('budget_max', r.max_price);
       put('accepted_bedrooms', r.accepted_bedrooms); put('district', r.district); put('ward', r.ward); put('property_type', r.property_type);
       put('move_in_date', r.move_in_date); put('pets', r.pets); put('lease_months', r.lease_months);
-      if (any) { put('name', f.name); put('requirements_raw', f.requirements_raw); put('urgency', f.urgency); }
+      if (any) { put('name', f.name); put('requirements_raw', f.requirements_raw); put('urgency', f.urgency); put('gender', r.gender); }
       meta.accepted = r.accepted_areas || []; meta.approx = !!r.budget_approx; meta.max = r.max_price;
       if (meta.accepted.length) message.textContent = 'Khu đọc được: ' + meta.accepted.join(', ') + '. Chọn quận ở ô Khu vực để thay.';
       if (!any) { setState('empty', 'Không đọc được khu, ngân sách hay số phòng từ tin này. Điền tay các ô dưới.'); return; }
@@ -499,7 +499,8 @@
     var secs = [
       { title: 'Liên hệ', fields: [
         { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan' },
-        { name: 'phone', label: 'Số điện thoại', type: 'tel', optional: true, placeholder: '09xx xxx xxx' }
+        { name: 'phone', label: 'Số điện thoại', type: 'tel', optional: true, placeholder: '09xx xxx xxx' },
+        { name: 'gender', label: 'Giới tính', type: 'chips', options: [['male', 'Nam'], ['female', 'Nữ']], optional: true }
       ] },
       { title: 'Nhu cầu', fields: need },
       { title: 'Mức khẩn', fields: [{ name: 'urgency', label: 'Mức khẩn', type: 'chips', options: URG, noClear: true }] }
@@ -606,7 +607,7 @@
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { sub: c.name, values: {
             name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
-            requirements_raw: s(c.requirements_raw), status: s(c.status) } };
+             requirements_raw: s(c.requirements_raw), gender: s(c.gender), status: s(c.status) } };
         });
       },
       build: function (values, changed) { return { fields: clientBody(values, changed, true) }; },

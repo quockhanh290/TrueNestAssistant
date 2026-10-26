@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS clients (
     pets            TEXT,
     lease_months    INTEGER,
     budget_approx   INTEGER NOT NULL DEFAULT 0,
+    gender          TEXT,
     created_at      REAL NOT NULL,
     updated_at      REAL NOT NULL,
     last_contact_at REAL
@@ -446,7 +447,8 @@ def _migrate_clients(conn):
         )
     for col, ddl in (("move_in_date", "TEXT"), ("pets", "TEXT"),
                      ("lease_months", "INTEGER"),
-                     ("budget_approx", "INTEGER NOT NULL DEFAULT 0")):
+                     ("budget_approx", "INTEGER NOT NULL DEFAULT 0"),
+                     ("gender", "TEXT")):
         if col not in cols:
             conn.execute(f"ALTER TABLE clients ADD COLUMN {col} {ddl}")
     for col in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
@@ -553,6 +555,17 @@ def _migrate_match_requests(conn):
         conn.execute("ALTER TABLE match_requests ADD COLUMN responses_seen_at REAL")
     if "expires_at" not in cols:
         conn.execute("ALTER TABLE match_requests ADD COLUMN expires_at REAL")
+    for col, ddl in (
+        ("requirements_snapshot", "TEXT"),
+        ("change_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("pending_sync", "INTEGER NOT NULL DEFAULT 0"),
+        ("last_change_at", "REAL"),
+        ("closed_at", "REAL"),
+        ("close_notified_at", "REAL"),
+        ("pending_urgency", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE match_requests ADD COLUMN {col} {ddl}")
 
 
 def _migrate_match_responses(conn):
@@ -575,6 +588,13 @@ def _migrate_match_responses(conn):
                 f"ALTER TABLE match_responses ADD COLUMN {col}"
                 " INTEGER NOT NULL DEFAULT 0"
             )
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(match_responses)")}
+    if "slot_expires_at" not in cols:
+        conn.execute("ALTER TABLE match_responses ADD COLUMN slot_expires_at REAL")
+    if "struck_listing_ids" not in cols:
+        conn.execute("ALTER TABLE match_responses ADD COLUMN struck_listing_ids TEXT NOT NULL DEFAULT '[]'")
+    if "decline_count" not in cols:
+        conn.execute("ALTER TABLE match_responses ADD COLUMN decline_count INTEGER NOT NULL DEFAULT 0")
 
 
 def _migrate_listings_duplicate_of(conn):

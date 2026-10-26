@@ -191,7 +191,6 @@ def test_match_html_requirement_summary_escapes(monkeypatch):
     assert_telegram_html(sent[-1][1]["text"])
 
 
-@pytest.mark.xfail(strict=True, reason="XB4 sẽ parse callback request id thật và escape summary")
 def test_match_html_requirement_summary_escapes_real_request_id(monkeypatch):
     db.get_or_create_broker(1, "owner", "Owner")
     db.get_or_create_broker(2, "responder", "Responder")

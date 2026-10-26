@@ -260,5 +260,5 @@ async def run(rs, now=None):
         await _send_window(rs, now, "morning_brief", _morning, cleanup=True)
     if dt.time(12) <= clock < dt.time(13, 30):
         await _send_window(rs, now, "digest_midday", _midday)
-    if dt.time(21) <= clock < dt.time(22, 30):
+    if dt.time(20) <= clock < dt.time(21):
         await _send_window(rs, now, "digest_evening", _evening)

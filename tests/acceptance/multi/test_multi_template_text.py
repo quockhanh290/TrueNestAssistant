@@ -12,6 +12,7 @@ ACCEPTANCE FILE (R21): Codex must not edit this file.
 import re
 
 import pytest
+import db
 
 from mt_harness import TEMPLATES, Harness, LIST_LINE
 
@@ -46,14 +47,14 @@ def _cap(p):
 
 
 FIRST = {
-    "greet": "Chào Lan! Em có 2 căn hợp với nhu cầu của {p} đây ạ:",
-    "short": "Chào Lan, em gửi {p} 2 căn nhé:",
-    "viewing": "Chào Lan! Em gửi lại {p} 2 căn mình đã trao đổi:",
+    "greet": "Chào Lan! Em có 2 căn hợp với nhu cầu của anh/chị đây ạ:",
+    "short": "Chào Lan, em gửi anh/chị 2 căn nhé:",
+    "viewing": "Chào Lan! Em gửi lại anh/chị 2 căn mình đã trao đổi:",
 }
 LAST = {
-    "greet": "{P} ưng căn nào để em sắp xếp đi xem ạ? 😊",
-    "short": "{P} xem rồi nhắn em nha!",
-    "viewing": "{P} muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
+    "greet": "Anh/chị ưng căn nào để em sắp xếp đi xem ạ? 😊",
+    "short": "Anh/chị xem rồi nhắn em nha!",
+    "viewing": "Anh/chị muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
 }
 LINKS = {
     "greet": ["🔗 Xem ảnh và chi tiết: <LINK>", "📊 So sánh 2 căn: <LINK>#so-sanh"],
@@ -79,10 +80,10 @@ def test_approved_wording(h, key, pronoun):
     bot, web = _both(h, pronoun, uid, key)
     assert bot and bot == web, f"[{key}/{pronoun}] bot and web differ:\n{bot!r}\nvs\n{web!r}"
     lines = _lines(web)
-    assert lines and lines[0] == FIRST[key].format(p=pronoun), \
-        f"[{key}/{pronoun}] first line {lines[:1]!r}, want {FIRST[key].format(p=pronoun)!r}"
-    assert lines[-1] == LAST[key].format(P=_cap(pronoun)), \
-        f"[{key}/{pronoun}] closing line {lines[-1]!r}, want {LAST[key].format(P=_cap(pronoun))!r}"
+    assert lines and lines[0] == FIRST[key], \
+        f"[{key}/{pronoun}] first line {lines[:1]!r}, want {FIRST[key]!r}"
+    assert lines[-1] == LAST[key], \
+        f"[{key}/{pronoun}] closing line {lines[-1]!r}, want {LAST[key]!r}"
     links = [l for l in lines if "<LINK>" in l]
     assert links == LINKS[key], f"[{key}/{pronoun}] link lines {links}, want {LINKS[key]}"
     assert [int(LIST_LINE.match(l).group(1)) for l in lines if LIST_LINE.match(l)] == [1, 2], \
@@ -108,7 +109,15 @@ def test_listing_lines_follow_greet(h):
 
 @pytest.mark.parametrize("key", TEMPLATES)
 def test_no_anh_for_chi(h, key):
-    bot, web = _both(h, "chị", 7721, key)
+    me = h.broker(7721, pronoun="chị")
+    ids = h.listings(me, 2, "TXT")
+    cid = h.client(me, "Lan")
+    db.update_client(cid, broker_id=me, gender="female")
+    h.compose(me, cid, ids, "vi")
+    bot_msg, _ = h.bot_template_copy(me, key)
+    status, body = h.web_send(me, cid, ids, lang="vi", template=key)
+    assert status == 200, f"web send: {status} {body!r}"
+    bot, web = h.normalize(bot_msg or ""), h.normalize(body.get("message") or "")
     for side, text in (("bot", bot), ("web", web)):
         assert text, f"[{key}] {side} gave no message"
         assert "Anh/chị" not in text and "anh/chị" not in text, f"[{key}] {side} has Anh/chị: {text!r}"

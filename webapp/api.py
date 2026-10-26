@@ -1056,6 +1056,8 @@ def get_propose(broker_id, request_id):
         item["freshness_label"] = candidate["freshness"]["label"]
         item["freshness_mult"] = candidate["freshness"]["multiplier"]
         item["warning_label"] = candidate["warning_label"]
+        if candidate.get("pet_note_text"):
+            item["pet_note"] = candidate["pet_note_text"]
         # Detailed quality info for improvement suggestions (Khanh 2026-10-16)
         item["quality_missing"] = [
             {"label": label, "weight": w} for label, w in missing_detailed
@@ -1155,7 +1157,7 @@ def get_xbroker_requests(broker_id):
     return {
         "requests": items,
         "trial": {"allowed": trial_ok, "remaining": remaining,
-                  "required_tier": "max"},
+                  "required_tier": "pro", "upgrade_text": "Nâng gói Pro"},
     }, 200
 
 
@@ -1221,9 +1223,29 @@ def submit_propose(broker_id, request_id, listing_ids):
 
     scores = {lid: candidates_by_id[lid]["score"] for lid in valid}
 
-    before = db.get_propose_response(request_id, broker_id)
-    first = not (before and before.get("listing_ids"))
-    db.save_propose_response(request_id, broker_id, valid, scores)
+    trial_result = xmatch.consume_first_proposal_trial(request_id, broker_id)
+    if trial_result["kind"] != "ok":
+        return {"error": trial_result["kind"], "kind": trial_result["kind"],
+                "error_vi": trial_result["text_vi"]}, 403
+    first = trial_result["first"]
+    if trial_result["kind"] == "legacy":
+        from db import renter
+        if req.get("broker_id") != renter.PLATFORM_BROKER_ID:
+            allowed, remaining = db.check_trial(broker_id, "xbroker_match")
+            if not allowed:
+                return {"error": "trial_exhausted", "kind": "trial_exhausted",
+                        "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Pro để trả lời tiếp nhé."}, 403
+            if remaining != -1:
+                ok, _used = db.consume_trial(broker_id, "xbroker_match")
+                if not ok:
+                    return {"error": "trial_exhausted", "kind": "trial_exhausted",
+                            "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Pro để trả lời tiếp nhé."}, 403
+                consumed = True
+    try:
+        db.save_propose_response(request_id, broker_id, valid, scores)
+    except Exception:
+        xmatch.refund_first_proposal_trial(broker_id, trial_result["consumed"])
+        raise
     if first:
         # n = proposals sent so far, frozen now: the bot's old 1/3, 2/3,
         # full-summary sequence even when one tick drains several rows.

@@ -12,6 +12,7 @@ from normalize import normalize_phone
 import db
 import db.deals as deal_rules
 import db.gate as gate
+import db.listing_rules as listing_rules
 from db import vntime
 import utils
 import config
@@ -28,9 +29,13 @@ def parse_text_api(kind, text, broker_id=None):
         import parser as listing_parser
         import schema
         parsed = listing_parser.parse_listing(text)
-        fields = parsed["fields"]
+        fields, notice_vi = listing_rules.listing_area_notice(
+            parsed["fields"], broker_id)
         score, _ = schema.quality_score(fields, 0)
-        return {"fields": fields, "missing": parsed["missing"], "quality_score": score}, 200
+        out = {"fields": fields, "missing": parsed["missing"], "quality_score": score}
+        if notice_vi:
+            out["notice_vi"] = notice_vi
+        return out, 200
     if kind == "client":
         from feat_clients import parse_client_freetext
         parsed = parse_client_freetext(text)
@@ -170,6 +175,7 @@ def get_client_api(broker_id, client_id):
     out["move_in_date"] = c.get("move_in_date") or None
     out["pets"] = c.get("pets") or None
     out["lease_months"] = c.get("lease_months")
+    out["gender"] = c.get("gender") or None
     out["sent_listings"] = c.get("sent_listings") or []
     out["viewed_listings"] = c.get("viewed_listings") or []
     def listing_id(value):
@@ -243,7 +249,7 @@ def _create_client(broker_id, data):
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type",
-               "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "duplicate_action"}
+                "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "duplicate_action"}
     unknown = set(data) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -307,6 +313,7 @@ def _create_client(broker_id, data):
         name=name, phone=phone, requirements_raw=raw,
         requirements=req,
         urgency=data.get("urgency") or "normal",
+        gender=client_rules.clean_gender(data.get("gender")),
         status="new",
     )
     out = {"id": cid, "client": get_client_api(broker_id, cid)[0]}
@@ -338,13 +345,15 @@ def _update_client(broker_id, client_id, fields):
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "budget_min", "budget_max",
                "bedrooms", "accepted_bedrooms", "district", "ward", "property_type", "move_in_date",
-               "pets", "lease_months", "budget_approx", "accepted_areas"}
+                "pets", "lease_months", "budget_approx", "accepted_areas", "gender"}
     unknown = set(fields or {}) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
         from db.validate import combined_field_error
         raise combined_field_error(errors)
     clean = dict(fields or {})
+    if "gender" in clean:
+        clean["gender"] = client_rules.clean_gender(clean["gender"])
     if "accepted_bedrooms" in clean:
         choices = clean.pop("accepted_bedrooms")
         clean.update(client_rules.bedroom_choice_fields(choices, c))

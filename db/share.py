@@ -8,7 +8,7 @@ import uuid
 from .core import connect, _now, _migrate_listing_reports, _migrate_refresh_log
 from . import vntime
 import json
-from .send_message import normalize_lang
+from .send_message import normalize_lang, client_pronoun
 
 
 
@@ -16,6 +16,13 @@ SHARE_TOKEN_BYTES = 9       # secrets.token_urlsafe(9) -> 12 chars
 
 
 SHARE_TTL_DAYS = 30
+
+def page_client_pronoun(page):
+    client_id = (page or {}).get("client_id")
+    if not client_id:
+        return client_pronoun(None)
+    from .clients import get_client
+    return client_pronoun(get_client(client_id, broker_id=(page or {}).get("broker_id")))
 
 from .brokers import pending_viewing_no_time_note
 PENDING_VIEWING_NO_TIME_NOTE = pending_viewing_no_time_note()

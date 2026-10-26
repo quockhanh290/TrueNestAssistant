@@ -177,7 +177,7 @@ def test_digest_counter_includes_done_and_excludes_cancelled(monkeypatch, tmp_pa
 
 def test_evening_run_counts_only_done_viewings(monkeypatch, tmp_path):
     path = _db(monkeypatch, tmp_path)
-    now = _now(21, 21)
+    now = _now(21, 20)
     for status, hour in (("done", 9), ("done", 10), ("no_show", 11),
                          ("cancelled", 12), ("scheduled", 15)):
         vid = db.create_viewing(BROKER, client_name=status,

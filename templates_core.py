@@ -87,7 +87,7 @@ def render(content, broker, client=None, listing=None):
     bedrooms = parsed.get("bedrooms")
     values = {
         "broker_name": (broker or {}).get("display_name") or (broker or {}).get("username") or "em",
-        "client_name": (client or {}).get("name") or "anh/chị",
+        "client_name": (client or {}).get("name") or __import__("db.send_message", fromlist=["client_pronoun"]).client_pronoun(client),
         "time": "[giờ]", "date": "[ngày]",
         "bedrooms": "studio" if bedrooms == 0.0 else (f"{int(bedrooms)}PN" if bedrooms else "[số phòng]"),
         "district": parsed.get("district") or "[khu vực]",
@@ -95,7 +95,7 @@ def render(content, broker, client=None, listing=None):
     }
     text = _RENDER_RE.sub(lambda match: str(values[match.group(1)]), str(content or ""))
     # The default Vietnamese pronoun begins a new sentence in the built-ins.
-    return re.sub(r"(?<=[.!?]\s)anh/chị\b", "Anh/chị", text)
+    return re.sub(r"(?<=[.!?]\s)(anh|chị|anh/chị)\b", lambda m: m.group(1).capitalize(), text)
 
 
 def blanks(text):

@@ -99,12 +99,12 @@ def _assert_template_matrix():
 
 
 NAMELESS_CASES = [
-    ("short", "vi", "Chào bạn! Em gửi bạn 1 căn nhé:", "Bạn xem rồi nhắn em nha!"),
+    ("short", "vi", "Chào anh/chị! Em gửi anh/chị 1 căn nhé:", "Anh/chị xem rồi nhắn em nha!"),
     ("short", "en", "Hi! I am sending you 1 property:", "Message me after you view them!"),
     ("short", "ko", "안녕하세요! 요청하신 매물 1개를 보내요:", "보신 뒤 연락 주세요!"),
     ("short", "zh", "您好！给您发1套房源：", "看完请联系我！"),
     ("short", "ru", "Здравствуйте! Отправляю вам 1 вариант:", "Напишите после просмотра!"),
-    ("viewing", "vi", "Chào bạn! Em gửi lại bạn 1 căn mình đã trao đổi:", "Bạn muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅"),
+    ("viewing", "vi", "Chào anh/chị! Em gửi lại anh/chị 1 căn mình đã trao đổi:", "Anh/chị muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅"),
     ("viewing", "en", "Hi! Here are the 1 property we discussed:", "Tell me which one and when you would like to view it. 📅"),
     ("viewing", "ko", "안녕하세요! 이야기한 매물 1개를 다시 보내요:", "언제 어떤 집을 볼지 알려주세요. 📅"),
     ("viewing", "zh", "您好！这是我们讨论过的1套房源：", "想看哪套、什么时候看请告诉我。📅"),

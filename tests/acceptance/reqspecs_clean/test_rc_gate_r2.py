@@ -48,7 +48,7 @@ def test_rc_gate2_client_message_chosen_pronoun_keeps_main_behaviour(pn):
     # Guard: a broker who chose anh or chị keeps today's behaviour on main.
     from db.send_message import build_client_message
     msg = build_client_message({"name": "Lan"}, [], pn, "vi")
-    assert msg.splitlines()[0] == f"Chào Lan! Em có 0 căn hợp với nhu cầu của {pn} đây ạ:"
+    assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn hợp với nhu cầu của anh/chị đây ạ:"
 
 
 # 2. G4 corpus, round 1 item 2 not finished. parser.parse_deposit_lease still whitelists

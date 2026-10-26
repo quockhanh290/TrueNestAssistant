@@ -133,17 +133,17 @@ def _date_text(v):
     return f"{m.group(3)}/{m.group(2)}/{m.group(1)}" if m else s
 
 
-def _share_booking_error(pending):
+def _share_booking_error(pending, pronoun="anh/chị"):
     """Return a client-safe reason; never expose broker workflow text."""
     kind = (pending or {}).get("kind")
     reason = (pending or {}).get("reason")
     if kind == "bad_time" and reason == "in_the_past":
-        return "Ngày hẹn đã qua rồi ạ. Anh/chị chọn ngày khác giúp em nhé."
+        return f"Ngày hẹn đã qua rồi ạ. {pronoun[:1].upper()+pronoun[1:]} chọn ngày khác giúp em nhé."
     if kind == "bad_time" and reason == "too_far":
-        return "Ngày hẹn quá xa rồi ạ. Anh/chị chọn ngày gần hơn giúp em nhé."
+        return f"Ngày hẹn quá xa rồi ạ. {pronoun[:1].upper()+pronoun[1:]} chọn ngày gần hơn giúp em nhé."
     if kind == "not_found":
-        return "Tin này không còn khả dụng. Anh/chị liên hệ trực tiếp môi giới giúp em nhé."
-    return "Chưa đặt được lịch, anh/chị liên hệ trực tiếp môi giới giúp em nhé."
+        return f"Tin này không còn khả dụng. {pronoun[:1].upper()+pronoun[1:]} liên hệ trực tiếp môi giới giúp em nhé."
+    return f"Chưa đặt được lịch, {pronoun} liên hệ trực tiếp môi giới giúp em nhé."
 
 
 def _pet_text(v):
@@ -1003,18 +1003,18 @@ def handle_booking(token, data, client_ip=None):
         try:
             requested_day = datetime.date.fromisoformat(preferred_date)
         except ValueError:
-            return {"error": "booking_failed",
-                    "error_vi": "Ngày hẹn không hợp lệ. Anh/chị kiểm tra lại giúp em nhé."}, 400
+            p = share_db.page_client_pronoun(page)
+            return {"error": "booking_failed", "error_vi": f"Ngày hẹn không hợp lệ. {p[:1].upper()+p[1:]} kiểm tra lại giúp em nhé."}, 400
         if requested_day < vntime.today():
-            return {"error": "booking_failed",
-                    "error_vi": "Ngày hẹn đã qua rồi ạ. Anh/chị chọn ngày khác giúp em nhé."}, 400
+            p = share_db.page_client_pronoun(page)
+            return {"error": "booking_failed", "error_vi": f"Ngày hẹn đã qua rồi ạ. {p[:1].upper()+p[1:]} chọn ngày khác giúp em nhé."}, 400
     if listing_id:
         listing = db.get_listing(listing_id)
         allowed_statuses = listing_rules.AVAILABLE_LISTING_STATUSES + (
             "negotiating", "deposited")
         if not listing or listing.get("status") not in allowed_statuses:
-            return {"error": "booking_failed",
-                    "error_vi": "Tin này không còn khả dụng. Anh/chị liên hệ trực tiếp môi giới giúp em nhé."}, 400
+            p = share_db.page_client_pronoun(page)
+            return {"error": "booking_failed", "error_vi": f"Tin này không còn khả dụng. {p[:1].upper()+p[1:]} liên hệ trực tiếp môi giới giúp em nhé."}, 400
     note = data.get("note") or ""
     if not isinstance(note, str):
         note = ""
@@ -1027,7 +1027,7 @@ def handle_booking(token, data, client_ip=None):
         return {"ok": True, "duplicate": True}, 200
     if not created.get("ok"):
         return {"error": "booking_failed",
-                "error_vi": _share_booking_error(created.get("pending"))}, 400
+                "error_vi": _share_booking_error(created.get("pending"), share_db.page_client_pronoun(page))}, 400
     bid, pending = created["booking_id"], created["pending"]
     listing = db.get_listing(listing_id) if listing_id else None
     listing_label = deals_db.deal_listing_label(page["broker_id"],

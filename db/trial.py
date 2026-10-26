@@ -11,7 +11,7 @@ TRIAL_LIMITS = {
 
 
 TRIAL_TIER = {
-    "xbroker_match": "max",
+    "xbroker_match": "pro",
     "send2client": "pro",
 }
 

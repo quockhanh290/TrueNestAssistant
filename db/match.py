@@ -20,6 +20,14 @@ def request_criteria(request, path=None):
     from .matching import client_criteria
 
     request = request or {}
+    snapshot = request.get("requirements_snapshot")
+    if snapshot:
+        try:
+            saved = json.loads(snapshot) if isinstance(snapshot, str) else snapshot
+            if isinstance(saved, dict) and saved:
+                return saved
+        except (ValueError, TypeError):
+            pass
     client = get_client(request.get("client_id"), path=path) if request.get("client_id") else None
     criteria = client_criteria(client or {})
     criteria["pets"] = (client or {}).get("pets")
@@ -61,6 +69,11 @@ def request_summary_line(request, path=None):
         bedroom_text = bedroom_choices_label(bedrooms)
     areas = c.get("accepted_areas") or []
     area_text = ", ".join(str(x) for x in areas)
+    if area_text and c.get("ward"):
+        from .client_rules import client_area_label
+        ward_text = client_area_label({"ward": c["ward"]})
+        if ward_text:
+            area_text += " · " + ward_text
     if not area_text:
         from .client_rules import client_area_label
         area_text = client_area_label(c)
@@ -138,6 +151,20 @@ def set_match_consent(request_id, responder_broker_id, requester_consent=None,
         return d, just
 
 
+def decline_connect(request_id, responder_broker_id, path=None):
+    """Reset consent and count a decline for the shared Connect rule."""
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT * FROM match_responses WHERE request_id = ? AND responder_broker_id = ?",
+                           (request_id, responder_broker_id)).fetchone()
+        if not row:
+            return None
+        conn.execute("UPDATE match_responses SET requester_consent = 0, responder_consent = 0, decline_count = decline_count + 1, updated_at = ? WHERE request_id = ? AND responder_broker_id = ?",
+                     (_now(), request_id, responder_broker_id))
+        conn.commit()
+        return dict(conn.execute("SELECT * FROM match_responses WHERE request_id = ? AND responder_broker_id = ?",
+                                 (request_id, responder_broker_id)).fetchone())
+
+
 def match_overview_stats(path=None):
     """Aggregate match demand stats for the admin dashboard.
 
@@ -203,6 +230,158 @@ def top_match_responders(limit=5, path=None):
 
 
 MATCH_REQUEST_STATUSES = ("open", "matched", "closed")
+
+
+def may_connect(request_id, owner_id, responder_id, path=None):
+    """Authorize Connect for the request owner and a proposer only."""
+    request = get_match_request(request_id, path=path)
+    if not request or request.get("status") not in OPEN_REQUEST_STATUSES:
+        return "closed"
+    if int(request.get("broker_id")) != int(owner_id):
+        return "not_owner"
+    response = get_match_response(request_id, responder_id, path=path)
+    if not response or not _row_listing_ids(response) or int(response.get("decline_count") or 0) >= 2:
+        return "not_proposer"
+    return "ok"
+
+
+def _close_notice_rows(request_id, reason, path=None):
+    request = get_match_request(request_id, path=path)
+    if not request:
+        return []
+    with closing(connect(path)) as conn:
+        already = conn.execute(
+            "SELECT close_notified_at FROM match_requests WHERE id = ?",
+            (request_id,)).fetchone()[0]
+        if already:
+            return []
+        now = _now()
+        conn.execute(
+            "UPDATE match_requests SET close_notified_at = ?, closed_at = COALESCE(closed_at, ?), updated_at = ? WHERE id = ?",
+            (now, now, now, request_id))
+        conn.commit()
+        rows = conn.execute(
+            "SELECT responder_broker_id, messages FROM match_responses WHERE request_id = ?",
+            (request_id,)).fetchall()
+    suffix = " hết hạn" if reason == "expired" else ""
+    text = f"Yêu cầu này đã đóng{suffix} ({request.get('requirements_summary') or ''})."
+    notices = [{"kind": "closed", "broker_id": r["responder_broker_id"],
+             "request_id": request_id, "summary": request.get("requirements_summary") or "",
+             "text_vi": text, "reason": reason} for r in rows]
+    if reason == "expired":
+        notices.append({"kind": "closed", "broker_id": request["broker_id"],
+                        "request_id": request_id, "summary": request.get("requirements_summary") or "",
+                        "text_vi": text, "reason": reason})
+    relay_text = "Yêu cầu này đã đóng, em thôi chuyển tin nữa."
+    for r in rows:
+        try:
+            messages = json.loads(r["messages"] or "[]")
+        except (ValueError, TypeError):
+            messages = []
+        if messages:
+            notices.extend((
+                {"kind": "relay_closed", "broker_id": request["broker_id"], "request_id": request_id, "text_vi": relay_text},
+                {"kind": "relay_closed", "broker_id": r["responder_broker_id"], "request_id": request_id, "text_vi": relay_text},
+            ))
+    return notices
+
+
+def close_request(request_id, reason="closed_by_owner", path=None):
+    """Close once and return the private notices required by every close path."""
+    request = get_match_request(request_id, path=path)
+    if not request or request.get("status") == "closed":
+        return []
+    update_match_request(request_id, path=path, status="closed",
+                         closed_reason=reason or "closed_by_owner")
+    return _close_notice_rows(request_id, reason, path=path)
+
+
+def mark_requirement_changed(client_id, changed_fields, path=None):
+    """Mark open requests when matching criteria (not identity/notes) changes."""
+    relevant = set(changed_fields) & {
+        "budget_min", "budget_max", "bedrooms", "district", "ward",
+        "property_type", "urgency", "move_in_date", "pets", "lease_months",
+        "accepted_bedrooms", "accepted_areas", "excluded_areas", "budget_approx",
+    }
+    if not relevant:
+        return []
+    out = []
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM match_requests WHERE client_id = ? AND status IN ('open','matched')",
+            (client_id,)).fetchall()
+        now = _now()
+        for row in rows:
+            d = dict(row)
+            criteria_changed = bool(relevant - {"urgency"})
+            count = int(d.get("change_count") or 0) + (1 if criteria_changed and not d.get("pending_sync") else 0)
+            urgency = 1 if "urgency" in relevant else int(d.get("pending_urgency") or 0)
+            conn.execute(
+                "UPDATE match_requests SET pending_sync = 1, last_change_at = ?, change_count = ?, pending_urgency = ?, updated_at = ? WHERE id = ?",
+                (now, count, urgency, now, d["id"]))
+            out.append(d["id"])
+        conn.commit()
+    return out
+
+
+def sync_requirement_change(request_id, now=None, path=None):
+    """Consume a due five-minute sync and return notices for the bot."""
+    now = _now() if now is None else now
+    request = get_match_request(request_id, path=path)
+    if not request or not request.get("pending_sync"):
+        return []
+    if (request.get("last_change_at") or now) > now - 299:
+        return []
+    count = int(request.get("change_count") or 0)
+    urgency_changed = bool(request.get("pending_urgency"))
+    if count > 3:
+        with closing(connect(path)) as conn:
+            conn.execute("UPDATE match_requests SET pending_sync = 0, updated_at = ? WHERE id = ?", (now, request_id))
+            conn.commit()
+        return [{"kind": "change_limit", "broker_id": request["broker_id"], "request_id": request_id,
+                 "text_vi": "Yêu cầu đã đổi quá 3 lần; đóng yêu cầu và mở yêu cầu mới nhé.",
+                 "summary": request.get("requirements_summary") or ""}]
+    with closing(connect(path)) as conn:
+        live_request = dict(request)
+        live_request.pop("requirements_snapshot", None)
+        snapshot = json.dumps(request_criteria(live_request, path=path), ensure_ascii=False)
+        conn.execute("UPDATE match_requests SET pending_sync = 0, requirements_snapshot = ?, pending_urgency = 0, updated_at = ? WHERE id = ?",
+                     (snapshot, now, request_id))
+        conn.commit()
+        rows = conn.execute("SELECT responder_broker_id FROM match_responses WHERE request_id = ?", (request_id,)).fetchall()
+    text = f"Khách vừa đổi nhu cầu; cập nhật nhu cầu lần {count}/3: {request.get('requirements_summary') or ''}"
+    notices = [{"kind": "sync_owner", "broker_id": request["broker_id"], "request_id": request_id,
+              "text_vi": text, "summary": request.get("requirements_summary") or "",
+              "urgency_changed": urgency_changed, "group_message_id": request.get("group_message_id")}]
+    for r in rows:
+        candidates = request_matching_listings(live_request, responder_broker_id=r["responder_broker_id"], limit=None, path=path)
+        items = candidates.get("items", [])
+        if items:
+            def _brief(item):
+                p = item.get("listing", {}).get("parsed", {})
+                bed = p.get("bedrooms")
+                bed_text = "Studio" if bed == 0 else (f"{int(float(bed))}PN" if bed is not None else "")
+                price = p.get("price_vnd")
+                price_text = f"{int(price) // 1_000_000}tr" if price else ""
+                return "🏠 " + " ".join(x for x in (bed_text, p.get("district"), price_text) if x)
+            detail = "\n".join(_brief(i) for i in items)
+            holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp trong 60 phút nhé.\n{detail}"
+            with closing(connect(path)) as conn:
+                conn.execute("UPDATE match_responses SET created_at = ?, updated_at = ? WHERE request_id = ? AND responder_broker_id = ? AND listing_ids = '[]'",
+                             (now, now, request_id, r["responder_broker_id"]))
+                conn.commit()
+        else:
+            holder_text = "Khách vừa đổi nhu cầu; hiện không còn căn hợp với nhu cầu mới."
+        if not items:
+            current = get_match_response(request_id, r["responder_broker_id"], path=path)
+            struck = _row_listing_ids(current)
+            with closing(connect(path)) as conn:
+                conn.execute("UPDATE match_responses SET struck_listing_ids = ? WHERE request_id = ? AND responder_broker_id = ?",
+                             (json.dumps(struck), request_id, r["responder_broker_id"]))
+                conn.commit()
+        notices.append({"kind": "sync_holder", "broker_id": r["responder_broker_id"], "request_id": request_id,
+                        "text_vi": holder_text, "summary": request.get("requirements_summary") or ""})
+    return notices
 
 
 def create_match_request(broker_id, client_id, requirements_summary,
@@ -300,11 +479,23 @@ def update_match_request(mr_id, path=None, **fields):
         conn.close()
 
 
-def close_match_request(mr_id, reason="closed_by_owner", path=None):
+def close_match_request(mr_id, reason="closed_by_owner", path=None, notify=True):
     """Close a request: status AND closed_reason (X7: the web list used to
     read only closed_reason, so a bot-closed request stayed listed)."""
+    if notify:
+        return close_request(mr_id, reason=reason, path=path)
     update_match_request(mr_id, path=path, status="closed",
                          closed_reason=reason or "closed_by_owner")
+    return []
+
+
+def pending_close_notices(path=None):
+    """Atomically claim notifications for requests closed outside the bot UI."""
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT id, closed_reason FROM match_requests WHERE status = 'closed' AND close_notified_at IS NULL"
+            ).fetchall()
+    return [n for row in rows for n in _close_notice_rows(row["id"], row["closed_reason"] or "closed", path=path)]
 
 
 def request_by_group_message(group_message_id, path=None):
@@ -331,16 +522,12 @@ def expire_old_requests(days=BROADCAST_EXPIRE_DAYS, path=None):
     cutoff = _now() - days * 86400
     now = _now()
     with closing(connect(path)) as conn:
-        cur = conn.execute(
-            "UPDATE match_requests SET status = 'closed',"
-            " closed_reason = 'expired', updated_at = ?"
-            " WHERE status IN ('open', 'matched') AND created_at < ?",
-            (now, cutoff),
-        )
-        n = cur.rowcount
-        conn.commit()
-        conn.close()
-        return n
+        rows = conn.execute(
+            "SELECT id FROM match_requests WHERE status IN ('open', 'matched') AND created_at < ?",
+            (cutoff,)).fetchall()
+    for row in rows:
+        close_match_request(row["id"], reason="expired", path=path, notify=False)
+    return len(rows)
 
 
 def broadcast_stats(broker_id, path=None):
@@ -768,6 +955,7 @@ _REFUSAL_TEMPLATES = {
                " do báo sai trạng thái tin 3 lần."),
     "no_slot": "{Pn} chưa giữ slot cho yêu cầu này.",
     "slot_expired": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.",
+    "trial_exhausted": "{Pn} đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Pro để trả lời tiếp nhé.",
     "no_inventory": ("{Pn} chưa có tin nào phù hợp với yêu cầu này. "
                      "{Pn} gửi tin vào bot trước đã nhé! 📝"),
     "stale": ("Các căn {listing_titles} đã quá 60 ngày chưa xác nhận còn trống."
@@ -820,6 +1008,8 @@ def _closed_kind(request):
 
 
 def _row_listing_ids(row):
+    if isinstance((row or {}).get("listing_ids"), list):
+        return row["listing_ids"]
     try:
         ids = json.loads((row or {}).get("listing_ids") or "[]")
     except (ValueError, TypeError):
@@ -918,6 +1108,10 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     row = get_match_response(request_id, broker_id, path=path)
     if row:
         return {"kind": "already", "submitted": bool(_row_listing_ids(row))}
+    from .trial import check_trial
+    trial_ok, _remaining = check_trial(broker_id, "xbroker_match", path=path)
+    if not trial_ok:
+        return _refusal("trial_exhausted", broker_id=broker_id)
     refusal = _broker_refusal(broker_id, path=path)
     if refusal:
         return refusal
@@ -988,6 +1182,36 @@ def count_submitted_responses(request_id, path=None):
     """Responses that carry at least one proposed listing."""
     return sum(1 for row in list_responses(request_id, path=path)
                if _row_listing_ids(row))
+
+
+def consume_first_proposal_trial(request_id, broker_id, *, path=None):
+    """Consume the xbroker trial for the first saved proposal only."""
+    existing = get_propose_response(request_id, broker_id, path=path)
+    if existing and _row_listing_ids(existing):
+        return {"kind": "ok", "first": False, "consumed": False}
+    request = get_propose_request(request_id, path=path)
+    from . import renter
+    if request and request.get("broker_id") == renter.PLATFORM_BROKER_ID:
+        return {"kind": "ok", "first": True, "consumed": False}
+    import db as _db
+    allowed, remaining = _db.check_trial(broker_id, "xbroker_match", path=path)
+    if not allowed:
+        return {"kind": "trial_exhausted", "first": True, "consumed": False,
+                "text_vi": _format_refusal("trial_exhausted", broker_id)}
+    if remaining == -1:
+        return {"kind": "ok", "first": True, "consumed": False}
+    ok, _used = _db.consume_trial(broker_id, "xbroker_match", path=path)
+    if not ok:
+        return {"kind": "trial_exhausted", "first": True, "consumed": False,
+                "text_vi": _format_refusal("trial_exhausted", broker_id)}
+    return {"kind": "ok", "first": True, "consumed": True}
+
+
+def refund_first_proposal_trial(broker_id, consumed, *, path=None):
+    """Refund a trial reserved before a proposal save failed."""
+    if consumed:
+        import db as _db
+        _db.refund_trial(broker_id, "xbroker_match", path=path)
 
 
 def list_requests_for(broker_id, limit=20, *, now=None, path=None):

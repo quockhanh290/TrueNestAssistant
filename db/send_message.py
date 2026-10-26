@@ -49,14 +49,14 @@ NO_NAME_TEMPLATES = {
         "ru": "Здравствуйте! Нашёл {count} варианта по вашему запросу:\n\n{listings}\n{link}\n{compare_link}\nКакой вариант хотите посмотреть? 😊",
     },
     "short": {
-        "vi": "Chào bạn! Em gửi bạn {count} căn nhé:\n{listings}\n{link}\nBạn xem rồi nhắn em nha!",
+        "vi": "Chào {pronoun}! Em gửi {pronoun} {count} căn nhé:\n{listings}\n{link}\n{pronoun} xem rồi nhắn em nha!",
         "en": "Hi! I am sending you {count} {property_word}:\n{listings}\n{link}\nMessage me after you view them!",
         "ko": "안녕하세요! 요청하신 매물 {count}개를 보내요:\n{listings}\n{link}\n보신 뒤 연락 주세요!",
         "zh": "您好！给您发{count}套房源：\n{listings}\n{link}\n看完请联系我！",
         "ru": "Здравствуйте! Отправляю вам {count} варианта:\n{listings}\n{link}\nНапишите после просмотра!",
     },
     "viewing": {
-        "vi": "Chào bạn! Em gửi lại bạn {count} căn mình đã trao đổi:\n\n{listings}\n{link}\n{compare_link}\nBạn muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
+        "vi": "Chào {pronoun}! Em gửi lại {pronoun} {count} căn mình đã trao đổi:\n\n{listings}\n{link}\n{compare_link}\n{pronoun} muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
         "en": "Hi! Here are the {count} {property_word} we discussed:\n\n{listings}\n{link}\n{compare_link}\nTell me which one and when you would like to view it. 📅",
         "ko": "안녕하세요! 이야기한 매물 {count}개를 다시 보내요:\n\n{listings}\n{link}\n{compare_link}\n언제 어떤 집을 볼지 알려주세요. 📅",
         "zh": "您好！这是我们讨论过的{count}套房源：\n\n{listings}\n{link}\n{compare_link}\n想看哪套、什么时候看请告诉我。📅",
@@ -71,10 +71,10 @@ _TEMPLATE_SLOT_RE = re.compile(r"\{([^{}]+)\}")
 _TEMPLATE_SLOTS = frozenset(("client", "listings", "link", "compare_link", "count", "pronoun", "property_word"))
 
 
-def client_pronoun(pn):
-    """How a client message addresses the tenant (REQSPECS-CLEAN, owner 23/10):
-    anh or chị when the broker chose it, otherwise anh/chị."""
-    return pn if pn in {"anh", "chị"} else "anh/chị"
+def client_pronoun(client):
+    """Choose the tenant's address, independently of the broker."""
+    gender = client.get("gender") if isinstance(client, dict) else None
+    return {"male": "anh", "female": "chị"}.get(gender, "anh/chị")
 
 
 def fill_template(key, lang, client, listings, pronoun, links=None):
@@ -112,12 +112,13 @@ def fill_template(key, lang, client, listings, pronoun, links=None):
     compare_label = labels.get(lang, labels["vi"])[2]
     if normalize_lang(lang) == "en" and len(listings) == 1:
         compare_label = compare_label.replace("properties", "property")
-    values = {"client": (name or ("anh/chị" if normalize_lang(lang) == "vi" else "")),
+    tenant_word = client_pronoun(client)
+    values = {"client": (name or (tenant_word if normalize_lang(lang) == "vi" else "")),
               "listings": brief, "link": (link_label + url) if url else "",
               "compare_link": (compare_label.format(count=len(listings)) + compare_url) if compare_url else "",
               "count": len(listings),
               "property_word": "property" if len(listings) == 1 else "properties",
-              "pronoun": (client_pronoun(pronoun) if normalize_lang(lang) == "vi" else (name or ""))}
+              "pronoun": (tenant_word if normalize_lang(lang) == "vi" else (name or ""))}
     matches = list(_TEMPLATE_SLOT_RE.finditer(raw))
     pronoun_slots = [m for m in matches if m.group(1) == "pronoun"]
     last_pronoun = pronoun_slots[-1].span() if pronoun_slots else None
