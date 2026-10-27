@@ -57,6 +57,11 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
     listing = db.get_listing(listing_id)
     if not listing or listing.get("broker_id") != broker_id:
         return {"ok": False, "kind": "not_found"}
+    # Finalisation can be reached twice by a web save: the shared field edit
+    # may submit the last missing field before the API handoff runs.
+    if listing.get("status") == "submitted":
+        return {"ok": True, "kind": "already_submitted", "listing_id": listing_id,
+                "submitted": False, "enqueue_referral_check": False}
 
     if check_missing:
         retained = [m for m in listing.get("missing_fields", [])

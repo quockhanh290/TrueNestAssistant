@@ -29,6 +29,7 @@ TEXT = {
         "broker_you": "Môi giới của " + _CLIENT_WORD,
         "contact": "Liên hệ qua TrueNest", "call": "Gọi ngay", "back": "‹ Danh sách",
         "listing": "Căn {n}", "area": "Khu vực", "building": "Toà nhà", "type": "Loại hình",
+        "dist_floor": "Tầng", "dist_direction": "Hướng", "dist_view": "View", "dist_furnishing": "Nội thất", "dist_id": "Mã căn",
         "direction": "Hướng ban công", "direction_compare": "Hướng", "view": "View", "conditions": "Điều kiện thuê",
         "location": "Vị trí", "move_in": "Ngày vào ở", "deposit": "Tiền cọc", "min_lease": "Thuê tối thiểu",
         "pets": "Thú cưng", "monthly": "Chi phí hằng tháng", "electricity": "Điện", "water": "Nước",
@@ -48,6 +49,7 @@ TEXT = {
     },
     "en": {
         "top":"Trusted Da Nang rentals","default_title":"Rental suggestions","compare":"Quick comparison","compare_hint":"Swipe sideways to see every home","list":"Listings","tap_detail":"Tap a home to see details","compare_n":"Compare {n} homes","selected":"{n} homes selected for you","unit_month":"/ month","contact_price":"Contact for price","available":"Available","uncertain":"Unconfirmed","description":"Description","more":"Show more","less":"Show less","book":"Book a viewing","report":"Report listing","name":"Your name *","phone":"Phone number *","date":"Preferred viewing date","note":"Additional note (time, requests...)","send":"Send request →","report_title":"What is wrong with this listing?","rented":"Already rented","price_wrong":"Wrong price","photo_wrong":"Photos are inaccurate","address_wrong":"Wrong address","amenity_wrong":"Amenities are inaccurate","send_report":"Send report","cancel":"Cancel","sent":"✅ Sent! The agent will contact you soon.","sending":"Sending...","bad_phone":"Please check the phone number.","network":"⚠️ Network error. Try again later.","send_failed":"⚠️ Sending failed. Try again later.","report_thanks":"✅ Thank you! We will review this listing.","report_failed":"⚠️ Sending failed.","choose_reason":"Please choose a reason.","foot":"Trusted rental platform in Da Nang","broker":"Your agent","contact":"Contact via TrueNest","call":"Call now","back":"‹ Listings","listing":"Home {n}","area":"Area","building":"Building","type":"Property type","direction":"Balcony direction","view":"View","conditions":"Rental terms","location":"Location","move_in":"Available from","deposit":"Deposit","min_lease":"Minimum lease","pets":"Pets","monthly":"Monthly costs","electricity":"Electricity","water":"Water","management":"Management fee","bedrooms":"Bedrooms","bathrooms":"Bathrooms","size":"Area","floor":"Floor","floors":"Floors","furnishing":"Furnishing","amenities":"Amenities","highlights":"Highlights","property":"Apartment","image":"Photo {i} of {title}","booking_ok":"Request sent.","booking_bad":"Please check the details.","err_rate":"Too many requests. Please try again later.","err_token":"This page has expired.","err_past":"That date has passed. Please choose another date.","err_booking":"We could not book that time. Please contact the agent directly.","err_report":"Invalid reason.","err_listing":"Invalid listing.","err_input":"Please enter a valid name and phone number.","js_bad_phone":"Please check the phone number.","js_sending":"Sending...","js_sent":"✅ Sent! The agent will contact you soon.","js_network":"⚠️ Network error. Try again later.","js_failed":"⚠️ Sending failed. Try again later.","js_choose":"Please choose a reason.","js_thanks":"✅ Thank you! We will review this listing.","js_report_failed":"⚠️ Sending failed.",
+        "dist_floor":"Floor", "dist_direction":"Direction", "dist_view":"View", "dist_furnishing":"Furnishing", "dist_id":"Listing ID",
     },
 }
 
@@ -105,6 +107,14 @@ for _lang, _direction in {
     "vi": "Hướng", "en": "Direction", "ko": "방향", "zh": "朝向", "ru": "Направление",
 }.items():
     TEXT[_lang]["direction_compare"] = _direction
+
+for _lang, _labels in {
+    "ko": ("층", "방향", "전망", "가구", "매물 ID"),
+    "zh": ("楼层", "朝向", "景观", "家具", "房源 ID"),
+    "ru": ("Этаж", "Направление", "Вид", "Мебель", "ID объекта"),
+}.items():
+    for _key, _value in zip(("dist_floor", "dist_direction", "dist_view", "dist_furnishing", "dist_id"), _labels):
+        TEXT[_lang][_key] = _value
 
 _EXTRA = {
     "listing_prefix": ("Căn", "Home"), "listing_for": ("Căn cho", "Homes for"),

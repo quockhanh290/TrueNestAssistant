@@ -34,6 +34,7 @@ from db import stale_review
 import db.today as today
 import feat_premium
 import feat_write
+from db import deals
 from utils import menu_button_keyboard, get_pronoun, natural_delay, fmt_price, listing_line
 
 STALE_DAYS = today.REFRESH_AFTER_DAYS
@@ -472,4 +473,9 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "✍️ Viết lại tin vừa rồi để đăng",
             callback_data=f"stale:rewrite:{listing_id}")]
     kb = _add_rewrite_row(text, kb, rewrite_row)
+    if act == "rented" and deals.offer_deal_after_status(
+            uid, "rented", result.get("kind")):
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")]
+        ] + list(kb.inline_keyboard))
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)

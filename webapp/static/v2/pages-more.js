@@ -135,7 +135,34 @@
     }
     function load() { return API.sendPreview({ listing_ids: ids, client_id: cid, lang: lang, template: template }).then(paint); }
     function change(fn) { if (edited && !PF.confirm('Bỏ nội dung đã sửa?', function (ok) { if (ok) { edited = false; fn(); } })) return; edited = false; fn(); }
-    function submit(copy) { if (busy) return; busy = true; var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value; var p = { listing_ids: ids, client_id: cid, lang: lang, template: template, text: message }; if (token) p.session_token = token; API.createShare(p, key).then(function (r) { busy = false; token = r.token || token; key = API.newKey(); message = r.message || message; if (copy) PF.copyText(message); else if (!PF.openTelegramShare('', message)) { PF.copyText(message); UI.toast('Đã sao chép tin nhắn'); } if (r.notice) UI.toast(r.notice); var result = body.querySelector('[data-result]'); if (result) result.textContent = 'Đã gửi ' + ids.length + ' căn cho ' + (r.client_name || 'khách'); PF.haptic.success(); App.refreshChrome(); }, function (e) { busy = false; var dropped = e && e.data && e.data.listing_ids; if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (id) { return dropped.indexOf(id) < 0; }); if (ids.length) load(); else App.go('/listings'); } if (UI.isTier(e)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(e); body.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; } UI.toast(UI.errorText(e)); App.refreshChrome(); }); }
+    function submit(copy) {
+      if (busy) return;
+      busy = true;
+      var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value;
+      var p = { listing_ids: ids, client_id: cid, lang: lang, template: template, text: message };
+      if (token) p.session_token = token;
+      var prepared = !copy && PF.canSharePrepared && PF.canSharePrepared();
+      var call = prepared ? API.prepareShare(p, key) : API.createShare(p, key);
+      function fallback() { return API.createShare(p, key); }
+      function done(r) {
+        busy = false; token = r.token || token; key = API.newKey(); message = r.message || message;
+        if (prepared && r.id && PF.sharePrepared(r.id, function (ok) { if (!ok) PF.copyText(r.url || ''); })) {
+          UI.toast('Chọn cuộc trò chuyện để gửi');
+        } else if (copy) PF.copyText(message);
+        else if (!PF.openTelegramShare(r.url || '', message)) { PF.copyText(r.url || message); UI.toast('Đã sao chép liên kết'); }
+        if (r.notice) UI.toast(r.notice);
+        var result = body.querySelector('[data-result]'); if (result) result.textContent = 'Đã gửi ' + ids.length + ' căn cho ' + (r.client_name || 'khách');
+        PF.haptic.success(); App.refreshChrome();
+      }
+      function failed(e) {
+        busy = false;
+        var dropped = e && e.data && e.data.listing_ids;
+        if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (id) { return dropped.indexOf(id) < 0; }); if (ids.length) load(); else App.go('/listings'); }
+        if (UI.isTier(e)) { UI.sheet('Cần nâng cấp gói', function (body, sh) { body.innerHTML = UI.tierPrompt(e); body.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; }
+        UI.toast(UI.errorText(e)); App.refreshChrome();
+      }
+      call.then(done, function (e) { if (prepared) fallback().then(done, failed); else failed(e); });
+    }
     body.addEventListener('click', function (e) { var rem = e.target.closest('[data-remove]'); if (rem && ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); load(); } else if (e.target.closest('[data-lang]')) { var l = e.target.closest('[data-lang]').getAttribute('data-lang'); change(function () { lang = l; load(); }); } else if (e.target.closest('[data-template]')) { var t = e.target.closest('[data-template]').getAttribute('data-template'); change(function () { template = t; load(); }); } else if (e.target.closest('[data-copy]')) submit(true); });
     UI.load(body, load, function (d) { paint(d); return body.innerHTML; }, { what: 'tin nhắn', skeleton: UI.skWrap(UI.skCard(80)) });
     return { buttons: function () { return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } }, secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } }; } };

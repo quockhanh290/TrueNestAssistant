@@ -292,6 +292,39 @@ def _clean_list(v):
     return [str(x).strip() for x in v if str(x or "").strip()]
 
 
+def _add_distinguishing_lines(facts, lang="vi"):
+    """Add the first useful difference to duplicate public cards.
+
+    R2 order is deliberate: floor, direction/view, furnishing, then stable id.
+    The input facts are already public-safe and this mutates only their render
+    metadata, never the stored listing.
+    """
+    fields = (("floor", "dist_floor"), ("direction", "dist_direction"),
+              ("view", "dist_view"), ("furnishing", "dist_furnishing"),
+              ("id", "dist_id"))
+    signatures = []
+    for f in facts:
+        signatures.append((f.get("title", ""), f.get("price_num", ""),
+                           f.get("bedrooms", ""), f.get("area", ""),
+                           f.get("area_label", ""), f.get("available", "")))
+    groups = {}
+    for i, signature in enumerate(signatures):
+        groups.setdefault(signature, []).append(i)
+    for indexes in groups.values():
+        if len(indexes) < 2:
+            continue
+        key, label_key = fields[-1]
+        for candidate, candidate_label in fields[:-1]:
+            values = [str(facts[i].get(candidate) or "").strip() for i in indexes]
+            if len(set(values)) > 1:
+                key, label_key = candidate, candidate_label
+                break
+        for i in indexes:
+            value = str(facts[i].get(key) or "—")
+            facts[i]["distinguishing_line"] = f"{share_text.text(lang, label_key)}: {value}"
+    return facts
+
+
 # ---------------------------------------------------------------- markup
 
 _ICON_ATTRS = ('class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
@@ -437,11 +470,13 @@ def _compact_card(f, lang="vi"):
             if f["rented"] else
             (' <i class="pill pill-warn">Chưa xác nhận</i>' if f["uncertain"] else ""))
     rented_cls = ' rented' if f["rented"] else ''
+    distinction = (f'<span class="dist">{_esc(f["distinguishing_line"])}</span>'
+                   if f.get("distinguishing_line") else "")
     return (
         f'<a class="mc{rented_cls}" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
         f'<span class="th">{thumb}</span>'
         f'<div class="t"><span class="nn">Căn {f["n"]}{count}{warn}</span>'
-        f'<h2>{_esc(f["title"])}</h2>{price}'
+        f'<h2>{_esc(f["title"])}</h2>{price}{distinction}'
         f'<span class="m">{_esc(meta)}</span></div>'
         f'<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
         f' stroke-width="2" stroke-linecap="round" aria-hidden="true">'
@@ -1013,6 +1048,7 @@ def render_share_page(token, requested_lang=None):
 
     title = page["title"] or _DEFAULT_TITLE
     n = len(facts)
+    _add_distinguishing_lines(facts, lang)
     views = []
     top = ('<header class="top"><b>TrueNest</b>'
            '<span>Thuê nhà Đà Nẵng tin cậy</span></header>')

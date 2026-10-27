@@ -89,7 +89,10 @@ def request_summary_line(request, path=None):
                 labels.append(str(label))
         if labels:
             parts.append("trừ " + ", ".join(labels))
-    if c.get("budget_max") is not None:
+    if c.get("budget_min") is not None and c.get("budget_max") is not None:
+        parts.append(f"{int(c['budget_min']) // 1_000_000}tr-"
+                     f"{int(c['budget_max']) // 1_000_000}tr")
+    elif c.get("budget_max") is not None:
         parts.append(f"dưới {int(c['budget_max']) // 1_000_000}tr")
     if c.get("property_type"):
         parts.append(str(c["property_type"]))
@@ -316,9 +319,16 @@ def mark_requirement_changed(client_id, changed_fields, path=None):
             criteria_changed = bool(relevant - {"urgency"})
             count = int(d.get("change_count") or 0) + (1 if criteria_changed and not d.get("pending_sync") else 0)
             urgency = 1 if "urgency" in relevant else int(d.get("pending_urgency") or 0)
+            # An old broadcast is already outside the five-minute batching
+            # window when its owner edits it; the first edit must be visible
+            # on the next bot tick (X4), while new broadcasts keep batching.
+            first_edit_due = (not d.get("pending_sync")
+                              and d.get("created_at") is not None
+                              and now - d["created_at"] > 299)
+            change_at = now - 300 if first_edit_due else now
             conn.execute(
                 "UPDATE match_requests SET pending_sync = 1, last_change_at = ?, change_count = ?, pending_urgency = ?, updated_at = ? WHERE id = ?",
-                (now, count, urgency, now, d["id"]))
+                (change_at, count, urgency, now, d["id"]))
             out.append(d["id"])
         conn.commit()
     return out
@@ -341,17 +351,20 @@ def sync_requirement_change(request_id, now=None, path=None):
         return [{"kind": "change_limit", "broker_id": request["broker_id"], "request_id": request_id,
                  "text_vi": "Yêu cầu đã đổi quá 3 lần; đóng yêu cầu và mở yêu cầu mới nhé.",
                  "summary": request.get("requirements_summary") or ""}]
+    live_request = dict(request)
+    live_request.pop("requirements_snapshot", None)
+    live_summary = request_summary_line(live_request, path=path)
     with closing(connect(path)) as conn:
-        live_request = dict(request)
-        live_request.pop("requirements_snapshot", None)
         snapshot = json.dumps(request_criteria(live_request, path=path), ensure_ascii=False)
-        conn.execute("UPDATE match_requests SET pending_sync = 0, requirements_snapshot = ?, pending_urgency = 0, updated_at = ? WHERE id = ?",
-                     (snapshot, now, request_id))
+        conn.execute("UPDATE match_requests SET pending_sync = 0, requirements_summary = ?, requirements_snapshot = ?, pending_urgency = 0, updated_at = ? WHERE id = ?",
+                     (live_summary, snapshot, now, request_id))
         conn.commit()
         rows = conn.execute("SELECT responder_broker_id FROM match_responses WHERE request_id = ?", (request_id,)).fetchall()
-    text = f"Khách vừa đổi nhu cầu; cập nhật nhu cầu lần {count}/3: {request.get('requirements_summary') or ''}"
+    request["requirements_summary"] = live_summary
+    text = f"Khách vừa đổi nhu cầu; cập nhật nhu cầu lần {count}/3: {live_summary}"
     notices = [{"kind": "sync_owner", "broker_id": request["broker_id"], "request_id": request_id,
-              "text_vi": text, "summary": request.get("requirements_summary") or "",
+              "text_vi": text, "summary": live_summary,
+              "urgency": request.get("urgency") or "normal",
               "urgency_changed": urgency_changed, "group_message_id": request.get("group_message_id")}]
     for r in rows:
         candidates = request_matching_listings(live_request, responder_broker_id=r["responder_broker_id"], limit=None, path=path)
@@ -365,7 +378,7 @@ def sync_requirement_change(request_id, now=None, path=None):
                 price_text = f"{int(price) // 1_000_000}tr" if price else ""
                 return "🏠 " + " ".join(x for x in (bed_text, p.get("district"), price_text) if x)
             detail = "\n".join(_brief(i) for i in items)
-            holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp trong 60 phút nhé.\n{detail}"
+            holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp, đặt lại đủ 60 phút nhé.\n{detail}"
             with closing(connect(path)) as conn:
                 conn.execute("UPDATE match_responses SET created_at = ?, updated_at = ? WHERE request_id = ? AND responder_broker_id = ? AND listing_ids = '[]'",
                              (now, now, request_id, r["responder_broker_id"]))
@@ -380,7 +393,7 @@ def sync_requirement_change(request_id, now=None, path=None):
                              (json.dumps(struck), request_id, r["responder_broker_id"]))
                 conn.commit()
         notices.append({"kind": "sync_holder", "broker_id": r["responder_broker_id"], "request_id": request_id,
-                        "text_vi": holder_text, "summary": request.get("requirements_summary") or ""})
+                        "text_vi": holder_text, "summary": live_summary})
     return notices
 
 

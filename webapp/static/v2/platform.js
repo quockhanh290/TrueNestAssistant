@@ -213,6 +213,14 @@
     }
     return false;
   }
+  /* B14 is additive: a no-op/legacy shareMessage stub must stay on the old path. */
+  function canSharePrepared() { var t = tg(); return since('8.0') && !!(t && t.shareMessage && t.shareMessage.length >= 1); }
+  function sharePrepared(id, cb) {
+    var t = tg();
+    if (!canSharePrepared() || !id) return false;
+    safe(function () { t.shareMessage(id, function (ok) { if (cb) cb(ok !== false); }); });
+    return true;
+  }
   /** Sao chép chữ vào bộ nhớ tạm. Trả Promise<boolean>: true = đã chép; false = thiết bị không cho (giao diện nói "nhấn giữ để sao chép"). */
   function copyText(text) {
     return new Promise(function (resolve) {
@@ -289,6 +297,6 @@
     applyTheme: applyTheme,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm,
-    close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

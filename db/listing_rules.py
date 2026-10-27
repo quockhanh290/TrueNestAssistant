@@ -115,7 +115,7 @@ def normalize_available_from(value, *, today=None):
                    if unicodedata.category(c) != "Mn")
     text = text.replace("đ", "d").replace("Đ", "D")
     reference = today or vntime.today()
-    if text in {"now", "today", "available", "available now", "trống ngay", "trong ngay", "dọn vào ngay", "don vao ngay", "dọn vao ngay"}:
+    if text in {"now", "today", "available", "available now", "ngay", "trống ngay", "trong ngay", "dọn vào ngay", "don vao ngay", "dọn vao ngay"}:
         return reference.isoformat()
     def six_month_cutoff(day):
         month_index = day.year * 12 + day.month - 1 - 6

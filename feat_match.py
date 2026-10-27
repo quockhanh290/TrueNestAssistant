@@ -806,7 +806,23 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 markup = None
                 if notice.get("kind") == "change_limit":
                     markup = InlineKeyboardMarkup([[InlineKeyboardButton(
-                        "Đóng yêu cầu và mở mới", callback_data=f"mreq:close:{notice['request_id']}")]])
+                        "🔁 Đóng và mở yêu cầu mới", callback_data=f"mreq:close:{notice['request_id']}")]])
+                if (notice.get("kind") == "sync_owner"
+                        and config.BROKER_GROUP_ID
+                        and notice.get("group_message_id")):
+                    owner = db.get_broker(notice["broker_id"]) or {}
+                    owner_label = (owner.get("username") or owner.get("display_name")
+                                   or owner.get("name") or "môi giới")
+                    try:
+                        await ctx.bot.edit_message_text(
+                            chat_id=int(config.BROKER_GROUP_ID),
+                            message_id=notice["group_message_id"],
+                            text=(_broadcast_text(notice.get("summary") or "Yêu cầu",
+                                                   notice.get("urgency") or "normal",
+                                                   owner_label)
+                                  + "\n\n✏️ Đã cập nhật nhu cầu"))
+                    except Exception as e:
+                        log.warning("group requirement message update failed: %s", e)
                 if not notice.get("urgency_changed"):
                     await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"], reply_markup=markup)
                 if notice.get("urgency_changed") and config.BROKER_GROUP_ID:
@@ -1150,6 +1166,10 @@ async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
                                   reply_markup=menu_button_keyboard())
         return
+    if not db.match.request_open(r):
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["closed"],
+                                  reply_markup=menu_button_keyboard())
+        return
     db.mark_responses_seen(r["id"])
     resps = db.list_responses(r["id"])
     c = db.get_client(r["client_id"])
@@ -1177,6 +1197,10 @@ async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     r = db.get_match_request(mr_id)
     if not r or not target.isdigit():
         await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
+        return
+    if not db.match.request_open(r):
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["closed"],
                                   reply_markup=menu_button_keyboard())
         return
     target_id = int(target)

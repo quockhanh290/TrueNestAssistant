@@ -64,7 +64,8 @@ def _fit_morning_sections(pronoun, sections):
 def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                         checklist_lines=(), checklist_buttons=(),
                         stale_count=0, notify_followup=True,
-                        notify_digest=True, show_stale=True, stale_names=()):
+                        notify_digest=True, show_stale=True, stale_names=(),
+                        stale_listing_ids=()):
     """Pure morning text/button assembly with one actionable stale fact.
 
     ``today_lines`` is already rendered text from the shared Today rows. The
@@ -97,7 +98,16 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
 
     specs = []
     if stale_present:
-        specs.append({"text": "Xử lý tin cũ", "callback_data": "stale:more:0"})
+        if stale_listing_ids:
+            listing_id = str(stale_listing_ids[0])
+            specs.extend([
+                {"text": "Mở căn", "web_app": "/listings/" + listing_id},
+                {"text": "Vẫn còn", "callback_data": "stale:ok:" + listing_id},
+                {"text": "Đã cho thuê", "callback_data": "stale:rented:" + listing_id},
+            ])
+            specs.append({"text": "Xử lý tin cũ", "callback_data": "stale:more:0"})
+        else:
+            specs.append({"text": "Xử lý tin cũ", "callback_data": "stale:more:0"})
     specs.extend(spec for spec in (_button_spec(button) for button in task_buttons[:3])
                  if spec.get("callback_data") != "stale:more:0")
     specs.extend(_button_spec(button) for button in checklist_buttons)

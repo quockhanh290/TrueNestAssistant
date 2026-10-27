@@ -8,6 +8,9 @@ import json
 import os
 import sys
 import threading
+import json as _json
+import urllib.error as _urlerror
+import urllib.request as _urlrequest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
@@ -965,6 +968,68 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     if result.get("notice"):
         out["notice"] = result["notice"]
     return out, 200
+
+
+def _telegram_api(method, payload):
+    """Call one Bot API method without exposing the bot token to the client."""
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or
+             os.environ.get("BOT_TOKEN") or getattr(config, "BOT_TOKEN", ""))
+    if not token:
+        return None, "missing_token"
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    request = _urlrequest.Request(url, data=_json.dumps(payload).encode("utf-8"),
+                                  headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with _urlrequest.urlopen(request, timeout=10) as response:
+            body = _json.loads(response.read().decode("utf-8"))
+    except (_urlerror.URLError, TimeoutError, ValueError, OSError):
+        return None, "telegram_failed"
+    if not body.get("ok"):
+        return None, "telegram_failed"
+    return body.get("result") or {}, None
+
+
+def prepare_share(broker_id, listing_ids, title="", client_id=None, lang=None,
+                  session_token=None):
+    """Create a just-in-time PreparedInlineMessage for Telegram 8+ clients."""
+    created, status = create_share(broker_id, listing_ids, title=title,
+                                   client_id=client_id, lang=lang,
+                                   session_token=session_token)
+    if status != 200:
+        return created, status
+    token = created.get("token")
+    url = created.get("url") or ""
+    rows = [db.get_listing(lid) for lid in dict.fromkeys(listing_ids or [])]
+    row = next((item for item in rows if item and item.get("broker_id") == broker_id), None)
+    if not row or not token or not url:
+        return {"error": "not_found"}, 404
+    entries = list_entries(row)
+    first_photo = next((web_url(entry) for entry in entries if web_url(entry)), "")
+    parsed = master_schema.normalize_parsed(row.get("parsed") or {})
+    price = _fmt_price(parsed.get("price_vnd")) or "Liên hệ để biết giá"
+    result = {
+        "type": "photo" if first_photo else "article",
+        "id": f"share-{token}",
+        "title": created.get("title") or _title(parsed),
+        "description": price,
+        "caption": f"{created.get('title') or _title(parsed)} · {price}",
+        "reply_markup": {"inline_keyboard": [[{"text": "Mở căn", "url": url}]]},
+    }
+    if first_photo:
+        result.update(photo_url=first_photo, thumbnail_url=first_photo)
+    else:
+        result["input_message_content"] = {"message_text": f"{result['title']}\n{price}\n{url}"}
+    prepared, error = _telegram_api("savePreparedInlineMessage", {
+        "user_id": broker_id, "result": result,
+        "allow_user_chats": True, "allow_bot_chats": False,
+        "allow_group_chats": True, "allow_channel_chats": False,
+    })
+    if error == "missing_token":
+        return {"error": "telegram_unavailable", "url": url}, 503
+    if error or not prepared.get("id"):
+        return {"error": "telegram_failed", "url": url}, 502
+    return {"id": prepared["id"], "url": url, "token": token,
+            "expires_at": prepared.get("expiration_date")}, 200
 
 
 def list_shares(broker_id, client_id=None):

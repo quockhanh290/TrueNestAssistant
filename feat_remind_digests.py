@@ -126,9 +126,11 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
     pronoun = get_pronoun(broker_id)
     stale_count = today.stale_listing_count(
         broker_id, now=vntime.to_ts(now))
+    stale_rows = today.listings_to_refresh(
+        broker_id, limit=3, now=vntime.to_ts(now))
     stale_names = [today._listing_title(db.get_listing(row["id"]) or row)
-                   for row in today.listings_to_refresh(
-                       broker_id, limit=3, now=vntime.to_ts(now))]
+                   for row in stale_rows]
+    stale_listing_ids = [row["id"] for row in stale_rows[:2]]
     brief = remind_digests.build_morning_brief(
         pronoun, today_lines, sections, task_buttons,
         checklist_lines=checklist_lines,
@@ -137,12 +139,17 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         notify_followup=prefs["notify_followup"],
         notify_digest=prefs["notify_digest"],
         show_stale=(prefs["notify_digest"] or prefs["notify_followup"]),
-        stale_names=stale_names)
+        stale_names=stale_names,
+        stale_listing_ids=stale_listing_ids)
     if not brief:
         return None
     text, button_specs = brief
     buttons = [InlineKeyboardButton(
-        item["text"], callback_data=item["callback_data"])
+        item["text"],
+        web_app=WebAppInfo(url=webapp_url(item["web_app"]))
+        if item.get("web_app") else None,
+        callback_data=item.get("callback_data")
+        if not item.get("web_app") else None)
         for item in button_specs]
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
     buttons = buttons[:5] + [dashboard]

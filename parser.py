@@ -498,6 +498,8 @@ def parse_availability(text):
     answer = t.strip(" \t\r\n,.!?")
     if answer == "trong ngay":
         return "available", "high"
+    if answer == "ngay":
+        return "available", "high"
     if re.search(r"\btrống\s+(?:trong\s+)?(?:ngày|ngay)\b", raw):
         return "available", "high"
     if re.search(r"\b(?:don(?:\s+vao)?|vao\s+o)\s+(?:trong\s+)?ngay\b", t):
@@ -536,6 +538,10 @@ def parse_availability(text):
     m = re.search(r"available\s+from\s+([a-z0-9\s,/\-]{3,20})", t)
     if m:
         return f"from {m.group(1).strip()}", "medium"
+    if re.fullmatch(r"dau\s+thang\s+\d{1,2}", answer):
+        return f"from 1/{answer.removeprefix('dau thang ').strip()}", "high"
+    if re.fullmatch(date, answer):
+        return f"from {answer}", "high"
     return None, None
 
 

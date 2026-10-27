@@ -26,6 +26,10 @@ OLD_DISTRICTS = ("Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn",
 
 _DATA = None
 
+# This road occurs in source records from more than one former district;
+# never turn the road name alone into a district answer.
+AMBIGUOUS_STREET_DISTRICTS = {"nguyen tri phuong"}
+
 
 def _norm(s):
     nfkd = unicodedata.normalize("NFD", s or "")
@@ -61,6 +65,46 @@ def _load():
         ward_map = json.load(f)
     with open(_WARD_ALIASES_PATH, encoding="utf-8") as f:
         ward_aliases = json.load(f)
+    legacy_catalog_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       "data", "locations.json")
+    try:
+        with open(legacy_catalog_path, encoding="utf-8") as f:
+            legacy_catalog = json.load(f)
+    except (OSError, ValueError):
+        legacy_catalog = {}
+    street_districts = {}
+    for district in legacy_catalog.get("districts", []):
+        district_name = district.get("name")
+        if district_name not in OLD_DISTRICTS:
+            continue
+        for area in district.get("areas", []):
+            for street in area.get("streets", []):
+                key = _strip_road_prefix(_norm(street))
+                if key:
+                    street_districts.setdefault(key, set()).add(district_name)
+    street_districts = {
+        key: next(iter(values))
+        for key, values in street_districts.items() if len(values) == 1
+    }
+    building_districts = {}
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "data", "building_catalog.json"), encoding="utf-8") as f:
+            building_catalog = json.load(f)
+    except (OSError, ValueError):
+        building_catalog = {}
+    for building in building_catalog.get("buildings", []):
+        district_name = building.get("district")
+        if district_name not in OLD_DISTRICTS:
+            continue
+        for name in [building.get("name")] + list(building.get("aliases", [])):
+            key = _norm(name)
+            if key:
+                building_districts.setdefault(key, set()).add(district_name)
+    building_districts = {
+        key: next(iter(values))
+        for key, values in building_districts.items() if len(values) == 1
+    }
 
     admin_units = raw.get("admin_units", [])
     wards = [u for u in admin_units if u.get("type") == "ward"]
@@ -145,6 +189,8 @@ def _load():
         "buildings": buildings,
         "neighborhoods": neighborhoods,
         "alleys": alleys,
+        "street_districts": street_districts,
+        "building_districts": building_districts,
     }
     return _DATA
 
@@ -470,6 +516,22 @@ def guess_area(text):
             if _shape_ok(key) and _whole_phrase(key, t):
                 hits.append((False, -len(key), alias["new_unit"], key))
     if not hits:
+        # Roads can cross old district boundaries.  Keep only catalog roads
+        # that are unique and not known to be ambiguous in source records.
+        d = _load()
+        candidates = set()
+        street = find_street_in_text(text)
+        street_key = _strip_road_prefix(_norm(street)) if street else ""
+        if street_key and street_key not in AMBIGUOUS_STREET_DISTRICTS:
+            district = d["street_districts"].get(street_key)
+            if district:
+                candidates.add(district)
+        folded = _norm(text)
+        for key, district in d["building_districts"].items():
+            if _whole_phrase(key, folded):
+                candidates.add(district)
+        if len(candidates) == 1:
+            return {"district": next(iter(candidates)), "ward": None}
         return {"district": None, "ward": None}
     hits.sort(key=lambda x: (x[0], x[1], x[2]))
     _rural, _length, ward_name, source_key = hits[0]
