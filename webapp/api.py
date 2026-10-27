@@ -255,7 +255,7 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
                  limit=50, offset=0, min_price=None, max_price=None,
                  min_score=None, district=None, furnishing=None,
                  pet_friendly=None, min_area=None, property_type=None,
-                 ids=None):
+                 ids=None, client_id=None):
     """GET /api/listings — filters map to schema FILTER_GROUPS.
 
     ids: optional list of listing IDs to return (broker ownership checked).
@@ -269,6 +269,13 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
             if (row and row.get("broker_id") == broker_id
                     and row.get("status") != "deleted"):
                 items.append(listing_summary(row))
+        if client_id:
+            client = db.get_client(client_id, broker_id=broker_id)
+            if client:
+                from db import share as share_rules
+                items = share_rules.prioritize_sent_listings(
+                    items, client, db.share_pages_for_client(
+                        broker_id, client_id=client_id))
         return {"items": items, "total": len(items),
                 "limit": limit, "offset": 0,
                 "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
@@ -336,6 +343,13 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
                 continue
         items.append(summary)
 
+    if client_id:
+        client = db.get_client(client_id, broker_id=broker_id)
+        if client:
+            from db import share as share_rules
+            items = share_rules.prioritize_sent_listings(
+                items, client, db.share_pages_for_client(
+                    broker_id, client_id=client_id))
     total = len(items)
     items = items[offset:offset + limit]
     return {"items": items, "total": total,
@@ -893,6 +907,7 @@ def require_trial(broker_id, feature):
 
 def send_listings(broker_id, client_id=None):
     import db.send_rules as send_rules
+    from db import share as share_rules
     result = send_rules.send_listing_options(broker_id, client_id)
     if not result.get("ok"):
         refusal = result["refusal"]
@@ -905,6 +920,14 @@ def send_listings(broker_id, client_id=None):
         if not item.get("title"):
             parts = [item.get("bedrooms"), item.get("district"), _fmt_price(item.get("price_vnd"))]
             item["title"] = " · ".join(str(part) for part in parts if part not in (None, "", "—")) or "Căn chưa có tiêu đề"
+    authorized = {item.get("id"): db.get_listing(item.get("id"))
+                  for item in result.get("items", []) if item.get("id")}
+    if client_id and result.get("client"):
+        client = db.get_client(client_id, broker_id=broker_id)
+        pages = db.share_pages_for_client(broker_id, client_id=client_id)
+        result["items"] = share_rules.prioritize_sent_listings(
+            result.get("items", []), client, pages)
+    result["items"] = share_rules.annotate_same_building(result.get("items", []), authorized)
     if result.get("client") and client_id:
         client = db.get_client(client_id, broker_id=broker_id)
         choices = client_rules.client_bedroom_choices(client or {})

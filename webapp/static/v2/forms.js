@@ -407,8 +407,11 @@
           var my = ++seq;
           list.innerHTML = UI.skRows(3, 'tile');
           var query = q.value.trim(), clientId = f.clientField && values[f.clientField];
-          var request = (clientId && !query) ? API.clientViewingListings(clientId) :
-            API.listings({ q: query, limit: 30 });
+          var request;
+          if (clientId && !query && f.clientField) request = API.clientViewingListings(clientId);
+          else if (f.rankByClient) request = API.listings({ q: query, limit: 30, client_id: values[f.rankByClient] });
+          else if (cfg.rankByClient && name === 'listing_id') request = API.listings({ q: query, limit: 30, client_id: values[cfg.rankByClient] });
+          else request = API.listings({ q: query, limit: 30 });
           request.then(function (r) {
             if (my !== seq) return;
             items = (r.items || []).map(function (it) { return it.listing || it; })

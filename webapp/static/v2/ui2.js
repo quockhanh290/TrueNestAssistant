@@ -673,6 +673,7 @@
     h += '</a>';
     h += '</div></div>';
     if (highlights.length) h += '<div class="tn-highlights">' + ICON.tag(13) + '<span>' + highlights.slice(0, 2).map(function (x) { return esc(x); }).join(' · ') + '</span>' + (highlights.length > 2 ? '<span class="tn-morepill" aria-label="Còn ' + (highlights.length - 2) + ' điểm nổi bật">+' + (highlights.length - 2) + '</span>' : '') + '</div>';
+    if (l.same_building_label) h += '<div class="tn-highlights tn-same-building">' + ICON.building(13) + '<span>' + esc(l.same_building_label) + '</span></div>';
     var available = cleanLabel(l.availability && l.availability.label);
     var months = Number(l.min_lease_months) || 0;
     var lease = months ? (months === 12 ? 'HĐ 1 năm' : months === 24 ? 'HĐ 2 năm' : months === 6 ? 'HĐ 6 tháng' : 'HĐ ' + months + ' tháng') : '';

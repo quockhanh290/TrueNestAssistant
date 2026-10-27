@@ -742,7 +742,7 @@
     if (!pre.listing_id && routeQ.listing_id) pre.listing_id = routeQ.listing_id;
     return F.create(ctx, {
       title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
-      fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' },
+      fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' }, rankByClient: 'client_id',
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung "xa quá, trong 1 năm tới" của form lịch xem không đúng ở đây */
       reasons: { closed_date: { too_far: 'Ngày chốt không được ở tương lai.', bad_date: 'Ngày chốt chưa đúng.' } },
       validate: function (v) {

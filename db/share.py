@@ -37,6 +37,52 @@ PENDING_VIEWING_NO_TIME_NOTE = pending_viewing_no_time_note()
 PENDING_VIEWING_BOOKING_NOTE = "Đặt từ trang chia sẻ"
 
 
+def annotate_same_building(items, listings):
+    """Add the server-owned same-building hint to send-picker rows.
+
+    ``listings`` is a mapping of listing id to the already-authorized listing
+    row.  The UI only renders ``same_building_label``; it never decides which
+    homes belong to the same building.
+    """
+    groups = {}
+    for item in items or []:
+        row = (listings or {}).get(item.get("id")) or {}
+        building = str((row.get("parsed") or {}).get("building_name") or "").strip()
+        if building:
+            groups.setdefault(building.casefold(), []).append(item.get("id"))
+    shared = {lid for ids in groups.values() if len(ids) >= 2 for lid in ids}
+    return [dict(item, same_building_label="Cùng tòa" if item.get("id") in shared else "")
+            for item in (items or [])]
+
+
+def prioritize_sent_listings(items, client, share_pages=()):
+    """Put this client's most recently sent listings before other choices.
+
+    The picker remains stable for rows that have never been sent.  The client
+    record is the fast path; share pages are also consulted because sending an
+    existing listing again must use the newest page timestamp.
+    """
+    if not client:
+        return list(items or [])
+    latest = {}
+    for entry in client.get("sent_listings") or []:
+        if isinstance(entry, dict) and entry.get("id"):
+            latest[str(entry["id"])] = max(latest.get(str(entry["id"]), 0),
+                                            float(entry.get("sent_at") or 0))
+    for page in share_pages or ():
+        stamp = float(page.get("created_at") or 0)
+        for listing_id in page.get("listing_ids") or []:
+            key = str(listing_id)
+            latest[key] = max(latest.get(key, 0), stamp)
+    if not latest:
+        return list(items or [])
+    position = {str(item.get("id")): i for i, item in enumerate(items or [])}
+    return sorted(items or [], key=lambda item: (
+        0 if str(item.get("id")) in latest else 1,
+        -latest.get(str(item.get("id")), 0),
+        position.get(str(item.get("id")), 0)))
+
+
 def _gen_share_token(conn):
     """Unique 12-char URL-safe token (retries on collision)."""
     for _ in range(10):

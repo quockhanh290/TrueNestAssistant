@@ -121,7 +121,7 @@ def register_jobs(app):
                             name="purge_reminder_log")
 
 HELP_TEXT = (
-    "📖 <b>Em giúp được gì?</b>\n\n"
+    "📖 <b>HƯỚNG DẪN</b>\n\n"
     "1. Gửi chữ + ảnh để thêm căn mới\n"
     "2. Xem, sửa, cập nhật trạng thái căn\n"
     "3. Lưu khách và theo dõi nhu cầu\n"
@@ -130,6 +130,7 @@ HELP_TEXT = (
     "6. Xem gói Pro/Max và nâng cấp\n\n"
     "- Free: Việt, Anh\n"
     "- kho tin của {pn}\n\n"
+    "Lệnh: /menu · /clients · /viewings · /premium\n\n"
     "Chọn chủ đề bên dưới để xem hướng dẫn chi tiết."
 )
 

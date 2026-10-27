@@ -100,7 +100,7 @@
     var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
     var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
-    var selectMode = false, selected = [], sendMax = 4, selectToast = '', sendableIds = null;
+    var selectMode = false, selected = [], sendMax = 4, selectToast = '', sendableIds = null, sendMeta = {};
 
     el.innerHTML =
       '<div class="tn-page">' +
@@ -120,7 +120,7 @@
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
     el.querySelector('.tn-sb').insertAdjacentHTML('beforebegin', '<button type="button" class="tn-btn tn-btn--soft" data-select-start>Chọn để gửi</button>');
     el.addEventListener('click', function (e) { if (!e.target.closest('[data-select-start]')) return; selectMode = true; selected = []; render(); App.refreshChrome(); });
-    API.sendListings().then(function (d) { sendMax = d.max_listings || sendMax; sendableIds = {}; (d.items || []).forEach(function (x) { sendableIds[String(x.id)] = true; }); if (selectMode) { render(); App.refreshChrome(); } }, function () {});
+    API.sendListings().then(function (d) { sendMax = d.max_listings || sendMax; sendableIds = {}; (d.items || []).forEach(function (x) { sendableIds[String(x.id)] = true; sendMeta[String(x.id)] = { same_building_label: x.same_building_label || '' }; }); if (selectMode) { render(); App.refreshChrome(); } }, function () {});
 
     function activeChips() {
       var c = [];
@@ -240,7 +240,7 @@
             '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">' + I.plus(16) + 'Thêm căn</a>');
       } else {
         var cards = items.map(function (l) {
-          var card = UI.listingCard(l);
+          var card = UI.listingCard(Object.assign({}, l, sendMeta[String(l.id)] || {}));
           if (!selectMode) return card;
           var bad = sendableIds ? !sendableIds[String(l.id)] : ['rented', 'draft', 'pending_info', 'deleted'].indexOf(l.status) >= 0;
           var checked = selected.indexOf(String(l.id)) >= 0;

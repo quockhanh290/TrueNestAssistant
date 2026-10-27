@@ -469,14 +469,16 @@ def _compact_card(f, lang="vi"):
     warn = (f' <i class="pill pill-rented">{_esc(share_text.text(lang, "rented_status"))}</i>'
             if f["rented"] else
             (' <i class="pill pill-warn">Chưa xác nhận</i>' if f["uncertain"] else ""))
-    rented_cls = ' rented' if f["rented"] else ''
+    rented_attr = ' data-rented="1"' if f["rented"] else ''
     distinction = (f'<span class="dist">{_esc(f["distinguishing_line"])}</span>'
                    if f.get("distinguishing_line") else "")
+    rented_note = (f'<small class="rented-note">{_esc(share_text.text(lang, "rented_note"))}</small>'
+                   if f["rented"] else "")
     return (
-        f'<a class="mc{rented_cls}" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+        f'<a class="mc"{rented_attr} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
         f'<span class="th">{thumb}</span>'
         f'<div class="t"><span class="nn">Căn {f["n"]}{count}{warn}</span>'
-        f'<h2>{_esc(f["title"])}</h2>{price}{distinction}'
+        f'<h2>{_esc(f["title"])}</h2>{price}{distinction}{rented_note}'
         f'<span class="m">{_esc(meta)}</span></div>'
         f'<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
         f' stroke-width="2" stroke-linecap="round" aria-hidden="true">'
@@ -552,9 +554,11 @@ def _detail(f, total, lang="vi"):
     photos = f["photos"]
     if photos:
         lazy = lambda i: "" if (i == 1 and total == 1) else ' loading="lazy"'
+        defer = total > 1
         imgs = "".join(
-            f'<img src="{_esc(f["photo_thumbs"][i-1])}" data-full="{_esc(u)}" alt="Ảnh {i} của {_esc(f["title"])}"'
-            f'{lazy(i)} onclick="this.src=this.dataset.full;this.removeAttribute(\'data-full\')"'
+            f'<img src="{("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" if defer else (u if i == 1 else f["photo_thumbs"][i-1]))}"'
+            f' data-src="{_esc(f["photo_thumbs"][i-1])}" data-full="{_esc(u)}" alt="Ảnh {i} của {_esc(f["title"])}"'
+            f'{lazy(i)} onclick="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.removeAttribute(\'data-src\')"'
             ' onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >'
             for i, u in enumerate(photos, 1))
         gallery = (f'<div class="galwrap"><div class="gal">{imgs}</div>'
@@ -810,7 +814,7 @@ button{font:inherit;cursor:pointer;border:0}
 .pill{font-style:normal;background:var(--ok-bg);color:var(--ok-fg);padding:1px 8px;border-radius:99px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:600}
 .pill-warn{background:var(--attn-bg);color:var(--attn-fg)}
 .pill-rented{background:var(--tile);color:var(--muted)}
-.mc.rented{opacity:.68}.rented-book{opacity:.82}.rented-note{background:var(--tile);color:var(--muted)}
+.mc[data-rented="1"]{opacity:.68}.rented-book{opacity:.82}.rented-note{background:var(--tile);color:var(--muted)}
 h1{font-size:28px;line-height:1.2;font-weight:600;margin-top:6px;letter-spacing:-.01em}
 .price{margin-top:10px;display:flex;align-items:baseline;gap:8px}
 .price .num{font-size:44px;line-height:1;color:var(--ink);letter-spacing:-.02em}
@@ -962,6 +966,10 @@ function submitReport(e,i,listingId){
     var id=viewFor(location.hash);
     if(current){saved[current]=window.pageYOffset;}
     views.forEach(function(v){v.hidden=v.id!==id;});
+    var active=document.getElementById(id);
+    if(active){active.querySelectorAll('img[data-src]').forEach(function(img){
+      if(img.src.indexOf('data:image/gif')===0){img.src=img.dataset.src;}
+    });}
     window.scrollTo(0,id===current?window.pageYOffset:(saved[id]||0));
     current=id;
     fitDesc();
@@ -1053,7 +1061,11 @@ def render_share_page(token, requested_lang=None):
     top = ('<header class="top"><b>TrueNest</b>'
            '<span>Thuê nhà Đà Nẵng tin cậy</span></header>')
     if n == 1:
-        views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1, lang)}</div>')
+        if facts[0]["rented"]:
+            # A rented single-link page is a status card, not a booking form.
+            views.append(f'<div class="view" id="v-can-1">{top}<div class="cards">{_compact_card(facts[0], lang)}</div></div>')
+        else:
+            views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1, lang)}</div>')
     else:
         pronoun = share_db.page_client_pronoun(page)
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
@@ -1079,13 +1091,14 @@ def render_share_page(token, requested_lang=None):
             f'{_compare_table(facts, lang)}</div>')
     switches = "".join(f'<a href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>'
                         for code, name in NATIVE.items() if code != lang)
+    contact = _contact_bar(bname, bphone, bzalo, lang) if any(not f["rented"] for f in facts) else ""
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}">
       <nav class="langs">{switches}</nav>
       <main>{"".join(views)}</main>
       <div class="foot"><b>TrueNest</b><br>Nền tảng thuê nhà tin cậy tại Đà Nẵng</div>
     </div>
-    {_contact_bar(bname, bphone, bzalo, lang)}"""
+    {contact}"""
     dynamic = [bname]
     for f in facts:
         dynamic.extend([f.get("building"), f.get("description"), f.get("area_label")])
@@ -1155,7 +1168,7 @@ def _handle_booking_raw(token, data, client_ip=None):
             return invalid({"error": "invalid_date", "field": "date", "error_vi": f"Ngày hẹn không hợp lệ. {p[:1].upper()+p[1:]} kiểm tra lại giúp em nhé."})
         if requested_day < vntime.today():
             p = share_db.page_client_pronoun(page)
-            return invalid({"error": "invalid_date", "field": "date", "error_vi": f"Ngày hẹn đã qua rồi ạ. {p[:1].upper()+p[1:]} chọn ngày khác giúp em nhé."})
+            return invalid({"error": "booking_failed", "field": "date", "error_vi": f"Ngày hẹn đã qua rồi ạ. {p[:1].upper()+p[1:]} chọn ngày khác giúp em nhé."})
     if listing_id:
         listing = db.get_listing(listing_id)
         allowed_statuses = listing_rules.AVAILABLE_LISTING_STATUSES + (

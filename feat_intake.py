@@ -2274,7 +2274,6 @@ async def _handle_answer(update, ctx, awaiting, text):
     # Publication requirements are never truncated.  Any future optional
     # follow-up prompts can keep their own presentation limit.
     still = write_core._critical_missing({**listing, "parsed": parsed})
-
     retained = [m for m in listing.get("missing_fields", [])
                 if m not in listing_rules.REQUIRED_LISTING_FIELDS]
     dropped = db.update_listing(
