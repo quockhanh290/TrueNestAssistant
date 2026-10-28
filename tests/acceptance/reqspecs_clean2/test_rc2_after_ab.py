@@ -25,7 +25,7 @@ def test_rc2_after_ab_word_after_negated_deposit_colon_is_never_allowed(text):
     assert _pet(text) != "allowed", text
 
 
-@pytest.mark.xfail(strict=True, reason="PET-CLEAN3 (after A+B): thin, narrow no-break or zero-width space after not")
-@pytest.mark.parametrize("text", ["not pet fr", "not pet friend ly", "not​pet friendl"])
+@pytest.mark.parametrize("text", ["not pet fr", "not pet friend ly", pytest.param("not​pet friendl", marks=pytest.mark.xfail(
+    strict=True, reason="PET-CLEAN3 (after A+B): zero-width space after not"))])
 def test_rc2_after_ab_other_unicode_spaces_after_not_are_never_allowed(text):
     assert _pet(text) != "allowed", text

@@ -26,9 +26,9 @@ def parse_text_api(kind, text, broker_id=None):
     if not isinstance(text, str) or len(text) > 5000:
         return {"error": "bad_text"}, 400
     if kind == "listing":
-        import parser as listing_parser
+        import listing_ai
         import schema
-        parsed = listing_parser.parse_listing(text)
+        parsed = listing_ai.read_listing(text)
         fields, notice_vi = listing_rules.listing_area_notice(
             parsed["fields"], broker_id)
         score, _ = schema.quality_score(fields, 0)

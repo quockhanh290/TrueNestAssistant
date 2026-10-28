@@ -6,6 +6,7 @@ __pycache__/
 .venv/
 token.txt
 anthropic_key.txt
+anthropic_workspace.txt
 
 webapp_url.txt
 admin_id.txt

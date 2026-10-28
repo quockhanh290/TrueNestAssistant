@@ -264,10 +264,14 @@ def _anthropic(text, target_lang):
         "max_tokens": 2048,
         "messages": [{"role": "user", "content": prompt}],
     }).encode("utf-8")
+    headers = {"content-type": "application/json",
+               "x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
+    workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
+    if workspace_id:
+        headers["anthropic-workspace-id"] = workspace_id
     req = urllib.request.Request(
         ANTHROPIC_URL, data=payload, method="POST",
-        headers={"content-type": "application/json",
-                 "x-api-key": key, "anthropic-version": ANTHROPIC_VERSION})
+        headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=ANTHROPIC_TIMEOUT) as resp:
             status = getattr(resp, "status", 200)

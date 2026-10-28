@@ -14,6 +14,13 @@ if (Test-Path $anthropicKeyFile) {
         $env:ANTHROPIC_API_KEY = $anthropicKeyRaw.Trim()
     }
 }
+$anthropicWorkspaceFile = Join-Path $PSScriptRoot "anthropic_workspace.txt"
+if (Test-Path $anthropicWorkspaceFile) {
+    $anthropicWorkspaceRaw = Get-Content $anthropicWorkspaceFile -Raw
+    if ($null -ne $anthropicWorkspaceRaw -and -not [string]::IsNullOrWhiteSpace($anthropicWorkspaceRaw)) {
+        $env:ANTHROPIC_WORKSPACE_ID = $anthropicWorkspaceRaw.Trim()
+    }
+}
 if (-not $env:TELEGRAM_BOT_TOKEN) {
     Write-Host "Chua co token! Tao file token.txt va paste token vao." -ForegroundColor Red
     exit 1

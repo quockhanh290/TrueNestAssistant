@@ -4,8 +4,9 @@ Extracts structured fields from free-form broker posts.
 Returns: {field: value} plus per-field confidence and missing critical fields.
 """
 import re
+import unicodedata
 
-from listing_codes import pet_friendly_from_policy
+from listing_codes import codes, match_field, pet_friendly_from_policy
 
 # ---------------------------------------------------------------- constants
 
@@ -49,7 +50,7 @@ CRITICAL = list(REQUIRED_LISTING_FIELDS)
 # ---------------------------------------------------------------- helpers
 
 def _norm(text):
-    raw = str(text or "").lower()
+    raw = unicodedata.normalize("NFKC", str(text or "")).lower()
     # Only repair the known mojibake marker.  Re-encoding a valid Vietnamese
     # string containing ``ă``/``ơ`` can otherwise replace it with ``?`` and
     # make the unaccented intake answers impossible to recognise.
@@ -70,47 +71,167 @@ def _parse_number(num):
     return float(num.replace(",", "."))
 
 
+def _ascii_digits(text):
+    """Normalize mathematical/dingbat digits copied from listing feeds."""
+    out = []
+    for ch in str(text):
+        try:
+            out.append(str(unicodedata.digit(ch)))
+        except (TypeError, ValueError):
+            out.append(ch)
+    return "".join(out)
+
+
 def parse_price(text):
     """12tr, 12 triệu, 12,000,000, 12.000.000, $500 -> VND float."""
     t = _norm(text)
     # A nightly/weekly quote is not a monthly rent.  Keep it unread so the
     # intake asks again instead of silently storing the wrong unit.
-    if re.search(r"(?:/|per\s+)(?:night|day|week)|\b(?:nightly|daily|weekly)\b",
-                 t):
+    # Weekly cleaning is common in monthly rentals; reject only when there
+    # is no monthly rent evidence in the post.
+    if (re.search(r"(?:/|per\s+)(?:night|day|week)|\b(?:nightly|daily|weekly)\b",
+                  t)
+            and not re.search(r"(?:/|per\s+)(?:month|mo)|\bmonthly\b|\btháng\b|\bthang\b",
+                              t)):
         return None, None
-    # "12tr" / "12 tr" / "12triệu" / "12 triệu"
-    m = re.search(
-        r"(\d+(?:[.,]\d+)?)\s*(?:triệu\b|trieu\b|trieuj\b|mil\b|củ\b|tr(?![^\W\d_]))"
-        r"(?:(\d{1,3})(?!\d|[^\W\d_])| (\d{1,3})(?=$|[^\w\s]|\r?\n))?",
-        t,
-    )
-    if m:
-        value = _parse_number(m.group(1)) * 1_000_000
-        trailing = m.group(2) or m.group(3)
+    # Collect candidates before choosing.  The previous first-match rule let
+    # ``ngang 14m`` or an area/distance number beat ``Giá thuê 40 triệu``.
+    candidates = []
+    # A labeled range denotes the advertised minimum.  Handle this before
+    # the generic unit matcher, otherwise the second amount can win by
+    # matching a later ``million`` token.
+    labeled_range = re.search(
+        r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)"
+        r"\s*[:=.-]?\s*(?:[^\n]{0,8}?)(\d+(?:[.,]\d+)?)\s*[-–—~]\s*"
+        r"\d+(?:[.,]\d+)?\s*(million|mil|tri[eệ]u|tr|m)\b", t, re.I)
+    if labeled_range:
+        return _parse_number(labeled_range.group(1)) * 1_000_000, "high"
+    labeled_plain_range = re.search(
+        r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?|từ|tu)"
+        r"[^\n]{0,18}?\b(\d{1,3}(?:[.,]\d{3})+)\s*[-–—~]\s*"
+        r"\d{1,3}(?:[.,]\d{3})+\s*(?:vnd|vnđ|đ|dong)?\b", t, re.I)
+    if labeled_plain_range:
+        return float(labeled_plain_range.group(1).replace(",", "").replace(".", "")), "high"
+    # Ignore imported currency-range badges before scoring real rent quotes.
+    t = re.sub(r"(?:\\u20ab|đ|vnd)\\s*\\d[\\d.,]*\\s*[-–—]\\s*\\d[\\d.,]*", " ", t, flags=re.I)
+
+    explicit = re.search(r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)\s*[:=.]?\s*(?:[^\n]{0,8}?)(\d+(?:[.,]\d+)?)\s*(million|mil|trieu|tr|m|t|k)\b", t, re.I)
+    if explicit:
+        n = _parse_number(explicit.group(1))
+        return n * (1_000 if explicit.group(2).lower() == "k" else 1_000_000), "high"
+
+    # Prefer an explicitly labeled VND amount over an unrelated USD amount
+    # in the same price line.
+    labeled_vnd = re.search(
+        r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)"
+        r"[^\n]{0,80}?\b(\d{1,3}(?:[.,]\d{3})+)\s*(?:vnd|vnđ|đ|dong)\b",
+        t, re.I)
+    if labeled_vnd:
+        return float(labeled_vnd.group(1).replace(",", "").replace(".", "")), "high"
+
+    symbol_price = re.search(r"(?:💰|💵|💸)\s*(\d+(?:[.,]\d+)?)\s*(million|mil|trieu|tr|m|t|k)\b", t, re.I)
+    if symbol_price:
+        n = _parse_number(symbol_price.group(1))
+        return n * (1_000 if symbol_price.group(2).lower() == "k" else 1_000_000), "high"
+
+    def add(match, value, confidence, score, kind):
+        if value is None or value <= 0:
+            return
+        # Rent is stored in VND; tiny numbers in feed headers, phone fragments
+        # and utility notes are not plausible monthly rent candidates.
+        if value < 500_000:
+            return
+        start, end = match.span()
+        before = t[max(0, start - 42):start]
+        after = t[end:end + 18]
+        if re.search(r"(?:giá|gia)\s+bán|for\s+sale", before):
+            return
+        if kind == "bare_m" and re.search(
+                r"(?:ngang|rộng|rong|dài|dai|cách|cach|khoảng|khoang|tầng|tang|floor|story|area|dtsd|diện tích|dien tich)\s*$",
+                before):
+            return
+        if kind == "bare_m" and not re.search(
+                r"(?:vnd|vnđ|đồng|dong|/\s*(?:month|mo|tháng|thang)|\b(?:rent|price|giá|gia|cho\s+thuê|cho\s+thue)\b)",
+                before + after):
+            # Imported headers frequently use a bare ``25M``.  It is safe
+            # when the post otherwise has rental/property evidence; geometry
+            # forms such as ``7.5m-wide`` are rejected below.
+            if not re.search(r"(?:for\s+rent|rental|monthly|bedroom|\bpn\b|apartment|villa|house|căn\s+hộ|can\s+ho|phòng|phong)", t):
+                return
+        if kind == "bare_m" and re.search(r"\b(?:cách|cach|gần|gan|near)\b", before):
+            return
+        if kind == "bare_m" and re.search(r"(?:-\s*wide|\bwide\b|road|sidewalk)", after):
+            return
+        if kind == "bare_m" and re.match(r"\s*(?:from|away|near|to|off)\b", after):
+            return
+        if kind == "bare_m" and not re.search(
+                r"(?:vnd|vnđ|đồng|dong|/\s*(?:month|mo|tháng|thang)|\b(?:rent|price|giá|gia)\b)",
+                before + after):
+            if re.search(r"\b(?:from|away|near|close|to)\b", after):
+                return
+        if kind == "bare_m" and re.search(
+                r"(?:\d\s*m2|m2|m²|sqm|kwh|kw|/\s*(?:số|so|người|nguoi|m3|khối|khoi))\b",
+                after):
+            return
+        if re.search(r"(?:giá(?:\s+thuê)?|gia(?:\s+thue)?|rent(?:al)?(?:\s+price)?|price)\s*[:=\-]?\s*$",
+                     before):
+            score += 100
+            confidence = "high" if kind in {"unit", "bare_m"} else "medium"
+        elif re.search(r"\b(?:giá|gia|rent|rental|price|monthly)\b", before):
+            score += 55
+        candidates.append((score, -start, value, confidence))
+
+    # A range with one shared unit denotes the advertised minimum.  The
+    # second number is often a different apartment or a maximum, not rent for
+    # this listing (for example ``11-16 million/month``).
+    range_re = (r"(?<![\w.])(\d+(?:[.,]\d+)?)\s*[-–—]\s*"
+                r"\d+(?:[.,]\d+)?\s*(million|mil|tri[eệ]u|tr|m)\b")
+    for m in re.finditer(range_re, t, re.I):
+        before = t[max(0, m.start() - 42):m.start()]
+        if re.search(r"(?:rent|price|giá|gia|thuê|thue|/\s*month|/\s*tháng)", before + t[m.end():m.end()+12]):
+            value = _parse_number(m.group(1)) * 1_000_000
+            add(m, value, "high", 115, "unit")
+
+    unit_re = (r"(\d+(?:[.,]\d+)?)\s*"
+               r"(tỷ|ty|triệu|trieu|trieuj|million|mil|củ|cu|tr(?![^\W\d_])|m\b)"
+               r"(?:(\d{1,3})(?!\d|[^\W\d_])|\s+(\d{1,3})(?=$|[^\w\s]|\r?\n))?")
+    for m in re.finditer(unit_re, t, re.I):
+        unit = m.group(2).lower()
+        multiplier = 1_000_000_000 if unit in {"tỷ", "ty"} else 1_000_000
+        value = _parse_number(m.group(1)) * multiplier
+        trailing = m.group(3) or m.group(4)
         if trailing:
             value += int(trailing) * 10 ** (6 - len(trailing))
-        return value, "high"
-    # "$500" / "500$" / "500 usd"
-    m = re.search(r"\$\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:usd|\$)", t)
-    if m:
-        val = _parse_number(m.group(1) or m.group(2))
-        return val * 26_000, "medium"
-    # "Rent: 18,500,000" / "rent 18500000" (English prefix)
-    m = re.search(r"(?:rent|price)\s*[:\-]?\s*(\d[\d.,]{5,})", t)
-    if m:
-        return float(m.group(1).replace(",", "").replace(".", "")), "medium"
-    # "12,000,000" / "12.000.000" / "12000000" near price keywords
-    m = re.search(r"(?:giá|gia|price)\s*[:\-]?\s*(\d[\d.,]{5,})", t)
-    if m:
-        return float(m.group(1).replace(",", "").replace(".", "")), "medium"
-    # "18,500,000 VND/month" / "18,500,000 VND" / "18.5M VND"
-    m = re.search(r"(\d{1,3}(?:[.,]\d{3})+)(?!\s*m2\b)\s*(?:vnd|vnđ|đồng)?\s*(?:/month|/mo|/tháng|/thang)?", t)
-    if m:
-        return float(m.group(1).replace(",", "").replace(".", "")), "medium"
-    m = re.search(r"(\d{1,3}(?:[.,]\d{3})+)(?!\s*m2\b)\s*(?:đ|vnd|/tháng|/thang)?", t)
-    if m:
-        return float(m.group(1).replace(",", "").replace(".", "")), "medium"
-    return None, None
+        add(m, value, "high", 65 if unit == "m" else 80,
+            "bare_m" if unit == "m" else "unit")
+
+    for m in re.finditer(r"(?:\$\s*(\d+(?:[.,]\d+)?)|"
+                         r"(\d+(?:[.,]\d+)?)\s*(?:usd|\$))", t, re.I):
+        add(m, _parse_number(m.group(1) or m.group(2)) * 26_000,
+            "medium", 45, "currency")
+    for m in re.finditer(r"(?:₫|đ|đồng|dong|vnd|vnđ)\s*"
+                         r"(\d{1,3}(?:[.,]\d{3})+|\d+)|"
+                         r"(\d{1,3}(?:[.,]\d{3})+|\d+)\s*"
+                         r"(?:₫|đ|đồng|dong|vnd|vnđ)", t, re.I):
+        value = _parse_number(m.group(1) or m.group(2))
+        # Bare ``₫16``/``₫1,300,000`` headers are feed metadata; when the
+        # post contains a real monthly quote, its million/VND candidate wins.
+        if value < 100_000 and not re.search(r"(?:giá|gia|rent|price)\s*[:=\-]?\s*$",
+                                              t[max(0, m.start()-42):m.start()]):
+            continue
+        add(m, value, "medium", 20 if "₫" in m.group(0) else 50, "currency")
+
+    for m in re.finditer(r"(?:giá(?:\s+thuê)?|gia(?:\s+thue)?|rent|price)\s*[:=\-]?\s*"
+                         r"(\d[\d.,]{4,})", t, re.I):
+        raw = m.group(1)
+        add(m, float(raw.replace(",", "").replace(".", "")), "medium", 90, "plain")
+    for m in re.finditer(r"(?<![\w.])(\d{1,3}(?:[.,]\d{3})+)(?!\s*m2\b)", t, re.I):
+        add(m, float(m.group(1).replace(",", "").replace(".", "")), "medium", 35, "plain")
+
+    if not candidates:
+        return None, None
+    _, _, value, confidence = max(candidates)
+    return value, confidence
 
 
 def parse_phone(text):
@@ -220,13 +341,103 @@ def parse_bathrooms(text):
 
 
 def parse_area(text):
-    t = _norm(text)
-    m = re.search(r"(\d[\d.,]*)\s*m2\b", t)
-    if m:
+    t = _norm(_ascii_digits(text))
+    folded_all = _strip_accents(t)
+    if re.search(r"\b(?:\d+\s+can\s+ho|\d+\s+phong\s+studio|toa\s+can\s+ho)\b", folded_all) and not re.search(r"(?:usable|su\s+dung|total|tong)", folded_all):
+        return None, None
+    # Prefer total usable/floor area and resolve explicit floor products.
+    usable_total = re.search(r"(?:total\s+(?:usable\s+)?area|usable\s+area|tong\s+(?:dien\s+tich\s+)?su\s+dung|dien\s+tich\s+su\s+dung)\s*[:\-]?\s*(\d[\d.,]*)", folded_all)
+    if usable_total:
+        return _parse_number(usable_total.group(1)), "high"
+    product = re.search(r"(\d[\d.,]*)\s*(?:m2|m\s*2|sqm|m\s*vuong|met\s+vuong|m)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(?:tang|floors?|storeys?|stories?)\b", folded_all)
+    if product and re.search(r"(?:dien\s+tich\s+dat|dt\s*dat|land|floor\s+area|dien\s+tich\s+san)", folded_all[max(0, product.start()-36):product.start()]):
+        return _parse_number(product.group(1)) * _parse_number(product.group(2)), "high"
+    usable_labeled = re.search(
+        r"(?:dtsd|dien\s+tich\s+su\s+dung|usable\s+area|floor\s+area)"
+        r"\s*[:\-]?\s*(\d[\d.,]*)\s*(?:m2|m\s*2|m\s*vuong|met\s+vuong|m)?\b",
+        folded_all)
+    if usable_labeled:
+        return _parse_number(usable_labeled.group(1)), "high"
+    total_approx = re.search(r"(?:tong|total)[^\n]{0,24}?\b(\d[\d.,]*)\s*(?:m2|m\s*2|sqm|met\s+vuong|m)\b", folded_all)
+    if total_approx:
+        return _parse_number(total_approx.group(1)), "high"
+    compact = re.search(r"(?:\bdt\b|dien\s+tich)\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*m\b", folded_all)
+    if compact:
+        return _parse_number(compact.group(1)) * _parse_number(compact.group(2)), "high"
+    sq_m = re.search(r"(?:size|area|dien\s+tich|\bdt\b)\s*[:\-~]?\s*(\d[\d.,]*)\s*(?:sq\.?\s*m|m2|m\s*2|m\s*vuong|met\s+vuong)\b", folded_all)
+    if sq_m:
+        return _parse_number(sq_m.group(1)), "high"
+    compact_labeled = re.search(r"(?:\bdtsd\b|\bdts?\b|\bdt\b|dien\s+tich)\s*[:\-~]?\s*(\d[\d.,]*)\s*(?:m2|m\s*2|m\s*vuong|met\s+vuong)\b", folded_all)
+    if compact_labeled:
+        return _parse_number(compact_labeled.group(1)), "high"
+    # ``45m`` is accepted only next to a bedroom/apartment label; a bare
+    # distance or width is intentionally left empty.
+    if re.search(r"(?:toa\s+can\s+ho|toa\s+khach\s+san|hotel|can\s+ho\s+dich\s+vu|\d+\s+can\s+ho|\d+\s+phong\s+studio)", folded_all):
+        if re.search(r"(?:dien\s+tich\s+dat|land\s+(?:area|size)|\bdt\b)\s*[:\-]?\s*\d", folded_all):
+            t = re.sub(r"(?:dien\s+tich\s+dat|land\s+(?:area|size)|\bdt\b)\s*[:\-]?\s*\d[\d.,]*\s*(?:m2|m\s*2|sqm)?", " ", folded_all)
+    if re.search(r"\d[\d.,]*\s*(?:đ|vnd|vnđ|đồng)\s*/\s*(?:kwh|kw|số|số|kí|ký|người|person|m3|khối)", t):
+        return None, None
+    folded = _strip_accents(t)
+
+    # For multi-storey houses the labeled usable/total area is the listing's
+    # area; the smaller land/footprint value is supporting detail.
+    usable = re.search(
+        r"(?:dtsd|dien\s+tich\s+su\s+dung|usable\s+area|total\s+(?:usable\s+)?area|"
+        r"floor\s+area)\s*[:\-]?\s*(\d[\d.,]*)\s*(?:m2|m\s*2|m\s*²)?\b",
+        folded)
+    if usable:
+        try:
+            return _parse_number(usable.group(1)), "high"
+        except ValueError:
+            pass
+
+    number = r"(\d[\d.,]*)"
+    unit = r"(?:m2|m\s*2|m\s*²|m\s+vuong|met\s+vuong|sqm)\b"
+    candidates = []
+    # Currency badges in imported headers (e.g. ``₫22 - 55``) are not rent.
+    t = re.sub(r"(?:₫|đ|vnd)\s*\d[\d.,]*\s*[-–—]\s*\d[\d.,]*", " ", t, flags=re.I)
+    for m in re.finditer(number + r"\s*" + unit, folded):
+        before = folded[max(0, m.start() - 32):m.start()]
+        try:
+            if _parse_number(m.group(1)) > 5000:
+                continue
+        except ValueError:
+            continue
+        if re.search(r"(?:price|rent|gia|thue|deposit|coc)\s*[:=\-]?\s*$", before):
+            continue
+        if re.search(r"(?:cach|gan)\s+(?:bien|cho|truong|san bay)\s*$", before):
+            continue
+        if re.search(r"(?:ngang|dai)\s*$", before):
+            continue
+        if re.search(r"(?:dien tich\s*)?(?:dat|toan bo|land(?:\s+(?:area|size))?)\s*[:\-]?\s*$", before):
+            continue
+        candidates.append(m)
+    if candidates:
+        m = max(candidates, key=lambda hit: (
+            3 if re.search(r"(?:can|phong|dt|dien tich)\s*[:\-]?\s*$",
+                           folded[max(0, hit.start() - 24):hit.start()]) else 0,
+            2 if re.search(r"(?:tong|total|dtsd|floor area|dien tich su dung)",
+                           folded[max(0, hit.start() - 45):hit.start()]) else 0,
+            -hit.start()))
         try:
             return _parse_number(m.group(1)), "high"
         except ValueError:
             pass
+    m = re.search(r"(?:^|\b)(?:dt|dien\s+tich)\s*[:\-]?\s*" + number, folded)
+    if m and not re.search(r"(?:dat|toan bo)\s*[:\-]?\s*$", folded[max(0, m.start() - 16):m.start()]):
+        try:
+            return _parse_number(m.group(1)), "medium"
+        except ValueError:
+            pass
+    m = re.search(r"\b(?:dtsd|dien\s+tich\s+su\s+dung)\s*[:\-]?\s*" + number + r"\s*m?(?!\w)", folded)
+    if m:
+        return _parse_number(m.group(1)), "medium"
+    land = re.search(r"\b(?:dien\s+tich\s+dat|land\s+(?:area|size))\s*[:\-]?\s*" + number + r"\s*(?:m2|m\s*2)\b", folded)
+    if land:
+        return _parse_number(land.group(1)), "medium"
+    land_plain = re.search(r"\b(?:dien\s+tich\s+dat|dt\s*dat|land\s+(?:area|size))\s*[:\-]?\s*" + number + r"\b", folded)
+    if land_plain:
+        return _parse_number(land_plain.group(1)), "medium"
     return None, None
 
 
@@ -253,6 +464,128 @@ def parse_district(text):
     return None, None
 
 
+def _stable_catalog_street(text):
+    """Catalog lookup with deterministic address-context ranking."""
+    try:
+        import locations as _loc
+        d = _loc._load()
+        original = str(text or "")
+        folded = _strip_accents(_norm(original))
+        # All-caps/emoji posts defeat capitalization-based tokenization.
+        # Search normalized catalog phrases directly, with the same context
+        # penalties used by the legacy scorer.
+        direct = []
+        for key, display in []:
+            if len(key) < 3 or key.isdigit():
+                continue
+            k = _strip_accents(key)
+            hit = re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", folded)
+            if not hit:
+                continue
+            before = folded[max(0, hit.start() - 42):hit.start()]
+            after = folded[hit.end():hit.end() + 24]
+            score = len(k)
+            if re.search(r"(?:address|location|street|road|duong|dia chi|kiet|hem|alley)\s*[:\-]?\s*$", before):
+                score += 100
+            if re.search(r"(?:near|gan|cach|sat|song song|parallel|close to|view)\s*$", before):
+                score -= 120
+            if re.search(r"(?:bath|bed|house|apartment|home office|comfortable)\s*$", before):
+                score -= 140
+            if key in d.get("ward_by_norm", {}) or key in d.get("legacy_by_norm", {}):
+                score -= 80
+            if re.search(r"\b(?:street|road|duong)\b", after):
+                score += 80
+            direct.append((score, -hit.start(), -len(k), display))
+        if direct:
+            direct.sort(reverse=True)
+            if direct[0][0] >= 3:
+                return direct[0][3]
+        words = re.findall(r"[a-zà-ỹ]+|\d+", original.lower())
+        words = re.findall(r"[^\W\d_]+|\d+", original.lower(), re.UNICODE)
+        candidates = {}
+        for size in (4, 3, 2, 1):
+            for i in range(len(words) - size + 1):
+                phrase = " ".join(words[i:i + size])
+                if len(phrase) >= 2:
+                    key = _loc._strip_road_prefix(_loc._norm(phrase))
+                    if key in d["street_by_norm"]:
+                        candidates.setdefault(key, (i, phrase))
+        ranked = []
+        for key, (word_index, phrase) in candidates.items():
+            norm_key = _strip_accents(key)
+            # Ward/district names are valid streets only when explicitly
+            # introduced as a road; otherwise they are area noise.
+            area_name = key in d.get("ward_by_norm", {}) or key in d.get("legacy_by_norm", {})
+            for occurrence in re.finditer(re.escape(norm_key), folded):
+                pos = occurrence.start()
+                before = folded[max(0, pos - 36):pos]
+                after = folded[occurrence.end():occurrence.end() + 24]
+                score = len(key)
+                marked = bool(re.search(r"(?:address|location|street|road|duong|dia chi|kiet|hem|alley)\s*[:\-]?\s*$", before))
+                if marked:
+                    score += 100
+                if re.search(r"(?:near|gan|cach|sat|song song|parallel|close to|view)\s*$", before):
+                    score -= 120
+                if re.search(r"(?:bath|bed|house|apartment|home office|comfortable|living)\s*$", before):
+                    score -= 140
+                if re.search(r"\b(?:vao|inbox|contact|phone|zalo|whatsapp)\b", before):
+                    score -= 100
+                if re.search(r"\b(?:street|road|duong)\b", after):
+                    score += 80
+                    marked = True
+                if re.search(r"\d\s*$", before):
+                    score += 25
+                if area_name and not marked:
+                    score -= 100
+                ranked.append((score, -pos, -len(key), key))
+        if ranked:
+            ranked.sort(reverse=True)
+            return d["street_by_norm"][ranked[0][3]]
+    except Exception:
+        pass
+    return None
+
+
+def _stable_area(text):
+    """Resolve catalog areas without depending on Python hash iteration."""
+    try:
+        import locations as _loc
+        # The catalog's normal ward ranking is deterministic; its only
+        # unstable branch is the fallback that chooses one item from a set.
+        guessed = _loc.guess_area(text)
+        if guessed.get("ward"):
+            return guessed
+        d = _loc._load()
+        folded = _loc._norm(text or "")
+        explicit = []
+        for name in _loc.OLD_DISTRICTS:
+            key = _loc._norm(name)
+            if re.search(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", folded):
+                explicit.append(name)
+        wards = []
+        for key, unit in d["ward_by_norm"].items():
+            if _loc._shape_ok(key) and _loc._whole_phrase(key, folded) and not _loc.is_landmark_only(key):
+                entry = d["unit_map"].get(key, {})
+                wards.append((entry.get("origin") != "danang_old", -len(key), unit["name"], key))
+        if wards:
+            wards.sort(key=lambda item: (-int(item[0]), item[1], item[2], item[3]))
+            result = _loc._levels_from_names(ward=wards[0][3] or wards[0][2])
+            if len(set(explicit)) == 1:
+                result["district"] = explicit[0]
+            return result
+        if len(set(explicit)) == 1:
+            return {"district": explicit[0], "ward": None}
+        street = _stable_catalog_street(text)
+        if street:
+            key = _loc._strip_road_prefix(_loc._norm(street))
+            district = d["street_districts"].get(key)
+            if district:
+                return {"district": district, "ward": None}
+    except Exception:
+        pass
+    return {"district": None, "ward": None}
+
+
 def parse_street(text):
     """Extract street name from English/Vietnamese listings.
 
@@ -260,22 +593,67 @@ def parse_street(text):
     back to regex extraction for unlisted streets.
     Returns street name or None.
     """
-    # 1. Real catalog street mentioned in text?
+    # 1. Prefer a street explicitly introduced by an address/location label.
+    # Looking up the whole post lets unrelated catalog names win.
     try:
-        import locations as _loc
-        hit = _loc.find_street_in_text(text)
-        if hit:
-            return hit, "high"
+        explicit = re.finditer(
+            r"(?:location|address|street|road|đường|duong|địa chỉ|dia chi)\s*[:\-]?\s*"
+            r"([^\n|;,]{3,100})", str(text or ""), re.I)
+        for match in explicit:
+            fragment = match.group(1)
+            hit = _stable_catalog_street(fragment)
+            if hit:
+                folded_hit = _strip_accents(_norm(hit)).strip()
+                if folded_hit not in {"da nang", "duong da nang", "cau", "trung tam"}:
+                    return hit, "high"
     except Exception:
         pass
-    # 2. Regex fallback (existing logic)
+    # Some real posts use a short road name that is not in the catalog.  Keep
+    # this fallback tied to an address cue; a bare ``near X`` is only a
+    # landmark and must not become the property's street.
+    direct_road = re.search(
+        r"(?:mặt\s+tiền|mat\s+tien|địa\s+chỉ|dia\s+chi|vị\s+trí|vi\s+tri|address|location)"
+        r"[^\n]{0,18}?\b(?:đường|duong|street|road)\s+"
+        r"(?!vào\b|vao\b)([A-Za-zÀ-ỹ0-9]+(?:\s+[A-Za-zÀ-ỹ0-9]+){0,2})",
+        str(text or ""), re.I)
+    if direct_road:
+        candidate = direct_road.group(1).strip()
+        candidate = re.split(r"\s+(?:gần|gan|near|cách|cach|sát|sat|quận|quan|phường|phuong)\b|[,;|]", candidate, maxsplit=1, flags=re.I)[0].strip()
+        if len(candidate) >= 3 and candidate.casefold() not in {"khu", "vao"}:
+            return candidate, "medium"
+
+    # 2. A catalog street is reliable only in an address/location context.
+    # Searching every capitalized phrase in the whole post turns ordinary
+    # phrases such as ``Bath House`` into a street.
+    try:
+        import locations as _loc
+        hit = _stable_catalog_street(text)
+        if hit:
+            folded_hit = _strip_accents(_norm(hit)).strip()
+            core = _strip_accents(_norm(_loc._strip_road_prefix(hit))).strip()
+            folded_text = _strip_accents(_norm(text)).strip()
+            occurrences = list(re.finditer(r"(?<![a-z0-9])" + re.escape(core) + r"(?![a-z0-9])", folded_text))
+            if occurrences and all(re.search(r"(?:near|gan|cach|sat|song song|parallel|close to|view)\s*$", folded_text[max(0, m.start()-36):m.start()]) for m in occurrences):
+                hit = None
+        if hit:
+            blocked = {
+                *(_strip_accents(_norm(x)).strip() for x in DISTRICTS),
+                "da nang", "duong da nang", "cau", "trung tam",
+            }
+            if (folded_hit not in blocked
+                    and folded_hit not in {"duong vao", "vao"}
+                    and not re.search(r"\b(?:bath|beds?|house|apartment|home office|comfortable)\b", folded_hit)):
+                return hit, "high"
+    except Exception:
+        pass
+    # 3. Regex fallback (existing logic)
     # "Location: 630 Vo Nguyen Giap St, Son Tra" or "Address: ..."
     m = re.search(
         r"(?:location|address|địa chỉ|dia chi)\s*:\s*"
         r"(?:\d+\s+)?([A-Za-zÀ-ỹ][A-Za-zÀ-ỹ\s]+?)"
         r"(?:\s+(?:st|street|str|đường|duong))?",
         text, re.I)
-    if m:
+    if m and re.search(r"(?:location|address|địa chỉ|dia chi)\s*:", text, re.I):
         street = m.group(1).strip().rstrip(",")
         # Don't return if it's just a number or too short
         if len(street) >= 4 and re.search(r"[a-zA-ZÀ-ỹ]", street):
@@ -334,7 +712,7 @@ def parse_floor_unit(text):
     if m:
         floor = int(m.group(1))
     # unit codes like B12.04, P308, 401, A-12-05
-    m = re.search(r"\b([A-Z]?\d{1,2}[.\-]\d{2,4})\b", text.upper())
+    m = re.search(r"(?<![./])\b([A-Z]?\d{1,2}[.\-]\d{2,4})\b", text.upper())
     if m:
         unit = m.group(1)
     else:
@@ -357,12 +735,13 @@ def parse_property_type(text, skip_negated_studio=False):
 
 
 def parse_furnishing(text):
-    t = _norm(text)
-    if re.search(r"fully?\s+furnished|full\s*(?:nội thất|noi that|nt|furnish)", t):
+    t = _norm(_ascii_digits(text))
+    folded = _strip_accents(t)
+    if re.search(r"fully\s+furnished|full\s*(?:noi\s*that|nt|furnish)|noi\s*that\s+(?:day\s+du|cao\s+cap)|day\s+du\s+noi\s*that|hoan\s+thien\s+noi\s*that", folded):
         return "full", "high"
-    if re.search(r"nội thất cơ bản|noi that co ban|basic furnish", t):
+    if re.search(r"noi\s*that\s+co\s*ban|basic\s+furnish", folded):
         return "basic", "medium"
-    if re.search(r"nhà trống|nha trong|trống|không nội thất|unfurnish", t):
+    if re.search(r"khong\s+noi\s*that|noi\s*that\s*:\s*khong|unfurnish|ban\s+giao\s+tho|nha\s+trong\s+khong\s+noi\s*that", folded):
         return "empty", "medium"
     return None, None
 
@@ -546,54 +925,336 @@ def parse_availability(text):
 
 
 def parse_deposit_lease(text):
-    t = _norm(text)
+    clean = _strip_accents(_norm(text)).lower().replace(",", ".")
     out = {}
-    m = re.search(r"cọc\s*(\d+)\s*(?:tháng|thang|th)\b", t)
-    if m:
-        out["deposit_months"] = (int(m.group(1)), "high")
-    m = re.search(r"(?:deposit|security\s+deposit)\s*(?:is|:)?\s*(\d+(?:\.\d+)?)\s*months?\b", t)
-    if m:
-        value = float(m.group(1))
-        out["deposit_months"] = (int(value) if value.is_integer() else value, "high")
-    m = re.search(r"(?:hđ|hợp đồng|hop dong)\s*(\d+)\s*(?:-\s*(\d+))?\s*tháng", t)
-    if m:
-        out["min_lease_months"] = (int(m.group(1)), "medium")
-    m = re.search(r"(?:thuê tối thiểu|thue toi thieu|min(?:imum)?\s+(?:lease\s*)?)\s*(\d+(?:[.,]\d+)?)\s*(?:tháng|thang|months?|mo)\b", t)
-    if m:
-        value = float(m.group(1).replace(",", "."))
-        if 1 <= value <= 60:
-            out["min_lease_months"] = (int(value) if value.is_integer() else value, "medium")
-    clean = _strip_accents(str(text or "")).lower().replace(",", ".")
-    m = re.search(r"(?:coc|dat coc)\s*(\d+(?:\.\d+)?)\s*(?:thang|th)\b", clean)
-    if m:
-        out["deposit_months"] = (float(m.group(1)), "high")
-    if re.search(r"(?:khong coc|coc\s*0(?:\.0+)?(?!\.\d))\b", clean):
-        out["deposit_months"] = (0.0, "high")
-    m = re.search(r"(?:coc|dat coc)\s*(?:nua|1\s*thang\s+ruoi)\b", clean)
-    if m:
-        out["deposit_months"] = (0.5 if "nua" in m.group(0) else 1.5, "high")
-    # Canonical folded rules: years require a lease keyword and never
-    # override an explicit minimum-month value.
-    clean = _strip_accents(str(text or "")).lower().replace(",", ".")
-    explicit = re.search(r"(?:thue toi thieu|min(?:imum)? lease|hop dong|hd)\s*(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)\b", clean)
-    if explicit:
-        months = float(explicit.group(1))
-        if 1 <= months <= 60:
-            out["min_lease_months"] = (int(months) if months.is_integer() else months, "medium")
-    range_months = re.search(r"(\d+(?:\.\d+)?)\s*thang(?:\s*[-–—]\s*\d+(?:\.\d+)?\s*thang)?\s*[-–—]\s*\d+(?:\.\d+)?\s*nam", clean)
-    range_context = clean[max(0, range_months.start() - 32):range_months.start()] if range_months else ""
-    payment_range = bool(range_months and re.search(r"thanh\s*toan\s*$", range_context))
-    if range_months and not payment_range and "min_lease_months" not in out:
-        value = float(range_months.group(1))
-        out["min_lease_months"] = (int(value) if value.is_integer() else value, "medium")
-    years = re.search(r"(?:(?<!full )(?<![a-z])hd|\b(?:hop dong|lease)\b|\bthue\s+toi\s+thieu\b|min(?:imum)?\s+lease|(?<!da cho )\bthue\b)\s*(?:tu\s+)?(\d+(?:\.\d+)?)\s*nam\b", clean)
-    if years and "min_lease_months" not in out:
-        months = float(years.group(1)) * 12
-        if 1 <= months <= 60:
-            out["min_lease_months"] = (int(months) if months.is_integer() else months, "medium")
+    deposit_values = set()
+    def store(field, raw, confidence):
+        value = float(raw)
+        value = int(value) if value.is_integer() else value
+        if field == "deposit_months" and 0 <= value <= 12:
+            deposit_values.add(value)
+            out[field] = (value, confidence)
+        if field == "min_lease_months" and 1 <= value <= 60 and field not in out:
+            out[field] = (value, confidence)
+
+    # Stable first value for compact contract ranges (1-3-6, 3-6, 6–12).
+    # The minimum is the shortest offered term, not the last number in the
+    # phrase.
+    compact_range = re.search(
+        r"(?:hd|hop\s+dong|contract|lease|hợp\s+đồng)[^\n]{0,12}?"
+        r"(\d+(?:\.\d+)?)\s*[-–—]\s*\d+(?:\s*[-–—]\s*\d+)?\s*"
+        r"(?:thang|months?|mo|nam|years?)", clean)
+    if compact_range:
+        store("min_lease_months", compact_range.group(1), "high")
+    # The source corpus also contains real Unicode en/em dashes.
+    if "min_lease_months" not in out:
+        unicode_range = re.search(
+            r"(?:hd|hop\s+dong|contract|lease)[^\n]{0,16}?"
+            r"(\d+(?:\.\d+)?)\s*[-–—]\s*\d+(?:\s*[-–—]\s*\d+)?\s*"
+            r"(?:thang|months?|mo|nam|years?)", clean)
+        if unicode_range:
+            store("min_lease_months", unicode_range.group(1), "high")
+    over_year = re.search(r"(?:contract|lease|hd|hop\s+dong)[^\n]{0,12}?>\s*1\s*(?:year|nam)", clean)
+    if over_year:
+        store("min_lease_months", 12, "high")
+
+    # The corpus uses both label-first and number-first English forms, plus
+    # Vietnamese shorthand where ``t``/``th`` means month.
+    deposit = re.search(r"(?:coc|dat\s+coc|deposit|security\s+deposit)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:thang|months?|mo|tt|t|th)\b", clean)
+    if deposit:
+        store("deposit_months", deposit.group(1), "high")
+    number_first = re.search(r"(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:month|months|thang|mo|t|th)\s*(?:security\s+)?deposit\b", clean)
+    if number_first:
+        store("deposit_months", number_first.group(1), "high")
+    bare_deposit = re.search(r"\b(?:coc|deposit)\s*[:=]?\s*(\d+(?:\.\d+)?)(?!\s*(?:tr|trieu|million|m|k|vnd))\b", clean)
+    if bare_deposit:
+        store("deposit_months", bare_deposit.group(1), "high")
+    shorthand = re.search(r"\bcoc\s*(\d+(?:\.\d+)?)\s*(?:tt|thanh\s+toan)\b", clean)
+    if shorthand:
+        store("deposit_months", shorthand.group(1), "high")
+    labelled_month = re.search(r"\bcoc\b[^\n]{0,18}?\b(\d+(?:\.\d+)?)\s*thang\b", clean)
+    if labelled_month:
+        store("deposit_months", labelled_month.group(1), "high")
+    payment_phrase = re.search(r"deposit\s*(\d+(?:\.\d+)?)\s*[-–—]\s*pay\s*\d+", clean)
+    if payment_phrase:
+        store("deposit_months", payment_phrase.group(1), "high")
+    if re.search(r"\bkhong\s+coc\b", clean):
+        out["deposit_months"] = (0, "high")
+    half = re.search(r"\b(?:coc|dat\s+coc)\s*(nua|1\s+thang\s+ruoi)\b", clean)
+    if half:
+        out["deposit_months"] = (0.5 if half.group(1) == "nua" else 1.5, "high")
+
+    range_months = re.search(r"(\d+(?:\.\d+)?)\s*thang\s*[-–—]\s*(\d+(?:\.\d+)?)\s*thang", clean)
+    if range_months and not re.search(r"thanh\s*toan|coc|deposit", clean[max(0, range_months.start()-30):range_months.start()]):
+        store("min_lease_months", range_months.group(1), "medium")
+    mixed_range = re.search(r"(\d+(?:\.\d+)?)\s*thang\s*[-–—]\s*(\d+(?:\.\d+)?)\s*nam", clean)
+    mixed_context = clean[max(0, mixed_range.start()-30):mixed_range.start()] if mixed_range else ""
+    if (mixed_range and re.search(r"toi\s+thieu|minimum|lease|hop\s+dong|hd|thue", mixed_context)
+            and not re.search(r"thanh\s*toan|coc|deposit", mixed_context)):
+        store("min_lease_months", mixed_range.group(1), "medium")
+    generic_range = re.search(r"(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)", clean)
+    if generic_range and not re.search(r"thanh\s*toan|coc|deposit", clean[max(0, generic_range.start()-30):generic_range.start()]):
+        store("min_lease_months", generic_range.group(1), "medium")
+    bare_range = re.search(r"(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)", clean)
+    if bare_range and re.search(r"lease|contract|hop\s+dong|hd|thue|minimum|toi\s+thieu", clean[max(0, bare_range.start()-35):bare_range.start()]):
+        store("min_lease_months", bare_range.group(1), "medium")
+    to_range = re.search(r"(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)?\s*(?:to|den)\s*(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)", clean)
+    if to_range and re.search(r"lease|contract|hop\s+dong|hd|thue|minimum|toi\s+thieu|short[- ]term|flexible", clean[max(0, to_range.start()-40):to_range.start()]):
+        store("min_lease_months", to_range.group(1), "medium")
+    lease = re.search(r"(?<!full\s)(?:(?<![a-z0-9])hd(?![a-z])|hop\s+dong|nhan\s+(?<![a-z0-9])hd(?![a-z])|thue\s+toi\s+thieu|minimum\s+lease|min\s+lease|lease|minimum\s+stay)\s*(?:toi\s+thieu|tu|term)?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(thang|months?|mo|nam|years?|yrs?)\b", clean)
+    if lease:
+        amount = float(lease.group(1)) * (12 if re.fullmatch(r"nam|years?|yrs?", lease.group(2)) else 1)
+        store("min_lease_months", amount, "medium")
+    number_first_lease = re.search(r"(?:minimum|min)\s+(\d+(?:[.,]\d+)?)\s*[- ]?\s*(thang|months?|mo|nam|years?)\s+(?:lease|contract|stay)", clean)
+    if number_first_lease:
+        amount = float(number_first_lease.group(1)) * (12 if re.fullmatch(r"nam|years?", number_first_lease.group(2)) else 1)
+        store("min_lease_months", amount, "medium")
+    if "min_lease_months" not in out:
+        explicit = re.search(r"(?:hop\s+dong|hd)[^\n:]{0,20}:\s*(?:tu\s+)?(\d+(?:[.,]\d+)?)\s*(thang|months?|mo|nam|years?)", clean)
+        if explicit:
+            store("min_lease_months", float(explicit.group(1)) * (12 if explicit.group(2) in {"nam", "years"} else 1), "medium")
+    if "min_lease_months" not in out:
+        generic_min = re.search(r"(?:toi\s+thieu|minimum|min)\s*(?:la|tu|it\s+nhat)?\s*(\d+(?:[.,]\d+)?)\s*(thang|months?|mo|nam|years?)", clean)
+        if generic_min:
+            store("min_lease_months", float(generic_min.group(1)) * (12 if generic_min.group(2) in {"nam", "years"} else 1), "medium")
+    if "min_lease_months" not in out:
+        explicit = re.search(r"(?:hop\s+dong|hd)\s+(?:ky\s+it\s+nhat|tren|tu)\s+(\d+(?:[.,]\d+)?)\s*(thang|months?|mo|nam|years?)", clean)
+        if explicit:
+            store("min_lease_months", float(explicit.group(1)) * (12 if explicit.group(2) in {"nam", "years"} else 1), "medium")
+    if "min_lease_months" not in out:
+        robust_range = re.search(r"(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)\s*(?:contract|lease|term)", clean)
+        if robust_range:
+            store("min_lease_months", robust_range.group(1), "high")
+    if "min_lease_months" not in out:
+        english_mixed = re.search(r"(\d+)\s*months?\s*[-–—]\s*(\d+)\s*year", clean)
+        if english_mixed and re.search(r"contract|lease|minimum", clean[max(0, english_mixed.start()-30):english_mixed.start()]):
+            store("min_lease_months", english_mixed.group(1), "medium")
+    if "min_lease_months" not in out:
+        english_dash = re.search(r"(\d+)\s*[-]\s*(\d+)\s*months?\s+contract", clean)
+        if english_dash:
+            store("min_lease_months", english_dash.group(1), "medium")
+    if "min_lease_months" not in out:
+        minimum = re.search(r"\bmin(?:imum)?\s+(\d+(?:\.\d+)?)\s*(thang|months?|mo)\b", clean)
+        if minimum:
+            store("min_lease_months", minimum.group(1), "medium")
+    if "min_lease_months" not in out:
+        # Corpus forms with the number before the contract/lease noun.
+        tail = re.search(
+            r"(?<![\d-])(\d+(?:\.\d+)?)\s*[- ]?\s*"
+            r"(months?|mo|thang)\b[^\n]{0,24}\b(?:contract|lease|rental\s+period|minimum)",
+            clean)
+        if tail:
+            store("min_lease_months", tail.group(1), "medium")
+    if "min_lease_months" not in out:
+        # "Contract from 6 months", "minimum rental period: 3 month" and
+        # long-term lease: 6+ months.
+        lead = re.search(
+            r"(?:contract|lease|rental\s+period|minimum\s+rental\s+period|long[- ]term\s+lease)"
+            r"[^\n]{0,24}?\b(?:from\s+|minimum\s+|:)?(\d+(?:\.\d+)?)\s*\+?\s*(months?|mo|thang)\b",
+            clean)
+        if lead:
+            store("min_lease_months", lead.group(1), "medium")
+    if "min_lease_months" not in out and not re.search(r"\bda\s+cho\s+thue\b", clean):
+        years = re.search(r"\bthue\s+(\d+(?:\.\d+)?)\s*(nam|years?)\b", clean)
+        if years:
+            store("min_lease_months", float(years.group(1)) * 12, "medium")
+    if "min_lease_months" not in out:
+        above = re.search(r"(?:hd|hop\s+dong)\s+(?:tren|tu)\s+(\d+(?:\.\d+)?)\s*(thang|nam|years?)", clean)
+        if above:
+            store("min_lease_months", float(above.group(1)) * (12 if above.group(2) in {"nam", "years"} else 1), "medium")
+    explicit_terms = []
+    for match in re.finditer(r"(\d+(?:[.,]\d+)?)\s*[- ]?\s*(months?|mo|thang|nam|years?)\s*(?:contract|lease|term)", clean):
+        explicit_terms.append(float(match.group(1)) * (12 if match.group(2) in {"nam", "years", "year"} else 1))
+    for match in re.finditer(r"(?:contract|lease|hop\s+dong|hd)[^\n]{0,12}?\b(\d+(?:[.,]\d+)?)\s*(months?|mo|thang|nam|years?)", clean):
+        explicit_terms.append(float(match.group(1)) * (12 if match.group(2) in {"nam", "years", "year"} else 1))
+    for match in re.finditer(r"(?:contract|lease|hop\s+dong|hd)[^\n]{0,20}?\b(\d+(?:[.,]\d+)?)\s*(?:[-–—]|hoac|or|den)\s*\d+(?:[.,]\d+)?\s*(months?|mo|thang|nam|years?)", clean):
+        explicit_terms.append(float(match.group(1)) * (12 if match.group(2) in {"nam", "years", "year"} else 1))
+    for match in re.finditer(r"(?:linh\s+hoat|flexible)[^\n]{0,12}?\b(\d+(?:[.,]\d+)?)\s*(?:[-–—]|hoac|or)\s*\d+(?:[.,]\d+)?\s*(months?|mo|thang)", clean):
+        explicit_terms.append(float(match.group(1)))
+    for match in re.finditer(r"\b(\d+(?:[.,]\d+)?)\s*[-]\s*(?:\d+(?:[.,]\d+)?\s*[-]\s*)+\d+(?:[.,]\d+)?\s*(months?|mo|thang|nam|years?)", clean):
+        explicit_terms.append(float(match.group(1)) * (12 if match.group(2) in {"nam", "years", "year"} else 1))
+    for match in re.finditer(r"\b(\d+(?:[.,]\d+)?)\s*[^0-9a-z]+(?:\d+(?:[.,]\d+)?\s*[^0-9a-z]+)+\d+(?:[.,]\d+)?\s*(months?|mo|thang|nam|years?)", clean):
+        explicit_terms.append(float(match.group(1)) * (12 if match.group(2) in {"nam", "years", "year"} else 1))
+    for match in re.finditer(r"\b(\d+(?:[.,]\d+)?)\s*(?:-|to|den)\s*\d+(?:[.,]\d+)?\s*(months?|mo|thang|nam|years?)", clean):
+        explicit_terms.append(float(match.group(1)) * (12 if match.group(2) in {"nam", "years", "year"} else 1))
+    for match in re.finditer(r"(?:minimum|min|lease\s+term|contract|hop\s+dong|hd)[^\n]{0,16}?\b(\d+(?:[.,]\d+)?)\s*[- ]?\s*(months?|mo|thang|nam|years?)", clean):
+        explicit_terms.append(float(match.group(1)) * (12 if match.group(2) in {"nam", "years", "year"} else 1))
+    if explicit_terms:
+        out["min_lease_months"] = (min(explicit_terms), "high")
+    elif "min_lease_months" in out:
+        evidence = re.search(
+            r"(?:minimum|min|at\s+least|toi\s+thieu|it\s+nhat|tren|từ|tu)\s*\d|"
+            r"contact\s*[:>].{0,8}\d|"
+            r"(?:thuê|thue)\s+toi\s+thieu|"
+            r"(?:hop\s+dong|hd|contract|lease)[^\n]{0,8}\d",
+            clean)
+        if not evidence:
+            out.pop("min_lease_months", None)
+    # A glued contract abbreviation is common (HĐ1,5 năm).  The broad
+    # readers above use word boundaries and can otherwise capture only the
+    # trailing digit.  Keep the screen-model and range guards.
+    glued_contract_range = re.search(
+        r"(?<![a-z])hd\s*\d+(?:[.,]\d+)?\s*-\s*\d+\s*(?:nam|years?)\b",
+        clean)
+    screen_age = re.search(r"(?<![a-z])(?:full|f|u)\s*hd\s*\d+\s*(?:nam|years?)\b", clean)
+    if glued_contract_range or screen_age or re.search(r"\bda\s+cho\s+thue\b", clean):
+        out.pop("min_lease_months", None)
+    else:
+        glued_contract = re.search(
+            r"(?<![a-z])hd(\d+(?:[.,]\d+)?)\s*(nam|years?)\b", clean)
+        if glued_contract:
+            amount = float(glued_contract.group(1)) * 12
+            if 1 <= amount <= 60:
+                out["min_lease_months"] = (
+                    int(amount) if amount.is_integer() else amount, "high")
+
+    # ``cho thuê 2 năm`` is lease-length context; ``đã cho thuê 3 năm`` is
+    # past rental history and must remain empty.
+    if "min_lease_months" not in out:
+        cho_thue_years = re.search(
+            r"(?<!da\s)\b(?:cho\s+)?thue\s+(\d+(?:[.,]\d+)?)\s*nam\b", clean)
+        if cho_thue_years:
+            amount = float(cho_thue_years.group(1)) * 12
+            if 1 <= amount <= 60:
+                out["min_lease_months"] = (
+                    int(amount) if amount.is_integer() else amount, "medium")
+
+    # Payment cadence, maximum duration, flexible packages and discounts are
+    # not a minimum lease.  These were the main source of false positives in
+    # the final gate corpus.
+    if ("min_lease_months" in out
+            and re.search(r"thanh\s*toan|payment|tối\s*đa|toi\s*da|maximum|linh\s*hoat|flexible|đã\s*cho\s*thuê|da\s*cho\s*thue|giảm\s*còn|giam\s*con", clean)
+            and not re.search(r"tối\s*thiểu|toi\s*thieu|minimum|at\s+least|nhận\s+hđ|nhan\s+hd|hđ|\bhd\b|hop\s+dong\s*(?:tu|tren)|contract\s*(?:from|over)|lease\s*(?:from|over)|\b(?:tu|from)\s*\d+|\d+\s*(?:to|den)\s*\d+", clean)):
+        out.pop("min_lease_months", None)
+    if re.search(r"\b(?:under|duoi)\s*3\s*months?\b", clean):
+        out["min_lease_months"] = (1, "medium")
+    short_range = re.search(r"\b(\d+)\s*[-–—]\s*(\d+)\s*(?:thang|months?|mo)\b", clean)
+    if short_range and not re.search(r"thanh\s*toan|payment|giam\s*con|giảm\s*còn", clean[max(0, short_range.start()-36):short_range.start()]):
+        out["min_lease_months"] = (int(short_range.group(1)), "high")
+    if len(deposit_values) > 1:
+        out.pop("deposit_months", None)
+    # Explicit minimum/offer wording outranks unrelated contract/deposit
+    # numbers elsewhere in a post.
+    strong = [
+        (r"(?:toi\s+thieu|it\s+nhat)\s+(\d+(?:\.\d+)?)\s*(?:thang|months?|mo)", 1),
+        (r"(?:minimum\s+|minimum\s+rental\s+period\s*[:\-]?\s*)(\d+(?:\.\d+)?)\s*[- ]?months?", 1),
+        (r"(\d+(?:\.\d+)?)\s*months?\s+rent\s+minimum", 1),
+        (r"(?:at\s+least|contact\s*:\s*>?)\s*(\d+(?:\.\d+)?)\s*months?", 1),
+        (r"(\d+(?:\.\d+)?)\s*[-–—]\s*\d+(?:\.\d+)?\s*month(?:s)?\s+(?:contract|lease|term)", 1),
+        (r"(?:linh\s+hoat)[^\n]{0,12}?\b(\d+(?:\.\d+)?)\s*(?:t|th|thang)", 1),
+        (r"(?:tren|tu)\s+(\d+(?:\.\d+)?)\s*(?:th|thang|months?)", 1),
+    ]
+    for pattern, group in strong:
+        hit = re.search(pattern, clean)
+        if hit:
+            out["min_lease_months"] = (float(hit.group(group)), "high")
+            break
     if "min_lease_months" in out and not 1 <= float(out["min_lease_months"][0]) <= 60:
         out.pop("min_lease_months")
+    if "min_lease_months" in out:
+        value, confidence = out["min_lease_months"]
+        if isinstance(value, float) and value.is_integer():
+            out["min_lease_months"] = (int(value), confidence)
     return out
+
+
+def _parse_utility(field, text):
+    """Read one utility's price and unit from its bounded evidence clause."""
+    folded = _strip_accents(_norm(text))
+    forbidden = r"xe\s+dien|dien\s+thoai|dien\s+may|do\s+dien\s+tu|may\s+nuoc\s+nong|nuoc\s+bien|view\s+nuoc"
+    clauses = [part for part in re.split(r"[\n|•;]", folded) if not re.search(forbidden, part)]
+    folded = " ".join(clauses)
+    utility_word = "nuoc" if field == "water_unit" else "dien"
+    # Shared tariff wording is a unit value, but only when no concrete quote
+    # exists in this utility's clause.  Do not let a generic phrase elsewhere
+    # in a long listing overwrite an explicit per-kWh/per-person quote.
+    if re.search(r"dien\s+nuoc[^\n]{0,40}tinh\s+theo\s+gia\s+thuc\s+te", folded):
+        return None, "metered"
+    if re.search(r"(?:gia\s+nha\s+nuoc|gia\s+dan|government\s+rates|hoa\s+don\s+dien\s+luc)", folded) and (re.search(utility_word, folded) or re.search(r"\butilities?\b", folded)):
+        if not re.search(r"\d[\d.,]*\s*(?:k|d|vnd|dong)?\s*/\s*(?:kwh|kw|so|ky|ki|chu|nguoi|person|pax|head|ng|m3|khoi|thang|month|mo)\b", folded):
+            return None, "state_price"
+        return None, "state_price"
+    if re.search(rf"(?:da\s+gom|bao(?:\s+gom)?)\s+{utility_word}\b|{utility_word}\s+included", folded):
+        return None, "included"
+    def utility_number(raw):
+        raw = raw.lower().replace(" ", "")
+        m = re.fullmatch(r"(\d+(?:[.,]\d+)?)k(\d)", raw)
+        if m:
+            return int(float(m.group(1).replace(",", ".")) * 1000 + int(m.group(2)) * 100)
+        if raw.endswith("k"):
+            base = float(raw[:-1].replace(",", "."))
+            return int(base if base >= 1000 else base * 1000)
+        try:
+            if re.fullmatch(r"\d{1,3}[.,]\d{3}", raw):
+                return int(raw.replace(",", ".").replace(".", ""))
+            return int(_parse_number(raw))
+        except ValueError:
+            return None
+    if field == "electricity_unit":
+        explicit = re.search(
+            r"(?:\belectricity\b|\bdien\b)[^\n]{0,45}?"
+            r"(\d+(?:[.,]\d+)?k\d?|\d[\d.,]*)\s*(?:d|vnd|dong)?\s*"
+            r"[(/ ]+\s*(?:1\s*)?(?:kwh|kw|so|ky|ki|chu)\b", folded)
+        if explicit:
+            return utility_number(explicit.group(1)), "per_kwh"
+        # Prefer the k-shorthand before the generic /1kwh match.
+        m = re.search(r"\bdien\b[^\n]{0,24}?\b(\d+(?:[.,]\d+)?k\d?|\d+(?:[.,]\d+)?k)\b", folded)
+        if m:
+            return utility_number(m.group(1)), "per_kwh"
+        m = re.search(r"(\d+(?:[.,]\d+)?k\d?|\d+(?:[.,]\d+)?k|\d[\d.,]*)\s*(?:d|vnd|dong)?\s*/\s*(?:kwh|kw|so|ky|ki|chu|1\s+chu)\b", folded)
+        if m:
+            return utility_number(m.group(1)), "per_kwh"
+        # Local shorthand omits the slash: "điện 3k8" / "điện 2.800 kwh".
+        m = re.search(r"\bdien\b[^\n]{0,24}?\b(\d+(?:[.,]\d+)?k\d|\d+(?:[.,]\d+)?k|\d[\d.,]*)\s*(?:d|vnd|dong)?\s*(?:kwh|kw|so|ky|ki|chu|1\s+chu)\b", folded)
+        if m:
+            return utility_number(m.group(1)), "per_kwh"
+        m = re.search(r"\bdien\b[^\n]{0,18}?\b(\d+(?:[.,]\d+)?k\d|\d+(?:[.,]\d+)?k)\b", folded)
+        if m:
+            return utility_number(m.group(1)), "per_kwh"
+    if field == "water_unit":
+        m = re.search(r"\b(?:nuoc|water)\b[^\n]{0,30}?"
+                      r"(\d+(?:[.,]\d+)?k|\d[\d.,]*)\s*(?:d|vnd|dong)?\s*/\s*"
+                      r"(?:nguoi|person|pax|head|ng)\b", folded)
+        if m:
+            value = utility_number(m.group(1))
+            if value is not None:
+                return value, "per_person"
+        m = re.search(r"(\d+(?:[.,]\d+)?k|\d[\d.,]*)\s*/\s*(?:nguoi|person|pax|head|ng)\b", folded)
+        if m and re.search(r"\b(?:nuoc|phi\s+chung|service\s+fee|phi\s+dich\s+vu)\b", folded):
+            return utility_number(m.group(1)), "per_person"
+        m = re.search(r"(?:nuoc|phi\s+chung[^\n]{0,30})[^\d]{0,20}(\d+(?:[.,]\d+)?k|\d[\d.,]*)\s*(?:d|vnd|dong|k)?\s*/\s*(?:nguoi|person|pax|head|ng)\b", folded)
+        if m:
+            return utility_number(m.group(1)), "per_person"
+        # Common ads say only "nước 100k" or "water: 100K".
+        m = re.search(r"\b(?:nuoc|water)\b\s*[:=\-]?\s*[^\w\n]{0,4}(\d+(?:[.,]\d+)?k|\d[\d.,]*)\b", folded)
+        if m:
+            value = utility_number(m.group(1))
+            nearby = folded[m.end():m.end() + 20]
+            if value is not None and value < 10_000_000 and not re.search(
+                    r"/|person|nguoi|thang|month|m3|khoi", nearby):
+                return value, None
+    if field == "electricity_unit" and not re.search(
+            r"(?:\belectricity\b|\bdien\b)[^\n]{0,40}(?:\d[\d.,]*\s*(?:k|d|vnd|dong)?|state|hoa\s+don|included|bao)",
+            folded):
+        return None, None
+    hits = [hit for hit in match_field(field, folded) if hit.get("code") in codes(field)]
+    if not hits and field == "electricity_unit":
+        m = re.search(r"(\d[\d.,]*)\s*(?:k|d|vnd|dong)?\s*/\s*(?:kwh|kw|so|ky|ki)\b", folded)
+        if m:
+            hits = [{"code": "per_kwh", "price": _parse_number(m.group(1))}]
+    if not hits and field == "water_unit":
+        m = re.search(r"(\d[\d.,]*)\s*(?:k|d|vnd|dong)?\s*/\s*(?:m3|m³|khoi|cubic)\b", folded)
+        if m:
+            hits = [{"code": "per_m3", "price": _parse_number(m.group(1))}]
+    if re.search(rf"(?:da\s+gom|bao(?:\s+gom)?)\s+{utility_word}\b", folded):
+        hits = [{"code": "included"}]
+    if field == "water_unit" and re.search(r"(?:free|mien\s+phi)\s+water|(?:free|mien\s+phi)\s+nuoc", folded):
+        hits = [{"code": "included"}]
+    if not hits:
+        return None, None
+    preferred = next((hit for hit in hits if "price" in hit), hits[0])
+    price = preferred.get("price")
+    return (int(price) if isinstance(price, (int, float)) and float(price).is_integer() else price), preferred["code"]
 
 
 # ---------------------------------------------------------------- highlights
@@ -732,7 +1393,7 @@ def parse_listing(text, photo_count=0):
 
     try:
         import locations as _loc
-        area_levels = _loc.guess_area(text)
+        area_levels = _stable_area(text)
     except Exception:
         area_levels = {"district": None, "ward": None}
     dist = area_levels.get("district")
@@ -782,6 +1443,40 @@ def parse_listing(text, photo_count=0):
 
     for k, (v, c) in parse_deposit_lease(text).items():
         set_field(k, v, c)
+
+    foreigner = re.search(
+        r"(?:nhan|chap\s*nhan)\s+(?:khach\s+)?nuoc\s+ngoai|foreigners?\s+welcome",
+        _strip_accents(_norm(text)), re.IGNORECASE)
+    foreigner_no = re.search(
+        r"khong\s+(?:nhan|chap\s*nhan)\s+(?:khach\s+)?nuoc\s+ngoai",
+        _strip_accents(_norm(text)), re.IGNORECASE)
+    if foreigner_no:
+        set_field("foreigner_ok", "no", "high")
+    elif foreigner:
+        set_field("foreigner_ok", "yes", "high")
+
+    # Numeric minimum terms are not lease-type evidence: ``thuê tối thiểu
+    # 1 tháng`` must not become short_term.  Only explicit type phrases below
+    # are accepted for this field.
+    lease_hits = []
+    lease_folded = _strip_accents(_norm(text))
+    if re.search(r"\bda\s+cho\s+thue\b|\bfull\s+hd\b", lease_folded):
+        lease_hits = []
+    if re.search(r"(?:hop\s+dong|hd)\s+(?:dai\s+han|lau\s+dai)|long[- ]?term\s+contract", lease_folded):
+        set_field("lease_type", "long_term", "high")
+    elif re.search(r"(?:thuê|thue)\s+ngan\s+han|short[- ]?term", lease_folded):
+        set_field("lease_type", "short_term", "high")
+    elif re.search(r"linh\s+hoat|flexible", lease_folded):
+        set_field("lease_type", "flexible", "high")
+    elif lease_hits:
+        set_field("lease_type", lease_hits[0]["code"], "high")
+
+    for field in ("electricity_unit", "water_unit"):
+        price, unit = _parse_utility(field, text)
+        if price is not None:
+            set_field(field.replace("_unit", "_price"), price, "high")
+        if unit is not None:
+            set_field(field, unit, "high")
 
     hl = parse_highlights(text)
     if hl:
@@ -901,6 +1596,23 @@ RENTAL_KEYWORDS = [
     "cọc", "coc", "đặt cọc", "hợp đồng", "hop dong",
 ]
 
+# English and common foreign-language forms found in the imported rental
+# groups.  These are deliberately used as whole words below: ``bed`` in a
+# normal sentence and ``coin`` in ``coincide`` must not become listing evidence.
+RENTAL_INTENT_KEYWORDS = (
+    "cho thuê", "cho thue", "cần thuê", "can thue", "cho mướn", "cho muon",
+    "for rent", "to rent", "rent", "rental", "lease", "monthly",
+    "per month", "/month", "month", "出租", "月租", "임대", "월세",
+    "аренда", "сдается", "посуточно",
+)
+RENTAL_PROPERTY_KEYWORDS = (
+    "apartment", "bedroom", "bdr", "bed", "studio", "villa", "house",
+    "room", "furnished", "deposit", "sqm", "m²", "căn hộ", "can ho",
+    "chung cư", "chung cu", "căn", "can", "nhà", "nha", "phòng", "phong",
+    "mặt bằng", "mat bang", "nguyên căn", "nguyen can", "出租",
+    "公寓", "房", "아파트", "원룸", "квартира", "комната",
+)
+
 SPAM_KEYWORDS = [
     # financial scams
     "vay tiền", "vay tien", "lãi suất thấp", "coin", "crypto",
@@ -911,6 +1623,29 @@ SPAM_KEYWORDS = [
     # irrelevant
     "tuyển dụng", "tuyen dung", "việc làm", "viec lam",
 ]
+
+_SPAM_WORDS = tuple(SPAM_KEYWORDS)
+
+
+def _has_keyword(text, keyword):
+    """Match a phrase without accepting it inside a longer Latin word."""
+    if any(ord(char) > 127 for char in keyword):
+        return keyword in text
+    return bool(re.search(r"(?<![a-z0-9])" + re.escape(keyword) +
+                          r"(?![a-z0-9])", text))
+
+
+def _has_any_keyword(text, keywords):
+    return any(_has_keyword(text, keyword) for keyword in keywords)
+
+
+def _rental_price_evidence(text):
+    """Return whether text contains a rental-shaped price expression."""
+    return bool(re.search(
+        r"(?:\d{1,3}(?:[.,]\d{3})+\s*(?:vnd|vnđ|đ|dong|₫)|"
+        r"\$\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*\$|"
+        r"\d+(?:[.,]\d+)?\s*(?:million|mil|trieu|triệu|tr|m)\d*\b)",
+        text))
 
 
 def is_rental_relevant(text):
@@ -923,21 +1658,60 @@ def is_rental_relevant(text):
     """
     if not text or not text.strip():
         return False, "trống"
-    t = _norm(text)
+    t = _norm(_ascii_digits(text))
 
-    # Explicit spam → always reject
-    for kw in SPAM_KEYWORDS:
-        if kw in t:
+    folded = _strip_accents(t)
+    # "đầu tư" is common in legitimate whole-building rental ads.  Defer
+    # that one spam token when the same post already has strong rent evidence;
+    # crypto/loan/recruitment spam remains an unconditional rejection.
+    strong_rental_hint = bool(_rental_price_evidence(folded)) and (
+        _has_any_keyword(folded, RENTAL_PROPERTY_KEYWORDS) or
+        bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded)))
+
+    # Explicit spam → always reject.  Use word boundaries so ``coing`` and
+    # ``coincide`` are not rejected for containing the token ``coin``.
+    for kw in _SPAM_WORDS:
+        if kw in ("đầu tư", "dau tu") and strong_rental_hint:
+            continue
+        if _has_keyword(t, kw) or _has_keyword(folded, _strip_accents(kw)):
             return False, f"chứa từ spam: {kw}"
 
     # Strong combo: price + bedrooms/property → accept regardless of length
     # (covers broker shorthand like "2PN 12tr")
-    has_price = bool(re.search(r"\d+\s*(?:tr|triệu|k|vnd)", t))
-    has_bedrooms = bool(re.search(r"\d+\s*(?:pn|phòng ngủ|phong ngu|br)\b", t))
-    has_property = any(kw in t for kw in
-                       ["căn hộ", "can ho", "chung cư", "nhà", "phòng",
-                        "villa", "studio", "penthouse"])
-    if has_price and (has_bedrooms or has_property):
+    has_price = bool(re.search(r"\d+\s*(?:tr|triệu|k|vnd|m)\d*\b", t)) or _rental_price_evidence(folded)
+    has_bedrooms = bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phòng ngủ|phong ngu|br|bed(?:room)?)\b", t))
+    has_property = _has_any_keyword(t, ("căn hộ", "can ho", "chung cư", "chung cu",
+                                        "nhà", "nha", "phòng", "phong", "villa",
+                                        "studio", "penthouse", "mặt bằng", "mat bang",
+                                        "nguyên căn", "nguyen can"))
+    has_foreign_property = _has_any_keyword(folded, RENTAL_PROPERTY_KEYWORDS)
+    has_rental_intent = _has_any_keyword(folded, RENTAL_INTENT_KEYWORDS)
+    # Vietnamese text may be normalized to accents while the legacy keyword
+    # table remains mojibake.  These plain domain words are strong evidence
+    # when paired with a rental-shaped price.
+    has_plain_property = bool(re.search(
+        r"\b(?:can\s+ho|nha|phong|villa|apartment|house|studio|room|mat\s+bang)\b",
+        folded))
+    if has_price and (has_bedrooms or has_property or has_plain_property):
+        return True, "ok"
+
+    if has_bedrooms and re.search(r"furnish|noi\s+that|apartment|can\s+ho|villa|house|room", folded):
+        return True, "ok"
+    if has_plain_property and re.search(r"furnish|noi\s+that|cho\s+thue|for\s+rent|available|gia\s+\d", folded):
+        return True, "ok"
+
+    if has_bedrooms and _has_any_keyword(folded, ("apartment", "villa",
+                                                   "studio", "house", "room",
+                                                   "căn hộ", "can ho", "phòng",
+                                                   "phong")):
+        return True, "ok"
+
+    # Imported English/foreign posts often put the property and price on
+    # separate lines, or omit a price from a location headline.  Require two
+    # independent rental signals so a random English sentence is not accepted.
+    foreign_signals = sum((has_rental_intent, has_foreign_property,
+                           _rental_price_evidence(folded)))
+    if foreign_signals >= 2:
         return True, "ok"
 
     # Too short without strong signals → reject
@@ -945,7 +1719,7 @@ def is_rental_relevant(text):
         return False, "quá ngắn"
 
     # Count rental signals
-    signals = sum(1 for kw in RENTAL_KEYWORDS if kw in t)
+    signals = sum(1 for kw in RENTAL_KEYWORDS if _has_keyword(t, kw))
 
     if signals >= 2:
         return True, "ok"

@@ -20,6 +20,7 @@ from db.paste_drafts import buffer_ready
 import feat_premium
 import write_core
 import parser as listing_parser
+import listing_ai
 import photo_rules
 import listing_photos
 from amenities import AMENITY_LABELS
@@ -36,12 +37,20 @@ from utils import (
     _addphoto_pending, ADD_PHOTO_WINDOW,
     natural_delay, PROCESSING_HINTS, react_heart,
     maybe_send_hint, maybe_send_hint_to_chat,
-    fmt_price, listing_line, _confirm_summary,
+    fmt_price, listing_line, _confirm_summary as _base_confirm_summary,
     get_forward_source, strip_forward_noise, content_hash_for_listing,
 )
 from db.brokers import with_pronoun
 
 log = logging.getLogger("linh")
+
+
+def _confirm_summary(*args, **kwargs):
+    """Broker-facing labels for the shared listing summary."""
+    text, keyboard = _base_confirm_summary(*args, **kwargs)
+    text = text.replace("🐾 Pet:", "🐾 Thú cưng:")
+    text = re.sub(r"📅 Tình trạng: from\s+", "📅 Trống từ ", text)
+    return text, keyboard
 
 
 def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
@@ -488,7 +497,14 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         return
     if refused:
         await ctx.bot.send_message(chat_id, photo_rules.REASON_MESSAGES[refused])
-    result = listing_parser.parse_listing(raw, photo_count=len(photos))
+    # Keep the no-model path synchronous.  Besides avoiding needless thread
+    # scheduling, this preserves the legacy bot event ordering when the model
+    # is unavailable (the timeout/callback tasks must not run mid-parse).
+    if os.environ.get("LISTING_AI", "1") == "0" or not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        result = listing_ai.read_listing(raw, photo_count=len(photos))
+    else:
+        result = await asyncio.to_thread(
+            listing_ai.read_listing, raw, photo_count=len(photos))
     if field_overrides:
         # guided answers the parser can't derive (e.g. availability date)
         result["fields"].update({k: v for k, v in field_overrides.items()
