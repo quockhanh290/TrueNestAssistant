@@ -16,7 +16,7 @@ from db.listing_rules import REQUIRED_LISTING_FIELDS
 
 log = logging.getLogger(__name__)
 
-_MODEL = "claude-sonnet-5-5"
+_MODEL = "claude-haiku-5-5"
 _URL = "https://api.anthropic.com/v1/messages"
 _VERSION = "2023-06-01"
 _AI_FIELDS = (
