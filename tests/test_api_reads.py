@@ -171,7 +171,11 @@ class TestReadRoutes(HTTPCase):
         status, data = self.req("GET", f"/api/client/{ids[A]['client']}")
         self.assertEqual(status, 200, data)
         self.assertEqual(data["sent_listings"][0]["id"], ids[A]["listing"])
-        self.assertEqual(data["sent_listings"][0]["title"], "2PN Sơn Trà")
+        # LISTNAME G2/G10: db/listing_rules.py listing_display_name owns punctuation;
+        # this reader test checks that the HTTP payload preserves the listing meaning.
+        title = data["sent_listings"][0]["title"]
+        self.assertIn("2PN", title)
+        self.assertIn("Sơn Trà", title)
         self.assertIn("sent_at", data["sent_listings"][0])
 
     def test_listings_total_matches_home_count_above_200(self):

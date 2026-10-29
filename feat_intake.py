@@ -385,7 +385,7 @@ async def start_photos_for_listing(update, ctx, uid, listing_id):
         await update.message.reply_text(f"Không tìm thấy tin này hoặc tin không thuộc về {get_pronoun(uid)}.")
         return
     p = listing.get("parsed") or {}
-    label = p.get("building_name") or p.get("district") or listing_id
+    label = listing_rules.listing_display_name(p)
     await _disarm_web_photo_target(ctx, uid)
     # The deadline is checked on every incoming photo; no second collection
     # timer is needed alongside the normal COLLECT_WINDOW buffer timer.
@@ -1063,16 +1063,14 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     """
     from utils import listing_line
     op = old.get("parsed") or {}
-    br = op.get("bedrooms")
-    br_s = "Studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN")
-    loc = op.get("building_name") or op.get("district") or "?"
+    label = listing_rules.listing_display_name(op)
     price = op.get("price_vnd")
     price_s = f"{price / 1_000_000:g}tr/tháng" if price else "?/tháng"
     days = int((time.time() - old["created_at"]) / 86400)
     age = f"{days} ngày trước" if days > 0 else "hôm nay"
     ctx.user_data["dup_check"] = {"draft_id": draft_id, "old_id": old["id"]}
     text = (
-        f"💡 Tin này có vẻ giống tin <b>{br_s} {html.escape(str(loc))}, {price_s}</b>"
+        f"💡 Tin này có vẻ giống tin <b>{html.escape(label)}, {price_s}</b>"
         f" {pn} đã gửi {age}.\n\n"
         f"{pn.capitalize()} chọn giúp em nhé 👇")
     kb = InlineKeyboardMarkup([
@@ -1318,15 +1316,13 @@ async def _ask_image_dup_confirm(ctx, chat_id, uid, pn, new_id, old):
     already submitted, so silence means "keep".
     """
     op = old.get("parsed") or {}
-    br = op.get("bedrooms")
-    br_s = "Studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN")
-    loc = op.get("building_name") or op.get("district") or "?"
+    label = listing_rules.listing_display_name(op)
     price = op.get("price_vnd")
     price_s = f"{price / 1_000_000:g}tr/tháng" if price else "?/tháng"
     ctx.user_data["imgdup_check"] = {"new_id": new_id, "old_id": old["id"]}
     text = (
         f"⚠️ Ảnh trong tin mới giống với ảnh trong tin"
-        f" <b>{br_s} {html.escape(str(loc))}, {price_s}</b> của {pn}.\n\n"
+        f" <b>{html.escape(label)}, {price_s}</b> của {pn}.\n\n"
         f"Có phải cùng một căn không {pn} 👇")
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("👀 Xem tin cũ",
@@ -1720,7 +1716,7 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
     if len(all_fields) == 1:
         listing = db.get_listing(listing_id) or {}
         parsed = listing.get("parsed") or {}
-        building = parsed.get("building_name") or parsed.get("district")
+        building = listing_rules.listing_display_name(parsed)
         price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else None
         context = " ".join(str(x) for x in (building, price) if x)
         if context:
@@ -2131,10 +2127,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             created_ago = time.time() - (lst.get("created_at") or 0)
             if created_ago < 7200:  # within 2 hours
                 p = lst.get("parsed") or {}
-                br = p.get("bedrooms")
-                br_s = "Studio" if br == 0 else (f"{int(br)}PN" if br else "")
-                loc = p.get("building_name") or p.get("district") or ""
-                label = f"{br_s} {loc}".strip() or "tin gần nhất"
+                label = listing_rules.listing_display_name(p)
                 ctx.user_data["stray_photo"] = {
                     "file_id": file_id,
                     "caption": caption,

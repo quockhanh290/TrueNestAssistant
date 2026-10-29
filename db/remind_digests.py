@@ -151,12 +151,10 @@ def listing_brief(listing):
         parsed = json.loads(listing.get("parsed") or "{}")
     except (TypeError, ValueError):
         parsed = {}
-    bedrooms = parsed.get("bedrooms")
-    room = "Studio" if bedrooms == 0 else (str(int(bedrooms)) + "PN" if bedrooms else "?PN")
-    place = parsed.get("building_name") or parsed.get("district") or "?"
+    from .listing_rules import listing_display_name
     price = parsed.get("price_vnd")
     try:
         money = ("%g" % (float(price) / 1000000)) + "tr"
     except (TypeError, ValueError):
         money = "?"
-    return room + " " + place + " " + money
+    return listing_display_name(parsed) + " " + money

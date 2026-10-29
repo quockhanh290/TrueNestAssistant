@@ -49,7 +49,7 @@ def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
     photos = listing.get("photos") or []
     return {
         "id": listing["id"],
-        "title": listing.get("title") or parsed.get("building_name") or "",
+        "title": __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name(parsed),
         "price_vnd": parsed.get("price_vnd") or listing.get("price_vnd"),
         "district": parsed.get("district") or listing.get("district"),
         "bedrooms": parsed.get("bedrooms"),
@@ -202,7 +202,7 @@ def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template=
     return {"ok": True, "text": text, "lang": lang, "template": template or "greet",
             "templates": [{"key": key, "label": {"greet": "Mẫu chào", "short": "Mẫu ngắn", "viewing": "Mẫu nhắc xem nhà"}[key]}
                           for key in TEMPLATE_KEYS], "listings": [
-                              {"id": row.get("id"), "title": (row.get("parsed") or {}).get("building_name") or row.get("id")}
+                              {"id": row.get("id"), "title": __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name(row.get("parsed") or {})}
                               for row in rows], "max_chars": 1000,
             "reminder": None if public_base_url() else REMINDER_LINE}
 

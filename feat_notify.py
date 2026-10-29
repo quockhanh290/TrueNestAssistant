@@ -11,6 +11,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppI
 from telegram.ext import ContextTypes
 
 import db
+import db.listing_rules as listing_rules
 from db.viewings import format_share_booking_lines
 from utils import get_pronoun, webapp_url
 
@@ -114,7 +115,7 @@ async def notify_quality_drop(ctx, broker_id, listing_id, old_score, new_score,
         return
     p = lst.get("parsed") or {}
     import html
-    title = html.escape(str(p.get("building_name") or p.get("district") or "Tin"))
+    title = html.escape(listing_rules.listing_display_name(p))
     tips = "\n".join(f"• {html.escape(str(m))}" for m in (top_missing or [])[:3])
     try:
         await ctx.bot.send_message(
@@ -203,7 +204,7 @@ async def notify_new_booking(ctx, broker_id, booking):
             return
         lst = db.get_listing(booking.get("listing_id")) or {}
         p = lst.get("parsed") or {}
-        title = html.escape(str(p.get("building_name") or p.get("district") or "tin"))
+        title = html.escape(listing_rules.listing_display_name(p))
         try:
             await ctx.bot.send_message(
                 chat_id=broker_id,
@@ -224,7 +225,7 @@ async def notify_new_booking(ctx, broker_id, booking):
     payload = {**booking, "broker_id": broker_id}
     p = (lst.get("parsed") if lst else {}) or {}
     if not payload.get("listing_label"):
-        payload["listing_label"] = p.get("building_name") or p.get("district") or ""
+        payload["listing_label"] = listing_rules.listing_display_name(p)
     text = "\n".join(format_share_booking_lines(payload))
     try:
         await ctx.bot.send_message(
@@ -306,8 +307,7 @@ async def sweep_stale_listings(ctx):
             age_d = (now - ts) / 86400
             if age_d > 14:
                 p = r.get("parsed") or {}
-                title = (p.get("building_name") or p.get("district")
-                         or "Tin")
+                title = listing_rules.listing_display_name(p)
                 stale.append((r["id"], title, age_d))
         if stale:
             await notify_stale_listings(ctx, uid, stale)
@@ -361,7 +361,7 @@ async def penalize_false_refresh(ctx, listing_id):
         return None
     after = broker_profile_score(broker_id).get("score")
     p = lst.get("parsed") or {}
-    title = html.escape(str(p.get("building_name") or p.get("district") or "Tin"))
+    title = html.escape(listing_rules.listing_display_name(p))
     await notify_false_refresh(ctx, broker_id, title, before, after,
                                result["false_count"])
     return result
@@ -384,7 +384,7 @@ async def penalize_false_amenity(ctx, listing_id):
         return None
     after = broker_profile_score(broker_id).get("score")
     p = lst.get("parsed") or {}
-    title = html.escape(str(p.get("building_name") or p.get("district") or "Tin"))
+    title = html.escape(listing_rules.listing_display_name(p))
     pn = get_pronoun(broker_id)
     msg = (
         f"⚠️ <b>Cảnh báo uy tín</b>\n\n"

@@ -18,7 +18,7 @@ import db
 import db.deals as deal_rules
 import write_core
 from feat_clients import client_html, require_owned_client
-from db import money, vntime
+from db import listing_rules, money, vntime
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -375,15 +375,13 @@ async def deal_new(update, ctx):
     for i, pr in enumerate(pairs, 1):
         c, l = pr["client"], pr["listing"]
         p = l["parsed"]
-        br = p.get("bedrooms")
-        br_s = ("studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN"))
-        loc = p.get("building_name") or p.get("district") or "?"
+        label = listing_rules.listing_display_name(p)
         cname = c.get("name") or "?"
         lines.append(
-            f"\n{i}. 🏠 {br_s} {loc} — 👤 {cname}\n"
+            f"\n{i}. 🏠 {label} — 👤 {cname}\n"
             f"   (trạng thái: {st_label.get(c['status'], c['status'])})")
         kb.append([InlineKeyboardButton(
-            f"{i}. {cname} — {br_s} {loc}",
+            f"{i}. {cname} — {label}",
             callback_data=f"deal:pick:{c['id']}:{l['id']}")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
     if sum(len(row) for row in kb) > 6:
@@ -471,14 +469,12 @@ async def deal_pick_listing(update, ctx):
 
 async def _ask_deal_amount(msg_or_q, ctx, uid, c, l, edit):
     p = (l or {}).get("parsed") or {}
-    br = p.get("bedrooms")
-    br_s = ("studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN"))
-    loc = str(p.get("building_name") or p.get("district") or "?")
+    label = listing_rules.listing_display_name(p)
     ctx.user_data["adding_deal"] = {"client_id": c["id"],
                                     "listing_id": l["id"] if l else None,
                                     "client_name": c.get("name") or ""}
     text = (f"Hoa hồng deal này bao nhiêu ạ? 🎉\n"
-            f"👤 {c.get('name') or '?'}" + (f" — 🏠 {br_s} {loc}" if l else " — Không gắn căn") + "\n"
+            f"👤 {c.get('name') or '?'}" + (f" — 🏠 {label}" if l else " — Không gắn căn") + "\n"
             f"(vd: 15tr, hoặc gõ “bỏ qua”)")
     kb = InlineKeyboardMarkup([[
         InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")]])
@@ -628,13 +624,10 @@ def _get_client_choice_listing(c):
 def _listing_short(l):
     """Short listing label: '2PN An Thượng, 15tr'."""
     p = l.get("parsed") or {}
-    br = p.get("bedrooms")
-    br_s = ("studio" if br == 0.0
-            else (f"{int(br)}PN" if br else "?PN"))
-    loc = html.escape(str(p.get("building_name") or p.get("district") or "?"))
+    label = html.escape(listing_rules.listing_display_name(p))
     price = p.get("price")
     price_s = f", {fmt_price(price)}" if price else ""
-    return f"{br_s} {loc}{price_s}"
+    return f"{label}{price_s}"
 
 
 async def prompt_commission_for_client(uid, client_id, ctx, new_status=None):

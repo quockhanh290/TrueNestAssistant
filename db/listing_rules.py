@@ -12,6 +12,56 @@ from db.brokers import broker_pronoun, with_pronoun as _address_text
 import db.money as money
 
 
+def listing_display_name(parsed):
+    """Return the canonical broker-facing name for a listing."""
+    parsed = parsed if isinstance(parsed, dict) else {}
+
+    def clean(field):
+        value = parsed.get(field)
+        return str(value).strip() if value is not None else ""
+
+    property_type = clean("property_type").lower()
+    try:
+        bedroom_number = float(parsed.get("bedrooms"))
+    except (TypeError, ValueError):
+        bedroom_number = None
+
+    if property_type == "studio" or bedroom_number == 0:
+        kind = "Studio"
+    elif property_type == "room":
+        kind = "Phòng"
+    elif property_type == "commercial":
+        kind = "Mặt bằng"
+    else:
+        room_count = None
+        if bedroom_number is not None:
+            room_count = (str(int(bedroom_number)) if bedroom_number.is_integer()
+                          else f"{bedroom_number:g}")
+        if property_type == "house":
+            kind = "Nhà" + (f" {room_count}PN" if room_count else "")
+        elif property_type == "villa":
+            kind = "Villa" + (f" {room_count}PN" if room_count else "")
+        elif property_type == "apartment":
+            kind = f"{room_count}PN" if room_count else "Căn hộ"
+        else:
+            kind = f"{room_count}PN" if room_count else ""
+
+    building = clean("building_name")
+    street = re.sub(r"^đường\s+", "", clean("street"), flags=re.IGNORECASE)
+    district = clean("district")
+    ward = clean("ward")
+    if building:
+        place = building
+    elif street:
+        place = f"{street}, {district}" if district else street
+    else:
+        place = district or ward
+
+    if kind and place:
+        return f"{kind} · {place}"
+    return kind or place or "Căn chưa đủ thông tin"
+
+
 def listing_area_notice(fields, broker_id):
     """Clean an outside listing area and return the shared broker notice."""
     clean = dict(fields or {})

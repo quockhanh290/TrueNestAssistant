@@ -372,11 +372,11 @@ def sync_requirement_change(request_id, now=None, path=None):
         if items:
             def _brief(item):
                 p = item.get("listing", {}).get("parsed", {})
-                bed = p.get("bedrooms")
-                bed_text = "Studio" if bed == 0 else (f"{int(float(bed))}PN" if bed is not None else "")
+                from .listing_rules import listing_display_name
                 price = p.get("price_vnd")
                 price_text = f"{int(price) // 1_000_000}tr" if price else ""
-                return "🏠 " + " ".join(x for x in (bed_text, p.get("district"), price_text) if x)
+                return "🏠 " + " ".join(
+                    x for x in (listing_display_name(p), price_text) if x)
             detail = "\n".join(_brief(i) for i in items)
             holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp, đặt lại đủ 60 phút nhé.\n{detail}"
             with closing(connect(path)) as conn:

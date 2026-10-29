@@ -13,6 +13,7 @@ import config
 import db
 import db.match as xmatch
 import db.matching as matching
+import db.listing_rules as listing_rules
 import parser as listing_parser
 from listing_photos import photo_count
 from normalize import normalize_phone
@@ -304,15 +305,8 @@ def _relay_label(uid, r):
 def _listing_brief(lst):
     """Short '🏠 2PN Sơn Trà 12tr' for a listing (reads parsed fields)."""
     p = lst.get("parsed") or {}
-    br = p.get("bedrooms")
-    try:
-        bed_txt = ("Studio " if float(br) == 0 else f"{int(float(br))}PN ") \
-            if br is not None else ""
-    except (TypeError, ValueError):
-        bed_txt = ""
-    dist = (p.get("district") or "").strip()
     price = p.get("price_vnd")
-    return f"🏠 {bed_txt}{dist} {fmt_price(price)}".strip()
+    return f"🏠 {listing_rules.listing_display_name(p)} {fmt_price(price)}".strip()
 
 
 def _response_listings(rp):
@@ -700,10 +694,7 @@ async def notify_matching_brokers(ctx, request_id):
         lines = []
         for l, s in scored:
             p = l.get("parsed") or {}
-            title = p.get("building_name") or p.get("district") or "Tin"
-            br = p.get("bedrooms")
-            if br:
-                title = f"{int(br)}PN {title}" if float(br) == int(float(br)) else f"{br}PN {title}"
+            title = listing_rules.listing_display_name(p)
             price = p.get("price_vnd")
             price_s = fmt_price(price) if price else "?"
             lines.append(f"• {title} — {price_s} (Match {int(s)}%)")

@@ -97,19 +97,22 @@ def format_share_booking_lines(booking):
                 booking.get("broker_id"), {"listing_id": booking.get("listing_id")})
         except Exception:
             label = ""
-        # db/deals.py:237 may return a bedroom prefix with '?' when the
-        # legacy listing has no building or district; that is not a label.
+        # Legacy payloads may still contain the old placeholder suffix.  It is
+        # not a usable display name, so resolve the canonical listing name.
         if isinstance(label, str) and label.rstrip().endswith("?"):
             label = ""
         if not label:
             try:
                 from .listings import get_listing
                 row = get_listing(booking.get("listing_id")) or {}
-                parsed = row.get("parsed") or {}
-                label = parsed.get("building_name") or parsed.get("district") or ""
+                from .listing_rules import listing_display_name
+                label = listing_display_name(row.get("parsed") or {})
             except Exception:
                 label = ""
-    label = html.escape(str(label or "tin"))
+    if not label:
+        from .listing_rules import listing_display_name
+        label = listing_display_name({})
+    label = html.escape(str(label))
     name = html.escape(str(booking.get("name") or ""))
     phone = html.escape(str(booking.get("phone") or ""))
     preferred_date = booking.get("display_date") or _share_date_text(

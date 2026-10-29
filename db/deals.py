@@ -266,10 +266,8 @@ def deal_listing_label(broker_id, deal):
     listing = usable_listing(broker_id, listing_id) if listing_id else None
     if not listing:
         return ""
-    parsed = listing.get("parsed") or {}
-    bedrooms = parsed.get("bedrooms")
-    room = "Studio" if bedrooms == 0 else (f"{int(bedrooms)}PN" if bedrooms else "căn")
-    return f"{room} {parsed.get('building_name') or parsed.get('district') or '?'}"
+    from .listing_rules import listing_display_name
+    return listing_display_name(listing.get("parsed") or {})
 
 
 def delete_deal(deal_id, path=None):

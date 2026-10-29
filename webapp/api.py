@@ -71,10 +71,8 @@ def _bedroom_label(br, ptype):
 
 
 def _title(parsed):
-    """Short title like '2PN An Thượng' or 'Studio Monarchy'."""
-    br = _bedroom_label(parsed.get("bedrooms"), parsed.get("property_type"))
-    place = parsed.get("building_name") or parsed.get("district") or ""
-    return f"{br} {place}".strip()
+    """Canonical broker-facing listing title."""
+    return listing_rules.listing_display_name(parsed)
 
 
 CARD_MISSING_FIELDS = frozenset((

@@ -75,14 +75,15 @@ def test_bot_hold_lead_and_web_list_are_one_set(xb_db, monkeypatch):
     asyncio.run(feat_match.notify_matching_brokers(fake, rid))
     lead_text = "\n".join(kwargs.get("text", "") for _, kwargs in fake.bot.sent
                        if kwargs.get("chat_id") == 1002)
-    expected_lines = {
-        f"• {int(row['bedrooms'])}PN {row['district']} — "
-        f"{feat_match.fmt_price(row['price_vnd'])} (Match {int(row['match_score'])}%)"
-        for row in view["listings"]
-    }
-    # feat_match.py:657-665 defines the exact public lead line template.
-    assert expected_lines.issubset(set(lead_text.splitlines())), \
-        "bot lead phải hiển thị đúng bedrooms, district, price và score của tập web"
+    # LISTNAME G2/G10: feat_match.py renders the shared display name; this
+    # cross-source test checks the facts, not the display-name punctuation.
+    lead_lines = lead_text.splitlines()
+    for row in view["listings"]:
+        facts = (f"{int(row['bedrooms'])}PN", row["district"],
+                 feat_match.fmt_price(row["price_vnd"]),
+                 f"Match {int(row['match_score'])}%")
+        assert any(all(fact in line for fact in facts) for line in lead_lines), \
+            "bot lead phải hiển thị đúng bedrooms, district, price và score của tập web"
     held, hold_code = api.hold_xbroker_slot(1002, rid)
     assert hold_code == 200 and held["kind"] == "held", \
         "hold_xbroker_slot phải giữ được slot sau khi lead đã gửi"

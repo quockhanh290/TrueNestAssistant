@@ -540,10 +540,7 @@ def create_viewing_api(broker_id, data):
 
 
 def _listing_title(row):
-    p = row.get("parsed") or {}
-    rooms = p.get("bedrooms")
-    prefix = "Studio" if p.get("property_type") == "studio" else (f"{int(rooms)}PN" if rooms is not None else "")
-    return f"{prefix} {p.get('building_name') or p.get('district') or ''}".strip()
+    return listing_rules.listing_display_name(row.get("parsed") or {})
 
 
 def _viewing_item(v, listings):

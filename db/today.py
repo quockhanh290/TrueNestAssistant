@@ -170,15 +170,7 @@ def _client_summary(client):
 
 
 def _listing_title(listing):
-    parsed = listing.get("parsed") or {}
-    if parsed.get("property_type") == "studio":
-        bedrooms = "Studio"
-    else:
-        try:
-            bedrooms = f"{int(float(parsed.get('bedrooms')))}PN"
-        except (TypeError, ValueError):
-            bedrooms = "—"
-    return f"{bedrooms} {parsed.get('building_name') or parsed.get('district') or ''}".strip()
+    return listing_rules.listing_display_name(listing.get("parsed"))
 
 
 def today_items(broker_id, now=None):

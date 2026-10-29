@@ -189,7 +189,9 @@ def test_note_is_kept_without_internal_code_and_outbox_has_broker_fields(monkeyp
     # webapp/share.py:1037-1045 defines the broker outbox payload.
     assert payload["note"] == "s\u00e1ng th\u1ee9 6, chi\u1ec1u 3h"
     assert payload["display_date"] == _BOOKING_DISPLAY_DATE
-    assert payload["listing_label"] == "2PN Sunrise Tower"
+    # db/listing_rules.py:15 canonical broker label keeps kind and building, separated by a middle dot.
+    label = payload["listing_label"]
+    assert "2PN" in label and "Sunrise Tower" in label and " · " in label
     assert "time_to_agree" not in payload
 
 
@@ -221,7 +223,7 @@ def test_legacy_viewing_note_is_sanitized_only_when_read(monkeypatch, tmp_path):
     assert raw.endswith("sb:abcdef123456")
 
 
-def test_legacy_label_without_listing_table_falls_back_to_tin_and_notifies(
+def test_legacy_label_without_listing_table_falls_back_to_canonical_name_and_notifies(
         monkeypatch, tmp_path):
     import config
     import feat_notify
@@ -232,7 +234,8 @@ def test_legacy_label_without_listing_table_falls_back_to_tin_and_notifies(
     lines = viewings.format_share_booking_lines({
         "broker_id": 7, "listing_id": "legacy-no-table", "name": "Mai",
         "phone": "0906", "preferred_date": "2026-10-24"})
-    assert "🏠 tin" in lines
+    # db/listing_rules.py:63 defines the canonical no-information fallback.
+    assert any("Căn chưa đủ thông tin" in line for line in lines)
     monkeypatch.setattr(feat_notify.db, "get_notify_prefs",
                         lambda broker: {"notify_booking": True})
     sent = AsyncMock()
@@ -248,7 +251,7 @@ def test_legacy_label_without_listing_table_falls_back_to_tin_and_notifies(
     kwargs = sent.await_args.kwargs
     assert kwargs["chat_id"] == 7
     assert kwargs["parse_mode"] == "HTML"
-    assert "🏠 tin" in kwargs["text"]
+    assert "Căn chưa đủ thông tin" in kwargs["text"]
 
 
 def test_legacy_label_with_unknown_name_never_prints_bare_question_mark(
@@ -260,13 +263,13 @@ def test_legacy_label_with_unknown_name_never_prints_bare_question_mark(
                         lambda broker_id, deal: "1PN ?")
     monkeypatch.setattr(listings_module, "get_listing",
                         lambda listing_id: {"parsed": {}})
-    # db/viewings.py:68-99 must turn an unusable '?' label into "tin".
+    # db/viewings.py:97-112 must replace an unusable '?' label with the canonical fallback.
     lines = viewing_module.format_share_booking_lines({
         "broker_id": 7, "listing_id": "legacy-unknown", "name": "Mai",
         "phone": "0906", "preferred_date": "2026-10-24"})
     listing_lines = [line for line in lines if line.startswith("🏠 ")]
-    # db/viewings.py: an unusable legacy label falls back to a non-question-mark label.
-    assert len(listing_lines) == 1 and listing_lines[0].endswith("tin")
+    assert len(listing_lines) == 1
+    assert "?" not in listing_lines[0] and "Căn chưa đủ thông tin" in listing_lines[0]
 
 
 def test_notification_formatter_is_safe_and_has_legacy_date_fallback():
@@ -290,7 +293,8 @@ def test_legacy_outbox_payload_gets_short_listing_label(monkeypatch):
                             parsed={"bedrooms": 2, "building_name": "Hiyori"})
     lines = viewings.format_share_booking_lines({"broker_id": 7, "listing_id": lid,
         "name": "Lan", "phone": "0905", "preferred_date": "2026-10-24"})
-    assert any("2PN Hiyori" in line for line in lines)  # db/deals.py:228 short broker label
+    # db/listing_rules.py:15 canonical broker label preserves the bedroom count and building.
+    assert any("2PN" in line and "Hiyori" in line and " · " in line for line in lines)
 
 
 def test_manual_notify_merge_handles_new_and_legacy_payloads(monkeypatch):

@@ -39,8 +39,8 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
     if not items:
         return None
     parsed = listing.get("parsed") or {}
-    name = html.escape(str(parsed.get("building_name") or
-                           parsed.get("district") or "Tin đăng"))
+    from .listing_rules import listing_display_name
+    name = html.escape(listing_display_name(parsed))
     pn = broker_pronoun(broker_id)
     lines = [f"🏠 Căn vừa đăng {name} hợp với {len(items)} khách của {pn}:"]
     for index, item in enumerate(items[:4], 1):

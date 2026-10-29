@@ -240,7 +240,10 @@ def test_false_amenity_warning_reaches_the_broker_with_the_word(monkeypatch, tmp
         got = [t for c, t in Bot.sent if c == uid]
         assert got, (p, "broker was not warned")
         line = plain(got[-1])
-        want = f'Tin "Gate{uid}" của {W(p)} bị khách báo tiện ích không đúng thực tế .'
+        # LISTNAME 29/10: the title comes from the shared display name; this test checks the pronoun.
+        from db import listing_rules
+        title = listing_rules.listing_display_name(db.get_listing(lid).get("parsed"))
+        want = f'Tin "{title}" của {W(p)} bị khách báo tiện ích không đúng thực tế .'
         if want not in line:
             bad.append((p, line[:200]))
     h.close()

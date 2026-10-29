@@ -65,6 +65,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.listing_rules as listing_rules
 from db import vntime
 from utils import menu_button_keyboard, fmt_price, get_pronoun
 
@@ -127,11 +128,7 @@ def deal_label(deal):
             l = db.get_listing(lid)
             if l:
                 p = l.get("parsed") or {}
-                br = p.get("bedrooms")
-                br_s = ("Studio" if br == 0
-                        else (f"{int(br)}PN" if br else "?PN"))
-                loc = p.get("building_name") or p.get("district") or ""
-                linfo = f" - {br_s} {loc}".strip()
+                linfo = f" - {listing_rules.listing_display_name(p)}"
         except Exception:
             pass
     return f"{cname}{linfo}"

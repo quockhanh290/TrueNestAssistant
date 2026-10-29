@@ -690,13 +690,11 @@ def listing_line(l):
     📐 52m² | 🛋️ Full NT | 🐾 Pet OK | 👀 23 | ✅ đang trống
     """
     p = l["parsed"]
-    br = p.get("bedrooms")
-    br_s = "studio" if br == 0.0 else (f"{int(br)}PN" if br else "?PN")
-    loc = str(p.get("building_name") or p.get("district") or "?")
+    label = listing_rules.listing_display_name(p)
     price = fmt_price(p.get("price_vnd"))
     fresh_emoji, fresh_label = freshness_badge(db.confirmed_ts(l))
 
-    line1 = f"🏠 {br_s} {loc}, {price}/tháng {fresh_emoji} {fresh_label}"
+    line1 = f"🏠 {label}, {price}/tháng {fresh_emoji} {fresh_label}"
 
     bits = []
     area = p.get("area_m2")

@@ -11,6 +11,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.listing_rules as listing_rules
 
 WINDOW_DAYS = 7
 
@@ -161,8 +162,7 @@ def _report_line(r):
     """One report as an HTML line; every user-supplied value is escaped."""
     from db import vntime
     p = r.get("listing_parsed") or {}
-    title = (p.get("building_name") or p.get("district")
-             or r.get("listing_id") or "?")
+    title = listing_rules.listing_display_name(p)
     who = (r.get("broker_name") or
            (("@" + r["broker_username"]) if r.get("broker_username") else "")
            or str(r.get("broker_id")))

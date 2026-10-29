@@ -608,11 +608,9 @@ async def delete_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 def _photo_caption(l):
     """Short plain-text caption for the photo album."""
     p = l["parsed"]
-    br = p.get("bedrooms")
-    br_s = "studio" if br == 0.0 else (f"{int(br)}PN" if br else "")
-    loc = p.get("building_name") or p.get("district") or ""
+    label = listing_rules.listing_display_name(p)
     price = fmt_price(p.get("price_vnd"))
-    bits = " ".join(x for x in (br_s, loc) if x)
+    bits = label
     return (f"📸 {listing_rules.listing_photo_count(l)} ảnh — "
             f"🏠 {bits}, {price}/tháng")
 
