@@ -418,6 +418,20 @@ def create_match_request(broker_id, client_id, requirements_summary,
         return mr_id
 
 
+def delete_match_request(mr_id, path=None):
+    """Remove a just-created request and refund its sent-request counter."""
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT broker_id FROM match_requests WHERE id = ?", (mr_id,)
+        ).fetchone()
+        if not row:
+            return False
+        conn.execute("DELETE FROM match_requests WHERE id = ?", (mr_id,))
+        conn.commit()
+    bump_match_stats(row["broker_id"], path=path, requests_sent=-1)
+    return True
+
+
 def get_match_request(mr_id, path=None):
     with closing(connect(path)) as conn:
         row = conn.execute(

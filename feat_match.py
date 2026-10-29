@@ -435,12 +435,15 @@ async def match_broadcast_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     else broker.get("display_name") or broker.get("name")
                     or "môi giới")
     req_summary = xmatch.request_summary_line({"client_id": c["id"]})
+    mr_id = db.create_match_request(uid, client_id, req_summary,
+                                    urgency=c.get("urgency") or "normal")
     try:
         sent = await ctx.bot.send_message(
             chat_id=int(config.BROKER_GROUP_ID),
             text=_broadcast_text(req_summary, c.get("urgency"), broker_label))
     except Exception as e:
         log.warning("broadcast failed: %s", e)
+        db.delete_match_request(mr_id)
         await q.edit_message_text(
             f"Em chưa đăng được lên nhóm ({pn} kiểm tra lại giúp em"
             f" BROKER_GROUP_ID nhé).",
@@ -449,8 +452,6 @@ async def match_broadcast_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     "⬅️ Quay lại",
                     callback_data=f"client:match:{client_id}")]]))
         return
-    mr_id = db.create_match_request(uid, client_id, req_summary,
-                                    urgency=c.get("urgency") or "normal")
     db.update_match_request(mr_id, group_message_id=sent.message_id)
     db.record_broadcast(uid)  # anti-spam stats hook
     # Proactive: DM brokers whose inventory matches (Khanh 2026-10-16)
