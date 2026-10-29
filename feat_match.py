@@ -229,17 +229,19 @@ def _responder_candidates(broker_id, c):
     return matching.responder_candidates(broker_id, c)["items"]
 
 
-def _broadcast_text(req_summary, urgency, broker_label):
+def _broadcast_text(req_summary, urgency, broker_label, *, closed=False):
     """Group broadcast message. NEVER includes client name/phone."""
     urg_e = CLIENT_URGENCY_EMOJI.get(urgency or "normal", "🟡")
     urg_l = CLIENT_URGENCY_LABEL.get(urgency or "normal", "Bình thường")
-    return (
+    text = (
         "🔍 CẦN TÌM NHÀ\n\n"
         f"💰 {req_summary}\n"
         f"⏰ {urg_e} {urg_l}\n"
-        f"👤 Môi giới: {broker_label}\n\n"
-        "Ai có căn phù hợp thì reply tin này nhé! 🤝"
+        f"👤 Môi giới: {broker_label}"
     )
+    if closed:
+        return "✅ ĐÃ ĐÓNG — " + text
+    return text + "\n\nAi có căn phù hợp thì reply tin này nhé! 🤝"
 
 
 def _h_txt(h):
@@ -567,12 +569,12 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         try:
             owner = db.get_broker(uid) or {}
             owner_label = owner.get("username") or owner.get("display_name") or "môi giới"
-            orig = _broadcast_text(r["requirements_summary"],
-                                   r["urgency"], owner_label)
             await ctx.bot.edit_message_text(
                 chat_id=int(config.BROKER_GROUP_ID),
                 message_id=r["group_message_id"],
-                text="✅ ĐÃ ĐÓNG — " + orig)
+                text=_broadcast_text(r["requirements_summary"],
+                                     r["urgency"], owner_label,
+                                     closed=True))
         except Exception as e:
             log.warning("close broadcast edit failed: %s", e)
     c = db.get_client(r["client_id"])
@@ -785,9 +787,15 @@ async def process_outbox_notifications(ctx, _release_expired=True):
         try:
             await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
             if notice.get("reason") == "expired" and config.BROKER_GROUP_ID:
+                request = db.get_match_request(notice.get("request_id")) or {}
+                owner = db.get_broker(request.get("broker_id")) or {}
+                owner_label = (owner.get("username") or owner.get("display_name")
+                               or owner.get("name") or "môi giới")
                 await ctx.bot.send_message(
                     chat_id=int(config.BROKER_GROUP_ID),
-                    text="✅ ĐÃ ĐÓNG — " + (notice.get("summary") or "Yêu cầu"))
+                    text=_broadcast_text(notice.get("summary") or "Yêu cầu",
+                                         request.get("urgency") or "normal",
+                                         owner_label, closed=True))
         except Exception as e:
             log.warning("pending close notice failed: %s", e)
     # Requirement changes are debounced in the domain layer and dispatched
