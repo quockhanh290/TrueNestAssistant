@@ -262,6 +262,7 @@
       if (kind === 'pending') acts = [b('confirm', '', 'check', 'Xác nhận'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
       else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
       else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
+      else if (kind === 'past' && v.no_show && v.client_id) acts = [b('rebook', 'tn-btn--soft', 'calendar', 'Hẹn lại')];
       else if (kind !== 'past') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Huỷ lịch')];
       var who = esc(v.client_name || 'Khách');
       var name = v.client_id ? '<a href="/v2/clients/' + esc(encodeURIComponent(v.client_id)) + '" data-go="/clients/' + esc(encodeURIComponent(v.client_id)) + '" style="color:inherit">' + who + '</a>' : who;
@@ -364,6 +365,7 @@
       else if (act === 'decline') PF.confirm(`Từ chối lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.declineViewing(v.id, k); }, 'Đã từ chối lịch xem'); });
       else if (act === 'cancel') PF.confirm(`Huỷ lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, false, k); }, 'Đã huỷ lịch xem'); });
       else if (act === 'noshow') PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã huỷ với ghi chú Khách không đến.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, true, k); }, 'Đã ghi khách không đến'); });
+      else if (act === 'rebook') F.open('/viewings/new', { client_id: v.client_id, client_label: v.client_name || 'Khách' });
     });
     handle = UI.load(list, function () { return API.viewings('all'); }, function (data) {
       var all = (data.viewings || []).slice(), aw = (data.awaiting_feedback || []).slice().sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); }), awaiting = {};

@@ -243,6 +243,11 @@ def update_viewing(viewing_id, path=None, **fields):
         return cur.rowcount > 0
 
 
+def is_no_show(viewing):
+    """Whether a closed viewing carries the shared no-show outcome."""
+    return "Khách không đến" in str((viewing or {}).get("notes") or "")
+
+
 def delete_viewing(viewing_id, path=None):
     with closing(connect(path)) as conn:
         cur = conn.execute("DELETE FROM viewings WHERE id = ?", (viewing_id,))

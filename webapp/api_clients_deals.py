@@ -548,7 +548,7 @@ def _listing_title(row):
 
 def _viewing_item(v, listings):
     from feat_viewings import parse_feedback_map
-    from db.viewings import status_label
+    from db.viewings import is_no_show, status_label
     return {
         "id": v["id"],
         "client_id": v.get("client_id"),
@@ -557,6 +557,7 @@ def _viewing_item(v, listings):
         "scheduled_at": v.get("scheduled_at"),
         "status": v.get("status"),
         "status_label": status_label(v.get("status")),
+        "no_show": is_no_show(v),
         "notes": v.get("notes") or "",
         "feedback": parse_feedback_map(v),
         "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],

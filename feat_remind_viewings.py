@@ -1,8 +1,10 @@
 """R1 pre-viewing reminders and R2 feedback nudges."""
+import html
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import db
 import db.remind_viewings as remind_viewings
+from db import remind_budget
 from db import vntime
 import feat_reminders
 from followup import _short_desc
@@ -34,9 +36,14 @@ def _pre_text(viewing, now):
     else:
         left = f"còn {minutes} phút"
     pronoun = get_pronoun(viewing["broker_id"])
+    client_name = viewing.get("client_name") or "khách"
+    viewing_id = viewing.get("id")
+    if viewing_id and remind_budget.mention_count(
+            viewing["broker_id"], "viewing:%s" % viewing_id, now=now):
+        client_name = "khách"
     return (
         "⏰ " + pronoun.capitalize() + " ơi, " + left + " nữa là lịch xem nhà.\n\n"
-        "Khách: " + (viewing.get("client_name") or "khách") + "\n"
+        "Khách: " + client_name + "\n"
         "Thời gian: " + when.strftime("%H:%M, %d/%m/%Y") + "\n"
         "Căn xem:\n" + _listings(viewing)
     )
@@ -48,9 +55,10 @@ def _day_part(scheduled_at, now):
 
 def _feedback_text(viewing, now):
     pronoun = get_pronoun(viewing["broker_id"])
+    client_name = html.escape(str(viewing.get("client_name") or "khách"), quote=False)
     return (
         "💬 " + _day_part(viewing["scheduled_at"], now) + " " + pronoun
-        + " dẫn khách đi xem:\n"
+        + " dẫn " + client_name + " đi xem:\n"
         + _listings(viewing) + "\n\nKhách phản ứng thế nào ạ?"
     )
 

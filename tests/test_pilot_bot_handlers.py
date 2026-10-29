@@ -1,4 +1,5 @@
 """Round 3 bot-handler contracts; these become green after manual merge."""
+import time
 import asyncio
 import importlib
 import os
@@ -39,7 +40,7 @@ def _pilot_off():
 
 
 def test_real_viewings_handler_lists_old_viewings_after_off():
-    vid = db.create_viewing(BROKER, client_name="Khách", scheduled_at=1793000000)
+    vid = db.create_viewing(BROKER, client_name="Khách", scheduled_at=int(time.time()) + 86400)
     _pilot_off()
     messages = asyncio.run(bot_call(feat_viewings.cmd_viewings, BROKER, text="/viewings"))
     assert messages and "Khách" in messages[-1]["text"]
@@ -47,7 +48,7 @@ def test_real_viewings_handler_lists_old_viewings_after_off():
 
 
 def test_menu_viewings_callback_lists_old_viewings_after_off():
-    db.create_viewing(BROKER, client_name="Khách menu", scheduled_at=1793000000)
+    db.create_viewing(BROKER, client_name="Khách menu", scheduled_at=int(time.time()) + 86400)
     db.mark_hint_seen(BROKER, "viewings")
     _pilot_off()
     messages = asyncio.run(bot_call(

@@ -591,7 +591,7 @@ async def _handle_add_client(update, ctx, addc, text):
             reply_markup=InlineKeyboardMarkup(rows))
         return
 
-    if step == "req":
+    if step in ("req", "req_area"):
         t = text.strip().lower()
         if (t in ("giữ nguyên", "giu nguyen", "giữ", "giu", "ok", "giữ lại")
                 and addc.get("requirements")):
@@ -732,8 +732,34 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if value in {client_rules.bedroom_choice_text(v) for v in client_rules.BEDROOM_OPTIONS}:
             addc["requirements"] = client_rules.read_client_requirements(value)
             addc["bed_from_button"] = True
-            addc["step"] = "req"
-            await q.edit_message_text("Đã chọn phòng. Nhập khu vực và ngân sách (vd: Hải Châu dưới 10tr).")
+            addc["step"] = "req_area"
+            areas = [("Hải Châu", "hai_chau"), ("Sơn Trà", "son_tra"),
+                     ("Ngũ Hành Sơn", "ngu_hanh_son"), ("Thanh Khê", "thanh_khe"),
+                     ("Cẩm Lệ", "cam_le")]
+            rows = [[InlineKeyboardButton(label, callback_data=f"clients:reqarea:{code}")]
+                    for label, code in areas]
+            rows.append([InlineKeyboardButton("Bất kỳ khu nào", callback_data="clients:reqarea:any")])
+            await q.edit_message_text("Đã chọn phòng. Khách muốn ở khu vực nào ạ?",
+                                      reply_markup=InlineKeyboardMarkup(rows))
+        return
+    if data.startswith("clients:reqarea:"):
+        if addc.get("step") != "req_area":
+            return
+        code = data.rsplit(":", 1)[-1]
+        labels = {"hai_chau": "Hải Châu", "son_tra": "Sơn Trà",
+                  "ngu_hanh_son": "Ngũ Hành Sơn", "thanh_khe": "Thanh Khê",
+                  "cam_le": "Cẩm Lệ"}
+        req = dict(addc.get("requirements") or {})
+        if code == "any":
+            req.pop("district", None)
+            req.pop("ward", None)
+            req.pop("accepted_areas", None)
+        else:
+            req, outside = client_rules.apply_client_area(req, labels[code])
+            addc["area_outside"] = outside
+        addc["requirements"] = req
+        addc["step"] = "req"
+        await q.edit_message_text("Đã lưu khu vực. Nhập ngân sách (vd: dưới 10tr) nhé.")
         return
     if data == "clientadd:urg:dup:new":
         if not addc or addc.get("duplicate_action") != "ask":

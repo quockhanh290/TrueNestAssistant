@@ -714,7 +714,10 @@ def parse_floor_unit(text):
     # unit codes like B12.04, P308, 401, A-12-05
     m = re.search(r"(?<![./])\b([A-Z]?\d{1,2}[.\-]\d{2,4})\b", text.upper())
     if m:
-        unit = m.group(1)
+        # The tail of an ISO availability date also looks like a unit.
+        iso = re.search(r"\b\d{4}-\d{2}-\d{2}\b", text)
+        if not iso or not (iso.start() <= m.start() and m.end() <= iso.end()):
+            unit = m.group(1)
     else:
         m = re.search(r"(?:căn|can|phòng|phong)\s+([A-Z0-9.\-]{2,8})", text, re.I)
         if m and re.search(r"\d", m.group(1)):

@@ -646,6 +646,16 @@ async def vw_noshow(update, ctx):
     await q.answer()
     uid = q.from_user.id
     parts = q.data.split(":")
+    if parts[2:3] == ["later"]:
+        vid = ":".join(parts[3:])
+        v = db.get_viewing(vid)
+        if v and v.get("broker_id") == uid:
+            await q.edit_message_text("Đã ghi khách không đến ạ.",
+                                      reply_markup=menu_button_keyboard())
+        else:
+            await q.edit_message_text("Lịch này không còn nữa.",
+                                      reply_markup=menu_button_keyboard())
+        return
     if len(parts) >= 4 and parts[2] in ("y", "n"):
         vid = ":".join(parts[3:])
         v = db.get_viewing(vid)
@@ -654,12 +664,32 @@ async def vw_noshow(update, ctx):
             return
         if parts[2] == "y":
             result = write_core.close_viewing(uid, vid, "no_show")
-            await q.edit_message_text("Đã ghi khách không đến ạ." if result.get("ok") else (result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT), reply_markup=menu_button_keyboard())
+            if result.get("ok"):
+                v = db.get_viewing(vid)
+                if not v.get("client_id"):
+                    await q.edit_message_text("Đã ghi khách không đến ạ.",
+                                              reply_markup=menu_button_keyboard())
+                    return
+                cname = client_html(v.get("client_name") or "khách")
+                text = ("Đã ghi khách không đến ạ.\n\n"
+                        f"{get_pronoun(uid).capitalize()} có muốn hẹn lại với "
+                        f"<b>{cname}</b> không ạ?")
+                rows = []
+                if v.get("client_id"):
+                    rows.append([InlineKeyboardButton("📅 Hẹn lại",
+                                                      callback_data=f"vw:c:{v['client_id']}")])
+                rows.append([InlineKeyboardButton("Để sau",
+                                                  callback_data=f"vw:noshow:later:{vid}")])
+                await q.edit_message_text(text, parse_mode="HTML",
+                                          reply_markup=InlineKeyboardMarkup(rows))
+            else:
+                await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT,
+                                          reply_markup=menu_button_keyboard())
             return
         if parts[2] == "n":
             import feat_remind_viewings
             v = db.get_viewing(vid)
-            await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), reply_markup=feat_remind_viewings._feedback_markup(vid))
+            await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), parse_mode="HTML", reply_markup=feat_remind_viewings._feedback_markup(vid))
             return
     v = db.get_viewing(":".join(q.data.split(":")[2:]))
     if v and v.get("broker_id") == uid and v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES:
@@ -668,9 +698,25 @@ async def vw_noshow(update, ctx):
         return
     _, vid = _parse_vw_cb(q.data)
     result = write_core.close_viewing(uid, vid, "no_show")
-    text = "Đã ghi khách không đến ạ." if result.get("ok") else (
-        result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT)
-    await q.edit_message_text(text, reply_markup=menu_button_keyboard())
+    if result.get("ok"):
+        v = db.get_viewing(vid)
+        if v.get("client_id"):
+            cname = client_html(v.get("client_name") or "khách")
+            text = ("Đã ghi khách không đến ạ.\n\n"
+                    f"{get_pronoun(uid).capitalize()} có muốn hẹn lại với "
+                    f"<b>{cname}</b> không ạ?")
+            await q.edit_message_text(
+                text, parse_mode="HTML",
+                reply_markup=InlineKeyboardMarkup([
+                    [InlineKeyboardButton("📅 Hẹn lại", callback_data=f"vw:c:{v['client_id']}")],
+                    [InlineKeyboardButton("Để sau", callback_data=f"vw:noshow:later:{vid}")],
+                ]))
+        else:
+            await q.edit_message_text("Đã ghi khách không đến ạ.",
+                                      reply_markup=menu_button_keyboard())
+    else:
+        await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT,
+                                  reply_markup=menu_button_keyboard())
 
 
 async def vw_cancelrem(update, ctx):
@@ -691,7 +737,7 @@ async def vw_cancelrem(update, ctx):
         if parts[2] == "n":
             import feat_remind_viewings
             v = db.get_viewing(vid)
-            await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), reply_markup=feat_remind_viewings._feedback_markup(vid))
+            await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), parse_mode="HTML", reply_markup=feat_remind_viewings._feedback_markup(vid))
             return
     v = db.get_viewing(":".join(q.data.split(":")[2:]))
     if v and v.get("broker_id") == uid and v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES:
