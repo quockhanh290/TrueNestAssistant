@@ -553,7 +553,7 @@ def _stable_area(text):
         # The catalog's normal ward ranking is deterministic; its only
         # unstable branch is the fallback that chooses one item from a set.
         guessed = _loc.guess_area(text)
-        if guessed.get("ward"):
+        if guessed.get("district") or guessed.get("ward"):
             return guessed
         d = _loc._load()
         folded = _loc._norm(text or "")

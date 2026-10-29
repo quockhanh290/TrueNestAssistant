@@ -31,6 +31,7 @@ _UNITS = {"per_kwh", "state_price", "per_person", "included"}
 _FURNISHING = {"full", "basic", "none"}
 _LEARNED_STREET_DISTRICTS = None
 _LEARNED_STREET_WARDS = None
+_STREET_DISTRICT_COUNTS = None
 
 
 def _fold(value):
@@ -152,7 +153,7 @@ def _street_candidates(canonical):
 
 
 def _load_learned_streets():
-    global _LEARNED_STREET_DISTRICTS, _LEARNED_STREET_WARDS
+    global _LEARNED_STREET_DISTRICTS, _LEARNED_STREET_WARDS, _STREET_DISTRICT_COUNTS
     if _LEARNED_STREET_DISTRICTS is not None:
         return
     base = os.path.join(os.path.dirname(__file__), "data")
@@ -165,6 +166,7 @@ def _load_learned_streets():
             return {}
     _LEARNED_STREET_DISTRICTS = load("street_district_learned.json")
     _LEARNED_STREET_WARDS = load("street_ward_learned.json")
+    _STREET_DISTRICT_COUNTS = load("street_district_counts.json")
 
 
 def _street_learned(canonical):
@@ -213,6 +215,23 @@ def _street_district_evidence(canonical):
     return resolved, bool(resolved)
 
 
+def _street_district_contradicts(canonical, district):
+    """Whether nhatot has enough majority evidence against an AI district."""
+    if not canonical or not district:
+        return False
+    _load_learned_streets()
+    for candidate in _street_candidates(canonical):
+        counts = _STREET_DISTRICT_COUNTS.get(locations._strip_road_prefix(candidate))
+        if not isinstance(counts, dict):
+            continue
+        total = sum(value for value in counts.values() if isinstance(value, int))
+        if total < 2:
+            continue
+        own = counts.get(district, 0)
+        return own / total < 0.50
+    return False
+
+
 def _street_ward(canonical):
     if not canonical:
         return None
@@ -238,12 +257,22 @@ def _legacy_unit_district(value, text):
         matches = [(name, district) for name, district in names
                    if folded_value == name or folded_value.startswith(name + " ")
                    or name.startswith(folded_value + " ")]
+        if not matches:
+            folded_text = _fold(text)
+            matches = [(name, district) for name, district in names
+                       if name != folded_value
+                       if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)",
+                                    folded_text)]
     else:
         matches = []
         folded_text = _fold(text)
         for name, district in names:
             if re.search(r"(?:phuong|khu|p)\s+" + re.escape(name) + r"(?!\w)", folded_text):
                 matches.append((name, district))
+        if not matches:
+            matches = [(name, district) for name, district in names
+                       if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)",
+                                    folded_text)]
     districts = {district for _, district in matches}
     if not districts:
         return None
@@ -385,6 +414,10 @@ def read_listing(text, photo_count=0):
             rule_district = rule_result.get("fields", {}).get("district")
             if rule_district and _fold(rule_district) != _fold(value):
                 value = rule_district
+            if (not rule_district and not _in_text(value, text)
+                    and _street_district_contradicts(
+                        fields.get("street") or ai.get("street"), value)):
+                continue
         fields[field] = value
         confidence[field] = "medium"
     filled = set()
@@ -406,6 +439,16 @@ def read_listing(text, photo_count=0):
             fields["ward"] = ward
             confidence["ward"] = "low"
             filled.add("ward")
+    if not fields.get("district") and fields.get("ward"):
+        # A learned current ward is not itself enough to promote its former
+        # district (some wards span several former districts).  A same-name
+        # whole-district ward is unambiguous; old ward text was handled above.
+        district = (fields["ward"] if fields["ward"] in locations.OLD_DISTRICTS
+                    else None)
+        if district:
+            fields["district"] = district
+            confidence["district"] = "low"
+            filled.add("district")
     if fields.get("ward") and fields.get("district") and not _ward_matches_district(
             fields["ward"], fields["district"]):
         # A derived ward is the weaker side of the pair; preserve the

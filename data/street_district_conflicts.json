@@ -1,0 +1,203 @@
+{
+  "hai phong": {
+    "catalog_district": "Hải Châu",
+    "n": 16,
+    "district_counts": {
+      "thanh khe": 16
+    },
+    "catalog_share": 0.0
+  },
+  "tran cao van": {
+    "catalog_district": "Hải Châu",
+    "n": 71,
+    "district_counts": {
+      "thanh khe": 58,
+      "hai chau": 9,
+      "lien chieu": 1,
+      "son tra": 2,
+      "cam le": 1
+    },
+    "catalog_share": 0.1267605633802817
+  },
+  "hoang hoa tham": {
+    "catalog_district": "Hải Châu",
+    "n": 4,
+    "district_counts": {
+      "hai chau": 1,
+      "thanh khe": 3
+    },
+    "catalog_share": 0.25
+  },
+  "vu van dung": {
+    "catalog_district": "Hải Châu",
+    "n": 10,
+    "district_counts": {
+      "son tra": 10
+    },
+    "catalog_share": 0.0
+  },
+  "le duan": {
+    "catalog_district": "Hải Châu",
+    "n": 30,
+    "district_counts": {
+      "thanh khe": 17,
+      "hai chau": 13
+    },
+    "catalog_share": 0.43333333333333335
+  },
+  "nguyen xi": {
+    "catalog_district": "Thanh Khê",
+    "n": 10,
+    "district_counts": {
+      "lien chieu": 10
+    },
+    "catalog_share": 0.0
+  },
+  "ho tung mau": {
+    "catalog_district": "Thanh Khê",
+    "n": 9,
+    "district_counts": {
+      "lien chieu": 9
+    },
+    "catalog_share": 0.0
+  },
+  "ly thai to": {
+    "catalog_district": "Thanh Khê",
+    "n": 14,
+    "district_counts": {
+      "thanh khe": 6,
+      "hai chau": 6,
+      "son tra": 2
+    },
+    "catalog_share": 0.42857142857142855
+  },
+  "nguyen tri phuong": {
+    "catalog_district": "Thanh Khê",
+    "n": 20,
+    "district_counts": {
+      "thanh khe": 9,
+      "hai chau": 10,
+      "cam le": 1
+    },
+    "catalog_share": 0.45
+  },
+  "kinh duong vuong": {
+    "catalog_district": "Thanh Khê",
+    "n": 28,
+    "district_counts": {
+      "lien chieu": 26,
+      "thanh khe": 2
+    },
+    "catalog_share": 0.07142857142857142
+  },
+  "nguyen xuan nhi": {
+    "catalog_district": "Thanh Khê",
+    "n": 7,
+    "district_counts": {
+      "hai chau": 6,
+      "son tra": 1
+    },
+    "catalog_share": 0.0
+  },
+  "xo viet nghe tinh": {
+    "catalog_district": "Sơn Trà",
+    "n": 32,
+    "district_counts": {
+      "hai chau": 27,
+      "cam le": 3,
+      "son tra": 2
+    },
+    "catalog_share": 0.0625
+  },
+  "le van thu": {
+    "catalog_district": "Sơn Trà",
+    "n": 9,
+    "district_counts": {
+      "ngu hanh son": 5,
+      "son tra": 4
+    },
+    "catalog_share": 0.4444444444444444
+  },
+  "nguyen duy hieu": {
+    "catalog_district": "Ngũ Hành Sơn",
+    "n": 7,
+    "district_counts": {
+      "son tra": 7
+    },
+    "catalog_share": 0.0
+  },
+  "nguyen sang": {
+    "catalog_district": "Ngũ Hành Sơn",
+    "n": 13,
+    "district_counts": {
+      "son tra": 13
+    },
+    "catalog_share": 0.0
+  },
+  "an cu 4": {
+    "catalog_district": "Ngũ Hành Sơn",
+    "n": 5,
+    "district_counts": {
+      "son tra": 5
+    },
+    "catalog_share": 0.0
+  },
+  "nguyen van thoai": {
+    "catalog_district": "Ngũ Hành Sơn",
+    "n": 60,
+    "district_counts": {
+      "son tra": 35,
+      "ngu hanh son": 25
+    },
+    "catalog_share": 0.4166666666666667
+  },
+  "thang long": {
+    "catalog_district": "Cẩm Lệ",
+    "n": 5,
+    "district_counts": {
+      "hai chau": 5
+    },
+    "catalog_share": 0.0
+  },
+  "minh mang": {
+    "catalog_district": "Cẩm Lệ",
+    "n": 24,
+    "district_counts": {
+      "ngu hanh son": 24
+    },
+    "catalog_share": 0.0
+  },
+  "tran quoc vuong": {
+    "catalog_district": "Cẩm Lệ",
+    "n": 3,
+    "district_counts": {
+      "ngu hanh son": 3
+    },
+    "catalog_share": 0.0
+  },
+  "pham hung": {
+    "catalog_district": "Hòa Vang",
+    "n": 4,
+    "district_counts": {
+      "cam le": 4
+    },
+    "catalog_share": 0.0
+  },
+  "nguyen mau tai": {
+    "catalog_district": "Hòa Vang",
+    "n": 4,
+    "district_counts": {
+      "ngu hanh son": 2,
+      "cam le": 2
+    },
+    "catalog_share": 0.0
+  },
+  "truong son": {
+    "catalog_district": "Hòa Vang",
+    "n": 3,
+    "district_counts": {
+      "cam le": 3
+    },
+    "catalog_share": 0.0
+  }
+}

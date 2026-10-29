@@ -224,7 +224,7 @@ def test_explicit_district_is_never_replaced_by_street_table(monkeypatch):
     assert result["fields"]["district"] == "Sơn Trà"
 
 
-def test_weak_learned_street_table_does_not_replace_ai_district(monkeypatch):
+def test_ai_district_not_in_post_is_dropped_before_weak_street_fill(monkeypatch):
     text = "Cho thue phong duong Pham Quang Anh, 10tr/thang"
     monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
         "fields": {}, "missing": [], "confidence": {},
@@ -237,8 +237,9 @@ def test_weak_learned_street_table_does_not_replace_ai_district(monkeypatch):
     })
     listing_ai._CACHE.clear()
     result = listing_ai.read_listing(text)
-    # Vòng 4 brief: learned evidence needs count >= 5 and ratio == 1.0.
-    assert result["fields"]["district"] == "Ngũ Hành Sơn"
+    # DISTFIX A: the post does not name the AI district; the learned street
+    # evidence may then provide the fallback district.
+    assert result["fields"]["district"] == "Sơn Trà"
 
 
 def test_street_table_drops_numeric_only_keys():

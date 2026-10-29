@@ -23,6 +23,7 @@ HOLDOUTS = (
 )
 OUTPUT = os.path.join(ROOT, "data", "street_district_learned.json")
 WARD_OUTPUT = os.path.join(ROOT, "data", "street_ward_learned.json")
+COUNTS_OUTPUT = os.path.join(ROOT, "data", "street_district_counts.json")
 
 
 def _norm_text(value):
@@ -106,6 +107,7 @@ def _add(counts, street, district):
 def build():
     holdouts = _holdout_texts()
     counts = defaultdict(Counter)
+    all_counts = defaultdict(Counter)
     ward_counts = defaultdict(Counter)
     skipped = 0
 
@@ -128,6 +130,7 @@ def build():
             district = _district(district_norm)
             ward = _old_address_ward(address_norm)
             _add(counts, street, district)
+            _add(all_counts, street, district)
             _add(ward_counts, street, ward)
 
     with sqlite3.connect("file:" + RENTAL_DB + "?mode=ro", uri=True) as db:
@@ -159,10 +162,17 @@ def build():
     with open(WARD_OUTPUT, "w", encoding="utf-8") as fh:
         json.dump(dict(sorted(learned_wards.items())), fh, ensure_ascii=False, indent=2)
         fh.write("\n")
+    with open(COUNTS_OUTPUT, "w", encoding="utf-8") as fh:
+        json.dump({street: dict(sorted(counter.items()))
+                   for street, counter in sorted(all_counts.items())},
+                  fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
     print("learned_streets=" + str(len(learned)))
     print("holdout_skipped=" + str(skipped))
     print("output=" + OUTPUT)
     print("learned_wards=" + str(len(learned_wards)))
+    print("counted_streets=" + str(len(all_counts)))
+    print("counts_output=" + COUNTS_OUTPUT)
     return learned
 
 

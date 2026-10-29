@@ -22,14 +22,16 @@ def fresh_db(tmp_path, monkeypatch):
 
 
 def test_free_text_prioritises_former_danang_unit_over_quangnam_street_names(monkeypatch):
-    # Red before WARD1: all three cases selected the longest catalogue name,
-    # respectively Đông Giang, Sơn Trà (rather than An Hải), and Núi Thành.
-    assert locations.guess_area("dong giang street, son tra") == {
-        "district": "Sơn Trà", "ward": "Sơn Trà"}
+    # G2: the former Da Nang district wins the district, but its split name
+    # must not be copied into the new ward.
+    dong_giang = locations.guess_area("dong giang street, son tra")
+    assert dong_giang["district"] == "Sơn Trà"
+    assert dong_giang["ward"] not in ("Đông Giang", "Sơn Trà")
     assert locations.guess_area("can ho an hai, da nang") == {
         "district": "Sơn Trà", "ward": "An Hải"}
-    assert locations.guess_area("nui thanh street, hai chau") == {
-        "district": "Hải Châu", "ward": "Hải Châu"}
+    nui_thanh = locations.guess_area("nui thanh street, hai chau")
+    assert nui_thanh["district"] == "Hải Châu"
+    assert nui_thanh["ward"] not in ("Núi Thành", "Hải Châu")
     monkeypatch.setattr(locations, "_whole_phrase", lambda *_: False)
     assert locations.guess_area("dong giang street, son tra")["ward"] is None
 
@@ -116,7 +118,7 @@ def test_bot_and_web_store_the_same_area_for_the_same_text(monkeypatch):
                       min_lease_months=1, deposit_months=1, pet_policy="ask",
                       photo_urls=["/media/" + "6" * 32 + ".jpg"])
     status, created = web_call("POST", "/api/listings", {"fields": web_fields}, 701)
-    assert status == 201
+    assert status == 201, created
     web_row = db.get_listing(created["id"])["parsed"]
     assert {k: bot_row.get(k) for k in ("district", "ward")} == {
         k: web_row.get(k) for k in ("district", "ward")}

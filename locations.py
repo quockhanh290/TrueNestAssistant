@@ -29,6 +29,8 @@ _DATA = None
 # This road occurs in source records from more than one former district;
 # never turn the road name alone into a district answer.
 AMBIGUOUS_STREET_DISTRICTS = {"nguyen tri phuong"}
+_STREET_CONFLICTS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                      "data", "street_district_conflicts.json")
 
 
 def _norm(s):
@@ -86,6 +88,15 @@ def _load():
         key: next(iter(values))
         for key, values in street_districts.items() if len(values) == 1
     }
+    try:
+        with open(_STREET_CONFLICTS_PATH, encoding="utf-8") as f:
+            street_conflicts = json.load(f)
+    except (OSError, ValueError):
+        street_conflicts = {}
+    street_districts = {
+        key: district for key, district in street_districts.items()
+        if key not in street_conflicts and key not in AMBIGUOUS_STREET_DISTRICTS
+    }
     building_districts = {}
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -132,6 +143,15 @@ def _load():
     clashing_names = {
         key for key in legacy_by_norm
         if key in unit_map and legacy_by_norm[key] in OLD_DISTRICTS
+    }
+    old_district_ward_counts = {
+        district: sum(1 for entry in ward_map
+                      if district in (entry.get("old_districts") or []))
+        for district in OLD_DISTRICTS
+    }
+    split_old_districts = {
+        _norm(district) for district, count in old_district_ward_counts.items()
+        if count > 1
     }
 
     # streets: keep name + norm keys for search
@@ -184,6 +204,7 @@ def _load():
         "old_unit_by_norm": old_unit_by_norm,
         "alias_by_norm": alias_by_norm,
         "clashing_names": clashing_names,
+        "split_old_districts": split_old_districts,
         "streets": streets,
         "street_by_norm": street_by_norm,
         "buildings": buildings,
@@ -488,16 +509,30 @@ def guess_area(text):
                 break
     if len(marked_districts) == 1:
         explicit_district = next(iter(marked_districts))
+    stated_legacy_districts = {
+        _district_name(name) for key, name in d["legacy_by_norm"].items()
+        if _shape_ok(key) and _whole_phrase(key, t) and _district_name(name)
+    }
     hits = []
     for key, unit in d["ward_by_norm"].items():
         entry = d["unit_map"].get(key, {})
         if _shape_ok(key) and _whole_phrase(key, t) and not is_landmark_only(key):
+            # A former district name is not the current ward of that name
+            # when the merger split the district.  An explicit "phường X"
+            # still names the current ward and is accepted.
+            if (key in d["split_old_districts"] and
+                    not re.search(r"(?<![a-z0-9])phuong\s+" + re.escape(key) +
+                                  r"(?![a-z0-9])", t)):
+                continue
             hits.append((entry.get("origin") != "danang_old", -len(key),
                          unit["name"], None))
     if not hits:
-        legacy_hits = [name for key, name in d["legacy_by_norm"].items()
-                       if _shape_ok(key) and _whole_phrase(key, t)]
-        old_district = next((_district_name(name) for name in legacy_hits
+        legacy_hits = sorted(
+            ((match.start(), name) for key, name in d["legacy_by_norm"].items()
+             if _shape_ok(key) for match in re.finditer(
+                 r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", t)),
+            key=lambda item: item[0])
+        old_district = next((_district_name(name) for _, name in legacy_hits
                              if _district_name(name)), None)
         if old_district:
             return {"district": old_district, "ward": None}
@@ -533,11 +568,20 @@ def guess_area(text):
         if len(candidates) == 1:
             return {"district": next(iter(candidates)), "ward": None}
         return {"district": None, "ward": None}
+    if (not explicit_district and len(stated_legacy_districts) == 1 and
+            not re.search(r"(?<![a-z0-9])phuong\s+" + re.escape(
+                _norm(next(iter(stated_legacy_districts)))) + r"(?![a-z0-9])", t) and
+            all(hit[0] for hit in hits)):
+        explicit_district = next(iter(stated_legacy_districts))
     hits.sort(key=lambda x: (x[0], x[1], x[2]))
     _rural, _length, ward_name, source_key = hits[0]
     result = _levels_from_names(ward=source_key or ward_name)
     if explicit_district:
         result["district"] = explicit_district
+        if result.get("ward"):
+            entry = d["unit_map"].get(_norm(result["ward"]), {})
+            if explicit_district not in (entry.get("old_districts") or []):
+                result["ward"] = None
     return result
 
 
