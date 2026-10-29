@@ -888,7 +888,7 @@ def parse_availability(text):
         return "available", "high"
     if any(word in t for word in ("available now", "available immediately", "available asap")):
         return "available", "high"
-    date = r"(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)"
+    date = r"(20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)"
 
     def tail_word(value, end):
         # Split first, then remove punctuation from the first token.  This
@@ -914,7 +914,7 @@ def parse_availability(text):
         return None, None
     if "con trong" in t or "san sang" in t:
         return "available", "high"
-    m = re.search(r"available\s+from\s+(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)", t)
+    m = re.search(r"available\s+from\s+" + date, t)
     if m:
         return f"from {m.group(1)}", "high"
     m = re.search(r"available\s+from\s+([a-z0-9\s,/\-]{3,20})", t)
@@ -1741,6 +1741,7 @@ def parse_query(text, *, read_budget=False):
     Returns {} if no filters detected.
     """
     t = _norm(text)
+    query_text = _strip_accents(str(text or "")).lower()
     f = {}
     studio_is_negated = studio_negated(text)
 
@@ -1819,7 +1820,6 @@ def parse_query(text, *, read_budget=False):
     elif numeric and re.search(r"(?:cũng được|hoặc|\bor\b)", t):
         f["accepted_bedrooms"] = list(dict.fromkeys(numeric))
 
-    query_text = _strip_accents(str(text or "")).lower()
     units = r"(?:pn\b|phong ngu\b|bedrooms?\b|br\b|beds?\b|bd\b)"
     choices = []
     for m in re.finditer(r"\b(\d+)\s+(?:hoac|hay|or)\s+(\d+)\s*" + units, query_text):
@@ -1897,6 +1897,33 @@ def parse_query(text, *, read_budget=False):
         ptype = None
     if ptype:
         f["property_type"] = ptype
+
+    # English client extras belong to the shared query reader so bot and web
+    # persist the same values.  Require an ownership/accompaniment phrase;
+    # merely mentioning a pet-friendly home is not a client pet declaration.
+    english_pet = re.search(
+        r"\b(?:(?:i|we)\s+(?:have|own|keep)|with|(?:i|we)\s+(?:will\s+)?bring(?:ing)?|bring(?:ing)?)\s+"
+        r"((?:(?:my|our|a|an|one|two|small|large|little)\s+)*(?:dogs?|cats?|pets?))\b",
+        query_text,
+    )
+    if english_pet:
+        f["pets"] = english_pet.group(1).strip()
+
+    lease = re.search(
+        r"\b(?:lease\s+(\d+)\s*[- ]?\s*(months?|years?)(?![- ]old\b)|"
+        r"(\d+)\s*[- ]?\s*(months?|years?)(?![- ]old\b)\s+lease\b|"
+        r"(?:rent|stay|staying)\s+for\s+(\d+)\s+(months?)(?![- ]old\b)|"
+        r"(?<!deposit\s)(?<!upfront\s)(?<!advance\s)(?<!in\s)"
+        r"for\s+(\d+)\s+(months?)(?![- ]old\b)|"
+        r"(\d+)-(years?)(?![- ]old\b))",
+        query_text,
+    )
+    if lease:
+        amount = int(lease.group(1) or lease.group(3) or lease.group(5) or lease.group(7) or lease.group(9))
+        unit = lease.group(2) or lease.group(4) or lease.group(6) or lease.group(8) or lease.group(10)
+        months = amount * 12 if unit.startswith("year") else amount
+        if 1 <= months <= 60:
+            f["lease_months"] = months
 
     return f
 

@@ -330,7 +330,7 @@
           : UI.emptyState('doc', 'Chưa có bài ' + langName(), 'Bấm Tạo bài đăng để em viết bài từ thông tin căn.');
       }
       var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
-      var regenBanner = regenNotice ? '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t">' + esc(regenNotice) + '</div></div>' : '';
+      var regenBanner = regenNotice ? '<div class="tn-banner tn-banner--warn tn-banner--post-gap" role="alert">' + I.alert(20) + '<div class="tn-banner__t">' + esc(regenNotice) + '</div></div>' : '';
       return regenBanner + (outdated ? '<div class="tn-banner tn-banner--warn tn-banner--post-gap" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>Thông tin căn đã đổi</b> <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button></div></div>' : '') +
         '<div class="tn-card tn-post" tabindex="0">' + esc(text) + '</div>' +
         (canUseDescription ? '<div style="margin-top:10px"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></div>' : '') +
