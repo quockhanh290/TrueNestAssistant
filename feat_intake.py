@@ -1713,14 +1713,13 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
     await asyncio.sleep(1)
     pn = get_pronoun(uid)
     text = "\n".join(_question_text(pn)[f] for f in fields)
-    if len(all_fields) == 1:
-        listing = db.get_listing(listing_id) or {}
-        parsed = listing.get("parsed") or {}
-        building = listing_rules.listing_display_name(parsed)
-        price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else None
-        context = " ".join(str(x) for x in (building, price) if x)
-        if context:
-            text = f"Căn {context}: {text}"
+    listing = db.get_listing(listing_id) or {}
+    parsed = listing.get("parsed") or {}
+    building = listing_rules.listing_display_name(parsed)
+    price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else None
+    context = " ".join(str(x) for x in (building, price) if x)
+    if context:
+        text = f"Căn {context}: {text}"
     markup = _missing_keyboard_for_fields(listing_id, fields)
     old_prompt = set(previous.get("prompt_fields") or [])
     active_group = set((previous.get("plan_groups") or [[]])[0])
