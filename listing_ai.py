@@ -21,6 +21,7 @@ _URL = "https://api.anthropic.com/v1/messages"
 _VERSION = "2023-06-01"
 _AI_FIELDS = (
     "price_vnd", "district", "street",
+    "ward",
     "deposit_months", "min_lease_months", "electricity_price",
     "electricity_unit", "water_price", "water_unit",
 )
@@ -28,6 +29,8 @@ _CACHE = OrderedDict()
 _CACHE_LIMIT = 256
 _UNITS = {"per_kwh", "state_price", "per_person", "included"}
 _FURNISHING = {"full", "basic", "none"}
+_LEARNED_STREET_DISTRICTS = None
+_LEARNED_STREET_WARDS = None
 
 
 def _fold(value):
@@ -141,11 +144,143 @@ def _street_in_text(value, canonical, text):
     return False
 
 
+def _street_candidates(canonical):
+    folded = _fold(canonical)
+    without_marker = re.sub(r"^(?:duong|street|st|kiet|hem|alley)\s+", "", folded)
+    return [folded, without_marker,
+            re.sub(r"^\d+(?:\s*[/.-]\s*\d+)*\s+", "", without_marker)]
+
+
+def _load_learned_streets():
+    global _LEARNED_STREET_DISTRICTS, _LEARNED_STREET_WARDS
+    if _LEARNED_STREET_DISTRICTS is not None:
+        return
+    base = os.path.join(os.path.dirname(__file__), "data")
+    def load(name):
+        try:
+            with open(os.path.join(base, name), encoding="utf-8") as fh:
+                data = json.load(fh)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    _LEARNED_STREET_DISTRICTS = load("street_district_learned.json")
+    _LEARNED_STREET_WARDS = load("street_ward_learned.json")
+
+
+def _street_learned(canonical):
+    _load_learned_streets()
+    for candidate in _street_candidates(canonical):
+        key = locations._strip_road_prefix(candidate)
+        entry = _LEARNED_STREET_DISTRICTS.get(key)
+        if isinstance(entry, dict) and entry.get("district"):
+            return entry
+    return None
+
+
 def _street_district(canonical):
     if not canonical:
         return None
-    key = locations._strip_road_prefix(_fold(canonical))
-    return locations._load().get("street_districts", {}).get(key)
+    catalog = locations._load().get("street_districts", {})
+    for candidate in _street_candidates(canonical):
+        key = locations._strip_road_prefix(candidate)
+        district = catalog.get(key)
+        if district:
+            return district
+    entry = _street_learned(canonical)
+    if entry:
+        return entry.get("district")
+    return None
+
+
+def _street_district_evidence(canonical):
+    """Return (district, strong) for the street tables, in precedence order."""
+    if not canonical:
+        return None, False
+    resolved = _street_district(canonical)
+    catalog = locations._load().get("street_districts", {})
+    for candidate in _street_candidates(canonical):
+        key = locations._strip_road_prefix(candidate)
+        district = catalog.get(key)
+        if district:
+            # The legacy catalog is the coordinator-approved strong table.
+            return district, True
+    entry = _street_learned(canonical)
+    if isinstance(entry, dict) and entry.get("district"):
+        strong = entry.get("count", 0) >= 5 and entry.get("ratio") == 1.0
+        return entry["district"], strong
+    # Keep the existing resolver as the compatibility seam for callers/tests
+    # that provide a verified street source without exposing its metadata.
+    return resolved, bool(resolved)
+
+
+def _street_ward(canonical):
+    if not canonical:
+        return None
+    _load_learned_streets()
+    for candidate in _street_candidates(canonical):
+        entry = _LEARNED_STREET_WARDS.get(locations._strip_road_prefix(candidate))
+        if isinstance(entry, dict) and entry.get("ward"):
+            return entry["ward"]
+    return None
+
+
+def _legacy_unit_district(value, text):
+    """Resolve an unambiguous old ward name without making locations.py a UI dependency."""
+    folded_value = _fold(value)
+    names = []
+    for entry in locations._load().get("unit_map", {}).values():
+        for old in entry.get("old_units", []):
+            name = old.get("name")
+            district = old.get("old_district")
+            if name and district in locations.OLD_DISTRICTS:
+                names.append((_fold(name), district))
+    if folded_value:
+        matches = [(name, district) for name, district in names
+                   if folded_value == name or folded_value.startswith(name + " ")
+                   or name.startswith(folded_value + " ")]
+    else:
+        matches = []
+        folded_text = _fold(text)
+        for name, district in names:
+            if re.search(r"(?:phuong|khu|p)\s+" + re.escape(name) + r"(?!\w)", folded_text):
+                matches.append((name, district))
+    districts = {district for _, district in matches}
+    if not districts:
+        return None
+    return next(iter(districts)) if len(districts) == 1 else None
+
+
+def _legacy_unit_ward(value, text):
+    folded_value = _fold(value)
+    entries = []
+    for entry in locations._load().get("unit_map", {}).values():
+        for old in entry.get("old_units", []):
+            if old.get("name") and old.get("part") == "toàn bộ":
+                entries.append((_fold(old["name"]), entry["new_unit"]))
+    if folded_value:
+        matches = [(name, ward) for name, ward in entries
+                   if folded_value == name or folded_value.startswith(name + " ")
+                   or name.startswith(folded_value + " ")]
+    else:
+        folded_text = _fold(text)
+        matches = [(name, ward) for name, ward in entries
+                   if re.search(r"(?:phuong|khu|p)\s+" + re.escape(name) + r"(?!\w)", folded_text)]
+    wards = {ward for _, ward in matches}
+    return next(iter(wards)) if len(wards) == 1 else None
+
+
+def _district_for_ward(ward):
+    entry = locations._load().get("unit_map", {}).get(_fold(ward))
+    if not entry:
+        return None
+    districts = {old.get("old_district") for old in entry.get("old_units", [])
+                 if old.get("old_district") in locations.OLD_DISTRICTS}
+    return next(iter(districts)) if len(districts) == 1 else None
+
+
+def _ward_matches_district(ward, district):
+    entry = locations._load().get("unit_map", {}).get(_fold(ward))
+    return bool(entry and district in (entry.get("old_districts") or []))
 
 
 def _legacy_valid(field, value, text):
@@ -191,6 +326,8 @@ def _valid(field, value, text):
     if field == "district":
         allowed = set(locations.OLD_DISTRICTS) | {"Hội An"}
         return any(_fold(value) == _fold(candidate) for candidate in allowed)
+    if field == "ward":
+        return isinstance(value, str) and _fold(value) in locations._load().get("unit_map", {})
     if field == "street":
         if not isinstance(value, str):
             return False
@@ -233,12 +370,15 @@ def read_listing(text, photo_count=0):
         if not _valid(field, value, text):
             # Vòng 3: an unverified AI street is removed, never restored from
             # the rule parser. Other invalid non-null fields keep rule output.
-            if field == "street" or value in (None, ""):
+            if field == "street" or (value in (None, "") and field != "ward"):
                 fields.pop(field, None)
                 confidence.pop(field, None)
             continue
         if field == "street":
             value = _canonical_street(value) or value
+        elif field == "ward":
+            value = next((entry["new_unit"] for entry in locations._load().get("unit_map", {}).values()
+                          if _fold(entry.get("new_unit")) == _fold(value)), value)
         elif field == "district":
             value = next((candidate for candidate in set(locations.OLD_DISTRICTS) | {"Hội An"}
                           if _fold(candidate) == _fold(value)), value)
@@ -247,6 +387,52 @@ def read_listing(text, photo_count=0):
                 value = rule_district
         fields[field] = value
         confidence[field] = "medium"
+    filled = set()
+    if not fields.get("district"):
+        district = _street_district(fields.get("street")) if fields.get("street") else None
+        if not district:
+            district = _district_for_ward(fields.get("ward")) if fields.get("ward") else None
+        if not district:
+            district = _legacy_unit_district(fields.get("street"), text)
+        if district:
+            fields["district"] = district
+            confidence["district"] = "low"
+            filled.add("district")
+    if not fields.get("ward"):
+        ward = _legacy_unit_ward(fields.get("street"), text) if fields.get("street") else None
+        if not ward:
+            ward = _street_ward(fields.get("street")) if fields.get("street") else None
+        if ward:
+            fields["ward"] = ward
+            confidence["ward"] = "low"
+            filled.add("ward")
+    if fields.get("ward") and fields.get("district") and not _ward_matches_district(
+            fields["ward"], fields["district"]):
+        # A derived ward is the weaker side of the pair; preserve the
+        # stronger district.  If only district was derived, discard it.
+        name = "ward" if "ward" in filled else "district"
+        if name in filled:
+            fields.pop(name, None)
+            confidence.pop(name, None)
+    # Vòng 4: a strong street table beats an AI-inferred district, but never
+    # a district explicitly present in the post.  The old catalog is strong
+    # by definition; learned rows must meet the coordinator's threshold.
+    district = fields.get("district")
+    street_district, strong_street_evidence = _street_district_evidence(fields.get("street"))
+    if (district and street_district and strong_street_evidence
+            and _fold(district) != _fold(street_district)
+            and not _in_text(district, text)):
+        fields["district"] = street_district
+        confidence["district"] = "low"
+        filled.add("district")
+    if fields.get("ward") and fields.get("district") and not _ward_matches_district(
+            fields["ward"], fields["district"]):
+        if "ward" in filled:
+            fields.pop("ward", None)
+            confidence.pop("ward", None)
+        elif "district" in filled:
+            fields.pop("district", None)
+            confidence.pop("district", None)
     result = dict(rule_result)
     result["fields"] = fields
     result["confidence"] = confidence

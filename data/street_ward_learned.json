@@ -1,0 +1,2082 @@
+{
+  "a man": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "a man 14": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "a man 5": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "a man ong 1": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "a man ong 4": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "a phuoc 10": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "a phuoc 2": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "ai an 5": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an cu": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an cu 4": {
+    "ward": "An Hải",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "an cu 5": {
+    "ward": "An Hải",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "an cu 7": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "an duong vuong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 18,
+    "ratio": 0.9444
+  },
+  "an hai": {
+    "ward": "An Hải",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "an hai 14": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an hai 3": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an hai 5": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an hai 6": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an my": {
+    "ward": "An Hải",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "an nhon": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "an nhon 1": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an nhon 15": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "an nhon 3": {
+    "ward": "An Hải",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "an nhon 4": {
+    "ward": "An Hải",
+    "count": 16,
+    "ratio": 1.0
+  },
+  "an nhon 7": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an nhon 9": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an on 5": {
+    "ward": "An Hải",
+    "count": 15,
+    "ratio": 0.9333
+  },
+  "an thuong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 53,
+    "ratio": 0.9434
+  },
+  "an thuong 1": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 17,
+    "ratio": 1.0
+  },
+  "an thuong 10": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "an thuong 11": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "an thuong 15": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "an thuong 16": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "an thuong 17": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "an thuong 2": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "an thuong 20": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "an thuong 21": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "an thuong 22": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "an thuong 24": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "an thuong 26": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an thuong 28": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an thuong 29": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "an thuong 3": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "an thuong 32": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "an thuong 33": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "an thuong 34": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "an thuong 35": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "an thuong 37": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an thuong 38": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "an thuong 5": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "an thuong 7": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "an xuan": {
+    "ward": "An Khê",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "ang oan bang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "ang thai than": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "ang vu hy": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "ang xuan thieu": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "anh tho": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "au duong lan": {
+    "ward": "Hòa Xuân",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "au quang linh": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "ba huyen thanh quan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 16,
+    "ratio": 0.9375
+  },
+  "ba inh": {
+    "ward": "Hải Châu",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "bac son": {
+    "ward": "An Khê",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "bau cau": {
+    "ward": "Hòa Xuân",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "bau cau 27": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "bau cau 6": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "bich khe": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "binh an 7": {
+    "ward": "Hòa Cường",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "binh minh 1": {
+    "ward": "Hòa Cường",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "bo quan 14": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "bo quan 3": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "bui cong trung": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "bui ta han": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 26,
+    "ratio": 1.0
+  },
+  "bui thien ngo": {
+    "ward": "Hòa Xuân",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "bui trang chuoc": {
+    "ward": "Hòa Xuân",
+    "count": 30,
+    "ratio": 1.0
+  },
+  "ca van thinh": {
+    "ward": "Hòa Cường",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "cach mang thang tam": {
+    "ward": "Cẩm Lệ",
+    "count": 15,
+    "ratio": 0.9333
+  },
+  "cam nam 4": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "cao ba quat": {
+    "ward": "An Hải",
+    "count": 17,
+    "ratio": 1.0
+  },
+  "cau bo quan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "cau tran thi ly": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "chau thuong van": {
+    "ward": "Hòa Cường",
+    "count": 14,
+    "ratio": 0.9286
+  },
+  "che lan vien": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 43,
+    "ratio": 1.0
+  },
+  "che viet tan": {
+    "ward": "Hòa Xuân",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "chu huy man": {
+    "ward": "Sơn Trà",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "chuong duong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "con dau 18": {
+    "ward": "Hòa Xuân",
+    "count": 21,
+    "ratio": 1.0
+  },
+  "con dau 19": {
+    "ward": "Hòa Xuân",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "con dau 23": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "con dau 24": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "dien hong": {
+    "ward": "Hòa Xuân",
+    "count": 25,
+    "ratio": 1.0
+  },
+  "duy tan": {
+    "ward": "Hòa Cường",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "fpt": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "gan bien nguyen tat thanh": {
+    "ward": "Hòa Khánh",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "gan nguyen phuoc lan": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "giang chau": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "giang chau 1": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "giang chau 3": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "giang van minh": {
+    "ward": "Hòa Cường",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "ha huy giap": {
+    "ward": "Hòa Cường",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "ha khe": {
+    "ward": "Thanh Khê",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "ha ky ngo": {
+    "ward": "Sơn Trà",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "ha thi than": {
+    "ward": "An Hải",
+    "count": 11,
+    "ratio": 0.9091
+  },
+  "ha tong huan": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hai trieu": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "ham nghi": {
+    "ward": "Thanh Khê",
+    "count": 28,
+    "ratio": 0.9286
+  },
+  "ham trung 5": {
+    "ward": "Hải Vân",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "han thuyen": {
+    "ward": "Hòa Cường",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "ho huan nghiep": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "ho nghinh": {
+    "ward": "An Hải",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "ho phi tich": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoa an": {
+    "ward": "An Khê",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoa cuong nam": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoa hai": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 64,
+    "ratio": 0.9844
+  },
+  "hoa hiep nam": {
+    "ward": "Hải Vân",
+    "count": 38,
+    "ratio": 1.0
+  },
+  "hoa minh": {
+    "ward": "Hòa Khánh",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "hoa minh 19": {
+    "ward": "Hòa Khánh",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "hoa minh 26": {
+    "ward": "Hòa Khánh",
+    "count": 10,
+    "ratio": 0.9
+  },
+  "hoa phu 30": {
+    "ward": "Hòa Khánh",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "hoa son": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoa son 3": {
+    "ward": "Hòa Cường",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "hoa son 7": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoa son 8": {
+    "ward": "Hòa Cường",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "hoa son 9": {
+    "ward": "Hòa Cường",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "hoa xuan": {
+    "ward": "Hòa Xuân",
+    "count": 29,
+    "ratio": 0.9655
+  },
+  "hoai thanh": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 19,
+    "ratio": 1.0
+  },
+  "hoang chau ky": {
+    "ward": "Hòa Xuân",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "hoang cong chat": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 18,
+    "ratio": 1.0
+  },
+  "hoang hiep": {
+    "ward": "Hòa Xuân",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "hoang inh ai": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoang ke viem": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "hoang minh thang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "hoang sam": {
+    "ward": "Hòa Xuân",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "hoang si khai": {
+    "ward": "An Hải",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "hoang the thien": {
+    "ward": "Hòa Xuân",
+    "count": 19,
+    "ratio": 0.9474
+  },
+  "hoang tich tri": {
+    "ward": "Hải Châu",
+    "count": 17,
+    "ratio": 1.0
+  },
+  "hoang uc luong": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "hoang xuan nhi": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoi kieng 15": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoi kieng 20": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "hoi kieng 21": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "hoi kieng 23": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "hoi kieng 6": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "huynh ngoc u": {
+    "ward": "Hòa Xuân",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "huynh van nghe": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "inh nghe": {
+    "ward": "An Hải",
+    "count": 18,
+    "ratio": 1.0
+  },
+  "k20": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "khai tay 6": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "khu an thuong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "khu hoa xuan": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "khu my an": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "khu nam viet a": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "khu o thi a phuoc": {
+    "ward": "Hải Châu",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "khu o thi fpt": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 27,
+    "ratio": 1.0
+  },
+  "khu pham van ong": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "khuc hao": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "khue": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "khue my ong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "khue my ong 1": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "khue my ong 11": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "khue my ong 14": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 21,
+    "ratio": 1.0
+  },
+  "khue my ong 2": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "khue my ong 3": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 15,
+    "ratio": 1.0
+  },
+  "khue my ong 7": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 32,
+    "ratio": 1.0
+  },
+  "kieu son en": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "kim ong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "le chan": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "le hy cat": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "le inh tham": {
+    "ward": "Hòa Cường",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "le o": {
+    "ward": "Thanh Khê",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "le quang ao": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 37,
+    "ratio": 0.973
+  },
+  "le quang chi": {
+    "ward": "Hòa Xuân",
+    "count": 21,
+    "ratio": 0.9524
+  },
+  "le quy on": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "le tan toan": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "le thach": {
+    "ward": "An Khê",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "le thanh nghi": {
+    "ward": "Hòa Cường",
+    "count": 24,
+    "ratio": 1.0
+  },
+  "le thiet": {
+    "ward": "Hòa Khánh",
+    "count": 13,
+    "ratio": 0.9231
+  },
+  "le thuoc": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "le tri vien": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "le uc tho": {
+    "ward": "Sơn Trà",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "le van hien": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 43,
+    "ratio": 1.0
+  },
+  "le van huan": {
+    "ward": "Sơn Trà",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "le van luong": {
+    "ward": "Sơn Trà",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "le van quy": {
+    "ward": "An Hải",
+    "count": 20,
+    "ratio": 1.0
+  },
+  "le van si": {
+    "ward": "Hòa Khánh",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "le van tam": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "le van thinh": {
+    "ward": "Hòa Khánh",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "lo giang 1": {
+    "ward": "Hòa Xuân",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "loan": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "luong khanh thien": {
+    "ward": "Hòa Khánh",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "luu huu phuoc": {
+    "ward": "An Hải",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "luu quang thuan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "luu quang vu": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "luu quy ky": {
+    "ward": "Hòa Cường",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "ly thanh tong": {
+    "ward": "An Hải",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "ly trien": {
+    "ward": "An Khê",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "ly tu trong": {
+    "ward": "Hải Châu",
+    "count": 12,
+    "ratio": 0.9167
+  },
+  "ly van phuc": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "ly van to": {
+    "ward": "An Hải",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "mai ang chon": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "mai chi tho": {
+    "ward": "Hòa Xuân",
+    "count": 52,
+    "ratio": 0.9808
+  },
+  "mai thuc lan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "man quang 9": {
+    "ward": "Sơn Trà",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "man thai": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "me linh": {
+    "ward": "Hải Vân",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "me thu": {
+    "ward": "Hòa Xuân",
+    "count": 18,
+    "ratio": 0.9444
+  },
+  "minh mang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 24,
+    "ratio": 1.0
+  },
+  "moc son 2": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "morrison": {
+    "ward": "An Hải",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "my a ong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "my a ong 10": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "my a ong 12": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 30,
+    "ratio": 1.0
+  },
+  "my a ong 6": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "my a ong 8": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "my a tay 10": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "my a tay 11": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "my a tay 12": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "my an": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "my an 11": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nai nam": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nai nam 8": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nam ky khoi nghia": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 26,
+    "ratio": 1.0
+  },
+  "nam tran": {
+    "ward": "Hòa Khánh",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nam viet a": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 26,
+    "ratio": 0.9615
+  },
+  "nghiem xuan yem": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 25,
+    "ratio": 0.96
+  },
+  "ngo huy dien": {
+    "ward": "Hòa Xuân",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "ngo thi si": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 16,
+    "ratio": 1.0
+  },
+  "ngu hanh son": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 37,
+    "ratio": 0.9459
+  },
+  "nguyen an": {
+    "ward": "Hòa Xuân",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "nguyen chi dieu": {
+    "ward": "An Hải",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "nguyen co thach": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "nguyen cong hang": {
+    "ward": "An Khê",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "nguyen cong tru": {
+    "ward": "An Hải",
+    "count": 19,
+    "ratio": 1.0
+  },
+  "nguyen cuu van": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "nguyen duy cung": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nguyen duy trinh": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "nguyen hien le": {
+    "ward": "Hòa Xuân",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "nguyen huu dat": {
+    "ward": "Hòa Cường",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen huu hao": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen huy tuong": {
+    "ward": "Hòa Khánh",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen inh thi": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen khanh toan": {
+    "ward": "Hòa Cường",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "nguyen lai": {
+    "ward": "Cẩm Lệ",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nguyen lo trach": {
+    "ward": "Hòa Cường",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "nguyen lu": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "nguyen ly": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nguyen my": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen pham tuan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "nguyen phan vinh": {
+    "ward": "Sơn Trà",
+    "count": 10,
+    "ratio": 0.9
+  },
+  "nguyen phuoc lan": {
+    "ward": "Hòa Xuân",
+    "count": 32,
+    "ratio": 0.9688
+  },
+  "nguyen phuoc nguyen": {
+    "ward": "An Khê",
+    "count": 19,
+    "ratio": 1.0
+  },
+  "nguyen quang dieu": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nguyen quy anh": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nguyen sac kim": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen sang": {
+    "ward": "Sơn Trà",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "nguyen son": {
+    "ward": "Hòa Cường",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "nguyen tao": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nguyen than hien": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 20,
+    "ratio": 1.0
+  },
+  "nguyen thanh long": {
+    "ward": "Hải Vân",
+    "count": 19,
+    "ratio": 0.9474
+  },
+  "nguyen thanh y": {
+    "ward": "Hòa Cường",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "nguyen the loc": {
+    "ward": "An Hải",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nguyen thi hong": {
+    "ward": "Sơn Trà",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "nguyen thi inh": {
+    "ward": "An Hải",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "nguyen thi sau": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nguyen thien ke": {
+    "ward": "An Hải",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nguyen thuat": {
+    "ward": "An Khê",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nguyen tu gian": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen uc thuan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "nguyen van ty": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nguyen xi": {
+    "ward": "Hòa Khánh",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "nguyen xien": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 54,
+    "ratio": 0.9815
+  },
+  "nguyen xuan khoat": {
+    "ward": "An Hải",
+    "count": 55,
+    "ratio": 0.9818
+  },
+  "nguyen xuan yem": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nhu nguyet": {
+    "ward": "Hải Châu",
+    "count": 31,
+    "ratio": 1.0
+  },
+  "nui thanh": {
+    "ward": "Hòa Cường",
+    "count": 40,
+    "ratio": 0.975
+  },
+  "nuoc man": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nuoc man 5": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "o ba": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 27,
+    "ratio": 0.9259
+  },
+  "o huy uyen": {
+    "ward": "An Hải",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "o nhuan": {
+    "ward": "Hòa Khánh",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "o oc lan": {
+    "ward": "Hòa Xuân",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "o oc loc": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "o quy": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "oan khue": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 80,
+    "ratio": 1.0
+  },
+  "ong a": {
+    "ward": "Hải Châu",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "ong hai 2": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "ong ich khiem": {
+    "ward": "Hải Châu",
+    "count": 20,
+    "ratio": 0.9
+  },
+  "ong khoa 6": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "ong kinh nghia thuc": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "pham hung": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "pham huu kinh": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "pham kiet": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "pham quang anh": {
+    "ward": "An Hải",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "pham tuan tai": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "pham van bach": {
+    "ward": "Hòa Cường",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "pham van ong": {
+    "ward": "An Hải",
+    "count": 20,
+    "ratio": 1.0
+  },
+  "pham xuan an": {
+    "ward": "Hòa Xuân",
+    "count": 24,
+    "ratio": 0.9583
+  },
+  "phan ba phien": {
+    "ward": "Sơn Trà",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "phan boi": {
+    "ward": "An Hải",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "phan huy on": {
+    "ward": "Hòa Cường",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "phan inh thong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "phan khoi": {
+    "ward": "Hòa Xuân",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "phan thao": {
+    "ward": "Hòa Xuân",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "phan thuc duyen": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "phan ton": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "phan triem": {
+    "ward": "Hòa Xuân",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "phan van inh": {
+    "ward": "Liên Chiểu",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "phan van tri": {
+    "ward": "Cẩm Lệ",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "phuong an hai bac quan son tra a nang": {
+    "ward": "An Hải",
+    "count": 22,
+    "ratio": 1.0
+  },
+  "phuong hoa an quan cam le a nang": {
+    "ward": "An Khê",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "phuong hoa hai quan ngu hanh son a nang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 45,
+    "ratio": 1.0
+  },
+  "phuong hoa hiep bac quan lien chieu a nang": {
+    "ward": "Hải Vân",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "phuong hoa hiep nam quan lien chieu a nang": {
+    "ward": "Hải Vân",
+    "count": 17,
+    "ratio": 1.0
+  },
+  "phuong hoa khanh bac quan lien chieu a nang": {
+    "ward": "Liên Chiểu",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "phuong hoa minh quan lien chieu a nang": {
+    "ward": "Hòa Khánh",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "phuong hoa quy quan ngu hanh son a nang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "phuong hoa xuan quan cam le a nang": {
+    "ward": "Hòa Xuân",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "phuong khue my quan ngu hanh son a nang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 15,
+    "ratio": 1.0
+  },
+  "phuong my an quan ngu hanh son a nang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "quach thi trang": {
+    "ward": "Hòa Xuân",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "son thuy": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "son thuy 3": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "son thuy 8": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "son tra ien ngoc": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "song hao": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "suong nguyet anh": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "tan thai": {
+    "ward": "Sơn Trà",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "tan thai 5": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "thach lam": {
+    "ward": "An Hải",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "thach thang": {
+    "ward": "Hải Châu",
+    "count": 23,
+    "ratio": 1.0
+  },
+  "thai van lung": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "thang 3": {
+    "ward": "Hòa Xuân",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "thang 4": {
+    "ward": "Hòa Cường",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "thang 9": {
+    "ward": "Hòa Cường",
+    "count": 16,
+    "ratio": 1.0
+  },
+  "thang long": {
+    "ward": "Hòa Cường",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "thanh hai": {
+    "ward": "Hải Châu",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "thanh luong": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "thanh luong 15": {
+    "ward": "Hòa Xuân",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "thanh luong 16": {
+    "ward": "Hòa Xuân",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "thanh luong 17": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "thanh luong 18": {
+    "ward": "Hòa Xuân",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "thanh luong 26": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "thanh luong 31": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "thi xuan quy": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "thich thien chieu": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "thieu chuu": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "tho quang": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tien son 7": {
+    "ward": "Hòa Cường",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "tieu la": {
+    "ward": "Hòa Cường",
+    "count": 24,
+    "ratio": 0.9583
+  },
+  "to hieu": {
+    "ward": "Hòa Khánh",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "to hoai": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 18,
+    "ratio": 1.0
+  },
+  "ton quang phiet": {
+    "ward": "An Hải",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "ton that am": {
+    "ward": "Thanh Khê",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "ton that duong ky": {
+    "ward": "Hòa Xuân",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "ton that thiep": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "tong phuoc pho": {
+    "ward": "Hòa Cường",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "tran ai nghia": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "tran ang": {
+    "ward": "Hòa Khánh",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tran bach ang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 48,
+    "ratio": 0.9583
+  },
+  "tran hoanh": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "tran huan": {
+    "ward": "Cẩm Lệ",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "tran hung dao": {
+    "ward": "An Hải",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tran inh tri": {
+    "ward": "Hòa Khánh",
+    "count": 31,
+    "ratio": 0.9677
+  },
+  "tran kim xuyen": {
+    "ward": "Hòa Xuân",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "tran luu": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tran minh thiet": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tran minh tong": {
+    "ward": "Hòa Khánh",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "tran nguyen an": {
+    "ward": "Hòa Khánh",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "tran nhan tong": {
+    "ward": "Sơn Trà",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "tran quoc hoan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tran quoc vuong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tran thanh mai": {
+    "ward": "An Hải",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "tran thi ly": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 57,
+    "ratio": 0.9825
+  },
+  "tran van du": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 30,
+    "ratio": 0.9667
+  },
+  "tran van on": {
+    "ward": "An Khê",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "tran van tra": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tri trach": {
+    "ward": "An Hải",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "trinh hoai uc": {
+    "ward": "Cẩm Lệ",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "trinh khac lap": {
+    "ward": "Hải Vân",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "trinh loi": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "trung lap 4": {
+    "ward": "Hải Vân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "trung luong 11": {
+    "ward": "Hòa Xuân",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "trung luong 12": {
+    "ward": "Hòa Xuân",
+    "count": 15,
+    "ratio": 1.0
+  },
+  "trung luong 14": {
+    "ward": "Hòa Xuân",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "trung luong 2": {
+    "ward": "Hòa Xuân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "trung nu vuong": {
+    "ward": "Hòa Cường",
+    "count": 42,
+    "ratio": 0.9524
+  },
+  "truong ang que": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "truong chinh": {
+    "ward": "An Khê",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "truong cong hy": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "truong inh": {
+    "ward": "Sơn Trà",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "truong quang uoc": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 15,
+    "ratio": 0.9333
+  },
+  "truong quyen": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "truong sa": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 16,
+    "ratio": 1.0
+  },
+  "truong thi 1": {
+    "ward": "Hòa Cường",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "tu giang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tu quan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "tu quy": {
+    "ward": "Hòa Khánh",
+    "count": 13,
+    "ratio": 0.9231
+  },
+  "tuy ly vuong": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "uc hien": {
+    "ward": "Hòa Khánh",
+    "count": 15,
+    "ratio": 0.9333
+  },
+  "uc loi 3": {
+    "ward": "Hải Châu",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "ung van khiem": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "viet bac": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "vo an ninh": {
+    "ward": "Hòa Xuân",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "vo quy huan": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "vo tu": {
+    "ward": "Hải Vân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "vo van ang": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "vu huu": {
+    "ward": "Hòa Cường",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "vu inh lien": {
+    "ward": "Hòa Xuân",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "vu inh long": {
+    "ward": "Sơn Trà",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "vu mong nguyen": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "vu ngoc nha": {
+    "ward": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "vu xuan thieu": {
+    "ward": "Hòa Xuân",
+    "count": 26,
+    "ratio": 0.9615
+  },
+  "xuan dieu": {
+    "ward": "Hải Châu",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "xuan quynh": {
+    "ward": "Ngũ Hành Sơn",
+    "count": 11,
+    "ratio": 1.0
+  },
+  "xuan thieu": {
+    "ward": "Hải Vân",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "y lan nguyen phi": {
+    "ward": "Hòa Cường",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "yen the": {
+    "ward": "An Khê",
+    "count": 9,
+    "ratio": 1.0
+  }
+}

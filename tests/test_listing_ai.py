@@ -60,3 +60,189 @@ def test_unverified_ai_street_is_removed_instead_of_falling_back(monkeypatch):
     result = listing_ai.read_listing(text)
     # Vòng 3 brief: invalid AI street is dropped, not replaced by rule street.
     assert "street" not in result["fields"]
+
+
+def test_ai_street_fills_missing_district_from_single_catalog_district(monkeypatch):
+    text = "Cho thuê phòng đường Nguyễn Văn Linh, 10tr/tháng"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "Nguyễn Văn Linh",
+    })
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # locations.py:street_districts contains Nguyễn Văn Linh only for Hải Châu.
+    assert result["fields"]["district"] == "Hải Châu"
+    # listing_ai.py:district fill is deliberately lower confidence than AI fields.
+    assert result["confidence"]["district"] == "low"
+
+
+def test_ai_street_does_not_fill_ambiguous_catalog_district(monkeypatch):
+    text = "Cho thuê phòng đường Nguyễn Công Trứ, 10tr/tháng"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "Nguyễn Công Trứ",
+    })
+    monkeypatch.setattr(listing_ai, "_LEARNED_STREET_DISTRICTS", {})
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # locations.py omits streets belonging to multiple legacy districts.
+    assert "district" not in result["fields"]
+
+
+def test_existing_district_is_not_overwritten_by_street_fill(monkeypatch):
+    text = "Cho thuê phòng đường Nguyễn Văn Linh, Sơn Trà, 10tr/tháng"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {"district": "Sơn Trà"}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "Nguyễn Văn Linh",
+        "district": "Sơn Trà",
+    })
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # listing_ai.py only fills when fields has no district; existing rule output wins.
+    assert result["fields"]["district"] == "Sơn Trà"
+
+
+def test_no_ai_result_is_identical_to_rule_parser(monkeypatch):
+    text = "Cho thuê phòng đường Nguyễn Văn Linh, Sơn Trà, 10tr/tháng"
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: None)
+    listing_ai._CACHE.clear()
+    expected = listing_ai.parser.parse_listing(text)
+    result = listing_ai.read_listing(text)
+    # listing_ai.py returns rule_result before any AI merge when the model is unavailable.
+    assert result == expected
+
+
+def test_learned_street_fills_after_old_catalog(monkeypatch):
+    text = "Cho thue phong duong Pham Quang Anh, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "Pham Quang Anh",
+    })
+    monkeypatch.setattr(listing_ai, "_LEARNED_STREET_DISTRICTS", {
+        "pham quang anh": {"district": "Sơn Trà", "count": 4, "ratio": 1.0},
+    })
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # listing_ai.py: learned lookup is the second source after locations.street_districts.
+    assert result["fields"]["district"] == "Sơn Trà"
+    assert result["confidence"]["district"] == "low"
+
+
+def test_old_ward_name_fills_district_when_ai_returns_area(monkeypatch):
+    text = "Cho thue phong tai khu An Hai, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "An Hai",
+    })
+    monkeypatch.setattr(listing_ai, "_LEARNED_STREET_DISTRICTS", {})
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # locations.py:unit_map old_units maps An Hai Bac/Dong/Tay uniquely to Son Tra.
+    assert result["fields"]["district"] == "Sơn Trà"
+
+
+def test_new_ward_fills_legacy_district(monkeypatch):
+    text = "Cho thue phong tai phuong An Hai, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {"ward": "An Hải"}, "missing": [], "confidence": {"ward": "high"},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {})
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # locations.py:unit_map maps new ward An Hải to one old district, Sơn Trà.
+    assert result["fields"]["district"] == "Sơn Trà"
+    assert result["confidence"]["district"] == "low"
+
+
+def test_learned_street_fills_new_ward(monkeypatch):
+    text = "Cho thue phong duong Pham Quang Anh, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {"street": "Pham Quang Anh"})
+    monkeypatch.setattr(listing_ai, "_LEARNED_STREET_DISTRICTS", {})
+    monkeypatch.setattr(listing_ai, "_LEARNED_STREET_WARDS", {
+        "pham quang anh": {"ward": "An Hải", "count": 5, "ratio": 1.0},
+    })
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # data/street_ward_learned.json stores the street_geo-derived current ward.
+    assert result["fields"]["ward"] == "An Hải"
+    assert result["confidence"]["ward"] == "low"
+
+
+def test_derived_district_is_dropped_when_it_conflicts_with_existing_ward(monkeypatch):
+    text = "Cho thue phong duong Pham Quang Anh, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {"ward": "An Hải"}, "missing": [], "confidence": {"ward": "high"},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {"street": "Pham Quang Anh"})
+    monkeypatch.setattr(listing_ai, "_street_district", lambda street: "Ngũ Hành Sơn")
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # Vòng 3 consistency rule: the conflicting value was filled at low confidence.
+    assert "district" not in result["fields"]
+    assert result["fields"]["ward"] == "An Hải"
+
+
+def test_strong_street_table_replaces_ai_inferred_district(monkeypatch):
+    text = "Cho thue phong duong Nguyen Van Linh, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "Nguyen Van Linh", "district": "Son Tra",
+    })
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # locations.py: street_districts is the coordinator-approved old street table.
+    assert result["fields"]["district"] == "Hải Châu"
+    assert result["confidence"]["district"] == "low"
+
+
+def test_explicit_district_is_never_replaced_by_street_table(monkeypatch):
+    text = "Cho thue phong duong Nguyen Van Linh, Son Tra, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "Nguyen Van Linh", "district": "Son Tra",
+    })
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # Vòng 4 brief: an explicitly written district is never overwritten.
+    assert result["fields"]["district"] == "Sơn Trà"
+
+
+def test_weak_learned_street_table_does_not_replace_ai_district(monkeypatch):
+    text = "Cho thue phong duong Pham Quang Anh, 10tr/thang"
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
+        "fields": {}, "missing": [], "confidence": {},
+    })
+    monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
+        "street": "Pham Quang Anh", "district": "Ngũ Hành Sơn",
+    })
+    monkeypatch.setattr(listing_ai, "_LEARNED_STREET_DISTRICTS", {
+        "pham quang anh": {"district": "Sơn Trà", "count": 4, "ratio": 1.0},
+    })
+    listing_ai._CACHE.clear()
+    result = listing_ai.read_listing(text)
+    # Vòng 4 brief: learned evidence needs count >= 5 and ratio == 1.0.
+    assert result["fields"]["district"] == "Ngũ Hành Sơn"
+
+
+def test_street_table_drops_numeric_only_keys():
+    from scripts.build_street_district import _street_key
+
+    # Vòng 4 brief: generated learned data must not contain numeric-only keys.
+    assert _street_key("9") is None
