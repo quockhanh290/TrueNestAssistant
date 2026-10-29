@@ -401,17 +401,6 @@ def viewings_overview(broker_id, now=None, past_limit=50, path=None):
 
 
 def viewing_listing_candidates(broker_id, client_id, path=None):
-    """Return fit listing ids followed by remaining active listings, newest first."""
-    from . import matching
-    from .clients import get_client
-    from .listings import search_listings
-    client = get_client(client_id, path=path, broker_id=broker_id)
-    if not client:
-        return []
-    ranked = matching.client_matches(broker_id, client, limit=None)
-    fit_ids = [item["listing"]["id"] for item in ranked.get("items", [])]
-    seen = set(fit_ids)
-    remaining = search_listings(broker_id, {"status": "active"},
-                                limit=1_000_000, path=path)
-    return fit_ids + [listing["id"] for listing in remaining
-                      if listing["id"] not in seen]
+    """Compatibility wrapper around the canonical picker order."""
+    from .send_rules import picker_listing_ids
+    return picker_listing_ids(broker_id, client_id, path=path)

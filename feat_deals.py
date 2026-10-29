@@ -19,6 +19,7 @@ import db.deals as deal_rules
 import write_core
 from feat_clients import client_html, require_owned_client
 from db import listing_rules, money, vntime
+import db.send_rules as send_rules
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -431,9 +432,15 @@ async def deal_pick_client(update, ctx):
         await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
         return
     ctx.user_data["deal_new"] = {"client_id": client_id}
-    listings = db.search_listings(uid, {"status": "active"}, limit=3)[:3]
+    active = {row["id"]: row for row in db.search_listings(
+        uid, {"status": "active"}, limit=1_000_000)}
+    listings = [active[lid] for lid in send_rules.picker_listing_ids(
+        uid, client_id, listings=active.values(), client_record=c)
+                if lid in active][:3]
+    labels = listing_rules.picker_labels(listings)
     kb = [[InlineKeyboardButton(
-        listing_line(l).splitlines()[0],
+        (labels[l["id"]] if labels[l["id"]] != listing_rules.listing_display_name(
+            l.get("parsed") or {}) else listing_line(l).splitlines()[0]),
         callback_data=f"deal:ml:{l['id']}")] for l in listings]
     kb.append([InlineKeyboardButton("Xem thêm / tạo trong app", web_app=WebAppInfo(url=webapp_url("/deals/new", client_id=client_id)))])
     kb.append([InlineKeyboardButton("Không gắn căn", callback_data="deal:ml:none")])

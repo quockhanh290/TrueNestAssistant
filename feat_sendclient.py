@@ -250,9 +250,12 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     if auto:
         lines.append("<i>✨ Tự động gợi ý theo nhu cầu khách</i>")
     kb = []
+    picker_labels = __import__("db.listing_rules", fromlist=["picker_labels"]).picker_labels(listings)
     for l in visible:
         mark = "✅" if l["id"] in sel else "⬜"
-        brief = listing_line(l).splitlines()[0]
+        base = __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name(l.get("parsed") or {})
+        brief = (picker_labels[l["id"]] if picker_labels[l["id"]] != base
+                 else listing_line(l).splitlines()[0])
         warning = (l.get("warning_label") or matching.warning_label(l))
         prefix = f"{warning} " if warning else ""
         sent_at = next((item.get("sent_at") for item in (c.get("sent_listings") or [])

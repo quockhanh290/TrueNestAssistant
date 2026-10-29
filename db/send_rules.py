@@ -5,11 +5,89 @@ from .send_message import TEMPLATE_KEYS
 import config
 import photo_rules
 import re
+import json
 
 SEND_MAX_LISTINGS = 4
 DEAD_PAGE_NOTICE = "Liên kết cũ đã hết hạn, em đã tạo liên kết mới."
 INVALID_REVIEW_LINK = "Liên kết chia sẻ không thuộc phiên gửi hiện tại hoặc đã hết hạn."
 _SHARE_LINK_RE = re.compile(r"/s/([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])")
+
+
+def picker_listing_ids(broker_id, client_id, path=None, *, listings=None,
+                       client_record=None):
+    """Return the canonical order for every broker listing picker."""
+    source_rows = (listings_db.list_broker_listings(
+        broker_id, limit=1_000_000, path=path)
+        if listings is None else list(listings))
+    rows = [row for row in source_rows if row.get("status") != "deleted"]
+    newest_ids = [row["id"] for row in rows]
+    if not client_id:
+        return newest_ids
+    client = (clients.get_client(client_id, broker_id=broker_id, path=path)
+              if client_record is None else client_record)
+    if not client:
+        return newest_ids
+
+    latest = {str(listing_id): 0.0
+              for listing_id in client.get("viewed_listings", [])}
+    for entry in client.get("sent_listings", []):
+        if isinstance(entry, dict) and entry.get("id"):
+            key = str(entry["id"])
+            latest[key] = max(latest.get(key, 0.0),
+                              float(entry.get("sent_at") or 0))
+    try:
+        pages = share.list_share_pages(broker_id, path=path)
+    except __import__("sqlite3").OperationalError:
+        pages = []
+    for page in pages:
+        if str(page.get("client_id") or "") != str(client_id):
+            continue
+        stamp = float(page.get("created_at") or 0)
+        for listing_id in page.get("listing_ids") or []:
+            key = str(listing_id)
+            latest[key] = max(latest.get(key, 0.0), stamp)
+
+    from contextlib import closing
+    from .core import connect
+    try:
+        with closing(connect(path)) as conn:
+            viewing_rows = conn.execute(
+                "SELECT listing_id, listing_ids, scheduled_at FROM viewings"
+                " WHERE broker_id = ? AND client_id = ? AND status != 'cancelled'",
+                (broker_id, client_id),
+            ).fetchall()
+    except __import__("sqlite3").OperationalError:
+        viewing_rows = []
+    for viewing in viewing_rows:
+        try:
+            ids = json.loads(viewing["listing_ids"] or "[]")
+        except (TypeError, ValueError):
+            ids = []
+        if viewing["listing_id"] and viewing["listing_id"] not in ids:
+            ids.insert(0, viewing["listing_id"])
+        for listing_id in ids:
+            key = str(listing_id)
+            latest[key] = max(latest.get(key, 0.0),
+                              float(viewing["scheduled_at"] or 0))
+
+    allowed = set(newest_ids)
+    contacted = [listing_id for listing_id in newest_ids if listing_id in latest]
+    newest_position = {listing_id: pos for pos, listing_id in enumerate(newest_ids)}
+    contacted.sort(key=lambda listing_id: (
+        -latest[listing_id], newest_position[listing_id]))
+    try:
+        ranked = matching.client_matches(broker_id, client, include_stale=True,
+                                         limit=None)
+    except __import__("sqlite3").OperationalError:
+        ranked = {}
+    match_ids = [item["listing"]["id"] for item in ranked.get("items", [])
+                 if item["listing"]["id"] in allowed]
+    used = set(contacted)
+    ordered = contacted + [listing_id for listing_id in match_ids
+                            if listing_id not in used]
+    used.update(ordered)
+    ordered.extend(listing_id for listing_id in newest_ids if listing_id not in used)
+    return ordered
 
 
 def send_language(client):
@@ -78,15 +156,16 @@ def send_listing_options(broker_id, client_id=None):
                     "text_vi": "Khách hoặc tin không còn nữa."}}
         if refusal := client_rules.client_closed_refusal(client):
             return {"ok": False, "refusal": {k: v for k, v in refusal.items() if k != "ok"}}
-    rows = listings_db.list_broker_listings(broker_id, limit=1_000_000)
-    rows = [row for row in rows if matching.is_sendable(row)]
+    all_rows = listings_db.list_broker_listings(broker_id, limit=1_000_000)
+    by_id = {row["id"]: row for row in all_rows
+             if row.get("status") != "deleted"}
+    rows = [by_id[lid] for lid in picker_listing_ids(broker_id, client_id)
+            if lid in by_id and matching.is_sendable(by_id[lid])]
     match_result = matching.client_matches(broker_id, client, include_stale=True,
                                            limit=None) if client else {}
     ranked = match_result.get("items", [])
     ranked_ids = [item["listing"]["id"] for item in ranked]
-    by_id = {row["id"]: row for row in rows}
-    ordered = [by_id[lid] for lid in ranked_ids if lid in by_id]
-    ordered += [row for row in rows if row["id"] not in set(ranked_ids)]
+    ordered = rows
     candidates = {item["listing"]["id"]: item for item in ranked}
     sent_by_id = {
         str(item.get("id")): item.get("sent_at")
@@ -99,16 +178,20 @@ def send_listing_options(broker_id, client_id=None):
         empty_state = "no_sendable"
     elif client is not None and not match_count:
         empty_state = "no_match"
+    labels = __import__("db.listing_rules", fromlist=["picker_labels"]).picker_labels(ordered)
+    items = [_send_listing_item(
+        row, matched=row["id"] in candidates,
+        score=(candidates.get(row["id"]) or {}).get("score"),
+        candidate=candidates.get(row["id"]),
+        sent_at=sent_by_id.get(str(row["id"]))) for row in ordered]
+    for item in items:
+        item["title"] = labels[item["id"]]
     return {"ok": True, "max_listings": SEND_MAX_LISTINGS,
             "total": match_count, "matched_count": match_count,
             "empty_state": empty_state,
             "empty_title": ("Chưa có căn nào còn trống để gửi" if empty_state == "no_sendable"
                              else "Chưa có căn khớp" if empty_state == "no_match" else None),
-            "items": [_send_listing_item(
-                row, matched=row["id"] in candidates,
-                score=(candidates.get(row["id"]) or {}).get("score"),
-                candidate=candidates.get(row["id"]),
-                sent_at=sent_by_id.get(str(row["id"]))) for row in ordered],
+            "items": items,
             "suggested_ids": [str(x) for x in ranked_ids[:3]] if client else [],
             "client": {"id": client["id"], "name": client.get("name") or ""} if client else None,
             **({"reason": match_result["reason"]} if match_result.get("reason") else {})}

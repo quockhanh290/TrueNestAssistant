@@ -262,19 +262,24 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
     """
     # Batch/deep-link mode: return exactly these IDs (ownership-checked).
     if ids:
+        ordered_ids = list(ids)
+        if client_id:
+            import db.send_rules as send_rules
+            wanted = set(ids)
+            ordered_ids = [lid for lid in send_rules.picker_listing_ids(
+                broker_id, client_id) if lid in wanted]
         items = []
-        for lid in ids:
+        item_rows = []
+        for lid in ordered_ids:
             row = db.get_listing(lid)
             if (row and row.get("broker_id") == broker_id
                     and row.get("status") != "deleted"):
                 items.append(listing_summary(row))
+                item_rows.append(row)
         if client_id:
-            client = db.get_client(client_id, broker_id=broker_id)
-            if client:
-                from db import share as share_rules
-                items = share_rules.prioritize_sent_listings(
-                    items, client, db.share_pages_for_client(
-                        broker_id, client_id=client_id))
+            labels = listing_rules.picker_labels(item_rows)
+            for item in items:
+                item["title"] = labels[item["id"]]
         return {"items": items, "total": len(items),
                 "limit": limit, "offset": 0,
                 "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
@@ -311,6 +316,12 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         rows = db.search_listings(broker_id, {}, limit=candidate_total,
                                   offset=0)
 
+    if client_id:
+        import db.send_rules as send_rules
+        row_by_id = {row["id"]: row for row in rows}
+        rows = [row_by_id[lid] for lid in send_rules.picker_listing_ids(
+            broker_id, client_id) if lid in row_by_id]
+
     items = []
     for r in rows:
         p = master_schema.normalize_parsed(r.get("parsed") or {})
@@ -343,12 +354,11 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         items.append(summary)
 
     if client_id:
-        client = db.get_client(client_id, broker_id=broker_id)
-        if client:
-            from db import share as share_rules
-            items = share_rules.prioritize_sent_listings(
-                items, client, db.share_pages_for_client(
-                    broker_id, client_id=client_id))
+        visible_ids = {item["id"] for item in items}
+        label_rows = [row for row in rows if row["id"] in visible_ids]
+        labels = listing_rules.picker_labels(label_rows)
+        for item in items:
+            item["title"] = labels[item["id"]]
     total = len(items)
     items = items[offset:offset + limit]
     return {"items": items, "total": total,
@@ -422,10 +432,15 @@ def get_client_viewing_listings(broker_id, client_id):
     if not client or client.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
     items = []
+    rows = []
     for listing_id in viewing_rules.viewing_listing_candidates(broker_id, client_id):
-        row = db.get_listing(listing_id)
-        if row and row.get("broker_id") == broker_id and row.get("status") != "deleted":
+        row = gate.usable_listing(broker_id, listing_id)
+        if row and row.get("status") in listing_rules.AVAILABLE_LISTING_STATUSES:
             items.append(listing_summary(row))
+            rows.append(row)
+    labels = listing_rules.picker_labels(rows)
+    for item in items:
+        item["title"] = labels[item["id"]]
     return {"client": {"id": client_id, "name": client.get("name") or ""},
             "items": items, "total": len(items)}, 200
 
@@ -916,7 +931,6 @@ def require_trial(broker_id, feature):
 
 def send_listings(broker_id, client_id=None):
     import db.send_rules as send_rules
-    from db import share as share_rules
     result = send_rules.send_listing_options(broker_id, client_id)
     if not result.get("ok"):
         refusal = result["refusal"]
@@ -931,11 +945,7 @@ def send_listings(broker_id, client_id=None):
             item["title"] = " · ".join(str(part) for part in parts if part not in (None, "", "—")) or "Căn chưa có tiêu đề"
     authorized = {item.get("id"): db.get_listing(item.get("id"))
                   for item in result.get("items", []) if item.get("id")}
-    if client_id and result.get("client"):
-        client = db.get_client(client_id, broker_id=broker_id)
-        pages = db.share_pages_for_client(broker_id, client_id=client_id)
-        result["items"] = share_rules.prioritize_sent_listings(
-            result.get("items", []), client, pages)
+    from db import share as share_rules
     result["items"] = share_rules.annotate_same_building(result.get("items", []), authorized)
     if result.get("client") and client_id:
         client = db.get_client(client_id, broker_id=broker_id)

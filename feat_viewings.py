@@ -225,15 +225,13 @@ async def vw_pick_time(update, ctx):
 
 
 def _picker_candidates(uid, sched):
-    """Shared fit order followed by newest active listings."""
+    """Canonical picker order filtered to active, usable listings."""
     cands = []
     client_id = sched.get("client_id")
-    if client_id:
-        ids = viewing_rules.viewing_listing_candidates(uid, client_id)
-        cands = [gate.usable_listing(uid, lid) for lid in ids]
-        cands = [l for l in cands if l]
-    else:
-        cands = db.search_listings(uid, {"status": "active"}, limit=12)
+    ids = viewing_rules.viewing_listing_candidates(uid, client_id)
+    cands = [gate.usable_listing(uid, lid) for lid in ids]
+    cands = [l for l in cands if l and l.get("status") in
+             __import__("db.listing_rules", fromlist=["AVAILABLE_LISTING_STATUSES"]).AVAILABLE_LISTING_STATUSES]
     # keep pre-selected ones even if not in candidates
     seen = {l["id"] for l in cands}
     for lid in sched.get("listing_ids", []):
@@ -250,11 +248,17 @@ async def _send_listing_picker(q, ctx, uid, sched):
     sched["candidates"] = [l["id"] for l in cands]
     ctx.user_data["scheduling"] = sched
     sel = set(sched.get("listing_ids", []))
+    labels = __import__("db.listing_rules", fromlist=["picker_labels"]).picker_labels(cands)
+    display_name = __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name
+    def picker_text(listing):
+        label = labels[listing["id"]]
+        return (label if label != display_name(listing.get("parsed") or {})
+                else listing_line(listing).splitlines()[0])
     if sched.get("single_listing"):
         kb = []
         for i, l in enumerate(cands[:3], 1):
             kb.append([InlineKeyboardButton(
-                f"Căn {i} · {listing_line(l).splitlines()[0]}",
+                f"Căn {i} · {picker_text(l)}",
                 callback_data=f"vw:lpick:toggle:{l['id']}")])
         kb.append([InlineKeyboardButton("Không gắn căn", callback_data="vw:lpick:toggle:_none")])
         kb.append([InlineKeyboardButton("Chọn nhiều căn trong app",
@@ -285,7 +289,7 @@ async def _send_listing_picker(q, ctx, uid, sched):
     for i, l in enumerate(cands[:3], 1):
         mark = "✅" if l["id"] in sel else "⬜"
         lines.append(
-            f"{mark} {i}. {client_html(listing_line(l).splitlines()[0])}")
+            f"{mark} {i}. {client_html(picker_text(l))}")
         kb.append([InlineKeyboardButton(
             f"{mark} Căn {i}",
             callback_data=f"vw:lpick:toggle:{l['id']}")])

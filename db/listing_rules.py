@@ -62,6 +62,42 @@ def listing_display_name(parsed):
     return kind or place or "Căn chưa đủ thông tin"
 
 
+def picker_labels(listings):
+    """Build minimally disambiguated labels for listing picker rows."""
+    rows = list(listings or [])
+    labels = {row["id"]: listing_display_name(row.get("parsed") or {})
+              for row in rows}
+
+    def duplicate_ids():
+        groups = {}
+        for row in rows:
+            groups.setdefault(labels[row["id"]], []).append(row["id"])
+        return {listing_id for ids in groups.values() if len(ids) > 1
+                for listing_id in ids}
+
+    duplicate = duplicate_ids()
+    for row in rows:
+        if row["id"] in duplicate:
+            from utils import fmt_price
+            price = (row.get("parsed") or {}).get("price_vnd")
+            labels[row["id"]] += f" · {fmt_price(price)}"
+    duplicate = duplicate_ids()
+    for row in rows:
+        if row["id"] in duplicate:
+            area = (row.get("parsed") or {}).get("area_m2")
+            try:
+                area_text = f"{float(area):g}"
+            except (TypeError, ValueError):
+                area_text = "?"
+            labels[row["id"]] += f" · {area_text} m²"
+    duplicate = duplicate_ids()
+    for row in rows:
+        if row["id"] in duplicate:
+            created_at = row.get("created_at") or 0
+            labels[row["id"]] += f" · đăng {vntime.fmt(created_at, '%d/%m')}"
+    return labels
+
+
 def listing_area_notice(fields, broker_id):
     """Clean an outside listing area and return the shared broker notice."""
     clean = dict(fields or {})

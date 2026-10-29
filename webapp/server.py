@@ -272,7 +272,7 @@ def _get_listings(r):
         pet_friendly=(pf == "true" if pf else None),
         min_area=_f("min_area"),
         property_type=q.get("property_type"),
-        ids=ids)
+        ids=ids, client_id=q.get("client_id"))
 
 
 def _limit(query, default):
