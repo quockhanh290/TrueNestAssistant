@@ -64,6 +64,7 @@ MASTER_SCHEMA = dict(COMMON_SCHEMA)
 for _detail_schema in TYPE_DETAIL_SCHEMAS.values():
     MASTER_SCHEMA.update(_detail_schema)
 MASTER_SCHEMA.update({
+    "guessed_fields": ("array", False, 0, "guessed fields"),
     "property_subtype": ("string", False, 0, "Phân loại phụ"),
     "pet_policy": ("string", False, 2, "Chính sách pet"),
     "lease_type": ("string", False, 0, "Loại hợp đồng"),

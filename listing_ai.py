@@ -419,7 +419,8 @@ def read_listing(text, photo_count=0):
                         fields.get("street") or ai.get("street"), value)):
                 continue
         fields[field] = value
-        confidence[field] = "medium"
+        confidence[field] = ("medium" if field not in ("district", "ward")
+                             or _in_text(value, text) else "low")
     filled = set()
     if not fields.get("district"):
         district = _street_district(fields.get("street")) if fields.get("street") else None

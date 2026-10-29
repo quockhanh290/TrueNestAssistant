@@ -542,6 +542,12 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     chash = content_hash_for_listing(buf["texts"], photos)
     source_fields = dict(result["fields"])
     source_fields, area_notice = listing_rules.listing_area_notice(source_fields, uid)
+    guessed = [field for field in listing_rules.guessed_area_fields(result.get("confidence"))
+               if source_fields.get(field)]
+    if guessed:
+        source_fields["guessed_fields"] = guessed
+    else:
+        source_fields.pop("guessed_fields", None)
     result["fields"] = source_fields
     entries = []
     for file_id in photos:
@@ -992,6 +998,20 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text(text, reply_markup=kb)
 
 
+async def change_area_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    pn = get_pronoun(q.from_user.id)
+    lid = q.data.split(":", 2)[2]
+    confirming = ctx.user_data.get("confirming")
+    if not confirming or confirming.get("listing_id") != lid:
+        await q.edit_message_text(f"Tin này đã hết phiên, {pn} mở lại tin giúp em nhé.")
+        return
+    confirming["awaiting_area"] = True
+    await q.edit_message_text(
+        f"{pn.capitalize()} muốn đổi sang quận/khu vực nào ạ? (VD: Hải Châu)")
+
+
 async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     lid = q.data.split(":", 2)[2]  # "cfm:save:<listing_id>" (ids contain ':')
@@ -1022,6 +1042,9 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # confirming is None: no other draft is being confirmed (e.g. the state
     # was lost on a bot restart, or cleared by /huy) -- the broker is
     # confirming this draft explicitly, so let it through.
+    parsed = dict(l.get("parsed") or {})
+    parsed.pop("guessed_fields", None)
+    db.update_listing(lid, parsed=parsed)
     await _finalize_after_confirm(q, ctx, uid, lid,
                                   q.message.chat_id, via_callback=True)
 
@@ -1453,6 +1476,31 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
         ctx.user_data.pop("confirming", None)
         return
     pn = get_pronoun(uid)
+
+    if confirming.get("awaiting_area"):
+        district, _ = listing_parser.parse_district(text)
+        if not district:
+            await update.message.reply_text(
+                f"Em chưa nhận ra quận/khu vực này, {pn} ghi lại giúp em VD: Hải Châu ạ?")
+            return
+        db.update_listing_field(listing_id, "location",
+                                {"district": district, "ward": None},
+                                changed_by="broker")
+        fresh = db.get_listing(listing_id)
+        parsed = dict(fresh.get("parsed") or {})
+        guessed = [x for x in (parsed.get("guessed_fields") or [])
+                   if x not in ("district", "ward")]
+        if guessed:
+            parsed["guessed_fields"] = guessed
+        else:
+            parsed.pop("guessed_fields", None)
+        db.update_listing(listing_id, parsed=parsed)
+        confirming.pop("awaiting_area", None)
+        t, kb = _confirm_summary(db.get_listing(listing_id), pn,
+                                 confirming.get("phone_note", ""),
+                                 confirming.get("forward_source", ""))
+        await update.message.reply_text(t, reply_markup=kb)
+        return
 
     # ---- highlights stage: typed text = selling point (or "done")
     if confirming.get("awaiting_highlights"):

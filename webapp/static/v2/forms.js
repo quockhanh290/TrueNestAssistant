@@ -97,11 +97,12 @@
   }
 
   /* ---------- HTML một ô ---------- */
-  function fieldHtml(f, v, st, allValues) {
+  function fieldHtml(f, v, st, allValues, guessedFields) {
     var id = 'f-' + f.name, lb;
     var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
     var tag = (f.type === 'chips' || f.type === 'tag_list' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
-    lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + req + '</' + tag + '>';
+    var guessed = Array.isArray(guessedFields) && guessedFields.indexOf(f.name) >= 0;
+    lb = '<' + tag + ' class="tn-fr__lb"' + (tag === 'label' ? ' for="' + id + '"' : '') + '><span>' + esc(f.label) + '</span>' + (guessed ? '<span class="tn-fr__guess">bot đoán</span>' : '') + req + '</' + tag + '>';
     var inner = '', options = typeof f.options === 'function' ? f.options(allValues || {}, v) : (f.options || []),
       suggestions = typeof f.suggestions === 'function' ? f.suggestions() : (f.suggestions || []);
     if (f.keep && v && f.keep(allValues || {}, v) && !options.some(function (o) { return String(o[0]) === String(v); })) options = options.concat([[v, v]]);
@@ -174,7 +175,7 @@
         if (fields[n]) { fields[n].required = true; fields[n].serverRequired = true; }
       });
     }
-    var values = {}, initial = {};
+    var values = {}, initial = {}, guessedFields = [];
     var key = API.newKey();
     var mode = cfg.load ? 'loading' : 'form';
     var busy = false, dirty = false, errState = null, result = null, sessionErr = null, alive = true, sub = cfg.sub || '';
@@ -185,6 +186,7 @@
     function setInitial(v) {
       values = {}; order.forEach(function (n) { var f = fields[n]; values[n] = v && v[n] !== undefined ? v[n] : ((f.type === 'listings' || f.type === 'tag_list' || f.multi) ? [] : ''); });
       if (v && v.bedroom_choice_labels) values.bedroom_choice_labels = v.bedroom_choice_labels;
+      guessedFields = v && Array.isArray(v.guessed_fields) ? v.guessed_fields.slice() : [];
       initial = JSON.parse(JSON.stringify(values));
       dirty = false;
     }
@@ -321,7 +323,7 @@
       return cfg.sections.map(function (s) {
         var visible = s.fields.filter(function (f) { return !f.propertyTypes || f.propertyTypes.indexOf(values.property_type) >= 0; });
         if (!visible.length) return '';
-        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + visible.map(function (f) { return fieldHtml(f, values[f.name], f, values); }).join('') + '</div>';
+        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + visible.map(function (f) { return fieldHtml(f, values[f.name], f, values, guessedFields); }).join('') + '</div>';
       }).join('');
     }
     function paint() {

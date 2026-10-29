@@ -22,6 +22,7 @@ svg { flex: none; }
 .t, .val, .score, .stats div {
   font-variant-numeric: tabular-nums;
 }
+.tn-fr__guess { margin-left:var(--s-2); padding:2px var(--s-2); border-radius:var(--r-pill); color:var(--c-warn); background:var(--c-warn-soft); font:var(--t-badge); }
 
 /* ---------- Khung ---------- */
 .app {

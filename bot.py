@@ -1448,6 +1448,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await onboard_dname_cb(update, ctx)
     elif data.startswith("cfm:save:"):
         await feat_intake.confirm_save_cb(update, ctx)
+    elif data.startswith("cfm:area:"):
+        await feat_intake.change_area_cb(update, ctx)
     elif data == "drafts:resume":
         await feat_intake.drafts_resume_cb(update, ctx)
     elif data == "batch:more":

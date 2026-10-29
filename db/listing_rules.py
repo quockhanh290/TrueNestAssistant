@@ -26,6 +26,13 @@ def listing_area_notice(fields, broker_id):
     return clean, head + "; em lưu căn không lọc khu vực nhé."
 
 
+def guessed_area_fields(confidence):
+    """Return area fields filled with low-confidence evidence."""
+    confidence = confidence or {}
+    return [field for field in ("district", "ward")
+            if confidence.get(field) == "low"]
+
+
 # A post is useful while a listing is being prepared, offered, or needs a
 # broker's confirmation.  Both the Telegram picker and web post endpoints
 # deliberately use this one set.

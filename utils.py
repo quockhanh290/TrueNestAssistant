@@ -743,6 +743,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
     """
     pn = pn or get_pronoun(l.get("broker_id"))
     p = l.get("parsed") or {}
+    guessed = set(p.get("guessed_fields") or [])
     from listing_photos import photo_count
     photos = photo_count(l)
     lines = ["Em tóm tắt lại tin này nhé:", ""]
@@ -763,8 +764,14 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         lines.append(f"🏠 Loại: {_PTYPE_SHORT.get(ptype, ptype)}")
         has = True
 
+    district = p.get("district")
+    if district and "district" in guessed:
+        district = f"{district} (em đoán)"
     addr_bits = [str(x) for x in
-                 (p.get("building_name"), p.get("street"), p.get("district")) if x]
+                 (p.get("building_name"), p.get("street"), district) if x]
+    ward = p.get("ward")
+    if ward:
+        addr_bits.append(f"{ward}{' (em đoán)' if 'ward' in guessed else ''}")
     try:
         if p.get("floor_number"):
             addr_bits.append(f"tầng {int(p['floor_number'])}")
@@ -850,19 +857,27 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
                   f"✨ {pn.capitalize()} có muốn thêm điểm nào để thu hút khách không?",
                   '(vd: "view siêu đẹp", "chủ dễ tính", "khu yên tĩnh")',
                   "Gõ thêm hoặc bấm nút bên dưới nhé 👇"]
-        kb = InlineKeyboardMarkup([
+        rows = [
             [InlineKeyboardButton("➡️ Bỏ qua, tiếp tục",
                                   callback_data=f"cfm:hl_done:{l['id']}")],
-        ])
+        ]
+        if guessed:
+            rows.insert(1, [InlineKeyboardButton("📍 Đổi khu vực",
+                                                 callback_data=f"cfm:area:{l['id']}")])
+        kb = InlineKeyboardMarkup(rows[:6])
     else:
         lines += ["", f"Đúng hết chưa {pn}?"]
-        kb = InlineKeyboardMarkup([
+        rows = [
             [InlineKeyboardButton("✅ Đúng rồi, lưu tin",
                                   callback_data=f"cfm:save:{l['id']}")],
             [InlineKeyboardButton("✨ Thêm điểm nổi bật",
                                   callback_data=f"cfm:add_hl:{l['id']}")],
             [InlineKeyboardButton("✏️ Sửa",
                                   callback_data=f"cfm:edit:{l['id']}")],
-        ])
+        ]
+        if guessed:
+            rows.insert(1, [InlineKeyboardButton("📍 Đổi khu vực",
+                                                 callback_data=f"cfm:area:{l['id']}")])
+        kb = InlineKeyboardMarkup(rows[:6])
     return f"\n".join(lines), kb
 

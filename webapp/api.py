@@ -130,6 +130,7 @@ def listing_summary(row):
         "bathrooms": p.get("bathrooms"),
         "district": p.get("district"),
         "ward": p.get("ward"),
+        "guessed_fields": list(p.get("guessed_fields") or []),
         "street": p.get("street"),
         "available_from": p.get("available_from"),
         "availability": labels["availability"],
@@ -610,6 +611,16 @@ def update_listing(broker_id, listing_id, fields, expected=None):
                         "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
             if result["kind"] != "unchanged":
                 updated.append(name)
+        area_edits = {name for name in normalized_fields if name in ("district", "ward")}
+        if area_edits:
+            fresh_parsed = dict(db.get_listing(listing_id).get("parsed") or {})
+            remaining = [name for name in (fresh_parsed.get("guessed_fields") or [])
+                         if name not in area_edits]
+            if remaining:
+                fresh_parsed["guessed_fields"] = remaining
+            else:
+                fresh_parsed.pop("guessed_fields", None)
+            db.update_listing(listing_id, parsed=fresh_parsed)
     if photo_add_urls:
         entries = list_entries(row)
         for url in photo_add_urls:
