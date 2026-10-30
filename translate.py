@@ -351,7 +351,7 @@ def _call_provider(provider, text, target_lang, source_lang="vi"):
 def translate(text, target_lang, source_lang="vi", force=False):
     """Translate text to target_lang. Returns translated text or None.
 
-    Chain: cache → MyMemory → Lingva → None.
+    Posts use Claude only: cache → Claude → None.
     Only vi→{en,ko,zh,ru} is supported.
     """
     if not config.TRANSLATION_ENABLED:
@@ -369,11 +369,6 @@ def translate(text, target_lang, source_lang="vi", force=False):
         return _cache[key]
 
     result = _call_provider(_anthropic, text, target_lang, source_lang)
-    if result is None:
-        result = _call_provider(_mymemory, text, target_lang, source_lang)
-    if result is None:
-        log.info("MyMemory failed for %s, trying Lingva", target_lang)
-        result = _call_provider(_lingva, text, target_lang, source_lang)
 
     if result:
         _cache[key] = result

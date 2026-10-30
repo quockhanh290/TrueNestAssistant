@@ -317,8 +317,6 @@ def test_anthropic_gives_none_after_two_bad_outputs_and_never_caches(monkeypatch
     _seq_urlopen(monkeypatch, ["Water purifier -> filter", "Water purifier\nWait, no"], seen)
     assert translate._anthropic("Máy lọc nước", "en") is None
     assert len(seen) == 2  # exactly one retry, not more
-    monkeypatch.setattr(translate, "_mymemory", lambda *a, **k: None)
-    monkeypatch.setattr(translate, "_lingva", lambda *a, **k: None)
     seen.clear()
     assert translate.translate("Máy lọc nước", "en") is None
     assert not translate._cache  # a failed result never enters the cache
@@ -332,16 +330,16 @@ def test_anthropic_good_first_output_is_not_retried(monkeypatch):
     assert len(seen) == 1
 
 
-def test_provider_chain_order_unchanged(monkeypatch):
+def test_post_translation_uses_claude_only(monkeypatch):
     monkeypatch.setattr(config, "TRANSLATION_ENABLED", True)
     translate.clear_cache()
     order = []
     monkeypatch.setattr(translate, "_anthropic",
                         lambda t, l, source_lang="vi": order.append("a") or None)
     monkeypatch.setattr(translate, "_mymemory",
-                        lambda t, l, source_lang="vi": order.append("m") or None)
+                        lambda t, l, source_lang="vi": order.append("m") or "wrong")
     monkeypatch.setattr(translate, "_lingva",
-                        lambda t, l, source_lang="vi": order.append("l") or "ok")
-    assert translate.translate("Hồ bơi", "en") == "ok"
-    assert order == ["a", "m", "l"]  # Loi 4: chuoi nguon khong doi
+                        lambda t, l, source_lang="vi": order.append("l") or "wrong")
+    assert translate.translate("Hồ bơi", "en") is None
+    assert order == ["a"]  # Owner 30/10: posts are translated by Claude only.
     translate.clear_cache()

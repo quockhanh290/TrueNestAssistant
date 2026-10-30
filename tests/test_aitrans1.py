@@ -121,14 +121,15 @@ def test_malformed_ai_200_falls_through_without_exception(
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
     translate.clear_cache()
-    assert translate.translate("Mô tả khác", "en") == "Fallback text"
-    assert calls[0] == translate.ANTHROPIC_URL
-    parsed = urllib.parse.urlparse(calls[1])
+    assert translate.translate("Mô tả khác", "en") is None
+    assert calls == [translate.ANTHROPIC_URL]
+    assert translate.translate_listing(lid, "en", path=path) == "Fallback text"
+    assert calls[1] == translate.ANTHROPIC_URL
+    parsed = urllib.parse.urlparse(calls[2])
     assert parsed.netloc == "api.mymemory.translated.net"
     assert urllib.parse.parse_qs(parsed.query) | {"de": [config.TRANSLATION_EMAIL]} == {
         "q": ["Mô tả khác"], "langpair": ["vi|en"],
         "de": [config.TRANSLATION_EMAIL]}
-    assert translate.translate_listing(lid, "en", path=path) == "Fallback text"
     db.save_post(lid, "Bài Việt", "vi", path=path)
     db.save_post(lid, "Old English", "en", path=path)
     result = translate.retranslate_posts(lid, ["en"])
@@ -137,7 +138,7 @@ def test_malformed_ai_200_falls_through_without_exception(
     assert db.get_saved_post(lid, "en", path=path) == "Old English"
 
 
-def test_key_is_absent_from_debug_log_and_missing_key_starts_at_mymemory(
+def test_key_is_absent_from_debug_log_and_missing_key_returns_none(
         monkeypatch, caplog):
     secret = "sk-secret-in-error"
     calls = []
@@ -155,7 +156,7 @@ def test_key_is_absent_from_debug_log_and_missing_key_starts_at_mymemory(
     escaped = []
     with caplog.at_level(logging.DEBUG, logger="linh"):
         try:
-            assert translate.translate("Nội dung một", "en") == "Safe fallback"
+            assert translate.translate("Nội dung một", "en") is None
         except Exception as exc:  # pragma: no cover - the assertion below guards this path
             escaped.append(exc)
     assert escaped == []
@@ -165,9 +166,8 @@ def test_key_is_absent_from_debug_log_and_missing_key_starts_at_mymemory(
     calls.clear()
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     translate.clear_cache()
-    assert translate.translate("Nội dung hai", "en") == "Safe fallback"
-    assert calls[0].startswith("https://api.mymemory.translated.net/get?")
-    assert translate.ANTHROPIC_URL not in calls
+    assert translate.translate("Nội dung hai", "en") is None
+    assert calls == []
 
 
 def test_phone_formats_are_removed_but_prices_measurements_and_codes_survive():
@@ -257,11 +257,11 @@ def test_retryable_provider_failure_retries_twice_then_succeeds(monkeypatch):
         calls.append(req.full_url)
         if len(calls) < 3:
             raise TimeoutError("temporary")
-        return FakeResponse(_mymemory("Recovered"))
+        return FakeResponse(_ai("Recovered"))
 
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     translate.clear_cache()
     assert translate.translate("Mô tả", "en") == "Recovered"
     assert len(calls) == 3  # owner decision 22/10: three attempts total
@@ -280,15 +280,11 @@ def test_retry_policy_records_two_then_five_second_waits(kind, monkeypatch):
             raise urllib.error.HTTPError(
                 req.full_url, 429 if kind == "429" else 503,
                 "temporary", {}, io.BytesIO())
-        return FakeResponse(_ai("Recovered")) if req.full_url == translate.ANTHROPIC_URL \
-            else FakeResponse(_mymemory("Recovered"))
+        return FakeResponse(_ai("Recovered"))
 
     monkeypatch.setattr(translate, "_sleep", waits.append)
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    if kind == "429":
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    else:
-        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     translate.clear_cache()
     assert translate.translate(f"retry-{kind}", "en") == "Recovered"
     assert waits == [2, 5]
@@ -344,21 +340,21 @@ def test_failure_block_is_cleared_by_forced_success(tmp_path, monkeypatch):
     assert calls == []
 
 
-def test_http_400_moves_to_next_provider_without_retry(monkeypatch):
+def test_http_400_returns_none_without_retry_or_fallback(monkeypatch):
     calls = []
 
     def opener(req, timeout):
         calls.append(req.full_url)
-        if "mymemory" in req.full_url:
-            raise urllib.error.HTTPError(req.full_url, 400, "bad", {}, io.BytesIO())
-        return FakeResponse({"translation": "Lingva recovered"})
+        if req.full_url != translate.ANTHROPIC_URL:
+            raise AssertionError("free fallback must not be called")
+        raise urllib.error.HTTPError(req.full_url, 400, "bad", {}, io.BytesIO())
 
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     translate.clear_cache()
-    assert translate.translate("Mô tả 400", "en") == "Lingva recovered"
-    assert len([url for url in calls if "mymemory" in url]) == 1
+    assert translate.translate("Mô tả 400", "en") is None
+    assert calls == [translate.ANTHROPIC_URL]
 
 
 def test_stale_failure_posts_use_current_vi_and_public_page_labels_then_recovers(
