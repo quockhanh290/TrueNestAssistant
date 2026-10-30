@@ -372,7 +372,7 @@ def X5(sim):
         labels = [b.text for m in view for b in btn_data(m)]
         datas = [b.callback_data for m in view for b in btn_data(m)]
         c.hard(f"mresp:msg:{mid}:{w.X}" in datas, f"màn phản hồi thiếu nút nhắn tin tới X: {datas}")
-        c.hard(len(view) >= 1 and "2PN Hải Châu 11tr" in all_text(view), f"màn phản hồi thiếu tin đề xuất: {all_text(view)[:200]!r}")
+        c.hard(len(view) >= 1 and "2PN · SIM-X0 11tr" in all_text(view), f"màn phản hồi thiếu tin đề xuất: {all_text(view)[:200]!r}")
         c.hard("0900000010" not in all_text(view) and OWNER_PHONE_A not in all_text(view),
                "màn phản hồi lộ SĐT trước khi hai bên đồng ý")
         c.missing(any("Kết nối" in t for t in labels), f"màn phản hồi không có nút Kết nối: {labels}")

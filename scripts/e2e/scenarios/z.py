@@ -314,6 +314,8 @@ def Z5(sim):
             if name.count() == 1:
                 name.fill("SIM-Z5")
                 b.page.locator('input[name="phone"]').fill(PHONE_NEW)
+                b.page.evaluate("() => document.activeElement && document.activeElement.blur()")
+                b.settle(250)
                 b.page.locator(".actionbar__btn--main").first.click()
                 b.settle(600)
                 shown = b.text()
@@ -323,6 +325,8 @@ def Z5(sim):
                        "mất dữ liệu đã nhập sau lỗi mạng")
                 c.hard(count(e, "clients") == before, "lỗi mạng mà vẫn có khách mới trong DB")
                 state["drop"] = False
+                b.page.evaluate("() => document.activeElement && document.activeElement.blur()")
+                b.settle(250)
                 b.page.locator(".actionbar__btn--main").first.click()
                 b.settle(800)
         made = count(e, "clients", "name=?", ("SIM-Z5",))
@@ -589,17 +593,24 @@ def Z13(sim):
             c.hard(bar.count() == 1 and bar.is_visible(), f"form Thêm khách không có thanh nút đáy: {b.text()[:120]!r}")
             fields = b.page.locator('input[name]:not([type=hidden]), textarea[name]')
             c.hard(fields.count() >= 2, f"form có {fields.count()} ô nhập, cần ≥2")
-            overlaps = []
-            for i in range(min(fields.count(), 6)):
-                el = fields.nth(i)
+            text_fields = b.page.locator(
+                'textarea[name], input[name]:not([type]), input[name][type=text], input[name][type=search], '
+                'input[name][type=tel], input[name][type=email], input[name][type=url], '
+                'input[name][type=number], input[name][type=password]')
+            visible_while_focused = []
+            for i in range(min(text_fields.count(), 6)):
+                el = text_fields.nth(i)
                 if not el.is_visible():
                     continue
                 el.focus()
                 b.page.wait_for_timeout(250)
-                eb, bb = el.bounding_box(), bar.bounding_box()
-                if eb and bb and eb["y"] + eb["height"] > bb["y"] + 1 and eb["y"] < bb["y"] + bb["height"]:
-                    overlaps.append((el.get_attribute("name"), round(eb["y"] + eb["height"]), round(bb["y"])))
-            c.hard(not overlaps, f"thanh nút đáy che ô đang nhập (tên, đáy ô, đỉnh thanh): {overlaps}")
+                if bar.is_visible():
+                    visible_while_focused.append(el.get_attribute("name"))
+            c.hard(not visible_while_focused,
+                   f"thanh nút đáy còn hiện và có thể che ô đang nhập: {visible_while_focused}")
+            b.page.evaluate("() => document.activeElement && document.activeElement.blur()")
+            b.page.wait_for_timeout(250)
+            c.hard(bar.is_visible(), "thanh nút đáy không hiện lại sau khi đóng bàn phím")
             wide = b.page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             c.hard(wide <= 0, f"trang cuộn ngang {wide}px ở 390px")
             hidden_by_bar = b.page.evaluate("""() => { window.scrollTo(0, document.body.scrollHeight);
@@ -608,6 +619,14 @@ def Z13(sim):
                 const bar = document.querySelector('.actionbar'); const top = bar ? bar.getBoundingClientRect().top : innerHeight;
                 return Math.max(...els.map(e => e.getBoundingClientRect().bottom)) - top; }""")
             c.hard(hidden_by_bar <= 1, f"nội dung cuối trang bị thanh nút đáy che {round(hidden_by_bar)}px sau khi cuộn hết")
+            overlaps = []
+            bb = bar.bounding_box()
+            for i in range(fields.count()):
+                el = fields.nth(i)
+                eb = el.bounding_box()
+                if eb and bb and eb["y"] + eb["height"] > bb["y"] + 1 and eb["y"] < bb["y"] + bb["height"]:
+                    overlaps.append((el.get_attribute("name"), round(eb["y"] + eb["height"]), round(bb["y"])))
+            c.hard(not overlaps, f"thanh nút đáy che ô nhập (tên, đáy ô, đỉnh thanh): {overlaps}")
     return c.finish("Z13", "khung nhìn thấp 390x400 với form Thêm khách", sim, start)
 
 
