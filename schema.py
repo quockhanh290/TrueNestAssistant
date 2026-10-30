@@ -4,15 +4,14 @@
 # v5 has a 75-point common block and a 25-point property-type block.
 QUALITY_TOTAL = 100
 
-from listing_codes import availability, codes, pet_policy
+from listing_codes import availability, codes, label, pet_policy
 
 COMMON_SCHEMA = {
     "price_vnd":          ("number",  True,  8, "Giá thuê"),
     "photos":             ("array",   True,  7, "Ảnh (tối thiểu 3)"),
     "bedrooms":           ("number",  False, 7, "Số phòng ngủ"),
     "area_m2":            ("number",  False, 6, "Diện tích (nhà/căn hộ)"),
-    "district":           ("string",  False, 6, "Khu vực"),
-    "ward":               ("string",  False, 3, "Phường"),
+    "district":           ("string",  False, 9, "Khu vực"),
     "available_from":     ("string",  False, 5, "Ngày trống"),
     "property_type":      ("string",  False, 4, "Loại hình"),
     "bathrooms":          ("number",  False, 4, "Số WC"),
@@ -64,6 +63,8 @@ MASTER_SCHEMA = dict(COMMON_SCHEMA)
 for _detail_schema in TYPE_DETAIL_SCHEMAS.values():
     MASTER_SCHEMA.update(_detail_schema)
 MASTER_SCHEMA.update({
+    # Ward remains writable/filterable, but shares the district score row.
+    "ward": ("string", False, 0, "Phường"),
     "guessed_fields": ("array", False, 0, "guessed fields"),
     "property_subtype": ("string", False, 0, "Phân loại phụ"),
     "pet_policy": ("string", False, 2, "Chính sách pet"),
@@ -96,10 +97,23 @@ def _detail_schema_for_type(property_type):
     return {}
 
 
-def _per_item_score(items, per_item, max_points):
+def _per_item_score(items, per_item, max_points, canonicalize=None):
     lst = items if isinstance(items, list) else []
-    unique = {str(a).strip().lower() for a in lst if str(a).strip()}
+    normalized = (canonicalize(a) if canonicalize else str(a).strip().lower()
+                  for a in lst if str(a).strip())
+    unique = {value for value in normalized if value is not None}
     return min(len(unique) * per_item, max_points)
+
+
+def _amenity_code(value):
+    """Return the catalog code represented by a code or its vi/en label."""
+    needle = str(value or "").strip().casefold()
+    for code in codes("amenities"):
+        accepted = {code.casefold(), label("amenities", code, "vi").strip().casefold(),
+                    label("amenities", code, "en").strip().casefold()}
+        if needle in accepted:
+            return code
+    return None
 
 
 FIELD_ALIASES = {
@@ -150,13 +164,24 @@ def _field_score(p, field, ftype, weight, photo_count):
         ok = photo_count >= 3
         return (weight if ok else 0), ok
     if field == "amenities":
-        pts = _per_item_score(p.get(field), AMENITY_POINT_PER_ITEM, weight)
+        pts = _per_item_score(p.get(field), AMENITY_POINT_PER_ITEM, weight,
+                              canonicalize=_amenity_code)
         return pts, pts >= weight
     if field == "highlights":
-        pts = _per_item_score(p.get(field), HIGHLIGHT_POINT_PER_ITEM, weight)
+        from db import listing_rules
+        highlight_repeats_field = getattr(
+            listing_rules, "highlight_repeats_field", lambda _item: None)
+        pts = _per_item_score(
+            p.get(field), HIGHLIGHT_POINT_PER_ITEM, weight,
+            canonicalize=lambda item: (None if highlight_repeats_field(item)
+                                       else str(item).strip().casefold()))
         return pts, pts >= weight
     if field == "description":
         ok = len(str(p.get(field) or "")) > 50
+        return (weight if ok else 0), ok
+    if field == "district":
+        ok = (_passes_value_check("district", p.get("district")) or
+              _passes_value_check("ward", p.get("ward")))
         return (weight if ok else 0), ok
     ok = _passes_value_check(field, p.get(field))
     return (weight if ok else 0), ok
@@ -182,10 +207,17 @@ def quality_rows(parsed, photo_count=0):
     for field, (ftype, _required, weight, label) in _score_rows(p):
         earned, ok = _field_score(p, field, ftype, weight, photo_count)
         reason = ""
+        if field == "highlights":
+            from db import listing_rules
+            highlight_repeat_notice = getattr(
+                listing_rules, "highlight_repeat_notice", lambda _items: "")
+            reason = highlight_repeat_notice(p.get(field))
         if not ok:
             if field == "photos": reason = "Thêm ít nhất 3 ảnh"
-            elif field == "amenities": reason = "Mỗi tiện ích khác nhau được 0,5 điểm (tối đa 10 tiện ích)"
-            elif field == "highlights": reason = "Mỗi điểm nổi bật khác nhau được 0,5 điểm (tối đa 6 điểm)"
+            elif field == "amenities": reason = "Chỉ tiện ích trong danh sách được 0,5 điểm (tối đa 10 tiện ích)"
+            elif field == "highlights":
+                if not reason:
+                    reason = "Mỗi điểm nổi bật khác nhau được 0,5 điểm (tối đa 6 điểm)"
             elif field == "description": reason = "Viết mô tả trên 50 ký tự"
             else: reason = "Bổ sung thông tin này"
         rows.append({"field": field, "label": label, "earned": earned,

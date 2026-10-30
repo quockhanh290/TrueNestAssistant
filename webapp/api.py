@@ -657,7 +657,11 @@ def update_listing(broker_id, listing_id, fields, expected=None):
         db.update_listing(listing_id, private_note=clean_note)
         db.queue_notification("web_draft_saved", payload={
             "broker_id": broker_id, "listing_id": listing_id})
-    return {"updated": updated, "listing": listing_detail(fresh)}, 200
+    response = {"updated": updated, "listing": listing_detail(fresh)}
+    if "highlights" in normalized_fields:
+        response["notice"] = listing_rules.highlight_repeat_notice(
+            (fresh.get("parsed") or {}).get("highlights") if fresh else [])
+    return response, 200
 
 
 def delete_listing_photo(broker_id, listing_id, entry_id):

@@ -473,7 +473,8 @@
       },
       renderDone: function (res) {
         var n = (res.updated || []).length;
-        return F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của căn.' : `Những giá trị ${UI.address()} nhập giống bản đang có.`,
+        var notice = res.notice ? '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + esc(res.notice) + '</div></div>' : '';
+        return notice + F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của căn.' : `Những giá trị ${UI.address()} nhập giống bản đang có.`,
           res.listing && res.listing.status === 'pending_info' ? '<div>' + pill('Chờ ảnh', 'soon') + '</div>' : '');
       },
       doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }

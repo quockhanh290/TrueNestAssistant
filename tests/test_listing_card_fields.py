@@ -276,7 +276,7 @@ class ListingCardFields(unittest.TestCase):
                   "available_from": "2026-11-01"}
         listing_id = self.create(parsed, file_ids=["a", "b", "c"])
         summary = webapi.listing_summary(db.get_listing(listing_id))
-        self.assertEqual(summary["quality_missing"], [])  # only non-core rows fail
+        self.assertEqual(summary["quality_missing"], [{"field": "amenities", "label": "tiện ích"}])
         fitted = fit_missing_chips(7, 188)
         self.assertEqual((fitted["shown"], fitted["more"], fitted["text"]), (2, False, "+5"))
         self.assertEqual(fitted["scrollWidth"], fitted["clientWidth"])
@@ -292,7 +292,7 @@ class ListingCardFields(unittest.TestCase):
                 "bedrooms": 2, "bathrooms": 1, "area_m2": 55, "available_from": "2026-11-01"}
         one = webapi.listing_summary(db.get_listing(self.create({**base, "amenities": ["seaview"]}, file_ids=["a", "b", "c"])))
         none = webapi.listing_summary(db.get_listing(self.create(base, file_ids=["a", "b", "c"])))
-        self.assertNotIn("amenities", [item["field"] for item in one["quality_missing"]])
+        self.assertIn("amenities", [item["field"] for item in one["quality_missing"]])
         self.assertIn("amenities", [item["field"] for item in none["quality_missing"]])
         labeled = webapi.listing_summary(db.get_listing(self.create({**base, "amenities": ["seaview", "elevator"]}, file_ids=["a", "b", "c"])))
         markup = render_card(labeled)

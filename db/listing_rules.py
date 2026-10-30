@@ -532,6 +532,39 @@ def clean_listing_text_list(field, value):
     return cleaned
 
 
+def highlight_repeats_field(text):
+    """Return the canonical field repeated by a typed highlight, if any."""
+    import parser as listing_parser
+    readers = (
+        ("bedrooms", listing_parser.parse_bedrooms),
+        ("price_vnd", listing_parser.parse_price),
+        ("district", listing_parser.parse_district),
+        ("furnishing", listing_parser.parse_furnishing),
+        ("available_from", listing_parser.parse_availability),
+        ("pet_policy", listing_parser.parse_pet),
+        ("area_m2", listing_parser.parse_area),
+    )
+    for field, reader in readers:
+        value, _confidence = reader(str(text or ""))
+        if value is not None:
+            return field
+    deposit = listing_parser.parse_deposit_lease(str(text or ""))
+    if isinstance(deposit, dict) and deposit.get("deposit_months") is not None:
+        return "deposit_months"
+    return None
+
+
+def highlight_repeat_notice(items):
+    """Build the shared broker notice for highlights that repeat form fields."""
+    repeated = [str(item).strip() for item in (items or [])
+                if str(item).strip() and highlight_repeats_field(item)]
+    repeated = list(dict.fromkeys(repeated))
+    if not repeated:
+        return ""
+    quoted = ", ".join(f"'{item}'" for item in repeated)
+    return f"Mục {quoted} là thông tin có ô riêng nên không cộng điểm nổi bật."
+
+
 def save_post_edit(broker_id, listing_id, lang, text):
     """Save one post edit after the shared ownership, language and tier gates."""
     listing = usable_listing(broker_id, listing_id)

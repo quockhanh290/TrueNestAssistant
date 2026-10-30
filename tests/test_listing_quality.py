@@ -16,6 +16,7 @@ import config  # noqa: E402
 import db  # noqa: E402
 from db.listings import _check_parsed_value  # noqa: E402
 from db.validate import FieldError  # noqa: E402
+from listing_codes import codes  # noqa: E402
 import parser  # noqa: E402
 import schema  # noqa: E402
 from webapp import api  # noqa: E402
@@ -216,7 +217,7 @@ def _complete_common(property_type):
         "water_price": "giá nhà nước",
         "deposit_months": 2,
         "description": "Mô tả đầy đủ " * 6,
-        "amenities": [f"amenity-{i}" for i in range(10)],
+        "amenities": list(codes("amenities")[:10]),
         "highlights": [f"highlight-{i}" for i in range(6)],
     }
 
@@ -269,12 +270,12 @@ class TestQualityScoreV5(unittest.TestCase):
             typical, photo_count=0)[0]
 
         self.assertEqual(measured, {
-            "house_current": 88,
-            "apartment_current": 88,
+            "house_current": 91,
+            "apartment_current": 91,
             "house_full": 100,
             "apartment_full": 100,
-            "typical": 36,
-            "typical_no_photos": 29,
+            "typical": 39,
+            "typical_no_photos": 32,
         })
 
     def test_invalid_values_do_not_score(self):
@@ -287,6 +288,14 @@ class TestQualityScoreV5(unittest.TestCase):
         listing.update(_detail("house"))
         score, _ = schema.quality_score(listing, photo_count=3)
         self.assertEqual(score, sum(meta[2] for meta in schema.COMMON_SCHEMA.values()))
+
+    def test_complete_listing_with_typed_amenities_loses_exact_amenity_points(self):
+        listing = _complete_common("apartment")
+        listing.update(_detail("apartment"))
+        full_score, _ = schema.quality_score(listing, photo_count=3)
+        listing["amenities"] = [f"typed-amenity-{i}" for i in range(10)]
+        typed_score, _ = schema.quality_score(listing, photo_count=3)
+        self.assertEqual(full_score - typed_score, schema.COMMON_SCHEMA["amenities"][2])
 
     def test_placeholder_house_address_does_not_score(self):
         listing = {"property_type": "house", "street": "x"}

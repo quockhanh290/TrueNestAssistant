@@ -1455,8 +1455,10 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
             await update.message.reply_text(error)
             return
     t, kb = await _reshow()
+    notice = listing_rules.highlight_repeat_notice(cur)
     await update.message.reply_text(
-        f"Đã thêm {added} điểm nổi bật ✨\n\n" + t, reply_markup=kb)
+        f"Đã thêm {added} điểm nổi bật ✨" + (f"\n{notice}" if notice else "") +
+        "\n\n" + t, reply_markup=kb)
 
 
 async def _handle_confirm_correction(update, ctx, confirming, text):

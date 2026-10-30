@@ -643,7 +643,7 @@
   function amenityIcon(label, size) {
     var raw = String(label || '').toLowerCase();
     var name = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-    var table = { pool:'waves', gym:'dumbbell', parking:'car', seaview:'sea', cityview:'city', balcony:'door', pet:'paw', security:'shield', laundry:'laundry', wifi:'wifi', kitchen:'kitchen', ac:'snowflake', cleaning:'cleaning' };
+    var table = { pool:'waves', gym:'dumbbell', parking:'car', seaview:'sea', cityview:'city', balcony:'door', pet:'paw', security:'shield', laundry:'laundry', wifi:'wifi', kitchen:'kitchen', ac:'snowflake', cleaning:'cleaning', elevator:'elevator', washing_machine:'laundry', laundry_service:'laundry', dryer:'laundry', rooftop_terrace:'door', garden:'home', bathtub:'bath', spa_sauna:'waves', bbq:'kitchen' };
     var icon = table[raw] || (name.indexOf('ho boi') >= 0 ? 'waves' : name.indexOf('gym') >= 0 ? 'dumbbell' : name.indexOf('dau xe') >= 0 || name.indexOf('do xe') >= 0 ? 'car' : name.indexOf('view bien') >= 0 ? 'sea' : name.indexOf('view thanh pho') >= 0 ? 'city' : name.indexOf('ban cong') >= 0 ? 'door' : name.indexOf('pet') >= 0 || name.indexOf('thu cung') >= 0 ? 'paw' : name.indexOf('bao ve') >= 0 || name.indexOf('an ninh') >= 0 ? 'shield' : name.indexOf('may giat') >= 0 || name.indexOf('giat') >= 0 ? 'laundry' : name.indexOf('wifi') >= 0 || name.indexOf('wi-fi') >= 0 ? 'wifi' : name.indexOf('bep') >= 0 ? 'kitchen' : name.indexOf('dieu hoa') >= 0 || name.indexOf('may lanh') >= 0 ? 'snowflake' : name.indexOf('don phong') >= 0 ? 'cleaning' : name.indexOf('thang may') >= 0 ? 'elevator' : 'check');
     return ICON[icon](size || 14);
   }

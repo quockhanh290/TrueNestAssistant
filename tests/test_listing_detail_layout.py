@@ -181,7 +181,7 @@ class ListingDetailLayout(unittest.TestCase):
         for text in ("Căn hộ", "Tầng", "An Thượng", "Điện", "Wifi", "Gần biển", "Tổng điểm", "Còn trống"):
             self.assertIn(text, rendered["detail"] + rendered["sheet"])
         self.assertEqual(sum(rendered["sheet"].count(r["label"]) for r in rows), len(rows))
-        self.assertIn(f"{round(score)}/100", rendered["sheet"])
+        self.assertIn(f"{int(score + 0.5)}/100", rendered["sheet"])
         self.assertIn('<div class="tn-subhead">Chi phí hằng tháng</div>', rendered["detail"])
         self.assertNotIn('data-collapse="costs"', rendered["detail"])
         self.assertEqual(rendered["detail"].count('class="tn-am"'), len(parsed["amenities"]))
