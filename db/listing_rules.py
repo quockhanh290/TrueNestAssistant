@@ -6,7 +6,7 @@ import config
 import db
 from db import vntime
 from db.gate import feature_refusal, usable_listing
-from listing_codes import pet_friendly_from_policy
+from listing_codes import pet_friendly_from_policy, pet_policy
 from db.post_build import build_post_for_listing
 from db.brokers import broker_pronoun, with_pronoun as _address_text
 import db.money as money
@@ -396,6 +396,35 @@ def listing_quality(listing):
     # parsed in persisted listings, so carry it into the schema input.
     parsed.setdefault("status", listing.get("status"))
     return schema.quality_score(parsed, listing_photo_count(listing))[0]
+
+
+def listing_quality_missing(listing):
+    """Return the schema-ordered labels missing from the shared quality score."""
+    import schema
+    listing = listing or {}
+    parsed = dict(listing.get("parsed") or {})
+    parsed.setdefault("status", listing.get("status"))
+    return schema.quality_score(parsed, listing_photo_count(listing))[1]
+
+
+def listing_pet_policy(parsed):
+    """Read the canonical policy, falling back to the legacy boolean flag."""
+    parsed = parsed if isinstance(parsed, dict) else {}
+    policy = pet_policy(parsed.get("pet_policy"))
+    if policy is not None:
+        return policy
+    return pet_policy(parsed.get("pet_friendly"))
+
+
+def is_studio(parsed):
+    """Studio means an explicit studio type or a zero-bedroom listing."""
+    parsed = parsed if isinstance(parsed, dict) else {}
+    if parsed.get("property_type") == "studio":
+        return True
+    try:
+        return float(parsed.get("bedrooms")) == 0
+    except (TypeError, ValueError):
+        return False
 
 
 def listing_photo_count(listing):

@@ -550,8 +550,14 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             # persisted-write difference owned by this equivalence test.
             rules_target = head / "db" / "listing_rules.py"
             with rules_target.open("a", encoding="utf-8") as stream:
-                stream.write("\nimport re\n" + inspect.getsource(
-                    listing_rules.listing_display_name))
+                # B7AUD1: the current utils/api also read these two helpers.
+                stream.write("\nimport re\n"
+                             "from listing_codes import pet_friendly_from_policy, pet_policy\n" +
+                             "\n".join(inspect.getsource(fn) for fn in (
+                                 listing_rules.listing_display_name,
+                                 listing_rules.listing_pet_policy,
+                                 listing_rules.is_studio,
+                                 listing_rules.listing_quality_missing)))
             package = head / "db" / "__init__.py"
             package.write_text(
                 "__path__.append(" + repr(str(root / "db")) + ")\n"
@@ -696,8 +702,14 @@ class TestSameInputBotWeb(unittest.TestCase):
             # allowing the canonical current name in incidental output.
             rules_target = baseline / "db" / "listing_rules.py"
             with rules_target.open("a", encoding="utf-8") as stream:
-                stream.write("\nimport re\n" + inspect.getsource(
-                    listing_rules.listing_display_name))
+                # B7AUD1: the current utils/api also read these two helpers.
+                stream.write("\nimport re\n"
+                             "from listing_codes import pet_friendly_from_policy, pet_policy\n" +
+                             "\n".join(inspect.getsource(fn) for fn in (
+                                 listing_rules.listing_display_name,
+                                 listing_rules.listing_pet_policy,
+                                 listing_rules.is_studio,
+                                 listing_rules.listing_quality_missing)))
             package = baseline / "db" / "__init__.py"
             package.write_text(
                 "__path__.append(" + repr(str(root / "db")) + ")\n"

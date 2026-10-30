@@ -70,7 +70,7 @@
   function bedLabel(n) { return n === null || n === undefined || n === '' ? '' : (Number(n) === 0 ? 'Studio' : n + 'PN'); }
   function budgetText(c) {
     var lo = n0(c.budget_min), hi = n0(c.budget_max);
-    function tr(v) { return UI.fmtPrice(v).replace(' tr', ''); }
+    function tr(v) { return UI.fmtPrice(v).replace('tr', ''); }
     if (lo && hi) return { v: tr(lo) + ' – ' + tr(hi), u: 'tr' };
     if (hi) return { v: '≤ ' + tr(hi), u: 'tr' };
     if (lo) return { v: '≥ ' + tr(lo), u: 'tr' };
@@ -112,7 +112,7 @@
         ['bed', 'blue', 'Phòng ngủ', c.bedroom_label || bedLabel(c.bedrooms)],
         ['pin', 'orange', 'Khu vực', dist],
         ['building', 'purple', 'Loại nhà', PTYPE[c.property_type] || clean(c.property_type)],
-        ['calendar', 'green', 'Dọn vào', clean(c.move_in_date)],
+        ['calendar', 'green', 'Dọn vào', clean(c.move_in_text) || clean(c.move_in_date)],
         ['tag', 'red', 'Thú cưng', c.pets === true ? 'Có' : c.pets === false ? 'Không' : clean(c.pets)],
         ['clock', 'teal', 'Hợp đồng', c.lease_months ? c.lease_months + ' tháng' : '']
       ].filter(function (x) { return x[3]; }).map(function (x) { return { icon: x[0], acc: x[1], label: x[2], value: String(x[3]) }; });
@@ -460,7 +460,7 @@
           var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Hoa hồng mọi deal theo tháng</b><span class="tn-hint">tổng ' + UI.fmtMoney(total) + '</span></div>';
           if (!total) return h + UI.note('wallet', 'Chưa có deal nào trong 6 tháng gần nhất.') + '</div>';
           return h + UI.bars(series.map(function (s) {
-            return { label: s.label, cur: s.cur, value: s.vnd / 1e6, text: UI.fmtMoney(s.vnd).replace(' tr', '') };
+            return { label: s.label, cur: s.cur, value: s.vnd / 1e6, text: UI.fmtMoney(s.vnd).replace('tr', '') };
           }), 'Hoa hồng mọi deal mỗi tháng, tổng ' + UI.fmtMoney(total)) + '</div>';
         }, { what: 'biểu đồ hoa hồng', skeleton: UI.skWrap(UI.skCard(60)), errorHtml: UI.blockError });
       }

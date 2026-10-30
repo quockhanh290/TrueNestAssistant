@@ -107,26 +107,18 @@ def _client_errors(errors, broker_id=None):
 
 def _client_summary(c):
     """Compact dict for list views."""
-    req = []
     bedroom_choices = client_rules.client_bedroom_choices(c)
     bedroom_label = client_rules.bedroom_choices_label(bedroom_choices)
-    if bedroom_label:
-        req.append(bedroom_label)
-    bmax = c.get("budget_max")
-    if bmax:
-        t = bmax / 1000000
-        req.append("<%s tr" % (int(t) if t == int(t) else round(t, 1)))
-    area = client_rules.client_area_label(c)
-    if area:
-        req.append(area)
     return {
         "id": c["id"],
-        "name": c.get("name") or "—",
+        "name": c.get("name") or client_rules.CLIENT_NAME_EMPTY_TEXT,
         "phone": c.get("phone") or "",
+        "phone_text": c.get("phone") or client_rules.CLIENT_PHONE_EMPTY_TEXT,
         "status": c.get("status"),
         "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"), c.get("status")),
         "urgency": c.get("urgency"),
-        "req_summary": " · ".join(req) or (c.get("requirements_raw") or "—"),
+        "req_summary": (client_rules.client_req_summary(c)
+                        or c.get("requirements_raw") or "—"),
         "notes": c.get("notes") or "",
         "updated_at": c.get("updated_at"),
         "accepted_bedrooms": bedroom_choices,
@@ -173,6 +165,8 @@ def get_client_api(broker_id, client_id):
     out["area_label"] = client_rules.client_area_label(c)
     out["property_type"] = c.get("property_type")
     out["move_in_date"] = c.get("move_in_date") or None
+    out["move_in_text"] = (client_rules.move_in_text(c["move_in_date"])
+                           if c.get("move_in_date") else "")
     out["pets"] = c.get("pets") or None
     out["lease_months"] = c.get("lease_months")
     out["gender"] = c.get("gender") or None

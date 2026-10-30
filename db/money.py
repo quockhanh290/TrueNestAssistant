@@ -10,6 +10,7 @@ an unreadable or ambiguous reply returns None so the bot asks again.
 Pure module (no Telegram, no DB) so the bot and the webapp can share it.
 """
 import re
+import math
 
 # unit word -> multiplier. Every word the commission step's "is this an
 # amount?" filter accepts comes from here (feat_deals imports AMOUNT_WORDS),
@@ -30,6 +31,22 @@ AMOUNT_WORDS = frozenset(UNIT_WORDS) | frozenset(CURRENCY_WORDS)
 # A bare number below this ("15") is read as "probably 15 triệu" by a
 # human but is 15 đồng literally -> ambiguous -> ask again.
 MIN_BARE_AMOUNT = 1000
+
+
+def format_vnd(vnd):
+    """Render a positive VND amount with the shared compact notation."""
+    if isinstance(vnd, bool):
+        return ""
+    try:
+        amount = float(vnd)
+    except (TypeError, ValueError):
+        return ""
+    if not math.isfinite(amount) or amount <= 0:
+        return ""
+    if amount >= 1_000_000:
+        text = f"{amount / 1_000_000:.1f}".rstrip("0").rstrip(".")
+        return text.replace(".", ",") + "tr"
+    return f"{round(amount / 1_000):.0f}k"
 
 
 def parse_price_answer(text):

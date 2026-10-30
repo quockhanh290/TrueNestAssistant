@@ -13,19 +13,20 @@
     });
   }
 
-  /** 12500000 -> "12,5 tr"; 28000000 -> "28 tr"; rỗng -> "" */
+  /** 12500000 -> "12,5tr"; 500000 -> "500k"; rỗng -> "" */
   function fmtPrice(vnd) {
     var n = Number(vnd);
     if (!isFinite(n) || n <= 0) return '';
-    var tr = n / 1e6;
-    var s = (Math.round(tr * 10) / 10).toString().replace('.', ',');
-    return s + ' tr';
+    if (n < 1e6) return Math.round(n / 1e3) + 'k';
+    var s = (Math.round(n / 1e5) / 10).toString().replace('.', ',');
+    return s + 'tr';
   }
   function fmtMoney(vnd) {
     var n = Number(vnd);
-    if (!isFinite(n)) return '0 tr';
+    if (!isFinite(n) || n === 0) return '0tr';
+    if (n > 0 && n < 1e6) return Math.round(n / 1e3) + 'k';
     var s = (Math.round(n / 1e5) / 10).toString().replace('.', ',');
-    return s + ' tr';
+    return s + 'tr';
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   /* Lịch xem tính theo giờ Việt Nam (UTC+7) dù máy người xem ở múi giờ nào. */

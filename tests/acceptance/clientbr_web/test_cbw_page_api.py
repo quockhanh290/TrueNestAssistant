@@ -35,8 +35,9 @@ def test_get_client_returns_every_choice_and_its_label(h):
     # the legacy single number stays for old readers (api_clients_deals.py:152)
     assert body["bedrooms"] == 1
     # req_summary (api_clients_deals.py:99-121, printed on the client list and
-    # the page's Yêu cầu block) starts with the same label
-    assert body["req_summary"].split(" · ")[0] == STUDIO_OR_1PN, body["req_summary"]
+    # the page's Yêu cầu block) is the same label. B7AUD1 (owner 22/10 + 29/10):
+    # one bot-style text, joined by a space, and the word studio is not repeated.
+    assert body["req_summary"] == STUDIO_OR_1PN, body["req_summary"]
     three = h.client(name="Anh Ba", accepted_bedrooms=[3, "studio", 2])
     assert h.get_client(three).get("bedroom_label") == "Studio, 2PN, 3PN"
 

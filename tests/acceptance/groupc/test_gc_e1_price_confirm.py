@@ -65,7 +65,7 @@ def test_price_prompt_and_shared_formatter_use_a_comma(h):
     assert utils.fmt_price(9_500_000) == "9,5tr"
     assert utils.fmt_price(14_500_000) == "14,5tr"
     assert utils.fmt_price(12_000_000) == "12tr"
-    assert utils.fmt_price(850_000) == "850.000"
+    assert utils.fmt_price(850_000) == "850k"  # B7AUD1, owner 29/10
 
 
 def test_price_edit_saves_in_two_taps_and_one_text(h):

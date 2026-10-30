@@ -169,12 +169,11 @@ def public_base_url(config_module):
 
 def _fmt_price_lang(v, lang):
     """Price formatted for the client message language."""
+    if lang == "vi":
+        from .money import format_vnd
+        return (format_vnd(v) + "/tháng") if format_vnd(v) else "?"
     if not v:
         return "?"
-    if lang == "vi":
-        if v >= 1_000_000:
-            return f"{v / 1_000_000:g}tr/tháng"
-        return f"{int(v):,}".replace(",", ".") + "/tháng"
     if lang == "en":
         return f"{v / 1_000_000:g}M ₫/month"
     if lang == "ko":

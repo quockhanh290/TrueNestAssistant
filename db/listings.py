@@ -728,6 +728,27 @@ def count_recent_listings(broker_id, hours=1, path=None):
         return n
 
 
+def _append_parity_filters(conds, vals, filters):
+    """Append pet/studio SQL kept equivalent to listing_rules' Python readers."""
+    if filters.get("studio") is True:
+        conds.append("(json_extract(parsed, '$.property_type') = 'studio' OR "
+                     "CAST(json_extract(parsed, '$.bedrooms') AS REAL) = 0)")
+    if "pet_friendly" in filters:
+        policy_sql = (
+            "CASE "
+            "WHEN json_extract(parsed, '$.pet_policy') IN "
+            "('allowed','small_only','not_allowed','ask') "
+            "THEN json_extract(parsed, '$.pet_policy') "
+            "WHEN json_type(parsed, '$.pet_friendly') = 'true' THEN 'allowed' "
+            "WHEN json_type(parsed, '$.pet_friendly') = 'false' THEN 'not_allowed' "
+            "END"
+        )
+        if filters["pet_friendly"]:
+            conds.append(f"({policy_sql}) IN ('allowed','small_only')")
+        else:
+            conds.append(f"({policy_sql}) = 'not_allowed'")
+
+
 def search_listings(broker_id, filters, limit=50, offset=0, path=None):
     """Search a broker's listings by parsed-field filters.
 
@@ -785,9 +806,7 @@ def search_listings(broker_id, filters, limit=50, offset=0, path=None):
     if "building_name" in filters:
         conds.append("json_extract(parsed, '$.building_name') = ?")
         vals.append(filters["building_name"])
-    if "pet_friendly" in filters:
-        conds.append("json_extract(parsed, '$.pet_friendly') = ?")
-        vals.append(1 if filters["pet_friendly"] else 0)
+    _append_parity_filters(conds, vals, filters)
     if "property_type" in filters:
         conds.append("json_extract(parsed, '$.property_type') = ?")
         vals.append(filters["property_type"])
@@ -854,9 +873,7 @@ def count_search(broker_id, filters, path=None):
     if "building_name" in filters:
         conds.append("json_extract(parsed, '$.building_name') = ?")
         vals.append(filters["building_name"])
-    if "pet_friendly" in filters:
-        conds.append("json_extract(parsed, '$.pet_friendly') = ?")
-        vals.append(1 if filters["pet_friendly"] else 0)
+    _append_parity_filters(conds, vals, filters)
     if "property_type" in filters:
         conds.append("json_extract(parsed, '$.property_type') = ?")
         vals.append(filters["property_type"])

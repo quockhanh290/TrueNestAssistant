@@ -391,7 +391,7 @@ def _detail_content(l, page, filt):
 
     # completeness score + suggestions (listing's own data only)
     score = listing_rules.listing_quality(l)
-    _, missing = completeness_score(l)
+    missing = listing_rules.listing_quality_missing(l)
     lines.append(f"📊 Độ đầy đủ: {score}%")
     if missing:
         lines.append(f"💡 Để tin nổi bật hơn, {get_pronoun(l.get('broker_id'))} bổ sung giúp em:")
@@ -1033,6 +1033,8 @@ _EDIT_QUESTION = {
 
 async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
     filt = _filter_callback(filt)
+    if field == "pet_friendly":
+        field = "pet_policy"
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
@@ -1403,6 +1405,9 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await q.answer()
     value = {"yes": True, "no": False}.get(c["val"], c["val"])
+    if c["field"] == "pet_friendly":
+        c["field"] = "pet_policy"
+        value = "allowed" if value is True else "not_allowed"
     await _finish_edit(q, ctx, c["lid"], c["field"], value,
                        c["page"], c["filt"], via_callback=True)
 

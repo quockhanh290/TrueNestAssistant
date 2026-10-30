@@ -47,15 +47,7 @@ def _listing_update_lock(listing_id):
 # ---------------------------------------------------------------- helpers
 
 def _fmt_price(vnd):
-    """12_500_000 -> '12.5tr', 7_000_000 -> '7tr'."""
-    if not vnd:
-        return "—"
-    try:
-        tr = float(vnd) / 1_000_000
-    except (TypeError, ValueError):
-        return "—"
-    s = f"{tr:.1f}".rstrip("0").rstrip(".")
-    return f"{s}tr"
+    return money.format_vnd(vnd)
 
 
 def _bedroom_label(br, ptype):
@@ -188,7 +180,7 @@ def listing_detail(row):
         if "[bot_handoff_pending]" not in line).strip()
     photo_count = listing_rules.listing_photo_count(row)
     score = listing_rules.listing_quality(row)
-    _, missing = master_schema.quality_score(p, photo_count)
+    missing = listing_rules.listing_quality_missing(row)
     # Detail is for an already-stored row; creation still requires pet_policy.
     missing_required = listing_rules.missing_required_fields(
         row, allow_legacy_pet_friendly=True)
@@ -287,7 +279,7 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
     filters = {}
     if bedrooms:
         if bedrooms == "studio":
-            filters["property_type"] = "studio"
+            filters["studio"] = True
         elif bedrooms.endswith("+"):
             try:
                 filters["min_bedrooms"] = float(bedrooms[:-1])
@@ -304,6 +296,8 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         filters["property_type"] = property_type
     if district:
         filters["district"] = district
+    if pet_friendly is not None:
+        filters["pet_friendly"] = pet_friendly
 
     if filters:
         candidate_total = db.count_search(broker_id, filters)
@@ -338,8 +332,12 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
             continue
         if furnishing and p.get("furnishing") != furnishing:
             continue
-        if pet_friendly is not None and p.get("pet_friendly") != pet_friendly:
-            continue
+        if pet_friendly is not None:
+            policy = listing_rules.listing_pet_policy(p)
+            if pet_friendly != (policy in ("allowed", "small_only")):
+                continue
+            if policy not in ("allowed", "small_only", "not_allowed"):
+                continue
         area = p.get("area_m2")
         if min_area and (not area or area < min_area):
             continue

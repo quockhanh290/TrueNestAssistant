@@ -10,6 +10,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.money as money
 import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
@@ -344,7 +345,7 @@ def _filters_to_search(f):
 
     br = f.get("br")
     if br == "0":
-        sf["bedrooms"] = 0.0
+        sf["studio"] = True
     elif br in ("1", "2", "3"):
         sf["bedrooms"] = float(br)
     elif br == "4":
@@ -677,11 +678,7 @@ async def maybe_send_hint_to_chat(ctx, chat_id, chance=0.3):
 
 
 def fmt_price(v):
-    if not v:
-        return "?"
-    if v >= 1_000_000:
-        return f"{v / 1_000_000:g}".replace(".", ",") + "tr"
-    return f"{int(v):,}".replace(",", ".")
+    return money.format_vnd(v) or "?"
 
 
 def listing_line(l):
@@ -705,10 +702,10 @@ def listing_line(l):
         furn_s = {"full": "Full NT", "basic": "NT cơ bản",
                   "empty": "Trống"}.get(furn, furn)
         bits.append(f"🛋️ {furn_s}")
-    pet = p.get("pet_friendly")
-    if pet is True:
+    pet = listing_rules.listing_pet_policy(p)
+    if pet in ("allowed", "small_only"):
         bits.append("🐾 Pet OK")
-    elif pet is False:
+    elif pet == "not_allowed":
         bits.append("🐾 No pet")
     bits.append(f"👀 {l['view_count']}")
     st_emoji = STATUS_EMOJI.get(l["status"], "•")

@@ -10,6 +10,7 @@ import parser as listing_parser
 
 from normalize import normalize_phone
 from . import clients
+from .money import format_vnd
 from .validate import FieldError, choice
 
 
@@ -22,6 +23,9 @@ CLIENT_PIPELINE = [
 BEDROOM_OPTIONS = ("studio", 1, 2, 3, "4+")
 GENDERS = ("male", "female")
 GENDER_LABELS = {"male": "Nam", "female": "Nữ"}
+
+CLIENT_NAME_EMPTY_TEXT = "(chưa có tên)"
+CLIENT_PHONE_EMPTY_TEXT = "chưa có SĐT"
 
 def gender_label(value):
     return GENDER_LABELS.get(value, "(chưa rõ)")
@@ -340,6 +344,30 @@ def client_area_label(client_or_area):
         ward_text = f"{prefix} {ward}"
         return f"{district} · {ward_text}" if district else ward_text
     return str(district)
+
+
+def client_req_summary(client):
+    """Return the one compact requirement summary shared by bot and web."""
+    client = client or {}
+    parts = []
+    bedroom_label = bedroom_choices_label(client_bedroom_choices(client))
+    if bedroom_label:
+        parts.append(bedroom_label)
+    area = client_area_label(client)
+    if area:
+        parts.append(area)
+    minimum, maximum = client.get("budget_min"), client.get("budget_max")
+    if minimum and maximum:
+        parts.append(f"{format_vnd(minimum)}-{format_vnd(maximum)}")
+    elif maximum:
+        parts.append(f"<{format_vnd(maximum)}")
+    elif minimum:
+        parts.append(f">{format_vnd(minimum)}")
+    property_type = client.get("property_type")
+    if (property_type
+            and str(property_type).casefold() not in bedroom_label.casefold()):
+        parts.append(str(property_type))
+    return " ".join(parts)
 
 
 def move_in_text(value):

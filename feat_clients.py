@@ -142,31 +142,15 @@ def parse_client_cb(data, action):
 
 def _client_req_summary(c):
     """'2PN Sơn Trà <15tr' — compact requirement summary."""
-    parts = []
-    bedroom_label = client_rules.bedroom_choices_label(client_rules.client_bedroom_choices(c))
-    if bedroom_label:
-        parts.append(bedroom_label)
-    area = client_rules.client_area_label(c)
-    if area:
-        parts.append(area)
-    bmin, bmax = c.get("budget_min"), c.get("budget_max")
-    if bmin and bmax:
-        parts.append(f"{fmt_price(bmin)}-{fmt_price(bmax)}")
-    elif bmax:
-        parts.append(f"<{fmt_price(bmax)}")
-    elif bmin:
-        parts.append(f">{fmt_price(bmin)}")
-    if c.get("property_type"):
-        parts.append(c["property_type"])
-    return " ".join(parts) or "chưa rõ nhu cầu"
+    return client_rules.client_req_summary(c) or "chưa rõ nhu cầu"
 
 
 def _client_line(c):
     urg = CLIENT_URGENCY_EMOJI.get(c.get("urgency") or "normal", "🟡")
     st = CLIENT_STATUS_EMOJI.get(c.get("status") or "new", "🆕")
     sl = CLIENT_STATUS_LABEL.get(c.get("status") or "new", "mới")
-    name = client_html(c.get("name") or "(chưa có tên)")
-    phone = client_html(c.get("phone") or "chưa có SĐT")
+    name = client_html(c.get("name") or client_rules.CLIENT_NAME_EMPTY_TEXT)
+    phone = client_html(c.get("phone") or client_rules.CLIENT_PHONE_EMPTY_TEXT)
     return (f"👤 {name} {urg}\n"
             f"📱 {phone}\n"
             f"💰 {client_html(_client_req_summary(c))} | {st} {sl}")
