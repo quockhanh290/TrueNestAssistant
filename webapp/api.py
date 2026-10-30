@@ -29,6 +29,8 @@ import db.viewings as viewing_rules  # noqa: E402
 import write_core  # noqa: E402
 import photo_rules  # noqa: E402
 import photos  # noqa: E402
+import map_geo  # noqa: E402
+import map_service  # noqa: E402
 from db.brokers import broker_pronoun  # noqa: E402
 from listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
 from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
@@ -227,6 +229,8 @@ def listing_detail(row):
         "schema_version": "1.0",
         "photos_deep_link": _photos_deep_link(row["id"]),
     })
+    d["map"] = map_service.broker_map_payload(row)
+    d["map_hint"] = map_geo.map_hint(p, quality_rows=d["quality_rows"])
     return d
 
 

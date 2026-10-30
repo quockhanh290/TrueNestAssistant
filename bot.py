@@ -56,6 +56,7 @@ import feat_sendclient
 import feat_shares
 import feat_reminders
 import feat_backup
+import feat_maps
 import feat_menu
 from db import vntime
 import hints
@@ -119,6 +120,11 @@ def register_jobs(app):
     app.job_queue.run_daily(feat_reminders.purge_reminder_log_job,
                             time=datetime.time(3, 20, tzinfo=vntime.VN_TZ),
                             name="purge_reminder_log")
+    app.job_queue.run_repeating(feat_maps.map_tick_job, interval=300,
+                                name="map_tick")
+    app.job_queue.run_daily(feat_maps.map_nightly_job,
+                            time=datetime.time(3, 30, tzinfo=vntime.VN_TZ),
+                            name="map_nightly")
 
 HELP_TEXT = (
     "📖 <b>HƯỚNG DẪN</b>\n\n"

@@ -31,6 +31,7 @@ from db import deals as deals_db  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
 from listing_photos import list_entries, web_url  # noqa: E402
 import photos  # noqa: E402
+import map_service  # noqa: E402
 from webapp import share_text
 NATIVE = share_text.NATIVE
 
@@ -213,7 +214,7 @@ def _pet_text(v):
     return ""
 
 
-def _facts(lst, number):
+def _facts(lst, number, lang="vi"):
     """Everything the page shows about one listing, privacy filtered.
 
     Never reads street, alley_info or any free address field: clients see the
@@ -278,6 +279,7 @@ def _facts(lst, number):
         "rented": lst.get("status") == "rented",
         "uncertain": lst.get("status") == "uncertain",
         "insight": market.get_market_insight(p, exclude_id=lst.get("id")),
+        "map": map_service.public_map_payload(lst, lang),
     }
 
 
@@ -582,6 +584,17 @@ def _detail(f, total, lang="vi"):
     loc = (f'<p class="loc">{_ic("pin")} {_esc(f["area_label"])}, Đà Nẵng</p>'
            if f["area_label"] else "")
 
+    public_map = f.get("map")
+    map_block = ""
+    if public_map:
+        map_block = (
+            f'<section class="map-block"><img class="map" src="{_esc(public_map["url"])}" '
+            f'data-map-level="{_esc(public_map["level"])}" loading="lazy" '
+            'onerror="this.parentNode.remove()">'
+            f'<b>{_esc(public_map["label"])}</b><small>{_esc(public_map["attribution"])}</small>'
+            f'<a href="{_esc(public_map["maps_url"])}" target="_blank" rel="noopener noreferrer">'
+            f'{_esc(share_text.text(lang, "open_maps"))}</a></section>')
+
     desc = ""
     if f["description"]:
         desc = (f'<h3>Mô tả</h3><p class="desc">{_esc(f["description"])}</p>'
@@ -617,6 +630,7 @@ def _detail(f, total, lang="vi"):
         {loc}
         {warning}
         {_spec_tiles(f)}
+        {map_block}
         {_insight_badge(f["insight"])}
         {_info_blocks(f)}
         {_chips("Tiện ích", f["amenities"], "check", amenity_icon)}
@@ -709,6 +723,7 @@ def _contact_bar(bname, bphone, bzalo, lang="vi"):
 
 
 PAGE_CSS = """
+.map-block{display:grid;gap:6px;margin-top:14px}.map-block img{display:block;width:100%;height:auto;border-radius:12px}.map-block small{display:block}.map-block a{font-weight:600}
 /* vietnamese */
 @font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
 /* latin-ext */
@@ -1047,7 +1062,7 @@ def render_share_page(token, requested_lang=None):
             continue
         import translate
         localized = translate.listing_for_public_render(row, lang)
-        facts.append(_facts(localized, len(facts) + 1))
+        facts.append(_facts(localized, len(facts) + 1, lang))
     if not facts:
         return _error_page(
             "Các tin trong trang này đã gỡ",

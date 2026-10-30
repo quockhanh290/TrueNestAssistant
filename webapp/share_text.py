@@ -108,6 +108,13 @@ for _lang, _direction in {
 }.items():
     TEXT[_lang]["direction_compare"] = _direction
 
+for _lang, _open_maps in {
+    "vi": "Mở Google Maps", "en": "Open in Google Maps",
+    "ko": "Google 지도에서 열기", "zh": "在 Google 地图中打开",
+    "ru": "Открыть в Google Maps",
+}.items():
+    TEXT[_lang]["open_maps"] = _open_maps
+
 for _lang, _labels in {
     "ko": ("층", "방향", "전망", "가구", "매물 ID"),
     "zh": ("楼层", "朝向", "景观", "家具", "房源 ID"),

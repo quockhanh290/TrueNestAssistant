@@ -140,6 +140,38 @@ def get_listing(listing_id, path=None):
         return _listing_dict(row)
 
 
+def set_listing_map(listing_id, map_dict_or_none, path=None):
+    """Replace only ``parsed.map`` without making the row look broker-edited."""
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT parsed FROM tg_listings WHERE id = ?", (listing_id,)
+        ).fetchone()
+        if not row:
+            return False
+        try:
+            parsed = json.loads(row["parsed"] or "{}")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            parsed = {}
+        if map_dict_or_none is None:
+            parsed.pop("map", None)
+        else:
+            parsed["map"] = map_dict_or_none
+        conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
+                     (json.dumps(parsed, ensure_ascii=False), listing_id))
+        conn.commit()
+        return True
+
+
+def list_listings_for_map(path=None):
+    """Return every non-deleted listing, newest broker edit first."""
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM tg_listings WHERE status != 'deleted'"
+            " ORDER BY updated_at DESC"
+        ).fetchall()
+        return [_listing_dict(row) for row in rows]
+
+
 def update_listing(listing_id, path=None, lenient=False, **fields):
     """Update listing columns, optionally dropping bad parser fields.
 
