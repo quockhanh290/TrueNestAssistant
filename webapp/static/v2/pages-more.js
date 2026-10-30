@@ -502,8 +502,9 @@
     var levels = { district: 'Chỉ quận', ward: 'Quận + phường', street: 'Thêm tên đường', full: 'Đầy đủ' };
     var switches = { show_deposit: 'Cọc và thuê tối thiểu', show_costs: 'Chi phí', show_terms: 'Điều kiện thuê', show_phone: 'Số điện thoại' };
     function paint(s) {
-      var h = UI.sec('Địa chỉ') + UI.rows(Object.keys(levels).map(function (k) { return '<button type="button" class="tn-row" data-post-key="location_level" data-post-value="' + k + '">' + (s.location_level === k ? '✅ ' : '⚪ ') + levels[k] + '</button>'; }));
-      h += UI.sec('Hiển thị') + UI.rows(Object.keys(switches).map(function (k) { return '<button type="button" class="tn-row" data-post-key="' + k + '" data-post-value="' + (!s[k]) + '">' + (s[k] ? '✅ ' : '⬜ ') + switches[k] + '</button>'; }));
+      var tick = UI.ICON.check(14);
+      var h = UI.sec('Địa chỉ') + UI.rows(Object.keys(levels).map(function (k) { var on = s.location_level === k; return '<button type="button" class="tn-row" role="radio" aria-checked="' + on + '" data-post-key="location_level" data-post-value="' + k + '"><span class="tn-chk" aria-hidden="true">' + tick + '</span><span class="tn-row__lb">' + levels[k] + '</span></button>'; }));
+      h += UI.sec('Hiển thị') + UI.rows(Object.keys(switches).map(function (k) { var on = !!s[k]; return '<button type="button" class="tn-row" role="checkbox" aria-checked="' + on + '" data-post-key="' + k + '" data-post-value="' + (!on) + '"><span class="tn-chk tn-chk--sq" aria-hidden="true">' + tick + '</span><span class="tn-row__lb">' + switches[k] + '</span></button>'; }));
       body.innerHTML = h;
     }
     UI.load(body, function () { return API.postSettings(); }, function (r) { paint(r.settings); return body.innerHTML; }, { what: 'cài đặt bài đăng', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: UI.blockError });
@@ -516,7 +517,7 @@
         PF.haptic.success(); paint(r.settings);
       }, function (err) {
         PF.haptic.error();
-        UI.toast(err && err.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : UI.errorText(err));
+        UI.toast(UI.errorText(err));
       });
     });
     return { buttons: function () { return {}; } };

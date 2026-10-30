@@ -56,7 +56,8 @@ def test_web_edit_rejects_unknown_empty_and_missing_auth(keyed_web_call):
     # This is intentionally a server call without helper auth.
     import server
     assert server.ROUTES  # keeps this test's authorization target explicit
-    assert web_call("PUT", "/api/deal/" + deal, {"notes": "x"}, 0) == (401, {"error": "unauthorized"})
+    status, body = web_call("PUT", "/api/deal/" + deal, {"notes": "x"}, 0)
+    assert (status, body["error"]) == (401, "unauthorized")
 
 
 def test_web_edit_and_cancel_ownership_are_404_and_write_nothing_in_both_orders(keyed_web_call):

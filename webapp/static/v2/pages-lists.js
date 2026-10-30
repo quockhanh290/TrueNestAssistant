@@ -500,8 +500,8 @@
       }
       var day = dealDay(d.closed_at);
       box.innerHTML = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(d.client_name || 'Khách', 48) + '<div class="tn-id__t"><h1>' + esc(d.client_name || 'Giao dịch') + '</h1><div class="tn-hint">' + esc([titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · ')) + '</div></div></div></div>' +
-        '<div class="tn-sec"><span>Thông tin deal</span></div><div class="tn-card"><div class="field"><label>Hoa hồng nhận được (đồng)</label><input name="commission_amount" inputmode="numeric" value="' + esc(String(d.commission_vnd)) + '"></div><div class="field"><label>Ngày chốt</label><input name="closed_date" type="date" value="' + esc(day) + '"></div><div class="field"><label>Ghi chú</label><textarea name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
-        '<button type="button" class="tn-btn tn-btn--soft" data-delete>Xoá deal</button>';
+        '<div class="tn-sec"><span>Thông tin deal</span></div><div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(String(d.commission_vnd)) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
+        '<button type="button" class="tn-btn tn-btn--danger" data-delete>Xoá deal</button>';
       box.querySelector('[data-delete]').addEventListener('click', function () {
         PF.haptic.tap(); PF.confirm('Xoá deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
           if (!ok) return;

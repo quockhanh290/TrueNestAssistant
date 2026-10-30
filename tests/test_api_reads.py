@@ -148,7 +148,7 @@ class TestReadRoutes(HTTPCase):
 
     def test_unauthenticated_new_reads_stay_json_401(self):
         status, data = self.req("GET", "/api/templates", auth=False)
-        self.assertEqual((status, data), (401, {"error": "unauthorized"}))
+        self.assertEqual((status, data["error"]), (401, "unauthorized"))
 
     def test_client_sent_listing_dict_is_enriched_over_http(self):
         ids = self.world()

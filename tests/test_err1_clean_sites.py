@@ -371,7 +371,7 @@ return h.toast();""", "zz_raw_list", exact=S["server_error"]),
          {"GET /api/notify/prefs": [200, {"prefs": [{"key": "notify_match", "label": "Khách khớp", "enabled": True}]}],
           "PUT /api/notify/prefs": [401, {"error": "unauthorized"}]},
          "h.mount('/profile/notifications'); await h.settle(); h.click('.switch'); await h.settle(); return h.text('[data-msg]');",
-         "unauthorized", exact=S["expired"]),
+         "unauthorized", exact="Phiên đã hết hạn, bạn đóng ứng dụng rồi mở lại từ bot @truenest_bot."),  # ui2.js:276
     # /profile/upgrade: the upgrade request error (replaces the old source checks of u1e/u1b)
     case("pmore_489_upgrade_request_error", "pages-more.js:489", "bad_tier",
          {"GET /api/premium/status": [200, {"tier": "free", "plans": [{"tier": "free"},

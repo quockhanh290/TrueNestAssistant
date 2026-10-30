@@ -272,9 +272,16 @@
       return startsSentence ? lower.charAt(0).toLocaleUpperCase('vi') + lower.substring(1) : lower;
     });
   }
+  function sessionExpiredText(e) {
+    var text = addressText('Phiên đã hết hạn, __ADDRESS__ đóng ứng dụng rồi mở lại từ bot @truenest_bot.');
+    if (e && e.data && e.data.dev && PF().authMode() === 'none') {
+      text += '\nKhi thử trên máy, thêm ?demo=1&broker_id=… vào địa chỉ.';
+    }
+    return text;
+  }
   function errorText(e) {
     e = e || {};
-    if (e.status === 401) return addressText(`Phiên đã hết hạn, __ADDRESS__ đóng ứng dụng rồi mở lại từ bot nhé.`);
+    if (e.status === 401) return sessionExpiredText(e);
     if (e.code === 'timeout' || e.timeout || e.status === 408 || e.status === 504) return addressText(ERROR_TEXT.timeout);
     if (e.status === 0 || e.code === 'network') return addressText(ERROR_TEXT.network);
     var d = e.data || {};
@@ -428,10 +435,7 @@
   }
   function errorState(e, what, notFound) {
     if (e && e.status === 401) {
-      var demoHint = PF().authMode() === 'none'
-        ? 'Mở ứng dụng từ bot @truenest_bot, hoặc thêm ?demo=1&broker_id=… vào địa chỉ khi thử trên máy.'
-        : 'Đóng ứng dụng bằng nút X ở góc trên, rồi mở lại từ bot @truenest_bot.';
-      return msg('lock', 'Phiên đã hết hạn', esc(demoHint), '', 'alert');
+      return msg('lock', 'Phiên đã hết hạn', esc(sessionExpiredText(e)), '', 'alert');
     }
     if (isTier(e)) return tierPrompt(e);
     if (e && e.status === 404) return notFoundState(notFound);
@@ -736,7 +740,7 @@
   }
   /** Khối lỗi gọn trong thẻ: 401 -> hướng dẫn mở lại từ bot (không có Thử lại); 404 -> chưa có dữ liệu; còn lại -> Thử lại. */
   function blockError(e) {
-    if (e && e.status === 401) return '<div class="tn-card" role="alert">' + note('lock', 'Phiên đã hết hạn. Đóng ứng dụng bằng nút X rồi mở lại từ bot @truenest_bot.') + '</div>';
+    if (e && e.status === 401) return '<div class="tn-card" role="alert">' + note('lock', esc(sessionExpiredText(e))) + '</div>';
     if (isTier(e)) return '<div class="tn-card" role="alert">' + note('lock', esc(errorText(e)) + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
     if (e && e.status === 404) return '<div class="tn-card">' + note('alert', 'Chưa có dữ liệu') + '</div>';
     return '<div class="tn-card" role="alert">' + note('alert', esc(errorText(e)), true) + '</div>';
@@ -840,7 +844,7 @@
   function skWrap(inner) { return '<div role="status" aria-label="Đang tải">' + inner + '</div>'; }
 
   root.TrueNestUI = {
-    esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText,
+    esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,

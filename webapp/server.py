@@ -499,6 +499,12 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status, obj, headers=None):
         self._send(status, obj, headers=headers)
 
+    def _unauthorized(self):
+        body = {"error": "unauthorized"}
+        if DEV_MODE:
+            body["dev"] = True
+        return self._json(401, body)
+
     def _body(self):
         """The request body as a dict. Empty body -> {}. Not JSON, or JSON
         that is not an object -> BadRequest (400). Before 17/10 a bad body
@@ -529,7 +535,7 @@ class Handler(BaseHTTPRequestHandler):
         """
         broker_id = self._auth(query)
         if not broker_id:
-            return self._json(401, {"error": "unauthorized"})
+            return self._unauthorized()
         ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
         if ctype not in ("image/jpeg", "image/png", "image/webp"):
             raise BadRequest({"error": "unsupported_media_type"}, status=415)
@@ -662,7 +668,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 broker_id = self._auth(query)
                 if not broker_id:
-                    return self._json(401, {"error": "unauthorized"})
+                    return self._unauthorized()
                 # A successful idempotent delete has removed its owned row,
                 # so replay lookup must precede the normal ownership gate.
                 # The key is broker-scoped and the stored route/body digest
@@ -733,7 +739,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/"):
             # unknown API path: auth first, as before (401 beats 404)
             if not self._auth(query):
-                return self._json(401, {"error": "unauthorized"})
+                return self._unauthorized()
         return self._json(404, {"error": "not_found"})
 
     def _legacy_v1_redirect(self, query):

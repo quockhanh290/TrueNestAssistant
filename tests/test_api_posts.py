@@ -94,7 +94,7 @@ class TestApiPosts(HTTPCase):
         status, data = self.req("GET", "/api/posts")
         self.assertEqual((status, data), (200, {"items": [], "total": 0}))
         status, data = self.req("GET", "/api/posts", auth=False)
-        self.assertEqual((status, data), (401, {"error": "unauthorized"}))
+        self.assertEqual((status, data["error"]), (401, "unauthorized"))
 
     def test_read_writes_nothing(self):
         _listing(A, posts={"vi": "x"}, photos=[PUBLIC.format("a")])
