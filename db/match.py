@@ -173,14 +173,19 @@ def match_overview_stats(path=None):
 
     Returns {"week": {...}, "month": {...}} with requests/responses/unlocks.
     Unlocks count mutual-consent pairs (updated_at used as unlock proxy)."""
+    from .renter import PLATFORM_BROKER_ID
     now = _now()
     out = {}
     with closing(connect(path)) as conn:
         for days, key in ((7, "week"), (30, "month")):
             cutoff = now - days * 86400
             req = conn.execute(
-                "SELECT COUNT(*) c FROM match_requests WHERE created_at >= ?",
+                "SELECT COUNT(*) c FROM match_requests WHERE created_at >= ? AND broker_id > 0",
                 (cutoff,),
+            ).fetchone()["c"]
+            renter_req = conn.execute(
+                "SELECT COUNT(*) c FROM match_requests WHERE created_at >= ? AND broker_id = ?",
+                (cutoff, PLATFORM_BROKER_ID),
             ).fetchone()["c"]
             resp = conn.execute(
                 "SELECT COUNT(*) c FROM match_responses WHERE created_at >= ?",
@@ -192,7 +197,8 @@ def match_overview_stats(path=None):
                 " AND updated_at >= ?",
                 (cutoff,),
             ).fetchone()["c"]
-            out[key] = {"requests": req, "responses": resp, "unlocks": unl}
+            out[key] = {"requests": req, "renter_requests": renter_req,
+                        "responses": resp, "unlocks": unl}
         conn.close()
         return out
 
@@ -202,7 +208,7 @@ def top_match_requesters(limit=5, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT user_id, username, display_name, name, match_requests_sent"
-            " FROM brokers WHERE match_requests_sent > 0"
+            " FROM brokers WHERE match_requests_sent > 0 AND user_id > 0"
             " ORDER BY match_requests_sent DESC LIMIT ?",
             (limit,),
         ).fetchall()
@@ -263,16 +269,25 @@ def _close_notice_rows(request_id, reason, path=None):
             "UPDATE match_requests SET close_notified_at = ?, closed_at = COALESCE(closed_at, ?), updated_at = ? WHERE id = ?",
             (now, now, now, request_id))
         conn.commit()
-        rows = conn.execute(
-            "SELECT responder_broker_id, messages FROM match_responses WHERE request_id = ?",
-            (request_id,)).fetchall()
+        rows = [dict(row) for row in conn.execute(
+            "SELECT responder_broker_id, messages, listing_ids FROM match_responses WHERE request_id = ?",
+            (request_id,)).fetchall()]
+    from . import renter_owner
+    delivery = renter_owner.owner_delivery(request, path=path)
+    if delivery["route"] != "broker":
+        request_id_renter = renter_owner._renter_id(request)
+        from . import renter
+        renter_row = renter.get_request(request_id_renter, path=path) if request_id_renter else None
+        chosen = (renter_row or {}).get("chosen_broker_id")
+        rows = [r for r in rows if _row_listing_ids(r)
+                and r["responder_broker_id"] != chosen]
     suffix = " hết hạn" if reason == "expired" else ""
     text = f"Yêu cầu này đã đóng{suffix} ({request.get('requirements_summary') or ''})."
     notices = [{"kind": "closed", "broker_id": r["responder_broker_id"],
              "request_id": request_id, "summary": request.get("requirements_summary") or "",
              "text_vi": text, "reason": reason} for r in rows]
-    if reason == "expired":
-        notices.append({"kind": "closed", "broker_id": request["broker_id"],
+    if reason == "expired" and delivery["route"] == "broker":
+        notices.append({"kind": "closed", "broker_id": delivery["chat_id"],
                         "request_id": request_id, "summary": request.get("requirements_summary") or "",
                         "text_vi": text, "reason": reason})
     relay_text = "Yêu cầu này đã đóng, em thôi chuyển tin nữa."
@@ -281,9 +296,9 @@ def _close_notice_rows(request_id, reason, path=None):
             messages = json.loads(r["messages"] or "[]")
         except (ValueError, TypeError):
             messages = []
-        if messages:
+        if messages and delivery["route"] == "broker":
             notices.extend((
-                {"kind": "relay_closed", "broker_id": request["broker_id"], "request_id": request_id, "text_vi": relay_text},
+                {"kind": "relay_closed", "broker_id": delivery["chat_id"], "request_id": request_id, "text_vi": relay_text},
                 {"kind": "relay_closed", "broker_id": r["responder_broker_id"], "request_id": request_id, "text_vi": relay_text},
             ))
     return notices
@@ -344,13 +359,16 @@ def sync_requirement_change(request_id, now=None, path=None):
         return []
     count = int(request.get("change_count") or 0)
     urgency_changed = bool(request.get("pending_urgency"))
+    from . import renter_owner
+    delivery = renter_owner.owner_delivery(request, path=path)
     if count > 3:
         with closing(connect(path)) as conn:
             conn.execute("UPDATE match_requests SET pending_sync = 0, updated_at = ? WHERE id = ?", (now, request_id))
             conn.commit()
-        return [{"kind": "change_limit", "broker_id": request["broker_id"], "request_id": request_id,
+        return ([{"kind": "change_limit", "broker_id": delivery["chat_id"], "request_id": request_id,
                  "text_vi": "Yêu cầu đã đổi quá 3 lần; đóng yêu cầu và mở yêu cầu mới nhé.",
-                 "summary": request.get("requirements_summary") or ""}]
+                  "summary": request.get("requirements_summary") or ""}]
+                if delivery["route"] == "broker" else [])
     live_request = dict(request)
     live_request.pop("requirements_snapshot", None)
     live_summary = request_summary_line(live_request, path=path)
@@ -362,10 +380,11 @@ def sync_requirement_change(request_id, now=None, path=None):
         rows = conn.execute("SELECT responder_broker_id FROM match_responses WHERE request_id = ?", (request_id,)).fetchall()
     request["requirements_summary"] = live_summary
     text = f"Khách vừa đổi nhu cầu; cập nhật nhu cầu lần {count}/3: {live_summary}"
-    notices = [{"kind": "sync_owner", "broker_id": request["broker_id"], "request_id": request_id,
+    notices = ([{"kind": "sync_owner", "broker_id": delivery["chat_id"], "request_id": request_id,
               "text_vi": text, "summary": live_summary,
               "urgency": request.get("urgency") or "normal",
-              "urgency_changed": urgency_changed, "group_message_id": request.get("group_message_id")}]
+               "urgency_changed": urgency_changed, "group_message_id": request.get("group_message_id")}]
+               if delivery["route"] == "broker" else [])
     for r in rows:
         candidates = request_matching_listings(live_request, responder_broker_id=r["responder_broker_id"], limit=None, path=path)
         items = candidates.get("items", [])
@@ -414,7 +433,9 @@ def create_match_request(broker_id, client_id, requirements_summary,
         )
         conn.commit()
         conn.close()
-        bump_match_stats(broker_id, path=path, requests_sent=1)
+        from . import renter_owner
+        if not renter_owner.is_virtual_owner(broker_id):
+            bump_match_stats(broker_id, path=path, requests_sent=1)
         return mr_id
 
 
@@ -428,7 +449,9 @@ def delete_match_request(mr_id, path=None):
             return False
         conn.execute("DELETE FROM match_requests WHERE id = ?", (mr_id,))
         conn.commit()
-    bump_match_stats(row["broker_id"], path=path, requests_sent=-1)
+    from . import renter_owner
+    if not renter_owner.is_virtual_owner(row["broker_id"]):
+        bump_match_stats(row["broker_id"], path=path, requests_sent=-1)
     return True
 
 
@@ -554,6 +577,8 @@ def expire_old_requests(days=BROADCAST_EXPIRE_DAYS, path=None):
             (cutoff,)).fetchall()
     for row in rows:
         close_match_request(row["id"], reason="expired", path=path, notify=False)
+    from . import renter_owner
+    renter_owner.sync_closed(now=now, path=path)
     return len(rows)
 
 
@@ -681,7 +706,8 @@ def add_match_response(request_id, responder_broker_id, responder_username=None,
         conn.close()
         # analytics: requester gained a response; responder was active
         req = get_match_request(request_id, path=path)
-        if req:
+        from . import renter_owner
+        if req and not renter_owner.is_virtual_owner(req["broker_id"]):
             bump_match_stats(req["broker_id"], path=path, responses_received=1)
         bump_match_stats(responder_broker_id, path=path)
         return True, n
@@ -908,7 +934,8 @@ def list_open_xbroker_requests(exclude_broker_id=None, limit=20, path=None):
             " c.property_type"
             " FROM match_requests mr"
             " LEFT JOIN clients c ON c.id = mr.client_id"
-            " WHERE (mr.expires_at IS NULL OR mr.expires_at > ?)"
+            " WHERE mr.broker_id > 0"
+            " AND (mr.expires_at IS NULL OR mr.expires_at > ?)"
             " AND (mr.closed_reason IS NULL OR mr.closed_reason = '')"
         )
         args = [now]
@@ -1142,10 +1169,12 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     row = get_match_response(request_id, broker_id, path=path)
     if row:
         return {"kind": "already", "submitted": bool(_row_listing_ids(row))}
-    from .trial import check_trial
-    trial_ok, _remaining = check_trial(broker_id, "xbroker_match", path=path)
-    if not trial_ok:
-        return _refusal("trial_exhausted", broker_id=broker_id)
+    from . import renter_owner
+    if not renter_owner.is_virtual_owner(req.get("broker_id")):
+        from .trial import check_trial
+        trial_ok, _remaining = check_trial(broker_id, "xbroker_match", path=path)
+        if not trial_ok:
+            return _refusal("trial_exhausted", broker_id=broker_id)
     refusal = _broker_refusal(broker_id, path=path)
     if refusal:
         return refusal
@@ -1164,7 +1193,8 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
                 " AND responder_broker_id = ?",
                 (request_id, broker_id)).fetchone():
             return {"kind": "already", "submitted": False}
-        if _held_count(conn, request_id) >= MAX_RESPONDERS:
+        cap = renter_owner.request_cap(dict(req), path=path)
+        if _held_count(conn, request_id) >= cap:
             conn.execute(
                 "INSERT OR IGNORE INTO match_waitlist"
                 " (request_id, broker_id, asked_at) VALUES (?, ?, ?)",
@@ -1275,7 +1305,7 @@ def list_requests_for(broker_id, limit=20, *, now=None, path=None):
             "    AND mine.responder_broker_id = ?) AS own_slot_created_at"
             " FROM match_requests mr"
             " LEFT JOIN clients c ON c.id = mr.client_id"
-            " WHERE mr.broker_id != ?"
+            " WHERE mr.broker_id != ? AND mr.broker_id > 0"
             " ORDER BY mr.created_at DESC",
             (broker_id, broker_id, broker_id),
         ).fetchall()

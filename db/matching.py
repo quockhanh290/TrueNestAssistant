@@ -602,13 +602,16 @@ def responder_candidates(responder_id, request, *, limit=None, now=None):
     return _rank(rows, client, limit, False, (), now)
 
 
-def receiver_may_get_lead(broker_id):
+def receiver_may_get_lead(broker_id, request=None):
     """(allowed, remaining) for the proactive "new lead" notice (round RX).
 
     Posting a request needs Max, so only the RECEIVER side has a rule: Pro
     (auto_match) receives as before, remaining None (no count); a free
     broker receives while xbroker_match trial uses remain, and the notice
     says how many; none left, no notice."""
+    from . import renter_owner
+    if request and renter_owner.is_virtual_owner(request.get("broker_id")):
+        return True, None
     from .trial import check_trial
     if gate.tier_allows(broker_id, "premium"):
         return True, None
@@ -616,3 +619,11 @@ def receiver_may_get_lead(broker_id):
     if not allowed or remaining == 0:
         return False, 0
     return True, remaining
+
+
+def requester_may_send_leads(requester_id):
+    """Whether this request owner may start proactive lead distribution."""
+    from . import renter_owner
+    if renter_owner.is_virtual_owner(requester_id):
+        return True
+    return gate.requires_tier(requester_id, "broadcast")

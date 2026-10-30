@@ -1,0 +1,82 @@
+"""Persistent paced queue for broker-bound messages."""
+import json
+from contextlib import closing
+
+from .core import connect, _now
+from . import renter
+
+MAX_ATTEMPTS = 5
+OVERALL_PER_SECOND = 25
+
+
+def enqueue(kind, request_id, broker_id, payload=None, *, now=None, path=None):
+    if renter.is_virtual_owner(broker_id):
+        return False
+    renter.migrate(path)
+    now = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO send_queue"
+            " (kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+            " VALUES (?,?,?,?, 'queued',0,?)",
+            (kind, request_id, broker_id,
+             json.dumps(payload or {}, ensure_ascii=False), now))
+        conn.commit()
+        return bool(cur.rowcount)
+
+
+def _retry_seconds(exc):
+    value = getattr(exc, "retry_after", 0)
+    return value.total_seconds() if hasattr(value, "total_seconds") else float(value)
+
+
+async def send_due(send, *, now=None, path=None):
+    """Send one due slice. Pacing is persisted and derived only from ``now``."""
+    renter.migrate(path)
+    now = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        sent_recent = conn.execute(
+            "SELECT COUNT(*) FROM send_queue WHERE sent_at>?", (now - 1,)).fetchone()[0]
+        allowance = max(0, OVERALL_PER_SECOND - sent_recent)
+        rows = conn.execute(
+            "SELECT * FROM send_queue q WHERE status='queued' AND next_try_at<=?"
+            " AND broker_id!=?"
+            " AND NOT EXISTS (SELECT 1 FROM send_queue s WHERE s.broker_id=q.broker_id"
+            "   AND s.sent_at>? AND s.status='sent')"
+            " ORDER BY id LIMIT ?",
+            (now, renter.PLATFORM_BROKER_ID, now - 1, allowance)).fetchall()
+    processed = 0
+    seen_chats = set()
+    for raw in rows:
+        row = dict(raw)
+        if row["broker_id"] in seen_chats:
+            continue
+        seen_chats.add(row["broker_id"])
+        attempts = int(row["attempts"] or 0) + 1
+        try:
+            payload = json.loads(row["payload"] or "{}")
+            await send(row["broker_id"], payload)
+        except Exception as exc:
+            error_name = type(exc).__name__
+            if error_name == "RetryAfter":
+                status = "queued"
+                next_try = now + _retry_seconds(exc)
+            else:
+                fatal = (error_name == "Forbidden"
+                         or (error_name == "BadRequest"
+                             and "chat not found" in str(exc).lower()))
+                status = "failed" if fatal or attempts >= MAX_ATTEMPTS else "queued"
+                next_try = now + 60
+            with closing(connect(path)) as conn:
+                conn.execute(
+                    "UPDATE send_queue SET attempts=?, status=?, next_try_at=? WHERE id=?",
+                    (attempts, status, next_try, row["id"]))
+                conn.commit()
+        else:
+            with closing(connect(path)) as conn:
+                conn.execute(
+                    "UPDATE send_queue SET attempts=?, status='sent', sent_at=? WHERE id=?",
+                    (attempts, now, row["id"]))
+                conn.commit()
+        processed += 1
+    return processed

@@ -345,7 +345,6 @@ def test_every_repo_broker_read_has_guard_or_explicit_core_exception(tmp_path):
     assert _whole_broker_read_violations(_tracked_python_files(git_root)) == [tracked.as_posix()]
 
 
-@pytest.mark.xfail(reason="cần sửa db/core.py sau R2", strict=True)
 def test_metrics_excludes_virtual_owner_after_core_lane(tmp_path):
     path = str(tmp_path / "metrics-xfail.db")
     try:

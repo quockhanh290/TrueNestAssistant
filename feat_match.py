@@ -368,6 +368,10 @@ def _responses_text_kb(r, resps):
 
 async def _send_full_summary(ctx, r):
     """DM the requesting broker the full responder list with relay buttons."""
+    from db import renter_owner
+    delivery = renter_owner.owner_delivery(r)
+    if delivery["route"] != "broker":
+        return
     resps = db.list_responses(r["id"])
     if not resps:
         return
@@ -616,8 +620,14 @@ async def _send_picker_dm(ctx, user_id, r, scored):
 
 async def _notify_new_response(ctx, r, n):
     """DM the requesting broker: heads-up for 1st/2nd, full summary on 3rd."""
-    if n >= db.MAX_RESPONDERS:
+    from db import renter_owner
+    cap = renter_owner.request_cap(r)
+    if n >= cap:
         db.update_match_request(r["id"], status="matched")
+    delivery = renter_owner.owner_delivery(r)
+    if delivery["route"] != "broker":
+        return
+    if n >= cap:
         await _send_full_summary(ctx, r)
         return
     c = db.get_client(r["client_id"])
@@ -670,7 +680,7 @@ async def notify_matching_brokers(ctx, request_id):
     requester = r.get("broker_id")
     # PLANRULES: ordinary automatic matching is Free, but proactive
     # cross-broker lead distribution remains a Premium broadcast feature.
-    if not db.gate.requires_tier(requester, "broadcast"):
+    if not matching.requester_may_send_leads(requester):
         return 0
     sent = 0
     for broker in db.list_brokers():
@@ -685,7 +695,7 @@ async def notify_matching_brokers(ctx, request_id):
         # Receiver rule (owner, 18/10/2026, round RX): Pro as before; a
         # free broker while xbroker_match trial uses remain, and the notice
         # says how many; no use left, no notice.
-        may_receive, trial_left = matching.receiver_may_get_lead(uid)
+        may_receive, trial_left = matching.receiver_may_get_lead(uid, r)
         if not may_receive:
             continue
         scored = [(item["listing"], item["score"])
@@ -776,6 +786,8 @@ async def process_outbox_notifications(ctx, _release_expired=True):
     Call periodically from the bot's job queue. Sends each unsent
     notification to the broker group channel, then marks it sent.
     """
+    from db import renter_owner
+    renter_owner.sync_closed()
     if _release_expired:
         try:
             await release_expired_slots_tick(ctx)
@@ -788,6 +800,8 @@ async def process_outbox_notifications(ctx, _release_expired=True):
             await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
             if notice.get("reason") == "expired" and config.BROKER_GROUP_ID:
                 request = db.get_match_request(notice.get("request_id")) or {}
+                if renter_owner.owner_delivery(request)["route"] != "broker":
+                    continue
                 owner = db.get_broker(request.get("broker_id")) or {}
                 owner_label = (owner.get("username") or owner.get("display_name")
                                or owner.get("name") or "môi giới")
@@ -855,7 +869,8 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                     except Exception as e2:
                         log.warning("slot reopen notice to %s failed: %s",
                                     waiter, e2)
-                if config.BROKER_GROUP_ID:
+                if (config.BROKER_GROUP_ID
+                        and renter_owner.owner_delivery(r)["route"] == "broker"):
                     # Reply to the original broadcast message for context
                     await ctx.bot.send_message(
                         chat_id=int(config.BROKER_GROUP_ID),
@@ -1412,7 +1427,8 @@ async def match_connect_decline(update, ctx):
     await q.edit_message_text("Đã từ chối kết nối.")
     # Notify requester (stay anonymous)
     r = db.get_match_request(req_id)
-    if r:
+    from db import renter_owner
+    if r and renter_owner.owner_delivery(r)["route"] == "broker":
         pn = get_pronoun(r["broker_id"])
         try:
             await ctx.bot.send_message(
@@ -1430,6 +1446,10 @@ async def _reveal_contacts(ctx, request_id, responder_id):
     if not r:
         return
     requester_id = r["broker_id"]
+    from db import renter_owner
+    if renter_owner.owner_delivery(r)["route"] != "broker":
+        log.info("contact reveal skipped for virtual renter owner")
+        return
     rb = db.get_broker(responder_id) or {}
     qb = db.get_broker(requester_id) or {}
     db.bump_match_stats(requester_id, contacts_unlocked=1)

@@ -195,4 +195,6 @@ def close_request_for(tg_id, rid, now):
     if row["status"] in ("closed", "expired"):
         return "already_closed"
     renter.close_request(rid, now=_ts(now))
+    from db import renter_owner
+    renter_owner.sync_closed(_ts(now))
     return "closed"

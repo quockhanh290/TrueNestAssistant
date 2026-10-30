@@ -14,7 +14,12 @@ from .core import connect, _now
 
 PLATFORM_BROKER_ID = -900000001
 VIRTUAL_CLIENT_PREFIX = "renter-client:"
+REAL_BROKER_SQL = "user_id > 0"
 REQUEST_STATUSES = ("open", "proposed", "chosen", "closed", "expired")
+
+
+def is_virtual_owner(broker_id):
+    return broker_id == PLATFORM_BROKER_ID
 
 
 def migrate(path=None):
@@ -89,6 +94,23 @@ def migrate(path=None):
         );
         CREATE INDEX IF NOT EXISTS idx_renter_ai_account_time
             ON renter_ai_calls(renter_telegram_id, called_at);
+
+        CREATE TABLE IF NOT EXISTS send_queue (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL,
+            request_id TEXT NOT NULL,
+            broker_id INTEGER NOT NULL,
+            payload TEXT NOT NULL DEFAULT '{}',
+            status TEXT NOT NULL DEFAULT 'queued'
+                CHECK (status IN ('queued','sent','failed')),
+            attempts INTEGER NOT NULL DEFAULT 0,
+            next_try_at REAL NOT NULL,
+            sent_at REAL
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_send_queue_unique
+            ON send_queue(request_id, broker_id, kind);
+        CREATE INDEX IF NOT EXISTS idx_send_queue_due
+            ON send_queue(status, next_try_at);
         """)
         conn.commit()
 

@@ -21,13 +21,15 @@ def main():
         rows = conn.execute(
             "SELECT id, bedrooms, property_type, accepted_bedrooms"
             " FROM clients"
-            " WHERE bedrooms = 0 AND lower(coalesce(property_type, '')) = 'studio'"
+            " WHERE id NOT LIKE 'renter-client:%'"
+            "   AND bedrooms = 0 AND lower(coalesce(property_type, '')) = 'studio'"
             "   AND (accepted_bedrooms IS NULL OR accepted_bedrooms IN ('', '[]'))"
             "   AND status NOT IN ('rented', 'cancelled')"
         ).fetchall()
         shape_rows = conn.execute(
             "SELECT property_type, bedrooms, COUNT(*) AS n FROM clients"
-            " WHERE status NOT IN ('rented', 'cancelled')"
+            " WHERE id NOT LIKE 'renter-client:%'"
+            "   AND status NOT IN ('rented', 'cancelled')"
             "   AND ((lower(coalesce(property_type, '')) = 'studio'"
             "         AND (bedrooms IN (0, 1, 2, 3, 4) OR bedrooms IS NULL))"
             "        OR (bedrooms = 0 AND trim(coalesce(property_type, '')) = ''))"

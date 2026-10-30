@@ -1148,21 +1148,22 @@ def get_metrics_summary(since, path=None):
     Returns dict with broker/match/revenue/warning aggregates. Each debt
     entry: {broker_id, name, deals, total, days_overdue}.
     """
+    from .renter import PLATFORM_BROKER_ID, REAL_BROKER_SQL
     now = _now()
     with closing(connect(path)) as conn:
 
         # ---- brokers ----
         brokers_active = conn.execute(
             """SELECT COUNT(DISTINCT b.user_id) c FROM brokers b
-               WHERE b.updated_at >= ?
-                  OR EXISTS (SELECT 1 FROM tg_listings l
-                             WHERE l.broker_id = b.user_id AND l.created_at >= ?)
-                  OR EXISTS (SELECT 1 FROM clients c
-                             WHERE c.broker_id = b.user_id AND c.updated_at >= ?)""",
+               WHERE b.user_id > 0 AND (b.updated_at >= ?
+                   OR EXISTS (SELECT 1 FROM tg_listings l
+                              WHERE l.broker_id = b.user_id AND l.created_at >= ?)
+                   OR EXISTS (SELECT 1 FROM clients c
+                              WHERE c.broker_id = b.user_id AND c.updated_at >= ?))""",
             (since, since, since),
         ).fetchone()["c"]
         brokers_new = conn.execute(
-            "SELECT COUNT(*) c FROM brokers WHERE created_at >= ?", (since,),
+            f"SELECT COUNT(*) c FROM brokers WHERE created_at >= ? AND {REAL_BROKER_SQL}", (since,),
         ).fetchone()["c"]
         listings_total = conn.execute(
             "SELECT COUNT(*) c FROM tg_listings WHERE status != 'deleted'",
@@ -1170,8 +1171,12 @@ def get_metrics_summary(since, path=None):
 
         # ---- match ----
         match_broadcast = conn.execute(
-            "SELECT COUNT(*) c FROM match_requests WHERE created_at >= ?",
+            "SELECT COUNT(*) c FROM match_requests WHERE created_at >= ? AND broker_id > 0",
             (since,),
+        ).fetchone()["c"]
+        renter_requests = conn.execute(
+            "SELECT COUNT(*) c FROM match_requests WHERE created_at >= ? AND broker_id = ?",
+            (since, PLATFORM_BROKER_ID),
         ).fetchone()["c"]
         match_reserve = conn.execute(
             "SELECT COUNT(*) c FROM match_responses WHERE created_at >= ?",
@@ -1270,6 +1275,7 @@ def get_metrics_summary(since, path=None):
             "brokers_new": brokers_new,
             "listings_total": listings_total,
             "match_broadcast": match_broadcast,
+            "renter_requests": renter_requests,
             "match_reserve": match_reserve,
             "match_submit": match_submit,
             "match_chosen": match_chosen,
