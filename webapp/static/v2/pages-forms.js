@@ -13,6 +13,15 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, F = window.TrueNestForms, I = UI.ICON, esc = UI.esc;
 
+  /* A real fixed node (rather than a pseudo-element) keeps scrolled content
+   * behind the Telegram top controls on every route, including the hub. */
+  if (window.document && window.document.body && window.document.createElement) {
+    var safeTopCover = window.document.createElement('div');
+    safeTopCover.className = 'tn-safe-top-cover';
+    safeTopCover.setAttribute('aria-hidden', 'true');
+    window.document.body.appendChild(safeTopCover);
+  }
+
   /* ---------- hằng và tiện ích ---------- */
   var DISTRICTS = ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'];   // = data/locations.json (7 quận)
   var BEDS = [['0', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4', '4PN+']];
@@ -317,7 +326,7 @@
   function photoPicker(initial, changed, deletePersisted) {
     var baseline = (initial || []).slice();
     var items = (initial || []).map(function (entry) { return { id: entry.id, url: entry.web_url, thumb: entry.thumbnail || entry.web_url, state: 'done', placeholder: !entry.web_url }; });
-    var busy = 0, apiRef = null;
+    var busy = 0, apiRef = null, photoPlaceholder = 'Ảnh Telegram chưa có URL web';
     /* The picker is rendered after Forms.create; refresh the active router
      * chrome directly so its bottom Lưu button follows asynchronous uploads. */
     function notify() { if (changed) changed(); App.refreshChrome(); }
@@ -335,12 +344,22 @@
         (reason ? '<p class="tn-photo-picker__reason" role="status">' + esc(reason) + '</p>' : '') +
         '<div class="tn-photo-picker__grid">' + items.map(function (x, i) {
           var preview = x.preview || x.thumb || x.url || '';
-          return '<div class="tn-photo-picker__item">' + (preview ? '<img src="' + esc(preview) + '" alt="Ảnh căn ' + (i + 1) + '">' : '<span class="tn-photo-picker__placeholder">Ảnh Telegram chưa có URL web</span>') +
+          return '<div class="tn-photo-picker__item">' + (preview ? '<img data-photo-image="' + i + '" src="' + esc(preview) + '" alt="Ảnh căn ' + (i + 1) + '">' : '<span class="tn-photo-picker__placeholder">' + photoPlaceholder + '</span>') +
             (x.state === 'uploading' ? '<span class="tn-photo-picker__progress">Đang tải…</span>' : '') +
             (x.state === 'error' ? '<span class="tn-photo-picker__error">' + esc(x.error || 'Tải ảnh thất bại') + '</span><button type="button" data-photo-retry="' + i + '">Thử lại</button>' : '') +
-            '<button type="button" data-photo-remove="' + i + '" aria-label="Xoá ảnh ' + (i + 1) + '">×</button></div>';
+            '<button type="button" data-photo-remove="' + i + '" aria-label="Xoá ảnh ' + (i + 1) + '"><span aria-hidden="true">×</span></button></div>';
         }).join('') + '</div>' +
         (!n ? '<p class="tn-photo-picker__empty">Chưa có ảnh nào.</p>' : '') + '</div>';
+      if (host.querySelectorAll) Array.prototype.forEach.call(host.querySelectorAll('[data-photo-image]'), function (img) {
+        var x = items[Number(img.getAttribute('data-photo-image'))] || {};
+        var fallback = x.url || '';
+        var triedFallback = !fallback || (x.preview || x.thumb || x.url || '') === fallback;
+        img.onerror = function () {
+          if (!triedFallback) { triedFallback = true; img.src = fallback; return; }
+          img.onerror = null; img.removeAttribute('src'); img.removeAttribute('alt'); img.hidden = true;
+          img.insertAdjacentHTML('afterend', '<span class="tn-photo-picker__placeholder">' + photoPlaceholder + '</span>');
+        };
+      });
       var input = host.querySelector('input');
       input.onchange = function () { add(Array.prototype.slice.call(input.files || []), host); };
       host.onclick = function (ev) {
