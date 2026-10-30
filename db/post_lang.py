@@ -9,6 +9,7 @@ _LETTER_WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 _VI_BASES = frozenset("ăâđêôơưĂÂĐÊÔƠƯ")
 _VI_MARKS = frozenset(("\u0300", "\u0301", "\u0302", "\u0303", "\u0306",
                        "\u0309", "\u031b", "\u0323"))
+_ARROW = re.compile(r"=>|->|[\u2192\u21d2]")
 
 
 class TranslationFailed(RuntimeError):
@@ -62,6 +63,52 @@ def translation_succeeded(result, target_lang):
     if not isinstance(result, str) or not result.strip():
         return False
     return target_lang == "vi" or vietnamese_word_count(result) <= 2
+
+
+def shape_ok(source, result):
+    """Return whether a provider result preserves the source's text shape."""
+    if not isinstance(result, str) or not result.strip():
+        return False
+    source_lines = sum(bool(line.strip()) for line in str(source or "").splitlines())
+    result_lines = sum(bool(line.strip()) for line in result.splitlines())
+    if source_lines != result_lines:
+        return False
+    return not _ARROW.search(result) or bool(_ARROW.search(str(source or "")))
+
+
+def fold_marked_words(text):
+    """Fold only Latin words that carry Vietnamese-specific marks."""
+    value = str(text or "")
+    return _LETTER_WORD.sub(
+        lambda match: (fold_place_name(match.group(0))
+                       if _has_vietnamese_letter(match.group(0))
+                       else match.group(0)),
+        value,
+    )
+
+
+def _without_whitespace(text):
+    return "".join(str(text or "").split()).casefold()
+
+
+def finish_translation(source, result, target_lang):
+    """Validate and normalize one provider result, or raise TranslationFailed."""
+    if not isinstance(result, str) or not result.strip():
+        raise TranslationFailed
+    result = result.strip()
+    if not shape_ok(source, result):
+        raise TranslationFailed
+    if target_lang == "vi":
+        return result
+    if vietnamese_word_count(source):
+        same = _without_whitespace(source) == _without_whitespace(result)
+        same_folded = (_without_whitespace(fold_marked_words(source)) ==
+                       _without_whitespace(fold_marked_words(result)))
+        if same or same_folded:
+            raise TranslationFailed
+    if vietnamese_word_count(result) > 2:
+        raise TranslationFailed
+    return fold_marked_words(result)
 
 
 def post_sync_notice(result):

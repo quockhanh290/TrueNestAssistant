@@ -261,7 +261,11 @@ def _anthropic(text, target_lang, source_lang="vi"):
         return None
     prompt = (f"Translate the following {source_lang} listing text into "
               f"{target_lang}. Return translation only, with no comments. "
-              "Keep numbers, prices, and unit names unchanged.\n\n" + safe_text)
+              "Keep numbers, prices, and unit names unchanged. Write proper "
+              "names, place names, street names, bridges, and markets in Latin "
+              "letters without diacritics. Preserve exactly the same number of "
+              "non-empty lines: each source line must produce one line. Do not "
+              "use arrows and do not add explanations.\n\n" + safe_text)
     payload = json.dumps({
         "model": ANTHROPIC_MODEL,
         "max_tokens": 2048,
@@ -272,51 +276,57 @@ def _anthropic(text, target_lang, source_lang="vi"):
     workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
     if workspace_id:
         headers["anthropic-workspace-id"] = workspace_id
-    req = urllib.request.Request(
-        ANTHROPIC_URL, data=payload, method="POST",
-        headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=ANTHROPIC_TIMEOUT) as resp:
-            status = getattr(resp, "status", 200)
-            if status == 429 or status >= 500:
-                raise _RetryableProviderError
-            if status >= 400:
+    from db.post_lang import shape_ok
+
+    for attempt in range(2):
+        req = urllib.request.Request(
+            ANTHROPIC_URL, data=payload, method="POST", headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=ANTHROPIC_TIMEOUT) as resp:
+                status = getattr(resp, "status", 200)
+                if status == 429 or status >= 500:
+                    raise _RetryableProviderError
+                if status >= 400:
+                    return None
+                data = json.loads(resp.read().decode("utf-8"))
+            if not isinstance(data, dict):
                 return None
-            data = json.loads(resp.read().decode("utf-8"))
-        if not isinstance(data, dict):
+            usage = data.get("usage")
+            content = data.get("content")
+            if not isinstance(usage, dict) or not isinstance(content, list):
+                return None
+            input_tokens = usage.get("input_tokens")
+            output_tokens = usage.get("output_tokens")
+            if (not isinstance(input_tokens, (int, float)) or
+                    not isinstance(output_tokens, (int, float))):
+                return None
+            texts = [part.get("text") for part in content
+                     if isinstance(part, dict) and part.get("type") == "text"]
+            if not texts or not all(isinstance(value, str) for value in texts):
+                return None
+            result = "".join(texts).strip()
+            if not result:
+                return None
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429 or exc.code >= 500:
+                raise _RetryableProviderError from exc
+            log.warning("Anthropic translation request failed")
             return None
-        usage = data.get("usage")
-        content = data.get("content")
-        if not isinstance(usage, dict) or not isinstance(content, list):
-            return None
-        input_tokens = usage.get("input_tokens")
-        output_tokens = usage.get("output_tokens")
-        if (not isinstance(input_tokens, (int, float)) or
-                not isinstance(output_tokens, (int, float))):
-            return None
-        texts = [part.get("text") for part in content
-                 if isinstance(part, dict) and part.get("type") == "text"]
-        if not texts or not all(isinstance(value, str) for value in texts):
-            return None
-        result = "".join(texts).strip()
-        if not result:
-            return None
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429 or exc.code >= 500:
+        except (TimeoutError, OSError) as exc:
             raise _RetryableProviderError from exc
-        log.warning("Anthropic translation request failed")
-        return None
-    except (TimeoutError, OSError) as exc:
-        raise _RetryableProviderError from exc
-    except _RetryableProviderError:
-        raise
-    except Exception:
-        # Never include the key or provider response in logs/exceptions.
-        log.warning("Anthropic translation request failed")
-        return None
-    log.info("Anthropic translation tokens input=%s output=%s",
-             input_tokens, output_tokens)
-    return result
+        except _RetryableProviderError:
+            raise
+        except Exception:
+            # Never include the key or provider response in logs/exceptions.
+            log.warning("Anthropic translation request failed")
+            return None
+        log.info("Anthropic translation tokens input=%s output=%s",
+                 input_tokens, output_tokens)
+        if shape_ok(safe_text, result):
+            return result
+        if attempt == 1:
+            return None
+    return None
 
 
 def _call_provider(provider, text, target_lang, source_lang="vi"):
@@ -507,8 +517,8 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
 def retranslate_posts(listing_id, langs, *, from_listing=False, force=False):
     """Refresh saved foreign posts while preserving broker-authored versions."""
     from db.listing_rules import post_meta
-    from db.post_lang import (TranslationFailed, post_sync_notice,
-                              translation_succeeded)
+    from db.post_lang import (TranslationFailed, finish_translation,
+                              post_sync_notice)
 
     listing = db.get_listing(listing_id)
     edited_post = db.get_saved_post(listing_id, "vi")
@@ -540,8 +550,7 @@ def retranslate_posts(listing_id, langs, *, from_listing=False, force=False):
                 translated = build_post_for_listing(listing, lang, settings)
             else:
                 translated = translate_post(edited_post, lang)
-                if not translation_succeeded(translated, lang):
-                    raise TranslationFailed
+                translated = finish_translation(edited_post, translated, lang)
         except Exception:
             log.warning("translate %s failed for %s", lang, listing_id,
                         exc_info=True)

@@ -32,9 +32,10 @@ from regen_harness import (HAND_EDITED_ERROR, OUTDATED_TEXT, REGEN_CONFIRM_LABEL
 NEW_PRICE_VI = "💰 16.000.000đ/tháng · cọc 1 tháng · thuê tối thiểu 6 tháng"
 
 
-def clean_translation(_text, lang):
+def clean_translation(text, lang):
     """Provider result with no Vietnamese leftover (POSTLANG D3)."""
-    return f"Translated {lang}"
+    lines = [line for line in text.splitlines() if line.strip()]
+    return "\n".join(f"Translated {lang}" for _ in lines)
 
 
 @pytest.fixture

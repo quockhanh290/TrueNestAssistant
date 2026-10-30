@@ -192,7 +192,9 @@ def test_use_marks_the_change_like_any_description_edit(h):
     """POSTLANG D5 refreshes an untouched foreign post after description use."""
     uid = h.broker(56030)
     _assert_leftover_rejected(h, uid)
-    h.translator = lambda text, lang: f"English {len(text)}"
+    h.translator = lambda text, lang: "\n".join(
+        f"English {len(line)}" for line in text.splitlines()
+        if line.strip())
     lid, _ = _post_with_extra(h, uid, EXTRA)
     h.generated(uid, lid, "en")
     before = h.stored_posts(lid)["en"]
@@ -201,7 +203,7 @@ def test_use_marks_the_change_like_any_description_edit(h):
     assert h.outdated(uid, lid, "en") is False
     after = h.stored_posts(lid)["en"]
     assert after != before
-    assert f"English {len(DESC + chr(10) * 2 + EXTRA)}" in after
+    assert f"English {len(EXTRA)}" in after
     row = db.get_listing(lid)
     assert row["parsed"]["description"] == f"{DESC}\n\n{EXTRA}"
 

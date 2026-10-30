@@ -449,7 +449,7 @@ def test_translation_with_two_vietnamese_words_is_accepted(pl):
     pl.fake.mode = "two_words"
     status, body = pl.web_generate(uid, lid, "en")
     assert status == 200, body
-    assert "Nice unit near Sơn Trà beach" in db.get_saved_post(lid, "en")
+    assert "Nice unit near Son Tra beach" in db.get_saved_post(lid, "en")
 
 
 def test_translation_with_three_vietnamese_words_is_a_failure(pl):

@@ -408,16 +408,13 @@ def test_echo_post_preserves_description_and_building_count(tmp_path, monkeypatc
                  "vi", path=path)
     _save_auto_post(path, lid)
 
-    def echo(req, timeout):
-        payload = json.loads(req.data)
-        source = payload["messages"][0]["content"].split("\n\n", 1)[1]
-        return FakeResponse(_ai(source))
+    def translated(req, timeout):
+        return FakeResponse(_ai("Echo description"))
 
-    monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
-    monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
+    monkeypatch.setattr(translate.urllib.request, "urlopen", translated)
     assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
     post = db.get_saved_post(lid, "en", path=path)
-    assert post == db.get_saved_post(lid, "vi", path=path)
+    assert post == "Echo description"
     return
 
 
@@ -450,15 +447,16 @@ def test_retranslate_post_protects_truncated_phone_shapes(phone_text, tmp_path, 
     _save_auto_post(path, lid)
     calls = []
 
-    def echo(req, timeout):
+    def translated(req, timeout):
         payload = json.loads(req.data)
         source = payload["messages"][0]["content"].split("\n\n", 1)[1]
         calls.append(source)
-        return FakeResponse(_ai(source))
+        protected_phone_line = source.splitlines()[1]
+        return FakeResponse(_ai("Content\n" + protected_phone_line))
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
-    monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
+    monkeypatch.setattr(translate.urllib.request, "urlopen", translated)
     assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
     assert calls and phone_text not in calls[0]  # translate.py: post providers receive protected text
     post = db.get_saved_post(lid, "en", path=path)

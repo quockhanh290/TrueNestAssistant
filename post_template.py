@@ -119,7 +119,7 @@ def _translated(text, lang, translator):
     if not text:
         return text
     from db.post_lang import (TranslationFailed, detect_language,
-                              translation_succeeded)
+                              finish_translation)
     source_lang = detect_language(text)
     if source_lang is None or source_lang == lang or translator is None:
         return text
@@ -132,9 +132,7 @@ def _translated(text, lang, translator):
                   if supports_source else translator(text, lang))
     except Exception as exc:
         raise TranslationFailed from exc
-    if not translation_succeeded(result, lang):
-        raise TranslationFailed
-    return result.strip()
+    return finish_translation(text, result, lang)
 
 
 def _ru_count_form(value, forms):
