@@ -7,6 +7,14 @@ $tokenFile = Join-Path $PSScriptRoot "token.txt"
 if (Test-Path $tokenFile) {
     $env:TELEGRAM_BOT_TOKEN = (Get-Content $tokenFile -Raw).Trim()
 }
+$renterTokenFile = Join-Path $PSScriptRoot "renter_token.txt"
+$renterToken = ""
+if (Test-Path $renterTokenFile) {
+    $renterToken = (Get-Content $renterTokenFile -Raw).Trim()
+    $env:RENTER_BOT_TOKEN = $renterToken
+} else {
+    Write-Host "Chua co renter_token.txt; tiep tuc ma khong bat renter bot." -ForegroundColor Yellow
+}
 $anthropicKeyFile = Join-Path $PSScriptRoot "anthropic_key.txt"
 if (Test-Path $anthropicKeyFile) {
     $anthropicKeyRaw = Get-Content $anthropicKeyFile -Raw
@@ -79,6 +87,7 @@ if (Test-Path $r2AccountFile) {
 # Duong dan tuyet doi: dong lenh cua tien trinh chua duong dan nay, nen chi tat dung
 # bot/webapp cua thu muc nay, khong dung bot.py cua du an khac.
 $botScript = Join-Path $PSScriptRoot "bot.py"
+$renterScript = Join-Path $PSScriptRoot "renter_bot.py"
 $oldWebScript = Join-Path $PSScriptRoot "webapp\server.py"
 
 # Webapp chay tu ban sao sach cua main (git worktree) canh repo. Webapp doc tep tinh tu dia
@@ -109,6 +118,7 @@ if ($LASTEXITCODE -ne 0) {
 function Get-TrueNestProcs {
     Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" |
         Where-Object { $_.CommandLine -and ($_.CommandLine.Contains($botScript) -or
+                       $_.CommandLine.Contains($renterScript) -or
                        $_.CommandLine.Contains($webScript) -or $_.CommandLine.Contains($oldWebScript)) }
 }
 
@@ -144,13 +154,26 @@ Start-Sleep -Seconds 2
 Write-Host "Starting bot..." -ForegroundColor Green
 Start-Process pythonw -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -ArgumentList "`"$botScript`""
 
+if ($renterToken) {
+    Write-Host "Starting renter bot..." -ForegroundColor Green
+    Start-Process pythonw -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -ArgumentList "`"$renterScript`""
+}
+
 Start-Sleep -Seconds 5
 $now = @(Get-TrueNestProcs)
-$bots = @($now | Where-Object { $_.CommandLine.Contains($botScript) }).Count
+$mainBots = @($now | Where-Object { $_.CommandLine.Contains($botScript) }).Count
+$renterBots = @($now | Where-Object { $_.CommandLine.Contains($renterScript) }).Count
+$bots = $mainBots + $renterBots
 $webs = @($now | Where-Object { $_.CommandLine.Contains($webScript) }).Count
-if ($bots -eq 1 -and $webs -eq 1) {
-    Write-Host "Done! 1 bot + 1 webapp dang chay ngam." -ForegroundColor Green
+$expectedBots = if ($renterToken) { 2 } else { 1 }
+if (($renterToken -and $bots -eq 2 -and $webs -eq 1) -or
+    (-not $renterToken -and $bots -eq 1 -and $webs -eq 1)) {
+    if ($renterToken) {
+        Write-Host "Done! 2 bot + 1 webapp dang chay ngam." -ForegroundColor Green
+    } else {
+        Write-Host "Done! 1 bot + 1 webapp dang chay ngam." -ForegroundColor Green
+    }
 } else {
-    Write-Host "Canh bao: dang co $bots bot va $webs webapp (mong doi 1 + 1)." -ForegroundColor Red
+    Write-Host "Canh bao: dang co $bots bot va $webs webapp (mong doi $expectedBots + 1)." -ForegroundColor Red
     exit 1
 }

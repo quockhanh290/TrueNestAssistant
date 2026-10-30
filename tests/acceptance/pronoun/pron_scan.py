@@ -128,6 +128,7 @@ RENTER_SITES = {
 RENTER_FILES = {
     "webapp/share.py": "renter /s/ page, addresses the renter",
     "templates_core.py": "message templates the broker sends to the renter",
+    "renter_text.py": "sale-bot messages and templates sent to the renter",
 }
 OWNER_FILE = "db/brokers.py"     # the one place that knows the words
 

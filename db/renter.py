@@ -69,6 +69,26 @@ def migrate(path=None):
         );
         CREATE INDEX IF NOT EXISTS idx_renter_queue_unsent
             ON renter_message_queue(sent_at) WHERE sent_at IS NULL;
+
+        CREATE TABLE IF NOT EXISTS renter_drafts (
+            renter_telegram_id INTEGER PRIMARY KEY,
+            token TEXT NOT NULL,
+            step TEXT NOT NULL,
+            parsed_fields TEXT NOT NULL DEFAULT '{}',
+            original_text TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'en',
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL,
+            expires_at REAL NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS renter_ai_calls (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            renter_telegram_id INTEGER NOT NULL,
+            called_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_ai_account_time
+            ON renter_ai_calls(renter_telegram_id, called_at);
         """)
         conn.commit()
 
@@ -88,22 +108,39 @@ def _virtual_owner(conn, request_id, parsed_fields, now=None):
     budget_min = fields.get("budget_min", fields.get("min_price"))
     budget_max = fields.get("budget_max", fields.get("max_price"))
     bedrooms = fields.get("bedrooms")
-    options = fields.get("bedroom_options")
+    options = fields.get("accepted_bedrooms", fields.get("bedroom_options"))
     # Until range matching lands, use the smallest accepted count so the
     # broker-side scorer keeps bedroom filtering instead of ignoring it.
-    bedroom_value = min(options) if isinstance(options, list) and options else (
+    def bedroom_number(value):
+        if value == "studio":
+            return 0
+        if value == "4+":
+            return 4
+        return value
+    bedroom_value = min(bedroom_number(value) for value in options) if isinstance(options, list) and options else (
         min(bedrooms) if isinstance(bedrooms, list) and bedrooms else
         bedrooms if isinstance(bedrooms, (int, float)) else None)
     areas = fields.get("areas", fields.get("district"))
     first_area = areas[0] if isinstance(areas, list) and areas else areas
     area_value = first_area.get("district") if isinstance(first_area, dict) else first_area if isinstance(first_area, str) else None
     ward_value = first_area.get("ward") if isinstance(first_area, dict) else fields.get("ward")
+    accepted_bedrooms = options or ([] if bedroom_value is None else [
+        "studio" if bedroom_value == 0 else bedroom_value])
+    accepted_areas = []
+    for area in areas if isinstance(areas, list) else ([areas] if areas else []):
+        value = area.get("district") if isinstance(area, dict) else area
+        if value and value not in accepted_areas:
+            accepted_areas.append(value)
     conn.execute("""INSERT OR IGNORE INTO clients
         (id, broker_id, name, budget_min, budget_max, bedrooms, district, ward,
-         property_type, requirements_raw, status, created_at, updated_at)
-        VALUES (?, ?, 'R3 virtual renter', ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)""",
+         property_type, accepted_bedrooms, accepted_areas, requirements_raw,
+         status, created_at, updated_at)
+        VALUES (?, ?, 'R3 virtual renter', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)""",
         (client_id, PLATFORM_BROKER_ID, budget_min, budget_max, bedroom_value,
-         area_value, ward_value, fields.get("property_type"), json.dumps(fields, ensure_ascii=False, sort_keys=True),
+         area_value, ward_value, fields.get("property_type"),
+         json.dumps(accepted_bedrooms, ensure_ascii=False),
+         json.dumps(accepted_areas, ensure_ascii=False),
+         json.dumps(fields, ensure_ascii=False, sort_keys=True),
          stamp, stamp))
     return client_id
 
@@ -271,3 +308,123 @@ def mark_message_sent(message_id, sent_at=None, path=None):
         cur = conn.execute("UPDATE renter_message_queue SET sent_at=? WHERE id=? AND sent_at IS NULL", (_now() if sent_at is None else sent_at, message_id))
         conn.commit()
         return cur.rowcount == 1
+
+
+def save_draft(renter_telegram_id, token, step, parsed_fields=None,
+               original_text="", language="en", now=None, path=None):
+    """Persist all conversational progress; expiry slides on every save."""
+    _ensure(path)
+    stamp = _now() if now is None else now
+    encoded = json.dumps(parsed_fields or {}, ensure_ascii=False, sort_keys=True)
+    with closing(connect(path)) as conn:
+        conn.execute("""INSERT INTO renter_drafts
+            (renter_telegram_id,token,step,parsed_fields,original_text,language,
+             created_at,updated_at,expires_at)
+            VALUES (?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(renter_telegram_id) DO UPDATE SET
+              token=excluded.token, step=excluded.step,
+              parsed_fields=excluded.parsed_fields,
+              original_text=excluded.original_text, language=excluded.language,
+              updated_at=excluded.updated_at, expires_at=excluded.expires_at""",
+            (renter_telegram_id, token, step, encoded, original_text or "",
+             language or "en", stamp, stamp, stamp + 86400))
+        conn.commit()
+
+
+def get_draft(renter_telegram_id, now=None, path=None):
+    """Return the account draft, deleting it when its sliding TTL elapsed."""
+    stamp = _now() if now is None else now
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute(
+                "SELECT * FROM renter_drafts WHERE renter_telegram_id=?",
+                (renter_telegram_id,)).fetchone()
+            if not row:
+                return None
+            if row["expires_at"] <= stamp:
+                conn.execute("DELETE FROM renter_drafts WHERE renter_telegram_id=?",
+                             (renter_telegram_id,))
+                conn.commit()
+                return None
+            result = dict(row)
+            result["parsed_fields"] = json.loads(result["parsed_fields"] or "{}")
+            return result
+    except sqlite3.OperationalError as exc:
+        if "no such table" in str(exc).lower():
+            return None
+        raise
+
+
+def delete_draft(renter_telegram_id, path=None):
+    try:
+        with closing(connect(path)) as conn:
+            cur = conn.execute("DELETE FROM renter_drafts WHERE renter_telegram_id=?",
+                               (renter_telegram_id,))
+            conn.commit()
+            return cur.rowcount == 1
+    except sqlite3.OperationalError as exc:
+        if "no such table" in str(exc).lower():
+            return False
+        raise
+
+
+def get_active_request(renter_telegram_id, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("""SELECT * FROM renter_requests
+            WHERE renter_telegram_id=? AND status IN ('open','proposed','chosen')
+            ORDER BY created_at DESC LIMIT 1""", (renter_telegram_id,)).fetchone()
+        if not row:
+            return None
+        result = dict(row)
+        result["parsed_fields"] = json.loads(result["parsed_fields"] or "{}")
+        result["match_request_ids"] = json.loads(result["match_request_ids"] or "[]")
+        return result
+
+
+def count_recent_requests(renter_telegram_id, now=None, path=None):
+    _ensure(path)
+    stamp = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        return conn.execute("""SELECT COUNT(*) FROM renter_requests
+            WHERE renter_telegram_id=? AND created_at>=?""",
+            (renter_telegram_id, stamp - 7 * 86400)).fetchone()[0]
+
+
+def record_ai_call(renter_telegram_id, now=None, path=None):
+    _ensure(path)
+    stamp = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT INTO renter_ai_calls(renter_telegram_id,called_at) VALUES (?,?)",
+                     (renter_telegram_id, stamp))
+        conn.commit()
+
+
+def count_ai_calls(renter_telegram_id, now=None, path=None):
+    _ensure(path)
+    stamp = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        saved = conn.execute("""SELECT MAX(created_at) FROM renter_requests
+            WHERE renter_telegram_id=?""", (renter_telegram_id,)).fetchone()[0]
+        if saved is None:
+            return conn.execute("""SELECT COUNT(*) FROM renter_ai_calls
+                WHERE renter_telegram_id=? AND called_at>=?""",
+                (renter_telegram_id, stamp - 86400)).fetchone()[0]
+        return conn.execute("""SELECT COUNT(*) FROM renter_ai_calls
+            WHERE renter_telegram_id=? AND called_at>=? AND called_at>?""",
+            (renter_telegram_id, stamp - 86400, saved)).fetchone()[0]
+
+
+def update_request_fields(request_id, fields, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT parsed_fields FROM renter_requests WHERE id=?",
+                           (request_id,)).fetchone()
+        if not row:
+            return False
+        current = json.loads(row[0] or "{}")
+        current.update(fields or {})
+        conn.execute("UPDATE renter_requests SET parsed_fields=? WHERE id=?",
+                     (json.dumps(current, ensure_ascii=False, sort_keys=True), request_id))
+        conn.commit()
+        return True

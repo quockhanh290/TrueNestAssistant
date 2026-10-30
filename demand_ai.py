@@ -1,0 +1,135 @@
+"""Optional demand reader for renter text; networking is isolated here."""
+import json
+import os
+import re
+import unicodedata
+import urllib.request
+
+import locations
+from client_request import parse_client_request
+
+_URL = "https://api.anthropic.com/v1/messages"
+_MODEL = "claude-haiku-5-5"
+_VERSION = "2023-06-01"
+_DISTRICT_CATALOGUE = ", ".join(locations.OLD_DISTRICTS)
+
+
+def mask_contacts(text):
+    value = str(text or "")
+    phone = re.compile(
+        r"(?<!\d)(?:\+?84|0)(?:[ .-]?\d){8,11}(?!\d)", re.I)
+    value = phone.sub("", value)
+    value = re.sub(r"(?<![\w.])@[A-Za-z0-9_]{2,}", "", value)
+    return value
+
+
+def _fold(value):
+    return "".join(ch for ch in unicodedata.normalize("NFD", str(value or "").lower())
+                   if unicodedata.category(ch) != "Mn").replace("đ", "d")
+
+
+def _fallback(text, now):
+    return parse_client_request(text, reference_time=now)
+
+
+def _validated(raw):
+    if not isinstance(raw, dict):
+        return {}
+    result = {}
+    budget = raw.get("max_price_vnd")
+    if isinstance(budget, (int, float)) and not isinstance(budget, bool) and 1_000_000 <= budget <= 200_000_000:
+        result["max_price"] = int(budget)
+    bedrooms = raw.get("bedrooms")
+    if isinstance(bedrooms, list):
+        clean = []
+        for item in bedrooms:
+            if isinstance(item, int) and not isinstance(item, bool) and 0 <= item <= 10 and item not in clean:
+                clean.append(item)
+        if clean:
+            clean.sort()
+            result["bedrooms"] = clean[0]
+            result["bedroom_options"] = clean
+    districts = raw.get("districts")
+    if isinstance(districts, list):
+        catalogue = {_fold(name): name for name in locations.OLD_DISTRICTS}
+        clean = []
+        for item in districts:
+            canonical = catalogue.get(_fold(item)) if isinstance(item, str) else None
+            if canonical and canonical not in clean:
+                clean.append(canonical)
+        if clean:
+            result["areas"] = [{"name": name, "district": name, "ward": None}
+                               for name in clean]
+            result["district"] = clean[0]
+    move_in = raw.get("move_in")
+    if isinstance(move_in, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", move_in):
+        try:
+            import datetime as dt
+            dt.date.fromisoformat(move_in)
+            result["move_in"] = move_in
+        except ValueError:
+            pass
+    return result
+
+
+def read_demand(text, now):
+    raw_text = str(text or "")
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not key:
+        return _fallback(raw_text, now)
+    clean = mask_contacts(raw_text)[:2000]
+    payload = json.dumps({
+        "model": _MODEL,
+        "max_tokens": 1500,
+        "system": ("Extract fields when the writer is looking for a place to rent. A terse text "
+                   "that gives a place, room count, or price is a rental need. Only when a text is "
+                   "clearly about something else, return every field as null. Do not invent a "
+                   "value the text does not support. For a rental need, extract the maximum "
+                   "monthly budget in VND, acceptable bedroom counts (0 means studio), Da Nang "
+                   "districts, and move-in date. The district catalogue is: "
+                   f"{_DISTRICT_CATALOGUE}. Names, translations, and transliterations in any "
+                   "script map to one of these districts; return the catalogue spelling. Apply "
+                   "these reading rules in every language: "
+                   "'about X' (including tầm, khoảng, around, 左右, 정도) means maximum budget X; "
+                   "'N bedrooms or more' means every choice from N through the 4+ choice, so 2 or "
+                   "more is [2,3,4], 4 or more is [4]; a Da Nang landmark, beach, or place near "
+                   "the airport implies its "
+                   "catalogue district, for example Mỹ Khê, My Khe, 美溪, 미케, or Миткхе means "
+                   "Sơn Trà; convert foreign money approximately to VND using USD 25,000 and KRW "
+                   "18.5, and read '12 000 тыс.' as 12 million; 单间 and 원룸 mean studio. "
+                   "Return compact JSON only, with no markdown or explanation, using exactly "
+                   "these keys: max_price_vnd, bedrooms, districts, move_in. Use null when a field "
+                   "is unknown."),
+        "messages": [{"role": "user", "content": clean}],
+    }).encode("utf-8")
+    headers = {"content-type": "application/json", "x-api-key": key,
+               "anthropic-version": _VERSION}
+    workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
+    if workspace_id:
+        headers["anthropic-workspace-id"] = workspace_id
+    req = urllib.request.Request(
+        _URL, data=payload, method="POST",
+        headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=8) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        parts = data.get("content", []) if isinstance(data, dict) else []
+        answer = next((part.get("text") for part in parts
+                       if isinstance(part, dict) and part.get("type") == "text"), None)
+        if not isinstance(answer, str):
+            return _fallback(raw_text, now)
+        start, end = answer.find("{"), answer.rfind("}")
+        if start < 0 or end < start:
+            return _fallback(raw_text, now)
+        model_result = json.loads(answer[start:end + 1])
+        parsed = _validated(model_result)
+        if parsed:
+            return parsed
+        expected = {"max_price_vnd", "bedrooms", "districts", "move_in"}
+        if (isinstance(model_result, dict) and expected <= set(model_result)
+                and all(model_result[name] is None or model_result[name] == []
+                        for name in expected)):
+            return {}
+        return _fallback(raw_text, now)
+    except Exception:
+        return _fallback(raw_text, now)
