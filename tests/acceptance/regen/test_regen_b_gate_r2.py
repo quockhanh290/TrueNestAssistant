@@ -22,7 +22,7 @@ import re
 import pytest
 
 import db
-from regen_harness import HAND_EDITED_ERROR, Harness, fold
+from regen_harness import HAND_EDITED_ERROR, Harness, fake_translation, fold
 
 PRONOUNS = ("anh", "chị", "bạn")
 
@@ -37,6 +37,14 @@ def h(monkeypatch, tmp_path):
 def _edit_ok(h, uid, lid, **fields):
     status, body = h.web_edit(uid, lid, fields)
     assert status == 200, (fields, status, body)
+
+
+def _assert_leftover_rejected(h, uid):
+    h.translator = fake_translation
+    probe = h.listing(uid)
+    status, _body = h.web_generate(uid, probe, "en")
+    assert status == 400
+    assert db.get_saved_post(probe, "en") is None
 
 
 def _no_pronoun(text):
@@ -65,6 +73,8 @@ def test_hand_edit_question_names_no_pronoun_on_web_and_bot(h, pronoun):
 def test_regenerate_does_not_reuse_a_translation_of_an_older_description(h):
     from db import translations
     uid = h.broker(59002, tier="pro")
+    _assert_leftover_rejected(h, uid)
+    h.translator = lambda _text, lang: f"Translated {lang}"
     lid = h.listing(uid)
     old_src = db.get_listing(lid)["parsed"]["description"]
     assert old_src

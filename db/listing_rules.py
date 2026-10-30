@@ -535,8 +535,15 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
             write_core.submit_listing(broker_id, listing_id, source=source,
                                       duplicate_action="new", check_missing=True)
             fresh = db.get_listing(listing_id)
-    return {"ok": True, "kind": "changed",
-            "missing_fields": (fresh or {}).get("missing_fields", [])}
+    result = {"ok": True, "kind": "changed",
+              "missing_fields": (fresh or {}).get("missing_fields", [])}
+    if field == "description":
+        import translate
+        langs = [lang for lang in db.get_saved_post_langs(listing_id) if lang != "vi"]
+        result["post_sync"] = translate.retranslate_posts(
+            listing_id, langs, from_listing=True) if langs else {
+                "translated": [], "kept": [], "failed": [], "notice_vi": ""}
+    return result
 
 
 def clean_listing_text_list(field, value):
@@ -627,11 +634,20 @@ def read_post(broker_id, listing_id, lang):
     from post_template import template_fingerprint
     settings = db.get_post_settings(broker_id)
     meta = db.get_saved_post_meta(listing_id, lang)
-    outdated = bool(meta and meta.get("fp") != template_fingerprint(listing.get("parsed"), settings))
+    outdated = bool((lang != "vi" and not meta) or
+                    (meta and meta.get("fp") != template_fingerprint(
+                        listing.get("parsed"), settings)))
     return {"ok": True, "kind": "read", "text": db.get_saved_post(listing_id, lang),
             "langs": db.get_saved_post_langs(listing_id), "outdated": outdated,
+            "vi_edit_pending": bool(meta and meta.get("vi_edit_pending")),
             "can_use_as_description": can_use_post_as_description(
                 broker_id, listing_id, lang)}
+
+
+def posts_need_regeneration(broker_id, listing_id):
+    """Return whether any saved language needs the shared regenerate action."""
+    return any(read_post(broker_id, listing_id, lang).get("outdated")
+               for lang in db.get_saved_post_langs(listing_id))
 
 
 def can_use_post_as_description(broker_id, listing_id, lang):
@@ -685,7 +701,8 @@ def use_post_as_description(broker_id, listing_id, lang="vi", *, source="webapp"
     if not edited.get("ok"):
         return {"ok": False, "kind": edited.get("kind", "write_failed"),
                 "error_vi": edited.get("error_vi", "Không lưu được mô tả.")}
-    return {"ok": True, "description": result["description"]}
+    return {"ok": True, "description": result["description"],
+            "post_sync": edited.get("post_sync")}
 
 
 def generate_post_for(broker_id, listing_id, lang):
@@ -706,7 +723,12 @@ def generate_post_for(broker_id, listing_id, lang):
     # The presentation formatter remains in feat_write; policy and storage do
     # not.  Lazy import avoids a db -> Telegram import cycle during startup.
     from feat_write import generate_post
-    text = generate_post(listing, lang)
+    try:
+        text = generate_post(listing, lang)
+    except __import__("db.post_lang", fromlist=["TranslationFailed"]).TranslationFailed:
+        from db.post_lang import TRANSLATION_ERROR_VI
+        return {"ok": False, "kind": "translation_failed",
+                "error_vi": TRANSLATION_ERROR_VI}
     if not isinstance(text, str) or not text.strip():
         return {"ok": False, "kind": "generation_failed",
                 "error_vi": POST_ERROR_TEXT["generation_failed"]}
@@ -732,25 +754,31 @@ def regenerate_posts(broker_id, listing_id, *, confirm=False):
         meta = metas.get(lang) or {}
         built_hash = meta.get("built_text_hash")
         saved = db.get_saved_post(listing_id, lang) or ""
-        if built_hash and hashlib.sha256(saved.encode("utf-8")).hexdigest() != built_hash:
+        if not built_hash or hashlib.sha256(saved.encode("utf-8")).hexdigest() != built_hash:
             hand.append(lang)
     if hand and not confirm:
         return {"ok": False, "kind": "hand_edited",
                 "error_vi": "Bài đã được sửa tay. Vẫn tạo lại bài theo thông tin mới?",
                 "langs": hand}
-    regenerated, skipped = [], []
+    regenerated, skipped, failed = [], [], []
     for lang in langs:
         if lang in ("ko", "zh", "ru"):
             refusal = feature_refusal(broker_id, "fb_multilang")
             if refusal:
                 skipped.append({"lang": lang, "error_vi": refusal["text_vi"]})
                 continue
-        text = build_post_for_listing(listing, lang, settings)
+        try:
+            text = build_post_for_listing(listing, lang, settings)
+        except __import__("db.post_lang", fromlist=["TranslationFailed"]).TranslationFailed:
+            from db.post_lang import TRANSLATION_ERROR_VI
+            failed.append({"lang": lang, "error_vi": TRANSLATION_ERROR_VI})
+            continue
         db.save_post(listing_id, text.strip(), lang, meta={
             **post_meta(listing.get("parsed"), settings, text),
         })
         regenerated.append(lang)
-    return {"ok": True, "regenerated": regenerated, "skipped": skipped}
+    return {"ok": True, "regenerated": regenerated, "skipped": skipped,
+            "failed": failed}
 
 
 def post_meta(parsed, settings, built_text=None):

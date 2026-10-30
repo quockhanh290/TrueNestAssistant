@@ -1,5 +1,7 @@
 """Assertions and local HTTP bridge used only by the smoke scenarios."""
 import asyncio
+from contextlib import contextmanager
+from functools import wraps
 import json
 import threading
 import uuid
@@ -133,3 +135,24 @@ def reset_product_state():
             value = getattr(module, name, None)
             if hasattr(value, "clear"):
                 value.clear()
+
+
+@contextmanager
+def local_post_translator():
+    """Provide deterministic post translation for scenarios that need EN."""
+    from unittest.mock import patch
+
+    def fake_translate(text, target_lang, source_lang="vi", force=False):
+        return "Near the beach, quiet" if target_lang == "en" else text
+
+    with patch("translate.translate", side_effect=fake_translate):
+        yield
+
+
+def with_local_post_translator(func):
+    """Scope the deterministic translator to one complete scenario."""
+    @wraps(func)
+    def wrapped(*args, **kwargs):
+        with local_post_translator():
+            return func(*args, **kwargs)
+    return wrapped

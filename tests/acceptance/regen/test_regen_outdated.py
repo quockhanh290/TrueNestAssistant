@@ -42,6 +42,15 @@ def _edit_ok(h, uid, lid, **fields):
     assert status == 200, (fields, status, body)
 
 
+def _assert_leftover_rejected(h, uid):
+    """D3 probe: an untranslated provider result is not a saved EN post."""
+    h.translator = fake_translation
+    probe = h.listing(uid)
+    status, _body = h.web_generate(uid, probe, "en")
+    assert status == 400
+    assert db.get_saved_post(probe, "en") is None
+
+
 def _bot_says_outdated(h, uid, lid, lang="vi"):
     view = h.bot_view(uid, lid, lang)
     banner = fold(OUTDATED_TEXT) in fold(view["text"])
@@ -152,9 +161,10 @@ def test_a_post_saved_before_regen_is_outdated_only_after_a_template_field_edit(
 
 def test_each_language_has_its_own_mark(h):
     uid = h.broker(53060)
+    _assert_leftover_rejected(h, uid)
     lid = _fresh(h, uid, ("vi",))
     _edit_ok(h, uid, lid, price_vnd=16_000_000)
-    h.translator = fake_translation
+    h.translator = lambda _text, lang: f"Translated {lang}"
     h.generated(uid, lid, "en")                     # written after the edit
     assert h.outdated(uid, lid, "en") is False
     assert h.outdated(uid, lid, "vi") is True
@@ -164,7 +174,8 @@ def test_bot_button_cap_keeps_regenerate_copy_and_edit_reachable(h):
     """R16: with three language tabs the view is capped at six buttons
     (feat_write.py:454); the regenerate button must survive the cap."""
     uid = h.broker(53070, tier="pro")
-    h.translator = fake_translation
+    _assert_leftover_rejected(h, uid)
+    h.translator = lambda _text, lang: f"Translated {lang}"
     lid = _fresh(h, uid, ("vi", "en", "ko"))
     _edit_ok(h, uid, lid, price_vnd=16_000_000)
     view = h.bot_view(uid, lid, "vi")

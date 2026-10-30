@@ -32,9 +32,20 @@ def h(monkeypatch, tmp_path):
     harness.close()
 
 
+def _assert_leftover_rejected(h, uid):
+    """D3 probe: a provider echoing Vietnamese must not create an EN post."""
+    h.translator = fake_translation
+    probe = h.listing(uid)
+    status, _body = h.web_generate(uid, probe, "en")
+    assert status == 400
+    assert db.get_saved_post(probe, "en") is None
+
+
 def test_outdated_english_post_still_opens_without_stopiteration(h):
     uid = h.broker(58101, tier="pro")
-    h.translator = fake_translation
+    _assert_leftover_rejected(h, uid)
+    # POSTLANG D3: the fake must not return the Vietnamese source as a "translation".
+    h.translator = lambda _text, lang: f"Translated {lang}"
     lid = h.listing(uid)
     h.generated(uid, lid, "vi")
     h.generated(uid, lid, "en")

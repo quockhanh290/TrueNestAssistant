@@ -17,6 +17,20 @@ from kzr_harness import FIXTURES, GOLDEN, KZR, Harness, codes_file
 
 HERE = Path(__file__).resolve().parent
 MAIN_CODES = HERE / "codes_main_d6936a2.json"
+EN_LOCATION_LINES = {
+    "apartment_full": ("🏠 2BR Apartment for Rent — Toa A, An Hai, Son Tra",
+                       "📍 Vo Nguyen Giap, An Hai, Son Tra · floor 12"),
+    "villa_every_view_amenity": ("🏠 4BR Villa for Rent — Toa A, An Hai, Son Tra",
+                                  "📍 Vo Nguyen Giap, An Hai, Son Tra · floor 12"),
+    "house_empty": ("🏠 3BR House for Rent — Toa A, An Hai, Son Tra",
+                    "📍 Vo Nguyen Giap, An Hai, Son Tra · floor 12"),
+    "commercial": ("🏠 Commercial for Rent — Toa A, An Hai, Son Tra",
+                   "📍 Vo Nguyen Giap, An Hai, Son Tra · floor 12"),
+    "room": ("🏠 1BR Room for Rent — Toa A, An Hai, Son Tra",
+             "📍 Vo Nguyen Giap, An Hai, Son Tra · floor 12"),
+    "studio": ("🏠 Studio for Rent — Toa A, An Hai, Son Tra",
+               "📍 Vo Nguyen Giap, An Hai, Son Tra · floor 12"),
+}
 
 
 @pytest.fixture
@@ -31,7 +45,13 @@ def test_vi_and_en_posts_are_unchanged_byte_for_byte(h, name, lang):
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     uid = h.broker(99000 + list(FIXTURES).index(name) * 2 + (lang == "en"))
     text = h.web_post(uid, h.listing(uid, name), lang)
-    assert text == golden[f"{name}|{lang}"]
+    expected = golden[f"{name}|{lang}"]
+    if lang == "en":
+        # POSTLANG D1 changes only the place-bearing title/address lines.
+        lines = expected.splitlines()
+        lines[0], lines[2] = EN_LOCATION_LINES[name]
+        expected = "\n".join(lines)
+    assert text == expected
 
 
 def test_code_table_without_ko_zh_ru_is_the_table_of_main():

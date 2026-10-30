@@ -469,8 +469,7 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
         lang = langs[0]
     post = db.get_saved_post(listing_id, lang)
     from db import listing_rules
-    post_read = listing_rules.read_post(uid, listing_id, lang)
-    is_outdated = bool(post_read.get("outdated"))
+    is_outdated = listing_rules.posts_need_regeneration(uid, listing_id)
     pn = get_pronoun(uid)
     # language tabs (only if more than one language saved)
     kb = []
@@ -503,12 +502,11 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
             callback_data=f"writeaddlang:{listing_id}")])
     kb.append([InlineKeyboardButton("⬅️ Chọn căn khác",
                                     callback_data="menu:write")])
-    if is_outdated:
-        regen_row = next(row for row in kb if row and row[0].callback_data.startswith("postregen:"))
-        copy_row = next(row for row in kb if row and row[0].callback_data.startswith("writecopy:"))
-        edit_row = next(row for row in kb if row and row[0].callback_data.startswith("writeedit:"))
-        tail = [copy_row, edit_row, regen_row, kb[-1]]
-        kb = [row for row in kb if row not in tail] + tail
+    copy_row = next(row for row in kb if row and row[0].callback_data.startswith("writecopy:"))
+    edit_row = next(row for row in kb if row and row[0].callback_data.startswith("writeedit:"))
+    regen_rows = [row for row in kb if row and row[0].callback_data.startswith("postregen:")]
+    tail = [copy_row, edit_row] + regen_rows + [kb[-1]]
+    kb = [row for row in kb if row not in tail] + tail
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url(
             f"/listings/{listing_id}/post"), keep_tail=4)
@@ -570,7 +568,8 @@ async def on_post_regenerate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
         return
-    notice = f"\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
+    notice = f"\n".join(item.get("error_vi", "") for item in
+                          result.get("skipped", []) + result.get("failed", [])
                           if item.get("error_vi"))
     await _show_post_view(update, ctx, notice=notice)
 
@@ -585,7 +584,8 @@ async def on_post_regenerate_confirm(update: Update, ctx: ContextTypes.DEFAULT_T
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"], reply_markup=menu_button_keyboard())
         return
-    notice = f"\n".join(item.get("error_vi", "") for item in result.get("skipped", [])
+    notice = f"\n".join(item.get("error_vi", "") for item in
+                          result.get("skipped", []) + result.get("failed", [])
                           if item.get("error_vi"))
     await _show_post_view(update, ctx, notice=notice)
 
@@ -676,33 +676,21 @@ async def handle_edit_post(update, ctx, ep, text):
         return True
     sync = (await asyncio.to_thread(translate.retranslate_posts, listing_id,
                                     result["retranslate"])
-            if result["retranslate"] else {"translated": [], "generated": []})
+            if result["retranslate"] else {"translated": [], "kept": [],
+                                             "failed": [], "notice_vi": ""})
     pn = get_pronoun(uid)
-    # Language sync rule: editing Vietnamese triggers auto-translation
-    # of other existing languages from the edited text.
-    # Chain per language: translate() → fallback generate_post() from data.
-    # Editing a non-Vietnamese language only saves that language.
-    translated = sync["translated"]
-    auto_gen = sync["generated"]
-    notes = []
-    if translated:
-        notes.append(f"dịch sang {'/'.join(translated).upper()}")
-    if auto_gen:
-        notes.append(f"dùng bản sinh tự động cho {'/'.join(auto_gen).upper()}")
-    if notes:
-        sync_note = (f"\nEm đã {', '.join(notes)} theo nội dung mới. "
-                     f"{pn.capitalize()} kiểm tra lại giúp em nhé.")
-    else:
-        sync_note = ""
+    notice_vi = sync.get("notice_vi", "")
+    sync_note = f"\n{notice_vi}" if notice_vi else ""
+    rows = [[InlineKeyboardButton(
+        "👀 Xem bài đăng", callback_data=f"writeview:{listing_id}:{lang}")]]
+    if sync.get("kept"):
+        rows.insert(0, [InlineKeyboardButton(
+            "🔄 Tạo lại", callback_data=f"postregen:{listing_id}:{lang}")])
     await ctx.bot.send_message(
         chat_id,
         f"Đã lưu bản sửa ({LANG_LABEL.get(lang, lang)}) rồi {pn} ✓"
         f"{sync_note}",
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "👀 Xem bài đăng",
-                callback_data=f"writeview:{listing_id}:{lang}")
-        ]]))
+        reply_markup=InlineKeyboardMarkup(rows))
     return True
 
 

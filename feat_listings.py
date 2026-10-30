@@ -1282,11 +1282,13 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
         return
     uid = update_or_q.from_user.id if via_callback else update_or_q.effective_user.id
     confirming = (ctx.user_data.get("confirming") or {}).get("listing_id") == listing_id
+    post_notice = (result.get("post_sync") or {}).get("notice_vi") or ""
     if confirming:
         pn = get_pronoun(uid)
         phone_note = (ctx.user_data.get("confirming") or {}).get("phone_note", "")
         text, kb = _confirm_summary(l, pn, phone_note)
         confirm = _edit_confirm_text(field, value, old_value)
+        confirm += ("\n" + post_notice) if post_notice else ""
         if via_callback:
             q = update_or_q
             await natural_delay(q)
@@ -1300,6 +1302,7 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
         return
     _, detail_kb = _detail_content(l, page, filt)
     confirm = _edit_confirm_text(field, value, old_value)
+    confirm += ("\n" + post_notice) if post_notice else ""
     if via_callback:
         q = update_or_q
         await natural_delay(q)

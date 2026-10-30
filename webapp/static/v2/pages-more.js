@@ -295,7 +295,7 @@
    * ===================================================================== */
   var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
   App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
-    var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, regenNotice = '', genKey = API.newKey(), loadedPost = false;
+    var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, regenNotice = '', regenNoticeAction = false, genKey = API.newKey(), loadedPost = false;
     ctx.el.innerHTML = UI.tnPage('Bài đăng', '<div data-head style="padding-top:12px"></div><div class="tn-chips noscroll" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body style="margin-top:12px"></div>');
     var headEl = ctx.el.querySelector('[data-head]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
     headEl.innerHTML = UI.skWrap(UI.skRows(1, 'tile'));
@@ -330,7 +330,8 @@
           : UI.emptyState('doc', 'Chưa có bài ' + langName(), 'Bấm Tạo bài đăng để em viết bài từ thông tin căn.');
       }
       var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
-      var regenBanner = regenNotice ? '<div class="tn-banner tn-banner--warn tn-banner--post-gap" role="alert">' + I.alert(20) + '<div class="tn-banner__t">' + esc(regenNotice) + '</div></div>' : '';
+      var regenAction = regenNoticeAction ? ' <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button>' : '';
+      var regenBanner = regenNotice ? '<div class="tn-banner tn-banner--warn tn-banner--post-gap" role="alert">' + I.alert(20) + '<div class="tn-banner__t">' + esc(regenNotice) + regenAction + '</div></div>' : '';
       return regenBanner + (outdated ? '<div class="tn-banner tn-banner--warn tn-banner--post-gap" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>Thông tin căn đã đổi</b> <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button></div></div>' : '') +
         '<div class="tn-card tn-post" tabindex="0">' + esc(text) + '</div>' +
         (canUseDescription ? '<div style="margin-top:10px"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></div>' : '') +
@@ -362,7 +363,8 @@
       function send(confirm) {
         busy = true; App.refreshChrome();
         API.regeneratePost(id, confirm).then(function (r) {
-          busy = false; regenNotice = (r.skipped || []).map(function (item) { return item.error_vi; }).filter(Boolean).join('\n'); PF.haptic.success(); handle.reload();
+          var issues = (r.skipped || []).concat(r.failed || []);
+          busy = false; regenNotice = issues.map(function (item) { return item.error_vi; }).filter(Boolean).join('\n'); regenNoticeAction = false; PF.haptic.success(); handle.reload();
         }, function (e) {
           busy = false; PF.haptic.error();
           if (e.status === 409) {
@@ -382,8 +384,9 @@
         PF.confirm('Thay toàn bộ mô tả căn hiện tại bằng nội dung sau?\n\n' + preview, function (yes) {
           if (!yes) return;
           busy = true; App.refreshChrome();
-          API.usePostAsDescription(id).then(function () {
-            busy = false; PF.haptic.success(); UI.toast('Đã thay mô tả căn'); handle.reload();
+          API.usePostAsDescription(id).then(function (r) {
+            var sync = r.post_sync || {};
+            busy = false; regenNotice = sync.notice_vi || ''; regenNoticeAction = (sync.kept || []).length > 0; PF.haptic.success(); UI.toast('Đã thay mô tả căn'); handle.reload();
           }, function (e) {
             busy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); handle.reload();
           });
@@ -405,8 +408,8 @@
         box.querySelector('[data-cancel]').addEventListener('click', sh.close);
         ok.addEventListener('click', function () {
           ok.disabled = true; err.hidden = true; PF.haptic.tap();
-          API.savePost(id, lang, ta.value).then(function () {
-            PF.haptic.success(); sh.close(); UI.toast('Đã lưu bài'); handle.reload();
+          API.savePost(id, lang, ta.value).then(function (r) {
+            PF.haptic.success(); regenNotice = r.notice_vi || ''; regenNoticeAction = (r.kept || []).length > 0; sh.close(); UI.toast('Đã lưu bài'); handle.reload();
           }, function (e) {
             ok.disabled = false; PF.haptic.error();
             var d = e.data || {};

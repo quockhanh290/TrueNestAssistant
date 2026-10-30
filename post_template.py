@@ -1,9 +1,10 @@
 """Pure REGEN-A post assembler and post-setting validation."""
 import datetime as _dt
 import hashlib
+import inspect
 import json
 
-from listing_codes import label as code_label
+from listing_codes import codes as listing_codes, label as code_label
 
 DEFAULT_POST_SETTINGS = {
     "location_level": "full",
@@ -115,10 +116,25 @@ def _values(value):
 
 
 def _translated(text, lang, translator):
-    if not text or lang == "vi":
+    if not text:
         return text
-    result = translator(text, lang) if translator else None
-    return result or text
+    from db.post_lang import (TranslationFailed, detect_language,
+                              translation_succeeded)
+    source_lang = detect_language(text)
+    if source_lang is None or source_lang == lang or translator is None:
+        return text
+    try:
+        parameters = inspect.signature(translator).parameters.values()
+        supports_source = any(
+            item.name == "source_lang" or item.kind == inspect.Parameter.VAR_KEYWORD
+            for item in parameters)
+        result = (translator(text, lang, source_lang=source_lang)
+                  if supports_source else translator(text, lang))
+    except Exception as exc:
+        raise TranslationFailed from exc
+    if not translation_succeeded(result, lang):
+        raise TranslationFailed
+    return result.strip()
 
 
 def _ru_count_form(value, forms):
@@ -174,6 +190,12 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
         ru_title_br = ""
     level = s["location_level"]
     district, ward, street, building = (p.get(k) or "" for k in ("district", "ward", "street", "building_name"))
+    if not vi:
+        from db.post_lang import fold_place_name
+        district = fold_place_name(district)
+        ward = fold_place_name(ward)
+        street = fold_place_name(street, street=True)
+        building = fold_place_name(building)
     title_loc = {"district": [district], "ward": [ward, district],
                  "street": [ward, district], "full": [building, ward, district]}[level]
     address = {"district": [district], "ward": [ward, district],
@@ -231,8 +253,13 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
     balcony = lab("balcony_direction", p.get("balcony_direction")) if p.get("balcony_direction") else ""
     if views or balcony:
         lines.append("🌅 " + ", ".join(views) + (f" · {frame['balcony']} {balcony}" if balcony else ""))
-    amenities = [lab("amenities", x) for x in (p.get("amenities") or [])
-                 if isinstance(x, str)]
+    amenities = []
+    for value in (p.get("amenities") or []):
+        if not isinstance(value, str):
+            continue
+        labelled = lab("amenities", value)
+        amenities.append(labelled if value.strip().lower() in listing_codes("amenities")
+                         else _translated(value, lang, translator))
     if amenities:
         lines.append(f"✨ {frame['amenities']}: " + ", ".join(amenities))
     highlights = [str(x).strip() for x in _values(p.get("highlights"))]

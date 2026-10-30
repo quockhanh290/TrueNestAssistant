@@ -602,6 +602,7 @@ def update_listing(broker_id, listing_id, fields, expected=None):
             return {"error": "conflict", "fields": conflicts,
                     "current": {name: parsed.get(name) for name in conflicts},
                     "error_vi": f"Căn đã được sửa ở nơi khác, {broker_pronoun(broker_id)} tải lại giúp em nhé."}, 409
+        post_sync = None
         for name, value in normalized_fields.items():
             if name not in EDITABLE_FIELDS:
                 continue
@@ -626,6 +627,8 @@ def update_listing(broker_id, listing_id, fields, expected=None):
                         "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
             if result["kind"] != "unchanged":
                 updated.append(name)
+            if result.get("post_sync") is not None:
+                post_sync = result["post_sync"]
         area_edits = {name for name in normalized_fields if name in ("district", "ward")}
         if area_edits:
             fresh_parsed = dict(db.get_listing(listing_id).get("parsed") or {})
@@ -660,6 +663,8 @@ def update_listing(broker_id, listing_id, fields, expected=None):
         db.queue_notification("web_draft_saved", payload={
             "broker_id": broker_id, "listing_id": listing_id})
     response = {"updated": updated, "listing": listing_detail(fresh)}
+    if post_sync is not None:
+        response["post_sync"] = post_sync
     if "highlights" in normalized_fields:
         response["notice"] = listing_rules.highlight_repeat_notice(
             (fresh.get("parsed") or {}).get("highlights") if fresh else [])
@@ -800,6 +805,7 @@ def get_post(broker_id, listing_id, lang="vi"):
         return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
     return {"lang": lang, "text": result["text"], "langs": result["langs"],
             "outdated": result["outdated"],
+            "vi_edit_pending": result["vi_edit_pending"],
             "can_use_as_description": result["can_use_as_description"]}, 200
 
 
@@ -828,10 +834,11 @@ def put_post(broker_id, listing_id, lang, text):
     result = listing_rules.save_post_edit(broker_id, listing_id, lang, text)
     if not result["ok"]:
         return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
+    sync = {"translated": [], "kept": [], "failed": [], "notice_vi": ""}
     if result["retranslate"]:
         import translate
-        translate.retranslate_posts(listing_id, result["retranslate"])
-    return {"lang": lang, "langs": db.get_saved_post_langs(listing_id)}, 200
+        sync = translate.retranslate_posts(listing_id, result["retranslate"])
+    return {"lang": lang, "langs": db.get_saved_post_langs(listing_id), **sync}, 200
 
 
 def generate_post(broker_id, listing_id, lang="vi"):
@@ -847,7 +854,8 @@ def regenerate_post(broker_id, listing_id, body):
     result = listing_rules.regenerate_posts(
         broker_id, listing_id, confirm=body.get("confirm") is True)
     if result["ok"]:
-        return {"regenerated": result["regenerated"], "skipped": result["skipped"]}, 200
+        return {"regenerated": result["regenerated"], "skipped": result["skipped"],
+                "failed": result["failed"]}, 200
     if result["kind"] == "not_found":
         return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
     if result["kind"] == "hand_edited":
@@ -863,7 +871,8 @@ def use_post_as_description(broker_id, listing_id, body):
     result = listing_rules.use_post_as_description(
         broker_id, listing_id, body.get("lang"), source="webapp")
     if result["ok"]:
-        return {"description": result["description"]}, 200
+        return {"description": result["description"],
+                "post_sync": result.get("post_sync")}, 200
     if result["kind"] == "not_found":
         return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
     return {"error": result["kind"], "error_vi": result["error_vi"]}, 400

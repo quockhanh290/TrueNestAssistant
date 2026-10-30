@@ -22,6 +22,9 @@ def test_node_render_path_exposes_skipped_reason_and_palette_banner(h):
     h.legacy_post(lid, {"vi": h.stored_posts(lid)["vi"], "ko": "🏠 한국어 cũ"})
     assert h.web_edit(uid, lid, {"price_vnd": 16_000_000})[0] == 200
     status, body = h.web_regenerate(uid, lid)
+    # POSTLANG R-J: provenance-free legacy languages require confirmation.
+    assert status == 409 and body["error"] == "hand_edited", body
+    status, body = h.web_regenerate(uid, lid, confirm=True)
     assert status == 200 and body["skipped"]
     reason = body["skipped"][0]["error_vi"]
     assert h.web_edit(uid, lid, {"price_vnd": 17_000_000})[0] == 200

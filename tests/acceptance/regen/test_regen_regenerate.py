@@ -32,6 +32,11 @@ from regen_harness import (HAND_EDITED_ERROR, OUTDATED_TEXT, REGEN_CONFIRM_LABEL
 NEW_PRICE_VI = "💰 16.000.000đ/tháng · cọc 1 tháng · thuê tối thiểu 6 tháng"
 
 
+def clean_translation(_text, lang):
+    """Provider result with no Vietnamese leftover (POSTLANG D3)."""
+    return f"Translated {lang}"
+
+
 @pytest.fixture
 def h(monkeypatch, tmp_path):
     harness = Harness(monkeypatch, tmp_path)
@@ -50,6 +55,15 @@ def _edit_ok(h, uid, lid, **fields):
     assert status == 200, (fields, status, body)
 
 
+def _assert_leftover_rejected(h, uid):
+    """D3 probe: provider output retaining Vietnamese cannot be persisted."""
+    h.translator = fake_translation
+    probe = h.listing(uid)
+    status, _body = h.web_generate(uid, probe, "en")
+    assert status == 400
+    assert db.get_saved_post(probe, "en") is None
+
+
 def _regen_ok(h, uid, lid):
     status, body = h.web_regenerate(uid, lid)
     assert status == 200, (status, body)
@@ -58,7 +72,8 @@ def _regen_ok(h, uid, lid):
 
 def test_web_regenerate_rewrites_every_saved_language(h):
     uid = h.broker(54001, tier="pro")
-    h.translator = fake_translation
+    _assert_leftover_rejected(h, uid)
+    h.translator = clean_translation
     lid = h.listing(uid)
     for lang in ("vi", "en", "ko"):
         h.generated(uid, lid, lang)
@@ -69,7 +84,7 @@ def test_web_regenerate_rewrites_every_saved_language(h):
     posts = h.stored_posts(lid)
     assert lines_of(posts["vi"])[1] == NEW_PRICE_VI
     assert "Mới sơn lại toàn bộ." in lines_of(posts["vi"])
-    assert fake_translation("Mới sơn lại toàn bộ.", "en") in lines_of(posts["en"])
+    assert clean_translation("Mới sơn lại toàn bộ.", "en") in lines_of(posts["en"])
     for lang in ("vi", "en", "ko"):
         assert posts[lang] == _template_now(h, uid, lang, price_vnd=16_000_000,
                                             description="Mới sơn lại toàn bộ."), lang
@@ -145,7 +160,10 @@ def test_free_broker_keeps_a_paid_language_and_it_stays_outdated(h):
     h.legacy_post(lid, {"vi": h.stored_posts(lid)["vi"], "ko": old_ko})
     _edit_ok(h, uid, lid, price_vnd=16_000_000)
     assert h.outdated(uid, lid, "ko") is True
-    body = _regen_ok(h, uid, lid)
+    status, ask = h.web_regenerate(uid, lid)
+    assert status == 409 and ask["error"] == HAND_EDITED_ERROR, ask
+    status, body = h.web_regenerate(uid, lid, confirm=True)
+    assert status == 200, body
     assert body.get("regenerated") == ["vi"], body
     skipped = body.get("skipped") or []
     assert [s.get("lang") for s in skipped] == ["ko"], body
@@ -226,7 +244,8 @@ def test_another_broker_tapping_the_regenerate_button_changes_nothing(h):
 
 def test_bot_and_web_regenerate_store_the_same_posts(h):
     uid = h.broker(54020, tier="pro")
-    h.translator = fake_translation
+    _assert_leftover_rejected(h, uid)
+    h.translator = clean_translation
     bot_lid, web_lid = h.listing(uid), h.listing(uid)
     for lid in (bot_lid, web_lid):
         for lang in ("vi", "en"):
@@ -241,35 +260,34 @@ def test_bot_and_web_regenerate_store_the_same_posts(h):
 
 def test_translation_unavailable_during_regenerate_keeps_vietnamese_free_text(h):
     uid = h.broker(54030)
-    h.translator = fake_translation
+    h.translator = clean_translation
     lid = h.listing(uid)
     h.generated(uid, lid, "vi")
     h.generated(uid, lid, "en")
     _edit_ok(h, uid, lid, description="Có chỗ đậu ô tô.")
+    en_before = h.stored_posts(lid)["en"]
     h.translator = lambda text, lang: None
-    _regen_ok(h, uid, lid)
-    en = lines_of(h.stored_posts(lid)["en"])
-    assert en[0].startswith("🏠 2BR Apartment for Rent — ")
-    assert "Có chỗ đậu ô tô." in en
-    assert not any(fold(x).startswith(("[en]", "(vi", "(tiếng việt")) for x in en)
+    body = _regen_ok(h, uid, lid)
+    assert [item["lang"] for item in body["failed"]] == ["en"]
+    assert h.stored_posts(lid)["en"] == en_before
+    assert "Có chỗ đậu ô tô." in h.stored_posts(lid)["vi"]
 
 
-def test_vi_hand_edit_still_retranslates_the_whole_post_and_fallback_uses_the_template(h):
-    """23/10 path unchanged (translate.retranslate_posts) + its fallback
-    feat_write.generate_post(listing, lang) now builds the new template."""
+def test_vi_hand_edit_still_retranslates_the_whole_post_and_failure_keeps_old(h):
+    """POSTLANG D3/R-G: no Vietnamese template fallback on provider failure."""
     uid = h.broker(54040)
-    h.translator = fake_translation
+    h.translator = clean_translation
     lid = h.listing(uid)
     h.generated(uid, lid, "vi")
     h.generated(uid, lid, "en")
     edited = h.stored_posts(lid)["vi"] + "\n\nNhà mới, vào ở ngay."
     assert h.web_save(uid, lid, "vi", edited)[0] == 200
-    assert h.stored_posts(lid)["en"] == fake_translation(edited, "en")
-    # translation down: the fallback writes the template build for en
+    assert h.stored_posts(lid)["en"] == clean_translation(edited, "en")
+    en_before = h.stored_posts(lid)["en"]
+    # Translation down: keep the last valid foreign post byte-for-byte.
     h.translator = lambda text, lang: None
     edited2 = edited + " Có thang máy."
-    assert h.web_save(uid, lid, "vi", edited2)[0] == 200
-    en = h.stored_posts(lid)["en"]
-    assert lines_of(en)[1] == "💰 15,000,000 VND/month · 1-month deposit · minimum 6 months", en
-    assert en == _template_now(h, uid, "en"), en
+    status, body = h.web_save(uid, lid, "vi", edited2)
+    assert status == 200 and body["failed"] == ["en"], body
+    assert h.stored_posts(lid)["en"] == en_before
     assert db.get_listing(lid)["parsed"]["description"] == "Căn góc, thoáng, nội thất mới."

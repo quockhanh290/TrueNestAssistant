@@ -19,7 +19,7 @@ import feat_notify
 import feat_payment
 import feat_premium
 from db import gate
-from scripts.e2e.scenario_support import check, counters, result
+from scripts.e2e.scenario_support import check, counters, result, with_local_post_translator
 from scripts.e2e.scenarios.e import api, clear_seed, finish, gap, mk
 from scripts.e2e.scenarios.s import make_broker
 from scripts.e2e.scenarios.t import age_rows, auto, poll, run_ticks, set_clock, ts_at
@@ -98,6 +98,7 @@ def P1(sim):
     return result("P1", ["đổi xưng hô trên mini app", "bot dùng từ mới"], sim, start)
 
 
+@with_local_post_translator
 def P2(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
     clear_seed(sim)

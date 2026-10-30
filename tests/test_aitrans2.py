@@ -3,6 +3,7 @@ import json
 import config
 import db
 import translate
+from db import listing_rules
 
 
 BROKER = 7712
@@ -31,12 +32,12 @@ def _echo(req, timeout):
 
 
 def test_retranslate_echo_keeps_plus84_phone_line_break(tmp_path, monkeypatch):
-    edited = "SĐT: +84 905 123\n456\nCăn hộ"
+    edited = "Phone: +84 905 123\n456\nApartment"
     assert _assert_retranslation_keeps_layout(edited, tmp_path, monkeypatch) == edited  # translate.py: retranslation restores exact post layout
 
 
 def test_retranslate_echo_keeps_zero_phone_line_break(tmp_path, monkeypatch):
-    edited = "SĐT: 0\n905 123 456\nCăn hộ"
+    edited = "Phone: 0\n905 123 456\nApartment"
     assert _assert_retranslation_keeps_layout(edited, tmp_path, monkeypatch) == edited  # translate.py: retranslation restores exact post layout
 
 
@@ -56,6 +57,14 @@ def _assert_retranslation_keeps_layout(edited, tmp_path, monkeypatch):
                         "property_type": "apartment", "bedrooms": 2},
         photo_file_ids=["p1"], status="submitted", path=path)
     db.save_post(lid, edited, "vi", path=path)
+    old_en = "Old English post"
+    listing = db.get_listing(lid, path=path)
+    settings = db.get_post_settings(BROKER, path=path)
+    db.save_post(lid, old_en, "en", path=path,
+                 meta=listing_rules.post_meta(listing["parsed"], settings, old_en))
 
-    assert translate.retranslate_posts(lid, ["en"]) == {"translated": ["en"], "generated": []}
+    result = translate.retranslate_posts(lid, ["en"])
+    assert result["translated"] == ["en"]
+    assert result["kept"] == []
+    assert result["failed"] == []
     return db.get_saved_post(lid, "en", path=path)

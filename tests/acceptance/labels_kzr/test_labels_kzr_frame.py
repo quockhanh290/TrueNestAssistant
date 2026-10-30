@@ -20,7 +20,7 @@ import pytest
 from kzr_harness import Harness, file_label, lines_of
 
 
-LOC = "Toà A, An Hải, Sơn Trà"      # title location of kzr_harness BASE (full level)
+LOC = "Toa A, An Hai, Son Tra"      # POSTLANG D1: foreign place names are folded.
 PHONE_LINE = {"ko": "📞 0905 123 456 (Zalo/전화)",
               "zh": "📞 0905 123 456 (Zalo/电话)",
               "ru": "📞 0905 123 456 (Zalo/звонки)"}

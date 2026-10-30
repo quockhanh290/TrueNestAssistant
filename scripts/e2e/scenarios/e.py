@@ -12,7 +12,8 @@ from pathlib import Path
 
 import db
 from scripts.e2e.scenario_support import (api_json, button_labels, check, counters,
-                                           message_texts, result, run_server, stop_server)
+                                           message_texts, result, run_server,
+                                           stop_server, with_local_post_translator)
 
 ROOT = Path(__file__).resolve().parents[3]
 BASE_PARSED = {"bedrooms": 2.0, "bathrooms": 1, "area_m2": 40.0, "price_vnd": 9_500_000,
@@ -298,6 +299,7 @@ def E6(sim):
     return result("E6", ["bot xoá", "app xoá", "không còn là đích"], sim, start)
 
 
+@with_local_post_translator
 def E7(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
     from db import listing_rules
@@ -337,6 +339,7 @@ def E7(sim):
     return result("E7", ["sửa giá", "nhãn", "tạo lại"], sim, start)
 
 
+@with_local_post_translator
 def E8(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
     from db import listing_rules

@@ -38,6 +38,15 @@ def _edit_ok(h, uid, lid, **fields):
     assert status == 200, (fields, status, body)
 
 
+def _assert_leftover_rejected(h, uid):
+    """D3 probe: Vietnamese leftovers make foreign generation fail closed."""
+    h.translator = fake_translation
+    probe = h.listing(uid)
+    status, _body = h.web_generate(uid, probe, "en")
+    assert status == 400
+    assert db.get_saved_post(probe, "en") is None
+
+
 def _clean_vi(text):
     assert text and not MOJIBAKE.search(text), text
     words = re.findall(r"\w+", fold(text))
@@ -100,11 +109,17 @@ def test_bot_regenerate_tells_a_free_broker_which_language_was_skipped(h):
     h.legacy_post(lid, {"vi": h.stored_posts(lid)["vi"], "ko": "🏠 한국어 옛 게시물"})
     _edit_ok(h, uid, lid, price_vnd=16_000_000)
     status, body = h.web_regenerate(uid, lid)
+    # POSTLANG R-J: a legacy post without provenance needs explicit confirmation.
+    assert status == 409 and body["error"] == HAND_EDITED_ERROR, body
+    status, body = h.web_regenerate(uid, lid, confirm=True)
     assert status == 200 and body["skipped"], body
     reason = body["skipped"][0]["error_vi"]
     _edit_ok(h, uid, lid, price_vnd=17_000_000)
     _data, entries = h.bot_regenerate(uid, lid, "vi")
-    assert any(fold(reason) in fold(e["text"]) for e in entries), [e["text"] for e in entries]
+    ask = h.last_with_markup(entries)
+    confirm = h.callback_for(ask, "Vẫn tạo lại")
+    confirmed = h.tap(uid, confirm)
+    assert any(fold(reason) in fold(e["text"]) for e in confirmed), [e["text"] for e in confirmed]
 
 
 def test_regenerate_tap_ends_a_pending_post_edit_step(h):
@@ -155,6 +170,8 @@ def test_ko_zh_ru_posts_never_carry_the_english_bedroom_code_or_raw_codes(h, bed
     furnishing code is put back into a ko/zh/ru line)."""
     from post_template import build_post
     uid = h.broker(56010 + bedrooms, tier="pro")
+    _assert_leftover_rejected(h, uid)
+    h.translator = lambda _text, lang: f"Translated {lang}"
     lid = h.listing(uid, bedrooms=bedrooms)
     parsed = db.get_listing(lid)["parsed"]
     assert parsed.get("bedrooms") == bedrooms

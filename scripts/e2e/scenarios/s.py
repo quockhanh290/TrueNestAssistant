@@ -13,7 +13,8 @@ from pathlib import Path
 import config
 import db
 from scripts.e2e.scenario_support import (button_labels, check, counters, message_texts,
-                                           pub, result, run_server, stop_server)
+                                           pub, result, run_server, stop_server,
+                                           with_local_post_translator)
 from scripts.e2e.scenarios.e import api, clear_seed, finish, gap, match_ids, mk, parsed_of, sql
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -324,6 +325,7 @@ def S10(sim):
     return result("S10", ["thứ tự căn ở ba chỗ"], sim, start)
 
 
+@with_local_post_translator
 def S11(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
     from db import listing_rules

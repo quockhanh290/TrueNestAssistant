@@ -4,6 +4,7 @@ Used when a broker edits the Vietnamese version of a saved FB post —
 other existing language versions are auto-translated from the edited text.
 """
 import json
+import inspect
 import logging
 import os
 import re
@@ -26,10 +27,11 @@ MYMEMORY_PAIRS = {
     "ko": "vi|ko",
     "zh": "vi|zh-CN",
     "ru": "vi|ru",
+    "vi": "en|vi",
 }
 
 # Lingva Translate language codes (ISO 639-1)
-LINGVA_LANGS = {"en": "en", "ko": "ko", "zh": "zh", "ru": "ru"}
+LINGVA_LANGS = {"vi": "vi", "en": "en", "ko": "ko", "zh": "zh", "ru": "ru"}
 
 TIMEOUT = 10  # seconds per free-service request
 ANTHROPIC_TIMEOUT = 20
@@ -137,9 +139,10 @@ _background_inflight = set()
 _background_lock = Lock()
 
 
-def _mymemory(text, target_lang):
+def _mymemory(text, target_lang, source_lang="vi"):
     """Translate via MyMemory API. Returns text or None."""
-    pair = MYMEMORY_PAIRS.get(target_lang)
+    pair = (f"{source_lang}|vi" if target_lang == "vi" and source_lang != "vi"
+            else MYMEMORY_PAIRS.get(target_lang))
     if not pair:
         return None
     params = {"q": strip_phone_numbers(text), "langpair": pair}
@@ -187,13 +190,13 @@ def _mymemory(text, target_lang):
     return translated.strip()
 
 
-def _lingva(text, target_lang):
+def _lingva(text, target_lang, source_lang="vi"):
     """Translate via Lingva Translate (free, no key). Returns text or None."""
     lang = LINGVA_LANGS.get(target_lang)
     if not lang:
         return None
     encoded = urllib.parse.quote(strip_phone_numbers(text), safe="")
-    url = f"https://lingva.ml/api/v1/vi/{lang}/{encoded}"
+    url = f"https://lingva.ml/api/v1/{source_lang}/{lang}/{encoded}"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "TrueNestBot/1.0"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
@@ -248,7 +251,7 @@ def estimate_anthropic_cost(input_tokens, output_tokens):
             (int(output_tokens or 0) * ANTHROPIC_OUTPUT_USD_PER_MILLION)) / 1_000_000
 
 
-def _anthropic(text, target_lang):
+def _anthropic(text, target_lang, source_lang="vi"):
     """Translate with Claude, returning None for any unavailable AI result."""
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
@@ -256,7 +259,7 @@ def _anthropic(text, target_lang):
     safe_text = strip_phone_numbers(text).strip()
     if not safe_text:
         return None
-    prompt = ("Translate the following Vietnamese listing text into "
+    prompt = (f"Translate the following {source_lang} listing text into "
               f"{target_lang}. Return translation only, with no comments. "
               "Keep numbers, prices, and unit names unchanged.\n\n" + safe_text)
     payload = json.dumps({
@@ -316,13 +319,19 @@ def _anthropic(text, target_lang):
     return result
 
 
-def _call_provider(provider, text, target_lang):
+def _call_provider(provider, text, target_lang, source_lang="vi"):
     """Call one provider with the owner-approved retry policy."""
+    parameters = inspect.signature(provider).parameters.values()
+    supports_source = any(
+        item.name == "source_lang" or item.kind == inspect.Parameter.VAR_POSITIONAL
+        or item.kind == inspect.Parameter.VAR_KEYWORD
+        for item in parameters)
     for attempt, delay in enumerate((0, 2, 5)):
         if delay:
             _sleep(delay)
         try:
-            return provider(text, target_lang)
+            return (provider(text, target_lang, source_lang)
+                    if supports_source else provider(text, target_lang))
         except _RetryableProviderError:
             if attempt == 2:
                 return None
@@ -337,26 +346,24 @@ def translate(text, target_lang, source_lang="vi", force=False):
     """
     if not config.TRANSLATION_ENABLED:
         return None
-    if source_lang != "vi":
-        log.warning("translate: unsupported source lang %s", source_lang)
-        return None
-    if target_lang not in MYMEMORY_PAIRS:
+    if (target_lang not in MYMEMORY_PAIRS or
+            (source_lang != "vi" and target_lang != "vi")):
         log.warning("translate: unsupported target lang %s", target_lang)
         return None
     if not text or not text.strip():
         return None
     text = text.strip()
 
-    key = (text, target_lang)
+    key = (text, target_lang, source_lang)
     if key in _cache and not force:
         return _cache[key]
 
-    result = _call_provider(_anthropic, text, target_lang)
+    result = _call_provider(_anthropic, text, target_lang, source_lang)
     if result is None:
-        result = _call_provider(_mymemory, text, target_lang)
+        result = _call_provider(_mymemory, text, target_lang, source_lang)
     if result is None:
         log.info("MyMemory failed for %s, trying Lingva", target_lang)
-        result = _call_provider(_lingva, text, target_lang)
+        result = _call_provider(_lingva, text, target_lang, source_lang)
 
     if result:
         _cache[key] = result
@@ -497,41 +504,56 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
     return localized
 
 
-def retranslate_posts(listing_id, langs):
-    """Refresh existing non-Vietnamese posts after a Vietnamese edit.
+def retranslate_posts(listing_id, langs, *, from_listing=False, force=False):
+    """Refresh saved foreign posts while preserving broker-authored versions."""
+    from db.listing_rules import post_meta
+    from db.post_lang import (TranslationFailed, post_sync_notice,
+                              translation_succeeded)
 
-    Translation remains best-effort; when it is unavailable, regenerate from
-    the structured listing just as the former bot-only implementation did.
-    """
     listing = db.get_listing(listing_id)
     edited_post = db.get_saved_post(listing_id, "vi")
-    if not edited_post or not listing:
-        return {"translated": [], "generated": []}
-    translated, generated = [], []
+    result = {"translated": [], "kept": [], "failed": []}
+    if not listing or (not from_listing and not edited_post):
+        result["notice_vi"] = ""
+        return result
+    settings = db.get_post_settings(listing.get("broker_id"))
+    db_path = str(os.environ.get("BOT_DB_PATH") or "")
     for lang in langs:
-        if lang == "vi":
+        if lang == "vi" or not db.get_saved_post(listing_id, lang):
+            continue
+        saved = db.get_saved_post(listing_id, lang) or ""
+        meta = db.get_saved_post_meta(listing_id, lang) or {}
+        built_hash = meta.get("built_text_hash")
+        current_hash = __import__("hashlib").sha256(saved.encode("utf-8")).hexdigest()
+        if not built_hash or current_hash != built_hash:
+            meta["vi_edit_pending"] = True
+            db.save_post_meta(listing_id, lang, meta)
+            result["kept"].append(lang)
+            continue
+        failure_key = ("post", db_path, listing_id, lang)
+        if not force and _failed_until.get(failure_key, 0) > time():
+            result["failed"].append(lang)
             continue
         try:
-            result = translate_post(edited_post, lang)
+            if from_listing:
+                from db.post_build import build_post_for_listing
+                translated = build_post_for_listing(listing, lang, settings)
+            else:
+                translated = translate_post(edited_post, lang)
+                if not translation_succeeded(translated, lang):
+                    raise TranslationFailed
         except Exception:
             log.warning("translate %s failed for %s", lang, listing_id,
                         exc_info=True)
-            result = None
-        from db import translations
-        failed = not result
-        if result and not failed:
-            db.save_post(listing_id, result.strip(), lang)
-            if result.strip():
-                translated.append(lang)
-                continue
-        try:
-            from feat_write import generate_post
-            fallback = generate_post(listing, lang, use_translation=False)
-        except Exception:
-            log.warning("regenerate %s post failed for %s", lang, listing_id,
-                        exc_info=True)
+            translated = None
+        if not translated or not translated.strip():
+            _failed_until[failure_key] = time() + 3600
+            result["failed"].append(lang)
             continue
-        if fallback and fallback.strip():
-            db.save_post(listing_id, fallback.strip(), lang)
-            generated.append(lang)
-    return {"translated": translated, "generated": generated}
+        text = translated.strip()
+        _failed_until.pop(failure_key, None)
+        db.save_post(listing_id, text, lang,
+                     meta=post_meta(listing.get("parsed"), settings, text))
+        result["translated"].append(lang)
+    result["notice_vi"] = post_sync_notice(result)
+    return result

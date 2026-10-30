@@ -54,7 +54,7 @@ def build_post_for_listing(listing, lang, settings=None, *, use_translation=True
     if settings is None and listing.get("broker_id") is not None:
         settings = db.get_post_settings(listing.get("broker_id"))
 
-    def translator(text, target_lang):
+    def translator(text, target_lang, source_lang="vi"):
         if not use_translation:
             return None
         from db import translations
@@ -63,7 +63,7 @@ def build_post_for_listing(listing, lang, settings=None, *, use_translation=True
                 and text == translations.public_source_text(listing)):
             return stored["text"]
         import translate
-        return translate.translate(text, target_lang)
+        return translate.translate(text, target_lang, source_lang=source_lang)
 
     return build_post(listing.get("parsed") or {}, lang, settings,
                       translator if use_translation else None)

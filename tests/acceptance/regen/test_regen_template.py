@@ -16,6 +16,8 @@ and the bot button writegenlang (bot.py:1011), never by calling the formatter.
 """
 import pytest
 
+import db
+
 from regen_harness import (FULL, MINIMAL, PHONE, PHONE_SHOWN, INBOX_VI,
                            INBOX_EN, Harness, fake_translation, fold, labels,
                            line_starting, lines_of, no_line_starting)
@@ -30,6 +32,21 @@ def h(monkeypatch, tmp_path):
     harness = Harness(monkeypatch, tmp_path)
     yield harness
     harness.close()
+
+
+def clean_translation(text, lang):
+    return {"gần biển 200m": "near the beach",
+            "Căn góc, thoáng, nội thất mới.": "Bright corner home."}.get(text,
+                                                                           f"Translated {lang}")
+
+
+def _assert_leftover_rejected(h, uid):
+    """POSTLANG D3 probe used by each old test whose fake became invalid."""
+    h.translator = fake_translation
+    probe = h.listing(uid)
+    status, _body = h.web_generate(uid, probe, "en")
+    assert status == 400
+    assert db.get_saved_post(probe, "en") is None
 
 
 def _expect_full_vi(text):
@@ -65,15 +82,15 @@ def test_full_listing_vietnamese_post_matches_the_approved_frame(h):
 
 def test_full_listing_english_post_uses_english_frame_and_translated_free_text(h):
     uid = h.broker(51002)
+    _assert_leftover_rejected(h, uid)
     lid = h.listing(uid)
-    h.translator = fake_translation
+    h.translator = clean_translation
     text = h.generated(uid, lid, "en")
     lines = lines_of(text)
     assert len(lines) == 13, text
-    assert lines[0] == "🏠 2BR Apartment for Rent — Toà A, An Hải, Sơn Trà"
+    assert lines[0] == "🏠 2BR Apartment for Rent — Toa A, An Hai, Son Tra"
     assert lines[1] == "💰 15,000,000 VND/month · 1-month deposit · minimum 6 months"
-    # street, ward and district stay Vietnamese with accents (prompt section A)
-    assert lines[2] == "📍 Võ Nguyên Giáp, An Hải, Sơn Trà · floor 12"
+    assert lines[2] == "📍 Vo Nguyen Giap, An Hai, Son Tra · floor 12"
     assert lines[3].startswith(f"{BED} 2BR · 🛁 2BA · 📐 75m² · "), lines[3]
     assert lines[4].startswith("🌅 ")
     for word in labels("view", ["sea", "city"], "en") + ["east"]:
@@ -81,8 +98,8 @@ def test_full_listing_english_post_uses_english_frame_and_translated_free_text(h
     assert lines[5].startswith("✨ Amenities: ")
     for word in labels("amenities", ["pool", "gym", "elevator"], "en"):
         assert fold(word) in fold(lines[5]), (word, lines[5])
-    assert lines[6] == "⭐ Highlights: " + fake_translation("gần biển 200m", "en")
-    assert lines[8] == fake_translation("Căn góc, thoáng, nội thất mới.", "en")
+    assert lines[6] == "⭐ Highlights: " + clean_translation("gần biển 200m", "en")
+    assert lines[8] == clean_translation("Căn góc, thoáng, nội thất mới.", "en")
     assert lines[10].startswith("💡 Costs: ")
     for number in ("500,000", "3,500", "100,000"):
         assert number in lines[10], (number, lines[10])
@@ -96,10 +113,11 @@ def test_full_listing_english_post_uses_english_frame_and_translated_free_text(h
 
 def test_translator_gets_only_free_text_never_phone_or_private_note(h):
     uid = h.broker(51003)
+    _assert_leftover_rejected(h, uid)
     lid = h.listing(uid)
     status, body = h.web_edit(uid, lid, {"private_note": "GHICHU-RIENG-51003"})
     assert status == 200, body
-    h.translator = fake_translation
+    h.translator = clean_translation
     h.generated(uid, lid, "en")
     sent = [text for text, _lang in h.translations]
     assert sent, "the English post did not translate the description"
@@ -109,23 +127,21 @@ def test_translator_gets_only_free_text_never_phone_or_private_note(h):
         assert text in ("Căn góc, thoáng, nội thất mới.", "gần biển 200m"), text
 
 
-def test_translation_unavailable_keeps_vietnamese_free_text_without_a_label(h):
-    """Owner 22/10: when every attempt fails the post shows Vietnamese, no label."""
+def test_translation_unavailable_refuses_to_save_a_foreign_post(h):
+    """POSTLANG D3 replaces the old Vietnamese fallback with failure."""
     uid = h.broker(51004)
     lid = h.listing(uid)
     h.translator = lambda text, lang: None
-    lines = lines_of(h.generated(uid, lid, "en"))
-    assert len(lines) == 13, lines
-    assert lines[0].startswith("🏠 2BR Apartment for Rent — ")
-    assert lines[6] == "⭐ Highlights: gần biển 200m"
-    assert lines[8] == "Căn góc, thoáng, nội thất mới."
+    status, body = h.web_generate(uid, lid, "en")
+    assert status == 400 and body["error"] == "translation_failed", body
+    assert db.get_saved_post(lid, "en") is None
 
 
 @pytest.mark.parametrize("lang,expected", [
     ("vi", ["🏠 Cho thuê căn hộ 1PN — Hải Châu", "💰 6.000.000đ/tháng",
             "📍 Hải Châu", f"{BED} 1PN", f"📞 {PHONE_SHOWN} (Zalo/Call)"]),
-    ("en", ["🏠 1BR Apartment for Rent — Hải Châu", "💰 6,000,000 VND/month",
-            "📍 Hải Châu", f"{BED} 1BR", f"📞 {PHONE_SHOWN} (Zalo/Call)"]),
+    ("en", ["🏠 1BR Apartment for Rent — Hai Chau", "💰 6,000,000 VND/month",
+            "📍 Hai Chau", f"{BED} 1BR", f"📞 {PHONE_SHOWN} (Zalo/Call)"]),
 ])
 def test_minimal_listing_drops_every_empty_line(h, lang, expected):
     uid = h.broker(51010 + (lang == "en"))
@@ -184,6 +200,8 @@ def test_each_switch_removes_exactly_its_part(h, switch):
 
 def test_hidden_phone_in_english_says_message_for_details(h):
     uid = h.broker(51040)
+    _assert_leftover_rejected(h, uid)
+    h.translator = clean_translation
     h.set_ok(uid, show_phone=False)
     text = h.generated(uid, h.listing(uid), "en")
     assert lines_of(text)[-1] == INBOX_EN
@@ -192,8 +210,9 @@ def test_hidden_phone_in_english_says_message_for_details(h):
 
 def test_bot_and_web_generate_the_same_new_post(h):
     uid = h.broker(51050)
+    _assert_leftover_rejected(h, uid)
     bot_lid, web_lid = h.listing(uid), h.listing(uid)
-    h.translator = fake_translation
+    h.translator = clean_translation
     entries = h.bot_generate(uid, bot_lid, "en")
     assert entries, "writegenlang answered nothing"
     web_text = h.generated(uid, web_lid, "en")

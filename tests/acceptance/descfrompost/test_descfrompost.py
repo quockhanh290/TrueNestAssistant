@@ -48,6 +48,15 @@ def _post_with_extra(h, uid, *extra_lines):
     return lid, text
 
 
+def _assert_leftover_rejected(h, uid):
+    """POSTLANG D3: fake output retaining Vietnamese must fail closed."""
+    h.translator = fake_translation
+    probe = h.listing(uid)
+    status, _body = h.web_generate(uid, probe, "en")
+    assert status == 400
+    assert db.get_saved_post(probe, "en") is None
+
+
 def test_free_text_is_kept_in_order_and_every_template_line_goes(h):
     uid = h.broker(56001)
     lid, _ = _post_with_extra(h, uid, EXTRA)
@@ -180,15 +189,19 @@ def test_another_broker_cannot_use_the_post_on_web_or_bot(h):
 
 
 def test_use_marks_the_change_like_any_description_edit(h):
-    """The description is a template input: other languages need the new
-    text, so the post shows as outdated for them (REGEN section C)."""
+    """POSTLANG D5 refreshes an untouched foreign post after description use."""
     uid = h.broker(56030)
-    h.translator = fake_translation
+    _assert_leftover_rejected(h, uid)
+    h.translator = lambda text, lang: f"English {len(text)}"
     lid, _ = _post_with_extra(h, uid, EXTRA)
     h.generated(uid, lid, "en")
+    before = h.stored_posts(lid)["en"]
     assert h.outdated(uid, lid, "en") is False
     web_use_ok(h, uid, lid)
-    assert h.outdated(uid, lid, "en") is True
+    assert h.outdated(uid, lid, "en") is False
+    after = h.stored_posts(lid)["en"]
+    assert after != before
+    assert f"English {len(DESC + chr(10) * 2 + EXTRA)}" in after
     row = db.get_listing(lid)
     assert row["parsed"]["description"] == f"{DESC}\n\n{EXTRA}"
 
@@ -197,7 +210,8 @@ def test_only_the_vietnamese_post_can_become_the_description(h):
     """Owner 23/10 (Q9): another language is refused with 400 and the bot
     offers the button only on the Vietnamese post."""
     uid = h.broker(56040, tier="pro")
-    h.translator = fake_translation
+    _assert_leftover_rejected(h, uid)
+    h.translator = lambda _text, lang: f"Translated {lang}"
     lid, _ = _post_with_extra(h, uid, EXTRA)
     h.generated(uid, lid, "en")
     status, body = web_use(h, uid, lid, "en")

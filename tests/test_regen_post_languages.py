@@ -44,32 +44,46 @@ def test_all_and_both_are_composed_from_single_language_posts():
 
 
 def test_highlights_do_not_take_description_translation():
-    # Spec translation decision: stored description translation cannot replace highlights.
-    def translate(text, lang):
-        return "Translated description" if text == "Vietnamese" else "Translated highlight"
-    text = post_template.build_post({"description": "Vietnamese", "highlights": ["Near beach"]}, "en", translator=translate)
-    assert "Translated highlight" in text  # post_template.py:157 structured highlight row
-    assert "Translated description" in text  # post_template.py:161 description row
+    # POSTLANG D4: each Vietnamese free-text field receives its own translation.
+    calls = []
+    def translate(text, lang, source_lang=None):
+        calls.append((text, lang))
+        return {"Căn góc thoáng sáng": "Bright corner home",
+                "Gần biển hai trăm mét": "Near the beach"}[text]
+    text = post_template.build_post(
+        {"description": "Căn góc thoáng sáng", "highlights": ["Gần biển hai trăm mét"]},
+        "en", translator=translate)
+    assert "⭐ Highlights: Near the beach" in text
+    assert "Bright corner home" in text
+    assert "⭐ Highlights: Bright corner home" not in text
+    assert calls == [("Gần biển hai trăm mét", "en"),
+                     ("Căn góc thoáng sáng", "en")]
+
+
 def test_generate_post_uses_highlight_translation_not_description_translation(tmp_path, monkeypatch):
     broker_id = 77102
     db_path = str(tmp_path / "regen.db")
     db.init_db(db_path)
     db.get_or_create_broker(broker_id, path=db_path)
     listing_id = db.create_listing(broker_id, path=db_path, parsed={
-        "description": "Vietnamese", "highlights": ["Near beach"],
+        "description": "Căn góc thoáng sáng", "highlights": ["Gần biển hai trăm mét"],
     })
     listing = db.get_listing(listing_id, path=db_path)
     source = translations.public_source_text(listing)
-    assert translations.save_translation(listing_id, "en", source, "Stored description", path=db_path)
+    assert translations.save_translation(listing_id, "en", source, "Stored bright home", path=db_path)
     stored_readonly = translations.get_translation_readonly
     monkeypatch.setattr(feat_write.db.translations, "get_translation_readonly",
                         lambda lid, lang: stored_readonly(lid, lang, path=db_path))
     monkeypatch.setattr(feat_write.db, "get_post_settings", lambda _: None)
-    monkeypatch.setattr(feat_write.translate, "translate", lambda text, lang: "Translated highlight")
+    calls = []
+    monkeypatch.setattr(feat_write.translate, "translate",
+                        lambda text, lang, source_lang=None:
+                        calls.append((text, lang, source_lang)) or "Near the beach")
     text = feat_write.generate_post({"id": listing_id, "broker_id": broker_id, "parsed": listing["parsed"]}, "en")
-    assert "⭐ Highlights: Translated highlight" in text  # post_template.py:175 structured highlight row
-    assert "Stored description" in text  # feat_write.py:363 translator uses the stored public description translation
-    assert "Stored description" not in text.split("⭐ Highlights:", 1)[1].splitlines()[0]
+    assert "⭐ Highlights: Near the beach" in text
+    assert "Stored bright home" in text
+    assert "⭐ Highlights: Stored bright home" not in text
+    assert calls == [("Gần biển hai trăm mét", "en", "vi")]
 
 
 def test_floor_12a_is_safe_and_foreigner_bool_is_text():

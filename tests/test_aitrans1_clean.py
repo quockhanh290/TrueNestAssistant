@@ -126,22 +126,20 @@ def test_bot_and_web_generate_use_the_same_stored_translation(tmp_path, monkeypa
 
 
 def test_failed_translation_posts_have_current_vietnamese_and_no_label(tmp_path, monkeypatch):
-    """Guard for the wiring: holds on main today; turns red with the round 4 feat_write snippet
-    pasted (it merges 'description + FALLBACK_LABEL' into the en post)."""
+    """POSTLANG D3: bot and web refuse instead of saving Vietnamese fallback text."""
     path, bot_lid = _setup(tmp_path, monkeypatch, "Mô tả lỗi dịch")
     web_lid = db.create_listing(
         BROKER, parsed=db.get_listing(bot_lid, path=path)["parsed"],
         photo_file_ids=["p1"], status="submitted", path=path)
     monkeypatch.setattr(translate.urllib.request, "urlopen", _down)
-    outbox = asyncio.run(bot_call(feat_write.on_write_generate, BROKER,
-                                  callback=f"writelang:{bot_lid}:en"))
+    outbox = asyncio.run(bot_call(feat_write.on_write_gen_lang, BROKER,
+                                  callback=f"writegenlang:{bot_lid}:en"))
     status, body = web_call("POST", f"/api/post/{web_lid}/generate", {"lang": "en"}, BROKER)
-    assert status == 200, body
-    bot_posts = [text for text in _replies(outbox) if "Mô tả lỗi dịch" in text]
-    assert len(bot_posts) == 1
-    for text in (bot_posts[0], body["text"], db.get_saved_post(web_lid, "en", path=path)):
-        assert "Mô tả lỗi dịch" in text
-        assert translations.FALLBACK_LABEL not in text  # db/translations.py FALLBACK_LABEL
+    assert status == 400 and body["error"] == "translation_failed", body
+    bot_texts = [item.get("text") for item in outbox if item.get("text")]
+    assert body["error_vi"] in bot_texts
+    assert db.get_saved_post(bot_lid, "en", path=path) is None
+    assert db.get_saved_post(web_lid, "en", path=path) is None
 
 
 # ---------------------------------------------------------------- translate_listing failure rules
@@ -171,13 +169,13 @@ def test_failed_at_shortcut_never_returns_stale_text(tmp_path, monkeypatch):
                                             source="bot")["ok"]
     assert "OLD FREE ENGLISH" not in translate.translate_listing(lid, "en", path=path)
     db.save_post(lid, "Bài Việt", "vi", path=path)
-    translate.retranslate_posts(lid, ["en"])
+    result = translate.retranslate_posts(lid, ["en"])
     post = db.get_saved_post(lid, "en", path=path)
-    assert "OLD FREE ENGLISH" not in post
-    assert "Mô tả mới" in post
+    assert result == {"translated": [], "kept": [], "failed": [], "notice_vi": ""}
+    assert post is None
 
 
-def test_stale_row_all_fail_is_reported_generated(tmp_path, monkeypatch):
+def test_stale_row_all_fail_does_not_generate_a_foreign_post(tmp_path, monkeypatch):
     path, lid = _setup(tmp_path, monkeypatch, "Mô tả cũ")
     assert translations.save_translation(lid, "en", "Mô tả cũ", "Old English", path=path,
                                          provider="ai")
@@ -185,4 +183,6 @@ def test_stale_row_all_fail_is_reported_generated(tmp_path, monkeypatch):
                                             source="bot")["ok"]
     db.save_post(lid, "Bài Việt", "vi", path=path)
     monkeypatch.setattr(translate.urllib.request, "urlopen", _down)
-    assert translate.retranslate_posts(lid, ["en"]) == {"translated": [], "generated": ["en"]}
+    result = translate.retranslate_posts(lid, ["en"])
+    assert result == {"translated": [], "kept": [], "failed": [], "notice_vi": ""}
+    assert db.get_saved_post(lid, "en", path=path) is None

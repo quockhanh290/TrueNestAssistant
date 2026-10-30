@@ -60,6 +60,13 @@ def _listing(tmp_path, monkeypatch, description="Căn hộ sáng gần biển 09
     return path, lid
 
 
+def _save_auto_post(path, lid, text="Old English"):
+    listing = db.get_listing(lid, path=path)
+    settings = db.get_post_settings(listing["broker_id"], path=path)
+    db.save_post(lid, text, "en", path=path,
+                 meta=listing_rules.post_meta(listing.get("parsed"), settings, text))
+
+
 def test_ai_contract_token_log_and_db_copy_survives_memory_cache_clear(
         tmp_path, monkeypatch, caplog):
     path, lid = _listing(tmp_path, monkeypatch)
@@ -124,8 +131,10 @@ def test_malformed_ai_200_falls_through_without_exception(
     assert translate.translate_listing(lid, "en", path=path) == "Fallback text"
     db.save_post(lid, "Bài Việt", "vi", path=path)
     db.save_post(lid, "Old English", "en", path=path)
-    assert translate.retranslate_posts(lid, ["en"]) == {
-        "translated": ["en"], "generated": []}
+    result = translate.retranslate_posts(lid, ["en"])
+    assert result["translated"] == [] and result["kept"] == ["en"]
+    assert "Tạo lại" in result["notice_vi"]
+    assert db.get_saved_post(lid, "en", path=path) == "Old English"
 
 
 def test_key_is_absent_from_debug_log_and_missing_key_starts_at_mymemory(
@@ -369,9 +378,8 @@ def test_stale_failure_posts_use_current_vi_and_public_page_labels_then_recovers
     post = db.get_saved_post(lid, "en", path=path)
     public = listing_for_public_render(db.get_listing(lid, path=path), "en", path=path,
                                        schedule_missing=False)
-    assert post_result == {"translated": [], "generated": ["en"]}
-    assert "Mô tả mới" in post and translations.FALLBACK_LABEL not in post
-    assert "Old English" not in post
+    assert post_result == {"translated": [], "kept": [], "failed": [], "notice_vi": ""}
+    assert post is None
     assert translations.FALLBACK_LABELS["en"] in public["parsed"]["description"]  # G2: page language is en; db/translations.py:9-14
     assert "Old English" not in public["parsed"]["description"]
     now = translate.time()
@@ -398,6 +406,7 @@ def test_echo_post_preserves_description_and_building_count(tmp_path, monkeypatc
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
     db.save_post(lid, db.get_listing(lid, path=path)["parsed"]["description"],
                  "vi", path=path)
+    _save_auto_post(path, lid)
 
     def echo(req, timeout):
         payload = json.loads(req.data)
@@ -406,8 +415,7 @@ def test_echo_post_preserves_description_and_building_count(tmp_path, monkeypatc
 
     monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
     monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
-    assert translate.retranslate_posts(lid, ["en"]) == {
-        "translated": ["en"], "generated": []}
+    assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
     post = db.get_saved_post(lid, "en", path=path)
     assert post == db.get_saved_post(lid, "vi", path=path)
     return
@@ -418,17 +426,16 @@ def test_retranslate_translates_edited_post_and_restores_phone_tokens(
     path, lid = _listing(tmp_path, monkeypatch, "Mô tả cũ")
     edited = "Tiêu đề mới\nKhu vực\nGiá 12tr\nLH 0905123456\nTừ khóa sửa"
     db.save_post(lid, edited, "vi", path=path)
+    _save_auto_post(path, lid)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
 
     def echo(req, timeout):
-        payload = json.loads(req.data)
-        source = payload["messages"][0]["content"].split("\n\n", 1)[1]
-        return FakeResponse(_ai(source.replace("Từ khóa sửa", "Edited word")))
+        return FakeResponse(_ai(
+            "New title\nArea\nPrice 12m\nContact __PHONE_0__\nEdited word"))
 
     monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
-    assert translate.retranslate_posts(lid, ["en"]) == {
-        "translated": ["en"], "generated": []}
+    assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
     post = db.get_saved_post(lid, "en", path=path)
     assert "Edited word" in post  # owner decision 23/10: translate the edited whole post
     assert post.count("\n") == edited.count("\n")  # translate.py: post layout is preserved
@@ -440,6 +447,7 @@ def test_retranslate_post_protects_truncated_phone_shapes(phone_text, tmp_path, 
     path, lid = _listing(tmp_path, monkeypatch, "Mô tả")
     edited = f"Nội dung\n{phone_text}"
     db.save_post(lid, edited, "vi", path=path)
+    _save_auto_post(path, lid)
     calls = []
 
     def echo(req, timeout):
@@ -451,8 +459,7 @@ def test_retranslate_post_protects_truncated_phone_shapes(phone_text, tmp_path, 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
     monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
-    assert translate.retranslate_posts(lid, ["en"]) == {
-        "translated": ["en"], "generated": []}
+    assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
     assert calls and phone_text not in calls[0]  # translate.py: post providers receive protected text
     post = db.get_saved_post(lid, "en", path=path)
     assert post.count(phone_text) == 1  # translate.py: post phone tokens are restored once
@@ -463,13 +470,13 @@ def test_retranslate_does_not_store_post_in_listing_description_translation(
     path, lid = _listing(tmp_path, monkeypatch, "Public description")
     edited = "Title line\nLocation line\nPrice line\nLH 0905123456"
     db.save_post(lid, edited, "vi", path=path)
+    _save_auto_post(path, lid)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
     monkeypatch.setattr(translate.urllib.request, "urlopen",
                         lambda req, timeout: FakeResponse(_ai(
                             "English title line\nEnglish location line\nEnglish price line\nLH __PHONE_0__")))
-    assert translate.retranslate_posts(lid, ["en"]) == {
-        "translated": ["en"], "generated": []}
+    assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
     public = listing_for_public_render(db.get_listing(lid, path=path), "en", path=path,
                                        schedule_missing=False)
     description = public["parsed"]["description"]
@@ -502,17 +509,17 @@ def test_retranslate_echo_keeps_phone_line_break_before_digit(tmp_path, monkeypa
     path, lid = _listing(tmp_path, monkeypatch, "MÃ´ táº£")
     edited = "LiÃªn há»‡ 0905123456\n2 phÃ²ng ngá»§\n12tr/thÃ¡ng"
     db.save_post(lid, edited, "vi", path=path)
+    _save_auto_post(path, lid)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
 
     def echo(req, timeout):
-        payload = json.loads(req.data)
-        source = payload["messages"][0]["content"].split("\n\n", 1)[1]
-        return FakeResponse(_ai(source))
+        return FakeResponse(_ai("Contact __PHONE_0__\n2 bedrooms\n12m/month"))
 
     monkeypatch.setattr(translate.urllib.request, "urlopen", echo)
-    assert translate.retranslate_posts(lid, ["en"]) == {
-        "translated": ["en"], "generated": []}
-    assert db.get_saved_post(lid, "en", path=path) == edited  # translate.py: phone restore preserves post layout
+    assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
+    post = db.get_saved_post(lid, "en", path=path)
+    assert post.count("\n") == edited.count("\n")
+    assert post.count("0905123456") == 1  # translate.py: phone restore preserves the number
 
 
 def test_protected_phone_round_trip_keeps_existing_must_strip_probes():
@@ -628,9 +635,9 @@ def test_failure_fallback_is_not_a_translation_row(tmp_path, monkeypatch):
     monkeypatch.setattr(translate.urllib.request, "urlopen",
                         lambda req, timeout: (_ for _ in ()).throw(TimeoutError()))
     result = translate.retranslate_posts(lid, ["en"])
-    assert result == {"translated": [], "generated": ["en"]}
+    assert result == {"translated": [], "kept": [], "failed": [], "notice_vi": ""}
     assert translations.get_translation(lid, "en", path=path) is None
-    assert translations.FALLBACK_LABEL not in db.get_saved_post(lid, "en", path=path)
+    assert db.get_saved_post(lid, "en", path=path) is None
 
 
 def test_disabled_translation_returns_source_without_requests(tmp_path, monkeypatch):
@@ -668,10 +675,9 @@ def test_retranslate_rebuilds_post_and_keeps_listing_contact_phone(tmp_path, mon
                         lambda req, timeout: FakeResponse(_ai("Bright apartment")))
     result = translate.retranslate_posts(lid, ["en"])
     post = db.get_saved_post(lid, "en", path=path)
-    assert result == {"translated": ["en"], "generated": []}
-    assert "Bright apartment" in post
-    assert "Mường Thanh" not in post
-    assert "0905123456" not in post
+    assert result["translated"] == [] and result["kept"] == ["en"]
+    assert "Tạo lại" in result["notice_vi"]
+    assert post == "Old English"
     return
 
 

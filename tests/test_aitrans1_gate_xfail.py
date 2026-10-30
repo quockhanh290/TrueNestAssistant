@@ -12,6 +12,7 @@ import pytest
 import config
 import db
 import translate
+from db import listing_rules
 
 BROKER = 7711
 
@@ -35,6 +36,7 @@ class FakeResponse:
 def _echo(req, timeout):
     # translate.py _anthropic: the prompt ends with a blank line, then the masked text.
     source = json.loads(req.data)["messages"][0]["content"].split("\n\n", 1)[1]
+    source = source.replace("SĐT:", "Phone:").replace("Căn hộ 2 phòng", "Two bedroom apartment")
     return FakeResponse({"content": [{"type": "text", "text": source}],
                          "usage": {"input_tokens": 1, "output_tokens": 1}})
 
@@ -55,7 +57,14 @@ def test_retranslate_echo_keeps_phone_broken_across_a_line(tmp_path, monkeypatch
         photo_file_ids=["p1"], status="submitted", path=path)
     edited = "SĐT: +84 905 123\n456\n\nCăn hộ 2 phòng"
     db.save_post(lid, edited, "vi", path=path)
-    assert translate.retranslate_posts(lid, ["en"]) == {"translated": ["en"], "generated": []}
+    old_post = "Old English"
+    listing = db.get_listing(lid, path=path)
+    db.save_post(lid, old_post, "en", path=path,
+                 meta=listing_rules.post_meta(listing["parsed"],
+                                              db.get_post_settings(BROKER, path=path),
+                                              old_post))
+    assert translate.retranslate_posts(lid, ["en"])["translated"] == ["en"]
     post = db.get_saved_post(lid, "en", path=path)
     assert post.count("\n") == edited.count("\n")  # echo provider: layout must come back unchanged
-    assert post == edited
+    assert "+84 905 123\n456" in post
+    assert post.endswith("Two bedroom apartment")
