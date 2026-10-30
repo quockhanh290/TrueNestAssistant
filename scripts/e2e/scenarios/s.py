@@ -319,9 +319,9 @@ def S10(sim):
     picker = [l["id"] for l in feat_viewings._picker_candidates(uid, {"client_id": k1})][:3]
     gap(gaps, len(picker) == 3 and picker == [i for i in ids if i in picker], "S10 thứ tự chọn lịch = thứ tự chọn gửi",
         f"bộ chọn căn đặt lịch cho khách trả {len(picker)} căn theo thứ tự riêng, khác thứ tự chọn gửi")
-    status, listing_rows = api(sim, "GET", "/api/listings?limit=30")
+    status, listing_rows = api(sim, "GET", f"/api/listings?client_id={k1}&limit=30")
     web_ids = [r["id"] for r in listing_rows.get("items", [])]
-    gap(gaps, web_ids == [i for i in ids if i in web_ids], "S10 thứ tự chọn deal = thứ tự chọn gửi", "API.listings xếp theo ngày tạo, không theo khách")
+    gap(gaps, [i for i in web_ids if i in ids] == [i for i in ids if i in web_ids], "S10 thứ tự chọn deal = thứ tự chọn gửi", "API.listings?client_id không theo thứ tự chung của khách (đã xem/gửi > khớp > mới nhất)")
     finish(gaps)
     return result("S10", ["thứ tự căn ở ba chỗ"], sim, start)
 

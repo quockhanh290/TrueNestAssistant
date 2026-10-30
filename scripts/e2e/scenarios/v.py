@@ -56,7 +56,7 @@ def V1(sim):
     with Env(sim) as e:
         la = e.listing("SIM-TOA-A", 10_000_000, beds=1)
         lb = e.listing("SIM-TOA-B", 12_000_000, beds=2)
-        cid = e.client("SIM-KHACH-V1", "new")
+        cid = e.client("SIM-KHACH-V1", "new", bedrooms=1.0)  # B4PICK: bộ chọn đưa căn khớp khách lên trước; khách cần có tiêu chí thì mới có căn "hợp nhất"
         before = e.snap()
         t0 = len(sim.bot.taps)
         # Real flow (feat_viewings.py:89-102, 304-326, 219-221; decision 25/10 group C): client card ->
@@ -69,7 +69,7 @@ def V1(sim):
                  if (b.callback_data or "").startswith("vw:lpick:toggle:") and not b.callback_data.endswith(":_none")]
         c.qs("thứ tự căn trong bộ chọn", [t for t, _ in cands])
         c.soft(bool(cands) and "SIM-TOA-A" in cands[0][0],
-               f"Căn 1 không phải căn hợp nhất SIM-TOA-A (bộ chọn xếp theo mới nhất, không theo độ hợp; Căn 1 = {cands[:1]}) - lỗi hiện tại")
+               f"Căn 1 không phải căn hợp nhất SIM-TOA-A (luật B4PICK: đã xem/gửi > khớp khách > mới nhất; khách cần 1PN; Căn 1 = {cands[:1]})")
         # The picker offers at most 3 listings (rest via "Chọn nhiều căn trong app"); take the first offered.
         c.hard(bool(cands), f"bộ chọn không có nút chọn căn nào: {picker['text']!r}")
         chosen = cands[0][1].rsplit("vw:lpick:toggle:", 1)[1]
