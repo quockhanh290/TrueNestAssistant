@@ -474,18 +474,6 @@
     }
     el.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input,textarea')) onValue(e.target); });
     el.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('select,input')) onValue(e.target); });
-    /* Telegram's keyboard may reduce the stable viewport after focus. Keep
-     * the active field above our fixed fallback Lưu bar, not behind it. */
-    el.addEventListener('focusin', function (e) {
-      var target = e.target;
-      if (!target || !target.matches || !target.matches('input,textarea,select')) return;
-      setTimeout(function () {
-        var save = el.querySelector('.actionbar__btn--main');
-        if (!save || !target.getBoundingClientRect) return;
-        var inputBox = target.getBoundingClientRect(), saveBox = save.getBoundingClientRect();
-        if (inputBox.bottom > saveBox.top) root.scrollBy(0, inputBox.bottom - saveBox.top + 12);
-      }, 0);
-    });
     el.addEventListener('click', function (e) {
       var t = e.target;
       if (t.closest && t.closest('[data-now-date]')) {

@@ -50,8 +50,9 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
      nút gốc bằng phông hệ thống, không đổi được): phông Be Vietnam Pro, màu nút và màu chữ nút
      của palette, tối đa 2 nút (chính + phụ), ghim đáy theo `viewportStableHeight` và chừa
      `--tg-safe-area-inset-bottom` + `--tg-content-safe-area-inset-bottom`, nội dung trang chừa
-     chỗ để không bị nút che. Trang chính và trang danh sách không có nút đáy; nút thêm đặt trong
-     nội dung.
+     chỗ để không bị nút che. Nút rộng hết khung (hai nút chia đều) và ẩn khi ô nhập văn bản đang
+     focus (chủ dự án quyết 30/10/2026 sau khi thử máy thật). Trang chính và trang danh sách không
+     có nút đáy; nút thêm đặt trong nội dung.
    - SettingsButton phải qua `isVersionAtLeast`, thiếu thì có nút thay trong nội dung.
    - Không có thanh tab dưới hay nút nổi/FAB tự vẽ; ngoài nút đáy hành động chính ở trên thì
      không có thanh đáy nào khác.
@@ -86,7 +87,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 11. **Không chặn chọn chữ toàn trang.** `user-select:none` chỉ đặt cho nút, tab, icon, để môi
     giới vẫn sao chép được số điện thoại và giá.
 12. **Chống thao tác nhầm:**
-    - Chỉ tắt vuốt-dọc-đóng-app trong lúc bottom sheet đang mở.
+    - Tắt vuốt-dọc-đóng-app trên mọi màn từ lúc khởi động khi `isVersionAtLeast('7.7')` (chủ dự án
+      quyết 30/10/2026 sau khi thử máy thật, thay luật cũ "chỉ tắt lúc bottom sheet mở").
     - Bật xác nhận khi đóng app nếu form có thay đổi chưa lưu.
     - Thao tác không hoàn tác được thì hỏi lại bằng `showConfirm`.
 13. **Mỗi màn mới phải có đủ bốn trạng thái:** đang tải, rỗng, lỗi mạng, hết phiên (401).

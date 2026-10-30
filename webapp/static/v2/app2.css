@@ -3,10 +3,10 @@
  * nút đặc màu button-color. Không có thanh đáy tự vẽ, không có nút nổi.
  */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--c-bg); }
+html { -webkit-text-size-adjust: 100%; background: var(--c-bg); overscroll-behavior-y: none; }
 body {
   margin: 0; background: var(--c-bg); color: var(--c-text);
-  font: var(--t-body); -webkit-tap-highlight-color: transparent;
+  font: var(--t-body); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
 }
 /* Cho phép chọn/sao chép chữ (số điện thoại, giá); chỉ nút, tab và biểu tượng không chọn được */
 button, .icon-btn, .chip, .act, .tile, .sc, svg { -webkit-user-select: none; user-select: none; }
@@ -52,11 +52,12 @@ svg { flex: none; }
 .view--has-actionbar { padding-bottom: var(--actionbar-h); }
 .actionbar {
   position: fixed; z-index: var(--z-sticky); left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, var(--app-max));
-  display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); padding: var(--s-3) var(--gutter) calc(var(--s-3) + var(--safe-bottom)); background: var(--c-bg);
+  display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--gutter) calc(var(--s-3) + var(--safe-bottom)); background: var(--c-bg);
 }
-.actionbar__btn { min-height: var(--tap); border: 0; border-radius: var(--r-btn); padding: 0 var(--s-4); font: 600 14px/20px var(--f-body); }
-.actionbar .actionbar__btn--secondary { flex: 0 1 auto; background: transparent; color: var(--c-accent-text); }
-.actionbar .actionbar__btn--main { flex: 0 1 auto; background: var(--c-primary); color: var(--c-on-primary); }
+.actionbar[hidden] { display: none; }
+.actionbar__btn { flex: 1 1 0; min-width: 0; min-height: var(--tap); border: 0; border-radius: var(--r-btn); padding: 0 var(--s-4); font: 600 14px/20px var(--f-body); }
+.actionbar .actionbar__btn--secondary { background: transparent; color: var(--c-accent-text); }
+.actionbar .actionbar__btn--main { background: var(--c-primary); color: var(--c-on-primary); }
 .actionbar__btn:disabled { opacity: .55; cursor: default; }
 .actionbar__btn.is-loading { display: inline-flex; align-items: center; gap: var(--s-2); }
 .actionbar__btn.is-loading::before { content: ''; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tn-spin 700ms linear infinite; }
@@ -658,9 +659,11 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 [aria-checked="true"] > .tn-chk svg { opacity: 1; }
 .tn-picklist { max-height: 50vh; overflow-y: auto; margin-top: 10px; }
 
-.tn-select-ring { min-width: 44px; min-height: 44px; border: 2px solid var(--c-border); border-radius: 999px; background: var(--c-surface); color: var(--c-accent-text); }
-.tn-select-ring[aria-pressed="true"] { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-primary); }
-.tn-select-head { padding: 12px 14px; }
+.tn-select-ring { position: absolute; z-index: 2; top: 2px; right: 2px; width: 44px; height: 44px; padding: 8px; border: 0; border-radius: 999px; background: transparent; color: var(--c-on-primary); display: flex; align-items: center; justify-content: center; }
+.tn-select-ring__dot { width: 28px; height: 28px; border: 2px solid var(--c-border); border-radius: 999px; background: color-mix(in srgb, var(--c-surface) 72%, transparent); display: flex; align-items: center; justify-content: center; }
+.tn-select-ring[aria-pressed="true"] .tn-select-ring__dot { border-color: var(--c-primary); background: var(--c-primary); }
+.tn-select-ring[aria-disabled="true"] { opacity: .45; cursor: default; }
+.tn-select-head { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .tn-review-list { display: grid; gap: 8px; }
 .tn-review-list [data-review] { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--c-border); border-radius: var(--r-card); background: var(--c-surface); }
 .tn-review-preview { white-space: pre-wrap; }

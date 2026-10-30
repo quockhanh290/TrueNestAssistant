@@ -131,6 +131,7 @@ def test_review_templates_and_edit(h):
         m.tap('[data-template="short"]', "template short")
         assert box.first.input_value() != first, "picking a template must change the text"
         box.first.fill("Chào Lan, căn này hợp chị lắm {link} nhé.")
+        box.first.blur()  # the bottom bar hides while a text field has focus (owner decision 30/10)
         m.press_main("Gửi cho khách", expect=r"Gửi cho khách")
         assert wait_until(lambda: m.share_texts()), "nothing handed to Telegram"
         shared = m.share_texts()[-1]["text"]

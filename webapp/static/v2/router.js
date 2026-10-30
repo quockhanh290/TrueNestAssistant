@@ -106,7 +106,29 @@
          leaves exactly this much space, including on iPhone. */
       if (entry.el.style.setProperty) entry.el.style.setProperty('--actionbar-h', bar.offsetHeight + 'px');
       else entry.el.style.actionbarH = bar.offsetHeight + 'px';
+      syncActionbarFocus(entry);
     }
+  }
+  function isTextEntry(el) {
+    if (!el || !el.tagName) return false;
+    if (String(el.tagName).toLowerCase() === 'textarea') return true;
+    if (String(el.tagName).toLowerCase() !== 'input') return false;
+    return ['', 'text', 'search', 'tel', 'email', 'url', 'number', 'password'].indexOf(String(el.getAttribute('type') || '').toLowerCase()) >= 0;
+  }
+  function syncActionbarFocus(entry) {
+    entry = entry || top(); if (!entry) return;
+    var bar = entry.el.querySelector('.actionbar[data-chrome]'); if (!bar) return;
+    var active = doc.activeElement;
+    var hidden = !!(isTextEntry(active) && entry.el.contains && entry.el.contains(active));
+    bar.hidden = hidden;
+    toggleClass(entry.el, 'view--has-actionbar', !hidden);
+  }
+  if (doc.addEventListener) {
+    doc.addEventListener('focusin', function () { syncActionbarFocus(); });
+    doc.addEventListener('focusout', function () {
+      if (root.requestAnimationFrame) root.requestAnimationFrame(function () { syncActionbarFocus(); });
+      else syncActionbarFocus();
+    });
   }
 
   function chrome() {

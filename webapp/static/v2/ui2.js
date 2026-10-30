@@ -313,9 +313,7 @@
     box.innerHTML = '<div class="sheet__head"><h2>' + esc(title) + '</h2><button type="button" class="icon-btn" aria-label="Đóng">' + ICON.close(18) + '</button></div><div class="sheet__body"></div>';
     scrim.appendChild(box); doc.body.appendChild(scrim);
     var prevFocus = doc.activeElement;
-    PF().lockSwipe(true);
     function close() {
-      PF().lockSwipe(false);
       doc.removeEventListener('keydown', onKey);
       if (scrim.parentNode) scrim.parentNode.removeChild(scrim);
       if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (e) { /* bỏ qua */ } }

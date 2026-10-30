@@ -65,8 +65,6 @@ class TestMiniappGallery(unittest.TestCase):
         page = source("pages-listings.js")
         self.assert_red_when_removed(css, "scroll-snap-type: x mandatory")
         self.assert_red_when_removed(css, "scroll-snap-align: start")
-        self.assert_red_when_removed(page, "PF.lockSwipe(true)")
-        self.assert_red_when_removed(page, "PF.lockSwipe(false)")
         self.assert_red_when_removed(page, "PF.setBack(closeViewer)")
         self.assertIn("viewer.addEventListener('click'", page)
 

@@ -228,6 +228,7 @@ def test_broker_changes_before_saving_win_and_drop_what_no_longer_fits(env):
     wait_state(page, "done")
     page.locator("select[name=district]").select_option("Sơn Trà")
     page.locator("input[name=budget_max]").fill("12000000")
+    page.locator("input[name=budget_max]").blur()  # the bottom bar hides while a text field has focus
     row = project(save(page))
     assert (row["district"], row["budget_max"]) == ("Sơn Trà", 12_000_000.0), row
     assert row["ward"] != "Hải Châu", row

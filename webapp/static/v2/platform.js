@@ -184,11 +184,7 @@
   };
 
   /* ---------- chống thao tác nhầm ---------- */
-  function lockSwipe(on) {
-    var t = tg();
-    if (!since('7.7')) return;
-    safe(function () { on ? t.disableVerticalSwipes() : t.enableVerticalSwipes(); });
-  }
+  function lockSwipe() {}
   function setClosingConfirm(on) {
     var t = tg();
     if (!since('6.2')) return;
@@ -268,6 +264,8 @@
     if (started) return; started = true;
     var t = tg();
     if (inTelegram()) {
+      /* Telegram vẫn cho thu nhỏ bằng cách kéo thanh tiêu đề; ứng dụng không can thiệp cử chỉ đó. */
+      if (since('7.7')) safe(function () { t.disableVerticalSwipes(); });
       safe(function () { t.ready(); });
       if (since('8.0')) safe(function () { t.requestFullscreen(); });
       else safe(function () { t.expand(); });

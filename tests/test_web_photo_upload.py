@@ -205,8 +205,11 @@ def test_keyboard_viewport_keeps_focused_price_above_luu(monkeypatch, tmp_path):
             page.locator("input[name='price_vnd']").focus()
             page.wait_for_timeout(20)
             page.locator("input[name='price_vnd']").scroll_into_view_if_needed()
-            rects = page.evaluate("""() => { const input=document.querySelector('input[name=price_vnd]').getBoundingClientRect(), save=document.querySelector('.actionbar__btn--main').getBoundingClientRect(); return {inputBottom:input.bottom, saveTop:save.top}; }""")
-            assert rects["inputBottom"] <= rects["saveTop"]
+            # Owner decision 30/10: the bottom bar hides while a text field has focus.
+            assert page.locator(".actionbar").is_hidden()
+            page.locator("input[name='price_vnd']").blur()
+            page.wait_for_timeout(50)
+            assert page.locator(".actionbar").is_visible()
             assert _save_disabled(page)
             browser.close()
     finally:
