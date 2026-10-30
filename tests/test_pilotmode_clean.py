@@ -157,4 +157,4 @@ def test_premium_plans_mark_pro_as_current_during_pilot():
     text = feat_premium._plans_text(BROKER, "anh")
     # feat_premium.py:_plans_text: "<b>{TIER_LABEL[tier]} — {price}</b>{mark}".
     current = [l for l in text.splitlines() if "đang dùng" in l]
-    assert len(current) == 1 and feat_premium.TIER_LABEL["pro"] in current[0], current
+    assert len(current) == 1 and feat_premium.TIER_LABEL["premium"] in current[0], current

@@ -7,7 +7,7 @@ import photo_rules
 import re
 import json
 
-SEND_MAX_LISTINGS = 4
+SEND_MAX_LISTINGS = 5
 DEAD_PAGE_NOTICE = "Liên kết cũ đã hết hạn, em đã tạo liên kết mới."
 INVALID_REVIEW_LINK = "Liên kết chia sẻ không thuộc phiên gửi hiện tại hoặc đã hết hạn."
 _SHARE_LINK_RE = re.compile(r"/s/([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])")
@@ -148,6 +148,8 @@ def send_listing_options(broker_id, client_id=None):
     """Return the complete, owned, sendable inventory in shared bot/web order."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
+    if refusal := gate.send_quota_refusal(broker_id):
+        return {"ok": False, "refusal": refusal}
     client = None
     if client_id is not None:
         client = gate.owned_client(broker_id, client_id)
@@ -201,6 +203,8 @@ def send_client_options(broker_id):
     """Return own clients, with cancelled clients retained but unselectable."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
+    if refusal := gate.send_quota_refusal(broker_id):
+        return {"ok": False, "refusal": refusal}
     rows = clients.list_clients(broker_id, limit=10000)
     rows.sort(key=lambda c: (c.get("status") == "cancelled",
                              -(c.get("last_contact_at") or c.get("updated_at") or 0)))
@@ -226,7 +230,11 @@ def share_links(base, token, count):
 def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_token=None,
                  pronoun="chi", path=None, template="greet", text=None):
     ids = list(dict.fromkeys(listing_ids or []))
+    reusing_page = bool(existing_token) and share.session_token_usable(
+        existing_token, broker_id, client_id, ids, path=path)
     refusal = send_refusal(broker_id, ids, client_id)
+    if reusing_page and refusal and refusal.get("kind") == "send_quota_exhausted":
+        refusal = None
     if refusal:
         return {"ok": False, "refusal": refusal,
                 "dropped_listing_ids": dropped_listing_ids(broker_id, ids, client_id)}
@@ -248,19 +256,14 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
     base = public_base_url()
     token = None
     notice = None
-    existing_was_dead = False
-    if base:
-        existing_was_dead = bool(existing_token) and not share.session_token_usable(
-            existing_token, broker_id, client_id, ids, path=path)
-        if existing_token and share.session_token_usable(existing_token, broker_id, client_id, ids, path=path):
-            token = existing_token
-            share.set_share_page_lang(token, lang, path=path)
-        if not token:
-            title = f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"
-            token = share.create_share_page(broker_id, ids, title=title, client_id=client_id, lang=lang, path=path)
-        if existing_was_dead:
-            notice = DEAD_PAGE_NOTICE
-    if existing_token and not token:
+    existing_was_dead = bool(existing_token) and not reusing_page
+    if reusing_page:
+        token = existing_token
+        share.set_share_page_lang(token, lang, path=path)
+    if not token and base:
+        title = f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"
+        token = share.create_share_page(broker_id, ids, title=title, client_id=client_id, lang=lang, path=path)
+    if existing_was_dead:
         notice = DEAD_PAGE_NOTICE
     message = build_client_message(client, [gate.usable_listing(broker_id, lid, path=path) for lid in ids], pronoun, lang, base_url=base, token=token, template=template, text=text)
     return {"ok": True, "token": token, "base_url": base, "lang": lang, "message": message,
@@ -309,6 +312,8 @@ def send_refusal(broker_id, listing_ids, client_id=None):
     refusal = gate.feature_refusal(broker_id, "send2client")
     if refusal:
         return refusal
+    if refusal := gate.send_quota_refusal(broker_id):
+        return refusal
     if client_id:
         client = gate.owned_client(broker_id, client_id)
         if not client:
@@ -317,7 +322,7 @@ def send_refusal(broker_id, listing_ids, client_id=None):
             return {k: v for k, v in refusal.items() if k != "ok"}
     ids = list(dict.fromkeys(listing_ids or []))
     if len(ids) > SEND_MAX_LISTINGS:
-        return {"kind": "too_many", "text_vi": "Mỗi lần chỉ gửi tối đa 4 căn nhé."}
+        return {"kind": "too_many", "text_vi": f"Mỗi lần chỉ gửi tối đa {SEND_MAX_LISTINGS} căn nhé."}
     if not ids:
         return {"kind": "no_valid_listings", "text_vi": "Chưa có tin hợp lệ để gửi."}
     for lid in ids:

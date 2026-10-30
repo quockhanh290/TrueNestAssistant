@@ -940,7 +940,7 @@ def send_listings(broker_id, client_id=None):
     result = send_rules.send_listing_options(broker_id, client_id)
     if not result.get("ok"):
         refusal = result["refusal"]
-        code = 402 if refusal.get("kind") == "tier_required" else (404 if refusal.get("kind") == "not_found" else 400)
+        code = 402 if refusal.get("kind") in ("tier_required", "send_quota_exhausted") else (404 if refusal.get("kind") == "not_found" else 400)
         out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}
         if refusal.get("kind") == "tier_required":
             out.update(feature=refusal.get("feature"), required_tier=refusal.get("required_tier"))
@@ -967,7 +967,7 @@ def send_clients(broker_id):
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}
-        return out, 402 if refusal.get("kind") == "tier_required" else 400
+        return out, 402 if refusal.get("kind") in ("tier_required", "send_quota_exhausted") else 400
     return result, 200
 
 
@@ -977,21 +977,14 @@ def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="gr
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
-        return out, 402 if refusal["kind"] == "tier_required" else 400
+        return out, 402 if refusal["kind"] in ("tier_required", "send_quota_exhausted") else 400
     return {k: result[k] for k in ("text", "lang", "template", "templates", "max_chars", "listings", "reminder")}, 200
 
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
                  session_token=None, template="greet", text=None):
-    """POST /api/share — create a Pro public share page and record the send."""
+    """Create a public share page and record the send."""
     import db.send_rules as send_rules
-    if refusal := send_rules.send_refusal(broker_id, listing_ids, client_id):
-        out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
-        out["listing_ids"] = send_rules.dropped_listing_ids(broker_id, listing_ids, client_id)
-        if refusal["kind"] == "tier_required":
-            out.update(feature=refusal["feature"],
-                       required_tier=refusal["required_tier"])
-        return out, 402 if refusal["kind"] == "tier_required" else 400
     valid = list(dict.fromkeys(listing_ids or []))
     import db.send_rules as send_rules
     result = send_rules.prepare_send(broker_id, valid, client_id, lang=lang,
@@ -1000,7 +993,11 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
                                      pronoun=__import__("utils").get_pronoun(broker_id))
     if not result.get("ok"):
         refusal = result["refusal"]
-        return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, 400
+        out = {"error": refusal["kind"], "error_vi": refusal["text_vi"],
+               "listing_ids": result.get("dropped_listing_ids", [])}
+        if refusal["kind"] == "tier_required":
+            out.update(feature=refusal["feature"], required_tier=refusal["required_tier"])
+        return out, 402 if refusal["kind"] in ("tier_required", "send_quota_exhausted") else 400
     if client_id:
         send_rules.record_sent_to_client(broker_id, client_id, valid, source="web")
     if not result.get("base_url"):
@@ -1314,7 +1311,7 @@ def get_xbroker_requests(broker_id):
     return {
         "requests": items,
         "trial": {"allowed": trial_ok, "remaining": remaining,
-                  "required_tier": "pro", "upgrade_text": "Nâng gói Pro"},
+                  "required_tier": "premium", "upgrade_text": "Nâng gói Premium"},
     }, 200
 
 
@@ -1391,12 +1388,12 @@ def submit_propose(broker_id, request_id, listing_ids):
             allowed, remaining = db.check_trial(broker_id, "xbroker_match")
             if not allowed:
                 return {"error": "trial_exhausted", "kind": "trial_exhausted",
-                        "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Pro để trả lời tiếp nhé."}, 403
+                        "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Premium để trả lời tiếp nhé."}, 403
             if remaining != -1:
                 ok, _used = db.consume_trial(broker_id, "xbroker_match")
                 if not ok:
                     return {"error": "trial_exhausted", "kind": "trial_exhausted",
-                            "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Pro để trả lời tiếp nhé."}, 403
+                            "error_vi": "Đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Premium để trả lời tiếp nhé."}, 403
                 consumed = True
     try:
         db.save_propose_response(request_id, broker_id, valid, scores)

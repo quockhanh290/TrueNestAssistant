@@ -126,4 +126,4 @@ def test_exhausted_rule_matches_screen_text(trial_db):
     _, listing = trial_db
     for _ in range(3): _proposal(_request(), listing)
     data, code = api.get_xbroker_requests(5002)
-    assert code == 200 and data["trial"]["remaining"] == 0 and "Pro" in str(data)
+    assert code == 200 and data["trial"]["remaining"] == 0 and "Premium" in str(data)

@@ -22,7 +22,7 @@ def _client_summary(client):
 
 def new_listing_match_notice(broker_id, listing_id, now_ts):
     """Claim and render the broker's new-listing matches, once per pair."""
-    if gate.feature_refusal(broker_id, "auto_match"):
+    if gate.feature_refusal(broker_id, "match_notice"):
         return None
     if not get_notify_prefs(broker_id).get("notify_match", True):
         return None

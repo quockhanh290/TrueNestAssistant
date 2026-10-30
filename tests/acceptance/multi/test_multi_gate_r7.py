@@ -29,8 +29,8 @@ if TESTS not in sys.path:
 
 import err1_site_driver as drv  # noqa: E402
 
-TIER_VI = "Tính năng gửi nhiều căn cần gói Pro, anh/chị nâng cấp để dùng tiếp nhé."
-TIER_402 = [402, {"error": "tier_required", "error_vi": TIER_VI, "required_tier": "pro"}]
+TIER_VI = "Tính năng gửi nhiều căn cần gói Premium, anh/chị nâng cấp để dùng tiếp nhé."
+TIER_402 = [402, {"error": "tier_required", "error_vi": TIER_VI, "required_tier": "premium"}]
 
 # The script returns what the broker sees: is the upgrade link there, and the page text.
 PROBE = """
@@ -69,9 +69,9 @@ def test_402_on_a_send_path_opens_the_tier_prompt(seen, cid):
     s = seen[cid]
     assert not s.get("error"), f"{cid}: the page did not run: {str(s.get('error'))[:200]}"
     assert "POST /api/share" in (s.get("calls") or []), f"{cid}: the send never reached /api/share: {s}"
-    # ui2.js tierPrompt: title "Cần gói Pro", the server sentence verbatim, link "Xem các gói"
+    # ui2.js tierPrompt: title "Cần gói Premium", server sentence verbatim, link "Xem các gói"
     assert s.get("link"), f"{cid}: no 'Xem các gói' link after a 402; toast={s.get('toast')!r}"
-    assert "Cần gói Pro" in s["title"] and TIER_VI in s["title"], f"{cid}: {s['title'][-300:]!r}"
+    assert "Cần gói Premium" in s["title"] and TIER_VI in s["title"], f"{cid}: {s['title'][-300:]!r}"
 
 
 # ------------------------------------------------------------------ dead code

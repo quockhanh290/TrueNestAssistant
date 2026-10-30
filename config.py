@@ -16,8 +16,7 @@ MIN_PHOTOS = 3
 # Rate limits per tier: listings per hour
 RATE_LIMITS_PER_HOUR = {
     "free": 10,
-    "pro": 20,
-    "max": 30,
+    "premium": 30,
     "enterprise": 50,
 }
 # Backward compat

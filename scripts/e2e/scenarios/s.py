@@ -203,26 +203,24 @@ def S6(sim):
     lid = mk(sim, uid=free, building_name="SIM-S6")
     cid = db.create_client(free, name="Khách Thử 06", status="new", requirements_raw="x", requirements={"bedrooms": 2.0})
     refusal = gate.feature_refusal(free, "send2client")
-    check(refusal and refusal["kind"] == "tier_required" and "Gửi tin cho khách cần gói Pro." in refusal["text_vi"],
+    check(refusal is None,
           "S6 feature_refusal", repr(refusal))
     n = len(sim.bot.outbox)
     sim.bot.tap(free, f"send2client:start:{cid}")
     shown = " ".join(message_texts(sim, n))
-    check("tính năng Pro" in shown and "SIM-S6" not in shown, "S6 bot nêu gói Pro", shown[:200])
-    check(all(word in shown.casefold() for word in ("pro", "nâng cấp")), "S6 bot nêu đúng ý khoá gói Pro", shown[:200])
+    check("đã chọn 0/5" in shown and "nâng cấp" not in shown.casefold(), "S6 bot mở picker cho Free", shown[:200])
     status, body = api(sim, "GET", f"/api/send/listings?client_id={cid}", uid=free)
-    check(status == 402 and body.get("error") == "tier_required", "S6 app GET /api/send/listings", f"HTTP {status}: {body}")
+    check(status == 200 and any(x.get("id") == lid for x in body.get("items", [])), "S6 app GET /api/send/listings", f"HTTP {status}: {body}")
     status, body = api(sim, "POST", "/api/share", share_body([lid], cid), uid=free)
-    check(status == 402 and body.get("error") == "tier_required" and body.get("required_tier") == "pro", "S6 app POST /api/share", f"HTTP {status}: {body}")
+    check(status == 200 and body.get("listing_count") == 1 and body.get("url") is None, "S6 app POST /api/share", f"HTTP {status}: {body}")
     status, body = api(sim, "GET", f"/api/client/{cid}/matches", uid=free)
-    check(status == 403, "S6 app matches 403", f"HTTP {status}: {body}")
-    check(db.get_client(cid)["sent_listings"] == [], "S6 không ghi gì khi bị khoá", "đã ghi")
+    check(status == 200, "S6 app matches cho Free", f"HTTP {status}: {body}")
+    check(lid in [x.get("id") for x in db.get_client(cid)["sent_listings"]], "S6 ghi căn đã gửi", "chưa ghi")
     labels = button_labels(sim, n)
     upgrade = [b for b in labels if "Nâng cấp" in b or "Xem các gói" in b]
-    gap(gaps, len(upgrade) == 1, "S6 đúng một nút nâng cấp", f"có {len(upgrade)} nút nâng cấp/xem gói")
-    gap(gaps, any("opy" in b or "Sao chép" in b for b in labels), "S6 sao chép tay", f"màn khoá chỉ có nút {labels}")
+    gap(gaps, len(upgrade) == 0, "S6 không hiện khoá nâng cấp", f"có {len(upgrade)} nút nâng cấp/xem gói")
     finish(gaps)
-    return result("S6", ["Free bị khoá bot và app"], sim, start)
+    return result("S6", ["Free gửi qua bot và app"], sim, start)
 
 
 def S7(sim):

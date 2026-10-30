@@ -103,7 +103,7 @@ def test_max_cannot_request_pro():
     db.set_tier(71001, "max")
     body, status = request_premium_api(71001, "pro")
     assert status == 409
-    assert body["error"] == "not_upgrade"
+    assert body["error"] == "already_premium"
     assert body["error_vi"] == brokers.premium_request_refusal(71001, "pro")["text_vi"]
 
 
@@ -125,8 +125,8 @@ def test_pending_status_uses_tier_requested_and_cards():
     db.create_premium_request(71001, "pro")
     body, status = premium_status_api(71001)
     assert status == 200
-    assert body["pending"]["tier_requested"] == "pro"
-    assert {card["tier"] for card in body["plans"]} == {"free", "pro", "max"}
+    assert body["pending"]["tier_requested"] == "premium"
+    assert {card["tier"] for card in body["plans"]} == {"free", "premium"}
     assert all({"tier", "price_vnd", "benefits_vi", "transfer_info"} <= set(card)
                for card in body["plans"])
 
@@ -149,7 +149,7 @@ def test_paying_max_attaches_max_not_pro():
         user_data = {}
         bot = type("Bot", (), {})()
     asyncio.run(feat_premium.premium_paid_cb(type("Update", (), {"callback_query": Query()})(), Ctx()))
-    assert db.get_pending_premium_request(71001)["tier_requested"] == "max"
+    assert db.get_pending_premium_request(71001)["tier_requested"] == "premium"
 
 
 def test_menu_back_buttons_are_dispatched():

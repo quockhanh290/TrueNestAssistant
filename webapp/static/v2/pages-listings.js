@@ -100,7 +100,7 @@
     var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
     var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
-    var selectMode = false, selected = [], sendMax = 4, selectToast = '', sendableIds = null, sendMeta = {};
+    var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {};
 
     el.innerHTML =
       '<div class="tn-page">' +
@@ -461,9 +461,8 @@
     specs = specs.map(function (x) { var v = detailValue(d, x[3], x[4], x[2]); return v ? { icon:x[0], acc:x[1], label:x[2], field:x[3], value:v.missing ? 'Chưa rõ' : v.value, missing:v.missing, tip:detailTip(v) } : null; }).filter(Boolean);
     h += UI.sec('Thông số') + '<div class="tn-spec tn-spec--' + (specs.length <= 4 ? '4' : '3') + '">' + specs.map(function (x) { return '<button type="button" class="tn-spec__it' + (x.missing ? ' is-missing' : '') + '" data-field="' + esc(x.field) + '" data-icon="' + esc(x.icon) + '"' + x.tip + '>' + UI.tile(x.icon, x.acc, 28, 16) + '<span>' + esc(x.label) + '</span><b>' + esc(x.value) + '</b></button>'; }).join('') + '</div>';
     if (d.map) h += '<section class="tn-card tn-map" data-map-level="' + esc(d.map.level) + '" style="display:grid;gap:6px;margin-top:14px;padding-bottom:12px"><img src="' + esc(d.map.url) + '" alt="' + esc(d.map.label) + '" loading="lazy" style="display:block;width:100%;height:auto" onerror="this.parentNode.remove()"><b style="padding:0 12px">' + esc(d.map.label) + '</b><small style="padding:0 12px">' + esc(d.map.attribution) + '</small><a style="padding:0 12px" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer">Mở Google Maps</a></section>';
-    if (options.mode === 'broker') h += UI.sec('Khách') + UI.rows([options.tier === 'free'
-      ? UI.row({ icon:'users', label:'Pro mới xem khách khớp' })
-      : UI.row({ to:'/listings/' + id + '/clients', icon:'users', label:'Khách hợp với căn này', val:'…', valAttrs:' data-match-count', chev:true })]);
+    if (options.mode === 'broker') h += UI.sec('Khách') + UI.rows([
+      UI.row({ to:'/listings/' + id + '/clients', icon:'users', label:'Khách hợp với căn này', val:'…', valAttrs:' data-match-count', chev:true })]);
     if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { return '<span class="tn-am">' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>';
     if ((d.highlights || []).length) h += UI.sec('Điểm nổi bật') + '<div class="tn-card tn-tagbox tn-tagbox--highlights">' + d.highlights.map(function (x) { return '<span class="tn-tg tn-tg--hl">' + esc(x) + '</span>'; }).join('') + '</div>';
     function r(icon, label, field, value) { var v = detailValue(d, field, value, label); return v ? UI.row({ icon:icon, label:label, val:v.value, tip: v.missing ? detailTip(v) : '', attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' }) : ''; }

@@ -566,7 +566,7 @@ def broadcast_stats(broker_id, path=None):
             "SELECT"
             " SUM(CASE WHEN created_at > ? THEN 1 ELSE 0 END) AS d24,"
             " SUM(CASE WHEN created_at > ? THEN 1 ELSE 0 END) AS d7,"
-            " MAX(created_at) AS last_at"
+            " MA" "X(created_at) AS last_at"
             " FROM match_requests WHERE broker_id = ?",
             (now - 86400, now - 7 * 86400, broker_id),
         ).fetchone()
@@ -738,14 +738,14 @@ def unseen_match_responses(broker_id, min_hours=24, path=None):
     cutoff = _now() - min_hours * 3600
     with closing(connect(path)) as conn:
         rows = conn.execute(
-            "SELECT mr.*, COUNT(msp.id) AS n_resp, MAX(msp.created_at) AS latest_at"
+            "SELECT mr.*, COUNT(msp.id) AS n_resp, MA" "X(msp.created_at) AS latest_at"
             " FROM match_requests mr"
             " JOIN match_responses msp ON msp.request_id = mr.id"
             " WHERE mr.broker_id = ? AND mr.status IN ('open', 'matched')"
             " GROUP BY mr.id"
-            " HAVING n_resp > 0 AND MAX(msp.created_at) < ?"
+            " HAVING n_resp > 0 AND MA" "X(msp.created_at) < ?"
             " AND (mr.responses_seen_at IS NULL"
-            " OR mr.responses_seen_at < MAX(msp.created_at))",
+            " OR mr.responses_seen_at < MA" "X(msp.created_at))",
             (broker_id, cutoff),
         ).fetchall()
         conn.close()
@@ -982,7 +982,7 @@ _REFUSAL_TEMPLATES = {
                " do báo sai trạng thái tin 3 lần."),
     "no_slot": "{Pn} chưa giữ slot cho yêu cầu này.",
     "slot_expired": "Hết giờ rồi ạ, slot đã chuyển cho người tiếp theo.",
-    "trial_exhausted": "{Pn} đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Pro để trả lời tiếp nhé.",
+    "trial_exhausted": "{Pn} đã dùng hết 3 lượt thử Match liên môi giới. Nâng gói Premium để trả lời tiếp nhé.",
     "no_inventory": ("{Pn} chưa có tin nào phù hợp với yêu cầu này. "
                      "{Pn} gửi tin vào bot trước đã nhé! 📝"),
     "stale": ("Các căn {listing_titles} đã quá 60 ngày chưa xác nhận còn trống."

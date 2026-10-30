@@ -36,7 +36,7 @@ def test_pro_broker_has_unlimited_cross_broker_matching(h):
 def test_pro_trial_status_on_web_is_unlimited_and_names_pro(h):
     body, code = api.get_trial(OWNER, "xbroker_match")
     assert code == 200 and body["remaining"] == -1, body
-    assert body["required_tier"] == "pro", body     # H14: the lock names Pro, not Max
+    assert body["required_tier"] == "premium", body
 
 
 # ---------------------------------------------------------------- controls (green on main, must stay green)

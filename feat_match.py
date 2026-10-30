@@ -643,7 +643,7 @@ async def notify_matching_brokers(ctx, request_id):
     broker (except the requester and those who already reserved/submitted):
     - check notify_match preference
     - skip if already notified for this request (throttle)
-    - requester needs auto_match (Pro; posting needs Max anyway); the
+    - requester needs the Premium cross-broker broadcast entitlement; the
       receiver passes db.matching.receiver_may_get_lead (Pro, or free with
       xbroker_match trial uses left: the notice says how many)
     - rank their inventory with db.matching.responder_candidates (the rule
@@ -668,9 +668,9 @@ async def notify_matching_brokers(ctx, request_id):
     except Exception:
         pass
     requester = r.get("broker_id")
-    # Automatic matching needs Pro on both sides (owner, 18/10/2026): a
-    # requester without auto_match gets no proactive lead DMs sent out.
-    if not db.gate.requires_tier(requester, "auto_match"):
+    # PLANRULES: ordinary automatic matching is Free, but proactive
+    # cross-broker lead distribution remains a Premium broadcast feature.
+    if not db.gate.requires_tier(requester, "broadcast"):
         return 0
     sent = 0
     for broker in db.list_brokers():
@@ -988,7 +988,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 # (Mirrors the bot flow's direct DM in premium_paid_cb.)
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")
-                tier = payload.get("tier", "pro")
+                tier = payload.get("tier", "premium")
                 rid = payload.get("request_id", "?")
                 bname = html.escape(str(payload.get("broker_name") or broker_id))
                 if config.ADMIN_TELEGRAM_ID:
@@ -998,7 +998,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                             f"💰 <b>Yêu cầu premium mới (web app)</b>\n\n"
                             f"👤 {bname}\n"
                             f"🆔 <code>{broker_id}</code>\n"
-                            f"📦 Gói: <b>{'Pro 💎' if tier == 'pro' else 'Max 💎💎'}</b>\n"
+                            f"📦 Gói: <b>Premium 💎</b>\n"
                             f"🔑 Request: <code>{rid}</code>\n\n"
                             f"Duyệt: <code>/approve {broker_id} {tier}</code>",
                             parse_mode="HTML")
@@ -1032,7 +1032,10 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                     await ctx.bot.send_message(
                         chat_id=broker_id,
                         text=feat_payment.pilot_ended_text(
-                            plan, pronoun))
+                            plan, pronoun),
+                        reply_markup=InlineKeyboardMarkup([[
+                            InlineKeyboardButton("🎁 Dùng thử 14 ngày", callback_data="premium:trial")
+                        ]]))
             elif n["ntype"] == "deal_changed":
                 audit_id = (n.get("payload") or {}).get("audit_id")
                 rows = db.audit_for_admin(0)

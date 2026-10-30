@@ -610,7 +610,7 @@ def receiver_may_get_lead(broker_id):
     broker receives while xbroker_match trial uses remain, and the notice
     says how many; none left, no notice."""
     from .trial import check_trial
-    if gate.requires_tier(broker_id, "auto_match"):
+    if gate.tier_allows(broker_id, "premium"):
         return True, None
     allowed, remaining = check_trial(broker_id, "xbroker_match")
     if not allowed or remaining == 0:

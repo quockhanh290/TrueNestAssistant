@@ -1516,7 +1516,7 @@ def _manual_picker_content(uid, client_id, c, pn, page=0):
         f"Chọn tin để gửi cho <b>{client_html(c.get('name'))}</b> "
         f"({client_html(_client_req_summary(c))}):",
         "",
-        "<i>💎 Gói Pro tự động gợi ý tin phù hợp —"
+        "<i>💎 Gói Premium tự động gợi ý tin phù hợp —"
         " /premium để nâng cấp</i>",
     ]
     per_page = 3

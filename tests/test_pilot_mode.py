@@ -40,9 +40,9 @@ def _outbox():
 def test_on_gives_free_broker_pro_features_with_bot_web_parity():
     assert gate.set_pilot_mode(ADMIN, True)["kind"] == "ok"
     assert gate.requires_tier(FREE, "viewings", source="bot")
-    assert not gate.requires_tier(FREE, "broadcast", source="bot")
+    assert gate.requires_tier(FREE, "broadcast", source="bot")
     body, status = api.premium_status_api(FREE)
-    assert status == 200 and body["tier"] == "pro"
+    assert status == 200 and body["tier"] == "premium"
     # Mutation proof: returning the stored broker tier from premium_status_api
     # makes this assertion red; the shared effective tier is required.
 
@@ -50,23 +50,23 @@ def test_on_gives_free_broker_pro_features_with_bot_web_parity():
 def test_off_returns_to_real_tier():
     gate.set_pilot_mode(ADMIN, True)
     gate.set_pilot_mode(ADMIN, False)
-    assert not gate.requires_tier(FREE, "viewings", source="bot")
+    assert gate.requires_tier(FREE, "viewings", source="bot")
     assert api.premium_status_api(FREE)[0]["tier"] == "free"
 
 
 def test_web_profile_shows_effective_tier():
     gate.set_pilot_mode(ADMIN, True)
     body, status = api.get_profile_api(FREE)
-    assert status == 200 and body["tier"] == "pro"
+    assert status == 200 and body["tier"] == "premium"
     # Mutation proof: reading brokers.tier directly makes this red.
 
 
 def test_expired_paid_tier_is_pro_during_pilot_without_get_write():
-    db.update_broker(FREE, tier="pro", tier_expires_at=time.time() - 60)
+    db.update_broker(FREE, tier="premium", tier_expires_at=time.time() - 60)
     gate.set_pilot_mode(ADMIN, True)
     body, status = api.premium_status_api(FREE)
-    assert status == 200 and body["tier"] == "pro"
-    assert db.get_broker(FREE)["tier"] == "pro"
+    assert status == 200 and body["tier"] == "premium"
+    assert db.get_broker(FREE)["tier"] == "premium"
     gate.set_pilot_mode(ADMIN, False)
     assert api.premium_status_api(FREE)[0]["tier"] == "free"
     # Mutation proof: calling get_tier() from effective_tier makes the stored
@@ -75,8 +75,8 @@ def test_expired_paid_tier_is_pro_during_pilot_without_get_write():
 
 def test_max_is_never_downgraded_by_pilot():
     gate.set_pilot_mode(ADMIN, True)
-    assert gate.effective_tier(MAX) == "max"
-    assert api.premium_status_api(MAX)[0]["tier"] == "max"
+    assert gate.effective_tier(MAX) == "premium"
+    assert api.premium_status_api(MAX)[0]["tier"] == "premium"
 
 
 def test_non_admin_cannot_switch_from_bot_or_web():
@@ -155,8 +155,8 @@ def test_initialised_db_with_dropped_pilot_tables_has_no_api_500():
         conn.commit()
     view_body, view_status = api.list_viewings_api(FREE)
     deal_body, deal_status = api.list_deals_api(FREE)
-    assert view_status == 403 and view_body["error"] == "tier_required"
-    assert deal_status == 403 and deal_body["error"] == "tier_required"
+    assert view_status == 200, view_body
+    assert deal_status == 200, deal_body
     # Mutation proof: a raw SELECT without the read-side ensure returns 500 upstream.
 
 
@@ -263,16 +263,16 @@ def test_deals_api_fee_fields_null_during_pilot_and_used_broker_readable_after_o
     assert listing["fee_owed_vnd"] is None
     gate.set_pilot_mode(ADMIN, False)
     assert api.list_deals_api(FREE)[1] == 200
-    assert api.list_deals_api(unused)[1] == 403
+    assert api.list_deals_api(unused)[1] == 200
     # Mutation proof: returning fee fields or removing pilot_was_used makes red.
 
 
 def test_pilot_listing_hourly_limit_is_pro_then_free(monkeypatch):
     from db import listing_rules
-    recent = {"n": 20}
+    recent = {"n": 30}
     monkeypatch.setattr(db, "count_recent_listings", lambda broker_id, hours=1: recent["n"])
     gate.set_pilot_mode(ADMIN, True)
-    assert listing_rules.listing_create_gate(FREE, source="web")["limit"] == 20
+    assert listing_rules.listing_create_gate(FREE, source="web")["limit"] == 30
     gate.set_pilot_mode(ADMIN, False)
     recent["n"] = 10
     assert listing_rules.listing_create_gate(FREE, source="web")["limit"] == 10
@@ -311,5 +311,5 @@ def test_effective_tier_uses_one_connection(monkeypatch):
         return real_connect(path)
 
     monkeypatch.setattr(gate, "connect", counted)
-    assert gate.effective_tier(FREE) == "pro"
+    assert gate.effective_tier(FREE) == "premium"
     assert len(calls) == 1

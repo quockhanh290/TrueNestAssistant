@@ -416,15 +416,14 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         the shared Pro refusal.  Mutation red: hide the button for free
         brokers in feat_listings, or drop the lclients gate."""
         uid = self.broker(phone="0905123456")
-        self.assertFalse(db.gate.requires_tier(uid, "auto_match"))
+        self.assertTrue(db.gate.requires_tier(uid, "auto_match"))
         listing = self.listing(uid, status="submitted")
         await self.cb(uid, f"detail:{listing['id']}:0:s:a")
         self.assertIn(("👥 Khách hợp với căn này", f"lclients:{listing['id']}"),
                       self.buttons())
         q = await self.cb(uid, f"lclients:{listing['id']}")
         self.assertTrue(q.answered)
-        self.assertEqual(self.last_text("edit"),
-                         db.gate.feature_refusal(uid, "auto_match")["text_vi"])
+        self.assertIn("hợp với căn này", self.last_text("edit"))
 
     def test_non_numeric_price_suggestion_never_raises(self):
         """Mutation red: remove bot_field_error_message's float ValueError guard."""

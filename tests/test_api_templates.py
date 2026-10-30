@@ -97,6 +97,7 @@ def test_t2_validation_returns_field_and_vietnamese_error(body, field, reason, v
 
 def test_t2_idempotency_creates_one_row_and_replays():
     db.get_or_create_broker(BROKER_A, "a", "Hùng")
+    db.set_tier(BROKER_A, "premium")
     fixed = uuid.UUID("00000000-0000-0000-0000-000000000001")
     with patch("parity_helpers.uuid.uuid4", return_value=fixed):
         first = _create(BROKER_A)
@@ -132,6 +133,7 @@ def test_t2_refuses_the_fifty_first_private_template():
 
 def test_t3_edits_only_private_template_and_empty_body_is_rejected():
     db.get_or_create_broker(BROKER_A, "a", "Hùng")
+    db.set_tier(BROKER_A, "premium")
     _, made = _create(BROKER_A)
     template = made["item"]["id"]
     status, data = web_call("PUT", f"/api/template/{template}", {}, BROKER_A)
@@ -144,6 +146,8 @@ def test_t3_edits_only_private_template_and_empty_body_is_rejected():
 def test_t4_ownership_builtin_and_second_delete_leave_expected_database():
     db.get_or_create_broker(BROKER_A, "a", "Hùng")
     db.get_or_create_broker(BROKER_B, "b", "Lan")
+    db.set_tier(BROKER_A, "premium")
+    db.set_tier(BROKER_B, "premium")
     _, made = _create(BROKER_A)
     template = made["item"]["id"]
     before = snapshot(["templates", "write_keys"])
@@ -168,6 +172,7 @@ def test_red_t2_replay_when_idempotency_is_removed(monkeypatch):
     """Mutation proof: the one-row/replay assertion turns red without the key gate."""
     import server
     db.get_or_create_broker(BROKER_A, "a", "Hùng")
+    db.set_tier(BROKER_A, "premium")
     route = next(route for route in server.ROUTES if route.pattern == "/api/templates"
                  and route.method == "POST")
     monkeypatch.setattr(route, "idempotent", False)

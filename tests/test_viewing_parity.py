@@ -210,10 +210,9 @@ def test_free_plan_viewing_list_is_gated_on_bot_and_web():
     status, body = web_call("GET", "/api/viewings", None, A)
     outbox = bot_cb("menu:viewings")
     cmd = asyncio.run(bot_call(feat_viewings.cmd_viewings, A, text="/viewings"))
-    assert (status, body["error"], body["feature"]) == (403, "tier_required", "viewings")
-    assert "Lịch xem nhà" in outbox[-1]["text"]
-    assert "Lịch xem nhà" in cmd[-1]["text"]
-    assert "Lịch xem nhà" in body["error_vi"]
+    assert status == 200 and body["viewings"] == []
+    assert "Chưa có lịch xem" in outbox[-1]["text"]
+    assert "Chưa có lịch xem" in cmd[-1]["text"]
 
 
 # ---------------------------------------------- typed name (owner Q9 / V7)

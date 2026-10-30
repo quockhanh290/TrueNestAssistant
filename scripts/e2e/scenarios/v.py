@@ -581,12 +581,12 @@ def V11(sim):
         c.hard(sbad == 400 and jbad.get("error") == "bad_scope", f"scope sai: {sbad} {jbad}")
         free = e.broker(7700001, tier="free")
         sf, _, jf = e.api("GET", "/api/viewings?scope=upcoming", uid=free)
-        c.hard(sf == 403 and isinstance(jf, dict) and jf.get("error") == "tier_required" and jf.get("required_tier") == "pro" and bool(jf.get("error_vi")),
+        c.hard(sf == 200 and isinstance(jf, dict) and jf.get("viewings") == [] and jf.get("awaiting_feedback") == [],
                f"gói Free: {sf} {jf}")
         text2, mk2 = feat_viewings._viewings_list(uid)
         c.hard(text2.startswith("<b>Lịch xem (1):</b>") and "27/10 lúc 10:00" in text2 and "SIM-KHACH-V11" in text2, f"bot có 1 lịch: {text2!r}")
         c.qs("danh sách /v2/ trên trình duyệt", "chưa kiểm (Chromium)")
-    return c.finish("V11", ["rỗng", "1 lịch", "past/awaiting", "bad_scope", "Free 403"], sim, start)
+    return c.finish("V11", ["rỗng", "1 lịch", "past/awaiting", "bad_scope", "Free 200"], sim, start)
 
 
 RUNNERS = {"V1": V1, "V2": V2, "V3": V3, "V4": V4, "V5": V5, "V6": V6, "V7": V7, "V8": V8, "V9": V9, "V10": V10, "V11": V11}

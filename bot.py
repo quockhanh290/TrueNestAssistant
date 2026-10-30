@@ -133,7 +133,7 @@ HELP_TEXT = (
     "3. Lưu khách và theo dõi nhu cầu\n"
     "4. Viết bài gửi khách từ căn có sẵn\n"
     "5. Đặt lịch xem và nhận nhắc việc\n"
-    "6. Xem gói Pro/Max và nâng cấp\n\n"
+    "6. Xem gói Premium và nâng cấp\n\n"
     "- Free: Việt, Anh\n"
     "- kho tin của {pn}\n\n"
     "Lệnh: /menu · /clients · /viewings · /premium\n\n"
@@ -143,8 +143,8 @@ HELP_TEXT = (
 HELP_TOPICS = {
     "listings": "🏠 <b>Căn</b>\n\n/menu → Quản lý căn\n/edit → sửa tin đã đăng\nGửi chữ + ảnh để thêm căn mới.\nTrong chi tiết căn có thể đổi trạng thái, ảnh và ngày trống.",
     "clients": "👥 <b>Khách</b>\n\n/clients → danh sách khách\nLưu nhu cầu, trạng thái và lịch sử liên hệ.\nEm sẽ nhắc khi khách cần follow-up.",
-    "send": "✍️ <b>Gửi khách</b>\n\nChọn căn → Viết bài để tạo bài đăng.\nChọn khách → Gửi tin để gửi căn phù hợp.\nPro hỗ trợ thêm ngôn ngữ và gợi ý tự động.",
-    "premium": "💎 <b>Gói</b>\n\n/premium → xem Pro và Max\nPro mở match, tìm kiếm tự nhiên, lịch xem và mẫu tin.\nMax mở thêm match liên môi giới và thống kê.",
+    "send": "✍️ <b>Gửi khách</b>\n\nChọn căn → Viết bài để tạo bài đăng.\nChọn khách → Gửi tin để gửi căn phù hợp.\nPremium hỗ trợ thêm ngôn ngữ và gợi ý tự động.",
+    "premium": "💎 <b>Gói</b>\n\n/premium → xem Premium\nPremium mở thông báo match, tìm kiếm tự nhiên, đa ngôn ngữ và đăng yêu cầu liên môi giới.",
 }
 
 
@@ -1081,6 +1081,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await show_menu(update, ctx)
     elif data == "premium:plans":
         await feat_premium.premium_plans_cb(update, ctx)
+    elif data == "premium:trial":
+        await feat_premium.premium_trial_cb(update, ctx)
     elif data.startswith("premium:want:"):
         await feat_premium.premium_want_cb(update, ctx)
     elif data == "premium:paid" or data.startswith("premium:paid:"):

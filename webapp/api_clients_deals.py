@@ -62,6 +62,7 @@ def premium_status_api(broker_id):
         trials[feature] = {"remaining": remaining, "limit": limit}
     plans = db.brokers.plan_cards()
     return {"tier": tier, "tier_expires_at": expires,
+            "trial_available": db.gate.personal_trial_available(broker_id),
             "pending": ({k: pending.get(k) for k in ("id", "tier_requested", "created_at")}
                         if pending else None), "trials": trials, "plans": plans}, 200
 
@@ -1000,7 +1001,7 @@ def set_notify_pref_api(broker_id, pref, value):
 # ---------------------------------------------------------------- premium
 
 def request_premium_api(broker_id, tier):
-    """POST /api/premium/request — broker asks for Pro/Max upgrade."""
+    """Broker asks for a Premium upgrade."""
     refusal = db.brokers.premium_request_refusal(broker_id, tier)
     if refusal:
         return {"error": refusal["kind"], "error_vi": refusal["text_vi"]}, (409 if refusal["kind"] != "bad_tier" else 400)
@@ -1020,3 +1021,11 @@ def request_premium_api(broker_id, tier):
     except Exception:
         pass
     return {"id": rid, "tier": tier}, 200
+
+
+def start_personal_trial_api(broker_id):
+    """POST /api/premium/trial through the shared domain transition."""
+    result = db.gate.start_personal_trial(broker_id)
+    if result["kind"] == "started":
+        return result, 200
+    return {"error": result["kind"], "error_vi": result["text_vi"]}, 409

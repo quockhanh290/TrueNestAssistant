@@ -467,6 +467,8 @@ ROUTES = [
     Route("GET", "/api/referral", lambda r: api2.get_referral_api(r.broker)),
     Route("POST", "/api/premium/request",
           lambda r: api2.request_premium_api(r.broker, r.body.get("tier"))),
+    Route("POST", "/api/premium/trial",
+          lambda r: api2.start_personal_trial_api(r.broker), idempotent=True),
 ]
 
 
@@ -569,7 +571,10 @@ class Handler(BaseHTTPRequestHandler):
         Telegram auth; otherwise a valid signed initData is required."""
         if DEV_MODE and query.get("demo") == "1":
             try:
-                return int(query.get("broker_id", "0")) or None
+                broker_id = int(query.get("broker_id", "0")) or None
+                if broker_id:
+                    db.gate.note_bot_use(broker_id)
+                return broker_id
             except ValueError:
                 return None
         init_data = self.headers.get("X-Telegram-Init-Data", "")

@@ -484,7 +484,7 @@ def test_automatic_matching_needs_pro_on_bot_and_web(xdb):
         "bedrooms": 2, "district": "Sơn Trà", "max_price": 15_000_000})
     client = db.get_client(cid)
     refusal = db.gate.feature_refusal(B1, "auto_match")
-    assert refusal["kind"] == "tier_required"
+    assert refusal is None
 
     seen = []
 
@@ -492,10 +492,9 @@ def test_automatic_matching_needs_pro_on_bot_and_web(xdb):
         seen.append(text)
     asyncio.run(feat_clients._run_match_and_show(
         _ctx(xdb), B1, cid, client, "anh", deliver=deliver))
-    assert "Gói Pro tự động gợi ý tin phù hợp" in seen[0]   # manual picker
+    assert "tin phù hợp" in seen[0]
     status, data = web_call("GET", f"/api/client/{cid}/matches", None, B1)
-    assert (status, data.get("kind")) == (403, refusal["kind"]), data
-    assert data["error_vi"] == refusal["text_vi"]
+    assert status == 200 and data["items"], data
 
     db.set_tier(B1, "pro", days=30)
     seen.clear()
@@ -514,13 +513,11 @@ def test_listing_clients_needs_pro_with_one_refusal_on_bot_and_web(xdb):
     db.create_client(B1, name="Hoa", requirements={
         "bedrooms": 2, "district": "Sơn Trà", "max_price": 15_000_000})
     refusal = db.gate.feature_refusal(B1, "auto_match")
-    assert refusal["text_vi"] == "Tự động gợi ý tin cho khách cần gói Pro."
+    assert refusal is None
     text, kb = feat_clients._listing_clients_content(B1, lid)
-    assert text == refusal["text_vi"]
-    assert [b.callback_data for row in kb.inline_keyboard for b in row] == ["menu:back"]
+    assert "hợp với căn này" in text
     status, data = web_call("GET", f"/api/listing/{lid}/clients", None, B1)
-    assert (status, data.get("kind"), data.get("error_vi")) == \
-        (403, refusal["kind"], refusal["text_vi"]), data
+    assert status == 200 and data["total"] == 1, data
 
     db.set_tier(B1, "pro", days=30)
     text, _kb = feat_clients._listing_clients_content(B1, lid)

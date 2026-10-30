@@ -66,11 +66,11 @@ def test_send_listings_matched_first_and_suggested(h):
 
 def test_send_listings_free_broker_refused(h):
     me = h.broker(7121, tier="free")
-    h.listings(me, 2)
+    expected = h.listings(me, 2)
     status, body = h.web("GET", "/api/send/listings", None, me)
-    assert status == 402, f"Free broker must get 402, got {status}: {body!r}"
-    assert body.get("error") == "tier_required" and body.get("error_vi") == TIER_TEXT_FREE, \
-        f"refusal must carry the bot text {TIER_TEXT_FREE!r}: {body!r}"
+    assert status == 200, f"Free broker may use the picker, got {status}: {body!r}"
+    assert sorted(_ids(body.get("items") or [])) == sorted(str(x) for x in expected), body
+    assert body.get("max_listings") == CAP, body
 
 
 def test_send_listings_cancelled_and_foreign_client(h):

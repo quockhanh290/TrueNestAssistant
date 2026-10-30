@@ -527,6 +527,8 @@ def _migrate_brokers(conn):
         )
     if "tier_expires_at" not in cols:
         conn.execute("ALTER TABLE brokers ADD COLUMN tier_expires_at REAL")
+    if "trial_ends_at" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN trial_ends_at REAL")
     if "listing_limit" not in cols:
         conn.execute(
             "ALTER TABLE brokers ADD COLUMN listing_limit INTEGER NOT NULL"

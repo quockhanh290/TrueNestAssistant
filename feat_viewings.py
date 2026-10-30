@@ -520,7 +520,7 @@ async def vw_cancel(update, ctx):
 
 
 async def _viewings_gate(update_or_q, uid, edit):
-    """Q10: the viewing list needs Pro, one shared gate for bot and web."""
+    """Q10: one shared gate for the viewing list, bot and web."""
     if gate.feature_refusal(uid, "viewings", readonly=True) is None:
         return True
     import feat_premium

@@ -5,14 +5,12 @@ from .gate import tier_allows, pilot_unlimited_trial
 
 
 TRIAL_LIMITS = {
-    "xbroker_match": 3,   # match liên broker (feat_premium: broadcast -> max)
-    "send2client": 3,     # gửi tin cho khách (feat_premium: send2client -> pro)
+    "xbroker_match": 3,
 }
 
 
 TRIAL_TIER = {
-    "xbroker_match": "pro",
-    "send2client": "pro",
+    "xbroker_match": "premium",
 }
 
 

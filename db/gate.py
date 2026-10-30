@@ -6,10 +6,15 @@ import json
 
 import config
 from .core import connect, _now
-from .brokers import TIER_ORDER, get_broker
+from .brokers import TIER_ALIASES, TIER_ORDER, broker_pronoun, get_broker
 from .clients import get_client
 from .listings import get_listing
 from .ownership import owner_of
+from . import vntime
+
+
+FREE_SENDS_PER_MONTH = 10
+PERSONAL_TRIAL_DAYS = 14
 
 
 def _ensure_pilot_read_schema(conn):
@@ -26,23 +31,24 @@ def _ensure_pilot_read_schema(conn):
 
 # Feature -> minimum tier required.
 FEATURE_TIER = {
-    "natural_query": "pro",
-    "auto_match": "pro",
-    "fb_multilang": "pro",
-    "viewings": "pro",
-    "templates": "pro",
-    "commission": "pro",
-    "refresh": "pro",
-    "send2client": "pro",
+    "natural_query": "premium",
+    "auto_match": "free",
+    "match_notice": "premium",
+    "fb_multilang": "premium",
+    "viewings": "free",
+    "templates": "premium",
+    "commission": "free",
+    "refresh": "free",
+    "send2client": "free",
     "followup": "free",
-    "broadcast": "max",
-    "analytics": "max",
+    "broadcast": "premium",
     "enterprise_volume": "enterprise",
 }
 
 FEATURE_NAME_VI = {
     "natural_query": "Tìm kiếm bằng ngôn ngữ tự nhiên",
     "auto_match": "Tự động gợi ý tin cho khách",
+    "match_notice": "Thông báo căn mới khớp khách",
     "fb_multilang": "Viết bài tiếng Hàn/Trung/Nga",
     "viewings": "Lịch xem nhà",
     "templates": "Mẫu tin nhắn",
@@ -50,7 +56,6 @@ FEATURE_NAME_VI = {
     "refresh": "Gợi ý cập nhật tin cũ",
     "send2client": "Gửi tin cho khách",
     "broadcast": "Match liên broker",
-    "analytics": "Thống kê chi tiết",
     "enterprise_volume": "Kho tin trên 300 căn",
 }
 
@@ -71,9 +76,9 @@ def pilot_mode_status(path=None):
 def _current_round(path=None, conn=None):
     if conn is not None:
         row = conn.execute(
-            "SELECT COALESCE(MAX(round_no), 0) AS n FROM pilot_round_usage"
+            "SELECT round_no AS n FROM pilot_round_usage ORDER BY round_no DESC LIMIT 1"
         ).fetchone()
-        return int(row["n"] or 0)
+        return int(row["n"] or 0) if row else 0
     with closing(connect(path)) as own_conn:
         _ensure_pilot_read_schema(own_conn)
         return _current_round(path=path, conn=own_conn)
@@ -86,6 +91,7 @@ def real_tier(broker_id, path=None):
     expires = broker.get("tier_expires_at")
     if expires and expires < _now():
         real = "free"
+    real = TIER_ALIASES.get(real, real)
     if real not in TIER_ORDER:
         real = "free"
     return real
@@ -95,7 +101,7 @@ def effective_tier(broker_id, path=None):
     """Return the stored tier plus the global pilot entitlement."""
     try:
         with closing(connect(path)) as conn:
-            broker = conn.execute("SELECT tier, tier_expires_at FROM brokers WHERE user_id = ?", (broker_id,)).fetchone()
+            broker = conn.execute("SELECT tier, tier_expires_at, trial_ends_at FROM brokers WHERE user_id = ?", (broker_id,)).fetchone()
             try:
                 pilot = conn.execute("SELECT enabled FROM pilot_mode WHERE id = 1").fetchone()
             except Exception:
@@ -103,12 +109,82 @@ def effective_tier(broker_id, path=None):
     except Exception:
         broker = None
         pilot = None
-    real = (broker["tier"] if broker and broker["tier"] in TIER_ORDER else "free")
+    stored = broker["tier"] if broker else "free"
+    real = TIER_ALIASES.get(stored, stored)
+    if real not in TIER_ORDER:
+        real = "free"
     if broker and broker["tier_expires_at"] and broker["tier_expires_at"] < _now():
         real = "free"
-    if pilot and pilot["enabled"] and TIER_ORDER.get(real, 0) < TIER_ORDER["pro"]:
-        return "pro"
+    if pilot and pilot["enabled"] and TIER_ORDER.get(real, 0) < TIER_ORDER["premium"]:
+        return "premium"
+    if real == "free" and broker and broker["trial_ends_at"] and broker["trial_ends_at"] > _now():
+        return "premium"
     return real
+
+
+def personal_trial_refusal(broker_id, path=None):
+    """Return the stable refusal for the one-time personal trial, if any."""
+    pn = broker_pronoun(broker_id, path=path)
+    if real_tier(broker_id, path=path) != "free":
+        return {"kind": "already_premium", "text_vi": f"{pn.capitalize()} đang dùng Premium rồi."}
+    if pilot_mode_status(path).get("enabled"):
+        return {"kind": "pilot_active", "text_vi": "Chế độ dùng thử chung đang mở."}
+    broker = get_broker(broker_id, path=path) or {}
+    if broker.get("trial_ends_at") is not None:
+        return {"kind": "trial_used", "text_vi": f"{pn.capitalize()} đã dùng lượt thử cá nhân rồi."}
+    return None
+
+
+def personal_trial_available(broker_id, path=None):
+    """Return whether pressing the trial button would start a new trial."""
+    return personal_trial_refusal(broker_id, path=path) is None
+
+
+def start_personal_trial(broker_id, path=None):
+    """Start the broker's only personal trial and return its end timestamp."""
+    refusal = personal_trial_refusal(broker_id, path=path)
+    if refusal:
+        return refusal
+    end = _now() + PERSONAL_TRIAL_DAYS * 86400
+    with closing(connect(path)) as conn:
+        changed = conn.execute(
+            "UPDATE brokers SET trial_ends_at = ?, updated_at = ? "
+            "WHERE user_id = ? AND trial_ends_at IS NULL",
+            (end, _now(), broker_id),
+        ).rowcount
+        conn.commit()
+    if not changed:
+        pn = broker_pronoun(broker_id, path=path)
+        return {"kind": "trial_used", "text_vi": f"{pn.capitalize()} đã dùng lượt thử cá nhân rồi."}
+    return {"kind": "started", "trial_ends_at": end}
+
+
+def send_quota_refusal(broker_id, path=None):
+    """Return the Free monthly-send refusal, counted by Vietnam month."""
+    if tier_allows(broker_id, "premium", path=path):
+        return None
+    month_start = vntime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM share_pages WHERE broker_id = ? AND created_at >= ?",
+                (broker_id, vntime.to_ts(month_start)),
+            ).fetchone()
+    except Exception:
+        return None
+    used = int(row["n"] or 0)
+    if used < FREE_SENDS_PER_MONTH:
+        return None
+    pn = broker_pronoun(broker_id, path=path)
+    return {
+        "kind": "send_quota_exhausted",
+        "limit": FREE_SENDS_PER_MONTH,
+        "used": used,
+        "text_vi": (
+            f"{pn.capitalize()} đã dùng hết {FREE_SENDS_PER_MONTH} lượt gửi trong tháng này. "
+            f"Hạn mức sẽ được đặt lại vào tháng sau; {pn} có thể nâng cấp để gửi tiếp."
+        ),
+    }
 
 
 def tier_allows(broker_id, min_tier, path=None):
@@ -118,7 +194,7 @@ def tier_allows(broker_id, min_tier, path=None):
 def pilot_unlimited_trial(broker_id, feature, path=None):
     """Pilot-only exception: Free gets unlimited cross-broker leads."""
     return (feature == "xbroker_match" and pilot_mode_status(path)["enabled"]
-            and TIER_ORDER.get(real_tier(broker_id, path=path), 0) < TIER_ORDER["pro"])
+            and TIER_ORDER.get(real_tier(broker_id, path=path), 0) < TIER_ORDER["premium"])
 
 
 def note_bot_use(broker_id, path=None):
@@ -269,10 +345,8 @@ def cancel_pilot_off_confirmation(actor_id, path=None):
 
 def feature_refusal(broker_id, feature, *, source=None, readonly=False):
     """Return the stable refusal payload, or ``None`` when feature is usable."""
-    required_tier = FEATURE_TIER.get(feature, "max")
+    required_tier = FEATURE_TIER.get(feature, "premium")
     if tier_allows(broker_id, required_tier):
-        return None
-    if readonly and feature in ("viewings", "commission") and pilot_was_used(broker_id):
         return None
     return {
         "kind": "tier_required",
@@ -296,13 +370,13 @@ def premium_gate_text(feature, pn, tier_labels, tier_prices):
     """Build the Vietnamese upgrade prompt from the shared feature catalogue."""
     from .brokers import plan_cards
 
-    required_tier = FEATURE_TIER.get(feature, "pro")
+    required_tier = FEATURE_TIER.get(feature, "premium")
     name = FEATURE_NAME_VI.get(feature, "Tính năng này")
-    label = tier_labels.get(required_tier, "Pro 💎")
+    label = tier_labels.get(required_tier, "Premium 💎")
     # Enterprise is a sales tier, not a displayed card.  The upgrade prompt
     # names the displayed Pro plan, so take its price from the same catalogue
     # that renders those cards rather than producing empty brackets.
-    display_tier = required_tier if required_tier in tier_prices else "pro"
+    display_tier = required_tier if required_tier in tier_prices else "premium"
     card = next((c for c in plan_cards() if c["tier"] == display_tier), None)
     price = (f"{card['price_vnd'] // 1000}k/tháng" if card and card["price_vnd"]
              else tier_prices.get(display_tier, ""))

@@ -214,7 +214,7 @@ class TestHttpErrorsAreJson(HTTPCase):
 
     def test_empty_body_is_still_an_empty_object(self):
         status, data = self.req("POST", "/api/trial/send2client/use")
-        self.assertEqual(status, 200, data)
+        self.assertEqual((status, data.get("error")), (404, "unknown_feature"), data)
 
 
 # ================================================== 2. file logging
@@ -767,24 +767,24 @@ class TestTrialIsAtomic(DBCase):
     def test_twelve_parallel_uses_give_exactly_three(self):
         db.get_or_create_broker(A, "a", "A")
         codes = self._parallel(lambda: api.use_trial(A, "send2client")[1])
-        self.assertEqual(sorted(codes), [200] * 3 + [402] * 9)
-        self.assertEqual(db.get_trial_usage(A, "send2client"), 3)
+        self.assertEqual(codes, [404] * 12)
 
     def test_sequential_uses(self):
         db.get_or_create_broker(A, "a", "A")
         got = [api.use_trial(A, "send2client") for _ in range(5)]
-        self.assertEqual([c for _, c in got], [200, 200, 200, 402, 402])
-        self.assertEqual([d.get("remaining") for d, _ in got[:3]], [2, 1, 0])
+        self.assertEqual([c for _, c in got], [404] * 5)
+        self.assertTrue(all(d.get("error") == "unknown_feature" for d, _ in got))
 
     def test_twelve_parallel_pro_shares_create_twelve_pages(self):
         db.get_or_create_broker(A, "a", "A")
-        db.update_broker(A, tier="pro")
+        db.update_broker(A, tier="premium")
         lid = db.create_listing(A, status="submitted", photo_file_ids=["photo"])
         with patch.object(config, "WEBAPP_URL", "https://mini.example"):
             codes = self._parallel(lambda: api.create_share(A, [lid])[1])
         self.assertEqual(codes, [200] * 12)
         self.assertEqual(len(db.list_share_pages(A)), 12)
-        self.assertEqual(db.get_trial_usage(A, "send2client"), 0)
+        with self.assertRaises(ValueError):
+            db.get_trial_usage(A, "send2client")
 
 
 class TestTrialIsAtomicOverHttp(HTTPCase):
@@ -800,8 +800,7 @@ class TestTrialIsAtomicOverHttp(HTTPCase):
             t.start()
         for t in ts:
             t.join()
-        self.assertEqual(sorted(res), [200] * 3 + [402] * 9)
-        self.assertEqual(db.get_trial_usage(A, "send2client"), 3)
+        self.assertEqual(res, [404] * 12)
 
 
 # ================================================== 6. confirmed_at

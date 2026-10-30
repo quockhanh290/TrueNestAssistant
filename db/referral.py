@@ -301,7 +301,7 @@ def run_fraud_checks(invitee_id, path=None):
 
 
 def active_referral_months(broker_id, path=None):
-    """Months of referral-granted Pro still active."""
+    """Months of referral-granted Premium still active."""
     conn = connect(path)
     try:
         row = conn.execute(
@@ -315,24 +315,25 @@ def active_referral_months(broker_id, path=None):
 
 
 def grant_referral_reward(broker_id, path=None):
-    """Grant 1 month of Pro for reaching 3 qualified invitees.
+    """Grant one month of Premium for reaching three qualified invitees.
 
     Extends an existing pro/max tier instead of downgrading it.
     Caps total stacked referral time at REFERRAL_MAX_STACK months.
     Returns expires_at timestamp, or None if already at cap.
     """
-    from .brokers import get_broker, set_tier, update_broker
+    from .brokers import TIER_ALIASES, get_broker, set_tier, update_broker
     if active_referral_months(broker_id, path=path) >= REFERRAL_MAX_STACK:
         return None
     now = _now()
     b = get_broker(broker_id, path=path) or {}
     exp = b.get("tier_expires_at")
-    if exp and exp > now and (b.get("tier") or "free") in ("pro", "max"):
+    stored_tier = b.get("tier") or "free"
+    if exp and exp > now and TIER_ALIASES.get(stored_tier, stored_tier) == "premium":
         new_exp = min(exp + REFERRAL_REWARD_DAYS * 86400,
                       now + REFERRAL_MAX_STACK * REFERRAL_REWARD_DAYS * 86400)
         update_broker(broker_id, path=path, tier_expires_at=new_exp)
     else:
-        set_tier(broker_id, "pro", days=REFERRAL_REWARD_DAYS, path=path)
+        set_tier(broker_id, "premium", days=REFERRAL_REWARD_DAYS, path=path)
         new_exp = now + REFERRAL_REWARD_DAYS * 86400
     conn = connect(path)
     try:

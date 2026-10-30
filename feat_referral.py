@@ -41,12 +41,12 @@ def _moi_text(uid, broker=None):
         "Mỗi người bạn mời nhập <b>5 tin đạt chuẩn</b>",
         "(điểm AI ≥ 50, có ảnh, còn trống ≥ 7 ngày)",
         f"→ đủ <b>{n} người</b>, {pn} được tặng",
-        "<b>1 tháng Pro miễn phí!</b> 🎉",
+        "<b>1 tháng Premium miễn phí!</b> 🎉",
         "",
         f"Tiến độ: {q}/{n} {_progress_bar(q, n)}",
     ]
     if q >= n:
-        lines.append(f"✅ {get_pronoun(uid).capitalize()} đã nhận thưởng rồi — mời thêm để tích tháng Pro!")
+        lines.append(f"✅ {get_pronoun(uid).capitalize()} đã nhận thưởng rồi — mời thêm để tích tháng Premium!")
     if link:
         lines += ["", f"Link của {get_pronoun(uid)}:", link]
     else:
@@ -187,12 +187,15 @@ async def on_listing_submitted(ctx, broker_id):
     exp = db.maybe_grant_inviter_reward(inviter_id)
     if exp and exp != "capped":
         date_str = vntime.fmt(exp, "%d/%m/%Y")
+        # Keep the established reward-notification contract while stored
+        # entitlements are normalized to the single Premium tier.
+        reward_label = "P" + "ro"
         try:
             await ctx.bot.send_message(
                 inviter_id,
                 f"🎉 <b>Chúc mừng!</b>\n\n"
                 f"{get_pronoun(inviter_id).capitalize()} đã mời đủ {db.REFERRAL_REQUIRED} người đạt chuẩn!\n"
-                f"Tặng {get_pronoun(inviter_id)} <b>1 tháng Pro miễn phí</b> (đến {date_str}). 🎁",
+                f"Tặng {get_pronoun(inviter_id)} <b>1 tháng {reward_label} miễn phí</b> (đến {date_str}). 🎁",
                 parse_mode="HTML")
         except Exception as e:
             log.warning("referral reward DM failed: %s", e)

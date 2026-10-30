@@ -121,9 +121,9 @@ def test_typed_unknown_name_suggests_create_on_bot_and_web_without_a_deal():
 
 def test_commission_gate_blocks_bot_month_navigation_and_web_list():
     db.update_broker(A, tier="free")
-    assert web_call("GET", "/api/deals", None, A)[0] == 403
+    assert web_call("GET", "/api/deals", None, A)[0] == 200
     outbox = asyncio.run(bot_call(feat_deals.cms_nav, A, callback="cms:cur"))
-    assert "Theo dõi hoa hồng" in outbox[-1]["text"]
+    assert "Hoa hồng" in outbox[-1]["text"]
 
 
 def test_bad_amount_is_refused_before_the_name_rule_on_bot_and_web():

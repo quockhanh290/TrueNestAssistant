@@ -50,8 +50,8 @@ HTTPS_BASE = "https://share.example.test"
 OWNER_PHONE = "0911222333"      # listing owner number: must never reach a client
 BROKER_PHONE = "0905123456"
 LANGS = ("vi", "en", "ko", "zh", "ru")   # feat_sendclient.py:43-49 S2C_LANGS
-CAP = 4                                  # owner 18/10: max 4, same as bot MAX_PICK (feat_sendclient.py:40)
-TIER_TEXT_FREE = "Gửi tin cho khách cần gói Pro."   # db/gate.py:223 with FEATURE_NAME_VI send2client (gate.py:51)
+CAP = 5                                  # PLANRULES owner decision: one send has at most five listings
+TIER_TEXT_FREE = ""                      # Free sends under the monthly quota; no tier refusal
 GONE_TEXT = "Khách hoặc tin không còn nữa."         # db/send_rules.py:30
 EMPTY_PICKER_TITLE = "Chưa có căn nào còn trống để gửi"   # approved mock ui/mock-multi-2026-10-19.html screen D4
 EXPIRED_TITLE = "Phiên đã hết hạn"                   # webapp/static/v2/ui2.js:408 (401 state)
@@ -254,7 +254,7 @@ class Harness:
         self.offset += seconds
 
     # -- people and listings ---------------------------------------------
-    def broker(self, uid, tier="pro", pronoun="chị"):
+    def broker(self, uid, tier="premium", pronoun="chị"):
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, tier=tier, pronoun=pronoun)
         db.set_broker_phone(uid, BROKER_PHONE)

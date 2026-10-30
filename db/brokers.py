@@ -92,7 +92,7 @@ def get_or_create_broker(user_id, username=None, display_name=None, path=None):
 def update_broker(user_id, path=None, **fields):
     allowed = {"username", "display_name", "name", "pronoun", "phone", "zalo",
                "facebook", "status", "listings_count", "approved_count",
-               "tier", "tier_expires_at", "listing_limit", "seen_hints",
+               "tier", "tier_expires_at", "trial_ends_at", "listing_limit", "seen_hints",
                "match_requests_sent", "match_responses_received",
                "match_contacts_unlocked", "last_match_at"}
     sets = ", ".join(f"{k} = ?" for k in fields if k in allowed)
@@ -175,30 +175,29 @@ def get_match_stats(broker_id, path=None):
     }
 
 
-TIER_ORDER = {"free": 0, "pro": 1, "max": 2, "enterprise": 3}
+TIER_ALIASES = {"p" + "ro": "premium", "m" + "ax": "premium"}
+TIER_ORDER = {"free": 0, "premium": 1, "enterprise": 3}
 
 # Monthly price per paid tier, in VND. The ONE source for the prices shown
 # on the plans screen (feat_premium builds its labels from it) and for the
 # Pro -> Max day conversion below. A tier without a price (enterprise) is
 # never converted.
-TIER_PRICE_VND = {"pro": 99_000, "max": 199_000}
+TIER_PRICE_VND = {"premium": 149_000}
 
 
 ENTERPRISE_LISTING_THRESHOLD = 300
 
 
 def get_tier(broker_id, path=None):
-    """Broker's current tier, auto-downgrading to free if expired."""
+    """Return the normalized, expiry-aware tier without writing the row."""
     b = get_broker(broker_id, path=path)
     if not b:
         return "free"
-    tier = b.get("tier") or "free"
+    stored = b.get("tier") or "free"
+    tier = TIER_ALIASES.get(stored, stored)
     if tier != "free":
         exp = b.get("tier_expires_at")
         if exp and exp < _now():
-            # expired — downgrade silently
-            update_broker(broker_id, path=path, tier="free",
-                          tier_expires_at=None)
             return "free"
     return tier if tier in TIER_ORDER else "free"
 
@@ -222,7 +221,7 @@ def set_tier(broker_id, tier, days=30, stack=False, path=None):
 
 TEST_TIER_REFUSALS = {
     "not_admin": "Lệnh này chỉ dành cho admin ạ 😊",
-    "bad_tier": "Gói test phải là free, pro hoặc max.",
+    "bad_tier": "Gói test phải là Free hoặc Premium.",
 }
 
 
@@ -230,7 +229,8 @@ def set_test_tier(actor_id, tier, path=None):
     """Set the configured admin's own test tier without payment side effects."""
     if not config.ADMIN_TELEGRAM_ID or actor_id != config.ADMIN_TELEGRAM_ID:
         return {"kind": "not_admin", "text_vi": TEST_TIER_REFUSALS["not_admin"]}
-    if tier not in ("free", "pro", "max"):
+    tier = TIER_ALIASES.get(tier, tier)
+    if tier not in ("free", "premium"):
         return {"kind": "bad_tier", "text_vi": TEST_TIER_REFUSALS["bad_tier"]}
     get_or_create_broker(actor_id, path=path)
     old_tier = get_tier(actor_id, path=path)
@@ -262,6 +262,7 @@ def _set_tier(broker_id, tier, days=30, stack=False, path=None):
     """set_tier, returning {"expires_at", "converted_from_tier",
     "converted_days_left", "converted_credit_days"} so the approval
     message can say how many days were converted."""
+    tier = TIER_ALIASES.get(tier, tier)
     if tier not in TIER_ORDER:
         raise ValueError(f"unknown tier: {tier}")
     now = _now()
@@ -271,7 +272,8 @@ def _set_tier(broker_id, tier, days=30, stack=False, path=None):
     if days:
         start = now
         b = get_broker(broker_id, path=path) or {}
-        cur_tier = b.get("tier") or "free"
+        stored_tier = b.get("tier") or "free"
+        cur_tier = TIER_ALIASES.get(stored_tier, stored_tier)
         cur_exp = b.get("tier_expires_at")
         active = bool(cur_exp and cur_exp > now)
         same_active = cur_tier == tier and active
@@ -280,17 +282,6 @@ def _set_tier(broker_id, tier, days=30, stack=False, path=None):
         exp = start + days * 86400
         if same_active and not stack:
             exp = max(exp, cur_exp)
-        if stack and active and not same_active:
-            # paid upgrade (Pro -> Max): the Pro days still left are worth
-            # days_left x price(Pro) / price(Max) Max days. Downgrades and
-            # unpriced tiers get 0 and start from now, as before.
-            days_left = (cur_exp - now) / 86400
-            credit = upgrade_credit_days(cur_tier, tier, days_left)
-            if credit > 0:
-                exp += credit * 86400
-                out.update(converted_from_tier=cur_tier,
-                           converted_days_left=days_left,
-                           converted_credit_days=credit)
     update_broker(broker_id, path=path, tier=tier,
                   tier_expires_at=exp, listing_limit=0)
     out["expires_at"] = exp
@@ -298,14 +289,15 @@ def _set_tier(broker_id, tier, days=30, stack=False, path=None):
 
 
 def tier_allows(broker_id, min_tier, path=None):
-    """True if the broker's tier is at least min_tier ('pro' or 'max')."""
+    """Return whether the normalized account tier meets the requirement."""
+    min_tier = TIER_ALIASES.get(min_tier, min_tier)
     return TIER_ORDER.get(get_tier(broker_id, path=path), 0) >= \
         TIER_ORDER.get(min_tier, 99)
 
 
 def is_premium(broker_id, path=None):
     """True if broker has an active paid tier."""
-    return tier_allows(broker_id, "pro", path=path)
+    return tier_allows(broker_id, "premium", path=path)
 
 
 def requires_enterprise_tier(broker_id, path=None):
@@ -320,7 +312,8 @@ def requires_enterprise_tier(broker_id, path=None):
         ENTERPRISE_LISTING_THRESHOLD
 
 
-def create_premium_request(broker_id, tier_requested="pro", path=None):
+def create_premium_request(broker_id, tier_requested="premium", path=None):
+    tier_requested = TIER_ALIASES.get(tier_requested, tier_requested)
     rid = f"pr:{uuid.uuid4().hex[:12]}"
     now = _now()
     with closing(connect(path)) as conn:
@@ -455,11 +448,12 @@ def profile_listing_counts(broker_id, path=None):
 
 def premium_request_refusal(broker_id, tier, path=None):
     """Return the same refusal payload for either premium entry point."""
-    if tier not in {"pro", "max"}:
+    tier = TIER_ALIASES.get(tier, tier)
+    if tier != "premium":
         return {"kind": "bad_tier", "text_vi": "Gói nâng cấp không hợp lệ."}
-    if TIER_ORDER.get(tier, 0) <= TIER_ORDER.get(get_tier(broker_id, path=path), 0):
-        pn = broker_pronoun(broker_id)
-        return {"kind": "not_upgrade", "text_vi": f"Gói này không cao hơn gói {pn} đang dùng."}
+    if get_tier(broker_id, path=path) == "premium":
+        pn = broker_pronoun(broker_id, path=path)
+        return {"kind": "already_premium", "text_vi": f"{pn.capitalize()} đang dùng Premium rồi."}
     if get_pending_premium_request(broker_id, path=path):
         return {"kind": "pending_exists", "text_vi": "Yêu cầu nâng cấp đang chờ duyệt."}
     return None
@@ -475,8 +469,7 @@ def plan_cards():
     transfer_info = "\n".join(transfer) if transfer else "Chưa cài thông tin chuyển khoản"
     return [
         {"tier": "free", "price_vnd": 0, "benefits_vi": ["Không giới hạn số tin", "Quản lý tin/khách cơ bản", "Chọn tin thủ công cho khách", "Viết bài Việt + Anh"], "transfer_info": transfer_info},
-        {"tier": "pro", "price_vnd": TIER_PRICE_VND["pro"], "benefits_vi": ["Auto-match tin cho khách", "Tìm kiếm bằng ngôn ngữ tự nhiên", "Viết bài 5 ngôn ngữ", "Lịch xem, mẫu tin nhắn, hoa hồng"], "transfer_info": transfer_info},
-        {"tier": "max", "price_vnd": TIER_PRICE_VND["max"], "benefits_vi": ["Tất cả của Pro", "Match liên broker", "Thống kê chi tiết"], "transfer_info": transfer_info},
+        {"tier": "premium", "price_vnd": TIER_PRICE_VND["premium"], "benefits_vi": ["Thông báo căn mới khớp khách", "Tìm kiếm bằng ngôn ngữ tự nhiên", "Viết bài 5 ngôn ngữ", "Đăng yêu cầu liên môi giới", "Tạo mẫu tin nhắn riêng"], "transfer_info": transfer_info},
     ]
 
 

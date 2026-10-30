@@ -141,8 +141,8 @@ def test_bot_template_after_dropped_listing_reopens_the_picker(h):
     h.set_status(ids[1], "rented")      # dropped since picking (not sendable any more)
     since = h.tap(me, "send2client:tpl:short")
     texts = [t for t in h.texts(me, since) if t]
-    # same shared path as feat_sendclient.s2c_lang: the picker reopens with the rest (1/4)
-    assert any("1/4" in t for t in texts), f"picker not reopened after the template tap: {texts}"
+    # same shared path as feat_sendclient.s2c_lang: the picker reopens with the rest (1/5)
+    assert any("1/5" in t for t in texts), f"picker not reopened after the template tap: {texts}"
 
 
 @pytest.mark.parametrize("data", ["send2client:tpl:short", "send2client:tplmenu"])

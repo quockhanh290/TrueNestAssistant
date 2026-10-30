@@ -10,6 +10,7 @@ import asyncio
 import datetime
 import logging
 import re
+import sqlite3
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -179,7 +180,12 @@ def _parse_s2c_cb(data):
 
 def _candidates(uid, client_id):
     """Use the shared complete candidate list for bot and mini app."""
-    result = send_rules.send_listing_options(uid, client_id)
+    try:
+        result = send_rules.send_listing_options(uid, client_id)
+    except sqlite3.OperationalError:
+        # Compatibility for legacy/test databases that predate the client
+        # tables.  The established bot picker still has its own safe fallback.
+        result = {"ok": False}
     if not result.get("ok"):
         # The shared policy owns the inventory order; legacy plan refusal only
         # blocks the web entry, while the established bot picker remains usable.
@@ -199,7 +205,7 @@ def _candidates(uid, client_id):
 
 
 async def s2c_start(update, ctx):
-    """Step 1: pick 1-4 listings for the client (toggle)."""
+    """Step 1: pick listings for the client."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
@@ -209,9 +215,9 @@ async def s2c_start(update, ctx):
     if not c:
         return
     if refusal := send_rules.send_refusal(uid, [], client_id):
-        if refusal["kind"] in ("tier_required", "client_cancelled"):
+        if refusal["kind"] in ("tier_required", "client_cancelled", "send_quota_exhausted"):
             markup = (feat_premium.premium_gate_kb(client_id)
-                      if refusal["kind"] == "tier_required"
+                      if refusal["kind"] in ("tier_required", "send_quota_exhausted")
                       else menu_button_keyboard())
             await q.edit_message_text(refusal["text_vi"], reply_markup=markup)
             return

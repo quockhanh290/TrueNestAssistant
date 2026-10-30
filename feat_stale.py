@@ -199,7 +199,7 @@ async def _stale_callback_expired(q):
 
 
 def _add_rewrite_row(text, kb, rewrite_row):
-    """Keep the Pro rewrite action, including on the final listing."""
+    """Keep the paid rewrite action, including on the final listing."""
     if not rewrite_row or kb is None:
         return kb
     # python-telegram-bot 21.6 exposes inline_keyboard as a tuple.

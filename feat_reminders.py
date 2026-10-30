@@ -23,7 +23,7 @@ log = logging.getLogger("linh")
 
 
 async def premium_expiry(rs, now):
-    """Tell each expired paid-Pro broker exactly once via remindlog."""
+    """Tell each expired paid broker exactly once via remindlog."""
     if premium.premium_expiry_suppressed():
         return
     for row in premium.expired_pro_brokers(now=now):
@@ -33,7 +33,7 @@ async def premium_expiry(rs, now):
         await rs.send(
             "premium_expiry", broker_id,
             [(str(broker_id), str(row["tier_expires_at"]))],
-            f"Gói Pro của {get_pronoun(broker_id)} đã hết hạn ạ. "
+            f"Gói Premium của {get_pronoun(broker_id)} đã hết hạn ạ. "
             "Từ nay tài khoản dùng gói Free; xem lại các gói bên dưới nhé.",
             markup=markup, pref="notify_trial", now=now)
 

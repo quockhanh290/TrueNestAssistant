@@ -24,7 +24,7 @@ def test_no_photo_reopens_picker_without_recording(h):
     since = h.tap(broker, "send2client:sent")
     assert h.sent_ids(client) == []
     shown = "\n".join(h.texts(broker, since))
-    assert "1/4" in shown
+    assert "1/5" in shown
 
 
 def test_no_photo_is_in_the_reopen_group(h):
@@ -39,4 +39,4 @@ def test_no_photo_is_in_the_reopen_group(h):
     since = h.tap(broker, "send2client:sent")
     assert h.sent_ids(client) == []
     shown = "\n".join(h.texts(broker, since))
-    assert "1/4" in shown
+    assert "1/5" in shown

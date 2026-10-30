@@ -316,16 +316,14 @@ class TestReadRoutes(HTTPCase):
         self.assertLessEqual(len(data["items"]), 30)
 
     def test_free_broker_gets_tier_required_on_both_matching_reads(self):
-        """RX/C7 (owner 18/10, Q5 = A). Mutation red: drop either web gate."""
+        """PLANRULES §2: Free may read both directions of automatic matching."""
         ids = self.world()
         db.update_broker(A, tier="free")
-        refusal = db.gate.feature_refusal(A, "auto_match")
         for path in (f"/api/client/{ids[A]['client']}/matches",
                      f"/api/listing/{ids[A]['listing']}/clients"):
             status, data = self.req("GET", path)
-            self.assertEqual((status, data.get("kind"), data.get("error_vi")),
-                             (403, "tier_required", refusal["text_vi"]),
-                             (path, data))
+            self.assertEqual(status, 200, (path, data))
+            self.assertIsInstance(data.get("items"), list, (path, data))
 
     def test_every_get_list_route_hides_broker_a_data_and_detects_owner_mutations(self):
         ids = self.world()

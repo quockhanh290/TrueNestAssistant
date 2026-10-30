@@ -614,7 +614,7 @@
         UI.statTile({ icon: 'alert', acc: 'red', label: 'Gấp', value: urgent, hint: urgent ? 'cần trả lời sớm' : 'không có yêu cầu gấp' }) +
         UI.statTile({ icon: 'users', acc: 'green', label: 'Còn chỗ', value: open, hint: 'chưa đủ người trả lời' }) + '</div>';
       /* trial = { allowed, remaining (-1 = không giới hạn), required_tier } của máy chủ */
-      var tr = data.trial || {}, needName = tr.required_tier === 'pro' ? 'Pro' : tr.required_tier === 'max' ? 'Max' : 'cao hơn';
+      var tr = data.trial || {}, needName = tr.required_tier === 'premium' ? 'Premium' : 'cao hơn';
       if (tr.allowed === false) h += '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.note('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + needName + ' để trả lời tiếp. <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
       else if (tr.allowed === true && Number(tr.remaining) >= 0) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('clock', 'Còn ' + Number(tr.remaining) + ' lượt thử trả lời yêu cầu.') + '</div>';
       h += UI.countLine('<b>' + rs.length + ' yêu cầu</b>');
@@ -653,7 +653,7 @@
   });
 
   /* ---------- Hồ sơ và gói dịch vụ: hồ sơ, giới thiệu và các lối vào liên quan ---------- */
-  var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
+  var TIER = { free: 'Miễn phí', premium: 'Premium' };
   function bar3(label, pct) { return '<div class="tn-lg2"><span>' + esc(label) + '</span><b>' + esc(pct == null ? '—' : Math.round(pct) + '%') + '</b></div>' + UI.meter(pct == null ? 0 : pct, label); }
   App.route('/profile', 'Hồ sơ', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Hồ sơ', '<div data-b="me" style="padding-top:12px"></div>' + '<div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Hồ sơ') + '<div data-b="prefs"></div>');

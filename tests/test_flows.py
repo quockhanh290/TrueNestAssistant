@@ -671,13 +671,13 @@ class TestPremiumGating(LinhFlowTest):
         cid = db.create_client(uid, name="Anh B")
         self.listing(uid)
         await self.cb(uid, f"send2client:start:{cid}")
-        self.assertIn("🔒", self.last_text("edit"))
-        self.assertNotIn("send2client", self.ctx(uid).user_data)
+        self.assertIn("Chọn tin gửi", self.last_text("edit"))
+        self.assertIn("send2client", self.ctx(uid).user_data)
 
     async def test_free_user_blocked_from_viewings_menu(self):
         uid = self.broker()
         await self.cb(uid, "menu:viewings")
-        self.assertIn("🔒", self.last_text("edit"))
+        self.assertIn("Chưa có lịch xem", self.last_text("edit"))
 
     async def test_pro_user_allowed(self):
         uid = self.broker(tier="pro")
@@ -689,13 +689,12 @@ class TestPremiumGating(LinhFlowTest):
     async def test_requires_tier_matrix(self):
         uid = self.broker()
         self.assertTrue(feat_premium.requires_tier(uid, "followup"))
-        self.assertFalse(feat_premium.requires_tier(uid, "send2client"))
-        self.assertFalse(feat_premium.requires_tier(uid, "viewings"))
-        db.set_tier(uid, "pro", days=30)
         self.assertTrue(feat_premium.requires_tier(uid, "send2client"))
         self.assertTrue(feat_premium.requires_tier(uid, "viewings"))
         self.assertFalse(feat_premium.requires_tier(uid, "broadcast"))
-        db.set_tier(uid, "max", days=30)
+        db.set_tier(uid, "premium", days=30)
+        self.assertTrue(feat_premium.requires_tier(uid, "send2client"))
+        self.assertTrue(feat_premium.requires_tier(uid, "viewings"))
         self.assertTrue(feat_premium.requires_tier(uid, "broadcast"))
 
 
@@ -912,7 +911,7 @@ class TestReferral(LinhFlowTest):
         exp = db.maybe_grant_inviter_reward(inviter)
         self.assertIsNotNone(exp)
         self.assertGreater(exp, time.time())
-        self.assertEqual(db.get_tier(inviter), "pro")
+        self.assertEqual(db.get_tier(inviter), "premium")
         # no double-grant for the same milestone
         self.assertIsNone(db.maybe_grant_inviter_reward(inviter))
         # below threshold -> nothing

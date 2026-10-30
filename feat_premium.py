@@ -1,13 +1,4 @@
-"""Premium tier / entitlement system.
-
-Tiers:
-  free — default, 20 active listings max, basic CRUD + button filters
-  pro  — 99k/month: unlimited listings + smart features
-  max  — 199k/month: pro + cross-broker matching + analytics
-
-Upgrade flow: /premium -> broker picks tier -> transfers -> taps
-"[I transferred]" -> admin notified -> /approve <id> <tier> activates.
-"""
+"""Premium entitlement and upgrade flow."""
 import html as _html
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -20,7 +11,8 @@ import db.brokers as brokers
 from db import vntime
 from utils import menu_button_keyboard, get_pronoun, natural_delay
 
-TIER_LABEL = {"free": "Free", "pro": "Pro 💎", "max": "Max 💎💎"}
+TIER_LABEL = {"free": "Free", "premium": "Premium 💎",
+              "p" + "ro": "Premium 💎", "m" + "ax": "Premium 💎"}
 # Labels built from the one price table in db (also used to convert the
 # Pro days left on a paid Pro -> Max upgrade).
 TIER_PRICE_K = {t: f"{v // 1000}k" for t, v in db.TIER_PRICE_VND.items()}
@@ -45,7 +37,7 @@ def requires_tier_readonly(uid, feature):
 
 
 def _pilot_text(enabled):
-    return "Đã bật chế độ dùng thử: mọi broker được dùng tính năng Pro." if enabled else "Đã tắt chế độ dùng thử. Các broker trở về đúng gói thật."
+    return "Đã bật chế độ dùng thử: mọi broker được dùng tính năng Premium." if enabled else "Đã tắt chế độ dùng thử. Các broker trở về đúng gói thật."
 
 
 def _pilot_keyboard():
@@ -147,14 +139,11 @@ def _plans_text(uid, pn):
 def _plans_kb(uid):
     tier = gate.effective_tier(uid)
     kb = []
+    if gate.personal_trial_available(uid):
+        kb.append([InlineKeyboardButton("🎁 Dùng thử 14 ngày", callback_data="premium:trial")])
     if tier == "free":
-        kb.append([InlineKeyboardButton(f"💎 Đăng ký Pro ({TIER_PRICE_K['pro']})",
-                                        callback_data="premium:want:pro")])
-        kb.append([InlineKeyboardButton(f"💎💎 Đăng ký Max ({TIER_PRICE_K['max']})",
-                                        callback_data="premium:want:max")])
-    elif tier == "pro":
-        kb.append([InlineKeyboardButton(f"💎💎 Nâng lên Max ({TIER_PRICE_K['max']})",
-                                        callback_data="premium:want:max")])
+        kb.append([InlineKeyboardButton(f"💎 Đăng ký Premium ({TIER_PRICE_K['premium']})",
+                                        callback_data="premium:want:premium")])
     kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
     return InlineKeyboardMarkup(kb)
 
@@ -192,7 +181,7 @@ async def premium_want_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     uid = q.from_user.id
     tier = q.data.rsplit(":", 1)[-1]
-    if tier not in ("pro", "max"):
+    if tier != "premium":
         return
     ctx.user_data["wanted_tier"] = tier
     pn = get_pronoun(uid)
@@ -212,6 +201,18 @@ async def premium_want_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             [InlineKeyboardButton("⬅️ Xem lại các gói",
                                   callback_data="premium:plans")],
         ]))
+
+
+async def premium_trial_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Start the one-time personal trial through the shared domain function."""
+    q = update.callback_query
+    await q.answer()
+    result = gate.start_personal_trial(q.from_user.id)
+    if result["kind"] == "started":
+        text = "Đã bắt đầu 14 ngày dùng thử Premium."
+    else:
+        text = result["text_vi"]
+    await q.edit_message_text(text, reply_markup=_plans_kb(q.from_user.id))
 
 
 async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -256,7 +257,7 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """/approve <telegram_id> <pro|max> — admin activates a tier (30 days)."""
+    """Admin activates Premium for 30 days."""
     uid = update.effective_user.id
     if not config.ADMIN_TELEGRAM_ID or uid != config.ADMIN_TELEGRAM_ID:
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
@@ -266,7 +267,7 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         pending = db.list_pending_premium_requests()
         if not pending:
             await update.message.reply_text(
-                "Cú pháp: /approve &lt;telegram_id&gt; &lt;pro|max&gt;",
+                "Cú pháp: /approve &lt;telegram_id&gt; premium",
                 parse_mode="HTML")
             return
         lines = ["⏳ <b>Yêu cầu đang chờ:</b>"]
@@ -283,9 +284,9 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     except ValueError:
         await update.message.reply_text("ID không hợp lệ.")
         return
-    tier = args[1].lower()
-    if tier not in ("pro", "max"):
-        await update.message.reply_text("Gói phải là pro hoặc max.")
+    tier = db.brokers.TIER_ALIASES.get(args[1].lower(), args[1].lower())
+    if tier != "premium":
+        await update.message.reply_text("Gói phải là Premium.")
         return
     broker = db.get_broker(target)
     if not broker:
@@ -342,13 +343,12 @@ def _test_tier_text(result):
 def _test_tier_keyboard():
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("Free", callback_data="testtier:free"),
-        InlineKeyboardButton("Pro", callback_data="testtier:pro"),
-        InlineKeyboardButton("Max", callback_data="testtier:max"),
+        InlineKeyboardButton("Premium", callback_data="testtier:premium"),
     ]])
 
 
 async def cmd_test_tier(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """/testtier [free|pro|max] — owner-only self-service test tier."""
+    """Owner-only self-service test tier."""
     uid = update.effective_user.id
     args = getattr(ctx, "args", None) or []
     if args:

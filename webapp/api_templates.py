@@ -10,6 +10,15 @@ import templates_core
 LIMITS = {"name_max": 60, "content_max": 2000, "custom_max": 50}
 
 
+def _custom_template_gate(broker_id):
+    refusal = db.gate.feature_refusal(broker_id, "templates", source="web")
+    if not refusal:
+        return None
+    return {"error": refusal["kind"], "error_vi": refusal["text_vi"],
+            "feature": refusal["feature"],
+            "required_tier": refusal["required_tier"]}, 402
+
+
 def _listing_label(listing):
     parsed = listing.get("parsed") or {}
     parts = []
@@ -111,6 +120,8 @@ def create_template_api(broker_id, data):
     failure = _validate(name, content, db.count_templates(broker_id))
     if failure:
         return failure
+    if refusal := _custom_template_gate(broker_id):
+        return refusal
     template_id = db.create_template(broker_id, name, content)
     template = templates_core.find(broker_id, template_id)
     return {"item": _item(template, db.get_broker(broker_id) or {})}, 201
@@ -139,6 +150,8 @@ def update_template_api(broker_id, template_id, data):
     failure = _validate(name, content, 0)
     if failure:
         return failure
+    if refusal := _custom_template_gate(broker_id):
+        return refusal
     if name != current["name"] or content != current["content"]:
         db.update_template(template_id, broker_id, name, content)
     updated = templates_core.find(broker_id, template_id)
@@ -147,6 +160,8 @@ def update_template_api(broker_id, template_id, data):
 
 def delete_template_api(broker_id, template_id):
     """T4: built-ins and non-owned ids are deliberately indistinguishable."""
+    if refusal := _custom_template_gate(broker_id):
+        return refusal
     if not db.delete_template(template_id, broker_id=broker_id):
         return {"error": "not_found"}, 404
     return {"ok": True, "deleted": template_id}, 200

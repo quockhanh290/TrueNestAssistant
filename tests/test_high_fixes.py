@@ -50,48 +50,48 @@ class TestPremiumApproval(AdminMixin, LinhFlowTest):
     async def test_approve_grants_the_tier_the_admin_typed(self):
         uid = self.broker()
         db.get_or_create_broker(ADMIN, "admin", "Admin")
-        db.create_premium_request(uid, tier_requested="pro")
-        await self.approve(str(uid), "max")
-        self.assertEqual(db.get_tier(uid), "max")
+        db.create_premium_request(uid, tier_requested="premium")
+        await self.approve(str(uid), "premium")
+        self.assertEqual(db.get_tier(uid), "premium")
         req = db.list_pending_premium_requests()
         self.assertEqual(req, [], "the pending request must be closed")
 
     async def test_approve_grants_thirty_days_exactly_once(self):
         uid = self.broker()
-        db.create_premium_request(uid, tier_requested="pro")
+        db.create_premium_request(uid, tier_requested="premium")
         before = time.time()
-        await self.approve(str(uid), "pro")
+        await self.approve(str(uid), "premium")
         exp = db.get_broker(uid)["tier_expires_at"]
         self.assertAlmostEqual(exp, before + 30 * DAY, delta=120)
 
     async def test_paid_button_carries_the_chosen_tier(self):
         uid = self.broker()
-        await self.cb(uid, "premium:want:max")
+        await self.cb(uid, "premium:want:premium")
         paid = [d for _, d in self.buttons("edit")
                 if d and d.startswith("premium:paid")]
-        self.assertEqual(paid, ["premium:paid:max"])
+        self.assertEqual(paid, ["premium:paid:premium"])
         # bot restarted between the two taps: user_data is gone
         self.ctx(uid).user_data.clear()
-        await self.cb(uid, "premium:paid:max")
+        await self.cb(uid, "premium:paid:premium")
         req = db.get_pending_premium_request(uid)
         self.assertIsNotNone(req)
-        self.assertEqual(req["tier_requested"], "max")
+        self.assertEqual(req["tier_requested"], "premium")
 
     async def test_early_renewal_keeps_the_days_still_left(self):
         uid = self.broker()
-        db.set_tier(uid, "pro", days=10)
+        db.set_tier(uid, "premium", days=10)
         old_exp = db.get_broker(uid)["tier_expires_at"]
-        db.create_premium_request(uid, tier_requested="pro")
-        await self.approve(str(uid), "pro")
+        db.create_premium_request(uid, tier_requested="premium")
+        await self.approve(str(uid), "premium")
         exp = db.get_broker(uid)["tier_expires_at"]
         self.assertAlmostEqual(exp, old_exp + 30 * DAY, delta=120)
 
     async def test_renewal_after_expiry_starts_from_now(self):
         uid = self.broker()
-        db.update_broker(uid, tier="pro", tier_expires_at=time.time() - 5 * DAY)
-        db.create_premium_request(uid, tier_requested="pro")
+        db.update_broker(uid, tier="premium", tier_expires_at=time.time() - 5 * DAY)
+        db.create_premium_request(uid, tier_requested="premium")
         before = time.time()
-        await self.approve(str(uid), "pro")
+        await self.approve(str(uid), "premium")
         exp = db.get_broker(uid)["tier_expires_at"]
         self.assertAlmostEqual(exp, before + 30 * DAY, delta=120)
 
@@ -765,28 +765,28 @@ class TestApproveTwice(AdminMixin, LinhFlowTest):
 
     async def test_approving_twice_with_a_request_gives_thirty_days(self):
         uid = self.broker()
-        db.create_premium_request(uid, tier_requested="pro")
+        db.create_premium_request(uid, tier_requested="premium")
         before = time.time()
-        await self.approve(str(uid), "pro")
-        await self.approve(str(uid), "pro")
+        await self.approve(str(uid), "premium")
+        await self.approve(str(uid), "premium")
         self.assertAlmostEqual(self.expiry(uid), before + 30 * DAY,
                                delta=120)
 
     async def test_approving_twice_without_a_request_gives_thirty_days(self):
         uid = self.broker()
         before = time.time()
-        await self.approve(str(uid), "pro")
-        await self.approve(str(uid), "pro")
+        await self.approve(str(uid), "premium")
+        await self.approve(str(uid), "premium")
         self.assertAlmostEqual(self.expiry(uid), before + 30 * DAY,
                                delta=120)
 
     async def test_repeat_approve_keeps_the_early_renewal_days(self):
         uid = self.broker()
-        db.set_tier(uid, "pro", days=10)
-        db.create_premium_request(uid, tier_requested="pro")
-        await self.approve(str(uid), "pro")
+        db.set_tier(uid, "premium", days=10)
+        db.create_premium_request(uid, tier_requested="premium")
+        await self.approve(str(uid), "premium")
         stacked = self.expiry(uid)
-        await self.approve(str(uid), "pro")
+        await self.approve(str(uid), "premium")
         self.assertAlmostEqual(self.expiry(uid), stacked, delta=120)
 
 

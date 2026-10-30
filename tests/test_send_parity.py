@@ -58,16 +58,15 @@ def client_state(cid):
             ("sent_listings", "viewed_listings", "status", "last_contact_at")}
 
 
-def test_free_bot_and_web_refuse_send_without_changing_client_or_creating_share():
+def test_free_bot_and_web_send_and_create_one_share_page():
+    config.WEBAPP_URL = "https://mini.example"
     cid, lid = client(), listing()
-    before = client_state(cid)
     out = bot_callback(f"client:send:{cid}:{lid}")
     status, body = web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid}, A)
-    assert out[-1]["text"] == body["error_vi"] == send_rules.send_refusal(A, [lid], cid)["text_vi"]
-    assert body["error"] == "tier_required" and status == 402
-    assert body["feature"] == "send2client" and body["required_tier"] == "pro"
-    assert client_state(cid) == before and db.list_share_pages(A) == []
-    # Mutation proof: making the shared gate succeed makes this test's refusal assertion red.
+    assert out and status == 200, body
+    assert send_rules.send_refusal(A, [lid], cid) is None
+    assert client_state(cid)["status"] == "sent"
+    assert len(db.list_share_pages(A)) == 1
 
 
 def test_pro_bot_and_web_send_record_the_same_client_fields_and_create_share():
@@ -94,7 +93,7 @@ def test_pro_bot_and_web_send_record_the_same_client_fields_and_create_share():
 
 
 def test_limit_cancelled_client_and_invalid_listing_have_the_same_shared_refusal():
-    pro(); cid = client(status="cancelled"); lids = [listing() for _ in range(5)]
+    pro(); cid = client(status="cancelled"); lids = [listing() for _ in range(6)]
     assert send_rules.send_refusal(A, lids, cid)["kind"] == "client_cancelled"
     assert web_call("POST", "/api/share", {"listing_ids": lids, "client_id": cid}, A)[1]["error"] == "client_cancelled"
     cid = client(); too_many = send_rules.send_refusal(A, lids, cid)
@@ -190,7 +189,7 @@ def test_rs_mutation_proofs_turn_the_named_parity_tests_red(monkeypatch):
         changed.setattr(send_rules, "record_sent_to_client", lambda *args, **kwargs: None)
         assert web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid}, A)[0] == 200
         assert client_state(cid)["status"] == "new"
-    # test_free_bot_and_web_refuse_send_without_changing_client_or_creating_share
+    # test_free_bot_and_web_send_and_create_one_share_page
     import db.gate as gate
     with monkeypatch.context() as changed:
         changed.setattr(gate, "feature_refusal", lambda *_: None)

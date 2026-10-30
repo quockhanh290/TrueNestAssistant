@@ -177,7 +177,7 @@ def test_part_b_uncertain_is_last_warning_on_web_and_bot_picker(match_db):
 
     _free(BROKER)
     candidates, automatic = feat_sendclient._candidates(BROKER, client["id"])
-    assert not automatic
+    assert automatic
     uncertain_row = next(row for row in candidates if row["id"] == uncertain)
     assert uncertain_row["warning_label"] == matching.UNCERTAIN_WARNING_LABEL
 
@@ -238,7 +238,7 @@ def test_part_b_free_send_candidates_exclude_drafts_and_mutation_red(match_db):
     uncertain = _listing(12_000_000, status="uncertain")
     client = _client()
     candidates, automatic = feat_sendclient._candidates(BROKER, client["id"])
-    assert not automatic
+    assert automatic
     assert draft not in [row["id"] for row in candidates]
     assert uncertain in [row["id"] for row in candidates]
 
@@ -345,15 +345,15 @@ def test_freshness_boundary_exactly_60_days_is_not_stale():
 # Pro gate ------------------------------------------------------------------
 def test_free_broker_gets_manual_picker_not_automatic_match(match_db, monkeypatch):
     _free(BROKER)
-    assert not db.gate.requires_tier(BROKER, "auto_match")
+    assert db.gate.requires_tier(BROKER, "auto_match")
     _listing()
     calls = []
     real = matching.client_matches
     monkeypatch.setattr(matching, "client_matches",
                         lambda *a, **k: calls.append(a) or real(*a, **k))
     text, _ids_, _cbs = _bot_run(_client())
-    assert "Gói Pro tự động gợi ý" in text
-    assert calls == []
+    assert "tin phù hợp" in text
+    assert calls
 
 
 def _free(uid):

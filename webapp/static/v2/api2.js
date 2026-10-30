@@ -189,6 +189,7 @@
     submitPropose: function (requestId, listingIds, key) { return request('POST', '/api/propose/' + seg(requestId), null, { listing_ids: listingIds }, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/premium/status -> { tier, tier_expires_at, pending:{id,tier_requested,created_at}|null, trials:{feature:{remaining,limit}}, plans:[{tier,price_vnd,benefits_vi[],transfer_info}] } */
     premiumStatus: function () { return request('GET', '/api/premium/status'); },
+    startPersonalTrial: function () { return request('POST', '/api/premium/trial', null, {}); },
     /** GET /api/trial/<feature> -> { feature, allowed, remaining (-1 = không giới hạn), limit, required_tier } */
     trial: function (feature) { return request('GET', '/api/trial/' + seg(feature)); },
     /** PUT /api/notify/prefs { pref, enabled } -> { ok, pref, enabled }. (Mã máy chủ đọc khoá "enabled", không phải "value" như đặc tả.) */

@@ -288,20 +288,10 @@ def test_dead_page_notice_visible(h, mini):
 def test_free_broker(h, mini):
     me, ids, cid = _setup(h, uid=7321, tier="free")
     m = mini(me)
-    m.open("/listings")
-    m.tap_text("Chọn để gửi", "board select-mode button")
-    if TIER_TEXT_FREE not in m.all_text():
-        # refusal later in the flow is also allowed (open question 10); drive on
-        if m.count(f'[data-pick="{ids[0]}"]'):
-            m.tap(f'[data-pick="{ids[0]}"]', "tick")
-            m.press_main("Tiếp")
-            if m.count(f'[data-client="{cid}"]'):
-                m.choose_client(cid)
-                if m.main_button():
-                    m.press_main("Gửi cho khách")
-    m.wait_text(TIER_TEXT_FREE, "the bot's plan sentence for a Free broker")
-    assert m.share_texts() == [] and m.tg()["copied"] == [], "nothing may be handed out"
-    assert h.share_page_count() == 0 and h.sent_ids(cid) == [], "nothing may be created or recorded"
+    to_review(m, ids[:1], cid)
+    m.press_main("Gửi cho khách", expect=r"Gửi cho khách")
+    assert wait_until(lambda: m.share_texts()), "Free send was not handed to Telegram"
+    assert h.sent_ids(cid) == ids[:1], "the Free send must be recorded"
 
 
 # ---------------------------------------------------------------- U15-U17 states and double tap

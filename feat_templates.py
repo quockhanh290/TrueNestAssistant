@@ -119,6 +119,10 @@ async def tpl_use(update, ctx):
 async def tpl_new(update, ctx):
     q = update.callback_query
     await q.answer()
+    if db.gate.feature_refusal(q.from_user.id, "templates"):
+        import feat_premium
+        await feat_premium.send_gate(q, "templates", q.from_user.id, edit=True)
+        return
     ctx.user_data["adding_template"] = {"step": "name"}
     await q.edit_message_text(
         "Tên mẫu mới là gì? (vd: Follow-up sau khi xem nhà)",
@@ -151,6 +155,11 @@ async def _handle_add_template(update, ctx, at, text):
         await update.message.reply_text("Nội dung mẫu chưa hợp lệ: " +
                                         " ".join(reason for _, reason in errors))
         return
+    if db.gate.feature_refusal(uid, "templates"):
+        ctx.user_data.pop("adding_template", None)
+        import feat_premium
+        await feat_premium.send_gate(update, "templates", uid)
+        return
     db.create_template(uid, at["name"], t)
     ctx.user_data.pop("adding_template", None)
     await update.message.reply_text(f"Đã lưu mẫu “{at['name']}” ✓",
@@ -161,6 +170,10 @@ async def tpl_delete(update, ctx):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
+    if db.gate.feature_refusal(uid, "templates"):
+        import feat_premium
+        await feat_premium.send_gate(q, "templates", uid, edit=True)
+        return
     _, tpl_id = _parse_tpl_cb(q.data)
     db.delete_template(tpl_id, broker_id=uid)
     await _tpl_list_send(q, uid, "-", edit=True)

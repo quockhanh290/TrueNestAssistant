@@ -442,7 +442,7 @@
 
   /** Máy chủ từ chối vì gói chưa đủ: 403 { error:'tier_required', error_vi, required_tier } (bài đăng đa ngôn ngữ trả 400 cùng mã). */
   function isTier(e) { return !!e && e.code === 'tier_required'; }
-  var TIER_NAME = { pro: 'Pro', max: 'Max' };
+  var TIER_NAME = { premium: 'Premium' };
   /** Khối mời nâng cấp: câu của máy chủ (error_vi) nguyên văn, kèm nút sang Nâng cấp gói. */
   function tierPrompt(e) {
     var d = (e && e.data) || {}, need = TIER_NAME[d.required_tier] || '';

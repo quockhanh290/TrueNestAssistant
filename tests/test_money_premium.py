@@ -38,7 +38,7 @@ VN = _dt.timezone(_dt.timedelta(hours=7))   # independent reference clock
 
 def test_enterprise_volume_gate_uses_displayed_pro_price_not_empty_brackets():
     text = feat_premium.premium_gate_text("enterprise_volume")
-    assert "Pro 💎 (99k/tháng)" in text
+    assert "Premium 💎 (149k/tháng)" in text
     assert "()" not in text
 
 
@@ -189,7 +189,7 @@ class TestCommissionStepReadsAmounts(PendingMixin, LinhFlowTest):
 
 
 # ================================================== 2. Pro -> Max upgrade
-PRO_PRICE, MAX_PRICE = 99_000, 199_000     # the prices on the plans screen
+PREMIUM_PRICE = 149_000
 
 
 class TestUpgradeConversion(AdminMixin, LinhFlowTest):
@@ -198,57 +198,45 @@ class TestUpgradeConversion(AdminMixin, LinhFlowTest):
 
     async def test_pro_days_left_are_converted_by_price_on_upgrade(self):
         uid = self.broker()
-        db.set_tier(uid, "pro", days=10)
-        db.create_premium_request(uid, tier_requested="max")
-        before = time.time()
-        await self.approve(str(uid), "max")
-        # 10 Pro days x 99k / 199k = 4.97 Max days, on top of the paid 30
-        credit = 10 * PRO_PRICE / MAX_PRICE
-        self.assertEqual(db.get_tier(uid), "max")
-        self.assertAlmostEqual(self.exp(uid), before + (30 + credit) * DAY,
-                               delta=120)
+        db.set_tier(uid, "premium", days=10)
+        old = self.exp(uid)
+        db.create_premium_request(uid, tier_requested="premium")
+        await self.approve(str(uid), "premium")
+        self.assertEqual(db.get_tier(uid), "premium")
+        self.assertAlmostEqual(self.exp(uid), old + 30 * DAY, delta=120)
 
     async def test_upgrade_message_states_the_converted_days(self):
         uid = self.broker()
-        db.set_tier(uid, "pro", days=10)
-        db.create_premium_request(uid, tier_requested="max")
-        await self.approve(str(uid), "max")
+        db.set_tier(uid, "premium", days=10)
+        db.create_premium_request(uid, tier_requested="premium")
+        await self.approve(str(uid), "premium")
         to_broker = [m["text"] for m in self.outbox
                      if m.get("chat_id") == uid]
         self.assertTrue(to_broker, "broker got no approval message")
-        self.assertIn("10,0 ngày Pro", to_broker[-1])
-        self.assertIn("5,0 ngày Max", to_broker[-1])
-        self.assertIn("5,0 ngày", self.last_text("reply"))
+        self.assertIn("Premium", to_broker[-1])
+        self.assertNotIn("quy đổi", to_broker[-1])
 
     async def test_upgrade_without_payment_request_does_not_convert(self):
         uid = self.broker()
-        db.set_tier(uid, "pro", days=10)
+        db.set_tier(uid, "premium", days=10)
         before = time.time()
-        await self.approve(str(uid), "max")
-        self.assertAlmostEqual(self.exp(uid), before + 30 * DAY, delta=120)
-
-    async def test_downgrade_starts_from_now_as_before(self):
-        uid = self.broker()
-        db.set_tier(uid, "max", days=10)
-        db.create_premium_request(uid, tier_requested="pro")
-        before = time.time()
-        await self.approve(str(uid), "pro")
+        await self.approve(str(uid), "premium")
         self.assertAlmostEqual(self.exp(uid), before + 30 * DAY, delta=120)
 
     async def test_same_tier_renewal_still_stacks_whole_days(self):
         uid = self.broker()
-        db.set_tier(uid, "pro", days=10)
+        db.set_tier(uid, "premium", days=10)
         old = self.exp(uid)
-        db.create_premium_request(uid, tier_requested="pro")
-        await self.approve(str(uid), "pro")
+        db.create_premium_request(uid, tier_requested="premium")
+        await self.approve(str(uid), "premium")
         self.assertAlmostEqual(self.exp(uid), old + 30 * DAY, delta=120)
 
     async def test_expired_pro_gives_no_credit(self):
         uid = self.broker()
-        db.update_broker(uid, tier="pro", tier_expires_at=time.time() - DAY)
-        db.create_premium_request(uid, tier_requested="max")
+        db.update_broker(uid, tier="premium", tier_expires_at=time.time() - DAY)
+        db.create_premium_request(uid, tier_requested="premium")
         before = time.time()
-        await self.approve(str(uid), "max")
+        await self.approve(str(uid), "premium")
         self.assertAlmostEqual(self.exp(uid), before + 30 * DAY, delta=120)
 
 

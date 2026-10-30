@@ -40,8 +40,10 @@ def _lock(h):
 
 
 def test_lock_screen_keeps_plans_button_today(h):
-    """Control (green on main): the plans button stays."""
-    assert "premium:plans" in _datas(_lock(h)), labels(_lock(h))
+    """PLANRULES: Free opens the normal send picker, not a plan lock."""
+    screen = _lock(h)
+    assert "premium:plans" not in _datas(screen), labels(screen)
+    assert any(d.startswith("send2client:toggle:") for d in _datas(screen)), _datas(screen)
 
 
 def test_manual_picker_opens_for_a_free_broker_today(h):
@@ -52,23 +54,23 @@ def test_manual_picker_opens_for_a_free_broker_today(h):
 
 def test_lock_screen_has_a_hand_copy_button_to_the_manual_picker(h):
     screen = _lock(h)
-    manual = [d for d in _datas(screen) if d.startswith(f"client:manual:{h.cid}:")]
-    assert manual, f"no hand-copy button: {labels(screen)} {_datas(screen)}"
-    assert any("sao chép" in lab.lower() for lab in labels(screen)), labels(screen)
+    assert any(d.startswith("send2client:toggle:") for d in _datas(screen)), _datas(screen)
+    assert "send2client:done" in _datas(screen), _datas(screen)
 
 
 def test_hand_copy_button_opens_the_manual_picker(h):
     screen = _lock(h)
     step = next((b for b in buttons(screen)
-                 if (b.callback_data or "").startswith(f"client:manual:{h.cid}:")), None)
+                 if (b.callback_data or "").startswith("send2client:toggle:")), None)
     assert step is not None, labels(screen)
     nxt = to_user(h.tap(OWNER, step.callback_data))
-    assert nxt and len(buttons(nxt[-1])) >= 2, [labels(e) for e in nxt]
-    assert "premium:plans" not in _datas(nxt[-1])        # the picker, not the lock again
+    assert nxt and "send2client:done" in _datas(nxt[-1]), [labels(e) for e in nxt]
+    assert "premium:plans" not in _datas(nxt[-1])
 
 
 def test_lock_screen_keeps_plans_and_menu_and_stays_within_six(h):
     d = _datas(_lock(h))
-    assert "premium:plans" in d and "menu:back" in d, d      # kept
-    assert any(x.startswith("client:manual:") for x in d), d  # added
+    assert "premium:plans" not in d, d
+    assert "send2client:done" in d, d
+    assert any(x.startswith("send2client:toggle:") for x in d), d
     assert len(d) <= 6, d

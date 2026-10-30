@@ -39,7 +39,8 @@ class TestFreeListingDetail(unittest.TestCase):
     def test_free_detail_shows_pro_line_without_clients_request(self):
         result = detail_load("free")
         self.assertEqual(result["detailClients"], 0)
-        self.assertIn("Pro mới xem khách khớp", result["html"])
+        self.assertIn("Khách hợp với căn này", result["html"])
+        self.assertIn('data-go="/listings/tg%3Afree403/clients"', result["html"])
 
     def test_pro_detail_keeps_clients_request_and_shows_matching_list(self):
         result = detail_load("pro")
@@ -53,4 +54,5 @@ class TestFreeListingClientsServerGate(HTTPCase):
         ids = self.world()
         db.update_broker(A, tier="free")
         status, body = self.req("GET", f"/api/listing/{ids[A]['listing']}/clients")
-        self.assertEqual((status, body.get("kind")), (403, "tier_required"))
+        self.assertEqual(status, 200, body)
+        self.assertIsInstance(body.get("items"), list)

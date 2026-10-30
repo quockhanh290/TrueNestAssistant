@@ -18,20 +18,23 @@ def setup_function():
     db.init_db()
     db.get_or_create_broker(ADMIN, "owner", "Owner")
     db.get_or_create_broker(OTHER, "other", "Other")
+    db.update_broker(ADMIN, tier="free", tier_expires_at=None)
+    db.update_broker(OTHER, tier="free", tier_expires_at=None)
 
 
 def test_owner_switches_free_pro_max_free_without_premium_request(monkeypatch):
     monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN)
-    for tier in ("pro", "max", "free"):
+    for tier, expected in (("pro", "premium"), ("max", "premium"),
+                           ("premium", "premium"), ("free", "free")):
         before = time.time()
         result = brokers.set_test_tier(ADMIN, tier)
         assert result["kind"] == "ok"
-        assert result["tier"] == tier
-        if tier == "free":
+        assert result["tier"] == expected
+        if expected == "free":
             assert result["expires_at"] is None
         else:
             assert before + 365 * 86400 <= result["expires_at"] <= time.time() + 365 * 86400
-        assert db.get_broker(ADMIN)["tier"] == tier
+        assert db.get_broker(ADMIN)["tier"] == expected
     with db.connect() as conn:
         assert conn.execute("SELECT COUNT(*) FROM premium_requests").fetchone()[0] == 0
 
@@ -39,7 +42,7 @@ def test_owner_switches_free_pro_max_free_without_premium_request(monkeypatch):
 def test_non_admin_is_refused_and_other_broker_is_untouched(monkeypatch):
     monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN)
     before = db.get_broker(OTHER)
-    result = brokers.set_test_tier(OTHER, "max")
+    result = brokers.set_test_tier(OTHER, "premium")
     assert result == {"kind": "not_admin", "text_vi": brokers.TEST_TIER_REFUSALS["not_admin"]}
     assert db.get_broker(OTHER)["tier"] == before["tier"]
     assert db.get_broker(ADMIN)["tier"] == "free"
@@ -50,15 +53,15 @@ def test_bot_and_web_have_same_success_and_refusal(monkeypatch):
     monkeypatch.setattr(brokers, "_now", lambda: 1_800_000_000.0)
     chooser = asyncio.run(bot_call(feat_premium.cmd_test_tier, ADMIN))
     assert "Chọn gói muốn thử" in chooser[-1]["text"]
-    outbox = asyncio.run(bot_call(feat_premium.test_tier_cb, ADMIN, callback="testtier:pro"))
-    assert "Đã chuyển sang gói Pro (test)" in outbox[-1]["text"]
+    outbox = asyncio.run(bot_call(feat_premium.test_tier_cb, ADMIN, callback="testtier:premium"))
+    assert "Đã chuyển sang gói Premium (test)" in outbox[-1]["text"]
     bot_rows = snapshot(["brokers"])
     db.update_broker(ADMIN, tier="free", tier_expires_at=None)
-    status, body = web_call("PUT", "/api/admin/test-tier", {"tier": "pro"}, ADMIN)
-    assert (status, body["kind"], body["tier"]) == (200, "ok", "pro")
+    status, body = web_call("PUT", "/api/admin/test-tier", {"tier": "premium"}, ADMIN)
+    assert (status, body["kind"], body["tier"]) == (200, "ok", "premium")
     assert snapshot(["brokers"]) == bot_rows
-    bot_denied = asyncio.run(bot_call(feat_premium.test_tier_cb, OTHER, callback="testtier:pro"))
-    status, web_denied = web_call("PUT", "/api/admin/test-tier", {"tier": "pro"}, OTHER)
+    bot_denied = asyncio.run(bot_call(feat_premium.test_tier_cb, OTHER, callback="testtier:premium"))
+    status, web_denied = web_call("PUT", "/api/admin/test-tier", {"tier": "premium"}, OTHER)
     assert status == 403
     assert bot_denied[-1]["text"] == web_denied["error_vi"]
 

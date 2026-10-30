@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, esc = UI.esc;
-  var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
+  var TIER = { free: 'Miễn phí', premium: 'Premium' };
 
   function greeting(p, today) {
     var words = String(p.name || '').trim().split(/\s+/), first = words[words.length - 1] || '';

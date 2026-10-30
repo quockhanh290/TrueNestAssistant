@@ -48,7 +48,7 @@ HINTS = {
         "Tạo sẵn để gửi cho khách chỉ với 1 chạm."
     ),
     "premium": (
-        "💎 <b>Gói Pro</b>\n\n"
+        "💎 <b>Gói Premium</b>\n\n"
         "Mở khóa: tìm kiếm nâng cao bằng ngôn ngữ tự nhiên,\n"
         "bài đăng đa ngôn ngữ (Hàn/Trung/Nga), gợi ý tự động."
     ),

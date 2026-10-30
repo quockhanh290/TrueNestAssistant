@@ -16,10 +16,10 @@ from parity_helpers import bot_call, snapshot, web_call
 # Deliberately independent from db.gate: this is the public product contract
 # which makes a wrong tier mapping fail rather than merely test itself.
 EXPECTED_FEATURE_TIER = {
-    "natural_query": "pro", "auto_match": "pro", "fb_multilang": "pro",
-    "viewings": "pro", "templates": "pro", "commission": "pro",
-    "refresh": "pro", "send2client": "pro", "followup": "free",
-    "broadcast": "max", "analytics": "max", "enterprise_volume": "enterprise",
+    "natural_query": "premium", "auto_match": "free", "match_notice": "premium",
+    "fb_multilang": "premium", "viewings": "free", "templates": "premium",
+    "commission": "free", "refresh": "free", "send2client": "free",
+    "followup": "free", "broadcast": "premium", "enterprise_volume": "enterprise",
 }
 
 
@@ -36,7 +36,7 @@ def db_path():
 def _assert_feature_refusal_for_every_feature_and_tier(uid):
     assert gate.FEATURE_TIER == EXPECTED_FEATURE_TIER
     assert set(gate.FEATURE_NAME_VI) == set(EXPECTED_FEATURE_TIER) - {"followup"}
-    for broker_tier in ("free", "pro", "max"):
+    for broker_tier in ("free", "premium", "enterprise"):
         db.set_tier(uid, broker_tier)
         for feature, required_tier in EXPECTED_FEATURE_TIER.items():
             refusal = gate.feature_refusal(uid, feature)
@@ -115,7 +115,7 @@ def test_mutation_proof_tier_gate_turns_red(db_path, monkeypatch):
     uid = 7001
     db.get_or_create_broker(uid, "a", "A")
     tiers = dict(gate.FEATURE_TIER)
-    tiers["commission"] = "free"
+    tiers["commission"] = "premium"
     monkeypatch.setattr(gate, "FEATURE_TIER", tiers)
     with pytest.raises(AssertionError):
         _assert_feature_refusal_for_every_feature_and_tier(uid)

@@ -138,34 +138,34 @@ def P3(sim):
     make_broker(sim, admin, "pro")
     with patch.object(config, "ADMIN_TELEGRAM_ID", admin):
         status, locked = pro_probe(sim, free, cid)
-        check(status == 402 and locked.get("error") == "tier_required", "P3 Free bị khoá tính năng gửi khách (tier_required)", f"HTTP {status}: {locked}")
-        status, asked = api(sim, "POST", "/api/premium/request", {"tier": "pro"}, uid=free)
+        check(status == 200, "P3 Free gửi khách trong quota", f"HTTP {status}: {locked}")
+        status, asked = api(sim, "POST", "/api/premium/request", {"tier": "premium"}, uid=free)
         status2, shown = api(sim, "GET", "/api/premium/status", uid=free)
-        check(status == 200 and asked["tier"] == "pro" and shown["pending"]["tier_requested"] == "pro" and shown["tier"] == "free",
-              "P3 mini app: yêu cầu Pro ghi nhận, trạng thái 'đang chờ', vẫn Free", f"HTTP {status}/{status2}: {asked} {shown.get('pending')} {shown.get('tier')}")
-        status, dup = api(sim, "POST", "/api/premium/request", {"tier": "pro"}, uid=free)
+        check(status == 200 and asked["tier"] == "premium" and shown["pending"]["tier_requested"] == "premium" and shown["tier"] == "free",
+              "P3 mini app: yêu cầu Premium ghi nhận, trạng thái 'đang chờ', vẫn Free", f"HTTP {status}/{status2}: {asked} {shown.get('pending')} {shown.get('tier')}")
+        status, dup = api(sim, "POST", "/api/premium/request", {"tier": "premium"}, uid=free)
         pending = db.list_pending_premium_requests()
         check(status == 409 and len(pending) == 1, "P3 xin lần hai bị chặn (409), chỉ 1 yêu cầu chờ", f"HTTP {status}: {dup} {len(pending)}")
         before = len(sim.bot.outbox)
         poll(sim)
         to_admin = auto(sim, admin, before)
-        check(len(to_admin) == 1 and f"/approve {free} pro" in to_admin[0]["text"], "P3 admin nhận đúng 1 tin có lệnh /approve của MG này", f"{[m['text'][:80] for m in to_admin]}")
-        sim.bot.tap(other, "premium:paid:pro")
-        status, blocked = api(sim, "POST", "/api/premium/request", {"tier": "pro"}, uid=other)
+        check(len(to_admin) == 1 and f"/approve {free} premium" in to_admin[0]["text"], "P3 admin nhận đúng 1 tin có lệnh /approve của MG này", f"{[m['text'][:80] for m in to_admin]}")
+        sim.bot.tap(other, "premium:paid:premium")
+        status, blocked = api(sim, "POST", "/api/premium/request", {"tier": "premium"}, uid=other)
         sent = [m["text"] for m in auto(sim, admin, before)]
-        check(status == 409 and any(f"/approve {other} pro" in t for t in sent), "P3 bot: bấm đã chuyển khoản báo admin, mini app thấy yêu cầu đang chờ (409)", f"HTTP {status}: {sent[-1][-60:]}")
+        check(status == 409 and any(f"/approve {other} premium" in t for t in sent), "P3 bot: bấm đã chuyển khoản báo admin, mini app thấy yêu cầu đang chờ (409)", f"HTTP {status}: {sent[-1][-60:]}")
         mark = len(sim.bot.outbox)
-        sim.bot.run(feat_premium.cmd_approve(sim.bot.update(admin, f"/approve {free} pro"), ctx_with(sim, admin, str(free), "pro")))
+        sim.bot.run(feat_premium.cmd_approve(sim.bot.update(admin, f"/approve {free} premium"), ctx_with(sim, admin, str(free), "premium")))
         received = auto(sim, free, mark)
-        check(len(received) == 1 and "đã được kích hoạt" in received[0]["text"] and "Pro" in received[0]["text"], "P3 sau duyệt MG nhận đúng 1 tin kích hoạt Pro", f"{[m['text'][:60] for m in received]}")
+        check(len(received) == 1 and "đã được kích hoạt" in received[0]["text"] and "Premium" in received[0]["text"], "P3 sau duyệt MG nhận đúng 1 tin kích hoạt Premium", f"{[m['text'][:60] for m in received]}")
         status, unlocked = pro_probe(sim, free, cid)
         status2, after = api(sim, "GET", "/api/premium/status", uid=free)
-        check(status == 200 and after["tier"] == "pro" and after["pending"] is None and after["tier_expires_at"] > ts_at(0, 0) + 29 * 86400,
-              "P3 lần mở kế: hết khoá (200), gói Pro ~30 ngày, không còn yêu cầu chờ", f"HTTP {status}/{status2}: {after.get('tier')} {after.get('pending')} {after.get('tier_expires_at')}")
+        check(status == 200 and after["tier"] == "premium" and after["pending"] is None and after["tier_expires_at"] > ts_at(0, 0) + 29 * 86400,
+              "P3 lần mở kế: gói Premium ~30 ngày, không còn yêu cầu chờ", f"HTTP {status}/{status2}: {after.get('tier')} {after.get('pending')} {after.get('tier_expires_at')}")
         status, still = pro_probe(sim, other, other_cid)
-        check(status == 402 and db.get_pending_premium_request(other) is not None and gate.effective_tier(other) == "free", "P3 người chưa được duyệt vẫn Free, yêu cầu vẫn chờ", f"HTTP {status} tier {gate.effective_tier(other)}")
+        check(status == 200 and db.get_pending_premium_request(other) is not None and gate.effective_tier(other) == "free", "P3 người chưa được duyệt vẫn Free, gửi trong quota và yêu cầu vẫn chờ", f"HTTP {status} tier {gate.effective_tier(other)}")
     finish(gaps)
-    return result("P3", ["yêu cầu Pro từ web + bot", "admin duyệt"], sim, start)
+    return result("P3", ["yêu cầu Premium từ web + bot", "admin duyệt"], sim, start)
 
 
 def P4(sim):
@@ -184,8 +184,8 @@ def P4(sim):
 
     with patch.object(config, "ADMIN_TELEGRAM_ID", admin):
         off = snapshot()
-        check(off == {"enabled": False, "free_tier": "free", "probe": 402, "status_tier": "free", "fee_free": True, "fee_pro": True, "pro_tier": "pro", "real_tier": "free"},
-              "P4 trước đợt thử: Free khoá, phí sàn hiện", repr(off))
+        check(off == {"enabled": False, "free_tier": "free", "probe": 200, "status_tier": "free", "fee_free": True, "fee_pro": True, "pro_tier": "premium", "real_tier": "free"},
+              "P4 trước đợt thử: Free gửi trong quota, phí sàn hiện", repr(off))
         mark = len(sim.bot.outbox)
         pilot_by_bot(sim, free, "on")
         denied = [i.get("text") or "" for i in sim.bot.outbox[mark:]]
@@ -204,10 +204,10 @@ def P4(sim):
         by_web = snapshot()
         check(status == 200 and turned_on["changed"] is True, "P4 web bật đợt thử báo changed=true", f"HTTP {status}: {turned_on}")
         check(by_bot == by_web, "P4 hai cách bật cho cùng kết quả", f"bot {by_bot} web {by_web}")
-        check(by_web == {"enabled": True, "free_tier": "pro", "probe": 200, "status_tier": "pro", "fee_free": False, "fee_pro": False, "pro_tier": "pro", "real_tier": "free"},
-              "P4 đợt thử: Free dùng như Pro (mở khoá), tầng thật vẫn Free, phí sàn ẩn cho cả hai", repr(by_web))
+        check(by_web == {"enabled": True, "free_tier": "premium", "probe": 200, "status_tier": "premium", "fee_free": False, "fee_pro": False, "pro_tier": "premium", "real_tier": "free"},
+              "P4 đợt thử: Free dùng như Premium, tầng thật vẫn Free, phí sàn ẩn cho cả hai", repr(by_web))
         status, profile = api(sim, "GET", "/api/profile", uid=free)
-        check(profile["pilot_mode_enabled"] is True and profile["tier"] == "pro", "P4 hồ sơ của MG Free báo đợt thử bật, gói hiển thị Pro", f"{profile.get('pilot_mode_enabled')} {profile.get('tier')}")
+        check(profile["pilot_mode_enabled"] is True and profile["tier"] == "premium", "P4 hồ sơ của MG Free báo đợt thử bật, gói hiển thị Premium", f"{profile.get('pilot_mode_enabled')} {profile.get('tier')}")
         now_round = gate.pilot_mode_status()["round_no"]
         check(now_round == round_bot + 1, "P4 mỗi lần bật mới là một đợt mới", f"đợt {round_bot} -> {now_round}")
         deal_text = feat_payment.payment_instructions_text({"id": "deal-sim-p4", "broker_id": free, "commission_vnd": 5_000_000})
@@ -228,7 +228,7 @@ def P5(sim):
         api(sim, "GET", "/api/today", uid=free)
         api(sim, "GET", "/api/today", uid=pro)
         status, during = pro_probe(sim, free, cid)
-        check(status == 200 and gate.effective_tier(free) == "pro", "P5 đang đợt thử: Free mở khoá", f"HTTP {status}")
+        check(status == 200 and gate.effective_tier(free) == "premium", "P5 đang đợt thử: Free dùng như Premium", f"HTTP {status}")
         mark = len(sim.bot.outbox)
         sim.bot.run(feat_premium.pilot_mode_cb(sim.bot.callback(admin, "pilotmode:off"), sim.bot.ctx(admin)))
         asked = [i for i in sim.bot.outbox[mark:] if "Tắt chế độ dùng thử?" in (i.get("text") or "")]
@@ -240,9 +240,9 @@ def P5(sim):
         to_free = [m for m in auto(sim, free, mark) if "Chế độ dùng thử đã kết thúc" in m["text"]]
         to_pro = [m for m in auto(sim, pro, mark) if "Chế độ dùng thử đã kết thúc" in m["text"]]
         check(len(to_free) == 1 and "gói Free" in to_free[0]["text"], "P5 MG Free nhận đúng 1 tin báo kết thúc, nêu gói Free", f"{[m['text'][:80] for m in to_free]}")
-        check(len(to_pro) == 1 and "gói Pro" in to_pro[0]["text"], "P5 MG Pro (đã dùng app) nhận đúng 1 tin, nêu gói Pro", f"{[m['text'][:80] for m in to_pro]}")
+        check(len(to_pro) == 1 and "gói Premium" in to_pro[0]["text"], "P5 MG Premium (đã dùng app) nhận đúng 1 tin, nêu gói Premium", f"{[m['text'][:80] for m in to_pro]}")
         status, after = pro_probe(sim, free, cid)
-        check(status == 402 and gate.effective_tier(free) == "free" and gate.effective_tier(pro) == "pro", "P5 sau khi tắt: Free bị khoá lại, Pro giữ nguyên", f"HTTP {status}")
+        check(status == 200 and gate.effective_tier(free) == "free" and gate.effective_tier(pro) == "premium", "P5 sau khi tắt: Free vẫn gửi trong quota, Premium giữ nguyên", f"HTTP {status}")
         status, again = api(sim, "PUT", "/api/admin/pilot-mode", {"enabled": False}, uid=admin)
         mark2 = len(sim.bot.outbox)
         poll(sim)
@@ -259,20 +259,20 @@ def P6(sim):
     uid = 880061
     cid = free_with_client(sim, uid, 61)
     set_clock(sim, 7, 0)
-    db.set_tier(uid, "pro", days=1)
+    db.set_tier(uid, "premium", days=1)
     lid = mk(sim, uid=uid)
     expires = db.get_broker(uid)["tier_expires_at"]
-    check(abs(expires - ts_at(7, 0, 1)) < 5, "P6 gói Pro hết hạn đúng 07:00 hôm sau", f"{expires} so với {ts_at(7, 0, 1)}")
+    check(abs(expires - ts_at(7, 0, 1)) < 5, "P6 gói Premium hết hạn đúng 07:00 hôm sau", f"{expires} so với {ts_at(7, 0, 1)}")
     set_clock(sim, 20, 0)
     status, open_ = pro_probe(sim, uid, cid)
-    check(status == 200 and gate.effective_tier(uid) == "pro", "P6 trước hạn: tính năng Pro mở", f"HTTP {status}")
+    check(status == 200 and gate.effective_tier(uid) == "premium", "P6 trước hạn: gói Premium hoạt động", f"HTTP {status}")
     set_clock(sim, 6, 59, 1)
     status, edge = pro_probe(sim, uid, cid)
-    check(status == 200 and gate.effective_tier(uid) == "pro", "P6 06:59 hôm sau vẫn mở", f"HTTP {status}")
+    check(status == 200 and gate.effective_tier(uid) == "premium", "P6 06:59 hôm sau vẫn là Premium", f"HTTP {status}")
     set_clock(sim, 7, 1, 1)
     status, locked = pro_probe(sim, uid, cid)
     status2, shown = api(sim, "GET", "/api/premium/status", uid=uid)
-    check(status == 402 and locked.get("error") == "tier_required" and shown["tier"] == "free", "P6 07:01: lần bấm kế bị khoá (tier_required), trạng thái Free", f"HTTP {status}/{status2}: {locked} {shown.get('tier')}")
+    check(status == 200 and shown["tier"] == "free" and gate.effective_tier(uid) == "free", "P6 07:01: hết Premium, Free vẫn gửi trong quota", f"HTTP {status}/{status2}: {locked} {shown.get('tier')}")
     kept = db.get_broker(uid)["tier_expires_at"]
     check(kept == expires, "P6 hạn gói không bị ghi đè khi bị khoá (đọc không ghi)", f"{kept} so với {expires}")
     status, client = api(sim, "GET", f"/api/client/{cid}", uid=uid)
@@ -286,10 +286,10 @@ def P6(sim):
     mark = len(sim.bot.outbox)
     got = run_ticks(sim, uid, [(8, 5), (9, 0), (12, 5), (21, 5)], 1)
     poll(sim)
-    expiry_notes = [m for m in auto(sim, uid, mark) if "hết hạn" in m["text"] and "Pro" in m["text"]]
-    gap(gaps, len(expiry_notes) == 1, "P6 báo hết hạn đúng một lần", f"{len(expiry_notes)} tin báo hết hạn Pro (sản phẩm không có tin này; {len(got)} tin khác trong ngày)")
+    expiry_notes = [m for m in auto(sim, uid, mark) if "hết hạn" in m["text"] and "Premium" in m["text"]]
+    gap(gaps, len(expiry_notes) == 1, "P6 báo hết hạn đúng một lần", f"{len(expiry_notes)} tin báo hết hạn Premium (sản phẩm không có tin này; {len(got)} tin khác trong ngày)")
     finish(gaps)
-    return result("P6", ["hết hạn Pro giữa ngày", "đồng hồ giả"], sim, start)
+    return result("P6", ["hết hạn Premium giữa ngày", "đồng hồ giả"], sim, start)
 
 
 def P7(sim):

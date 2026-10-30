@@ -444,7 +444,7 @@
       UI.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
       UI.row({ to: '/profile/upgrade', icon: 'tag', label: 'Nâng cấp gói' })
     ]) + '<div data-admin></div>');
-    var admin = ctx.el.querySelector('[data-admin]'), tiers = { free: 'Miễn phí', pro: 'Pro', max: 'Max' }, load;
+    var admin = ctx.el.querySelector('[data-admin]'), tiers = { free: 'Miễn phí', premium: 'Premium' }, load;
     load = UI.load(admin, function () { return API.profile(); }, function (p) {
       if (!p.is_admin) return '';
       return UI.sec('Quản trị') + UI.rows([
@@ -456,7 +456,7 @@
       var pilot = e.target.closest('[data-pilot-mode]'); if (pilot) {
         PF.haptic.tap();
         UI.sheet('Chế độ dùng thử', function (body, sh) {
-          body.innerHTML = '<p class="tn-hint">Khi bật, broker Free dùng được tính năng Pro. Gói Max không bị hạ xuống.</p><div class="sheet__actions"><button type="button" class="btn btn--primary" data-pilot="true">Bật</button><button type="button" class="btn" data-pilot="false">Tắt</button></div>';
+          body.innerHTML = '<p class="tn-hint">Khi bật, broker Free dùng được tính năng Premium.</p><div class="sheet__actions"><button type="button" class="btn btn--primary" data-pilot="true">Bật</button><button type="button" class="btn" data-pilot="false">Tắt</button></div>';
           body.addEventListener('click', function (ev) {
             var choice = ev.target.closest('[data-pilot]'); if (!choice) return;
             choice.disabled = true; PF.haptic.tap();
@@ -480,7 +480,7 @@
       var test = e.target.closest('[data-test-tier]'); if (!test) return;
       PF.haptic.tap();
       UI.sheet('Gói test', function (body, sh) {
-        body.innerHTML = `<p class="tn-hint">Chọn gói để thử trên tài khoản của ${UI.address()}.</p><div class="sheet__actions"><button type="button" class="btn" data-tier="free">Free</button><button type="button" class="btn" data-tier="pro">Pro</button><button type="button" class="btn btn--primary" data-tier="max">Max</button></div>`;
+        body.innerHTML = `<p class="tn-hint">Chọn gói để thử trên tài khoản của ${UI.address()}.</p><div class="sheet__actions"><button type="button" class="btn" data-tier="free">Free</button><button type="button" class="btn btn--primary" data-tier="premium">Premium</button></div>`;
         body.addEventListener('click', function (ev) {
           var choice = ev.target.closest('[data-tier]'); if (!choice) return;
           choice.disabled = true; PF.haptic.tap();
@@ -566,10 +566,10 @@
    * Gửi yêu cầu: POST /api/premium/request { tier } (không idempotent: khoá nút khi đang gửi). Lời từ chối (error_vi) hiện nguyên văn.
    * Yêu cầu đang chờ: pending.tier_requested.
    * ===================================================================== */
-  var TIER = { free: 'Miễn phí', pro: 'Pro', max: 'Max' };
-  var TIER_ACC = { free: 'blue', pro: 'orange', max: 'purple' };
-  var RANK = { free: 0, pro: 1, max: 2 };
-  var FEATURE = { send2client: 'Gửi trang chia sẻ cho khách không giới hạn', xbroker_match: 'Liên kết broker: trả lời yêu cầu không giới hạn' };
+  var TIER = { free: 'Miễn phí', premium: 'Premium' };
+  var TIER_ACC = { free: 'blue', premium: 'orange' };
+  var RANK = { free: 0, premium: 1 };
+  var FEATURE = { xbroker_match: 'Liên kết broker: trả lời yêu cầu không giới hạn' };
   function vnd(n) { return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
   App.route('/profile/upgrade', 'Nâng cấp gói', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Nâng cấp gói', '<div data-body style="padding-top:12px"></div>');
@@ -578,6 +578,16 @@
       return UI.errorText(e);
     }
     body.addEventListener('click', function (ev) {
+      var trial = ev.target.closest('[data-trial]');
+      if (trial && !asking) {
+        asking = true; trial.disabled = true; PF.haptic.tap();
+        API.startPersonalTrial().then(function () {
+          asking = false; PF.haptic.success(); UI.toast('Đã bắt đầu 14 ngày dùng thử Premium.'); handle.reload();
+        }, function (e) {
+          asking = false; trial.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(e));
+        });
+        return;
+      }
       var b = ev.target.closest('[data-ask]'); if (!b || asking) return;
       var tier = b.getAttribute('data-ask');
       asking = true; askErr = ''; askTier = tier; PF.haptic.tap(); b.disabled = true;
@@ -598,6 +608,7 @@
         (exp && cur !== 'free' && days > 0 ? UI.pill('Còn ' + days + ' ngày', days <= 7 ? 'soon' : 'open', 'clock') : '') + '</div>';
       var pend = st.pending ? st.pending.tier_requested : '';
       if (st.pending) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + esc(TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + esc(UI.fmtDate(st.pending.created_at)) + ')' : '') + '.') + '</div>';
+      if (st.trial_available) h += '<button type="button" class="tn-btn" data-trial style="margin-top:10px">Dùng thử Premium 14 ngày</button>';
       if (askErr) h += '<p class="form-error" role="alert" style="margin-top:10px">' + esc(askErr) + '</p>';
       h += UI.sec('Các gói') + '<div class="tn-list">' + (st.plans || []).map(function (pl) {
         var lines = pl.benefits_vi || [], canAsk = (RANK[pl.tier] || 0) > (RANK[cur] || 0) && !st.pending;
