@@ -450,3 +450,8 @@ Ngoại lệ thêm 18/10/2026 (Mẫu tin nhắn, `templates-marketing-2026-10-18
 ### Cập nhật lượt `miniapp` — S11 (26/10/2026)
 
 Nửa **Bài đăng sẵn** trong hàng hai lối tắt trên trang Quản lý căn dẫn thẳng tới `/v2/tools/marketing`; nửa còn lại dẫn tới **Trang đã chia sẻ**. Thẻ bài đăng mở `/v2/listings/<id>/post`. Từ chi tiết căn, hành động **Bài đăng** vẫn là một chạm vào màn bài đăng. Không còn đường vòng `/v2/tools/templates` cho lối tắt này.
+# Renter request editor
+
+`/v2/request/<id>` opens directly from the sale bot. The short `startapp` code is
+`r_<12hex>` and maps to `/request/rr:<12hex>`. From `/my`, the renter reaches the
+editor in two taps; from the just-saved message, in one tap.

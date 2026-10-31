@@ -52,12 +52,30 @@ async def send_due(send, *, now=None, path=None):
         if row["broker_id"] in seen_chats:
             continue
         seen_chats.add(row["broker_id"])
+        with closing(connect(path)) as conn:
+            fresh = conn.execute("SELECT * FROM send_queue WHERE id=?", (row["id"],)).fetchone()
+        if not fresh or fresh["status"] != "queued":
+            continue
+        row = dict(fresh)
         if row["kind"] == "renter_lead":
             from . import renter_scan
             if not renter_scan.lead_still_due(row["request_id"], row["broker_id"],
                                               now=now, path=path):
                 with closing(connect(path)) as conn:
                     conn.execute("UPDATE send_queue SET status='failed' WHERE id=?", (row["id"],))
+                    conn.commit()
+                processed += 1
+                continue
+            try:
+                gate_payload = json.loads(row["payload"] or "{}")
+            except (TypeError, ValueError):
+                gate_payload = {}
+            if not renter_scan.lead_payload_current(
+                    row["request_id"], gate_payload, path=path):
+                with closing(connect(path)) as conn:
+                    conn.execute(
+                        "UPDATE send_queue SET status='failed', attempts=0 WHERE id=?",
+                        (row["id"],))
                     conn.commit()
                 processed += 1
                 continue

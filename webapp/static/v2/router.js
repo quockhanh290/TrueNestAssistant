@@ -77,7 +77,7 @@
     if (entry.el.style.removeProperty) entry.el.style.removeProperty('--actionbar-h');
     else delete entry.el.style.actionbarH;
     var isHub = entry.path === '/';
-    var needBack = !isHub || stack.length > 1;
+    var needBack = (!isHub || stack.length > 1) && !(entry.page && entry.page.noBack);
     if (needBack && !PF.hasNativeBack()) {
       var crumb = doc.createElement('button');
       crumb.type = 'button'; crumb.className = 'crumb'; crumb.setAttribute('data-chrome', '');
@@ -134,7 +134,7 @@
   function chrome() {
     var e = top(); if (!e) return;
     var hub = e.path === '/' && stack.length === 1;
-    PF.setBack(hub ? null : function () { if (e.page && e.page.onBack && e.page.onBack()) return; App.back(); });
+    PF.setBack(hub || (e.page && e.page.noBack) ? null : function () { if (e.page && e.page.onBack && e.page.onBack()) return; App.back(); });
     var spec = (e.page && e.page.buttons && e.page.buttons()) || {};
     PF.setButtons(spec);
     paintFallback(e, spec);
@@ -360,6 +360,8 @@
     var map = { h: '/', dboard: '/dashboard', settings: '/settings', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
+    var renter = /^r_([0-9a-f]{12})$/.exec(p);
+    if (renter) return '/request/rr:' + renter[1];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);
     if (m) {
       var id = m[2];

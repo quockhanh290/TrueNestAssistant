@@ -487,7 +487,7 @@ class TestOwnershipMatrix(HTTPCase):
         rows = [r for r in server.ROUTES if "request" in r.params]
         self.assertEqual({r.pattern for r in rows}, {
             "/api/propose/{request}", "/api/propose/{request}/release",
-            "/api/xbroker/{request}/hold"})
+            "/api/xbroker/{request}/hold", "/api/renter/request/{request}"})
         self.assertEqual(self.REQUEST_ACCESS_ROWS,
                          ("creator", "slot_holder", "other_no_slot", "unknown"))
 
@@ -529,7 +529,7 @@ class TestOwnershipMatrix(HTTPCase):
     def test_b_with_a_ids_in_the_body_gets_404_and_nothing_changes(self):
         ids = self.world()
         writes = [r for r in server.ROUTES
-                  if not r.public and r.method in ("POST", "PUT", "DELETE")]
+                  if not r.public and r.role == "broker" and r.method in ("POST", "PUT", "DELETE")]
         self.assertGreaterEqual(len(writes), 24)
         self.assertTrue({"client_id", "listing_id", "listing_ids"}
                         <= set(server.OWNED_BODY_KEYS))

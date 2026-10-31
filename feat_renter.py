@@ -3,7 +3,7 @@ import asyncio
 import os
 import secrets
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
                           MessageHandler, filters)
 
@@ -11,6 +11,7 @@ from db import renter, vntime
 import demand_ai
 import renter_rules as rules
 import renter_text as text
+from utils import webapp_url
 
 _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
                 "zh": "中文", "ko": "한국어"}
@@ -110,7 +111,21 @@ def _open_view(request, lang, mine=False):
     values["days"] = max(0, int((request["expires_at"] - vntime.now().timestamp() + 86399) // 86400))  # ui-timer
     kind = "my_request" if mine else "already_open"
     body = text.get(kind, lang, **values)
-    return body, InlineKeyboardMarkup([[_button("btn_close", lang, "rb:close:" + request["id"])]] )
+    rows = [[_button("btn_close", lang, "rb:close:" + request["id"])]]
+    if request.get("status") not in ("chosen", "closed", "expired"):
+        rows[0].append(InlineKeyboardButton(
+            text.get("btn_edit_request", lang),
+            web_app=WebAppInfo(url=webapp_url("/request/" + request["id"]))))
+    return body, InlineKeyboardMarkup(rows)
+
+
+def _saved_view(request_id, lang):
+    body = text.get("saved", lang) + "\n\n" + text.get("ask_brokers", lang)
+    rows = [[InlineKeyboardButton(str(n), callback_data=f"rb:nb:{request_id}:{n}")
+             for n in (3, 5, 10)],
+            [InlineKeyboardButton(text.get("btn_edit_request", lang),
+                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id)))]]
+    return body, InlineKeyboardMarkup(rows)
 
 
 async def _reply(update, body, markup=None):
@@ -272,8 +287,14 @@ async def on_callback(update, context):
                 result = rules.set_max_brokers(uid, rid, int(raw_n), now)
             except (ValueError, TypeError):
                 result = "bad_value"
-            await query.answer(text.get("brokers_updated" if result == "ok" else "bad_value", lang,
-                                        n=raw_n if 'raw_n' in locals() else ""))
+            if result == "below_proposed":
+                row = renter.get_request(rid)
+                minimum = rules.edit_status(row, now)["min_brokers"] if row else 3
+                answer = text.get("edit_below_proposed", lang, n=minimum)
+            else:
+                answer = text.get("brokers_updated" if result == "ok" else "bad_value", lang,
+                                  n=raw_n if 'raw_n' in locals() else "")
+            await query.answer(answer)
             if result == "ok":
                 return await _edit(query, text.get("brokers_updated", lang, n=raw_n))
             return
@@ -368,9 +389,7 @@ async def on_callback(update, context):
             kind = {"already_open": "already_open", "limit_7d": "limit_7d"}.get(result["reason"], "stale")
             return await _edit(query, text.get(kind, lang, **_fields(parsed, lang)))
         rid = result["request_id"]
-        markup = InlineKeyboardMarkup([[InlineKeyboardButton(str(n), callback_data=f"rb:nb:{rid}:{n}")
-                                        for n in (3, 5, 10)]])
-        body = text.get("saved", lang) + "\n\n" + text.get("ask_brokers", lang)
+        body, markup = _saved_view(rid, lang)
         return await _edit(query, body, markup)
     else:
         return await _stale(query, lang)

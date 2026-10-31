@@ -93,6 +93,10 @@
     return null;
   }
   function initData() { var t = tg(); return inTelegram() ? t.initData : ''; }
+  function userLanguage() {
+    var t = tg(), user = inTelegram() && t.initDataUnsafe && t.initDataUnsafe.user;
+    return user && typeof user.language_code === 'string' ? user.language_code : '';
+  }
 
   /* ---------- theme + vùng an toàn ---------- */
   /* Telegram nhận mã hex cho màu thanh đầu/nền/thanh đáy; lấy màu nền cố định của scheme hiện tại từ token. */
@@ -290,7 +294,7 @@
   root.TrueNestPlatform = {
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
-    startParam: startParam, authMode: authMode, authParams: authParams, initData: initData,
+    startParam: startParam, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage,
     prefGet: prefGet, prefSet: prefSet,
     applyTheme: applyTheme,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,

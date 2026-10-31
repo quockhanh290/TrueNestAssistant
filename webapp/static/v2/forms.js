@@ -104,7 +104,7 @@
   }
 
   /* ---------- HTML một ô ---------- */
-  function fieldHtml(f, v, st, allValues, guessedFields) {
+  function fieldHtml(f, v, st, allValues, guessedFields, texts) {
     var id = 'f-' + f.name, lb;
     var req = f.required ? '<em>bắt buộc</em>' : (f.optional ? '<em>không bắt buộc</em>' : '');
     var tag = (f.type === 'chips' || f.type === 'tag_list' || f.type === 'client' || f.type === 'listings') ? 'span' : 'label';
@@ -163,11 +163,11 @@
         var dt = f.type === 'date' || f.type === 'time';
         inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(f.type === 'money' ? moneyFormat(v) : v) + '"' +
           (f.type === 'money' ? ' pattern="[0-9.,]*" data-money' : '') +
-          (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ') + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
+          (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + esc((texts && texts.edit_field_move_in) || (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ')) + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
       }
     }
-    var hint = f.type === 'money' ? moneyHint(v) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
+    var hint = f.type === 'money' ? (texts ? '' : moneyHint(v)) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
     if (f.name === 'available_from') inner += '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-now-date>Trống ngay</button>';
     return '<div class="tn-fr" data-row="' + f.name + '">' + lb + inner +
       (f.type === 'date' ? '<div class="tn-fr__hint" data-date-display="' + f.name + '"' + (v ? '' : ' hidden') + '>' + esc(dateDisplay(v)) + '</div>' : '') +
@@ -177,6 +177,10 @@
 
   function create(ctx, cfg) {
     var el = ctx.el;
+    function tr(key, fallback) {
+      return cfg.texts && Object.prototype.hasOwnProperty.call(cfg.texts, key)
+        ? cfg.texts[key] : fallback;
+    }
     var requestedField = ctx.query && ctx.query.field;
     var fields = {}, order = [];
     cfg.sections.forEach(function (s) { s.fields.forEach(function (f) { fields[f.name] = f; order.push(f.name); }); });
@@ -271,8 +275,10 @@
         else html = '<span>' + esc(serverText(it, idx === 0 ? data : null)) + '</span>';
         if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
       });
-      if (stray.length) banner('bad', 'Chưa lưu được', stray.map(function (s) { return UI.errorText({ code: s.reason }).replace(/[.]$/, ''); }).join('; ') + '.');
-      else banner('bad', bad.length > 1 ? 'Có ' + bad.length + ' ô cần sửa' : 'Có 1 ô cần sửa', 'Sửa các ô màu đỏ rồi bấm ' + cfg.mainText + ' lại.');
+      if (stray.length) banner('bad', tr('form_save_failed', 'Chưa lưu được'),
+        cfg.texts ? tr('form_error_generic', '') : stray.map(function (s) { return UI.errorText({ code: s.reason }).replace(/[.]$/, ''); }).join('; ') + '.');
+      else banner('bad', tr('form_invalid_title', bad.length > 1 ? 'Có ' + bad.length + ' ô cần sửa' : 'Có 1 ô cần sửa'),
+        tr('form_invalid_help', 'Sửa các ô màu đỏ rồi bấm ' + cfg.mainText + ' lại.'));
       focusFirst(bad);
     }
 
@@ -313,7 +319,8 @@
       var d = (e && e.data) || {};
       if (e.status === 401) { sessionErr = e; mode = 'session'; PF.setClosingConfirm(false); paint(); return; }
       if (cfg.onConflict && cfg.onConflict(e, api)) return;
-      if (e.status === 0) { banner('bad', 'Chưa lưu được', UI.errorText(e) + ` Những gì ${UI.address()} đã nhập vẫn còn nguyên. Bấm ` + cfg.mainText + ' để thử lại.'); return; }
+      if (e.status === 0) { banner('bad', tr('form_network_title', 'Chưa lưu được'),
+        tr('form_network_text', UI.errorText(e) + ` Những gì ${UI.address()} đã nhập vẫn còn nguyên. Bấm ` + cfg.mainText + ' để thử lại.')); return; }
       if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', UI.errorText(e) + (e.data && e.data.line_vi ? '\n' + e.data.line_vi : '')); return; }
       if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e), ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
       if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Huỷ khách', UI.errorText(e)); return; }
@@ -321,14 +328,15 @@
       if (e.status === 402) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e)); return; }
       if (e.status === 422) { key = API.newKey(); banner('warn', 'Nội dung đã đổi sau lần gửi trước', UI.errorText(e)); return; }
       if (e.status === 409 && e.code === 'in_progress') { banner('warn', 'Lần gửi trước còn đang xử lý', UI.errorText(e)); return; }
-      if (e.status === 404) { banner('bad', 'Không tìm thấy', UI.errorText(e)); return; }
+      if (e.status === 404) { banner('bad', tr('edit_empty', 'Không tìm thấy'), cfg.texts ? '' : UI.errorText(e)); return; }
       if (e.status === 400 && (e.code === 'bad_field' || d.fields || d.field)) { showFieldErrors(d); return; }
       if (e.status === 400 && e.code === 'required') {
         var requiredFields = (d.fields || [{ field: d.field, reason: 'required' }]);
         showFieldErrors({ fields: requiredFields });
         return;
       }
-      banner('bad', 'Chưa lưu được', UI.errorText(e));
+      banner('bad', tr('form_save_failed', 'Chưa lưu được'),
+        cfg.texts ? tr('form_error_generic', '') : UI.errorText(e));
     }
 
     /* ---------- vẽ ---------- */
@@ -336,13 +344,15 @@
       return cfg.sections.map(function (s) {
         var visible = s.fields.filter(function (f) { return !f.propertyTypes || f.propertyTypes.indexOf(values.property_type) >= 0; });
         if (!visible.length) return '';
-        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + visible.map(function (f) { return fieldHtml(f, values[f.name], f, values, guessedFields); }).join('') + '</div>';
+        return (s.title ? UI.sec(s.title) : '<div style="height:12px"></div>') + '<div class="tn-fg">' + visible.map(function (f) { return fieldHtml(f, values[f.name], f, values, guessedFields, cfg.texts); }).join('') + '</div>';
       }).join('');
     }
     function paint() {
       clearBanner();
       if (mode === 'loading') { bodyEl.innerHTML = UI.skWrap(UI.skCard(40) + '<div style="height:12px"></div>' + UI.skRows(4, 'tile')); return; }
+      if (mode === 'session' && cfg.texts) { bodyEl.innerHTML = '<div class="tn-card tn-empty"><p>' + esc(tr('edit_session_expired', '')) + '</p></div>'; return; }
       if (mode === 'session') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'form'); return; }
+      if (mode === 'fatal' && cfg.texts) { bodyEl.innerHTML = '<div class="tn-card tn-empty"><p>' + esc(tr('edit_error_network', '')) + '</p><button type="button" class="tn-btn tn-btn--soft" data-retry>' + esc(tr('edit_retry', '')) + '</button></div>'; return; }
       if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu', cfg.notFound); return; }
       if (mode === 'done') { bodyEl.innerHTML = cfg.renderDone(result, api); if (cfg.afterDone) cfg.afterDone(result, bodyEl, api); return; }
       bodyEl.innerHTML = (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '') + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
@@ -469,7 +479,7 @@
         if (shownDate) { shownDate.textContent = dateText; shownDate.hidden = !dateText; }
       }
       if (fields[name].type === 'money') {
-        var h = el.querySelector('[data-hint="' + name + '"]'), txt = moneyHint(t.value);
+        var h = el.querySelector('[data-hint="' + name + '"]'), txt = cfg.texts ? '' : moneyHint(t.value);
         if (h) { h.textContent = txt; h.hidden = !txt; }
       }
       Object.keys(fields).forEach(function (child) {
@@ -527,7 +537,7 @@
         var n = acc.getAttribute('data-accept'), val = acc.getAttribute('data-val');
         values[n] = val;
         var inp = el.querySelector('[name="' + n + '"]'); if (inp) inp.value = moneyFormat(val);
-        var hh = el.querySelector('[data-hint="' + n + '"]'), tx = moneyHint(val); if (hh) { hh.textContent = tx; hh.hidden = !tx; }
+        var hh = el.querySelector('[data-hint="' + n + '"]'), tx = cfg.texts ? '' : moneyHint(val); if (hh) { hh.textContent = tx; hh.hidden = !tx; }
         clearOne(n); PF.haptic.tap(); updateDirty(); return;
       }
       var pk = t.closest && t.closest('[data-pick]');
@@ -598,7 +608,7 @@
       values: function () { return values; },
       set: function (name, value) { values[name] = value; clearOne(name); paintPickers(); paintChosen(); updateDirty(); },
       buttons: function () {
-        if (mode === 'form') return { main: { text: cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length && !(cfg.extraChanged && cfg.extraChanged())) || (cfg.mainDisabled && cfg.mainDisabled()), loading: busy } };
+        if (mode === 'form') return { main: { text: busy ? tr('btn_edit_saving', cfg.mainText) : cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length && !(cfg.extraChanged && cfg.extraChanged())) || (cfg.mainDisabled && cfg.mainDisabled()), loading: busy } };
         if (mode === 'done') return cfg.doneButtons ? cfg.doneButtons(result, api) : {};
         return {};
       },
@@ -612,7 +622,7 @@
       refreshField: refreshField, setSessionError: setSessionError,
       confirmLeave: function (proceed, cancel) {
         if (!dirty || mode !== 'form') { proceed(); return; }
-        PF.confirm('Bỏ những thay đổi chưa lưu?', function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });
+        PF.confirm(tr('edit_confirm_discard', 'Bỏ những thay đổi chưa lưu?'), function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });
       }
     };
   }

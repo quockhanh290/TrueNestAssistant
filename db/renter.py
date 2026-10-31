@@ -117,6 +117,8 @@ def migrate(path=None):
             conn.execute("ALTER TABLE renter_requests ADD COLUMN board_message_id INTEGER")
         if "board_closed_at" not in request_cols:
             conn.execute("ALTER TABLE renter_requests ADD COLUMN board_closed_at REAL")
+        if "board_text_hash" not in request_cols:
+            conn.execute("ALTER TABLE renter_requests ADD COLUMN board_text_hash TEXT")
         queue_cols = {row["name"] for row in conn.execute("PRAGMA table_info(send_queue)")}
         if "attempted_at" not in queue_cols:
             conn.execute("ALTER TABLE send_queue ADD COLUMN attempted_at REAL")
@@ -127,7 +129,8 @@ def _ensure(path):
     migrate(path)
 
 
-def _virtual_owner(conn, request_id, parsed_fields, now=None):
+def sync_virtual_client(conn, request_id, parsed_fields, now=None):
+    """Write every matching field of the renter's hidden client row."""
     stamp = _now() if now is None else now
     conn.execute("""INSERT OR IGNORE INTO brokers
         (user_id, username, display_name, name, status, created_at, updated_at)
@@ -161,18 +164,42 @@ def _virtual_owner(conn, request_id, parsed_fields, now=None):
         value = area.get("district") if isinstance(area, dict) else area
         if value and value not in accepted_areas:
             accepted_areas.append(value)
+    excluded = fields.get("excluded_areas") or []
+    pets = "allowed" if fields.get("pets") == "allowed" else None
+    move_in = fields.get("move_in") or fields.get("move_in_date")
+    values = (budget_min, budget_max, bedroom_value, area_value, ward_value,
+              fields.get("property_type"),
+              json.dumps(accepted_bedrooms, ensure_ascii=False),
+              json.dumps(accepted_areas, ensure_ascii=False),
+              json.dumps(excluded, ensure_ascii=False), pets, move_in,
+              json.dumps(fields, ensure_ascii=False, sort_keys=True), stamp,
+              client_id)
+    updated = conn.execute("""UPDATE clients SET
+        budget_min=?, budget_max=?, bedrooms=?, district=?, ward=?,
+        property_type=?, accepted_bedrooms=?, accepted_areas=?, excluded_areas=?,
+        pets=?, move_in_date=?, requirements_raw=?, updated_at=? WHERE id=?""", values)
+    if updated.rowcount:
+        return client_id
     conn.execute("""INSERT OR IGNORE INTO clients
         (id, broker_id, name, budget_min, budget_max, bedrooms, district, ward,
-         property_type, accepted_bedrooms, accepted_areas, requirements_raw,
+         property_type, accepted_bedrooms, accepted_areas, excluded_areas, pets,
+         move_in_date, requirements_raw,
          status, created_at, updated_at)
-        VALUES (?, ?, 'R3 virtual renter', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)""",
+        VALUES (?, ?, 'R3 virtual renter', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                'new', ?, ?)""",
         (client_id, PLATFORM_BROKER_ID, budget_min, budget_max, bedroom_value,
          area_value, ward_value, fields.get("property_type"),
          json.dumps(accepted_bedrooms, ensure_ascii=False),
          json.dumps(accepted_areas, ensure_ascii=False),
+         json.dumps(excluded, ensure_ascii=False), pets, move_in,
          json.dumps(fields, ensure_ascii=False, sort_keys=True),
          stamp, stamp))
     return client_id
+
+
+def _virtual_owner(conn, request_id, parsed_fields, now=None):
+    """Compatibility wrapper kept for the original create path."""
+    return sync_virtual_client(conn, request_id, parsed_fields, now=now)
 
 
 def create_request(renter_telegram_id, name, parsed_fields, original_text,

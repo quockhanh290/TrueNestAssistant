@@ -1,11 +1,18 @@
 """Pure domain rules for the renter sale bot."""
+import datetime as dt
+import hashlib
+import json
 import re
+from contextlib import closing
+from zoneinfo import ZoneInfo
 
 from client_request import parse_client_request
-from db import client_rules, renter
+from db import client_rules, matching, renter
 import demand_ai
+import locations
+import schema
 
-MINIAPP_EDIT_READY = False
+MINIAPP_EDIT_READY = True
 LANGS = ("vi", "en", "ru", "zh", "ko")
 STEPS = ("budget", "bedrooms", "area")
 BUDGET_OPTIONS = (5, 8, 10, 15, 20, 30)
@@ -180,10 +187,423 @@ def set_max_brokers(tg_id, rid, n, now):
         return "not_found"
     if row["renter_telegram_id"] != tg_id:
         return "not_yours"
-    if row["status"] not in ("open", "proposed", "chosen"):
-        return "closed"
-    renter.update_request_fields(rid, {"max_brokers": n})
-    return "ok"
+    result = edit_request(tg_id, rid, {"max_brokers": n}, now)
+    if result.get("ok"):
+        return "ok"
+    if result.get("reason") == "below_proposed":
+        return "below_proposed"
+    return "closed" if result.get("reason") == "not_editable" else result.get("reason", "bad_value")
+
+
+EDIT_FIELDS = frozenset(("min_price", "max_price", "accepted_bedrooms", "areas",
+                         "property_type", "move_in", "max_brokers", "pets",
+                         "excluded_areas"))
+REQUIREMENT_FIELDS = EDIT_FIELDS - {"max_brokers"}
+
+
+def _edit_text(kind, lang, **slots):
+    import renter_text
+    return renter_text.get(kind, lang if lang in LANGS else "en", **slots)
+
+
+def _edit_error(field, code, lang):
+    kinds = {"required": "edit_err_required", "out_of_range": "edit_err_out_of_range",
+             "price_range": "edit_err_price_range", "unknown_area": "edit_err_unknown_area",
+             "overlap_area": "edit_err_overlap_area", "past_date": "edit_err_past_date",
+             "bad_date": "edit_err_bad_date", "unknown_field": "edit_err_unknown_field"}
+    return {"field": field, "code": code,
+            "text": _edit_text(kinds.get(code, "edit_err_bad_value"), lang, field=field)}
+
+
+def edit_view(row):
+    fields = (row or {}).get("parsed_fields", row or {}) or {}
+    areas = []
+    for item in fields.get("areas") or []:
+        value = item.get("district") if isinstance(item, dict) else item
+        if value and value not in areas:
+            areas.append(value)
+    excluded = []
+    for item in fields.get("excluded_areas") or []:
+        value = (item.get("ward") or item.get("district")) if isinstance(item, dict) else item
+        if value and value not in excluded:
+            excluded.append(value)
+    return {"min_price": fields.get("min_price", fields.get("budget_min")),
+            "max_price": fields.get("max_price", fields.get("budget_max")),
+            "accepted_bedrooms": fields.get("accepted_bedrooms", fields.get("bedroom_options")) or [],
+            "areas": areas, "property_type": fields.get("property_type"),
+            "move_in": fields.get("move_in", fields.get("move_in_date")),
+            "max_brokers": fields.get("max_brokers", 5),
+            "pets": "allowed" if fields.get("pets") == "allowed" else "none",
+            "excluded_areas": excluded}
+
+
+def edit_fingerprint(row):
+    """Short stable identity for the renter fields used to build a lead."""
+    view = edit_view(row)
+    for field in _EDIT_LIST_FIELDS:
+        view[field] = sorted(view[field], key=lambda value: json.dumps(
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    encoded = json.dumps(view, ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()[:16]
+
+
+_EDIT_LIST_FIELDS = frozenset(("accepted_bedrooms", "areas", "excluded_areas"))
+
+
+def _edit_value_equal(field, left, right):
+    """Compare edit values as the form does; list selection order is not data."""
+    if field not in _EDIT_LIST_FIELDS or not isinstance(left, list) or not isinstance(right, list):
+        return left == right
+    remaining = list(right)
+    for value in left:
+        for index, candidate in enumerate(remaining):
+            if value == candidate:
+                remaining.pop(index)
+                break
+        else:
+            return False
+    return not remaining
+
+
+def validate_edit(changes, current_fields, now):
+    changes = changes if isinstance(changes, dict) else {"changes": changes}
+    current = edit_view(current_fields)
+    lang = (current_fields or {}).get("_language", "en")
+    errors, patch = [], {}
+    for key in changes:
+        if key not in EDIT_FIELDS:
+            errors.append(_edit_error(key, "unknown_field", lang))
+    def integer(value):
+        return isinstance(value, int) and not isinstance(value, bool)
+    for key, value in changes.items():
+        if key not in EDIT_FIELDS:
+            continue
+        if _edit_value_equal(key, value, current.get(key)):
+            continue
+        if key == "min_price":
+            if value is not None and (not integer(value) or value < 0 or value > 200_000_000):
+                errors.append(_edit_error(key, "out_of_range", lang))
+            else:
+                patch[key] = value
+        elif key == "max_price":
+            if not integer(value) or not 1_000_000 <= value <= 200_000_000:
+                errors.append(_edit_error(key, "out_of_range", lang))
+            else:
+                patch[key] = value
+        elif key == "accepted_bedrooms":
+            if not isinstance(value, list) or not value or any(v not in BEDROOM_OPTIONS for v in value):
+                errors.append(_edit_error(key, "bad_value", lang))
+            else:
+                patch[key] = client_rules.normalize_bedroom_choices(value)
+        elif key == "areas":
+            allowed = set(AREA_KEYS.values())
+            if (not isinstance(value, list) or not value
+                    or any(not isinstance(v, str) or v not in allowed for v in value)):
+                errors.append(_edit_error(key, "unknown_area" if isinstance(value, list) else "bad_value", lang))
+            else:
+                patch[key] = [{"name": v, "district": v, "ward": None} for v in dict.fromkeys(value)]
+        elif key == "property_type":
+            if value is not None and (not isinstance(value, str) or value not in schema.PROPERTY_TYPES):
+                errors.append(_edit_error(key, "bad_value", lang))
+            else:
+                patch[key] = value
+        elif key == "move_in":
+            if value is None:
+                patch[key] = None
+            elif not isinstance(value, str):
+                errors.append(_edit_error(key, "bad_date", lang))
+            else:
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                    errors.append(_edit_error(key, "bad_date", lang))
+                    continue
+                try:
+                    chosen = dt.date.fromisoformat(value)
+                except ValueError:
+                    errors.append(_edit_error(key, "bad_date", lang))
+                    continue
+                stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+                today = dt.datetime.fromtimestamp(stamp, ZoneInfo("Asia/Ho_Chi_Minh")).date()
+                if chosen < today:
+                    errors.append(_edit_error(key, "past_date", lang))
+                elif chosen > today + dt.timedelta(days=365):
+                    errors.append(_edit_error(key, "out_of_range", lang))
+                else:
+                    patch[key] = value
+        elif key == "max_brokers":
+            if not integer(value) or value not in (3, 5, 10):
+                errors.append(_edit_error(key, "bad_value", lang))
+            else:
+                patch[key] = value
+        elif key == "pets":
+            if value not in ("allowed", "none"):
+                errors.append(_edit_error(key, "bad_value", lang))
+            else:
+                patch[key] = value
+        elif key == "excluded_areas":
+            if not isinstance(value, list):
+                errors.append(_edit_error(key, "bad_value", lang))
+                continue
+            normalized, seen, bad = [], set(), False
+            districts = set(AREA_KEYS.values())
+            for name in value:
+                if not isinstance(name, str):
+                    bad = True
+                    break
+                if name in districts:
+                    if name not in seen:
+                        normalized.append({"district": name})
+                        seen.add(name)
+                    continue
+                level = locations.area_levels(None, name)
+                known_wards = {item.get("name") for item in locations.get_wards()}
+                if not level.get("ward") or level["ward"] not in known_wards:
+                    bad = True
+                    break
+                if level["ward"] not in seen:
+                    normalized.append({"ward": level["ward"]})
+                    seen.add(level["ward"])
+            if bad:
+                errors.append(_edit_error(key, "unknown_area", lang))
+            else:
+                patch[key] = normalized
+    merged = dict(current)
+    for key, value in patch.items():
+        merged[key] = ([x["district"] for x in value] if key == "areas" else
+                       [x.get("ward") or x.get("district") for x in value]
+                       if key == "excluded_areas" else value)
+    changed_fields = {key for key in patch
+                      if not _edit_value_equal(key, current.get(key), merged.get(key))}
+    if ({"min_price", "max_price"} & changed_fields
+            and merged.get("min_price") is not None and merged.get("max_price") is not None
+            and merged["min_price"] > merged["max_price"]):
+        errors.append(_edit_error("min_price", "price_range", lang))
+    if ({"areas", "excluded_areas"} & changed_fields
+            and set(merged.get("areas") or []) & set(merged.get("excluded_areas") or [])):
+        errors.append(_edit_error("excluded_areas", "overlap_area", lang))
+    return {"ok": False, "errors": errors} if errors else {"ok": True, "fields": patch}
+
+
+def _match_state(row, path=None):
+    ids = row.get("match_request_ids") or []
+    if not ids:
+        return 0, 0, 0
+    with closing(renter.connect(path)) as conn:
+        mr = conn.execute("SELECT change_count,pending_sync FROM match_requests WHERE id=?", (ids[0],)).fetchone()
+        proposed = conn.execute(
+            "SELECT COUNT(*) FROM match_responses WHERE request_id=? AND listing_ids!='[]'", (ids[0],)).fetchone()[0]
+    return ((int(mr["change_count"] or 0), int(mr["pending_sync"] or 0), proposed)
+            if mr else (0, 0, proposed))
+
+
+def edit_status(row, now):
+    row = row or {}
+    used, pending, proposed = _match_state(row)
+    stamp = _ts(now)
+    state = row.get("status")
+    reason = ("expired" if state == "expired" or row.get("expires_at", stamp + 1) <= stamp else
+              "closed" if state == "closed" else "chosen" if state == "chosen" else
+              "limit" if used >= 3 and not pending else None)
+    minimum = next((n for n in (3, 5, 10) if n >= proposed), 10)
+    return {"editable": reason is None, "reason": reason, "edits_used": used,
+            "edits_left": max(0, 3 - used), "min_brokers": minimum}
+
+
+def edit_page(row, now):
+    """Return the complete, language-safe view model consumed by the mini app."""
+    status = edit_status(row, now)
+    stamp = _ts(now)
+    days_left = max(0, int(max(0, row.get("expires_at", stamp) - stamp + 86399) // 86400))
+    language = row.get("language", "en") if row.get("language") in LANGS else "en"
+    texts = {
+        kind: _edit_text(kind, language, n=status["min_brokers"], min=status["min_brokers"],
+                         left=status["edits_left"], used=status["edits_used"],
+                         days=days_left, field="")
+        for kind in __import__("renter_text").EDIT_KINDS
+    }
+    wards = [item.get("name") for item in locations.get_wards() if item.get("name")]
+    return {
+        "request": {"id": row["id"], "language": language, "status": row.get("status"),
+                    "days_left": days_left, "fields": edit_view(row), **status},
+        "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS),
+                    "areas": list(AREA_KEYS.values()),
+                    "excluded_areas": list(dict.fromkeys(list(AREA_KEYS.values()) + wards)),
+                    "property_types": sorted(schema.PROPERTY_TYPES),
+                    "max_brokers": [3, 5, 10]},
+        "texts": texts,
+    }
+
+
+def owned_request(tg_id, request_id):
+    row = renter.get_request(request_id)
+    return row if row and row.get("renter_telegram_id") == tg_id else None
+
+
+def _criteria_from_client(row):
+    criteria = matching.client_criteria(row or {})
+    criteria["pets"] = (row or {}).get("pets")
+    criteria["status"] = (row or {}).get("status")
+    return criteria
+
+
+def _criteria_from_fields(request_id, fields):
+    view = edit_view(fields)
+    areas = fields.get("areas") or []
+    first = areas[0] if areas else {}
+    choices = view["accepted_bedrooms"] or (
+        [] if fields.get("bedrooms") is None else [fields.get("bedrooms")])
+    client = {
+        "id": renter.VIRTUAL_CLIENT_PREFIX + request_id,
+        "broker_id": renter.PLATFORM_BROKER_ID,
+        "budget_min": view["min_price"],
+        "budget_max": view["max_price"],
+        "bedrooms": _bedroom_scalar(choices),
+        "district": first.get("district") if isinstance(first, dict) else first,
+        "ward": first.get("ward") if isinstance(first, dict) else None,
+        "property_type": view["property_type"],
+        "accepted_bedrooms": choices,
+        "accepted_areas": [item.get("district") if isinstance(item, dict) else item
+                           for item in areas],
+        "excluded_areas": fields.get("excluded_areas") or [],
+        "pets": "allowed" if view["pets"] == "allowed" else None,
+        "status": "new",
+    }
+    return _criteria_from_client(client)
+
+
+def _summary_from_criteria(criteria):
+    bedrooms = criteria.get("accepted_bedrooms") or (
+        [] if criteria.get("bedrooms") is None else [criteria.get("bedrooms")])
+    bedroom_text = client_rules.bedroom_choices_label(bedrooms) if bedrooms else ""
+    areas = criteria.get("accepted_areas") or []
+    area_text = ", ".join(str(value) for value in areas)
+    if area_text and criteria.get("ward"):
+        ward_text = client_rules.client_area_label({"ward": criteria["ward"]})
+        if ward_text:
+            area_text += " · " + ward_text
+    if not area_text:
+        area_text = client_rules.client_area_label(criteria)
+    parts = [value for value in (bedroom_text, area_text) if value]
+    excluded = []
+    for area in criteria.get("excluded_areas") or []:
+        value = (area.get("ward") or area.get("district")) if isinstance(area, dict) else area
+        if value:
+            excluded.append(str(value))
+    if excluded:
+        parts.append("trừ " + ", ".join(excluded))
+    if criteria.get("budget_min") is not None and criteria.get("budget_max") is not None:
+        parts.append(f"{int(criteria['budget_min']) // 1_000_000}tr-"
+                     f"{int(criteria['budget_max']) // 1_000_000}tr")
+    elif criteria.get("budget_max") is not None:
+        parts.append(f"dưới {int(criteria['budget_max']) // 1_000_000}tr")
+    if criteria.get("property_type"):
+        parts.append(str(criteria["property_type"]))
+    return " · ".join(parts)
+
+
+def edit_summary(row):
+    """Build the lead summary from the renter row, never its match mirror."""
+    source = (row or {}).get("parsed_fields", row or {}) or {}
+    return _summary_from_criteria(_criteria_from_fields((row or {}).get("id", ""), source))
+
+
+def edit_request(tg_id, request_id, changes, now):
+    row = renter.get_request(request_id)
+    if not row or row.get("renter_telegram_id") != tg_id:
+        return {"ok": False, "reason": "not_found", "text": ""}
+    lang = row.get("language", "en")
+    status = edit_status(row, now)
+    if status["reason"] in ("closed", "expired", "chosen"):
+        return {"ok": False, "reason": "not_editable", "why": status["reason"],
+                "text": _edit_text("edit_locked_" + status["reason"], lang)}
+    checked = validate_edit(changes, dict(row, _language=lang), now)
+    if not checked["ok"]:
+        return {"ok": False, "reason": "invalid", "errors": checked["errors"],
+                "text": _edit_text("edit_invalid", lang)}
+    current_view, final_view = edit_view(row), edit_view(row)
+    for key, value in checked["fields"].items():
+        final_view[key] = ([x["district"] for x in value] if key == "areas" else
+                           [x.get("ward") or x.get("district") for x in value]
+                           if key == "excluded_areas" else value)
+    changed = sorted(k for k in changes
+                     if not _edit_value_equal(k, current_view.get(k), final_view.get(k)))
+    if not changed:
+        return {"ok": True, "changed": [], "edits_used": status["edits_used"],
+                "edits_left": status["edits_left"], "fields": current_view,
+                "text": _edit_text("edit_no_change", lang)}
+    requirement_changed = bool(set(changed) & REQUIREMENT_FIELDS)
+    if requirement_changed and status["reason"] == "limit":
+        return {"ok": False, "reason": "limit_reached",
+                "text": _edit_text("edit_limit_reached", lang)}
+    if "max_brokers" in changed and final_view["max_brokers"] < status["min_brokers"]:
+        proposed = _match_state(row)[2]
+        return {"ok": False, "reason": "below_proposed", "proposed": proposed,
+                "min_allowed": status["min_brokers"],
+                "text": _edit_text("edit_below_proposed", lang, n=status["min_brokers"])}
+    fields = dict(row["parsed_fields"])
+    aliases = []
+    if "min_price" in changed:
+        aliases += ["budget_min"]
+    if "max_price" in changed:
+        aliases += ["budget_max", "budget_approx"]
+    if "accepted_bedrooms" in changed:
+        aliases += ["bedroom_options"]
+    for alias in aliases:
+        fields.pop(alias, None)
+    fields.update(checked["fields"])
+    if "accepted_bedrooms" in checked["fields"]:
+        fields["bedrooms"] = _bedroom_scalar(checked["fields"]["accepted_bedrooms"])
+    if "areas" in checked["fields"]:
+        fields["district"] = checked["fields"]["areas"][0]["district"]
+        fields["ward"] = checked["fields"]["areas"][0].get("ward")
+    stamp = _ts(now)
+    ids = row.get("match_request_ids") or []
+    criteria = _criteria_from_fields(request_id, fields)
+    summary = _summary_from_criteria(criteria) if requirement_changed else None
+    lead_plan = []
+    if ids:
+        from db import match, renter_scan
+        request_for_leads = match.get_match_request(ids[0])
+        if request_for_leads and summary is not None:
+            request_for_leads = dict(request_for_leads, requirements_summary=summary,
+                                     requirements_snapshot=None)
+        lead_plan = renter_scan.refresh_leads(
+            ids[0], now=stamp, request=request_for_leads, criteria=criteria,
+            renter_request=dict(row, parsed_fields=fields), plan_only=True)
+    with closing(renter.connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        fresh_raw = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not fresh_raw:
+            conn.rollback()
+            return {"ok": False, "reason": "not_found", "text": ""}
+        fresh = dict(fresh_raw)
+        fresh["parsed_fields"] = json.loads(fresh.get("parsed_fields") or "{}")
+        fresh["match_request_ids"] = json.loads(fresh.get("match_request_ids") or "[]")
+        if (fresh.get("renter_telegram_id") != tg_id
+                or fresh.get("status") != row.get("status")
+                or fresh["parsed_fields"] != row.get("parsed_fields")):
+            conn.rollback()
+            return edit_request(tg_id, request_id, changes, now)
+        conn.execute("UPDATE renter_requests SET parsed_fields=? WHERE id=?",
+                     (json.dumps(fields, ensure_ascii=False, sort_keys=True), request_id))
+        client_id = renter.sync_virtual_client(conn, request_id, fields, now=stamp)
+        if ids:
+            if requirement_changed:
+                column = {"min_price": "budget_min", "max_price": "budget_max",
+                          "areas": "accepted_areas", "move_in": "move_in_date"}
+                match.mark_requirement_changed(
+                    client_id, {column.get(k, k) for k in changed}, renter_batch=True,
+                    now=stamp, conn=conn)
+                conn.execute(
+                    "UPDATE match_requests SET requirements_snapshot=NULL, requirements_summary=? WHERE id=?",
+                    (summary, ids[0]))
+            renter_scan.refresh_leads(ids[0], now=stamp, conn=conn, planned=lead_plan)
+        conn.commit()
+    saved = renter.get_request(request_id)
+    final_status = edit_status(saved, now)
+    return {"ok": True, "changed": changed, "edits_used": final_status["edits_used"],
+            "edits_left": final_status["edits_left"], "fields": edit_view(saved),
+            "text": _edit_text("edit_saved", lang)}
 
 
 def close_request_for(tg_id, rid, now):

@@ -287,7 +287,12 @@ def _excluded_area_matches(listing, area):
 
 def _passes_hard(listing, client):
     """Exact bedrooms / district / property type, price <= max (if given)."""
+    from . import renter
+
     parsed = listing.get("parsed") or {}
+    renter_request = client.get("broker_id") == renter.PLATFORM_BROKER_ID
+    if renter_request and _pet_banned(listing, client):
+        return False
     maximum = _number(client.get("budget_max"))
     bedrooms = _number(client.get("bedrooms"))
     bedroom_choices = _bedroom_choices(client)
@@ -302,7 +307,9 @@ def _passes_hard(listing, client):
     if allowed_maximum is not None and (price is None or price > allowed_maximum):
         return False
     listing_bedrooms = _parsed_number(listing, "bedrooms")
-    if has_bedroom_choices and not _accepts_bedroom(listing, client):
+    renter_studio_zero = (renter_request and _has_studio_choice(client.get("accepted_bedrooms") or [])
+                          and listing_bedrooms == 0 and not property_type)
+    if has_bedroom_choices and not renter_studio_zero and not _accepts_bedroom(listing, client):
         return False
     if not has_bedroom_choices and bedrooms is not None and listing_bedrooms != bedrooms:
         return False

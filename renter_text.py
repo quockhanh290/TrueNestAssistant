@@ -11,8 +11,24 @@ KINDS = tuple((
     "btn_close_yes btn_close_no btn_studio btn_mode_text btn_mode_ask btn_done unit_million"
 ).split())
 
+EDIT_KINDS = tuple((
+    "edit_title btn_edit_request btn_edit_save btn_edit_saving edit_saved edit_no_change "
+    "edit_loading edit_empty edit_error_network edit_session_expired edit_confirm_discard "
+    "edit_limit_reached edit_locked_closed edit_locked_expired edit_locked_chosen edit_below_proposed "
+    "edit_invalid edit_edits_left edit_field_min_price edit_field_max_price edit_field_bedrooms "
+    "edit_field_areas edit_field_property_type edit_field_move_in edit_field_max_brokers "
+    "edit_field_pets edit_field_excluded_areas edit_pets_yes edit_pets_no edit_err_required "
+    "edit_err_out_of_range edit_err_price_range edit_err_unknown_area edit_err_overlap_area "
+    "edit_err_past_date edit_err_bad_date edit_err_bad_value edit_err_unknown_field edit_notice_proposer_head"
+    " edit_days_left edit_retry edit_property_any edit_property_apartment edit_property_commercial"
+    " edit_property_house edit_property_room edit_property_studio edit_property_villa"
+    " edit_bedroom_studio edit_bedroom_4plus edit_form_save_failed edit_form_error_generic"
+).split())
+KINDS = KINDS + EDIT_KINDS
+
 SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
-                 "move_in": "01/11", "days": "7", "n": "5"}
+                 "move_in": "01/11", "days": "7", "n": "5", "left": "2",
+                 "used": "1", "field": "x", "min": "5"}
 
 _EN = {
     "greeting": "Hello! TrueNest's renter service is free. Contact details go only to the broker you choose.",
@@ -125,6 +141,190 @@ _KO = {
     "btn_post": "확인하기", "btn_edit": "다시 쓰기", "btn_cancel": "취소하기", "btn_close": "요청 닫기", "btn_close_yes": "네, 닫기", "btn_close_no": "아니요, 유지",
     "btn_studio": "원룸", "btn_mode_text": "직접 작성", "btn_mode_ask": "질문에 답하기", "btn_done": "선택 완료", "unit_million": "백만",
 }
+
+_EDIT_EN = {
+    "edit_title": "Edit rental request", "btn_edit_request": "Edit request", "btn_edit_save": "Save changes",
+    "btn_edit_saving": "Saving...", "edit_saved": "Your changes were saved.", "edit_no_change": "Nothing changed.",
+    "edit_loading": "Loading your request...", "edit_empty": "This request is unavailable.",
+    "edit_error_network": "The network is unavailable. Please try again.",
+    "edit_session_expired": "This session expired. Open the mini app again from the bot.",
+    "edit_confirm_discard": "Discard unsaved changes?", "edit_limit_reached": "You used all three edits. To make other changes, close this request and create a new one.",
+    "edit_locked_closed": "This request is closed.", "edit_locked_expired": "This request expired.",
+    "edit_locked_chosen": "This request is locked after choosing a broker.",
+    "edit_below_proposed": "At least {n} brokers are required because proposals already exist.",
+    "edit_invalid": "Please correct the highlighted fields.", "edit_edits_left": "{left} edits left ({used} used)",
+    "edit_field_min_price": "Minimum budget", "edit_field_max_price": "Maximum budget",
+    "edit_field_bedrooms": "Bedrooms", "edit_field_areas": "Areas", "edit_field_property_type": "Property type",
+    "edit_field_move_in": "Move-in date", "edit_field_max_brokers": "Maximum brokers",
+    "edit_field_pets": "Pets", "edit_field_excluded_areas": "Excluded areas",
+    "edit_pets_yes": "I have pets", "edit_pets_no": "No pets", "edit_err_required": "This field is required.",
+    "edit_err_out_of_range": "Value is out of range.",
+    "edit_err_price_range": "Minimum budget cannot exceed maximum budget.",
+    "edit_err_unknown_area": "Area is not recognized.",
+    "edit_err_overlap_area": "An area cannot be both included and excluded.",
+    "edit_err_past_date": "Move-in date cannot be in the past.", "edit_err_bad_date": "Enter a valid date.",
+    "edit_err_bad_value": "Choose a valid value.", "edit_err_unknown_field": "This field cannot be edited.",
+    "edit_notice_proposer_head": "The renter changed the request."
+}
+_EN.update(_EDIT_EN)
+
+# Keep the edit screen translations explicit.  The screen is shared by the
+# bot and web app, so it must never inherit English copy through a prefix.
+_EDIT_TRANSLATIONS = {
+    "en": {
+        **_EDIT_EN,
+        "edit_days_left": "{days} days left", "edit_retry": "Try again",
+        "edit_property_any": "Any type", "edit_property_apartment": "Apartment",
+        "edit_property_commercial": "Commercial", "edit_property_house": "House",
+        "edit_property_room": "Room", "edit_property_studio": "Studio",
+        "edit_property_villa": "Villa", "edit_bedroom_studio": "Studio",
+        "edit_bedroom_4plus": "4 or more",
+        "edit_form_save_failed": "Could not save", "edit_form_error_generic": "Please try again.",
+    },
+    "vi": {
+        "edit_title": "Sửa nhu cầu thuê", "btn_edit_request": "Sửa nhu cầu",
+        "btn_edit_save": "Lưu thay đổi", "btn_edit_saving": "Đang lưu…",
+        "edit_saved": "Đã lưu thay đổi.", "edit_no_change": "Không có thay đổi.",
+        "edit_loading": "Đang tải nhu cầu…", "edit_empty": "Không thể mở nhu cầu này.",
+        "edit_error_network": "Mạng đang gián đoạn. Vui lòng thử lại.",
+        "edit_session_expired": "Phiên đã hết hạn. Hãy mở lại ứng dụng nhỏ từ bot.",
+        "edit_confirm_discard": "Bỏ các thay đổi chưa lưu?",
+        "edit_limit_reached": "Bạn đã dùng đủ ba lượt sửa. Muốn đổi nội dung khác, hãy đóng nhu cầu này và tạo nhu cầu mới.",
+        "edit_locked_closed": "Nhu cầu này đã đóng.", "edit_locked_expired": "Nhu cầu này đã hết hạn.",
+        "edit_locked_chosen": "Nhu cầu đã khóa sau khi bạn chọn môi giới.",
+        "edit_below_proposed": "Cần ít nhất {n} môi giới vì đã có đề xuất.",
+        "edit_invalid": "Vui lòng sửa các mục được đánh dấu.",
+        "edit_edits_left": "Còn {left} lượt sửa (đã dùng {used})",
+        "edit_field_min_price": "Ngân sách tối thiểu", "edit_field_max_price": "Ngân sách tối đa",
+        "edit_field_bedrooms": "Phòng ngủ", "edit_field_areas": "Khu vực",
+        "edit_field_property_type": "Loại nhà", "edit_field_move_in": "Ngày vào ở",
+        "edit_field_max_brokers": "Số môi giới tối đa", "edit_field_pets": "Thú cưng",
+        "edit_field_excluded_areas": "Khu vực không muốn",
+        "edit_pets_yes": "Tôi có thú cưng", "edit_pets_no": "Không có thú cưng",
+        "edit_err_required": "Mục này là bắt buộc.", "edit_err_out_of_range": "Giá trị nằm ngoài phạm vi.",
+        "edit_err_price_range": "Ngân sách tối thiểu không được cao hơn tối đa.",
+        "edit_err_unknown_area": "Không nhận ra khu vực này.",
+        "edit_err_overlap_area": "Một khu vực không thể vừa chọn vừa loại trừ.",
+        "edit_err_past_date": "Ngày vào ở không thể là ngày đã qua.",
+        "edit_err_bad_date": "Hãy nhập ngày hợp lệ.", "edit_err_bad_value": "Hãy chọn giá trị hợp lệ.",
+        "edit_err_unknown_field": "Không thể sửa mục này.",
+        "edit_notice_proposer_head": "Khách thuê đã đổi nhu cầu.",
+        "edit_days_left": "Còn {days} ngày", "edit_retry": "Thử lại",
+        "edit_property_any": "Bất kỳ loại nào", "edit_property_apartment": "Căn hộ",
+        "edit_property_commercial": "Mặt bằng", "edit_property_house": "Nhà",
+        "edit_property_room": "Phòng", "edit_property_studio": "Căn studio",
+        "edit_property_villa": "Biệt thự", "edit_bedroom_studio": "Studio",
+        "edit_bedroom_4plus": "Từ 4 phòng",
+        "edit_form_save_failed": "Chưa lưu được", "edit_form_error_generic": "Vui lòng thử lại.",
+    },
+    "ru": {
+        "edit_title": "Изменить запрос на аренду", "btn_edit_request": "Изменить запрос",
+        "btn_edit_save": "Сохранить изменения", "btn_edit_saving": "Сохранение…",
+        "edit_saved": "Изменения сохранены.", "edit_no_change": "Изменений нет.",
+        "edit_loading": "Загрузка запроса…", "edit_empty": "Этот запрос недоступен.",
+        "edit_error_network": "Нет соединения. Попробуйте снова.",
+        "edit_session_expired": "Сеанс истёк. Снова откройте мини-приложение из бота.",
+        "edit_confirm_discard": "Отменить несохранённые изменения?",
+        "edit_limit_reached": "Все три изменения уже использованы. Для других изменений закройте этот запрос и создайте новый.",
+        "edit_locked_closed": "Запрос закрыт.", "edit_locked_expired": "Срок запроса истёк.",
+        "edit_locked_chosen": "После выбора риелтора запрос заблокирован.",
+        "edit_below_proposed": "Нужно не менее {n} риелторов, так как уже есть предложения.",
+        "edit_invalid": "Исправьте отмеченные поля.",
+        "edit_edits_left": "Осталось изменений: {left} (использовано: {used})",
+        "edit_field_min_price": "Минимальный бюджет", "edit_field_max_price": "Максимальный бюджет",
+        "edit_field_bedrooms": "Спальни", "edit_field_areas": "Районы",
+        "edit_field_property_type": "Тип жилья", "edit_field_move_in": "Дата въезда",
+        "edit_field_max_brokers": "Максимум риелторов", "edit_field_pets": "Питомцы",
+        "edit_field_excluded_areas": "Исключённые районы",
+        "edit_pets_yes": "У меня есть питомцы", "edit_pets_no": "Без питомцев",
+        "edit_err_required": "Обязательное поле.", "edit_err_out_of_range": "Значение вне диапазона.",
+        "edit_err_price_range": "Минимальный бюджет не может превышать максимальный.",
+        "edit_err_unknown_area": "Район не распознан.",
+        "edit_err_overlap_area": "Район нельзя одновременно выбрать и исключить.",
+        "edit_err_past_date": "Дата въезда не может быть в прошлом.",
+        "edit_err_bad_date": "Укажите действительную дату.", "edit_err_bad_value": "Выберите допустимое значение.",
+        "edit_err_unknown_field": "Это поле нельзя изменить.",
+        "edit_notice_proposer_head": "Арендатор изменил запрос.",
+        "edit_days_left": "Осталось дней: {days}", "edit_retry": "Повторить",
+        "edit_property_any": "Любой тип", "edit_property_apartment": "Квартира",
+        "edit_property_commercial": "Коммерческое", "edit_property_house": "Дом",
+        "edit_property_room": "Комната", "edit_property_studio": "Студия",
+        "edit_property_villa": "Вилла", "edit_bedroom_studio": "Студия",
+        "edit_bedroom_4plus": "4 и более",
+        "edit_form_save_failed": "Не удалось сохранить", "edit_form_error_generic": "Попробуйте снова.",
+    },
+    "zh": {
+        "edit_title": "修改租房需求", "btn_edit_request": "修改需求", "btn_edit_save": "保存更改",
+        "btn_edit_saving": "正在保存…", "edit_saved": "更改已保存。", "edit_no_change": "没有更改。",
+        "edit_loading": "正在加载需求…", "edit_empty": "无法打开此需求。",
+        "edit_error_network": "网络不可用，请重试。",
+        "edit_session_expired": "会话已过期，请从机器人重新打开小程序。",
+        "edit_confirm_discard": "放弃未保存的更改？", "edit_limit_reached": "三次修改机会已用完。如需修改其他内容，请关闭此需求并新建一个。",
+        "edit_locked_closed": "此需求已关闭。", "edit_locked_expired": "此需求已过期。",
+        "edit_locked_chosen": "选择经纪人后，需求已锁定。",
+        "edit_below_proposed": "已有提案，至少需要 {n} 位经纪人。",
+        "edit_invalid": "请修改标记的项目。", "edit_edits_left": "剩余 {left} 次（已用 {used} 次）",
+        "edit_field_min_price": "最低预算", "edit_field_max_price": "最高预算",
+        "edit_field_bedrooms": "卧室", "edit_field_areas": "区域", "edit_field_property_type": "房屋类型",
+        "edit_field_move_in": "入住日期", "edit_field_max_brokers": "经纪人上限",
+        "edit_field_pets": "宠物", "edit_field_excluded_areas": "排除区域",
+        "edit_pets_yes": "我有宠物", "edit_pets_no": "没有宠物",
+        "edit_err_required": "此项必填。", "edit_err_out_of_range": "数值超出范围。",
+        "edit_err_price_range": "最低预算不能高于最高预算。", "edit_err_unknown_area": "无法识别此区域。",
+        "edit_err_overlap_area": "同一区域不能同时选择和排除。",
+        "edit_err_past_date": "入住日期不能早于今天。", "edit_err_bad_date": "请输入有效日期。",
+        "edit_err_bad_value": "请选择有效值。", "edit_err_unknown_field": "此项不能修改。",
+        "edit_notice_proposer_head": "租客已修改需求。", "edit_days_left": "剩余 {days} 天",
+        "edit_retry": "重试", "edit_property_any": "不限类型", "edit_property_apartment": "公寓",
+        "edit_property_commercial": "商业用房", "edit_property_house": "住宅",
+        "edit_property_room": "单间", "edit_property_studio": "开间", "edit_property_villa": "别墅",
+        "edit_bedroom_studio": "开间", "edit_bedroom_4plus": "4 间以上",
+        "edit_form_save_failed": "无法保存", "edit_form_error_generic": "请重试。",
+    },
+    "ko": {
+        "edit_title": "임대 요청 수정", "btn_edit_request": "요청 수정", "btn_edit_save": "변경 저장",
+        "btn_edit_saving": "저장 중…", "edit_saved": "변경 사항을 저장했습니다.", "edit_no_change": "변경 사항이 없습니다.",
+        "edit_loading": "요청을 불러오는 중…", "edit_empty": "이 요청을 열 수 없습니다.",
+        "edit_error_network": "네트워크에 연결할 수 없습니다. 다시 시도해 주세요.",
+        "edit_session_expired": "세션이 만료되었습니다. 봇에서 미니 앱을 다시 열어 주세요.",
+        "edit_confirm_discard": "저장하지 않은 변경을 버릴까요?", "edit_limit_reached": "수정 기회 3회를 모두 사용했습니다. 다른 내용을 바꾸려면 이 요청을 닫고 새 요청을 만들어 주세요.",
+        "edit_locked_closed": "이 요청은 닫혔습니다.", "edit_locked_expired": "이 요청은 만료되었습니다.",
+        "edit_locked_chosen": "중개인을 선택한 뒤 요청이 잠겼습니다.",
+        "edit_below_proposed": "이미 제안이 있어 중개인이 최소 {n}명 필요합니다.",
+        "edit_invalid": "표시된 항목을 수정해 주세요.", "edit_edits_left": "{left}회 남음({used}회 사용)",
+        "edit_field_min_price": "최소 예산", "edit_field_max_price": "최대 예산",
+        "edit_field_bedrooms": "침실", "edit_field_areas": "지역", "edit_field_property_type": "주택 유형",
+        "edit_field_move_in": "입주일", "edit_field_max_brokers": "최대 중개인 수",
+        "edit_field_pets": "반려동물", "edit_field_excluded_areas": "제외 지역",
+        "edit_pets_yes": "반려동물이 있어요", "edit_pets_no": "반려동물 없음",
+        "edit_err_required": "필수 항목입니다.", "edit_err_out_of_range": "허용 범위를 벗어난 값입니다.",
+        "edit_err_price_range": "최소 예산은 최대 예산보다 클 수 없습니다.",
+        "edit_err_unknown_area": "지역을 확인할 수 없습니다.",
+        "edit_err_overlap_area": "같은 지역을 선택하고 제외할 수 없습니다.",
+        "edit_err_past_date": "지난 날짜에는 입주할 수 없습니다.", "edit_err_bad_date": "올바른 날짜를 입력해 주세요.",
+        "edit_err_bad_value": "올바른 값을 선택해 주세요.", "edit_err_unknown_field": "이 항목은 수정할 수 없습니다.",
+        "edit_notice_proposer_head": "임차인이 요청을 변경했습니다.", "edit_days_left": "{days}일 남음",
+        "edit_retry": "다시 시도", "edit_property_any": "유형 무관", "edit_property_apartment": "아파트",
+        "edit_property_commercial": "상가", "edit_property_house": "주택", "edit_property_room": "방",
+        "edit_property_studio": "원룸", "edit_property_villa": "빌라",
+        "edit_bedroom_studio": "원룸", "edit_bedroom_4plus": "4개 이상",
+        "edit_form_save_failed": "저장하지 못했습니다", "edit_form_error_generic": "다시 시도해 주세요.",
+    },
+}
+for _lang, _translations in _EDIT_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+PUBLIC_MINIAPP_TEXT_KINDS = (
+    "edit_loading", "edit_error_network", "edit_session_expired",
+    "edit_empty", "edit_retry", "edit_title",
+)
+
+
+def public_miniapp_texts(lang):
+    """Public, database-free bootstrap copy shared by renter mini-app screens."""
+    language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
+    target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
+    return {key: target[key] for key in PUBLIC_MINIAPP_TEXT_KINDS}
 
 _TEXT = {"vi": _VI, "en": _EN, "ru": _RU, "zh": _ZH, "ko": _KO}
 

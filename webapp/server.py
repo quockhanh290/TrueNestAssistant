@@ -59,10 +59,12 @@ import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_templates  # noqa: E402
 import api_posts  # noqa: E402
+import api_renter  # noqa: E402
 import share  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import photos  # noqa: E402
+import renter_text  # noqa: E402
 
 log = logging.getLogger("webapp")
 
@@ -72,6 +74,7 @@ HOST = os.environ.get("WEBAPP_HOST", "127.0.0.1")
 # here left the token empty, so every real initData failed validation.
 BOT_TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN")
              or os.environ.get("BOT_TOKEN", ""))
+RENTER_BOT_TOKEN = os.environ.get("RENTER_BOT_TOKEN", "").strip()
 DEV_MODE = os.environ.get("WEBAPP_DEV") == "1"
 INIT_DATA_MAX_AGE = int(os.environ.get("INIT_DATA_MAX_AGE", "86400"))
 
@@ -214,10 +217,11 @@ class Route:
     (path parameter or body key) is checked before fn runs.
     """
 
-    def __init__(self, method, pattern, fn, public=False, html=False, idempotent=False):
+    def __init__(self, method, pattern, fn, public=False, html=False, idempotent=False, role="broker"):
         self.method, self.pattern, self.fn = method, pattern, fn
         self.public, self.html = public, html
         self.idempotent = idempotent
+        self.role = role
         self.segs = pattern.strip("/").split("/")
         self.params = [s[1:-1] for s in self.segs if s.startswith("{")]
 
@@ -286,8 +290,13 @@ def _limit(query, default):
 ROUTES = [
     # ---- public
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
+    Route("GET", "/api/renter/texts/{feature}",
+          lambda r: ({"texts": renter_text.public_miniapp_texts(r.p["feature"])}, 200),
+          public=True, role="renter"),
     Route("GET", "/api/listing-codes", lambda r: api.get_listing_codes()),
     Route("GET", "/api/area-options", lambda r: api.get_client_area_options()),
+    Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"]), role="renter"),
+    Route("PUT", "/api/renter/request/{request}", lambda r: api_renter.put_request(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
         r.p["token"], r.q.get("lang")),
           public=True, html=True),
@@ -572,9 +581,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.headers.get("CF-Connecting-IP") or peer
         return peer
 
-    def _auth(self, query):
+    def _auth(self, query, role="broker"):
         """Return broker_id or None. Demo mode (WEBAPP_DEV=1 only) bypasses
         Telegram auth; otherwise a valid signed initData is required."""
+        if role == "renter":
+            token = RENTER_BOT_TOKEN
+            if not token or not BOT_TOKEN or token == BOT_TOKEN:
+                return "renter_auth_not_configured"
+            user = validate_init_data(self.headers.get("X-Telegram-Init-Data", ""), token)
+            return user["id"] if user else None
         if DEV_MODE and query.get("demo") == "1":
             try:
                 broker_id = int(query.get("broker_id", "0")) or None
@@ -666,7 +681,9 @@ class Handler(BaseHTTPRequestHandler):
             if route.public:
                 broker_id = None
             else:
-                broker_id = self._auth(query)
+                broker_id = self._auth(query, route.role)
+                if broker_id == "renter_auth_not_configured":
+                    return self._json(503, {"error": "renter_auth_not_configured"})
                 if not broker_id:
                     return self._unauthorized()
                 # A successful idempotent delete has removed its owned row,

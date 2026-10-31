@@ -19,6 +19,15 @@ def _off_button():
                                 callback_data="notify:off:notify_match")
 
 
+def _board_markup(request_id):
+    username = (getattr(config, "BOT_USERNAME", "") or "").lstrip("@")
+    if not request_id or not username:
+        return None
+    tail = request_id[3:] if request_id.startswith("mr:") else request_id
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        "Xem yêu cầu", url=f"https://t.me/{username}?startapp=x_{tail}")]])
+
+
 async def send_tick(ctx):
     async def sender(chat_id, payload):
         rows = []
@@ -35,17 +44,13 @@ async def send_tick(ctx):
 
 async def _post_board(ctx, row, channel_id):
     request_id = row.get("match_request_id")
-    username = (getattr(config, "BOT_USERNAME", "") or "").lstrip("@")
-    if not request_id or not username:
+    markup = _board_markup(request_id)
+    if markup is None:
         return
-    tail = request_id[3:] if request_id.startswith("mr:") else request_id
-    code = "x_" + tail
-    markup = InlineKeyboardMarkup([[InlineKeyboardButton(
-        "Xem yêu cầu", url=f"https://t.me/{username}?startapp={code}")]])
     sent = await ctx.bot.send_message(chat_id=channel_id,
                                       text=renter_post.mask_contacts(row["board_text"]),
                                       reply_markup=markup)
-    renter_scan.mark_board_posted(row["id"], sent.message_id)
+    renter_scan.mark_board_posted(row["id"], sent.message_id, row["board_text"])
 
 
 async def dispatch_tick(ctx):
@@ -62,6 +67,14 @@ async def dispatch_tick(ctx):
         except Exception as exc:
             log.warning("board post failed for %s: %s", row["id"], exc)
     if channel_id:
+        for row in result.get("board_edits", []):
+            try:
+                await ctx.bot.edit_message_text(
+                    chat_id=channel_id, message_id=row["board_message_id"], text=row["board_text"],
+                    reply_markup=_board_markup(row.get("match_request_id")))
+                renter_scan.mark_board_synced(row["id"], row["board_text"])
+            except Exception as exc:
+                log.warning("board request edit failed for %s: %s", row["id"], exc)
         for row in result.get("board_closures", []):
             try:
                 await ctx.bot.edit_message_text(

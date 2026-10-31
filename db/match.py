@@ -325,7 +325,8 @@ def close_request(request_id, reason="closed_by_owner", path=None):
     return _close_notice_rows(request_id, reason, path=path)
 
 
-def mark_requirement_changed(client_id, changed_fields, path=None):
+def mark_requirement_changed(client_id, changed_fields, path=None, *, renter_batch=False,
+                             now=None, conn=None):
     """Mark open requests when matching criteria (not identity/notes) changes."""
     relevant = set(changed_fields) & {
         "budget_min", "budget_max", "bedrooms", "district", "ward",
@@ -335,11 +336,20 @@ def mark_requirement_changed(client_id, changed_fields, path=None):
     if not relevant:
         return []
     out = []
-    with closing(connect(path)) as conn:
-        rows = conn.execute(
+    if conn is None:
+        with closing(connect(path)) as own_conn:
+            result = mark_requirement_changed(
+                client_id, changed_fields, path=path, renter_batch=renter_batch,
+                now=now, conn=own_conn)
+            own_conn.commit()
+            return result
+    own_connection = False
+    work = conn
+    try:
+        rows = work.execute(
             "SELECT * FROM match_requests WHERE client_id = ? AND status IN ('open','matched')",
             (client_id,)).fetchall()
-        now = _now()
+        now = _now() if now is None else now
         for row in rows:
             d = dict(row)
             criteria_changed = bool(relevant - {"urgency"})
@@ -348,15 +358,19 @@ def mark_requirement_changed(client_id, changed_fields, path=None):
             # An old broadcast is already outside the five-minute batching
             # window when its owner edits it; the first edit must be visible
             # on the next bot tick (X4), while new broadcasts keep batching.
-            first_edit_due = (not d.get("pending_sync")
+            first_edit_due = (not renter_batch and not d.get("pending_sync")
                               and d.get("created_at") is not None
                               and now - d["created_at"] > 299)
             change_at = now - 300 if first_edit_due else now
-            conn.execute(
+            work.execute(
                 "UPDATE match_requests SET pending_sync = 1, last_change_at = ?, change_count = ?, pending_urgency = ?, updated_at = ? WHERE id = ?",
                 (change_at, count, urgency, now, d["id"]))
             out.append(d["id"])
-        conn.commit()
+        if own_connection:
+            work.commit()
+    finally:
+        if own_connection:
+            work.close()
     return out
 
 
@@ -371,10 +385,20 @@ def sync_requirement_change(request_id, now=None, path=None):
     count = int(request.get("change_count") or 0)
     urgency_changed = bool(request.get("pending_urgency"))
     from . import renter_owner
+    renter_request = renter_owner.is_virtual_owner(request.get("broker_id"))
     delivery = renter_owner.owner_delivery(request, path=path)
     if count > 3:
         with closing(connect(path)) as conn:
-            conn.execute("UPDATE match_requests SET pending_sync = 0, updated_at = ? WHERE id = ?", (now, request_id))
+            if renter_request:
+                cur = conn.execute(
+                    "UPDATE match_requests SET pending_sync = 0, updated_at = ?"
+                    " WHERE id = ? AND updated_at = ?",
+                    (now, request_id, request.get("updated_at")))
+                if not cur.rowcount:
+                    conn.commit()
+                    return []
+            else:
+                conn.execute("UPDATE match_requests SET pending_sync = 0, updated_at = ? WHERE id = ?", (now, request_id))
             conn.commit()
         return ([{"kind": "change_limit", "broker_id": delivery["chat_id"], "request_id": request_id,
                  "text_vi": "Yêu cầu đã đổi quá 3 lần; đóng yêu cầu và mở yêu cầu mới nhé.",
@@ -385,10 +409,20 @@ def sync_requirement_change(request_id, now=None, path=None):
     live_summary = request_summary_line(live_request, path=path)
     with closing(connect(path)) as conn:
         snapshot = json.dumps(request_criteria(live_request, path=path), ensure_ascii=False)
-        conn.execute("UPDATE match_requests SET pending_sync = 0, requirements_summary = ?, requirements_snapshot = ?, pending_urgency = 0, updated_at = ? WHERE id = ?",
-                     (live_summary, snapshot, now, request_id))
+        if renter_request:
+            cur = conn.execute(
+                "UPDATE match_requests SET pending_sync = 0, requirements_summary = ?,"
+                " requirements_snapshot = ?, pending_urgency = 0, updated_at = ?"
+                " WHERE id = ? AND updated_at = ?",
+                (live_summary, snapshot, now, request_id, request.get("updated_at")))
+            if not cur.rowcount:
+                conn.commit()
+                return []
+        else:
+            conn.execute("UPDATE match_requests SET pending_sync = 0, requirements_summary = ?, requirements_snapshot = ?, pending_urgency = 0, updated_at = ? WHERE id = ?",
+                         (live_summary, snapshot, now, request_id))
         conn.commit()
-        rows = conn.execute("SELECT responder_broker_id FROM match_responses WHERE request_id = ?", (request_id,)).fetchall()
+        rows = conn.execute("SELECT * FROM match_responses WHERE request_id = ?", (request_id,)).fetchall()
     request["requirements_summary"] = live_summary
     text = f"Khách vừa đổi nhu cầu; cập nhật nhu cầu lần {count}/3: {live_summary}"
     notices = ([{"kind": "sync_owner", "broker_id": delivery["chat_id"], "request_id": request_id,
@@ -399,6 +433,11 @@ def sync_requirement_change(request_id, now=None, path=None):
     for r in rows:
         candidates = request_matching_listings(live_request, responder_broker_id=r["responder_broker_id"], limit=None, path=path)
         items = candidates.get("items", [])
+        matching_ids = {item.get("listing", {}).get("id") for item in items}
+        proposed_ids = _row_listing_ids(dict(r))
+        prior_struck = _row_listing_ids({"listing_ids": r["struck_listing_ids"]})
+        stopped_ids = [listing_id for listing_id in proposed_ids
+                       if listing_id not in matching_ids and listing_id not in prior_struck]
         if items:
             def _brief(item):
                 p = item.get("listing", {}).get("parsed", {})
@@ -409,15 +448,21 @@ def sync_requirement_change(request_id, now=None, path=None):
                     x for x in (listing_display_name(p), price_text) if x)
             detail = "\n".join(_brief(i) for i in items)
             holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp, đặt lại đủ 60 phút nhé.\n{detail}"
+            if renter_request:
+                holder_text = f"Khách thuê vừa đổi nhu cầu: {live_summary}"
             with closing(connect(path)) as conn:
                 conn.execute("UPDATE match_responses SET created_at = ?, updated_at = ? WHERE request_id = ? AND responder_broker_id = ? AND listing_ids = '[]'",
                              (now, now, request_id, r["responder_broker_id"]))
                 conn.commit()
         else:
             holder_text = "Khách vừa đổi nhu cầu; hiện không còn căn hợp với nhu cầu mới."
-        if not items:
-            current = get_match_response(request_id, r["responder_broker_id"], path=path)
-            struck = _row_listing_ids(current)
+            if renter_request:
+                holder_text += f" Nhu cầu mới: {live_summary}"
+        should_strike = bool(stopped_ids and (renter_request or not items))
+        if renter_request and stopped_ids:
+            holder_text += " Một căn đã đề xuất không còn phù hợp với nhu cầu mới."
+        if should_strike:
+            struck = list(dict.fromkeys(prior_struck + stopped_ids))
             with closing(connect(path)) as conn:
                 conn.execute("UPDATE match_responses SET struck_listing_ids = ? WHERE request_id = ? AND responder_broker_id = ?",
                              (json.dumps(struck), request_id, r["responder_broker_id"]))

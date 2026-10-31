@@ -1,4 +1,5 @@
 """Bridge renter requests, prefilter/rank brokers, and enqueue private leads."""
+import hashlib
 import json
 from contextlib import closing
 
@@ -32,6 +33,15 @@ def bridge_request(renter_request_id, *, now=None, path=None):
                      (row["expires_at"], mr_id))
         conn.commit()
     renter.add_match_request(renter_request_id, mr_id, path=path)
+    linked = match.get_match_request(mr_id, path=path)
+    current_summary = match.request_summary_line({"client_id": client_id}, path=path)
+    if linked and linked.get("requirements_summary") != current_summary:
+        match.mark_requirement_changed(
+            client_id,
+            {"budget_min", "budget_max", "bedrooms", "district", "ward",
+             "property_type", "move_in_date", "pets", "accepted_bedrooms",
+             "accepted_areas", "excluded_areas"},
+            path=path, renter_batch=True, now=now)
     return mr_id
 
 
@@ -44,13 +54,22 @@ def _candidate_rows(match_request_id, path=None):
         rows = conn.execute(
             "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id"
             " WHERE b.user_id > 0 AND l.status='submitted'"
-            " AND COALESCE(b.notify_match,1)=1"
             " AND NOT EXISTS (SELECT 1 FROM match_notifications n"
             "   WHERE n.request_id=? AND n.broker_id=b.user_id)"
             " AND NOT EXISTS (SELECT 1 FROM match_responses r"
             "   WHERE r.request_id=? AND r.responder_broker_id=b.user_id)",
             (match_request_id, match_request_id)).fetchall()
+        rows = [row for row in rows if _broker_leads_enabled(row["broker_id"], conn=conn)]
     return request, criteria, rows
+
+
+def _broker_leads_enabled(broker_id, *, path=None, conn=None):
+    if conn is None:
+        with closing(connect(path)) as own_conn:
+            return _broker_leads_enabled(broker_id, conn=own_conn)
+    row = conn.execute("SELECT COALESCE(notify_match,1) FROM brokers WHERE user_id=?",
+                       (broker_id,)).fetchone()
+    return bool(row and row[0])
 
 
 def prefilter_broker_ids(match_request_id, *, path=None):
@@ -81,7 +100,7 @@ def _listing_lines(items):
     return lines
 
 
-def _limited_payload(request_id, refusal):
+def _limited_payload(request_id, refusal, fingerprint):
     if refusal["kind"] == "debt":
         text = ("Có một yêu cầu thuê mới phù hợp với một tin đang đăng.\n\n"
                 "Chi tiết lead chưa thể gửi vì còn công nợ phí sàn. Vui lòng thanh toán để tiếp tục đề xuất.")
@@ -89,7 +108,60 @@ def _limited_payload(request_id, refusal):
         text = ("Có một yêu cầu thuê mới phù hợp với một tin đang đăng.\n\n"
                 "Tài khoản đang tạm khóa đề xuất do báo sai trạng thái tin. "
                 + refusal.get("text_vi", ""))
-    return {"request_id": request_id, "text": text, "limited": refusal["kind"]}
+    return {"request_id": request_id, "text": text, "limited": refusal["kind"],
+            "request_fingerprint": fingerprint}
+
+
+def _lead_refusal(broker_id, request, *, now=None, path=None):
+    refusal = match.propose_refusal(broker_id, request, [], now=now, path=path)
+    return refusal if refusal and refusal.get("kind") in ("debt", "banned") else None
+
+
+def _lead_payload(request, renter_request, post, items, refusal=None):
+    """One policy path for first queueing, rewrites and requeues."""
+    import renter_rules
+    fingerprint = renter_rules.edit_fingerprint(renter_request)
+    if refusal:
+        return _limited_payload(request["id"], refusal, fingerprint)
+    return {"request_id": request["id"],
+            "text": post + "\n\nTin phù hợp:\n" + "\n".join(_listing_lines(items)),
+            "request_fingerprint": fingerprint}
+
+
+def _lead_post(renter_request):
+    import renter_rules
+    shown = dict(renter_request or {})
+    shown["requirements_summary"] = renter_rules.edit_summary(shown)
+    return renter_post.build_broker_post(shown)
+
+
+def _enqueue_current_lead(request_id, broker_id, items, refusal, expected_updated_at, *, now, path=None):
+    """Insert text built from the request row read in this transaction."""
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN")
+        found = conn.execute("SELECT * FROM match_requests WHERE id=?", (request_id,)).fetchone()
+        request = dict(found) if found else None
+        if not request or not match.request_open(request, now):
+            return "closed"
+        if request.get("updated_at") != expected_updated_at:
+            return "stale"
+        if not _broker_leads_enabled(broker_id, conn=conn):
+            return "disabled"
+        renter_id = request["client_id"][len(renter.VIRTUAL_CLIENT_PREFIX):]
+        found = conn.execute("SELECT * FROM renter_requests WHERE id=?", (renter_id,)).fetchone()
+        renter_request = dict(found) if found else {}
+        if renter_request:
+            renter_request["parsed_fields"] = json.loads(renter_request.get("parsed_fields") or "{}")
+        post = _lead_post(renter_request)
+        payload = _lead_payload(request, renter_request, post, items, refusal)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO send_queue"
+            " (kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+            " VALUES (?,?,?,?, 'queued',0,?)",
+            (LEAD_KIND, request_id, broker_id,
+             json.dumps(payload, ensure_ascii=False), now))
+        conn.commit()
+        return "queued" if cur.rowcount else "exists"
 
 
 def scan_request(match_request_id, *, now=None, path=None):
@@ -99,30 +171,137 @@ def scan_request(match_request_id, *, now=None, path=None):
     if not request or not match.request_open(request, now):
         return {"prefiltered": 0, "matched": 0, "enqueued": 0}
     criteria = match.request_criteria(request, path=path)
-    renter_id = request["client_id"][len(renter.VIRTUAL_CLIENT_PREFIX):]
-    rr = renter.get_request(renter_id, path=path)
-    base = dict(rr or {})
-    base["requirements_summary"] = request.get("requirements_summary") or ""
-    post = renter_post.build_broker_post(base)
     broker_ids = prefilter_broker_ids(match_request_id, path=path)
     matched = 0
     enqueued = 0
     for broker_id in broker_ids:
-        ranked = matching.responder_candidates(broker_id, criteria, now=now)
-        items = ranked.get("items") or []
-        if not items or float(items[0].get("score", 0)) < 40:
-            continue
-        matched += 1
-        refusal = match.propose_refusal(broker_id, request, [], now=now, path=path)
-        if refusal and refusal.get("kind") in ("debt", "banned"):
-            payload = _limited_payload(match_request_id, refusal)
-        else:
-            text = post + "\n\nTin phù hợp:\n" + "\n".join(_listing_lines(items))
-            payload = {"request_id": match_request_id, "text": text}
-        if send_queue.enqueue(LEAD_KIND, match_request_id, broker_id, payload,
-                              now=now, path=path):
-            enqueued += 1
+        current_request, current_criteria = request, criteria
+        for _attempt in range(3):
+            ranked = matching.responder_candidates(broker_id, current_criteria, now=now)
+            items = ranked.get("items") or []
+            if not items or float(items[0].get("score", 0)) < 40:
+                break
+            refusal = _lead_refusal(broker_id, current_request, now=now, path=path)
+            result = _enqueue_current_lead(
+                match_request_id, broker_id, items, refusal, current_request.get("updated_at"),
+                now=now, path=path)
+            if result != "stale":
+                matched += 1
+                if result == "queued":
+                    enqueued += 1
+                break
+            current_request = match.get_match_request(match_request_id, path=path)
+            if not current_request or not match.request_open(current_request, now):
+                break
+            current_criteria = match.request_criteria(current_request, path=path)
     return {"prefiltered": len(broker_ids), "matched": matched, "enqueued": enqueued}
+
+
+def refresh_leads(match_request_id, *, now=None, path=None, conn=None,
+                  request=None, criteria=None, renter_request=None,
+                  plan_only=False, planned=None):
+    """Rewrite/cancel unsent renter leads and revive cap-dropped rows."""
+    now = _now() if now is None else now
+    if conn is None:
+        with closing(connect(path)) as own_conn:
+            result = refresh_leads(
+                match_request_id, now=now, path=path, conn=own_conn,
+                request=request, criteria=criteria, renter_request=renter_request,
+                plan_only=plan_only, planned=planned)
+            own_conn.commit()
+            return result
+    own_connection = False
+    work = conn
+    try:
+        if planned is not None:
+            applied = 0
+            for update in planned:
+                applied += work.execute(
+                    "UPDATE send_queue SET status=?, payload=?, next_try_at=? WHERE id=? AND status=?",
+                    update).rowcount
+            planned_ids = [update[3] for update in planned]
+            marks = ",".join("?" for _ in planned_ids)
+            sql = ("UPDATE send_queue SET status='failed'"
+                   " WHERE request_id=? AND kind=? AND status='queued'")
+            args = [match_request_id, LEAD_KIND]
+            if planned_ids:
+                sql += f" AND id NOT IN ({marks})"
+                args.extend(planned_ids)
+            work.execute(sql, args)
+            if own_connection:
+                work.commit()
+            return applied
+        if request is None:
+            found = work.execute("SELECT * FROM match_requests WHERE id=?",
+                                 (match_request_id,)).fetchone()
+            request = dict(found) if found else None
+        if not request or not match.request_open(request, now):
+            return [] if plan_only else 0
+        expected_updated_at = request.get("updated_at")
+        renter_id = request["client_id"][len(renter.VIRTUAL_CLIENT_PREFIX):]
+        if renter_request is None:
+            found = work.execute("SELECT * FROM renter_requests WHERE id=?", (renter_id,)).fetchone()
+            renter_request = dict(found) if found else {}
+            if renter_request:
+                renter_request["parsed_fields"] = json.loads(renter_request.get("parsed_fields") or "{}")
+        if criteria is None:
+            criteria = match.request_criteria(request, path=path)
+        post = _lead_post(renter_request)
+        rows = [dict(row) for row in work.execute(
+            "SELECT * FROM send_queue WHERE request_id=? AND kind=? AND status IN ('queued','failed')",
+            (match_request_id, LEAD_KIND)).fetchall()]
+        held = work.execute("SELECT COUNT(*) FROM match_responses WHERE request_id=?",
+                            (match_request_id,)).fetchone()[0]
+        cap = (renter_request or {}).get("parsed_fields", {}).get("max_brokers", 5)
+        cap = cap if isinstance(cap, int) and not isinstance(cap, bool) and cap in (3, 5, 10) else 5
+        room = held < cap
+        updates = []
+        for row in rows:
+            enabled = _broker_leads_enabled(row["broker_id"], conn=work)
+            if (row["status"] == "failed"
+                    and (not enabled or int(row.get("attempts") or 0) != 0 or not room)):
+                continue
+            ranked = matching.responder_candidates(row["broker_id"], criteria, now=now)
+            items = ranked.get("items") or []
+            matches = bool(items and float(items[0].get("score", 0)) >= 40)
+            refusal = _lead_refusal(row["broker_id"], request, now=now, path=path)
+            payload = _lead_payload(request, renter_request, post, items, refusal)
+            if row["status"] == "queued":
+                new_status = "queued" if enabled and matches else "failed"
+            else:
+                if not matches:
+                    continue
+                known = work.execute(
+                    "SELECT 1 FROM match_notifications WHERE request_id=? AND broker_id=? UNION ALL "
+                    "SELECT 1 FROM match_responses WHERE request_id=? AND responder_broker_id=? LIMIT 1",
+                    (match_request_id, row["broker_id"], match_request_id, row["broker_id"])).fetchone()
+                if known:
+                    continue
+                new_status = "queued"
+            next_try_at = row["next_try_at"] if row["status"] == "queued" else now
+            updates.append((new_status, json.dumps(payload, ensure_ascii=False), next_try_at,
+                            row["id"], row["status"]))
+        if plan_only:
+            return updates
+        began = False
+        if not work.in_transaction:
+            work.execute("BEGIN IMMEDIATE")
+            began = True
+        fresh = work.execute("SELECT updated_at FROM match_requests WHERE id=?",
+                             (match_request_id,)).fetchone()
+        if not fresh or fresh["updated_at"] != expected_updated_at:
+            if began:
+                work.rollback()
+            return 0
+        for update in updates:
+            work.execute("UPDATE send_queue SET status=?, payload=?, next_try_at=? WHERE id=? AND status=?",
+                         update)
+        if own_connection:
+            work.commit()
+        return len(updates)
+    finally:
+        if own_connection:
+            work.close()
 
 
 def lead_still_due(match_request_id, broker_id, *, now=None, path=None):
@@ -144,6 +323,23 @@ def lead_still_due(match_request_id, broker_id, *, now=None, path=None):
     return held < renter_owner.request_cap(request, path=path)
 
 
+def lead_payload_current(match_request_id, payload, *, path=None):
+    """Let legacy and broker rows pass; reject stale renter lead content."""
+    fingerprint = (payload or {}).get("request_fingerprint")
+    if not fingerprint:
+        return True
+    request = match.get_match_request(match_request_id, path=path)
+    if (not request or not renter_owner.is_virtual_owner(request.get("broker_id"))
+            or not str(request.get("client_id") or "").startswith(renter.VIRTUAL_CLIENT_PREFIX)):
+        return True
+    renter_id = request["client_id"][len(renter.VIRTUAL_CLIENT_PREFIX):]
+    renter_request = renter.get_request(renter_id, path=path)
+    if not renter_request:
+        return False
+    import renter_rules
+    return fingerprint == renter_rules.edit_fingerprint(renter_request)
+
+
 def _board_work(path=None):
     with closing(connect(path)) as conn:
         pending = [dict(row) for row in conn.execute(
@@ -152,7 +348,10 @@ def _board_work(path=None):
         closing_rows = [dict(row) for row in conn.execute(
             "SELECT * FROM renter_requests WHERE status IN ('closed','expired','chosen')"
             " AND board_message_id IS NOT NULL AND board_closed_at IS NULL ORDER BY created_at").fetchall()]
-    for row in pending + closing_rows:
+        editing_rows = [dict(row) for row in conn.execute(
+            "SELECT * FROM renter_requests WHERE status IN ('open','proposed')"
+            " AND board_message_id IS NOT NULL ORDER BY created_at").fetchall()]
+    for row in pending + closing_rows + editing_rows:
         row["parsed_fields"] = json.loads(row.get("parsed_fields") or "{}")
         row["match_request_ids"] = json.loads(row.get("match_request_ids") or "[]")
         row["match_request_id"] = row["match_request_ids"][0] if row["match_request_ids"] else None
@@ -160,13 +359,23 @@ def _board_work(path=None):
         shown = dict(row)
         shown["requirements_summary"] = (request or {}).get("requirements_summary") or ""
         row["board_text"] = renter_post.mask_contacts(renter_post.build_broker_post(shown))
-    return pending, closing_rows
+        row["board_text_hash_new"] = hashlib.sha256(row["board_text"].encode("utf-8")).hexdigest()
+    editing_rows = [row for row in editing_rows if row.get("board_text_hash") != row["board_text_hash_new"]]
+    return pending, closing_rows, editing_rows
 
 
-def mark_board_posted(renter_request_id, message_id, *, path=None):
+def mark_board_posted(renter_request_id, message_id, board_text=None, *, path=None):
     with closing(connect(path)) as conn:
-        conn.execute("UPDATE renter_requests SET board_message_id=? WHERE id=? AND board_message_id IS NULL",
-                     (message_id, renter_request_id))
+        digest = hashlib.sha256(board_text.encode("utf-8")).hexdigest() if board_text is not None else None
+        conn.execute("UPDATE renter_requests SET board_message_id=?, board_text_hash=COALESCE(?,board_text_hash)"
+                     " WHERE id=? AND board_message_id IS NULL", (message_id, digest, renter_request_id))
+        conn.commit()
+
+
+def mark_board_synced(renter_request_id, board_text, *, path=None):
+    digest = hashlib.sha256(board_text.encode("utf-8")).hexdigest()
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE renter_requests SET board_text_hash=? WHERE id=?", (digest, renter_request_id))
         conn.commit()
 
 
@@ -196,8 +405,9 @@ def dispatch_once(*, now=None, path=None):
             (renter.PLATFORM_BROKER_ID,)).fetchall()]
     scanned = []
     for mr_id in ids:
+        refresh_leads(mr_id, now=now, path=path)
         scan_request(mr_id, now=now, path=path)
         scanned.append(mr_id)
-    pending, closing_rows = _board_work(path=path)
+    pending, closing_rows, editing_rows = _board_work(path=path)
     return {"bridged": bridged, "scanned": scanned,
-            "board_posts": pending, "board_closures": closing_rows}
+            "board_posts": pending, "board_closures": closing_rows, "board_edits": editing_rows}

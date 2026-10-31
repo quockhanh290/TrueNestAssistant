@@ -281,7 +281,13 @@
     /** PUT /api/template/<id> { name?, content? } -> 200 { item }. Mẫu có sẵn hoặc của người khác: 404. */
     updateTemplate: function (id, body) { return request('PUT', '/api/template/' + seg(id), null, body); },
     /** POST /api/template/<id>/delete -> 200 { ok, deleted }. 404 = đã mất (giao diện coi như đã xoá). */
-    deleteTemplate: function (id) { return request('POST', '/api/template/' + seg(id) + '/delete', null, {}); }
+    deleteTemplate: function (id) { return request('POST', '/api/template/' + seg(id) + '/delete', null, {}); },
+    renterTexts: function () {
+      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+      return request('GET', '/api/renter/texts/' + seg(lang || 'en'));
+    },
+    renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
+    renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); }
   };
 
   root.TrueNestAPI = API;

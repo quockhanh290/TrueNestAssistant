@@ -108,6 +108,6 @@ def build_broker_post(request_row):
         except (TypeError, ValueError):
             move_in = str(move_in)
         lines.append(f"Ngày dọn vào: {move_in}")
-    if fields.get("pets"):
+    if fields.get("pets") == "allowed" or fields.get("pets") is True:
         lines.append("Có thú cưng")
     return mask_contacts("\n".join(lines))
