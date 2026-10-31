@@ -778,7 +778,9 @@ class TestTrialIsAtomic(DBCase):
     def test_twelve_parallel_pro_shares_create_twelve_pages(self):
         db.get_or_create_broker(A, "a", "A")
         db.update_broker(A, tier="premium")
-        lid = db.create_listing(A, status="submitted", photo_file_ids=["photo"])
+        lid = db.create_listing(A, status="submitted",
+                                parsed={"price_vnd": 9_000_000},
+                                photo_file_ids=["photo"])
         with patch.object(config, "WEBAPP_URL", "https://mini.example"):
             codes = self._parallel(lambda: api.create_share(A, [lid])[1])
         self.assertEqual(codes, [200] * 12)

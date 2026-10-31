@@ -306,25 +306,16 @@ def test_mini_app_missing_price_stays_empty():
 
 # =========================================================== 5. no price when sharing
 
-def test_share_without_a_price_uses_the_fallback_not_a_dash(h, monkeypatch):
+def test_prepare_share_without_a_price_is_rejected_without_calling_telegram(h, monkeypatch):
     import api
     import config
     monkeypatch.setattr(config, "WEBAPP_URL", "https://share.example.test")
-    seen = {}
-
-    def fake_telegram(method, payload):          # the network boundary, not the code under test
-        seen["result"] = payload["result"]
-        return {"id": "prepared-1"}, None
-
-    monkeypatch.setattr(api, "_telegram_api", fake_telegram)
+    monkeypatch.setattr(api, "_telegram_api",
+                        lambda *args: pytest.fail("Telegram must not be called"))
     lid = mk(h, {"price_vnd": None}, photos=1)
     body, status = api.prepare_share(OWNER, [lid])
-    assert status == 200, body
-    r = seen["result"]
-    assert r["description"].strip() not in ("", "—", "?", "-")
-    assert "tr" not in r["description"]
-    assert r["description"] in r["caption"]
-    assert "—" not in r["caption"]
+    assert status == 400, body
+    assert body["error"] == "no_price"
 
 
 def test_share_with_a_price_shows_it(h, monkeypatch):

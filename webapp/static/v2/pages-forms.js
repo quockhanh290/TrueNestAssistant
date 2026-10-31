@@ -239,14 +239,14 @@
         { name: 'available_from', label: 'Vào ở từ', type: 'date', required: true, serverRequired: true }
       ] },
       { title: 'Tiện ích', fields: [
-        { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: amenitySuggestions },
+        { name: 'amenities', label: 'Danh sách tiện ích', type: 'tag_list', suggestions: amenitySuggestions },
         { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
       ] },
       { title: 'Liên hệ chủ nhà', fields: [
         { name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true }
       ] },
       { title: 'Mô tả', fields: [
-        { name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }
+        { name: 'description', label: 'Nội dung mô tả', type: 'textarea', optional: true, rows: 4 }
       ] }
     ];
   }
@@ -257,7 +257,7 @@
       { title: 'Giá và phí', fields: [
         { name: 'price_vnd', label: 'Giá thuê mỗi tháng (đồng)', type: 'money', required: true, serverRequired: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
         { name: 'deposit_months', label: 'Tiền cọc (số tháng)', type: 'number', required: true, serverRequired: true, placeholder: 'Ví dụ 2' },
-        { name: 'management_fee', label: 'Phí quản lý (đồng/tháng)', type: 'money', propertyTypes: ['apartment', 'studio'] },
+        { name: 'management_fee', label: 'Phí quản lý (đồng/tháng)', type: 'money', placeholder: 'Ví dụ 2tr hoặc 2000000', propertyTypes: ['apartment', 'studio'] },
         { name: 'electricity_price', label: 'Giá điện (đồng)', type: 'number', placeholder: 'Ví dụ 3500' },
         { name: 'electricity_unit', label: 'Đơn vị điện', type: 'chips', options: function () { return codeOptions('electricity_unit'); } },
         { name: 'water_price', label: 'Giá nước (đồng)', type: 'number', placeholder: 'Ví dụ 15000' },
@@ -294,9 +294,9 @@
         { name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: amenitySuggestions },
         { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
       ] },
-      { title: 'Mô tả', fields: [{ name: 'description', label: 'Mô tả', type: 'textarea', optional: true, rows: 4 }] },
+      { title: 'Mô tả', fields: [{ name: 'description', label: 'Nội dung mô tả', type: 'textarea', optional: true, rows: 4 }] },
       { title: 'Liên hệ', fields: [{ name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true }] },
-      { title: 'Ghi chú riêng', fields: [{ name: 'private_note', label: 'Ghi chú riêng', type: 'textarea', optional: true, rows: 3, hint: 'Chỉ môi giới xem được ghi chú này.' }] }
+      { title: 'Ghi chú riêng', fields: [{ name: 'private_note', label: 'Nội dung ghi chú riêng', type: 'textarea', optional: true, rows: 3, hint: 'Chỉ môi giới xem được ghi chú này.' }] }
     ];
   }
   var LISTING_NUMS = { bedrooms: 1, bathrooms: 1, area_m2: 1, deposit_months: 1, management_fee: 1, electricity_price: 1, water_price: 1, floor_number: 1, house_floors: 1, min_lease_months: 1 };
@@ -523,7 +523,7 @@
         { name: 'gender', label: 'Giới tính', type: 'chips', options: [['male', 'Nam'], ['female', 'Nữ']], optional: true }
       ] },
       { title: 'Nhu cầu', fields: need },
-      { title: 'Mức khẩn', fields: [{ name: 'urgency', label: 'Mức khẩn', type: 'chips', options: URG, noClear: true }] }
+      { title: 'Mức khẩn', fields: [{ name: 'urgency', label: 'Mức độ ưu tiên', type: 'chips', options: URG, noClear: true }] }
     ];
     /* options để trống: load() của form sửa điền từ statuses máy chủ trả theo chi tiết khách */
     if (edit) secs.push({ title: 'Trạng thái', fields: [{ name: 'status', label: 'Trạng thái khách', type: 'select', options: [], placeholder: 'Chọn…' }] });
@@ -681,7 +681,7 @@
       fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
       sections: [
         { title: 'Khách', fields: [
-          { name: 'client_id', label: 'Khách', type: 'client', placeholder: 'Chọn khách…' },
+          { name: 'client_id', label: 'Chọn khách', type: 'client', placeholder: 'Chọn khách…' },
           { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: `Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ${UI.address()} có tạo không.` }
         ] },
         { title: 'Căn xem', fields: [{ name: 'listing_ids', label: 'Căn (có thể chọn nhiều)', type: 'listings', multi: true, clientField: 'client_id', optional: true, emptyText: 'Chưa chọn căn nào (không bắt buộc)' }] },
@@ -777,15 +777,15 @@
       },
       sections: [
         { title: 'Khách', fields: [
-          { name: 'client_id', label: 'Khách', type: 'client', placeholder: 'Chọn khách…' },
+          { name: 'client_id', label: 'Chọn khách', type: 'client', placeholder: 'Chọn khách…' },
           { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: `Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ${UI.address()} có tạo không.` }
         ] },
-        { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
+        { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Chọn căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
         { title: 'Số tiền', fields: [
           { name: 'commission_amount', label: 'Hoa hồng nhận được (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
           { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
         ] },
-        { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú', type: 'textarea', optional: true, rows: 3 }] }
+        { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Nội dung ghi chú', type: 'textarea', optional: true, rows: 3 }] }
       ],
       values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() },
       build: function (v) {
@@ -844,9 +844,9 @@
           { name: 'name', label: 'Tên hiển thị', type: 'text', required: true, maxlength: 50 },
           { name: 'pronoun', label: 'Cách xưng hô', type: 'chips', options: [['anh', 'Anh'], ['chị', 'Chị']] }] },
         { title: 'Liên hệ', fields: [
-          { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true },
-          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, hint: 'Gõ "xoa" để bỏ số Zalo.' },
-          { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200 }] }
+          { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: 'Ví dụ 0905 123 456' },
+          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: 'Ví dụ 0905 123 456', hint: 'Gõ "xoa" để bỏ số Zalo.' },
+          { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'Ví dụ facebook.com/ten' }] }
       ],
       load: function () {
         return API.profile().then(function (p) {

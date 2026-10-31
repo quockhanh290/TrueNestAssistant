@@ -360,7 +360,8 @@ def is_sendable(listing):
     if set(listing).issubset({"status"}):
         return status_ok
     from listing_photos import photo_count
-    return status_ok and photo_count(listing) > 0
+    has_price = bool((listing.get("parsed") or {}).get("price_vnd"))
+    return status_ok and has_price and photo_count(listing) > 0
 
 
 def warning_label(listing):

@@ -87,6 +87,13 @@
     return 'Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo triệu.';
   }
 
+  function dateDisplay(raw) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw || '').trim());
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+  }
+
+  function tagNorm(raw) { return String(raw == null ? '' : raw).trim().toLocaleLowerCase(); }
+
   /** Câu hiện cạnh ô lỗi. Máy chủ gửi error_vi ở lỗi đầu tiên (cấp ngoài) và, riêng hồ sơ, ở từng lỗi: dùng nguyên văn.
    *  Câu mở đầu bằng mã trường thô (vd "closed_at chưa hợp lệ...") không dùng được cho người đọc, khi đó rơi về câu theo lý do. */
   function serverText(it, top) {
@@ -119,11 +126,16 @@
         var tags = Array.isArray(v) ? v : [], tagText = {};
         /* Giá trị lưu là mã; chip đã chọn hiện nhãn của gợi ý cùng mã (mục gõ tay không có nhãn thì hiện nguyên văn). */
         suggestions.forEach(function (sg) { if (Array.isArray(sg)) tagText[sg[0]] = sg[1]; });
+        var chosenTags = tags.map(tagNorm);
+        var offeredSuggestions = suggestions.filter(function (item) {
+          var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item;
+          return chosenTags.indexOf(tagNorm(code)) < 0 && chosenTags.indexOf(tagNorm(text)) < 0;
+        });
         inner = '<div class="tn-tag-list" data-tag-list="' + f.name + '"><div class="tn-fr__chosen" data-tag-items="' + f.name + '">' + tags.map(function (item) {
           var shown = Object.prototype.hasOwnProperty.call(tagText, item) ? tagText[item] : item;
           return UI.chip(shown, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="Bỏ ' + esc(shown) + '"' });
         }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="Thêm mục…" aria-label="Thêm ' + esc(f.label) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '">Thêm</button></div>' +
-          (suggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + suggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+          (offeredSuggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + offeredSuggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
         break;
       case 'select':
         inner = '<select id="' + id + '" name="' + f.name + '"><option value="">' + esc(f.placeholder || 'Chọn…') + '</option>' + options.map(function (o) {
@@ -158,6 +170,7 @@
     var hint = f.type === 'money' ? moneyHint(v) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
     if (f.name === 'available_from') inner += '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-now-date>Trống ngay</button>';
     return '<div class="tn-fr" data-row="' + f.name + '">' + lb + inner +
+      (f.type === 'date' ? '<div class="tn-fr__hint" data-date-display="' + f.name + '"' + (v ? '' : ' hidden') + '>' + esc(dateDisplay(v)) + '</div>' : '') +
       '<div class="tn-fr__hint" data-hint="' + f.name + '"' + (hint ? '' : ' hidden') + '>' + esc(hint) + '</div>' +
       '<div class="tn-fr__err" role="alert" data-err="' + f.name + '" hidden></div></div>';
   }
@@ -451,6 +464,10 @@
       values[name] = t.value;
       if (t.classList && t.classList.contains('tn-dt')) t.classList.toggle('is-empty', !t.value);
       clearOne(name);
+      if (fields[name].type === 'date') {
+        var shownDate = el.querySelector('[data-date-display="' + name + '"]'), dateText = dateDisplay(t.value);
+        if (shownDate) { shownDate.textContent = dateText; shownDate.hidden = !dateText; }
+      }
       if (fields[name].type === 'money') {
         var h = el.querySelector('[data-hint="' + name + '"]'), txt = moneyHint(t.value);
         if (h) { h.textContent = txt; h.hidden = !txt; }

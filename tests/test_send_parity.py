@@ -41,7 +41,8 @@ def client(uid=A, name="Lan", phone="0905123456", status="new"):
 
 def listing(uid=A, status="submitted"):
     return db.create_listing(uid, status=status,
-                             parsed={"district": "Sơn Trà", "bedrooms": 2},
+                             parsed={"district": "Sơn Trà", "bedrooms": 2,
+                                     "price_vnd": 9_000_000},
                              photo_file_ids=["photo"])
 
 

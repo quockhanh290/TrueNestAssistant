@@ -277,6 +277,8 @@ def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template=
     """Build the exact review message without creating a page or recording a send."""
     refusal = send_refusal(broker_id, listing_ids, client_id)
     if refusal:
+        if refusal.get("kind") == "no_price":
+            return {"ok": False, **refusal, "refusal": refusal}
         return {"ok": False, "refusal": refusal}
     client = clients.get_client(client_id, broker_id=broker_id, path=path) if client_id else None
     if client_id and not client:
@@ -336,6 +338,9 @@ def send_refusal(broker_id, listing_ids, client_id=None):
         if not listing:
             return {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}
         if not matching.is_sendable(listing):
+            if not (listing.get("parsed") or {}).get("price_vnd"):
+                return {"kind": "no_price",
+                        "text_vi": "Căn này chưa có giá, thêm giá rồi gửi nhé."}
             if photo_rules.photo_badge(listing.get("status"),
                                        photo_rules.photo_count(listing)):
                 return {"kind": "no_photo",

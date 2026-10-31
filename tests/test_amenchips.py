@@ -37,14 +37,18 @@ const el = element(), api = window.TrueNestForms.create(
   {el, path: '/amenities', query: {}},
   {sections: [{fields: [{name: 'amenities', label: 'Tiện ích', type: 'tag_list', suggestions: () => [['pool', 'Hồ bơi']]}]}], values: {amenities: []}, mainText: 'Lưu', build: values => (saved = JSON.parse(JSON.stringify(values)), {}), send: () => Promise.resolve({}), renderDone: () => ''}
 );
-if (!el.body.innerHTML.includes('data-tag-value="pool"')) throw new Error('missing rendered suggestion');
+const beforeHtml = el.body.innerHTML;
+if (!beforeHtml.includes('data-tag-value="pool"')) throw new Error('missing rendered suggestion');
 el.listeners.click.forEach(fn => fn({target: node({'data-tag-add': 'amenities', 'data-tag-value': 'pool'})}));
+const afterHtml = el.body.innerHTML;
+if (afterHtml.includes('data-tag-value="pool"')) throw new Error('selected suggestion still rendered');
 api.buttons().main.onClick();
 if (JSON.stringify(saved.amenities) !== JSON.stringify(['pool'])) throw new Error('suggestion did not add code');
-console.log(JSON.stringify({html: el.body.innerHTML, values: saved.amenities}));
+console.log(JSON.stringify({beforeHtml, afterHtml, values: saved.amenities}));
 '''
     got = json.loads(subprocess.check_output(["node", "-e", script, str(FORMS)], text=True))
-    assert 'data-tag-value="pool"' in got['html']
+    assert 'data-tag-value="pool"' in got['beforeHtml']
+    assert 'data-tag-value="pool"' not in got['afterHtml']
     assert got['values'] == ['pool']
 
 

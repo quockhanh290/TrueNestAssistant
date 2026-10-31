@@ -16,7 +16,8 @@ def db_ready():
 
 def _listing():
     return db.create_listing(BROKER, status="submitted",
-                             parsed={"district": "Son Tra", "bedrooms": 2},
+                             parsed={"district": "Son Tra", "bedrooms": 2,
+                                     "price_vnd": 9_000_000},
                              photo_file_ids=["p"])
 
 

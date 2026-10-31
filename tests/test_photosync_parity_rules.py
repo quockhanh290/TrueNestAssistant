@@ -23,5 +23,7 @@ def test_legacy_photo_counts_match_264b0bb(legacy_count):
     expected = max(len(legacy_count["photo_file_ids"]), len(legacy_count["photo_urls"]))
     assert photo_rules.photo_count(legacy_count) == expected
     assert listing_rules.listing_photo_count(legacy_count) == expected
-    assert matching.is_sendable({"status": "submitted", **legacy_count}) is (expected > 0)
+    assert matching.is_sendable({"status": "submitted",
+                                 "parsed": {"price_vnd": 9_000_000},
+                                 **legacy_count}) is (expected > 0)
 
