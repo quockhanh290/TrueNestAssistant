@@ -226,11 +226,12 @@ class ListingCardFields(unittest.TestCase):
                       "created_at": time.time()}
         markup = render_card(incomplete)
         self.assertIn("tn-ph--empty", markup)
-        self.assertIn("Chưa có giá", markup)
-        self.assertEqual(markup.count("tn-lc__missing-mark"), 1)  # one mark on the photo, opens the first missing field
+        self.assertNotIn("tn-lc__missing-mark", markup)
+        self.assertEqual(markup.count('class="tn-lc__gap"'), 5)
+        self.assertIn("+ giá", markup)
         self.assertIn('data-edit-field="bathrooms"', markup)
         self.assertIn('data-edit-path="/listings/tg%3Amissing/edit"', markup)
-        self.assertIn("Tạo hôm nay", markup)
+        self.assertIn("+ ngày trống", markup)
         self.assertNotIn("tn-lc__missing", render_card({**incomplete, "quality_missing": []}))
         css = CSS.read_text(encoding="utf-8")
         self.assertIn(".tn-lc .tn-ph { width: 112px; height: auto", css)

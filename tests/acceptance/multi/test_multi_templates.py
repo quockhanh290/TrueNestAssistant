@@ -44,7 +44,9 @@ def test_preview_offers_three_templates(h):
     assert body.get("template") == "greet", f"default template is greet: {body.get('template')!r}"
     assert body.get("max_chars") == MAX_CHARS, f"max_chars must be {MAX_CHARS}: {body.get('max_chars')!r}"
     text = body.get("text") or ""
-    assert "{link}" in text and len(text) <= MAX_CHARS, f"preview text keeps the {{link}} slot: {text!r}"
+    assert "{link}" not in text and "{compare_link}" not in text and "http" not in text
+    assert len(text) <= MAX_CHARS
+    assert isinstance(body.get("text_limit"), int) and 0 < body["text_limit"] < MAX_CHARS
     assert h.share_page_count() == 0 and h.sent_ids(cid) == [], "preview must create and record nothing"
 
 

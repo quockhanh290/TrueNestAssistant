@@ -20,6 +20,13 @@ FURN_MAP = {lang: post_template.LANG_TABLES[lang]["furnishing"]
             for lang in LANGS}
 
 TEMPLATE_KEYS = ("greet", "short", "viewing")
+LINK_LABELS = {
+    "vi": ("🔗 Ảnh và chi tiết: ", "🔗 Xem ảnh và chi tiết: ", "📊 So sánh {count} căn: "),
+    "en": ("🔗 Photos and details: ", "🔗 View photos and details: ", "📊 Compare {count} properties: "),
+    "ko": ("🔗 사진 및 상세 보기: ", "🔗 사진 및 상세 보기: ", "📊 {count}개 매물 비교: "),
+    "zh": ("🔗 查看照片和详情：", "🔗 查看照片和详情：", "📊 比较{count}套房源："),
+    "ru": ("🔗 Смотреть фото и детали: ", "🔗 Смотреть фото и детали: ", "📊 Сравнить варианты ({count}): "),
+}
 TEMPLATES = {
     "greet": {"vi": "Chào {client}! Em có {count} căn hợp với nhu cầu của {pronoun} đây ạ:\n\n{listings}\n{link}\n{compare_link}\n{pronoun} ưng căn nào để em sắp xếp đi xem ạ? 😊",
               "en": "Hi {client}! I found {count} {property_word} matching your needs:\n\n{listings}\n{link}\n{compare_link}\nWhich one would you like to view? 😊",
@@ -101,17 +108,7 @@ def fill_template(key, lang, client, listings, pronoun, links=None):
         brief = re.sub(r"^(\d+\. )🏠 ", r"\1", brief, flags=re.M)
     url = links.get("url", "")
     compare_url = links.get("compare_url", "")
-    labels = {
-        "vi": ("🔗 Ảnh và chi tiết: ", "🔗 Xem ảnh và chi tiết: ", "📊 So sánh {count} căn: "),
-        "en": ("🔗 Photos and details: ", "🔗 View photos and details: ", "📊 Compare {count} properties: "),
-        "ko": ("🔗 사진 및 상세 보기: ", "🔗 사진 및 상세 보기: ", "📊 {count}개 매물 비교: "),
-        "zh": ("🔗 查看照片和详情：", "🔗 查看照片和详情：", "📊 比较{count}套房源："),
-        "ru": ("🔗 Смотреть фото и детали: ", "🔗 Смотреть фото и детали: ", "📊 Сравнить варианты ({count}): "),
-    }
-    link_label = labels.get(lang, labels["vi"])[0 if key == "short" else 1]
-    compare_label = labels.get(lang, labels["vi"])[2]
-    if normalize_lang(lang) == "en" and len(listings) == 1:
-        compare_label = compare_label.replace("properties", "property")
+    link_label, compare_label = link_labels(key, lang, len(listings))
     tenant_word = client_pronoun(client)
     values = {"client": (name or (tenant_word if normalize_lang(lang) == "vi" else "")),
               "listings": brief, "link": (link_label + url) if url else "",
@@ -140,6 +137,29 @@ def fill_template(key, lang, client, listings, pronoun, links=None):
 
 def normalize_lang(lang):
     return lang if lang in LANGS else "vi"
+
+
+def link_labels(template, lang, count):
+    """Return the same localized link labels used by fill_template."""
+    lang = normalize_lang(lang)
+    labels = LINK_LABELS.get(lang, LINK_LABELS["vi"])
+    main = labels[0 if template == "short" else 1]
+    compare = labels[2].format(count=count)
+    if lang == "en" and count == 1:
+        compare = compare.replace("properties", "property")
+    return main, compare
+
+
+def link_room(template, lang, count, base_url=None, token_chars=32):
+    """Characters reserved in editable text for the final share lines."""
+    if not base_url:
+        return 0
+    root = base_url.rstrip("/") + "/s/" + ("x" * token_chars)
+    main_label, compare_label = link_labels(template, lang, count)
+    room = 1 + len(main_label + root)
+    if count >= 2:
+        room += 1 + len(compare_label + root + "#so-sanh")
+    return room
 
 
 def share_links(base, token, count):
@@ -252,10 +272,44 @@ def build_client_message(c, listings, pn, lang="vi", *, base_url=None, token=Non
     lang = normalize_lang(lang)
     if text is not None:
         links = share_links(base_url, token, len(listings))
+        typed_placeholder = "{link}" in str(text) or "{compare_link}" in str(text)
         edited = str(text).replace("{link}", links.get("main", "")).replace(
             "{compare_link}", links.get("compare_url", ""))
-        if links.get("main") and "http" not in edited:
-            edited = edited.rstrip() + "\n🔗 Photos and details: " + links["main"]
+        main_label, compare_label = link_labels(template, lang, len(listings))
+        bare = {main_label.strip(), compare_label.strip()}
+        lines = [line for line in edited.splitlines() if line.strip() not in bare]
+        edited = "\n".join(lines).strip()
+        additions = []
+        if not typed_placeholder and links.get("main") and links["main"] not in edited:
+            additions.append(main_label + links["main"])
+        if (not typed_placeholder and len(listings) >= 2 and links.get("compare_url")
+                and links["compare_url"] not in edited):
+            additions.append(compare_label + links["compare_url"])
+        if additions:
+            lines = edited.splitlines()
+            nonempty = [i for i, line in enumerate(lines) if line.strip()]
+            at = nonempty[-1] if len(nonempty) > 1 else len(lines)
+            while at > 0 and not lines[at - 1].strip():
+                del lines[at - 1]
+                at -= 1
+            lines[at:at] = additions
+            edited = "\n".join(lines).strip()
+        if len(edited) > 1000:
+            lines = edited.splitlines()
+            protected = tuple(value for value in
+                              (links.get("main"), links.get("compare_url")) if value)
+            overflow = len(edited) - 1000
+            candidates = sorted(
+                (i for i, line in enumerate(lines)
+                 if not any(url in line for url in protected)),
+                key=lambda i: len(lines[i]), reverse=True)
+            for i in candidates:
+                if overflow <= 0:
+                    break
+                cut = min(overflow, len(lines[i]))
+                lines[i] = lines[i][:-cut] if cut else lines[i]
+                overflow -= cut
+            edited = "\n".join(lines)
         return edited
     if template in TEMPLATE_KEYS:
         raw_links = share_links(base_url, token, len(listings)) if base_url and token else {}

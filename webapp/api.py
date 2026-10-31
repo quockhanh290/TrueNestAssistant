@@ -274,8 +274,10 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
                 item_rows.append(row)
         if client_id:
             labels = listing_rules.picker_labels(item_rows)
+            card_titles = listing_rules.picker_card_titles(item_rows)
             for item in items:
                 item["title"] = labels[item["id"]]
+                item.update(card_titles[item["id"]])
         return {"items": items, "total": len(items),
                 "limit": limit, "offset": 0,
                 "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
@@ -359,8 +361,10 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         visible_ids = {item["id"] for item in items}
         label_rows = [row for row in rows if row["id"] in visible_ids]
         labels = listing_rules.picker_labels(label_rows)
+        card_titles = listing_rules.picker_card_titles(label_rows)
         for item in items:
             item["title"] = labels[item["id"]]
+            item.update(card_titles[item["id"]])
     total = len(items)
     items = items[offset:offset + limit]
     return {"items": items, "total": total,
@@ -413,6 +417,10 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
         if candidate.get("over_budget_note"):
             item["over_budget_note"] = candidate["over_budget_note"]
         items.append(item)
+    card_titles = listing_rules.picker_card_titles(
+        [candidate["listing"] for candidate in result["items"]])
+    for item in items:
+        item.update(card_titles[item["id"]])
     wanted = ("id", "name", "budget_min", "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type")
     payload = {"client": {k: client.get(k) for k in wanted}, "items": items,
             "total": result["total"], "include_stale": include_stale,
@@ -441,8 +449,10 @@ def get_client_viewing_listings(broker_id, client_id):
             items.append(listing_summary(row))
             rows.append(row)
     labels = listing_rules.picker_labels(rows)
+    card_titles = listing_rules.picker_card_titles(rows)
     for item in items:
         item["title"] = labels[item["id"]]
+        item.update(card_titles[item["id"]])
     return {"client": {"id": client_id, "name": client.get("name") or ""},
             "items": items, "total": len(items)}, 200
 
@@ -987,7 +997,9 @@ def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="gr
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
         return out, 402 if refusal["kind"] in ("tier_required", "send_quota_exhausted") else 400
-    return {k: result[k] for k in ("text", "lang", "template", "templates", "max_chars", "listings", "reminder")}, 200
+    return {k: result[k] for k in ("text", "lang", "template", "templates",
+                                    "max_chars", "text_limit", "listings",
+                                    "reminder")}, 200
 
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
@@ -1535,6 +1547,8 @@ def get_today(broker_id):
 
     # -- counts: same db calls (and limits) as the single APIs
     status_counts = db.listing_status_counts(broker_id)
+    listed_count = sum(status_counts.get(status, 0)
+                       for status in utils.PROFILE_ACTIVE_STATUSES)
     summary = db.deals.month_summary(broker_id)
     counts = {
         "listings": sum(value for status, value in status_counts.items()
@@ -1557,6 +1571,7 @@ def get_today(broker_id):
         "today_items": today.today_items(broker_id),
         "stale_listings": {"count": stale, "window_days": window},
         "status_counts": status_counts,
+        "listed_count": listed_count,
         "counts": counts,
         "month_summary": month_summary,
     }, 200

@@ -181,6 +181,7 @@ def send_listing_options(broker_id, client_id=None):
     elif client is not None and not match_count:
         empty_state = "no_match"
     labels = __import__("db.listing_rules", fromlist=["picker_labels"]).picker_labels(ordered)
+    card_titles = __import__("db.listing_rules", fromlist=["picker_card_titles"]).picker_card_titles(ordered)
     items = [_send_listing_item(
         row, matched=row["id"] in candidates,
         score=(candidates.get(row["id"]) or {}).get("score"),
@@ -188,6 +189,7 @@ def send_listing_options(broker_id, client_id=None):
         sent_at=sent_by_id.get(str(row["id"]))) for row in ordered]
     for item in items:
         item["title"] = labels[item["id"]]
+        item.update(card_titles[item["id"]])
     return {"ok": True, "max_listings": SEND_MAX_LISTINGS,
             "total": match_count, "matched_count": match_count,
             "empty_state": empty_state,
@@ -283,13 +285,17 @@ def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template=
     rows = [gate.usable_listing(broker_id, lid, path=path) for lid in dict.fromkeys(listing_ids or [])]
     from .send_message import fill_template, TEMPLATES
     import utils
-    text = fill_template(template or "greet", lang, client, rows, utils.get_pronoun(broker_id),
-                         {"url": "{link}", "compare_url": "{compare_link}"})
+    text = fill_template(template or "greet", lang, client, rows,
+                         utils.get_pronoun(broker_id), {})
+    text_limit = 1000 - __import__(
+        "db.send_message", fromlist=["link_room"]
+    ).link_room(template or "greet", lang, len(rows), public_base_url())
     return {"ok": True, "text": text, "lang": lang, "template": template or "greet",
             "templates": [{"key": key, "label": {"greet": "Mẫu chào", "short": "Mẫu ngắn", "viewing": "Mẫu nhắc xem nhà"}[key]}
                           for key in TEMPLATE_KEYS], "listings": [
                               {"id": row.get("id"), "title": __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name(row.get("parsed") or {})}
                               for row in rows], "max_chars": 1000,
+            "text_limit": text_limit,
             "reminder": None if public_base_url() else REMINDER_LINE}
 
 

@@ -37,7 +37,7 @@
   }
   function overview(d) {
     var c = d.status_counts || {}, total = Object.keys(c).reduce(function (a, k) { return a + (Number(c[k]) || 0); }, 0);
-    var segs = [{ key: 'open', v: (Number(c.submitted) || 0) + (Number(c.uncertain) || 0) + (Number(c.active) || 0), label: 'Còn trống' }, { key: 'soon', v: (Number(c.negotiating) || 0) + (Number(c.deposited) || 0), label: 'Đang chốt' }, { key: 'rented', v: Number(c.rented) || 0, label: 'Đã thuê' }].filter(function (s) { return s.v; });
+    var segs = [{ key: 'open', v: Number(d.listed_count) || 0, label: 'Còn trống' }, { key: 'soon', v: (Number(c.negotiating) || 0) + (Number(c.deposited) || 0), label: 'Đang chốt' }, { key: 'rented', v: Number(c.rented) || 0, label: 'Đã thuê' }, { key: 'rest', v: (Number(c.draft) || 0) + (Number(c.pending_info) || 0), label: 'Chưa đăng' }, { key: 'rest', v: Number(c.expired) || 0, label: 'Hết hạn' }].filter(function (s) { return s.v; });
     var h = UI.sec('Tổng quan');
     if (!total) return h + '<div class="tn-card">' + UI.note('building', 'Chưa có căn nào để thống kê.') + '</div>';
     return h + '<div class="tn-card tn-chart tn-chart--row">' + UI.donut({ segs: segs, center: total, centerLabel: 'căn', aria: total + ' căn' }) + UI.legend(segs) + '</div>';

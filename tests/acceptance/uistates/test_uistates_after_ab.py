@@ -12,9 +12,8 @@ real server replies and 390px screenshots (C:\\tmp\\ui2_shots):
     GET /api/send/listings returns the client as id and name only and the page
     builds its need tags from that (pages-more.js render, needTags(c)); this is
     on main ceefb48 since MULTI;
-  * with listings but no match the page draws the empty state, then the count
-    line "1 căn phù hợp" next to "0 căn khớp", then an empty "Hợp với khách"
-    heading above "Tất cả căn còn trống";
+  * with listings but no match the page draws the empty state and the remaining
+    inventory group, without a matched heading or matched count line;
   * a client with no criteria gets the advice "Thử nới ngân sách hoặc khu vực
     của khách." while the server reason says to add criteria, and that reason
     is drawn under every listing, below the first screen;
@@ -52,14 +51,12 @@ def test_client_with_needs_is_not_called_without_needs(empty_match_replies, tmp_
     assert "chưa có yêu cầu cụ thể" not in s.alltext, s.alltext[:400]
 
 
-@pytest.mark.xfail(strict=True, reason=AFTER_AB + ": empty Hợp với khách heading under the empty state")
 def test_no_match_draws_no_empty_matched_heading(empty_match_replies, tmp_path):
     replies, _lid, cid = empty_match_replies
     s = _page(replies, tmp_path, "/clients/" + cid + "/matches", "ab2")
     assert "Hợp với khách" not in s.headings, s.headings
 
 
-@pytest.mark.xfail(strict=True, reason=AFTER_AB + ": count line says căn phù hợp while nothing matches")
 def test_no_match_count_line_does_not_call_unmatched_listings_suitable(empty_match_replies, tmp_path):
     replies, _lid, cid = empty_match_replies
     s = _page(replies, tmp_path, "/clients/" + cid + "/matches", "ab3")

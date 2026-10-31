@@ -336,7 +336,7 @@ async def notify_false_refresh(ctx, broker_id, listing_title, old_score,
                 f"⚠️ <b>Cảnh báo uy tín</b>\n\n"
                 f"Tin \"{html.escape(str(listing_title))}\" {get_pronoun(broker_id)} báo \"còn trống\"\n"
                 f"nhưng thực tế đã cho thuê.\n\n"
-                f"Điểm uy tín: {old_score} → {new_score} (-10đ)\n"
+                f"Điểm uy tín: {'—' if old_score is None else old_score} → {'—' if new_score is None else new_score} (-10đ)\n"
                 f"{tail}"),
             parse_mode="HTML",
         )
@@ -390,7 +390,7 @@ async def penalize_false_amenity(ctx, listing_id):
         f"⚠️ <b>Cảnh báo uy tín</b>\n\n"
         f"Tin \"{title}\" của {pn} bị khách báo "
         f"<b>tiện ích không đúng thực tế</b>.\n\n"
-        f"Điểm uy tín: {before} → {after} (-10đ)\n"
+        f"Điểm uy tín: {'—' if before is None else before} → {'—' if after is None else after} (-10đ)\n"
         f"Số lần vi phạm: {result['false_count']}\n\n"
         f"💡 Chỉ ghi những tiện ích <b>có thật</b>. "
         f"Khai khống để lấy điểm sẽ bị phạt nặng."

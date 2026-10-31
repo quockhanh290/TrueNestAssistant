@@ -192,8 +192,8 @@ def freshness_badge(created_at):
     return "🔴", f"{int(age_d)} ngày"
 
 
-# Active listing statuses counted toward profile score
-PROFILE_ACTIVE_STATUSES = ("draft", "pending_info", "submitted", "uncertain")
+# One shared "listed / còn trống" set for profile counts and reputation.
+PROFILE_ACTIVE_STATUSES = ("submitted", "uncertain", "active")
 
 FRESHNESS_WINDOW_DAYS = 7
 
@@ -202,7 +202,8 @@ def broker_profile_score(broker_id):
     """Calculate broker profile score (0-100) from listing quality + freshness.
 
     Score = 60% × avg_completeness + 40% × freshness_pct
-    Only active listings count. No listings → score is None ("—").
+    Only listings in the shared listed set count. No listed listings → score
+    is None ("—"); drafts and pending-info listings never affect the score.
 
     Returns dict: score, completeness, freshness, active_listings,
                   total_listings, complete_listings, fresh_listings.

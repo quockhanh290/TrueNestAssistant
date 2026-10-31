@@ -98,6 +98,31 @@ def picker_labels(listings):
     return labels
 
 
+def picker_card_titles(listings):
+    """Return web-card titles without changing the established picker label.
+
+    The posted date is useful only for rows that remain indistinguishable by
+    display name, price and area.  Bot callers continue to use picker_labels.
+    """
+    rows = list(listings or [])
+    groups = {}
+    for row in rows:
+        parsed = row.get("parsed") or {}
+        key = (listing_display_name(parsed), parsed.get("price_vnd"),
+               parsed.get("area_m2"))
+        groups.setdefault(key, []).append(row)
+    out = {}
+    for key, same in groups.items():
+        duplicate = len(same) > 1
+        for row in same:
+            out[row["id"]] = {
+                "title_plain": key[0],
+                "title_hint": (f"đăng {vntime.fmt(row.get('created_at') or 0, '%d/%m')}"
+                               if duplicate else ""),
+            }
+    return out
+
+
 def listing_area_notice(fields, broker_id):
     """Clean an outside listing area and return the shared broker notice."""
     clean = dict(fields or {})

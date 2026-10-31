@@ -160,7 +160,6 @@ def test_russian_viewing_one_listing_uses_the_singular():
 
 
 # ---------------------------------------------------------------- R5N4
-@xf("R5N4 added link line in the message language")
 def test_added_link_line_is_in_vietnamese_for_a_vietnamese_text(h):
     me, ids, cid = _setup(h, 8701)
     s, body = h.web_send(me, cid, ids[:2], "vi", text="Chào Lan, em gửi chị 2 căn nhé")
@@ -254,7 +253,6 @@ def _open_review(h, mini, uid):
 
 
 # ---------------------------------------------------------------- R5N10
-@xf("R5N10 review chips without a selected state")
 def test_review_chips_show_the_selected_template_and_language(h, mini):
     m = _open_review(h, mini, 8981)
     assert m.count("[data-template]") == 3, "fixture: three templates"

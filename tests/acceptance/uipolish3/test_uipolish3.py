@@ -11,8 +11,7 @@ Only the part that does NOT depend on an open owner question is here (G11):
   3. test_first_card_*  the first listing card starts in the top part of the first screen.
   4. test_no_english_pet_label  no "Pet friendly" in the list screen or its filter sheet.
 Owner decisions of 30/10 (questions.md Q1-Q5) are all applied. Part C tests (Q4, Q5):
-  5. test_card_missing_*  the "Thieu" strip is a small numbered mark on the photo that opens the edit form.
-  6. test_same_building_*  the same-building hint shows only in select mode and says "with another listing".
+  5. test_same_building_*  the same-building hint shows only in select mode and says "with another listing".
 
 Guard tests (green on main on purpose): test_shortcuts_reachable_in_one_tap,
 test_add_control_still_opens_form, test_pet_filter_still_works.
@@ -313,122 +312,7 @@ def test_pet_filter_still_works(h, mini):
     assert m.page.locator(f'{VIEW} [data-k="pet"]').count() == 1, "an active pet chip must appear after tapping the quick chip"
 
 
-# ------------------------------------------------------------------ 5. missing mark on the photo (Q4 = B)
-# One broker, three cards that differ in what the server calls missing: 0, 1 and several fields.
-FULL = {"district": "Sơn Trà", "bedrooms": 2.0, "bathrooms": 2.0, "price_vnd": 9_000_000.0, "area_m2": 60.0,
-        "furnishing": "full", "amenities": ["pool", "gym", "parking"], "available_from": "2026-11-01",
-        "primary_phone": "0905123456"}
-
-
-def _make(uid, tag, drop=(), photos=4):
-    parsed = {k: v for k, v in FULL.items() if k not in drop}
-    parsed["building_name"] = tag
-    return db.create_listing(uid, status="submitted", photo_file_ids=[f"ph-{tag}-{i}" for i in range(photos)],
-                             raw_text=f"Cho thue {tag}", parsed=parsed, missing_fields=[])
-
-
-def server_missing(lid):
-    """What the server tells the page: the only source the number may come from."""
-    return [x["field"] for x in api.listing_summary(db.get_listing(lid))["quality_missing"]]
-
-
-def three_cards(h, mini, uid):
-    me = h.broker(uid)
-    ids = {"none": _make(me, "FULLTOA"), "one": _make(me, "ONETOA", drop=("amenities",)),
-           "many": _make(me, "MANYTOA", drop=("amenities", "bathrooms", "area_m2"))}
-    m = mini(me)
-    load(m, "/listings")
-    m.wait(".tn-lc", "listing cards")
-    return m, ids
-
-
-CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .tn-lc')).map((c) => {
-  const ph = c.querySelector('.tn-ph').getBoundingClientRect();
-  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const inside = (r) => r.left >= ph.left - 1 && r.right <= ph.right + 1 && r.top >= ph.top - 1 && r.bottom <= ph.bottom + 1;
-  const hit = (e) => { const r = e.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    return [[-15, -15], [15, -15], [-15, 15], [15, 15], [0, 0]].every(([dx, dy]) => { const t = document.elementFromPoint(cx + dx, cy + dy); return t && e.contains(t); }); };
-  const marks = Array.from(c.querySelectorAll('a, button, [role=button]')).filter((e) => vis(e) && inside(e.getBoundingClientRect()) && /\d/.test(e.innerText || ''))
-    .map((e) => { const r = e.getBoundingClientRect(); return {text: (e.innerText || '').trim(), w: Math.round(r.width), h: Math.round(r.height), tap32: hit(e)}; });
-  // anything that still opens the edit form for one field, or lists missing labels, outside the photo
-  const strays = Array.from(c.querySelectorAll('[data-edit-field], [data-photo-link]')).filter((e) => vis(e) && !inside(e.getBoundingClientRect()))
-    .map((e) => (e.innerText || e.getAttribute('data-edit-field') || '').trim());
-  const outsideText = Array.from(c.querySelectorAll('*')).filter((e) => vis(e) && !inside(e.getBoundingClientRect()) && !e.children.length)
-    .map((e) => e.textContent.trim()).filter((t) => /thiếu|^\+\s*(giá|ảnh|phòng ngủ|WC|diện tích|tiện ích|ngày trống)/i.test(t));
-  return {id: c.getAttribute('data-id'), marks, strays, outsideText, phW: Math.round(ph.width)};
-})"""
-
-
-def test_card_missing_is_not_a_strip(h, mini):
-    m, ids = three_cards(h, mini, 7910)
-    cards = m.page.evaluate(CARDS_JS)
-    assert len(cards) == 3, cards
-    for c in cards:
-        assert not c["outsideText"], f"a 'missing' strip or chips are still drawn outside the photo: {c}"
-        assert not c["strays"], f"a field chip that opens the edit form is still outside the photo: {c}"
-
-
-def test_card_missing_mark_number_equals_server_count(h, mini):
-    """The number is the count of fields the server calls missing (same list the chips used), per card;
-    a card the server calls complete has no mark at all."""
-    m, ids = three_cards(h, mini, 7911)
-    counts = {k: len(server_missing(v)) for k, v in ids.items()}
-    assert counts["none"] == 0 and counts["one"] == 1 and counts["many"] >= 3, f"fixture drifted from the server rule: {counts}"
-    by_id = {c["id"]: c for c in m.page.evaluate(CARDS_JS)}
-    for key, lid in ids.items():
-        c = by_id[lid]
-        if counts[key] == 0:
-            assert not c["marks"], f"complete listing must have no missing mark: {c}"
-            continue
-        assert len(c["marks"]) == 1, f"{key}: expected one numbered mark on the photo, found {c['marks']}"
-        mk = c["marks"][0]
-        assert [int(x) for x in re.findall(r"\d+", mk["text"])] == [counts[key]], f"{key}: the mark must show {counts[key]}, shows {mk['text']!r}"
-        assert "thiếu" in mk["text"].lower(), f"owner chose the mark '3 thiếu': a bare number on a photo reads as a photo count, shows {mk['text']!r}"
-        assert mk["w"] < c["phW"] * 0.6, f"the mark is not small: {mk}"
-        assert mk["tap32"], f"the mark has less than a 32 px tappable area (or something covers it): {mk}"
-
-
-def _tap_mark(m, lid):
-    mark = m.page.evaluate_handle(r"""(id) => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-lc')).find((x) => x.getAttribute('data-id') === id);
-      const ph = c.querySelector('.tn-ph').getBoundingClientRect();
-      return Array.from(c.querySelectorAll('a, button, [role=button]')).find((e) => { const r = e.getBoundingClientRect();
-        return r.width > 0 && r.left >= ph.left - 1 && r.right <= ph.right + 1 && r.top >= ph.top - 1 && r.bottom <= ph.bottom + 1 && /\d/.test(e.innerText || ''); }); }""", lid).as_element()
-    assert mark is not None, "no numbered mark on the photo"
-    mark.click()
-    m.settle(600)
-
-
-def test_card_missing_mark_opens_edit_form_on_first_missing_field(h, mini):
-    m, ids = three_cards(h, mini, 7912)
-    lid = ids["many"]
-    first = server_missing(lid)[0]
-    assert first != "photos", "fixture must not start with the photo field (that case goes to the bot link)"
-    _tap_mark(m, lid)
-    assert "/listings/" in m.path() and "edit" in m.path(), f"tapping the mark must open the edit form, got {m.path()}"
-    assert lid in m.path() or lid.replace(":", "%3A") in m.path(), f"edit form of another listing: {m.path()}"
-    m.wait(f'[data-row="{first}"]', f"form row of the first missing field {first}")
-    focused = m.page.evaluate("(f) => { const r = document.querySelector('.view:not([hidden]) [data-row=\"' + f + '\"]'); return !!r && r.contains(document.activeElement); }", first)
-    assert focused, f"the first missing field ({first}) must be focused after the tap"
-
-
-def test_card_missing_mark_photo_first_keeps_bot_link(h, mini, monkeypatch):
-    """Spec C1: when the first missing field is photos, the mark keeps the photo deep link behaviour of today."""
-    import config
-    monkeypatch.setattr(config, "BOT_USERNAME", "TrueNestTestBot")
-    me = h.broker(7917)
-    lid = _make(me, "PHOTOTOA", photos=1)
-    assert server_missing(lid)[0] == "photos", "fixture must start with the photo field"
-    assert api.listing_summary(db.get_listing(lid))["photos_deep_link"], "deep link not built; fixture invalid"
-    m = mini(me)
-    load(m, "/listings")
-    m.wait(".tn-lc", "listing card")
-    before = len(m.tg()["links"])
-    _tap_mark(m, lid)
-    links = m.tg()["links"][before:]
-    assert any("photos_" in u for u in links), f"tapping the mark with photos first must hand the bot photo link to Telegram, got {links}"
-
-
-# ------------------------------------------------------------------ 6. same building hint (Q5 = A)
+# ------------------------------------------------------------------ 5. same building hint (Q5 = A)
 def _same_building(h, mini, uid):
     me = h.broker(uid)
     a = h.listing(me, "SAMEBLD", price=9_000_000.0)

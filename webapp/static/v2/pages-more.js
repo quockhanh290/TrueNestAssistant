@@ -52,13 +52,14 @@
   }
   /** Thẻ căn gọn dùng cho Căn hợp với khách và Đề xuất căn. sel: null = không chọn được. */
   function pickCard(l, sel, extra) {
-    var price = UI.fmtPrice(l.price_vnd), href = '/listings/' + encodeURIComponent(l.id), f = facts(l);
+    var price = UI.fmtPrice(l.price_vnd), href = '/listings/' + encodeURIComponent(l.id), f = facts(l), plain = l.title_plain || titleOf(l);
     var h = '<article class="tn-card tn-pk" data-id="' + esc(l.id) + '">';
-    if (sel) h += '<button type="button" class="tn-pk__ring" data-pick="' + esc(l.id) + '" aria-pressed="' + (sel[l.id] ? 'true' : 'false') + '" aria-label="Chọn ' + esc(titleOf(l)) + '"><i>' + I.check(14) + '</i></button>';
+    if (sel) h += '<button type="button" class="tn-pk__ring" data-pick="' + esc(l.id) + '" aria-pressed="' + (sel[l.id] ? 'true' : 'false') + '" aria-label="Chọn ' + esc(plain) + '"><i>' + I.check(14) + '</i></button>';
     h += '<a class="tn-pk__main' + (sel ? '' : ' tn-pk__main--pad') + '" href="/v2' + href + '" data-go="' + href + '">' + UI.listingPhoto(l, 'tn-ph', UI.listingStatus(l), true) +   // không in nhãn trạng thái trên ảnh: độ mới đã có nhãn của máy chủ ở dưới
       
       '<span class="tn-pk__b">' + (price ? '<span class="tn-price">' + esc(price) + ' <small>/tháng</small></span>' : '<span class="tn-price tn-price--none">Chưa có giá</span>') +
-      '<span class="tn-pk__t">' + esc(titleOf(l)) + '</span>' +
+      '<span class="tn-pk__t">' + esc(plain) + '</span>' +
+      (l.title_hint ? '<span class="tn-pk__d">' + esc(l.title_hint) + '</span>' : '') +
       (f || l.district ? '<span class="tn-pk__f">' + (l.district ? I.pin(12) : '') + esc([f, l.district].filter(Boolean).join(' · ')) + '</span>' : '') +
       matchRow(l) + (extra || '') + '</span></a></article>';
     return h;
@@ -123,14 +124,19 @@
     function paint(d) {
       lang = d.lang || lang || 'vi';
       message = d.text || '';
+      var textLimit = Number(d.text_limit) || 1000;
+      var nativeNames = {vi:'Tiếng Việt', en:'English', ko:'한국어', zh:'中文', ru:'Русский'};
       var names = {}; (d.listings || []).forEach(function (row) { names[String(row.id)] = row.title || row.id; });
-      body.innerHTML = '<div class="tn-review-list">' + ids.map(function (id) { return '<div data-review="' + esc(id) + '"><span>' + esc(names[String(id)] || id) + '</span>' + (ids.length > 1 ? '<button type="button" data-remove="' + esc(id) + '">Bỏ</button>' : '') + '</div>'; }).join('') + '</div>' +
-        '<div>' + (d.templates || []).map(function (x) { return '<button type="button" data-template="' + esc(x.key) + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' +
-        '<div>' + ['vi','en','ko','zh','ru'].map(function (x) { return '<button type="button" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + x + '</button>'; }).join('') + '</div>' +
-        '<textarea data-message rows="6" maxlength="1000">' + esc(message) + '</textarea><span data-counter>' + message.length + '/1000</span>' +
-        (d.reminder ? '<div role="note">' + esc(d.reminder) + '</div>' : '') + '<div class="tn-review-preview" data-preview>' + esc(message) + '</div><div data-result role="status"></div>';
+      body.className = 'tn-review';
+      body.innerHTML = '<div class="tn-review-list">' + ids.map(function (id) { return '<div data-review="' + esc(id) + '"><span>' + esc(names[String(id)] || id) + '</span>' + (ids.length > 1 ? '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-remove="' + esc(id) + '">Bỏ</button>' : '') + '</div>'; }).join('') + '</div>' +
+        '<div class="tn-review-chips">' + (d.templates || []).map(function (x) { return '<button type="button" class="tn-chip" data-template="' + esc(x.key) + '" aria-pressed="' + (x.key === template ? 'true' : 'false') + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' +
+        '<div class="tn-review-chips">' + ['vi','en','ko','zh','ru'].map(function (x) { return '<button type="button" class="tn-chip" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + esc(nativeNames[x]) + '</button>'; }).join('') + '</div>' +
+        '<div><div class="tn-fr"><label class="tn-fr__lb" for="tn-review-message">Nội dung</label><textarea id="tn-review-message" data-message maxlength="' + textLimit + '">' + esc(message) + '</textarea></div><div class="tn-hint tn-review-counter" data-counter>' + message.length + '/' + textLimit + '</div></div>' +
+        (d.reminder ? UI.note('alert', esc(d.reminder)) : '<div class="tn-hint">Link xem ảnh và chi tiết sẽ tự gắn vào tin khi gửi.</div>') + '<div class="tn-hint" data-result role="status"></div>';
       var ta = body.querySelector('[data-message]');
-      ta.addEventListener('input', function () { edited = true; message = ta.value; body.querySelector('[data-counter]').textContent = message.length + '/1000'; body.querySelector('[data-preview]').textContent = message; });
+      function grow() { ta.style.height = 'auto'; ta.style.height = Math.max(160, ta.scrollHeight) + 'px'; }
+      grow();
+      ta.addEventListener('input', function () { edited = true; message = ta.value; body.querySelector('[data-counter]').textContent = message.length + '/' + textLimit; grow(); });
       App.refreshChrome();
     }
     function load() { return API.sendPreview({ listing_ids: ids, client_id: cid, lang: lang, template: template }).then(paint); }
@@ -169,7 +175,7 @@
   });
 
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
-    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, sendKey = API.newKey();
+    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey();
     ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
@@ -180,7 +186,7 @@
         b.setAttribute('aria-pressed', sel[b.getAttribute('data-pick')] ? 'true' : 'false');
       });
       var all = body.querySelector('[data-all]');
-      if (all) all.textContent = nSel() === items.length && items.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+      if (all) { var matching = inventoryPath ? items.filter(function (l) { return l.matched === true; }) : items; all.textContent = matching.length && matching.every(function (l) { return sel[l.id]; }) ? 'Bỏ chọn tất cả' : 'Chọn tất cả'; }
       var sc = body.querySelector('[data-selcount]');
       if (sc) sc.textContent = nSel();
       App.refreshChrome();
@@ -208,35 +214,36 @@
       var limit = 100, total = typeof d.total === 'number' ? d.total : null;
       var top = 0; items.forEach(function (l) { var s = Number(l.match_score); if (isFinite(s) && s > top) top = s; });
       var sendInventory = Object.prototype.hasOwnProperty.call(d, 'empty_state');
+      inventoryPath = sendInventory;
       var matchedItems = sendInventory ? items.filter(function (l) { return l.matched === true; }) : items;
       var unmatchedItems = sendInventory ? items.filter(function (l) { return l.matched !== true; }) : [];
       var hasMatch = matchedItems.length > 0;
       var tags = needTags(c);
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 44) + '<div class="tn-id__t">' +
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 44) + '<div class="tn-id__t"><h1>' + esc(c.name || 'Khách') + '</h1>' +
         (tags.length ? tagsHtml(tags) : (d.reason ? '' : '<div class="tn-hint">Khách này chưa có yêu cầu cụ thể, nên danh sách chỉ xếp theo điểm khớp chung.</div>')) + '</div></div>' +
-        '<div class="tn-id__stats"><div><b class="tn-num">' + (total !== null ? total : matchedItems.length) + '</b><span>căn khớp</span></div>' +
+        '<div class="tn-id__stats"><div><b class="tn-num">' + matchedItems.length + '</b><span>căn khớp</span></div>' +
         '<div><b class="tn-num" data-selcount>0</b><span>đã chọn</span></div><div><b class="tn-num">' + (top ? Math.round(top) : '—') + '</b><span>khớp cao nhất</span></div></div></div>';
       if (!items.length || (sendInventory && !hasMatch)) {
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list"><a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' : '');
       }
       if (items.length) {
-        var count = total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' :
-          (total === null && items.length === limit ? items.length + '+ căn phù hợp' : items.length + ' căn phù hợp');
+        var count = sendInventory ? matchedItems.length + ' căn hợp với khách' : (total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' : (total === null && items.length === limit ? items.length + '+ căn hợp với khách' : items.length + ' căn hợp với khách'));
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
         if (!closed && (d.suggested_ids || []).length) h += '<button type="button" class="tn-btn tn-btn--soft" data-best>Chọn 3 căn hợp nhất</button>';
-        h += UI.countLine('<b>' + esc(count) + '</b>', closed ? '' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-all>Chọn tất cả</button>');
+        if (hasMatch) h += UI.countLine('<b>' + esc(count) + '</b>', closed ? '' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-all>Chọn tất cả</button>');
         function cardNotes(l) {
           var notes = [l.pet_note, l.over_budget_note].filter(Boolean);
           return (l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '') +
             (l.sent_label_vi ? '<span class="tn-pk__d">' + esc(l.sent_label_vi) + '</span>' : '') +
             notes.map(function (note) { return '<span class="tn-pk__warn">' + esc(note) + '</span>'; }).join('');
         }
-        h += '<h2>Hợp với khách</h2><div class="tn-list" data-cards>' + matchedItems.map(function (l) {
+        if (hasMatch) h += '<h2>Hợp với khách</h2><div class="tn-list" data-cards>' + matchedItems.map(function (l) {
           /* warning_label: câu cảnh báo của máy chủ cho căn "uncertain", in nguyên văn */
           var card = pickCard(l, closed ? null : sel, cardNotes(l));
           return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
-        }).join('') + '</div><h2>Tất cả căn còn trống</h2><div class="tn-list" data-cards>' + unmatchedItems.map(function (l) {
+        }).join('') + '</div>';
+        if (unmatchedItems.length) h += '<h2>Tất cả căn còn trống (' + unmatchedItems.length + ')</h2><div class="tn-list" data-cards>' + unmatchedItems.map(function (l) {
           var card = pickCard(l, closed ? null : sel, cardNotes(l));
           return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
         }).join('') + '</div>';
@@ -261,8 +268,9 @@
       if (p) { var k = p.getAttribute('data-pick'); PF.haptic.select(); sel[k] = !sel[k]; paintSel(); return; }
       if (e.target.closest('[data-all]')) {
         PF.haptic.select();
-        var every = nSel() === items.length;
-        items.forEach(function (l) { sel[l.id] = !every; });
+        var matching = inventoryPath ? items.filter(function (l) { return l.matched === true; }) : items;
+        var every = matching.length && matching.every(function (l) { return sel[l.id]; });
+        matching.forEach(function (l) { sel[l.id] = !every; });
         paintSel(); return;
       }
       var st = e.target.closest('[data-stale]');
