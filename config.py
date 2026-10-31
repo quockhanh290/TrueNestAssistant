@@ -53,12 +53,10 @@ PAYMENT_MOMO = os.getenv("PAYMENT_MOMO", "")
 # after closing; receipt photo is verified by admin on phone.
 PLATFORM_FEE_RATE = float(os.getenv("PLATFORM_FEE_RATE", "0.20"))
 
-# Free translation for saved posts (MyMemory primary, Lingva fallback).
+# Claude translation for saved posts and public listing descriptions.
 # When a broker edits the Vietnamese post, other language versions are
-# auto-translated. Set TRANSLATION_EMAIL for MyMemory 50k chars/day
-# (anonymous = 5k chars/day).
+# auto-translated.
 TRANSLATION_ENABLED = os.getenv("TRANSLATION_ENABLED", "1") == "1"
-TRANSLATION_EMAIL = os.getenv("TRANSLATION_EMAIL", "sapnhami@gmail.com")
 
 # Telegram WebApp for listing management. Telegram requires HTTPS for the
 # public URL; localhost is fine for local dev/testing.

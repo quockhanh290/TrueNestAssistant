@@ -66,7 +66,7 @@ SAME_AS_EN_ALLOWED = {
 
 # Spied names of translate.py (translate.py:110, 160, 220, 284, 297, 331, 342,
 # 399, 464 on main d6936a2). Any call during post building is a failure.
-TRANSLATE_SPIED = ("_mymemory", "_lingva", "_anthropic", "_call_provider",
+TRANSLATE_SPIED = ("_anthropic", "_call_provider",
                    "translate", "translate_post", "translate_listing",
                    "schedule_listing_translation", "retranslate_posts")
 

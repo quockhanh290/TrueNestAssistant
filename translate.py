@@ -1,4 +1,4 @@
-"""Free translation for broker posts: MyMemory (primary) + Lingva (fallback).
+"""Claude translation for broker posts and public listing descriptions.
 
 Used when a broker edits the Vietnamese version of a saved FB post —
 other existing language versions are auto-translated from the edited text.
@@ -8,7 +8,6 @@ import inspect
 import logging
 import os
 import re
-import urllib.parse
 import urllib.error
 import urllib.request
 import unicodedata
@@ -21,19 +20,7 @@ import db
 
 log = logging.getLogger("linh")
 
-# MyMemory language pair codes
-MYMEMORY_PAIRS = {
-    "en": "vi|en",
-    "ko": "vi|ko",
-    "zh": "vi|zh-CN",
-    "ru": "vi|ru",
-    "vi": "en|vi",
-}
-
-# Lingva Translate language codes (ISO 639-1)
-LINGVA_LANGS = {"vi": "vi", "en": "en", "ko": "ko", "zh": "zh", "ru": "ru"}
-
-TIMEOUT = 10  # seconds per free-service request
+SUPPORTED_TRANSLATION_LANGS = frozenset({"vi", "en", "ko", "zh", "ru"})
 ANTHROPIC_TIMEOUT = 20
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSION = "2023-06-01"
@@ -137,92 +124,6 @@ _cache = {}
 _failed_until = {}
 _background_inflight = set()
 _background_lock = Lock()
-
-
-def _mymemory(text, target_lang, source_lang="vi"):
-    """Translate via MyMemory API. Returns text or None."""
-    pair = (f"{source_lang}|vi" if target_lang == "vi" and source_lang != "vi"
-            else MYMEMORY_PAIRS.get(target_lang))
-    if not pair:
-        return None
-    params = {"q": strip_phone_numbers(text), "langpair": pair}
-    if config.TRANSLATION_EMAIL:
-        params["de"] = config.TRANSLATION_EMAIL
-    url = ("https://api.mymemory.translated.net/get?"
-           + urllib.parse.urlencode(params))
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TrueNestBot/1.0"})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            if resp.status == 429 or resp.status >= 500:
-                raise _RetryableProviderError
-            if resp.status >= 400:
-                return None
-            data = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429 or exc.code >= 500:
-            raise _RetryableProviderError from exc
-        log.warning("MyMemory request failed")
-        return None
-    except (TimeoutError, OSError) as exc:
-        raise _RetryableProviderError from exc
-    except _RetryableProviderError:
-        raise
-    except Exception:
-        log.warning("MyMemory request failed", exc_info=True)
-        return None
-    # MyMemory returns responseStatus 200 on success, 429 on quota exceeded
-    if not isinstance(data, dict):
-        return None
-    status = str(data.get("responseStatus", ""))
-    if status == "429":
-        log.warning("MyMemory quota exceeded (responseStatus 429)")
-        raise _RetryableProviderError
-    if status != "200":
-        log.warning("MyMemory bad status: %s", status)
-        return None
-    response_data = data.get("responseData")
-    translated = response_data.get("translatedText") if isinstance(response_data, dict) else None
-    if not isinstance(translated, str) or not translated.strip():
-        return None
-    # MyMemory sometimes returns the query back with a warning prefix
-    if "QUERY LENGTH LIMIT" in translated.upper():
-        return None
-    return translated.strip()
-
-
-def _lingva(text, target_lang, source_lang="vi"):
-    """Translate via Lingva Translate (free, no key). Returns text or None."""
-    lang = LINGVA_LANGS.get(target_lang)
-    if not lang:
-        return None
-    encoded = urllib.parse.quote(strip_phone_numbers(text), safe="")
-    url = f"https://lingva.ml/api/v1/{source_lang}/{lang}/{encoded}"
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TrueNestBot/1.0"})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            if resp.status == 429 or resp.status >= 500:
-                raise _RetryableProviderError
-            if resp.status >= 400:
-                return None
-            data = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429 or exc.code >= 500:
-            raise _RetryableProviderError from exc
-        log.warning("Lingva request failed")
-        return None
-    except (TimeoutError, OSError) as exc:
-        raise _RetryableProviderError from exc
-    except _RetryableProviderError:
-        raise
-    except Exception:
-        log.warning("Lingva request failed", exc_info=True)
-        return None
-    if not isinstance(data, dict):
-        return None
-    translated = data.get("translation")
-    if not isinstance(translated, str) or not translated.strip():
-        return None
-    return translated.strip()
 
 
 def strip_phone_numbers(text):
@@ -356,7 +257,7 @@ def translate(text, target_lang, source_lang="vi", force=False):
     """
     if not config.TRANSLATION_ENABLED:
         return None
-    if (target_lang not in MYMEMORY_PAIRS or
+    if (target_lang not in SUPPORTED_TRANSLATION_LANGS or
             (source_lang != "vi" and target_lang != "vi")):
         log.warning("translate: unsupported target lang %s", target_lang)
         return None
@@ -399,44 +300,32 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
     if target_lang == "vi":
         return source
     saved = translations.get_translation(listing_id, target_lang, path=path)
+    free_saved = (saved and not saved["stale"] and not saved["hand_edited"] and
+                  saved.get("provider") in ("mymemory", "lingva") and not force)
     if not config.TRANSLATION_ENABLED:
-        return saved["text"] if saved else source
+        return (saved["text"] if saved and not saved["stale"] and not free_saved
+                else source)
     failure_key = (str(path or os.environ.get("BOT_DB_PATH") or ""), listing_id, target_lang)
-    if _failed_until.get(failure_key, 0) > time() and not force:
+    if (_failed_until.get(failure_key, 0) > time() and not force and
+            not free_saved):
         return (source + "\n" + translations.FALLBACK_LABEL
                 if include_fallback_label else source)
     if saved and saved["hand_edited"] and not force:
         return saved["text"]
     if (saved and saved.get("failed_at") and not saved["stale"] and not force and
+            not free_saved and
             time() - saved["failed_at"] < 3600):
         return saved["text"]
     if saved and not saved["stale"] and saved.get("provider") == "ai" and not force:
         return saved["text"]
-    provider = None
-    free_saved = (saved and not saved["stale"] and
-                  saved.get("provider") in ("mymemory", "lingva") and not force)
-    if free_saved:
-        result = _call_provider(_anthropic, source, target_lang)
-        provider = "ai" if result else None
-        if result is None:
-            translations.mark_translation_failed(listing_id, target_lang,
-                                                 path=path, failed_at=time())
-            return saved["text"]
-    else:
-        result = _call_provider(_anthropic, source, target_lang)
-        provider = "ai" if result else None
-        if result is None:
-            result = _call_provider(_mymemory, source, target_lang)
-            provider = "mymemory" if result else None
-        if result is None:
-            result = _call_provider(_lingva, source, target_lang)
-            provider = "lingva" if result else None
+    result = _call_provider(_anthropic, source, target_lang)
     if result:
         _failed_until.pop(failure_key, None)
         translations.save_translation(listing_id, target_lang, source, result,
-                                      path=path, hand_edited=False, provider=provider)
+                                      path=path, hand_edited=False, provider="ai")
         return result
-    _failed_until[failure_key] = time() + 3600
+    if not free_saved:
+        _failed_until[failure_key] = time() + 3600
     fallback = source
     if include_fallback_label:
         fallback += "\n" + translations.FALLBACK_LABEL
@@ -446,7 +335,7 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
 def schedule_listing_translation(listing_id, target_lang, path=None):
     """Queue one best-effort refresh without doing provider I/O in the caller."""
     if (not config.TRANSLATION_ENABLED or target_lang == "vi" or
-            target_lang not in MYMEMORY_PAIRS):
+            target_lang not in SUPPORTED_TRANSLATION_LANGS):
         return False
     from db import translations
     saved = translations.get_translation(listing_id, target_lang, path=path)
@@ -454,7 +343,9 @@ def schedule_listing_translation(listing_id, target_lang, path=None):
         return False
     if saved and not saved["stale"] and saved.get("provider") == "ai":
         return False
-    if (saved and saved.get("failed_at") and
+    free_saved = (saved and not saved["stale"] and
+                  saved.get("provider") in ("mymemory", "lingva"))
+    if (saved and saved.get("failed_at") and not free_saved and
             time() - saved["failed_at"] < 3600):
         return False
     key = (str(path or os.environ.get("BOT_DB_PATH") or ""), listing_id, target_lang)
@@ -497,12 +388,14 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
         return listing
     from db import translations
     row = translations.get_translation(listing["id"], lang, path=path)
-    stored = row["text"] if row and not row["stale"] else None
+    free_saved = (row and not row["stale"] and not row["hand_edited"] and
+                  row.get("provider") in ("mymemory", "lingva"))
+    stored = row["text"] if row and not row["stale"] and not free_saved else None
     if not stored:
         description = str((listing.get("parsed") or {}).get("description") or "").strip()
         stored = (description + "\n" +
                   translations.FALLBACK_LABELS.get(lang, translations.FALLBACK_LABEL)).strip()
-    if schedule_missing and (not row or row["stale"]):
+    if schedule_missing and (not row or row["stale"] or free_saved):
         schedule_listing_translation(listing["id"], lang, path=path)
     localized = dict(listing)
     localized["parsed"] = merge_stored_translation(listing.get("parsed"), lang, stored)

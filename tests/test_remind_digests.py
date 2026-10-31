@@ -261,7 +261,10 @@ def test_every_digest_uses_a_capitalized_sentence_start_pronoun():
 def test_notify_digest_off_removes_only_today_part():
     broker = 8321
     create_broker(_path(), broker)
-    _viewing(broker, make_now(2026, 11, 2, 15, 0))
+    client = create_client(_path(), broker, make_now(2026, 11, 2, 15, 0))
+    _set("UPDATE clients SET created_at = ? WHERE id = ?",
+         (vntime.to_ts(make_now(2026, 10, 28, 8, 0)), client))
+    _viewing(broker, make_now(2026, 11, 2, 15, 0), client)
     db.set_notify_pref(broker, "notify_digest", False)
     bot = FakeBot()
     _run(bot, make_now(2026, 11, 2, 8, 0))

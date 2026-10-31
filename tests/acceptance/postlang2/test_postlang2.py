@@ -336,10 +336,6 @@ def test_post_translation_uses_claude_only(monkeypatch):
     order = []
     monkeypatch.setattr(translate, "_anthropic",
                         lambda t, l, source_lang="vi": order.append("a") or None)
-    monkeypatch.setattr(translate, "_mymemory",
-                        lambda t, l, source_lang="vi": order.append("m") or "wrong")
-    monkeypatch.setattr(translate, "_lingva",
-                        lambda t, l, source_lang="vi": order.append("l") or "wrong")
     assert translate.translate("Hồ bơi", "en") is None
     assert order == ["a"]  # Owner 30/10: posts are translated by Claude only.
     translate.clear_cache()

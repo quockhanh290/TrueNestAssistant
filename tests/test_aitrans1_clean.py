@@ -153,10 +153,10 @@ def test_stale_row_failure_keeps_one_hour_block(tmp_path, monkeypatch):
     monkeypatch.setattr(translate.urllib.request, "urlopen",
                         lambda req, timeout: calls.append(req.full_url) or _down(req, timeout))
     first = translate.translate_listing(lid, "ko", path=path)
-    assert len(calls) == 9  # 3 providers x 3 attempts (owner decision 22/10)
+    assert len(calls) == 3  # Claude-only, three attempts (owner decision 22/10)
     second = translate.translate_listing(lid, "ko", path=path)
     assert "OLD KO" not in first and "OLD KO" not in second
-    assert len(calls) == 9  # second request inside the hour: no provider call
+    assert len(calls) == 3  # second request inside the hour: no provider call
 
 
 def test_failed_at_shortcut_never_returns_stale_text(tmp_path, monkeypatch):
@@ -164,7 +164,8 @@ def test_failed_at_shortcut_never_returns_stale_text(tmp_path, monkeypatch):
     assert translations.save_translation(lid, "en", "Mô tả cũ", "OLD FREE ENGLISH",
                                          path=path, provider="mymemory")
     monkeypatch.setattr(translate.urllib.request, "urlopen", _down)
-    assert translate.translate_listing(lid, "en", path=path) == "OLD FREE ENGLISH"  # non-stale kept
+    first = translate.translate_listing(lid, "en", path=path)
+    assert first == "Mô tả cũ\n" + translations.FALLBACK_LABEL  # owner 30/10: legacy free row is hidden
     assert listing_rules.edit_listing_field(BROKER, lid, "description", "Mô tả mới",
                                             source="bot")["ok"]
     assert "OLD FREE ENGLISH" not in translate.translate_listing(lid, "en", path=path)

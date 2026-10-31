@@ -301,9 +301,6 @@ class Harness:
             self.translations.append((text, target_lang))
             return self.translator(text, target_lang)
         monkeypatch.setattr(translate, TRANSLATE_SEAM, fake)
-        for name in ("_mymemory", "_lingva"):
-            if hasattr(translate, name):
-                monkeypatch.setattr(translate, name, _no_network)
         import urllib.request
         monkeypatch.setattr(urllib.request, "urlopen", _no_network)
         if hasattr(translate, "clear_cache"):

@@ -6,7 +6,6 @@ import logging
 import re
 import time
 import urllib.error
-import urllib.parse
 
 import pytest
 
@@ -38,11 +37,6 @@ def _ai(text="English description", input_tokens=11, output_tokens=4):
     return {"content": [{"type": "text", "text": text}],
             "usage": {"input_tokens": input_tokens,
                       "output_tokens": output_tokens}}
-
-
-def _mymemory(text="Free translation"):
-    return {"responseStatus": "200",
-            "responseData": {"translatedText": text}}
 
 
 def _listing(tmp_path, monkeypatch, description="Căn hộ sáng gần biển 0905123456"):
@@ -114,22 +108,16 @@ def test_malformed_ai_200_falls_through_without_exception(
 
     def opener(req, timeout):
         calls.append(req.full_url)
-        if req.full_url == translate.ANTHROPIC_URL:
-            return FakeResponse(malformed)
-        return FakeResponse(_mymemory("Fallback text"))
+        return FakeResponse(malformed)
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
     translate.clear_cache()
     assert translate.translate("Mô tả khác", "en") is None
     assert calls == [translate.ANTHROPIC_URL]
-    assert translate.translate_listing(lid, "en", path=path) == "Fallback text"
-    assert calls[1] == translate.ANTHROPIC_URL
-    parsed = urllib.parse.urlparse(calls[2])
-    assert parsed.netloc == "api.mymemory.translated.net"
-    assert urllib.parse.parse_qs(parsed.query) | {"de": [config.TRANSLATION_EMAIL]} == {
-        "q": ["Mô tả khác"], "langpair": ["vi|en"],
-        "de": [config.TRANSLATION_EMAIL]}
+    fallback = translate.translate_listing(lid, "en", path=path)
+    assert fallback == "Mô tả khác\n" + translations.FALLBACK_LABEL
+    assert calls == [translate.ANTHROPIC_URL, translate.ANTHROPIC_URL]
     db.save_post(lid, "Bài Việt", "vi", path=path)
     db.save_post(lid, "Old English", "en", path=path)
     result = translate.retranslate_posts(lid, ["en"])
@@ -148,7 +136,7 @@ def test_key_is_absent_from_debug_log_and_missing_key_returns_none(
         if req.full_url == translate.ANTHROPIC_URL:
             raise urllib.error.HTTPError(
                 req.full_url, 401, secret, {"x-api-key": secret}, io.BytesIO(secret.encode()))
-        return FakeResponse(_mymemory("Safe fallback"))
+        raise AssertionError("Claude failure must not call another provider")
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", secret)
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
@@ -195,28 +183,22 @@ def test_phone_formats_are_removed_but_prices_measurements_and_codes_survive():
     assert [translate.strip_phone_numbers(value) for value in must_keep] == must_keep
 
 
-def test_every_provider_receives_phone_stripped_text(monkeypatch):
+def test_anthropic_receives_phone_stripped_text(monkeypatch):
     calls = []
 
     def opener(req, timeout):
         calls.append(req)
         if req.full_url == translate.ANTHROPIC_URL:
             return FakeResponse(_ai())
-        if "mymemory" in req.full_url:
-            return FakeResponse(_mymemory())
-        return FakeResponse({"translation": "Lingva translation"})
+        raise AssertionError("Claude is the only translation provider")
 
     source = "Gọi (0905) 123 456, giá 840.000.000 đ, mã 0123456789AB"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
     assert translate._anthropic(source, "en") == "English description"
-    assert translate._mymemory(source, "en") == "Free translation"
-    assert translate._lingva(source, "en") == "Lingva translation"
-    rendered = [calls[0].data.decode("utf-8"),
-                urllib.parse.unquote_plus(calls[1].full_url),
-                urllib.parse.unquote(calls[2].full_url)]
-    assert all("0905" not in value and "123 456" not in value for value in rendered)
-    assert all("840.000.000" in value and "0123456789AB" in value for value in rendered)
+    rendered = calls[0].data.decode("utf-8")
+    assert "0905" not in rendered and "123 456" not in rendered
+    assert "840.000.000" in rendered and "0123456789AB" in rendered
 
 
 def test_gate_phone_shapes_are_stripped_without_dropping_newlines():
@@ -233,21 +215,6 @@ def test_gate_phone_shapes_are_stripped_without_dropping_newlines():
     ]
     assert [translate.strip_phone_numbers(value) for value in must_keep] == must_keep
     assert translate.strip_phone_numbers("LH 0905123456\n1. Căn A") == "LH \n1. Căn A"
-
-
-@pytest.mark.parametrize("provider, payload", [
-    ("mymemory", ["not", "an", "object"]),
-    ("mymemory", {"responseStatus": "200", "responseData": []}),
-    ("mymemory", {"responseStatus": "200", "responseData": {"translatedText": None}}),
-    ("lingva", ["not", "an", "object"]),
-    ("lingva", {"translation": None}),
-])
-def test_malformed_free_provider_bodies_return_none(provider, payload, monkeypatch):
-    opener = lambda req, timeout: FakeResponse(payload)
-    monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    result = (translate._mymemory("Nội dung", "en") if provider == "mymemory"
-              else translate._lingva("Nội dung", "en"))
-    assert result is None
 
 
 def test_retryable_provider_failure_retries_twice_then_succeeds(monkeypatch):
@@ -291,9 +258,8 @@ def test_retry_policy_records_two_then_five_second_waits(kind, monkeypatch):
     assert len(calls) == 3
 
 
-@pytest.mark.parametrize("provider_name", ["_anthropic", "_mymemory", "_lingva"])
 @pytest.mark.parametrize("status", [429, 503])
-def test_each_provider_retries_real_http_errors(provider_name, status, monkeypatch):
+def test_anthropic_retries_real_http_errors(status, monkeypatch):
     calls = []
     waits = []
 
@@ -301,16 +267,12 @@ def test_each_provider_retries_real_http_errors(provider_name, status, monkeypat
         calls.append(req.full_url)
         if len(calls) < 3:
             raise urllib.error.HTTPError(req.full_url, status, "temporary", {}, io.BytesIO())
-        if provider_name == "_anthropic":
-            return FakeResponse(_ai("Recovered"))
-        if provider_name == "_mymemory":
-            return FakeResponse(_mymemory("Recovered"))
-        return FakeResponse({"translation": "Recovered"})
+        return FakeResponse(_ai("Recovered"))
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setattr(translate, "_sleep", waits.append)
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    result = translate._call_provider(getattr(translate, provider_name), "retry", "en")
+    result = translate._call_provider(translate._anthropic, "retry", "en")
     assert result == "Recovered"
     assert waits == [2, 5]
     assert len(calls) == 3
@@ -571,7 +533,7 @@ def test_hand_edit_creates_missing_translation_with_current_source_hash(tmp_path
         "직접 편집", True, False, "hand")
 
 
-def test_free_provider_row_is_upgraded_once_when_ai_recovers(tmp_path, monkeypatch):
+def test_legacy_free_row_is_hidden_then_upgraded_when_ai_recovers(tmp_path, monkeypatch):
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
     path, lid = _listing(tmp_path, monkeypatch, "Nội dung công khai")
     phase = {"ai": "down"}
@@ -583,11 +545,14 @@ def test_free_provider_row_is_upgraded_once_when_ai_recovers(tmp_path, monkeypat
             if phase["ai"] == "down":
                 raise TimeoutError("AI down")
             return FakeResponse(_ai("AI recovered"))
-        return FakeResponse(_mymemory("Free first"))
+        raise AssertionError("Claude failure must not call another provider")
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    assert translate.translate_listing(lid, "en", path=path) == "Free first"
+    source = translations.public_source_text(db.get_listing(lid, path=path))
+    assert translations.save_translation(lid, "en", source, "Free first",
+                                         path=path, provider="mymemory")
+    assert translate.translate_listing(lid, "en", path=path) == source + "\n" + translations.FALLBACK_LABEL
     assert translations.get_translation(lid, "en", path=path)["provider"] == "mymemory"
     phase["ai"] = "up"
     before = len(calls)
@@ -599,7 +564,7 @@ def test_free_provider_row_is_upgraded_once_when_ai_recovers(tmp_path, monkeypat
     assert len(calls) == before
 
 
-def test_free_row_stored_ai_still_down_is_throttled(tmp_path, monkeypatch):
+def test_legacy_free_row_stored_ai_still_down_keeps_retrying(tmp_path, monkeypatch):
     monkeypatch.setattr(translate, "_sleep", lambda seconds: None)
     path, lid = _listing(tmp_path, monkeypatch, "Nội dung miễn phí")
     calls = []
@@ -611,14 +576,15 @@ def test_free_row_stored_ai_still_down_is_throttled(tmp_path, monkeypatch):
         calls.append(req.full_url)
         if req.full_url == translate.ANTHROPIC_URL:
             raise TimeoutError("AI down")
-        return FakeResponse(_mymemory("Free row"))
+        raise AssertionError("Claude failure must not call another provider")
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    assert translate.translate_listing(lid, "en", path=path) == "Free row"
+    fallback = "Nội dung miễn phí\n" + translations.FALLBACK_LABEL
+    assert translate.translate_listing(lid, "en", path=path) == fallback
     before = len(calls)
-    assert translate.translate_listing(lid, "en", path=path) == "Free row"
-    assert len(calls) == before
+    assert translate.translate_listing(lid, "en", path=path) == fallback
+    assert len(calls) == before + 3
 
 
 def test_failure_fallback_is_not_a_translation_row(tmp_path, monkeypatch):
@@ -655,9 +621,9 @@ def test_all_provider_failure_is_throttled_for_one_hour(tmp_path, monkeypatch):
         lambda req, timeout: calls.append(req.full_url) or (_ for _ in ()).throw(TimeoutError()))
     first = translate.translate_listing(lid, "ru", path=path)
     assert first.endswith(translations.FALLBACK_LABEL)  # db/translations.py public fallback label
-    assert len(calls) == 9  # translate.py provider chain: 3 attempts per provider
+    assert len(calls) == 3  # translate.py: Claude only, with three attempts
     assert translate.translate_listing(lid, "ru", path=path) == first
-    assert len(calls) == 9
+    assert len(calls) == 3
 
 
 def test_retranslate_rebuilds_post_and_keeps_listing_contact_phone(tmp_path, monkeypatch):
