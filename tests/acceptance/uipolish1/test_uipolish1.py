@@ -189,7 +189,7 @@ def test_gap_today_card_and_stat_tiles(h, mini):
 
 
 def test_gap_choose_to_send_button_and_group_above(h, mini):
-    """Căn hộ: the 'Chọn để gửi' button and the group above it (and the search bar below it)."""
+    """Căn hộ: the 'Chọn để gửi' button shares the search row (UIPOLISH3); it keeps its gap to the group above and to its neighbour."""
     me, ids, _ = seed(h)
     m = mini(me)
     load(m, "/listings")
@@ -198,16 +198,15 @@ def test_gap_choose_to_send_button_and_group_above(h, mini):
       const btn = Array.from(v.querySelectorAll('button, a')).find((e) => /Chọn để gửi/.test(e.innerText));
       if (!btn) return {err: 'no Chọn để gửi button'};
       const b = btn.getBoundingClientRect();
-      const above = Array.from(v.querySelectorAll('.tn-rows, .tn-card')).filter((e) => e.getBoundingClientRect().bottom <= b.top + 1)
-        .sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom)[0];
-      const below = v.querySelector('.tn-search');
+      const above = v.querySelector('.tn-listing-shortcuts');
+      const side = v.querySelector('#filter-btn');
       return {above: above ? b.top - above.getBoundingClientRect().bottom : null,
-              below: below ? below.getBoundingClientRect().top - b.bottom : null};
+              side: side ? b.left - side.getBoundingClientRect().right : null};
     }""")
     assert "err" not in r, r
     assert r["above"] is not None, "no group above the Chọn để gửi button"
     assert r["above"] >= GAP_MIN - 0.5, f"Chọn để gửi touches the group above it: {r['above']}px"
-    assert r["below"] is not None and r["below"] >= GAP_MIN - 0.5, f"Chọn để gửi touches the search bar below: {r['below']}px"
+    assert r["side"] is not None and r["side"] >= 6, f"Chọn để gửi touches the filter button beside it: {r['side']}px"
 
 
 def test_gap_synthetic_unlike_blocks_get_gap(h, mini):

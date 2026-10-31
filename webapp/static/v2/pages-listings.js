@@ -91,7 +91,7 @@
   /* ---------- danh sách (theo UI/mock3-listings-2026-10-17.html) ---------- */
   var QUICK = [
     { k: 'status', v: 'active', label: 'Còn trống' },
-    { k: 'pet', v: '1', label: 'Pet friendly' },
+    { k: 'pet', v: '1', label: 'Nuôi thú cưng' },
     { k: 'status', v: 'rented', label: 'Đã thuê' }
   ];
 
@@ -105,20 +105,19 @@
     el.innerHTML =
       '<div class="tn-page">' +
       '<h1 class="sr-only">Căn hộ</h1>' +
-      UI.sec('Quản lý căn') + UI.rows([
-        UI.row({ to: '/listings/new', icon: 'plus', action: true, label: 'Thêm căn' }),
-        UI.row({ to: '/shares', icon: 'share', label: 'Trang đã chia sẻ' }),
-        UI.row({ to: '/tools/marketing', icon: 'doc', label: 'Bài đăng sẵn' })
-      ]) +
+      UI.sec('Quản lý căn') +
+      '<div class="tn-listing-shortcuts">' +
+      '<a href="/v2/shares" data-go="/shares">' + I.share(18) + '<span>Trang đã chia sẻ</span></a>' +
+      '<a href="/v2/tools/marketing" data-go="/tools/marketing">' + I.doc(18) + '<span>Bài đăng sẵn</span></a></div>' +
       '<div class="tn-sb"><label class="tn-search">' + I.search(18) +
       '<input type="search" id="search" aria-label="Tìm theo tên hoặc khu vực" placeholder="Tìm theo tên, khu vực…" autocomplete="off" enterkeyhint="search"></label>' +
-      '<button type="button" class="tn-sq" id="filter-btn" aria-label="Bộ lọc">' + I.sliders(20) + '<span class="tn-sq__n" id="filter-badge" hidden></span></button></div>' +
+      '<button type="button" class="tn-sq" id="filter-btn" aria-label="Bộ lọc">' + I.sliders(20) + '<span class="tn-sq__n" id="filter-badge" hidden></span></button>' +
+      '<button type="button" class="tn-btn tn-btn--soft tn-select-start" data-select-start>Chọn để gửi</button></div>' +
       '<div class="tn-chips" id="chips"></div>' +
-      '<div class="tn-count"><span id="l-sum"></span><a class="tn-btn tn-btn--soft tn-btn--sm" href="/v2/listings/new" data-go="/listings/new">' + I.plus(16) + 'Thêm căn</a></div>' +
+      '<div class="tn-count"><span id="l-sum"></span><a class="tn-btn tn-btn--soft tn-btn--sm" href="/v2/listings/new" data-go="/listings/new" hidden>' + I.plus(16) + 'Thêm căn</a></div>' +
       '<div id="listings-list" aria-live="polite"></div><div class="tn-foot" id="l-foot"></div></div>';
     var $ = function (id) { return el.querySelector('#' + id); };
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
-    el.querySelector('.tn-sb').insertAdjacentHTML('beforebegin', '<button type="button" class="tn-btn tn-btn--soft" data-select-start>Chọn để gửi</button>');
     var selectStart = el.querySelector('[data-select-start]');
     function enterSelect(ids) {
       selectMode = true; selected = ids || []; selectStart.hidden = true; render(); App.refreshChrome();
@@ -139,7 +138,7 @@
         var lo = state.minPrice, hi = state.maxPrice;
         c.push({ key: 'price', label: lo && hi ? lo + ' – ' + hi + ' tr/tháng' : lo ? 'Từ ' + lo + ' tr/tháng' : 'Đến ' + hi + ' tr/tháng' });
       }
-      if (state.pet) c.push({ key: 'pet', label: 'Pet friendly' });
+      if (state.pet) c.push({ key: 'pet', label: 'Nuôi thú cưng' });
       return c;
     }
     function renderChips() {
@@ -164,6 +163,7 @@
     function setCount() {
       var sum = $('l-sum'), filtered = !!state.ids || activeChips().length > 0 || state.q.trim();
       sum.innerHTML = total ? '<b>' + total + ' căn</b>' + (filtered ? ' khớp bộ lọc' : '') : '';
+      el.querySelector('.tn-count [data-go="/listings/new"]').hidden = total === 0;
       footEl.textContent = items.length ? 'Hiển thị ' + items.length + ' / ' + total + ' căn' : '';
     }
     function clearKey(k) {
@@ -205,7 +205,7 @@
           '<div class="field"><span class="field__label">Giá thuê (triệu/tháng)</span><div class="range">' +
           '<input type="number" id="f-min" inputmode="decimal" min="0" step="0.5" placeholder="Từ" aria-label="Giá từ, triệu mỗi tháng" value="' + esc(state.minPrice) + '"> – ' +
           '<input type="number" id="f-max" inputmode="decimal" min="0" step="0.5" placeholder="Đến" aria-label="Giá đến, triệu mỗi tháng" value="' + esc(state.maxPrice) + '"></div></div>' +
-          '<div class="field"><span class="field__label">Khác</span><div class="seg"><button type="button" id="f-pet" aria-pressed="' + state.pet + '">Pet friendly</button></div></div>' +
+          '<div class="field"><span class="field__label">Khác</span><div class="seg"><button type="button" id="f-pet" aria-pressed="' + state.pet + '">Nuôi thú cưng</button></div></div>' +
           '<div class="sheet__actions"><button type="button" class="btn" id="f-reset">Xoá bộ lọc</button><button type="button" class="btn btn--primary" id="f-apply">Áp dụng</button></div>';
         function paint() {
           body.querySelectorAll('.seg[data-f]').forEach(function (g) {
@@ -248,7 +248,7 @@
             '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">' + I.plus(16) + 'Thêm căn</a>');
       } else {
         var cards = items.map(function (l) {
-          var card = UI.listingCard(Object.assign({}, l, sendMeta[String(l.id)] || {}));
+          var card = UI.listingCard(Object.assign({}, l, selectMode ? (sendMeta[String(l.id)] || {}) : {}));
           if (!selectMode) return card;
           var bad = sendableIds ? !sendableIds[String(l.id)] : ['rented', 'draft', 'pending_info', 'deleted'].indexOf(l.status) >= 0;
           var checked = selected.indexOf(String(l.id)) >= 0;
@@ -259,7 +259,6 @@
         listEl.innerHTML = (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' : '') + '<div class="tn-list">' + cards +
           (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : '') + '</div>';
       }
-      UI.fitMissingChips(listEl);
       setCount();
     }
     function absorb(data) {

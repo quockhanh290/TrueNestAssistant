@@ -65,8 +65,8 @@ def test_s10a_same_building_label_is_server_owned(monkeypatch, tmp_path):
     body, status = api.send_listings(BROKER)
     assert status == 200
     by_id = {item["id"]: item for item in body["items"]}
-    assert by_id[first]["same_building_label"] == "Cùng tòa"  # db/share.py:annotate_same_building
-    assert by_id[second]["same_building_label"] == "Cùng tòa"  # db/share.py:annotate_same_building
+    assert by_id[first]["same_building_label"] == "Cùng tòa với căn khác"  # db/share.py:annotate_same_building
+    assert by_id[second]["same_building_label"] == "Cùng tòa với căn khác"  # db/share.py:annotate_same_building
 
 
 def test_r9_public_page_reads_stored_english_translation(monkeypatch, tmp_path):

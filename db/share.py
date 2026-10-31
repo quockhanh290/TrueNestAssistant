@@ -51,7 +51,7 @@ def annotate_same_building(items, listings):
         if building:
             groups.setdefault(building.casefold(), []).append(item.get("id"))
     shared = {lid for ids in groups.values() if len(ids) >= 2 for lid in ids}
-    return [dict(item, same_building_label="Cùng tòa" if item.get("id") in shared else "")
+    return [dict(item, same_building_label="Cùng tòa với căn khác" if item.get("id") in shared else "")
             for item in (items or [])]
 
 

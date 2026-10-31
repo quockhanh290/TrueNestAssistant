@@ -32,7 +32,6 @@
 
   App.route('/clients', 'Khách', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Khách', UI.sec('Quản lý khách') + UI.rows([
-      UI.row({ to: '/clients/new', icon: 'userPlus', action: true, label: 'Thêm khách' }),
       UI.row({ to: '/viewings', icon: 'calendar', label: 'Lịch xem' }),
       UI.row({ to: '/deals', icon: 'card', label: 'Deal và hoa hồng' })
     ]) + '<div data-list></div>');

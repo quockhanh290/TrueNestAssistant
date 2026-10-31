@@ -16,8 +16,8 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Trang | Đường dẫn | startapp | Nội dung đầu nhóm |
 |---|---|---|---|
 | Dashboard | `/v2/dashboard` | `dboard` | toàn bộ Hôm nay, ô số liệu, biểu đồ và thống kê |
-| Quản lý căn | `/v2/listings` | `l` | Thêm căn, Trang đã chia sẻ, Bài đăng sẵn, rồi bảng căn |
-| Quản lý khách | `/v2/clients` | `c` | Thêm khách, Lịch xem, Deal và hoa hồng, rồi danh sách khách |
+| Quản lý căn | `/v2/listings` | `l` | một hàng hai lối tắt Trang đã chia sẻ / Bài đăng sẵn, tìm và lọc, nút Thêm căn cạnh số đếm (hoặc trong trạng thái rỗng), rồi bảng căn |
+| Quản lý khách | `/v2/clients` | `c` | Lịch xem, Deal và hoa hồng, nút Thêm khách cạnh số đếm (hoặc trong trạng thái rỗng), rồi danh sách khách |
 | Hồ sơ | `/v2/profile` | `p` | sửa hồ sơ, liên kết broker, công cụ, hướng dẫn; hồ sơ/gói/giới thiệu giữ ở đây |
 | Cài đặt | `/v2/settings` | `settings` | thông báo, nâng cấp gói và Quản trị/Gói test nếu là admin |
 | Bài đăng hiện gì | `/v2/settings/post` | `settings/post` | mức địa chỉ và bốn công tắc hiển thị; lưu ngay qua `/api/post-settings` |
@@ -123,11 +123,13 @@ Trang chính (hub)                     /v2/                     startapp=h
 │  [Hôm nay] [3 lối tắt] [các dòng mục; cụm 2 có dòng "Bài đăng sẵn" → /v2/tools/marketing, U1c]
 │
 ├─ Căn hộ                             /v2/listings             l
+│   ├─ [cùng một hàng] Trang đã chia sẻ /v2/shares             s
+│   ├─ [cùng một hàng] Bài đăng sẵn    /v2/tools/marketing
 │   ├─ Chi tiết căn                   /v2/listings/<id>        l_<id>
 │   │   ├─ Sửa                         /v2/listings/<id>/edit (nút cạnh giá ở khung đầu)
 │   │   └─ Bài đăng                   /v2/listings/<id>/post
 │   │   └─ Khách hợp với căn này       /v2/listings/<id>/clients
-│   ├─ Thêm căn                       /v2/listings/new         new_l
+│   ├─ Thêm căn                       /v2/listings/new         new_l   (nút cạnh số đếm; khi rỗng là nút trong trạng thái rỗng)
 │   └─ (Bộ lọc = sheet trong trang)
 ├─ Khách                              /v2/clients              c
 │   ├─ Chi tiết khách                 /v2/clients/<id>         c_<id>
@@ -136,13 +138,13 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   ├─ Thêm ghi chú (sheet, đếm ký tự tối đa 4.000), Đặt lịch xem, Ghi nhận hoa hồng (mở form có khách điền sẵn)
 │   │   ├─ Mẫu tin nhắn (dòng thường trong cụm "Thao tác", mở /v2/tools/templates với khách điền sẵn)
 │   │   └─ Huỷ khách (dòng đỏ cuối cụm "Thao tác", hộp xác nhận, khách sang Đã huỷ và vẫn xem lại được; không có xoá hẳn)
-│   └─ Thêm khách                     /v2/clients/new          new_c   (Khu vực: quận (7 quận cũ) rồi phường/xã không bắt buộc, lọc theo quận đã chọn; danh sách phường do máy chủ trả; trùng khách: khối hỏi ngay trên form, mỗi khách trùng là một dòng mở được)
+│   └─ Thêm khách                     /v2/clients/new          new_c   (nút cạnh số đếm; khi rỗng là nút trong trạng thái rỗng; Khu vực: quận (7 quận cũ) rồi phường/xã không bắt buộc, lọc theo quận đã chọn; danh sách phường do máy chủ trả; trùng khách: khối hỏi ngay trên form, mỗi khách trùng là một dòng mở được)
 ├─ Lịch xem (cần Pro)                 /v2/viewings             v       (U1b phần 2: khối "Chờ anh xác nhận" với Xác nhận / Đổi giờ / Từ chối, khối "Chưa ghi kết quả" với Đã xem / Khách không đến, lịch đã hẹn với Đã xem / Đổi giờ / Huỷ lịch; đổi giờ là hộp từ dưới lên, không thêm màn)
 │   └─ Đặt lịch xem                   /v2/viewings/new         new_v   (khách chọn hoặc gõ tên; trùng tên thì hỏi chọn hồ sơ trong form)
 ├─ Hoa hồng                           /v2/deals                d
 │   ├─ Chi tiết / sửa deal             /v2/deals/<id>            d_<id>
 │   └─ Ghi nhận hoa hồng              /v2/deals/new
-├─ Trang đã chia sẻ                   /v2/shares               s       (U1b phần 2: nhãn Đã huỷ / Hết hạn, nút Huỷ trang có hộp xác nhận)
+├─ Trang đã chia sẻ                   /v2/shares               s       (mở từ một nửa của hàng lối tắt trên Căn hộ; U1b phần 2: nhãn Đã huỷ / Hết hạn, nút Huỷ trang có hộp xác nhận)
 │   └─ (Tạo trang chia sẻ)            /v2/shares/new           (từ chọn nhiều căn)
 ├─ Liên kết broker                    /v2/xbroker              x       (nút nội tuyến "Giữ chỗ" trên yêu cầu mở)
 │   └─ Đề xuất căn                    /v2/xbroker/<id>         x_<id>
@@ -151,7 +153,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   ├─ Chi tiết mẫu               /v2/tools/templates/<khoá>   (khoá chữ `chao`... hoặc mã `tpl:...`)
 │   │   ├─ Thêm mẫu                   /v2/tools/templates/new
 │   │   └─ Sửa mẫu riêng              /v2/tools/templates/<mã>/edit
-│   └─ Bài đăng sẵn                   /v2/tools/marketing      (cũng là dòng riêng trên trang chính từ U1c; U1b phần 2, thay dòng "Bộ marketing / Sắp có"; thẻ căn có ảnh, nhãn ngôn ngữ, Sao chép bài tiếng Việt; chạm thẻ mở /v2/listings/<id>/post)
+│   └─ Bài đăng sẵn                   /v2/tools/marketing      (cũng là một nửa của hàng lối tắt trên Căn hộ và là dòng riêng trên trang chính từ U1c; U1b phần 2, thay dòng "Bộ marketing / Sắp có"; thẻ căn có ảnh, nhãn ngôn ngữ, Sao chép bài tiếng Việt; chạm thẻ mở /v2/listings/<id>/post)
 ├─ Hồ sơ và gói dịch vụ               /v2/profile              p
 │   ├─ Sửa hồ sơ                      /v2/profile/edit
 │   ├─ Cài đặt thông báo              /v2/profile/notifications
@@ -219,6 +221,8 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 37 | Xem số hoa hồng tháng này (U1b phần 2) | Dòng "Hoa hồng" ngay trên trang chính (số lấy từ `month_summary` của `GET /api/today`) | 0 (xem), 1 (mở trang Hoa hồng) |
 | 38 | **Sao chép bài đăng sẵn của một căn** (U1b phần 2; từ U1c 18/10/2026 về 2 chạm nhờ dòng "Bài đăng sẵn" trên trang chính, chủ dự án quyết 18/10/2026) | Trang chính, dòng "Bài đăng sẵn", nút "Sao chép bài tiếng Việt" trên thẻ | 2 |
 | 39 | **Mở bài đăng của một căn từ danh sách Bài đăng sẵn** (U1b phần 2; từ U1c 18/10/2026 về 2 chạm, cùng quyết định) | Trang chính, dòng "Bài đăng sẵn", thẻ căn | 2 |
+| 40 | Mở Trang đã chia sẻ từ Căn hộ | Trang chính, Quản lý căn, nửa "Trang đã chia sẻ" của hàng lối tắt | 2 |
+| 41 | Mở Bài đăng sẵn từ Căn hộ | Trang chính, Quản lý căn, nửa "Bài đăng sẵn" của hàng lối tắt | 2 |
 
 Ít dùng, 3 chạm: sửa căn (hàng 15; nút "Sửa" ở khung đầu chi tiết), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, đã duyệt), gửi yêu cầu nâng cấp (hàng 32, đã duyệt), mở bài đăng của căn từ chi tiết căn. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 
@@ -445,4 +449,4 @@ Ngoại lệ thêm 18/10/2026 (Mẫu tin nhắn, `templates-marketing-2026-10-18
 
 ### Cập nhật lượt `miniapp` — S11 (26/10/2026)
 
-Hàng **Bài đăng sẵn** trên trang Quản lý căn dẫn thẳng tới `/v2/tools/marketing`; thẻ bài đăng mở `/v2/listings/<id>/post`. Từ chi tiết căn, hành động **Bài đăng** vẫn là một chạm vào màn bài đăng. Không còn đường vòng `/v2/tools/templates` cho hàng này.
+Nửa **Bài đăng sẵn** trong hàng hai lối tắt trên trang Quản lý căn dẫn thẳng tới `/v2/tools/marketing`; nửa còn lại dẫn tới **Trang đã chia sẻ**. Thẻ bài đăng mở `/v2/listings/<id>/post`. Từ chi tiết căn, hành động **Bài đăng** vẫn là một chạm vào màn bài đăng. Không còn đường vòng `/v2/tools/templates` cho lối tắt này.
