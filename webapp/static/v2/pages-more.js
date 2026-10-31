@@ -652,7 +652,7 @@
     ctx.el.innerHTML = UI.tnPage('Đề xuất căn', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
     /* Tiêu đề khung từ chối theo loại (kind) máy chủ trả; nội dung là câu error_vi của máy chủ. */
-    var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
+    var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', full: 'Đã đủ môi giới', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
       no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
     function refusalHtml() {
       if (!refusal) return '';
@@ -707,6 +707,7 @@
       sent = {}; sel = {};
       (d.already_submitted || []).forEach(function (x) { sent[x] = true; });
       items.forEach(function (l) { if (sent[l.id]) sel[l.id] = true; });
+      if (!Object.keys(sent).length) (d.preselect_ids || []).forEach(function (x) { sel[x] = true; });
       /* Không tự dựng luật chặn ở giao diện: máy chủ quyết (đóng, hết giờ giữ chỗ, chưa giữ chỗ, khoá, nợ phí, căn quá cũ) và trả câu từ chối riêng,
        * hiện nguyên văn ở khung refusal khi gửi. Ở đây chỉ nêu các sự thật máy chủ trả về dưới dạng nhãn. */
       var cd = Number(d.propose_cooldown_until) || 0, minsLeft = d.has_slot && !d.slot_expired && d.slot_minutes_left != null ? Number(d.slot_minutes_left) : null;
@@ -716,7 +717,7 @@
       if (d.slot_expired) pills += UI.pill('Hết giờ giữ chỗ', 'urgent', 'clock');
       else if (minsLeft !== null) pills += UI.pill('Còn ' + minsLeft + ' phút giữ chỗ', minsLeft <= 10 ? 'urgent' : 'soon', 'clock');
       if (d.has_slot && !d.slot_expired) pills += UI.pill('Đang giữ chỗ', 'open', 'check');
-      else if (!d.has_slot && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
+      else if (!d.has_slot && !d.hold_on_submit && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
       if (cd > now) pills += UI.pill('Tạm khoá đến ' + UI.fmtDate(cd), 'urgent', 'lock');
       var tags = needTags(rr), nSent = Object.keys(sent).length, ls = d.listings || [];
       ctx.setTitle(d);

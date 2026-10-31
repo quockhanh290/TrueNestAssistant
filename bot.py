@@ -41,6 +41,7 @@ import feat_listings
 import feat_write
 import feat_clients
 import feat_match
+import feat_renter_dispatch
 import feat_metrics
 import feat_viewings
 import feat_templates
@@ -110,6 +111,10 @@ async def _outbox_poller(ctx):
 
 def register_jobs(app):
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
+    app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
+                                name="renter_dispatch_tick")
+    app.job_queue.run_repeating(feat_renter_dispatch.send_tick, interval=1, first=1,
+                                name="renter_send_tick")
     app.job_queue.run_daily(feat_shares.purge_expired_share_bookings_job,
                             time=feat_shares.retention_job_time(), name="purge_share_bookings")
     app.job_queue.run_repeating(feat_reminders.reminder_tick, interval=300, first=20,

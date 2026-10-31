@@ -100,6 +100,17 @@ def request_summary_line(request, path=None):
 
 
 
+def public_request_criteria(request, path=None):
+    """Return only non-identifying requirement fields for a propose page."""
+    criteria = request_criteria(request, path=path)
+    allowed = {
+        "budget_min", "budget_max", "bedrooms", "district", "ward",
+        "property_type", "accepted_bedrooms", "accepted_areas",
+        "excluded_areas", "budget_approx", "pets", "status",
+    }
+    return {key: value for key, value in criteria.items() if key in allowed}
+
+
 def get_match_response(request_id, responder_broker_id, path=None):
     """One broker's response row for a request (or None)."""
     with closing(connect(path)) as conn:
@@ -1034,6 +1045,9 @@ REFUSAL_TEXT_VI = {kind: _format_refusal(template)
 def _refusal(kind, broker_id=None, **extra):
     out = {"kind": kind}
     out.update(extra)
+    if kind == "full":
+        out["text_vi"] = "Yêu cầu này đã có đủ môi giới trả lời rồi ạ."
+        return out
     text = _REFUSAL_TEMPLATES.get(kind)
     if text is not None:
         values = {k: v for k, v in extra.items() if isinstance(v, str)}
@@ -1216,6 +1230,18 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     return {"kind": "held", "expires_at": now + SLOT_HOLD_SECONDS}
 
 
+def take_slot_on_submit(request_id, broker_id, *, now=None, path=None):
+    """Atomically take a virtual renter request's slot at submit time."""
+    request = get_match_request(request_id, path=path)
+    from . import renter_owner
+    if not request or not renter_owner.is_virtual_owner(request.get("broker_id")):
+        return _refusal("no_slot", broker_id=broker_id)
+    result = hold_slot(request_id, broker_id, now=now, path=path)
+    if result.get("kind") == "full":
+        return _refusal("full", broker_id=broker_id)
+    return result
+
+
 def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
     """None when broker may send these listings for request, else
     {"kind", "text_vi"}: closed | expired | debt | banned | no_slot |
@@ -1230,13 +1256,21 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
     if refusal:
         return refusal
     row = get_match_response(request["id"], broker_id, path=path)
-    if not row:
-        if _has_slot_history(request["id"], broker_id, path=path):
+    from . import renter_owner
+    renter_request = renter_owner.is_virtual_owner(request.get("broker_id"))
+    if renter_request:
+        if not row:
+            with closing(connect(path)) as conn:
+                if _held_count(conn, request["id"]) >= renter_owner.request_cap(request, path=path):
+                    return _refusal("full", broker_id=broker_id)
+    else:
+        if not row:
+            if _has_slot_history(request["id"], broker_id, path=path):
+                return _refusal("slot_expired", broker_id=broker_id)
+            return _refusal("no_slot", broker_id=broker_id)
+        expires = slot_expires_at(row)
+        if expires is not None and now >= expires:
             return _refusal("slot_expired", broker_id=broker_id)
-        return _refusal("no_slot", broker_id=broker_id)
-    expires = slot_expires_at(row)
-    if expires is not None and now >= expires:
-        return _refusal("slot_expired", broker_id=broker_id)
     stale_titles = []
     for listing_id in listing_ids or ():
         listing = usable_listing(broker_id, listing_id)

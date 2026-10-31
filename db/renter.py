@@ -112,6 +112,14 @@ def migrate(path=None):
         CREATE INDEX IF NOT EXISTS idx_send_queue_due
             ON send_queue(status, next_try_at);
         """)
+        request_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_requests)")}
+        if "board_message_id" not in request_cols:
+            conn.execute("ALTER TABLE renter_requests ADD COLUMN board_message_id INTEGER")
+        if "board_closed_at" not in request_cols:
+            conn.execute("ALTER TABLE renter_requests ADD COLUMN board_closed_at REAL")
+        queue_cols = {row["name"] for row in conn.execute("PRAGMA table_info(send_queue)")}
+        if "attempted_at" not in queue_cols:
+            conn.execute("ALTER TABLE send_queue ADD COLUMN attempted_at REAL")
         conn.commit()
 
 
@@ -317,10 +325,20 @@ def queue_message(renter_telegram_id, kind, payload=None, request_id=None, path=
     return mid
 
 
-def fetch_unsent_messages(limit=100, path=None):
+def fetch_unsent_messages(limit=100, path=None, *, kinds=None):
     _ensure(path)
     with closing(connect(path)) as conn:
-        rows = conn.execute("SELECT * FROM renter_message_queue WHERE sent_at IS NULL ORDER BY created_at, id LIMIT ?", (limit,)).fetchall()
+        sql = "SELECT * FROM renter_message_queue WHERE sent_at IS NULL"
+        params = []
+        if kinds is not None:
+            kinds = tuple(kinds)
+            if not kinds:
+                return []
+            sql += " AND kind IN (" + ",".join("?" for _ in kinds) + ")"
+            params.extend(kinds)
+        sql += " ORDER BY created_at, id LIMIT ?"
+        params.append(limit)
+        rows = conn.execute(sql, params).fetchall()
         return [dict(row) for row in rows]
 
 

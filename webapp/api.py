@@ -1178,12 +1178,15 @@ def get_propose(broker_id, request_id):
     req = db.get_propose_request(request_id)
     if not req:
         return {"error": "not_found"}, 404
+    from db import renter
+    hold_on_submit = req.get("broker_id") == renter.PLATFORM_BROKER_ID
 
     upfront_refusal = xmatch.propose_refusal(broker_id, req, [])
-    if upfront_refusal and upfront_refusal["kind"] in ("closed", "expired", "debt", "banned"):
+    if upfront_refusal and upfront_refusal["kind"] in ("closed", "expired", "debt", "banned", "full"):
         kind = upfront_refusal["kind"]
         error, status = {"closed": ("closed", 410), "expired": ("closed", 410),
-                         "debt": ("debt", 403), "banned": ("propose_cooldown", 403)}[kind]
+                         "debt": ("debt", 403), "banned": ("propose_cooldown", 403),
+                         "full": ("full", 410)}[kind]
         return {"error": error, "kind": kind,
                 "error_vi": upfront_refusal["text_vi"]}, status
 
@@ -1192,7 +1195,7 @@ def get_propose(broker_id, request_id):
     # broker's slot expiry while it holds an unsent slot, None otherwise.
     slot_row = db.get_match_response(request_id, broker_id)
     has_slot = slot_row is not None
-    expires_at = xmatch.slot_expires_at(slot_row)
+    expires_at = None if hold_on_submit else xmatch.slot_expires_at(slot_row)
     is_open = xmatch.request_open(req, now)
     slot_expired = bool(expires_at is not None and now >= expires_at)
     expired = (not is_open) or slot_expired
@@ -1201,7 +1204,8 @@ def get_propose(broker_id, request_id):
     existing = db.get_propose_response(request_id, broker_id)
     already_submitted = existing["listing_ids"] if existing else []
 
-    criteria = xmatch.request_criteria(req)
+    criteria = (xmatch.public_request_criteria(req) if hold_on_submit
+                else xmatch.request_criteria(req))
     result = xmatch.request_matching_listings(
         req, responder_broker_id=broker_id, limit=30)
     scored = []
@@ -1237,7 +1241,7 @@ def get_propose(broker_id, request_id):
             "id": request_id,
             "summary": req.get("requirements_summary") or "",
             "requirements": criteria,
-            "requirements_raw": req.get("requirements_raw") or "",
+            "requirements_raw": "" if hold_on_submit else (req.get("requirements_raw") or ""),
             "urgency": req.get("urgency") or "normal",
             "expires_at": expires_at,
             "expired": expired,
@@ -1263,6 +1267,9 @@ def get_propose(broker_id, request_id):
         "hidden_stale_count": result["hidden_stale_count"],
         "hidden_budget_floor_count": result["hidden_budget_floor_count"],
         "max_listings": db.PROPOSE_MAX_LISTINGS,
+        "hold_on_submit": hold_on_submit,
+        "preselect_ids": ([item["id"] for item in scored[:db.PROPOSE_MAX_LISTINGS]]
+                          if hold_on_submit and not already_submitted else []),
     }, 200
 
 
@@ -1361,7 +1368,7 @@ def submit_propose(broker_id, request_id, listing_ids):
             "closed": ("closed", 410), "expired": ("closed", 410),
             "debt": ("debt", 403), "banned": ("propose_cooldown", 403),
             "no_slot": ("no_slot", 403), "slot_expired": ("expired", 410),
-            "stale": ("stale", 422),
+            "stale": ("stale", 422), "full": ("full", 410),
         }[kind]
         return {"error": error, "kind": kind,
                 "error_vi": refusal["text_vi"]}, status
@@ -1386,6 +1393,19 @@ def submit_propose(broker_id, request_id, listing_ids):
 
     scores = {lid: candidates_by_id[lid]["score"] for lid in valid}
 
+    from db import renter
+    hold_on_submit = req.get("broker_id") == renter.PLATFORM_BROKER_ID
+    slot_taken = False
+    if hold_on_submit:
+        slot_result = xmatch.take_slot_on_submit(request_id, broker_id)
+        if slot_result.get("kind") not in ("held", "already"):
+            kind = slot_result.get("kind", "full")
+            error = "closed" if kind in ("closed", "expired") else kind
+            status = 410 if kind in ("closed", "expired", "full") else 403
+            return {"error": error, "kind": kind,
+                    "error_vi": slot_result.get("text_vi", "")}, status
+        slot_taken = slot_result.get("kind") == "held"
+
     trial_result = xmatch.consume_first_proposal_trial(request_id, broker_id)
     if trial_result["kind"] != "ok":
         return {"error": trial_result["kind"], "kind": trial_result["kind"],
@@ -1408,6 +1428,8 @@ def submit_propose(broker_id, request_id, listing_ids):
         db.save_propose_response(request_id, broker_id, valid, scores)
     except Exception:
         xmatch.refund_first_proposal_trial(broker_id, trial_result["consumed"])
+        if hold_on_submit and slot_taken:
+            db.release_empty_slot(request_id, broker_id)
         raise
     if first:
         # n = proposals sent so far, frozen now: the bot's old 1/3, 2/3,

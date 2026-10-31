@@ -36,6 +36,7 @@ REPLY_DELAY_MAX = 0
 # Private broker group for cross-broker matching broadcasts.
 # Set to the group's chat id (e.g. -1001234567890). Empty = feature disabled.
 BROKER_GROUP_ID = os.getenv("BROKER_GROUP_ID", "")
+BOARD_CHANNEL_ID = os.getenv("BOARD_CHANNEL_ID", "")
 
 # Anti-spam for cross-broker broadcasts.
 BROADCAST_DAILY_LIMIT = int(os.getenv("BROADCAST_DAILY_LIMIT", "3"))      # max broadcasts/broker/day

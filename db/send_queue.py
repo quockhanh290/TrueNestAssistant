@@ -10,7 +10,7 @@ OVERALL_PER_SECOND = 25
 
 
 def enqueue(kind, request_id, broker_id, payload=None, *, now=None, path=None):
-    if renter.is_virtual_owner(broker_id):
+    if not isinstance(broker_id, int) or broker_id <= 0:
         return False
     renter.migrate(path)
     now = _now() if now is None else now
@@ -35,14 +35,14 @@ async def send_due(send, *, now=None, path=None):
     renter.migrate(path)
     now = _now() if now is None else now
     with closing(connect(path)) as conn:
-        sent_recent = conn.execute(
-            "SELECT COUNT(*) FROM send_queue WHERE sent_at>?", (now - 1,)).fetchone()[0]
-        allowance = max(0, OVERALL_PER_SECOND - sent_recent)
+        attempted_recent = conn.execute(
+            "SELECT COUNT(*) FROM send_queue WHERE attempted_at>?", (now - 1,)).fetchone()[0]
+        allowance = max(0, OVERALL_PER_SECOND - attempted_recent)
         rows = conn.execute(
             "SELECT * FROM send_queue q WHERE status='queued' AND next_try_at<=?"
             " AND broker_id!=?"
             " AND NOT EXISTS (SELECT 1 FROM send_queue s WHERE s.broker_id=q.broker_id"
-            "   AND s.sent_at>? AND s.status='sent')"
+            "   AND s.attempted_at>?)"
             " ORDER BY id LIMIT ?",
             (now, renter.PLATFORM_BROKER_ID, now - 1, allowance)).fetchall()
     processed = 0
@@ -52,7 +52,19 @@ async def send_due(send, *, now=None, path=None):
         if row["broker_id"] in seen_chats:
             continue
         seen_chats.add(row["broker_id"])
+        if row["kind"] == "renter_lead":
+            from . import renter_scan
+            if not renter_scan.lead_still_due(row["request_id"], row["broker_id"],
+                                              now=now, path=path):
+                with closing(connect(path)) as conn:
+                    conn.execute("UPDATE send_queue SET status='failed' WHERE id=?", (row["id"],))
+                    conn.commit()
+                processed += 1
+                continue
         attempts = int(row["attempts"] or 0) + 1
+        with closing(connect(path)) as conn:
+            conn.execute("UPDATE send_queue SET attempted_at=? WHERE id=?", (now, row["id"]))
+            conn.commit()
         try:
             payload = json.loads(row["payload"] or "{}")
             await send(row["broker_id"], payload)
@@ -73,6 +85,9 @@ async def send_due(send, *, now=None, path=None):
                     (attempts, status, next_try, row["id"]))
                 conn.commit()
         else:
+            if row["kind"] == "renter_lead":
+                from . import notify
+                notify.mark_notified(row["request_id"], row["broker_id"], path=path)
             with closing(connect(path)) as conn:
                 conn.execute(
                     "UPDATE send_queue SET attempts=?, status='sent', sent_at=? WHERE id=?",
