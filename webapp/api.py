@@ -32,6 +32,7 @@ import photos  # noqa: E402
 import map_geo  # noqa: E402
 import map_service  # noqa: E402
 from db.brokers import broker_pronoun  # noqa: E402
+from db.listings import discard_unsubmitted_draft  # noqa: E402
 from listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
 from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
@@ -763,6 +764,26 @@ def create_listing(broker_id, data):
         source="webapp", duplicate_action=action,
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
     lid = result["listing_id"]
+    if result.get("kind") == "possible_duplicate":
+        duplicate = result.get("duplicate") or {}
+        parsed = duplicate.get("parsed") or {}
+        candidate = {
+            "id": duplicate.get("id"),
+            "name": listing_rules.listing_display_name(parsed),
+            "price_vnd": parsed.get("price_vnd"),
+            "district": parsed.get("district"),
+            "status": duplicate.get("status"),
+        }
+        discard_unsubmitted_draft(lid, broker_id)
+        pronoun = broker_pronoun(broker_id).capitalize()
+        return {
+            "error": "duplicate_listing",
+            "error_vi": (
+                "Căn này có vẻ giống một căn đã đăng. "
+                f"{pronoun} xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác."
+            ),
+            "candidates": [candidate],
+        }, 409
     listing = db.get_listing(lid)
     score = listing_rules.listing_quality(listing)
     return {"id": lid, "status": listing.get("status"), "quality_score": score,

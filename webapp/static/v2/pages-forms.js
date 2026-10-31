@@ -415,6 +415,21 @@
   App.route('/listings/new', 'Thêm căn', function (ctx) {
     var pre = F.take('/listings/new');
     var picker = photoPicker([], function () {});
+    var dupApi = null, duplicateQuestion = null;
+    ctx.el.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('[data-dup-new]') || !dupApi) return;
+      PF.haptic.tap(); dupApi.submit({ duplicate_action: 'new' });
+    });
+    function showDuplicate(e, api, prefix) {
+      var d = duplicateQuestion || e.data || {}, cs = d.candidates || [], host = ctx.el.querySelector('[data-banner]');
+      api.banner('warn', 'Có thể trùng căn', (prefix ? prefix + ' ' : '') + (d.error_vi || UI.errorText(e)));
+      host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một căn để mở căn đó.</p>' + UI.rows(cs.map(function (c) {
+        var price = UI.fmtPrice(c.price_vnd), sub = [price ? price + '/tháng' : '', c.district || ''].filter(Boolean).join(' · ');
+        return UI.row({ to: '/listings/' + encodeURIComponent(c.id), icon: 'building', label: c.name || 'Căn', sub: sub });
+      })) : '') + '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo mới</button></p></div>');
+      try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
+      dupApi = api;
+    }
     return F.create(ctx, {
       title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', validateServerRequired: true, sections: [
         { title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }
@@ -432,15 +447,32 @@
       validate: function () { return picker.newUrls().length ? {} : { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
       afterPaint: function (body, formApi) { picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi); },
       build: function (values) { var b = listingBody(values, null, false); b.fields.photo_add_urls = picker.newUrls(); return b; },
-      send: function (body, key) { return API.createListing(body, key); },
+      send: function (body, key, extra) {
+        if (extra && extra.duplicate_action) body.duplicate_action = extra.duplicate_action;
+        else duplicateQuestion = null;
+        return API.createListing(body, key);
+      },
+      onConflict: function (e, api) {
+        if (e.status === 409 && e.code === 'duplicate_listing') {
+          duplicateQuestion = e.data || {};
+          showDuplicate(e, api, '');
+          return true;
+        }
+        if (e.status === 0 && duplicateQuestion) {
+          showDuplicate(e, api, UI.errorText(e));
+          return true;
+        }
+        return false;
+      },
       renderDone: function (res) {
         var link = botLink(res), missing = res.missing_fields || [], score = Math.round(Number(res.quality_score) || 0);
         var waiting = res.status === 'pending_info';
+        var savedText = waiting ? 'Căn đang <b>chờ ảnh</b> (chưa đăng). Gửi ảnh qua bot để hoàn tất.' : (res.status === 'submitted' ? 'Căn đã được đăng.' : 'Căn đã được lưu nhưng chưa đăng.'); // display-only
         var steps = UI.sec('Gửi ảnh cho bot') + (link ? UI.rows([
           '<div class="tn-row">' + UI.numTile(1, 'blue') + '<span class="tn-row__lb">Bấm Gửi ảnh qua bot.</span></div>',
           '<div class="tn-row">' + UI.numTile(2, 'orange') + '<span class="tn-row__lb">Gửi tất cả ảnh của căn này một lần.</span></div>'
         ]) : '<div class="tn-card">' + UI.note('camera', 'Chưa có nút Gửi ảnh qua bot. Mở chat với bot và gửi ảnh của căn này.') + '</div>');
-        return F.doneCard('check', 'green', 'Đã lưu căn', waiting ? 'Căn đang <b>chờ ảnh</b> (chưa đăng). Gửi ảnh qua bot để hoàn tất.' : 'Căn đã được đăng.',
+        return F.doneCard('check', 'green', 'Đã lưu căn', savedText,
             '<div>' + pill(waiting ? 'Chờ ảnh' : 'Còn trống', waiting ? 'soon' : 'open') + '</div>' +
             '<p class="tn-hint">Điểm tin hiện tại <b>' + score + '/100</b>' + (missing.length ? ' · còn thiếu: ' + esc(missingText(missing)) : '') + '</p>' +
             '<button type="button" class="tn-btn tn-btn--quiet" data-again>' + I.plus(16) + 'Thêm căn khác</button>') + (waiting ? steps : '');

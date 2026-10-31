@@ -99,6 +99,23 @@ def profile_put(reply):
     return {"GET /api/profile": [200, PROFILE], "PUT /api/profile": reply}
 
 
+CODES = {"property_type": {"apartment": {"vi": "Căn hộ"}}, "pet_policy": {"ask": {"vi": "Hỏi chủ"}}}
+DUP_LISTING_OPEN = """
+h.mount('/listings/new'); await h.settle();
+const input = h.$('[data-photo-picker="photos"] input');
+input.files = [new Blob(['x'], { type: 'image/jpeg' })];
+input.onchange(); await h.settle();
+h.type('input[name="price_vnd"]', '9400000'); h.type('input[name="deposit_months"]', '1');
+h.type('input[name="min_lease_months"]', '6'); h.type('input[name="available_from"]', '2026-11-01');
+h.type('input[name="primary_phone"]', '0905123456');
+h.type('select[name="district"]', 'Sơn Trà');
+for (const n of ['property_type', 'bedrooms', 'bathrooms', 'furnishing', 'pet_policy']) h.click('[data-chips="' + n + '"] button');
+await h.settle();
+h.main(); await h.settle();
+"""
+S["unknown"] = "Có lỗi, bạn thử lại giúp em nhé."   # ui2.js:265 UNKNOWN_ERROR
+
+
 def case(cid, site, sentence, replies, script, raw, exact=None, prefix=""):
     """site: the call site the case reaches; sentence: key of S; raw: what the
     site would show if it printed the error's own message instead of the
@@ -234,6 +251,20 @@ return h.text('[data-photo-picker="photos"]');""", "zz_raw_photo"),
 h.mount('/clients/new'); await h.settle();
 h.type('input[name="name"]', 'Chị Lan'); h.main(); await h.settle();
 return h.text('[data-banner]');""", "duplicate_client", prefix="Có thể trùng khách"),
+
+    case("pforms_425_duplicate_listing_banner", "pages-forms.js:425", "unknown",
+         {"GET /api/listing-codes": [200, {"fields": CODES}], "POST /api/photos": [200, {"url": "/media/" + "a" * 32 + ".jpg"}],
+          "POST /api/listings": [409, {"error": "duplicate_listing", "candidates": [{"id": "L9", "name": "2PN - OLDTOA"}]}]},
+         DUP_LISTING_OPEN + """
+return h.text('[data-banner] .tn-banner__t');""", "duplicate_listing", exact="Có thể trùng căn" + S["unknown"]),
+    case("pforms_462_duplicate_listing_resend_network", "pages-forms.js:462", "network",
+         {"GET /api/listing-codes": [200, {"fields": CODES}], "POST /api/photos": [200, {"url": "/media/" + "a" * 32 + ".jpg"}],
+          "POST /api/listings": [[409, {"error": "duplicate_listing", "error_vi": "Căn này có vẻ giống một căn đã đăng.",
+                                        "candidates": [{"id": "L9", "name": "2PN - OLDTOA"}]}], [0, ""]]},
+         DUP_LISTING_OPEN + """
+h.click('[data-dup-new]'); await h.settle();
+return h.text('[data-banner] .tn-banner__t');""", "Failed to fetch",
+         exact="Có thể trùng căn" + S["network"] + " Căn này có vẻ giống một căn đã đăng."),
 
     case("pforms_499_client_paste_error", "pages-forms.js:499", "server_error",
          {"POST /api/clients/parse": [500, {"error": "zz_raw_paste"}]},

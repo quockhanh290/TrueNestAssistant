@@ -50,16 +50,16 @@ class TestMoreWriteRoutes(HTTPCase):
         """Mutation red: patching ``count_recent_listings`` to zero admits #11."""
         db.get_or_create_broker(A, "a", "A")
         for _ in range(10):
-            status, body = self.req("POST", "/api/listings", self.listing_body())
+            status, body = self.req("POST", "/api/listings", self.listing_body(duplicate_action="new"))
             self.assertEqual(status, 201, body)
-        status, body = self.req("POST", "/api/listings", self.listing_body())
+        status, body = self.req("POST", "/api/listings", self.listing_body(duplicate_action="new"))
         self.assertEqual((status, body["error"]), (429, "rate_limited"))
         conn = self.raw()
         # owner Q7 (ERR1-CLEAN, 23/10): the hourly cap now counts one spam strike
         self.assertEqual(conn.execute("SELECT count(*) FROM spam_strikes WHERE broker_id=?", (A,)).fetchone()[0], 1)
         conn.close()
         with patch.object(db, "count_recent_listings", return_value=0):
-            status, _ = self.req("POST", "/api/listings", self.listing_body())
+            status, _ = self.req("POST", "/api/listings", self.listing_body(duplicate_action="new"))
             self.assertNotEqual(status, 429, "mutation must turn test_rate_cap_has_no_spam_strike red")
 
     def test_viewing_vietnam_window_and_wall_clock(self):
@@ -105,13 +105,13 @@ class TestMoreWriteRoutes(HTTPCase):
                     "available_from": "2026-10-20", "min_lease_months": 1, "deposit_months": 1,
                     "pet_policy": "ask"}
         for ward in ("An Hải Bắc", "An Hải Nam", "An Hải", "An Thượng"):
-            status, body = self.req("POST", "/api/listings", {"fields": {**required, "ward": ward, "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
+            status, body = self.req("POST", "/api/listings", {"fields": {**required, "ward": ward, "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}, "duplicate_action": "new"})
             self.assertEqual(status, 201, body)
             # WARD1 canonicalises historical ward aliases to their current
             # unit; old exact-string storage would break area matching.
             self.assertEqual(db.get_listing(body["id"])["parsed"]["ward"],
                              "An Hải" if ward.startswith("An Hải") else ward)
-        status, body = self.req("POST", "/api/listings", {"fields": {**required, "district": "son tra", "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
+        status, body = self.req("POST", "/api/listings", {"fields": {**required, "district": "son tra", "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}, "duplicate_action": "new"})
         self.assertEqual(db.get_listing(body["id"])["parsed"]["district"], "Sơn Trà")
         status, body = self.req("POST", "/api/listings", {"fields": {**required, "ward": "zzz", "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
         self.assertEqual((status, body.get("reason")), (400, "not_in_catalog"), body)

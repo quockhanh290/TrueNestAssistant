@@ -129,6 +129,25 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
         return (listing_id, dropped) if lenient else listing_id
 
 
+def discard_unsubmitted_draft(listing_id, broker_id, path=None):
+    """Delete an owned draft and undo only the writes made when it was created."""
+    with closing(connect(path)) as conn:
+        removed = conn.execute(
+            "DELETE FROM tg_listings"
+            " WHERE id = ? AND broker_id = ? AND status = 'draft'",
+            (listing_id, broker_id),
+        ).rowcount
+        if removed:
+            conn.execute("DELETE FROM tg_events WHERE listing_id = ?", (listing_id,))
+            conn.execute(
+                "UPDATE brokers SET listings_count = MAX(listings_count - 1, 0)"
+                " WHERE user_id = ?",
+                (broker_id,),
+            )
+        conn.commit()
+        return bool(removed)
+
+
 def get_listing(listing_id, path=None):
     with closing(connect(path)) as conn:
         row = conn.execute(
