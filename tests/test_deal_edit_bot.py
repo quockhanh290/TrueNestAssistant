@@ -1,5 +1,4 @@
 """Bot contract for round 2a deal editing (all writes use a temp DB)."""
-import datetime
 import os
 import tempfile
 import unittest
@@ -58,6 +57,7 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
         self.path = os.path.join(tempfile.mkdtemp(), "bot.sqlite")
+        self.now = feat_deals.vntime.now()
         self.old_path, self.old_admin = config.DB_PATH, config.ADMIN_TELEGRAM_ID
         self.old_env = os.environ.get("BOT_DB_PATH")
         # config is what the bot/database reads after imports.  Deliberately do
@@ -80,7 +80,8 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
     def deal(self, broker=None, client=None):
         broker = broker or self.A
         return db.create_deal(broker, client_id=client, client_name="Khách A", listing_id="tg:deal",
-                              commission_vnd=2_000_000, path=self.path)
+                              commission_vnd=2_000_000,
+                              closed_at=feat_deals.vntime.to_ts(self.now), path=self.path)
 
     async def dispatch(self, uid, data):
         """Use the same callback router that production registers in bot.py."""
@@ -106,8 +107,7 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
         # The edit-card callback comes from the commission screen's keyboard;
         # all subsequent callbacks are also taken from rendered keyboards.
         # feat_deals.py:50-51 derives the month from the shared Vietnam clock.
-        fake_now = datetime.datetime(2026, 10, 20, 12, tzinfo=datetime.timezone.utc)
-        with patch.object(feat_deals.vntime, "now", return_value=fake_now):
+        with patch.object(feat_deals.vntime, "now", return_value=self.now):
             await feat_deals._send_commission(Query(self.out, uid, "cms:cur"), uid,
                                                feat_deals._cur_yyyymm(), edit=True)
         # label changed by BTN6 item 4

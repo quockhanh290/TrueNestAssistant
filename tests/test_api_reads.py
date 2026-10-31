@@ -43,7 +43,7 @@ class TestReadRoutes(HTTPCase):
         self.world()
         db.update_broker(A, tier="pro")
         now = vntime.now()
-        current = dt.datetime(now.year, now.month, 10)
+        current = dt.datetime(now.year, now.month, 1)
         previous = dt.datetime(now.year if now.month > 1 else now.year - 1,
                                now.month - 1 if now.month > 1 else 12, 10)
         paid = db.create_deal(A, client_name="paid", commission_vnd=2_000_000,
