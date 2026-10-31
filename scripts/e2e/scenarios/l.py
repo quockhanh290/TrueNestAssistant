@@ -410,7 +410,7 @@ def L14(sim):
     before = _ids(db, uid)
     forms = (V2 / "forms.js").read_text(encoding="utf-8")
     for i, typed in enumerate(("14,5", "14.500.000")):
-        status, body = _api(sim, "POST", "/api/listings", {"fields": _form_fields(f"SIM-L14-{i}", price=typed, photo=f"e2e-l14-{i}")})
+        status, body = _api(sim, "POST", "/api/listings", {"fields": _form_fields(f"SIM-L14-{i}", price=typed, photo=f"e2e-l14-{i}"), "duplicate_action": "new"})
         check(status == 201, f"L14 '{typed}' lưu", f"HTTP {status}: {body}")
         check(body["listing"]["price_vnd"] == 14500000, f"L14 '{typed}' = 14.500.000", repr(body["listing"]["price_vnd"]))
         check(db.get_listing(body["id"])["parsed"].get("price_vnd") == 14500000.0,
