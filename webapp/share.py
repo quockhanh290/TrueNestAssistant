@@ -452,7 +452,6 @@ def _compact_card(f, lang="vi"):
                  ' onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >')
     else:
         thumb = _ic("home")
-    count = f" · {len(photos)} ảnh" if photos else ""
     meta_bits = []
     if f["bedrooms"]:
         meta_bits.append("Studio" if f["bedrooms"] == "Studio"
@@ -479,7 +478,7 @@ def _compact_card(f, lang="vi"):
     return (
         f'<a class="mc"{rented_attr} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
         f'<span class="th">{thumb}</span>'
-        f'<div class="t"><span class="nn">Căn {f["n"]}{count}{warn}</span>'
+        f'<div class="t"><span class="nn">Căn {f["n"]}{warn}</span>'
         f'<h2>{_esc(f["title"])}</h2>{price}{distinction}{rented_note}'
         f'<span class="m">{_esc(meta)}</span></div>'
         f'<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
@@ -800,6 +799,9 @@ button{font:inherit;cursor:pointer;border:0}
 .num{font-family:var(--f-num);font-weight:700;font-variant-numeric:tabular-nums}
 .top{display:flex;align-items:baseline;justify-content:space-between;padding:12px 20px;min-height:48px}
 .top b{font-size:15px;letter-spacing:.02em}.top span{font-size:12px;color:var(--muted)}
+.langs{display:flex;align-items:stretch;justify-content:space-between;gap:4px;margin:0 16px;white-space:nowrap}
+.langs a,.langs span{display:inline-flex;align-items:center;justify-content:center;min-height:32px;font-size:11px;font-weight:400}
+.langs [aria-current="true"]{font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .view[hidden]{display:none}
 .intro{padding:2px 20px 10px}.intro h1{font-size:22px;line-height:1.25;font-weight:600;margin:0}.intro p{color:var(--muted);font-size:13px;margin-top:2px}
 .cards{padding:0 16px;display:flex;flex-direction:column;gap:8px}
@@ -811,7 +813,7 @@ button{font:inherit;cursor:pointer;border:0}
 .mc h2{font-size:16px;font-weight:600;line-height:1.25}
 .mc .num{font-size:22px;line-height:1.15}.mc .num small{font-family:"Be Vietnam Pro",sans-serif;font-size:12px;font-weight:400;color:var(--muted)}
 .mc .noprice{font-size:13px;color:var(--muted)}
-.mc .m{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .m{font-size:12px;color:var(--muted);white-space:normal}
 .mc .go{align-self:center;color:var(--muted);width:18px;height:18px;flex:none}
 .cmpbtn{margin:10px 16px 0;width:calc(100% - 32px);padding:14px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;display:flex;gap:8px;align-items:center;justify-content:center}
 .backbar{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:4px}
@@ -829,7 +831,7 @@ button{font:inherit;cursor:pointer;border:0}
 .pill{font-style:normal;background:var(--ok-bg);color:var(--ok-fg);padding:1px 8px;border-radius:99px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:600}
 .pill-warn{background:var(--attn-bg);color:var(--attn-fg)}
 .pill-rented{background:var(--tile);color:var(--muted)}
-.mc[data-rented="1"]{opacity:.68}.rented-book{opacity:.82}.rented-note{background:var(--tile);color:var(--muted)}
+.mc[data-rented="1"]{opacity:.68}.rented-book{opacity:.82}.rented-note{background:transparent;color:var(--muted)}
 h1{font-size:28px;line-height:1.2;font-weight:600;margin-top:6px;letter-spacing:-.01em}
 .price{margin-top:10px;display:flex;align-items:baseline;gap:8px}
 .price .num{font-size:44px;line-height:1;color:var(--ink);letter-spacing:-.02em}
@@ -1073,8 +1075,14 @@ def render_share_page(token, requested_lang=None):
     n = len(facts)
     _add_distinguishing_lines(facts, lang)
     views = []
+    switches = "".join(
+        (f'<span aria-current="true">{_esc(name)}</span>' if code == lang else
+         f'<a href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>')
+        for code, name in NATIVE.items()
+    )
     top = ('<header class="top"><b>TrueNest</b>'
-           '<span>Thuê nhà Đà Nẵng tin cậy</span></header>')
+           '<span>Thuê nhà Đà Nẵng tin cậy</span></header>'
+           f'<nav class="langs">{switches}</nav>')
     if n == 1:
         if facts[0]["rented"]:
             # A rented single-link page is a status card, not a booking form.
@@ -1104,12 +1112,9 @@ def render_share_page(token, requested_lang=None):
             f'<div class="view" id="v-so-sanh" hidden>'
             f'<div class="backbar"><button type="button" data-go="list">‹ Danh sách</button></div>'
             f'{_compare_table(facts, lang)}</div>')
-    switches = "".join(f'<a href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>'
-                        for code, name in NATIVE.items() if code != lang)
     contact = _contact_bar(bname, bphone, bzalo, lang) if any(not f["rented"] for f in facts) else ""
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}">
-      <nav class="langs">{switches}</nav>
       <main>{"".join(views)}</main>
       <div class="foot"><b>TrueNest</b><br>Nền tảng thuê nhà tin cậy tại Đà Nẵng</div>
     </div>
