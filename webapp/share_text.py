@@ -153,6 +153,19 @@ for _lang, (_status, _contact) in _SHARE_STATUS.items():
     TEXT[_lang]["rented_contact"] = _contact
     TEXT[_lang]["rented_note"] = _status + " — " + _contact
 
+_AVAILABILITY_TEXT = {
+    "vi": ("Trống ngay", "Từ {date}", "Không còn trống", "Chưa rõ ngày trống"),
+    "en": ("Available now", "Available from {date}", "Unavailable", "Availability unknown"),
+    "ko": ("즉시 입주 가능", "{date}부터 입주 가능", "입주 불가", "입주 가능일 미정"),
+    "zh": ("即刻入住", "{date}起可入住", "暂无空房", "入住日期待确认"),
+    "ru": ("Свободно сейчас", "Свободно с {date}", "Недоступно", "Дата заселения неизвестна"),
+}
+for _lang, (_now, _dated, _unavailable, _unknown) in _AVAILABILITY_TEXT.items():
+    TEXT[_lang]["availability_now"] = _now
+    TEXT[_lang]["availability_dated"] = _dated
+    TEXT[_lang]["availability_unavailable"] = _unavailable
+    TEXT[_lang]["availability_unknown"] = _unknown
+
 _VALIDATION_TEXT = {
     "vi": ("Vui lòng nhập họ tên.", "Vui lòng nhập số điện thoại đúng.", "Ngày hẹn không hợp lệ. Chọn ngày khác giúp em nhé."),
     "en": ("Please enter your name.", "Please enter a valid phone number.", "Please choose a valid viewing date."),

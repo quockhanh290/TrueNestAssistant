@@ -214,6 +214,18 @@ def _pet_text(v):
     return ""
 
 
+def _availability_text(parsed, status, lang):
+    """Render the canonical availability state in the public page language."""
+    value = availability(parsed, status)
+    state = value["state"]
+    if state == "dated":
+        # listing_codes owns the date rules and emits ``Từ DD/MM[/YYYY]``.
+        # Only the fixed words belong to this page's translation table.
+        date_text = value["label"].split(" ", 1)[-1]
+        return share_text.text(lang, "availability_dated", date=date_text)
+    return share_text.text(lang, "availability_" + state)
+
+
 def _facts(lst, number, lang="vi"):
     """Everything the page shows about one listing, privacy filtered.
 
@@ -253,7 +265,7 @@ def _facts(lst, number, lang="vi"):
         "kicker_type": kicker_type, "district": district,
         "area_label": area_label, "building": building,
         "type_text": _TYPE_LABEL.get(ptype, ""),
-        "available": availability(p, lst.get("status"))["label"],
+        "available": _availability_text(p, lst.get("status"), lang),
         "deposit": _months_text(p.get("deposit_months")),
         "min_lease": _months_text(p.get("min_lease_months")),
         "pet": labels["pet_policy"],
