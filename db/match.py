@@ -801,6 +801,21 @@ def list_responses(request_id, path=None):
         return [dict(r) for r in rows]
 
 
+def offers_for_requests(match_request_ids, path=None):
+    """Read every non-empty proposal for the supplied match requests."""
+    ids = list(dict.fromkeys(match_request_ids or []))
+    if not ids:
+        return []
+    marks = ",".join("?" for _ in ids)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM match_responses"
+            f" WHERE request_id IN ({marks}) AND listing_ids != '[]'"
+            " ORDER BY created_at ASC, id ASC", ids
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
 def mark_responses_seen(request_id, path=None):
     """Broker opened the response list — stop the 'unseen' nag."""
     with closing(connect(path)) as conn:

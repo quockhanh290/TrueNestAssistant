@@ -362,6 +362,8 @@
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var renter = /^r_([0-9a-f]{12})$/.exec(p);
     if (renter) return '/request/rr:' + renter[1];
+    var offers = /^o_([0-9a-f]{12})$/.exec(p);
+    if (offers) return '/offers/rr:' + offers[1];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);
     if (m) {
       var id = m[2];

@@ -1,0 +1,441 @@
+"""COMPARE: owner decisions of 31/10 (building titles, restricted brokers) and the rules that had no test yet.
+Meaning, not whole sentences (G10). Spec: .coord/clientbot/spec-compare.md"""
+import json
+import sqlite3
+from contextlib import closing
+
+import pytest
+
+from compare_harness import (H, L, LANGS, M, MAIN, NAMES, RENTER_TG, ROUTE, SON_TRA, T, app, broker_key, expire,
+                             home_of, key_for, keys_of, need, order, page_of, phone, post_contact, prod, rw, say)
+
+def _dump(*answers):
+    return json.dumps(answers, ensure_ascii=False)
+
+
+def _everything(app, rid, key=None, home=None):
+    """The three routes' answers for this request, as one string."""
+    page = page_of(app, rid)
+    parts = [page]
+    home = home or page["homes"][0]["key"]
+    parts.append(app.call("GET", ROUTE + rid + "/home/" + home, uid=RENTER_TG)[1])
+    key = key or page["brokers"][0]["key"]
+    parts.append(post_contact(app, rid, [key])[1])
+    return _dump(*parts), page
+
+
+def _one(rw, building, uid=L, **parsed):
+    lid = rw.home(uid, 11_000_000, building_name=building, area_m2=60, **parsed)
+    if building is None:
+        rw.set_parsed(lid, building_name=None)
+    rid = rw.request({"areas": SON_TRA, "district": "Sơn Trà"})
+    rw.offer(uid, rw.mr_of(rid), [lid])
+    return rid, lid
+
+
+def _ban_account(rw, uid):
+    """spam_strikes.banned = 1: the account lock."""
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("INSERT OR REPLACE INTO spam_strikes (broker_id, strikes, last_strike_at, muted_until, banned,"
+                     " created_at, updated_at) VALUES (?, 4, ?, 0, 1, ?, ?)", (uid, rw.clock.t, rw.clock.t, rw.clock.t))
+        conn.commit()
+
+
+def _cooldown(rw, uid):
+    """brokers.refresh_cooldown_until in the future: the 7-day propose penalty."""
+    import time
+    prod("db.refresh")
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE brokers SET refresh_cooldown_until=? WHERE user_id=?", (time.time() + 5 * 86400, uid))
+        conn.commit()
+
+
+# ---- owner decision 1: the title -------------------------------------------------------------------------------
+
+def test_a_building_in_the_catalogue_is_shown_by_its_catalogue_name(app, rw):
+    entry = prod("buildings").find_building("Monarchy")
+    assert entry, "control: the catalogue knows Monarchy"
+    rid, _ = _one(rw, "Monarchy")
+    page = page_of(app, rid)
+    assert page["homes"][0]["title"] == entry["name"]
+
+
+@pytest.mark.parametrize("name", ["A1502", "B12", "Sơn Thuỷ Không Có Trong Danh Mục"])
+def test_a_name_outside_the_catalogue_is_never_printed(app, rw, name):
+    assert not prod("buildings").find_building(name), "control: not a catalogue building"
+    rid, _ = _one(rw, name)
+    raw, page = _everything(app, rid)
+    assert name not in raw and name.lower() not in raw.lower()
+    title = page["homes"][0]["title"]
+    assert title.strip() and "Sơn Trà" in title, "type and area instead"
+
+
+def test_junk_next_to_a_catalogue_name_is_dropped(app, rw):
+    """find_building matches inside a longer text, so the raw text must never be echoed."""
+    assert prod("buildings").find_building("Monarchy A1502")
+    rid, _ = _one(rw, "Monarchy A1502")
+    raw, page = _everything(app, rid)
+    assert "A1502" not in raw
+    assert page["homes"][0]["title"] == prod("buildings").find_building("Monarchy")["name"]
+
+
+@pytest.mark.parametrize("empty", [None, "", "   "])
+def test_an_empty_name_gives_type_and_area(app, rw, empty):
+    rid, _ = _one(rw, empty)
+    title = page_of(app, rid)["homes"][0]["title"]
+    assert title.strip() and "Sơn Trà" in title and "2" in title
+
+
+def test_the_detail_uses_the_same_title_as_the_list(app, rw):
+    rid, lid = _one(rw, "A1502")
+    page = page_of(app, rid)
+    assert "A1502" not in _dump(page)
+    status, body = app.call("GET", ROUTE + rid + "/home/" + page["homes"][0]["key"], uid=RENTER_TG)
+    assert body["home"]["title"] == page["homes"][0]["title"] and "A1502" not in _dump(body)
+
+
+# ---- owner decision 2: restricted brokers ------------------------------------------------------------------------
+
+def test_a_locked_account_disappears_with_no_reason_given(app, rw):
+    rid, _, ids = rw.scene()
+    before = page_of(app, rid)
+    tuan, tuan_home = broker_key(before, NAMES[T]), key_for(before, 12_500_000)
+    _ban_account(rw, T)
+    page = page_of(app, rid)
+    assert NAMES[T] not in [b["name"] for b in page["brokers"]] and tuan not in [b["key"] for b in page["brokers"]]
+    assert 12_500_000 not in [h["price_vnd"] for h in page["homes"]]
+    assert page["summary"] == {"brokers": 3, "homes": 4, "contacted": 0}, "not counted"
+    assert tuan_home not in page["best"]["price"] + page["best"]["fit"] + page["best"]["area"]
+    low = _dump(page).lower()
+    for word in ("banned", "spam", "strike", "locked", "khóa", "khoá", "cấm"):
+        assert word not in low, word
+    status, body = app.call("GET", ROUTE + rid + "/home/" + tuan_home, uid=RENTER_TG)
+    assert status == 404 and body == {"error": "not_found"}
+
+
+def test_choosing_a_locked_account_is_refused_like_an_unknown_key(app, rw):
+    rid, _, _ = rw.scene()
+    page = page_of(app, rid)
+    tuan, linh = broker_key(page, NAMES[T]), broker_key(page, NAMES[L])
+    _ban_account(rw, T)
+    s1, b1 = post_contact(app, rid, [tuan])
+    s2, b2 = post_contact(app, rid, [linh, tuan])
+    s3, b3 = post_contact(app, rid, ["nosuchkey00"])
+    assert s1 == s2 == s3 == 404 and b1 == b2 == b3 == {"error": "not_found"}, "same answer, no reason"
+    assert rw.intents(rid) == [], "the valid key in the list was not written either"
+
+
+def test_the_seven_day_penalty_does_not_hide_the_broker(app, rw):
+    rid, _, _ = rw.scene()
+    page = page_of(app, rid)
+    tuan = broker_key(page, NAMES[T])
+    _cooldown(rw, T)
+    after = page_of(app, rid)
+    block = next(b for b in after["brokers"] if b["key"] == tuan)
+    assert block["selectable"] is True and after["summary"]["brokers"] == 4 and after["summary"]["homes"] == 5
+    status, body = post_contact(app, rid, [tuan])
+    assert status == 200 and body["added"] == 1 and [r["broker_id"] for r in rw.intents(rid)] == [T]
+
+
+# ---- the table of 1.4 ---------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("status", ["deposited", "expired", "draft", "pending_info"])
+def test_every_other_status_is_dim(app, rw, status):
+    rid, _, ids = rw.scene()
+    key = key_for(page_of(app, rid), 11_000_000)
+    rw.set_status(ids["a"], status)
+    page = page_of(app, rid)
+    home = home_of(page, key)
+    assert home["gone"] is True and home["fit"] is None and home["status_text"].strip()
+    assert order(page)[-1] == key and page["summary"]["homes"] == 4
+
+
+@pytest.mark.parametrize("status", ["uncertain", "active"])
+def test_uncertain_and_active_with_a_price_are_still_live(app, rw, status):
+    rid, _, ids = rw.scene()
+    key = key_for(page_of(app, rid), 11_000_000)
+    rw.set_status(ids["a"], status)
+    home = home_of(page_of(app, rid), key)
+    assert home["gone"] is False and home["fit"] is not None
+
+
+def test_a_home_whose_row_is_gone_from_the_database_is_hidden(app, rw):
+    rid, _, ids = rw.scene()
+    before = page_of(app, rid)
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("DELETE FROM tg_listings WHERE id=?", (ids["c"],))
+        conn.commit()
+    page = page_of(app, rid)
+    assert 12_500_000 not in [h["price_vnd"] for h in page["homes"]] and len(page["homes"]) == 4
+    assert NAMES[T] not in [b["name"] for b in page["brokers"]] and before["summary"]["brokers"] == 4
+    assert page["summary"] == {"brokers": 3, "homes": 4, "contacted": 0}
+
+
+def test_a_gone_home_is_not_in_the_count_of_its_block(app, rw):
+    rid, _, ids = rw.scene()
+    rw.set_status(ids["a"], "rented")
+    linh = next(b for b in page_of(app, rid)["brokers"] if b["name"] == NAMES[L])
+    assert linh["count"] == 1 and len(linh["home_keys"]) == 2, "the dim home is on the screen but not counted"
+
+
+def test_blocks_that_tie_go_to_who_proposed_first(app, rw):
+    a, b = rw.home(L, 12_000_000, area_m2=60), rw.home(T, 12_000_000, area_m2=60)
+    rid = rw.request({"areas": SON_TRA, "district": "Sơn Trà"})
+    mr = rw.mr_of(rid)
+    rw.offer(T, mr, [b])
+    rw.offer(L, mr, [a])
+    assert [x["name"] for x in page_of(app, rid)["brokers"]] == [NAMES[T], NAMES[L]]
+
+
+def test_every_proposal_of_every_match_request_of_the_request_is_read(app, rw):
+    rid, mr, ids = rw.scene()
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.row_factory = sqlite3.Row
+        row = dict(conn.execute("SELECT * FROM match_requests WHERE id=?", (mr,)).fetchone())
+        row["id"] = "mr-second-" + mr[-6:]
+        conn.execute(f"INSERT INTO match_requests ({','.join(row)}) VALUES ({','.join('?' * len(row))})", list(row.values()))
+        conn.commit()
+    rw.renter.add_match_request(rid, row["id"])
+    extra = rw.home(5098, 9_500_000, area_m2=50, pet_policy="allowed")
+    rw.offer(5098, row["id"], [extra])
+    page = page_of(app, rid)
+    assert len(page["homes"]) == 6 and 9_500_000 in [h["price_vnd"] for h in page["homes"]]
+
+
+# ---- the shape of the answers -------------------------------------------------------------------------------------
+
+HOME_KEYS = {"key", "broker_key", "title", "thumb", "price_vnd", "price_text", "fit", "fit_text", "deposit_text",
+             "area_m2", "area_text", "rooms_text", "area_label", "furnishing_text", "pet_text", "available_text",
+             "gone", "status_text", "cheaper_by_vnd", "cheaper_text", "cheaper_short"}
+BROKER_KEYS = {"key", "name", "initial", "color", "home_keys", "count", "from_price_vnd", "meta_text", "best_fit",
+               "selectable", "contacted"}
+REQUEST_KEYS = {"id", "language", "status", "read_only", "reason", "reason_text", "days_left"}
+
+
+def test_the_answer_has_every_field_of_the_contract(app, rw):
+    rid, _, _ = rw.scene()
+    page = page_of(app, rid)
+    assert REQUEST_KEYS <= set(page["request"]) and {"price", "fit", "area"} == set(page["best"])
+    assert all(BROKER_KEYS <= set(b) for b in page["brokers"])
+    assert all(HOME_KEYS <= set(h) for h in page["homes"])
+    assert page["request"]["days_left"] in (6, 7) and page["request"]["reason"] is None
+
+
+def test_the_facts_of_a_home_are_filled_and_the_unknown_ones_show_a_dash(app, rw):
+    rid, _, ids = rw.scene()
+    rw.set_parsed(ids["d"], deposit_months=None, available_from=None)
+    rw.set_status(ids["b"], "uncertain")
+    rw.set_parsed(ids["b"], available_from=None)
+    page = page_of(app, rid)
+    a, d = home_of(page, key_for(page, 11_000_000)), home_of(page, [h["key"] for h in page["homes"]
+                                                                   if h["price_vnd"] == 12_000_000 and h["deposit_text"] == "—"][0])
+    assert "2" in a["rooms_text"] and a["area_label"].strip() and a["available_text"].strip()
+    assert d["deposit_text"] == "—"
+    b = home_of(page, key_for(page, 10_500_000))
+    assert len({a["available_text"], d["available_text"], b["available_text"]}) == 3, "dated / now / unknown differ"
+
+
+def test_detail_carries_the_long_facts_and_a_photo_list(app, rw):
+    rid, _, ids = rw.scene()
+    rw.set_parsed(ids["a"], floor_number=15, management_fee=500_000, electricity_price=3500, bathrooms=2,
+                  amenities=["pool"])
+    key = key_for(page_of(app, rid), 11_000_000)
+    _, body = app.call("GET", ROUTE + rid + "/home/" + key, uid=RENTER_TG)
+    home = body["home"]
+    for field in ("floor_text", "baths_text", "fee_text", "electric_text", "contact_note"):
+        assert isinstance(home.get(field), str) and home[field].strip(), field
+    assert "15" in home["floor_text"] and "2" in home["baths_text"]
+    assert isinstance(home["photos"], list) and isinstance(home["amenities"], list)
+    assert {"direction_text", "water_text"} <= set(home)
+
+
+# ---- POST ----------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("keys", [[""], ["abc", ""], [f"k{i:03d}" for i in range(51)]])
+def test_an_empty_string_or_more_than_fifty_is_a_400(app, rw, keys):
+    rid, _, _ = rw.scene()
+    assert page_of(app, rid)["brokers"]
+    status, data = post_contact(app, rid, keys)
+    assert status == 400 and data["error"] == "bad_field" and rw.intents(rid) == []
+
+
+def test_a_client_id_in_the_body_is_stopped_by_the_ownership_layer(app, rw):
+    rid, _, _ = rw.scene()
+    key = broker_key(page_of(app, rid), NAMES[L])
+    status, _ = app.call("POST", ROUTE + rid + "/contact", uid=RENTER_TG,
+                         body={"broker_keys": [key], "client_id": "c-1"})
+    assert status == 404 and rw.intents(rid) == []
+
+
+def test_the_post_route_is_not_idempotent_replayed():
+    routes = {(r.method, r.pattern): r for r in prod("webapp.server").ROUTES}
+    assert routes[("POST", "/api/renter/offers/{request}/contact")].idempotent is False
+
+
+def test_the_checks_run_in_the_documented_order(app, rw):
+    rid, _, ids = rw.scene()
+    page = page_of(app, rid)
+    tuan, linh = broker_key(page, NAMES[T]), broker_key(page, NAMES[L])
+    rw.set_status(ids["c"], "rented")
+    s, b = post_contact(app, rid, [tuan, "nosuchkey00"])
+    assert s == 404 and b == {"error": "not_found"}, "an unknown key comes before a broker with nothing left"
+    s, b = post_contact(app, rid, [tuan, linh])
+    assert s == 409 and b["error"] == "broker_unavailable" and rw.intents(rid) == []
+    expire(rw, rid)
+    s, b = app.call("POST", ROUTE + rid + "/contact", uid=RENTER_TG, body={"broker_keys": []})
+    assert s == 409 and b["error"] == "read_only", "view-only comes before a bad body"
+
+
+# ---- privacy of codes ----------------------------------------------------------------------------------------------
+
+def test_unknown_codes_of_furnishing_pets_and_direction_are_dropped(app, rw):
+    rid, _, ids = rw.scene()
+    rw.set_parsed(ids["a"], furnishing="SECRETFURN", pet_policy="SECRETPET", balcony_direction="SECRETDIR",
+                  amenities=["pool", "SECRETAMEN"])
+    page = page_of(app, rid)
+    _, body = app.call("GET", ROUTE + rid + "/home/" + page["homes"][0]["key"], uid=RENTER_TG)
+    assert "SECRET" not in _dump(page, body)
+
+
+# ---- text ----------------------------------------------------------------------------------------------------------
+
+def test_texts_of_the_page_are_the_screen_kinds_and_keep_the_number_slot(app, rw):
+    rid, _, _ = rw.scene()
+    texts = page_of(app, rid)["texts"]
+    kinds = need("renter_text", "OFFER_KINDS")
+    assert set(texts) <= set(kinds) and "{n}" in texts["btn_contact_n"]
+    for absent in ("offer_row_negotiate", "offer_cheaper", "offer_cheaper_short"):
+        assert absent not in texts, "no value anywhere: the sentence group is not sent"
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_each_slot_of_the_new_kinds_carries_its_value(lang):
+    text = prod("renter_text")
+    need("renter_text", "OFFER_KINDS")
+    assert "ZQ7" in text.get("btn_unselect", lang, name="ZQ7")
+    rooms = text.get("offer_rooms", lang, beds="71", baths="93")
+    assert "71" in rooms and "93" in rooms
+    meta = text.get("offer_block_meta", lang, n="71", price="ZQ9")
+    assert "71" in meta and "ZQ9" in meta
+    assert "71" in text.get("offer_deposit_months", lang, n="71")
+
+
+# ---- the sale bot --------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("which", ["open", "saved"])
+def test_the_offers_button_is_alone_on_its_row(rw, which):
+    feat = prod("feat_renter")
+    rid = rw.request(bridge=False)
+    markup = feat._open_view(rw.rr(rid), "vi", mine=True)[1] if which == "open" else feat._saved_view(rid, "vi")[1]
+    rows = [r for r in markup.inline_keyboard
+            if any(getattr(b, "web_app", None) and "/v2/offers/" in b.web_app.url for b in r)]
+    assert len(rows) == 1 and len(rows[0]) == 1
+
+
+def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
+    """R25 against the real base commit df45526: every function that existed there is unchanged."""
+    import ast
+    import subprocess
+    from compare_harness import ROOT
+    need("db.match", "offers_for_requests")
+    for name in ("db/match.py", "db/listings.py"):
+        old = subprocess.run(["git", "-C", str(ROOT), "show", "df45526:" + name], capture_output=True, check=False)
+        assert old.returncode == 0, "git show df45526 did not work: " + old.stderr.decode("utf-8", "replace")[:120]
+        old_src = old.stdout.decode("utf-8").replace("\r\n", "\n")
+        new_src = (ROOT / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+        old_fns = {n.name: ast.get_source_segment(old_src, n) for n in ast.parse(old_src).body
+                   if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        new_fns = {n.name: ast.get_source_segment(new_src, n) for n in ast.parse(new_src).body
+                   if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        assert len(old_fns) > 20, "control: the base was read"
+        changed = [k for k, v in old_fns.items() if new_fns.get(k) != v]
+        assert not changed, f"{name}: changed or removed: {changed}"
+
+
+# ---- the page ------------------------------------------------------------------------------------------------------
+
+def _fragments(kind, lang, **slots):
+    """The fixed words of a text around a slot."""
+    marker = "\x00"
+    value = prod("renter_text").get(kind, lang, **{k: marker for k in slots})
+    return [p.strip() for p in value.split(marker) if len(p.strip()) >= 2]
+
+
+def test_the_header_shows_three_pills_and_the_hint(app, rw, phone):
+    rid, _, _ = rw.scene()
+    p = phone()
+    p.open(rid)
+    p.wait("[data-broker]")
+    body = p.text()
+    for kind in ("offer_pill_brokers", "offer_pill_homes", "offer_pill_contacted"):
+        for frag in _fragments(kind, "vi", n=1):
+            assert frag in body, (kind, frag)
+    for frag in _fragments("offer_section_hint", "vi"):
+        assert frag in body
+    for number in ("4", "5", "0"):
+        assert number in body
+
+
+def test_the_table_has_a_row_for_each_criterion(app, rw, phone):
+    rid, _, _ = rw.scene()
+    p = phone()
+    p.open(rid)
+    p.to_view("compare")
+    p.wait("[data-compare-table]")
+    table = p.text("[data-compare-table]")
+    for kind in ("offer_row_price", "offer_row_fit", "offer_row_area", "offer_row_size", "offer_row_rooms",
+                 "offer_row_deposit", "offer_row_furnishing", "offer_row_pets", "offer_row_available"):
+        assert prod("renter_text").get(kind, "vi") in table, kind
+    assert p.count("[data-row-label]") >= 9
+
+
+def test_the_detail_page_has_no_bottom_button(app, rw, phone):
+    rid, _, _ = rw.scene()
+    home = page_of(app, rid)["homes"][0]["key"]
+    p = phone()
+    p.open(rid, tail="/home/" + home, wait=False)
+    p.wait("[data-home-page]")
+    assert p.main_button() is None and not p.visible(".actionbar[data-chrome] .actionbar__btn")
+
+
+def test_the_sheet_names_the_broker_in_unselect_and_shows_the_cheaper_line(app, rw, phone, monkeypatch):
+    rid, _, _ = rw.scene()
+    page = page_of(app, rid)
+    key = broker_key(page, NAMES[L])
+    home = key_for(page, 11_000_000)
+    monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd",
+                        lambda listing, *a, **k: 500_000 if (listing.get("parsed") or {}).get("price_vnd") == 11_000_000
+                        else None)
+    p = phone()
+    p.open(rid)
+    p.tick(key)
+    p.tap(f'[data-home="{home}"]')
+    p.wait("[data-home-sheet]")
+    assert NAMES[L] in p.text("[data-home-unselect]")
+    assert p.page.locator("[data-home-sheet] [data-cheaper]").count() == 1
+    assert p.page.locator("[data-home-sheet] [data-home-detail]").count() == 1
+
+
+def test_after_confirming_the_other_brokers_can_still_be_picked(app, rw, phone):
+    rid, _, _ = rw.scene()
+    page = page_of(app, rid)
+    first, other = broker_key(page, NAMES[L]), broker_key(page, NAMES[M])
+    p = phone()
+    p.open(rid)
+    p.tick(first)
+    p.tap(MAIN)
+    p.tap("[data-confirm-send]")
+    p.wait("[data-intent-saved]")
+    p.tick(other)
+    assert "1" in p.main_button()
+
+
+def test_the_first_screen_shows_who_proposed_and_the_first_price(app, rw, phone):
+    rid, _, _ = rw.scene()
+    p = phone()
+    p.open(rid)
+    p.wait("[data-broker]")
+    block = p.page.locator("[data-broker]").first
+    assert prod("renter_text").money(11, "vi", short=True) in block.inner_text() and NAMES[L] in block.inner_text()
+    first_home = block.locator("[data-home]").first
+    assert first_home.evaluate("el => el.getBoundingClientRect().bottom") <= 844

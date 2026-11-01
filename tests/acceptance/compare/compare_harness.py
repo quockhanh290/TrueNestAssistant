@@ -1,0 +1,345 @@
+"""COMPARE acceptance harness (31/10/2026). Spec: .coord/clientbot/spec-compare.md
+
+ACCEPTANCE FILE: written by the gate. Codex must not edit, rename, skip or xfail anything in this folder;
+make the tests pass by changing product code only.
+
+Builds on the REQEDIT world (temporary SQLite file, ONE fake clock, fake bot, real threaded HTTP server, two bot
+tokens). New here:
+- the approved scene of sample D: four brokers, five homes, a renter who stated price, rooms, area, move-in and pets;
+- homes with every private field filled in, so the privacy scan is real;
+- Phone: the real mini app in headless Chromium, 390 px, with initData signed by the sale bot.
+
+New product functions are reached only through need()/prod(): missing = AssertionError in that test.
+Time: rw.clock for everything the domain does. api_renter takes real time, so the HTTP tests for an expired request
+write expires_at relative to real time.
+"""
+import json
+import os
+import pathlib
+import sqlite3
+import sys
+import time
+from contextlib import closing
+from urllib.parse import quote
+
+import pytest
+
+_HERE = pathlib.Path(__file__).resolve().parent
+_ACC = _HERE.parent
+sys.path.insert(0, str(_ACC / "reqedit"))
+
+from reqedit_harness import (  # noqa: E402,F401
+    B1, B2, B3, B4, B5, B6, BROKER_TOKEN, DAY, HOUR, LANGS, ORIGINAL, OTHER_TG, RENTER_NAME, RENTER_PHONE, RENTER_TG,
+    ROOT, SALE_TOKEN, THIRD_TG, Http, RWorld, bot_fields, need, prod, run, sign_init_data, vn_date,
+)
+
+ROUTE = "/api/renter/offers/"
+L, T, M, H = 77000101, 77000102, 77000103, 77000104       # Linh, Tuan, Mai, Hung: long ids so a scan cannot miss
+NAMES = {L: "Linh Trần", T: "Tuấn Võ", M: "Mai Phạm", H: "Hùng Lê"}
+ACCENTS = {"blue", "orange", "purple", "red", "green", "teal"}
+SON_TRA = [{"name": "Sơn Trà", "district": "Sơn Trà", "ward": None}]
+
+
+class CWorld(RWorld):
+    def named_broker(self, uid, name=None, **columns):
+        self.db.get_or_create_broker(uid, f"user{uid}", name or NAMES.get(uid, f"Broker {uid}"))
+        if columns:
+            sets = ", ".join(f"{k}=?" for k in columns)
+            with closing(sqlite3.connect(self.path)) as conn:
+                conn.execute(f"UPDATE brokers SET {sets} WHERE user_id=?", (*columns.values(), uid))
+                conn.commit()
+        return uid
+
+    def home(self, uid, price=12_000_000, bedrooms=2, district="Sơn Trà", raw="x" * 80, **parsed):
+        """One live listing of this broker; parsed carries the rest."""
+        self.named_broker(uid)
+        data = {"price_vnd": price, "bedrooms": bedrooms, "district": district, "property_type": "apartment"}
+        data.update(parsed)
+        return self.db.create_listing(uid, status="submitted", parsed=data, raw_text=raw,
+                                      photo_file_ids=["1", "2", "3"])
+
+    def offer(self, uid, mr, ids):
+        """The broker presses Send: one row in match_responses, the real path."""
+        from webapp import api
+        body, code = api.submit_propose(uid, mr, list(ids))
+        assert code == 200, (uid, body)
+        self.clock.advance(60)
+        return body
+
+    def set_status(self, listing_id, status):
+        with closing(sqlite3.connect(self.path)) as conn:
+            conn.execute("UPDATE tg_listings SET status=? WHERE id=?", (status, listing_id))
+            conn.commit()
+
+    def set_parsed(self, listing_id, **changes):
+        """Change a listing behind the API: the only way to build a row the forms now refuse."""
+        with closing(sqlite3.connect(self.path)) as conn:
+            parsed = json.loads(conn.execute("SELECT parsed FROM tg_listings WHERE id=?", (listing_id,)).fetchone()[0])
+            for key, value in changes.items():
+                if value is None:
+                    parsed.pop(key, None)
+                else:
+                    parsed[key] = value
+            conn.execute("UPDATE tg_listings SET parsed=? WHERE id=?", (json.dumps(parsed), listing_id))
+            conn.commit()
+
+    def intents(self, rid):
+        return self.q("SELECT * FROM renter_contact_intents WHERE request_id=? ORDER BY broker_id", rid)
+
+    def scene(self, tg=RENTER_TG, lang="vi"):
+        """Sample D. Fit: a 5, c 5, b 4, d 4, e 4. Brokers: Linh, Tuan, Mai, Hung. Offers are sent in the REVERSE of
+        the expected order, so any code that keeps insertion order is caught."""
+        ok_date = vn_date(self, 3)
+        move_in = vn_date(self, 10)
+        ids = {
+            "a": self.home(L, 11_000_000, building_name="Monarchy", area_m2=68, pet_policy="allowed",
+                           available_from=ok_date, deposit_months=2, furnishing="full", bathrooms=2),
+            "d": self.home(L, 12_000_000, building_name="Sơn Thuỷ", area_m2=70, pet_policy="ask",
+                           available_from=ok_date, deposit_months=2, furnishing="basic", bathrooms=1),
+            "c": self.home(T, 12_500_000, building_name="Sơn Thuỷ", area_m2=74, pet_policy="allowed",
+                           available_from=ok_date, deposit_months=2, furnishing="full", bathrooms=2),
+            "b": self.home(M, 10_500_000, building_name="Monarchy", area_m2=68, pet_policy="ask",
+                           available_from=ok_date, deposit_months=1, furnishing="full", bathrooms=2),
+            "e": self.home(H, 12_000_000, building_name="Pearl", area_m2=65, pet_policy="ask",
+                           available_from=ok_date, deposit_months=1, furnishing="full", bathrooms=1),
+        }
+        rid = self.request({"areas": SON_TRA, "district": "Sơn Trà", "move_in": move_in, "pets": "allowed"},
+                           tg=tg, lang=lang)
+        mr = self.mr_of(rid)
+        self.offer(H, mr, [ids["e"]])
+        self.offer(M, mr, [ids["b"]])
+        self.offer(T, mr, [ids["c"]])
+        self.offer(L, mr, [ids["d"], ids["a"]])
+        return rid, mr, ids
+
+    def one_home_request(self, uid=L, tg=RENTER_TG, lang="vi", **home):
+        lid = self.home(uid, **home)
+        rid = self.request({"areas": SON_TRA, "district": "Sơn Trà"}, tg=tg, lang=lang)
+        mr = self.mr_of(rid)
+        self.offer(uid, mr, [lid])
+        return rid, mr, lid
+
+
+@pytest.fixture
+def rw(monkeypatch, tmp_path):
+    return CWorld(monkeypatch, str(tmp_path / "compare.db"))
+
+
+@pytest.fixture
+def app(rw, monkeypatch):
+    server = prod("webapp.server")
+    # api_renter does "from db.core import _now". When this fixture is what first imports it, db.core._now is the fake
+    # clock of that test's world, and api_renter keeps that one frozen clock for the whole run. Keep the promise in the
+    # docstring above: over HTTP, api_renter takes real time.
+    monkeypatch.setattr(prod("api_renter"), "_now", time.time)
+    monkeypatch.setattr(server, "BOT_TOKEN", BROKER_TOKEN)
+    monkeypatch.setattr(server, "RENTER_BOT_TOKEN", SALE_TOKEN, raising=False)
+    monkeypatch.setattr(server, "DEV_MODE", False)
+    h = Http(server)
+    h.world = rw
+    yield h
+    h.close()
+
+
+def say(kind, lang, **slots):
+    """A text of this screen. Missing = AssertionError, not the KeyError of renter_text.get."""
+    need("renter_text", "OFFER_KINDS")
+    return prod("renter_text").get(kind, lang, **slots)
+
+
+def page_of(app, rid, uid=RENTER_TG):
+    """GET the screen. A missing route is a plain assertion failure here."""
+    status, body = app.call("GET", ROUTE + rid, uid=uid)
+    assert status == 200, (status, body)
+    for key in ("request", "summary", "brokers", "homes", "best", "texts"):
+        assert key in body, f"{key} missing from the offers answer"
+    return body
+
+
+def home_of(page, key):
+    found = [h for h in page["homes"] if h["key"] == key]
+    assert len(found) == 1, key
+    return found[0]
+
+
+def order(page):
+    return [h["key"] for h in page["homes"]]
+
+
+def key_for(page, price):
+    """The opaque key of the home with this price (scene prices are unique except 12tr, see key_for_broker)."""
+    found = [h["key"] for h in page["homes"] if h["price_vnd"] == price]
+    assert len(found) == 1, (price, found)
+    return found[0]
+
+
+def broker_key(page, name):
+    found = [b["key"] for b in page["brokers"] if b["name"] == name]
+    assert len(found) == 1, (name, found)
+    return found[0]
+
+
+def keys_of(page, *names):
+    return [broker_key(page, n) for n in names]
+
+
+def walk_keys(value):
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield k
+            yield from walk_keys(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from walk_keys(v)
+
+
+def post_contact(app, rid, keys, uid=RENTER_TG):
+    return app.call("POST", ROUTE + rid + "/contact", uid=uid, body={"broker_keys": keys})
+
+
+def expire(rw, rid):
+    """The request ran out by the clock; nothing has flipped its status yet (the lazy case)."""
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE renter_requests SET expires_at=? WHERE id=?", (time.time() - 60, rid))
+        conn.commit()
+
+
+# ---- the phone -------------------------------------------------------------------------------------------------
+
+TG_STUB = """
+(() => {
+  const btn = () => ({ _h: [], visible: false, onClick(f) { this._h.push(f); }, offClick(f) { this._h = this._h.filter(x => x !== f); },
+    show() { this.visible = true; }, hide() { this.visible = false; }, setText() {}, setParams() {}, enable() {}, disable() {},
+    showProgress() {}, hideProgress() {} });
+  window.Telegram = { WebApp: {
+    initData: %(init)s, initDataUnsafe: { user: { id: 1, language_code: %(lang)s }, start_param: %(start)s },
+    version: '8.0', platform: 'ios', colorScheme: 'light',
+    isVersionAtLeast: () => true, ready() {}, expand() {}, requestFullscreen() {}, exitFullscreen() {},
+    onEvent() {}, offEvent() {}, setHeaderColor() {}, setBackgroundColor() {}, setBottomBarColor() {},
+    enableClosingConfirmation() {}, disableClosingConfirmation() {}, enableVerticalSwipes() {}, disableVerticalSwipes() {},
+    showConfirm(m, cb) { cb(true); }, showAlert(m, cb) { if (cb) cb(); }, showPopup(p, cb) { if (cb) cb('ok'); },
+    openTelegramLink() {}, openLink() {}, close() {}, shareMessage() {},
+    HapticFeedback: { impactOccurred() {}, notificationOccurred() {}, selectionChanged() {} },
+    BackButton: btn(), MainButton: btn(), SecondaryButton: btn(), SettingsButton: btn(),
+    safeAreaInset: { top: 0, right: 0, bottom: 0, left: 0 }, contentSafeAreaInset: { top: 0, right: 0, bottom: 0, left: 0 },
+    viewportHeight: 844, viewportStableHeight: 844 } };
+})();
+"""
+
+MAIN = ".actionbar[data-chrome] .actionbar__btn--main"
+
+
+class Phone:
+    """Every helper that waits turns a timeout into an AssertionError (rule G1)."""
+
+    def __init__(self, app, tg=RENTER_TG, token=SALE_TOKEN, lang="vi", start=None, hook=None):
+        from playwright.sync_api import sync_playwright
+        self.base = f"http://127.0.0.1:{app.port}"
+        self.posts = []
+        self.hook = hook
+        self.pw = sync_playwright().start()
+        self.browser = self.pw.chromium.launch(headless=True)
+        self.page = self.browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        self.page.set_default_timeout(4000)
+        stub = TG_STUB % {"init": json.dumps(sign_init_data(token, tg)), "lang": json.dumps(lang),
+                          "start": json.dumps(start)}
+        self.page.add_init_script(stub)
+        self.page.route("**/*", self._route)
+        self.page.on("request", self._on_request)
+
+    def _route(self, route):
+        if not route.request.url.startswith(self.base):
+            return route.abort()
+        if self.hook and self.hook(route):
+            return None
+        return route.continue_()
+
+    def _on_request(self, req):
+        if req.method == "POST" and "/contact" in req.url:
+            self.posts.append(json.loads(req.post_data or "{}"))
+
+    def close(self):
+        if self.pw:
+            self.browser.close()
+            self.pw.stop()
+            self.pw = None
+
+    def open(self, rid, tail="", wait=True):
+        self.page.goto(self.base + "/v2/offers/" + quote(rid, safe=":") + tail, wait_until="domcontentloaded")
+        if wait:
+            self.wait("[data-offers-page]")
+
+    def open_root(self):
+        self.page.goto(self.base + "/v2/", wait_until="domcontentloaded")
+
+    def wait(self, selector, state="visible", timeout=4000):
+        try:
+            self.page.wait_for_selector(selector, state=state, timeout=timeout)
+        except Exception as exc:  # noqa: BLE001 - a missing element is an assertion, never an error
+            raise AssertionError(f"{selector} did not become {state}: {str(exc)[:160]}") from None
+
+    def count(self, selector):
+        return self.page.locator(selector).count()
+
+    def visible(self, selector):
+        loc = self.page.locator(selector)
+        return [i for i in range(loc.count()) if loc.nth(i).is_visible()]
+
+    def tap(self, selector, index=None):
+        self.wait(selector)
+        loc = self.page.locator(selector)
+        shown = self.visible(selector)
+        assert shown, f"{selector} is not visible"
+        loc.nth(shown[0] if index is None else shown[index]).click()
+        self.page.wait_for_timeout(120)
+
+    def text(self, selector=None):
+        return self.page.locator(selector or "body").first.inner_text()
+
+    def tick(self, key):
+        self.tap(f'[data-select-broker="{key}"]')
+
+    def to_view(self, name):
+        self.tap(f'[data-view-switch="{name}"]')
+
+    def main_button(self):
+        """The one bottom button: its text, or None when it is not shown."""
+        shown = self.visible(MAIN)
+        assert len(shown) <= 1, "more than one main button"
+        return self.page.locator(MAIN).nth(shown[0]).inner_text() if shown else None
+
+    def scroll_end(self):
+        self.page.evaluate("""() => {
+          const go = el => { el.scrollTop = 1e7; };
+          go(document.scrollingElement);
+          document.querySelectorAll('.view, .view *').forEach(el => {
+            const s = getComputedStyle(el).overflowY;
+            if ((s === 'auto' || s === 'scroll') && !el.hasAttribute('data-compare-scroll')) go(el);
+          });
+        }""")
+        self.page.wait_for_timeout(100)
+
+    def bottom_of(self, selector):
+        loc = self.page.locator(selector)
+        shown = self.visible(selector)
+        assert shown, f"{selector} is not visible"
+        return loc.nth(shown[-1]).evaluate("el => el.getBoundingClientRect().bottom")
+
+    def top_of_bar(self):
+        return self.page.locator(".actionbar[data-chrome]").first.evaluate("el => el.getBoundingClientRect().top")
+
+    def page_width(self):
+        return self.page.evaluate("() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
+
+
+@pytest.fixture
+def phone(app):
+    made = []
+
+    def make(**kw):
+        p = Phone(app, **kw)
+        made.append(p)
+        return p
+    yield make
+    for p in made:
+        p.close()

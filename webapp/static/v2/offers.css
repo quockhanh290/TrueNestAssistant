@@ -1,0 +1,63 @@
+.offers-page { width:100%; max-width:var(--app-max); margin:0 auto; padding:var(--s-3) var(--gutter) var(--s-5); box-sizing:border-box; color:var(--c-text); }
+.offers-state { min-height:55vh; display:grid; place-content:center; gap:var(--s-3); text-align:center; color:var(--c-text-3); }
+.offers-retry { min-height:var(--tap); }
+.offers-read-only { padding:var(--s-3); margin-bottom:var(--s-3); border:1px solid var(--c-warn-line); border-radius:var(--r-card); background:var(--c-warn-soft); color:var(--c-text); font:var(--t-meta); }
+.offers-summary { display:flex; gap:var(--s-2); flex-wrap:wrap; }
+.offers-summary span { padding:var(--s-1) var(--s-2); border:1px solid var(--c-chip-border); border-radius:var(--r-pill); background:var(--c-chip-bg); font:var(--t-badge); }
+.offers-hint,.offer-scroll-hint { margin:var(--s-2) 0; color:var(--c-text-3); font:var(--t-quiet); }
+.offers-switch { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-1); padding:var(--s-1); margin:var(--s-3) 0; border-radius:var(--r-field); background:var(--c-field); }
+.offers-switch button { min-height:var(--tap); border:0; border-radius:var(--r-card); background:transparent; color:var(--c-text-3); font:var(--t-chip); }
+.offers-switch button[aria-selected="true"] { background:var(--c-surface); color:var(--c-text); }
+.offers-saved { margin:0 0 var(--s-3); padding:var(--s-3); border-radius:var(--r-card); background:var(--c-good-soft); color:var(--c-text); font:var(--t-meta); }
+.offers-save-error { display:flex; align-items:center; justify-content:space-between; gap:var(--s-2); margin:0 0 var(--s-3); padding:var(--s-3); border:1px solid var(--c-bad); border-radius:var(--r-card); background:var(--c-bad-soft); font:var(--t-meta); }
+.offers-save-error .btn { flex:none; min-height:var(--tap); }
+.offer-broker { margin-bottom:var(--s-3); padding:var(--s-3) var(--s-1); border:1px solid var(--c-border); border-radius:var(--r-card); background:var(--c-surface); }
+.offer-broker__head { display:flex; align-items:center; gap:var(--s-2); }
+.offer-avatar { flex:0 0 var(--tap); width:var(--tap); height:var(--tap); display:grid; place-content:center; border-radius:var(--r-pill); color:var(--c-on-primary); font:var(--t-card); }
+.offer-avatar--blue { background:var(--acc-blue); }.offer-avatar--orange { background:var(--acc-orange); }
+.offer-avatar--purple { background:var(--acc-purple); }.offer-avatar--red { background:var(--acc-red); }
+.offer-avatar--green { background:var(--acc-green); }.offer-avatar--teal { background:var(--acc-teal); }
+.offer-broker__identity { min-width:0; flex:1; display:grid; }
+.offer-broker__identity strong { overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-card); }
+.offer-broker__identity small { color:var(--c-text-3); font:var(--t-quiet); }
+.offers-pick { flex:0 0 var(--tap); width:var(--tap); height:var(--tap); border:1px solid var(--c-primary); border-radius:var(--r-pill); background:var(--c-surface); color:var(--c-accent-text); font:var(--t-title); }
+.offers-pick[aria-pressed="true"] { background:var(--c-primary); color:var(--c-on-primary); }
+.offers-contacted { max-width:108px; color:var(--c-good); text-align:right; font:var(--t-badge); }
+.offer-broker__homes { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-2); margin-top:var(--s-3); }
+.offer-home { width:100%; min-width:0; min-height:70px; display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:var(--s-2); padding:var(--s-2); box-sizing:border-box; border:1px solid var(--c-border); border-radius:var(--r-card); background:var(--c-surface-quiet); color:var(--c-text); text-align:left; overflow:hidden; }
+.offer-home__photo { display:grid; place-content:center; width:52px; height:52px; object-fit:cover; border-radius:var(--r-thumb); background:var(--c-surface-thumb); color:var(--c-thumb-fg); font:var(--t-badge); overflow:hidden; }
+.offer-home__body { min-width:0; display:grid; gap:var(--s-1); }
+.offer-home__title { width:100%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-meta); }
+.offer-home__line { overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-badge); }.offer-home__line strong { color:var(--c-text); font:var(--t-meta); }.offer-home__meta,.offer-home__gone { color:var(--c-text-3); font:var(--t-badge); }
+.offer-home__meta { width:100%; overflow-wrap:anywhere; }
+.offer-home__cheaper { color:var(--c-warn); font:var(--t-badge); }
+.offer-home__chev { color:var(--c-text-3); font:var(--t-title); }
+.offer-home.is-gone,[data-home][data-gone] { opacity:.55; }
+.offer-compare { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; border:1px solid var(--c-border); border-radius:var(--r-card); background:var(--c-surface); }
+.offer-compare__table { width:max-content; min-width:100%; }
+.offer-compare__row { display:grid; grid-template-columns:112px repeat(var(--offer-count,5),144px); border-bottom:1px solid var(--c-border); }
+.offer-compare__row:last-child { border-bottom:0; }
+.offer-compare__label { position:sticky; left:0; z-index:2; display:flex; align-items:center; min-height:52px; padding:var(--s-2); box-sizing:border-box; border-right:1px solid var(--c-border); background:var(--c-surface); color:var(--c-text-3); font:var(--t-badge); }
+.offer-compare__cell,.offer-compare__head { min-width:0; min-height:52px; padding:var(--s-2); box-sizing:border-box; border-right:1px solid var(--c-border); overflow-wrap:anywhere; font:var(--t-quiet); }
+.offer-compare__cell[data-best] { background:var(--c-good-soft); color:var(--c-good); }
+.offer-best-legend { margin:0 0 var(--s-2); color:var(--c-good); font:var(--t-badge); }
+.offer-compare__head { min-height:154px; display:grid; grid-template-columns:1fr auto; align-items:start; gap:var(--s-1); }
+.offer-compare__head > button:first-child { min-width:0; padding:0; border:0; background:transparent; color:var(--c-text); text-align:left; }
+.offer-compare__photo { display:grid; place-content:center; width:100%; height:82px; margin-bottom:var(--s-1); object-fit:cover; border-radius:var(--r-thumb); background:var(--c-surface-thumb); color:var(--c-thumb-fg); font:var(--t-badge); }
+.offer-compare__head strong,.offer-compare__head small { display:block; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; }
+.offer-compare__head strong { font:var(--t-meta); }.offer-compare__head small { color:var(--c-text-3); font:var(--t-badge); }
+.offer-compare__head .offers-pick { width:36px; height:36px; min-height:36px; }
+[data-compare-end] { height:var(--s-2); }
+.offer-sheet-home { display:grid; gap:var(--s-2); }.offer-sheet-home p { margin:0; }
+.offer-sheet-home__photo { display:grid; place-content:center; width:100%; height:180px; object-fit:cover; border-radius:var(--r-thumb); background:var(--c-surface-thumb); color:var(--c-thumb-fg); font:var(--t-meta); }
+.offer-sheet-home .btn { min-height:var(--tap); margin-top:var(--s-1); }
+.offer-sheet-actions { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); margin-top:var(--s-3); }
+.offer-sheet-actions .btn { min-height:var(--tap); }
+.offer-detail h1 { margin:var(--s-3) 0; font:var(--t-title); }
+.offer-detail__photos { display:flex; gap:var(--s-2); overflow-x:auto; scroll-snap-type:x mandatory; }
+.offer-detail__photos img,.offer-detail__photo-empty { flex:0 0 100%; width:100%; height:240px; object-fit:cover; border-radius:var(--r-thumb); scroll-snap-align:start; background:var(--c-surface-thumb); }
+.offer-detail__photo-empty { display:grid; place-content:center; color:var(--c-thumb-fg); font:var(--t-meta); }
+.offer-detail__price { color:var(--c-accent-text); font:var(--t-title); }
+.offer-detail dl { display:grid; grid-template-columns:minmax(100px,1fr) minmax(0,1.4fr); margin:var(--s-4) 0; border:1px solid var(--c-border); border-radius:var(--r-card); overflow:hidden; }
+.offer-detail dt,.offer-detail dd { min-width:0; margin:0; padding:var(--s-2); border-bottom:1px solid var(--c-border); overflow-wrap:anywhere; }
+.offer-detail dt { color:var(--c-text-3); background:var(--c-surface-quiet); font:var(--t-meta); }.offer-detail dd { font:var(--t-body); }

@@ -446,7 +446,7 @@ class TestEntryPointsLogUnderPythonw(unittest.TestCase):
 # ================================================== 3. ownership matrix
 class TestOwnershipMatrix(HTTPCase):
     # values for route parameters that are not owned by a broker
-    SAMPLE = {"feature": "send2client", "request": "mr:none",
+    SAMPLE = {"feature": "send2client", "request": "mr:none", "offer": "offer-none",
               # world() creates its compatibility photo from one Telegram id.
               # The canonical adapter assigns this stable legacy entry id.
               "entry": "legacy_0"}
@@ -487,7 +487,9 @@ class TestOwnershipMatrix(HTTPCase):
         rows = [r for r in server.ROUTES if "request" in r.params]
         self.assertEqual({r.pattern for r in rows}, {
             "/api/propose/{request}", "/api/propose/{request}/release",
-            "/api/xbroker/{request}/hold", "/api/renter/request/{request}"})
+            "/api/xbroker/{request}/hold", "/api/renter/request/{request}",
+            "/api/renter/offers/{request}", "/api/renter/offers/{request}/home/{offer}",
+            "/api/renter/offers/{request}/contact"})
         self.assertEqual(self.REQUEST_ACCESS_ROWS,
                          ("creator", "slot_holder", "other_no_slot", "unknown"))
 

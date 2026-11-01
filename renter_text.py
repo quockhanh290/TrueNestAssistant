@@ -24,11 +24,28 @@ EDIT_KINDS = tuple((
     " edit_property_house edit_property_room edit_property_studio edit_property_villa"
     " edit_bedroom_studio edit_bedroom_4plus edit_form_save_failed edit_form_error_generic"
 ).split())
-KINDS = KINDS + EDIT_KINDS
+OFFER_KINDS = tuple((
+    "offer_title btn_offers offer_loading offer_empty offer_error_network offer_session_expired offer_retry "
+    "offer_view_brokers offer_view_compare offer_pill_brokers offer_pill_homes offer_pill_contacted "
+    "offer_section_hint offer_block_meta offer_fit offer_per_month offer_row_home offer_row_broker "
+    "offer_row_price offer_row_fit offer_row_area offer_row_size offer_row_rooms offer_row_deposit "
+    "offer_row_furnishing offer_row_pets offer_row_available offer_row_negotiate offer_legend_best "
+    "offer_scroll_hint btn_contact_n offer_confirm_title offer_confirm_body offer_confirm_send "
+    "offer_confirm_cancel offer_intent_saved offer_contacted_label offer_contact_hidden btn_home_detail "
+    "btn_unselect offer_gone_label offer_locked_closed offer_locked_expired offer_avail_now "
+    "offer_avail_from offer_avail_unknown offer_deposit_months offer_rooms offer_studio "
+    "offer_broker_fallback offer_broker_unavailable offer_cheaper offer_cheaper_short offer_no_photo offer_title_bedrooms "
+    "offer_row_amenities offer_row_floor offer_row_direction offer_row_fee offer_row_electric offer_row_water "
+    "offer_crit_price offer_crit_bedrooms offer_crit_area offer_crit_property_type offer_crit_move_in offer_crit_pets "
+    "offer_state_ask offer_state_miss"
+).split())
+KINDS = KINDS + EDIT_KINDS + OFFER_KINDS
 
 SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "move_in": "01/11", "days": "7", "n": "5", "left": "2",
-                 "used": "1", "field": "x", "min": "5"}
+                 "used": "1", "field": "x", "min": "5", "x": "4",
+                 "gap": "0,5 triệu", "date": "01/11", "beds": "2",
+                 "baths": "2", "name": "Linh", "price": "11 triệu"}
 
 _EN = {
     "greeting": "Hello! TrueNest's renter service is free. Contact details go only to the broker you choose.",
@@ -314,9 +331,172 @@ _EDIT_TRANSLATIONS = {
 for _lang, _translations in _EDIT_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
+_OFFER_TRANSLATIONS = {
+    "en": {
+        "offer_title": "Compare proposals", "btn_offers": "Compare proposals",
+        "offer_loading": "Loading proposals…", "offer_empty": "No proposals yet. Open this screen again later.",
+        "offer_error_network": "The network is unavailable. Please try again.",
+        "offer_session_expired": "This session expired. Open the mini app again from the bot.",
+        "offer_retry": "Try again", "offer_view_brokers": "By broker", "offer_view_compare": "Compare",
+        "offer_pill_brokers": "Brokers", "offer_pill_homes": "Homes", "offer_pill_contacted": "Selected",
+        "offer_section_hint": "Select any brokers you would like to contact.",
+        "offer_block_meta": "{n} homes · from {price}", "offer_fit": "Fit {x}/5", "offer_per_month": "per month",
+        "offer_row_home": "Home", "offer_row_broker": "Broker", "offer_row_price": "Price/month",
+        "offer_row_fit": "Fit", "offer_row_area": "Area", "offer_row_size": "Size",
+        "offer_row_rooms": "Beds · baths", "offer_row_deposit": "Deposit",
+        "offer_row_furnishing": "Furnishing", "offer_row_pets": "Pets",
+        "offer_row_available": "Available", "offer_row_negotiate": "Negotiation",
+        "offer_legend_best": "Best in this comparison", "offer_scroll_hint": "Swipe sideways to compare",
+        "btn_contact_n": "Contact {n} brokers", "offer_confirm_title": "Confirm selection",
+        "offer_confirm_body": "You selected these brokers:", "offer_confirm_send": "Confirm",
+        "offer_confirm_cancel": "Cancel", "offer_intent_saved": "Your choice was recorded. The next step is to confirm a phone number to open contact; brokers have not been notified.",
+        "offer_contacted_label": "Selected for contact", "offer_contact_hidden": "Contact details stay hidden at this step.",
+        "btn_home_detail": "View home details", "btn_unselect": "Unselect {name}",
+        "offer_gone_label": "already rented", "offer_locked_closed": "This request is closed and is view only.",
+        "offer_locked_expired": "This request expired and is view only.", "offer_avail_now": "Available now",
+        "offer_avail_from": "Available from {date}", "offer_avail_unknown": "Availability unknown",
+        "offer_deposit_months": "{n} months", "offer_rooms": "{beds} beds · {baths} baths",
+        "offer_studio": "Studio", "offer_broker_fallback": "TrueNest broker",
+        "offer_broker_unavailable": "This broker no longer has an available home. Your selection was kept.",
+        "offer_cheaper": "Another broker has a price {gap} lower; you can negotiate.",
+        "offer_cheaper_short": "Negotiate by {gap}",
+        "offer_no_photo": "No photo", "offer_title_bedrooms": "{beds}BR",
+        "offer_row_amenities": "Amenities", "offer_row_floor": "Floor", "offer_row_direction": "Direction",
+        "offer_row_fee": "Management fee", "offer_row_electric": "Electricity", "offer_row_water": "Water",
+        "offer_crit_price": "Price", "offer_crit_bedrooms": "Bedrooms", "offer_crit_area": "Area",
+        "offer_crit_property_type": "Property type", "offer_crit_move_in": "Move-in", "offer_crit_pets": "Pets",
+        "offer_state_ask": "needs confirmation", "offer_state_miss": "does not match",
+    },
+    "vi": {
+        "offer_title": "So sánh đề xuất", "btn_offers": "So sánh đề xuất",
+        "offer_loading": "Đang tải đề xuất…", "offer_empty": "Chưa có đề xuất nào. Mở lại màn này sau nhé.",
+        "offer_error_network": "Mạng đang gián đoạn. Vui lòng thử lại.",
+        "offer_session_expired": "Phiên đã hết hạn. Hãy mở lại ứng dụng nhỏ từ bot.",
+        "offer_retry": "Thử lại", "offer_view_brokers": "Theo môi giới", "offer_view_compare": "So sánh",
+        "offer_pill_brokers": "Môi giới", "offer_pill_homes": "Căn", "offer_pill_contacted": "Đã chọn",
+        "offer_section_hint": "Chọn những môi giới bạn muốn liên hệ.",
+        "offer_block_meta": "{n} căn · từ {price}", "offer_fit": "Khớp {x}/5", "offer_per_month": "mỗi tháng",
+        "offer_row_home": "Căn", "offer_row_broker": "Môi giới", "offer_row_price": "Giá/tháng",
+        "offer_row_fit": "Khớp", "offer_row_area": "Khu", "offer_row_size": "Diện tích",
+        "offer_row_rooms": "PN · WC", "offer_row_deposit": "Cọc", "offer_row_furnishing": "Nội thất",
+        "offer_row_pets": "Thú cưng", "offer_row_available": "Trống từ", "offer_row_negotiate": "Thương lượng",
+        "offer_legend_best": "Tốt nhất trong so sánh", "offer_scroll_hint": "Vuốt ngang để so sánh",
+        "btn_contact_n": "Liên hệ {n} môi giới", "offer_confirm_title": "Xác nhận lựa chọn",
+        "offer_confirm_body": "Bạn đã chọn những môi giới sau:", "offer_confirm_send": "Xác nhận",
+        "offer_confirm_cancel": "Huỷ", "offer_intent_saved": "Đã ghi lại lựa chọn của bạn. Bước tiếp theo là xác nhận số điện thoại để mở liên hệ; môi giới chưa nhận được thông báo nào.",
+        "offer_contacted_label": "Đã chọn liên hệ", "offer_contact_hidden": "Thông tin liên hệ vẫn được ẩn ở bước này.",
+        "btn_home_detail": "Xem chi tiết căn", "btn_unselect": "Bỏ chọn {name}",
+        "offer_gone_label": "đã cho thuê", "offer_locked_closed": "Nhu cầu này đã đóng và chỉ có thể xem.",
+        "offer_locked_expired": "Nhu cầu này đã hết hạn và chỉ có thể xem.", "offer_avail_now": "Trống ngay",
+        "offer_avail_from": "Trống từ {date}", "offer_avail_unknown": "Chưa rõ ngày trống",
+        "offer_deposit_months": "{n} tháng", "offer_rooms": "{beds} PN · {baths} WC",
+        "offer_studio": "Studio", "offer_broker_fallback": "Môi giới TrueNest",
+        "offer_broker_unavailable": "Môi giới này không còn căn trống. Lựa chọn của bạn vẫn được giữ.",
+        "offer_cheaper": "Có môi giới đang đăng giá thấp hơn {gap}; bạn có thể thương lượng.",
+        "offer_cheaper_short": "Thương lượng giảm {gap}",
+        "offer_no_photo": "Chưa có ảnh", "offer_title_bedrooms": "{beds}PN",
+        "offer_row_amenities": "Tiện ích", "offer_row_floor": "Tầng", "offer_row_direction": "Hướng",
+        "offer_row_fee": "Phí quản lý", "offer_row_electric": "Điện", "offer_row_water": "Nước",
+        "offer_crit_price": "Giá", "offer_crit_bedrooms": "Phòng ngủ", "offer_crit_area": "Khu vực",
+        "offer_crit_property_type": "Loại nhà", "offer_crit_move_in": "Ngày vào ở", "offer_crit_pets": "Thú cưng",
+        "offer_state_ask": "phải hỏi", "offer_state_miss": "chưa khớp",
+    },
+    "ru": {
+        "offer_title": "Сравнить предложения", "btn_offers": "Сравнить предложения",
+        "offer_loading": "Загрузка предложений…", "offer_empty": "Предложений пока нет. Откройте экран позже.",
+        "offer_error_network": "Нет соединения. Попробуйте снова.", "offer_session_expired": "Сеанс истёк. Откройте мини-приложение из бота снова.",
+        "offer_retry": "Повторить", "offer_view_brokers": "По риелторам", "offer_view_compare": "Сравнение",
+        "offer_pill_brokers": "Риелторы", "offer_pill_homes": "Объекты", "offer_pill_contacted": "Выбрано",
+        "offer_section_hint": "Выберите риелторов для связи.", "offer_block_meta": "{n} объектов · от {price}",
+        "offer_fit": "Совпадение {x}/5", "offer_per_month": "в месяц", "offer_row_home": "Объект",
+        "offer_row_broker": "Риелтор", "offer_row_price": "Цена/месяц", "offer_row_fit": "Совпадение",
+        "offer_row_area": "Район", "offer_row_size": "Площадь", "offer_row_rooms": "Спальни · ванные",
+        "offer_row_deposit": "Депозит", "offer_row_furnishing": "Мебель", "offer_row_pets": "Питомцы",
+        "offer_row_available": "Свободно", "offer_row_negotiate": "Торг", "offer_legend_best": "Лучшее в сравнении",
+        "offer_scroll_hint": "Проведите вбок для сравнения", "btn_contact_n": "Связаться: {n}",
+        "offer_confirm_title": "Подтвердить выбор", "offer_confirm_body": "Вы выбрали этих риелторов:",
+        "offer_confirm_send": "Подтвердить", "offer_confirm_cancel": "Отмена",
+        "offer_intent_saved": "Ваш выбор записан. Следующий шаг — подтвердить номер телефона для открытия контактов; риелторы пока не уведомлены.",
+        "offer_contacted_label": "Выбран для контакта", "offer_contact_hidden": "Контакты на этом шаге скрыты.",
+        "btn_home_detail": "Подробнее об объекте", "btn_unselect": "Убрать {name}", "offer_gone_label": "уже сдано",
+        "offer_locked_closed": "Запрос закрыт и доступен только для просмотра.", "offer_locked_expired": "Срок запроса истёк; доступен только просмотр.",
+        "offer_avail_now": "Свободно сейчас", "offer_avail_from": "Свободно с {date}", "offer_avail_unknown": "Дата неизвестна",
+        "offer_deposit_months": "{n} мес.", "offer_rooms": "Спальни: {beds} · ванные: {baths}", "offer_studio": "Студия",
+        "offer_broker_fallback": "Риелтор TrueNest", "offer_broker_unavailable": "У этого риелтора больше нет свободных объектов. Ваш выбор сохранён.",
+        "offer_cheaper": "У другого риелтора цена ниже на {gap}; можно торговаться.",
+        "offer_cheaper_short": "Дешевле на {gap}",
+        "offer_no_photo": "Нет фото", "offer_title_bedrooms": "{beds} сп.",
+        "offer_row_amenities": "Удобства", "offer_row_floor": "Этаж", "offer_row_direction": "Направление",
+        "offer_row_fee": "Плата за управление", "offer_row_electric": "Электричество", "offer_row_water": "Вода",
+        "offer_crit_price": "Цена", "offer_crit_bedrooms": "Спальни", "offer_crit_area": "Район",
+        "offer_crit_property_type": "Тип жилья", "offer_crit_move_in": "Дата заселения", "offer_crit_pets": "Питомцы",
+        "offer_state_ask": "нужно уточнить", "offer_state_miss": "не подходит",
+    },
+    "zh": {
+        "offer_title": "比较提案", "btn_offers": "比较提案", "offer_loading": "正在加载提案…",
+        "offer_empty": "暂时没有提案，请稍后再打开。", "offer_error_network": "网络不可用，请重试。",
+        "offer_session_expired": "会话已过期，请从机器人重新打开小程序。", "offer_retry": "重试",
+        "offer_view_brokers": "按经纪人", "offer_view_compare": "比较", "offer_pill_brokers": "经纪人",
+        "offer_pill_homes": "房源", "offer_pill_contacted": "已选择", "offer_section_hint": "请选择想联系的经纪人。",
+        "offer_block_meta": "{n} 套 · {price} 起", "offer_fit": "匹配 {x}/5", "offer_per_month": "每月",
+        "offer_row_home": "房源", "offer_row_broker": "经纪人", "offer_row_price": "月租", "offer_row_fit": "匹配",
+        "offer_row_area": "区域", "offer_row_size": "面积", "offer_row_rooms": "卧室 · 卫生间", "offer_row_deposit": "押金",
+        "offer_row_furnishing": "家具", "offer_row_pets": "宠物", "offer_row_available": "可入住",
+        "offer_row_negotiate": "议价", "offer_legend_best": "本次比较最佳", "offer_scroll_hint": "左右滑动比较",
+        "btn_contact_n": "联系 {n} 位经纪人", "offer_confirm_title": "确认选择", "offer_confirm_body": "您选择了以下经纪人：",
+        "offer_confirm_send": "确认", "offer_confirm_cancel": "取消", "offer_intent_saved": "您的选择已记录。下一步是确认电话号码以开放联系；经纪人尚未收到通知。",
+        "offer_contacted_label": "已选择联系", "offer_contact_hidden": "此步骤仍隐藏联系方式。", "btn_home_detail": "查看房源详情",
+        "btn_unselect": "取消选择 {name}", "offer_gone_label": "已出租", "offer_locked_closed": "该需求已关闭，仅可查看。",
+        "offer_locked_expired": "该需求已过期，仅可查看。", "offer_avail_now": "现在可入住", "offer_avail_from": "{date} 起可入住",
+        "offer_avail_unknown": "入住日期未知", "offer_deposit_months": "{n} 个月", "offer_rooms": "{beds} 卧 · {baths} 卫",
+        "offer_studio": "开间", "offer_broker_fallback": "TrueNest 经纪人",
+        "offer_broker_unavailable": "该经纪人已没有可租房源，您的选择仍会保留。",
+        "offer_cheaper": "另一位经纪人的价格低 {gap}，您可以议价。",
+        "offer_cheaper_short": "便宜 {gap}",
+        "offer_no_photo": "暂无照片", "offer_title_bedrooms": "{beds}室",
+        "offer_row_amenities": "设施", "offer_row_floor": "楼层", "offer_row_direction": "朝向",
+        "offer_row_fee": "管理费", "offer_row_electric": "电费", "offer_row_water": "水费",
+        "offer_crit_price": "价格", "offer_crit_bedrooms": "卧室", "offer_crit_area": "区域",
+        "offer_crit_property_type": "房屋类型", "offer_crit_move_in": "入住日期", "offer_crit_pets": "宠物",
+        "offer_state_ask": "需要确认", "offer_state_miss": "不匹配",
+    },
+    "ko": {
+        "offer_title": "제안 비교", "btn_offers": "제안 비교", "offer_loading": "제안을 불러오는 중…",
+        "offer_empty": "아직 제안이 없습니다. 나중에 다시 열어 주세요.", "offer_error_network": "네트워크에 연결할 수 없습니다. 다시 시도해 주세요.",
+        "offer_session_expired": "세션이 만료되었습니다. 봇에서 미니 앱을 다시 열어 주세요.", "offer_retry": "다시 시도",
+        "offer_view_brokers": "중개인별", "offer_view_compare": "비교", "offer_pill_brokers": "중개인",
+        "offer_pill_homes": "매물", "offer_pill_contacted": "선택됨", "offer_section_hint": "연락할 중개인을 선택하세요.",
+        "offer_block_meta": "{n}개 · {price}부터", "offer_fit": "일치 {x}/5", "offer_per_month": "월",
+        "offer_row_home": "매물", "offer_row_broker": "중개인", "offer_row_price": "월세", "offer_row_fit": "일치",
+        "offer_row_area": "지역", "offer_row_size": "면적", "offer_row_rooms": "침실 · 욕실", "offer_row_deposit": "보증금",
+        "offer_row_furnishing": "가구", "offer_row_pets": "반려동물", "offer_row_available": "입주 가능",
+        "offer_row_negotiate": "협상", "offer_legend_best": "비교 중 최고", "offer_scroll_hint": "옆으로 밀어 비교하세요",
+        "btn_contact_n": "중개인 {n}명 연락", "offer_confirm_title": "선택 확인", "offer_confirm_body": "다음 중개인을 선택했습니다:",
+        "offer_confirm_send": "확인", "offer_confirm_cancel": "취소", "offer_intent_saved": "선택을 기록했습니다. 다음 단계는 연락처 공개를 위한 전화번호 확인이며, 중개인에게는 아직 알림이 가지 않았습니다.",
+        "offer_contacted_label": "연락 대상으로 선택", "offer_contact_hidden": "이 단계에서는 연락처가 계속 숨겨집니다.",
+        "btn_home_detail": "매물 상세 보기", "btn_unselect": "{name} 선택 해제", "offer_gone_label": "임대 완료",
+        "offer_locked_closed": "닫힌 요청으로 보기만 가능합니다.", "offer_locked_expired": "만료된 요청으로 보기만 가능합니다.",
+        "offer_avail_now": "즉시 입주", "offer_avail_from": "{date}부터 입주", "offer_avail_unknown": "입주일 미정",
+        "offer_deposit_months": "{n}개월", "offer_rooms": "침실 {beds} · 욕실 {baths}", "offer_studio": "원룸",
+        "offer_broker_fallback": "TrueNest 중개인", "offer_broker_unavailable": "이 중개인에게 더 이상 가능한 매물이 없습니다. 선택은 유지됩니다.",
+        "offer_cheaper": "다른 중개인의 가격이 {gap} 낮아 협상할 수 있습니다.",
+        "offer_cheaper_short": "{gap} 더 저렴함",
+        "offer_no_photo": "사진 없음", "offer_title_bedrooms": "침실 {beds}개",
+        "offer_row_amenities": "편의시설", "offer_row_floor": "층", "offer_row_direction": "방향",
+        "offer_row_fee": "관리비", "offer_row_electric": "전기", "offer_row_water": "수도",
+        "offer_crit_price": "가격", "offer_crit_bedrooms": "침실", "offer_crit_area": "지역",
+        "offer_crit_property_type": "주택 유형", "offer_crit_move_in": "입주일", "offer_crit_pets": "반려동물",
+        "offer_state_ask": "확인 필요", "offer_state_miss": "조건 불일치",
+    },
+}
+for _lang, _translations in _OFFER_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
 PUBLIC_MINIAPP_TEXT_KINDS = (
     "edit_loading", "edit_error_network", "edit_session_expired",
     "edit_empty", "edit_retry", "edit_title",
+    "offer_title", "offer_loading", "offer_empty", "offer_error_network",
+    "offer_session_expired", "offer_retry",
 )
 
 
@@ -355,6 +535,20 @@ def money(million, lang, short=False):
         number = number.replace(".", ",")
     formats = _MONEY_FORMATS.get(lang, _MONEY_FORMATS["en"])
     return formats[1 if short else 0].format(n=number)
+
+
+def offer_block_meta(count, lang, price):
+    """Format the broker home count, including Russian singular and paucal forms."""
+    if lang == "ru":
+        mod100, mod10 = count % 100, count % 10
+        if mod10 == 1 and mod100 != 11:
+            noun = "объект"
+        elif mod10 in (2, 3, 4) and mod100 not in (12, 13, 14):
+            noun = "объекта"
+        else:
+            noun = "объектов"
+        return f"{count} {noun} · от {price}"
+    return get("offer_block_meta", lang, n=count, price=price)
 
 
 def get(kind, lang, **slots):

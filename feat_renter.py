@@ -116,6 +116,9 @@ def _open_view(request, lang, mine=False):
         rows[0].append(InlineKeyboardButton(
             text.get("btn_edit_request", lang),
             web_app=WebAppInfo(url=webapp_url("/request/" + request["id"]))))
+        rows.append([InlineKeyboardButton(
+            text.get("btn_offers", lang),
+            web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))])
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -124,7 +127,9 @@ def _saved_view(request_id, lang):
     rows = [[InlineKeyboardButton(str(n), callback_data=f"rb:nb:{request_id}:{n}")
              for n in (3, 5, 10)],
             [InlineKeyboardButton(text.get("btn_edit_request", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id)))]]
+                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id)))],
+            [InlineKeyboardButton(text.get("btn_offers", lang),
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))]]
     return body, InlineKeyboardMarkup(rows)
 
 

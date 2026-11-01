@@ -1,0 +1,468 @@
+"""Domain rules for the renter proposal comparison screen."""
+import datetime as dt
+import hashlib
+import json
+import math
+import re
+
+import buildings
+import listing_codes
+import listing_photos
+import photos
+import renter_rules
+import renter_text
+import schema
+from db import match, matching, renter, vntime
+from db.listings import get_listing
+
+
+LIVE_STATUSES = frozenset(("submitted", "uncertain", "active"))
+COLORS = ("blue", "orange", "purple", "red", "green", "teal")
+FIT_ORDER = ("price", "bedrooms", "area", "property_type", "move_in", "pets")
+
+
+def _fields(source):
+    return (source or {}).get("parsed_fields", source or {}) or {}
+
+
+def fit_criteria(listing, fields, today):
+    """Return the published renter-only criteria and their degree of fit."""
+    parsed = schema.normalize_parsed((listing or {}).get("parsed") or {})
+    wanted = _fields(fields)
+    view = renter_rules.edit_view(wanted)
+    rows = []
+
+    low, high = view.get("min_price"), view.get("max_price")
+    if low is not None or high is not None:
+        price = parsed.get("price_vnd")
+        if price is None:
+            value = 0.5
+        elif low is not None and price < low:
+            value = 0.5
+        elif high is not None and price > high:
+            value = 0.5 if int(price) * 10 <= int(high) * 11 else 0
+        else:
+            value = 1
+        rows.append({"key": "price", "weight": 3, "fit": value})
+
+    choices = view.get("accepted_bedrooms") or (
+        [] if wanted.get("bedrooms") is None else [wanted.get("bedrooms")])
+    if choices:
+        if parsed.get("bedrooms") is None and parsed.get("property_type") != "studio":
+            value = 0.5
+        else:
+            client = renter_rules._criteria_from_fields("", wanted)
+            client["property_type"] = None
+            value = 1 if matching._accepts_bedroom(
+                {"parsed": parsed, "status": (listing or {}).get("status")}, client) else 0
+        rows.append({"key": "bedrooms", "weight": 3, "fit": value})
+
+    selected = wanted.get("areas") or ([] if not wanted.get("district") else [wanted.get("district")])
+    excluded = wanted.get("excluded_areas") or []
+    if selected or excluded:
+        area_listing = {"parsed": parsed, "status": (listing or {}).get("status")}
+        if not parsed.get("district") and not parsed.get("ward"):
+            value = 0.5
+        elif any(matching._excluded_area_matches(area_listing, area) for area in excluded):
+            value = 0
+        elif selected:
+            value = 1 if matching._area_matches_any(area_listing, selected) else 0
+        else:
+            value = 1
+        rows.append({"key": "area", "weight": 2, "fit": value})
+
+    wanted_type = view.get("property_type")
+    if wanted_type:
+        actual = parsed.get("property_type")
+        value = 0.5 if not actual else (1 if actual == wanted_type else 0)
+        rows.append({"key": "property_type", "weight": 1, "fit": value})
+
+    move_in = view.get("move_in")
+    if move_in:
+        state = listing_codes.availability(parsed, (listing or {}).get("status"), today)
+        value = 1 if state.get("state") in ("now", "dated") and state.get("ok") else 0.5
+        if state.get("state") == "dated":
+            try:
+                value = 1 if dt.date.fromisoformat(str(parsed.get("available_from"))[:10]) <= dt.date.fromisoformat(move_in) else 0
+            except (TypeError, ValueError):
+                value = 0.5
+        rows.append({"key": "move_in", "weight": 1, "fit": value})
+
+    if wanted.get("pets") == "allowed":
+        policy = parsed.get("pet_policy")
+        value = 1 if policy == "allowed" else 0 if policy == "not_allowed" else 0.5
+        rows.append({"key": "pets", "weight": 1, "fit": value})
+    return rows
+
+
+def _fit_result(listing, fields, today, lang=None):
+    """Compute the score and its gaps from one fit_criteria result."""
+    rows = fit_criteria(listing, fields, today)
+    if not rows:
+        return None, []
+    total = sum(row["weight"] for row in rows)
+    earned_twice = sum(row["weight"] * int(row["fit"] * 2) for row in rows)
+    result = (5 * earned_twice + total) // (2 * total)
+    score = min(result, 4) if any(row["fit"] < 1 for row in rows) else result
+    if lang is None or score == 5:
+        return score, []
+    order = {key: index for index, key in enumerate(FIT_ORDER)}
+    unmet = sorted((row for row in rows if row["fit"] < 1),
+                   key=lambda row: (row["fit"], -row["weight"], order[row["key"]]))[:2]
+    gaps = []
+    for row in unmet:
+        state = "miss" if row["fit"] == 0 else "ask"
+        label = renter_text.get("offer_crit_" + row["key"], lang)
+        state_text = renter_text.get("offer_state_" + state, lang)
+        gaps.append({"key": row["key"], "state": state, "text": label + ": " + state_text})
+    return score, gaps
+
+
+def fit_score(listing, fields, today):
+    """Return a half-up x/5 fit score without post-quality bonuses."""
+    return _fit_result(listing, fields, today)[0]
+
+
+def cheaper_by_vnd(listing):
+    """Extension point for the later photo-hash comparison round."""
+    return None
+
+
+def broker_color(key):
+    digest = hashlib.sha256(str(key).encode("utf-8")).digest()
+    return COLORS[digest[0] % len(COLORS)]
+
+
+def _json_list(value):
+    if isinstance(value, list):
+        return value
+    try:
+        data = json.loads(value or "[]")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def _opaque_code(request_id, kind, target):
+    return renter.offer_code(request_id, kind, target)
+
+
+def _language(row):
+    return row.get("language") if row.get("language") in renter_rules.LANGS else "en"
+
+
+def _today(now):
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    return vntime.from_ts(stamp).date().isoformat()
+
+
+def _known_label(field, value, lang):
+    code = str(value or "").strip().lower()
+    return listing_codes.label(field, code, lang) if code in listing_codes.codes(field) else ""
+
+
+def _number(value):
+    if value is None or value == "":
+        return "—"
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    return str(int(number)) if number.is_integer() else format(number, "g")
+
+
+def _availability_text(listing, lang, today):
+    parsed = listing["parsed"]
+    state = listing_codes.availability(parsed, listing.get("status"), today)
+    if state.get("state") == "now":
+        return renter_text.get("offer_avail_now", lang)
+    if state.get("state") == "dated":
+        try:
+            date = dt.date.fromisoformat(str(parsed.get("available_from"))[:10]).strftime("%d/%m")
+        except (TypeError, ValueError):
+            return renter_text.get("offer_avail_unknown", lang)
+        return renter_text.get("offer_avail_from", lang, date=date)
+    return renter_text.get("offer_avail_unknown", lang)
+
+
+def _safe_title(parsed, lang):
+    found = buildings.find_building(parsed.get("building_name"))
+    if found:
+        return found["name"]
+    property_type = parsed.get("property_type")
+    kind = "edit_property_" + property_type if property_type in schema.PROPERTY_TYPES else "edit_property_apartment"
+    label = renter_text.get(kind, lang)
+    bedrooms = parsed.get("bedrooms")
+    room = "" if property_type == "studio" or bedrooms == 0 else (
+        renter_text.get("offer_title_bedrooms", lang, beds=int(bedrooms))
+        if isinstance(bedrooms, (int, float)) else "—")
+    area = parsed.get("ward") or parsed.get("district") or "—"
+    return " ".join(value for value in (label, room, area) if value)
+
+
+def public_broker_name(value, lang):
+    """Remove contact handles and links from a broker-controlled display name."""
+    networks = frozenset(("zalo", "facebook", "fb", "telegram", "tele", "ig", "instagram"))
+    blocked = re.compile(r"(?:[./@]|https?://|www\.)", re.I)
+    kept = []
+    drop_next = False
+    for word in str(value or "").split():
+        marker = word.casefold().strip(".,;:!?()[]{}")
+        if drop_next:
+            drop_next = False
+            continue
+        if marker in networks:
+            drop_next = True
+            continue
+        if any(character.isdigit() for character in word) or ":" in word or "：" in word:
+            continue
+        if blocked.search(word) or any(network in marker for network in networks):
+            continue
+        kept.append(word)
+    clean = " ".join(kept)
+    clean = renter_rules.redact_phones(clean).strip()
+    return clean or renter_text.get("offer_broker_fallback", lang)
+
+
+def _numeric(value):
+    if value is None or isinstance(value, bool) or isinstance(value, str):
+        return None
+    try:
+        return value if math.isfinite(float(value)) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _utility_text(value, unit):
+    value = _numeric(value)
+    return f"{_number(value)} {unit}" if value is not None else "—"
+
+
+def _photo_urls(listing):
+    return [url for url in (listing_photos.web_url(entry) for entry in listing_photos.list_entries(listing)) if url]
+
+
+def _public_home(listing, request_fields, request_id, broker_key, lang, today, gone):
+    parsed = schema.normalize_parsed(listing.get("parsed") or {})
+    listing = dict(listing, parsed=parsed)
+    key = _opaque_code(request_id, "home", listing["id"])
+    price = parsed.get("price_vnd")
+    fit, fit_gaps = (None, []) if gone else _fit_result(listing, request_fields, today, lang)
+    deposit = parsed.get("deposit_months")
+    area = parsed.get("area_m2")
+    baths = parsed.get("bathrooms")
+    bedrooms = parsed.get("bedrooms")
+    property_type = parsed.get("property_type")
+    if property_type == "studio" or bedrooms == 0:
+        rooms = renter_text.get("offer_studio", lang)
+    elif baths is None:
+        rooms = renter_text.get("offer_title_bedrooms", lang, beds=_number(bedrooms))
+    else:
+        rooms = renter_text.get("offer_rooms", lang, beds=_number(bedrooms), baths=_number(baths))
+    gap = None if gone else cheaper_by_vnd(listing)
+    gap_text = renter_text.money(gap / 1_000_000, lang, short=True) if gap is not None else None
+    urls = _photo_urls(listing)
+    return {
+        "key": key,
+        "broker_key": broker_key,
+        "title": _safe_title(parsed, lang),
+        "thumb": (photos.thumb_url(urls[0]) or urls[0]) if urls else None,
+        "price_vnd": price,
+        "price_text": renter_text.money(price / 1_000_000 if price is not None else None, lang, short=True),
+        "fit": fit,
+        "fit_text": renter_text.get("offer_fit", lang, x=fit) if fit is not None else "—",
+        "fit_gaps": fit_gaps,
+        "fit_reason_text": " · ".join(gap["text"] for gap in fit_gaps) or None,
+        "deposit_text": renter_text.get("offer_deposit_months", lang, n=_number(deposit)) if deposit is not None else "—",
+        "area_m2": area,
+        "area_text": f"{_number(area)} m²" if area is not None else "—",
+        "rooms_text": rooms,
+        "area_label": " · ".join(value for value in (parsed.get("ward"), parsed.get("district")) if value) or "—",
+        "furnishing_text": _known_label("furnishing", parsed.get("furnishing"), lang) or "—",
+        "pet_text": _known_label("pet_policy", parsed.get("pet_policy"), lang) or "—",
+        "available_text": _availability_text(listing, lang, today),
+        "gone": gone,
+        "status_text": renter_text.get("offer_gone_label", lang) if gone else "",
+        "cheaper_by_vnd": gap,
+        "cheaper_text": renter_text.get("offer_cheaper", lang, gap=gap_text) if gap is not None else None,
+        "cheaper_short": renter_text.get("offer_cheaper_short", lang, gap=gap_text) if gap is not None else None,
+    }
+
+
+def _broker_rows(row, now):
+    request_id = row["id"]
+    fields = row.get("parsed_fields") or {}
+    lang, today = _language(row), _today(now)
+    proposals = match.offers_for_requests(row.get("match_request_ids") or [])
+    grouped = {}
+    for proposal_index, proposal in enumerate(proposals):
+        broker_id = proposal.get("responder_broker_id")
+        broker = renter.offer_broker(broker_id)
+        if not broker:
+            continue
+        item = grouped.setdefault(broker_id, {
+            "id": broker_id, "name": broker["display_name"] or broker["name"] or "",
+            "banned": bool(broker["banned"]), "created_at": proposal.get("created_at") or 0,
+            "homes": [], "targets": set(),
+        })
+        item["banned"] = item["banned"] or bool(broker["banned"])
+        struck = set(_json_list(proposal.get("struck_listing_ids")))
+        for listing_index, listing_id in enumerate(_json_list(proposal.get("listing_ids"))):
+            if listing_id in struck or listing_id in item["targets"]:
+                continue
+            listing = get_listing(listing_id)
+            if not listing:
+                continue
+            parsed = schema.normalize_parsed(listing.get("parsed") or {})
+            live = listing.get("status") in LIVE_STATUSES
+            if live and parsed.get("price_vnd") is None:
+                continue
+            item["targets"].add(listing_id)
+            item["homes"].append({"listing": dict(listing, parsed=parsed),
+                                  "proposal_index": proposal_index, "listing_index": listing_index,
+                                  "gone": not live})
+    result = []
+    contacted = set(renter.contact_intents(request_id))
+    for data in grouped.values():
+        broker_key = _opaque_code(request_id, "broker", data["id"])
+        homes = []
+        for source in data["homes"]:
+            public = _public_home(source["listing"], fields, request_id, broker_key, lang, today, source["gone"])
+            homes.append(dict(source, public=public))
+        if not homes:
+            continue
+        live = [home for home in homes if not home["gone"]]
+        name = public_broker_name(data["name"], lang)
+        result.append({**data, "key": broker_key, "name": name, "homes": homes, "live": live,
+                       "contacted": data["id"] in contacted})
+    return result, lang
+
+
+def _home_order(home):
+    public = home["public"]
+    return (1 if home["gone"] else 0,
+            1 if public["fit"] is None else 0,
+            -(public["fit"] or 0),
+            public["price_vnd"] if public["price_vnd"] is not None else float("inf"),
+            home["proposal_index"], home["listing_index"])
+
+
+def _read_only(row, now, lang):
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    reason = ("closed" if row.get("status") == "closed"
+              else "expired" if row.get("status") == "expired" or row.get("expires_at", stamp + 1) <= stamp
+              else None)
+    text = renter_text.get("offer_locked_" + reason, lang) if reason else ""
+    days = max(0, int(max(0, row.get("expires_at", stamp) - stamp + 86399) // 86400))
+    return reason, text, days
+
+
+def _page_texts(lang, with_cheaper):
+    omitted = {"offer_locked_closed", "offer_locked_expired"}
+    if not with_cheaper:
+        omitted.update(("offer_row_negotiate", "offer_cheaper", "offer_cheaper_short"))
+    return {kind: renter_text.get(kind, lang, n="{n}", x="{x}", gap="{gap}", date="{date}",
+                                  beds="{beds}", baths="{baths}", name="{name}", price="{price}")
+            for kind in renter_text.OFFER_KINDS if kind not in omitted}
+
+
+def _best(homes, field, reverse=False):
+    values = [(home["key"], home.get(field)) for home in homes if home.get(field) is not None]
+    if len(values) < 2 or len({value for _, value in values}) < 2:
+        return []
+    best = (max if reverse else min)(value for _, value in values)
+    return [key for key, value in values if value == best]
+
+
+def offers_page(row, now):
+    brokers, lang = _broker_rows(row, now)
+    reason, reason_text, days = _read_only(row, now, lang)
+    for broker in brokers:
+        broker["homes"].sort(key=_home_order)
+    brokers.sort(key=lambda broker: (
+        1 if not broker["live"] else 0,
+        -max((home["public"]["fit"] for home in broker["live"] if home["public"]["fit"] is not None), default=-1),
+        min((home["public"]["price_vnd"] for home in broker["live"] if home["public"]["price_vnd"] is not None), default=float("inf")),
+        broker["created_at"],
+    ))
+    visible = [broker for broker in brokers if not broker["banned"]]
+    all_homes = sorted([home for broker in visible for home in broker["homes"]], key=_home_order)
+    homes = [home["public"] for home in all_homes]
+    public_brokers = []
+    for broker in visible:
+        live = broker["live"]
+        best_fit = max((home["public"]["fit"] for home in live if home["public"]["fit"] is not None), default=None)
+        from_price = min((home["public"]["price_vnd"] for home in live if home["public"]["price_vnd"] is not None), default=None)
+        contacted = broker["contacted"]
+        selectable = bool(live) and not contacted and reason is None
+        price_text = renter_text.money(from_price / 1_000_000, lang, short=True) if from_price is not None else "—"
+        public_brokers.append({
+            "key": broker["key"], "name": broker["name"], "initial": broker["name"][:1].upper(),
+            "color": broker_color(broker["key"]), "home_keys": [home["public"]["key"] for home in broker["homes"]],
+            "count": len(live), "from_price_vnd": from_price,
+            "meta_text": renter_text.offer_block_meta(len(live), lang, price_text) +
+            ((" · " + renter_text.get("offer_fit", lang, x=best_fit)) if best_fit is not None else ""),
+            "best_fit": best_fit, "selectable": selectable, "contacted": contacted,
+        })
+    live_homes = [home for home in homes if not home["gone"]]
+    with_cheaper = any(home["cheaper_by_vnd"] is not None for home in homes)
+    return {
+        "request": {"id": row["id"], "language": lang, "status": row.get("status"),
+                    "read_only": reason is not None, "reason": reason, "reason_text": reason_text, "days_left": days},
+        "summary": {"brokers": len(public_brokers), "homes": len(live_homes),
+                    "contacted": sum(1 for broker in public_brokers if broker["contacted"])},
+        "brokers": public_brokers,
+        "homes": homes,
+        "best": {"price": _best(live_homes, "price_vnd"), "fit": _best(live_homes, "fit", True),
+                 "area": _best(live_homes, "area_m2", True)},
+        "texts": _page_texts(lang, with_cheaper),
+    }
+
+
+def home_page(row, key, now):
+    brokers, lang = _broker_rows(row, now)
+    for broker in brokers:
+        if broker["banned"]:
+            continue
+        for source in broker["homes"]:
+            home = source["public"]
+            if home["key"] != key:
+                continue
+            listing, parsed = source["listing"], source["listing"]["parsed"]
+            amenities = [_known_label("amenities", code, lang) for code in parsed.get("amenities") or []]
+            detail = dict(home)
+            detail.update({
+                "photos": _photo_urls(listing),
+                "amenities": [label for label in amenities if label],
+                "floor_text": _number(parsed.get("floor_number")),
+                "direction_text": _known_label("balcony_direction", parsed.get("balcony_direction"), lang) or "—",
+                "baths_text": _number(parsed.get("bathrooms")),
+                "fee_text": renter_text.money(_numeric(parsed.get("management_fee")) / 1_000_000, lang, short=True)
+                if _numeric(parsed.get("management_fee")) is not None else "—",
+                "electric_text": _utility_text(parsed.get("electricity_price"), "VND/kWh"),
+                "water_text": _utility_text(parsed.get("water_price"), "VND/m³"),
+                "contact_note": renter_text.get("offer_contact_hidden", lang),
+            })
+            return {"home": detail, "texts": _page_texts(lang, home["cheaper_by_vnd"] is not None)}
+    return None
+
+
+def save_contact(row, keys, now):
+    lang = _language(row)
+    reason, reason_text, _ = _read_only(row, now, lang)
+    if reason:
+        return {"error": "read_only", "why": reason, "text": reason_text}, 409
+    if (not isinstance(keys, list) or not keys or len(keys) > 50
+            or any(not isinstance(key, str) or not key for key in keys)):
+        return {"error": "bad_field"}, 400
+    keys = list(dict.fromkeys(keys))
+    brokers, _ = _broker_rows(row, now)
+    by_key = {broker["key"]: broker for broker in brokers}
+    if any(key not in by_key or by_key[key]["banned"] for key in keys):
+        return {"error": "not_found"}, 404
+    if any(not by_key[key]["live"] for key in keys):
+        return {"error": "broker_unavailable"}, 409
+    added = renter.add_contact_intents(row["id"], [by_key[key]["id"] for key in keys],
+                                       now.timestamp() if hasattr(now, "timestamp") else float(now))
+    page = offers_page(row, now)
+    return {"ok": True, "added": added, "text": renter_text.get("offer_intent_saved", lang), **page}, 200

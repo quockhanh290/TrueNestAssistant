@@ -160,7 +160,7 @@ OWNED_KINDS = tuple(db.OWNER_TABLES)
 # Route parameter kinds that are not owned by the caller (checked by the
 # handler itself). A new kind must be added to one of the two lists, or the
 # ownership matrix test fails.
-UNOWNED_PARAMS = ("feature", "request", "entry")
+UNOWNED_PARAMS = ("feature", "request", "entry", "offer")
 # Body keys that carry an owned id. Every authenticated write is checked for
 # all of them, whatever the route does with the body.
 OWNED_BODY_KEYS = {
@@ -297,6 +297,12 @@ ROUTES = [
     Route("GET", "/api/area-options", lambda r: api.get_client_area_options()),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"]), role="renter"),
     Route("PUT", "/api/renter/request/{request}", lambda r: api_renter.put_request(r.broker, r.p["request"], r.body), role="renter"),
+    Route("GET", "/api/renter/offers/{request}",
+          lambda r: api_renter.get_offers(r.broker, r.p["request"]), role="renter"),
+    Route("GET", "/api/renter/offers/{request}/home/{offer}",
+          lambda r: api_renter.get_offer_home(r.broker, r.p["request"], r.p["offer"]), role="renter"),
+    Route("POST", "/api/renter/offers/{request}/contact",
+          lambda r: api_renter.post_contact(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
         r.p["token"], r.q.get("lang")),
           public=True, html=True),

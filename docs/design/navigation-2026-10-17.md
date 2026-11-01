@@ -455,3 +455,14 @@ Nửa **Bài đăng sẵn** trong hàng hai lối tắt trên trang Quản lý c
 `/v2/request/<id>` opens directly from the sale bot. The short `startapp` code is
 `r_<12hex>` and maps to `/request/rr:<12hex>`. From `/my`, the renter reaches the
 editor in two taps; from the just-saved message, in one tap.
+
+## Renter offers
+
+`/v2/offers/<id>` opens proposal comparison from the renter bot. The direct
+`startapp` code is `o_<12hex>` and maps to `/offers/rr:<12hex>`. A home opens at
+`/v2/offers/<id>/home/<key>` and uses the platform BackButton to return.
+
+Recording contact intent takes 3 taps: select a broker, use the bottom action,
+then confirm the named brokers in a sheet. This is an intentional exception to
+the two-tap rule because the final confirmation prevents an accidental contact
+intent and no data is written before it.

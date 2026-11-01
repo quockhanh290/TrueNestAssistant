@@ -1,6 +1,7 @@
 """Thin HTTP adapters for renter request editing."""
 
 import renter_rules
+import renter_offers
 from db.core import _now
 
 
@@ -34,3 +35,25 @@ def put_request(tg_id, request_id, body, now=None):
                 data[key] = result[key]
         return data, 409
     return {"error": "bad_field", "text": result.get("text", "")}, 400
+
+
+def get_offers(tg_id, request_id, now=None):
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    return (renter_offers.offers_page(row, now), 200) if row else ({"error": "not_found"}, 404)
+
+
+def get_offer_home(tg_id, request_id, offer, now=None):
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    result = renter_offers.home_page(row, offer, now) if row else None
+    return (result, 200) if result else ({"error": "not_found"}, 404)
+
+
+def post_contact(tg_id, request_id, body, now=None):
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    if not row:
+        return {"error": "not_found"}, 404
+    keys = body.get("broker_keys") if isinstance(body, dict) else None
+    return renter_offers.save_contact(row, keys, now)

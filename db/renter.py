@@ -6,6 +6,7 @@ Việc lọc chủ ảo khỏi các API cũ cần được thực hiện ở cá
 được ghi trong ``_r3/hide_owner.md``; lane R3 không sửa các module đó.
 """
 import json
+import secrets
 import sqlite3
 import uuid
 from contextlib import closing
@@ -94,6 +95,24 @@ def migrate(path=None):
         );
         CREATE INDEX IF NOT EXISTS idx_renter_ai_account_time
             ON renter_ai_calls(renter_telegram_id, called_at);
+
+        CREATE TABLE IF NOT EXISTS renter_contact_intents (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            broker_id INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at REAL NOT NULL,
+            PRIMARY KEY(request_id, broker_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS renter_offer_codes (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            kind TEXT NOT NULL CHECK(kind IN ('broker','home')),
+            target TEXT NOT NULL,
+            code TEXT NOT NULL UNIQUE,
+            UNIQUE(request_id, kind, target)
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_offer_codes_request
+            ON renter_offer_codes(request_id, kind);
 
         CREATE TABLE IF NOT EXISTS send_queue (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -310,6 +329,67 @@ def add_match_request(request_id, match_request_id, path=None):
         conn.execute("UPDATE renter_requests SET match_request_ids=?, status=CASE WHEN status='open' THEN 'proposed' ELSE status END WHERE id=?",
                      (json.dumps(ids), request_id))
         conn.commit()
+
+
+def add_contact_intents(request_id, broker_ids, now, path=None):
+    """Record contact wishes without changing the renter request itself."""
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        before = conn.total_changes
+        conn.executemany(
+            "INSERT OR IGNORE INTO renter_contact_intents"
+            " (request_id, broker_id, created_at) VALUES (?, ?, ?)",
+            [(request_id, broker_id, now) for broker_id in broker_ids],
+        )
+        added = conn.total_changes - before
+        conn.commit()
+        return added
+
+
+def contact_intents(request_id, path=None):
+    """Return the broker ids already selected for one renter request."""
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT broker_id FROM renter_contact_intents"
+            " WHERE request_id=? ORDER BY broker_id", (request_id,)
+        ).fetchall()
+        return [row["broker_id"] for row in rows]
+
+
+def offer_code(request_id, kind, target, path=None):
+    """Return the stable opaque code for one target in one renter request."""
+    target = str(target)
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT code FROM renter_offer_codes WHERE request_id=? AND kind=? AND target=?",
+            (request_id, kind, target),
+        ).fetchone()
+        if row:
+            return row["code"]
+        while True:
+            code = secrets.token_hex(6)
+            conn.execute(
+                "INSERT OR IGNORE INTO renter_offer_codes(request_id,kind,target,code) VALUES (?,?,?,?)",
+                (request_id, kind, target, code),
+            )
+            row = conn.execute(
+                "SELECT code FROM renter_offer_codes WHERE request_id=? AND kind=? AND target=?",
+                (request_id, kind, target),
+            ).fetchone()
+            if row:
+                conn.commit()
+                return row["code"]
+
+
+def offer_broker(broker_id, path=None):
+    """Read the small broker allowlist used by the renter offers screen."""
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT b.display_name,b.name,s.banned FROM brokers b"
+            " LEFT JOIN spam_strikes s ON s.broker_id=b.user_id WHERE b.user_id=?", (broker_id,)
+        ).fetchone()
+        return dict(row) if row else None
 
 
 def create_suggestion_page(request_id, expires_at, path=None):

@@ -148,7 +148,8 @@ def test_PROTECTION_the_spa_shell_serves_the_new_path(app, rw):
 # ---- bot entry buttons -------------------------------------------------------------------------------------------
 
 def _web_buttons(markup):
-    return [b for row in markup.inline_keyboard for b in row if getattr(b, "web_app", None)]
+    return [b for row in markup.inline_keyboard for b in row
+            if getattr(b, "web_app", None) and "/v2/request/" in b.web_app.url]
 
 
 def _cb_buttons(markup):

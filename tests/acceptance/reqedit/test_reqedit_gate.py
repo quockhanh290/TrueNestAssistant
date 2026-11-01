@@ -41,7 +41,10 @@ def test_public_words_need_no_signature_and_carry_only_the_loading_words(app):
     code, body = app.call("GET", "/api/renter/texts/vi")
     assert code == 200
     assert set(body) == {"texts"}
-    assert set(body["texts"]) == BOOTSTRAP
+    # The compare screen adds exactly its own six loading words; nothing else may join them.
+    assert set(body["texts"]) == BOOTSTRAP | {
+        "offer_title", "offer_loading", "offer_empty", "offer_error_network",
+        "offer_retry", "offer_session_expired"}
 
 
 @pytest.mark.parametrize("lang", LANGS)
