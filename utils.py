@@ -465,12 +465,9 @@ def get_forward_source(msg):
     - forward_sender_name: sender has forward-privacy enabled -> name string
     - forward_origin: Bot API 7+ MessageOrigin object (fallback)
 
-    Note on albums: when a user forwards an album, Telegram delivers the
-    photos as separate messages that (in practice) share a fresh
-    media_group_id, so the normal album reassembly still works. If
-    media_group_id is ever absent on a forward, the 5s collection buffer
-    groups the photos anyway — but see on_photo: forwarded photos bypass
-    the "stray photo?" question and go straight into a new buffer.
+    Albums that carry a media_group_id are reassembled by the intake layer.
+    Forwarded photos without one are routed one at a time using the short
+    forward-join hint; no claim is made about what Telegram always supplies.
     """
     if msg is None:
         return None
@@ -521,6 +518,23 @@ def get_forward_source(msg):
             pass
         return "tin forward"
     return None
+
+
+def forward_origin_ts(msg):
+    """Return a forwarded message's original timestamp, when Telegram has it."""
+    origin = getattr(msg, "forward_origin", None) if msg is not None else None
+    value = getattr(origin, "date", None) if origin is not None else None
+    if value is None:
+        value = getattr(msg, "forward_date", None) if msg is not None else None
+    if value is None:
+        return None
+    try:
+        return float(value.timestamp())
+    except AttributeError:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
 
 
 def content_hash_for_listing(texts, photos):
@@ -576,7 +590,7 @@ PENDING_STEP_KEYS = (
     "photo_delete",
     # button-driven steps whose leftovers change later behaviour
     "scheduling", "deal_new", "dup_check", "dup_confirmed", "imgdup_check",
-    "stray_photo", "receipt_pending", "enrich", "enrich_ctx",
+    "stray_photo", "stray_photos", "forward_join", "receipt_pending", "enrich", "enrich_ctx",
 )
 
 # Steps whose drafts live on in the DB (status draft / pending_info) after
@@ -781,6 +795,9 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
 
     if p.get("price_vnd"):
         lines.append(f"💰 Giá: {fmt_price(p['price_vnd'])}/tháng")
+        has = True
+    else:
+        lines.append("💰 Giá: còn thiếu")
         has = True
 
     if p.get("deposit_months") is not None:

@@ -769,6 +769,7 @@ def R8(sim):
         ip = "203.0.113.7"
         b0 = e.snap()
         codes, bodies = [], []
+        t0 = time.monotonic()
         for i, day in enumerate(("2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01")):
             s, j = _book(e, t8, l1, f"SIM-KHACH-R8-{i}", "09112223%02d" % i, day, "", ip)
             codes.append(s)
@@ -790,10 +791,9 @@ def R8(sim):
         s_y, _ = _book(e, t8b, l1, "SIM-KHACH-R8Y", "0911222701", "", "", "198.51.100.9")
         c.hard(s_x == 429, f"T8b cùng IP: {s_x}, cần 429")
         c.hard(s_y == 200, f"T8b IP khác: {s_y}, cần 200")
-        real = time.monotonic
-        with patch("time.monotonic", lambda: real() + 599):
+        with patch("time.monotonic", lambda: t0 + 599):
             s599, _ = _book(e, t8, l1, "SIM-KHACH-R8W1", "0911222800", "", "", ip)
-        with patch("time.monotonic", lambda: real() + 601):
+        with patch("time.monotonic", lambda: t0 + 601):
             s601, _ = _book(e, t8, l1, "SIM-KHACH-R8W2", "0911222801", "", "", ip)
         c.hard(s599 == 429, f"sau 599 s mã {s599}, cần 429")
         c.hard(s601 == 200, f"sau 601 s mã {s601}, cần 200")

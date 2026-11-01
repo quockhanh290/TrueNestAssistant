@@ -666,15 +666,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await _handle_contact_edit(update, ctx, ec, text)
         return
 
-    # 0b2. forwarded text → always a NEW listing import, bypasses all
-    # state routing (confirming/awaiting/guided). Each forward = 1 listing.
-    # Processed immediately, no 5s wait.
+    # 0b2. Forwarded text has its own durable pairing route and bypasses
+    # unrelated typed-answer states (confirming/awaiting/guided).
     fwd_here = get_forward_source(update.message)
     if fwd_here:
-        refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot", subject="Tin này")
-        if refusal:
-            await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
-            return
         await feat_intake.handle_forward_text(
             update, ctx, uid, text, fwd_here)
         return
@@ -810,8 +805,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_listings._handle_photo_delete_answer(update, ctx, pd, text)
         return
 
-    # 2. part of an active collection buffer? (manual input only;
-    # forwards are handled at 0b2 and never reach the buffer)
+    # 2. part of an active collection buffer? (manual input only; forwarded
+    # text is handled by its durable pairing route at 0b2)
     buf = _buffers.get(uid)
     if buf and buf.get("guided"):
         # Guided photo step: its buffer only collects photos ("Đủ rồi"
@@ -831,6 +826,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         buf = None
     if buf:
         buf["texts"].append(text)
+        buf["check_rental_relevance"] = True
         buf["deadline"] = time.time() + COLLECT_WINDOW
         feat_intake._wake_flush(uid, ctx, buf)
         return
@@ -863,8 +859,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             )
         else:
             await update.message.reply_text(
-                f"Tin này em thấy {reason}, không giống tin cho thuê nhà 😅\n"
-                f"{get_pronoun(uid).capitalize()} gửi tin cho thuê giúp em nhé!",
+                f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
+                f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!",
                 reply_markup=menu_button_keyboard(),
             )
         return
@@ -1112,10 +1108,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await _maybe_show_hint(
             update, ctx, data,
             lambda: feat_templates.tpl_list_cb(update, ctx))
-    elif data == "stray:yes":
-        await feat_intake.stray_confirm_yes(update, ctx)
-    elif data == "stray:new":
-        await feat_intake.stray_confirm_new(update, ctx)
+    elif data == "stray:yes" or data.startswith("stray:yes:"):
+        listing_id = data.split(":", 2)[2] if data.startswith("stray:yes:") else None
+        await feat_intake.stray_confirm_yes(update, ctx, listing_id)
+    elif data == "stray:new" or data.startswith("stray:new:"):
+        listing_id = data.split(":", 2)[2] if data.startswith("stray:new:") else None
+        await feat_intake.stray_confirm_new(update, ctx, listing_id)
     elif data == "buf:done":
         await feat_intake.buf_confirm_done(update, ctx)
     elif data == "buf:more":

@@ -679,7 +679,7 @@ class TestGuidedPhotoStep(LinhFlowTest):
         await self.fire_flush(uid)
         started = []
 
-        async def _record(u, c):
+        async def _record(u, c, expected_buf=None):
             started.append(u)
         with patch.object(feat_intake, "_flush_after", _record):
             await self.photo(uid, "late1")

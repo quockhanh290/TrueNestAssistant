@@ -8,6 +8,57 @@ from .core import connect
 
 PASTE_DRAFT_TTL = 3 * 86400
 PASTE_DRAFT_MAX = 5
+FORWARD_JOIN_WINDOW = 5
+FORWARD_ORIGIN_GAP = 120
+
+
+def _forward_state_valid(state, *, source, origin_ts, now):
+    """Return whether an in-memory forward hint may auto-join this post."""
+    if not state or state.get("source") != source:
+        return False
+    if now - (state.get("at") or 0) > FORWARD_JOIN_WINDOW:
+        return False
+    previous_origin = state.get("origin_ts")
+    if (previous_origin is not None and origin_ts is not None
+            and abs(origin_ts - previous_origin) > FORWARD_ORIGIN_GAP):
+        return False
+    return True
+
+
+def forward_photo_action(state, *, is_album, source, origin_ts, now=None):
+    """Choose the domain action for one loose forwarded photo unit."""
+    if now is None:
+        from .core import _now
+        now = _now()
+    if not _forward_state_valid(
+            state, source=source, origin_ts=origin_ts, now=now):
+        return "route"
+    kind = state.get("kind")
+    if kind == "text":
+        return "join_text" if state.get("burst", 1) == 1 else "route"
+    if kind == "photos":
+        return "add_draft" if not is_album and not state.get("album") else "start"
+    if kind == "open":
+        return "attach_open" if not is_album else "start"
+    if kind == "held":
+        return "extend_hold" if not is_album else "start"
+    if kind == "stray":
+        return "extend_stray" if not is_album else "start"
+    return "start"
+
+
+def forward_text_action(state, *, source, origin_ts, now=None):
+    """Choose the domain action for forwarded text."""
+    if now is None:
+        from .core import _now
+        now = _now()
+    if (_forward_state_valid(state, source=source, origin_ts=origin_ts, now=now)
+            and state.get("kind") == "photos"):
+        return "complete_photos"
+    if (_forward_state_valid(state, source=source, origin_ts=origin_ts, now=now)
+            and state.get("kind") == "text"):
+        return "keep_text_again"
+    return "keep_text"
 
 
 def _row(row):
@@ -26,7 +77,7 @@ def create_paste_draft(broker_id, chat_id, raw_text="", photo_file_ids=(),
                        reply_to_message_id=None, now=None):
     """Store one kept post and return ``(row, dropped_oldest)``."""
     now = time.time() if now is None else now
-    draft_id = "pd:" + uuid.uuid4().hex
+    draft_id = "pd:" + uuid.uuid4().hex[:16]
     with closing(connect()) as conn:
         conn.execute(
             "INSERT INTO paste_drafts "
@@ -114,7 +165,7 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
 def hold_photos_for_choice(broker_id, photo_file_ids, now=None):
     """Persist album photos until the broker selects a kept text post."""
     now = time.time() if now is None else now
-    hold_id = "ph:" + uuid.uuid4().hex
+    hold_id = "ph:" + uuid.uuid4().hex[:16]
     with closing(connect()) as conn:
         conn.execute(
             "INSERT INTO paste_photo_holds "
@@ -139,6 +190,29 @@ def take_held_photos(broker_id, hold_id, now=None):
         return json.loads(row["photo_file_ids"] or "[]")
     except (TypeError, ValueError):
         return []
+
+
+def add_photos_to_hold(broker_id, hold_id, photo_file_ids, now=None):
+    """Append photos to an unexpired broker-owned choice hold."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT photo_file_ids FROM paste_photo_holds "
+            "WHERE id = ? AND broker_id = ? AND expires_at > ?",
+            (hold_id, broker_id, now)).fetchone()
+        if not row:
+            return None
+        try:
+            photos = json.loads(row["photo_file_ids"] or "[]")
+        except (TypeError, ValueError):
+            photos = []
+        photos.extend(list(photo_file_ids or []))
+        conn.execute(
+            "UPDATE paste_photo_holds SET photo_file_ids = ? "
+            "WHERE id = ? AND broker_id = ?",
+            (json.dumps(photos, ensure_ascii=False), hold_id, broker_id))
+        conn.commit()
+    return photos
 
 
 def route_text(broker_id, now=None):

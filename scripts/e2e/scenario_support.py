@@ -126,10 +126,24 @@ def send_listing(sim, uid, text, photos=("e2e-photo-1",), *, flush=True):
             sim.bot.tap_label(uid, "✅ Đủ rồi, xử lý đi")
 
 
+def send_forward_album(sim, uid, files, caption, origin):
+    """Send one forwarded Telegram album through the real photo handler."""
+    media_group_id = f"e2e-forward-{uuid.uuid4().hex}"
+    for index, file_id in enumerate(files):
+        sim.bot.photo(uid, file_id,
+                      caption=caption if index == 0 else None,
+                      media_group_id=media_group_id,
+                      forward_origin=origin)
+    return media_group_id
+
+
 def reset_product_state():
     """Clear process-local product state between isolated scenarios."""
-    import bot, utils
+    import bot, feat_intake, utils
+    from scripts.e2e.fake_telegram import cancel_background_tasks
+    cancel_background_tasks()
     for module, names in ((utils, ("_buffers", "_media_groups", "_addphoto_pending")),
+                          (feat_intake, ("_buffers", "_media_groups", "_addphoto_pending")),
                           (bot, ("_last_seen_writes",))):
         for name in names:
             value = getattr(module, name, None)

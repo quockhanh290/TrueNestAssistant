@@ -1,12 +1,23 @@
 """Offline E2E runner."""
-import argparse, os, sys
+import argparse, importlib, json, os, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
+CORPUS_PATH = ROOT / ".coord" / "fwdfix" / "sim" / "corpus.json"
 DEFAULT_RUN_ROOT = Path(r"C:\tmp\e2e_run")
 WORKTREE_RUN_ROOT = ROOT / "_e2e_run"
 RUN_ROOT = Path(os.environ.get("E2E_RUN_DIR", str(DEFAULT_RUN_ROOT))).expanduser()
 DB_PATH = RUN_ROOT / f"run_{os.getpid()}.sqlite"
 _SCENARIO_NO = 0
+LEGACY_FAMILIES = "OLCSERVXZTP"
+CODE_FAMILIES = LEGACY_FAMILIES + "Q"   # Q = broker-style intake family; handler takes (sim, code)
+SCENARIO_COUNTS = {"O":9,"L":15,"E":10,"C":10,"S":12,"R":10,
+                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":35}
+
+
+def load_corpus(path=CORPUS_PATH):
+    """Read the anonymised real-post corpus used by forward simulations."""
+    with Path(path).open(encoding="utf-8") as source:
+        return {item["n"]: item["text"] for item in json.load(source)}
 
 def reset_scenario_database():
     """Give every scenario the same clean seed, even inside --all."""
@@ -22,7 +33,21 @@ def safety_check():
         raise SystemExit(f"E2E path unsafe: {path}")
     os.environ.update({"TRANSLATION_ENABLED":"0", "TELEGRAM_BOT_TOKEN":"123456:SIMULATION-ONLY", "WEBAPP_DEV":"0", "NO_PROXY":"127.0.0.1,localhost"})
 def build_catalogue():
-    return [f"{p}{n}" for p, count in {"O":9,"L":15,"E":10,"C":10,"S":12,"R":10,"V":11,"T":9,"P":7,"X":8,"Z":13}.items() for n in range(1,count+1)]
+    return [f"{family}{number}"
+            for family, count in SCENARIO_COUNTS.items()
+            for number in range(1, count + 1)]
+
+
+def lanes():
+    """Return the registered scenario handlers in catalogue order."""
+    handlers = {}
+    for family in CODE_FAMILIES:
+        module_name = family.lower()
+        if family == "P":
+            module_name = "p"
+        module = importlib.import_module(f"scripts.e2e.scenarios.{module_name}")
+        handlers[family] = module.run_one
+    return [(code, handlers[code[0]]) for code in build_catalogue()]
 class Simulation:
     def __init__(self):
         from scripts.e2e.fake_clock import FakeClock
@@ -37,28 +62,20 @@ class Simulation:
         import db
         from scripts.e2e.scenario_support import reset_product_state
         reset_product_state()
-        self.clock, self.bot = FakeClock(), BotLayer(); self.seed = load_seed(db); self.db_path = os.environ["BOT_DB_PATH"]
+        self.clock, self.bot = FakeClock(), BotLayer(); self.seed = load_seed(db); self.corpus = load_corpus(); self.db_path = os.environ["BOT_DB_PATH"]
 def main(argv=None):
     safety_check(); sys.path.insert(0, str(ROOT))
     from scripts.e2e.report import line, write_report
-    from scripts.e2e.scenarios import c,e,l,o,r,s,t,v,x,z
-    from scripts.e2e.scenarios import p as pf
     p=argparse.ArgumentParser(); p.add_argument("--all",action="store_true"); p.add_argument("--smoke",action="store_true"); p.add_argument("--scenario"); args=p.parse_args(argv)
     results=[]
-    lanes = [(f"O{i}", o.run_one) for i in range(1,10)] + [(f"L{i}", l.run_one) for i in range(1,16)] + [(f"C{i}", c.run_one) for i in range(1,11)]
-    lanes += [(f"E{i}", e.run_one) for i in range(1,11)]
-    lanes += [(f"S{i}", s.run_one) for i in range(1,13)]
-    lanes += [(f"R{i}", r.run_one) for i in range(1,11)]
-    lanes += [(f"V{i}", v.run_one) for i in range(1,12)]
-    lanes += [(f"X{i}", x.run_one) for i in range(1,9)] + [(f"Z{i}", z.run_one) for i in range(1,14)]
-    lanes += [(f"T{i}", t.run_one) for i in range(1,10)] + [(f"P{i}", pf.run_one) for i in range(1,8)]
+    selected_lanes = lanes()
     if args.scenario:
-        lanes = [(code, fn) for code, fn in lanes if code == args.scenario]
-    for code, fn in lanes:
+        selected_lanes = [(code, fn) for code, fn in selected_lanes if code == args.scenario]
+    for code, fn in selected_lanes:
         os.environ["E2E_FAMILY"] = code[0]
         sim=Simulation()
         try:
-            raw = fn(sim, code) if code[0] in "OLCSERVXZTP".replace(" ", "") else fn(sim)
+            raw = fn(sim, code) if code[0] in CODE_FAMILIES else fn(sim)
             value=dict(raw, status=raw.get("status", "ĐẠT"), family=code[0])
         except Exception as exc: value={"code":code,"status":"CHƯA ĐẠT","error":repr(exc),"actual":sim.bot.texts()[-2:],"messages":len(sim.bot.outbox),"taps":len(sim.bot.taps),"errors":1,"family":code[0]}
         results.append(value); print(line(value))

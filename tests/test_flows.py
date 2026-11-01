@@ -393,18 +393,16 @@ class TestForwardHandling(LinhFlowTest):
         sent = [m for m in self.outbox if m["kind"] == "send"]
         self.assertTrue(any(m.get("reply_to") for m in sent))
 
-    async def test_forwarded_photo_skips_stray_question(self):
+    async def test_forwarded_photo_with_recent_listing_asks_first(self):
         uid = self.broker()
         # a recent listing exists — non-forward photo would ask "stray?"
         self.listing(uid)
         await self.photo(uid, "ff1",
                          forward_from_chat=self._fwd_chat("Kênh BĐS"))
-        self.assertNotIn("stray_photo", self.ctx(uid).user_data)
-        # forward → immediate draft (no buffer, no stray prompt)
-        cfm = self.ctx(uid).user_data.get("confirming")
-        self.assertIsNotNone(cfm)
-        l = db.get_listing(cfm["listing_id"])
-        self.assertIn("ff1", l["photo_file_ids"])
+        stray = self.ctx(uid).user_data.get("stray_photo")
+        self.assertIsNotNone(stray)
+        self.assertIn("ff1", stray.get("file_ids") or [stray.get("file_id")])
+        self.assertIsNone(self.ctx(uid).user_data.get("confirming"))
 
     async def test_back_to_back_forwards_create_separate_listings(self):
         uid = self.broker()

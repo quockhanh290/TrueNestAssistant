@@ -115,7 +115,7 @@ def parse_price(text):
     # Ignore imported currency-range badges before scoring real rent quotes.
     t = re.sub(r"(?:\\u20ab|đ|vnd)\\s*\\d[\\d.,]*\\s*[-–—]\\s*\\d[\\d.,]*", " ", t, flags=re.I)
 
-    explicit = re.search(r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)\s*[:=.]?\s*(?:[^\n]{0,8}?)(\d+(?:[.,]\d+)?)\s*(million|mil|trieu|tr|m|t|k)\b", t, re.I)
+    explicit = re.search(r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)\s*[:=.]?\s*(?:[^\n]{0,8}?)(\d+(?:[.,]\d+)?)\s*(million|mlm|mil|trieu|tr|m|t|k)\b", t, re.I)
     if explicit:
         n = _parse_number(explicit.group(1))
         return n * (1_000 if explicit.group(2).lower() == "k" else 1_000_000), "high"
@@ -322,7 +322,7 @@ def parse_bedrooms(text, listing=False):
     m = re.search(r"(\d+)\s*[-]?\s*(?:bedrooms?|br\b|bed\b|bd\b)", t)
     if m:
         return float(m.group(1)), "high"
-    m = re.search(r"(\d+)\s*(?:pn|phòng ngủ|phong ngu|bed)", t)
+    m = re.search(r"(\d+)\s*(?:pn|phòng ng[ủũ]|phong ng(?:u|ủ|ũ)|bed)", t)
     if m:
         return float(m.group(1)), "high"
     return None, None
@@ -1587,7 +1587,7 @@ RENTAL_KEYWORDS = [
     # rental intent
     "cho thuê", "cho thue", "cần thuê", "can thue", "cho mướn",
     # property types
-    "căn hộ", "can ho", "chung cư", "chung cu", "nhà", "nha",
+    "căn hộ", "can ho", "chung cư", "chung cu", "nhà",
     "phòng", "phong", "villa", "biệt thự", "biet thu",
     "penthouse", "shophouse", "studio",
     # specs
@@ -1611,7 +1611,7 @@ RENTAL_INTENT_KEYWORDS = (
 RENTAL_PROPERTY_KEYWORDS = (
     "apartment", "bedroom", "bdr", "bed", "studio", "villa", "house",
     "room", "furnished", "deposit", "sqm", "m²", "căn hộ", "can ho",
-    "chung cư", "chung cu", "căn", "can", "nhà", "nha", "phòng", "phong",
+    "chung cư", "chung cu", "căn", "can", "nhà", "phòng", "phong",
     "mặt bằng", "mat bang", "nguyên căn", "nguyen can", "出租",
     "公寓", "房", "아파트", "원룸", "квартира", "комната",
 )
@@ -1651,7 +1651,63 @@ def _rental_price_evidence(text):
         text))
 
 
-def is_rental_relevant(text):
+def _sale_low(s):
+    return _norm(_ascii_digits(s))
+
+
+def _sale_fold(s):
+    return _strip_accents(_sale_low(s))
+
+
+_SALE_OPEN = re.compile(r"^\W*(?:(?:cần|chính\s+chủ|gia\s+đình|nhà\s+em|em|mình|tôi|chủ\s+nhà)\s+)*bán(?![^\W\d_])", re.I)
+_SALE_ANY = re.compile(r"(?:^|[^\w])(?:cần\s+bán|bán\s+(?:gấp\s+)?(?:nhà|đất|căn|lô|xe|ô\s*tô|oto|chung\s+cư|biệt\s+thự|villa)|for\s+sale|house\s+sale)(?!\w)", re.I)
+_SALE_EARLY = re.compile(r"(?:^|[^\w])bán(?!\s+(?:kính|đảo|hàng|thời|kết|nguyệt|công))(?![^\W\d_])", re.I)
+_SALE_BILLION = re.compile(r"\d\s*(?:ty|ti|billion|b\s+vnd)(?![a-z])")
+_SALE_RENT_OFFER = re.compile(r"cho\s+thue|cho\s+muon|for\s+rent|for\s+lease|\bthue\b|\brent(?:al)?\b|/\s*thang|/\s*month|\bmonthly\b")
+_SALE_EITHER = re.compile(r"(?:ban|nhuong)\s+hoac\s+cho\s+thue|cho\s+thue\s+hoac\s+(?:ban|sang|nhuong)|ban\s*/\s*cho\s+thue|(?:sale|sell)\s+or\s+(?:for\s+)?rent|rent\s+or\s+(?:for\s+)?(?:sale|sell)")
+_SALE_SELL = re.compile(r"(?:(?<![^\W\d_])(?<!mua\s)(?<!buôn\s)bán(?![^\W\d_])(?!\s+(?:kính|đảo|hàng|thời|kết|nguyệt|công))|(?<![^\W\d_])(?:selling|sell|for\s+sale|asking|chuyển\s+nhượng|chuyen\s+nhuong|thanh\s+khoản|thanh\s+khoan|cắt\s+lỗ|mua\s+(?:nhà|căn|đất))(?![^\W\d_])|(?<![a-z])ban\s+(?:gap\s+)?(?:nha|can|dat|lo|chung\s+cu|biet\s+thu|studio)(?![a-z]))", re.I)
+_SALE_THIRD_TENANT = r"dang\s+(?:co\s+\S+(?:\s+\S+)?\s+|cho\s+(?:\S+\s+){0,3}?)thue|co\s+san\s+khach(?:\s+thue)?|kin\s+khach|nguoi\s+thue\s+hien\s+tai|ben\s+thu\s+(?:3|ba)\s+thue|currently\s+(?:rented|leased|tenanted)|with\s+(?:\S+\s+){0,3}?tenants?|tenants?\s+in\s+place|fully\s+(?:occupied|rented|leased)"
+_SALE_THIRD = re.compile(_SALE_THIRD_TENANT)
+_SALE_SITTING = re.compile(r"dang\s+thue|hop\s+dong\s+thue|" + _SALE_THIRD_TENANT)
+_SALE_YIELD = re.compile(r"\d\s*%\s*(?:/|mot|moi|per|a)?\s*(?:nam|year)|ty\s+suat\s+(?:loi|cho)|yield\s*\W{0,3}\d")
+_SALE_DEED = re.compile(r"sổ\s+(?:hồng|đỏ|lâu\s+dài)|sang\s+tên|hđmb|hợp\s+đồng\s+mua\s+bán")
+_SALE_TRANSFER = re.compile(r"nhuong\s+lai|sang\s+nhuong")
+_SALE_PASS_CONTRACT = re.compile(r"(?:chuyen\s+nhuong|nhuong|sang|pass|ban)\s+(?:lai\s+)?(?:hop\s+dong|hd)(?![a-z])|thue\s+lai\s+(?:hop\s+dong|hd)(?![a-z])|tiep\s+quan\s+(?:hop\s+dong|hd)(?![a-z])")
+_SALE_LEASE_LEFT = re.compile(r"(?:hop\s+dong|hd)\s+(?:thue\s+)?con(?![a-z])|con\s+(?:lai\s+)?\d+\s+thang|(?:minh|em|toi)\s+dang\s+thue|(?<![a-z])pass\s+(?:lai|phong|can|nha)(?![a-z])|sublet|sublease|lease\s+(?:transfer|take)|take\s*over")
+_SALE_BUILDING = re.compile(r"toan\s+bo\s+toa|nguyen\s+toa|ca\s+toa|toa\s+(?:can\s+ho|nha|chdv)|(?:apartment|serviced|whole|entire)\s+building|day\s+(?:phong|tro)")
+_SALE_EARNING = re.compile(r"kin\s+(?:khach|phong)|full\s+(?:khach|phong)|fully\s+(?:occupied|leased|rented)|doanh\s+thu|revenue|cash\s*flow")
+_SALE_NOT_ASSET = re.compile(r"cho\s+thue|for\s+rent|lease|rental|doi\s+tac|hop\s+tac|thue\s+thau|can\s+thue|tim\s+thue|con\s+(?:\d+\s+|vai\s+|it\s+|mot\s+)?(?:phong|can)(?![a-z])|phong\s+trong|available|vacan")
+
+
+def _looks_like_sale(text):
+    """A post that sells: opens with bán, or says for sale, and offers no rent early on.
+    A sale post with a sitting tenant still opens with bán and quotes billions."""
+    low, fold = _sale_low(text), _sale_fold(text)
+    if _SALE_EITHER.search(fold):
+        return False                      # offered both ways: still a rental the broker can list
+    billed = _SALE_BILLION.search(fold)
+    if not billed and (_SALE_PASS_CONTRACT.search(fold) or (_SALE_LEASE_LEFT.search(fold) and not _SALE_OPEN.search(low) and not _SALE_THIRD.search(fold))):
+        return False                      # the lease changes hands, not the home: a rental the next tenant can take on
+    if not re.match(r"\W*(?:cho\s+thue|for\s+rent|for\s+lease)", fold) and ((_SALE_SELL.search(low) or _SALE_SELL.search(fold)) and (billed or _SALE_SITTING.search(fold) or _SALE_YIELD.search(fold) or _SALE_DEED.search(low)) or (billed and _SALE_THIRD.search(fold))):
+        return True                       # the pair decides, wherever the sale word sits, tenant or not; billions with a tenant in place need no sale word
+    if not re.match(r"\W*(?:cho\s+thue|for\s+rent|for\s+lease)", fold) and _SALE_TRANSFER.search(fold) and (billed or _SALE_YIELD.search(fold) or _SALE_DEED.search(low)):
+        return True                       # "nhuong lai" alone is often a lease, so it needs proof of ownership or a sale price
+    if _SALE_BUILDING.search(fold) and (_SALE_EARNING.search(fold) or "dòng tiền" in low) and not _SALE_NOT_ASSET.search(fold):
+        return True                       # a whole building that already earns, offered to nobody as a tenant
+    billion, rent = _SALE_BILLION.search(fold), _SALE_RENT_OFFER.search(fold)
+    if billion and (not rent or billion.start() < rent.start()):
+        return True                       # a home priced in billions before any rent word, even with a sitting tenant
+    if _SALE_RENT_OFFER.search(fold[:60]):
+        return False
+    opens = bool(_SALE_OPEN.search(low) or _SALE_EARLY.search(low[:60]))
+    if opens and _SALE_BILLION.search(fold):
+        return True
+    if _SALE_RENT_OFFER.search(fold):
+        return False
+    return opens or bool(_SALE_ANY.search(low))
+
+
+def is_rental_relevant(text, *, photo_context=False):
     """Check if text looks like a rental listing.
 
     Returns (is_relevant: bool, reason: str).
@@ -1664,12 +1720,26 @@ def is_rental_relevant(text):
     t = _norm(_ascii_digits(text))
 
     folded = _strip_accents(t)
+    explicit_rental_intent = _has_any_keyword(
+        folded, RENTAL_INTENT_KEYWORDS)
     # "đầu tư" is common in legitimate whole-building rental ads.  Defer
     # that one spam token when the same post already has strong rent evidence;
     # crypto/loan/recruitment spam remains an unconditional rejection.
+    unambiguous_property_keywords = tuple(
+        keyword for keyword in RENTAL_PROPERTY_KEYWORDS if keyword != "can")
     strong_rental_hint = bool(_rental_price_evidence(folded)) and (
-        _has_any_keyword(folded, RENTAL_PROPERTY_KEYWORDS) or
+        _has_any_keyword(t, RENTAL_PROPERTY_KEYWORDS) or
+        _has_any_keyword(folded, unambiguous_property_keywords) or
         bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded)))
+    rental_bedroom_hint = bool(_rental_price_evidence(folded)) and bool(
+        re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded))
+
+    # A described, rental-priced home stays a rental when "bán" only
+    # describes a nearby shop or activity. Ownership-priced sale posts do not
+    # satisfy this rental-price shape and still go through the frozen rule.
+    if (_looks_like_sale(text)
+            and not (rental_bedroom_hint and not _SALE_BILLION.search(folded))):
+        return False, "là bài đăng bán"
 
     # Explicit spam → always reject.  Use word boundaries so ``coing`` and
     # ``coincide`` are not rejected for containing the token ``coin``.
@@ -1679,23 +1749,51 @@ def is_rental_relevant(text):
         if _has_keyword(t, kw) or _has_keyword(folded, _strip_accents(kw)):
             return False, f"chứa từ spam: {kw}"
 
+    if (re.search(r"\bthu\s+mua\b", folded)
+            and re.search(r"\bxe\s+may\b", folded)
+            and not _SALE_RENT_OFFER.search(folded)):
+        return False, "là nội dung xe máy"
+
+    # A photo supplies the property context. Clear sale and junk signals were
+    # rejected above; every other note keeps the pre-gate photo behaviour.
+    if photo_context and re.search(r"\bthanh\s+ly\b", folded):
+        return False, "là nội dung thanh lý"
+    if photo_context:
+        return True, "ok"
+
     # Strong combo: price + bedrooms/property → accept regardless of length
     # (covers broker shorthand like "2PN 12tr")
     has_price = bool(re.search(r"\d+\s*(?:tr|triệu|k|vnd|m)\d*\b", t)) or _rental_price_evidence(folded)
     has_bedrooms = bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phòng ngủ|phong ngu|br|bed(?:room)?)\b", t))
     has_property = _has_any_keyword(t, ("căn hộ", "can ho", "chung cư", "chung cu",
-                                        "nhà", "nha", "phòng", "phong", "villa",
+                                        "nhà", "phòng", "phong", "villa",
                                         "studio", "penthouse", "mặt bằng", "mat bang",
                                         "nguyên căn", "nguyen can"))
-    has_foreign_property = _has_any_keyword(folded, RENTAL_PROPERTY_KEYWORDS)
-    has_rental_intent = _has_any_keyword(folded, RENTAL_INTENT_KEYWORDS)
+    has_foreign_property = (_has_any_keyword(t, RENTAL_PROPERTY_KEYWORDS)
+                            or _has_any_keyword(
+                                folded, unambiguous_property_keywords))
+    has_rental_intent = explicit_rental_intent
+    # Unaccented ``nha`` is ambiguous ("quý khách nha"), so it only means a
+    # house when the same post carries explicit rental intent.
+    monthly_price = bool(re.search(
+        r"\d+(?:[.,]\d+)?\s*(?:tr|trieu|m|million)?\s*/\s*thang\b",
+        folded))
+    monthly_home = monthly_price and bool(re.search(
+        r"\b(?:nha|can\s+ho|studio|phong|mat\s+bang)\b", folded))
+    has_rental_house = ((has_rental_intent or monthly_price)
+                        and _has_keyword(folded, "nha"))
     # Vietnamese text may be normalized to accents while the legacy keyword
     # table remains mojibake.  These plain domain words are strong evidence
     # when paired with a rental-shaped price.
     has_plain_property = bool(re.search(
-        r"\b(?:can\s+ho|nha|phong|villa|apartment|house|studio|room|mat\s+bang)\b",
+        r"\b(?:can\s+ho|phong|villa|apartment|house|studio|room|mat\s+bang)\b",
         folded))
-    if has_price and (has_bedrooms or has_property or has_plain_property):
+    if monthly_home or (has_price and (has_bedrooms or has_property
+                                       or has_plain_property
+                                       or has_rental_house)):
+        return True, "ok"
+
+    if has_rental_house:
         return True, "ok"
 
     if has_bedrooms and re.search(r"furnish|noi\s+that|apartment|can\s+ho|villa|house|room", folded):
@@ -1707,6 +1805,10 @@ def is_rental_relevant(text):
                                                    "studio", "house", "room",
                                                    "căn hộ", "can ho", "phòng",
                                                    "phong")):
+        return True, "ok"
+
+    if (re.search(r"\btrong\s+can\b", folded)
+            and re.search(r"\b(?:full\s+noi\s+that|gia\s+\d)", folded)):
         return True, "ok"
 
     # Imported English/foreign posts often put the property and price on
@@ -1726,7 +1828,7 @@ def is_rental_relevant(text):
 
     if signals >= 2:
         return True, "ok"
-    return False, "không giống tin cho thuê"
+    return False, "chưa đủ dấu hiệu bất động sản"
 
 
 def parse_query(text, *, read_budget=False):

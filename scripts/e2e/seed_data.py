@@ -6,11 +6,21 @@ from io import BytesIO
 import locations
 
 
-def load_seed(db, broker_id=880001):
+def load_seed(db, broker_id=880001, *, tier="pro", tier_expires_at=None,
+              trial_ends_at=None, listing_count=None):
+    """Create a broker profile and deterministic listings for one scenario.
+
+    The defaults deliberately preserve the historical 880001 Pro fixture.
+    ``listing_count`` opts N/E scenarios into an exact number of existing
+    submitted listings; when omitted the legacy family-sized fixture remains.
+    """
     district = locations.OLD_DISTRICTS[0]
     db.init_db()
     db.get_or_create_broker(broker_id, "sim-broker", "Sim Broker")
-    db.update_broker(broker_id, tier="pro", pronoun=bytes((97, 110, 104)).decode())
+    db.update_broker(broker_id, tier=tier,
+                     tier_expires_at=tier_expires_at,
+                     trial_ends_at=trial_ends_at,
+                     pronoun=bytes((97, 110, 104)).decode())
     db.set_broker_phone(broker_id, "0900000000")
     import photos
     try:
@@ -23,10 +33,21 @@ def load_seed(db, broker_id=880001):
         photo = None
     listings = []
     expanded = os.environ.get("E2E_FAMILY") in {"E", "S", "R", "V"}
-    statuses = (["submitted"] * 10 + ["uncertain"] * 2 + ["rented", "deleted", "active"] if expanded else ["submitted"] * 3)
-    prices = ([12_000_000, 12_000_000, 12_000_000, 9_000_000, 15_000_000,
-              10_000_000, 11_000_000, 13_000_000, 8_000_000, 14_000_000,
-              12_000_000, 12_000_000, 12_000_000, 7_000_000, 16_000_000] if expanded else [12_000_000, 12_000_000, 9_000_000])
+    legacy_statuses = (["submitted"] * 10 + ["uncertain"] * 2
+                       + ["rented", "deleted", "active"]
+                       if expanded else ["submitted"] * 3)
+    legacy_prices = ([12_000_000, 12_000_000, 12_000_000, 9_000_000, 15_000_000,
+                      10_000_000, 11_000_000, 13_000_000, 8_000_000, 14_000_000,
+                      12_000_000, 12_000_000, 12_000_000, 7_000_000, 16_000_000]
+                     if expanded else [12_000_000, 12_000_000, 9_000_000])
+    if listing_count is None:
+        statuses, prices = legacy_statuses, legacy_prices
+    else:
+        if listing_count < 0:
+            raise ValueError("listing_count must be non-negative")
+        statuses = ["submitted"] * listing_count
+        prices = [legacy_prices[i % len(legacy_prices)]
+                  for i in range(listing_count)]
     for i, (price, status) in enumerate(zip(prices, statuses), 1):
         listing_id = db.create_listing(
             broker_id, status=status, photo_file_ids=[f"sim-photo-{i}"],
@@ -48,12 +69,14 @@ def load_seed(db, broker_id=880001):
                           requirements_raw="Synthetic K2", requirements={"bedrooms": 2.0, "district": district, "max_price": 13_000_000})
     k3 = db.create_client(broker_id, name="Khách Thử 03", status="new",
                           requirements_raw="Synthetic K3", requirements={})
+    groups = {status: [listing_id for listing_id, item_status
+                       in zip(listings, statuses) if item_status == status]
+              for status in ("submitted", "uncertain", "rented", "deleted", "active")}
+    groups["same_building_price"] = listings[:min(3 if expanded else 2,
+                                                   len(listings))]
     return {"broker_id": broker_id, "listings": listings, "client": client,
             "clients": {"K1": k1, "K2": k2, "K3": k3},
-            "groups": ({"submitted": listings[:10], "uncertain": listings[10:12],
-                       "rented": [listings[12]], "deleted": [listings[13]],
-                       "active": [listings[14]], "same_building_price": listings[:3]}
-                       if expanded else {"submitted": listings, "uncertain": [], "rented": [], "deleted": [], "active": [], "same_building_price": listings[:2]}),
+            "groups": groups,
             "district": district}
 
 

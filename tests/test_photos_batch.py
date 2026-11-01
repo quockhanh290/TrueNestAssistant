@@ -86,7 +86,9 @@ class TestWebPhotoBatch(LinhFlowTest):
         uid = self.broker(phone="0905123456")
         target = self.pending(uid)
         await self.arm(uid, target)
-        await self.photo(uid, "forwarded", forward_from_chat=object())
+        await self.photo(uid, "forwarded",
+                         caption="Cho thuê 2PN 12tr/tháng An Thượng",
+                         forward_from_chat=object())
         self.assertEqual(db.get_listing(target)["photo_file_ids"], [])
         self.assertIn("web_photo_target", self.ctx(uid).user_data)
         self.assertTrue(any("forwarded" in x["photo_file_ids"]

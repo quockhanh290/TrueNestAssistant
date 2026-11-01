@@ -855,9 +855,18 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """/huy — cancel whatever step is waiting for this user's input."""
     import feat_intake  # lazy: avoid cycle
     uid = update.effective_user.id
+    cancelled_collection = False
+    for key, entry in list(_media_groups.items()):
+        if entry.get("uid") != uid:
+            continue
+        task = entry.get("task")
+        if task:
+            task.cancel()
+        _media_groups.pop(key, None)
+        cancelled_collection = True
     cancelled = await feat_intake.release_pending_steps(
         ctx, uid, update.effective_chat.id)
-    if cancelled:
+    if cancelled_collection or cancelled:
         await update.message.reply_text(
             "Đã hủy rồi nhé 😊", reply_markup=menu_button_keyboard())
 

@@ -1,4 +1,4 @@
-"""Static guardrails for the scenario source files (o, l, c, e, s, r, v)."""
+"""Static guardrails for every registered scenario source file."""
 from __future__ import annotations
 
 import ast
@@ -7,7 +7,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGETS = tuple(ROOT / "scripts" / "e2e" / "scenarios" / f"{name}.py" for name in "olcesrv")
+SCENARIO_DIR = ROOT / "scripts" / "e2e" / "scenarios"
+# Discover one-letter family modules so duplicate-body AST checks cannot be
+# bypassed by placing a new family outside a hand-maintained target string.
+TARGETS = tuple(sorted(SCENARIO_DIR.glob("[a-z].py")))
 CODE_FN = re.compile(r"^[A-Z]\d+$")
 CODE_STR = re.compile(r"^[A-Z]\d+\b")
 ASSERT_CALLS = {"check", "gap", "finish", "assert_equal"}
