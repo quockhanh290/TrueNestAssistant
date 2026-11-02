@@ -650,14 +650,15 @@ def find_street_in_text(text):
     d = _load()
     # candidate phrases: sequences of capitalized words (VN or ASCII)
     words = re.findall(r"[A-ZÀ-Ỹ][a-zà-ỹ]*|\d+", t)
-    cands = set()
+    cands = {}
     for n in (4, 3, 2, 1):
         for i in range(len(words) - n + 1):
             phrase = " ".join(words[i:i + n])
             if len(phrase) >= 2:
-                cands.add(_strip_road_prefix(_norm(phrase)))
-    # longest first for most-specific match
-    for c in sorted(cands, key=len, reverse=True):
+                candidate = _strip_road_prefix(_norm(phrase))
+                cands.setdefault(candidate, i)
+    # Longest first for the most-specific match; textual order breaks ties.
+    for c in sorted(cands, key=lambda candidate: (-len(candidate), cands[candidate])):
         if c in d["street_by_norm"]:
             return d["street_by_norm"][c]
     return None
