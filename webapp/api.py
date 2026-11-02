@@ -745,8 +745,10 @@ def create_listing(broker_id, data):
         raise db.FieldError("duplicate_action", "not_allowed")
     if action == "link" and not data.get("duplicate_of"):
         raise db.FieldError("duplicate_of", "required")
-    if db.requires_enterprise_tier(broker_id):
-        return {"error": "enterprise_required"}, 402
+    cap_refusal = listing_rules.listing_cap_refusal(broker_id)
+    if cap_refusal:
+        return {"error": cap_refusal["kind"],
+                "error_vi": cap_refusal["text_vi"]}, 403
     refusal = listing_rules.listing_rate_limit_attempt(broker_id, source="webapp")
     if refusal:
         return ({"error": refusal["kind"], "error_vi": refusal["text_vi"]},

@@ -81,7 +81,7 @@ Thêm một khoá thân cần kiểm sở hữu cho lệnh W1: **`duplicate_of`*
 
 Dùng đúng hợp đồng lỗi trong đầu `webapp/server.py` (dòng 20–30). Hai bổ sung nhỏ:
 - `400 bad_field` thêm mảng **`fields`**: danh sách mọi trường sai cùng lúc, mỗi phần tử `{field, reason}`. Hai trường `field` và `reason` ở cấp ngoài vẫn là trường sai đầu tiên, để giao diện cũ không gãy. Lý do: hiện `FieldError` chỉ ném lỗi đầu tiên (`db/validate.py:53–59`), còn màn thiết kế đòi tô đỏ mọi ô sai một lượt. [đề xuất]
-- Mã mới: `409 possible_duplicate` (W1), `409 duplicate_deal` (W6), `409 in_progress` và `422 key_reused` (mục 5), `429 rate_limited` (W1), `402 enterprise_required` (W1).
+- Mã mới: `409 possible_duplicate` (W1), `409 duplicate_deal` (W6), `409 in_progress` và `422 key_reused` (mục 5), `429 rate_limited` (W1), `403 listing_cap` (W1).
 
 Tiền luôn là **đồng (VND)** trên đường truyền. Giao diện nhân triệu thành đồng trước khi gửi. Máy chủ vẫn nhận chữ viết tắt kiểu "15tr", "500k" cho các trường tiền (đã có: `to_number(..., money=True)`, `db/validate.py:66–90`) để dùng chung với bot.
 
@@ -123,7 +123,7 @@ Mỗi lệnh theo một mẫu: thân yêu cầu, kiểm giá trị (dùng hàm n
 Các trường ngoài danh sách trên → `400 bad_field` lý do `unknown_field`. Không im lặng bỏ qua.
 
 **Chuỗi bước** (đúng thứ tự bot đi qua, dùng cùng hàm):
-1. Cổng "đầu nậu": `db.requires_enterprise_tier(uid)` đúng → `402 enterprise_required` [đọc feat_intake.py:481]. Giới hạn 20 căn của gói miễn phí **không áp** (quyết định Q8).
+1. Giới hạn kho: `listing_rules.listing_cap_refusal(uid)` từ chối khi có hơn 300 căn hoạt động → `403 listing_cap`; gói trả phí không nâng giới hạn này.
 2. Giới hạn tần suất: `db.count_recent_listings(uid, hours=1)` so `config.RATE_LIMITS_PER_HOUR[tier]` (free 10, pro 20, ...) → `429 rate_limited` [đọc bot.py:808–820, config.py:16]. Có tính "vạ" (strike) như bot không: câu Q7.
 3. Điền số của broker nếu thiếu số: `db.get_broker_phone(uid)` [đọc feat_intake.py:291].
 4. Kiểm mọi trường, gom lỗi (mục 1.3).
@@ -145,7 +145,7 @@ Các trường ngoài danh sách trên → `400 bad_field` lý do `unknown_field
 ```
 Dùng lại `api.listing_detail(row)` [đọc api.py:85–123] và `schema.quality_score(parsed, photo_count)` [đọc schema.py], để điểm trên màn "Điểm tin dự kiến" và điểm sau khi lưu là một.
 
-**Lỗi**: `400 bad_field` (kèm `fields`), `400 required` (`price_vnd`, `district`), `401`, `402 enterprise_required`, `404` (mã `duplicate_of` không phải của mình), `409 possible_duplicate`, `413`, `429 rate_limited`, `500`.
+**Lỗi**: `400 bad_field` (kèm `fields`), `400 required` (`price_vnd`, `district`), `401`, `403 listing_cap`, `404` (mã `duplicate_of` không phải của mình), `409 possible_duplicate`, `413`, `429 rate_limited`, `500`.
 
 **Tác dụng phụ**:
 - `tg_events`: 2 dòng (`NULL→draft`, `draft→submitted`) với `changed_by="webapp"`; hoặc 2 dòng (`NULL→draft`, `draft→pending_info`).
@@ -154,7 +154,7 @@ Dùng lại `api.listing_detail(row)` [đọc api.py:85–123] và `schema.quali
 - **Thưởng giới thiệu**: bot gọi `feat_referral.on_listing_submitted(ctx, uid)` ngay khi đăng [đọc feat_intake.py:507]; hàm này là `async` và cần `ctx` của bot nên web không gọi được. Web xếp một tin hộp thư đi loại **`referral_check`** với `{broker_id}`, và bot thêm một nhánh để gọi đúng hàm đó. Hiện bộ xử lý hộp thư đi (`feat_match.py:798–890`) chỉ biết 7 loại: `slot_reopened`, `booking_created`, `trial_expiring`, `velocity_warning`, `false_refresh_suspect`, `false_amenity_suspect`, `premium_request`. [đọc đến dòng 900; phần sau tôi chưa đọc để biết loại không nhận ra bị bỏ hay báo lỗi, api-coverage ghi là bị đánh dấu đã gửi và vứt im lặng, tôi chưa tự kiểm]. Test bắt buộc ở mục 6 chống thiếu nhánh.
 - Không nhắn tin Telegram cho chính broker (họ đang nhìn màn hình).
 
-**Dùng lại**: `db.create_listing`, `db.set_listing_status`, `db.get_broker_phone`, `db.count_recent_listings`, `db.requires_enterprise_tier`, `db.find_exact_duplicate_by_hash`, `db.find_potential_duplicates`, `feat_write.generate_post`, `db.save_post`, `utils.content_hash_for_listing` (tạo `content_hash` từ chuỗi chuẩn hoá các trường, vì web không có tin dán; lệch công thức so với bot nên **trùng chính xác bot-gửi và web-gửi sẽ không bắt bằng hash**, vẫn bắt được bằng `find_potential_duplicates`; ghi nhận là giới hạn).
+**Dùng lại**: `db.create_listing`, `db.set_listing_status`, `db.get_broker_phone`, `db.count_recent_listings`, `listing_rules.listing_cap_refusal`, `db.find_exact_duplicate_by_hash`, `db.find_potential_duplicates`, `feat_write.generate_post`, `db.save_post`, `utils.content_hash_for_listing` (tạo `content_hash` từ chuỗi chuẩn hoá các trường, vì web không có tin dán; lệch công thức so với bot nên **trùng chính xác bot-gửi và web-gửi sẽ không bắt bằng hash**, vẫn bắt được bằng `find_potential_duplicates`; ghi nhận là giới hạn).
 
 **Phải tách khỏi bot**: các bước 5–9 hiện nằm trong `_process_buffer`/`_try_final_submit`/`_finalize_after_confirm`, trộn với `await ctx.bot...` và `ctx.user_data`. Tách thành một hàm thuần `submit_listing(...)` trong "lõi ghi"; bot gọi rồi tự nhắn, web gọi rồi trả JSON.
 

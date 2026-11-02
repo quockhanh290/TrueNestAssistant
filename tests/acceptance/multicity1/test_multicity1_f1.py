@@ -19,7 +19,7 @@ def fresh_db():
 
 def test_create_listing_keeps_non_string_street():
     listing_id = db.create_listing(
-        111, raw_text="x", parsed={"street": 12, "price": 5_000_000}
+        111, raw_text="x", parsed={"street": 12, "price_vnd": 5_000_000}
     )
 
     assert db.get_listing(listing_id)["parsed"]["street"] == 12
@@ -29,7 +29,7 @@ def test_update_listing_keeps_non_string_street():
     listing_id = db.create_listing(111, raw_text="x")
 
     db.update_listing(
-        listing_id, parsed={"street": 12, "price": 5_000_000}
+        listing_id, parsed={"street": 12, "price_vnd": 5_000_000}
     )
 
     assert db.get_listing(listing_id)["parsed"]["street"] == 12

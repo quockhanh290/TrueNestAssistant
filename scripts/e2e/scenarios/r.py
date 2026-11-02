@@ -395,7 +395,8 @@ def R2(sim):
         c.hard(row_cells("Phòng ngủ") == ["2", "1", "3"], f"hàng Phòng ngủ = {row_cells('Phòng ngủ')}")
         e.pub("GET", f"/s/{token}")
         c.hard(e.view_count(token) == 2, f"view_count = {e.view_count(token)} sau 2 GET")
-        twins = [e.listing("SIM-TOA-D", 12_000_000, beds=2, area=60, floor=fl) for fl in (3, 7, 12)]
+        # floor_number is the schema key; plain "floor" was a key no product code writes, refused since BF2 (2/11).
+        twins = [e.listing("SIM-TOA-D", 12_000_000, beds=2, area=60, floor_number=fl) for fl in (3, 7, 12)]
         t2 = e.share(twins, title="")
         s2, _, raw2 = e.pub("GET", f"/s/{t2}")
         cards2 = re.findall(r'<a class="mc".*?</a>', raw2, flags=re.S)

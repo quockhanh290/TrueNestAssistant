@@ -17,7 +17,6 @@ MIN_PHOTOS = 3
 RATE_LIMITS_PER_HOUR = {
     "free": 10,
     "premium": 30,
-    "enterprise": 50,
 }
 # Backward compat
 RATE_LIMIT_PER_HOUR = 5

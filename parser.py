@@ -83,6 +83,9 @@ def _ascii_digits(text):
 
 
 def parse_price(text):
+    money_unit = r"(?:vnd|vnđ|đ|dong|triệu|trieu|tr|million|mil|mlm|m|t|k)"
+    text = re.sub(rf"(?<=\d)\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", str(text))
+    text = re.sub(rf"(?<=\d[,.])\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", text)
     """12tr, 12 triệu, 12,000,000, 12.000.000, $500 -> VND float."""
     t = _norm(text)
     # A nightly/weekly quote is not a monthly rent.  Keep it unread so the
@@ -874,6 +877,10 @@ def parse_pet_answer(text):
 
 
 def parse_availability(text):
+    from db.listing_rules import occupied_until_date
+    occupied_date = occupied_until_date(text)
+    if occupied_date:
+        return f"from {occupied_date}", "high"
     """Read availability without confusing ``trống`` with ``trong``."""
     raw = _norm(text)
     t = _strip_accents(raw).lower()

@@ -741,6 +741,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         route_context = {
             "pending_listing": bool(confirming),
             "field_answer": field_answer,
+            "highlights_stage": bool(
+                confirming and confirming.get("awaiting_highlights")),
             "field_name": ((awaiting or {}).get("field")
                            if awaiting else None),
             "guided": bool(guided),

@@ -59,8 +59,19 @@ class TestSalesFlowFixes(LinhFlowTest):
         owner_phone = "0909123456"
         parsed = dict(listing["parsed"])
         parsed["primary_phone"] = owner_phone
-        parsed["owner_phone"] = owner_phone
         db.update_listing(listing["id"], parsed=parsed)
+        # owner_phone is not a key the DB layer accepts (BF2 Task 1): plant it
+        # straight into the stored JSON to keep the fallback path covered.
+        import json
+        from contextlib import closing
+        with closing(db.connect()) as conn:
+            stored = json.loads(conn.execute(
+                "SELECT parsed FROM tg_listings WHERE id = ?",
+                (listing["id"],)).fetchone()["parsed"] or "{}")
+            stored["owner_phone"] = owner_phone
+            conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
+                         (json.dumps(stored, ensure_ascii=False), listing["id"]))
+            conn.commit()
         await self.cb(uid, f"client:send:{client_id}:{listing['id']}")
         self.assertNotIn(owner_phone, self.outbox[-1]["text"])
 

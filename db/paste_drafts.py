@@ -220,6 +220,22 @@ def take_held_photos(broker_id, hold_id, now=None):
         return []
 
 
+def peek_held_photos(broker_id, hold_id, now=None):
+    """Read an unexpired broker-owned photo hold without consuming it."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT photo_file_ids FROM paste_photo_holds "
+            "WHERE id = ? AND broker_id = ? AND expires_at > ?",
+            (hold_id, broker_id, now)).fetchone()
+    if not row:
+        return None
+    try:
+        return json.loads(row["photo_file_ids"] or "[]")
+    except (TypeError, ValueError):
+        return []
+
+
 def add_photos_to_hold(broker_id, hold_id, photo_file_ids, now=None):
     """Append photos to an unexpired broker-owned choice hold."""
     now = time.time() if now is None else now
@@ -372,6 +388,14 @@ def route_intake(text, broker_id, context=None, forwarded=False,
     text = text or ""
     raw_kind, raw_reason = listing_parser.intake_verdict(text)
     action, reason = intake_route(text, photo_context=bool(has_photos))
+    is_new_full_post = (action == "new_post" or (
+        raw_kind == "listing" and listing_rules.post_is_full_post(text)))
+
+    if ((context.get("field_name") == "available_from"
+         or context.get("pending_listing"))
+            and listing_rules.occupied_until_date(text)
+            and not is_new_full_post):
+        return "context", raw_reason
 
     # Explicit natural-language queries keep search ownership even when the
     # broad renter-request classifier also recognizes words such as "tìm".
@@ -391,6 +415,16 @@ def route_intake(text, broker_id, context=None, forwarded=False,
         if has_photos and not context.get("guided_photo_step") and text.strip():
             return "new_post", raw_reason
         return "context", raw_reason
+    if (context.get("highlights_stage") and len(text) >= 40
+            and raw_kind == "not_rental"):
+        parsed_fields = listing_parser.parse_listing(text).get("fields") or {}
+        if parsed_fields.get("primary_phone") or parsed_fields.get("price_vnd"):
+            return "fixask", raw_reason
+
+    if (context.get("pending_listing") and len(text) >= 120
+            and raw_kind == "not_rental"):
+        return "fixask", raw_reason
+
     if raw_kind == "not_rental" and listing_rules.post_is_full_post(text):
         return "refuse", raw_reason
 
@@ -445,8 +479,7 @@ def route_intake(text, broker_id, context=None, forwarded=False,
             and not context.get("guided")):
         return "context", raw_reason
 
-    if action == "new_post" or (
-            raw_kind == "listing" and listing_rules.post_is_full_post(text)):
+    if is_new_full_post:
         return "new_post", raw_reason
 
     if context.get("basket_mode") == "full":

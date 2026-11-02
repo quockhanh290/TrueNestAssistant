@@ -42,7 +42,6 @@ FEATURE_TIER = {
     "send2client": "free",
     "followup": "free",
     "broadcast": "premium",
-    "enterprise_volume": "enterprise",
 }
 
 FEATURE_NAME_VI = {
@@ -56,7 +55,6 @@ FEATURE_NAME_VI = {
     "refresh": "Gợi ý cập nhật tin cũ",
     "send2client": "Gửi tin cho khách",
     "broadcast": "Match liên broker",
-    "enterprise_volume": "Kho tin trên 300 căn",
 }
 
 
@@ -373,9 +371,7 @@ def premium_gate_text(feature, pn, tier_labels, tier_prices):
     required_tier = FEATURE_TIER.get(feature, "premium")
     name = FEATURE_NAME_VI.get(feature, "Tính năng này")
     label = tier_labels.get(required_tier, "Premium 💎")
-    # Enterprise is a sales tier, not a displayed card.  The upgrade prompt
-    # names the displayed Pro plan, so take its price from the same catalogue
-    # that renders those cards rather than producing empty brackets.
+    # Unknown legacy feature tiers fall back to the displayed paid card.
     display_tier = required_tier if required_tier in tier_prices else "premium"
     card = next((c for c in plan_cards() if c["tier"] == display_tier), None)
     price = (f"{card['price_vnd'] // 1000}k/tháng" if card and card["price_vnd"]

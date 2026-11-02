@@ -349,7 +349,9 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         assert len(old_fns) > 20, "control: the base was read"
         # MULTICITY1 (2/11, spec section 6) must change these three to write and follow listings.city.
-        allowed_later = {"db/listings.py": {"create_listing", "update_listing", "update_listing_field"}}
+        # BF2 (2/11, spec task 1) must change _check_parsed_fields to refuse or drop unknown parsed keys.
+        allowed_later = {"db/listings.py": {"create_listing", "update_listing", "update_listing_field",
+                                            "_check_parsed_fields"}}
         changed = [k for k, v in old_fns.items()
                    if new_fns.get(k) != v and not (k in allowed_later.get(name, set()) and k in new_fns)]
         # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice

@@ -562,7 +562,10 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             package.write_text(
                 "__path__.append(" + repr(str(root / "db")) + ")\n"
                 "exec(compile(open(" + repr(str(root / "db" / "__init__.py")) +
-                ", encoding='utf-8').read(), " + repr(str(root / "db" / "__init__.py")) + ", 'exec'), globals())\n",
+                ", encoding='utf-8').read(), " + repr(str(root / "db" / "__init__.py")) + ", 'exec'), globals())\n"
+                # BF2 (2/11) removed requires_enterprise_tier; the 9bac7bc callers still ask it. These flows hold
+                # a handful of listings, far under the old 300 threshold, so the old answer was always False.
+                "requires_enterprise_tier = globals().get('requires_enterprise_tier') or (lambda *a, **k: False)\n",
                 encoding="utf-8")
             head_result = self._run_flow(str(head), os.path.join(work, "head.sqlite"), work,
                                          str(root), baseline_rule=True)
@@ -714,7 +717,10 @@ class TestSameInputBotWeb(unittest.TestCase):
             package.write_text(
                 "__path__.append(" + repr(str(root / "db")) + ")\n"
                 "exec(compile(open(" + repr(str(root / "db" / "__init__.py")) +
-                ", encoding='utf-8').read(), " + repr(str(root / "db" / "__init__.py")) + ", 'exec'), globals())\n",
+                ", encoding='utf-8').read(), " + repr(str(root / "db" / "__init__.py")) + ", 'exec'), globals())\n"
+                # BF2 (2/11) removed requires_enterprise_tier; the 9bac7bc callers still ask it. These flows hold
+                # a handful of listings, far under the old 300 threshold, so the old answer was always False.
+                "requires_enterprise_tier = globals().get('requires_enterprise_tier') or (lambda *a, **k: False)\n",
                 encoding="utf-8")
             runner = pathlib.Path(work, "same_input.py")
             runner.write_text(_SAME_INPUT_RUNNER, encoding="utf-8")

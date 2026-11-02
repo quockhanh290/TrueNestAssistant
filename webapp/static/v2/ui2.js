@@ -154,7 +154,7 @@
     network: `Không kết nối được máy chủ, __ADDRESS__ kiểm tra mạng rồi thử lại giúp em nhé.`,
     timeout: `Máy chủ phản hồi hơi lâu, __ADDRESS__ thử lại giúp em nhé.`,
     tier_required: `Tính năng này cần nâng cấp gói, __ADDRESS__ xem các gói rồi thử lại nhé.`,
-    enterprise_required: `Tính năng này cần gói doanh nghiệp, __ADDRESS__ xem lại gói giúp em nhé.`,
+    listing_cap: `Kho tin đã vượt giới hạn 300 căn, __ADDRESS__ liên hệ admin để được hỗ trợ nhé.`,
     not_found: `Không tìm thấy dữ liệu, __ADDRESS__ kiểm tra lại rồi thử lại giúp em nhé.`,
     invalid_status: `Trạng thái hiện tại không phù hợp, __ADDRESS__ tải lại trang rồi thử lại nhé.`,
     bad_request: `Thông tin gửi lên chưa đúng, __ADDRESS__ kiểm tra lại rồi thử lại giúp em nhé.`,

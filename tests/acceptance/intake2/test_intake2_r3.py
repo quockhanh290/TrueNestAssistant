@@ -736,8 +736,9 @@ class TestK1_SearchStep(R3):
 # Owner 01/11, decision 2. While a summary waits, a text read as a renter post also offers
 # "this is a correction for this listing". The button is found by place, not by its words.
 # ======================================================================================
-RENTER_READ_CORRECTIONS = ("đang thuê đến 15/12", "khách đang thuê tới tháng 12",
-                           "cần thuê tối thiểu 6 tháng", "tìm nhà giúp khách")
+# BF2 task 2 (2/11): "đang thuê đến 15/12" and "khách đang thuê tới tháng 12" now go straight to the
+# waiting listing as its free-from date, no button; .coord/brokerfin/bf2/test_bf2.py pins that. They left this set.
+RENTER_READ_CORRECTIONS = ("cần thuê tối thiểu 6 tháng", "tìm nhà giúp khách")
 
 
 class TestK2_CorrectionButton(R3):

@@ -304,10 +304,37 @@ def critical_missing_fields(listing, *, allow_legacy_pet_friendly=False):
                 else field not in values or values.get(field) in (None, "", []))]
 
 
+def occupied_until_date(value):
+    """Return the stated free-from day/month in an occupied-until phrase."""
+    if value is None:
+        return None
+    import unicodedata
+    text = str(value).strip().lower()
+    text = "".join(c for c in unicodedata.normalize("NFD", text)
+                   if unicodedata.category(c) != "Mn")
+    text = text.replace("đ", "d")
+    date = r"(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)"
+    match = re.search(
+        r"(?:dang\s+thue\s+(?:toi|den)|het\s+hop\s+dong|trong\s+tu)"
+        r"\s+thang\s+(\d{1,2})\b", text)
+    if match:
+        return f"1/{match.group(1)}"
+    match = re.search(
+        rf"(?:dang\s+thue\s+(?:toi|den)|het\s+hop\s+dong)\s+"
+        rf"(?:ngay\s+)?{date}", text)
+    if match:
+        return match.group(1)
+    match = re.search(rf"(?:\bngay\s+)?{date}\s+het\s+hop\s+dong\b", text)
+    return match.group(1) if match else None
+
+
 def normalize_available_from(value, *, today=None):
     """Normalize bot/web availability input to the database's ISO date."""
     if value is None:
         return None
+    occupied_date = occupied_until_date(value)
+    if occupied_date:
+        return normalize_available_from(occupied_date, today=today)
     text = str(value).strip().lower()
     import unicodedata
     text = "".join(c for c in unicodedata.normalize("NFD", text)
@@ -450,6 +477,19 @@ def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=Non
     refusal.update(action=action, strikes=level, line_vi=line,
                    text_vi=refusal["text_vi"] + "\n" + line)
     return refusal
+
+
+def listing_cap_refusal(broker_id, path=None):
+    """Return the shared hard-cap refusal for more than 300 active listings."""
+    from .brokers import LISTING_CAP
+    if db.active_listing_count(broker_id, path=path) <= LISTING_CAP:
+        return None
+    pn = broker_pronoun(broker_id, path=path)
+    return {
+        "kind": "listing_cap",
+        "text_vi": (f"{pn.capitalize()} đã có hơn {LISTING_CAP} tin đang hoạt động. "
+                    "Vui lòng liên hệ admin để được hỗ trợ nhé."),
+    }
 
 
 def _listing_error_text_base(field, reason, suggested=None, broker_id=None):
@@ -714,6 +754,15 @@ def highlight_repeat_notice(items):
         return ""
     quoted = ", ".join(f"'{item}'" for item in repeated)
     return f"Mục {quoted} là thông tin có ô riêng nên không cộng điểm nổi bật."
+
+
+def phone_change_notice(old_phone, new_phone):
+    """Build the highlights-stage notice for an actual phone replacement."""
+    old_phone = str(old_phone or "").strip()
+    new_phone = str(new_phone or "").strip()
+    if not old_phone or not new_phone or old_phone == new_phone:
+        return ""
+    return f"Đã đổi số điện thoại từ {old_phone} sang {new_phone}."
 
 
 def save_post_edit(broker_id, listing_id, lang, text):

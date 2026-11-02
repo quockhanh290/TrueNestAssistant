@@ -388,22 +388,35 @@ async def kept_paste_callback(update, ctx):
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
             return
-        pending = db.take_held_photos(uid, hold_id)
+        pending = db.peek_held_photos(uid, hold_id)
         if not pending:
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
             return
         accepted, refused = photo_rules.can_add(
             photo_rules.photo_count(listing), len(pending))
+        if not accepted:
+            await q.edit_message_text(
+                "Tin đã đủ giới hạn 20 ảnh; số ảnh thêm được: 0.",
+                reply_markup=_remaining_photo_choice_markup(
+                    uid, listing_id, hold_id))
+            return
+        db.take_held_photos(uid, hold_id)
         photos = listing_photos.list_entries(listing)
         for file_id in pending[:accepted]:
             photos = listing_photos.add_entry(
                 photos, telegram_file_id=file_id)
         db.update_listing(listing["id"], photos=photos)
-        message = f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓"
         if refused:
-            message += "\n" + photo_rules.REASON_MESSAGES[refused]
-        await q.edit_message_text(message)
+            rest_hold_id = db.hold_photos_for_choice(uid, pending[accepted:])
+            await q.edit_message_text(
+                f"Đã thêm {accepted} ảnh. Tin đã đủ giới hạn 20 ảnh; "
+                f"còn {len(pending) - accepted} ảnh chưa thêm.",
+                reply_markup=_remaining_photo_choice_markup(
+                    uid, listing_id, rest_hold_id))
+            return
+        await q.edit_message_text(
+            f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓")
         return
     if action == "merge":
         if not payload.startswith("pd:") or ":pd:" not in payload[3:]:
@@ -579,6 +592,8 @@ def _photo_route_context(ctx, uid, file_ids, *, recent_listing=False):
     return {
         "pending_listing": bool(confirming),
         "field_answer": False,
+        "highlights_stage": bool(
+            confirming and confirming.get("awaiting_highlights")),
         "guided": bool(guided),
         "guided_photo_step": bool(guided and
             GUIDED_STEPS[guided["step"]] == "photos"),
@@ -787,6 +802,17 @@ async def _ask_summary_photo_choice(
         reply_markup=InlineKeyboardMarkup(buttons))
 
 
+def _remaining_photo_choice_markup(uid, listing_id, hold_id):
+    """Offer every alternate destination for photos that did not fit."""
+    rows = _late_photo_drafts(uid, {"listing_id": listing_id})
+    buttons = [[InlineKeyboardButton(
+        f"Bài {i + 1}", callback_data=f"paste:pick:{row['id']}:{hold_id}")]
+        for i, row in enumerate(rows)]
+    buttons.append([InlineKeyboardButton(
+        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+    return InlineKeyboardMarkup(buttons)
+
+
 async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
     entry, created = _store_stray(
         ctx, listing["id"], file_ids, caption="",
@@ -934,9 +960,10 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    # enterprise volume gate: >300 active listings requires Enterprise tier
-    if db.requires_enterprise_tier(uid):
-        await feat_premium.send_gate(q, "enterprise_volume", uid, edit=True)
+    cap_refusal = listing_rules.listing_cap_refusal(uid)
+    if cap_refusal:
+        await q.edit_message_text(
+            cap_refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
     refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot")
     if refusal:
@@ -1640,7 +1667,7 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                             via_callback, reply_to_message_id=None):
-    """Shared final-submit path: enterprise gate -> dedup check -> submit.
+    """Shared final-submit path: listing cap -> dedup check -> submit.
 
     Returns True if submitted, False if blocked (gate shown) or deferred
     (dup prompt shown).
@@ -1660,10 +1687,9 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     if not ok:
         await _say(photo_rules.REASON_MESSAGES[reason], menu_button_keyboard())
         return False
-    # enterprise volume gate
-    if db.requires_enterprise_tier(uid):
-        await feat_premium.send_gate(update_or_q, "enterprise_volume", uid,
-                                     edit=via_callback)
+    cap_refusal = listing_rules.listing_cap_refusal(uid)
+    if cap_refusal:
+        await _say(cap_refusal["text_vi"], menu_button_keyboard())
         return False
     p = l["parsed"]
     # duplicate suggestion before final submit — suggest only, never
@@ -2433,6 +2459,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
         return
 
     # 2. structured fields → correction (merge, stay in hl stage)
+    old_phone = (l.get("parsed") or {}).get("primary_phone")
     result = listing_parser.parse_listing(txt)
     fields = {k: v for k, v in result["fields"].items()
               if k not in ("photo_count", "description", "highlights")
@@ -2445,9 +2472,14 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
                 errors.append(error)
         old_raw = l.get("raw_text") or ""
         db.update_listing(listing_id, raw_text=(old_raw + "\n" + txt).strip())
+        fresh = db.get_listing(listing_id)
+        phone_note = listing_rules.phone_change_notice(
+            old_phone, (fresh.get("parsed") or {}).get("primary_phone"))
         t, kb = await _reshow()
         prefix = (("\n".join(errors) + "\n\n") if errors else
                   "Em cập nhật rồi nhé ✓\n\n")
+        if phone_note:
+            prefix += phone_note + "\n\n"
         await reply(prefix + t, reply_markup=kb)
         return
 
@@ -2490,12 +2522,13 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
     if not db.get_listing(listing_id):
         ctx.user_data.pop("confirming", None)
         return
-    action, reason = paste_drafts.intake_route(text)
+    action, reason = paste_drafts.route_intake(
+        text, uid, {"pending_listing": True, "accept_context": True})
     if action == "renter_request":
         await send_renter_suggestion(
             update, ctx, uid, text, confirming=confirming)
         return
-    if action == "not_rental":
+    if action in ("not_rental", "refuse"):
         await send_intake_refusal(
             update, ctx, uid, text, reason, strike=True)
         return
@@ -2644,6 +2677,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
     photos = listing_photos.add_entry(listing_photos.list_entries(l),
                                       telegram_file_id=file_id)
     raw = l["raw_text"] or ""
+    old_phone = (l.get("parsed") or {}).get("primary_phone") if caption else None
     if caption:
         raw = (raw + "\n" + caption).strip()
         res = listing_parser.parse_listing(caption)
@@ -2666,6 +2700,8 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         errors = []
     db.update_listing(listing_id, photos=photos, raw_text=raw)
     l = db.get_listing(listing_id)
+    phone_note = listing_rules.phone_change_notice(
+        old_phone, (l.get("parsed") or {}).get("primary_phone"))
     pn = get_pronoun(uid)
     t, kb = _confirm_summary(l, pn, confirming.get("phone_note", ""),
                              confirming.get("forward_source", ""),
@@ -2673,6 +2709,8 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
                                                     False))
     await natural_delay(update)
     prefix = "\n".join(errors) + "\n\n" if errors else ""
+    if phone_note:
+        prefix += phone_note + "\n\n"
     await update.message.reply_text(
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
         reply_markup=kb)
@@ -3790,7 +3828,10 @@ async def _handle_answer(update, ctx, awaiting, text):
         ctx.user_data.pop("awaiting", None)
         return
 
-    if field != "price_vnd":
+    availability_phrase = (
+        field == "available_from"
+        and listing_rules.occupied_until_date(text))
+    if field != "price_vnd" and not availability_phrase:
         action, reason = paste_drafts.intake_route(text)
         if action == "renter_request":
             ctx.user_data.pop("awaiting", None)

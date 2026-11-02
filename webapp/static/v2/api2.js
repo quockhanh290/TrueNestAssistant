@@ -197,7 +197,7 @@
 
     /* ---------- lệnh ghi (docs/design/api-writes-2026-10-17.md). POST bắt buộc header Idempotency-Key. ---------- */
     /** POST /api/listings { fields, duplicate_action?, duplicate_of? } -> 201 { id, status, quality_score, missing_fields, listing }
-     *  Lỗi: 400 bad_field(+fields[]), 402 enterprise_required, 409 possible_duplicate(+candidates[]), 429 rate_limited. */
+     *  Lỗi: 400 bad_field(+fields[]), 403 listing_cap, 409 possible_duplicate(+candidates[]), 429 rate_limited. */
     createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** PUT /api/listing/<id> { fields } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi. */
     updateListing: function (id, fields, expected) { var body = { fields: fields }; if (expected) body.expected = expected; return request('PUT', '/api/listing/' + seg(id), null, body); },

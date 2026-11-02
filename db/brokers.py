@@ -176,16 +176,15 @@ def get_match_stats(broker_id, path=None):
 
 
 TIER_ALIASES = {"p" + "ro": "premium", "m" + "ax": "premium"}
-TIER_ORDER = {"free": 0, "premium": 1, "enterprise": 3}
+TIER_ORDER = {"free": 0, "premium": 1}
 
 # Monthly price per paid tier, in VND. The ONE source for the prices shown
 # on the plans screen (feat_premium builds its labels from it) and for the
-# Pro -> Max day conversion below. A tier without a price (enterprise) is
-# never converted.
+# paid-tier day conversion below.
 TIER_PRICE_VND = {"premium": 149_000}
 
 
-ENTERPRISE_LISTING_THRESHOLD = 300
+LISTING_CAP = 300
 
 
 def get_tier(broker_id, path=None):
@@ -298,18 +297,6 @@ def tier_allows(broker_id, min_tier, path=None):
 def is_premium(broker_id, path=None):
     """True if broker has an active paid tier."""
     return tier_allows(broker_id, "premium", path=path)
-
-
-def requires_enterprise_tier(broker_id, path=None):
-    """True if the broker manages >300 active listings but isn't Enterprise.
-
-    Wholesalers (đầu nậu) with huge inventories must be on Enterprise tier.
-    """
-    from .listings import active_listing_count  # lazy: avoids circular import
-    if tier_allows(broker_id, "enterprise", path=path):
-        return False
-    return active_listing_count(broker_id, path=path) > \
-        ENTERPRISE_LISTING_THRESHOLD
 
 
 def create_premium_request(broker_id, tier_requested="premium", path=None):

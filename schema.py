@@ -127,6 +127,12 @@ FIELD_ALIASES = {
     "deposit": "deposit_months",
 }
 
+# The database accepts every canonical/parser alias plus the four internal
+# parser keys which are deliberately not exposed by the web listing form.
+ALLOWED_PARSED_FIELDS = frozenset(MASTER_SCHEMA) | frozenset(FIELD_ALIASES) | {
+    "telegram_username", "availability_note", "photo_count", "map",
+}
+
 
 def normalize_parsed(parsed):
     """Map legacy keys to canonical schema keys without dropping unknown data."""

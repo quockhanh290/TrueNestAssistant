@@ -122,10 +122,10 @@ def test_rendered_swipe_is_layered_and_form_clears_measured_bar(tmp_path, monkey
     db.init_db()
     db.get_or_create_broker(broker, "foot", "FOOT")
     listing = db.create_listing(broker, raw_text="FOOT", status="submitted", parsed={
-        "title": "Căn FOOT", "price_vnd": 15_000_000, "district": "Hải Châu",
+        "building_name": "Căn FOOT", "price_vnd": 15_000_000, "district": "Hải Châu",
         "amenities": ["Gym"], "highlights": ["View"], "description": "Kiểm thử thanh đáy"})
     for n in range(12):
-        db.create_listing(broker, raw_text="FOOT %s" % n, status="submitted", parsed={"title": "Căn %s" % n, "price_vnd": 10_000_000, "district": "Hải Châu"})
+        db.create_listing(broker, raw_text="FOOT %s" % n, status="submitted", parsed={"building_name": "Căn %s" % n, "price_vnd": 10_000_000, "district": "Hải Châu"})
     srv = server.Server(("127.0.0.1", 0), server.Handler)
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()

@@ -393,6 +393,9 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             conn.execute("UPDATE tg_listings SET private_note = ?, updated_at = ? WHERE id = ?", (value, now, listing_id))
             conn.commit()
             return True
+    import schema as master_schema
+    if field != "location" and field not in master_schema.ALLOWED_PARSED_FIELDS:
+        raise FieldError(field, "unknown_field")
     value = _check_parsed_value(field, value)
     with closing(connect(path)) as conn:
         row = conn.execute(
@@ -490,6 +493,10 @@ def _check_parsed_fields(parsed, *, lenient=False):
     checked = {}
     dropped = []
     for field, value in parsed.items():
+        if field not in master_schema.ALLOWED_PARSED_FIELDS:
+            if lenient:
+                continue
+            raise FieldError(field, "unknown_field")
         canonical = master_schema.FIELD_ALIASES.get(field, field)
         try:
             checked[canonical] = _check_parsed_value(canonical, value)

@@ -36,8 +36,8 @@ import api_clients_deals as webapi2  # noqa: E402
 VN = _dt.timezone(_dt.timedelta(hours=7))   # independent reference clock
 
 
-def test_enterprise_volume_gate_uses_displayed_pro_price_not_empty_brackets():
-    text = feat_premium.premium_gate_text("enterprise_volume")
+def test_premium_gate_uses_displayed_pro_price_not_empty_brackets():
+    text = feat_premium.premium_gate_text("broadcast")
     assert "Premium 💎 (149k/tháng)" in text
     assert "()" not in text
 

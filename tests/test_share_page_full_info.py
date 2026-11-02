@@ -74,6 +74,8 @@ SECRETS = {
     "owner_phone": "0900000001",
 }
 
+_PLANTED_KEYS = ("address", "owner_phone", "private_note")
+
 
 class ShareFullInfoCase(unittest.TestCase):
     def setUp(self):
@@ -92,8 +94,24 @@ class ShareFullInfoCase(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def listing(self, parsed, status="submitted"):
+        parsed = dict(parsed)
+        # Keys the DB layer refuses (BF2 Task 1) are planted past it, straight
+        # into the stored JSON, so the "never leaks" checks still have a real
+        # secret on the row.
+        planted = {k: parsed.pop(k) for k in _PLANTED_KEYS if k in parsed}
         lid = db.create_listing(BROKER, raw_text="x", status=status,
-                                parsed=dict(parsed))
+                                parsed=parsed)
+        if planted:
+            import json
+            from contextlib import closing
+            with closing(db.connect()) as conn:
+                row = conn.execute("SELECT parsed FROM tg_listings WHERE id = ?",
+                                   (lid,)).fetchone()
+                stored = json.loads(row["parsed"] or "{}")
+                stored.update(planted)
+                conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
+                             (json.dumps(stored, ensure_ascii=False), lid))
+                conn.commit()
         db.update_listing(lid, photo_urls=[f"/media/{lid}-0.jpg"])
         return lid
 
