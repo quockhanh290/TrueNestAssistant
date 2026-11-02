@@ -105,7 +105,11 @@
    * ===================================================================== */
   App.route('/send/clients', 'Chọn khách', function (ctx) {
     var ids = String((ctx.query || {}).ids || '').split(',').filter(Boolean);
-    if (!ids.length) { App.go('/listings'); return { buttons: function () { return {}; } }; }
+    if (!ids.length) {
+      ctx.el.innerHTML = UI.tnPage('Chọn khách', UI.emptyState('building', 'Chưa chọn căn nào', 'Chọn căn trước khi gửi cho khách.',
+        '<a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>'));
+      return { buttons: function () { return {}; } };
+    }
     ctx.el.innerHTML = UI.tnPage('Chọn khách', '<div data-send-body></div>');
     var box = ctx.el.querySelector('[data-send-body]');
     UI.load(box, function () { return API.sendClients(); }, function (d) {
@@ -118,7 +122,11 @@
 
   App.route('/send/review', 'Xem lại', function (ctx) {
     var ids = String((ctx.query || {}).ids || '').split(',').filter(Boolean), cid = (ctx.query || {}).client || '', lang = null, template = 'greet', busy = false, token = null, message = '';
-    if (!ids.length || !cid) { App.go('/listings'); return { buttons: function () { return {}; } }; }
+    if (!ids.length || !cid) {
+      ctx.el.innerHTML = UI.tnPage('Xem lại', UI.emptyState('building', 'Chưa chọn căn nào', 'Chọn căn trước khi gửi cho khách.',
+        '<a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Mở danh sách căn</a>'));
+      return { buttons: function () { return {}; } };
+    }
     ctx.el.innerHTML = UI.tnPage('Xem lại', '<div data-review-body role="status" aria-label="Đang tải">Đang tải</div>'); var body = ctx.el.querySelector('[data-review-body]');
     var edited = false, key = API.newKey();
     function paint(d) {
@@ -304,7 +312,7 @@
   var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
   App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, regenNotice = '', regenNoticeAction = false, genKey = API.newKey(), loadedPost = false;
-    ctx.el.innerHTML = UI.tnPage('Bài đăng', '<div data-head style="padding-top:12px"></div><div class="tn-chips noscroll" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body style="margin-top:12px"></div>');
+    ctx.el.innerHTML = UI.tnPage('Bài đăng', '<div data-head style="padding-top:12px"></div><div class="tn-chips tn-chips--wrap noscroll" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body style="margin-top:12px"></div>');
     var headEl = ctx.el.querySelector('[data-head]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
     headEl.innerHTML = UI.skWrap(UI.skRows(1, 'tile'));
     API.listing(id).then(function (d) {
@@ -448,6 +456,10 @@
     notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối', 'teal'],
     notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý', 'blue']
   };
+  var PREF_NAMES = {
+    notify_match: 'Khách khớp căn đang có',
+    notify_trial: 'Sắp hết lượt thử miễn phí'
+  };
   /* Cài đặt cấp một: các đường dẫn cố định luôn hiện; khối quản trị theo GET /api/profile. */
   App.route('/settings', 'Cài đặt', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Cài đặt', UI.sec('Cài đặt') + UI.rows([
@@ -545,7 +557,7 @@
       var prefs = d.prefs || [];
       if (!prefs.length) return '';
       return '<div class="tn-card tn-chart tn-chart--row" data-sum></div>' + UI.sec('Loại thông báo') + UI.rows(prefs.map(function (p) {
-        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.stripLeadingEmoji(p.label || p.key);
+        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = PREF_NAMES[p.key] || UI.stripLeadingEmoji(p.label || p.key);
         return UI.row({
           icon: meta[0], label: name, sub: meta[1].replace(/__ADDRESS__/g, UI.address()),
           pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>'

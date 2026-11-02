@@ -33,14 +33,14 @@
   function detailPath(key) { return '/tools/templates/' + encodeURIComponent(key); }
   function blankPill(text) {
     var n = blanksOf(text).length;
-    return n ? UI.pill('Còn ' + n + ' chỗ trống', 'urgent', 'alert') : UI.pill('Sẵn sàng gửi', 'open', 'check');
+    return n ? UI.pill('Còn ' + n + ' chỗ cần điền', 'rented') : UI.pill('Sẵn sàng gửi', 'open', 'check');
   }
   function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
   function copyDone(ok, text) {
     if (ok) {
       PF.haptic.success();
       var n = blanksOf(text).length;
-      UI.toast(n ? 'Đã sao chép. Còn ' + n + ' chỗ trống chưa điền.' : 'Đã sao chép');
+      UI.toast(n ? 'Đã sao chép. Còn ' + n + ' chỗ cần điền.' : 'Đã sao chép');
     } else {
       PF.haptic.error();
       UI.toast('Không sao chép tự động được. Nhấn giữ vào chữ để sao chép.');
@@ -70,7 +70,7 @@
     } else {
       o.icon = 'user'; o.acc = 'blue';
       o.label = 'Chưa chọn khách';
-      o.sub = 'Chỗ trống sẽ để [ ]. Bấm để chọn khách hoặc căn.';
+      o.sub = 'Chỗ cần điền sẽ để [ ]. Bấm để chọn khách hoặc căn.';
     }
     return UI.row(o);
   }
@@ -258,7 +258,7 @@
       h += UI.sec('Mẫu có sẵn', '<span class="tn-sec__n">' + builtin.length + '</span>') + UI.rows([builtin.map(listRow).join('')]);
       h += UI.sec(`Mẫu của ${UI.address()}`, '<span class="tn-sec__n">' + mine.length + '</span>');
       if (mine.length) h += UI.rows([mine.map(listRow).join('')]);
-      else h += '<div class="tn-card">' + UI.note('doc', `${UI.address()} chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu ${UI.address()} hay dùng.`) + (full ? '' : '<div style="padding:0 12px 12px">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</div>') + '</div>';
+      else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + (full ? '' : '<div style="padding:0 12px 12px">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</div>') + '</div>';
       if (mine.length && !full) h += '<p style="margin:12px 4px 0">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</p>';
       if (full) h += '<p class="tn-hint" style="margin:10px 4px 0">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xoá bớt một mẫu để thêm mẫu mới.</p>';
       return h;

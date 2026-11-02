@@ -190,11 +190,14 @@ class ListingDetailLayout(unittest.TestCase):
         self.assertIn('tn-row__val" data-match-count>…</span>', rendered["detail"])
         bare_rows = schema.quality_rows({}, 0)
         bare = node_detail({"id":"tg:bare", "quality_rows":bare_rows, "quality_score":0, "status":"submitted"})
-        self.assertIn("Không xác định", bare["detail"])
+        # webapp/static/v2/pages-listings.js:473 renders broker-only empty values as an add action.
+        self.assertIn("+ Chưa có", bare["detail"])
+        self.assertNotIn("Không xác định", bare["detail"])
         self.assertIn('<div class="tn-subhead">Chi phí hằng tháng</div>', bare["detail"])
         self.assertIn('tn-spec__it is-missing', bare["detail"])
-        missing = next(r for r in bare_rows if not r["ok"])
-        self.assertIn("+" + str(missing["max"] - missing["earned"]) + " điểm", bare["detail"])
+        spec_missing = next(r for r in bare_rows if r["field"] == "bedrooms")
+        # webapp/static/v2/pages-listings.js:460 keeps quality tips on the "Chưa rõ" spec tiles.
+        self.assertIn("+" + str(spec_missing["max"] - spec_missing["earned"]) + " điểm", bare["detail"])
         for kind, expected in (("apartment", "Tầng"), ("house", "Số tầng nhà"), ("room", "Thú cưng")):
             html = node_detail({"id":"tg:"+kind,"property_type":kind,
                                 "quality_rows":schema.quality_rows({"property_type": kind}, 0),
@@ -290,7 +293,9 @@ class ListingDetailLayout(unittest.TestCase):
             self.assertIn("Đang tải", page["loading"])
             self.assertIn("Không tải được", page["net"])
             self.assertIn("Phiên đã hết hạn", page["auth"])
-        self.assertIn("Không xác định", states["detail"]["empty"])
+        # webapp/static/v2/pages-listings.js:489 renders the empty description with the same add wording.
+        self.assertIn("+ Chưa có", states["detail"]["empty"])
+        self.assertNotIn("Không xác định", states["detail"]["empty"])
         self.assertIn("Chưa có khách phù hợp", states["clients"]["empty"])
         # Mutation proof: deleting the clients empty title only in memory turns this contract red.
         with self.assertRaises(AssertionError):

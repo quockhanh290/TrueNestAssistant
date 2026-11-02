@@ -536,13 +536,16 @@
    * GET /api/shares[?client_id=] -> shares[]: token, title, client_name, listing_count, view_count, booking_count, created_at, expires_at, cancelled, expired.
    * Trang đã huỷ hoặc hết hạn vẫn hiện (nhãn Đã huỷ / Hết hạn, mờ, không còn nút mở hay sao chép). Huỷ: POST /api/share/<token>/cancel (hỏi lại trước). */
   function shareStateLabel(s) { return s.cancelled ? 'Đã huỷ' : s.expired ? 'Hết hạn' : ''; }
-  function shareCard(s) {
+  function shareCard(s, duplicateTitle) {
     var tok = esc(s.token), off = !!(s.cancelled || s.expired), label = shareStateLabel(s);
+    var sub = duplicateTitle
+      ? [s.created_at ? 'tạo ' + UI.fmtDateTime(s.created_at) : '', n0(s.listing_count) + ' căn'].filter(Boolean).join(' · ')
+      : [s.client_name ? 'cho ' + s.client_name : '', s.created_at ? 'tạo ' + UI.fmtDate(s.created_at) : ''].filter(Boolean).join(' · ');
     var acts = off ? '' : '<div class="tn-sh__act tn-sh__act--3"><button type="button" class="tn-btn tn-btn--soft" data-share="open" data-token="' + tok + '">' + I.share(16) + 'Mở trang</button>' +
       '<button type="button" class="tn-btn tn-btn--soft" data-share="copy" data-token="' + tok + '">' + I.link(16) + 'Sao chép</button>' +
       '<button type="button" class="tn-btn tn-btn--danger" data-share="cancel" data-token="' + tok + '">' + I.close(16) + 'Huỷ trang</button></div>';
     return '<article class="tn-card tn-sh' + (off ? ' is-off' : '') + '" data-share-card="' + tok + '"><div class="tn-sh__top">' + UI.tile('nodes', off ? 'orange' : 'teal', 36, 20) +
-      '<div class="tn-sh__t"><b>' + esc(s.title || 'Trang chia sẻ') + '</b><span class="tn-hint">' + esc([s.client_name ? 'cho ' + s.client_name : '', s.created_at ? 'tạo ' + UI.fmtDate(s.created_at) : ''].filter(Boolean).join(' · ') || ' ') + '</span></div>' +
+      '<div class="tn-sh__t"><b>' + esc(s.title || 'Trang chia sẻ') + '</b><span class="tn-hint">' + esc(sub || ' ') + '</span></div>' +
       (off ? UI.pill(label, 'rented') : UI.pill(n0(s.listing_count) + ' căn', 'open')) + '</div>' +
       '<div class="tn-sh__st"><span>' + I.eye(14) + '<b>' + n0(s.view_count) + '</b> lượt xem</span><span>' + I.calendarPlus(14) + '<b>' + n0(s.booking_count) + '</b> đặt lịch</span>' + (off ? '<span>' + n0(s.listing_count) + ' căn</span>' : '') + '</div>' +
       acts + '</article>';
@@ -583,6 +586,8 @@
     handle = UI.load(list, function () { return API.shares(); }, function (data) {   // link.a(...) bọc opts ở cuối
       var ss = data.shares || [];
       if (!ss.length) return '';
+      var titleCounts = {};
+      ss.forEach(function (s) { var title = s.title || 'Trang chia sẻ'; titleCounts[title] = (titleCounts[title] || 0) + 1; });
       var views = 0, books = 0, live = 0, off = 0;
       ss.forEach(function (s) { views += n0(s.view_count); books += n0(s.booking_count); if (s.cancelled || s.expired) off++; else live++; });
       var h = '<div class="tn-tiles" style="margin-top:12px">' +
@@ -590,7 +595,7 @@
         UI.statTile({ icon: 'eye', acc: 'blue', label: 'Lượt xem', value: views, hint: 'tất cả trang' }) +
         UI.statTile({ icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch', value: books, hint: 'từ khách xem trang' }) + '</div>';
       h += UI.countLine('<b>' + ss.length + ' trang</b>');
-      return h + '<div class="tn-list">' + ss.map(shareCard).join('') + '</div>';
+      return h + '<div class="tn-list">' + ss.map(function (s) { return shareCard(s, titleCounts[s.title || 'Trang chia sẻ'] > 1); }).join('') + '</div>';
     }, link.a({
       what: 'các trang đã chia sẻ', skeleton: UI.skWrap(UI.skTiles(3) + gap(UI.skCard(40)) + gap(UI.skCard(40))),
       empty: UI.emptyState('share', 'Chưa chia sẻ trang nào', 'Bấm Chia sẻ trên thẻ căn để tạo trang gửi cho khách.',
@@ -633,7 +638,7 @@
       }));
     }, {
       what: 'yêu cầu từ broker khác', skeleton: listSkeleton(3, 4, 'tile'),
-      empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật thông báo Lead phù hợp.',
+      empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật thông báo Khách khớp căn đang có.',
         '<a class="tn-btn tn-btn--soft" href="/v2/profile/notifications" data-go="/profile/notifications">Cài đặt thông báo</a>')
     });
     list.addEventListener('click', function (ev) {

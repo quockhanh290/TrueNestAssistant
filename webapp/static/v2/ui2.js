@@ -469,7 +469,8 @@
 
   /** Ảnh đại diện chữ cái đầu của tên gọi (từ cuối của họ tên: "Thu Hà" -> "H"). */
   function avatar(name, size) {
-    var words = String(name || '').trim().split(/\s+/), last = words[words.length - 1] || '?';
+    var words = String(name || '').trim().split(/\s+/), named = words.filter(function (word) { return !/^\d+$/.test(word); });
+    var last = named[named.length - 1] || words[words.length - 1] || '?';
     var ch = (Array.from(last)[0] || '?').toUpperCase();
     return '<span class="tn-avatar" style="--acc:var(--acc-' + accOf(name) + ');--sz:' + (size || 40) + 'px" aria-hidden="true">' + esc(ch) + '</span>';
   }
@@ -533,13 +534,13 @@
   /* ---------- biểu đồ nhỏ (SVG nội tuyến) ---------- */
   /** Vòng tròn chia phần. o: { segs:[{key:'open'|'soon'|'rented'|'urgent', v, label}], center, centerLabel, aria } */
   function donut(o) {
-    var C = 2 * Math.PI * 34, total = 0, shown = 0, off = 0, arcs = '';
+    var C = 2 * Math.PI * 38, total = 0, shown = 0, off = 0, arcs = '';
     o.segs.forEach(function (s) { total += s.v; if (s.v > 0) shown++; });
-    if (total <= 0) arcs = '<circle class="tn-arc tn-arc--track" cx="44" cy="44" r="34"/>';
+    if (total <= 0) arcs = '<circle class="tn-arc tn-arc--track" cx="44" cy="44" r="38"/>';
     else o.segs.forEach(function (s) {
       if (s.v <= 0) return;
       var len = s.v / total * C, vis = Math.max(len - (shown > 1 ? 2 : 0), 0.5);
-      arcs += '<circle class="tn-arc tn-arc--' + s.key + '" cx="44" cy="44" r="34" stroke-dasharray="' + vis.toFixed(2) + ' ' + (C - vis).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>';
+      arcs += '<circle class="tn-arc tn-arc--' + s.key + '" cx="44" cy="44" r="38" stroke-dasharray="' + vis.toFixed(2) + ' ' + (C - vis).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>';
       off += len;
     });
     return '<svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label="' + esc(o.aria || '') + '"><g transform="rotate(-90 44 44)">' + arcs + '</g>' +
@@ -854,7 +855,7 @@
 
   root.TrueNestUI = {
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
-    setAddress: setAddress, address: address,
+    setAddress: setAddress, address: address, addressText: addressText,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
     skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
