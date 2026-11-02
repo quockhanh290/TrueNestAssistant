@@ -36,6 +36,17 @@ BROKER = 991001
 
 class SharePageHTTPCase(unittest.TestCase):
     def setUp(self):
+        with server.share._rate_lock:
+            self.rate_hits = {
+                key: hits.copy() for key, hits in server.share._rate_hits.items()
+            }
+            self.invalid_rate_hits = {
+                key: hits.copy()
+                for key, hits in server.share._invalid_rate_hits.items()
+            }
+            server.share._rate_hits.clear()
+            server.share._invalid_rate_hits.clear()
+
         self.tmp = tempfile.mkdtemp(prefix="tn_share_")
         self.path = os.path.join(self.tmp, "test.db")
         self.db_patch = patch.object(config, "DB_PATH", self.path)
@@ -61,6 +72,11 @@ class SharePageHTTPCase(unittest.TestCase):
     def tearDown(self):
         self.srv.shutdown()
         self.srv.server_close()
+        with server.share._rate_lock:
+            server.share._rate_hits.clear()
+            server.share._rate_hits.update(self.rate_hits)
+            server.share._invalid_rate_hits.clear()
+            server.share._invalid_rate_hits.update(self.invalid_rate_hits)
         self.db_patch.stop()
         shutil.rmtree(self.tmp, ignore_errors=True)
 

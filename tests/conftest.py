@@ -4,6 +4,7 @@ This module is imported by pytest before test collection.  Keep the database
 selection here so no test module can import ``config`` with its production
 default database path.
 """
+import datetime as dt
 import os
 import shutil
 import sys
@@ -28,6 +29,25 @@ _REAL_DB = _REPO_ROOT / "broker_bot.db"
 _TESTFAST_TEMPLATE = None
 _TESTFAST_ORIGINAL_INIT_DB = None
 _TESTFAST_ALIASES = []
+_LISTING_AI_ORIGINAL = os.environ.get("LISTING_AI")
+
+
+_PINNED_CALENDAR_TESTS = {
+    "tests/acceptance/small29/test_small29.py": {
+        "test_available_from_followed_by_price",
+        "test_usd_price_still_read_next_to_the_date",
+        "test_vietnamese_move_in_unchanged",
+    },
+    "tests/acceptance/simgap/test_simgap.py": {
+        "test_english_date_is_move_in_not_unit_number",
+    },
+    "tests/test_small_intake.py": {
+        "test_reader_en_monthly_terms_and_fixed_usd_rate",
+    },
+    "tests/test_send_parity.py": {
+        "test_public_booking_creates_one_pending_viewing_and_notice_buttons_then_deduplicates",
+    },
+}
 
 
 def _realpath(path):
@@ -100,6 +120,48 @@ def _real_init_db_marker(request, monkeypatch):
         monkeypatch.setenv("TESTFAST_OFF", "1")
 
 
+@pytest.fixture(autouse=True)
+def _forced_vietnam_clock(monkeypatch):
+    """Test-only outer clock used to prove pinned tests ignore the run date."""
+    value = os.environ.get("TRUENEST_FORCED_VN_DATE")
+    if not value:
+        return
+    from db import vntime
+    import time
+
+    forced_day = dt.date.fromisoformat(value)
+    forced_now = dt.datetime.combine(forced_day, dt.time(12), tzinfo=vntime.VN_TZ)
+    monkeypatch.setattr(vntime, "today", lambda: forced_day)
+    monkeypatch.setattr(vntime, "now", lambda: forced_now)
+    monkeypatch.setattr(time, "time", lambda: vntime.to_ts(forced_now))
+
+
+@pytest.fixture(autouse=True)
+def _isolate_named_test_clocks_and_fwdfix_env(
+        request, monkeypatch, _forced_vietnam_clock):
+    """Keep calendar contracts and fwdfix's AI switch local to their tests."""
+    test_path = request.path.relative_to(_REPO_ROOT).as_posix()
+    if test_path.startswith("tests/acceptance/fwdfix/"):
+        monkeypatch.setenv("LISTING_AI", "0")
+
+    pinned = _PINNED_CALENDAR_TESTS.get(test_path, set())
+    if request.node.name.split("[")[0] not in pinned:
+        return
+
+    from db import vntime
+
+    pinned_day = dt.date(2026, 10, 31)
+    pinned_now = dt.datetime.combine(
+        pinned_day, dt.time(12), tzinfo=vntime.VN_TZ
+    )
+    monkeypatch.setattr(vntime, "today", lambda: pinned_day)
+    monkeypatch.setattr(vntime, "now", lambda: pinned_now)
+    if test_path == "tests/test_send_parity.py":
+        import time
+
+        monkeypatch.setattr(time, "time", lambda: vntime.to_ts(pinned_now))
+
+
 def pytest_configure(config):
     config.addinivalue_line(
         "markers", "real_init_db: run init_db and migrations without the testfast copy"
@@ -153,4 +215,8 @@ def pytest_sessionstart(session):
 
 def pytest_collection_finish(session):
     """Catch any collection-time import that replaced config.DB_PATH."""
+    if _LISTING_AI_ORIGINAL is None:
+        os.environ.pop("LISTING_AI", None)
+    else:
+        os.environ["LISTING_AI"] = _LISTING_AI_ORIGINAL
     _abort_if_unsafe_config_path("collection finish")
