@@ -199,16 +199,27 @@ def junit_failed_ids(xml):
 def junit_failed_nodes(xml):
     """Return pytest-selectable node ids for failed/error JUnit cases."""
     nodes = []
-    for ident in junit_failed_ids(xml):
-        module, sep, test_name = ident.rpartition("::")
-        if not sep:
-            nodes.append(ident)
+    if not Path(xml).exists():
+        return nodes
+    try:
+        root = ET.parse(xml).getroot()
+    except (ET.ParseError, OSError):
+        return nodes
+    for case in root.iter("testcase"):
+        if case.find("failure") is None and case.find("error") is None:
             continue
-        if "/" not in module and "." in module:
-            module = module.replace(".", "/")
-        if not module.endswith(".py"):
-            module += ".py"
-        nodes.append(f"{module}::{test_name}")
+        classname = case.attrib.get("classname", "")
+        test_name = case.attrib.get("name", "")
+        parts = classname.split(".") if classname else []
+        class_index = next((i for i, part in enumerate(parts) if part.startswith("Test")), len(parts))
+        module_parts, class_parts = parts[:class_index], parts[class_index:]
+        filename = case.attrib.get("file") or "/".join(module_parts)
+        if filename and not filename.endswith(".py"):
+            filename += ".py"
+        node_parts = [filename, *class_parts, test_name]
+        node = "::".join(part for part in node_parts if part)
+        if node:
+            nodes.append(node)
     return nodes
 
 
@@ -273,7 +284,14 @@ def full_suite_run(root, label, logs, workers, timeout):
         failed_nodes = junit_failed_nodes(log.with_suffix(".xml"))
         rerun = len(failed_ids)
         if failed_nodes:
-            pytest_run(root, failed_nodes, logs / f"full_{label}_rerun.log", False, timeout, workers=0)
+            rerun_result = pytest_run(root, failed_nodes, logs / f"full_{label}_rerun.log", False, timeout, workers=0)
+            rerun_counts = rerun_result[1]
+            if sum(rerun_counts.values()) == 0:
+                rerun_counts["errors"] = 1
+                result = (rerun_result[0] or 5, rerun_counts,
+                          ["serial rerun: collected 0 tests"])
+                elapsed = time.monotonic() - started
+                return result, elapsed, rerun, []
             rerun_ids = set(junit_failed_ids(logs / f"full_{label}_rerun.xml"))
             flaky = [test_id for test_id in failed_ids if test_id not in rerun_ids]
             merge_junit_results(log.with_suffix(".xml"), logs / f"full_{label}_rerun.xml")

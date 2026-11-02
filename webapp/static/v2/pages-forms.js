@@ -299,9 +299,9 @@
       { title: 'Ghi chú riêng', fields: [{ name: 'private_note', label: 'Nội dung ghi chú riêng', type: 'textarea', optional: true, rows: 3, hint: 'Chỉ môi giới xem được ghi chú này.' }] }
     ];
   }
-  var LISTING_NUMS = { bedrooms: 1, bathrooms: 1, area_m2: 1, deposit_months: 1, management_fee: 1, electricity_price: 1, water_price: 1, floor_number: 1, house_floors: 1, min_lease_months: 1 };
+  var LISTING_NUMS = { bedrooms: 1, bathrooms: 1, area_m2: 1, deposit_months: 1, electricity_price: 1, water_price: 1, floor_number: 1, house_floors: 1, min_lease_months: 1 };
   function listingValue(n, v) {
-    if (n === 'price_vnd') return money(v);
+    if (n === 'price_vnd' || n === 'management_fee') return money(v);
     if (LISTING_NUMS[n]) return v === '' || v == null ? null : num(v);
     if (n === 'pet_friendly') return v === 'true';
     return typeof v === 'string' ? v.trim() : v;

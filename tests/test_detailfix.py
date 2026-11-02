@@ -54,17 +54,19 @@ def bare():
             "quality_rows": quality("electricity_price", "water_price", "management_fee", "street", "view", "description")}
 
 
-def test_tooltip_rows_have_no_chevron_and_navigation_rows_keep_it():
+def test_missing_detail_rows_navigate_and_ui_tip_helper_stays_available():
     got = render(bare())
-    tips = [m for m in re.findall(r'<button[^>]*class="tn-row[^"]*"[^>]*data-tip=[^>]*>.*?</button>', got["detail"], re.S)]
-    assert len(tips) >= 3, "detail should render several tooltip-only rows"
-    for t in tips:
-        assert "tn-row__chev" not in t, t[:200]
-    assert "tn-row__val" in tips[0]
+    links = [m for m in re.findall(r'<button[^>]*class="tn-row[^"]*"[^>]*data-field="[^"]+"[^>]*>.*?</button>', got["detail"], re.S)]
+    # webapp/static/v2/pages-listings.js:473 sends every broker-only missing row to its edit field.
+    assert len(links) >= 3, "detail should render several add-information links"
+    for link in links:
+        assert "+ Chưa có" in link and 'data-edit-path="/listings/' in link and 'data-edit-field="' in link, link[:300]
+        assert "tn-row__chev" in link, link[:300]
     # real navigation rows are unchanged
     assert "tn-row__chev" in got["navTo"]
     assert "tn-row__chev" in got["navBtn"]
     assert "tn-row__chev" in got["detail"]          # the 'Khách hợp với căn này' row still has its arrow
+    # webapp/static/v2/ui2.js:504 keeps the shared tooltip-only row helper for spec tiles/other callers.
     assert "tn-row__chev" not in got["tip"] and "tn-row--tip" in got["tip"]
 
 

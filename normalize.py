@@ -11,6 +11,7 @@ import json
 import re
 import unicodedata
 from pathlib import Path
+import cities
 
 
 def _strip_accents(text):
@@ -88,7 +89,7 @@ def _load_buildings():
     Entries are sorted longest-alias-first so specific names win
     ("A La Carte Danang Beach" beats "A La Carte").
     """
-    path = Path(__file__).resolve().parent / "data" / "buildings.json"
+    path = Path(cities.catalog_path("buildings"))
     entries = []
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))

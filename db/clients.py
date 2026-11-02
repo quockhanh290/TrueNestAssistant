@@ -1,9 +1,10 @@
 """Clients + message templates."""
 from contextlib import closing
-from .core import connect, _now
+from .core import connect, _now, broker_default_city
 import json
 import time
 import uuid
+import cities
 
 from .validate import (to_number, client_money, iso_date, catalog_location, FieldError, choice,
                        combined_field_error)
@@ -43,6 +44,8 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
         if "language" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:
             columns.insert(22, "language")
             values.insert(22, language)
+        columns.append("city")
+        values.append(cities.clean_city(r.get("city"), broker_default_city(conn, broker_id)))
         marks = ", ".join("?" for _ in columns)
         conn.execute(f"INSERT INTO clients ({', '.join(columns)}) VALUES ({marks})", values)
         return client_id

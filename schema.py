@@ -4,28 +4,34 @@
 # v5 has a 75-point common block and a 25-point property-type block.
 QUALITY_TOTAL = 100
 
+from db.listing_rules import REQUIRED_LISTING_FIELDS
 from listing_codes import availability, codes, label, pet_policy
 
+
+def _common_field_required(field):
+    rule_field = "pet_policy" if field == "pet_friendly" else field
+    return rule_field in REQUIRED_LISTING_FIELDS
+
 COMMON_SCHEMA = {
-    "price_vnd":          ("number",  True,  8, "Giá thuê"),
-    "photos":             ("array",   True,  7, "Ảnh (tối thiểu 3)"),
-    "bedrooms":           ("number",  False, 7, "Số phòng ngủ"),
-    "area_m2":            ("number",  False, 6, "Diện tích (nhà/căn hộ)"),
-    "district":           ("string",  False, 9, "Khu vực"),
-    "available_from":     ("string",  False, 5, "Ngày trống"),
-    "property_type":      ("string",  False, 4, "Loại hình"),
-    "bathrooms":          ("number",  False, 4, "Số WC"),
-    "primary_phone":      ("string",  True,  4, "SĐT liên hệ"),
-    "furnishing":         ("string",  False, 3, "Nội thất"),
-    "pet_friendly":       ("boolean", False, 2, "Chính sách pet"),
-    "min_lease_months":   ("number",  False, 2, "Hợp đồng tối thiểu"),
+    "price_vnd":          ("number",  _common_field_required("price_vnd"), 8, "Giá thuê"),
+    "photos":             ("array",   _common_field_required("photos"), 7, "Ảnh (nên có 3 ảnh)"),
+    "bedrooms":           ("number",  _common_field_required("bedrooms"), 7, "Số phòng ngủ"),
+    "area_m2":            ("number",  _common_field_required("area_m2"), 6, "Diện tích (nhà/căn hộ)"),
+    "district":           ("string",  _common_field_required("district"), 9, "Khu vực"),
+    "available_from":     ("string",  _common_field_required("available_from"), 5, "Ngày trống"),
+    "property_type":      ("string",  _common_field_required("property_type"), 4, "Loại hình"),
+    "bathrooms":          ("number",  _common_field_required("bathrooms"), 4, "Số WC"),
+    "primary_phone":      ("string",  _common_field_required("primary_phone"), 4, "SĐT liên hệ"),
+    "furnishing":         ("string",  _common_field_required("furnishing"), 3, "Nội thất"),
+    "pet_friendly":       ("boolean", _common_field_required("pet_friendly"), 2, "Chính sách pet"),
+    "min_lease_months":   ("number",  _common_field_required("min_lease_months"), 2, "Hợp đồng tối thiểu"),
     # The approved table combines these as "Giá điện nước" (2 points).
-    "electricity_price":  ("scalar",  False, 1, "Giá điện"),
-    "water_price":        ("scalar",  False, 1, "Giá nước"),
-    "deposit_months":     ("number",  False, 2, "Đặt cọc (tháng)"),
-    "description":        ("string",  False, 2, "Mô tả chi tiết"),
-    "amenities":          ("array",   False, 5, "Tiện ích"),
-    "highlights":         ("array",   False, 3, "Điểm nổi bật"),
+    "electricity_price":  ("scalar",  _common_field_required("electricity_price"), 1, "Giá điện"),
+    "water_price":        ("scalar",  _common_field_required("water_price"), 1, "Giá nước"),
+    "deposit_months":     ("number",  _common_field_required("deposit_months"), 2, "Đặt cọc (tháng)"),
+    "description":        ("string",  _common_field_required("description"), 2, "Mô tả chi tiết"),
+    "amenities":          ("array",   _common_field_required("amenities"), 5, "Tiện ích"),
+    "highlights":         ("array",   _common_field_required("highlights"), 3, "Điểm nổi bật"),
 }
 
 TYPE_DETAIL_SCHEMAS = {
@@ -213,7 +219,7 @@ def quality_rows(parsed, photo_count=0):
                 listing_rules, "highlight_repeat_notice", lambda _items: "")
             reason = highlight_repeat_notice(p.get(field))
         if not ok:
-            if field == "photos": reason = "Thêm ít nhất 3 ảnh"
+            if field == "photos": reason = "Nên có 3 ảnh"
             elif field == "amenities": reason = "Chỉ tiện ích trong danh sách được 0,5 điểm (tối đa 10 tiện ích)"
             elif field == "highlights":
                 if not reason:

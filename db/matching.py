@@ -18,6 +18,7 @@ import unicodedata
 from functools import cmp_to_key
 
 import locations
+from cities import DEFAULT_CITY
 
 from . import gate
 from . import listing_rules
@@ -74,7 +75,12 @@ def client_criteria(client):
         "id", "broker_id", "budget_min", "budget_max", "bedrooms",
         "district", "ward", "property_type", "accepted_bedrooms",
         "accepted_areas", "excluded_areas", "budget_approx", "pets",
-        "status")}
+        "status", "city")}
+
+
+def same_city(listing, client):
+    """Missing city values are legacy Da Nang values on both sides."""
+    return ((listing or {}).get("city") or DEFAULT_CITY) == ((client or {}).get("city") or DEFAULT_CITY)
 
 
 DONE_CLIENT_STATUSES = frozenset(("deposited", "contracted", "rented", "cancelled"))
@@ -289,6 +295,8 @@ def _passes_hard(listing, client):
     """Exact bedrooms / district / property type, price <= max (if given)."""
     from . import renter
 
+    if not same_city(listing, client):
+        return False
     parsed = listing.get("parsed") or {}
     renter_request = client.get("broker_id") == renter.PLATFORM_BROKER_ID
     if renter_request and _pet_banned(listing, client):

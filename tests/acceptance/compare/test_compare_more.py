@@ -348,7 +348,10 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         new_fns = {n.name: ast.get_source_segment(new_src, n) for n in ast.parse(new_src).body
                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         assert len(old_fns) > 20, "control: the base was read"
-        changed = [k for k, v in old_fns.items() if new_fns.get(k) != v]
+        # MULTICITY1 (2/11, spec section 6) must change these three to write and follow listings.city.
+        allowed_later = {"db/listings.py": {"create_listing", "update_listing", "update_listing_field"}}
+        changed = [k for k, v in old_fns.items()
+                   if new_fns.get(k) != v and not (k in allowed_later.get(name, set()) and k in new_fns)]
         # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice
         # for a broker who is not chosen waits while the request is chosen; brokers with a viewing are not told).
         if name == "db/match.py":

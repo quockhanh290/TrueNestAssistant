@@ -2,7 +2,7 @@
 from contextlib import closing
 import json
 
-from .core import connect, _now
+from .core import connect, _now, broker_default_city
 from . import vntime
 import config
 import photos
@@ -20,6 +20,20 @@ from .validate import FieldError, to_bool, choice, listing_value
 LISTING_STATUSES = ("draft", "pending_info", "submitted", "negotiating",
                     "deposited", "rented", "expired", "uncertain", "deleted",
                     "active")
+
+ADDRESS_FIELDS = ("ward", "district", "building_name", "street")
+
+
+def _follow_address_edit(conn, listing_id, old, new):
+    if all(old.get(key) == new.get(key) for key in ADDRESS_FIELDS):
+        return
+    import locations
+    row = conn.execute("SELECT city FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
+    place = locations.infer_city(new, "", default_city=row["city"])
+    if place["source"] in ("default", "ambiguous"):
+        return
+    conn.execute("UPDATE tg_listings SET city = ?, city_source = ? WHERE id = ?",
+                 (place["city"], place["source"], listing_id))
 
 # SQL for "last confirmed available" (see core._migrate_listings_confirmed_at).
 # Module-level so every SQL reader uses the same expression.
@@ -95,18 +109,21 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
     listing_id = "tg:" + uuid.uuid4().hex[:12]
     now = _now()
     with closing(connect(path)) as conn:
+        import locations
+        place = locations.infer_city(
+            parsed, raw_text, default_city=broker_default_city(conn, broker_id))
         conn.execute(
             "INSERT INTO tg_listings (id, broker_id, raw_text, photos, photo_file_ids, photo_urls,"
             " parsed, missing_fields, status, content_hash, created_at, updated_at,"
-            " confirmed_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " confirmed_at, city, city_source)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (listing_id, broker_id, raw_text,
              json.dumps(canonical_photos, ensure_ascii=False),
              json.dumps(legacy_file_ids, ensure_ascii=False),
              json.dumps(legacy_urls, ensure_ascii=False),
              json.dumps(parsed or {}, ensure_ascii=False),
              json.dumps(missing_fields or [], ensure_ascii=False),
-             status, content_hash, now, now, now),
+             status, content_hash, now, now, now, place["city"], place["source"]),
         )
         conn.execute(
             "UPDATE brokers SET listings_count = listings_count + 1"
@@ -238,6 +255,7 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
             })
         fields["photos"] = canonical_photos
         fields["photo_file_ids"], fields["photo_urls"] = legacy_columns(canonical_photos)
+    new_parsed = fields.get("parsed")
     sets, vals = [], []
     for k, v in fields.items():
         if k not in allowed:
@@ -252,9 +270,20 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
     vals.append(_now())
     vals.append(listing_id)
     with closing(connect(path)) as conn:
+        stored = None
+        if new_parsed is not None:
+            stored = conn.execute(
+                "SELECT parsed FROM tg_listings WHERE id = ?", (listing_id,)
+            ).fetchone()
         conn.execute(
             f"UPDATE tg_listings SET {', '.join(sets)} WHERE id = ?", vals
         )
+        if stored:
+            try:
+                old_parsed = json.loads(stored["parsed"] or "{}")
+            except (TypeError, ValueError):
+                old_parsed = {}
+            _follow_address_edit(conn, listing_id, old_parsed, new_parsed)
         conn.commit()
         conn.close()
     return dropped if lenient else None
@@ -374,6 +403,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             conn.close()
             return False
         parsed = json.loads(row["parsed"])
+        before = dict(parsed)
         missing = json.loads(row["missing_fields"])
         status = row["status"]
         now = _now()
@@ -400,6 +430,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             import locations
             parsed.update(locations.area_levels(parsed.get("district"),
                                                 parsed.get("ward")))
+            _follow_address_edit(conn, listing_id, before, parsed)
             conn.execute(
                 "UPDATE tg_listings SET parsed = ?, updated_at = ? WHERE id = ?",
                 (json.dumps(parsed, ensure_ascii=False), now, listing_id),
@@ -408,6 +439,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             _log_field_edit(conn, listing_id, field, parsed.get(field),
                             value, changed_by, now)
             parsed[field] = value
+            _follow_address_edit(conn, listing_id, before, parsed)
             conn.execute(
                 "UPDATE tg_listings SET parsed = ?, updated_at = ? WHERE id = ?",
                 (json.dumps(parsed, ensure_ascii=False), now, listing_id),

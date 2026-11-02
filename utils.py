@@ -148,7 +148,7 @@ COMPLETENESS_FIELDS = {
     'bedrooms': (10, "Số phòng ngủ"),
     'district': (10, "Khu vực"),
     'area_m2': (10, "Diện tích"),
-    'photos': (15, "Ảnh (tối thiểu 3)"),
+    'photos': (15, "Ảnh (nên có 3 ảnh)"),
     'furnishing': (5, "Nội thất"),
     'pet_friendly': (5, "Chính sách pet"),
     'description': (10, "Mô tả chi tiết"),

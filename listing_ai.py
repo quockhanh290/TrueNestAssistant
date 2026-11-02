@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 
 import locations
+import cities
 import parser
 from db.listing_rules import REQUIRED_LISTING_FIELDS
 
@@ -156,17 +157,16 @@ def _load_learned_streets():
     global _LEARNED_STREET_DISTRICTS, _LEARNED_STREET_WARDS, _STREET_DISTRICT_COUNTS
     if _LEARNED_STREET_DISTRICTS is not None:
         return
-    base = os.path.join(os.path.dirname(__file__), "data")
-    def load(name):
+    def load(path):
         try:
-            with open(os.path.join(base, name), encoding="utf-8") as fh:
+            with open(path, encoding="utf-8") as fh:
                 data = json.load(fh)
             return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
             return {}
-    _LEARNED_STREET_DISTRICTS = load("street_district_learned.json")
-    _LEARNED_STREET_WARDS = load("street_ward_learned.json")
-    _STREET_DISTRICT_COUNTS = load("street_district_counts.json")
+    _LEARNED_STREET_DISTRICTS = load(cities.catalog_path("street_district_learned"))
+    _LEARNED_STREET_WARDS = load(cities.catalog_path("street_ward_learned"))
+    _STREET_DISTRICT_COUNTS = load(cities.catalog_path("street_district_counts"))
 
 
 def _street_learned(canonical):

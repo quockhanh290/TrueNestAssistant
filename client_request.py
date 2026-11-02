@@ -7,6 +7,7 @@ import datetime as dt
 from pathlib import Path
 
 import locations
+import cities
 import config
 from db import vntime
 
@@ -23,7 +24,7 @@ RANGE_SEP = r"(?:-|–|—|~|to|den)"
 
 def _load_landmark_areas():
     """Load only landmark-to-area claims that are sourced in ``data/``."""
-    path = Path(__file__).with_name("data") / "client_landmarks.json"
+    path = Path(cities.catalog_path("client_landmarks"))
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -49,7 +50,7 @@ def _norm(value):
 
 def _load_building_areas():
     """Index every catalogued building/project that has a location."""
-    path = Path(__file__).with_name("data") / "building_catalog.json"
+    path = Path(cities.catalog_path("building_catalog"))
     with path.open(encoding="utf-8") as handle:
         catalog = json.load(handle)
     indexed = {}

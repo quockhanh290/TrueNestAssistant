@@ -12,27 +12,20 @@ import os
 import re
 import unicodedata
 
-_CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "data", "danang_locations.json")
-_WARD_MAP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                              "data", "danang_ward_map.json")
-_WARD_ALIASES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                  "data", "danang_ward_aliases.json")
+import cities
 
 # The seven districts offered by the current client form.  These are the
 # matching level, distinct from the 2025 commune-level administrative units.
 OLD_DISTRICTS = ("Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn",
                  "Liên Chiểu", "Cẩm Lệ", "Hòa Vang")
 
+_DATA_BY_CITY = {}
+# Backward-compatible alias for callers/tests that inject the default catalogue.
 _DATA = None
 
 # This road occurs in source records from more than one former district;
 # never turn the road name alone into a district answer.
 AMBIGUOUS_STREET_DISTRICTS = {"nguyen tri phuong"}
-_STREET_CONFLICTS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                      "data", "street_district_conflicts.json")
-
-
 def _norm(s):
     nfkd = unicodedata.normalize("NFD", s or "")
     stripped = "".join(c for c in nfkd if unicodedata.category(c) != "Mn")
@@ -57,18 +50,21 @@ def _is_junk_name(name):
     return not re.search(r"[a-zA-ZÀ-ỹ]", n)
 
 
-def _load():
+def _load(city=cities.DEFAULT_CITY):
     global _DATA
-    if _DATA is not None:
+    cities.city_info(city)
+    if city == cities.DEFAULT_CITY and _DATA is not None:
         return _DATA
-    with open(_CATALOG_PATH, encoding="utf-8") as f:
+    if city in _DATA_BY_CITY:
+        return _DATA_BY_CITY[city]
+    city_districts = cities.city_info(city)["districts"]
+    with open(cities.catalog_path("locations", city), encoding="utf-8") as f:
         raw = json.load(f)
-    with open(_WARD_MAP_PATH, encoding="utf-8") as f:
+    with open(cities.catalog_path("ward_map", city), encoding="utf-8") as f:
         ward_map = json.load(f)
-    with open(_WARD_ALIASES_PATH, encoding="utf-8") as f:
+    with open(cities.catalog_path("ward_aliases", city), encoding="utf-8") as f:
         ward_aliases = json.load(f)
-    legacy_catalog_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       "data", "locations.json")
+    legacy_catalog_path = cities.catalog_path("legacy_catalog", city)
     try:
         with open(legacy_catalog_path, encoding="utf-8") as f:
             legacy_catalog = json.load(f)
@@ -77,7 +73,7 @@ def _load():
     street_districts = {}
     for district in legacy_catalog.get("districts", []):
         district_name = district.get("name")
-        if district_name not in OLD_DISTRICTS:
+        if district_name not in city_districts:
             continue
         for area in district.get("areas", []):
             for street in area.get("streets", []):
@@ -89,7 +85,7 @@ def _load():
         for key, values in street_districts.items() if len(values) == 1
     }
     try:
-        with open(_STREET_CONFLICTS_PATH, encoding="utf-8") as f:
+        with open(cities.catalog_path("street_conflicts", city), encoding="utf-8") as f:
             street_conflicts = json.load(f)
     except (OSError, ValueError):
         street_conflicts = {}
@@ -99,14 +95,13 @@ def _load():
     }
     building_districts = {}
     try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                               "data", "building_catalog.json"), encoding="utf-8") as f:
+        with open(cities.catalog_path("building_catalog", city), encoding="utf-8") as f:
             building_catalog = json.load(f)
     except (OSError, ValueError):
         building_catalog = {}
     for building in building_catalog.get("buildings", []):
         district_name = building.get("district")
-        if district_name not in OLD_DISTRICTS:
+        if district_name not in city_districts:
             continue
         for name in [building.get("name")] + list(building.get("aliases", [])):
             key = _norm(name)
@@ -142,12 +137,12 @@ def _load():
     # Derive current old-district/new-unit homonyms from the catalogs.
     clashing_names = {
         key for key in legacy_by_norm
-        if key in unit_map and legacy_by_norm[key] in OLD_DISTRICTS
+        if key in unit_map and legacy_by_norm[key] in city_districts
     }
     old_district_ward_counts = {
         district: sum(1 for entry in ward_map
                       if district in (entry.get("old_districts") or []))
-        for district in OLD_DISTRICTS
+        for district in city_districts
     }
     split_old_districts = {
         _norm(district) for district, count in old_district_ward_counts.items()
@@ -193,7 +188,8 @@ def _load():
             continue
         alleys.append({"name": name, "_key": _norm(name)})
 
-    _DATA = {
+    data = {
+        "districts": tuple(city_districts),
         "wards": wards,
         "communes": communes,
         "admin_units": admin_units,
@@ -213,13 +209,25 @@ def _load():
         "street_districts": street_districts,
         "building_districts": building_districts,
     }
-    return _DATA
+    _DATA_BY_CITY[city] = data
+    if city == cities.DEFAULT_CITY:
+        _DATA = data
+    return data
 
 
 def reload():
     global _DATA
+    _DATA_BY_CITY.clear()
     _DATA = None
     return _load()
+
+
+def city_catalog(city=cities.DEFAULT_CITY):
+    return _load(city)
+
+
+def districts(city=cities.DEFAULT_CITY):
+    return _load(city)["districts"]
 
 
 def client_area_options():
@@ -320,21 +328,21 @@ def _shape_ok(key):
                if w.isalpha() and len(w) >= 2 and w not in generic) >= 2
 
 
-def _district_name(value):
+def _district_name(value, city=cities.DEFAULT_CITY):
     key = _norm(value).strip()
     # User input often says "Quận X, Đà Nẵng".  It is a district, never a ward.
     key = re.sub(r"^(quan|huyen)\s+", "", key)
     key = re.sub(r",?\s*(da nang|thanh pho da nang)$", "", key).strip()
-    for name in OLD_DISTRICTS:
+    for name in districts(city):
         if _norm(name) == key:
             return name
     return None
 
 
-def _levels_from_names(district=None, ward=None):
+def _levels_from_names(district=None, ward=None, *, city=cities.DEFAULT_CITY):
     """Canonicalise two area levels without inventing an ambiguous level."""
-    d = _load()
-    old = _district_name(district)
+    d = _load(city)
+    old = _district_name(district, city)
     ward_name = None
     ward_input = ward
     key = _norm(ward).strip() if ward else ""
@@ -355,7 +363,7 @@ def _levels_from_names(district=None, ward=None):
         if key == "hoa lien":
             return {"district": old or "Hòa Vang", "ward": None}
         if key in main_units:
-            return _levels_from_names(district=old, ward=main_units[key])
+            return _levels_from_names(district=old, ward=main_units[key], city=city)
         # Old unit split: retain its known former district, no new ward.
         # These historical names have one unambiguous former Da Nang home even
         # though the merger catalogue also contains a Quang Nam homonym.
@@ -371,11 +379,11 @@ def _levels_from_names(district=None, ward=None):
             ward_name = choices[0]["new_unit"]
     elif district and not old:
         # A legacy old ward/district passed through the old district field.
-        return _levels_from_names(ward=district)
+        return _levels_from_names(ward=district, city=city)
     if ward_name:
         entry = d["unit_map"].get(_norm(ward_name))
         districts = (entry or {}).get("old_districts", [])
-        if not old and len(districts) == 1 and districts[0] in OLD_DISTRICTS:
+        if not old and len(districts) == 1 and districts[0] in d["districts"]:
             old = districts[0]
     elif ward_input:
         # Valid historical spellings which are not in the supplied merger map
@@ -450,12 +458,12 @@ def guess_client_area(text):
     return {"district": None, "ward": None}
 
 
-def area_levels(district=None, ward=None):
+def area_levels(district=None, ward=None, *, city=cities.DEFAULT_CITY):
     """Return canonical ``{'district', 'ward'}`` from stored/user values."""
-    return _levels_from_names(district, ward)
+    return _levels_from_names(district, ward, city=city)
 
 
-def guess_area(text):
+def guess_area(text, *, city=cities.DEFAULT_CITY):
     """Guess both area levels from free text.
 
     Only whole phrases count.  Matches from the former Da Nang province win
@@ -485,7 +493,7 @@ def guess_area(text):
                                         r"(?![a-z0-9])", t))
         return key_count and key_count == landmark_count
 
-    d = _load()
+    d = _load(city)
     # A district marker disambiguates names shared by an old district and a
     # current ward (notably Liên Chiểu).  Keep the ward guess, but make the
     # explicitly stated legacy district authoritative.
@@ -494,7 +502,7 @@ def guess_area(text):
     proximity = (r"(?:giap(?:\s+voi)?|gan(?:\s+voi)?|canh|sat|"
                  r"near(?:\s+the)?|bordering|next\s+to|close\s+to|cach)")
     marked_districts = set()
-    for name in OLD_DISTRICTS:
+    for name in d["districts"]:
         key = _norm(name)
         patterns = (
             r"(?<![a-z0-9])" + marker + r"\s*" + re.escape(key) + r"(?![a-z0-9])",
@@ -510,8 +518,8 @@ def guess_area(text):
     if len(marked_districts) == 1:
         explicit_district = next(iter(marked_districts))
     stated_legacy_districts = {
-        _district_name(name) for key, name in d["legacy_by_norm"].items()
-        if _shape_ok(key) and _whole_phrase(key, t) and _district_name(name)
+        _district_name(name, city) for key, name in d["legacy_by_norm"].items()
+        if _shape_ok(key) and _whole_phrase(key, t) and _district_name(name, city)
     }
     hits = []
     for key, unit in d["ward_by_norm"].items():
@@ -532,8 +540,8 @@ def guess_area(text):
              if _shape_ok(key) for match in re.finditer(
                  r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", t)),
             key=lambda item: item[0])
-        old_district = next((_district_name(name) for _, name in legacy_hits
-                             if _district_name(name)), None)
+        old_district = next((_district_name(name, city) for _, name in legacy_hits
+                             if _district_name(name, city)), None)
         if old_district:
             return {"district": old_district, "ward": None}
         # Historical ward names are a fallback.  They must not steal a
@@ -553,9 +561,9 @@ def guess_area(text):
     if not hits:
         # Roads can cross old district boundaries.  Keep only catalog roads
         # that are unique and not known to be ambiguous in source records.
-        d = _load()
+        d = _load(city)
         candidates = set()
-        street = find_street_in_text(text)
+        street = find_street_in_text(text, city=city)
         street_key = _strip_road_prefix(_norm(street)) if street else ""
         if street_key and street_key not in AMBIGUOUS_STREET_DISTRICTS:
             district = d["street_districts"].get(street_key)
@@ -575,7 +583,7 @@ def guess_area(text):
         explicit_district = next(iter(stated_legacy_districts))
     hits.sort(key=lambda x: (x[0], x[1], x[2]))
     _rural, _length, ward_name, source_key = hits[0]
-    result = _levels_from_names(ward=source_key or ward_name)
+    result = _levels_from_names(ward=source_key or ward_name, city=city)
     if explicit_district:
         result["district"] = explicit_district
         if result.get("ward"):
@@ -585,19 +593,61 @@ def guess_area(text):
     return result
 
 
-def areas_match(left, right):
+def infer_city(parsed=None, raw_text="", default_city=cities.DEFAULT_CITY):
+    """Infer a row's city without adding city data to the parsed payload."""
+    default_city = cities.clean_city(default_city)
+    raw_clue = raw_text if isinstance(raw_text, str) and raw_text.strip() else ""
+    named = cities.cities_named_in(raw_clue)
+    if len(named) == 1:
+        return {"city": named[0], "source": "explicit", "candidates": list(named)}
+    if len(named) > 1:
+        return {"city": default_city, "source": "ambiguous", "candidates": list(named)}
+
+    fields = parsed or {}
+    for source in ("ward", "district", "building", "street"):
+        field = "building_name" if source == "building" else source
+        value = fields.get(field)
+        clue = value if isinstance(value, str) and value.strip() else ""
+        found = []
+        for city in cities.known_cities():
+            catalog = city_catalog(city)
+            if source == "ward":
+                key = _norm(clue).strip()
+                matched = bool(key and (key in catalog["ward_by_norm"]
+                                        or key in catalog["alias_by_norm"]
+                                        or key in catalog["old_unit_by_norm"]))
+            elif source == "district":
+                key = re.sub(r"^(quan|huyen)\s+", "",
+                             _norm(clue).strip())
+                matched = any(_norm(name) == key for name in catalog["districts"])
+            elif source == "building":
+                key = _norm(clue).strip()
+                matched = bool(key and (key in catalog["building_districts"] or any(
+                    key in building.get("_keys", ()) for building in catalog["buildings"])))
+            else:
+                matched = find_street_in_text(clue, city=city) is not None
+            if matched:
+                found.append(city)
+        if len(found) == 1:
+            return {"city": found[0], "source": source, "candidates": found}
+        if len(found) > 1:
+            return {"city": default_city, "source": "ambiguous", "candidates": found}
+    return {"city": default_city, "source": "default", "candidates": []}
+
+
+def areas_match(left, right, *, city=cities.DEFAULT_CITY):
     """Whether two listing/client area payloads satisfy the shared rule."""
-    a = area_levels((left or {}).get("district"), (left or {}).get("ward"))
-    b = area_levels((right or {}).get("district"), (right or {}).get("ward"))
+    a = area_levels((left or {}).get("district"), (left or {}).get("ward"), city=city)
+    b = area_levels((right or {}).get("district"), (right or {}).get("ward"), city=city)
     if not b["district"] and not b["ward"]:
         return True
     a_districts = {a["district"]} if a["district"] else set()
     for ward in (a["ward"],):
-        entry = _load()["unit_map"].get(_norm(ward)) if ward else None
+        entry = _load(city)["unit_map"].get(_norm(ward)) if ward else None
         a_districts.update((entry or {}).get("old_districts", ()))
     b_districts = {b["district"]} if b["district"] else set()
     for ward in (b["ward"],):
-        entry = _load()["unit_map"].get(_norm(ward)) if ward else None
+        entry = _load(city)["unit_map"].get(_norm(ward)) if ward else None
         b_districts.update((entry or {}).get("old_districts", ()))
     return bool(a_districts.intersection(b_districts)) or bool(
                 (a["ward"] and a["ward"] == b["ward"]))
@@ -638,7 +688,7 @@ def search_streets(query, limit=5):
     return [name for _, name in scored[:limit]]
 
 
-def find_street_in_text(text):
+def find_street_in_text(text, *, city=cities.DEFAULT_CITY):
     """Find a real catalog street name mentioned in free text.
 
     Extracts candidate phrases (1-4 capitalized words) and checks them
@@ -647,17 +697,18 @@ def find_street_in_text(text):
     t = text or ""
     if not t:
         return None
-    d = _load()
+    d = _load(city)
     # candidate phrases: sequences of capitalized words (VN or ASCII)
     words = re.findall(r"[A-ZÀ-Ỹ][a-zà-ỹ]*|\d+", t)
-    cands = set()
+    cands = {}
     for n in (4, 3, 2, 1):
         for i in range(len(words) - n + 1):
             phrase = " ".join(words[i:i + n])
             if len(phrase) >= 2:
-                cands.add(_strip_road_prefix(_norm(phrase)))
-    # longest first for most-specific match
-    for c in sorted(cands, key=len, reverse=True):
+                candidate = _strip_road_prefix(_norm(phrase))
+                cands.setdefault(candidate, i)
+    # Longest first for the most-specific match; textual order breaks ties.
+    for c in sorted(cands, key=lambda candidate: (-len(candidate), cands[candidate])):
         if c in d["street_by_norm"]:
             return d["street_by_norm"][c]
     return None

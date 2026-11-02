@@ -38,8 +38,76 @@
     return isFinite(n) && /^\d+(\.\d+)?$/.test(t) ? { value: n, n: n, preview: n } : { value: s, n: NaN, preview: '' };
   }
   function fmtNum(n) { return Number(n).toLocaleString('vi-VN'); }
+  var MONEY_UNITS = {
+    'tỷ': 1e9, 'tỉ': 1e9, ty: 1e9, ti: 1e9,
+    'triệu': 1e6, trieu: 1e6, tr: 1e6, 'củ': 1e6, cu: 1e6, m: 1e6,
+    'nghìn': 1e3, 'ngàn': 1e3, nghin: 1e3, ngan: 1e3, k: 1e3
+  };
+  var MONEY_CURRENCIES = { 'đ': 1, 'đồng': 1, dong: 1, vnd: 1, 'vnđ': 1 };
+  function moneyNumber(raw, withUnit) {
+    var seps = raw.match(/[.,]/g) || [];
+    if (!seps.length) return { n: Number(raw), decimal: false };
+    var parts = raw.split(/[.,]/);
+    if (seps.length === 1) {
+      if (parts[1].length === 3) return withUnit ? null : { n: Number(parts[0] + parts[1]), decimal: false };
+      if (!withUnit) return null;
+      return { n: Number(parts[0] + '.' + parts[1]), decimal: true };
+    }
+    if (seps.some(function (sep) { return sep !== seps[0]; }) || parts[0].length < 1 || parts[0].length > 3 ||
+        parts.some(function (part, index) { return index > 0 && part.length !== 3; }) || withUnit) return null;
+    return { n: Number(parts.join('')), decimal: false };
+  }
+  /** Browser preview of db/money.py:parse_money. The server remains authoritative. */
+  function moneyRead(raw) {
+    var text = String(raw == null ? '' : raw).trim().toLocaleLowerCase();
+    if (!text || /\n/.test(text)) return null;
+    var toks = [], pos = 0, token = /\s*(?:(\d+(?:[.,]\d+)*)|(\p{L}+))/uy;
+    while (pos < text.length) {
+      token.lastIndex = pos;
+      var match = token.exec(text);
+      if (!match || match.index !== pos || token.lastIndex === pos) return null;
+      toks.push(match[1] ? ['num', match[1]] : ['word', match[2]]);
+      pos = token.lastIndex;
+    }
+    if (toks.length && toks[toks.length - 1][0] === 'word' && MONEY_CURRENCIES[toks[toks.length - 1][1]]) toks.pop();
+    if (!toks.length || toks[0][0] !== 'num') return null;
+    var comps = [], i = 0;
+    while (i < toks.length) {
+      if (toks[i][0] !== 'num') return null;
+      var num = toks[i][1], unit = null;
+      if (i + 1 < toks.length && toks[i + 1][0] === 'word') {
+        unit = toks[i + 1][1];
+        if (!MONEY_UNITS[unit]) return null;
+        i += 2;
+      } else i++;
+      comps.push([num, unit]);
+    }
+    if (comps.length === 1 && comps[0][1] == null) {
+      var bare = moneyNumber(comps[0][0], false);
+      return bare && bare.n >= 1000 ? Math.round(bare.n) : null;
+    }
+    var total = 0, prevMult = null, prevDecimal = false;
+    for (var c = 0; c < comps.length; c++) {
+      var part = comps[c][0], word = comps[c][1];
+      if (word == null) {
+        if (c !== comps.length - 1 || prevMult == null || prevDecimal || !/^\d+$/.test(part) || part.length > 3) return null;
+        total += Number(part) * prevMult / Math.pow(10, part.length);
+        break;
+      }
+      if (prevDecimal) return null;
+      var mult = MONEY_UNITS[word], parsed = moneyNumber(part, true);
+      if (!parsed || (prevMult != null && (mult >= prevMult || parsed.n * mult >= prevMult))) return null;
+      total += parsed.n * mult;
+      prevMult = mult;
+      prevDecimal = parsed.decimal;
+    }
+    total = Math.round(total);
+    return total > 0 ? total : null;
+  }
   function moneyParse(raw) {
-    var s = String(raw == null ? '' : raw).trim();
+    var original = String(raw == null ? '' : raw), s = original.trim(), read = moneyRead(s);
+    if (read != null) return { value: String(read), n: read, preview: read };
+    if (/\p{L}/u.test(s)) return { value: original, n: NaN, preview: '' };
     var compact = s.replace(/[^\d.,]/g, '');
     var decimal = compact.match(/^(\d+)[.,](\d{1,2})$/);
     if (decimal) {
@@ -53,6 +121,7 @@
   }
   function moneyFormat(raw) {
     var s = String(raw == null ? '' : raw).trim(), decimal = s.match(/^(\d+)([.,])(\d{1,2})$/), trailing = s.match(/^(\d+)([.,])$/);
+    if (/\p{L}/u.test(s)) return s;
     if (decimal) return decimal[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + decimal[2] + decimal[3];
     if (trailing) return trailing[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + trailing[2];
     var digits = s.replace(/\D/g, '');
@@ -60,6 +129,10 @@
   }
   function moneyFormatInput(input) {
     var raw = String(input.value == null ? '' : input.value);
+    if (/[\p{L}\s]/u.test(raw)) {
+      var rawCaret = input.selectionStart == null ? raw.length : input.selectionStart;
+      return { value: raw, digits: raw.replace(/\D/g, ''), caret: rawCaret };
+    }
     var before = raw.slice(0, input.selectionStart == null ? raw.length : input.selectionStart);
     var digitsBefore = before.replace(/\D/g, '').length;
     var formatted = moneyFormat(raw), caret = 0, seen = 0;
@@ -71,6 +144,14 @@
     if (/[.,]$/.test(before) && caret < formatted.length && /[.,]/.test(formatted.charAt(caret))) caret++;
     if (input.setSelectionRange) input.setSelectionRange(caret, caret);
     return { value: formatted, digits: formatted.replace(/\D/g, ''), caret: caret };
+  }
+  function moneyCommit(input) {
+    var read = moneyRead(input.value);
+    if (read != null) input.value = fmtNum(read);
+    else input.value = moneyFormat(input.value);
+    var caret = input.value.length;
+    if (input.setSelectionRange) input.setSelectionRange(caret, caret);
+    return { value: input.value, digits: input.value.replace(/\D/g, ''), caret: caret };
   }
   function legacyMoneyHint(raw) {
     var m = moneyParse(raw);
@@ -500,7 +581,12 @@
       clearOne(name); PF.haptic.select(); paint(); updateDirty();
     }
     el.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input,textarea')) onValue(e.target); });
-    el.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('select,input')) onValue(e.target); });
+    el.addEventListener('change', function (e) {
+      if (e.target.matches && e.target.matches('select,input')) {
+        if (e.target.name && fields[e.target.name] && fields[e.target.name].type === 'money') moneyCommit(e.target);
+        onValue(e.target);
+      }
+    });
     el.addEventListener('click', function (e) {
       var t = e.target;
       if (t.closest && t.closest('[data-now-date]')) {
@@ -680,5 +766,5 @@
     return { destroy: function () { host.onclick = null; host.innerHTML = ''; } };
   }
 
-  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, moneyFormat: moneyFormat, moneyFormatInput: moneyFormatInput, moneyHint: moneyHint, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv };
+  root.TrueNestForms = { clientMatchPrompt: clientMatchPrompt, create: create, take: take, open: open, moneyParse: moneyParse, moneyFormat: moneyFormat, moneyFormatInput: moneyFormatInput, moneyCommit: moneyCommit, moneyHint: moneyHint, fmtNum: fmtNum, trieu: trieu, doneCard: doneCard, kv: kv };
 })(window);

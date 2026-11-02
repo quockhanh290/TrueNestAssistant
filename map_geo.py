@@ -5,6 +5,7 @@ import os
 import re
 
 import locations
+import cities
 
 
 LEVEL_RADIUS_M = {"building": 200, "street": 300, "ward": 1000}
@@ -16,10 +17,9 @@ def load_catalog():
     global _CATALOG
     if _CATALOG is not None:
         return _CATALOG
-    root = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(root, "data", "danang_locations.json"), encoding="utf-8") as f:
+    with open(cities.catalog_path("locations"), encoding="utf-8") as f:
         raw = json.load(f)
-    with open(os.path.join(root, "data", "danang_ward_map.json"), encoding="utf-8") as f:
+    with open(cities.catalog_path("ward_map"), encoding="utf-8") as f:
         ward_map = json.load(f)
     _CATALOG = {
         "admin_units": raw.get("admin_units", []),
