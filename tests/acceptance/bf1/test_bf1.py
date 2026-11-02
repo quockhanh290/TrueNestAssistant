@@ -8,13 +8,16 @@ import ast, collections, json, os, subprocess, sys, tempfile
 
 ROOT = os.path.abspath(os.environ.get("BF_ROOT") or os.getcwd())
 _TMP = tempfile.mkdtemp(prefix="bf1_")
-os.environ["BOT_DB_PATH"] = os.path.join(_TMP, "scratch.db")
-os.environ.setdefault("LISTING_AI", "0")
 sys.path.insert(0, ROOT)
 
 import pytest  # noqa: E402
 
-ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+ENV = dict(
+    os.environ,
+    BOT_DB_PATH=os.path.join(_TMP, "scratch.db"),
+    LISTING_AI=os.environ.get("LISTING_AI", "0"),
+    PYTHONIOENCODING="utf-8",
+)
 
 
 def _py(code, *args, seed=None):

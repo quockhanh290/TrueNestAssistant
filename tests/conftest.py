@@ -141,7 +141,10 @@ def _isolate_named_test_clocks_and_fwdfix_env(
         request, monkeypatch, _forced_vietnam_clock):
     """Keep calendar contracts and fwdfix's AI switch local to their tests."""
     test_path = request.path.relative_to(_REPO_ROOT).as_posix()
-    if test_path.startswith("tests/acceptance/fwdfix/"):
+    if test_path.startswith((
+            "tests/acceptance/fwdfix/",
+            "tests/acceptance/intake2/",
+    )):
         monkeypatch.setenv("LISTING_AI", "0")
 
     pinned = _PINNED_CALENDAR_TESTS.get(test_path, set())
@@ -215,8 +218,16 @@ def pytest_sessionstart(session):
 
 def pytest_collection_finish(session):
     """Catch any collection-time import that replaced config.DB_PATH."""
+    import config
+
     if _LISTING_AI_ORIGINAL is None:
         os.environ.pop("LISTING_AI", None)
     else:
         os.environ["LISTING_AI"] = _LISTING_AI_ORIGINAL
+    if os.environ.get("BOT_DB_PATH") != config.DB_PATH:
+        print(
+            "WARNING: collection-time BOT_DB_PATH change detected; "
+            "restoring config.DB_PATH."
+        )
+        os.environ["BOT_DB_PATH"] = config.DB_PATH
     _abort_if_unsafe_config_path("collection finish")

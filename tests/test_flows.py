@@ -172,7 +172,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
         # fresh DB
-        db_path = os.environ["BOT_DB_PATH"]
+        db_path = config.DB_PATH
         if os.path.exists(db_path):
             os.remove(db_path)
         db.init_db()
