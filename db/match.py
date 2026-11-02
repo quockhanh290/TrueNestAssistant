@@ -269,6 +269,13 @@ def _close_notice_rows(request_id, reason, path=None):
     request = get_match_request(request_id, path=path)
     if not request:
         return []
+    from . import renter_owner
+    renter_request_id = renter_owner._renter_id(request)
+    if renter_request_id:
+        from . import renter
+        current = renter.get_request(renter_request_id, path=path)
+        if current and current.get("status") == "chosen":
+            return []
     with closing(connect(path)) as conn:
         already = conn.execute(
             "SELECT close_notified_at FROM match_requests WHERE id = ?",
@@ -283,15 +290,16 @@ def _close_notice_rows(request_id, reason, path=None):
         rows = [dict(row) for row in conn.execute(
             "SELECT responder_broker_id, messages, listing_ids FROM match_responses WHERE request_id = ?",
             (request_id,)).fetchall()]
-    from . import renter_owner
     delivery = renter_owner.owner_delivery(request, path=path)
     if delivery["route"] != "broker":
         request_id_renter = renter_owner._renter_id(request)
         from . import renter
         renter_row = renter.get_request(request_id_renter, path=path) if request_id_renter else None
-        chosen = (renter_row or {}).get("chosen_broker_id")
-        rows = [r for r in rows if _row_listing_ids(r)
-                and r["responder_broker_id"] != chosen]
+        with closing(connect(path)) as conn:
+            seen = {r[0] for r in conn.execute(
+                "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND client_id IS NOT NULL",
+                (request_id_renter,)).fetchall()}
+        rows = [r for r in rows if _row_listing_ids(r) and r["responder_broker_id"] not in seen]
     suffix = " hết hạn" if reason == "expired" else ""
     text = f"Yêu cầu này đã đóng{suffix} ({request.get('requirements_summary') or ''})."
     notices = [{"kind": "closed", "broker_id": r["responder_broker_id"],

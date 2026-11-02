@@ -11,6 +11,8 @@ import listing_photos
 import photos
 import renter_rules
 import renter_text
+from db.core import connect
+from contextlib import closing
 import schema
 from db import match, matching, renter, vntime
 from db.listings import get_listing
@@ -322,7 +324,12 @@ def _broker_rows(row, now):
                                   "proposal_index": proposal_index, "listing_index": listing_index,
                                   "gone": not live})
     result = []
-    contacted = set(renter.contact_intents(request_id))
+    with closing(connect()) as conn:
+        intent_rows = conn.execute(
+            "SELECT broker_id,status,slot_at FROM renter_contact_intents WHERE request_id=?",
+            (request_id,)).fetchall()
+    intents = {item["broker_id"]: dict(item) for item in intent_rows}
+    contacted = {broker_id for broker_id, item in intents.items() if item["status"] != "declined"}
     for data in grouped.values():
         broker_key = _opaque_code(request_id, "broker", data["id"])
         homes = []
@@ -334,7 +341,8 @@ def _broker_rows(row, now):
         live = [home for home in homes if not home["gone"]]
         name = public_broker_name(data["name"], lang)
         result.append({**data, "key": broker_key, "name": name, "homes": homes, "live": live,
-                       "contacted": data["id"] in contacted})
+                       "contacted": data["id"] in contacted,
+                       "intent": intents.get(data["id"])})
     return result, lang
 
 
@@ -361,9 +369,11 @@ def _page_texts(lang, with_cheaper):
     omitted = {"offer_locked_closed", "offer_locked_expired"}
     if not with_cheaper:
         omitted.update(("offer_row_negotiate", "offer_cheaper", "offer_cheaper_short"))
-    return {kind: renter_text.get(kind, lang, n="{n}", x="{x}", gap="{gap}", date="{date}",
+    kinds = renter_text.OFFER_KINDS + ("btn_schedule_n", "offer_viewing_pending",
+                                       "offer_viewing_booked", "offer_viewing_declined")
+    return {kind: renter_text.get(kind, lang, n="{n}", x="{x}", gap="{gap}", date="{date}", at="{at}",
                                   beds="{beds}", baths="{baths}", name="{name}", price="{price}")
-            for kind in renter_text.OFFER_KINDS if kind not in omitted}
+            for kind in kinds if kind not in omitted}
 
 
 def _best(homes, field, reverse=False):
@@ -376,6 +386,9 @@ def _best(homes, field, reverse=False):
 
 def offers_page(row, now):
     brokers, lang = _broker_rows(row, now)
+    with closing(connect()) as conn:
+        shortlisted = {item[0] for item in conn.execute(
+            "SELECT listing_id FROM renter_shortlist WHERE request_id=?", (row["id"],))}
     reason, reason_text, days = _read_only(row, now, lang)
     for broker in brokers:
         broker["homes"].sort(key=_home_order)
@@ -394,7 +407,7 @@ def offers_page(row, now):
         best_fit = max((home["public"]["fit"] for home in live if home["public"]["fit"] is not None), default=None)
         from_price = min((home["public"]["price_vnd"] for home in live if home["public"]["price_vnd"] is not None), default=None)
         contacted = broker["contacted"]
-        selectable = bool(live) and not contacted and reason is None
+        selectable = bool(live) and reason is None
         price_text = renter_text.money(from_price / 1_000_000, lang, short=True) if from_price is not None else "—"
         public_brokers.append({
             "key": broker["key"], "name": broker["name"], "initial": broker["name"][:1].upper(),
@@ -404,6 +417,14 @@ def offers_page(row, now):
             ((" · " + renter_text.get("offer_fit", lang, x=best_fit)) if best_fit is not None else ""),
             "best_fit": best_fit, "selectable": selectable, "contacted": contacted,
         })
+        intent = broker.get("intent") or {}
+        state = intent.get("status")
+        for home in broker["homes"]:
+            home["public"]["selectable"] = not home["public"]["gone"] and reason is None
+            home["public"]["in_shortlist"] = home["listing"]["id"] in shortlisted and not home["public"]["gone"]
+            home["public"]["viewing_state"] = (state if home["public"]["in_shortlist"]
+                                                and state in ("pending", "booked", "declined") else None)
+            home["public"]["viewing_at"] = intent.get("slot_at") if state == "booked" else None
     live_homes = [home for home in homes if not home["gone"]]
     with_cheaper = any(home["cheaper_by_vnd"] is not None for home in homes)
     return {
@@ -447,22 +468,54 @@ def home_page(row, key, now):
     return None
 
 
-def save_contact(row, keys, now):
+def save_shortlist(row, keys, now):
     lang = _language(row)
     reason, reason_text, _ = _read_only(row, now, lang)
     if reason:
         return {"error": "read_only", "why": reason, "text": reason_text}, 409
-    if (not isinstance(keys, list) or not keys or len(keys) > 50
+    if (not isinstance(keys, list) or len(keys) > 50
             or any(not isinstance(key, str) or not key for key in keys)):
         return {"error": "bad_field"}, 400
     keys = list(dict.fromkeys(keys))
     brokers, _ = _broker_rows(row, now)
-    by_key = {broker["key"]: broker for broker in brokers}
-    if any(key not in by_key or by_key[key]["banned"] for key in keys):
+    homes = {home["public"]["key"]: (broker, home)
+             for broker in brokers for home in broker["homes"]}
+    if any(key not in homes or homes[key][0]["banned"] for key in keys):
         return {"error": "not_found"}, 404
-    if any(not by_key[key]["live"] for key in keys):
-        return {"error": "broker_unavailable"}, 409
-    added = renter.add_contact_intents(row["id"], [by_key[key]["id"] for key in keys],
-                                       now.timestamp() if hasattr(now, "timestamp") else float(now))
-    page = offers_page(row, now)
-    return {"ok": True, "added": added, "text": renter_text.get("offer_intent_saved", lang), **page}, 200
+    if any(homes[key][1]["gone"] for key in keys):
+        return {"error": "home_unavailable"}, 409
+    chosen = [(homes[key][0]["id"], homes[key][1]["listing"]["id"]) for key in keys]
+    counts = {}
+    for broker_id, _ in chosen:
+        counts[broker_id] = counts.get(broker_id, 0) + 1
+    if any(count > 5 for count in counts.values()):
+        return {"error": "too_many_homes"}, 400
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    with closing(connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        keep = conn.execute(
+            "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'",
+            (row["id"],)).fetchall()
+        booked = {item["broker_id"] for item in keep}
+        conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND broker_id NOT IN "
+                     "(SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked')",
+                     (row["id"], row["id"]))
+        conn.executemany(
+            "INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at) VALUES (?,?,?,?)",
+            [(row["id"], broker_id, listing_id, stamp) for broker_id, listing_id in chosen
+            if broker_id not in booked])
+        chosen_brokers = set(counts)
+        pending = conn.execute("SELECT broker_id FROM renter_contact_intents"
+                               " WHERE request_id=? AND status='pending'", (row["id"],)).fetchall()
+        for item in pending:
+            if item["broker_id"] not in chosen_brokers:
+                conn.execute("UPDATE renter_contact_intents SET status='cancelled',cancelled_by='renter',updated_at=?"
+                             " WHERE request_id=? AND broker_id=? AND status='pending'",
+                             (stamp, row["id"], item["broker_id"]))
+        conn.commit()
+    return {"ok": True, "count": len(chosen)}, 200
+
+
+def save_contact(row, keys, now):
+    """Legacy name retained for callers; CB3 stores per-home keys."""
+    return save_shortlist(row, keys, now)

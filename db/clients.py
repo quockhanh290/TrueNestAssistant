@@ -19,7 +19,7 @@ CLIENT_STATUSES = ("new", "sent", "pending_viewing", "scheduled", "viewed",
 
 def create_client(broker_id, name="", phone="", requirements_raw="",
                   requirements=None, urgency="normal", path=None,
-                  status="new", gender=None, language=None):
+                  status="new", gender=None, language=None, connection=None):
     """Create a client. requirements is a parse_query-style filter dict.
     urgency: 'urgent' | 'normal' | 'low'."""
     choice(urgency, "urgency", ("urgent", "normal", "low"))
@@ -37,7 +37,7 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
     accepted_bedrooms = _json_list(r.get("accepted_bedrooms"))
     accepted_areas = _json_list(r.get("accepted_areas"))
     excluded_areas = _json_list(r.get("excluded_areas"))
-    with closing(connect(path)) as conn:
+    def insert(conn):
         columns = ["id", "broker_id", "name", "phone", "budget_min", "budget_max", "bedrooms", "district", "ward", "property_type", "accepted_bedrooms", "accepted_areas", "excluded_areas", "requirements_raw", "status", "urgency", "notes", "move_in_date", "pets", "lease_months", "budget_approx", "gender", "viewed_listings", "created_at", "updated_at", "last_contact_at"]
         values = [client_id, broker_id, name, phone, r.get("min_price"), r.get("max_price"), r.get("bedrooms"), r.get("district"), r.get("ward"), r.get("property_type"), json.dumps(accepted_bedrooms, ensure_ascii=False), json.dumps(accepted_areas, ensure_ascii=False), json.dumps(excluded_areas, ensure_ascii=False), requirements_raw, status, urgency, "", r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), 1 if r.get("budget_approx") else 0, gender, "[]", now, now, now]
         if "language" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:
@@ -45,9 +45,13 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
             values.insert(22, language)
         marks = ", ".join("?" for _ in columns)
         conn.execute(f"INSERT INTO clients ({', '.join(columns)}) VALUES ({marks})", values)
-        conn.commit()
-        conn.close()
         return client_id
+    if connection is None:
+        with closing(connect(path)) as conn:
+            result = insert(conn)
+            conn.commit()
+            return result
+    return insert(connection)
 
 
 def _json_list(value):
@@ -286,18 +290,19 @@ def touch_contact(client_id, path=None, broker_id=None):
         return cur.rowcount > 0
 
 
-def get_client(client_id, path=None, broker_id=None):
-    with closing(connect(path)) as conn:
+def get_client(client_id, path=None, broker_id=None, connection=None):
+    def read(conn):
         sql = "SELECT * FROM clients WHERE id = ?"
         vals = [client_id]
         if broker_id is not None:
             sql += " AND broker_id = ?"
             vals.append(broker_id)
         row = conn.execute(sql, vals).fetchone()
-        conn.close()
-        if not row:
-            return None
-        return _decode_client(row)
+        return _decode_client(row) if row else None
+    if connection is None:
+        with closing(connect(path)) as conn:
+            return read(conn)
+    return read(connection)
 
 
 def list_clients(broker_id, status=None, urgency=None, limit=50, offset=0,

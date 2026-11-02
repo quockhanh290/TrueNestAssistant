@@ -9,8 +9,8 @@ from contextlib import closing
 
 import pytest
 
-from compare_harness import (L, MAIN, NAMES, RENTER_TG, SON_TRA, T, app, broker_key, expire, page_of, phone,
-                             post_contact, prod, rw)
+from compare_harness import (L, MAIN, NAMES, RENTER_TG, SON_TRA, T, app, home_keys_of, expire, page_of, phone,
+                             post_shortlist, prod, rw)
 
 pytest.importorskip("playwright.sync_api")
 
@@ -100,10 +100,10 @@ def test_every_column_stays_on_one_line_and_none_is_empty(app, rw, phone, count)
 
 def test_a_failed_save_tells_the_renter_and_keeps_the_choice(app, rw, phone):
     rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
+    key = home_keys_of(page_of(app, rid), NAMES[L])[0]
 
     def cut(route):
-        if route.request.method == "POST" and "/contact" in route.request.url:
+        if route.request.method == "POST" and "/shortlist" in route.request.url:
             route.abort()
             return True
         return False
@@ -111,24 +111,22 @@ def test_a_failed_save_tells_the_renter_and_keeps_the_choice(app, rw, phone):
     p.open(rid)
     p.tick(key)
     p.tap(MAIN)
-    p.tap("[data-confirm-send]")
     p.page.wait_for_timeout(300)
-    assert _say("offer_error_network") in p.text(), "the sheet closes and nothing is said"
+    assert _say("offer_error_network") in p.text(), "the save failed and nothing is said"
     assert "1" in p.main_button()
 
 
 def test_a_request_that_ran_out_while_the_page_was_open_says_so_on_tap(app, rw, phone):
     rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
+    key = home_keys_of(page_of(app, rid), NAMES[L])[0]
     p = phone()
     p.open(rid)
     p.tick(key)
     expire(rw, rid)
     p.tap(MAIN)
-    p.tap("[data-confirm-send]")
     p.page.wait_for_timeout(300)
     assert _say("offer_locked_expired") in p.text(), "the server answered 409 read_only and the page hid it"
-    assert rw.intents(rid) == []
+    assert rw.shortlist(rid) == []
 
 
 @pytest.mark.parametrize("status,state,kind,retry", [(0, "network", "offer_error_network", 1),
@@ -189,7 +187,7 @@ def test_a_request_the_renter_closed_stays_closed_after_its_date_passes(app, rw)
     rw.rules.close_request_for(RENTER_TG, rid, rw.clock.t)
     expire(rw, rid)
     assert page_of(app, rid)["request"]["reason"] == "closed"
-    status, body = post_contact(app, rid, [page_of(app, rid)["brokers"][0]["key"]])
+    status, body = post_shortlist(app, rid, page_of(app, rid)["brokers"][0]["home_keys"])
     assert status == 409 and body["why"] == "closed"
 
 

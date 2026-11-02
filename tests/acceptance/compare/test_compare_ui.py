@@ -4,7 +4,7 @@ import time
 import pytest
 
 from compare_harness import (BROKER_TOKEN, H, L, M, MAIN, NAMES, RENTER_TG, SON_TRA, T, app, broker_key, expire,
-                             page_of, phone, prod, rw)
+                             home_keys_of, page_of, phone, prod, rw)
 
 pytest.importorskip("playwright.sync_api")
 
@@ -32,29 +32,30 @@ def test_it_opens_on_the_broker_view_in_the_right_order(app, rw, phone):
 
 def test_switching_view_keeps_the_selection_and_shows_every_home(app, rw, phone):
     rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
+    first, second = home_keys_of(page_of(app, rid), NAMES[L])
     p = phone()
     p.open(rid)
-    p.tick(key)
+    p.tick(first)
     assert "1" in p.main_button()
     p.to_view("compare")
     assert p.visible('[data-view="compare"]') and not p.visible('[data-view="brokers"]')
     assert p.count("[data-compare-col]") == 5, "every home, no favourites step"
     assert "1" in p.main_button()
-    picked = p.page.locator(f'[data-view="compare"] [data-select-broker="{key}"]')
-    assert picked.count() == 2, "Linh has two columns"
-    assert all(picked.nth(i).get_attribute("aria-pressed") == "true" for i in range(2))
-    p.page.locator(f'[data-view="compare"] [data-select-broker="{key}"]').first.click()
+    picked = p.page.locator(f'[data-view="compare"] [data-select-home="{first}"]')
+    assert picked.count() == 1 and picked.get_attribute("aria-pressed") == "true"
+    other = p.page.locator(f'[data-view="compare"] [data-select-home="{second}"]')
+    assert other.get_attribute("aria-pressed") == "false", "the other home of the same broker is not ticked"
+    picked.first.click()
     p.page.wait_for_timeout(100)
     assert p.main_button() is None, "unticked in the other view"
     p.to_view("brokers")
-    assert p.page.locator(f'[data-view="brokers"] [data-select-broker="{key}"]').get_attribute("aria-pressed") == "false"
+    assert p.page.locator(f'[data-view="brokers"] [data-select-home="{first}"]').get_attribute("aria-pressed") == "false"
 
 
 def test_the_button_counts_and_is_gone_at_zero(app, rw, phone):
     rid, _, _ = rw.scene()
     page = page_of(app, rid)
-    a, b = broker_key(page, NAMES[L]), broker_key(page, NAMES[M])
+    a, b = home_keys_of(page, NAMES[L])[0], home_keys_of(page, NAMES[M])[0]
     p = phone()
     p.open(rid)
     p.wait("[data-broker]")
@@ -74,81 +75,36 @@ def test_more_than_any_old_limit_can_be_picked(app, rw, phone):
     page = page_of(app, rid)
     p = phone()
     p.open(rid)
-    for b in page["brokers"]:
-        p.tick(b["key"])
-    assert "4" in p.main_button()
+    for key in home_keys_of(page, *[b["name"] for b in page["brokers"]]):
+        p.tick(key)
+    assert "5" in p.main_button()
 
 
-def test_three_taps_tick_button_confirm_and_the_sheet_names_them(app, rw, phone):
-    rid, _, _ = rw.scene()
+def test_one_tap_on_the_button_saves_the_homes_and_opens_the_schedule(app, rw, phone):
+    rid, _, ids = rw.scene()
     page = page_of(app, rid)
-    a, b = broker_key(page, NAMES[L]), broker_key(page, NAMES[M])
+    a, b = home_keys_of(page, NAMES[L])[0], home_keys_of(page, NAMES[M])[0]
     p = phone()
     p.open(rid)
     p.tick(a)
     p.tick(b)
+    assert rw.shortlist(rid) == [], "nothing is written before the last tap"
     p.tap(MAIN)
-    p.wait("[data-confirm-sheet]")
-    sheet = p.text("[data-confirm-sheet]")
-    assert NAMES[L] in sheet and NAMES[M] in sheet and NAMES[T] not in sheet
-    assert rw.intents(rid) == [], "nothing is written before the last tap"
-    p.tap("[data-confirm-send]")
-    p.wait("[data-intent-saved]")
-    assert sorted(r["broker_id"] for r in rw.intents(rid)) == sorted([L, M])
+    p.wait("[data-schedule-page]")
+    assert {r["broker_id"] for r in rw.shortlist(rid)} == {L, M} and len(rw.shortlist(rid)) == 2
     assert len(p.posts) == 1, "one POST for the whole list"
-    assert sorted(p.posts[0]["broker_keys"]) == sorted([a, b])
-    assert set(p.posts[0]) == {"broker_keys"}, "the body carries broker keys only"
-
-
-def test_cancel_in_the_sheet_writes_nothing_and_keeps_the_selection(app, rw, phone):
-    rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
-    p = phone()
-    p.open(rid)
-    p.tick(key)
-    p.tap(MAIN)
-    p.tap("[data-confirm-cancel]")
-    p.wait("[data-confirm-sheet]", state="hidden")
-    assert rw.intents(rid) == [] and p.posts == []
-    assert "1" in p.main_button()
-
-
-def test_after_saving_the_truth_is_on_screen_and_there_is_no_way_back(app, rw, phone):
-    rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
-    p = phone()
-    p.open(rid)
-    p.tick(key)
-    p.tap(MAIN)
-    p.tap("[data-confirm-send]")
-    p.wait("[data-intent-saved]")
-    assert prod("renter_text").get("offer_intent_saved", "vi") in p.text("[data-intent-saved]")
-    p.wait(f'[data-contacted="{key}"]')
-    assert p.count(f'[data-select-broker="{key}"]') == 0, "no untick after confirming"
-    assert p.main_button() is None
-    assert p.count("[data-home-unselect]") == 0
-
-
-def test_a_chosen_broker_is_marked_on_the_next_open_too(app, rw, phone):
-    rid, _, _ = rw.scene()
-    page = page_of(app, rid)
-    key = broker_key(page, NAMES[T])
-    assert app.call("POST", "/api/renter/offers/" + rid + "/contact", uid=RENTER_TG, body={"broker_keys": [key]})[0] == 200
-    p = phone()
-    p.open(rid)
-    p.wait(f'[data-contacted="{key}"]')
-    p.to_view("compare")
-    p.wait(f'[data-view="compare"] [data-contacted="{key}"]')
+    assert sorted(p.posts[0]["keys"]) == sorted([a, b])
+    assert set(p.posts[0]) == {"keys"}, "the body carries home keys only"
+    assert rw.intents(rid) == [], "no broker is written to at this step"
 
 
 def test_tapping_a_home_opens_the_short_sheet_and_unselect_works_there(app, rw, phone):
     rid, _, _ = rw.scene()
     page = page_of(app, rid)
-    key = broker_key(page, NAMES[L])
     home = next(h["key"] for h in page["homes"] if h["price_vnd"] == 11_000_000)
     p = phone()
     p.open(rid)
-    p.tick(key)
+    p.tick(home)
     p.tap(f'[data-home="{home}"]')
     p.wait("[data-home-sheet]")
     assert _money11() in p.text("[data-home-sheet]") and NAMES[L] in p.text("[data-home-sheet]")
@@ -157,7 +113,7 @@ def test_tapping_a_home_opens_the_short_sheet_and_unselect_works_there(app, rw, 
     assert p.main_button() is None, "unticked: nobody left"
 
 
-def test_the_sheet_has_no_unselect_when_the_broker_was_not_picked(app, rw, phone):
+def test_the_sheet_has_no_unselect_when_the_home_was_not_picked(app, rw, phone):
     rid, _, _ = rw.scene()
     home = page_of(app, rid)["homes"][0]["key"]
     p = phone()
@@ -197,6 +153,8 @@ def test_start_param_opens_the_screen(app, rw, phone):
     p.open_root()
     p.wait("[data-offers-page]")
     p.wait("[data-broker]")
+    assert f"/offers/{rid}" in p.page.url.replace("%3A", ":")                       # the code picked this very request
+    assert p.count("[data-broker]") >= 1 and p.count("[data-home]") >= 1
 
 
 def test_rented_home_is_dim_with_its_label(app, rw, phone):
@@ -210,14 +168,15 @@ def test_rented_home_is_dim_with_its_label(app, rw, phone):
     assert float(p.page.locator(f'[data-home="{home}"]').evaluate("el => getComputedStyle(el).opacity")) < 1
 
 
-def test_a_broker_with_nothing_left_has_no_tick(app, rw, phone):
+def test_a_home_that_is_gone_has_no_tick(app, rw, phone):
     rid, _, ids = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[T])
+    page = page_of(app, rid)
+    key, home = broker_key(page, NAMES[T]), home_keys_of(page, NAMES[T])[0]
     rw.set_status(ids["c"], "rented")
     p = phone()
     p.open(rid)
     p.wait(f'[data-broker="{key}"]')
-    assert p.count(f'[data-select-broker="{key}"]') == 0
+    assert p.count(f'[data-select-home="{home}"]') == 0
 
 
 # ---- layout ----------------------------------------------------------------------------------------------------
@@ -225,7 +184,7 @@ def test_a_broker_with_nothing_left_has_no_tick(app, rw, phone):
 @pytest.mark.parametrize("view,last", [("brokers", "[data-broker]"), ("compare", "[data-compare-end]")])
 def test_the_bottom_button_never_covers_the_last_content(app, rw, phone, view, last):
     rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
+    key = home_keys_of(page_of(app, rid), NAMES[L])[0]
     p = phone()
     p.open(rid)
     p.tick(key)
@@ -236,7 +195,7 @@ def test_the_bottom_button_never_covers_the_last_content(app, rw, phone, view, l
 
 def test_the_bottom_button_is_full_width_and_alone(app, rw, phone):
     rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
+    key = home_keys_of(page_of(app, rid), NAMES[L])[0]
     p = phone()
     p.open(rid)
     p.tick(key)
@@ -357,7 +316,7 @@ def test_closed_request_is_view_only_on_screen(app, rw, phone):
     p.open(rid)
     p.wait("[data-read-only]")
     assert prod("renter_text").get("offer_locked_closed", "vi") in p.text("[data-read-only]")
-    assert p.count("[data-select-broker]") == 0 and p.main_button() is None
+    assert p.count("[data-select-home]") == 0 and p.main_button() is None
     p.wait("[data-broker]")
 
 
@@ -368,7 +327,7 @@ def test_expired_request_is_view_only_on_screen(app, rw, phone):
     p.open(rid)
     p.wait("[data-read-only]")
     assert prod("renter_text").get("offer_locked_expired", "vi") in p.text("[data-read-only]")
-    assert p.count("[data-select-broker]") == 0
+    assert p.count("[data-select-home]") == 0
 
 
 def test_a_russian_request_shows_no_vietnamese_chrome(app, rw, phone):

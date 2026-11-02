@@ -233,9 +233,49 @@ def _viewing_refusal(kind, broker_id=None, **extra):
             "viewing_id": None, **extra}
 
 
+def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancelled_by="broker", notify=True):
+    """Update a CB3 intent and enqueue its renter notice, if this is one."""
+    import json as _json
+    import uuid as _uuid
+    from contextlib import closing as _closing
+    from db.core import connect as _connect, _now as _clock
+    with _closing(_connect()) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='renter_contact_intents'").fetchone():
+            return
+        intent = conn.execute("SELECT request_id,broker_id FROM renter_contact_intents WHERE viewing_id=?",
+                              (viewing_id,)).fetchone()
+        if not intent:
+            return
+        now = _clock()
+        status = "cancelled" if cancelled else "booked"
+        conn.execute("UPDATE renter_contact_intents SET status=?,slot_at=?,cancelled_by=?,updated_at=? WHERE viewing_id=?",
+                     (status, None if cancelled else scheduled_at,
+                      cancelled_by if cancelled else None, now, viewing_id))
+        if not notify:
+            conn.commit()
+            return
+        request = conn.execute("SELECT renter_telegram_id FROM renter_requests WHERE id=?",
+                               (intent["request_id"],)).fetchone()
+        sequence = conn.execute("SELECT COUNT(*) FROM renter_notice_log WHERE request_id=?"
+                                " AND kind='notice:viewing_changed' AND ref LIKE ?",
+                                (intent["request_id"], viewing_id + ":%" )).fetchone()[0] + 1
+        ref = f"{viewing_id}:{sequence}"
+        made = conn.execute("INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at)"
+                            " VALUES (?,'notice:viewing_changed',?,?)", (intent["request_id"], ref, now))
+        if request and made.rowcount:
+            conn.execute("INSERT INTO renter_message_queue"
+                         " (id,renter_telegram_id,request_id,kind,payload,created_at,next_try_at)"
+                         " VALUES (?,?,?,'notice:viewing_changed',?,?,?)",
+                         ("rmq:" + _uuid.uuid4().hex[:12], request[0], intent["request_id"],
+                          _json.dumps({"viewing_id": viewing_id, "slot_at": scheduled_at,
+                                       "cancelled": bool(cancelled)}), now, now))
+        conn.commit()
+
+
 def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=None,
                      scheduled_at=None, notes="", fill_client_name=True,
-                     status="scheduled", allow_cancelled=False):
+                     status="scheduled", allow_cancelled=False,
+                     max_listings=VIEWING_MAX_LISTINGS, connection=None):
     """Create a viewing and record contact; never schedules reminders.
 
     Order (same for bot and web): time window, number of listings, client
@@ -247,11 +287,13 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
     ids = list(dict.fromkeys(to_id_list(listing_ids, "listing_ids")))
     if refusal := viewing_time_refusal(scheduled_at, broker_id=broker_id):
         return {**refusal, "viewing_id": None}
-    if len(ids) > VIEWING_MAX_LISTINGS:
+    if len(ids) > max_listings:
         return {"ok": False, "kind": "too_many_listings", "field": "listing_ids",
                 "reason": "out_of_range", "text_vi": texts["too_many"],
                 "viewing_id": None}
-    client = db.get_client(client_id, broker_id=broker_id) if client_id else None
+    client = (db.get_client(client_id, broker_id=broker_id, connection=connection)
+              if client_id and connection is not None else
+              db.get_client(client_id, broker_id=broker_id) if client_id else None)
     if not allow_cancelled and (refusal := client_rules.client_closed_refusal(client)):
         return {**refusal, "viewing_id": None}
     if client_id and not client:
@@ -269,19 +311,27 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
         return {"ok": False, "kind": "not_found", "viewing_id": None,
                 "text_vi": texts["listing_gone"]}
     name = client_name or (client.get("name", "") if client and fill_client_name else "")
-    viewing_id = db.create_viewing(broker_id, client_id=client_id, client_name=name,
-                                   listing_ids=ids, scheduled_at=scheduled_at,
-                                   notes=notes, status=status)
+    viewing_kwargs = {"client_id": client_id, "client_name": name,
+                      "listing_ids": ids, "scheduled_at": scheduled_at,
+                      "notes": notes, "status": status}
+    if connection is not None:
+        viewing_kwargs["connection"] = connection
+    viewing_id = db.create_viewing(broker_id, **viewing_kwargs)
     if not viewing_id:
         return {"ok": False, "kind": "not_found", "viewing_id": None}
     if client_id and status == "scheduled":
-        db.touch_contact(client_id, broker_id=broker_id)
+        if connection is None:
+            db.touch_contact(client_id, broker_id=broker_id)
+        else:
+            stamp = db.core._now()
+            connection.execute("UPDATE clients SET last_contact_at=?,noshow_at=NULL,updated_at=?"
+                               " WHERE id=? AND broker_id=?", (stamp, stamp, client_id, broker_id))
     return {"ok": True, "kind": "scheduled" if status == "scheduled" else "pending",
             "viewing_id": viewing_id, "client_name": name, "status": status,
             "overlap_warning": _viewing_overlap(broker_id, viewing_id, scheduled_at)}
 
 
-def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
+def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, origin="broker"):
     """Close an open viewing as cancelled, done or no_show; never deletes.
 
     no_show is stored as cancelled with the note "Khách không đến".  Closing
@@ -308,6 +358,9 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None):
     if feedback is not None:
         fields["feedback"] = feedback
     db.update_viewing(viewing_id, **fields)
+    if outcome == "cancelled":
+        _renter_viewing_changed(viewing_id, v.get("scheduled_at"), cancelled=True,
+                                cancelled_by=origin, notify=origin != "renter")
     client_id = v.get("client_id")
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if outcome == "no_show" and client_id and client:
@@ -432,6 +485,7 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
                 "status": "scheduled", "scheduled_at": new_time,
                 "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
     db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled")
+    _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
     return {"ok": True, "kind": "rescheduled", "changed": True, "viewing_id": viewing_id,

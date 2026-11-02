@@ -1,12 +1,15 @@
 """Telegram transport for renter leads and the public board."""
 import asyncio
+import datetime as dt
 import logging
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import config
 import renter_post
-from db import renter_scan, send_queue
+from db import renter, renter_scan, send_queue
+from db.core import _now
+import renter_text
 from utils import webapp_url
 
 
@@ -30,6 +33,22 @@ def _board_markup(request_id):
 
 async def send_tick(ctx):
     async def sender(chat_id, payload):
+        if payload.get("_kind") == "renter_viewing_cancelled":
+            at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
+                                           dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+            await ctx.bot.send_message(chat_id=chat_id,
+                                       text=renter_text.broker_viewing_text("cancelled", chat_id, at=at))
+            return
+        if payload.get("request_id", "").startswith("rr:") and "listing_count" in payload:
+            request_id = payload["request_id"]
+            rows = [[InlineKeyboardButton(
+                renter_text.broker_viewing_text("button", chat_id),
+                web_app=WebAppInfo(url=webapp_url("/pick/" + request_id)))]]
+            text = renter_text.broker_viewing_text(
+                "message", chat_id, n=payload.get("listing_count", 0))
+            await ctx.bot.send_message(chat_id=chat_id, text=text,
+                                       reply_markup=InlineKeyboardMarkup(rows))
+            return
         rows = []
         if not payload.get("limited"):
             rows.append([InlineKeyboardButton(
@@ -54,6 +73,7 @@ async def _post_board(ctx, row, channel_id):
 
 
 async def dispatch_tick(ctx):
+    renter.queue_viewing_nudges(_now())
     result = await asyncio.to_thread(renter_scan.dispatch_once)
     channel_id = getattr(config, "BOARD_CHANNEL_ID", "")
     for row in result.get("board_posts", []):

@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 
 from compare_harness import (ACCENTS, H, L, M, NAMES, RENTER_TG, ROUTE, SON_TRA, T, app, broker_key, expire,
-                             home_of, key_for, keys_of, need, order, page_of, post_contact, prod, rw)
+                             home_of, key_for, keys_of, need, order, page_of, post_shortlist, home_keys_of, prod, rw)
 
 
 # ---- order ---------------------------------------------------------------------------------------------------
@@ -199,9 +199,10 @@ def test_a_broker_with_nothing_left_is_last_and_cannot_be_picked(app, rw):
     assert page["brokers"][-1]["selectable"] is False and page["brokers"][-1]["from_price_vnd"] is None
     assert page["brokers"][-1]["best_fit"] is None
     assert page["summary"]["brokers"] == 4, "the block stays on the screen"
-    status, body = post_contact(app, rid, [tuan])
-    assert status == 409 and body["error"] == "broker_unavailable"
-    assert rw.intents(rid) == []
+    gone_home = next(h["key"] for h in page["homes"] if h["gone"])
+    status, body = post_shortlist(app, rid, [gone_home])
+    assert status == 409 and body["error"] == "home_unavailable", (status, body)
+    assert rw.shortlist(rid) == []
 
 
 def test_a_home_struck_after_an_edit_disappears(app, rw):
@@ -243,14 +244,16 @@ def test_stored_broker_scores_are_not_read(app, rw):
 def test_an_offer_arriving_after_a_choice_still_shows_and_can_be_picked(app, rw):
     rid, mr, _ = rw.scene()
     page = page_of(app, rid)
-    assert post_contact(app, rid, keys_of(page, NAMES[L]))[0] == 200
+    assert post_shortlist(app, rid, home_keys_of(page, NAMES[L]))[0] == 200
     late = rw.home(5099, 9_000_000, area_m2=50, pet_policy="allowed")
     rw.offer(5099, mr, [late])
     after = page_of(app, rid)
     assert any(h["price_vnd"] == 9_000_000 for h in after["homes"])
-    late_key = next(b["key"] for b in after["brokers"] if b["key"] not in {x["key"] for x in page["brokers"]})
-    assert post_contact(app, rid, [late_key])[0] == 200
-    assert len(rw.intents(rid)) == 2
+    old = {k for b in page["brokers"] for k in b["home_keys"]}
+    late_keys = [k for b in after["brokers"] for k in b["home_keys"] if k not in old]
+    assert len(late_keys) == 1
+    assert post_shortlist(app, rid, home_keys_of(page, NAMES[L]) + late_keys)[0] == 200
+    assert len(rw.shortlist(rid)) == 3
 
 
 # ---- closed and expired ----------------------------------------------------------------------------------------
@@ -261,9 +264,9 @@ def _read_only_answer(app, rw, rid, why):
     assert page["request"]["reason_text"].strip()
     assert page["homes"] and page["brokers"], "a closed request still shows what was proposed"
     assert all(b["selectable"] is False for b in page["brokers"])
-    status, body = post_contact(app, rid, [page["brokers"][0]["key"]])
+    status, body = post_shortlist(app, rid, page["brokers"][0]["home_keys"])
     assert status == 409 and body["error"] == "read_only" and body["why"] == why and body["text"].strip()
-    assert rw.intents(rid) == []
+    assert rw.shortlist(rid) == []
 
 
 def test_closed_request_is_view_only(app, rw):

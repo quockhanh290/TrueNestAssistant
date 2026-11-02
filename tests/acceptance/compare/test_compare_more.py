@@ -7,7 +7,7 @@ from contextlib import closing
 import pytest
 
 from compare_harness import (H, L, LANGS, M, MAIN, NAMES, RENTER_TG, ROUTE, SON_TRA, T, app, broker_key, expire,
-                             home_of, key_for, keys_of, need, order, page_of, phone, post_contact, prod, rw, say)
+                             home_keys_of, home_of, key_for, need, order, page_of, phone, post_shortlist, prod, rw, say)
 
 def _dump(*answers):
     return json.dumps(answers, ensure_ascii=False)
@@ -19,8 +19,8 @@ def _everything(app, rid, key=None, home=None):
     parts = [page]
     home = home or page["homes"][0]["key"]
     parts.append(app.call("GET", ROUTE + rid + "/home/" + home, uid=RENTER_TG)[1])
-    key = key or page["brokers"][0]["key"]
-    parts.append(post_contact(app, rid, [key])[1])
+    keys = [key] if key else page["brokers"][0]["home_keys"]
+    parts.append(post_shortlist(app, rid, keys)[1])
     return _dump(*parts), page
 
 
@@ -116,13 +116,13 @@ def test_a_locked_account_disappears_with_no_reason_given(app, rw):
 def test_choosing_a_locked_account_is_refused_like_an_unknown_key(app, rw):
     rid, _, _ = rw.scene()
     page = page_of(app, rid)
-    tuan, linh = broker_key(page, NAMES[T]), broker_key(page, NAMES[L])
+    tuan, linh = home_keys_of(page, NAMES[T]), home_keys_of(page, NAMES[L])
     _ban_account(rw, T)
-    s1, b1 = post_contact(app, rid, [tuan])
-    s2, b2 = post_contact(app, rid, [linh, tuan])
-    s3, b3 = post_contact(app, rid, ["nosuchkey00"])
+    s1, b1 = post_shortlist(app, rid, tuan)
+    s2, b2 = post_shortlist(app, rid, linh + tuan)
+    s3, b3 = post_shortlist(app, rid, ["nosuchkey00"])
     assert s1 == s2 == s3 == 404 and b1 == b2 == b3 == {"error": "not_found"}, "same answer, no reason"
-    assert rw.intents(rid) == [], "the valid key in the list was not written either"
+    assert rw.shortlist(rid) == [], "the valid key in the list was not written either"
 
 
 def test_the_seven_day_penalty_does_not_hide_the_broker(app, rw):
@@ -133,8 +133,8 @@ def test_the_seven_day_penalty_does_not_hide_the_broker(app, rw):
     after = page_of(app, rid)
     block = next(b for b in after["brokers"] if b["key"] == tuan)
     assert block["selectable"] is True and after["summary"]["brokers"] == 4 and after["summary"]["homes"] == 5
-    status, body = post_contact(app, rid, [tuan])
-    assert status == 200 and body["added"] == 1 and [r["broker_id"] for r in rw.intents(rid)] == [T]
+    status, body = post_shortlist(app, rid, block["home_keys"])
+    assert status == 200 and body["count"] == 1 and [r["broker_id"] for r in rw.shortlist(rid)] == [T]
 
 
 # ---- the table of 1.4 ---------------------------------------------------------------------------------------------
@@ -255,34 +255,34 @@ def test_detail_carries_the_long_facts_and_a_photo_list(app, rw):
 def test_an_empty_string_or_more_than_fifty_is_a_400(app, rw, keys):
     rid, _, _ = rw.scene()
     assert page_of(app, rid)["brokers"]
-    status, data = post_contact(app, rid, keys)
-    assert status == 400 and data["error"] == "bad_field" and rw.intents(rid) == []
+    status, data = post_shortlist(app, rid, keys)
+    assert status == 400 and data["error"] == "bad_field" and rw.shortlist(rid) == []
 
 
 def test_a_client_id_in_the_body_is_stopped_by_the_ownership_layer(app, rw):
     rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
-    status, _ = app.call("POST", ROUTE + rid + "/contact", uid=RENTER_TG,
-                         body={"broker_keys": [key], "client_id": "c-1"})
-    assert status == 404 and rw.intents(rid) == []
+    key = home_keys_of(page_of(app, rid), NAMES[L])[0]
+    status, _ = app.call("POST", ROUTE + rid + "/shortlist", uid=RENTER_TG,
+                         body={"keys": [key], "client_id": "c-1"})
+    assert status == 404 and rw.shortlist(rid) == []
 
 
 def test_the_post_route_is_not_idempotent_replayed():
     routes = {(r.method, r.pattern): r for r in prod("webapp.server").ROUTES}
-    assert routes[("POST", "/api/renter/offers/{request}/contact")].idempotent is False
+    assert routes[("POST", "/api/renter/offers/{request}/shortlist")].idempotent is False
 
 
 def test_the_checks_run_in_the_documented_order(app, rw):
     rid, _, ids = rw.scene()
     page = page_of(app, rid)
-    tuan, linh = broker_key(page, NAMES[T]), broker_key(page, NAMES[L])
+    tuan, linh = home_keys_of(page, NAMES[T]), home_keys_of(page, NAMES[L])
     rw.set_status(ids["c"], "rented")
-    s, b = post_contact(app, rid, [tuan, "nosuchkey00"])
-    assert s == 404 and b == {"error": "not_found"}, "an unknown key comes before a broker with nothing left"
-    s, b = post_contact(app, rid, [tuan, linh])
-    assert s == 409 and b["error"] == "broker_unavailable" and rw.intents(rid) == []
+    s, b = post_shortlist(app, rid, tuan + ["nosuchkey00"])
+    assert s == 404 and b == {"error": "not_found"}, "an unknown key comes before a home that is gone"
+    s, b = post_shortlist(app, rid, tuan + linh)
+    assert s == 409 and b["error"] == "home_unavailable" and rw.shortlist(rid) == []
     expire(rw, rid)
-    s, b = app.call("POST", ROUTE + rid + "/contact", uid=RENTER_TG, body={"broker_keys": []})
+    s, b = app.call("POST", ROUTE + rid + "/shortlist", uid=RENTER_TG, body={"keys": "abc"})
     assert s == 409 and b["error"] == "read_only", "view-only comes before a bad body"
 
 
@@ -302,8 +302,8 @@ def test_unknown_codes_of_furnishing_pets_and_direction_are_dropped(app, rw):
 def test_texts_of_the_page_are_the_screen_kinds_and_keep_the_number_slot(app, rw):
     rid, _, _ = rw.scene()
     texts = page_of(app, rid)["texts"]
-    kinds = need("renter_text", "OFFER_KINDS")
-    assert set(texts) <= set(kinds) and "{n}" in texts["btn_contact_n"]
+    kinds = tuple(need("renter_text", "OFFER_KINDS")) + tuple(need("renter_text", "SCHEDULE_KINDS"))
+    assert set(texts) <= set(kinds) and "{n}" in texts["btn_schedule_n"]
     for absent in ("offer_row_negotiate", "offer_cheaper", "offer_cheaper_short"):
         assert absent not in texts, "no value anywhere: the sentence group is not sent"
 
@@ -349,6 +349,11 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         assert len(old_fns) > 20, "control: the base was read"
         changed = [k for k, v in old_fns.items() if new_fns.get(k) != v]
+        # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice
+        # for a broker who is not chosen waits while the request is chosen; brokers with a viewing are not told).
+        if name == "db/match.py":
+            assert "_close_notice_rows" in new_fns, "the allowed function must still exist"
+            changed = [k for k in changed if k != "_close_notice_rows"]
         assert not changed, f"{name}: changed or removed: {changed}"
 
 
@@ -401,33 +406,19 @@ def test_the_detail_page_has_no_bottom_button(app, rw, phone):
 def test_the_sheet_names_the_broker_in_unselect_and_shows_the_cheaper_line(app, rw, phone, monkeypatch):
     rid, _, _ = rw.scene()
     page = page_of(app, rid)
-    key = broker_key(page, NAMES[L])
     home = key_for(page, 11_000_000)
     monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd",
                         lambda listing, *a, **k: 500_000 if (listing.get("parsed") or {}).get("price_vnd") == 11_000_000
                         else None)
     p = phone()
     p.open(rid)
-    p.tick(key)
+    p.tick(home)
     p.tap(f'[data-home="{home}"]')
     p.wait("[data-home-sheet]")
-    assert NAMES[L] in p.text("[data-home-unselect]")
+    assert p.page.locator("[data-home-sheet] [data-home-unselect]").count() == 1
+    assert NAMES[L] in p.text("[data-home-sheet]")
     assert p.page.locator("[data-home-sheet] [data-cheaper]").count() == 1
     assert p.page.locator("[data-home-sheet] [data-home-detail]").count() == 1
-
-
-def test_after_confirming_the_other_brokers_can_still_be_picked(app, rw, phone):
-    rid, _, _ = rw.scene()
-    page = page_of(app, rid)
-    first, other = broker_key(page, NAMES[L]), broker_key(page, NAMES[M])
-    p = phone()
-    p.open(rid)
-    p.tick(first)
-    p.tap(MAIN)
-    p.tap("[data-confirm-send]")
-    p.wait("[data-intent-saved]")
-    p.tick(other)
-    assert "1" in p.main_button()
 
 
 def test_the_first_screen_shows_who_proposed_and_the_first_price(app, rw, phone):

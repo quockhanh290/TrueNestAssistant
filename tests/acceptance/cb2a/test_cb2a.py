@@ -537,15 +537,43 @@ def test_g2_customer_close_message_counts_are_the_same(w):
     assert w.tick().calls == []
 
 
-def test_g2_chosen_broker_is_not_told_the_request_closed(w):
+def _book(w, rid, broker, slot_at):
+    """CB3 meaning: the broker has a booked intent with a viewing; slot_at is the viewing time."""
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(w.path)) as conn:
+        conn.execute("INSERT OR REPLACE INTO renter_contact_intents(request_id,broker_id,status,created_at,slot_at,viewing_id,client_id)"
+                     " VALUES(?,?,?,?,?,?,?)",
+                     (rid, broker, "booked", w.clock.t, slot_at, 990000 + broker, 880000 + broker))   # real booking writes client_id in the same transaction (13d)
+        conn.commit()
+
+
+def test_g2_a_broker_with_a_future_viewing_is_not_told_the_request_closed(w):
+    """CB3 spec 9 / 13b: 'chosen' means the renter sent free times. A future booked viewing keeps the request alive
+    until the latest viewing + 1 day; the booked broker is never told 'closed'; the other proposer is told once."""
+    rid, mr, proposers, holds = _proposed_scenario(w, n_proposers=2, holders=1)
+    w.renter.choose_broker(rid, proposers[0])
+    _book(w, rid, proposers[0], w.clock.t + 10 * DAY)
+    w.clock.advance(days=8)
+    bot = w.tick()
+    assert w.rr(rid)["status"] == "chosen"                    # a future viewing keeps it open past the age limit
+    assert bot.count_to(proposers[0]) == 0 and bot.count_to(proposers[1]) == 0   # not-chosen notice waits (13b)
+    w.clock.advance(days=4)                                    # past viewing + 1 day
+    bot = w.tick()
+    assert w.rr(rid)["status"] == "expired"
+    assert bot.count_to(proposers[0]) == 0                    # booked broker: no wrong 'closed'
+    assert bot.count_to(proposers[1]) == 1
+    assert bot.count_to(holds[0]) == 0
+    assert w.tick().calls == []
+
+
+def test_g2_a_chosen_request_without_a_viewing_expires_by_age(w):
+    """CB3 spec 9: expire_requests includes 'chosen'; with no booked viewing the plain expires_at applies."""
     rid, mr, proposers, holds = _proposed_scenario(w, n_proposers=2, holders=1)
     w.renter.choose_broker(rid, proposers[0])
     w.clock.advance(days=8)
-    bot = w.tick()
-    assert w.rr(rid)["status"] == "chosen"                    # a chosen request is not closed by age
-    assert bot.count_to(proposers[0]) == 0
-    assert bot.count_to(proposers[1]) == 1
-    assert bot.count_to(holds[0]) == 0
+    w.tick()
+    assert w.rr(rid)["status"] == "expired"
 
 
 def test_g2_two_close_paths_racing_still_send_one_message_each(w):
@@ -921,7 +949,8 @@ def test_g5_table_has_the_columns_and_a_unique_key_per_request_broker_kind(w):
     assert {"id", "kind", "request_id", "broker_id", "payload", "status", "attempts", "next_try_at",
             "sent_at"} <= cols, cols
     assert _enq(w)
-    assert not _enq(w)                                              # same (request, broker, kind)
+    assert not _enq(w)                                              # same (request, broker, kind): a lead is not requeued
+    assert len(_rows(w)) == 1
     assert _enq(w, kind="reminder")                                 # another kind is another row
     assert _enq(w, broker=7002)
     assert _enq(w, request_id="rr:q2")
@@ -929,17 +958,51 @@ def test_g5_table_has_the_columns_and_a_unique_key_per_request_broker_kind(w):
     assert {r["status"] for r in _rows(w)} == {"queued"}
 
 
-def test_g5_a_sent_row_is_never_sent_or_enqueued_again(w):
+def test_g5_a_sent_row_is_not_resent_by_ticks_and_a_13d_requeue_reuses_the_same_row(w):
+    """13d: unique (request, broker, kind). A sent row stays sent through plain ticks; only an explicit enqueue
+    (ask again / remind again / second cancel) puts the SAME row back to queued with the new payload."""
     s = Sender(w.clock)
-    _enq(w)
+    _enq(w, kind="renter_viewing_cancelled")
     _due(w, s)
     row = _rows(w)[0]
     assert row["status"] == "sent" and row["sent_at"] == w.clock.t
     assert s.ok == [(w.clock.t, 7001)]
-    assert not _enq(w)
     w.clock.advance(hours=1)
     _due(w, s)
-    assert len(s.attempts) == 1 and len(_rows(w)) == 1
+    _due(w, s)
+    assert len(s.attempts) == 1 and len(_rows(w)) == 1 and _rows(w)[0]["status"] == "sent"   # ticks never resend
+    need("db.send_queue", "enqueue")("renter_viewing_cancelled", "rr:q1", 7001, {"text": "second"}, now=w.clock.t)
+    rows = _rows(w)
+    assert len(rows) == 1 and rows[0]["id"] == row["id"]              # same row, no second one
+    assert rows[0]["status"] == "queued" and rows[0]["sent_at"] is None
+    assert "second" in rows[0]["payload"]                              # new payload
+    _due(w, s)
+    assert len(s.attempts) == 2 and _rows(w)[0]["status"] == "sent"   # and it goes out once more
+
+
+@pytest.mark.parametrize("kind", ["lead", "reminder"])   # renter_lead has its own send rule (renter_scan.py)
+def test_g5_a_sent_row_of_any_other_kind_is_never_queued_again(w, kind):
+    """13d requeues only renter_viewing_ask, renter_viewing_nudge and renter_viewing_cancelled. Any other kind keeps
+    the old rule: once a row exists, even sent, enqueue returns False and nothing goes out a second time."""
+    s = Sender(w.clock)
+    assert _enq(w, kind=kind)
+    _due(w, s)
+    row = _rows(w)[0]
+    assert row["status"] == "sent" and len(s.attempts) == 1
+    w.clock.advance(hours=1)
+    send = need("db.send_queue", "enqueue")
+    assert send(kind, "rr:q1", 7001, {"text": "second"}, now=w.clock.t) is False
+    rows = _rows(w)
+    assert len(rows) == 1 and rows[0]["status"] == "sent" and rows[0]["sent_at"] == row["sent_at"]
+    assert "second" not in rows[0]["payload"], "the payload of a sent row is not rewritten"
+    _due(w, s)
+    assert len(s.attempts) == 1, "never sent a second time"
+
+
+def test_g5_a_queued_lead_keeps_its_first_payload(w):
+    assert _enq(w)
+    assert need("db.send_queue", "enqueue")("lead", "rr:q1", 7001, {"text": "other"}, now=w.clock.t) is False
+    assert "hello" in _rows(w)[0]["payload"] and "other" not in _rows(w)[0]["payload"]
 
 
 def test_g5_overall_pace_is_at_most_25_per_second(w):

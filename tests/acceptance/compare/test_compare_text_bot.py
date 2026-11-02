@@ -13,7 +13,7 @@ REQUIRED = """offer_title btn_offers offer_loading offer_empty offer_error_netwo
 offer_view_brokers offer_view_compare offer_pill_brokers offer_pill_homes offer_pill_contacted offer_section_hint
 offer_block_meta offer_fit offer_per_month offer_row_home offer_row_broker offer_row_price offer_row_fit offer_row_area
 offer_row_size offer_row_rooms offer_row_deposit offer_row_furnishing offer_row_pets offer_row_available
-offer_row_negotiate offer_legend_best offer_scroll_hint btn_contact_n offer_confirm_title offer_confirm_body
+offer_row_negotiate offer_legend_best offer_scroll_hint offer_confirm_title offer_confirm_body
 offer_confirm_send offer_confirm_cancel offer_intent_saved offer_contacted_label offer_contact_hidden btn_home_detail
 btn_unselect offer_gone_label offer_locked_closed offer_locked_expired offer_avail_now offer_avail_from
 offer_avail_unknown offer_deposit_months offer_rooms offer_studio offer_broker_fallback offer_cheaper
@@ -39,10 +39,11 @@ def test_every_kind_exists_in_all_five_languages():
 
 
 @pytest.mark.parametrize("kind,slot", [("offer_fit", "x"), ("offer_cheaper", "gap"), ("offer_cheaper_short", "gap"),
-                                       ("btn_contact_n", "n"), ("offer_avail_from", "date")])
+                                       ("btn_schedule_n", "n"), ("offer_avail_from", "date")])
 def test_the_slots_carry_the_value_in_every_language(kind, slot):
     text = prod("renter_text")
     need("renter_text", "OFFER_KINDS")
+    need("renter_text", "SCHEDULE_KINDS")
     for lang in LANGS:
         assert "98765" in text.get(kind, lang, **{**SLOTS, slot: "98765"}), (kind, lang)
 
@@ -56,7 +57,7 @@ def test_the_vietnamese_empty_sentence_does_not_promise_a_message_that_cb3_owns(
 def test_the_vietnamese_chips_and_button_say_what_the_sample_says():
     assert "môi giới" in say("offer_view_brokers", "vi").lower()
     assert "so sánh" in say("offer_view_compare", "vi").lower()
-    assert "liên hệ" in say("btn_contact_n", "vi", n=2).lower() and "2" in say("btn_contact_n", "vi", n=2)
+    assert "lịch" in say("btn_schedule_n", "vi", n=2).lower() and "2" in say("btn_schedule_n", "vi", n=2)
     assert "khớp" in say("offer_fit", "vi", x=4).lower() and "4/5" in say("offer_fit", "vi", x=4)
 
 
@@ -215,7 +216,7 @@ def test_the_url_lives_only_in_api2():
     api2 = (V2 / "api2.js").read_text(encoding="utf-8")
     assert "/api/renter/offers/" in api2
     assert "/api/renter/offers" not in _page_js()
-    for name in ("renterOffers", "renterOfferHome", "renterContact"):
+    for name in ("renterOffers", "renterOfferHome", "renterShortlist"):
         assert name in api2, name
 
 

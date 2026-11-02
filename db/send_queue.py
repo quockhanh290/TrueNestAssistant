@@ -7,6 +7,8 @@ from . import renter
 
 MAX_ATTEMPTS = 5
 OVERALL_PER_SECOND = 25
+REQUEUE_KINDS = {"renter_viewing_ask", "renter_viewing_nudge",
+                 "renter_viewing_cancelled"}
 
 
 def enqueue(kind, request_id, broker_id, payload=None, *, now=None, path=None):
@@ -15,12 +17,21 @@ def enqueue(kind, request_id, broker_id, payload=None, *, now=None, path=None):
     renter.migrate(path)
     now = _now() if now is None else now
     with closing(connect(path)) as conn:
-        cur = conn.execute(
-            "INSERT OR IGNORE INTO send_queue"
-            " (kind,request_id,broker_id,payload,status,attempts,next_try_at)"
-            " VALUES (?,?,?,?, 'queued',0,?)",
-            (kind, request_id, broker_id,
-             json.dumps(payload or {}, ensure_ascii=False), now))
+        values = (kind, request_id, broker_id,
+                  json.dumps(payload or {}, ensure_ascii=False), now)
+        if kind in REQUEUE_KINDS:
+            cur = conn.execute(
+                "INSERT INTO send_queue"
+                " (kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+                " VALUES (?,?,?,?, 'queued',0,?)"
+                " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
+                " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
+                values)
+        else:
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO send_queue"
+                " (kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+                " VALUES (?,?,?,?, 'queued',0,?)", values)
         conn.commit()
         return bool(cur.rowcount)
 
@@ -57,6 +68,26 @@ async def send_due(send, *, now=None, path=None):
         if not fresh or fresh["status"] != "queued":
             continue
         row = dict(fresh)
+        if row["kind"] == "renter_viewing_nudge":
+            import renter_notify
+            due = renter_notify.quiet_until(now)
+            if due > now:
+                with closing(connect(path)) as conn:
+                    conn.execute("UPDATE send_queue SET next_try_at=? WHERE id=?", (due, row["id"]))
+                    conn.commit()
+                continue
+        if row["kind"] in ("renter_viewing_ask", "renter_viewing_nudge"):
+            with closing(connect(path)) as conn:
+                eligible = conn.execute(
+                    "SELECT 1 FROM renter_contact_intents i JOIN renter_requests r ON r.id=i.request_id"
+                    " WHERE i.request_id=? AND i.broker_id=? AND i.status='pending' AND r.status='chosen'",
+                    (row["request_id"], row["broker_id"])).fetchone()
+            if not eligible:
+                with closing(connect(path)) as conn:
+                    conn.execute("UPDATE send_queue SET status='failed' WHERE id=?", (row["id"],))
+                    conn.commit()
+                processed += 1
+                continue
         if row["kind"] == "renter_lead":
             from . import renter_scan
             if not renter_scan.lead_still_due(row["request_id"], row["broker_id"],
@@ -85,6 +116,7 @@ async def send_due(send, *, now=None, path=None):
             conn.commit()
         try:
             payload = json.loads(row["payload"] or "{}")
+            payload["_kind"] = row["kind"]
             await send(row["broker_id"], payload)
         except Exception as exc:
             error_name = type(exc).__name__

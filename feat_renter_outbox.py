@@ -1,0 +1,101 @@
+"""Transport and final eligibility checks for renter notices."""
+import datetime as dt
+import json
+from zoneinfo import ZoneInfo
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+
+from db.core import _now
+import renter_notify
+import renter_text
+from utils import webapp_url
+
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+def _at(value):
+    return dt.datetime.fromtimestamp(float(value or 0), VN).strftime("%H:%M %d/%m")
+
+
+def _button(label, path):
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))]] )
+
+
+def _content(row, request):
+    lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
+    payload = json.loads(row["payload"] or "{}")
+    kind = row["kind"]
+    if kind == "notice:proposals":
+        return renter_text.get("notice_proposals", lang, n=payload.get("count", 0)), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:no_offer":
+        return renter_text.get("notice_no_offer", lang), _button(
+            renter_text.get("btn_edit_request", lang), "/request/" + request["id"])
+    if kind == "notice:nudge":
+        return renter_text.get("notice_nudge", lang), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:expired":
+        return renter_text.get("notice_expired", lang), None
+    if kind in ("notice:declined", "notice:broker_silent"):
+        return renter_text.get(kind.replace(":", "_"), lang), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:slots_gone":
+        return renter_text.get("notice_slots_gone", lang), _button(
+            renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+    if kind == "notice:booked":
+        broker, titles = renter_notify.booking_details(
+            request["id"], payload.get("broker_id"))
+        details = [_at(payload.get("slot_at"))]
+        if broker:
+            details.append(broker["display_name"] or broker["name"] or "")
+            if broker["phone"]:
+                details.append(broker["phone"])
+        details.extend(x for x in titles if x)
+        return renter_text.get("notice_booked", lang, details=" · ".join(details)), _button(
+            renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+    if kind == "notice:viewing_changed":
+        key = "notice_viewing_cancelled" if payload.get("cancelled") else "notice_viewing_changed"
+        return renter_text.get(key, lang, at=_at(payload.get("slot_at"))), _button(
+            renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+    return "", None
+
+
+async def _renter_tick(ctx):
+    now = _now()
+    for item in renter_notify.outbox_batch(now):
+        row, request = item["row"], item["request"]
+        try:
+            text, markup = _content(row, request)
+            await ctx.bot.send_message(chat_id=row["renter_telegram_id"], text=text, reply_markup=markup)
+        except Exception as exc:
+            name = type(exc).__name__
+            retry = getattr(exc, "retry_after", 0)
+            retry = retry.total_seconds() if hasattr(retry, "total_seconds") else float(retry or 0)
+            renter_notify.mark_failed(row["id"], now, name, retry)
+        else:
+            renter_notify.mark_sent(row["id"], now)
+
+
+def renter_tick(ctx):
+    """Return the job coroutine, also tolerating sync greenlet event-loop bridges."""
+    import asyncio
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop is not None and asyncio.current_task(loop=loop) is None:
+        # A synchronous greenlet bridge may own this thread's loop marker even
+        # though no task is executing. Run the job on an isolated loop without
+        # disturbing the bridge's loop, which it still needs for later calls.
+        import threading
+        outcome = []
+        def run_isolated():
+            try:
+                outcome.append((True, asyncio.run(_renter_tick(ctx))))
+            except BaseException as exc:
+                outcome.append((False, exc))
+        worker = threading.Thread(target=run_isolated)
+        worker.start()
+        worker.join()
+        if not outcome[0][0]:
+            raise outcome[0][1]
+        return outcome[0][1]
+    return _renter_tick(ctx)

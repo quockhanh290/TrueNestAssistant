@@ -170,6 +170,12 @@ def scan_request(match_request_id, *, now=None, path=None):
     request = match.get_match_request(match_request_id, path=path)
     if not request or not match.request_open(request, now):
         return {"prefiltered": 0, "matched": 0, "enqueued": 0}
+    if (renter_owner.is_virtual_owner(request.get("broker_id"))
+            and str(request.get("client_id") or "").startswith(renter.VIRTUAL_CLIENT_PREFIX)):
+        renter_id = request["client_id"][len(renter.VIRTUAL_CLIENT_PREFIX):]
+        renter_request = renter.get_request(renter_id, path=path)
+        if renter_request and renter_request.get("status") == "chosen":
+            return {"prefiltered": 0, "matched": 0, "enqueued": 0}
     criteria = match.request_criteria(request, path=path)
     broker_ids = prefilter_broker_ids(match_request_id, path=path)
     matched = 0

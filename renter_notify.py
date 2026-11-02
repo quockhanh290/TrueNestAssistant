@@ -1,0 +1,275 @@
+"""Pure planning of renter-bound notifications; no transport imports."""
+import datetime as dt
+import json
+import uuid
+from contextlib import closing
+from zoneinfo import ZoneInfo
+
+from db.core import connect
+from db import renter
+import renter_offers
+
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+def quiet_until(now):
+    local = dt.datetime.fromtimestamp(now, VN)
+    if local.hour >= 22:
+        return dt.datetime.combine(local.date() + dt.timedelta(days=1), dt.time(7), VN).timestamp()
+    if local.hour < 7:
+        return dt.datetime.combine(local.date(), dt.time(7), VN).timestamp()
+    return now
+
+
+_quiet_until = quiet_until
+
+
+def _add(conn, request, kind, ref, payload, now):
+    ref = str(ref)
+    cur = conn.execute("INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at) VALUES (?,?,?,?)",
+                       (request["id"], kind, ref, now))
+    if not cur.rowcount:
+        return False
+    conn.execute("INSERT INTO renter_message_queue"
+                 " (id,renter_telegram_id,request_id,kind,payload,created_at,next_try_at) VALUES (?,?,?,?,?,?,?)",
+                 ("rmq:" + uuid.uuid4().hex[:12], request["renter_telegram_id"], request["id"], kind,
+                  json.dumps(payload, ensure_ascii=False), now, now))
+    return True
+
+
+def _visible_count(conn, match_ids):
+    if not match_ids:
+        return 0
+    marks = ",".join("?" for _ in match_ids)
+    rows = conn.execute("SELECT responder_broker_id,listing_ids,struck_listing_ids FROM match_responses"
+                        f" WHERE request_id IN ({marks}) AND listing_ids!='[]'", match_ids).fetchall()
+    seen = set()
+    for row in rows:
+        try:
+            ids = json.loads(row["listing_ids"] or "[]")
+            struck = set(json.loads(row["struck_listing_ids"] or "[]"))
+        except (TypeError, ValueError):
+            continue
+        for listing_id in ids:
+            if listing_id in struck or (row["responder_broker_id"], listing_id) in seen:
+                continue
+            listing = conn.execute("SELECT status,parsed FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
+            if not listing or listing["status"] not in ("submitted", "uncertain", "active"):
+                continue
+            try:
+                parsed = json.loads(listing["parsed"] or "{}")
+            except (TypeError, ValueError):
+                parsed = {}
+            if parsed.get("price_vnd") is None:
+                continue
+            seen.add((row["responder_broker_id"], listing_id))
+    return len(seen)
+
+
+def plan(now, path=None):
+    """Persist every notice due at ``now`` and return the number created."""
+    now = float(now)
+    renter.migrate(path)
+    made = 0
+    with closing(connect(path)) as conn:
+        conn.execute("DELETE FROM renter_contact_share WHERE created_at<?", (now - 3600,))
+        rows = conn.execute("SELECT * FROM renter_requests").fetchall()
+        for raw in rows:
+            request = dict(raw)
+            status = request["status"]
+            if status == "expired":
+                made += _add(conn, request, "notice:expired", "1", {}, now)
+                continue
+            if status in ("closed", "expired"):
+                continue
+            match_ids = json.loads(request["match_request_ids"] or "[]")
+            offers = []
+            if match_ids:
+                marks = ",".join("?" for _ in match_ids)
+                offers = conn.execute("SELECT created_at FROM match_responses"
+                                      f" WHERE request_id IN ({marks}) AND listing_ids!='[]' ORDER BY created_at", match_ids).fetchall()
+            if not offers and status in ("open", "proposed") and now >= request["created_at"] + 7200:
+                made += _add(conn, request, "notice:no_offer", "1", {}, now)
+            if offers:
+                count = _visible_count(conn, match_ids)
+                previous = conn.execute("SELECT l.ref,l.created_at,q.payload FROM renter_notice_log l"
+                                        " LEFT JOIN renter_message_queue q ON q.request_id=l.request_id AND q.kind=l.kind"
+                                        " WHERE l.request_id=? AND l.kind='notice:proposals' ORDER BY CAST(l.ref AS INTEGER)",
+                                        (request["id"],)).fetchall()
+                if status == "chosen" and not previous:
+                    previous = []
+                    count = 0
+                last_count = 0
+                if previous:
+                    try:
+                        last_count = json.loads(previous[-1]["payload"] or "{}").get("count", 0)
+                    except (ValueError, TypeError):
+                        pass
+                due = (not previous and now >= offers[0]["created_at"] + 900) or (
+                    previous and now >= previous[-1]["created_at"] + 10800 and count > last_count)
+                if count and due:
+                    made += _add(conn, request, "notice:proposals", len(previous) + 1, {"count": count}, now)
+                first = conn.execute("SELECT created_at FROM renter_notice_log WHERE request_id=?"
+                                     " AND kind='notice:proposals' ORDER BY created_at LIMIT 1", (request["id"],)).fetchone()
+                has_shortlist = conn.execute("SELECT 1 FROM renter_shortlist WHERE request_id=?", (request["id"],)).fetchone()
+                if first and not has_shortlist and now >= first[0] + 86400:
+                    made += _add(conn, request, "notice:nudge", "1", {}, now)
+            pending = conn.execute("SELECT broker_id,notified_at,reopen_count FROM renter_contact_intents"
+                                   " WHERE request_id=? AND status='pending'", (request["id"],)).fetchall()
+            available = conn.execute("SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=? LIMIT 1",
+                                     (request["id"], now + 14400)).fetchone() if pending else True
+            if pending and not available:
+                generation = request["availability_sent_at"] or 0
+                prior_rows = conn.execute(
+                    "SELECT payload FROM renter_message_queue WHERE request_id=? AND kind='notice:slots_gone'",
+                    (request["id"],)).fetchall()
+                seen_generation = any(json.loads(item["payload"] or "{}").get("submission") == generation
+                                      for item in prior_rows)
+                if not seen_generation:
+                    ref = conn.execute("SELECT COUNT(*) FROM renter_notice_log WHERE request_id=?"
+                                       " AND kind='notice:slots_gone'", (request["id"],)).fetchone()[0] + 1
+                    made += _add(conn, request, "notice:slots_gone", ref, {"submission": generation}, now)
+                continue
+            for intent in pending:
+                if intent["notified_at"] and now >= intent["notified_at"] + 86400:
+                    ref = (str(intent["broker_id"]) if not intent["reopen_count"]
+                           else f"{intent['broker_id']}:{intent['reopen_count']}")
+                    made += _add(conn, request, "notice:broker_silent", ref,
+                                 {"broker_id": intent["broker_id"]}, now)
+        conn.commit()
+    return made
+
+
+NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:booked": 1,
+                   "notice:slots_gone": 2}
+
+
+def _still_due(conn, row, request, now):
+    """Recheck a delayed notice against current persisted state."""
+    kind = row["kind"]
+    if request["status"] in ("closed", "expired") and kind != "notice:expired":
+        return False
+    if kind == "notice:no_offer":
+        ids = json.loads(request["match_request_ids"] or "[]")
+        if ids:
+            marks = ",".join("?" for _ in ids)
+            if conn.execute("SELECT 1 FROM match_responses" f" WHERE request_id IN ({marks}) AND listing_ids!='[]'", ids).fetchone():
+                return False
+    if kind == "notice:nudge" and conn.execute(
+            "SELECT 1 FROM renter_shortlist WHERE request_id=?",
+            (row["request_id"],)).fetchone():
+        return False
+    if kind == "notice:broker_silent":
+        broker_id = json.loads(row["payload"] or "{}").get("broker_id")
+        if not conn.execute(
+                "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND broker_id=? AND status='pending'",
+                (row["request_id"], broker_id)).fetchone():
+            return False
+    if kind == "notice:slots_gone" and conn.execute(
+            "SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=?",
+            (row["request_id"], now + 14400)).fetchone():
+        return False
+    if kind == "notice:proposals":
+        count = _visible_count(conn, json.loads(request["match_request_ids"] or "[]"))
+        if not count:
+            return False
+        payload = json.loads(row["payload"] or "{}")
+        payload["count"] = count
+        row["payload"] = json.dumps(payload)
+    if kind == "notice:booked":
+        payload = json.loads(row["payload"] or "{}")
+        current = conn.execute(
+            "SELECT status,slot_at FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+            (row["request_id"], payload.get("broker_id"))).fetchone()
+        if (not current or current["status"] != "booked"
+                or float(current["slot_at"] or 0) != float(payload.get("slot_at") or 0)):
+            return False
+    if kind == "notice:viewing_changed":
+        payload = json.loads(row["payload"] or "{}")
+        current = conn.execute(
+            "SELECT status,slot_at FROM renter_contact_intents WHERE viewing_id=?",
+            (payload.get("viewing_id"),)).fetchone()
+        cancelled = bool(payload.get("cancelled"))
+        if not current or (current["status"] == "cancelled") != cancelled:
+            return False
+        if (not cancelled
+                and float(current["slot_at"] or 0) != float(payload.get("slot_at") or 0)):
+            return False
+    return True
+
+
+def outbox_batch(now, path=None):
+    """Plan and claim notices that are ready for the transport layer."""
+    now = float(now)
+    plan(now, path=path)
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        rows = [dict(row) for row in conn.execute(
+            "SELECT q.* FROM renter_message_queue q"
+            " WHERE q.kind LIKE 'notice:%' AND q.sent_at IS NULL AND q.failed_at IS NULL"
+            " AND q.next_try_at<=? ORDER BY q.created_at,q.id", (now,)).fetchall()]
+        priorities = {}
+        for row in rows:
+            value = NOTICE_PRIORITY.get(row["kind"], 3)
+            priorities[row["request_id"]] = min(
+                priorities.get(row["request_id"], 3), value)
+        due = []
+        for row in rows:
+            if NOTICE_PRIORITY.get(row["kind"], 3) != priorities[row["request_id"]]:
+                continue
+            quiet_due = quiet_until(now)
+            if quiet_due > now:
+                conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
+                             (quiet_due, row["id"]))
+                continue
+            request = conn.execute("SELECT * FROM renter_requests WHERE id=?",
+                                   (row["request_id"],)).fetchone()
+            if not request or not _still_due(conn, row, request, now):
+                conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE id=?",
+                             (now, row["id"]))
+                continue
+            due.append({"row": row, "request": dict(request)})
+        conn.commit()
+    return due
+
+
+def booking_details(request_id, broker_id, path=None):
+    """Load the contact and home labels required to render a booked notice."""
+    with closing(connect(path)) as conn:
+        broker = conn.execute(
+            "SELECT display_name,name,phone FROM brokers WHERE user_id=?",
+            (broker_id,)).fetchone()
+        titles = []
+        for item in conn.execute(
+                "SELECT l.parsed FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
+                " WHERE s.request_id=? AND s.broker_id=?", (request_id, broker_id)):
+            try:
+                parsed = json.loads(item[0] or "{}")
+            except ValueError:
+                parsed = {}
+            titles.append(parsed.get("building_name") or parsed.get("title") or "")
+    return dict(broker) if broker else None, titles
+
+
+def mark_sent(row_id, now, path=None):
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE renter_message_queue SET sent_at=? WHERE id=?", (now, row_id))
+        conn.commit()
+
+
+def mark_failed(row_id, now, error_name, retry_after=0, path=None):
+    """Persist the transport retry policy for one notice."""
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT attempts FROM renter_message_queue WHERE id=?",
+                           (row_id,)).fetchone()
+        if not row:
+            return
+        attempts = int(row["attempts"] or 0) + (0 if error_name == "RetryAfter" else 1)
+        delay = (float(retry_after or 0) if error_name == "RetryAfter"
+                 else 30 * (2 ** (attempts - 1)))
+        next_try = quiet_until(float(now) + delay)
+        failed = now if error_name == "Forbidden" or attempts >= 5 else None
+        conn.execute(
+            "UPDATE renter_message_queue SET attempts=?,next_try_at=?,failed_at=? WHERE id=?",
+            (attempts, next_try, failed, row_id))
+        conn.commit()

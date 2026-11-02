@@ -30,16 +30,32 @@ OFFER_KINDS = tuple((
     "offer_section_hint offer_block_meta offer_fit offer_per_month offer_row_home offer_row_broker "
     "offer_row_price offer_row_fit offer_row_area offer_row_size offer_row_rooms offer_row_deposit "
     "offer_row_furnishing offer_row_pets offer_row_available offer_row_negotiate offer_legend_best "
-    "offer_scroll_hint btn_contact_n offer_confirm_title offer_confirm_body offer_confirm_send "
+    "offer_scroll_hint offer_confirm_title offer_confirm_body offer_confirm_send "
     "offer_confirm_cancel offer_intent_saved offer_contacted_label offer_contact_hidden btn_home_detail "
     "btn_unselect offer_gone_label offer_locked_closed offer_locked_expired offer_avail_now "
     "offer_avail_from offer_avail_unknown offer_deposit_months offer_rooms offer_studio "
-    "offer_broker_fallback offer_broker_unavailable offer_cheaper offer_cheaper_short offer_no_photo offer_title_bedrooms "
+    "offer_broker_fallback offer_broker_unavailable offer_home_unavailable offer_cheaper offer_cheaper_short offer_no_photo offer_title_bedrooms "
     "offer_row_amenities offer_row_floor offer_row_direction offer_row_fee offer_row_electric offer_row_water "
     "offer_crit_price offer_crit_bedrooms offer_crit_area offer_crit_property_type offer_crit_move_in offer_crit_pets "
     "offer_state_ask offer_state_miss"
 ).split())
-KINDS = KINDS + EDIT_KINDS + OFFER_KINDS
+SCHEDULE_KINDS = tuple((
+    "btn_schedule_n schedule_empty schedule_back schedule_locked schedule_title schedule_summary "
+    "schedule_contact schedule_open_hours schedule_loading schedule_session schedule_error schedule_retry "
+    "schedule_send schedule_contact_placeholder schedule_share_phone schedule_band_morning "
+    "schedule_band_afternoon schedule_band_evening pick_empty pick_title pick_loading pick_session "
+    "pick_not_found pick_retry pick_decline pick_decline_confirm pick_confirm "
+    "notice_proposals notice_no_offer notice_nudge notice_expired notice_booked notice_declined "
+    "notice_broker_silent notice_slots_gone notice_viewing_changed notice_viewing_cancelled "
+    "pick_closed pick_error_confirm pick_error_decline schedule_error_contact schedule_error_no_broker "
+    "schedule_error_send schedule_rebook_limit schedule_cancel_booking schedule_cancel_confirm offer_viewing_pending "
+    "offer_viewing_booked offer_viewing_declined "
+    "schedule_subtitle schedule_today schedule_legend_selected schedule_legend_partial schedule_legend_locked "
+    "schedule_contact_note schedule_telegram_account channel_phone channel_zalo channel_whatsapp channel_telegram "
+    "pick_subtitle pick_homes_section pick_privacy_note pick_times_section pick_available_count "
+    "pick_legend_selected pick_legend_busy pick_photo_alt"
+).split())
+KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS
 
 SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "move_in": "01/11", "days": "7", "n": "5", "left": "2",
@@ -347,7 +363,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_furnishing": "Furnishing", "offer_row_pets": "Pets",
         "offer_row_available": "Available", "offer_row_negotiate": "Negotiation",
         "offer_legend_best": "Best in this comparison", "offer_scroll_hint": "Swipe sideways to compare",
-        "btn_contact_n": "Contact {n} brokers", "offer_confirm_title": "Confirm selection",
+        "offer_confirm_title": "Confirm selection",
         "offer_confirm_body": "You selected these brokers:", "offer_confirm_send": "Confirm",
         "offer_confirm_cancel": "Cancel", "offer_intent_saved": "Your choice was recorded. The next step is to confirm a phone number to open contact; brokers have not been notified.",
         "offer_contacted_label": "Selected for contact", "offer_contact_hidden": "Contact details stay hidden at this step.",
@@ -358,6 +374,7 @@ _OFFER_TRANSLATIONS = {
         "offer_deposit_months": "{n} months", "offer_rooms": "{beds} beds · {baths} baths",
         "offer_studio": "Studio", "offer_broker_fallback": "TrueNest broker",
         "offer_broker_unavailable": "This broker no longer has an available home. Your selection was kept.",
+        "offer_home_unavailable": "This home is no longer available. Your selection was kept.",
         "offer_cheaper": "Another broker has a price {gap} lower; you can negotiate.",
         "offer_cheaper_short": "Negotiate by {gap}",
         "offer_no_photo": "No photo", "offer_title_bedrooms": "{beds}BR",
@@ -381,7 +398,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_rooms": "PN · WC", "offer_row_deposit": "Cọc", "offer_row_furnishing": "Nội thất",
         "offer_row_pets": "Thú cưng", "offer_row_available": "Trống từ", "offer_row_negotiate": "Thương lượng",
         "offer_legend_best": "Tốt nhất trong so sánh", "offer_scroll_hint": "Vuốt ngang để so sánh",
-        "btn_contact_n": "Liên hệ {n} môi giới", "offer_confirm_title": "Xác nhận lựa chọn",
+        "offer_confirm_title": "Xác nhận lựa chọn",
         "offer_confirm_body": "Bạn đã chọn những môi giới sau:", "offer_confirm_send": "Xác nhận",
         "offer_confirm_cancel": "Huỷ", "offer_intent_saved": "Đã ghi lại lựa chọn của bạn. Bước tiếp theo là xác nhận số điện thoại để mở liên hệ; môi giới chưa nhận được thông báo nào.",
         "offer_contacted_label": "Đã chọn liên hệ", "offer_contact_hidden": "Thông tin liên hệ vẫn được ẩn ở bước này.",
@@ -392,6 +409,7 @@ _OFFER_TRANSLATIONS = {
         "offer_deposit_months": "{n} tháng", "offer_rooms": "{beds} PN · {baths} WC",
         "offer_studio": "Studio", "offer_broker_fallback": "Môi giới TrueNest",
         "offer_broker_unavailable": "Môi giới này không còn căn trống. Lựa chọn của bạn vẫn được giữ.",
+        "offer_home_unavailable": "Căn này không còn trống. Lựa chọn của bạn vẫn được giữ.",
         "offer_cheaper": "Có môi giới đang đăng giá thấp hơn {gap}; bạn có thể thương lượng.",
         "offer_cheaper_short": "Thương lượng giảm {gap}",
         "offer_no_photo": "Chưa có ảnh", "offer_title_bedrooms": "{beds}PN",
@@ -413,7 +431,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_area": "Район", "offer_row_size": "Площадь", "offer_row_rooms": "Спальни · ванные",
         "offer_row_deposit": "Депозит", "offer_row_furnishing": "Мебель", "offer_row_pets": "Питомцы",
         "offer_row_available": "Свободно", "offer_row_negotiate": "Торг", "offer_legend_best": "Лучшее в сравнении",
-        "offer_scroll_hint": "Проведите вбок для сравнения", "btn_contact_n": "Связаться: {n}",
+        "offer_scroll_hint": "Проведите вбок для сравнения",
         "offer_confirm_title": "Подтвердить выбор", "offer_confirm_body": "Вы выбрали этих риелторов:",
         "offer_confirm_send": "Подтвердить", "offer_confirm_cancel": "Отмена",
         "offer_intent_saved": "Ваш выбор записан. Следующий шаг — подтвердить номер телефона для открытия контактов; риелторы пока не уведомлены.",
@@ -423,6 +441,7 @@ _OFFER_TRANSLATIONS = {
         "offer_avail_now": "Свободно сейчас", "offer_avail_from": "Свободно с {date}", "offer_avail_unknown": "Дата неизвестна",
         "offer_deposit_months": "{n} мес.", "offer_rooms": "Спальни: {beds} · ванные: {baths}", "offer_studio": "Студия",
         "offer_broker_fallback": "Риелтор TrueNest", "offer_broker_unavailable": "У этого риелтора больше нет свободных объектов. Ваш выбор сохранён.",
+        "offer_home_unavailable": "Этот объект больше недоступен. Ваш выбор сохранён.",
         "offer_cheaper": "У другого риелтора цена ниже на {gap}; можно торговаться.",
         "offer_cheaper_short": "Дешевле на {gap}",
         "offer_no_photo": "Нет фото", "offer_title_bedrooms": "{beds} сп.",
@@ -443,7 +462,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_area": "区域", "offer_row_size": "面积", "offer_row_rooms": "卧室 · 卫生间", "offer_row_deposit": "押金",
         "offer_row_furnishing": "家具", "offer_row_pets": "宠物", "offer_row_available": "可入住",
         "offer_row_negotiate": "议价", "offer_legend_best": "本次比较最佳", "offer_scroll_hint": "左右滑动比较",
-        "btn_contact_n": "联系 {n} 位经纪人", "offer_confirm_title": "确认选择", "offer_confirm_body": "您选择了以下经纪人：",
+        "offer_confirm_title": "确认选择", "offer_confirm_body": "您选择了以下经纪人：",
         "offer_confirm_send": "确认", "offer_confirm_cancel": "取消", "offer_intent_saved": "您的选择已记录。下一步是确认电话号码以开放联系；经纪人尚未收到通知。",
         "offer_contacted_label": "已选择联系", "offer_contact_hidden": "此步骤仍隐藏联系方式。", "btn_home_detail": "查看房源详情",
         "btn_unselect": "取消选择 {name}", "offer_gone_label": "已出租", "offer_locked_closed": "该需求已关闭，仅可查看。",
@@ -451,6 +470,7 @@ _OFFER_TRANSLATIONS = {
         "offer_avail_unknown": "入住日期未知", "offer_deposit_months": "{n} 个月", "offer_rooms": "{beds} 卧 · {baths} 卫",
         "offer_studio": "开间", "offer_broker_fallback": "TrueNest 经纪人",
         "offer_broker_unavailable": "该经纪人已没有可租房源，您的选择仍会保留。",
+        "offer_home_unavailable": "该房源已不可租，您的选择仍会保留。",
         "offer_cheaper": "另一位经纪人的价格低 {gap}，您可以议价。",
         "offer_cheaper_short": "便宜 {gap}",
         "offer_no_photo": "暂无照片", "offer_title_bedrooms": "{beds}室",
@@ -471,7 +491,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_area": "지역", "offer_row_size": "면적", "offer_row_rooms": "침실 · 욕실", "offer_row_deposit": "보증금",
         "offer_row_furnishing": "가구", "offer_row_pets": "반려동물", "offer_row_available": "입주 가능",
         "offer_row_negotiate": "협상", "offer_legend_best": "비교 중 최고", "offer_scroll_hint": "옆으로 밀어 비교하세요",
-        "btn_contact_n": "중개인 {n}명 연락", "offer_confirm_title": "선택 확인", "offer_confirm_body": "다음 중개인을 선택했습니다:",
+        "offer_confirm_title": "선택 확인", "offer_confirm_body": "다음 중개인을 선택했습니다:",
         "offer_confirm_send": "확인", "offer_confirm_cancel": "취소", "offer_intent_saved": "선택을 기록했습니다. 다음 단계는 연락처 공개를 위한 전화번호 확인이며, 중개인에게는 아직 알림이 가지 않았습니다.",
         "offer_contacted_label": "연락 대상으로 선택", "offer_contact_hidden": "이 단계에서는 연락처가 계속 숨겨집니다.",
         "btn_home_detail": "매물 상세 보기", "btn_unselect": "{name} 선택 해제", "offer_gone_label": "임대 완료",
@@ -479,6 +499,7 @@ _OFFER_TRANSLATIONS = {
         "offer_avail_now": "즉시 입주", "offer_avail_from": "{date}부터 입주", "offer_avail_unknown": "입주일 미정",
         "offer_deposit_months": "{n}개월", "offer_rooms": "침실 {beds} · 욕실 {baths}", "offer_studio": "원룸",
         "offer_broker_fallback": "TrueNest 중개인", "offer_broker_unavailable": "이 중개인에게 더 이상 가능한 매물이 없습니다. 선택은 유지됩니다.",
+        "offer_home_unavailable": "이 매물은 더 이상 이용할 수 없습니다. 선택은 유지됩니다.",
         "offer_cheaper": "다른 중개인의 가격이 {gap} 낮아 협상할 수 있습니다.",
         "offer_cheaper_short": "{gap} 더 저렴함",
         "offer_no_photo": "사진 없음", "offer_title_bedrooms": "침실 {beds}개",
@@ -490,6 +511,171 @@ _OFFER_TRANSLATIONS = {
     },
 }
 for _lang, _translations in _OFFER_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+_SCHEDULE_TRANSLATIONS = {
+    "en": {
+        "btn_schedule_n": "Book viewings for {n} homes", "schedule_empty": "No homes selected.",
+        "schedule_back": "Back to comparison", "schedule_locked": "This request is locked.",
+        "schedule_title": "Choose available times", "schedule_summary": "{n} homes from {x} brokers",
+        "schedule_contact": "Contact", "schedule_open_hours": "Open hours", "schedule_loading": "Loading…",
+        "schedule_session": "This session expired.", "schedule_error": "Could not load.", "schedule_retry": "Try again",
+        "schedule_send": "Send available times", "schedule_contact_placeholder": "Contact details",
+        "schedule_share_phone": "Use Telegram number", "schedule_band_morning": "Morning",
+        "schedule_band_afternoon": "Afternoon", "schedule_band_evening": "Evening",
+        "pick_empty": "No selectable times remain.", "pick_title": "Confirm viewing time",
+        "pick_loading": "Loading…", "pick_session": "This session expired.", "pick_not_found": "Not found.",
+        "pick_retry": "Try again", "pick_decline": "Decline", "pick_decline_confirm": "Decline this viewing?",
+        "pick_confirm": "Confirm {date}", "notice_no_offer": "There are no new offers yet. You can edit your request.",
+        "schedule_subtitle": "Choose every time that works. Brokers will confirm one.", "schedule_today": "Today",
+        "schedule_legend_selected": "Selected", "schedule_legend_partial": "Some hours selected", "schedule_legend_locked": "Unavailable",
+        "schedule_contact_note": "Brokers only receive this contact after a viewing is confirmed.",
+        "schedule_telegram_account": "The Telegram account contact {name} will be used.",
+        "channel_phone": "Phone", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
+        "pick_subtitle": "Choose one of the renter's available times.", "pick_homes_section": "Homes to view",
+        "pick_privacy_note": "Renter contact details stay private until a time is confirmed.", "pick_times_section": "Available times",
+        "pick_available_count": "{n} times available", "pick_legend_selected": "Selected", "pick_legend_busy": "Unavailable",
+        "pick_photo_alt": "Home photo",
+    },
+    "vi": {
+        "btn_schedule_n": "Đặt lịch xem {n} căn", "schedule_empty": "Chưa chọn căn nào.",
+        "schedule_back": "Về màn so sánh", "schedule_locked": "Yêu cầu đã khóa.",
+        "schedule_title": "Bạn rảnh lúc nào?", "schedule_summary": "{n} căn của {x} môi giới",
+        "schedule_contact": "Liên hệ", "schedule_open_hours": "Mở giờ", "schedule_loading": "Đang tải…",
+        "schedule_session": "Phiên đã hết.", "schedule_error": "Không tải được.", "schedule_retry": "Thử lại",
+        "schedule_send": "Gửi lịch rảnh", "schedule_contact_placeholder": "Liên hệ",
+        "schedule_share_phone": "Dùng số Telegram", "schedule_band_morning": "Sáng",
+        "schedule_band_afternoon": "Chiều", "schedule_band_evening": "Tối",
+        "pick_empty": "Không còn giờ chọn được.", "pick_title": "Chốt giờ xem",
+        "pick_loading": "Đang tải…", "pick_session": "Phiên đã hết.", "pick_not_found": "Không tìm thấy.",
+        "pick_retry": "Thử lại", "pick_decline": "Từ chối", "pick_decline_confirm": "Từ chối lịch xem này?",
+        "pick_confirm": "Xác nhận {date}", "notice_no_offer": "Chưa có đề xuất mới. Bạn có thể sửa yêu cầu.",
+        "schedule_subtitle": "Chọn tất cả giờ phù hợp. Môi giới sẽ xác nhận một giờ.", "schedule_today": "Hôm nay",
+        "schedule_legend_selected": "Đã chọn", "schedule_legend_partial": "Đã chọn một phần", "schedule_legend_locked": "Không thể chọn",
+        "schedule_contact_note": "Môi giới chỉ nhận liên hệ này sau khi lịch xem được xác nhận.",
+        "schedule_telegram_account": "Sẽ dùng liên hệ {name} từ tài khoản Telegram.",
+        "channel_phone": "Điện thoại", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
+        "pick_subtitle": "Chọn một giờ rảnh của khách thuê.", "pick_homes_section": "Căn sẽ xem",
+        "pick_privacy_note": "Thông tin liên hệ của khách được giữ kín đến khi xác nhận giờ xem.", "pick_times_section": "Giờ rảnh",
+        "pick_available_count": "Còn {n} giờ", "pick_legend_selected": "Đã chọn", "pick_legend_busy": "Không thể chọn",
+        "pick_photo_alt": "Ảnh căn hộ",
+    },
+    "ru": {
+        "btn_schedule_n": "Записаться на просмотр объектов: {n}", "schedule_empty": "Объекты не выбраны.",
+        "schedule_back": "Вернуться к сравнению", "schedule_locked": "Запрос заблокирован.",
+        "schedule_title": "Выберите свободное время", "schedule_summary": "Объектов: {n}, риелторов: {x}",
+        "schedule_contact": "Контакт", "schedule_open_hours": "Открыть часы", "schedule_loading": "Загрузка…",
+        "schedule_session": "Сеанс истёк.", "schedule_error": "Не удалось загрузить.", "schedule_retry": "Повторить",
+        "schedule_send": "Отправить свободное время", "schedule_contact_placeholder": "Контактные данные",
+        "schedule_share_phone": "Использовать номер Telegram", "schedule_band_morning": "Утро",
+        "schedule_band_afternoon": "После обеда", "schedule_band_evening": "Вечер",
+        "pick_empty": "Доступного времени не осталось.", "pick_title": "Подтвердить время просмотра",
+        "pick_loading": "Загрузка…", "pick_session": "Сеанс истёк.", "pick_not_found": "Не найдено.",
+        "pick_retry": "Повторить", "pick_decline": "Отказаться", "pick_decline_confirm": "Отказаться от просмотра?",
+        "pick_confirm": "Подтвердить {date}", "notice_no_offer": "Новых предложений пока нет. Вы можете изменить запрос.",
+        "schedule_subtitle": "Выберите всё подходящее время. Риелтор подтвердит одно.", "schedule_today": "Сегодня",
+        "schedule_legend_selected": "Выбрано", "schedule_legend_partial": "Выбрано частично", "schedule_legend_locked": "Недоступно",
+        "schedule_contact_note": "Риелтор получит контакт только после подтверждения просмотра.",
+        "schedule_telegram_account": "Будет использован контакт Telegram {name}.",
+        "channel_phone": "Телефон", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
+        "pick_subtitle": "Выберите свободное время арендатора.", "pick_homes_section": "Объекты для просмотра",
+        "pick_privacy_note": "Контакты арендатора скрыты до подтверждения времени.", "pick_times_section": "Свободное время",
+        "pick_available_count": "Доступно: {n}", "pick_legend_selected": "Выбрано", "pick_legend_busy": "Недоступно",
+        "pick_photo_alt": "Фото объекта",
+    },
+    "zh": {
+        "btn_schedule_n": "预约看 {n} 套房", "schedule_empty": "尚未选择房源。", "schedule_back": "返回比较",
+        "schedule_locked": "该需求已锁定。", "schedule_title": "选择可用时间", "schedule_summary": "{n} 套房，{x} 位经纪人",
+        "schedule_contact": "联系方式", "schedule_open_hours": "展开时间", "schedule_loading": "正在加载…",
+        "schedule_session": "会话已过期。", "schedule_error": "无法加载。", "schedule_retry": "重试",
+        "schedule_send": "发送可用时间", "schedule_contact_placeholder": "联系方式",
+        "schedule_share_phone": "使用 Telegram 号码", "schedule_band_morning": "上午",
+        "schedule_band_afternoon": "下午", "schedule_band_evening": "晚上",
+        "pick_empty": "没有可选时间。", "pick_title": "确认看房时间", "pick_loading": "正在加载…",
+        "pick_session": "会话已过期。", "pick_not_found": "未找到。", "pick_retry": "重试",
+        "pick_decline": "拒绝", "pick_decline_confirm": "拒绝本次看房？", "pick_confirm": "确认 {date}",
+        "notice_no_offer": "目前还没有新房源，您可以修改需求。", "schedule_subtitle": "请选择所有合适时间，经纪人将确认其中一个。",
+        "schedule_today": "今天", "schedule_legend_selected": "已选择", "schedule_legend_partial": "部分已选择", "schedule_legend_locked": "不可选",
+        "schedule_contact_note": "看房时间确认后，经纪人才会收到此联系方式。", "schedule_telegram_account": "将使用 Telegram 账号联系方式 {name}。", "channel_phone": "电话", "channel_zalo": "Zalo",
+        "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram", "pick_subtitle": "请选择租客的一个可用时间。",
+        "pick_homes_section": "待看房源", "pick_privacy_note": "确认时间前，租客联系方式会保持私密。", "pick_times_section": "可用时间",
+        "pick_available_count": "{n} 个时间可选", "pick_legend_selected": "已选择", "pick_legend_busy": "不可选", "pick_photo_alt": "房源照片",
+    },
+    "ko": {
+        "btn_schedule_n": "매물 {n}개 방문 예약", "schedule_empty": "선택한 매물이 없습니다.",
+        "schedule_back": "비교 화면으로", "schedule_locked": "요청이 잠겼습니다.",
+        "schedule_title": "가능한 시간 선택", "schedule_summary": "매물 {n}개 · 중개인 {x}명",
+        "schedule_contact": "연락처", "schedule_open_hours": "시간 열기", "schedule_loading": "불러오는 중…",
+        "schedule_session": "세션이 만료되었습니다.", "schedule_error": "불러오지 못했습니다.", "schedule_retry": "다시 시도",
+        "schedule_send": "가능 시간 보내기", "schedule_contact_placeholder": "연락처",
+        "schedule_share_phone": "Telegram 번호 사용", "schedule_band_morning": "오전",
+        "schedule_band_afternoon": "오후", "schedule_band_evening": "저녁",
+        "pick_empty": "선택 가능한 시간이 없습니다.", "pick_title": "방문 시간 확정",
+        "pick_loading": "불러오는 중…", "pick_session": "세션이 만료되었습니다.", "pick_not_found": "찾을 수 없습니다.",
+        "pick_retry": "다시 시도", "pick_decline": "거절", "pick_decline_confirm": "이 방문을 거절할까요?",
+        "pick_confirm": "{date} 확정", "notice_no_offer": "아직 새 제안이 없습니다. 요청을 수정할 수 있습니다.",
+        "schedule_subtitle": "가능한 시간을 모두 선택하세요. 중개인이 한 시간을 확정합니다.", "schedule_today": "오늘",
+        "schedule_legend_selected": "선택됨", "schedule_legend_partial": "일부 선택", "schedule_legend_locked": "선택 불가",
+        "schedule_contact_note": "방문 시간이 확정된 뒤에만 중개인에게 연락처가 전달됩니다.",
+        "schedule_telegram_account": "Telegram 계정 연락처 {name}을(를) 사용합니다.",
+        "channel_phone": "전화", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
+        "pick_subtitle": "임차인의 가능한 시간 중 하나를 선택하세요.", "pick_homes_section": "방문할 매물",
+        "pick_privacy_note": "시간이 확정될 때까지 임차인 연락처는 비공개입니다.", "pick_times_section": "가능한 시간",
+        "pick_available_count": "가능한 시간 {n}개", "pick_legend_selected": "선택됨", "pick_legend_busy": "선택 불가",
+        "pick_photo_alt": "매물 사진",
+    },
+}
+for _lang, _translations in _SCHEDULE_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+_CB3_R5_TRANSLATIONS = {
+    "en": {
+        "notice_proposals": "You have {n} new home proposals.", "notice_no_offer": "No new home proposal is available yet.",
+        "notice_nudge": "Your proposed homes are waiting for your comparison.", "notice_expired": "Your rental request has expired.",
+        "notice_booked": "Your viewing is booked: {details}", "notice_declined": "A broker declined the viewing request.",
+        "notice_broker_silent": "A broker has not answered your viewing request.", "notice_slots_gone": "Your available times are now too close; please choose new times.",
+        "notice_viewing_changed": "Your viewing was moved to {at}.", "notice_viewing_cancelled": "Your viewing at {at} was cancelled.",
+        "pick_closed": "This viewing request is closed.", "pick_error_confirm": "Could not confirm. Please try again.", "pick_error_decline": "Could not decline. Please try again.",
+        "schedule_error_contact": "Enter a valid contact.", "schedule_error_no_broker": "No selected broker is available.", "schedule_error_send": "Could not send your times. Please try again.",
+        "schedule_rebook_limit": "This broker cannot be asked again.", "schedule_cancel_booking": "Cancel booking", "schedule_cancel_confirm": "Cancel this viewing booking?",
+        "offer_viewing_pending": "Awaiting broker", "offer_viewing_booked": "Booked for {at}", "offer_viewing_declined": "Declined by broker",
+    },
+    "vi": {
+        "notice_proposals": "Bạn có {n} đề xuất căn mới.", "notice_no_offer": "Hiện chưa có đề xuất căn mới.", "notice_nudge": "Các căn được đề xuất đang chờ bạn so sánh.",
+        "notice_expired": "Yêu cầu thuê nhà của bạn đã hết hạn.", "notice_booked": "Lịch xem đã được chốt: {details}", "notice_declined": "Một môi giới đã từ chối lịch xem.",
+        "notice_broker_silent": "Một môi giới chưa trả lời yêu cầu xem nhà.", "notice_slots_gone": "Các giờ rảnh đã quá gần; vui lòng chọn giờ mới.",
+        "notice_viewing_changed": "Lịch xem đã chuyển sang {at}.", "notice_viewing_cancelled": "Lịch xem lúc {at} đã bị hủy.",
+        "pick_closed": "Yêu cầu xem nhà này đã đóng.", "pick_error_confirm": "Không thể xác nhận. Vui lòng thử lại.", "pick_error_decline": "Không thể từ chối. Vui lòng thử lại.",
+        "schedule_error_contact": "Hãy nhập liên hệ hợp lệ.", "schedule_error_no_broker": "Không còn môi giới đã chọn nào khả dụng.", "schedule_error_send": "Không thể gửi giờ rảnh. Vui lòng thử lại.",
+        "schedule_rebook_limit": "Môi giới này không thể được hỏi lại thêm lần nữa.", "schedule_cancel_booking": "Hủy lịch xem", "schedule_cancel_confirm": "Hủy lịch xem này?",
+        "offer_viewing_pending": "Đang chờ môi giới", "offer_viewing_booked": "Đã chốt lúc {at}", "offer_viewing_declined": "Môi giới đã từ chối",
+    },
+    "ru": {
+        "notice_proposals": "У вас {n} новых предложений жилья.", "notice_no_offer": "Новых предложений жилья пока нет.", "notice_nudge": "Предложенные объекты ждут вашего сравнения.",
+        "notice_expired": "Ваш запрос на аренду истёк.", "notice_booked": "Просмотр забронирован: {details}", "notice_declined": "Риелтор отклонил запрос на просмотр.",
+        "notice_broker_silent": "Риелтор ещё не ответил на запрос просмотра.", "notice_slots_gone": "Доступное время уже близко; выберите новое.",
+        "notice_viewing_changed": "Просмотр перенесён на {at}.", "notice_viewing_cancelled": "Просмотр в {at} отменён.",
+        "pick_closed": "Этот запрос просмотра закрыт.", "pick_error_confirm": "Не удалось подтвердить. Повторите попытку.", "pick_error_decline": "Не удалось отказаться. Повторите попытку.",
+        "schedule_error_contact": "Введите корректный контакт.", "schedule_error_no_broker": "Нет доступных выбранных риелторов.", "schedule_error_send": "Не удалось отправить время. Повторите попытку.",
+        "schedule_rebook_limit": "Этого риелтора нельзя запросить снова.", "schedule_cancel_booking": "Отменить просмотр", "schedule_cancel_confirm": "Отменить эту запись на просмотр?",
+        "offer_viewing_pending": "Ожидает риелтора", "offer_viewing_booked": "Назначено на {at}", "offer_viewing_declined": "Риелтор отказался",
+    },
+    "zh": {
+        "notice_proposals": "您有 {n} 个新房源推荐。", "notice_no_offer": "目前还没有新的房源推荐。", "notice_nudge": "推荐房源正在等待您比较。", "notice_expired": "您的租房需求已过期。",
+        "notice_booked": "看房已预约：{details}", "notice_declined": "一位经纪人拒绝了看房请求。", "notice_broker_silent": "一位经纪人尚未回复看房请求。", "notice_slots_gone": "可用时间已太近，请选择新时间。",
+        "notice_viewing_changed": "看房已改到 {at}。", "notice_viewing_cancelled": "{at} 的看房已取消。", "pick_closed": "此看房请求已关闭。",
+        "pick_error_confirm": "无法确认，请重试。", "pick_error_decline": "无法拒绝，请重试。", "schedule_error_contact": "请输入有效联系方式。", "schedule_error_no_broker": "没有可用的已选经纪人。", "schedule_error_send": "无法发送时间，请重试。",
+        "schedule_rebook_limit": "无法再次询问这位经纪人。", "schedule_cancel_booking": "取消看房", "schedule_cancel_confirm": "取消此看房预约？", "offer_viewing_pending": "等待经纪人", "offer_viewing_booked": "已预约 {at}", "offer_viewing_declined": "经纪人已拒绝",
+    },
+    "ko": {
+        "notice_proposals": "새 매물 제안 {n}개가 있습니다.", "notice_no_offer": "아직 새 매물 제안이 없습니다.", "notice_nudge": "제안된 매물이 비교를 기다리고 있습니다.", "notice_expired": "임대 요청이 만료되었습니다.",
+        "notice_booked": "방문이 예약되었습니다: {details}", "notice_declined": "중개인이 방문 요청을 거절했습니다.", "notice_broker_silent": "중개인이 아직 방문 요청에 답하지 않았습니다.", "notice_slots_gone": "가능 시간이 너무 가까워졌습니다. 새 시간을 선택하세요.",
+        "notice_viewing_changed": "방문 시간이 {at}(으)로 변경되었습니다.", "notice_viewing_cancelled": "{at} 방문이 취소되었습니다.", "pick_closed": "이 방문 요청은 종료되었습니다.",
+        "pick_error_confirm": "확정할 수 없습니다. 다시 시도하세요.", "pick_error_decline": "거절할 수 없습니다. 다시 시도하세요.", "schedule_error_contact": "올바른 연락처를 입력하세요.", "schedule_error_no_broker": "선택한 중개인 중 가능한 사람이 없습니다.", "schedule_error_send": "시간을 보낼 수 없습니다. 다시 시도하세요.",
+        "schedule_rebook_limit": "이 중개인에게 다시 요청할 수 없습니다.", "schedule_cancel_booking": "방문 취소", "schedule_cancel_confirm": "이 방문 예약을 취소할까요?", "offer_viewing_pending": "중개인 대기 중", "offer_viewing_booked": "{at} 예약", "offer_viewing_declined": "중개인 거절",
+    },
+}
+for _lang, _translations in _CB3_R5_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 PUBLIC_MINIAPP_TEXT_KINDS = (
@@ -506,7 +692,26 @@ def public_miniapp_texts(lang):
     target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
     return {key: target[key] for key in PUBLIC_MINIAPP_TEXT_KINDS}
 
+
+def public_schedule_texts(lang):
+    """Database-free bootstrap copy for the CB3 schedule and pick screens."""
+    language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
+    target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
+    return {key: target[key] for key in SCHEDULE_KINDS}
+
 _TEXT = {"vi": _VI, "en": _EN, "ru": _RU, "zh": _ZH, "ko": _KO}
+
+BROKER_VIEWING_TEXT = {
+    "message": "Khách đã chọn {n} căn của anh/chị. Anh/chị chọn một giờ xem phù hợp nhé.",
+    "button": "Chọn giờ xem",
+    "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
+}
+
+
+def broker_viewing_text(kind, broker_id, **slots):
+    """Render broker-facing viewing copy using the broker's saved address."""
+    from db.brokers import with_pronoun
+    return with_pronoun(BROKER_VIEWING_TEXT[kind].format(**slots), broker_id)
 
 _MONEY_FORMATS = {
     "vi": ("{n} triệu", "{n} triệu"),

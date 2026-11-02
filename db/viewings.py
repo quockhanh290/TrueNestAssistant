@@ -133,7 +133,7 @@ def format_share_booking_lines(booking):
 
 def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
                    listing_ids=None, scheduled_at=None, notes="", path=None,
-                   status="scheduled"):
+                   status="scheduled", connection=None):
     """Create a viewing. listing_ids (list) is the multi-listing field;
     listing_id is kept for backward compatibility (first of the list).
     status is "scheduled" (broker) or "pending" (end-client booking)."""
@@ -146,14 +146,13 @@ def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
         to_id_list(listing_id, "listing_id")     # raises FieldError
     if listing_id and listing_id not in ids:
         ids.insert(0, listing_id)
-    with closing(connect(path)) as conn:
+    def insert(conn):
         if client_id:
             owned = conn.execute(
                 "SELECT 1 FROM clients WHERE id = ? AND broker_id = ?",
                 (client_id, broker_id),
             ).fetchone()
             if not owned:
-                conn.close()
                 return None
         conn.execute(
             "INSERT INTO viewings (id, broker_id, client_id, client_name,"
@@ -164,9 +163,13 @@ def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
              json.dumps(ids, ensure_ascii=False), scheduled_at or now, status, notes,
              now, now),
         )
-        conn.commit()
-        conn.close()
         return viewing_id
+    if connection is None:
+        with closing(connect(path)) as conn:
+            result = insert(conn)
+            conn.commit()
+            return result
+    return insert(connection)
 
 
 def _parse_viewing_row(row):

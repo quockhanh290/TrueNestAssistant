@@ -116,6 +116,7 @@ def _open_view(request, lang, mine=False):
         rows[0].append(InlineKeyboardButton(
             text.get("btn_edit_request", lang),
             web_app=WebAppInfo(url=webapp_url("/request/" + request["id"]))))
+    if request.get("status") not in ("closed", "expired"):
         rows.append([InlineKeyboardButton(
             text.get("btn_offers", lang),
             web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))])
@@ -270,6 +271,19 @@ async def on_media(update, context):
     return await _reply(update, text.get("not_text", _lang(update)))
 
 
+async def on_contact(update, context):
+    """Store a renter's own Telegram-shared number without a chat reply."""
+    message = update.effective_message
+    contact = getattr(message, "contact", None)
+    user = update.effective_user
+    if not contact or not user or contact.user_id != user.id:
+        return
+    cleaned = rules.clean_contact("phone", contact.phone_number)
+    if not cleaned:
+        return
+    renter.save_contact_share(user.id, cleaned)
+
+
 async def _stale(query, lang):
     await query.answer(text.get("stale", lang))
 
@@ -409,5 +423,8 @@ def build_application(token):
     app.add_handler(CommandHandler("cancel", on_cancel))
     app.add_handler(CallbackQueryHandler(on_callback, pattern=r"^rb:"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
+    app.add_handler(MessageHandler(filters.CONTACT, on_contact))
     app.add_handler(MessageHandler(~filters.TEXT & ~filters.COMMAND, on_media))
+    from feat_renter_outbox import renter_tick
+    app.job_queue.run_repeating(renter_tick, interval=30, first=0)
     return app

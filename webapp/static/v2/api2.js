@@ -286,11 +286,21 @@
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return request('GET', '/api/renter/texts/' + seg(lang || 'en'));
     },
+    renterScheduleTexts: function () {
+      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+      return request('GET', '/api/renter/schedule-texts/' + seg(lang || 'en'));
+    },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
     renterOffers: function (id) { return request('GET', '/api/renter/offers/' + seg(id)); },
     renterOfferHome: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key)); },
-    renterContact: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/contact', null, { broker_keys: keys }); }
+    renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
+    renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },
+    saveRenterSchedule: function (id, body) { return request('POST', '/api/renter/schedule/' + seg(id), null, body); },
+    cancelRenterBooking: function (id, key) { return request('POST', '/api/renter/schedule/' + seg(id) + '/cancel', null, { key: key }); },
+    renterViewing: function (id) { return request('GET', '/api/renter-viewing/' + seg(id)); },
+    confirmRenterViewing: function (id, slot) { return request('POST', '/api/renter-viewing/' + seg(id) + '/confirm', null, { slot_at: slot }); },
+    declineRenterViewing: function (id) { return request('POST', '/api/renter-viewing/' + seg(id) + '/decline', null, {}); }
   };
 
   root.TrueNestAPI = API;

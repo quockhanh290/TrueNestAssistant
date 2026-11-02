@@ -12,6 +12,7 @@ import uuid
 from contextlib import closing
 
 from .core import connect, _now
+from . import vntime
 
 PLATFORM_BROKER_ID = -900000001
 VIRTUAL_CLIENT_PREFIX = "renter-client:"
@@ -104,6 +105,31 @@ def migrate(path=None):
             PRIMARY KEY(request_id, broker_id)
         );
 
+        CREATE TABLE IF NOT EXISTS renter_shortlist (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            broker_id INTEGER NOT NULL,
+            listing_id TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            PRIMARY KEY(request_id, listing_id, broker_id)
+        );
+        CREATE TABLE IF NOT EXISTS renter_availability (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            slot_at REAL NOT NULL,
+            PRIMARY KEY(request_id, slot_at)
+        );
+        CREATE TABLE IF NOT EXISTS renter_contact_share (
+            renter_telegram_id INTEGER PRIMARY KEY,
+            phone TEXT NOT NULL,
+            created_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS renter_notice_log (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            kind TEXT NOT NULL,
+            ref TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            PRIMARY KEY(request_id, kind, ref)
+        );
+
         CREATE TABLE IF NOT EXISTS renter_offer_codes (
             request_id TEXT NOT NULL REFERENCES renter_requests(id),
             kind TEXT NOT NULL CHECK(kind IN ('broker','home')),
@@ -132,6 +158,13 @@ def migrate(path=None):
             ON send_queue(status, next_try_at);
         """)
         request_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_requests)")}
+        for name, definition in (
+            ("contact_channel", "TEXT"),
+            ("phone_verified", "INTEGER NOT NULL DEFAULT 0"),
+            ("availability_sent_at", "REAL"),
+        ):
+            if name not in request_cols:
+                conn.execute(f"ALTER TABLE renter_requests ADD COLUMN {name} {definition}")
         if "board_message_id" not in request_cols:
             conn.execute("ALTER TABLE renter_requests ADD COLUMN board_message_id INTEGER")
         if "board_closed_at" not in request_cols:
@@ -141,6 +174,25 @@ def migrate(path=None):
         queue_cols = {row["name"] for row in conn.execute("PRAGMA table_info(send_queue)")}
         if "attempted_at" not in queue_cols:
             conn.execute("ALTER TABLE send_queue ADD COLUMN attempted_at REAL")
+        message_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_message_queue)")}
+        for name, definition in (
+            ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("next_try_at", "REAL NOT NULL DEFAULT 0"),
+            ("failed_at", "REAL"),
+        ):
+            if name not in message_cols:
+                conn.execute(f"ALTER TABLE renter_message_queue ADD COLUMN {name} {definition}")
+        intent_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_contact_intents)")}
+        for name, definition in (
+            ("listing_count", "INTEGER"), ("notified_at", "REAL"),
+            ("reminded_at", "REAL"), ("renter_told_at", "REAL"),
+            ("slot_at", "REAL"), ("viewing_id", "TEXT"),
+            ("updated_at", "REAL"), ("cancelled_by", "TEXT"),
+            ("reopen_count", "INTEGER NOT NULL DEFAULT 0"), ("client_id", "TEXT"),
+            ("confirmed_contact", "TEXT"),
+        ):
+            if name not in intent_cols:
+                conn.execute(f"ALTER TABLE renter_contact_intents ADD COLUMN {name} {definition}")
         conn.commit()
 
 
@@ -266,7 +318,10 @@ def expire_requests(now=None, path=None):
     _ensure(path)
     now = _now() if now is None else now
     with closing(connect(path)) as conn:
-        cur = conn.execute("UPDATE renter_requests SET status='expired', phone=NULL WHERE status IN ('open','proposed') AND expires_at<=?", (now,))
+        cur = conn.execute("""UPDATE renter_requests SET status='expired', phone=NULL, contact_channel=NULL
+            WHERE status IN ('open','proposed','chosen') AND
+            MAX(expires_at, COALESCE((SELECT MAX(i.slot_at)+86400 FROM renter_contact_intents i
+                WHERE i.request_id=renter_requests.id AND i.status='booked'), 0))<=?""", (now,))
         # Close each hidden client belonging to a request that just expired.
         for row in conn.execute("SELECT id FROM renter_requests WHERE status='expired' AND expires_at<=?", (now,)).fetchall():
             conn.execute("UPDATE clients SET status='cancelled', updated_at=? WHERE id=?", (_now(), VIRTUAL_CLIENT_PREFIX + row[0]))
@@ -281,13 +336,11 @@ def expire_request(request_id, now=None, path=None):
 def _finish(request_id, status, now=None, path=None):
     _ensure(path)
     with closing(connect(path)) as conn:
-        row = conn.execute("SELECT status, chosen_broker_id FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        row = conn.execute("SELECT status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
         if not row:
             return False
-        # Phone is cleared exactly when closing/expiring without a choice.
-        clear = row["chosen_broker_id"] is None
-        conn.execute("UPDATE renter_requests SET status=?, phone=CASE WHEN ? THEN NULL ELSE phone END WHERE id=?",
-                     (status, 1 if clear else 0, request_id))
+        conn.execute("UPDATE renter_requests SET status=?,phone=NULL,contact_channel=NULL WHERE id=?",
+                     (status, request_id))
         conn.execute("UPDATE clients SET status='cancelled', updated_at=? WHERE id=?",
                      (_now(), VIRTUAL_CLIENT_PREFIX + request_id))
         conn.commit()
@@ -430,6 +483,50 @@ def queue_message(renter_telegram_id, kind, payload=None, request_id=None, path=
                      (mid, renter_telegram_id, request_id, kind, json.dumps(payload or {}, ensure_ascii=False), _now()))
         conn.commit()
     return mid
+
+
+def queue_viewing_nudges(now, path=None):
+    """Queue due broker nudges; all eligibility stays in the data layer."""
+    _ensure(path)
+    now = float(now)
+    if not 7 <= vntime.from_ts(now).hour < 22:
+        return 0
+    made = 0
+    with closing(connect(path)) as conn:
+        due = conn.execute(
+            "SELECT i.request_id,i.broker_id,i.listing_count FROM renter_contact_intents i"
+            " JOIN renter_requests r ON r.id=i.request_id"
+            " WHERE i.status='pending' AND r.status='chosen' AND i.reminded_at IS NULL AND i.notified_at<=?",
+            (now - 43200,)).fetchall()
+        for item in due:
+            payload = {"request_id": item["request_id"],
+                       "listing_count": item["listing_count"], "nudge": True}
+            cur = conn.execute(
+                "INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+                " VALUES ('renter_viewing_nudge',?,?,?,'queued',0,?)"
+                " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
+                " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
+                (item["request_id"], item["broker_id"],
+                 json.dumps(payload, ensure_ascii=False), now))
+            if cur.rowcount:
+                made += 1
+            conn.execute(
+                "UPDATE renter_contact_intents SET reminded_at=? WHERE request_id=? AND broker_id=?",
+                (now, item["request_id"], item["broker_id"]))
+        conn.commit()
+    return made
+
+
+def save_contact_share(renter_telegram_id, phone, now=None, path=None):
+    """Store the renter's own Telegram-shared phone for the one-hour handoff."""
+    _ensure(path)
+    stamp = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        conn.execute(
+            "INSERT INTO renter_contact_share(renter_telegram_id,phone,created_at) VALUES (?,?,?)"
+            " ON CONFLICT(renter_telegram_id) DO UPDATE SET phone=excluded.phone,created_at=excluded.created_at",
+            (renter_telegram_id, phone, stamp))
+        conn.commit()
 
 
 def fetch_unsent_messages(limit=100, path=None, *, kinds=None):

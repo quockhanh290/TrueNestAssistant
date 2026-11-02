@@ -86,6 +86,9 @@ class CWorld(RWorld):
     def intents(self, rid):
         return self.q("SELECT * FROM renter_contact_intents WHERE request_id=? ORDER BY broker_id", rid)
 
+    def shortlist(self, rid):
+        return self.q("SELECT * FROM renter_shortlist WHERE request_id=? ORDER BY broker_id, listing_id", rid)
+
     def scene(self, tg=RENTER_TG, lang="vi"):
         """Sample D. Fit: a 5, c 5, b 4, d 4, e 4. Brokers: Linh, Tuan, Mai, Hung. Offers are sent in the REVERSE of
         the expected order, so any code that keeps insertion order is caught."""
@@ -193,8 +196,13 @@ def walk_keys(value):
             yield from walk_keys(v)
 
 
-def post_contact(app, rid, keys, uid=RENTER_TG):
-    return app.call("POST", ROUTE + rid + "/contact", uid=uid, body={"broker_keys": keys})
+def home_keys_of(page, *names):
+    """Every home key of the named brokers (CB3: the renter ticks homes, not brokers)."""
+    return [k for n in names for b in page["brokers"] if b["name"] == n for k in b["home_keys"]]
+
+
+def post_shortlist(app, rid, keys, uid=RENTER_TG):
+    return app.call("POST", ROUTE + rid + "/shortlist", uid=uid, body={"keys": keys})
 
 
 def expire(rw, rid):
@@ -255,7 +263,7 @@ class Phone:
         return route.continue_()
 
     def _on_request(self, req):
-        if req.method == "POST" and "/contact" in req.url:
+        if req.method == "POST" and "/shortlist" in req.url:
             self.posts.append(json.loads(req.post_data or "{}"))
 
     def close(self):
@@ -297,7 +305,7 @@ class Phone:
         return self.page.locator(selector or "body").first.inner_text()
 
     def tick(self, key):
-        self.tap(f'[data-select-broker="{key}"]')
+        self.tap(f'[data-select-home="{key}"]')
 
     def to_view(self, name):
         self.tap(f'[data-view-switch="{name}"]')

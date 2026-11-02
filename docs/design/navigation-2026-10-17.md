@@ -1,5 +1,11 @@
 # Thiết kế lại điều hướng Mini App TrueNest: trang chính dẫn vào trang con (17/10/2026)
 
+## CB3 — luồng đặt lịch xem
+
+- Khách: `/offers/<request>` → `/schedule/<request>`; startapp `av_<12hex>`.
+- Môi giới: tin nhắn → `/pick/<request>`; startapp `pk_<12hex>`.
+- Từ danh sách đề xuất đến gửi lịch rảnh cần ba chạm (chọn căn, mở lịch, gửi). Đây là ngoại lệ có chủ ý vì một bước riêng phải thu giờ rảnh và kênh liên hệ trước khi mở dữ liệu cho môi giới; gộp bước sẽ trái nguyên tắc chỉ mở liên hệ sau khi môi giới chốt giờ.
+
 Người viết: phiên E (thiết kế). Chỉ đọc code và dựng mockup trong `docs/design/`; không sửa code, không commit.
 [MULTI] Page map: `docs/design/multi-send-page-map-r1.md`.
 Nhãn: **[đã xác minh]** = tôi đã đọc code/chạy/đo; **[nguồn]** = trang core.telegram.org đã fetch hoặc ảnh chủ dự án cung cấp; **[ý kiến]** = phán đoán thiết kế; **[giả định]** = con số tôi đặt tạm, chưa đo; **[chưa đo]** = cần dữ liệu thật.

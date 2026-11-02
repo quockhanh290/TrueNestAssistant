@@ -11,6 +11,7 @@ from db import client_rules, matching, renter
 import demand_ai
 import locations
 import schema
+from normalize import normalize_phone
 
 MINIAPP_EDIT_READY = True
 LANGS = ("vi", "en", "ru", "zh", "ko")
@@ -21,6 +22,26 @@ AREA_KEYS = {
     "haichau": "Hải Châu", "thanhkhe": "Thanh Khê", "sontra": "Sơn Trà",
     "nguhanhson": "Ngũ Hành Sơn", "lienchieu": "Liên Chiểu", "camle": "Cẩm Lệ",
 }
+
+
+def clean_contact(channel, value, username=None):
+    """Return the canonical contact for one supported renter channel."""
+    channel = str(channel or "").strip().lower()
+    value = str(value or "").strip()
+    if channel == "telegram":
+        if value:
+            return value if re.fullmatch(r"@[A-Za-z0-9_]{1,32}", value) else None
+        account = str(username or "").strip().lstrip("@")
+        return "@" + account if re.fullmatch(r"[A-Za-z0-9_]{1,32}", account) else None
+    if channel not in ("phone", "zalo", "whatsapp"):
+        return None
+    if value.count("+") > 1 or ("+" in value and not value.lstrip().startswith("+")):
+        return None
+    phones = normalize_phone(value)
+    if len(phones) == 1:
+        return phones[0]
+    compact = re.sub(r"\s+", "", value)
+    return compact if re.fullmatch(r"\+[0-9]{8,15}", compact) else None
 
 
 def language_from_code(code):
@@ -614,7 +635,19 @@ def close_request_for(tg_id, rid, now):
         return "not_yours"
     if row["status"] in ("closed", "expired"):
         return "already_closed"
-    renter.close_request(rid, now=_ts(now))
+    stamp = _ts(now)
+    from db.core import connect
+    with closing(connect()) as conn:
+        visits = conn.execute("SELECT broker_id,viewing_id,slot_at FROM renter_contact_intents"
+                              " WHERE request_id=? AND status='booked' AND viewing_id IS NOT NULL AND slot_at>?",
+                              (rid, stamp)).fetchall()
+    import write_core
+    for visit in visits:
+        write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
+        from db import send_queue
+        send_queue.enqueue("renter_viewing_cancelled", rid, visit["broker_id"],
+                           {"request_id": rid, "slot_at": visit["slot_at"]}, now=stamp)
+    renter.close_request(rid, now=stamp)
     from db import renter_owner
-    renter_owner.sync_closed(_ts(now))
+    renter_owner.sync_closed(stamp)
     return "closed"

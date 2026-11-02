@@ -122,6 +122,10 @@
     var h = t.viewportStableHeight || t.viewportHeight;
     if (h) doc.documentElement.style.setProperty('--tg-viewport-stable-height', h + 'px');
   }
+  var safeAreaListeners = [];
+  function onSafeAreaChange(fn) {
+    if (typeof fn === 'function') safeAreaListeners.push(fn);
+  }
   function applySafeAreas() {
     var t = tg(), el = doc.documentElement;
     if (!inTelegram()) return;
@@ -133,6 +137,7 @@
     }
     set('--tg-safe-area-inset-', t.safeAreaInset);
     set('--tg-content-safe-area-inset-', t.contentSafeAreaInset);
+    safeAreaListeners.slice().forEach(function (fn) { safe(fn); });
   }
 
   /* ---------- nút gốc ---------- */
@@ -198,6 +203,13 @@
     var t = tg();
     if (since('6.2') && t.showConfirm) safe(function () { t.showConfirm(message, function (ok) { cb(!!ok); }); });
     else cb(root.confirm(message));
+  }
+  function canRequestContact() { var t = tg(); return since('6.9') && !!(t && t.requestContact); }
+  function requestContact(cb) {
+    var t = tg();
+    if (!canRequestContact()) return false;
+    safe(function () { t.requestContact(function (ok) { if (cb) cb(ok !== false); }); });
+    return true;
   }
 
   /* ---------- liên kết / đóng ---------- */
@@ -296,9 +308,10 @@
     path: path, query: query, href: href, push: push, replace: replace, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage,
     prefGet: prefGet, prefSet: prefSet,
-    applyTheme: applyTheme,
+    applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm,
+    canRequestContact: canRequestContact, requestContact: requestContact,
     close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);

@@ -13,7 +13,7 @@ import unicodedata
 import pytest
 
 from compare_harness import (  # noqa: F401
-    L, T, M, H, MAIN, NAMES, LANGS, RENTER_TG, SON_TRA, app, broker_key, page_of, phone, prod, rw, vn_date,
+    L, T, M, H, MAIN, NAMES, LANGS, RENTER_TG, SON_TRA, app, home_keys_of, page_of, phone, prod, rw, vn_date,
 )
 
 ROUTE = "/api/renter/offers/"
@@ -30,12 +30,11 @@ def _cut_all_renter_api(route):
 
 def test_a_retry_that_saves_removes_the_error_strip(app, rw, phone):
     rid, _, _ = rw.scene()
-    first = broker_key(page_of(app, rid), NAMES[L])
-    second = broker_key(page_of(app, rid), NAMES[T])
+    first = home_keys_of(page_of(app, rid), NAMES[L])[0]
     seen = {"n": 0}
 
     def hook(route):
-        if route.request.method == "POST" and "/contact" in route.request.url:
+        if route.request.method == "POST" and "/shortlist" in route.request.url:
             seen["n"] += 1
             if seen["n"] == 1:
                 route.abort()
@@ -45,17 +44,13 @@ def test_a_retry_that_saves_removes_the_error_strip(app, rw, phone):
     p.open(rid)
     p.tick(first)
     p.tap(MAIN)
-    p.tap("[data-confirm-send]")
     p.page.wait_for_timeout(300)
     assert p.count(".offers-save-error") == 1, "the first save really failed, the strip is the precondition"
+    assert rw.shortlist(rid) == []
     p.tap(".offers-save-error [data-retry]")
-    p.tap("[data-confirm-send]")
-    p.page.wait_for_timeout(400)
-    assert len(rw.intents(rid)) == 1, "exactly one intent row after the retry"
-    assert p.count(".offers-save-error") == 0, "saved, so no error strip may remain"
-    p.tick(second)
-    p.page.wait_for_timeout(200)
-    assert p.count(".offers-save-error") == 0, "ticking on must not bring the old error back"
+    p.wait("[data-schedule-page]")
+    assert len(rw.shortlist(rid)) == 1, "exactly one shortlist row after the retry"
+    assert p.visible(".offers-save-error") == [], "saved, so no error strip may be on screen"
 
 
 # ---- 2. broker display name -------------------------------------------------------------------------------------
@@ -157,7 +152,7 @@ def test_ticking_in_a_far_column_keeps_the_table_where_it_is(app, rw, phone):
     p.page.evaluate(f"()=>{{{box}.scrollLeft=600;}}")
     before = p.page.evaluate(f"()=>{box}.scrollLeft")
     assert before >= 300, "the table must really scroll for this test to mean anything"
-    p.page.evaluate("()=>{const c=[...document.querySelectorAll('[data-compare-col] [data-select-broker]')];"
+    p.page.evaluate("()=>{const c=[...document.querySelectorAll('[data-compare-col] [data-select-home]')];"
                     "c[c.length-1].click();}")
     p.page.wait_for_timeout(250)
     after = p.page.evaluate(f"()=>{box}.scrollLeft")
@@ -168,10 +163,10 @@ def test_ticking_in_a_far_column_keeps_the_table_where_it_is(app, rw, phone):
 
 def test_session_lost_on_save_leaves_no_bottom_button(app, rw, phone):
     rid, _, _ = rw.scene()
-    key = broker_key(page_of(app, rid), NAMES[L])
+    key = home_keys_of(page_of(app, rid), NAMES[L])[0]
 
     def hook(route):
-        if route.request.method == "POST" and "/contact" in route.request.url:
+        if route.request.method == "POST" and "/shortlist" in route.request.url:
             route.fulfill(status=401, content_type="application/json", body='{"error":"unauthorized"}')
             return True
         return False
@@ -179,7 +174,6 @@ def test_session_lost_on_save_leaves_no_bottom_button(app, rw, phone):
     p.open(rid)
     p.tick(key)
     p.tap(MAIN)
-    p.tap("[data-confirm-send]")
     p.page.wait_for_timeout(350)
     assert p.page.get_attribute("[data-offers-state]", "data-offers-state") == "session"
     assert p.main_button() is None, "an expired session may not keep an action button"

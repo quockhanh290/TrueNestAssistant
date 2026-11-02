@@ -3,10 +3,10 @@
   'use strict';
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
   var TEXT_STORE = 'truenest-offer-texts';
+  /* Language-neutral last resort; normal copy always comes from renter_text.py. */
   var FALLBACK_TEXTS = {
-    offer_title: 'Compare proposals', offer_loading: 'Loading proposals...',
-    offer_empty: 'No proposals yet.', offer_error_network: 'Network unavailable. Try again.',
-    offer_session_expired: 'Session expired. Open this page from the bot.', offer_retry: 'Try again'
+    offer_title: 'TrueNest', offer_loading: '…', offer_empty: '—',
+    offer_error_network: '⚠', offer_session_expired: '⌛', offer_retry: '↻'
   };
 
   function savedTexts() {
@@ -27,15 +27,15 @@
     var sending = false, saveError = null, screenState = 'loading';
 
     function text(key) { return data && data.texts && data.texts[key] || publicTexts[key] || FALLBACK_TEXTS[key] || ''; }
-    function broker(key) {
-      return (data && data.brokers || []).filter(function (item) { return item.key === key; })[0];
-    }
+    function viewingAt(ts) { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Number(ts) * 1000)).forEach(function (x) { p[x.type] = x.value; }); return p.hour + ':' + p.minute + ' ' + p.day + '/' + p.month; }
+    function viewingText(home) { return home.viewing_state ? fill(text('offer_viewing_' + home.viewing_state), { at: home.viewing_at ? viewingAt(home.viewing_at) : '' }) : ''; }
+    function broker(key) { return (data && data.brokers || []).filter(function (item) { return item.key === key; })[0]; }
     function chosenKeys() { return Object.keys(selected).filter(function (key) { return selected[key]; }); }
     function state(kind, retry) {
       screenState = kind;
       var labels = { loading: 'offer_loading', empty: 'offer_empty', network: 'offer_error_network',
         session: 'offer_session_expired', missing: 'offer_empty' };
-      ctx.el.innerHTML = '<main class="offers-page" data-offers-page data-offers-state="' + UI.esc(kind) + '">' +
+      ctx.el.innerHTML = '<main class="offers-page"' + (kind === 'loading' ? '' : ' data-offers-page') + ' data-offers-state="' + UI.esc(kind) + '">' +
         '<div class="offers-state" role="status"><p>' + UI.esc(text(labels[kind])) + '</p>' +
         (retry ? '<button type="button" class="btn offers-retry" data-retry>' + UI.esc(text('offer_retry')) + '</button>' : '') +
         '</div></main>';
@@ -43,13 +43,11 @@
       if (button) button.addEventListener('click', load);
       App.refreshChrome();
     }
-    function selectControl(item) {
-      if (item.contacted) return '<span class="offers-contacted" data-contacted="' + UI.esc(item.key) + '">' +
-        UI.esc(text('offer_contacted_label')) + '</span>';
-      if (!item.selectable) return '';
-      return '<button type="button" class="offers-pick" data-select-broker="' + UI.esc(item.key) +
-        '" aria-pressed="' + (selected[item.key] ? 'true' : 'false') + '" aria-label="' + UI.esc(item.name) + '">' +
-        '<span aria-hidden="true">' + (selected[item.key] ? '\u2713' : '+') + '</span></button>';
+    function selectControl(home) {
+      if (!home.selectable) return '';
+      return '<button type="button" class="offers-pick" data-select-home="' + UI.esc(home.key) +
+        '" aria-pressed="' + (selected[home.key] ? 'true' : 'false') + '" aria-label="' + UI.esc(home.title) + '">' +
+        '<span aria-hidden="true">' + (selected[home.key] ? '\u2713' : '+') + '</span></button>';
     }
     function picture(home, className) {
       return home.thumb ? '<img class="' + className + '" src="' + UI.esc(home.thumb) + '" alt="' + UI.esc(home.title) + '">' :
@@ -60,15 +58,17 @@
       return home.fit_text + (home.fit_reason_text ? ' \u00b7 ' + home.fit_reason_text : '');
     }
     function homeCard(home) {
-      return '<button type="button" class="offer-home' + (home.gone ? ' is-gone' : '') + '" data-home="' + UI.esc(home.key) + '"' +
-        (home.gone ? ' data-gone' : '') + '>' + picture(home, 'offer-home__photo') + '<span class="offer-home__body">' +
+      return '<div class="offer-home-wrap"><button type="button" data-home="' + UI.esc(home.key) + '" class="offer-home' +
+        (home.gone ? ' is-gone' : '') + '"' + (home.gone ? ' data-gone' : '') + '>' +
+        picture(home, 'offer-home__photo') + '<span class="offer-home__body">' +
         '<span class="offer-home__title">' + UI.esc(home.title) + '</span>' +
         '<span class="offer-home__line"><strong>' + UI.esc(home.price_text) + '</strong> \u00b7 ' +
         UI.esc(home.area_label) + ' \u00b7 ' + UI.esc(home.area_text) + '</span>' +
         '<span class="offer-home__meta">' + UI.esc(fitLabel(home)) + '</span>' +
         (home.cheaper_text ? '<span class="offer-home__cheaper" data-cheaper>' + UI.esc(home.cheaper_text) + '</span>' : '') +
-        (home.gone ? '<span class="offer-home__gone">' + UI.esc(home.status_text) + '</span>' : '') +
-        '</span><span class="offer-home__chev" aria-hidden="true">\u203a</span></button>';
+        (home.gone && home.status_text ? '<span class="offer-home__gone" data-home-status>' + UI.esc(home.status_text) + '</span>' : '') +
+        (home.viewing_state ? '<span class="offer-home__gone" data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</span>' : '') +
+        '</span><span class="offer-home__chev" aria-hidden="true">›</span></button>' + selectControl(home) + '</div>';
     }
     function brokerView() {
       return '<section data-view="brokers">' + data.brokers.map(function (item) {
@@ -76,7 +76,7 @@
         return '<article class="offer-broker" data-broker="' + UI.esc(item.key) + '"><div class="offer-broker__head">' +
           '<span class="offer-avatar offer-avatar--' + UI.esc(item.color) + '">' + UI.esc(item.initial) + '</span>' +
           '<span class="offer-broker__identity"><strong>' + UI.esc(item.name) + '</strong><small>' + UI.esc(item.meta_text) + '</small></span>' +
-          selectControl(item) + '</div><div class="offer-broker__homes">' + homes.map(homeCard).join('') + '</div></article>';
+          '</div><div class="offer-broker__homes">' + homes.map(homeCard).join('') + '</div></article>';
       }).join('') + '</section>';
     }
     function cell(value, home, kind) {
@@ -99,7 +99,8 @@
           return '<div class="offer-compare__head" data-compare-col><button type="button" data-home="' + UI.esc(home.key) + '"' +
             (home.gone ? ' data-gone' : '') + '>' + picture(home, 'offer-compare__photo') +
             '<strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(item.name) + '</small></button>' +
-            selectControl(item) + '</div>';
+            selectControl(home) + (home.gone && home.status_text ? '<small data-home-status>' + UI.esc(home.status_text) + '</small>' : '') +
+            (home.viewing_state ? '<small data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</small>' : '') + '</div>';
         }).join('') + '</div>';
       out += row(text('offer_row_broker'), function (home) { return cell(byKey[home.broker_key].name, home, 'broker'); });
       out += row(text('offer_row_price'), function (home) { return cell(home.price_text, home, 'price'); });
@@ -127,7 +128,7 @@
         (data.request.read_only ? '<div class="offers-read-only" data-read-only>' + UI.esc(data.request.reason_text) + '</div>' : '') +
         '<div class="offers-summary"><span>' + UI.esc(text('offer_pill_brokers')) + ' ' + summary.brokers + '</span>' +
         '<span>' + UI.esc(text('offer_pill_homes')) + ' ' + summary.homes + '</span><span>' +
-        UI.esc(text('offer_pill_contacted')) + ' ' + summary.contacted + '</span></div>' +
+        UI.esc(text('offer_pill_contacted')) + ' ' + chosenKeys().length + '</span></div>' +
         '<p class="offers-hint">' + UI.esc(text('offer_section_hint')) + '</p>' +
         '<div class="offers-switch" role="group"><button type="button" data-view-switch="brokers" aria-selected="' +
         (view === 'brokers') + '">' + UI.esc(text('offer_view_brokers')) + '</button><button type="button" data-view-switch="compare" aria-selected="' +
@@ -142,8 +143,8 @@
       App.refreshChrome();
     }
     function toggle(key) {
-      var item = broker(key);
-      if (!item || !item.selectable || item.contacted) return;
+      var item = (data.homes || []).filter(function (home) { return home.key === key; })[0];
+      if (!item || !item.selectable) return;
       saveError = null;
       selected[key] = !selected[key];
       paint();
@@ -159,37 +160,26 @@
           '<p>' + UI.esc(fitLabel(home)) + ' \u00b7 ' + UI.esc(home.area_text) + ' \u00b7 ' + UI.esc(home.rooms_text) + '</p>' +
           (home.cheaper_text ? '<p data-cheaper>' + UI.esc(home.cheaper_text) + '</p>' : '') +
           '<button type="button" class="btn" data-home-detail>' + UI.esc(text('btn_home_detail')) + '</button>' +
-          (selected[item.key] && !item.contacted ? '<button type="button" class="btn" data-home-unselect>' +
-            UI.esc(fill(text('btn_unselect'), { name: item.name })) + '</button>' : '') + '</div>';
+          (selected[home.key] ? '<button type="button" class="btn" data-home-unselect>' +
+            UI.esc(text('btn_unselect')) + '</button>' : '') + '</div>';
         body.querySelector('[data-home-detail]').addEventListener('click', function () {
           api.close(); App.go('/offers/' + ctx.params.id + '/home/' + home.key);
         });
         var unselect = body.querySelector('[data-home-unselect]');
-        if (unselect) unselect.addEventListener('click', function () { selected[item.key] = false; api.close(); paint(); });
+        if (unselect) unselect.addEventListener('click', function () { selected[home.key] = false; api.close(); paint(); });
       });
     }
     function confirmContact() {
       var keys = chosenKeys();
       if (!keys.length || sending) return;
       saveError = null;
-      UI.sheet(text('offer_confirm_title'), function (body, api) {
-        body.parentNode.setAttribute('data-confirm-sheet', '');
-        body.innerHTML = '<p>' + UI.esc(text('offer_confirm_body')) + '</p><ul>' + keys.map(function (key) {
-          return '<li>' + UI.esc(broker(key).name) + '</li>';
-        }).join('') + '</ul><div class="offer-sheet-actions"><button type="button" class="btn" data-confirm-cancel>' +
-          UI.esc(text('offer_confirm_cancel')) + '</button><button type="button" class="btn btn--primary" data-confirm-send>' +
-          UI.esc(text('offer_confirm_send')) + '</button></div>';
-        body.querySelector('[data-confirm-cancel]').addEventListener('click', api.close);
-        body.querySelector('[data-confirm-send]').addEventListener('click', function () {
-          sending = true; App.refreshChrome();
-          API.renterContact(ctx.params.id, keys).then(function (result) {
+      sending = true; App.refreshChrome();
+      API.renterShortlist(ctx.params.id, keys).then(function () {
+        if (!alive) return;
+        sending = false; App.go('/schedule/' + ctx.params.id);
+      }, function (error) {
             if (!alive) return;
-            sending = false; saveError = null; data = result; selected = {}; api.close(); paint();
-            var saved = ctx.el.querySelector('[data-intent-saved]');
-            if (saved) { saved.textContent = result.text || text('offer_intent_saved'); saved.hidden = false; }
-          }, function (error) {
-            if (!alive) return;
-            sending = false; api.close();
+            sending = false;
             if (error.status === 401) { state('session', false); return; }
             if (error.status === 409 && error.data && error.data.error === 'read_only') {
               saveError = { text: error.data.text || '', retry: false };
@@ -198,19 +188,19 @@
               });
               return;
             }
-            saveError = { text: error.status === 409 && error.data && error.data.error === 'broker_unavailable' ?
-              text('offer_broker_unavailable') : text('offer_error_network'), retry: !error.status };
+            var validation = error.status === 409 && error.data && error.data.error;
+            saveError = { text: validation === 'broker_unavailable' ? text('offer_broker_unavailable') :
+              validation === 'home_unavailable' ? text('offer_home_unavailable') : text('offer_error_network'),
+              retry: !error.status };
             paint();
-          });
-        });
       });
     }
     function bind() {
       ctx.el.querySelectorAll('[data-view-switch]').forEach(function (button) {
         button.addEventListener('click', function () { view = button.getAttribute('data-view-switch'); paint(); });
       });
-      ctx.el.querySelectorAll('[data-select-broker]').forEach(function (button) {
-        button.addEventListener('click', function () { toggle(button.getAttribute('data-select-broker')); });
+      ctx.el.querySelectorAll('[data-select-home]').forEach(function (button) {
+        button.addEventListener('click', function () { toggle(button.getAttribute('data-select-home')); });
       });
       ctx.el.querySelectorAll('[data-home]').forEach(function (button) {
         button.addEventListener('click', function () { homeSheet(button.getAttribute('data-home')); });
@@ -222,7 +212,7 @@
       state('loading', false);
       API.renterOffers(ctx.params.id).then(function (result) {
         if (!alive) return;
-        data = result; paint();
+        data = result; selected = {}; (data.homes || []).forEach(function (home) { if (home.in_shortlist) selected[home.key] = true; }); paint();
       }, function (error) {
         if (!alive) return;
         if (error.status === 401) state('session', false);
@@ -243,7 +233,7 @@
       buttons: function () {
         var count = chosenKeys().length;
         return screenState === 'ready' && count && data && !data.request.read_only ?
-          { main: { text: fill(text('btn_contact_n'), { n: count }), loading: sending, onClick: confirmContact } } : {};
+          { main: { text: fill(text('btn_schedule_n'), { n: count }), loading: sending, onClick: confirmContact } } : {};
       },
       destroy: function () { alive = false; }
     };

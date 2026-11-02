@@ -246,9 +246,10 @@ class Route:
 
 
 class Req:
-    def __init__(self, broker, params, query, body, client_ip=None):
+    def __init__(self, broker, params, query, body, client_ip=None, auth_user=None):
         self.broker, self.p, self.q, self.body = broker, params, query, body
         self.client_ip = client_ip
+        self.auth_user = auth_user or {}
 
 
 def _get_listings(r):
@@ -293,6 +294,9 @@ ROUTES = [
     Route("GET", "/api/renter/texts/{feature}",
           lambda r: ({"texts": renter_text.public_miniapp_texts(r.p["feature"])}, 200),
           public=True, role="renter"),
+    Route("GET", "/api/renter/schedule-texts/{feature}",
+          lambda r: ({"texts": renter_text.public_schedule_texts(r.p["feature"])}, 200),
+          public=True, role="renter"),
     Route("GET", "/api/listing-codes", lambda r: api.get_listing_codes()),
     Route("GET", "/api/area-options", lambda r: api.get_client_area_options()),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"]), role="renter"),
@@ -301,8 +305,22 @@ ROUTES = [
           lambda r: api_renter.get_offers(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/offers/{request}/home/{offer}",
           lambda r: api_renter.get_offer_home(r.broker, r.p["request"], r.p["offer"]), role="renter"),
-    Route("POST", "/api/renter/offers/{request}/contact",
-          lambda r: api_renter.post_contact(r.broker, r.p["request"], r.body), role="renter"),
+    Route("POST", "/api/renter/offers/{request}/shortlist",
+          lambda r: api_renter.post_shortlist(r.broker, r.p["request"], r.body), role="renter"),
+    Route("GET", "/api/renter/schedule/{request}",
+          lambda r: api_renter.get_schedule(
+              r.broker, r.p["request"], username=r.auth_user.get("username")), role="renter"),
+    Route("POST", "/api/renter/schedule/{request}",
+          lambda r: api_renter.post_schedule(
+              r.broker, r.p["request"], r.body, username=r.auth_user.get("username")), role="renter"),
+    Route("POST", "/api/renter/schedule/{request}/cancel",
+          lambda r: api_renter.post_cancel_schedule(r.broker, r.p["request"], r.body), role="renter"),
+    Route("GET", "/api/renter-viewing/{request}",
+          lambda r: api_renter.get_viewing(r.broker, r.p["request"]), role="broker"),
+    Route("POST", "/api/renter-viewing/{request}/confirm",
+          lambda r: api_renter.post_confirm(r.broker, r.p["request"], r.body), role="broker"),
+    Route("POST", "/api/renter-viewing/{request}/decline",
+          lambda r: api_renter.post_decline(r.broker, r.p["request"]), role="broker"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
         r.p["token"], r.q.get("lang")),
           public=True, html=True),
@@ -595,6 +613,7 @@ class Handler(BaseHTTPRequestHandler):
             if not token or not BOT_TOKEN or token == BOT_TOKEN:
                 return "renter_auth_not_configured"
             user = validate_init_data(self.headers.get("X-Telegram-Init-Data", ""), token)
+            self._auth_user = user
             return user["id"] if user else None
         if DEV_MODE and query.get("demo") == "1":
             try:
@@ -607,6 +626,7 @@ class Handler(BaseHTTPRequestHandler):
         init_data = self.headers.get("X-Telegram-Init-Data", "")
         user = validate_init_data(init_data, BOT_TOKEN)
         if user:
+            self._auth_user = user
             try:
                 db.gate.note_bot_use(user["id"])
             except Exception:
@@ -659,6 +679,7 @@ class Handler(BaseHTTPRequestHandler):
                     pass
 
     def _handle(self, method):
+        self._auth_user = None
         parsed = urlparse(self.path)
         query = dict(parse_qsl(parsed.query))
         path = parsed.path
@@ -740,7 +761,7 @@ class Handler(BaseHTTPRequestHandler):
                         conn.commit()
             try:
                 data, code = route.fn(Req(broker_id, params, query, body,
-                                          self._client_ip()))
+                                          self._client_ip(), self._auth_user))
             except Exception:
                 if claimed_key:
                     with closing(db.connect()) as conn:

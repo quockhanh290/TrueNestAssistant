@@ -6,7 +6,7 @@ import re
 import sqlite3
 from contextlib import closing
 
-from compare_harness import (L, RENTER_PHONE, RENTER_TG, ROUTE, SON_TRA, app, need, page_of, post_contact, prod, rw,
+from compare_harness import (L, RENTER_PHONE, RENTER_TG, ROUTE, SON_TRA, app, need, page_of, post_shortlist, prod, rw,
                              walk_keys)
 
 SECRETS = {
@@ -71,10 +71,10 @@ def test_detail_answer_is_clean(app, rw):
     _scan(body, rid, mr, lid)
 
 
-def test_contact_answer_is_clean(app, rw):
+def test_shortlist_answer_is_clean(app, rw):
     rid, mr, lid = _secret_home(rw)
     page = page_of(app, rid)
-    status, body = post_contact(app, rid, [page["brokers"][0]["key"]])
+    status, body = post_shortlist(app, rid, page["brokers"][0]["home_keys"])
     assert status == 200, body
     _scan(body, rid, mr, lid)
 

@@ -89,9 +89,11 @@ def sync_closed(now=None, path=None):
                 continue
             status = "expired" if row["closed_reason"] == "expired" else "closed"
             cur = conn.execute(
-                "UPDATE renter_requests SET status=?, phone=NULL"
-                " WHERE id=? AND status IN ('open','proposed')",
-                (status, request_id))
+                "UPDATE renter_requests SET status=?,phone=NULL,contact_channel=NULL"
+                " WHERE id=? AND status IN ('open','proposed','chosen')"
+                " AND NOT EXISTS (SELECT 1 FROM renter_contact_intents i WHERE i.request_id=renter_requests.id"
+                " AND i.status='booked' AND i.slot_at+86400>?)",
+                (status, request_id, now))
             if cur.rowcount:
                 renter_closed += cur.rowcount
                 conn.execute(

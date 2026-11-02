@@ -2,6 +2,7 @@
 
 import renter_rules
 import renter_offers
+import renter_schedule
 from db.core import _now
 
 
@@ -50,10 +51,40 @@ def get_offer_home(tg_id, request_id, offer, now=None):
     return (result, 200) if result else ({"error": "not_found"}, 404)
 
 
-def post_contact(tg_id, request_id, body, now=None):
+def post_shortlist(tg_id, request_id, body, now=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
     if not row:
         return {"error": "not_found"}, 404
-    keys = body.get("broker_keys") if isinstance(body, dict) else None
-    return renter_offers.save_contact(row, keys, now)
+    keys = body.get("keys") if isinstance(body, dict) else None
+    return renter_offers.save_shortlist(row, keys, now)
+
+
+def get_schedule(tg_id, request_id, now=None, username=None):
+    result = renter_schedule.schedule_page(
+        tg_id, request_id, _now() if now is None else now, username=username)
+    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
+def post_schedule(tg_id, request_id, body, now=None, username=None):
+    return renter_schedule.save_schedule(
+        tg_id, request_id, body, _now() if now is None else now, username=username)
+
+
+def post_cancel_schedule(tg_id, request_id, body, now=None):
+    key = body.get("key") if isinstance(body, dict) else None
+    return renter_schedule.cancel_booking(tg_id, request_id, key, _now() if now is None else now)
+
+
+def get_viewing(broker_id, request_id, now=None):
+    result = renter_schedule.broker_page(broker_id, request_id, _now() if now is None else now)
+    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
+def post_confirm(broker_id, request_id, body, now=None):
+    slot = body.get("slot_at") if isinstance(body, dict) else None
+    return renter_schedule.confirm(broker_id, request_id, slot, _now() if now is None else now)
+
+
+def post_decline(broker_id, request_id, now=None):
+    return renter_schedule.decline(broker_id, request_id, _now() if now is None else now)

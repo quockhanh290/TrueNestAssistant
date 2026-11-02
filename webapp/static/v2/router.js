@@ -70,8 +70,18 @@
     if (node) node.textContent = title;
   }
 
+  function measureActionbar(entry) {
+    entry = entry || top(); if (!entry) return;
+    var bar = entry.el.querySelector('.actionbar[data-chrome]'); if (!bar) return;
+    if (entry.el.style.setProperty) entry.el.style.setProperty('--actionbar-h', bar.offsetHeight + 'px');
+    else entry.el.style.actionbarH = bar.offsetHeight + 'px';
+  }
+
   /* ---------- nút thay trong nội dung khi không có nút gốc của Telegram ---------- */
   function paintFallback(entry, spec) {
+    if (doc.querySelectorAll) {
+      Array.prototype.slice.call(doc.querySelectorAll('.actionbar[data-chrome]')).forEach(function (n) { n.parentNode.removeChild(n); });
+    }
     Array.prototype.slice.call(entry.el.querySelectorAll('[data-chrome]')).forEach(function (n) { n.parentNode.removeChild(n); });
     entry.el.className = entry.el.className.replace(/\s?view--has-actionbar\b/g, '');
     if (entry.el.style.removeProperty) entry.el.style.removeProperty('--actionbar-h');
@@ -94,7 +104,7 @@
       bar.className = 'actionbar'; bar.setAttribute('data-chrome', '');
       items.forEach(function (it) {
         var b = doc.createElement('button');
-        b.type = 'button'; b.className = 'btn actionbar__btn actionbar__btn--' + it[0] + (it[1].loading ? ' is-loading' : '');
+        b.type = 'button'; b.className = 'btn actionbar__btn actionbar__btn--' + it[0] + (it[1].destructive ? ' is-destructive' : '') + (it[1].loading ? ' is-loading' : '');
         b.textContent = it[1].text; b.disabled = !!it[1].disabled || !!it[1].loading;
         b.setAttribute('aria-busy', it[1].loading ? 'true' : 'false');
         b.addEventListener('click', function () { if (!b.disabled) { PF.haptic.tap(); if (it[1].onClick) it[1].onClick(); } });
@@ -104,8 +114,7 @@
       entry.el.className += ' view--has-actionbar';
       /* offsetHeight includes the actual safe-area padding: content always
          leaves exactly this much space, including on iPhone. */
-      if (entry.el.style.setProperty) entry.el.style.setProperty('--actionbar-h', bar.offsetHeight + 'px');
-      else entry.el.style.actionbarH = bar.offsetHeight + 'px';
+      measureActionbar(entry);
       syncActionbarFocus(entry);
     }
   }
@@ -115,11 +124,17 @@
     if (String(el.tagName).toLowerCase() !== 'input') return false;
     return ['', 'text', 'search', 'tel', 'email', 'url', 'number', 'password'].indexOf(String(el.getAttribute('type') || '').toLowerCase()) >= 0;
   }
+  var tallestViewport = root.visualViewport ? root.visualViewport.height : root.innerHeight;
   function syncActionbarFocus(entry) {
     entry = entry || top(); if (!entry) return;
     var bar = entry.el.querySelector('.actionbar[data-chrome]'); if (!bar) return;
     var active = doc.activeElement;
-    var hidden = !!(isTextEntry(active) && entry.el.contains && entry.el.contains(active));
+    var visibleHeight = root.visualViewport ? root.visualViewport.height : root.innerHeight;
+    tallestViewport = Math.max(tallestViewport || 0, visibleHeight || 0);
+    var keyboardOpen = tallestViewport - visibleHeight > 120;
+    var schedulePage = entry.el.querySelector('[data-schedule-page]');
+    var hidden = !!(isTextEntry(active) && entry.el.contains && entry.el.contains(active)
+      && (!schedulePage || keyboardOpen));
     bar.hidden = hidden;
     toggleClass(entry.el, 'view--has-actionbar', !hidden);
   }
@@ -129,6 +144,12 @@
       if (root.requestAnimationFrame) root.requestAnimationFrame(function () { syncActionbarFocus(); });
       else syncActionbarFocus();
     });
+  }
+  if (root.visualViewport && root.visualViewport.addEventListener) {
+    root.visualViewport.addEventListener('resize', function () { syncActionbarFocus(); });
+  }
+  if (PF.onSafeAreaChange) {
+    PF.onSafeAreaChange(function () { measureActionbar(); });
   }
 
   function chrome() {
@@ -364,6 +385,10 @@
     if (renter) return '/request/rr:' + renter[1];
     var offers = /^o_([0-9a-f]{12})$/.exec(p);
     if (offers) return '/offers/rr:' + offers[1];
+    var availability = /^av_([0-9a-f]{12})$/.exec(p);
+    if (availability) return '/schedule/rr:' + availability[1];
+    var pick = /^pk_([0-9a-f]{12})$/.exec(p);
+    if (pick) return '/pick/rr:' + pick[1];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);
     if (m) {
       var id = m[2];

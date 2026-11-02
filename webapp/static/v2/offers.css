@@ -24,7 +24,9 @@
 .offers-pick[aria-pressed="true"] { background:var(--c-primary); color:var(--c-on-primary); }
 .offers-contacted { max-width:108px; color:var(--c-good); text-align:right; font:var(--t-badge); }
 .offer-broker__homes { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-2); margin-top:var(--s-3); }
-.offer-home { width:100%; min-width:0; min-height:70px; display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:var(--s-2); padding:var(--s-2); box-sizing:border-box; border:1px solid var(--c-border); border-radius:var(--r-card); background:var(--c-surface-quiet); color:var(--c-text); text-align:left; overflow:hidden; }
+.offer-home-wrap { position:relative; min-width:0; }
+.offer-home { width:100%; min-width:0; min-height:70px; display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:var(--s-2); padding:var(--s-2) calc(var(--tap) + var(--s-3)) var(--s-2) var(--s-2); box-sizing:border-box; border:1px solid var(--c-border); border-radius:var(--r-card); background:var(--c-surface-quiet); color:var(--c-text); text-align:left; overflow:hidden; }
+.offer-home-wrap>.offers-pick { position:absolute; z-index:1; right:var(--s-2); top:50%; transform:translateY(-50%); }
 .offer-home__photo { display:grid; place-content:center; width:52px; height:52px; object-fit:cover; border-radius:var(--r-thumb); background:var(--c-surface-thumb); color:var(--c-thumb-fg); font:var(--t-badge); overflow:hidden; }
 .offer-home__body { min-width:0; display:grid; gap:var(--s-1); }
 .offer-home__title { width:100%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-meta); }
