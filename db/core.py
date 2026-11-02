@@ -10,6 +10,15 @@ import config
 log = logging.getLogger(__name__)
 
 
+CITY_COLUMNS = (
+    ("tg_listings", "city", "TEXT NOT NULL DEFAULT 'danang'"),
+    ("tg_listings", "city_source", "TEXT NOT NULL DEFAULT 'migrated'"),
+    ("clients", "city", "TEXT NOT NULL DEFAULT 'danang'"),
+    ("brokers", "default_city", "TEXT NOT NULL DEFAULT 'danang'"),
+    ("renter_requests", "city", "TEXT NOT NULL DEFAULT 'danang'"),
+)
+
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS brokers (
@@ -373,6 +382,7 @@ def init_db(path=None):
         _migrate_listings_confirmed_at(conn)
         _migrate_broker_last_seen_at(conn)
         _migrate_area_levels(conn)
+        _migrate_city(conn)
         from .stale_review import _migrate_stale_review
         _migrate_stale_review(conn)
         # last: needs every column above to exist
@@ -499,6 +509,22 @@ def _migrate_area_levels(conn):
             listing_updates += 1
     if client_updates or listing_updates:
         log.info("area-level backfill: clients=%d listings=%d", client_updates, listing_updates)
+
+
+def _migrate_city(conn):
+    """Add city ownership columns without changing existing row values."""
+    for table, column, ddl in CITY_COLUMNS:
+        cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if cols and column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
+def broker_default_city(conn, broker_id):
+    """Return a broker's registered default, including for legacy callers."""
+    from cities import DEFAULT_CITY
+    row = conn.execute("SELECT default_city FROM brokers WHERE user_id = ?",
+                       (broker_id,)).fetchone()
+    return (row["default_city"] if row and row["default_city"] else DEFAULT_CITY)
 
 
 def _migrate_viewings(conn):

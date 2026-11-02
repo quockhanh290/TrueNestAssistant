@@ -15,6 +15,7 @@ import re
 import json
 import os
 import unicodedata
+import cities
 from db import vntime
 
 # epoch seconds between 2000-01-01 and 2100-01-01: a millisecond timestamp
@@ -190,8 +191,7 @@ def catalog_location(value, field):
         text = "".join(c for c in text if unicodedata.category(c) != "Mn")
         return text.replace("đ", "d").replace("Đ", "D").lower()
     try:
-        path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                            "data", "locations.json")
+        path = cities.catalog_path("legacy_catalog")
         with open(path, encoding="utf-8") as fh:
             catalog = json.load(fh)
         names = []

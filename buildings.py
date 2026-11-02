@@ -10,10 +10,10 @@ import json
 import os
 import re
 import unicodedata
+import cities
 
 _CATALOG = None
-_CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "data", "building_catalog.json")
+_CATALOG_PATH = cities.catalog_path("building_catalog")
 
 
 def _norm(s):
