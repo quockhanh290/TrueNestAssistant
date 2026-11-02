@@ -83,19 +83,32 @@ def test_spam_content_strike_ladder_uses_brokers_word(monkeypatch, tmp_path):
     assert not bad, bad
 
 
+def _copies(h, uid, marker):
+    """Records of this post in any state; a repeat within 10 minutes must not add one."""
+    with db.connect(h.db_path) as conn:
+        return sum(conn.execute(f"SELECT COUNT(*) FROM {table} WHERE broker_id = ? AND raw_text LIKE ?",
+                                (uid, f"%{marker}%")).fetchone()[0]
+                   for table in ("tg_listings", "paste_drafts"))
+
+
 def test_duplicate_refusal_uses_brokers_word(monkeypatch, tmp_path):
+    """Owner 1/11 rule 3: the same post inside 10 minutes gets "received", in the broker's word,
+    no second copy, no strike. Clock and sending are real; no counter is patched."""
     h = Harness(monkeypatch, tmp_path)
     ids = h.three(7300)
-    # The repeated-text counter is the input here, not the code under test.
-    monkeypatch.setattr(db, "count_recent_identical_texts", lambda *_a, **_k: 2)
     bad = []
 
     async def go():
         for p, uid in ids.items():
-            since = len(h.outbox)
-            await h.text(uid, fake_post(f"dup{uid}"))
-            seen = h.texts_to(uid, since)
-            assert seen and "trùng" in seen[-1], (p, [plain(t) for t in seen])
+            marker = f"dup{uid}"
+            for _ in range(3):
+                since = len(h.outbox)
+                await h.text(uid, fake_post(marker))
+                seen = h.texts_to(uid, since)
+                assert seen, (p, "no reply to a repeated post")
+            assert "trùng" not in seen[-1], (p, plain(seen[-1]))
+            assert _copies(h, uid, marker) <= 1, (p, _copies(h, uid, marker))
+            assert db.get_spam_status(uid)["strikes"] == 0, (p, db.get_spam_status(uid))
             probs = address_problems(seen[-1], p)
             if probs:
                 bad.append((word_for(p), probs, plain(seen[-1])[:160]))
@@ -105,6 +118,9 @@ def test_duplicate_refusal_uses_brokers_word(monkeypatch, tmp_path):
 
 
 def test_duplicate_strike_ladder_uses_brokers_word(monkeypatch, tmp_path):
+    """Owner 1/11 rule 3: a repeat never earns a strike. The old trigger is held at its threshold
+    with duplicate events on record, the broker repeats four times: never a strike, never a mute,
+    and every reply keeps the broker's word."""
     h = Harness(monkeypatch, tmp_path)
     ids = h.three(7400)
     monkeypatch.setattr(db, "count_recent_identical_texts", lambda *_a, **_k: 2)
@@ -112,8 +128,19 @@ def test_duplicate_strike_ladder_uses_brokers_word(monkeypatch, tmp_path):
 
     async def go():
         for p, uid in ids.items():
-            await _walk_ladder(h, uid, p, "duplicate",
-                               lambda uid=uid: h.text(uid, fake_post(f"dup{uid}")), bad)
+            db.log_spam_event(uid, "duplicate")
+            db.log_spam_event(uid, "duplicate")
+            for attempt in range(4):
+                since = len(h.outbox)
+                await h.text(uid, fake_post(f"dup{uid}"))
+                seen = h.texts_to(uid, since)
+                assert seen, (p, attempt, "no reply to a repeated post")
+                st = db.get_spam_status(uid)
+                assert st["strikes"] == 0, (p, attempt, st)
+                assert not db.is_muted_or_banned(uid)[0], (p, attempt, st)
+                probs = address_problems(seen[-1], p)
+                if probs:
+                    bad.append((word_for(p), attempt, probs, plain(seen[-1])[:160]))
     run(go())
     h.close()
     assert not bad, bad

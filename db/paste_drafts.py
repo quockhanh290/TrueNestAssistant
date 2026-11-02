@@ -4,12 +4,28 @@ import json
 import time
 import uuid
 
-from .core import connect
+from .core import _now, connect
 
 PASTE_DRAFT_TTL = 3 * 86400
 PASTE_DRAFT_MAX = 5
 FORWARD_JOIN_WINDOW = 5
 FORWARD_ORIGIN_GAP = 120
+
+
+def _migrate_paste_drafts(conn):
+    """Add durable decision fields to paste drafts idempotently."""
+    cols = {row["name"] for row in conn.execute(
+        "PRAGMA table_info(paste_drafts)")}
+    if "duplicate_of" not in cols:
+        conn.execute("ALTER TABLE paste_drafts ADD COLUMN duplicate_of TEXT")
+
+
+def duplicate_age_days(created_at, now=None):
+    """Whole-day age for a duplicate candidate; open buffers are age zero."""
+    if created_at is None:
+        return 0
+    now = _now() if now is None else now
+    return int((now - created_at) / 86400)
 
 
 def _forward_state_valid(state, *, source, origin_ts, now):
@@ -111,6 +127,18 @@ def list_paste_drafts(broker_id, now=None):
             "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at > ? "
             "ORDER BY created_at ASC, id ASC", (broker_id, now)).fetchall()
     return [_row(row) for row in rows]
+
+
+def late_photo_choice_drafts(drafts, waiting_listing):
+    """Return text-only drafts created after the persisted waiting listing."""
+    if not waiting_listing or waiting_listing.get("created_at") is None:
+        return []
+    listing_created_at = waiting_listing["created_at"]
+    return [row for row in drafts
+            if row.get("created_at") is not None
+            and row["created_at"] > listing_created_at
+            and (row.get("raw_text") or "").strip()
+            and not row.get("photo_file_ids")]
 
 
 def get_paste_draft(draft_id, broker_id=None, now=None):
@@ -241,6 +269,211 @@ def should_keep_text_buffer_before_next_text(texts, photos, *, guided=False):
     return should_keep_buffer(texts, photos, guided=guided) and not photos
 
 
+def intake_route(text, *, photo_context=False):
+    """Choose the intake action without exposing verdict display text as logic."""
+    import parser as listing_parser
+    from . import listing_rules
+    kind, reason = listing_parser.intake_verdict(
+        text, photo_context=photo_context)
+    if kind == "renter_request":
+        return "renter_request", reason
+    if kind == "not_rental" and (
+            listing_rules.post_is_full_post(text)
+            or reason == listing_parser.SALE_REASON):
+        return "not_rental", reason
+    if kind == "listing" and listing_rules.post_is_full_post(text):
+        return "new_post", reason
+    return "correction", reason
+
+
+def next_post_action(texts, photos, new_text, *, guided=False,
+                     photo_context=False):
+    """Choose whether new text joins an open basket or starts another intake."""
+    caption_can_split_text = (photo_context and not guided
+                              and bool("\n".join(texts or []).strip()))
+    if (not buffer_ready(texts, photos, guided=guided)
+            and not caption_can_split_text):
+        return "join", ""
+    action, reason = intake_route(new_text, photo_context=photo_context)
+    return ("join", reason) if action == "correction" else (action, reason)
+
+
+def _normal_intake_text(text):
+    """Canonical text used only for the ten-minute bot intake window."""
+    return " ".join((text or "").casefold().split())
+
+
+def _stored_photo_ids(value):
+    if isinstance(value, list):
+        return value
+    try:
+        return json.loads(value or "[]")
+    except (TypeError, ValueError):
+        return []
+
+
+def recent_same_intake(broker_id, text, photo_file_ids=(), *, now=None):
+    """Return the same broker content seen during the last ten minutes.
+
+    Text is deliberately compared independently of photo ids.  ``kind`` is
+    ``same`` when both text and photos match, otherwise ``different_photos``.
+    Web duplicate handling is intentionally not routed through this helper.
+    """
+    from .core import _now
+
+    wanted = _normal_intake_text(text)
+    if not wanted:
+        return None
+    now = _now() if now is None else now
+    cutoff = now - 600
+    current_photos = list(photo_file_ids or [])
+    with closing(connect()) as conn:
+        listings = conn.execute(
+            "SELECT id, raw_text, photo_file_ids, created_at FROM tg_listings "
+            "WHERE broker_id = ? AND created_at >= ? AND status != 'deleted' "
+            "ORDER BY created_at DESC",
+            (broker_id, cutoff)).fetchall()
+        drafts = conn.execute(
+            "SELECT id, raw_text, photo_file_ids, created_at FROM paste_drafts "
+            "WHERE broker_id = ? AND created_at >= ? AND expires_at > ? "
+            "AND source != 'duplicate_hold' "
+            "ORDER BY created_at DESC",
+            (broker_id, cutoff, now)).fetchall()
+    for record_kind, row in [
+            *(("listing", row) for row in listings),
+            *(("paste_draft", row) for row in drafts)]:
+        if _normal_intake_text(row["raw_text"]) != wanted:
+            continue
+        old_photos = _stored_photo_ids(row["photo_file_ids"])
+        return {
+            "kind": ("same" if old_photos == current_photos
+                     else "different_photos"),
+            "id": row["id"],
+            "raw_text": row["raw_text"],
+            "photo_file_ids": old_photos,
+            "created_at": row["created_at"],
+            "record_kind": record_kind,
+        }
+    return None
+
+
+def route_intake(text, broker_id, context=None, forwarded=False,
+                 has_photos=False):
+    """Choose exactly one domain action for a broker-listing intake unit.
+
+    ``context`` contains facts assembled by the UI layer; this function owns
+    the ordering between verdict, repeat, search, full-post and open-flow
+    handling.  It intentionally returns action data, never Telegram objects.
+    """
+    import parser as listing_parser
+    from . import listing_rules
+
+    context = context or {}
+    text = text or ""
+    raw_kind, raw_reason = listing_parser.intake_verdict(text)
+    action, reason = intake_route(text, photo_context=bool(has_photos))
+
+    # Explicit natural-language queries keep search ownership even when the
+    # broad renter-request classifier also recognizes words such as "tìm".
+    if (context.get("allow_search")
+            and listing_rules.search_step_applies(text, raw_kind)):
+        return "search", raw_reason
+
+    # Sale and renter posts always escape listing-edit flows.  A guided flow
+    # accepts other prose as an answer, including long prose the parser cannot
+    # read, but these two post types still leave it.
+    if raw_kind == "renter_request" or action == "renter_request":
+        return "renter_request", raw_reason
+    if raw_reason == listing_parser.SALE_REASON:
+        return "refuse", raw_reason
+    if context.get("guided") and not (
+            raw_kind == "listing" and listing_rules.post_is_full_post(text)):
+        if has_photos and not context.get("guided_photo_step") and text.strip():
+            return "new_post", raw_reason
+        return "context", raw_reason
+    if raw_kind == "not_rental" and listing_rules.post_is_full_post(text):
+        return "refuse", raw_reason
+
+    duplicate = None
+    wanted = _normal_intake_text(text)
+    current_photos = list(context.get("photo_file_ids") or [])
+    for existing in context.get("existing_units") or ():
+        if _normal_intake_text(existing.get("text")) != wanted:
+            continue
+        old_photos = list(existing.get("photos") or [])
+        duplicate = {
+            "kind": ("same" if (existing.get("same_unit")
+                                  or old_photos == current_photos)
+                     else "different_photos"),
+            "id": existing.get("id"),
+            "raw_text": existing.get("text") or "",
+            "photo_file_ids": old_photos,
+            "created_at": existing.get("created_at"),
+        }
+        break
+    if duplicate is None:
+        duplicate = recent_same_intake(
+            broker_id, text, current_photos)
+    if duplicate:
+        if duplicate["kind"] == "same":
+            return "repeat", duplicate
+        return "duplicate_ask", duplicate
+
+    # A missing-field prompt can coexist with the listing summary.  When the
+    # broker names a different listing field (for example "giá 13tr" while
+    # area is being asked), that is a correction to the pending listing, not
+    # a malformed answer to the prompt.
+    field_name = context.get("field_name")
+    if (context.get("pending_listing") and context.get("field_answer")
+            and field_name and len(text.strip()) < 40):
+        parsed_fields = (listing_parser.parse_listing(text).get("fields")
+                         or {})
+        if parsed_fields and field_name not in parsed_fields:
+            return "pending_correction", raw_reason
+
+    pending_fix = (context.get("pending_listing")
+                   or context.get("basket_open"))
+    if (not context.get("field_answer") and pending_fix
+            and len(text) >= 40 and raw_kind == "not_rental"):
+        return "fixask", raw_reason
+
+    # A live photo-only basket owns ordinary short text or captions as the
+    # same intake unit.  Keep this after the long-not-rental correction
+    # question: S05 must not turn prose the parser cannot read into a listing
+    # merely because a photo is waiting.
+    if (context.get("basket_mode") == "photo"
+            and not context.get("guided")):
+        return "context", raw_reason
+
+    if action == "new_post" or (
+            raw_kind == "listing" and listing_rules.post_is_full_post(text)):
+        return "new_post", raw_reason
+
+    if context.get("basket_mode") == "full":
+        basket_action, basket_reason = next_post_action(
+            context.get("basket_texts"), context.get("basket_photos"), text,
+            guided=False, photo_context=bool(has_photos))
+        if basket_action == "join":
+            return "context", basket_reason
+        return basket_action, basket_reason
+
+    if (context.get("persisted_photo_waiting")
+            and (raw_kind != "not_rental" or len(text) < 40)):
+        return "context", raw_reason
+
+    if context.get("accept_context"):
+        return "context", raw_reason
+    if has_photos and text.strip():
+        # A caption alone does not make the photo unit a complete post.  Let
+        # the open photo collector retain incomplete listing-like captions;
+        # full posts were returned above, while sale/renter/refusal outcomes
+        # were handled before duplicate and context routing.
+        return "context", raw_reason
+    if raw_kind == "not_rental":
+        return "refuse", raw_reason
+    return "context", reason
+
+
 def keep_buffer(broker_id, chat_id, texts, photos, forward_source=None,
                 reply_to_message_id=None, now=None, guided=False):
     """Keep an incomplete collection and apply the live five-post cap."""
@@ -271,6 +504,19 @@ def add_photos_to_draft(broker_id, draft_id, photo_file_ids, now=None):
                      (json.dumps(photos, ensure_ascii=False), draft_id, broker_id))
         conn.commit()
     return get_paste_draft(draft_id, broker_id=broker_id, now=now)
+
+
+def set_paste_draft_duplicate_of(broker_id, draft_id, duplicate_of):
+    """Persist the broker's duplicate decision on an owned draft."""
+    with closing(connect()) as conn:
+        cur = conn.execute(
+            "UPDATE paste_drafts SET duplicate_of = ? "
+            "WHERE id = ? AND broker_id = ?",
+            (duplicate_of, draft_id, broker_id))
+        conn.commit()
+    if not cur.rowcount:
+        return None
+    return get_paste_draft(draft_id, broker_id=broker_id)
 
 
 def expired_for_digest(broker_id, now=None):

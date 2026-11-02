@@ -31,6 +31,7 @@ from telegram.ext import (
 
 import config
 import db
+import db.paste_drafts as paste_drafts
 import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
@@ -700,18 +701,139 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_clients._handle_extra_req(update, ctx, er, text)
             return
 
+    # Listing intake routing is shared with every photo/caption door. Keep
+    # unrelated text workflows ahead of it: their words are not intake units.
+    unrelated_flow = any(ctx.user_data.get(key) for key in (
+        "editing_post", "editing", "adding_client", "adding_note",
+        "editing_client", "editing_deal", "adding_deal", "refresh_discount",
+        "adding_template", "relaying", "client_extra_req", "viewing_feedback",
+        "send2client", "adding_photos", "photo_delete",
+    ))
+    photo_first = None
+    if not unrelated_flow:
+        confirming = ctx.user_data.get("confirming")
+        awaiting = ctx.user_data.get("awaiting")
+        guided = ctx.user_data.get("guided")
+        buf = _buffers.get(uid)
+        basket_texts = list((buf or {}).get("texts") or [])
+        basket_photos = list((buf or {}).get("photos") or [])
+        existing_units = ([{
+            "text": "\n".join(basket_texts),
+            "photos": basket_photos,
+        }] if basket_texts else [])
+        if confirming and confirming.get("listing_id"):
+            pending_row = db.get_listing(confirming["listing_id"])
+            if pending_row:
+                existing_units.append({
+                    "id": pending_row["id"],
+                    "text": pending_row.get("raw_text") or "",
+                    "photos": pending_row.get("photo_file_ids") or [],
+                    "created_at": pending_row.get("created_at"),
+                    "same_unit": True,
+                })
+        photo_first = db.route_text(uid)
+        basket_mode = ("full" if basket_texts and basket_photos else
+                       "text" if basket_texts else
+                       "photo" if basket_photos else None)
+        field_answer = bool(awaiting or (confirming and (
+            confirming.get("awaiting_area")
+            or confirming.get("awaiting_highlights"))))
+        route_context = {
+            "pending_listing": bool(confirming),
+            "field_answer": field_answer,
+            "field_name": ((awaiting or {}).get("field")
+                           if awaiting else None),
+            "guided": bool(guided),
+            "guided_photo_step": bool(guided and
+                feat_intake.GUIDED_STEPS[guided["step"]] == "photos"),
+            "basket_open": bool(buf and not buf.get("guided")),
+            "basket_mode": basket_mode,
+            "basket_texts": basket_texts,
+            "basket_photos": basket_photos,
+            "persisted_photo_waiting": bool(photo_first),
+            # Only the plain text+photo basket (S04) owns a short query as
+            # more caption text.  A basket parked behind a pending listing
+            # must not hide the pending flow's search escape.
+            "allow_search": (not guided and (
+                basket_mode != "full" or bool(confirming or awaiting))),
+            "accept_context": bool(confirming or awaiting or guided
+                                   or basket_mode in ("full", "photo")),
+            "photo_file_ids": [],
+            "existing_units": existing_units,
+        }
+        route_action, route_reason = paste_drafts.route_intake(
+            text, uid, route_context, forwarded=False, has_photos=False)
+
+        if (buf and not buf.get("guided")
+                and route_action in ("refuse", "renter_request", "new_post")):
+            if (route_action in ("refuse", "renter_request")
+                    and basket_mode == "photo"):
+                if _buffers.get(uid) is buf:
+                    _buffers.pop(uid, None)
+            else:
+                await feat_intake._detach_and_flush_buffer(uid, buf, ctx)
+            buf = None
+
+        if route_action == "search":
+            if not feat_premium.requires_tier(uid, "natural_query"):
+                await natural_delay(update)
+                await feat_premium.send_gate(update, "natural_query", uid)
+            else:
+                await feat_listings._handle_query(update, ctx, uid, text)
+            return
+        if route_action == "repeat":
+            await feat_intake.send_repeat_received(update, ctx, uid)
+            return
+        if route_action == "duplicate_ask":
+            await feat_intake.hold_duplicate_intake(
+                update, ctx, uid, text, [], route_reason)
+            return
+        if route_action == "fixask":
+            await feat_intake.send_intake_fix_question(
+                update, ctx, uid, text, confirming=confirming, buffer=buf)
+            return
+        if route_action == "pending_correction":
+            await feat_intake._handle_confirm_correction(
+                update, ctx, confirming, text)
+            return
+        if route_action == "renter_request":
+            if guided:
+                await feat_intake.stop_guided_for_new_intake(
+                    uid, ctx, update.effective_chat.id)
+            await feat_intake.send_renter_suggestion(
+                update, ctx, uid, text, confirming=confirming)
+            return
+        if route_action == "refuse":
+            if guided:
+                await feat_intake.stop_guided_for_new_intake(
+                    uid, ctx, update.effective_chat.id)
+            await feat_intake.send_intake_refusal(
+                update, ctx, uid, text, route_reason, strike=True)
+            return
+        if route_action == "new_post":
+            if guided:
+                await feat_intake.stop_guided_for_new_intake(
+                    uid, ctx, update.effective_chat.id)
+            # A new post may queue behind a summary which is still waiting.
+            # Missing-field questions, unlike summaries, are closed by it.
+            ctx.user_data.pop("awaiting", None)
+            ctx.user_data.pop("optional_followup", None)
+
     # 0c. confirming a draft summary? typed text = correction (or "đúng rồi")
     confirming = ctx.user_data.get("confirming")
-    if confirming:
+    awaiting = ctx.user_data.get("awaiting")
+    if confirming and not awaiting:
         await feat_intake._handle_confirm_correction(update, ctx, confirming, text)
         return
 
     # 1. answering a missing-field question?
-    awaiting = ctx.user_data.get("awaiting")
     if awaiting:
         handled = await feat_intake._handle_answer(update, ctx, awaiting, text)
         if handled is not False:
             return
+    if confirming:
+        await feat_intake._handle_confirm_correction(update, ctx, confirming, text)
+        return
 
     # 1b. answering an edit-field prompt?
     editing = ctx.user_data.get("editing")
@@ -821,9 +943,30 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if buf and db.should_keep_text_buffer_before_next_text(
             buf.get("texts"), buf.get("photos"),
             guided=buf.get("guided", False)):
+        if _buffers.get(uid) is buf:
+            _buffers.pop(uid, None)
         await feat_intake._keep_and_tell(uid, buf, ctx)
-        _buffers.pop(uid, None)
         buf = None
+    if buf:
+        action, reason = paste_drafts.next_post_action(
+            buf.get("texts"), buf.get("photos"), text,
+            guided=buf.get("guided", False))
+        if action != "join":
+            if _buffers.get(uid) is buf:
+                _buffers.pop(uid, None)
+            await feat_intake._process_buffer(
+                uid, buf, ctx,
+                check_rental_relevance=buf.get(
+                    "check_rental_relevance", False))
+            buf = None
+            if action == "renter_request":
+                await feat_intake.send_renter_suggestion(
+                    update, ctx, uid, text)
+                return
+            if action == "not_rental":
+                await feat_intake.send_intake_refusal(
+                    update, ctx, uid, text, reason, strike=True)
+                return
     if buf:
         buf["texts"].append(text)
         buf["check_rental_relevance"] = True
@@ -831,13 +974,19 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         feat_intake._wake_flush(uid, ctx, buf)
         return
 
-    photo_first = db.route_text(uid)
+    if photo_first is None:
+        photo_first = db.route_text(uid)
     if photo_first:
         await feat_intake.complete_photo_first_text(uid, photo_first, text, ctx)
         return
 
+    # Verdict precedes the length/query gate: renter requests never become a
+    # premium search when they are posts, and rental offers are intake even
+    # if query words appear.
+    intake_kind, reason = listing_parser.intake_verdict(text)
+
     # 4. natural-language listing query? (not a new listing) — Pro feature
-    if listing_parser.looks_like_query(text):
+    if listing_rules.search_step_applies(text, intake_kind):
         if not feat_premium.requires_tier(uid, "natural_query"):
             await natural_delay(update)
             await feat_premium.send_gate(update, "natural_query", uid)
@@ -845,10 +994,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_listings._handle_query(update, ctx, uid, text)
         return
 
+    if intake_kind == "renter_request":
+        await feat_intake.send_renter_suggestion(update, ctx, uid, text)
+        return
+
     # 5. otherwise treat as a fresh listing
     # spam/relevance check first
-    is_rel, reason = listing_parser.is_rental_relevant(text)
-    if not is_rel:
+    if intake_kind == "not_rental":
         # 3rd spam submission in 1h → automatic strike
         action = db.maybe_strike_for_repeated_event(uid, "spam_content")
         await natural_delay(update)
@@ -861,22 +1013,6 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(
                 f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
                 f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!",
-                reply_markup=menu_button_keyboard(),
-            )
-        return
-    # duplicate-text check: same raw text submitted repeatedly → spam
-    if db.count_recent_identical_texts(uid, text, hours=1) >= 2:
-        # 3rd identical submission in 1h → automatic strike
-        action = db.maybe_strike_for_repeated_event(uid, "duplicate")
-        await natural_delay(update)
-        if action:
-            await update.message.reply_text(
-                db.spam_violation_message(action, "duplicate", broker_id=uid),
-                reply_markup=menu_button_keyboard(),
-            )
-        else:
-            await update.message.reply_text(
-                f"Tin này {get_pronoun(uid)} gửi trùng rồi 😅 Em bỏ qua nhé!",
                 reply_markup=menu_button_keyboard(),
             )
         return
@@ -1290,6 +1426,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_payment.pay_confirm_cb(update, ctx)
     elif data.startswith("pay:reject:"):
         await feat_payment.pay_reject_cb(update, ctx)
+    elif data == "clients:frompost":
+        await feat_clients.client_from_post_cb(update, ctx)
     elif data.startswith("clients:list:"):
         await feat_clients.show_clients(update, ctx)
     elif data.startswith("clients:filter:"):

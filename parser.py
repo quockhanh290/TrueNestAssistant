@@ -1664,7 +1664,7 @@ _SALE_ANY = re.compile(r"(?:^|[^\w])(?:cần\s+bán|bán\s+(?:gấp\s+)?(?:nhà|
 _SALE_EARLY = re.compile(r"(?:^|[^\w])bán(?!\s+(?:kính|đảo|hàng|thời|kết|nguyệt|công))(?![^\W\d_])", re.I)
 _SALE_BILLION = re.compile(r"\d\s*(?:ty|ti|billion|b\s+vnd)(?![a-z])")
 _SALE_RENT_OFFER = re.compile(r"cho\s+thue|cho\s+muon|for\s+rent|for\s+lease|\bthue\b|\brent(?:al)?\b|/\s*thang|/\s*month|\bmonthly\b")
-_SALE_EITHER = re.compile(r"(?:ban|nhuong)\s+hoac\s+cho\s+thue|cho\s+thue\s+hoac\s+(?:ban|sang|nhuong)|ban\s*/\s*cho\s+thue|(?:sale|sell)\s+or\s+(?:for\s+)?rent|rent\s+or\s+(?:for\s+)?(?:sale|sell)")
+_SALE_EITHER = re.compile(r"vua\s+ban\s+vua\s+(?:cho\s+)?thue|(?<![a-z])ban\s+(?:gia\s+)?\d[\d.,]*\s*(?:ty|ti)(?:\s*\d{1,3})?[\s,;.-]{0,3}(?:&|\+|/|va|hoac)\s*(?:cho\s+)?thue(?!\s+lai)|(?:ban|nhuong)(?:\s+gap)?\s*(?:hoac|va|/|&|\+)\s*(?:cho\s+)?thue(?!\s+lai)|cho\s+thue\s*(?:hoac|va|/|&|\+)\s*(?:ban|sang|nhuong)|(?:sale|sell)\s*(?:or|and|/|&|\+)\s*(?:for\s+)?rent|rent\s*(?:or|and|/|&|\+)\s*(?:for\s+)?(?:sale|sell)")
 _SALE_SELL = re.compile(r"(?:(?<![^\W\d_])(?<!mua\s)(?<!buôn\s)bán(?![^\W\d_])(?!\s+(?:kính|đảo|hàng|thời|kết|nguyệt|công))|(?<![^\W\d_])(?:selling|sell|for\s+sale|asking|chuyển\s+nhượng|chuyen\s+nhuong|thanh\s+khoản|thanh\s+khoan|cắt\s+lỗ|mua\s+(?:nhà|căn|đất))(?![^\W\d_])|(?<![a-z])ban\s+(?:gap\s+)?(?:nha|can|dat|lo|chung\s+cu|biet\s+thu|studio)(?![a-z]))", re.I)
 _SALE_THIRD_TENANT = r"dang\s+(?:co\s+\S+(?:\s+\S+)?\s+|cho\s+(?:\S+\s+){0,3}?)thue|co\s+san\s+khach(?:\s+thue)?|kin\s+khach|nguoi\s+thue\s+hien\s+tai|ben\s+thu\s+(?:3|ba)\s+thue|currently\s+(?:rented|leased|tenanted)|with\s+(?:\S+\s+){0,3}?tenants?|tenants?\s+in\s+place|fully\s+(?:occupied|rented|leased)"
 _SALE_THIRD = re.compile(_SALE_THIRD_TENANT)
@@ -1677,6 +1677,7 @@ _SALE_LEASE_LEFT = re.compile(r"(?:hop\s+dong|hd)\s+(?:thue\s+)?con(?![a-z])|con
 _SALE_BUILDING = re.compile(r"toan\s+bo\s+toa|nguyen\s+toa|ca\s+toa|toa\s+(?:can\s+ho|nha|chdv)|(?:apartment|serviced|whole|entire)\s+building|day\s+(?:phong|tro)")
 _SALE_EARNING = re.compile(r"kin\s+(?:khach|phong)|full\s+(?:khach|phong)|fully\s+(?:occupied|leased|rented)|doanh\s+thu|revenue|cash\s*flow")
 _SALE_NOT_ASSET = re.compile(r"cho\s+thue|for\s+rent|lease|rental|doi\s+tac|hop\s+tac|thue\s+thau|can\s+thue|tim\s+thue|con\s+(?:\d+\s+|vai\s+|it\s+|mot\s+)?(?:phong|can)(?![a-z])|phong\s+trong|available|vacan")
+SALE_REASON = "là bài đăng bán"
 
 
 def _looks_like_sale(text):
@@ -1707,6 +1708,92 @@ def _looks_like_sale(text):
     return opens or bool(_SALE_ANY.search(low))
 
 
+def _is_sale_post(text):
+    """Apply the rental-shaped nearby-shop exception to the frozen sale rule."""
+    folded = _strip_accents(_norm(_ascii_digits(text)))
+    rental_bedroom_hint = bool(_rental_price_evidence(folded)) and bool(
+        re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded))
+    return (_looks_like_sale(text)
+            and not (rental_bedroom_hint and not _SALE_BILLION.search(folded)))
+
+
+def _renter_fold_keep_breve(s):
+    """Fold accents but keep "căn" apart from "cần": "can" stays only for cần or plain can."""
+    return _strip_accents(_norm(_ascii_digits(s)).replace("ă", "@"))
+
+
+_RENTER_GREETING = re.compile(r"^\W*(?:hi+|hello+|hey+|xin\s+chao|chao|good\s+(?:morning|afternoon|evening))(?:\s+(?:everyone|everybody|all|guys|there|moi\s+nguoi|ca\s+nha|anh\s+chi|cac\s+ban))?(?![a-z@])\W*")
+_RENTER_OFFER_BODY = re.compile(r"cho\s+thue|for\s+rent|vacancy|available|c[a@]n\s+nay|nha\s+nay|lien\s+he\s+xem")
+_RENTER_NOT_HOME = re.compile(r"(?:thue|tim|looking\s+for|need)\s+(?:\S+\s+){0,2}?(?:xe|o\s*to|oto|mat\s+bang|mat\s+tien|kiot|van\s+phong|nhan\s+vien|restaurant|office|shop(?:house)?)(?![a-z@])|(?:cat|dog|kitten|puppy|meo|cun)\b[^\n]{0,20}looking")
+_RENTER_HEAD = 110
+_RENTER_PREFIX_VETO = re.compile(r"(?<![a-z@])(?:phu\s+hop|danh\s+cho|perfect|ideal|great|neu|ban\s+nao|khach\s+nao|lien\s+he|chuyen|nhan)(?![a-z@])")
+_RENTER_SUPPLY = re.compile(r"cho\s+thue|cho\s+muon|for\s+rent|available|for\s+lease|sublet|sublease|sang\s+nhuong|pass\s+lai")
+_RENTER_WANT_DWELLING = r"(?:c[a@]n\s+ho|chung\s+cu|nha|phong|studio|villa|biet\s+thu|c[a@]n|\d\s*pn|\d\s*phong\s+ngu)"
+_RENTER_SEEK_VI = re.compile(
+    r"(?<![a-z@])(?:(?:can|muon|dang|hien|tim|kiem)\s+){1,3}thue(?![a-z@])"
+    r"|(?<![a-z@])(?:tim|kiem)\s+(?:(?:cho|giup|ho|gap)\s+)?(?:\S+\s+){0,3}?" + _RENTER_WANT_DWELLING + r"(?![a-z@])"
+    r"|(?<![a-z@])can\s+(?:(?:gap|1|mot)\s+)*(?:c[a@]n\s+ho|chung\s+cu|nha\s+nguyen\s+c[a@]n|phong\s+tro|\d\s*pn)(?![a-z@])"
+    r"|(?<![a-z@])(?:(?:anh\s+chi|anh\s+em|ban|ae|ac)\s+nao\s+co|co\s+ai\s+(?:co|cho\s+thue)|ai\s+co)\s+[^\n]{0,60}?" + _RENTER_WANT_DWELLING + r"(?![a-z@])")
+_RENTER_SEEK_EN = re.compile(
+    r"(?<![a-z])(?:looking\s+(?:for|to\s+rent)|searching\s+for|seeking|in\s+search\s+of|"
+    r"(?:i|we)\s+(?:need|want)|needs?|wanted|want\s+to\s+rent|"
+    r"anyone\s+(?:has|have|got|know)|does\s+anyone|do\s+you\s+have|is\s+there\s+any)"
+    r"(?![a-z])[^\n]{0,70}?(?<![a-z])(?:apartments?|flats?|condos?|studios?|villas?|houses?|rooms?|homes?|place|rentals?|accommodation|(?:\d|one|two|three)[\s-]*(?:br|bed(?:room)?s?))(?![a-z])")
+_RENTER_NOT_SEEK = re.compile(r"(?:tim|kiem|can|looking\s+for|seeking|need)\s+(?:\S+\s+){0,2}?(?:khach\s+thue|tenants?|nguoi\s+thue|renters?|occupants?|roommates?|flatmates?|housemates?|professionals?)(?![a-z])|rent\s+out(?![a-z])")
+_RENTER_AUDIENCE_BEFORE = re.compile(r"(?:(?<![a-z@])(?:ai|ban|anh\s+chi|quy\s+khach|nhieu\s+(?:ban|nguoi|khach)|cac\s+ban|(?:ban|anh\s+chi|khach)\s+nao)\s+(?:(?:dang|can|muon|van)\s+)+|(?<![a-z])(?:if|whoever|anyone\s+who|those|for\s+anyone|for\s+those)\s+(?:you\s*(?:are|'re)?\s+|who\s+(?:are\s+)?)?(?:still\s+|currently\s+)?|(?<![a-z])are\s+you\s+(?:still\s+|currently\s+)?)$")
+_RENTER_SUPPLY_LATER = re.compile(r"(?<![a-z@])(?:em|minh|ben\s+em|ben\s+minh|toi|chung\s+toi)\s+(?:dang\s+|hien\s+|van\s+)?(?:co|con)\s+(?:san\s+|\d+\s+|mot\s+|vai\s+)?(?:c[a@]n|phong|nha|studio)(?![a-z@])|(?<![a-z@])(?:con|trong)\s+(?:\d+|mot)\s+(?:c[a@]n|phong)(?![a-z@])|(?<![a-z])(?:i|we)\s+(?:have|'ve\s+got)\s+(?:one|a|an|some|\d+)\b[^\n.]{0,24}?(?<![a-z])(?:in|apartments?|flats?|studios?|houses?|rooms?|units?|villas?)(?![a-z])|this\s+one\s+is\s+for\s+you|xem\s+tin\s+nay|xem\s+ngay")
+_RENTER_AD_REST_NEED = re.compile(r"ngan\s+sach|budget|tai\s+chinh|up\s+to|around|tam\s+\d|duoi\s+\d|toi\s+da|khach\s+(?:em|minh)|\bminh\s+can|\bem\s+can|\b(?:i|we)(?:\s+am|'m|\s+are)?\s+(?:need|look|want)|please\s+(?:help|advise|recommend|suggest|dm|pm|let\s+me)|giup")
+_RENTER_MONEY = r"\d[\d.,]*\s*(?:tr(?:ieu)?\d*|million|mil|m|k|usd|vnd|\$|d)?"
+_RENTER_RATE = re.compile(r"(?:^|[^\d])(" + _RENTER_MONEY + r")\s*(?:/|per\s+|a\s+|mot\s+|moi\s+)\s*(?:thang|th|month|mo|nguoi|person)(?![a-z])|\$\s*\d+[^\n]{0,3}/\s*(?:thang|month|mo)(?![a-z])")
+_RENTER_BUDGET_BEFORE = re.compile(r"(?:ngan\s+sach|budget|tai\s+chinh|tam|khoang|duoi|toi\s+da|max|up\s+to|around|under|below|from|tu)\W*(?:\w+\W+){0,2}$")
+_RENTER_DETAIL = re.compile(r"\d\s*(?:pn|br|wc|phong\s+ngu|bed)|noi\s+that|furnished|full\s+do|\d\s*(?:m2|m²|sqm)|ban\s+cong|balcony|may\s+lanh|dieu\s+hoa|san\s+(?:de\s+)?xe|gac|camera|khoa\s+van\s+tay|phong\s+sach|brand\s+new|moi\s+(?:xay|100)|view|walk\s+to")
+_RENTER_CONTACT = re.compile(r"(?<![a-z@])(?:lh|lien\s+he|inbox|ib|zalo|contact|call|sdt|dm|pm|nhan\s+tin)(?![a-z@])|(?:\+?84|0)[\d .]{8,}")
+_RENTER_AI_OPEN = re.compile(r"^ai\s+(?!co\s+(?!nhu\s+cau))(?!biet)")
+
+
+def _renter_offer_shape(text, need_contact=True):
+    """A home described and priced by whoever holds it, not a budget."""
+    t = _renter_fold_keep_breve(text)
+    if _RENTER_AD_REST_NEED.search(t):
+        return False
+    fixed = any(not _RENTER_BUDGET_BEFORE.search(t[max(0, m.start() - 28):m.start() + 1]) for m in _RENTER_RATE.finditer(t))
+    return bool(fixed and _RENTER_DETAIL.search(t) and (_RENTER_CONTACT.search(t) or not need_contact))
+
+
+def looks_like_renter_request(text):
+    """The opening sentence of the post asks for a home. Offers never reach True."""
+    if _is_sale_post(text):
+        return False                      # the verdict tries sale first; "dang thue" in a sale means rented out
+    head = _RENTER_GREETING.sub("", _renter_fold_keep_breve(text).lstrip())[:_RENTER_HEAD]
+    head = re.split(r"\n|[.!?](?:\s|$)", head, maxsplit=1)[0]
+    m = _RENTER_SEEK_VI.search(head) or _RENTER_SEEK_EN.search(head)
+    if not m or _RENTER_NOT_SEEK.search(head) or _RENTER_NOT_HOME.search(head):
+        return False
+    before = head[:m.start()]
+    if _RENTER_AI_OPEN.search(head) and _renter_offer_shape(text, need_contact=False):
+        return False                      # "Ai can thue...": asks the reader, then offers
+    if _RENTER_AUDIENCE_BEFORE.search(before) or _RENTER_SUPPLY_LATER.search(_renter_fold_keep_breve(text)):
+        return False                      # the seeker is the reader, or the author goes on to offer a home
+    first_line = _renter_fold_keep_breve(text).lstrip().split("\n", 1)[0]
+    q = first_line.find("?")
+    if q >= 0 and q < _RENTER_HEAD:       # a question used as an advert headline: the rest answers it with an offer
+        whole = _renter_fold_keep_breve(text)
+        rest = whole[whole.find("?") + 1:]
+        if _RENTER_OFFER_BODY.search(whole) or _renter_offer_shape(rest) or (len(rest.strip()) > 8 and _rental_price_evidence(rest) and not _RENTER_AD_REST_NEED.search(whole)):
+            return False
+    return not (_RENTER_SUPPLY.search(before) or _RENTER_PREFIX_VETO.search(before) or len(before.split()) > 8)
+
+
+def intake_verdict(text, *, photo_context=False):
+    """Classify intake text without changing the legacy relevance verdict."""
+    if _is_sale_post(text):
+        return "not_rental", SALE_REASON
+    if looks_like_renter_request(text):
+        return "renter_request", "là nhu cầu tìm thuê nhà"
+    relevant, reason = is_rental_relevant(text, photo_context=photo_context)
+    return ("listing", reason) if relevant else ("not_rental", reason)
+
+
 def is_rental_relevant(text, *, photo_context=False):
     """Check if text looks like a rental listing.
 
@@ -1731,15 +1818,11 @@ def is_rental_relevant(text, *, photo_context=False):
         _has_any_keyword(t, RENTAL_PROPERTY_KEYWORDS) or
         _has_any_keyword(folded, unambiguous_property_keywords) or
         bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded)))
-    rental_bedroom_hint = bool(_rental_price_evidence(folded)) and bool(
-        re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded))
-
     # A described, rental-priced home stays a rental when "bán" only
     # describes a nearby shop or activity. Ownership-priced sale posts do not
     # satisfy this rental-price shape and still go through the frozen rule.
-    if (_looks_like_sale(text)
-            and not (rental_bedroom_hint and not _SALE_BILLION.search(folded))):
-        return False, "là bài đăng bán"
+    if _is_sale_post(text):
+        return False, SALE_REASON
 
     # Explicit spam → always reject.  Use word boundaries so ``coing`` and
     # ``coincide`` are not rejected for containing the token ``coin``.

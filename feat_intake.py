@@ -6,6 +6,7 @@ import logging
 import os
 import random
 import re
+import secrets
 import time
 import unicodedata
 
@@ -16,6 +17,7 @@ import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
+import db.paste_drafts as paste_drafts
 from db.paste_drafts import buffer_ready
 import feat_premium
 import write_core
@@ -55,6 +57,30 @@ def _expire_media_group_link(key, entry):
         _media_groups.pop(key, None)
 
 
+async def _tell_album_target_gone(entry, ctx, update=None):
+    """Tell the broker once that a late album member could not be retained."""
+    if entry.get("target_gone_told"):
+        return
+    entry["target_gone_told"] = True
+    text = "Ảnh không được lưu vì tin đăng không còn nữa."
+    if update and getattr(update, "message", None):
+        await update.message.reply_text(text)
+    else:
+        await ctx.bot.send_message(entry["chat_id"], text)
+
+
+def _retarget_materialized_album(uid, draft_id, listing_id):
+    """Point live late-album links at the listing made from their draft."""
+    for entry in _media_groups.values():
+        if entry.get("uid") != uid:
+            continue
+        if draft_id not in (entry.get("draft_id"),
+                             entry.get("duplicate_draft_id")):
+            continue
+        entry["target_kind"] = "listing"
+        entry["listing_id"] = listing_id
+
+
 async def _append_to_album_target(entry, file_ids, ctx, update=None):
     """Put late members of a flushed forward album into its chosen target."""
     file_ids = list(file_ids or [])
@@ -66,13 +92,7 @@ async def _append_to_album_target(entry, file_ids, ctx, update=None):
         row = db.add_photos_to_draft(uid, entry.get("draft_id"), file_ids)
         if row:
             return file_ids
-        state = ctx.user_data.get("forward_join") or {}
-        if (state.get("kind") in ("open", "closed")
-                and state.get("listing_id")):
-            entry["target_kind"] = "listing"
-            entry["listing_id"] = state["listing_id"]
-            return await _append_to_album_target(
-                entry, file_ids, ctx, update=update)
+        await _tell_album_target_gone(entry, ctx, update=update)
         return []
     if kind == "hold":
         photos = db.add_photos_to_hold(uid, entry.get("hold_id"), file_ids)
@@ -86,7 +106,9 @@ async def _append_to_album_target(entry, file_ids, ctx, update=None):
         return []
     if kind == "listing":
         listing = db.get_listing(entry.get("listing_id"))
-        if not listing or listing.get("broker_id") != uid:
+        if (not listing or listing.get("broker_id") != uid
+                or listing.get("status") == "deleted"):
+            await _tell_album_target_gone(entry, ctx, update=update)
             return []
         accepted, refused = photo_rules.can_add(
             photo_rules.photo_count(listing), len(file_ids))
@@ -139,6 +161,10 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
     if dropped:
         text += (f"\nEm đã bỏ bài cũ nhất vì {get_pronoun(broker_id)} đang có quá 5 bài "
                  "chờ ảnh.")
+    notice = listing_rules.several_prices_notice(
+        (row or {}).get("raw_text") or "")
+    if notice:
+        text += "\n" + notice
     return text
 
 
@@ -173,12 +199,23 @@ async def _complete_kept_photo(uid, row, photo_file_ids, ctx):
         if not refusal.get("already_recorded"):
             await ctx.bot.send_message(row["chat_id"], refusal["text_vi"])
         return False
+    durable_duplicate = row.get("duplicate_of")
+    cached_duplicate = (ctx.user_data.get("paste_duplicate_links") or {}).get(
+        row["id"])
+    duplicate_of = (cached_duplicate
+                    if cached_duplicate == durable_duplicate
+                    else durable_duplicate)
     buf = {"texts": [row["raw_text"]], "photos": list(photo_file_ids),
            "deadline": row.get("created_at") or 0, "chat_id": row["chat_id"],
            "forward_source": row.get("forward_source"),
-           "paste_draft_id": row["id"]}
-    return await _process_buffer(
+           "paste_draft_id": row["id"],
+           "duplicate_of": duplicate_of}
+    listing_id = await _process_buffer(
         uid, buf, ctx, reply_to_message_id=row.get("reply_to_message_id"))
+    if listing_id:
+        (ctx.user_data.get("paste_duplicate_links") or {}).pop(row["id"], None)
+        _retarget_materialized_album(uid, row["id"], listing_id)
+    return listing_id
 
 
 async def complete_photo_first_text(uid, row, text, ctx, *,
@@ -196,9 +233,12 @@ async def complete_photo_first_text(uid, row, text, ctx, *,
            "forward_source": row.get("forward_source"),
            "paste_draft_id": row["id"],
            "strict_photo_relevance": bool(row.get("forward_source") and not forward_text)}
-    return await _process_buffer(
+    listing_id = await _process_buffer(
         uid, buf, ctx, check_rental_relevance=True,
         reply_to_message_id=reply_to_message_id)
+    if listing_id:
+        _retarget_materialized_album(uid, row["id"], listing_id)
+    return listing_id
 
 
 def _stray_entries(ctx):
@@ -302,6 +342,69 @@ async def kept_paste_callback(update, ctx):
         await q.edit_message_text(_kept_notice(row, broker_id=uid),
                                   reply_markup=_kept_markup(row))
         return
+    if action == "fix":
+        fixes = ctx.user_data.get("renter_fixes") or {}
+        pending = fixes.pop(payload, None)
+        confirming = ctx.user_data.get("confirming") or {}
+        if not pending:
+            await q.edit_message_text(
+                "Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        listing_id = pending.get("listing_id")
+        if listing_id:
+            if (confirming.get("listing_id") != listing_id
+                    or not db.get_listing(listing_id)):
+                await q.edit_message_text(
+                    "Bài này đã hết hạn hoặc đã được xử lý.")
+                return
+            await _continue_confirm_correction(
+                update, ctx, confirming, pending["text"], q.message.chat_id)
+            return
+        buf = _buffers.get(uid)
+        if (not buf or id(buf) != pending.get("buffer_marker")):
+            await q.edit_message_text(
+                "Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        buf.setdefault("texts", []).append(pending["text"])
+        buf["check_rental_relevance"] = False
+        buf["deadline"] = time.time() + COLLECT_WINDOW  # ui-timer
+        _wake_flush(uid, ctx, buf)
+        await q.edit_message_text("Em đã ghép câu sửa vào bài đang nhận rồi nhé ✓")
+        return
+    if action == "cur":
+        listing_id, marker, hold_tail = payload.partition(":ph:")
+        hold_id = "ph:" + hold_tail if marker else payload
+        if not marker:
+            listing_id = (ctx.user_data.get("confirming") or {}).get(
+                "listing_id")
+        current_listing_id = (ctx.user_data.get("confirming") or {}).get(
+            "listing_id")
+        if current_listing_id != listing_id:
+            await q.edit_message_text(
+                "Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        listing = db.get_listing(listing_id)
+        if not listing or listing.get("broker_id") != uid:
+            await q.edit_message_text(
+                "Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        pending = db.take_held_photos(uid, hold_id)
+        if not pending:
+            await q.edit_message_text(
+                "Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        accepted, refused = photo_rules.can_add(
+            photo_rules.photo_count(listing), len(pending))
+        photos = listing_photos.list_entries(listing)
+        for file_id in pending[:accepted]:
+            photos = listing_photos.add_entry(
+                photos, telegram_file_id=file_id)
+        db.update_listing(listing["id"], photos=photos)
+        message = f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓"
+        if refused:
+            message += "\n" + photo_rules.REASON_MESSAGES[refused]
+        await q.edit_message_text(message)
+        return
     if action == "merge":
         if not payload.startswith("pd:") or ":pd:" not in payload[3:]:
             await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
@@ -327,6 +430,18 @@ async def kept_paste_callback(update, ctx):
     if not row:
         await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
         return
+    refusal = listing_rules.listing_rate_limit_attempt(
+        uid, source="bot", album_key=hold_id or row["id"], subject="Ảnh")
+    if refusal:
+        # The cap prevents conversion to a listing, not durable attachment to
+        # the already-kept draft.  Move the held photos only after the gate
+        # decision so a failed conversion never discards them.
+        pending = db.take_held_photos(uid, hold_id) if hold_id else None
+        if pending:
+            db.add_photos_to_draft(uid, row["id"], pending)
+        if not refusal.get("already_recorded"):
+            await q.edit_message_text(refusal["text_vi"])
+        return
     pending = db.take_held_photos(uid, hold_id) if hold_id else None
     if not pending:
         await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
@@ -344,9 +459,12 @@ def _forward_state(ctx, msg, kind, **values):
 
 
 async def _forward_relevance_refusal(update, ctx, uid, text):
-    relevant, reason = listing_parser.is_rental_relevant(text)
-    if relevant:
+    kind, reason = listing_parser.intake_verdict(text)
+    if kind == "listing":
         return False
+    if kind == "renter_request":
+        await send_renter_suggestion(update, ctx, uid, text)
+        return True
     await ctx.bot.send_message(
         update.message.chat.id,
         f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
@@ -354,6 +472,270 @@ async def _forward_relevance_refusal(update, ctx, uid, text):
         reply_markup=menu_button_keyboard(),
         reply_to_message_id=update.message.message_id)
     return True
+
+
+async def send_renter_suggestion(update, ctx, uid, text, *, confirming=None):
+    """Offer the existing client paste flow for the latest renter request."""
+    await _send_renter_suggestion_to_chat(
+        ctx, uid, update.message.chat.id, text,
+        reply_to_message_id=getattr(update.message, "message_id", None),
+        confirming=confirming)
+
+
+async def _send_renter_suggestion_to_chat(
+        ctx, uid, chat_id, text, *, reply_to_message_id=None,
+        confirming=None):
+    """Send the single renter-request action from buffered intake paths."""
+    ctx.user_data["renter_post_text"] = text
+    buttons = [InlineKeyboardButton(
+        "Thêm khách", callback_data="clients:frompost")]
+    if confirming and confirming.get("listing_id"):
+        token = secrets.token_hex(4)
+        fixes = ctx.user_data.setdefault("renter_fixes", {})
+        fixes[token] = {"text": text,
+                        "listing_id": confirming["listing_id"]}
+        ctx.user_data["renter_fixes"] = dict(list(fixes.items())[-5:])
+        buttons.append(InlineKeyboardButton(
+            "Đây là nội dung sửa tin", callback_data=f"paste:fix:{token}"))
+    await ctx.bot.send_message(
+        chat_id,
+        f"Tin này có vẻ là nhu cầu tìm nhà. {get_pronoun(uid).capitalize()} muốn thêm khách từ nội dung này không?",
+        reply_markup=InlineKeyboardMarkup([buttons]),
+        **({"reply_to_message_id": reply_to_message_id}
+           if reply_to_message_id else {}))
+
+
+async def send_intake_fix_question(update, ctx, uid, text, *, confirming=None,
+                                   buffer=None):
+    """Hold ambiguous long prose until the broker explicitly calls it a fix."""
+    token = secrets.token_hex(4)
+    fixes = ctx.user_data.setdefault("renter_fixes", {})
+    pending = {"text": text}
+    if confirming and confirming.get("listing_id"):
+        pending["listing_id"] = confirming["listing_id"]
+    elif buffer is not None:
+        pending["buffer_marker"] = id(buffer)
+    else:
+        return False
+    fixes[token] = pending
+    ctx.user_data["renter_fixes"] = dict(list(fixes.items())[-5:])
+    await ctx.bot.send_message(
+        update.message.chat.id,
+        f"Em chưa ghép câu này vào tin. {get_pronoun(uid).capitalize()} xác nhận nếu đây là nội dung sửa nhé.",
+        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+            "Đây là nội dung sửa tin", callback_data=f"paste:fix:{token}")]]),
+        **({"reply_to_message_id": update.message.message_id}
+           if getattr(update.message, "message_id", None) else {}))
+    return True
+
+
+async def send_repeat_received(update, ctx, uid):
+    """Acknowledge a bot intake repeat without the old duplicate punishment."""
+    await ctx.bot.send_message(
+        update.message.chat.id,
+        f"{get_pronoun(uid).capitalize()} đã gửi nội dung này rồi, em đã nhận nhé ✓",
+        **({"reply_to_message_id": update.message.message_id}
+           if getattr(update.message, "message_id", None) else {}))
+
+
+async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
+                                *, forward_source="", album_key=None):
+    """Persist a complete intake unit, then use the normal duplicate prompt."""
+    row, _dropped = db.create_paste_draft(
+        uid, update.message.chat.id, text, list(photos or []),
+        source="duplicate_hold",
+        forward_source=forward_source,
+        reply_to_message_id=getattr(update.message, "message_id", None))
+    if not row:
+        if album_key:
+            _mark_album_rejected(album_key, uid)
+        return None
+
+    async def _say(text_out, kb=None):
+        return await ctx.bot.send_message(
+            update.message.chat.id, text_out, parse_mode="HTML",
+            reply_markup=kb,
+            **({"reply_to_message_id": update.message.message_id}
+               if getattr(update.message, "message_id", None) else {}))
+
+    await _ask_duplicate_confirm(
+        _say, ctx, row["id"], duplicate, get_pronoun(uid),
+        update.message.chat.id, uid, forward_source=forward_source,
+        held_kind="paste_draft")
+    if album_key and not row:
+        _mark_album_rejected(album_key, uid)
+    return row["id"]
+
+
+def _photo_route_context(ctx, uid, file_ids, *, recent_listing=False):
+    confirming = ctx.user_data.get("confirming")
+    awaiting = ctx.user_data.get("awaiting")
+    guided = ctx.user_data.get("guided")
+    buf = _buffers.get(uid)
+    texts = list((buf or {}).get("texts") or [])
+    photos = list((buf or {}).get("photos") or [])
+    mode = ("full" if texts and photos else "text" if texts else
+            "photo" if photos else None)
+    return {
+        "pending_listing": bool(confirming),
+        "field_answer": False,
+        "guided": bool(guided),
+        "guided_photo_step": bool(guided and
+            GUIDED_STEPS[guided["step"]] == "photos"),
+        "basket_open": bool(buf and not buf.get("guided")),
+        "basket_mode": mode,
+        "basket_texts": texts,
+        "basket_photos": photos,
+        "allow_search": False,
+        "accept_context": bool(
+            confirming or awaiting or guided or ctx.user_data.get("adding_photos")
+            or ctx.user_data.get("web_photo_target")
+            or mode or recent_listing),
+        "photo_file_ids": list(file_ids or []),
+        "existing_units": ([{"text": "\n".join(texts), "photos": photos}]
+                           if texts else []),
+    }
+
+
+async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
+                             forwarded=False, album_key=None,
+                             recent_listing=False):
+    """Run the shared router for one complete captioned photo unit.
+
+    Return True when the unit was fully handled, False when its open context
+    (attach, answer, or join) still owns it.
+    """
+    if not (caption or "").strip():
+        return False
+    context = _photo_route_context(
+        ctx, uid, file_ids, recent_listing=recent_listing)
+    action, reason = paste_drafts.route_intake(
+        caption, uid, context, forwarded=forwarded, has_photos=True)
+    if action == "context":
+        return False
+    if action == "repeat":
+        if album_key:
+            _mark_album_rejected(album_key, uid)
+        await send_repeat_received(update, ctx, uid)
+        return True
+    if action == "duplicate_ask":
+        listing_id = await hold_duplicate_intake(
+            update, ctx, uid, caption, file_ids, reason,
+            forward_source=(get_forward_source(update.message)
+                            if forwarded else ""),
+            album_key=album_key)
+        if album_key and listing_id:
+            entry = _media_groups.get(album_key)
+            if entry and not entry.get("rejected"):
+                entry["duplicate_draft_id"] = listing_id
+        return True
+    if action == "fixask":
+        await send_intake_fix_question(
+            update, ctx, uid, caption,
+            confirming=ctx.user_data.get("confirming"),
+            buffer=_buffers.get(uid))
+        return True
+    if action == "renter_request":
+        if album_key:
+            _mark_album_rejected(album_key, uid)
+        if ctx.user_data.get("guided"):
+            await stop_guided_for_new_intake(uid, ctx, update.message.chat.id)
+        await send_renter_suggestion(
+            update, ctx, uid, caption,
+            confirming=ctx.user_data.get("confirming"))
+        return True
+    if action == "refuse":
+        if album_key:
+            _mark_album_rejected(album_key, uid)
+        if ctx.user_data.get("guided"):
+            await stop_guided_for_new_intake(uid, ctx, update.message.chat.id)
+        await send_intake_refusal(
+            update, ctx, uid, caption, reason, strike=not forwarded)
+        return True
+    if action != "new_post":
+        return False
+    if not await _allow_new_listing(
+            ctx, uid, update.message.chat.id, album_key=album_key,
+            subject="Ảnh"):
+        if album_key:
+            _mark_album_rejected(album_key, uid)
+        return True
+    if ctx.user_data.get("guided"):
+        await stop_guided_for_new_intake(uid, ctx, update.message.chat.id)
+    old = _buffers.get(uid)
+    if old and not old.get("guided"):
+        await _detach_and_flush_buffer(uid, old, ctx)
+    ctx.user_data.pop("awaiting", None)
+    ctx.user_data.pop("optional_followup", None)
+    ctx.user_data.pop("adding_photos", None)
+    listing_id = await _process_buffer(
+        uid, {"texts": [caption], "photos": list(file_ids),
+              "deadline": time.time(),  # ui-timer
+              "chat_id": update.message.chat.id,
+              "forward_source": (get_forward_source(update.message)
+                                 if forwarded else None)},
+        ctx, reply_to_message_id=getattr(update.message, "message_id", None),
+        check_rental_relevance=True)
+    if forwarded and listing_id:
+        _forward_state(
+            ctx, update.message, "closed" if album_key else "open",
+            listing_id=listing_id)
+    return True
+
+
+async def send_intake_refusal(update, ctx, uid, text, reason, *, strike):
+    """Render the established non-rental refusal, optionally recording spam."""
+    action = (db.maybe_strike_for_repeated_event(uid, "spam_content")
+              if strike else None)
+    await natural_delay(update)
+    if action:
+        message = db.spam_violation_message(
+            action, "spam_content", text, uid)
+    else:
+        message = (f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
+                   f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!")
+    await ctx.bot.send_message(
+        update.message.chat.id, message,
+        reply_markup=menu_button_keyboard(),
+        **({"reply_to_message_id": update.message.message_id}
+           if getattr(update.message, "message_id", None) else {}))
+
+
+async def _allow_new_listing(ctx, uid, chat_id, *, album_key=None,
+                             subject="Tin này"):
+    refusal = listing_rules.listing_rate_limit_attempt(
+        uid, source="bot", album_key=album_key, subject=subject)
+    if refusal:
+        if not refusal.get("already_recorded"):
+            await ctx.bot.send_message(
+                chat_id, refusal["text_vi"],
+                reply_markup=menu_button_keyboard())
+        return False
+    return True
+
+
+async def _detach_and_flush_buffer(uid, buf, ctx):
+    """Release ownership before processing so its timer cannot flush twice."""
+    if _buffers.get(uid) is buf:
+        _buffers.pop(uid, None)
+    if buffer_ready(buf.get("texts"), buf.get("photos"),
+                    guided=buf.get("guided", False)):
+        await _process_buffer(
+            uid, buf, ctx,
+            check_rental_relevance=buf.get(
+                "check_rental_relevance", False))
+    elif db.should_keep_buffer(
+            buf.get("texts"), buf.get("photos"),
+            guided=buf.get("guided", False)):
+        await _keep_and_tell(uid, buf, ctx)
+
+
+def _mark_album_rejected(key, uid):
+    rejected = {"rejected": True, "photos": [], "uid": uid,
+                "task": None}
+    _media_groups[key] = rejected
+    rejected["link_handle"] = asyncio.get_running_loop().call_later(
+        MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, rejected)
 
 
 async def _start_forward_photo_draft(update, ctx, uid, file_ids, *, is_album):
@@ -378,6 +760,31 @@ async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
         reply_markup=InlineKeyboardMarkup(buttons))
     _forward_state(ctx, update.message, "held", hold_id=hold_id)
+
+
+def _late_photo_drafts(uid, confirming):
+    """Kept text-only posts eligible for a summary-waiting photo choice."""
+    listing = db.get_listing((confirming or {}).get("listing_id"))
+    return paste_drafts.late_photo_choice_drafts(
+        db.list_paste_drafts(uid), listing)
+
+
+async def _ask_summary_photo_choice(
+        ctx, uid, chat_id, rows, file_ids, confirming_listing_id):
+    hold_id = db.hold_photos_for_choice(uid, file_ids)
+    buttons = [[InlineKeyboardButton(
+        f"Bài {i + 1}", callback_data=f"paste:pick:{row['id']}:{hold_id}")]
+        for i, row in enumerate(rows)]
+    buttons.append([InlineKeyboardButton(
+        "Tin đang xác nhận",
+        callback_data=(
+            f"paste:cur:{confirming_listing_id}:{hold_id}"))])
+    buttons.append([InlineKeyboardButton(
+        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+    await ctx.bot.send_message(
+        chat_id,
+        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
+        reply_markup=InlineKeyboardMarkup(buttons))
 
 
 async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
@@ -822,6 +1229,19 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
         return
+    action, reason = paste_drafts.route_intake(
+        clean, uid,
+        {"allow_search": False, "accept_context": False,
+         "photo_file_ids": []},
+        forwarded=True, has_photos=False)
+    if action == "repeat":
+        await send_repeat_received(update, ctx, uid)
+        return
+    if action == "duplicate_ask":
+        await hold_duplicate_intake(
+            update, ctx, uid, clean, [], reason,
+            forward_source=fwd_source)
+        return
     refusal = listing_rules.listing_rate_limit_attempt(
         uid, source="bot", subject="Tin này")
     if refusal:
@@ -863,19 +1283,33 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
 
 async def _process_buffer(uid, buf, ctx, field_overrides=None,
                           reply_to_message_id=None, allow_no_photo_draft=False,
-                          merge_photo_id=None, check_rental_relevance=False):
+                          merge_photo_id=None, check_rental_relevance=False,
+                          duplicate_old=None, suppress_confirmation=False):
     chat_id = buf["chat_id"]
     raw = "\n".join(buf["texts"])
     photos = list(buf["photos"])
     if check_rental_relevance and raw.strip():
-        relevant, relevance_reason = listing_parser.is_rental_relevant(
+        intake_kind, relevance_reason = listing_parser.intake_verdict(
             raw, photo_context=(
                 bool(photos) and not buf.get("strict_photo_relevance", False)))
-        if not relevant:
+        if intake_kind == "renter_request":
+            await _send_renter_suggestion_to_chat(
+                ctx, uid, chat_id, raw,
+                reply_to_message_id=reply_to_message_id)
+            return
+        if intake_kind == "not_rental":
+            action = (None if buf.get("forward_source") else
+                      db.maybe_strike_for_repeated_event(
+                          uid, "spam_content"))
+            if action:
+                message = db.spam_violation_message(
+                    action, "spam_content", raw, uid)
+            else:
+                message = (
+                    f"Tin này em thấy {relevance_reason}, nên chưa thể nhận 😅\n"
+                    f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!")
             await ctx.bot.send_message(
-                chat_id,
-                f"Tin này em thấy {relevance_reason}, nên chưa thể nhận 😅\n"
-                f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!",
+                chat_id, message,
                 reply_markup=menu_button_keyboard(),
                 **({"reply_to_message_id": reply_to_message_id}
                    if reply_to_message_id else {}))
@@ -963,6 +1397,8 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         status="draft", content_hash=chash,
         lenient=True,
     )
+    if buf.get("duplicate_of"):
+        db.update_listing(listing_id, duplicate_of=buf["duplicate_of"])
     if buf.get("paste_draft_id"):
         db.finish_kept(uid, buf["paste_draft_id"])
     pn = get_pronoun(uid)
@@ -974,8 +1410,22 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                        "field_errors": _dropped_field_messages(
                            dropped, source_fields, broker_id=uid),
                        "area_notice": area_notice,
+                       "several_prices_notice": listing_rules.several_prices_notice(raw),
                        "awaiting_highlights": False,
                        "reply_to_message_id": reply_to_message_id}
+    if suppress_confirmation:
+        return listing_id
+    if duplicate_old:
+        async def _say_duplicate(text, kb=None):
+            await ctx.bot.send_message(
+                chat_id, text, parse_mode="HTML", reply_markup=kb,
+                **({"reply_to_message_id": reply_to_message_id}
+                   if reply_to_message_id else {}))
+
+        await _ask_duplicate_confirm(
+            _say_duplicate, ctx, listing_id, duplicate_old, pn,
+            chat_id, uid, forward_source=fwd_source)
+        return listing_id
     if ctx.user_data.get("confirming"):
         # Another draft is awaiting confirmation (e.g. back-to-back
         # forwards) — queue this one instead of overwriting.
@@ -995,6 +1445,8 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     ctx.user_data["confirming"] = confirming_data
     l = db.get_listing(listing_id)
     text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
+    if confirming_data["several_prices_notice"]:
+        text = confirming_data["several_prices_notice"] + "\n\n" + text
     if area_notice:
         text = area_notice + "\n\n" + text
     if dropped:
@@ -1027,6 +1479,8 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             l, pn, nxt.get("phone_note", ""),
             nxt.get("forward_source", ""),
             hl_stage=nxt.get("awaiting_highlights", False))
+        if nxt.get("several_prices_notice"):
+            text = nxt["several_prices_notice"] + "\n\n" + text
         if nxt.get("field_errors"):
             text = ("\n".join(nxt["field_errors"]) +
                     "\n\nEm vẫn lưu các thông tin hợp lệ vào nháp rồi.\n\n" + text)
@@ -1460,7 +1914,9 @@ SAVEABLE_STATUSES = ("draft", "pending_info")
 
 
 async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
-                                 reply_to_message_id=None):
+                                 reply_to_message_id=None,
+                                 forward_source="", held_kind="listing",
+                                 decision=None, schedule_timeout=True):
     """Suggest a potential duplicate. Never auto-merge, auto-skip, or block.
 
     Broker chooses: view old / create new / link as duplicate.
@@ -1468,13 +1924,24 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     Replies to the original forwarded message when available.
     """
     from utils import listing_line
-    op = old.get("parsed") or {}
+    op = old.get("parsed") or listing_parser.parse_listing(
+        old.get("raw_text") or "").get("fields") or {}
     label = listing_rules.listing_display_name(op)
     price = op.get("price_vnd")
     price_s = f"{price / 1_000_000:g}tr/tháng" if price else "?/tháng"
-    days = int((time.time() - old["created_at"]) / 86400)
+    created_at = old.get("created_at")
+    days = paste_drafts.duplicate_age_days(created_at)
     age = f"{days} ngày trước" if days > 0 else "hôm nay"
-    ctx.user_data["dup_check"] = {"draft_id": draft_id, "old_id": old["id"]}
+    dc = decision or {
+        "draft_id": draft_id,
+        "old_id": old.get("id"),
+        "old_kind": old.get("record_kind", "listing"),
+        "old_snapshot": {**dict(old), "broker_id": old.get("broker_id", uid)},
+        "forward_source": forward_source,
+        "held_kind": held_kind,
+        "answered": False,
+    }
+    ctx.user_data["dup_check"] = dc
     text = (
         f"💡 Tin này có vẻ giống tin <b>{html.escape(label)}, {price_s}</b>"
         f" {pn} đã gửi {age}.\n\n"
@@ -1488,22 +1955,50 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
                               callback_data="dup:skip")],
     ])
     if reply_to_message_id:
-        await ctx.bot.send_message(
+        sent = await ctx.bot.send_message(
             chat_id, text, parse_mode="HTML", reply_markup=kb,
             reply_to_message_id=reply_to_message_id)
     else:
-        await say(text, kb)
-    asyncio.create_task(_dup_check_timeout(uid, draft_id, chat_id, ctx))
+        sent = await say(text, kb)
+    message_id = (getattr(sent, "message_id", None)
+                  or dc.get("question_message_id"))
+    if message_id is not None:
+        dc["question_message_id"] = message_id
+        ctx.user_data.setdefault("dup_questions", {})[str(message_id)] = dc
+    if not schedule_timeout:
+        return
+    if held_kind == "paste_draft":
+        loop = asyncio.get_running_loop()
+        loop.call_later(
+            60,
+            lambda: asyncio.create_task(
+                _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=0,
+                                   decision=dc)))
+    else:
+        asyncio.create_task(_dup_check_timeout(
+            uid, draft_id, chat_id, ctx, decision=dc))
 
 
-async def _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=60):
+async def _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=60,
+                             decision=None):
     """No response to the duplicate suggestion → default to new listing."""
     await asyncio.sleep(delay)
-    dc = ctx.user_data.get("dup_check")
-    if not dc or dc.get("draft_id") != draft_id:
+    dc = decision or ctx.user_data.get("dup_check")
+    if (not dc or dc.get("draft_id") != draft_id
+            or dc.get("auto_created") or dc.get("answered")):
         return  # broker already decided
-    ctx.user_data.pop("dup_check", None)
+    draft_id = await _materialize_duplicate_held(ctx, uid, dc)
+    if not draft_id:
+        ctx.user_data.pop("dup_check", None)
+        return
+    dc["auto_created"] = True
+    _finish_duplicate_decision(ctx, dc)
     ctx.user_data["dup_confirmed"] = True
+    if dc.get("held_kind") == "paste_draft":
+        await ctx.bot.send_message(
+            chat_id,
+            f"⏰ {get_pronoun(uid).capitalize()} không chọn nên em giữ bài chờ ảnh để tạo tin mới nhé ✓")
+        return
     l = db.get_listing(draft_id)
     if not l:
         return
@@ -1521,27 +2016,106 @@ async def _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=60):
                                   via_callback=True)
 
 
+async def _materialize_duplicate_held(ctx, uid, dc, duplicate_of=None):
+    """Turn a held paste draft into the listing draft used by dup actions."""
+    draft_id = dc.get("draft_id")
+    if dc.get("held_kind") != "paste_draft":
+        return draft_id
+    row = db.get_paste_draft(draft_id, broker_id=uid)
+    if not row:
+        return None
+    row = db.set_paste_draft_duplicate_of(uid, draft_id, duplicate_of)
+    if not row:
+        return None
+    if not row.get("photo_file_ids"):
+        return draft_id
+    if duplicate_of:
+        ctx.user_data.setdefault("paste_duplicate_links", {})[draft_id] = duplicate_of
+    else:
+        (ctx.user_data.get("paste_duplicate_links") or {}).pop(draft_id, None)
+    listing_id = await _process_buffer(
+        uid,
+        {"texts": [row.get("raw_text") or ""],
+         "photos": list(row.get("photo_file_ids") or []),
+         "deadline": time.time(),  # ui-timer
+         "chat_id": row["chat_id"],
+         "forward_source": row.get("forward_source") or "",
+         "paste_draft_id": row["id"],
+         "duplicate_of": duplicate_of},
+        ctx,
+        reply_to_message_id=row.get("reply_to_message_id"),
+        allow_no_photo_draft=True,
+        suppress_confirmation=True)
+    if listing_id:
+        (ctx.user_data.get("paste_duplicate_links") or {}).pop(row["id"], None)
+        _retarget_materialized_album(uid, row["id"], listing_id)
+        dc["draft_id"] = listing_id
+        dc["held_kind"] = "listing"
+    return listing_id
+
+
+def _duplicate_decision_for_callback(ctx, q):
+    """Return the decision owned by this Telegram question message."""
+    message_id = getattr(getattr(q, "message", None), "message_id", None)
+    decisions = ctx.user_data.get("dup_questions") or {}
+    if message_id is not None and str(message_id) in decisions:
+        return decisions[str(message_id)]
+    # Compatibility for legacy/persisted questions and the integration frame,
+    # whose callback helper does not retain the originating message object.
+    return ctx.user_data.get("dup_check") or {}
+
+
+def _finish_duplicate_decision(ctx, dc):
+    dc["answered"] = True
+    if ctx.user_data.get("dup_check") is not dc:
+        return
+    remaining = [item for item in (ctx.user_data.get("dup_questions") or {}).values()
+                 if not item.get("answered")]
+    if remaining:
+        ctx.user_data["dup_check"] = remaining[-1]
+    else:
+        ctx.user_data.pop("dup_check", None)
+
+
 async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Handle dup:* callbacks from the duplicate-confirm prompt."""
     q = update.callback_query
-    await q.answer()
     uid = q.from_user.id
     pn = get_pronoun(uid)
     act = q.data.split(":", 1)[1] if ":" in q.data else ""
-    dc = ctx.user_data.get("dup_check") or {}
+    dc = _duplicate_decision_for_callback(ctx, q)
+    if dc.get("answered"):
+        await q.answer("Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
+        return
+    await q.answer()
     draft_id = dc.get("draft_id")
     old_id = dc.get("old_id")
+    old_kind = dc.get("old_kind", "listing")
 
-    if act == "view" and old_id:
-        from feat_listings import _detail_content
-        old = db.get_listing(old_id)
+    def _old_record():
+        if not old_id:
+            return dc.get("old_snapshot")
+        if old_kind == "paste_draft":
+            return db.get_paste_draft(old_id, broker_id=uid)
+        return db.get_listing(old_id)
+
+    if act == "view" and (old_id or dc.get("old_snapshot")):
+        old = _old_record()
         if not old or old["broker_id"] != uid:
             await q.edit_message_text("Tin cũ không còn nữa 😅",
                                       reply_markup=menu_button_keyboard())
             return
-        text, kb = _detail_content(old, page=0, filt="a")
+        if old_kind == "paste_draft":
+            photos = list(old.get("photo_file_ids") or [])
+            text = ("📝 <b>Tin nháp cũ</b>\n\n"
+                    f"{html.escape(old.get('raw_text') or '')}\n\n"
+                    f"📷 {len(photos)} ảnh")
+            rows = []
+        else:
+            from feat_listings import _detail_content
+            text, kb = _detail_content(old, page=0, filt="a")
+            rows = [list(row) for row in kb.inline_keyboard] if kb else []
         # keep a way back to the dup decision
-        rows = kb.inline_keyboard if kb else []
         kb = InlineKeyboardMarkup(
             [[InlineKeyboardButton("⬅️ Quay lại quyết định",
                                    callback_data="dup:back")]] + rows)
@@ -1549,35 +2123,68 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
 
     if act == "back" and draft_id:
-        old = db.get_listing(old_id) if old_id else None
+        old = _old_record()
         if old:
+            old = dict(old)
+            old["record_kind"] = old_kind
             async def _say(t, kb=None):
-                await q.edit_message_text(t, reply_markup=kb)
+                return await q.edit_message_text(t, parse_mode="HTML",
+                                                 reply_markup=kb)
             await _ask_duplicate_confirm(_say, ctx, draft_id, old, pn,
-                                         q.message.chat_id, uid)
+                                         q.message.chat_id, uid,
+                                         forward_source=dc.get(
+                                          "forward_source", ""),
+                                         held_kind=dc.get(
+                                             "held_kind", "listing"),
+                                         decision=dc,
+                                         schedule_timeout=False)
         return
 
     if not draft_id:
         await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅",
                                   reply_markup=menu_button_keyboard())
         return
+    duplicate_of = old_id if act == "skip" else None
+    draft_id = await _materialize_duplicate_held(
+        ctx, uid, dc, duplicate_of=duplicate_of)
+    if not draft_id:
+        _finish_duplicate_decision(ctx, dc)
+        await q.edit_message_text("Tin này không còn nữa.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    if dc.get("held_kind") == "paste_draft":
+        row = db.get_paste_draft(draft_id, broker_id=uid)
+        if not row:
+            _finish_duplicate_decision(ctx, dc)
+            await q.edit_message_text("Tin này không còn nữa.",
+                                      reply_markup=menu_button_keyboard())
+            return
+        if act == "skip" and old_id:
+            ctx.user_data.setdefault("paste_duplicate_links", {})[draft_id] = old_id
+        elif act == "save":
+            (ctx.user_data.get("paste_duplicate_links") or {}).pop(draft_id, None)
+        _finish_duplicate_decision(ctx, dc)
+        await q.edit_message_text(
+            f"Em đã giữ bài của {pn} để chờ ít nhất 1 ảnh; khi ảnh tới em sẽ lưu tin ngay.",
+            reply_markup=menu_button_keyboard())
+        return
     l = db.get_listing(draft_id)
     if not l or l["broker_id"] != uid:
-        ctx.user_data.pop("dup_check", None)
+        _finish_duplicate_decision(ctx, dc)
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
         return
 
     if act == "save":
         # broker confirms it's a genuinely new listing — proceed
-        ctx.user_data.pop("dup_check", None)
+        _finish_duplicate_decision(ctx, dc)
         ctx.user_data["dup_confirmed"] = True
         await _finalize_after_confirm(q, ctx, uid, draft_id,
                                       q.message.chat_id, via_callback=True)
     elif act == "skip":
         # confirmed duplicate — keep for reference, linked to the original.
         # Never auto-merge or auto-delete either side.
-        ctx.user_data.pop("dup_check", None)
+        _finish_duplicate_decision(ctx, dc)
         if old_id:
             db.update_listing(draft_id, duplicate_of=old_id)
         await q.edit_message_text(
@@ -1761,7 +2368,7 @@ async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                       reply_markup=menu_button_keyboard())
             return
         text, kb = _detail_content(old, page=0, filt="a")
-        rows = kb.inline_keyboard if kb else []
+        rows = [list(row) for row in kb.inline_keyboard] if kb else []
         kb = InlineKeyboardMarkup(
             [[InlineKeyboardButton("⬅️ Quay lại quyết định",
                                    callback_data="imgdup:back")]] + rows)
@@ -1803,6 +2410,12 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
     listing_id = confirming["listing_id"]
     txt = text.strip()
 
+    async def reply(message, **kwargs):
+        if getattr(update, "message", None):
+            await update.message.reply_text(message, **kwargs)
+        else:
+            await update.callback_query.message.reply_text(message, **kwargs)
+
     async def _reshow(stage_done=False):
         fresh = db.get_listing(listing_id)
         t, kb = _confirm_summary(
@@ -1816,8 +2429,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
     if txt.lower() in _CONFIRM_WORDS:
         confirming["awaiting_highlights"] = False
         t, kb = await _reshow(stage_done=True)
-        await update.message.reply_text("Ok, tiếp tục nhé ✓\n\n" + t,
-                                        reply_markup=kb)
+        await reply("Ok, tiếp tục nhé ✓\n\n" + t, reply_markup=kb)
         return
 
     # 2. structured fields → correction (merge, stay in hl stage)
@@ -1836,8 +2448,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
         t, kb = await _reshow()
         prefix = (("\n".join(errors) + "\n\n") if errors else
                   "Em cập nhật rồi nhé ✓\n\n")
-        await update.message.reply_text(prefix + t,
-                                        reply_markup=kb)
+        await reply(prefix + t, reply_markup=kb)
         return
 
     # 3. otherwise → selling points: split on commas/newlines, append
@@ -1845,7 +2456,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
     parts = [p for p in parts if p]
     if not parts:
         t, kb = await _reshow()
-        await update.message.reply_text(t, reply_markup=kb)
+        await reply(t, reply_markup=kb)
         return
     cur = (l["parsed"] or {}).get("highlights") or []
     seen_lower = {h.lower() for h in cur}
@@ -1858,11 +2469,11 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
     if added:
         error = _try_bot_field_update(listing_id, "highlights", cur)
         if error:
-            await update.message.reply_text(error)
+            await reply(error)
             return
     t, kb = await _reshow()
     notice = listing_rules.highlight_repeat_notice(cur)
-    await update.message.reply_text(
+    await reply(
         f"Đã thêm {added} điểm nổi bật ✨" + (f"\n{notice}" if notice else "") +
         "\n\n" + t, reply_markup=kb)
 
@@ -1874,6 +2485,45 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
     merged into the draft, then the summary is re-shown.
     """
     uid = update.effective_user.id
+    pn = get_pronoun(uid)
+    listing_id = confirming["listing_id"]
+    if not db.get_listing(listing_id):
+        ctx.user_data.pop("confirming", None)
+        return
+    action, reason = paste_drafts.intake_route(text)
+    if action == "renter_request":
+        await send_renter_suggestion(
+            update, ctx, uid, text, confirming=confirming)
+        return
+    if action == "not_rental":
+        await send_intake_refusal(
+            update, ctx, uid, text, reason, strike=True)
+        return
+    if action == "new_post":
+        if not await _allow_new_listing(
+                ctx, uid, update.effective_chat.id, subject="Tin này"):
+            return
+        previous = _buffers.get(uid)
+        if previous and not previous.get("guided"):
+            await _detach_and_flush_buffer(uid, previous, ctx)
+        buf = {"texts": [text], "photos": [],
+               "deadline": time.time() + COLLECT_WINDOW,  # ui-timer
+               "chat_id": update.effective_chat.id,
+               "check_rental_relevance": True}
+        _buffers[uid] = buf
+        await update.message.reply_text(
+            f"Em nhận bài mới rồi! {pn.capitalize()} gửi ảnh trong 5s giúp em nhé 📥")
+        asyncio.create_task(_flush_after(uid, ctx, buf))
+        return
+
+    await _continue_confirm_correction(
+        update, ctx, confirming, text, update.effective_chat.id)
+
+
+async def _continue_confirm_correction(
+        update, ctx, confirming, text, chat_id):
+    """Apply a confirmed correction after the intake verdict has stepped aside."""
+    uid = update.effective_user.id
     listing_id = confirming["listing_id"]
     l = db.get_listing(listing_id)
     if not l:
@@ -1881,10 +2531,16 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
         return
     pn = get_pronoun(uid)
 
+    async def reply(message, **kwargs):
+        if getattr(update, "message", None):
+            await update.message.reply_text(message, **kwargs)
+        else:
+            await ctx.bot.send_message(chat_id, message, **kwargs)
+
     if confirming.get("awaiting_area"):
         district, _ = listing_parser.parse_district(text)
         if not district:
-            await update.message.reply_text(
+            await reply(
                 f"Em chưa nhận ra quận/khu vực này, {pn} ghi lại giúp em VD: Hải Châu ạ?")
             return
         db.update_listing_field(listing_id, "location",
@@ -1903,7 +2559,7 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
         t, kb = _confirm_summary(db.get_listing(listing_id), pn,
                                  confirming.get("phone_note", ""),
                                  confirming.get("forward_source", ""))
-        await update.message.reply_text(t, reply_markup=kb)
+        await reply(t, reply_markup=kb)
         return
 
     # ---- highlights stage: typed text = selling point (or "done")
@@ -1914,7 +2570,7 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
     if text.strip().lower() in _CONFIRM_WORDS:
         # treat as tapping [Đúng rồi, lưu tin]
         await _finalize_after_confirm(
-            update, ctx, uid, listing_id, update.effective_chat.id,
+            update, ctx, uid, listing_id, chat_id,
             via_callback=False)
         return
 
@@ -1922,7 +2578,7 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
     fields = {k: v for k, v in result["fields"].items()
               if k not in ("photo_count", "description") and v is not None}
     if not fields:
-        await update.message.reply_text(
+        await reply(
             f"Em chưa hiểu chỗ này lắm, {pn} ghi rõ hơn giúp em nhé? "
             "(VD: giá 13tr, 2PN)")
         return
@@ -1948,8 +2604,7 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
     await natural_delay(update)
     prefix = (("\n".join(errors) + "\n\n") if errors else
               "Em cập nhật rồi nhé ✓\n\n")
-    await update.message.reply_text(prefix + t,
-                                    reply_markup=kb)
+    await reply(prefix + t, reply_markup=kb)
 
 
 async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
@@ -1961,6 +2616,27 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
     if not l:
         ctx.user_data.pop("confirming", None)
         return
+    if caption:
+        action, reason = paste_drafts.intake_route(
+            caption, photo_context=True)
+        if action == "renter_request":
+            await send_renter_suggestion(update, ctx, uid, caption)
+            return
+        if action == "not_rental":
+            await send_intake_refusal(
+                update, ctx, uid, caption, reason, strike=True)
+            return
+        if action == "new_post":
+            if not await _allow_new_listing(
+                    ctx, uid, update.message.chat.id,
+                    subject="Ảnh"):
+                return
+            await _process_buffer(
+                uid, {"texts": [caption], "photos": [file_id],
+                      "deadline": time.time(),  # ui-timer
+                      "chat_id": update.message.chat.id},
+                ctx, check_rental_relevance=True)
+            return
     accepted, refused = photo_rules.can_add(photo_rules.photo_count(l), 1)
     if not accepted:
         await update.message.reply_text(photo_rules.REASON_MESSAGES[refused])
@@ -2190,20 +2866,65 @@ async def _flush_media_group_inner(key, ctx):
         entry["processing"] = True
         initial_count = len(entry["photos"])
         if not entry.get("caption"):
-            await _route_forward_loose(
-                entry["update"], ctx, uid,
-                list(entry["photos"][:initial_count]), is_album=True)
+            addp = ctx.user_data.get("adding_photos")
+            if addp:
+                from feat_listings import _handle_add_photo
+                for photo_id in entry["photos"][:initial_count]:
+                    await _handle_add_photo(
+                        entry["update"], ctx, addp, photo_id, "")
+                entry["listing_id"] = addp.get("listing_id")
+                entry["target_kind"] = "listing"
+                entry["processing"] = False
+                entry["processed_at"] = db._now()
+                entry["link_handle"] = (
+                    asyncio.get_running_loop().call_later(
+                        MEDIA_GROUP_LINK_TTL, _expire_media_group_link,
+                        key, entry))
+                return
+            awaiting = ctx.user_data.get("awaiting")
+            if awaiting and awaiting.get("field") == "photos":
+                target_listing_id = awaiting["listing_id"]
+                await _handle_photo_answer(
+                    entry["update"], ctx, awaiting,
+                    list(entry["photos"][:initial_count]), "")
+                entry["listing_id"] = target_listing_id
+                entry["target_kind"] = "listing"
+            else:
+                await _route_forward_loose(
+                    entry["update"], ctx, uid,
+                    list(entry["photos"][:initial_count]), is_album=True)
             state = ctx.user_data.get("forward_join") or {}
             entry["draft_id"] = state.get("draft_id")
-            entry["listing_id"] = state.get("listing_id")
+            entry["listing_id"] = (entry.get("listing_id")
+                                   or state.get("listing_id"))
             entry["hold_id"] = state.get("hold_id")
-            entry["target_kind"] = {
+            entry["target_kind"] = entry.get("target_kind") or {
                 "photos": "draft", "held": "hold", "stray": "stray",
                 "open": "listing", "closed": "listing",
             }.get(state.get("kind"))
             await _append_to_album_target(
                 entry, entry["photos"][initial_count:], ctx,
                 update=entry.get("update"))
+            entry["processing"] = False
+            entry["processed_at"] = db._now()
+            entry["link_handle"] = asyncio.get_running_loop().call_later(
+                MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, entry)
+            return
+        before_confirming_id = (
+            (ctx.user_data.get("confirming") or {}).get("listing_id"))
+        if await route_photo_intake(
+                entry["update"], ctx, uid, entry["caption"],
+                list(entry["photos"][:initial_count]), forwarded=True,
+                album_key=key):
+            after_confirming_id = (
+                (ctx.user_data.get("confirming") or {}).get("listing_id"))
+            if (after_confirming_id
+                    and after_confirming_id != before_confirming_id):
+                entry["listing_id"] = after_confirming_id
+                entry["target_kind"] = "listing"
+                await _append_to_album_target(
+                    entry, entry["photos"][initial_count:], ctx,
+                    update=entry.get("update"))
             entry["processing"] = False
             entry["processed_at"] = db._now()
             entry["link_handle"] = asyncio.get_running_loop().call_later(
@@ -2233,6 +2954,69 @@ async def _flush_media_group_inner(key, ctx):
         entry["link_handle"] = asyncio.get_running_loop().call_later(
             MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, entry)
         return
+    entry = _media_groups.get(key)
+    if not entry:
+        return
+    initial_count = len(entry["photos"])
+    if entry.get("caption"):
+        recent = db.list_broker_listings(
+            uid, limit=1, statuses=["submitted", "draft", "pending_info",
+                                    "rented", "expired"])
+        if (recent and db._now()
+                - (recent[0].get("created_at") or 0) >= 7200):
+            recent = []
+        before_confirming_id = (
+            (ctx.user_data.get("confirming") or {}).get("listing_id"))
+        entry["processing"] = True
+        handled = await route_photo_intake(
+            entry["update"], ctx, uid, entry["caption"],
+            list(entry["photos"][:initial_count]), album_key=key,
+            recent_listing=bool(recent))
+        if handled:
+            current_entry = _media_groups.get(key)
+            if current_entry is not entry and (
+                    current_entry or {}).get("rejected"):
+                return
+            duplicate_draft_id = entry.get("duplicate_draft_id")
+            if duplicate_draft_id:
+                extra_photos = entry["photos"][initial_count:]
+                dc = ctx.user_data.get("dup_check") or {}
+                if (dc.get("draft_id") == duplicate_draft_id
+                        and dc.get("held_kind") == "paste_draft"):
+                    db.add_photos_to_draft(
+                        uid, duplicate_draft_id, extra_photos)
+                elif extra_photos:
+                    entry["listing_id"] = duplicate_draft_id
+                    entry["target_kind"] = "listing"
+                    await _append_to_album_target(
+                        entry, extra_photos, ctx,
+                        update=entry.get("update"))
+                entry["draft_id"] = duplicate_draft_id
+                entry["target_kind"] = "draft"
+                entry["processing"] = False
+                entry["processed_at"] = db._now()
+                entry["link_handle"] = asyncio.get_running_loop().call_later(
+                    MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, entry)
+                return
+            after_confirming_id = (
+                (ctx.user_data.get("confirming") or {}).get("listing_id"))
+            if (after_confirming_id
+                    and after_confirming_id != before_confirming_id):
+                entry["listing_id"] = after_confirming_id
+                entry["target_kind"] = "listing"
+                await _append_to_album_target(
+                    entry, entry["photos"][initial_count:], ctx,
+                    update=entry.get("update"))
+                entry["processing"] = False
+                entry["processed_at"] = db._now()
+                entry["link_handle"] = (
+                    asyncio.get_running_loop().call_later(
+                        MEDIA_GROUP_LINK_TTL, _expire_media_group_link,
+                        key, entry))
+            else:
+                _media_groups.pop(key, None)
+            return
+        entry["processing"] = False
     entry = _media_groups.pop(key, None)
     if not entry:
         return
@@ -2249,6 +3033,70 @@ async def _flush_media_group_inner(key, ctx):
         if entry["caption"]:
             buf["texts"].append(entry["caption"])
         buf["deadline"] = time.time() + COLLECT_WINDOW
+        return
+    recent = db.list_broker_listings(
+        uid, limit=1, statuses=["submitted", "draft", "pending_info",
+                                "rented", "expired"])
+    if recent and db._now() - (recent[0].get("created_at") or 0) >= 7200:
+        recent = []
+    addp = ctx.user_data.get("adding_photos")
+    if addp:
+        from feat_listings import _handle_add_photo
+        for index, photo_id in enumerate(entry["photos"]):
+            await _handle_add_photo(
+                entry["update"], ctx, addp, photo_id,
+                entry.get("caption", "") if index == 0 else "")
+        return
+    awaiting = ctx.user_data.get("awaiting")
+    if awaiting and awaiting.get("field") == "photos":
+        await _handle_photo_answer(
+            entry["update"], ctx, awaiting, entry["photos"],
+            entry.get("caption") or "")
+        return
+    confirming = ctx.user_data.get("confirming")
+    hand_buf = _buffers.get(uid)
+    hand_owns_album = bool(
+        hand_buf and (hand_buf.get("texts") or [])
+        and not hand_buf.get("guided"))
+    if confirming and not hand_owns_album:
+        caption = entry.get("caption") or ""
+        if caption:
+            action, reason = paste_drafts.intake_route(
+                caption, photo_context=True)
+            if action == "renter_request":
+                _mark_album_rejected(key, uid)
+                await _send_renter_suggestion_to_chat(
+                    ctx, uid, entry["chat_id"], caption,
+                    reply_to_message_id=entry.get("reply_to_message_id"))
+                return
+            if action == "not_rental":
+                _mark_album_rejected(key, uid)
+                await send_intake_refusal(
+                    entry["update"], ctx, uid, caption, reason, strike=True)
+                return
+            if action == "new_post":
+                if not await _allow_new_listing(
+                        ctx, uid, entry["chat_id"], album_key=key,
+                        subject="Ảnh"):
+                    _mark_album_rejected(key, uid)
+                    return
+                await _process_buffer(
+                    uid, {"texts": [caption],
+                          "photos": list(entry["photos"]),
+                          "deadline": time.time(),  # ui-timer
+                          "chat_id": entry["chat_id"]},
+                    ctx, check_rental_relevance=True)
+                return
+        rows = _late_photo_drafts(uid, confirming) if not caption else []
+        if rows:
+            await _ask_summary_photo_choice(
+                ctx, uid, entry["chat_id"], rows, entry["photos"],
+                confirming["listing_id"])
+            return
+        for index, file_id in enumerate(entry["photos"]):
+            await _handle_confirm_photo(
+                entry["update"], ctx, confirming, file_id,
+                caption if index == 0 else "")
         return
     if not _buffers.get(uid):
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
@@ -2273,6 +3121,35 @@ async def _flush_media_group_inner(key, ctx):
             return
     buf = _buffers.get(uid)
     if buf:
+        caption = entry.get("caption") or ""
+        action, reason = paste_drafts.next_post_action(
+            buf.get("texts"), buf.get("photos"), caption,
+            guided=buf.get("guided", False), photo_context=True)
+        if caption and action != "join":
+            if action == "new_post" and not await _allow_new_listing(
+                    ctx, uid, entry["chat_id"], album_key=key,
+                    subject="Ảnh"):
+                _mark_album_rejected(key, uid)
+                return
+            await _detach_and_flush_buffer(uid, buf, ctx)
+            if action == "renter_request":
+                _mark_album_rejected(key, uid)
+                await _send_renter_suggestion_to_chat(
+                    ctx, uid, entry["chat_id"], caption,
+                    reply_to_message_id=entry.get("reply_to_message_id"))
+                return
+            if action == "not_rental":
+                _mark_album_rejected(key, uid)
+                await send_intake_refusal(
+                    entry["update"], ctx, uid, caption, reason, strike=True)
+                return
+            await _process_buffer(
+                uid, {"texts": [caption],
+                      "photos": list(entry["photos"]),
+                      "deadline": time.time(),  # ui-timer
+                      "chat_id": entry["chat_id"]},
+                ctx, check_rental_relevance=True)
+            return
         buf["photos"].extend(entry["photos"])
         if entry["caption"]:
             buf["texts"].append(entry["caption"])
@@ -2413,6 +3290,10 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     caption = (msg.caption or "").strip()
     mg_id = msg.media_group_id
     fwd_src = get_forward_source(msg)
+    if mg_id:
+        rejected_group = _media_groups.get(f"{uid}:{mg_id}")
+        if rejected_group and rejected_group.get("rejected"):
+            return
 
     # F0. A captioned forward is a complete new post.  A loose forward may
     # instead satisfy one of the explicit photo modes below.
@@ -2470,11 +3351,19 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 return
             addp = ctx.user_data.get("adding_photos")
             if addp:
+                if mg_id:
+                    await _handle_album_photo(
+                        update, ctx, uid, msg, file_id, "", mg_id, fwd_src)
+                    return
                 from feat_listings import _handle_add_photo
                 await _handle_add_photo(update, ctx, addp, file_id, "")
                 return
             awaiting = ctx.user_data.get("awaiting")
             if awaiting and awaiting.get("field") == "photos":
+                if mg_id:
+                    await _handle_album_photo(
+                        update, ctx, uid, msg, file_id, "", mg_id, fwd_src)
+                    return
                 await _handle_photo_answer(update, ctx, awaiting, file_id, "")
                 return
 
@@ -2491,6 +3380,8 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             if refusal and refusal.get("already_recorded"):
                 return
             if refusal:
+                if mg_id:
+                    _mark_album_rejected(f"{uid}:{mg_id}", uid)
                 await update.message.reply_text(
                     refusal["text_vi"], reply_markup=menu_button_keyboard())
                 return
@@ -2516,6 +3407,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text("Tin này không còn nữa.")
             return
         target["expires_at"] = time.time() + 600
+        if caption and not mg_id and await route_photo_intake(
+                update, ctx, uid, caption, [file_id]):
+            return
         if mg_id:
             await _handle_album_photo(update, ctx, uid, msg, file_id,
                                       caption, mg_id, None, web_target=target)
@@ -2536,37 +3430,157 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # 0. adding photos to an existing listing? (explicit mode)
     addp = ctx.user_data.get("adding_photos")
     if addp:
+        if mg_id:
+            await _handle_album_photo(update, ctx, uid, msg, file_id,
+                                      caption, mg_id, None)
+            return
+        if caption and not mg_id and await route_photo_intake(
+                update, ctx, uid, caption, [file_id]):
+            return
         from feat_listings import _handle_add_photo  # lazy: avoid cycle
         await _handle_add_photo(update, ctx, addp, file_id, caption)
         return
 
-    # 0b. confirming a draft summary? attach the photo to the draft
+    # A single loose photo from a broker with unpaid debt may be a receipt.
+    # This question owns the photo before any caption classification.
+    receipt_basket = _buffers.get(uid)
+    summary_basket_owns = bool(
+        ctx.user_data.get("confirming") and receipt_basket
+        and (receipt_basket.get("texts") or [])
+        and not receipt_basket.get("guided"))
+    if (not mg_id and not ctx.user_data.get("receipt_pending")
+            and not summary_basket_owns and db.unpaid_deals(uid)):
+        import feat_payment  # lazy: avoid cycle
+        await feat_payment.ask_is_receipt(
+            update, ctx, uid, file_id, caption=caption)
+        return
+
+    # A photo which could start a new listing is capped before its caption is
+    # interpreted. Explicit existing-listing paths above, plus captionless
+    # photo answers below, do not consume the allowance.
+    awaiting_now = ctx.user_data.get("awaiting")
+    confirming_now = ctx.user_data.get("confirming")
+    guided_now = ctx.user_data.get("guided")
+    guided_photo_step = bool(
+        guided_now and GUIDED_STEPS[guided_now["step"]] == "photos")
+    owns_captionless = bool(
+        (confirming_now or (awaiting_now and awaiting_now.get("field") == "photos")
+         or guided_photo_step) and not caption)
+    summary_owns_route = bool(confirming_now and not awaiting_now)
+    if (refusal and refusal["kind"] == "rate_limited"
+            and not owns_captionless and not summary_owns_route):
+        refusal = listing_rules.listing_rate_limit_attempt(
+            uid, source="bot", album_key=mg_id or f"photo:{file_id}",
+            subject="Ảnh")
+        if refusal.get("already_recorded"):
+            return
+        if mg_id:
+            _mark_album_rejected(f"{uid}:{mg_id}", uid)
+        await update.message.reply_text(
+            refusal["text_vi"], reply_markup=menu_button_keyboard())
+        return
+
+    if caption and not mg_id:
+        recent_for_route = db.list_broker_listings(
+            uid, limit=1, statuses=["submitted", "draft", "pending_info",
+                                    "rented", "expired"])
+        if (recent_for_route and db._now()
+                - (recent_for_route[0].get("created_at") or 0) >= 7200):
+            recent_for_route = []
+        if await route_photo_intake(
+                update, ctx, uid, caption, [file_id],
+                recent_listing=bool(recent_for_route)):
+            return
+
+    # A hand basket opened by a full post while another summary waits owns
+    # its next photo.  It must be routed before the confirming draft.
+    open_hand = _buffers.get(uid)
+    if (ctx.user_data.get("confirming")
+            and open_hand and (open_hand.get("texts") or [])
+            and not open_hand.get("guided")):
+        if mg_id:
+            await _handle_album_photo(update, ctx, uid, msg, file_id,
+                                      caption, mg_id, None)
+        else:
+            await _handle_single_photo(
+                update, ctx, uid, msg, file_id, caption)
+        return
+
+    awaiting_other = ctx.user_data.get("awaiting")
+    if (awaiting_other and awaiting_other.get("field") != "price_vnd"
+            and caption):
+        action, reason = paste_drafts.intake_route(
+            caption, photo_context=True)
+        if action != "correction":
+            key = f"{uid}:{mg_id}" if mg_id else None
+            if action == "new_post" and not await _allow_new_listing(
+                    ctx, uid, msg.chat.id,
+                    album_key=key, subject="Ảnh"):
+                if key:
+                    _mark_album_rejected(key, uid)
+                return
+            ctx.user_data.pop("awaiting", None)
+            ctx.user_data.pop("optional_followup", None)
+            if action == "renter_request":
+                if key:
+                    _mark_album_rejected(key, uid)
+                await send_renter_suggestion(update, ctx, uid, caption)
+                return
+            if action == "not_rental":
+                if key:
+                    _mark_album_rejected(key, uid)
+                await send_intake_refusal(
+                    update, ctx, uid, caption, reason, strike=True)
+                return
+            if mg_id:
+                await _handle_album_photo(update, ctx, uid, msg, file_id,
+                                          caption, mg_id, None)
+                return
+            await _process_buffer(
+                uid, {"texts": [caption], "photos": [file_id],
+                      "deadline": time.time(),  # ui-timer
+                      "chat_id": msg.chat.id},
+                ctx, check_rental_relevance=True)
+            return
+
+    # 0b. confirming a draft summary? A captionless photo may need the
+    # one-tap choice between a kept post and this current summary.
     confirming = ctx.user_data.get("confirming")
     if confirming:
+        if mg_id:
+            await _handle_album_photo(update, ctx, uid, msg, file_id,
+                                      caption, mg_id, None)
+            return
+        rows = _late_photo_drafts(uid, confirming) if not caption else []
+        if rows:
+            await _ask_summary_photo_choice(
+                ctx, uid, msg.chat.id, rows, [file_id],
+                confirming["listing_id"])
+            return
         await _handle_confirm_photo(update, ctx, confirming, file_id, caption)
         return
 
     # 1. answering a missing-field question that wants photos?
     awaiting = ctx.user_data.get("awaiting")
     if awaiting and awaiting.get("field") == "photos":
+        if mg_id:
+            await _handle_album_photo(update, ctx, uid, msg, file_id,
+                                      caption, mg_id, None)
+            return
         await _handle_photo_answer(update, ctx, awaiting, file_id, caption)
         return
 
     # 1b. guided intake but not on the photo step yet — hold the photo
     gd = ctx.user_data.get("guided")
     if gd and GUIDED_STEPS[gd["step"]] != "photos":
+        if (mg_id and (caption
+                       or f"{uid}:{mg_id}" in _media_groups)):
+            await _handle_album_photo(
+                update, ctx, uid, msg, file_id, caption, mg_id, None)
+            return
         await update.message.reply_text(
             "Mình đang trả lời câu hỏi của em, ảnh để gửi ở bước sau nhé 📸\n"
             "(gõ /huy để hủy)")
-        return
-
-    # 1c. receipt? broker has unpaid debt and sent a SINGLE photo
-    # (albums go through the normal listing flow — a receipt is 1 photo).
-    mg_id = msg.media_group_id
-    if not mg_id and not ctx.user_data.get("receipt_pending") \
-            and db.unpaid_deals(uid):
-        import feat_payment  # lazy: avoid cycle
-        await feat_payment.ask_is_receipt(update, ctx, uid, file_id)
         return
 
     # 2. part of a manual album? buffer by media_group_id, debounce,
@@ -2575,6 +3589,8 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if refusal and refusal.get("already_recorded"):
         return
     if refusal:
+        if mg_id:
+            _mark_album_rejected(f"{uid}:{mg_id}", uid)
         await update.message.reply_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
         return
     if mg_id:
@@ -2602,11 +3618,19 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
         entry["photos"].append(file_id)
         return
     if entry and entry.get("processed_at") is not None:
-        if db._now() - entry["processed_at"] <= MEDIA_GROUP_LINK_TTL:
+        # Telegram can reuse a media-group id when the broker resends the
+        # album.  A caption marks the first member of that new intake unit;
+        # only captionless arrivals can be late members of the old album.
+        if (not caption
+                and db._now() - entry["processed_at"]
+                <= MEDIA_GROUP_LINK_TTL):
             added = await _append_to_album_target(
                 entry, [file_id], ctx, update=update)
             if added:
                 entry["photos"].extend(added)
+                return
+            if (entry.get("target_gone_told")
+                    or entry.get("photo_cap_told")):
                 return
         _media_groups.pop(key, None)
         entry = None
@@ -2637,6 +3661,17 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
     fwd_source = get_forward_source(msg)
     if fwd_source and caption:
         caption = strip_forward_noise(caption)
+    recent = []
+    if not fwd_source:
+        recent = db.list_broker_listings(
+            uid, limit=1, statuses=["submitted", "draft", "pending_info",
+                                    "rented", "expired"])
+        if recent and db._now() - (recent[0].get("created_at") or 0) >= 7200:
+            recent = []
+    if caption and await route_photo_intake(
+            update, ctx, uid, caption, [file_id],
+            forwarded=bool(fwd_source), recent_listing=bool(recent)):
+        return
     if fwd_source:
         if not caption:
             await _route_forward_loose(update, ctx, uid, [file_id],
@@ -2676,6 +3711,27 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             return
     buf = _buffers.get(uid)
     if buf:
+        action, reason = paste_drafts.next_post_action(
+            buf.get("texts"), buf.get("photos"), caption,
+            guided=buf.get("guided", False), photo_context=True)
+        if caption and action != "join":
+            if action == "new_post" and not await _allow_new_listing(
+                    ctx, uid, msg.chat.id, subject="Ảnh"):
+                return
+            await _detach_and_flush_buffer(uid, buf, ctx)
+            if action == "renter_request":
+                await send_renter_suggestion(update, ctx, uid, caption)
+                return
+            if action == "not_rental":
+                await send_intake_refusal(
+                    update, ctx, uid, caption, reason, strike=True)
+                return
+            await _process_buffer(
+                uid, {"texts": [caption], "photos": [file_id],
+                      "deadline": time.time(),  # ui-timer
+                      "chat_id": msg.chat.id},
+                ctx, check_rental_relevance=True)
+            return
         buf["photos"].append(file_id)
         if caption:
             buf["texts"].append(caption)
@@ -2685,9 +3741,6 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
     else:
         # No active buffer — stray photo. Usually it's for the most recent
         # listing, so ask to confirm instead of starting a new one blindly.
-        recent = db.list_broker_listings(
-            uid, limit=1, statuses=["submitted", "draft", "pending_info",
-                                    "rented", "expired"])
         if recent:
             lst = recent[0]
             created_ago = time.time() - (lst.get("created_at") or 0)
@@ -2737,6 +3790,26 @@ async def _handle_answer(update, ctx, awaiting, text):
         ctx.user_data.pop("awaiting", None)
         return
 
+    if field != "price_vnd":
+        action, reason = paste_drafts.intake_route(text)
+        if action == "renter_request":
+            ctx.user_data.pop("awaiting", None)
+            ctx.user_data.pop("optional_followup", None)
+            await send_renter_suggestion(update, ctx, uid, text)
+            return True
+        if action == "not_rental":
+            ctx.user_data.pop("awaiting", None)
+            ctx.user_data.pop("optional_followup", None)
+            await send_intake_refusal(
+                update, ctx, uid, text, reason, strike=True)
+            return True
+        if action == "new_post":
+            ctx.user_data.pop("awaiting", None)
+            ctx.user_data.pop("optional_followup", None)
+            await reply(
+                f"Em tạm gác bước này nhé, {get_pronoun(uid)} vừa dán bài mới nên em nhận như tin mới ạ.")
+            return False
+
     if field == "web_required_fields":
         # The mini app owns the save.  Once it submits the draft, release the
         # web-wait state and route the next pasted text through the normal
@@ -2752,9 +3825,13 @@ async def _handle_answer(update, ctx, awaiting, text):
             await ctx.bot.send_message(
                 chat_id, "Em đã nhận tin mới, đang chờ ảnh hoặc thêm nội dung nhé 📥")
             asyncio.create_task(_flush_after(uid, ctx, _buffers[uid]))
+        else:
+            await reply(
+                f"Tin này đang chờ bổ sung trên form. {get_pronoun(uid).capitalize()} mở lại form giúp em nhé.")
         return
 
-    parsed = listing["parsed"]
+    parsed = dict(listing["parsed"])
+    previous_parsed = dict(parsed)
     success_message = None
     if field == "price_vnd":
         if listing_rules.price_answer_is_new_post(text):
@@ -2903,6 +3980,12 @@ async def _handle_answer(update, ctx, awaiting, text):
         listing_id, parsed=parsed,
         missing_fields=list(dict.fromkeys(retained + still)), lenient=True)
     if dropped:
+        for dropped_field in dropped:
+            if dropped_field in previous_parsed:
+                parsed[dropped_field] = previous_parsed[dropped_field]
+            else:
+                parsed.pop(dropped_field, None)
+        db.update_listing(listing_id, parsed=parsed, lenient=True)
         await reply(
             "\n".join(_dropped_field_messages(dropped, parsed, broker_id=uid)))
         return  # keep awaiting this answer
@@ -3593,6 +4676,28 @@ async def _guided_cancel(uid, ctx, chat_id):
     _buffers.pop(uid, None)
     await ctx.bot.send_message(chat_id, "Đã hủy, không lưu tin nào nhé.",
                                reply_markup=menu_button_keyboard())
+
+
+async def stop_guided_for_new_intake(uid, ctx, chat_id):
+    """Persist partial guided answers before another intake unit takes over."""
+    gd = ctx.user_data.get("guided")
+    if not gd:
+        return False
+    answers = gd.get("answers") or {}
+    raw = _guided_to_raw(answers)
+    photos = list(answers.get("photos") or [])
+    live = _buffers.get(uid)
+    if live and live.get("guided"):
+        photos = list(live.get("photos") or photos)
+    if raw.strip() or photos:
+        db.create_paste_draft(
+            uid, chat_id, raw, photos, source="text" if raw else "photo")
+        await ctx.bot.send_message(
+            chat_id, "Em đã giữ phần tin đang nhập thành nháp rồi nhé ✓")
+    ctx.user_data.pop("guided", None)
+    if live and live.get("guided"):
+        _buffers.pop(uid, None)
+    return True
 
 
 async def handle_guided_text(update, ctx, gd, text):

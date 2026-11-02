@@ -347,6 +347,26 @@ def _paste_confirm_kb():
         if len(rows) > 6 else rows)
 
 
+async def client_from_post_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Open the normal client paste confirmation from a renter request."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    text = ctx.user_data.pop("renter_post_text", None)
+    if not text:
+        await q.edit_message_text(
+            "Nội dung này không còn nữa, gửi lại bài tìm nhà giúp em nhé.",
+            reply_markup=menu_button_keyboard())
+        return
+    parsed = parse_client_freetext(text)
+    ctx.user_data["adding_client"] = {
+        "step": "paste_confirm", "parsed": parsed}
+    ctx.user_data["active_text_flow"] = "clients"
+    await q.edit_message_text(
+        _paste_confirm_text(parsed, get_pronoun(uid)),
+        parse_mode="HTML", reply_markup=_paste_confirm_kb())
+
+
 
 
 def _paste_fix_picker_kb(page=0):

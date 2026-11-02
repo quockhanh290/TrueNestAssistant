@@ -114,6 +114,7 @@ from .paste_drafts import (
     should_keep_text_buffer_before_next_text, keep_buffer, finish_kept,
     expired_for_digest, mark_expiry_told,
     add_photos_to_draft, forward_photo_action, forward_text_action,
+    set_paste_draft_duplicate_of,
 )
 
 from .clients import (

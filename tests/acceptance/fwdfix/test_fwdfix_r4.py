@@ -134,8 +134,10 @@ class TestH1_TypedAlbum(R4Case):
             uid = self.broker()
             mark = len(self.outbox)
             await self.cancel(uid)
-            if self.replies(mark):
-                bad.append([m["text"] for m in self.replies(mark)])
+            # Owner 1/11 rule 4: one sentence saying nothing is pending is right; "cancelled" is not.
+            said = [m["text"] for m in self.replies(mark)]
+            if any(w in t.lower() for t in said for w in ("đã hủy", "đã huỷ")):
+                bad.append(said)
         self.assertEqual(bad, [], f"/huy reported a cancel with nothing to cancel: {bad}")
 
 

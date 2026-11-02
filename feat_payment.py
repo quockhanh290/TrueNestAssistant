@@ -134,9 +134,10 @@ def deal_label(deal):
     return f"{cname}{linfo}"
 
 
-async def ask_is_receipt(update, ctx, uid, file_id):
+async def ask_is_receipt(update, ctx, uid, file_id, caption=""):
     """Broker has unpaid debt and sent a single photo — ask if it's a receipt."""
-    ctx.user_data["receipt_pending"] = {"file_id": file_id}
+    ctx.user_data["receipt_pending"] = {
+        "file_id": file_id, "caption": caption or ""}
     await update.message.reply_text(
         f"{get_pronoun(uid).capitalize()} ơi, {get_pronoun(uid)} còn công nợ chưa thanh toán.\n"
         "Ảnh này có phải bill chuyển khoản không ạ?",
@@ -181,8 +182,16 @@ async def receipt_no_cb(update, ctx):
     from feat_intake import _handle_single_photo  # lazy: avoid cycle
     fake_msg = q.message  # has .chat for chat_id
     await q.edit_message_text("Ok, em xử lý như ảnh tin đăng nhé 📸")
-    await _handle_single_photo(update, ctx, uid, fake_msg,
-                               pend["file_id"], caption="")
+    # Callback updates have no ``message``.  Re-entry needs the callback's
+    # message as the reply surface used by the normal photo pipeline.
+    from types import SimpleNamespace
+    photo_update = SimpleNamespace(
+        message=fake_msg, effective_user=update.effective_user,
+        effective_chat=update.effective_chat,
+        callback_query=update.callback_query)
+    await _handle_single_photo(
+        photo_update, ctx, uid, fake_msg, pend["file_id"],
+        caption=pend.get("caption") or "")
 
 
 async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):

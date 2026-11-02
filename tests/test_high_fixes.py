@@ -860,17 +860,50 @@ class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
 class TestGuidedPhotoStepText(LinhFlowTest):
     to_photo_step = TestGuidedPhotoStep.to_photo_step
 
+    def _where_photo_is(self, uid, file_id):
+        found = [row["id"] for row in db.list_broker_listings(uid, limit=10)
+                 if file_id in str(row.get("photo_file_ids"))]
+        found += [row["id"] for row in db.list_paste_drafts(uid)
+                  if file_id in str(row.get("photo_file_ids"))]
+        return found
+
     async def test_text_at_the_photo_step_is_not_swallowed(self):
+        """Câu ngắn: ở lại bước ảnh, có trả lời. Bài đầy đủ (luật 6, 1/11):
+        thoát luồng, xử lý như tin mới, ảnh đã gửi không mất."""
         uid = self.broker(phone="0905123456")
         await self.to_photo_step(uid)
         await self.photo(uid, "p1")
         n = len(self.outbox)
-        await self.text(uid, LISTING_PASTE)
+        await self.text(uid, "ảnh đây nhé")
         self.assertEqual(tf._buffers[uid]["texts"], [],
                          "text went into the photo buffer")
         self.assertEqual(tf._buffers[uid]["photos"], ["p1"])
         replies = [m["text"] for m in self.outbox[n:] if m["kind"] == "reply"]
         self.assertEqual(len(replies), 1, "the text got no answer")
+
+        await self.text(uid, LISTING_PASTE)
+        data = self.ctx(uid).user_data
+        self.assertNotIn("guided", data)
+        self.assertNotIn(uid, tf._buffers, "the guided buffer is still open")
+        self.assertEqual(len(self._where_photo_is(uid, "p1")), 1,
+                         "the photo of the stopped flow is lost or doubled")
+        self.assertIn("confirming", data, "the full post got no summary")
+        new = db.get_listing(data["confirming"]["listing_id"])
+        self.assertEqual(new["parsed"].get("price_vnd"), 8_000_000)
+
+    async def test_full_post_at_the_photo_step_keeps_the_answers_as_a_draft(self):
+        """Luật 6: câu trả lời đã có của luồng dở nằm trong nháp, ảnh không mất."""
+        uid = self.broker(phone="0905123456")
+        gd = await self.to_photo_step(uid)
+        gd["answers"].update(bedrooms="3", area=70.0)
+        await self.photo(uid, "p1")
+        await self.text(uid, LISTING_PASTE)
+        self.assertNotIn("guided", self.ctx(uid).user_data)
+        drafts = [row for row in db.list_paste_drafts(uid)
+                  if "3PN" in (row.get("raw_text") or "")]
+        self.assertEqual(len(drafts), 1, "the partial answers are lost")
+        self.assertEqual(len(self._where_photo_is(uid, "p1")), 1,
+                         "the photo of the stopped flow is lost or doubled")
 
     async def test_legacy_no_photo_callback_keeps_required_photo_answer(self):
         import feat_intake

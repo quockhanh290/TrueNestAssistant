@@ -27,14 +27,25 @@ def parse_text_api(kind, text, broker_id=None):
         return {"error": "bad_text"}, 400
     if kind == "listing":
         import listing_ai
+        import parser as listing_parser
         import schema
         parsed = listing_ai.read_listing(text)
         fields, notice_vi = listing_rules.listing_area_notice(
             parsed["fields"], broker_id)
         score, _ = schema.quality_score(fields, 0)
-        out = {"fields": fields, "missing": parsed["missing"], "quality_score": score}
-        if notice_vi:
-            out["notice_vi"] = notice_vi
+        intake_kind, _ = listing_parser.intake_verdict(text)
+        out = {"fields": fields, "missing": parsed["missing"],
+               "quality_score": score, "intake_kind": intake_kind}
+        notices = [notice_vi] if notice_vi else []
+        price_notice = listing_rules.several_prices_notice(text)
+        if price_notice:
+            notices.append(price_notice)
+        if intake_kind == "renter_request":
+            notices.append("Nội dung này có vẻ là nhu cầu tìm thuê nhà.")
+        elif intake_kind == "not_rental":
+            notices.append("Nội dung này không giống một bài cho thuê.")
+        if notices:
+            out["notice_vi"] = "\n".join(notices)
         return out, 200
     if kind == "client":
         from feat_clients import parse_client_freetext

@@ -374,6 +374,10 @@ class TestFreeformIntake(LinhFlowTest):
         self.assertIn("Hết hạn rồi", self.last_text("edit"))
 
 
+DUP_CAPTION = ("Cho thuê 2PN 12tr Sơn Trà full nội thất 1 WC apartment available "
+               "now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed")
+
+
 class TestForwardHandling(LinhFlowTest):
     def _fwd_chat(self, title):
         return MockChat(-100123, title=title)
@@ -435,21 +439,54 @@ class TestForwardHandling(LinhFlowTest):
         self.assertEqual(len(l["photo_file_ids"]), 3)
 
     async def test_duplicate_forward_suggests_not_blocks(self):
+        """Luật 3 (1/11): trong 10 phút lặp hệt thì báo đã nhận; ảnh khác thì
+        hỏi; quá 10 phút vẫn đi đường gợi ý trùng cũ, không chặn."""
         uid = self.broker(phone="0905123456")
+        kenh = self._fwd_chat("Kênh BĐS")
         # first forward (album+caption) → draft → confirm → submit
-        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed",
-                         forward_from_chat=self._fwd_chat("Kênh BĐS"))
+        await self.album(uid, ["dup1"], caption=DUP_CAPTION,
+                         forward_from_chat=kenh)
         cfm1 = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm1)
         await self.cb(uid, f"cfm:save:{cfm1['listing_id']}")
         l1 = db.get_listing(cfm1["listing_id"])
         self.assertEqual(l1["status"], "submitted")
-        # second identical forward → draft
-        await self.album(uid, ["dup1"], caption="Cho thuê 2PN 12tr Sơn Trà full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed",
-                         forward_from_chat=self._fwd_chat("Kênh BĐS"))
+
+        # identical forward inside 10 minutes → no second copy, says received
+        n = len(self.outbox)
+        await self.album(uid, ["dup1"], caption=DUP_CAPTION, mg_id="mg2",
+                         forward_from_chat=kenh)
+        self.assertEqual(len(db.list_broker_listings(uid, limit=10)), 1)
+        self.assertTrue(any("đã nhận" in (m.get("text") or "")
+                            for m in self.outbox[n:]), "repeat not acknowledged")
+        self.assertIsNone(self.ctx(uid).user_data.get("confirming"))
+        self.assertEqual(db.get_spam_status(uid).get("strikes", 0), 0)
+
+        # same text, another photo → the duplicate screen, nothing silent
+        n = len(self.outbox)
+        await self.album(uid, ["dup2"], caption=DUP_CAPTION, mg_id="mg3",
+                         forward_from_chat=kenh)
+        self.assertEqual(len(db.list_broker_listings(uid, limit=10)), 1)
+        asked = [m for m in self.outbox[n:] if m.get("markup")]
+        self.assertTrue(asked, "same text with a new photo got no question")
+        datas = [b.callback_data for row in asked[-1]["markup"].inline_keyboard
+                 for b in row]
+        self.assertEqual(datas, ["dup:view", "dup:save", "dup:skip"])
+        self.assertEqual(db.get_spam_status(uid).get("strikes", 0), 0)
+
+        # past 10 minutes the identical forward is a new post again: draft,
+        # then the old duplicate suggestion, not auto-blocked.
+        conn = db.connect()
+        try:
+            conn.execute("UPDATE tg_listings SET created_at = created_at - 601 "
+                         "WHERE broker_id = ?", (uid,))
+            conn.commit()
+        finally:
+            conn.close()
+        await self.album(uid, ["dup1"], caption=DUP_CAPTION, mg_id="mg4",
+                         forward_from_chat=kenh)
         cfm2 = self.ctx(uid).user_data.get("confirming")
         self.assertIsNotNone(cfm2)
-        # confirm second → duplicate suggestion shown (not auto-blocked).
         # Note: the 60s timeout is instant in tests (sleep mocked), so the
         # suggestion is immediately followed by auto-save as new.
         await self.cb(uid, f"cfm:save:{cfm2['listing_id']}")
@@ -459,6 +496,84 @@ class TestForwardHandling(LinhFlowTest):
         # timeout defaulted to new listing → submitted (not merged/blocked)
         l2 = db.get_listing(cfm2["listing_id"])
         self.assertEqual(l2["status"], "submitted")
+
+    async def _same_text_new_photo_question(self, uid):
+        kenh = self._fwd_chat("Kênh BĐS")
+        await self.album(uid, ["dup1"], caption=DUP_CAPTION,
+                         forward_from_chat=kenh)
+        cfm = self.ctx(uid).user_data["confirming"]
+        await self.cb(uid, f"cfm:save:{cfm['listing_id']}")
+        await self.album(uid, ["dup2"], caption=DUP_CAPTION, mg_id="mg2",
+                         forward_from_chat=kenh)
+        return cfm["listing_id"]
+
+    def _rows_with_photo(self, uid, file_id):
+        return [row for row in db.list_broker_listings(uid, limit=10)
+                if file_id in str(row.get("photo_file_ids"))]
+
+    async def test_same_text_new_photo_create_new_keeps_the_new_post(self):
+        """Nút 'Vẫn tạo tin mới' phải tạo tin có ảnh mới, không 'Hết hạn'."""
+        uid = self.broker(phone="0905123456")
+        await self._same_text_new_photo_question(uid)
+        await self.cb(uid, "dup:save")
+        self.assertFalse(any("Hết hạn" in (m.get("text") or "")
+                             for m in self.outbox), "the button is dead")
+        self.assertEqual(len(self._rows_with_photo(uid, "dup2")), 1,
+                         "the new photo is gone")
+
+    async def test_same_text_new_photo_merge_links_the_old_listing(self):
+        """Nút 'Gộp vào tin cũ' giữ bản ảnh mới, liên kết tin gốc, không xoá."""
+        uid = self.broker(phone="0905123456")
+        old_id = await self._same_text_new_photo_question(uid)
+        await self.cb(uid, "dup:skip")
+        self.assertFalse(any("Hết hạn" in (m.get("text") or "")
+                             for m in self.outbox), "the button is dead")
+        rows = self._rows_with_photo(uid, "dup2")
+        self.assertEqual(len(rows), 1, "the new photo is gone")
+        self.assertEqual(rows[0].get("duplicate_of"), old_id)
+        self.assertIsNone(db.get_listing(old_id).get("duplicate_of"))
+
+    async def test_album_at_the_hourly_limit_is_warned_once(self):
+        """Mỗi ảnh của album qua cùng nhánh trần giờ: một cảnh báo, một vi phạm."""
+        uid = self.broker(phone="0905123456")
+        with patch.object(feat_intake.listing_rules.db,
+                          "count_recent_listings", return_value=99):
+            await self.album(uid, ["cap1", "cap2", "cap3"],
+                             caption=DUP_CAPTION, mg_id="cap")
+        warned = [m for m in self.outbox if "tin trong giờ" in (m.get("text") or "")]
+        self.assertEqual(len(warned), 1, "one album, several warnings")
+        self.assertEqual(db.get_spam_status(uid).get("strikes", 0), 1)
+        self.assertEqual(db.list_broker_listings(uid, limit=10), [])
+
+    async def test_late_photo_of_a_refused_album_stays_out_of_the_waiting_listing(self):
+        """Album tin bán bị từ chối: ảnh trễ cùng mã nhóm không vào căn đang chờ."""
+        uid = self.broker(phone="0905123456")
+        await self.text(uid, DUP_CAPTION)
+        await self.fire_flush(uid)
+        await self.photo(uid, "A1")
+        await self.fire_flush(uid)
+        await self.cb(uid, "buf:done")
+        lid = self.ctx(uid).user_data["confirming"]["listing_id"]
+        await self.album(
+            uid, ["s1", "s2"], mg_id="SALE",
+            caption="Bán nhà mặt tiền Sơn Trà 3 tỷ, sổ đỏ chính chủ, liên hệ 0905123456 xem nhà")
+        await self.album(uid, ["s3"], mg_id="SALE")
+        self.assertNotIn("s3", str(db.get_listing(lid).get("photo_file_ids")))
+
+    async def test_resend_after_delete_is_a_new_post_not_a_repeat(self):
+        """Căn đã xoá không phải 'đã nhận': gửi lại phải có căn sống."""
+        uid = self.broker(phone="0905123456")
+        kenh = self._fwd_chat("Kênh BĐS")
+        await self.album(uid, ["dup1"], caption=DUP_CAPTION,
+                         forward_from_chat=kenh)
+        cfm = self.ctx(uid).user_data["confirming"]
+        await self.cb(uid, f"cfm:save:{cfm['listing_id']}")
+        db.update_listing(cfm["listing_id"], status="deleted")
+        await self.album(uid, ["dup1"], caption=DUP_CAPTION, mg_id="mg2",
+                         forward_from_chat=kenh)
+        live = [row for row in db.list_broker_listings(uid, limit=10)
+                if row.get("status") != "deleted"]
+        self.assertEqual(len(live), 1, "bot said received, nothing is live")
 
     async def test_manual_input_still_uses_buffer(self):
         uid = self.broker()

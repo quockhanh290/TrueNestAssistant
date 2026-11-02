@@ -869,6 +869,10 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if cancelled_collection or cancelled:
         await update.message.reply_text(
             "Đã hủy rồi nhé 😊", reply_markup=menu_button_keyboard())
+    else:
+        await update.message.reply_text(
+            "Hiện không có bước nào đang chờ để hủy ạ.",
+            reply_markup=menu_button_keyboard())
 
 
 # ---------------------------------------------------------------- edit listing

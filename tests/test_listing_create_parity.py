@@ -304,17 +304,28 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         self.assertEqual(db.list_broker_listings(uid, limit=10), [])
         self.assertTrue(any("ít nhất 1 ảnh" in text for text in self.texts()))
 
+        # Luật 3 (1/11): the same post within 10 minutes makes nothing new.
+        drafts_before = len(db.list_paste_drafts(uid))
         await self.text(
             uid, "Cho thuê căn 2PN ở Sơn Trà full nội thất",
             forward_from_chat=MockChat(-100123, title="Kênh BĐS"))
-        kept = db.list_paste_drafts(uid)[-1]
+        self.assertEqual(db.list_broker_listings(uid, limit=10), [])
+        self.assertEqual(len(db.list_paste_drafts(uid)), drafts_before)
+        self.assertIn("đã nhận", self.last_text("send"))
+
+        # Another post forwarded with no photo stays pending too.
+        await self.text(
+            uid, "Cho thuê căn 3PN ở Hải Châu full nội thất",
+            forward_from_chat=MockChat(-100123, title="Kênh BĐS"))
+        kept = next(row for row in db.list_paste_drafts(uid)
+                    if "3PN" in row["raw_text"])
         self.assertEqual(db.list_broker_listings(uid, limit=10), [])
         self.assertEqual(self.last_text("send"), feat_intake._kept_notice(kept))
 
         # Mutation red: forwarded text still reaches can_save with 0 photos.
         with patch.object(feat_intake.photo_rules, "can_save", return_value=(True, None)):
             await self.text(
-                uid, "Cho thuê căn 2PN ở Sơn Trà full nội thất",
+                uid, "Cho thuê căn 1PN ở Cẩm Lệ full nội thất",
                 forward_from_chat=MockChat(-100123, title="Kênh BĐS"))
         with self.assertRaises(AssertionError):
             self.assertEqual(  # feat_intake.py:450 must reject 0-photo forwarded text

@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS paste_drafts (
     source                TEXT NOT NULL DEFAULT 'text',
     forward_source        TEXT,
     reply_to_message_id   INTEGER,
+    duplicate_of          TEXT,
     created_at            REAL NOT NULL,
     expires_at            REAL NOT NULL
 );
@@ -355,6 +356,8 @@ def init_db(path=None):
         _migrate_match_requests(conn)
         _migrate_match_responses(conn)
         _migrate_listings_duplicate_of(conn)
+        from .paste_drafts import _migrate_paste_drafts
+        _migrate_paste_drafts(conn)
         _migrate_updated_at(conn)
         _migrate_deals_paid(conn)
         _migrate_deal_edit(conn)

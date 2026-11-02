@@ -161,6 +161,87 @@ def price_answer_is_new_post(text):
                    "street", "building_name"}
     return len(post_fields.intersection(fields)) >= 2
 
+
+def post_is_full_post(text):
+    """Whether text is a complete post rather than a short field correction."""
+    clean = str(text or "").strip()
+    return ((len(clean) >= 40 and price_answer_is_new_post(clean))
+            or len(clean) >= 120)
+
+
+def search_step_applies(text, kind):
+    """Whether natural-language search owns this text before intake."""
+    import parser as listing_parser
+    clean = str(text or "").strip()
+    return (listing_parser.looks_like_query(clean)
+            and not post_is_full_post(clean)
+            and (kind != "listing" or len(clean) < 40))
+
+
+_RENT_UNIT = r"(?:tr|trieu|million|mil|mln)(?![a-z])"
+_RENT_NUM = r"\d{1,3}(?:[.,]\d{1,3})?"
+_RENT_FULL = r"\d{1,3}(?:[.,]\d{3}){2}"
+_RENT_BADGE = re.compile(r"₫\s*[\d.,]+(?:\s*-\s*\d+)?")
+_RENT_RANGES = (re.compile(rf"(?<![\d.,]){_RENT_NUM}\s*(?:{_RENT_UNIT})?\s*(?:-|–|—|~|den|to)\s*{_RENT_NUM}\s*{_RENT_UNIT}"),
+                re.compile(rf"(?<![\d.,]){_RENT_FULL}\s*(?:vnd|d|dong)?\s*(?:-|–|—|~|den|to)\s*{_RENT_FULL}"))
+_RENT_PAIR = re.compile(rf"(?<![\d.,])({_RENT_NUM})\s*(?:&|va|and|/)\s*({_RENT_NUM})\s*{_RENT_UNIT}")
+_RENT_AMT = re.compile(
+    rf"(?<![\d.,])({_RENT_NUM})\s*tr(\d{{1,3}})(?![\d])"
+    rf"|(?<![\d.,])({_RENT_FULL})(?![\d.,])"
+    rf"|(?<![\d.,])({_RENT_NUM})\s*{_RENT_UNIT}"
+    rf"|(?<![\d.,])({_RENT_NUM})\s*m(?![a-z0-9²])(?=\s*(?:/\s*(?:month|mo|thang)|vnd))")
+_RENT_SKIP_BEFORE = re.compile(
+    r"(?:\b(?:coc|deposit)\b[^\n]{0,14}|\b(?:dien|nuoc(?!\s+ngoai)|electric|water|phi|fee|quan\s+ly|management|cu|old|giam|discount|sale|"
+    r"internet|wifi|tiet\s+kiem|save|chi\s+phi|doanh\s+thu|dong\s+tien|hon|revenue|income)\b[^\n\d]{0,14})$")
+_RENT_LIST_M = re.compile(r"(?:studio|\d\s*(?:br|pn)|phong|room|small|medium|large)\s*[:\-]?\s*(\d{1,3}(?:[.,]\d)?)\s*m(?![a-z0-9²])")
+_RENT_SKIP_AFTER = re.compile(r"\s*(?:coc|deposit|dien|nuoc|phi|/\s*(?:nguoi|person|m2|m²|ngay|day|night|dem|kwh|so|khoi|m3))")
+
+
+def _rent_to_millions(match):
+    if match.group(1):
+        return float(match.group(1).replace(",", ".")) + float("0." + match.group(2))
+    if match.group(3):
+        return float(re.sub(r"[.,]", "", match.group(3))) / 1e6
+    return float((match.group(4) or match.group(5)).replace(",", "."))
+
+
+def rent_amounts(text):
+    """Distinct monthly rents in millions, in order of first appearance."""
+    import parser as listing_parser
+    folded = listing_parser._strip_accents(
+        listing_parser._norm(listing_parser._ascii_digits(str(text or ""))))
+    folded = _RENT_BADGE.sub(" ", re.sub(r"#\S+", " ", folded))
+    out = []
+
+    def keep(value):
+        if 1.5 <= value <= 300 and value not in out:
+            out.append(value)
+
+    for match in _RENT_PAIR.finditer(folded):
+        keep(float(match.group(1).replace(",", ".")))
+        keep(float(match.group(2).replace(",", ".")))
+    for match in _RENT_LIST_M.finditer(folded):
+        keep(float(match.group(1).replace(",", ".")))
+    folded = _RENT_PAIR.sub(" ", folded)
+    for pattern in _RENT_RANGES:
+        folded = pattern.sub(" ", folded)
+    for match in _RENT_AMT.finditer(folded):
+        if (not _RENT_SKIP_BEFORE.search(folded[max(0, match.start() - 26):match.start()])
+                and not _RENT_SKIP_AFTER.match(folded[match.end():match.end() + 14])):
+            keep(_rent_to_millions(match))
+    return out
+
+
+def has_several_prices(text):
+    return len(rent_amounts(text)) >= 2
+
+
+def several_prices_notice(text):
+    """Return the shared warning for a post with several advertised rents."""
+    if not has_several_prices(text):
+        return ""
+    return "Em đọc bài này là một tin nhưng bài có nhiều giá; kiểm tra lại giá giúp em nhé."
+
 POST_ERROR_TEXT = {
     "not_found": "Tin này không còn nữa.",
     "empty": "{pn} gửi nội dung bài đăng cho em nhé.",

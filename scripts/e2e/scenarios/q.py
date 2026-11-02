@@ -201,7 +201,9 @@ def Q2(sim):
         before = len(r.ls())
         r.album([f"n2-b{i}" for i in range(4)], r.C[3], mg="n2-second")
         r.bot.advance(0.5)
-        r.save()
+        if kept:
+            r.ck.hard(r.tap_like("Vẫn tạo tin mới"), "không có màn hỏi trùng")
+            r.save()
         rows = r.ls()
         r.ck.hard(len(rows) - before == 1, f"gửi lại sau onboarding phải thêm 1 căn; thêm {len(rows) - before}")
         newest = [x for x in rows if "n2-b0" in r.photos(x)]
@@ -305,7 +307,7 @@ def Q7(sim):
         r.fwd_one(r.C[25] + FULL, "b4-first", "Kênh A", 1)
         after_first = len(r.ls())
         mark = len(r.bot.outbox)
-        r.fwd_one(r.C[25] + FULL, "b4-second", "Kênh A", 2)
+        r.fwd_one(r.C[25] + FULL, "b4-second", "Kênh A", 2, save=False)
         r.ck.hard(after_first == 1, f"lần một phải ra 1 căn; có {after_first}")
         r.ck.hard(r.said("có vẻ giống", mark), f"không hỏi trùng khi forward lại cùng bài; actual={r.texts(mark)[-2:]}")
         r.ck.hard(button_labels(r.sim, mark).count("🔗 Gộp vào tin cũ") == 1, f"thiếu nút gộp; nút={button_labels(r.sim, mark)}")

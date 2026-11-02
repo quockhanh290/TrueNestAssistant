@@ -621,7 +621,18 @@ def clear_pending_steps(ctx, uid=None, keep_guided=False):
     if uid is not None:
         buf = _buffers.get(uid)
         if buf is not None and not (keep_guided and buf.get("guided")):
-            if (db.should_keep_buffer(
+            if (not db.should_keep_buffer(
+                    buf.get("texts"), buf.get("photos"),
+                    guided=buf.get("guided", False))
+                    and bool(buf.get("texts")) and bool(buf.get("photos"))
+                    and not buf.get("paste_draft_id")):
+                row, dropped = db.create_paste_draft(
+                    uid, buf.get("chat_id") or uid,
+                    "\n".join(buf.get("texts") or []),
+                    buf.get("photos") or [], source="text")
+                if row:
+                    ctx.user_data["_paste_keep_notice"] = (row, dropped)
+            elif (db.should_keep_buffer(
                     buf.get("texts"), buf.get("photos"),
                     guided=buf.get("guided", False))
                     and not buf.get("paste_draft_id")):
