@@ -160,6 +160,7 @@
     return 'Dưới 1.000 đ. Nếu ý là ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + ' triệu, gõ ' + (Math.round(m.n * 10) / 10).toString().replace('.', ',') + 'tr.';
   }
   function trieu(vnd) { return (Math.round(Number(vnd) / 1e5) / 10).toString().replace('.', ',') + ' triệu'; }
+  function nghin(vnd) { return fmtNum(Math.round(Number(vnd) / 1e3)) + ' nghìn'; }
 
   function moneyHint(raw) {
     if (/^\s*\d+[.,]\d{1,2}\s*$/.test(String(raw == null ? '' : raw))) return '';
@@ -246,6 +247,11 @@
           (f.type === 'money' ? ' pattern="[0-9.,]*" data-money' : '') +
           (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + esc((texts && texts.edit_field_move_in) || (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ')) + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
+        if (f.type === 'money' && (!texts || (texts.money_unit_tr && texts.money_unit_k))) {
+          inner = '<div class="tn-money-unit">' + inner +
+            '<button type="button" data-money-unit="tr">' + esc(texts ? texts.money_unit_tr : 'tr') + '</button>' +
+            '<button type="button" data-money-unit="k">' + esc(texts ? texts.money_unit_k : 'k') + '</button></div>';
+        }
       }
     }
     var hint = f.type === 'money' ? (texts ? '' : moneyHint(v)) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
@@ -348,10 +354,12 @@
       var bad = [], stray = [];
       list.forEach(function (it, idx) {
         var name = (cfg.fieldMap && cfg.fieldMap[it.field]) || it.field;
-        var sug = (idx === 0 && it.reason === 'price_maybe_millions') ? data.suggested_value : null;
+        var moneyReason = it.reason === 'price_maybe_millions' || it.reason === 'price_maybe_thousands';
+        var sug = (idx === 0 && moneyReason) ? data.suggested_value : null;
         var html;
-        if (it.reason === 'price_maybe_millions' && sug) {
-          html = `<span><b>Ý ${UI.address()} là ` + esc(trieu(sug)) + '?</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">Đúng, điền ' + esc(trieu(sug)) + '</button>';
+        if (moneyReason && sug) {
+          var suggestedText = it.reason === 'price_maybe_thousands' ? nghin(sug) : trieu(sug);
+          html = `<span><b>Ý ${UI.address()} là ` + esc(suggestedText) + '?</b></span><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-accept="' + esc(name) + '" data-val="' + esc(sug) + '">Đúng, điền ' + esc(suggestedText) + '</button>';
         } else if (cfg.reasons && cfg.reasons[name] && cfg.reasons[name][it.reason]) html = '<span>' + esc(cfg.reasons[name][it.reason]) + '</span>';
         else html = '<span>' + esc(serverText(it, idx === 0 ? data : null)) + '</span>';
         if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
@@ -589,6 +597,24 @@
     });
     el.addEventListener('click', function (e) {
       var t = e.target;
+      var unitButton = t.closest && t.closest('[data-money-unit]');
+      if (unitButton) {
+        var unitRow = unitButton.closest('[data-row]'), unitName = unitRow && unitRow.getAttribute('data-row');
+        var unitInput = unitName && unitRow.querySelector('input[name="' + unitName + '"]');
+        if (unitInput) {
+          var raw = unitInput.value, read = moneyRead(raw);
+          if (read != null) moneyCommit(unitInput);
+          else if (/^\s*\d+(?:[.,]\d+)?\s*$/.test(raw)) {
+            var bare = Number(raw.trim().replace(',', '.'));
+            if (bare > 0 && bare < 1000 && moneyRead(raw + unitButton.getAttribute('data-money-unit')) != null) {
+              unitInput.value = raw + unitButton.getAttribute('data-money-unit');
+              moneyCommit(unitInput);
+            }
+          }
+          onValue(unitInput); PF.haptic.tap();
+        }
+        return;
+      }
       if (t.closest && t.closest('[data-now-date]')) {
         var row = t.closest('[data-row]'), name = row && row.getAttribute('data-row');
         if (name) { var d = new Date(); values[name] = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); clearOne(name); paint(); updateDirty(); }

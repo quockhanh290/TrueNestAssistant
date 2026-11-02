@@ -308,7 +308,17 @@ def listing_value(field, value, *, property_types, furnishing_values,
         return amount
 
     if field == "management_fee":
-        amount = number(money=True)
+        if isinstance(value, str):
+            from . import money
+            amount = money.parse_money(value)
+            if amount is None:
+                amount = number(money=True)
+            if 0 < amount <= 20:
+                raise FieldError(field, "price_maybe_millions", int(amount * 1_000_000))
+            if 20 < amount < 1_000:
+                raise FieldError(field, "price_maybe_thousands", int(amount * 1_000))
+        else:
+            amount = number(money=True)
         if not 0 <= amount <= 20_000_000:
             raise FieldError(field, "out_of_range")
         return amount

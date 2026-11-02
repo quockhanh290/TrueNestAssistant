@@ -399,6 +399,15 @@ def _listing_error_text_base(field, reason, suggested=None, broker_id=None):
         pn = broker_pronoun(broker_id)
         return (f"{label} chưa rõ: ý {pn} là {amount} triệu/tháng phải không? "
                 f"{pn.capitalize()} nhập lại giúp em, VD: 8tr nhé.")
+    if reason == "price_maybe_thousands":
+        if isinstance(suggested, (int, float)):
+            suggested = suggested / 1_000
+            if suggested.is_integer():
+                suggested = int(suggested)
+        amount = suggested if suggested is not None else "số đó"
+        pn = broker_pronoun(broker_id)
+        return (f"{label} chưa rõ: ý {pn} là {amount} nghìn/tháng phải không? "
+                f"{pn.capitalize()} nhập lại giúp em, VD: 500k nhé.")
     if field in LIST_TEXT_FIELDS and reason == "bad_type":
         return f"{label} phải là danh sách các mục bằng chữ. {broker_pronoun(broker_id).capitalize()} nhập lại giúp em nhé."
     if field in LIST_TEXT_FIELDS and reason == "bad_text":

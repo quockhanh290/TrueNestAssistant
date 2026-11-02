@@ -9,6 +9,7 @@ from telegram.ext import ContextTypes
 
 import config
 import db
+import db.money as money
 import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
@@ -76,7 +77,7 @@ async def _handle_refresh_discount(update, ctx, rd, text):
         await update.message.reply_text("Ok, giữ nguyên giá ạ.",
                                         reply_markup=menu_button_keyboard())
         return
-    val, _ = listing_parser.parse_price(text)
+    val = money.parse_price_answer(text)
     if not val or val <= 0:
         await update.message.reply_text(
             f"Em chưa hiểu giá, {get_pronoun(uid)} nhập lại giúp em nhé? (vd: 11tr)")

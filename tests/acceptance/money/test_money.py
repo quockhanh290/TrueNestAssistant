@@ -23,8 +23,7 @@ The real form (forms.js create()) must call moneyCommit on the 'change' event
 of a money box. This file drives the REAL forms.js in Chromium (Playwright),
 so only behaviour is checked.
 
-Tree under test: env TN_TREE, else D:\\TrueNest\\TrueNestMNY, else the clean
-copy of main 21604db at C:\\tmp\\mny-base.
+Tree under test: env TN_TREE, else the repo this file is in.
 Run: python -m pytest .coord/money/test_money.py -q   (needs Node-free Playwright
 Chromium; coordinator runs it, the Codex sandbox cannot).
 """
@@ -40,7 +39,9 @@ pw = pytest.importorskip("playwright.sync_api")
 
 
 def _tree():
-    for cand in (os.environ.get("TN_TREE"), r"D:\TrueNest\TrueNestMNY", r"C:\tmp\mny-base"):
+    # The repo this file lives in comes before any fixed path: a fixed tree made every
+    # other checkout test TrueNestMNY's forms.js instead of its own (found 2/11).
+    for cand in (os.environ.get("TN_TREE"), str(Path(__file__).resolve().parents[3])):
         if cand and (Path(cand) / "webapp" / "static" / "v2" / "forms.js").exists():
             return Path(cand)
     raise RuntimeError("no tree with webapp/static/v2/forms.js")

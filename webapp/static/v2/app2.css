@@ -636,6 +636,9 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
   width: 100%; min-height: 30px; padding: 4px 0; border: 0; border-radius: 0; background: none; outline: 0;
   color: var(--c-text); font: var(--t-input); font-variant-numeric: tabular-nums;
 }
+.tn-money-unit { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tn-money-unit input:not([type="checkbox"]) { flex: 1 1 150px; min-width: 150px; }
+.tn-money-unit button { flex: 0 0 34px; min-width: 34px; min-height: 30px; padding: 4px; border: 0; border-radius: var(--r-btn); background: var(--c-icon-btn-bg); color: var(--c-accent); font: var(--t-input); cursor: pointer; }
 /* Ô ngày / giờ còn trống: ẩn chữ tiếng Anh của trình duyệt (yyyy-mm-dd, --:-- --), hiện chữ gợi ý tiếng Việt (data-ph). Chạm vào ô là hiện lại ô gốc. */
 .tn-fr input.tn-dt { position: relative; text-align: left; min-width: 0; }
 .tn-fr input.tn-dt.is-empty:not(:focus)::-webkit-datetime-edit { color: transparent; }

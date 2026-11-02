@@ -1207,6 +1207,8 @@ def _validate_edit(field, text, broker_id=None):
         if not t:
             return None, f"{Pn} nhập đơn vị tính giúp em nhé?"
         return t, None
+    if field == "management_fee" and money.looks_like_amount(t):
+        return t, None
     if field in ("electricity_price", "water_price", "management_fee"):
         try:
             value = float(t.replace(",", "."))

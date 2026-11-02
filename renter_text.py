@@ -116,6 +116,7 @@ _VI = {
     "edit_note_miniapp": "[[You]] nên chốt nội dung ngay. Sau này [[you]] có thể sửa trong ứng dụng nhỏ.",
     "btn_post": "Xác nhận", "btn_edit": "Viết lại", "btn_cancel": "Hủy bỏ", "btn_close": "Đóng nhu cầu",
     "btn_close_yes": "Đồng ý đóng", "btn_close_no": "Giữ lại", "btn_studio": "Studio", "btn_mode_text": "Tự viết nhu cầu",
+    "money_unit_tr": "tr", "money_unit_k": "k",
     "btn_mode_ask": "Trả lời câu hỏi", "btn_done": "Xong", "unit_million": "triệu",
 }
 _you = "bạn"

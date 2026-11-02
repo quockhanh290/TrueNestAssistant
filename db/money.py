@@ -77,6 +77,38 @@ def parse_price_answer(text):
     value = parse_money(s)
     if value is not None:
         return value
+    # The listing parser below intentionally finds a price inside free text.
+    # For an answer, first prove that the first clause is wholly price-shaped;
+    # later clauses/lines may still contain the broker's note.
+    first = s.splitlines()[0]
+    first = re.split(r"[,;.!?]\s+", first, maxsplit=1)[0].strip()
+    first = re.sub(
+        r"^(?:(?:gi[aá](?:\s+m[oớ]i|\s+thu[eê]|\s+cho\s+thu[eê])?|"
+        r"thu[eê]|cho\s+thu[eê]|rent|price|t[aầ]m|kho[aả]ng)\s*[:=.\-]?\s*)",
+        "", first, count=1)
+    suffix = re.compile(
+        r"\s*(?:/(?:tháng|thang|th|1\s*tháng|1\s*thang)|"
+        r"(?:mỗi|moi|một|mot|1)\s+(?:tháng|thang)|tháng|thang|month|"
+        r"nhé|nhe|nha|ạ|a|thôi|thoi|(?:có\s+)?thương\s+lượng|"
+        r"(?:co\s+)?thuong\s+luong|tl|\(tl\))?[\s.!?;,:]*$")
+    previous = None
+    while first != previous:
+        previous = first
+        first = suffix.sub("", first).strip()
+
+    shaped = parse_money(first) is not None
+    if not shaped:
+        range_match = re.fullmatch(
+            r"(?:t[uừ]\s+)?(.+?)\s*(?:-|–|—|~|đ[eế]n|den|t[oớ]i)\s*(.+)", first)
+        if range_match:
+            low, high = range_match.groups()
+            shaped = (parse_money(high) is not None and
+                      (parse_money(low) is not None or
+                       re.fullmatch(r"\d+(?:[.,]\d+)?", low.strip()) is not None))
+    if not shaped:
+        shaped = re.fullmatch(r"(?:\$\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:\$|usd))", first) is not None
+    if not shaped:
+        return None
     # Keep the historical free-text reader used by the bot for amounts with
     # surrounding words.
     from parser import parse_price

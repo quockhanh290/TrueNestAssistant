@@ -490,11 +490,8 @@ _BOT_FIELD_LABELS = {
 def bot_field_error_message(error, value=None, broker_id=None):
     """Vietnamese retry prompt for a DB listing ``FieldError``."""
     suggested = None
-    if error.reason == "price_maybe_millions" and value is not None:
-        try:
-            suggested = f"{float(value):g}"
-        except (TypeError, ValueError):
-            pass
+    if error.reason in ("price_maybe_millions", "price_maybe_thousands"):
+        suggested = error.suggested_value
     return listing_rules.listing_error_text(error.field, error.reason, suggested,
                                             broker_id=broker_id)
 
@@ -3760,7 +3757,7 @@ async def handle_guided_text(update, ctx, gd, text):
         return True
 
     if step == "price":
-        price, _ = listing_parser.parse_price(t)
+        price = money.parse_price_answer(t)
         if price is None:
             await update.message.reply_text(
                 f"Em chưa hiểu giá, {get_pronoun(uid)} gõ lại giúp em nhé (vd: 12tr) 🤔")
