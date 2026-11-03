@@ -640,6 +640,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await react_heart(update.message)
     uid = update.effective_user.id
     text = update.message.text or ""
+    log.info(
+        "intake text uid=%s media_group_id=none forward_origin=%s text_length=%s",
+        uid, bool(getattr(update.message, "forward_origin", None)), len(text))
     # Text leaves the explicit mini-app photo handoff before normal routing.
     if ctx.user_data.get("web_photo_target"):
         await feat_intake._disarm_web_photo_target(ctx, uid)

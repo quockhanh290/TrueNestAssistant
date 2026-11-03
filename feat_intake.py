@@ -1279,7 +1279,7 @@ async def stray_confirm_new(update, ctx, listing_id=None):
 # ---------------------------------------------------------------- full pre-save confirmation
 
 async def handle_forward_text(update, ctx, uid, text, fwd_source):
-    """Route one forwarded text post without touching manual buffers."""
+    """Route one forwarded text post, joining an open photo-only buffer."""
     msg = update.message
     clean = strip_forward_noise(text)
     if not clean:
@@ -1288,6 +1288,17 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
             reply_to_message_id=msg.message_id)
         return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
+        return
+    buf = _buffers.get(uid)
+    if (buf and buf.get("album") and not buf.get("guided")
+            and buf.get("photos")
+            and not buf.get("texts")):
+        buf["texts"].append(clean)
+        buf["check_rental_relevance"] = True
+        buf["deadline"] = time.time() + COLLECT_WINDOW  # ui-timer
+        if not buf.get("forward_source"):
+            buf["forward_source"] = fwd_source
+        _wake_flush(uid, ctx, buf)
         return
     action, reason = paste_drafts.route_intake(
         clean, uid,
@@ -2962,7 +2973,7 @@ async def _flush_media_group_inner(key, ctx):
                 entry["target_kind"] = "listing"
             else:
                 await _route_forward_loose(
-                    entry["update"], ctx, uid,
+                    entry.get("forward_update") or entry["update"], ctx, uid,
                     list(entry["photos"][:initial_count]), is_album=True)
             state = ctx.user_data.get("forward_join") or {}
             entry["draft_id"] = state.get("draft_id")
@@ -3196,6 +3207,7 @@ async def _flush_media_group_inner(key, ctx):
             return
     buf = _buffers.get(uid)
     if buf:
+        buf["album"] = True
         caption = entry.get("caption") or ""
         action, reason = paste_drafts.next_post_action(
             buf.get("texts"), buf.get("photos"), caption,
@@ -3241,20 +3253,20 @@ async def _flush_media_group_inner(key, ctx):
             "chat_id": entry["chat_id"],
             "forward_source": entry.get("forward_source"),
             "check_rental_relevance": bool(entry.get("caption")),
+            "album": True,
         }
         _buffers[uid] = buf
         fwd = entry.get("forward_source")
         fwd_note = f" (forward từ {fwd})" if fwd else ""
         has_caption = entry.get("caption") and entry["caption"].strip()
-        try:
-            await ctx.bot.send_message(
-                entry["chat_id"],
-                f"Nhận {len(entry['photos'])} ảnh{fwd_note}! " +
-                (f"{get_pronoun(uid).capitalize()} gửi thêm ảnh nếu có nhé 📥"
-                 if has_caption else
-                 f"{get_pronoun(uid).capitalize()} gửi thêm text mô tả giúp em nhé 📝"))
-        except Exception:
-            pass
+        if has_caption:
+            try:
+                await ctx.bot.send_message(
+                    entry["chat_id"],
+                    f"Nhận {len(entry['photos'])} ảnh{fwd_note}! "
+                    f"{get_pronoun(uid).capitalize()} gửi thêm ảnh nếu có nhé 📥")
+            except Exception:
+                pass
         asyncio.create_task(_flush_after(uid, ctx, buf))
 
 
@@ -3365,6 +3377,10 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     caption = (msg.caption or "").strip()
     mg_id = msg.media_group_id
     fwd_src = get_forward_source(msg)
+    log.info(
+        "intake photo uid=%s media_group_id=%s forward_origin=%s caption_length=%s",
+        uid, mg_id or "none", bool(getattr(msg, "forward_origin", None)),
+        len(caption))
     if mg_id:
         album_key = f"{uid}:{mg_id}"
         rejected_group = _media_groups.get(album_key)
@@ -3729,8 +3745,12 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
                  "is_forward": bool(fwd_src), "web_target": bool(web_target),
                  "listing_id": (web_target or {}).get("listing_id"),
                  "reply_to_message_id": msg.message_id,
+                 "forward_update": update if fwd_src else None,
                  "update": update}
         _media_groups[key] = entry
+    elif fwd_src:
+        entry["is_forward"] = True
+        entry["forward_update"] = update
     entry["photos"].append(file_id)
     if caption and not entry["caption"]:
         entry["caption"] = strip_forward_noise(caption) if fwd_src else caption
