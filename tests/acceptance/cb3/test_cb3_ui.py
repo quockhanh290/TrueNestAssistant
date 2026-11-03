@@ -242,7 +242,7 @@ def test_the_session_state(app, rw, phone):
     rid, _, _ = rw.scene()
     p = phone(token=BROKER_TOKEN)
     p.schedule(rid, '[data-schedule-state="session"]')
-    assert prod("renter_text").get("schedule_session", "vi") in p.text('[data-schedule-state="session"]')
+    assert "Phiên đã hết hạn" in p.text('[data-schedule-state="session"]')   # the shared UI.errorState (polish2, 2/11)
     assert p.count("[data-band]") == 0 and p.count("[data-contact-input]") == 0      # no data shown to a wrong session
 
 
