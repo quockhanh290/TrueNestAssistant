@@ -1327,6 +1327,11 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
     from . import renter_owner
     renter_request = renter_owner.is_virtual_owner(request.get("broker_id"))
     if renter_request:
+        from . import lead_priority
+        priority_refusal = lead_priority.submit_refusal(
+            broker_id, request, listing_ids, now, path=path)
+        if priority_refusal:
+            return priority_refusal
         if not row:
             with closing(connect(path)) as conn:
                 if _held_count(conn, request["id"]) >= renter_owner.request_cap(request, path=path):

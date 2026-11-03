@@ -157,6 +157,10 @@ class RWorld(_BWorld):
         """A broker with one confirmed listing; extra goes into the parsed JSON (ward, pet_policy...)."""
         self.db.get_or_create_broker(uid, f"u{uid}", f"B{uid}")
         parsed = {"price_vnd": price, "bedrooms": bedrooms, "district": district}
+        # LEADPRIO L2/L4: inside the 30-minute window only a listing scoring >= 50 may be sent, so these
+        # listings carry the four fields that lift the score from 36 to 50 (area, baths, description, lease).
+        parsed.update(area_m2=60, bathrooms=2, min_lease_months=6,
+                      description="Căn hộ hai phòng ngủ sáng sủa, gần chợ và trường học, đi bộ ra sông Hàn.")
         parsed.update(extra)
         self.listings[uid] = self.db.create_listing(
             uid, status="submitted", parsed=parsed, raw_text="x" * 80, photo_file_ids=["1", "2", "3"])

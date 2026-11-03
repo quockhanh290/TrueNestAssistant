@@ -144,7 +144,8 @@ def test_the_just_saved_message_has_it_too(rw):
     _, markup = feat._saved_view(rid, "vi")
     assert len(_offers(markup)) == 1
     counts = [b for row in markup.inline_keyboard for b in row if str(getattr(b, "callback_data", "")).startswith("rb:nb:")]
-    assert len(counts) == 3, "the broker count buttons stay"
+    # LEADPRIO L6 (owner 2/11): the 3/5/10 broker count buttons are gone from the saved message.
+    assert counts == [], "the broker count buttons are removed"
 
 
 def test_edit_and_close_stay_where_they_were(rw):

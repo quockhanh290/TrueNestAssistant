@@ -156,6 +156,17 @@ def migrate(path=None):
             ON send_queue(request_id, broker_id, kind);
         CREATE INDEX IF NOT EXISTS idx_send_queue_due
             ON send_queue(status, next_try_at);
+
+        CREATE TABLE IF NOT EXISTS lead_rounds (
+            match_request_id TEXT NOT NULL,
+            round INTEGER NOT NULL,
+            opened_at REAL NOT NULL,
+            first_sent_at REAL,
+            has_window INTEGER,
+            window_ends_at REAL,
+            full_at REAL,
+            PRIMARY KEY(match_request_id, round)
+        );
         """)
         request_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_requests)")}
         for name, definition in (

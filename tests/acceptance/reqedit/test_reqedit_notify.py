@@ -200,99 +200,108 @@ def test_no_text_to_any_broker_after_edits_contains_the_renter_phone_or_raw_note
 
 # ---- broker count ----------------------------------------------------------------------------------------------
 
-def _cap_world(rw, brokers, cap):
+def _cap_world(rw, brokers, cap=5):
     for b in brokers:
         rw.lister(b)
-    rid = rw.request(fields={"max_brokers": cap})
+    rid = rw.request()
     return rid, rw.mr_of(rid)
 
 
+def _cap_of(rw, mr):
+    return need("db.renter_owner", "request_cap")(rw.match.get_match_request(mr))
+
+
 def test_lowering_the_count_below_the_number_who_proposed_is_refused_with_the_minimum(rw):
-    rid, mr = _cap_world(rw, [B1, B2, B3, B4], 10)
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5 and the broker count is no longer editable.
+    rid, mr = _cap_world(rw, [B1, B2, B3, B4])
     for b in (B1, B2, B3, B4):
         rw.proposal(b, mr)
-    res = rw.edit(RENTER_TG, rid, {"max_brokers": 3})
-    assert res["ok"] is False and res["reason"] == "below_proposed", res
-    assert res["proposed"] == 4 and res["min_allowed"] == 5
-    assert "5" in res["text"] and res["text"]
-    assert rw.rr(rid)["parsed_fields"]["max_brokers"] == 10
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 5})["ok"] is True
-    assert rw.status(rid)["min_brokers"] == 5
+    before = rw.rr(rid)["parsed_fields"].get("max_brokers")
+    for n in (3, 5, 10):
+        res = rw.edit(RENTER_TG, rid, {"max_brokers": n})
+        assert res["ok"] is False and res["reason"] == "invalid", res
+        assert res.get("reason") != "below_proposed" and "min_allowed" not in res
+    assert rw.rr(rid)["parsed_fields"].get("max_brokers") == before
+    assert "min_brokers" not in rw.status(rid) and _cap_of(rw, mr) == 5
 
 
 def test_the_bot_buttons_for_the_count_obey_the_same_floor(rw):
-    rid, mr = _cap_world(rw, [B1, B2, B3, B4], 10)
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5 and the broker count is no longer editable. set_max_brokers (the bot button helper) is gone.
+    rid, mr = _cap_world(rw, [B1, B2, B3, B4])
     for b in (B1, B2, B3, B4):
         rw.proposal(b, mr)
-    assert rw.rules.set_max_brokers(RENTER_TG, rid, 3, rw.clock.t) == "below_proposed"
-    assert rw.rr(rid)["parsed_fields"]["max_brokers"] == 10
-    assert rw.rules.set_max_brokers(RENTER_TG, rid, 5, rw.clock.t) == "ok"
+    assert not hasattr(rw.rules, "set_max_brokers")
+    assert _cap_of(rw, mr) == 5
 
 
 def test_raise_lower_raise_keeps_every_rule(rw):
-    rid, mr = _cap_world(rw, [B1, B2, B3], 3)
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5 and the broker count is no longer editable. Whatever count is asked, in any order, the cap stays 5.
+    rid, mr = _cap_world(rw, [B1, B2, B3])
     for b in (B1, B2, B3):
         rw.proposal(b, mr)
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"]
+    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"] is False
     for b in (B4, B5):
         rw.lister(b)
     rw.dispatch()
     for b in (B4, B5):
         rw.proposal(b, mr)
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 3})["reason"] == "below_proposed"
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 5})["ok"] is True
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"] is True
+    for n in (3, 5, 10):
+        assert rw.edit(RENTER_TG, rid, {"max_brokers": n})["reason"] == "invalid"
+        assert _cap_of(rw, mr) == 5
 
 
 def test_raising_the_count_after_it_was_full_requeues_the_brokers_dropped_for_lack_of_room(rw):
-    rid, mr = _cap_world(rw, [B1, B2, B3, B4, B5], 3)
-    rw.lister(B6)
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5 and the broker count is no longer editable.
+    # Room can no longer be made by editing the count (only by "request more", tested in tests/acceptance/leadprio),
+    # so a full request stays full after the attempt and the dropped brokers stay dropped.
+    rid, mr = _cap_world(rw, [B1, B2, B3, B4, B5, B6])
+    rw.lister(B7)
     rw.dispatch()
-    for b in (B1, B2, B3):
+    for b in (B1, B2, B3, B4, B5):
         rw.proposal(b, mr)
     bot = rw.bot()
-    rw.send_ticks(bot, n=6)                  # B4, B5, B6 are dropped: the request is full
-    for b in (B4, B5, B6):
+    rw.send_ticks(bot, n=6)                  # B6, B7 are dropped: the request is full
+    for b in (B6, B7):
         row = rw.lead_row(mr, b)
         assert row["status"] == "failed" and row["attempts"] == 0, "fixture: dropped for lack of room"
-    assert rw.match.take_slot_on_submit(mr, B4, now=rw.clock.t)["kind"] == "full"
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"]
-    for b in (B4, B5, B6):
-        assert rw.lead_row(mr, b)["status"] == "queued", "a broker who lost the lead for lack of room is not requeued"
-    after = rw.bot()
-    rw.send_ticks(after, n=6)
-    assert all(len(rw.texts_to(after, b)) == 1 for b in (B4, B5, B6))
-    assert rw.match.take_slot_on_submit(mr, B4, now=rw.clock.t).get("kind") != "full"
+    assert rw.match.take_slot_on_submit(mr, B6, now=rw.clock.t)["kind"] == "full"
+    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"] is False
+    for b in (B6, B7):
+        assert rw.lead_row(mr, b)["status"] == "failed", "a broker who lost the lead for lack of room was requeued"
+    assert rw.match.take_slot_on_submit(mr, B6, now=rw.clock.t)["kind"] == "full"
 
 
 def test_a_broker_who_blocked_the_bot_is_not_requeued_by_a_larger_count(rw):
     from telegram.error import Forbidden
-    rid, mr = _cap_world(rw, [B1, B2, B3, B4], 3)
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5 and the broker count is no longer editable. A price edit is the requeue trigger now.
+    rid, mr = _cap_world(rw, [B1, B2, B3, B4])
     bot = rw.bot()
     bot.fail_for[B4] = Forbidden("bot was blocked by the user")
     rw.send_ticks(bot, n=4)
     assert rw.lead_row(mr, B4)["status"] == "failed" and rw.lead_row(mr, B4)["attempts"] >= 1
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"]
+    assert rw.edit(RENTER_TG, rid, {"max_price": 13_000_000})["ok"]
     assert rw.lead_row(mr, B4)["status"] == "failed"
 
 
 def test_requeue_does_not_flap_while_the_request_is_still_full(rw):
-    rid, mr = _cap_world(rw, [B1, B2, B3, B4], 3)
-    for b in (B1, B2, B3):
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5 and the broker count is no longer editable.
+    rid, mr = _cap_world(rw, [B1, B2, B3, B4, B5, B6])
+    for b in (B1, B2, B3, B4, B5):
         rw.proposal(b, mr)
     rw.send_ticks(rw.bot(), n=4)
-    assert rw.lead_row(mr, B4)["status"] == "failed"
+    assert rw.lead_row(mr, B6)["status"] == "failed"
     for _ in range(3):
         rw.dispatch()
-    assert rw.lead_row(mr, B4)["status"] == "failed", "a dropped lead was revived although there is still no room"
+    assert rw.lead_row(mr, B6)["status"] == "failed", "a dropped lead was revived although there is still no room"
 
 
 def test_the_unique_row_per_broker_and_request_survives_every_requeue(rw):
-    rid, mr = _cap_world(rw, [B1, B2, B3, B4], 3)
-    for b in (B1, B2, B3):
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5 and the broker count is no longer editable. A price edit is the requeue trigger now.
+    rid, mr = _cap_world(rw, [B1, B2, B3, B4, B5, B6])
+    for b in (B1, B2, B3, B4, B5):
         rw.proposal(b, mr)
     rw.send_ticks(rw.bot(), n=4)
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"]
+    assert rw.edit(RENTER_TG, rid, {"max_price": 13_000_000})["ok"]
     rw.dispatch()
     rows = rw.lead_rows(mr)
     assert len(rows) == len({r["broker_id"] for r in rows})

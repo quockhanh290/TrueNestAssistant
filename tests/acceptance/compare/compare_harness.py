@@ -61,10 +61,25 @@ class CWorld(RWorld):
     def offer(self, uid, mr, ids):
         """The broker presses Send: one row in match_responses, the real path."""
         from webapp import api
+        # LEADPRIO L2/L4 (owner 2/11): inside the 30-minute window only listings scoring >= 50 may be sent, so a
+        # listing below 50 gets the cheapest missing quality fields first (nothing a compare page shows).
+        for lid in ids:
+            self.lift_to_50(lid)
         body, code = api.submit_propose(uid, mr, list(ids))
         assert code == 200, (uid, body)
         self.clock.advance(60)
         return body
+
+    def lift_to_50(self, listing_id):
+        from db import listing_rules
+        extras = (("min_lease_months", 6), ("electricity_price", 3500), ("water_price", 100000),
+                  ("description", "Căn hộ sáng sủa, gần biển, đi bộ ra chợ và trường học."), ("deposit_months", 1),
+                  ("bathrooms", 1), ("area_m2", 60))
+        for key, value in extras:
+            if listing_rules.listing_quality(self.db.get_listing(listing_id)) >= 50:
+                return
+            if self.db.get_listing(listing_id)["parsed"].get(key) is None:
+                self.set_parsed(listing_id, **{key: value})
 
     def set_status(self, listing_id, status):
         with closing(sqlite3.connect(self.path)) as conn:

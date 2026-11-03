@@ -359,6 +359,16 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         if name == "db/match.py":
             assert "_close_notice_rows" in new_fns, "the allowed function must still exist"
             changed = [k for k in changed if k != "_close_notice_rows"]
+            # LEADPRIO spec section 5: propose_refusal may gain lines inside its `if renter_request:` branch (the
+            # priority window refusal) and nothing else: no old line deleted or edited, no line added outside it.
+            if "propose_refusal" in changed and "propose_refusal" in new_fns:
+                import difflib
+                old_lines = old_fns["propose_refusal"].splitlines()
+                new_lines = new_fns["propose_refusal"].splitlines()
+                branch = next(i for i, line in enumerate(old_lines) if line.strip() == "if renter_request:")
+                ops = difflib.SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_opcodes()
+                if all(tag == "equal" or (tag == "insert" and i1 > branch) for tag, i1, i2, j1, j2 in ops):
+                    changed = [k for k in changed if k != "propose_refusal"]
         assert not changed, f"{name}: changed or removed: {changed}"
 
 

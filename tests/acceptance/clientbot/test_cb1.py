@@ -29,8 +29,8 @@ pytestmark = []  # xfail removed by gate 30/10
 LANGS = ("vi", "en", "ru", "zh", "ko")
 KINDS = ("greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area summary saved already_open "
          "limit_7d my_request none_open close_confirm closed already_closed not_yours draft_expired stale "
-         "not_text cancelled_draft nothing_to_cancel edit_prompt bad_value error_generic ask_brokers "
-         "brokers_updated ai_limit edit_note_temp edit_note_miniapp btn_post btn_edit btn_cancel btn_close btn_close_yes btn_close_no btn_studio "
+         "not_text cancelled_draft nothing_to_cancel edit_prompt bad_value error_generic "
+         "ai_limit edit_note_temp edit_note_miniapp btn_post btn_edit btn_cancel btn_close btn_close_yes btn_close_no btn_studio "
          "btn_mode_text btn_mode_ask btn_done unit_million").split()
 TOKEN = "123456789:AAFakeFakeFakeFakeFakeFakeFakeFake123"
 PICK = ("studio", "1", "2", "3", "4+")
@@ -187,25 +187,15 @@ def test_text_map_slots_appear_and_html_is_escaped():
         assert "<b>X&Y</b>" not in bad and "&lt;b&gt;" in bad
 
 
-# Owner decision 30/10: the broker-count step must say three things in every language: the number is a
-# maximum, TrueNest does not guarantee that many brokers answer, more brokers may disturb the customer more
-# (plus: each broker sends at most 5 listings). Keywords, never whole sentences (G10).
-BROKER_WORDS = {
-    "vi": {"max": ["tối đa"], "guarantee": ["không đảm bảo", "không cam kết"], "disturb": ["làm phiền", "phiền"]},
-    "en": {"max": ["at most", "up to", "maximum"], "guarantee": ["guarantee"], "disturb": ["disturb", "bother", "contacted", "contact you"]},
-    "ru": {"max": ["максимум", "не более", "до "], "guarantee": ["гарант"], "disturb": ["беспоко", "отвлек", "навязчив"]},
-    "zh": {"max": ["最多", "至多", "上限"], "guarantee": ["不保证", "不能保证", "无法保证", "不承诺"], "disturb": ["打扰", "骚扰"]},
-    "ko": {"max": ["최대"], "guarantee": ["보장"], "disturb": ["방해", "귀찮", "연락이 많"]},
-}
-
-
-def test_broker_count_text_says_max_no_guarantee_disturbance_and_five_listings_in_every_language():
+# LEADPRIO (owner 2/11/2026, spec sections 2 and 10): the renter's broker cap is fixed at 5. The broker-count
+# step texts (ask_brokers, brokers_updated) are gone; the "max / no guarantee / disturbance" wording is no longer
+# a screen of its own.
+def test_broker_count_texts_are_gone_in_every_language():
     rt = prod("renter_text")
-    for lang in LANGS:
-        s = rt.get("ask_brokers", lang, **rt.SLOTS_EXAMPLE).lower()
-        assert "5" in s, lang                                       # each broker sends at most 5 listings
-        for idea, words in BROKER_WORDS[lang].items():
-            assert any(w in s for w in words), (lang, idea)
+    assert "ask_brokers" not in rt.KINDS and "brokers_updated" not in rt.KINDS
+    for kind in ("ask_brokers", "brokers_updated"):
+        with pytest.raises(KeyError):
+            rt.get(kind, "en")
 
 
 # =============================== pure rules (renter_rules) ===================================
@@ -411,12 +401,13 @@ def test_fully_readable_text_needs_one_confirm_tap_and_saves_everything(env):
     assert r["original_text"] == FULL_VI
     pf = json.loads(r["parsed_fields"])
     assert pf["max_price"] == 15_000_000 and pf["bedrooms"] == 2 and pf["district"] == "Sơn Trà"
-    assert pf["accepted_bedrooms"] == [2] and pf["max_brokers"] == 5
+    assert pf["accepted_bedrooms"] == [2] 
     assert env.draft(U1) is None
     q = env.queue()
     assert len(q) == 1 and q[0]["kind"] == "renter_request_created" and q[0]["request_id"] == r["id"]
     assert set(json.loads(q[0]["payload"])) == {"request_id", "language"}
-    assert code_set(after, "rb:nb:") == {"3", "5", "10"}
+    assert not datas(after, "rb:nb:")          # the count buttons are gone (pinned in tests/acceptance/leadprio)
+    assert "max_brokers" not in pf             # no mutable cap is stored: the cap is fixed at 5
 
 
 def test_saved_request_has_virtual_owner_with_all_choices_and_nothing_goes_to_brokers(env):
@@ -579,30 +570,22 @@ def _posted(env, uid=U1):
     return env.reqs(uid)[-1]["id"], after
 
 
-def test_broker_count_defaults_to_five_and_a_later_tap_only_updates(env):
+def test_broker_count_choice_is_gone_and_a_stale_tap_changes_nothing(env):
+    # Owner 2/11: cap fixed at 5. Full absence is pinned in tests/acceptance/leadprio; minimal checks kept here.
     prod("feat_renter")
     rid, after = _posted(env)
-    assert json.loads(env.reqs(U1)[0]["parsed_fields"])["max_brokers"] == 5 and len(env.queue()) == 1
-    assert code_set(after, "rb:nb:") == {"3", "5", "10"}
-    assert all(d.startswith("rb:nb:" + rid + ":") and len(d.encode()) <= 64 for d in datas(after, "rb:nb:"))
-    env.tap(U1, "rb:nb:%s:10" % rid)
-    assert json.loads(env.reqs(U1)[0]["parsed_fields"])["max_brokers"] == 10
-    env.tap(U1, "rb:nb:%s:3" % rid)
-    assert json.loads(env.reqs(U1)[0]["parsed_fields"])["max_brokers"] == 3
-    assert len(env.reqs(U1)) == 1 and len(env.queue()) == 1
-
-
-def test_broker_count_ignores_other_accounts_bad_values_and_closed_requests(env):
-    prod("feat_renter")
-    rid, _ = _posted(env)
-    for uid, data in ((U2, "rb:nb:%s:10" % rid), (U1, "rb:nb:%s:7" % rid), (U1, "rb:nb:%s:abc" % rid),
-                      (U1, "rb:nb:%s" % rid), (U1, "rb:nb:rr:nope:10")):
+    assert len(env.queue()) == 1
+    assert not datas(after, "rb:nb:")
+    assert "max_brokers" not in json.loads(env.reqs(U1)[0]["parsed_fields"])
+    for uid, data in ((U1, "rb:nb:%s:10" % rid), (U1, "rb:nb:%s:3" % rid), (U2, "rb:nb:%s:10" % rid),
+                      (U1, "rb:nb:%s:7" % rid), (U1, "rb:nb:%s:abc" % rid), (U1, "rb:nb:%s" % rid),
+                      (U1, "rb:nb:rr:nope:10")):
         env.tap(uid, data)
-        assert env.last_answers, data
-        assert json.loads(env.reqs(U1)[0]["parsed_fields"])["max_brokers"] == 5, data
+        assert "max_brokers" not in json.loads(env.reqs(U1)[0]["parsed_fields"]), data
     env.tap(U1, "rb:closeyes:" + rid)
     env.tap(U1, "rb:nb:%s:10" % rid)
-    assert json.loads(env.reqs(U1)[0]["parsed_fields"])["max_brokers"] == 5 and env.last_answers
+    assert "max_brokers" not in json.loads(env.reqs(U1)[0]["parsed_fields"])
+    assert len(env.reqs(U1)) == 1 and len(env.queue()) == 1
 
 
 # =============================== button edge cases (R11) =====================================

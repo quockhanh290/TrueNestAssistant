@@ -672,7 +672,7 @@
     ctx.el.innerHTML = UI.tnPage('Đề xuất căn', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
     /* Tiêu đề khung từ chối theo loại (kind) máy chủ trả; nội dung là câu error_vi của máy chủ. */
-    var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', full: 'Đã đủ môi giới', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
+    var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', full: 'Đã đủ môi giới', priority_window: 'Đang trong lượt ưu tiên', priority_listing: 'Tin chưa đủ điểm ưu tiên', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
       no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
     function refusalHtml() {
       if (!refusal) return '';
@@ -746,6 +746,7 @@
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
         (minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
       h += '<div data-refusal>' + refusalHtml() + '</div>';
+      if (d.priority && d.priority.text_vi) h += UI.msg('info', '', esc(d.priority.text_vi), '', 'status');
       if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
       if (!ls.length) {

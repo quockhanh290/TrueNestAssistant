@@ -83,6 +83,19 @@ def plan(now, path=None):
             if status in ("closed", "expired"):
                 continue
             match_ids = json.loads(request["match_request_ids"] or "[]")
+            if status in ("open", "proposed") and match_ids:
+                from db import lead_priority
+                state = lead_priority.round_state(match_ids[0], now, path=path)
+                held = conn.execute(
+                    "SELECT COUNT(*) FROM match_responses WHERE request_id=?",
+                    (match_ids[0],)).fetchone()[0]
+                if held >= state["cap"]:
+                    conn.execute(
+                        "UPDATE lead_rounds SET full_at=COALESCE(full_at,?)"
+                        " WHERE match_request_id=? AND round=?",
+                        (now, match_ids[0], state["round"]))
+                    made += _add(conn, request, "notice:round_full", state["round"],
+                                 {"round": state["round"]}, now)
             offers = []
             if match_ids:
                 marks = ",".join("?" for _ in match_ids)
@@ -176,6 +189,17 @@ def _still_due(conn, row, request, now):
         payload = json.loads(row["payload"] or "{}")
         payload["count"] = count
         row["payload"] = json.dumps(payload)
+    if kind == "notice:round_full":
+        ids = json.loads(request["match_request_ids"] or "[]")
+        payload = json.loads(row["payload"] or "{}")
+        if not ids:
+            return False
+        from db import lead_priority
+        state = lead_priority.round_state(ids[0], now)
+        held = conn.execute(
+            "SELECT COUNT(*) FROM match_responses WHERE request_id=?", (ids[0],)).fetchone()[0]
+        if state["round"] != payload.get("round") or held < state["cap"]:
+            return False
     if kind == "notice:booked":
         payload = json.loads(row["payload"] or "{}")
         current = conn.execute(

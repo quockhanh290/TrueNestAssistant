@@ -52,13 +52,12 @@ def test_http_lowering_the_count_under_the_proposers_is_409_with_why_proposed_an
     for b in (B1, B2, B3, B4):
         rw.proposal(b, mr)
     before = json.dumps(rw.rr(rid)["parsed_fields"], sort_keys=True)
-    status, body = app.call("PUT", PATH + rid, uid=RENTER_TG, body={"changes": {"max_brokers": 3}})
-    assert status == 409 and body["error"] == "below_proposed", (status, body)
-    assert body["why"] == "below_proposed" and body["proposed"] == 4 and body["min_allowed"] == 5, body
-    assert body["text"] and "5" in body["text"]
-    assert json.dumps(rw.rr(rid)["parsed_fields"], sort_keys=True) == before, "a refused save changed data"
-    status, body = app.call("PUT", PATH + rid, uid=RENTER_TG, body={"changes": {"max_brokers": 5}})
-    assert status == 200 and body["ok"] is True
+    # LEADPRIO L6 (owner 2/11): no below_proposed branch; a broker count is an unknown field (400), data unchanged.
+    for n in (3, 5):
+        status, body = app.call("PUT", PATH + rid, uid=RENTER_TG, body={"changes": {"max_brokers": n}})
+        assert status == 400, (status, body)
+        assert body.get("error") != "below_proposed" and "min_allowed" not in body, body
+        assert json.dumps(rw.rr(rid)["parsed_fields"], sort_keys=True) == before, "a refused save changed data"
 
 
 # ---- 3. the real /start and /my handlers ------------------------------------------------------------------------

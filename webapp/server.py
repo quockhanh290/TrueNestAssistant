@@ -303,6 +303,8 @@ ROUTES = [
     Route("PUT", "/api/renter/request/{request}", lambda r: api_renter.put_request(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/offers/{request}",
           lambda r: api_renter.get_offers(r.broker, r.p["request"]), role="renter"),
+    Route("POST", "/api/renter/offers/{request}/more",
+          lambda r: api_renter.post_more(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/offers/{request}/home/{offer}",
           lambda r: api_renter.get_offer_home(r.broker, r.p["request"], r.p["offer"]), role="renter"),
     Route("POST", "/api/renter/offers/{request}/shortlist",

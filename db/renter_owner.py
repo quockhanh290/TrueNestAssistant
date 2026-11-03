@@ -31,20 +31,16 @@ def owner_delivery(request_row, path=None):
 
 
 def request_cap(request_row, path=None):
-    """Responder cap: renter choice for virtual requests, legacy three otherwise."""
+    """Responder cap: five per renter round, legacy three otherwise."""
     if not is_virtual_owner((request_row or {}).get("broker_id")):
         from .match import MAX_RESPONDERS
         return MAX_RESPONDERS
-    request_id = _renter_id(request_row)
-    row = renter.get_request(request_id, path=path) if request_id else None
-    value = (row or {}).get("parsed_fields", {}).get("max_brokers", 5)
-    if isinstance(value, bool) or not isinstance(value, (int, str)):
-        return 5
-    try:
-        value = int(value)
-    except (TypeError, ValueError):
-        return 5
-    return value if value in (3, 5, 10) else 5
+    from . import lead_priority
+    request_id = (request_row or {}).get("id")
+    if not request_id:
+        return lead_priority.BROKERS_PER_ROUND
+    return lead_priority.BROKERS_PER_ROUND * lead_priority.round_number(
+        request_id, path=path)
 
 
 def sync_closed(now=None, path=None):

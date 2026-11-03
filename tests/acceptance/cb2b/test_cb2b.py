@@ -104,7 +104,9 @@ def _lead_world(w, brokers=(B1, B2), fields=None, channel=False):
         w.board()
     rid = w.queue_renter(fields)
     bot = w.dispatch()
-    return rid, w.mr_of(rid), bot
+    mr = w.mr_of(rid)
+    need("db.lead_priority", "mark_first_sent")(mr, w.clock.t, has_window=False)
+    return rid, mr, bot
 
 
 def _api():
@@ -120,7 +122,9 @@ def _d10(w, cap=None, brokers=(B1,), fields=None):
     f.update(fields or {})
     if cap is not None:
         f["max_brokers"] = cap
-    return w.renter_request(fields=f)
+    rid, mr = w.renter_request(fields=f)
+    need("db.lead_priority", "mark_first_sent")(mr, w.clock.t, has_window=False)
+    return rid, mr
 
 
 def _send(w, b, mr, ids=None):
@@ -695,8 +699,9 @@ def test_a_queued_lead_is_dropped_when_the_request_closed(w, how):
 
 
 def test_a_queued_lead_is_dropped_at_the_cap_and_who_proposed_is_not_affected(w):
-    late, proposers = EXTRA[:2], EXTRA[2:5]
-    rid, mr, _ = _lead_world(w, brokers=late + proposers, fields={"max_brokers": 3})
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5, so this runs on five slots instead of three.
+    late, proposers = EXTRA[:2], EXTRA[2:7]
+    rid, mr, _ = _lead_world(w, brokers=late + proposers)
     for b in proposers:
         assert _send(w, b, mr)[1] == 200
     bot = w.send_ticks(w.bot(), n=4)
@@ -706,20 +711,21 @@ def test_a_queued_lead_is_dropped_at_the_cap_and_who_proposed_is_not_affected(w)
     w.dispatch(bot)
     w.send_ticks(bot, n=4)
     assert all(bot.count_to(b) == 0 for b in late), "no second try, no new row"
-    assert len(w.queue_rows(mr)) == 5
+    assert len(w.queue_rows(mr)) == 7
 
 
 def test_the_drop_rule_is_one_shared_domain_function(w):
     due = need("db.renter_scan", "lead_still_due")
-    brokers = EXTRA[:4]
-    rid, mr = _d10(w, cap=3, brokers=brokers)
-    assert due(mr, brokers[3]) is True
-    for b in brokers[:3]:
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5, so this runs on five slots instead of three.
+    brokers = EXTRA[:6]
+    rid, mr = _d10(w, brokers=brokers)
+    assert due(mr, brokers[5]) is True
+    for b in brokers[:5]:
         assert _send(w, b, mr)[1] == 200
-    assert due(mr, brokers[3]) is False
+    assert due(mr, brokers[5]) is False
     assert due(mr, brokers[0]) is True, "a broker who already proposed is not affected"
     w.match.close_match_request(mr, notify=False)
-    assert due(mr, brokers[3]) is False
+    assert due(mr, brokers[5]) is False
 
 
 def test_an_open_request_with_room_still_sends_its_lead(w):
@@ -1032,7 +1038,7 @@ def test_a_failed_save_releases_the_slot_and_a_retry_works(w):
     assert code == 200, res
 
 
-@pytest.mark.parametrize("cap", [3, 5, 10])
+@pytest.mark.parametrize("cap", [5])  # LEADPRIO L6: fixed cap, the 3 and 10 cases are gone
 def test_the_renter_cap_decides_who_gets_a_slot_and_one_more_is_told_full(w, cap):
     brokers = EXTRA[:cap + 1]
     rid, mr = _d10(w, cap=cap, brokers=brokers)
@@ -1074,7 +1080,7 @@ def _race(w, brokers, fn):
         return list(pool.map(one, brokers))
 
 
-@pytest.mark.parametrize("cap", [3, 5, 10])
+@pytest.mark.parametrize("cap", [5])  # LEADPRIO L6: fixed cap, the 3 and 10 cases are gone
 def test_racing_for_the_last_slot_has_exactly_one_winner(w, cap):
     takers, racers = EXTRA[:cap - 1], EXTRA[cap - 1:cap + 3]
     rid, mr = _d10(w, cap=cap, brokers=takers + racers)
@@ -1088,8 +1094,9 @@ def test_racing_for_the_last_slot_has_exactly_one_winner(w, cap):
 
 def test_pin_the_race_harness_shows_one_winner_on_todays_hold_slot(w):
     """Proves _race really races: the shared write lock of hold_slot gives one held, the rest full."""
-    takers, racers = EXTRA[:2], EXTRA[2:6]
-    rid, mr = _d10(w, cap=3, brokers=takers + racers)
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5, so this runs on five slots instead of three.
+    takers, racers = EXTRA[:4], EXTRA[4:8]
+    rid, mr = _d10(w, brokers=takers + racers)
     for b in takers:
         assert w.match.hold_slot(mr, b)["kind"] == "held"
     kinds = sorted(r["kind"] for r in _race(w, racers, lambda b: w.match.hold_slot(mr, b)))
@@ -1097,21 +1104,23 @@ def test_pin_the_race_harness_shows_one_winner_on_todays_hold_slot(w):
 
 
 def test_a_full_request_does_not_open_the_form(w):
-    brokers = EXTRA[:4]
-    rid, mr = _d10(w, cap=3, brokers=brokers)
-    for b in brokers[:3]:
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5, so this runs on five slots instead of three.
+    brokers = EXTRA[:6]
+    rid, mr = _d10(w, brokers=brokers)
+    for b in brokers[:5]:
         assert _send(w, b, mr)[1] == 200
-    res, code = _api().get_propose(brokers[3], mr)
+    res, code = _api().get_propose(brokers[5], mr)
     assert code == 410 and res["error"] == "full" and res["kind"] == "full" and res["error_vi"], res
 
 
 def test_a_full_refusal_comes_from_the_shared_rule(w):
-    brokers = EXTRA[:4]
-    rid, mr = _d10(w, cap=3, brokers=brokers)
-    for b in brokers[:3]:
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5, so this runs on five slots instead of three.
+    brokers = EXTRA[:6]
+    rid, mr = _d10(w, brokers=brokers)
+    for b in brokers[:5]:
         assert _send(w, b, mr)[1] == 200
     # With the broker's real listing: the answer must not lean on what an empty list would do.
-    refusal = w.match.propose_refusal(brokers[3], w.db.get_propose_request(mr), [w.listings[brokers[3]]])
+    refusal = w.match.propose_refusal(brokers[5], w.db.get_propose_request(mr), [w.listings[brokers[5]]])
     assert refusal and refusal["kind"] == "full" and refusal["text_vi"]
 
 
@@ -1130,8 +1139,9 @@ def test_api_calls_the_shared_slot_function(w):
 
 
 def test_who_already_proposed_can_open_and_resend_on_a_full_request(w):
-    brokers = EXTRA[:3]
-    rid, mr = _d10(w, cap=3, brokers=brokers)
+    # LEADPRIO L6 (owner 2/11): the cap is fixed at 5, so this runs on five slots instead of three.
+    brokers = EXTRA[:5]
+    rid, mr = _d10(w, brokers=brokers)
     for b in brokers:
         assert _send(w, b, mr)[1] == 200
     other = w.listing(brokers[0], price=13_000_000)
@@ -1140,7 +1150,7 @@ def test_who_already_proposed_can_open_and_resend_on_a_full_request(w):
     res, code = _send(w, brokers[0], mr, [other])
     assert code == 200, res
     row = [r for r in w.slots(mr) if r["responder_broker_id"] == brokers[0]][0]
-    assert json.loads(row["listing_ids"]) == [other] and len(w.slots(mr)) == 3
+    assert json.loads(row["listing_ids"]) == [other] and len(w.slots(mr)) == 5
 
 
 def test_an_empty_slot_older_than_an_hour_can_still_send(w):

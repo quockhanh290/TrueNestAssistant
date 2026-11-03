@@ -60,6 +60,7 @@ async def send_due(send, *, now=None, path=None):
     seen_chats = set()
     for raw in rows:
         row = dict(raw)
+        priority_has_window = None
         if row["broker_id"] in seen_chats:
             continue
         seen_chats.add(row["broker_id"])
@@ -89,7 +90,7 @@ async def send_due(send, *, now=None, path=None):
                 processed += 1
                 continue
         if row["kind"] == "renter_lead":
-            from . import renter_scan
+            from . import lead_priority, match, renter_owner, renter_scan
             if not renter_scan.lead_still_due(row["request_id"], row["broker_id"],
                                               now=now, path=path):
                 with closing(connect(path)) as conn:
@@ -110,6 +111,28 @@ async def send_due(send, *, now=None, path=None):
                     conn.commit()
                 processed += 1
                 continue
+            request = match.get_match_request(row["request_id"], path=path)
+            priority_lead = bool(
+                "round" in gate_payload
+                and request
+                and renter_owner.is_virtual_owner(request.get("broker_id"))
+                and str(request.get("client_id") or "").startswith(renter.VIRTUAL_CLIENT_PREFIX))
+            if priority_lead:
+                priority_state = lead_priority.round_state(
+                    row["request_id"], now, path=path)
+                if priority_state["has_window"] is None:
+                    priority_state = lead_priority.prospective_round_state(
+                        row["request_id"], now, path=path)
+                    renter_scan.refresh_leads(
+                        row["request_id"], now=now, path=path,
+                        priority_state=priority_state)
+                    with closing(connect(path)) as conn:
+                        fresh = conn.execute(
+                            "SELECT * FROM send_queue WHERE id=?", (row["id"],)).fetchone()
+                    if not fresh or fresh["status"] != "queued":
+                        continue
+                    row = dict(fresh)
+                priority_has_window = bool(priority_state["has_window"])
         attempts = int(row["attempts"] or 0) + 1
         with closing(connect(path)) as conn:
             conn.execute("UPDATE send_queue SET attempted_at=? WHERE id=?", (now, row["id"]))
@@ -135,13 +158,18 @@ async def send_due(send, *, now=None, path=None):
                     (attempts, status, next_try, row["id"]))
                 conn.commit()
         else:
-            if row["kind"] == "renter_lead":
-                from . import notify
-                notify.mark_notified(row["request_id"], row["broker_id"], path=path)
             with closing(connect(path)) as conn:
+                if row["kind"] == "renter_lead" and priority_has_window is not None:
+                    from . import lead_priority
+                    lead_priority.mark_first_sent(
+                        row["request_id"], now, path=path, conn=conn,
+                        has_window=priority_has_window)
                 conn.execute(
                     "UPDATE send_queue SET attempts=?, status='sent', sent_at=? WHERE id=?",
                     (attempts, now, row["id"]))
                 conn.commit()
+            if row["kind"] == "renter_lead":
+                from . import notify
+                notify.mark_notified(row["request_id"], row["broker_id"], path=path)
         processed += 1
     return processed

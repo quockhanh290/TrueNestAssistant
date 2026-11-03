@@ -26,14 +26,14 @@ from urllib.parse import unquote
 
 import pytest
 
-from cb3_harness import (BROKER_TOKEN, CONTACT, LANGS, L, M, MAIN, NAMES, PHONES, RENTER_TG, ROOT, SCHED, SECONDARY,
+from cb3_harness import (BROKER_TOKEN, CONTACT, LANGS, L, M, MAIN, N1, NAMES, PHONES, RENTER_TG, ROOT, SCHED, SECONDARY,
                          SON_TRA, SLOTS, T, app, booked, broker_key, confirm, decline, get_times, home_keys, ints, leaks,
                          page_of, phone, pick_homes, post_shortlist, post_times, prod, rw, slot_states, stage, view,
                          vn_ts)
 
 MARK = "§"
 FAR = (vn_ts(3, 9), vn_ts(3, 14))
-KEYS = {"proposals": "notice_proposals", "no_offer": "notice_no_offer", "nudge": "notice_nudge",
+KEYS = {"proposals": "notice_proposals", "round_full": "notice_round_full", "no_offer": "notice_no_offer", "nudge": "notice_nudge",
         "expired": "notice_expired", "booked": "notice_booked", "declined": "notice_declined",
         "broker_silent": "notice_broker_silent", "slots_gone": "notice_slots_gone",
         "viewing_changed": "notice_viewing_changed", "viewing_cancelled": "notice_viewing_cancelled"}
@@ -110,6 +110,15 @@ def scene_proposals(app, rw, lang, night):
     return rid, go(rw, night, 0)
 
 
+def scene_round_full(app, rw, lang, night):
+    # LEADPRIO L7 (owner 2/11): the fifth proposal fills the round (cap fixed at 5) and the renter gets notice:round_full.
+    rid, mr, _ = rw.scene(lang=lang)
+    fifth = rw.home(N1, 12_000_000, building_name="Pearl", area_m2=65, pet_policy="ask", deposit_months=1,
+                    furnishing="full", bathrooms=1)
+    rw.offer(N1, mr, [fifth])
+    return rid, go(rw, night, 0)
+
+
 def scene_no_offer(app, rw, lang, night):
     rid = rw.request({"areas": SON_TRA, "district": "Sơn Trà"}, lang=lang)
     return rid, go(rw, night, 0)
@@ -172,7 +181,7 @@ def scene_cancelled(app, rw, lang, night):
     return s.rid, day
 
 
-SCENES = {"proposals": scene_proposals, "no_offer": scene_no_offer, "nudge": scene_nudge, "expired": scene_expired,
+SCENES = {"proposals": scene_proposals, "round_full": scene_round_full, "no_offer": scene_no_offer, "nudge": scene_nudge, "expired": scene_expired,
           "booked": scene_booked, "declined": scene_declined, "broker_silent": scene_broker_silent,
           "slots_gone": scene_slots_gone, "viewing_changed": scene_changed, "viewing_cancelled": scene_cancelled}
 
@@ -245,7 +254,8 @@ def test_no_notice_reaches_the_renter_before_seven(app, rw, name):
     assert rw.told(bot) == []
     rw.at(day + 1, 7, 0, 1)
     ticks(rw, bot, n=3)
-    assert len(rw.told(bot)) == 1, rw.told(bot)
+    # the round_full scene has five proposals, so the usual proposals notice comes with the round_full one
+    assert len(rw.told(bot)) == (2 if name == "round_full" else 1), rw.told(bot)
 
 
 def test_a_failed_send_does_not_retry_into_quiet_hours(app, rw):

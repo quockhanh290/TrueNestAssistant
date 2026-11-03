@@ -19,6 +19,15 @@ def _button(label, path):
     return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))]] )
 
 
+def _round_full_buttons(request_id, lang):
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton(renter_text.get("btn_request_more", lang),
+                              callback_data="rb:more:" + request_id)],
+        [InlineKeyboardButton(renter_text.get("btn_offers", lang),
+                              web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))],
+    ])
+
+
 def _content(row, request):
     lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
     payload = json.loads(row["payload"] or "{}")
@@ -26,6 +35,9 @@ def _content(row, request):
     if kind == "notice:proposals":
         return renter_text.get("notice_proposals", lang, n=payload.get("count", 0)), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:round_full":
+        return (renter_text.get("notice_round_full", lang),
+                _round_full_buttons(request["id"], lang))
     if kind == "notice:no_offer":
         return renter_text.get("notice_no_offer", lang), _button(
             renter_text.get("btn_edit_request", lang), "/request/" + request["id"])

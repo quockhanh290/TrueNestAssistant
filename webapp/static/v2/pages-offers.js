@@ -136,7 +136,9 @@
         '<div class="offers-saved" data-intent-saved hidden></div>' +
         (saveError ? '<div class="offers-save-error" role="alert">' + UI.esc(saveError.text) +
           (saveError.retry ? '<button type="button" class="btn" data-retry>' + UI.esc(text('offer_retry')) + '</button>' : '') + '</div>' : '') +
-        (view === 'brokers' ? brokerView() : compareView()) + '</main>';
+        (view === 'brokers' ? brokerView() : compareView()) +
+        (data.request.can_request_more ? '<button type="button" class="btn" data-request-more>' +
+          UI.esc(text('btn_request_more')) + '</button>' : '') + '</main>';
       bind();
       var newScroll = ctx.el.querySelector('[data-compare-scroll]');
       if (newScroll) newScroll.scrollLeft = scrollLeft;
@@ -207,6 +209,16 @@
       });
       var retry = ctx.el.querySelector('[data-retry]');
       if (retry) retry.addEventListener('click', confirmContact);
+      var more = ctx.el.querySelector('[data-request-more]');
+      if (more) more.addEventListener('click', function () {
+        if (sending) return;
+        sending = true; more.disabled = true;
+        API.renterRequestMore(ctx.params.id).then(function () {
+          if (alive) { sending = false; load(); }
+        }, function () {
+          if (alive) { sending = false; more.disabled = false; }
+        });
+      });
     }
     function load() {
       state('loading', false);

@@ -44,6 +44,15 @@ def get_offers(tg_id, request_id, now=None):
     return (renter_offers.offers_page(row, now), 200) if row else ({"error": "not_found"}, 404)
 
 
+def post_more(tg_id, request_id, now=None):
+    result = renter_rules.request_more(
+        tg_id, request_id, _now() if now is None else now)
+    if result.get("ok"):
+        return result, 200
+    status = 404 if result.get("reason") == "not_found" else 409
+    return {"error": result.get("reason", "not_allowed")}, status
+
+
 def get_offer_home(tg_id, request_id, offer, now=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)

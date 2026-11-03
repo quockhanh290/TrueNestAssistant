@@ -489,7 +489,8 @@ class TestOwnershipMatrix(HTTPCase):
             "/api/propose/{request}", "/api/propose/{request}/release",
             "/api/xbroker/{request}/hold", "/api/renter/request/{request}",
             "/api/renter/offers/{request}", "/api/renter/offers/{request}/home/{offer}",
-            "/api/renter/offers/{request}/shortlist", "/api/renter/schedule/{request}",
+            "/api/renter/offers/{request}/shortlist", "/api/renter/offers/{request}/more",
+            "/api/renter/schedule/{request}",
             "/api/renter/schedule/{request}/cancel", "/api/renter-viewing/{request}",
             "/api/renter-viewing/{request}/confirm", "/api/renter-viewing/{request}/decline"})
         self.assertEqual(self.REQUEST_ACCESS_ROWS,

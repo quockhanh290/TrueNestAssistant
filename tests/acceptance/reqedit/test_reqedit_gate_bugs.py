@@ -76,7 +76,8 @@ def test_a_broker_who_turned_leads_off_is_not_requeued(rw):
     mr = rw.mr_of(rid)
     sql(rw, "UPDATE send_queue SET status='failed', attempts=0 WHERE request_id=? AND broker_id=?", mr, B2)
     sql(rw, "UPDATE brokers SET notify_match=0 WHERE user_id=?", B2)
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"]
+    # LEADPRIO L6 (owner 2/11): no broker count to edit; a price edit is the requeue trigger now.
+    assert rw.edit(RENTER_TG, rid, {"max_price": 13_000_000})["ok"]
     assert rw.lead_row(mr, B2)["status"] == "failed"
 
 
@@ -88,7 +89,8 @@ def test_a_requeued_lead_shows_no_details_to_a_broker_now_in_debt_or_banned(rw, 
     mr = rw.mr_of(rid)
     sql(rw, "UPDATE send_queue SET status='failed', attempts=0 WHERE request_id=? AND broker_id=?", mr, B1)
     (rw.in_debt if kind == "debt" else rw.ban)(B1)
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"]
+    # LEADPRIO L6 (owner 2/11): no broker count to edit; a price edit is the requeue trigger now.
+    assert rw.edit(RENTER_TG, rid, {"max_price": 13_000_000})["ok"]
     payload = json.loads(rw.lead_row(mr, B1)["payload"])
     assert payload.get("limited") == kind, payload
 
@@ -97,7 +99,8 @@ def test_a_requeued_lead_shows_no_details_to_a_broker_now_in_debt_or_banned(rw, 
 def test_the_count_button_tells_the_renter_the_smallest_allowed_number(rw, monkeypatch):
     for b in (B1, B2, B3, B4):
         rw.lister(b)
-    rid = rw.request({"max_brokers": 10})
+    # LEADPRIO L6 (owner 2/11): the count button is gone; a tap on an old rb:nb button changes nothing.
+    rid = rw.request()
     mr = rw.mr_of(rid)
     for b in (B1, B2, B3, B4):
         rw.proposal(b, mr)
@@ -110,9 +113,9 @@ def test_the_count_button_tells_the_renter_the_smallest_allowed_number(rw, monke
     update.callback_query.answer = answer
     feat = prod("feat_renter")
     run(feat.on_callback(update, make_ctx(rw.bot())))
-    text = prod("renter_text")
-    assert len(seen) == 1
-    assert seen[0] in {text.get("edit_below_proposed", lang, n=5) for lang in LANGS}, seen
+    assert len(seen) == 1, seen
+    assert need("db.renter_owner", "request_cap")(rw.match.get_match_request(mr)) == 5
+    assert rw.rr(rid)["parsed_fields"].get("max_brokers") == 5, "the stale button must not change the count"
 
 
 # N7 the excluded areas list shows each name once

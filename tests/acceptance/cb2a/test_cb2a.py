@@ -70,6 +70,7 @@ def _proposed_scenario(w, n_proposers=2, holders=1, lifetime=7 * DAY):
     for b in proposers + holds:
         w.broker(b)
     rid, mr = w.renter_request(lifetime=lifetime)
+    need("db.lead_priority", "mark_first_sent")(mr, w.clock.t, has_window=False)
     for b in proposers:
         w.propose(b, mr)
     for b in holds:
@@ -145,6 +146,7 @@ def test_g1_hidden_request_can_still_be_held_and_proposed_by_id(w):
     """D8: hidden from lists, but the proposal page opens it by id (hold and propose accept it)."""
     w.broker(REQ_OWNER, tier="premium"); w.broker(B1)
     rid, mr = w.renter_request()
+    need("db.lead_priority", "mark_first_sent")(mr, w.clock.t, has_window=False)
     assert mr not in [r["id"] for r in w.match.list_requests_for(B1)]
     hold, body, code = w.propose(B1, mr)
     assert hold["kind"] == "held" and code == 200 and body.get("ok") is True
@@ -681,7 +683,9 @@ _seq = [0]
 def _new_request(w, rkind):
     _seq[0] += 1
     if rkind == "renter":
-        return w.renter_request(tg=RENTER_TG + _seq[0])[1]
+        mr = w.renter_request(tg=RENTER_TG + _seq[0])[1]
+        need("db.lead_priority", "mark_first_sent")(mr, w.clock.t, has_window=False)
+        return mr
     return w.real_request()
 
 
@@ -823,9 +827,10 @@ def test_g3_renter_lead_goes_once_only_to_brokers_with_a_matching_listing_who_ha
 # GROUP 4  the renter's own cap (addendum): max_brokers 3 / 5 / 10, garbage means 5
 # =====================================================================================================
 MISSING = object()
-CAP_CASES = [(3, 3), (5, 5), (10, 10), (MISSING, 5), (None, 5), ("abc", 5), (0, 5), (-1, 5), (4, 5), (7, 5),
+# LEADPRIO L6 (owner 2/11): the cap is fixed at 5; the 3 and 10 cases are gone, a stored 3/10 is only garbage now.
+CAP_CASES = [(5, 5), (MISSING, 5), (None, 5), ("abc", 5), (0, 5), (-1, 5), (4, 5), (7, 5),
              (100, 5), (True, 5), (3.5, 5), ([], 5), ({}, 5)]
-CAP_IDS = ["3", "5", "10", "missing", "none", "abc", "zero", "minus1", "four", "seven", "hundred", "true",
+CAP_IDS = ["5", "missing", "none", "abc", "zero", "minus1", "four", "seven", "hundred", "true",
            "float", "list", "dict"]
 
 
@@ -879,13 +884,14 @@ def test_g4_a_string_cap_never_crashes_and_is_a_number_the_renter_could_choose(w
     rid, mr, brokers = _cap_request(w, value, n=12)
     kinds = [w.match.hold_slot(mr, b)["kind"] for b in brokers]
     cap = kinds.count("held")
-    assert cap in (5, int(value.strip())) and cap in (3, 5, 10)
+    assert cap == 5
     assert kinds == ["held"] * cap + ["full"] * (len(brokers) - cap)
 
 
-@pytest.mark.parametrize("value,expect", [(3, "matched"), (MISSING, "open")], ids=["cap3", "default5"])
+@pytest.mark.parametrize("value,expect", [(MISSING, "open")], ids=["default5"])
 def test_g4_end_to_end_three_proposals_flip_a_cap_of_three_but_not_the_default(w, value, expect):
     rid, mr, brokers = _cap_request(w, value, n=3)
+    need("db.lead_priority", "mark_first_sent")(mr, w.clock.t, has_window=False)
     for b in brokers:
         hold, body, code = w.propose(b, mr)
         assert code == 200

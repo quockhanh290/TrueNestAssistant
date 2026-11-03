@@ -124,10 +124,8 @@ def _open_view(request, lang, mine=False):
 
 
 def _saved_view(request_id, lang):
-    body = text.get("saved", lang) + "\n\n" + text.get("ask_brokers", lang)
-    rows = [[InlineKeyboardButton(str(n), callback_data=f"rb:nb:{request_id}:{n}")
-             for n in (3, 5, 10)],
-            [InlineKeyboardButton(text.get("btn_edit_request", lang),
+    body = text.get("saved", lang)
+    rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id)))],
             [InlineKeyboardButton(text.get("btn_offers", lang),
                                   web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))]]
@@ -299,24 +297,16 @@ async def on_callback(update, context):
         _prefix, action, rest = data.split(":", 2)
     except ValueError:
         return await _stale(query, lang)
-    if action in ("nb", "close", "closeyes", "closeno"):
-        if action == "nb":
-            try:
-                rid, raw_n = rest.rsplit(":", 1)
-                result = rules.set_max_brokers(uid, rid, int(raw_n), now)
-            except (ValueError, TypeError):
-                result = "bad_value"
-            if result == "below_proposed":
-                row = renter.get_request(rid)
-                minimum = rules.edit_status(row, now)["min_brokers"] if row else 3
-                answer = text.get("edit_below_proposed", lang, n=minimum)
-            else:
-                answer = text.get("brokers_updated" if result == "ok" else "bad_value", lang,
-                                  n=raw_n if 'raw_n' in locals() else "")
-            await query.answer(answer)
-            if result == "ok":
-                return await _edit(query, text.get("brokers_updated", lang, n=raw_n))
-            return
+    if action == "nb":
+        return await _stale(query, lang)
+    if action == "more":
+        row = renter.get_request(rest)
+        lang = _lang(update, request=row)
+        result = rules.request_more(uid, rest, now)
+        await query.answer(text.get("request_more_done" if result.get("ok")
+                                    else "request_more_unavailable", lang))
+        return
+    if action in ("close", "closeyes", "closeno"):
         rid = rest
         row = renter.get_request(rid)
         lang = _lang(update, request=row)

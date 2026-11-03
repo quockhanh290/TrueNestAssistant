@@ -70,17 +70,18 @@ def test_after_the_limit_only_the_broker_count_can_still_be_saved_over_http(app)
     assert code == 200 and page["request"]["editable"] is False and page["request"]["reason"] == "limit"
     code, body = app.call("PUT", f"/api/renter/request/{rid}", RENTER_TG, body={"changes": {"max_price": 9_000_000}})
     assert code == 409 and body["error"] == "limit_reached" and body["text"]
+    # LEADPRIO L6 (owner 2/11): the broker count is not an edit field any more, so even at the limit it is
+    # an unknown field (400) and the stored value stays as it was.
+    before = rw.rr(rid)["parsed_fields"].get("max_brokers")
     code, body = app.call("PUT", f"/api/renter/request/{rid}", RENTER_TG, body={"changes": {"max_brokers": 10}})
-    assert code == 200 and body["changed"] == ["max_brokers"]
-    assert rw.rr(rid)["parsed_fields"]["max_brokers"] == 10
+    assert code == 400, (code, body)
+    assert rw.rr(rid)["parsed_fields"].get("max_brokers") == before
 
 
 def test_the_page_shows_the_count_only_form_at_the_limit_and_it_sends_only_the_count():
     src = (pathlib.Path(ROOT) / "webapp" / "static" / "v2" / "pages-request.js").read_text(encoding="utf-8")
-    assert re.search(r"reason === 'limit'\)\s*\{\s*mountLimitForm\(\)", src)
-    limit_form = src[src.index("function mountLimitForm"):src.index("function showData")]
-    build = re.search(r"build: function \(values\) \{(.*?)\}\s*,\n", limit_form, re.S).group(1)
-    assert "max_brokers" in build and "normalize" not in build
+    # LEADPRIO L6 (owner 2/11): the count-only form at the limit is gone; the page never sends max_brokers.
+    assert "mountLimitForm" not in src and "max_brokers" not in src
 
 
 # ---- nothing stays when a step of the save fails (spec section 6; Y1, Y2)
@@ -261,7 +262,11 @@ def test_a_broker_who_already_proposed_is_not_requeued_by_a_larger_count(rw):
     mr = rw.mr_of(rid)
     rw.proposal(B2, mr)
     sql(rw, "UPDATE send_queue SET status='failed', attempts=0 WHERE request_id=? AND broker_id=?", mr, B2)
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"]
+    # LEADPRIO L6 (owner 2/11): no larger count exists; a requirement edit that widens the request is the
+    # nearest way to ask for a requeue, and a broker who already proposed is still not requeued.
+    assert rw.edit(RENTER_TG, rid, {"max_price": 16_000_000})["ok"]
+    rw.window(mr)
+    rw.dispatch()
     assert rw.lead_row(mr, B2)["status"] == "failed"
 
 

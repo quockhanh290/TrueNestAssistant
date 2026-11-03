@@ -51,7 +51,7 @@
           return /^\d+$/.test(String(value)) ? Number(value) : value;
         }),
         areas: values.areas || [], property_type: values.property_type || null,
-        move_in: values.move_in || null, max_brokers: Number(values.max_brokers),
+        move_in: values.move_in || null,
         pets: values.pets, excluded_areas: values.excluded_areas || []
       };
     }
@@ -61,8 +61,7 @@
       var initial = Object.assign({}, request.fields, {
         min_price: request.fields.min_price == null ? '' : Forms.moneyFormat(request.fields.min_price),
         max_price: request.fields.max_price == null ? '' : Forms.moneyFormat(request.fields.max_price),
-        property_type: request.fields.property_type || '',
-        max_brokers: String(request.fields.max_brokers)
+        property_type: request.fields.property_type || ''
       });
       formPage = Forms.create(ctx, {
         title: t.edit_title,
@@ -84,8 +83,6 @@
           { name: 'property_type', label: t.edit_field_property_type, type: 'chips',
             options: pairs([''].concat(options.property_types), propertyLabel), noClear: true },
           { name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' },
-          { name: 'max_brokers', label: t.edit_field_max_brokers, type: 'chips', noClear: true,
-            options: pairs(options.max_brokers.map(String), function (value) { return value; }) },
           { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true,
             options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
           { name: 'excluded_areas', label: t.edit_field_excluded_areas, type: 'chips', multi: true,
@@ -93,13 +90,6 @@
         ]}],
         build: function (values) { return normalize(values); },
         send: function (changes) { return API.renterSave(ctx.params.id, changes); },
-        afterPaint: function (body) {
-          body.querySelectorAll('[data-chips="max_brokers"] button').forEach(function (button) {
-            var disabled = Number(button.getAttribute('data-v')) < request.min_brokers;
-            button.disabled = disabled;
-            if (disabled) button.title = t.edit_below_proposed;
-          });
-        },
         onConflict: function (error, api) {
           var detail = error.data || {};
           if (error.status === 409) {
@@ -115,59 +105,11 @@
       });
       App.refreshChrome();
     }
-    function mountLimitForm() {
-      var request = data.request, options = data.options, t = data.texts;
-      ctx.setTitle(t.edit_title);
-      formPage = Forms.create(ctx, {
-        title: t.edit_title,
-        sub: t.edit_limit_reached,
-        mainText: t.btn_edit_save,
-        texts: Object.assign({}, t, {
-          form_invalid_title: t.edit_invalid, form_invalid_help: '',
-          form_save_failed: t.edit_form_save_failed, form_error_generic: t.edit_form_error_generic,
-          form_network_title: t.edit_error_network, form_network_text: t.edit_error_network
-        }),
-        values: { max_brokers: String(request.fields.max_brokers) },
-        requireChange: true, showChanged: true,
-        sections: [{ fields: [{
-          name: 'max_brokers', label: t.edit_field_max_brokers, type: 'chips', noClear: true,
-          options: pairs(options.max_brokers.map(String), function (value) { return value; })
-        }] }],
-        build: function (values) { return { max_brokers: Number(values.max_brokers) }; },
-        send: function (changes) { return API.renterSave(ctx.params.id, changes); },
-        afterPaint: function (body) {
-          body.querySelectorAll('[data-chips="max_brokers"] button').forEach(function (button) {
-            var disabled = Number(button.getAttribute('data-v')) < request.min_brokers;
-            button.disabled = disabled;
-            if (disabled) button.title = t.edit_below_proposed;
-          });
-        },
-        onConflict: function (error, api) {
-          if (error.status === 409) {
-            api.banner('bad', error.data && error.data.text || t.edit_invalid, '');
-            return true;
-          }
-          return false;
-        },
-        renderDone: function () { return '<div></div>'; },
-        afterDone: function (result) {
-          data = result;
-          root.setTimeout(function () {
-            if (!alive) return;
-            if (formPage) formPage.destroy();
-            formPage = null;
-            showData();
-          }, 0);
-        },
-        doneButtons: function () { return {}; }
-      });
-      App.refreshChrome();
-    }
     function showData() {
       if (!data || !data.request) { state('edit_empty', false); return; }
       if (!data.request.editable) {
-        if (data.request.reason === 'limit') { mountLimitForm(); return; }
-        state('edit_locked_' + data.request.reason, false);
+        state(data.request.reason === 'limit' ? 'edit_limit_reached' :
+          'edit_locked_' + data.request.reason, false);
         return;
       }
       mountForm();

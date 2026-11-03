@@ -184,7 +184,6 @@ def submit_draft(tg_id, token, name, now):
     if missing_steps(draft["parsed_fields"]):
         return {"ok": False, "reason": "incomplete"}
     fields = dict(draft["parsed_fields"])
-    fields["max_brokers"] = 5
     try:
         rid = renter.create_request(tg_id, name or "", fields,
                                     draft.get("original_text", ""),
@@ -200,26 +199,10 @@ def submit_draft(tg_id, token, name, now):
     return {"ok": True, "request_id": rid}
 
 
-def set_max_brokers(tg_id, rid, n, now):
-    if n not in (3, 5, 10):
-        return "bad_value"
-    row = renter.get_request(rid)
-    if not row:
-        return "not_found"
-    if row["renter_telegram_id"] != tg_id:
-        return "not_yours"
-    result = edit_request(tg_id, rid, {"max_brokers": n}, now)
-    if result.get("ok"):
-        return "ok"
-    if result.get("reason") == "below_proposed":
-        return "below_proposed"
-    return "closed" if result.get("reason") == "not_editable" else result.get("reason", "bad_value")
-
-
 EDIT_FIELDS = frozenset(("min_price", "max_price", "accepted_bedrooms", "areas",
-                         "property_type", "move_in", "max_brokers", "pets",
+                         "property_type", "move_in", "pets",
                          "excluded_areas"))
-REQUIREMENT_FIELDS = EDIT_FIELDS - {"max_brokers"}
+REQUIREMENT_FIELDS = EDIT_FIELDS
 
 
 def _edit_text(kind, lang, **slots):
@@ -253,7 +236,6 @@ def edit_view(row):
             "accepted_bedrooms": fields.get("accepted_bedrooms", fields.get("bedroom_options")) or [],
             "areas": areas, "property_type": fields.get("property_type"),
             "move_in": fields.get("move_in", fields.get("move_in_date")),
-            "max_brokers": fields.get("max_brokers", 5),
             "pets": "allowed" if fields.get("pets") == "allowed" else "none",
             "excluded_areas": excluded}
 
@@ -351,11 +333,6 @@ def validate_edit(changes, current_fields, now):
                     errors.append(_edit_error(key, "out_of_range", lang))
                 else:
                     patch[key] = value
-        elif key == "max_brokers":
-            if not integer(value) or value not in (3, 5, 10):
-                errors.append(_edit_error(key, "bad_value", lang))
-            else:
-                patch[key] = value
         elif key == "pets":
             if value not in ("allowed", "none"):
                 errors.append(_edit_error(key, "bad_value", lang))
@@ -425,9 +402,8 @@ def edit_status(row, now):
     reason = ("expired" if state == "expired" or row.get("expires_at", stamp + 1) <= stamp else
               "closed" if state == "closed" else "chosen" if state == "chosen" else
               "limit" if used >= 3 and not pending else None)
-    minimum = next((n for n in (3, 5, 10) if n >= proposed), 10)
     return {"editable": reason is None, "reason": reason, "edits_used": used,
-            "edits_left": max(0, 3 - used), "min_brokers": minimum}
+            "edits_left": max(0, 3 - used)}
 
 
 def edit_page(row, now):
@@ -437,7 +413,7 @@ def edit_page(row, now):
     days_left = max(0, int(max(0, row.get("expires_at", stamp) - stamp + 86399) // 86400))
     language = row.get("language", "en") if row.get("language") in LANGS else "en"
     texts = {
-        kind: _edit_text(kind, language, n=status["min_brokers"], min=status["min_brokers"],
+        kind: _edit_text(kind, language, n=0, min=0,
                          left=status["edits_left"], used=status["edits_used"],
                          days=days_left, field="")
         for kind in __import__("renter_text").EDIT_KINDS
@@ -447,10 +423,9 @@ def edit_page(row, now):
         "request": {"id": row["id"], "language": language, "status": row.get("status"),
                     "days_left": days_left, "fields": edit_view(row), **status},
         "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS),
-                    "areas": list(AREA_KEYS.values()),
-                    "excluded_areas": list(dict.fromkeys(list(AREA_KEYS.values()) + wards)),
-                    "property_types": sorted(schema.PROPERTY_TYPES),
-                    "max_brokers": [3, 5, 10]},
+                     "areas": list(AREA_KEYS.values()),
+                     "excluded_areas": list(dict.fromkeys(list(AREA_KEYS.values()) + wards)),
+                     "property_types": sorted(schema.PROPERTY_TYPES)},
         "texts": texts,
     }
 
@@ -556,11 +531,6 @@ def edit_request(tg_id, request_id, changes, now):
     if requirement_changed and status["reason"] == "limit":
         return {"ok": False, "reason": "limit_reached",
                 "text": _edit_text("edit_limit_reached", lang)}
-    if "max_brokers" in changed and final_view["max_brokers"] < status["min_brokers"]:
-        proposed = _match_state(row)[2]
-        return {"ok": False, "reason": "below_proposed", "proposed": proposed,
-                "min_allowed": status["min_brokers"],
-                "text": _edit_text("edit_below_proposed", lang, n=status["min_brokers"])}
     fields = dict(row["parsed_fields"])
     aliases = []
     if "min_price" in changed:
@@ -625,6 +595,35 @@ def edit_request(tg_id, request_id, changes, now):
     return {"ok": True, "changed": changed, "edits_used": final_status["edits_used"],
             "edits_left": final_status["edits_left"], "fields": edit_view(saved),
             "text": _edit_text("edit_saved", lang)}
+
+
+def request_more(tg_id, request_id, now):
+    """Open the next five-broker round when the owner's current round is full."""
+    from db import lead_priority
+    stamp = _ts(now)
+    eligible = lead_priority.can_request_more(tg_id, request_id, stamp)
+    if not eligible.get("ok"):
+        return {"ok": False, "reason": eligible.get("reason", "not_allowed")}
+    match_request_id = eligible["match_request_id"]
+    with closing(renter.connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        current = conn.execute(
+            "SELECT * FROM lead_rounds WHERE match_request_id=? ORDER BY round DESC LIMIT 1",
+            (match_request_id,)).fetchone()
+        current_round = int(current["round"] if current else 1)
+        held = conn.execute(
+            "SELECT COUNT(*) FROM match_responses WHERE request_id=?",
+            (match_request_id,)).fetchone()[0]
+        if held < lead_priority.BROKERS_PER_ROUND * current_round:
+            conn.rollback()
+            return {"ok": False, "reason": "not_full"}
+        next_round = current_round + 1
+        conn.execute(
+            "INSERT INTO lead_rounds(match_request_id,round,opened_at) VALUES (?,?,?)",
+            (match_request_id, next_round, stamp))
+        conn.commit()
+    return {"ok": True, "round": next_round,
+            "cap": lead_priority.BROKERS_PER_ROUND * next_round}
 
 
 def close_request_for(tg_id, rid, now):

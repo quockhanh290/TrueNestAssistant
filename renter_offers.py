@@ -427,9 +427,13 @@ def offers_page(row, now):
             home["public"]["viewing_at"] = intent.get("slot_at") if state == "booked" else None
     live_homes = [home for home in homes if not home["gone"]]
     with_cheaper = any(home["cheaper_by_vnd"] is not None for home in homes)
+    from db import lead_priority
+    can_request_more = lead_priority.can_request_more(
+        row["renter_telegram_id"], row["id"], now).get("ok", False)
     return {
         "request": {"id": row["id"], "language": lang, "status": row.get("status"),
-                    "read_only": reason is not None, "reason": reason, "reason_text": reason_text, "days_left": days},
+                    "read_only": reason is not None, "reason": reason, "reason_text": reason_text,
+                    "days_left": days, "can_request_more": bool(can_request_more)},
         "summary": {"brokers": len(public_brokers), "homes": len(live_homes),
                     "contacted": sum(1 for broker in public_brokers if broker["contacted"])},
         "brokers": public_brokers,

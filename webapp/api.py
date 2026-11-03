@@ -1225,7 +1225,7 @@ def get_propose(broker_id, request_id):
         return {"error": error, "kind": kind,
                 "error_vi": upfront_refusal["text_vi"]}, status
 
-    now = time.time()
+    now = db._now()
     # Each held slot has its own 60 minutes (X10): expires_at is THIS
     # broker's slot expiry while it holds an unsent slot, None otherwise.
     slot_row = db.get_match_response(request_id, broker_id)
@@ -1243,6 +1243,23 @@ def get_propose(broker_id, request_id):
                 else xmatch.request_criteria(req))
     result = xmatch.request_matching_listings(
         req, responder_broker_id=broker_id, limit=30)
+    priority = None
+    priority_state = {"phase": "open", "window_ends_at": None}
+    priority_block = None
+    if hold_on_submit:
+        from db import lead_priority
+        priority = lead_priority.broker_priority(broker_id, req, now)
+        priority_state = lead_priority.round_state(request_id, now)
+        priority_block = {
+            "locked": (priority_state["has_window"] is True
+                       and priority_state["phase"] == "priority"
+                       and not priority["qualifying_ids"]),
+            "until": priority_state["window_ends_at"],
+            "best_score": priority["best_score"],
+            "missing": priority["missing"],
+            "text_vi": lead_priority.priority_note(
+                broker_id, req, now, state=priority_state),
+        }
     scored = []
     for candidate in result["items"]:
         r = candidate["listing"]
@@ -1303,7 +1320,11 @@ def get_propose(broker_id, request_id):
         "hidden_budget_floor_count": result["hidden_budget_floor_count"],
         "max_listings": db.PROPOSE_MAX_LISTINGS,
         "hold_on_submit": hold_on_submit,
-        "preselect_ids": ([item["id"] for item in scored[:db.PROPOSE_MAX_LISTINGS]]
+        "priority": priority_block,
+        "preselect_ids": ([item["id"] for item in scored[:db.PROPOSE_MAX_LISTINGS]
+                           if priority_state["has_window"] is not True
+                           or priority_state["phase"] != "priority"
+                           or item["id"] in priority["qualifying_ids"]]
                           if hold_on_submit and not already_submitted else []),
     }, 200
 
@@ -1404,6 +1425,8 @@ def submit_propose(broker_id, request_id, listing_ids):
             "debt": ("debt", 403), "banned": ("propose_cooldown", 403),
             "no_slot": ("no_slot", 403), "slot_expired": ("expired", 410),
             "stale": ("stale", 422), "full": ("full", 410),
+            "priority_window": ("priority_window", 403),
+            "priority_listing": ("priority_listing", 422),
         }[kind]
         return {"error": error, "kind": kind,
                 "error_vi": refusal["text_vi"]}, status

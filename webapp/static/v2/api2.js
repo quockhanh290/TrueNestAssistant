@@ -293,6 +293,7 @@
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
     renterOffers: function (id) { return request('GET', '/api/renter/offers/' + seg(id)); },
+    renterRequestMore: function (id) { return request('POST', '/api/renter/offers/' + seg(id) + '/more', null, {}); },
     renterOfferHome: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key)); },
     renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
     renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },

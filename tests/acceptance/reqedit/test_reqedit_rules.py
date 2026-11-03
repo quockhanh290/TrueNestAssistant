@@ -10,9 +10,10 @@ from reqedit_harness import (B1, B2, B3, B4, B5, DAY, LANGS, OTHER_TG, RENTER_TG
 
 
 def full_change(rw):
+    # LEADPRIO L6 (owner 2/11): the broker count is no longer an edit field (cap fixed at 5).
     return {"min_price": 5_000_000, "max_price": 9_000_000, "accepted_bedrooms": ["studio", 1],
             "areas": ["Sơn Trà", "Ngũ Hành Sơn"], "property_type": "apartment",
-            "move_in": vn_date(rw, 40), "max_brokers": 10, "pets": "allowed",
+            "move_in": vn_date(rw, 40), "pets": "allowed",
             "excluded_areas": ["Thanh Khê"]}
 
 
@@ -36,7 +37,7 @@ def test_all_eight_fields_are_saved_and_the_hidden_client_row_follows(rw):
     assert res["ok"] is True, res
     assert sorted(res["changed"]) == sorted(full_change(rw))
     f = rw.rr(rid)["parsed_fields"]
-    assert f["max_price"] == 9_000_000 and f["min_price"] == 5_000_000 and f["max_brokers"] == 10
+    assert f["max_price"] == 9_000_000 and f["min_price"] == 5_000_000
     assert f["pets"] == "allowed" and f["property_type"] == "apartment"
     assert [a["district"] for a in f["areas"]] == ["Sơn Trà", "Ngũ Hành Sơn"]
     vc = rw.vclient(rid)
@@ -155,8 +156,7 @@ def test_empty_changes_and_same_values_are_not_edits(rw):
     mr = rw.mr_of(rid)
     f = rw.rr(rid)["parsed_fields"]
     before = snap(rw, rid)
-    for changes in ({}, {"max_price": f["max_price"]}, {"max_brokers": f["max_brokers"],
-                                                         "accepted_bedrooms": f["accepted_bedrooms"]}):
+    for changes in ({}, {"max_price": f["max_price"]}, {"accepted_bedrooms": f["accepted_bedrooms"]}):
         res = rw.edit(RENTER_TG, rid, changes)
         assert res["ok"] is True and res["changed"] == [], res
     assert snap(rw, rid) == before
@@ -249,9 +249,10 @@ def test_edit_does_not_extend_the_seven_days(rw):
 def test_edit_status_shape_and_counts(rw):
     rid = rw.request()
     s = rw.status(rid)
-    assert s == {"editable": True, "reason": None, "edits_used": 0, "edits_left": 3, "min_brokers": 3} or (
+    # LEADPRIO L6 (owner 2/11): the broker count is no longer an edit field (cap fixed at 5). No min_brokers any more.
+    assert s == {"editable": True, "reason": None, "edits_used": 0, "edits_left": 3} or (
         s["editable"] is True and s["reason"] is None and s["edits_used"] == 0 and s["edits_left"] == 3
-        and s["min_brokers"] == 3), s
+        and "min_brokers" not in s), s
     assert rw.edit(RENTER_TG, rid, {"pets": "allowed"})["ok"]
     s = rw.status(rid)
     assert s["edits_used"] == 1 and s["edits_left"] == 2 and s["editable"] is True
@@ -327,16 +328,14 @@ def test_edit_before_the_request_is_bridged_does_not_use_a_count_and_is_what_the
 
 
 def test_changing_only_the_broker_count_is_not_a_requirement_edit(rw):
+    # LEADPRIO L6 (owner 2/11): the broker count is no longer an edit field (cap fixed at 5). Now asking for a count is refused and the cap stays 5.
     rid = rw.request()
     mr = rw.mr_of(rid)
     res = rw.edit(RENTER_TG, rid, {"max_brokers": 10})
-    assert res["ok"] is True and res["changed"] == ["max_brokers"]
+    assert res["ok"] is False and res["reason"] == "invalid", res
     row = rw.mrow(mr)
     assert row["change_count"] == 0 and row["pending_sync"] == 0
-    assert need("db.renter_owner", "request_cap")(rw.match.get_match_request(mr)) == 10
-    # and it still works when the three requirement edits are used up
-    _windowed_edits(rw, rid, mr, [14_000_000, 13_000_000, 12_000_000])
-    assert rw.edit(RENTER_TG, rid, {"max_brokers": 3})["ok"] is True
+    assert need("db.renter_owner", "request_cap")(rw.match.get_match_request(mr)) == 5
 
 
 def test_a_mixed_edit_after_the_limit_is_refused_whole(rw):
@@ -344,7 +343,7 @@ def test_a_mixed_edit_after_the_limit_is_refused_whole(rw):
     mr = rw.mr_of(rid)
     _windowed_edits(rw, rid, mr, [14_000_000, 13_000_000, 12_000_000])
     before = snap(rw, rid)
-    res = rw.edit(RENTER_TG, rid, {"max_price": 10_000_000, "max_brokers": 10})
+    res = rw.edit(RENTER_TG, rid, {"max_price": 10_000_000, "pets": "allowed"})   # was price + broker count (L6)
     assert res["reason"] == "limit_reached" and snap(rw, rid) == before
 
 
@@ -396,9 +395,9 @@ def test_editing_never_calls_ai_and_never_counts_an_ai_use(rw, monkeypatch):
 
 
 def test_the_old_helper_still_exists_and_the_bot_button_for_broker_count_uses_the_rules(rw):
-    """Protection: set_max_brokers keeps its contract (bot buttons rb:nb use it)."""
+    """LEADPRIO L6 (owner 2/11): set_max_brokers and the edit field are gone; the cap stays 5."""
     rid = rw.request()
-    assert rw.rules.set_max_brokers(RENTER_TG, rid, 10, rw.clock.t) == "ok"
-    assert rw.rules.set_max_brokers(OTHER_TG, rid, 3, rw.clock.t) == "not_yours"
-    assert rw.rules.set_max_brokers(RENTER_TG, rid, 4, rw.clock.t) == "bad_value"
-    assert rw.rr(rid)["parsed_fields"]["max_brokers"] == 10
+    assert not hasattr(rw.rules, "set_max_brokers")
+    assert "max_brokers" not in rw.rules.EDIT_FIELDS
+    assert rw.edit(RENTER_TG, rid, {"max_brokers": 10})["ok"] is False
+    assert need("db.renter_owner", "request_cap")(rw.match.get_match_request(rw.mr_of(rid))) == 5

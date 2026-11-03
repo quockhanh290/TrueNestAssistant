@@ -102,11 +102,12 @@ def test_get_returns_fields_in_the_edit_shape_options_and_the_ui_texts_in_the_re
         assert req["language"] == lang
         f = req["fields"]
         assert f["max_price"] == 15_000_000 and f["accepted_bedrooms"] == [2] and f["areas"] == ["Hải Châu"]
-        assert f["max_brokers"] == 5
+        # LEADPRIO L6 (owner 2/11): no broker-count field and no 3/5/10 option any more.
+        assert "max_brokers" not in f
         assert set(f) >= {"min_price", "max_price", "accepted_bedrooms", "areas", "property_type", "move_in",
-                          "max_brokers", "pets", "excluded_areas"}
+                          "pets", "excluded_areas"}
         opts = body["options"]
-        assert opts["max_brokers"] == [3, 5, 10] and len(opts["areas"]) == 6 and "Hải Châu" in opts["areas"]
+        assert "max_brokers" not in opts and len(opts["areas"]) == 6 and "Hải Châu" in opts["areas"]
         assert "studio" in opts["accepted_bedrooms"] and "4+" in opts["accepted_bedrooms"]
         texts = body["texts"]
         assert texts and all(isinstance(v, str) and v.strip() for v in texts.values())
@@ -192,8 +193,9 @@ def test_saved_message_keeps_the_count_buttons_and_adds_edit(rw, lang):
     text = prod("renter_text")
     rid = rw.request(lang=lang, bridge=False)
     body, markup = build(rid, lang)
-    counts = sorted(b.callback_data for b in _cb_buttons(markup) if b.callback_data.startswith("rb:nb:"))
-    assert counts == sorted(f"rb:nb:{rid}:{n}" for n in (3, 5, 10))
+    # LEADPRIO L6 (owner 2/11): the 3/5/10 count buttons are gone from the saved message; Edit stays.
+    counts = [b.callback_data for b in _cb_buttons(markup) if b.callback_data.startswith("rb:nb:")]
+    assert counts == []
     web = _web_buttons(markup)
     assert len(web) == 1 and rid in web[0].web_app.url and web[0].text == text.get("btn_edit_request", lang)
     assert text.get("saved", lang) in body

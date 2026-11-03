@@ -335,10 +335,9 @@ def test_a_page_opened_before_sending_cannot_save_afterwards(app, rw):
 
 
 def test_the_count_of_brokers_is_locked_too(app, rw):
-    s = stage(app, rw)
-    before = rw.rr(s.rid)["parsed_fields"]
-    assert rw.rules.set_max_brokers(RENTER_TG, s.rid, 10, rw.clock.t) == "closed"
-    assert rw.rr(s.rid)["parsed_fields"] == before
+    # LEADPRIO L6 (owner 2/11): the renter's 3/5/10 choice is gone, so there is no count left to lock.
+    # That a cap cannot be changed on bot or web is pinned in tests/acceptance/leadprio.
+    assert not hasattr(rw.rules, "set_max_brokers")
 
 
 def test_closing_stays_open_at_chosen(app, rw):

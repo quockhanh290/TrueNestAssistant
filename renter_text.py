@@ -6,7 +6,8 @@ KINDS = tuple((
     "greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area "
     "summary saved already_open limit_7d my_request none_open close_confirm closed "
     "already_closed not_yours draft_expired stale not_text cancelled_draft "
-    "nothing_to_cancel edit_prompt bad_value error_generic ask_brokers brokers_updated "
+    "nothing_to_cancel edit_prompt bad_value error_generic "
+    "request_more_done request_more_unavailable "
     "ai_limit edit_note_temp edit_note_miniapp btn_post btn_edit btn_cancel btn_close "
     "btn_close_yes btn_close_no btn_studio btn_mode_text btn_mode_ask btn_done unit_million"
 ).split())
@@ -14,9 +15,9 @@ KINDS = tuple((
 EDIT_KINDS = tuple((
     "edit_title btn_edit_request btn_edit_save btn_edit_saving edit_saved edit_no_change "
     "edit_loading edit_empty edit_error_network edit_session_expired edit_confirm_discard "
-    "edit_limit_reached edit_locked_closed edit_locked_expired edit_locked_chosen edit_below_proposed "
+    "edit_limit_reached edit_locked_closed edit_locked_expired edit_locked_chosen "
     "edit_invalid edit_edits_left edit_field_min_price edit_field_max_price edit_field_bedrooms "
-    "edit_field_areas edit_field_property_type edit_field_move_in edit_field_max_brokers "
+    "edit_field_areas edit_field_property_type edit_field_move_in "
     "edit_field_pets edit_field_excluded_areas edit_pets_yes edit_pets_no edit_err_required "
     "edit_err_out_of_range edit_err_price_range edit_err_unknown_area edit_err_overlap_area "
     "edit_err_past_date edit_err_bad_date edit_err_bad_value edit_err_unknown_field edit_notice_proposer_head"
@@ -25,7 +26,7 @@ EDIT_KINDS = tuple((
     " edit_bedroom_studio edit_bedroom_4plus edit_form_save_failed edit_form_error_generic"
 ).split())
 OFFER_KINDS = tuple((
-    "offer_title btn_offers offer_loading offer_empty offer_error_network offer_session_expired offer_retry "
+    "offer_title btn_offers btn_request_more offer_loading offer_empty offer_error_network offer_session_expired offer_retry "
     "offer_view_brokers offer_view_compare offer_pill_brokers offer_pill_homes offer_pill_contacted "
     "offer_section_hint offer_block_meta offer_fit offer_per_month offer_row_home offer_row_broker "
     "offer_row_price offer_row_fit offer_row_area offer_row_size offer_row_rooms offer_row_deposit "
@@ -45,7 +46,7 @@ SCHEDULE_KINDS = tuple((
     "schedule_send schedule_contact_placeholder schedule_share_phone schedule_band_morning "
     "schedule_band_afternoon schedule_band_evening pick_empty pick_title pick_loading pick_session "
     "pick_not_found pick_retry pick_decline pick_decline_confirm pick_confirm "
-    "notice_proposals notice_no_offer notice_nudge notice_expired notice_booked notice_declined "
+    "notice_proposals notice_round_full notice_no_offer notice_nudge notice_expired notice_booked notice_declined "
     "notice_broker_silent notice_slots_gone notice_viewing_changed notice_viewing_cancelled "
     "pick_closed pick_error_confirm pick_error_decline schedule_error_contact schedule_error_no_broker "
     "schedule_error_send schedule_rebook_limit schedule_cancel_booking schedule_cancel_confirm offer_viewing_pending "
@@ -86,8 +87,6 @@ _EN = {
     "cancelled_draft": "Your draft was cancelled.", "nothing_to_cancel": "There is no draft to cancel.",
     "edit_prompt": "Write the complete replacement request.",
     "bad_value": "Please choose a valid option.", "error_generic": "Something went wrong. Please try again.",
-    "ask_brokers": "Choose at most how many brokers may contact you. TrueNest does not guarantee that many replies; more contacts may bother you. Each broker sends at most 5 listings.",
-    "brokers_updated": "The maximum is now {n} brokers.",
     "ai_limit": "The smart reader limit was reached; I used the standard reader.",
     "edit_note_temp": "Please finalise it now. To change it later, close it and create a new request (maximum 3 in 7 days).",
     "edit_note_miniapp": "Please finalise it now. You can edit it later in the mini app.",
@@ -110,8 +109,7 @@ _VI = {
     "draft_expired": "Bản nháp đã hết hạn. [[You]] hãy bắt đầu lại.", "stale": "Nút này không còn hiệu lực.", "not_text": "[[You]] vui lòng gửi tin nhắn chữ.",
     "cancelled_draft": "Bản nháp của [[you]] đã được hủy.", "nothing_to_cancel": "[[You]] không có bản nháp để hủy.",
     "edit_prompt": "[[You]] hãy viết lại toàn bộ nhu cầu thay thế.", "bad_value": "[[You]] vui lòng chọn giá trị hợp lệ.", "error_generic": "Có lỗi xảy ra. [[You]] vui lòng thử lại.",
-    "ask_brokers": "Chọn tối đa bao nhiêu môi giới có thể liên hệ. TrueNest không đảm bảo đủ số người trả lời; nhiều liên hệ hơn có thể làm phiền [[you]]. Mỗi môi giới gửi tối đa 5 tin nhà.",
-    "brokers_updated": "Đã cập nhật tối đa {n} môi giới.", "ai_limit": "Đã hết lượt đọc thông minh; mình dùng bộ đọc tiêu chuẩn.",
+    "ai_limit": "Đã hết lượt đọc thông minh; mình dùng bộ đọc tiêu chuẩn.",
     "edit_note_temp": "[[You]] nên chốt nội dung ngay. Muốn đổi sau này, hãy đóng và tạo nhu cầu mới (tối đa 3 nhu cầu trong 7 ngày).",
     "edit_note_miniapp": "[[You]] nên chốt nội dung ngay. Sau này [[you]] có thể sửa trong ứng dụng nhỏ.",
     "btn_post": "Xác nhận", "btn_edit": "Viết lại", "btn_cancel": "Hủy bỏ", "btn_close": "Đóng nhu cầu",
@@ -134,8 +132,8 @@ _RU = {
     "already_closed": "Этот запрос уже закрыт.", "not_yours": "Этот запрос не ваш.", "draft_expired": "Черновик истёк. Начните снова.",
     "stale": "Эта кнопка больше не действует.", "not_text": "Отправьте текстовое сообщение.", "cancelled_draft": "Черновик отменён.",
     "nothing_to_cancel": "Нет черновика для отмены.", "edit_prompt": "Напишите полный новый запрос.", "bad_value": "Выберите допустимый вариант.",
-    "error_generic": "Произошла ошибка. Попробуйте снова.", "ask_brokers": "Выберите, сколько риелторов максимум могут связаться с вами. TrueNest не гарантирует столько ответов; больше риелторов может означать больше сообщений, которые могут вас беспокоить. Каждый риелтор отправляет не более 5 вариантов.",
-    "brokers_updated": "Новый максимум риелторов: {n}.", "ai_limit": "Лимит умного чтения исчерпан; использован обычный разбор.",
+    "error_generic": "Произошла ошибка. Попробуйте снова.",
+    "ai_limit": "Лимит умного чтения исчерпан; использован обычный разбор.",
     "edit_note_temp": "Завершите запрос сейчас. Если позже вы захотите его изменить, закройте его и создайте новый (не более 3 за 7 дней).", "edit_note_miniapp": "Завершите запрос сейчас. Позже запрос можно изменить в мини-приложении.",
     "btn_post": "Подтвердить", "btn_edit": "Переписать", "btn_cancel": "Отменить", "btn_close": "Закрыть запрос", "btn_close_yes": "Да, закрыть",
     "btn_close_no": "Нет, оставить", "btn_studio": "Студия", "btn_mode_text": "Написать запрос", "btn_mode_ask": "Ответить на вопросы", "btn_done": "Готово", "unit_million": "млн",
@@ -151,8 +149,7 @@ _ZH = {
     "close_confirm": "确定关闭这个租房需求吗？", "closed": "租房需求已关闭。", "already_closed": "这个需求已经关闭。", "not_yours": "这个租房需求不属于您。",
     "draft_expired": "草稿已过期，请重新开始。", "stale": "这个按钮已经失效。", "not_text": "请发送文字消息。", "cancelled_draft": "草稿已取消。",
     "nothing_to_cancel": "没有可以取消的草稿。", "edit_prompt": "请写下完整的新需求。", "bad_value": "请选择有效选项。", "error_generic": "发生错误，请重试。",
-    "ask_brokers": "请选择最多可联系您的经纪人数。TrueNest 不保证有这么多人回复；更多联系可能造成打扰。每位经纪人最多发送 5 套房源。",
-    "brokers_updated": "经纪人数上限已改为 {n}。", "ai_limit": "智能读取次数已用完，现使用标准读取。",
+    "ai_limit": "智能读取次数已用完，现使用标准读取。",
     "edit_note_temp": "请现在确认完整内容。以后要修改，请关闭并新建需求（七天最多三个）。", "edit_note_miniapp": "请现在确认完整内容，以后可在小程序修改。",
     "btn_post": "确认", "btn_edit": "重新填写", "btn_cancel": "取消操作", "btn_close": "关闭需求", "btn_close_yes": "确认关闭", "btn_close_no": "继续保留",
     "btn_studio": "单间公寓", "btn_mode_text": "自己填写", "btn_mode_ask": "回答问题", "btn_done": "完成选择", "unit_million": "百万",
@@ -169,8 +166,7 @@ _KO = {
     "draft_expired": "초안이 만료되었습니다. 다시 시작해 주세요.", "stale": "더 이상 사용할 수 없는 버튼입니다.", "not_text": "문자 메시지를 보내 주세요.",
     "cancelled_draft": "초안을 취소했습니다.", "nothing_to_cancel": "취소할 초안이 없습니다.", "edit_prompt": "새 요청 전체를 다시 적어 주세요.",
     "bad_value": "올바른 항목을 선택해 주세요.", "error_generic": "오류가 발생했습니다. 다시 시도해 주세요.",
-    "ask_brokers": "연락 가능한 중개인 수는 최대 몇 명인지 선택하세요. TrueNest는 그만큼의 답변을 보장하지 않으며 연락이 많으면 귀찮을 수 있습니다. 중개인 한 명당 매물을 최대 5개까지 보냅니다.",
-    "brokers_updated": "중개인 최대 인원을 {n}명으로 바꿨습니다.", "ai_limit": "스마트 읽기 한도를 모두 사용해 기본 읽기를 적용했습니다.",
+    "ai_limit": "스마트 읽기 한도를 모두 사용해 기본 읽기를 적용했습니다.",
     "edit_note_temp": "지금 내용을 확정해 주세요. 나중에 바꾸려면 닫고 새 요청을 만드세요(7일에 최대 3개).", "edit_note_miniapp": "지금 내용을 확정해 주세요. 나중에 미니 앱에서 수정할 수 있습니다.",
     "btn_post": "확인하기", "btn_edit": "다시 쓰기", "btn_cancel": "취소하기", "btn_close": "요청 닫기", "btn_close_yes": "네, 닫기", "btn_close_no": "아니요, 유지",
     "btn_studio": "원룸", "btn_mode_text": "직접 작성", "btn_mode_ask": "질문에 답하기", "btn_done": "선택 완료", "unit_million": "백만",
@@ -185,11 +181,10 @@ _EDIT_EN = {
     "edit_confirm_discard": "Discard unsaved changes?", "edit_limit_reached": "You used all three edits. To make other changes, close this request and create a new one.",
     "edit_locked_closed": "This request is closed.", "edit_locked_expired": "This request expired.",
     "edit_locked_chosen": "This request is locked after choosing a broker.",
-    "edit_below_proposed": "At least {n} brokers are required because proposals already exist.",
     "edit_invalid": "Please correct the highlighted fields.", "edit_edits_left": "{left} edits left ({used} used)",
     "edit_field_min_price": "Minimum budget", "edit_field_max_price": "Maximum budget",
     "edit_field_bedrooms": "Bedrooms", "edit_field_areas": "Areas", "edit_field_property_type": "Property type",
-    "edit_field_move_in": "Move-in date", "edit_field_max_brokers": "Maximum brokers",
+    "edit_field_move_in": "Move-in date",
     "edit_field_pets": "Pets", "edit_field_excluded_areas": "Excluded areas",
     "edit_pets_yes": "I have pets", "edit_pets_no": "No pets", "edit_err_required": "This field is required.",
     "edit_err_out_of_range": "Value is out of range.",
@@ -226,13 +221,12 @@ _EDIT_TRANSLATIONS = {
         "edit_limit_reached": "Bạn đã dùng đủ ba lượt sửa. Muốn đổi nội dung khác, hãy đóng nhu cầu này và tạo nhu cầu mới.",
         "edit_locked_closed": "Nhu cầu này đã đóng.", "edit_locked_expired": "Nhu cầu này đã hết hạn.",
         "edit_locked_chosen": "Nhu cầu đã khóa sau khi bạn chọn môi giới.",
-        "edit_below_proposed": "Cần ít nhất {n} môi giới vì đã có đề xuất.",
         "edit_invalid": "Vui lòng sửa các mục được đánh dấu.",
         "edit_edits_left": "Còn {left} lượt sửa (đã dùng {used})",
         "edit_field_min_price": "Ngân sách tối thiểu", "edit_field_max_price": "Ngân sách tối đa",
         "edit_field_bedrooms": "Phòng ngủ", "edit_field_areas": "Khu vực",
         "edit_field_property_type": "Loại nhà", "edit_field_move_in": "Ngày vào ở",
-        "edit_field_max_brokers": "Số môi giới tối đa", "edit_field_pets": "Thú cưng",
+        "edit_field_pets": "Thú cưng",
         "edit_field_excluded_areas": "Khu vực không muốn",
         "edit_pets_yes": "Tôi có thú cưng", "edit_pets_no": "Không có thú cưng",
         "edit_err_required": "Mục này là bắt buộc.", "edit_err_out_of_range": "Giá trị nằm ngoài phạm vi.",
@@ -262,13 +256,12 @@ _EDIT_TRANSLATIONS = {
         "edit_limit_reached": "Все три изменения уже использованы. Для других изменений закройте этот запрос и создайте новый.",
         "edit_locked_closed": "Запрос закрыт.", "edit_locked_expired": "Срок запроса истёк.",
         "edit_locked_chosen": "После выбора риелтора запрос заблокирован.",
-        "edit_below_proposed": "Нужно не менее {n} риелторов, так как уже есть предложения.",
         "edit_invalid": "Исправьте отмеченные поля.",
         "edit_edits_left": "Осталось изменений: {left} (использовано: {used})",
         "edit_field_min_price": "Минимальный бюджет", "edit_field_max_price": "Максимальный бюджет",
         "edit_field_bedrooms": "Спальни", "edit_field_areas": "Районы",
         "edit_field_property_type": "Тип жилья", "edit_field_move_in": "Дата въезда",
-        "edit_field_max_brokers": "Максимум риелторов", "edit_field_pets": "Питомцы",
+        "edit_field_pets": "Питомцы",
         "edit_field_excluded_areas": "Исключённые районы",
         "edit_pets_yes": "У меня есть питомцы", "edit_pets_no": "Без питомцев",
         "edit_err_required": "Обязательное поле.", "edit_err_out_of_range": "Значение вне диапазона.",
@@ -296,11 +289,10 @@ _EDIT_TRANSLATIONS = {
         "edit_confirm_discard": "放弃未保存的更改？", "edit_limit_reached": "三次修改机会已用完。如需修改其他内容，请关闭此需求并新建一个。",
         "edit_locked_closed": "此需求已关闭。", "edit_locked_expired": "此需求已过期。",
         "edit_locked_chosen": "选择经纪人后，需求已锁定。",
-        "edit_below_proposed": "已有提案，至少需要 {n} 位经纪人。",
         "edit_invalid": "请修改标记的项目。", "edit_edits_left": "剩余 {left} 次（已用 {used} 次）",
         "edit_field_min_price": "最低预算", "edit_field_max_price": "最高预算",
         "edit_field_bedrooms": "卧室", "edit_field_areas": "区域", "edit_field_property_type": "房屋类型",
-        "edit_field_move_in": "入住日期", "edit_field_max_brokers": "经纪人上限",
+        "edit_field_move_in": "入住日期",
         "edit_field_pets": "宠物", "edit_field_excluded_areas": "排除区域",
         "edit_pets_yes": "我有宠物", "edit_pets_no": "没有宠物",
         "edit_err_required": "此项必填。", "edit_err_out_of_range": "数值超出范围。",
@@ -324,11 +316,10 @@ _EDIT_TRANSLATIONS = {
         "edit_confirm_discard": "저장하지 않은 변경을 버릴까요?", "edit_limit_reached": "수정 기회 3회를 모두 사용했습니다. 다른 내용을 바꾸려면 이 요청을 닫고 새 요청을 만들어 주세요.",
         "edit_locked_closed": "이 요청은 닫혔습니다.", "edit_locked_expired": "이 요청은 만료되었습니다.",
         "edit_locked_chosen": "중개인을 선택한 뒤 요청이 잠겼습니다.",
-        "edit_below_proposed": "이미 제안이 있어 중개인이 최소 {n}명 필요합니다.",
         "edit_invalid": "표시된 항목을 수정해 주세요.", "edit_edits_left": "{left}회 남음({used}회 사용)",
         "edit_field_min_price": "최소 예산", "edit_field_max_price": "최대 예산",
         "edit_field_bedrooms": "침실", "edit_field_areas": "지역", "edit_field_property_type": "주택 유형",
-        "edit_field_move_in": "입주일", "edit_field_max_brokers": "최대 중개인 수",
+        "edit_field_move_in": "입주일",
         "edit_field_pets": "반려동물", "edit_field_excluded_areas": "제외 지역",
         "edit_pets_yes": "반려동물이 있어요", "edit_pets_no": "반려동물 없음",
         "edit_err_required": "필수 항목입니다.", "edit_err_out_of_range": "허용 범위를 벗어난 값입니다.",
@@ -677,6 +668,26 @@ _CB3_R5_TRANSLATIONS = {
     },
 }
 for _lang, _translations in _CB3_R5_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+_LEADPRIO_TRANSLATIONS = {
+    "en": {"btn_request_more": "Request more", "request_more_done": "Five more broker slots are open.",
+           "request_more_unavailable": "This request cannot open another round yet.",
+           "notice_round_full": "This round has received enough broker replies. You can request more."},
+    "vi": {"btn_request_more": "Yêu cầu thêm", "request_more_done": "Đã mở thêm 5 chỗ cho môi giới.",
+           "request_more_unavailable": "Chưa thể mở thêm lượt cho yêu cầu này.",
+           "notice_round_full": "Lượt này đã đủ môi giới trả lời. Bạn có thể yêu cầu thêm."},
+    "ru": {"btn_request_more": "Запросить ещё", "request_more_done": "Открыто ещё 5 мест для риелторов.",
+           "request_more_unavailable": "Сейчас нельзя открыть новый раунд.",
+           "notice_round_full": "В этом раунде достаточно ответов. Можно запросить ещё."},
+    "zh": {"btn_request_more": "请求更多", "request_more_done": "已增加 5 个经纪人名额。",
+           "request_more_unavailable": "目前无法开启新一轮。",
+           "notice_round_full": "本轮经纪人回复已满，您可以请求更多。"},
+    "ko": {"btn_request_more": "추가 요청", "request_more_done": "중개인 5명 자리가 추가되었습니다.",
+           "request_more_unavailable": "지금은 새 라운드를 열 수 없습니다.",
+           "notice_round_full": "이번 라운드의 중개인 응답이 찼습니다. 추가 요청할 수 있습니다."},
+}
+for _lang, _translations in _LEADPRIO_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 PUBLIC_MINIAPP_TEXT_KINDS = (
