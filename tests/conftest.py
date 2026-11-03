@@ -13,6 +13,11 @@ from pathlib import Path
 
 import pytest
 
+from ui_timeout import (
+    install_collected_browser_wait_timeouts,
+    install_playwright_timeout,
+)
+
 
 # Match tests/test_flows.py exactly: config reads this value only once.
 _TMPDIR = tempfile.mkdtemp(prefix="linh_flowtest_")
@@ -208,6 +213,7 @@ def pytest_sessionstart(session):
         return original_connect(path)
 
     monkeypatch = pytest.MonkeyPatch()
+    install_playwright_timeout(monkeypatch)
     for module, name in aliases:
         monkeypatch.setattr(module, name, _testfast_init_db)
     monkeypatch.setattr(core, "connect", guarded_connect)
@@ -218,6 +224,7 @@ def pytest_sessionstart(session):
 
 def pytest_collection_finish(session):
     """Catch any collection-time import that replaced config.DB_PATH."""
+    install_collected_browser_wait_timeouts()
     import config
 
     if _LISTING_AI_ORIGINAL is None:
