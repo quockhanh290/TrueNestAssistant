@@ -62,7 +62,8 @@ svg { flex: none; }
 .actionbar__btn { flex: 1 1 0; min-width: 0; min-height: var(--tap); border: 0; border-radius: var(--r-btn); padding: 0 var(--s-4); font: 600 14px/20px var(--f-body); }
 .actionbar .actionbar__btn--secondary { background: transparent; color: var(--c-accent-text); }
 .actionbar .actionbar__btn--main { background: var(--c-primary); color: var(--c-on-primary); }
-.actionbar__btn:disabled { opacity: .55; cursor: default; }
+.actionbar__btn:disabled { cursor: default; }
+.actionbar .actionbar__btn--main:disabled { background: var(--c-primary-disabled); color: var(--c-on-primary-disabled); opacity: 1; }
 .actionbar__btn.is-loading { display: inline-flex; align-items: center; gap: var(--s-2); }
 .actionbar__btn.is-loading::before { content: ''; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tn-spin 700ms linear infinite; }
 @keyframes tn-spin { to { transform: rotate(360deg); } }

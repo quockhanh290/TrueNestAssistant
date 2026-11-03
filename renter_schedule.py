@@ -229,7 +229,7 @@ def broker_page(broker_id, request_id, now=None, path=None):
             if parsed.get("area_m2") is not None:
                 meta.append(str(parsed["area_m2"]) + " m²")
             homes.append({"title": parsed.get("building_name") or parsed.get("title") or "Căn đã chọn",
-                          "thumb": urls[0] if urls else None, "price_text": price_text,
+                          "thumb": urls[0] if urls else None, "price_vnd": price, "price_text": price_text,
                           "meta_text": " · ".join(meta)})
         booked = [row[0] for row in conn.execute(
             "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked' AND broker_id!=?",

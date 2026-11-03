@@ -73,6 +73,10 @@
   function measureActionbar(entry) {
     entry = entry || top(); if (!entry) return;
     var bar = entry.el.querySelector('.actionbar[data-chrome]'); if (!bar) return;
+    /* A hidden action bar has no layout height.  Keep the last good
+       measurement while the keyboard is open; syncActionbarFocus measures
+       again as soon as the bar returns. */
+    if (bar.hidden) return;
     if (entry.el.style.setProperty) entry.el.style.setProperty('--actionbar-h', bar.offsetHeight + 'px');
     else entry.el.style.actionbarH = bar.offsetHeight + 'px';
   }
@@ -137,6 +141,7 @@
       && (!schedulePage || keyboardOpen));
     bar.hidden = hidden;
     toggleClass(entry.el, 'view--has-actionbar', !hidden);
+    if (!hidden) measureActionbar(entry);
   }
   if (doc.addEventListener) {
     doc.addEventListener('focusin', function () { syncActionbarFocus(); });
