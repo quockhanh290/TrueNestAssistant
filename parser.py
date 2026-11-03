@@ -286,15 +286,40 @@ def _studio_is_business(t):
     return bool(re.search(r"\bstudio\b", t))
 
 
-def _listing_bedroom_count(t):
-    m = re.search(r"(\d+)\s*[-]?\s*(?:pn\b|phong ngu\b|bedrooms?\b|br\b|bd\b)", t)
-    return float(m.group(1)) if m else None
+_BEDROOM_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+_LISTING_BEDROOM_RE = re.compile(
+    r"\b(\d+|one|two|three|four|five)\s*-?\s*"
+    r"(?:(?:separate|private|spacious|large|big|master|ensuite)\s+)?"
+    r"(pn\b|phong ngu\b|bedrooms?\b|bdrs?\b|br\b|beds?\b|bd\b)")
+
+
+def _listing_bedroom_matches(t):
+    """Return the explicit bedroom counts accepted in a pasted listing."""
+    values = []
+    for match in _LISTING_BEDROOM_RE.finditer(t):
+        raw = match.group(1)
+        values.append(float(_BEDROOM_NUMBER_WORDS.get(raw, raw)))
+    return values
+
+
+def _listing_bedroom_count(t, *, include_beds=True):
+    matches = list(_LISTING_BEDROOM_RE.finditer(t))
+    if not include_beds:
+        matches = [match for match in matches if match.group(2) not in {"bed", "beds"}]
+    # Keep main's family order: English bedroom words beat a Facebook
+    # ``N phong ngu ... Can ho/Chung cu`` header, but body Vietnamese does not.
+    for labels in ({"bedroom", "bedrooms", "bdr", "bdrs", "br", "bed", "beds", "bd"},
+                   {"pn", "phong ngu"}):
+        for match in matches:
+            if match.group(2) in labels:
+                raw = match.group(1)
+                return float(_BEDROOM_NUMBER_WORDS.get(raw, raw))
+    return None
 
 
 def _listing_has_multiple_room_types(t):
     """Return whether a studio listing names several room types."""
-    count_re = r"(\d+)\s*[-]?\s*(?:pn\b|phong ngu\b|bedrooms?\b|br\b|beds?\b|bd\b)"
-    values = {int(n) for n in re.findall(count_re, t)}
+    values = set(_listing_bedroom_matches(t))
     signs = (r"\b(?:toa nha|building|units?|apartments\b|cac loai|loai phong|nhieu loai)\b|"
              r"\b(?:[2-9]\d*|1\d+)\s*can(?:\s+ho)?\s+studio\b|\bp\s*\d{2,4}\b|"
              r"\bstudio\b[^\n]{0,50}[:\-]\s*\d[\d,.]*\s*(?:vnd|/|month|tr|million|k)\b|"
@@ -313,7 +338,7 @@ def parse_bedrooms(text, listing=False):
         header = re.search(r"\b(\d+)\s+phong ngu\s+\d+\s+phong tam\b", folded[:80])
         if header:
             return float(header.group(1)), "high"
-        count = _listing_bedroom_count(folded)
+        count = _listing_bedroom_count(folded, include_beds=False)
         if count is not None:
             if _listing_has_multiple_room_types(folded):
                 return None, None
@@ -322,6 +347,10 @@ def parse_bedrooms(text, listing=False):
             return None, None
     if re.search(r"\bstudio\b", t) and not studio_negated(text):
         return 0.0, "high"
+    if listing:
+        count = _listing_bedroom_count(_strip_accents(t))
+        if count is not None:
+            return count, "high"
     m = re.search(r"(\d+)\s*[-]?\s*(?:bedrooms?|br\b|bed\b|bd\b)", t)
     if m:
         return float(m.group(1)), "high"
@@ -728,7 +757,74 @@ def parse_floor_unit(text):
     return floor, unit
 
 
-def parse_property_type(text, skip_negated_studio=False):
+def parse_property_type(text, skip_negated_studio=False, listing=False):
+    if listing:
+        # Contact and marketing tokens are not descriptions of the home.
+        visible_text = re.sub(r"(?i)(?<!\w)#villa\b", " villa ", str(text or ""))
+        visible = re.sub(
+            r"(?i)(?:https?://|www\.|t\.me/)[^\s]+|(?<!\w)[@#][\w_]+",
+            " ", visible_text)
+        raw = _norm(visible)
+        folded = _strip_accents(raw).lower()
+
+        # Cross-promotions and nearby area names do not describe this home.
+        descriptive = re.sub(
+            r"(?im)^\s*(?:see also|our listings?)\s*:.*$|"
+            r"\briverside\s+villa\s+area\b|\bvilla\s+area\b|"
+            r"\bkhu\s+biet\s+thu\b(?:\s+ven\s+song)?",
+            " ", folded)
+
+        studio = bool(re.search(r"\bstudios?\b", descriptive))
+        if studio and not (skip_negated_studio and
+                           (studio_negated(visible) or _studio_is_business(folded))):
+            return "studio", "medium"
+
+        # A villa is more specific than a generic Vietnamese house heading.
+        if re.search(r"\bvillas?\b|\bbiet\s+thu\b", descriptive):
+            return "villa", "medium"
+
+        # English house is deliberately phrase-based: compounds such as
+        # coffee house, guest house, warehouse and penthouse say nothing
+        # about the advertised property type.
+        house_text = re.sub(
+            r"\b(?:coffee|guest|bath)\s+house\b|\bhouse\s+rules?\b|"
+            r"\bof\s+the\s+house\b|\bwarehouse\b|\bhousekeeping\b|\bpenthouse\b",
+            " ", descriptive)
+        strong_house = re.search(
+            r"\b(?:whole|entire|private|rental|garden|new|brand\s*-?\s*new)\s+house\b|"
+            r"\bhouse\s+(?:for\s+)?(?:rent|lease)\b|"
+            r"\b(?:townhouse|town\s+house)\b|"
+            r"\b\d+\s*[- ]?\s*(?:story|storey)(?:\s+\w+){0,2}\s+house\b|"
+            r"\b\d+\s*[- ]?\s*(?:bedrooms?|bdrs?|br|beds?|baths?)\s+house\b|"
+            r"\bhouse\b[^\n]{0,40}\bfor\s+(?:rent|lease)\b",
+            house_text)
+        apartment = re.search(r"\b(?:can\s+ho|chung\s+cu|apartments?)\b", descriptive)
+        alternative_house = re.search(
+            r"\bapartment\s+or\s+(?:an?\s+)?(?:whole|entire)\s+house\b",
+            descriptive)
+        if strong_house and not (apartment and alternative_house):
+            return "house", "medium"
+
+        # Keep the legacy Vietnamese types, but only as words and only after
+        # removing the common non-property compounds.
+        vietnamese = re.sub(
+            r"\b(?:nha\s+hang|toa\s+nha|nha\s+(?:ve\s+sinh|bep|xe|tam|thuoc|tre))\b|"
+            r"\b(?:xem|nhan|chu)\s+nha\b|"
+            r"\bphong\s+(?:ngu|khach|tam)\b", " ", folded)
+        strong_vietnamese_house = re.search(
+            r"\b(?:cho\s+thue\s+nha|nha\s+nguyen\s+can|nha\s+pho)\b",
+            vietnamese)
+        if strong_vietnamese_house:
+            return "house", "medium"
+        if apartment:
+            return "apartment", "medium"
+        if re.search(r"\bnha\b", vietnamese):
+            return "house", "medium"
+        if re.search(r"\bphong\s+tro\b|\bcho\s+thue\s+phong\b|(?:^|\n)\s*phong\s+[a-z]?\d+\b",
+                     vietnamese):
+            return "room", "medium"
+        return None, None
+
     t = _norm(text)
     for key, val in PROPERTY_TYPES.items():
         if key == "studio" and skip_negated_studio:
@@ -876,7 +972,7 @@ def parse_pet_answer(text):
     return parse_pet(text)[0]
 
 
-def parse_availability(text):
+def parse_availability(text, listing=False):
     from db.listing_rules import occupied_until_date
     occupied_date = occupied_until_date(text)
     if occupied_date:
@@ -921,12 +1017,38 @@ def parse_availability(text):
         return None, None
     if "con trong" in t or "san sang" in t:
         return "available", "high"
-    m = re.search(r"available\s+from\s+" + date, t)
-    if m:
-        return f"from {m.group(1)}", "high"
-    m = re.search(r"available\s+from\s+([a-z0-9\s,/\-]{3,20})", t)
-    if m:
-        return f"from {m.group(1).strip()}", "medium"
+    if listing:
+        clean = re.sub(r"[*_]", "", t)
+        m = re.search(r"\bavailable\s+from\s+(now|today)\b", clean)
+        if m:
+            return f"from {m.group(1)}", "high"
+        month = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
+                 r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+                 r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+        named_date = (rf"(?:{month}\s+\d{{1,2}}(?:st|nd|rd|th)?(?:\s*,\s*\d{{4}})?|"
+                      rf"\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?{month}(?:\s*,?\s*\d{{4}})?)")
+        any_date = rf"(?:{date}|{named_date})"
+        separator = r"(?:\s*[:\-]\s*|\s+)"
+        anchors = (
+            rf"\bavailable(?:\s+for\s+move[- ]?in\s+from|\s+from|\s+on)?{separator}({any_date})|"
+            rf"\bready\s+to\s+move\s+in(?:\s+from|\s+on)?{separator}({any_date})|"
+            rf"\bmove[- ]?in\s+date{separator}({any_date})|"
+            rf"\b(?:vacant|free)\s+from{separator}({any_date})")
+        m = re.search(anchors, clean)
+        if m:
+            return f"from {next(value for value in m.groups() if value)}", "high"
+        # A bare month is meaningful only when the availability anchor says
+        # "from"; this keeps "Available may vary" empty.
+        m = re.search(rf"\b(?:available|vacant|free)\s+from{separator}({month})\b", clean)
+        if m:
+            return f"from {m.group(1)}", "medium"
+    else:
+        m = re.search(r"available\s+from\s+" + date, t)
+        if m:
+            return f"from {m.group(1)}", "high"
+        m = re.search(r"available\s+from\s+([a-z0-9\s,/\-]{3,20})", t)
+        if m:
+            return f"from {m.group(1).strip()}", "medium"
     if re.fullmatch(r"dau\s+thang\s+\d{1,2}", answer):
         return f"from 1/{answer.removeprefix('dau thang ').strip()}", "high"
     if re.fullmatch(date, answer):
@@ -1413,7 +1535,7 @@ def parse_listing(text, photo_count=0):
     street, c = parse_street(text)
     set_field("street", street, c)
 
-    avail, c = parse_availability(text)
+    avail, c = parse_availability(text, listing=True)
     set_field("availability_note", avail, c)
     if avail == "available":
         set_field("available_from", normalize_available_from("now"), c)
@@ -1439,7 +1561,7 @@ def parse_listing(text, photo_count=0):
     set_field("floor_number", floor, "high" if floor else None)
     set_field("unit_number", unit, "medium" if unit else None)
 
-    ptype, c = parse_property_type(text, skip_negated_studio=True)
+    ptype, c = parse_property_type(text, skip_negated_studio=True, listing=True)
     set_field("property_type", ptype, c)
 
     furn, c = parse_furnishing(text)

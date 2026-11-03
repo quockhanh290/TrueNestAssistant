@@ -134,7 +134,9 @@ def L2(sim):
     before = _ids(db, uid)
     gaps = []
     # FULL has no pet policy (also required), so add it: only the deposit stays missing.
-    text = FULL.replace("cọc 1 tháng, ", "không nuôi thú cưng, ")
+    # PARSEFIX (2/11): FULL names no home type; main read "room" out of "phòng ngủ", now it reads none and asks.
+    # Name the type here so the deposit stays the only missing field.
+    text = FULL.replace("cọc 1 tháng, ", "không nuôi thú cưng, ").replace("Sơn Trà, 2 phòng ngủ", "Sơn Trà, căn hộ 2 phòng ngủ")
     send_listing(sim, uid, text, ("e2e-L2-photo",))
     _confirm(sim, uid)
     questions = [t for t in _replies(sim, start["messages"]) if "cọc" in t.lower()]

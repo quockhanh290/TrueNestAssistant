@@ -378,17 +378,35 @@ def normalize_available_from(value, *, today=None):
             else:
                 parsed = reference
         return parsed.isoformat()
-    months = {"january": 1, "february": 2, "march": 3, "april": 4,
-              "may": 5, "june": 6, "july": 7, "august": 8,
-              "september": 9, "october": 10, "november": 11, "december": 12}
-    m = re.fullmatch(r"(?:from\s+)?([a-z]+)(?:\s+(\d{1,2}))?", text)
-    if m and m.group(1) in months:
+    months = {"jan": 1, "january": 1, "feb": 2, "february": 2,
+              "mar": 3, "march": 3, "apr": 4, "april": 4,
+              "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+              "aug": 8, "august": 8, "sep": 9, "sept": 9,
+              "september": 9, "oct": 10, "october": 10,
+              "nov": 11, "november": 11, "dec": 12, "december": 12}
+    month_word = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
+                  r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+                  r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
+    m = re.fullmatch(
+        rf"(?:from\s+)?(?:"
+        rf"({month_word})(?:\s+(\d{{1,2}})(?:st|nd|rd|th)?)?"
+        rf"|"
+        rf"(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({month_word})"
+        rf")(?:\s*,?\s*(\d{{4}}))?", text)
+    if m:
+        month_name = m.group(1) or m.group(4)
+        day = int(m.group(2) or m.group(3) or 1)
+        explicit_year = m.group(5)
+        year = int(explicit_year or reference.year)
         try:
-            parsed = _dt.date(reference.year, months[m.group(1)], int(m.group(2) or 1))
+            parsed = _dt.date(year, months[month_name], day)
         except ValueError:
             return value
         if parsed < reference:
-            parsed = parsed.replace(year=reference.year + 1)
+            if explicit_year or parsed >= cutoff:
+                parsed = reference
+            else:
+                parsed = parsed.replace(year=reference.year + 1)
         return parsed.isoformat()
     return value
 
