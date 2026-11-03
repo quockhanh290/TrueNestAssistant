@@ -468,6 +468,15 @@ editor in two taps; from the just-saved message, in one tap.
 `startapp` code is `o_<12hex>` and maps to `/offers/rr:<12hex>`. A home opens at
 `/v2/offers/<id>/home/<key>` and uses the platform BackButton to return.
 
+## Renter contact log
+
+`/v2/contacts/<id>` is the read-only per-request list of brokers who received the
+renter's contact. The direct `startapp` code is `ct_<12hex>` and maps to
+`/contacts/rr:<12hex>`. It has no bottom action and uses the platform BackButton.
+The renter reaches it in one tap from `/my` after sending hours, or one tap from
+the small link on `/v2/schedule/<id>` after sending hours; all other supported
+paths take at most two taps.
+
 Recording contact intent takes 3 taps: select a broker, use the bottom action,
 then confirm the named brokers in a sheet. This is an intentional exception to
 the two-tap rule because the final confirmation prevents an accidental contact

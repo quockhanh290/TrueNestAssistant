@@ -201,6 +201,7 @@ def migrate(path=None):
             ("updated_at", "REAL"), ("cancelled_by", "TEXT"),
             ("reopen_count", "INTEGER NOT NULL DEFAULT 0"), ("client_id", "TEXT"),
             ("confirmed_contact", "TEXT"),
+            ("contact_released_at", "REAL"),
         ):
             if name not in intent_cols:
                 conn.execute(f"ALTER TABLE renter_contact_intents ADD COLUMN {name} {definition}")

@@ -306,9 +306,10 @@
     /** Mở app: đọc đường dẫn hiện tại (hoặc start_param ở trang chính) rồi dựng trang đầu. */
     start: function (hostEl) {
       host = hostEl;
+      var initial = splitPathQuery(PF.path()), path = initial.path, query = initial.query;
       var kept = PF.prefGet && PF.prefGet('address');
       if (kept) root.TrueNestUI.setAddress(kept);
-      if (root.TrueNestAPI && root.TrueNestAPI.profile) {
+      if (path.indexOf('/contacts/') !== 0 && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {
           if (profile && profile.address) {
             root.TrueNestUI.setAddress(profile.address);
@@ -317,7 +318,6 @@
         }).catch(function () {});
       }
       installEdgeSwipe();
-      var initial = splitPathQuery(PF.path()), path = initial.path, query = initial.query;
       if (!Object.keys(query).length && PF.query) query = PF.query() || query;
       if (path === '/') {
         var mapped = fromStartParam(PF.startParam());
@@ -392,6 +392,8 @@
     if (offers) return '/offers/rr:' + offers[1];
     var availability = /^av_([0-9a-f]{12})$/.exec(p);
     if (availability) return '/schedule/rr:' + availability[1];
+    var contacts = /^ct_([0-9a-f]{12})$/.exec(p);
+    if (contacts) return '/contacts/rr:' + contacts[1];
     var pick = /^pk_([0-9a-f]{12})$/.exec(p);
     if (pick) return '/pick/rr:' + pick[1];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);

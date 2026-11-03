@@ -312,6 +312,8 @@ ROUTES = [
     Route("GET", "/api/renter/schedule/{request}",
           lambda r: api_renter.get_schedule(
               r.broker, r.p["request"], username=r.auth_user.get("username")), role="renter"),
+    Route("GET", "/api/renter/contacts/{request}",
+          lambda r: api_renter.get_contacts(r.broker, r.p["request"]), role="renter"),
     Route("POST", "/api/renter/schedule/{request}",
           lambda r: api_renter.post_schedule(
               r.broker, r.p["request"], r.body, username=r.auth_user.get("username")), role="renter"),

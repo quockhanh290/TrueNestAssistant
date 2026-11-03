@@ -79,6 +79,12 @@ def get_schedule(tg_id, request_id, now=None, username=None):
     return (result, 200) if result is not None else ({"error": "not_found"}, 404)
 
 
+def get_contacts(tg_id, request_id, now=None):
+    result = renter_schedule.contacts_page(
+        tg_id, request_id, _now() if now is None else now)
+    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
 def post_schedule(tg_id, request_id, body, now=None, username=None):
     return renter_schedule.save_schedule(
         tg_id, request_id, body, _now() if now is None else now, username=username)

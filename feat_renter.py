@@ -120,6 +120,10 @@ def _open_view(request, lang, mine=False):
         rows.append([InlineKeyboardButton(
             text.get("btn_offers", lang),
             web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))])
+    if request.get("availability_sent_at") and request.get("status") not in ("closed", "expired"):
+        rows.append([InlineKeyboardButton(
+            text.get("btn_contacts", lang),
+            web_app=WebAppInfo(url=webapp_url("/contacts/" + request["id"])))])
     return body, InlineKeyboardMarkup(rows)
 
 

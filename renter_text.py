@@ -54,7 +54,11 @@ SCHEDULE_KINDS = tuple((
     "schedule_subtitle schedule_today schedule_legend_selected schedule_legend_partial schedule_legend_locked "
     "schedule_contact_note schedule_telegram_account channel_phone channel_zalo channel_whatsapp channel_telegram "
     "pick_subtitle pick_homes_section pick_privacy_note pick_times_section pick_available_count "
-    "pick_legend_selected pick_legend_busy pick_photo_alt"
+    "pick_legend_selected pick_legend_busy pick_photo_alt "
+    "contacts_title contacts_head contacts_count contacts_phone_note contacts_newest contacts_received "
+    "contacts_viewing contacts_active contacts_pending contacts_cancelled contacts_kept contacts_reopened "
+    "contacts_hint contacts_empty_title contacts_empty_body contacts_error_title contacts_error_body contacts_retry "
+    "contacts_session_title contacts_session_body contacts_close contacts_link btn_contacts schedule_share_note"
 ).split())
 KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS
 
@@ -528,6 +532,17 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_privacy_note": "Renter contact details stay private until a time is confirmed.", "pick_times_section": "Available times",
         "pick_available_count": "{n} times available", "pick_legend_selected": "Selected", "pick_legend_busy": "Unavailable",
         "pick_photo_alt": "Home photo",
+        "contacts_title": "Who has your number", "contacts_head": "Who received your contact",
+        "contacts_count": "brokers received your contact", "contacts_phone_note": "Contact {phone} · revealed when a broker confirms a time",
+        "contacts_newest": "Newest first", "contacts_received": "Received {at}", "contacts_viewing": "viewing {when}",
+        "contacts_active": "Viewing active", "contacts_pending": "Waiting for a new time · contact kept",
+        "contacts_cancelled": "Viewing cancelled", "contacts_kept": "contact kept", "contacts_reopened": "reopened {n} time(s)",
+        "contacts_hint": "Cancelling a viewing does not revoke contact already revealed. This list is read-only.",
+        "contacts_empty_title": "Nobody has your number yet", "contacts_empty_body": "A broker sees it only after confirming a viewing time with you.",
+        "contacts_error_title": "Could not load the list", "contacts_error_body": "Check your connection and try again. Your contact is unaffected.",
+        "contacts_retry": "Try again", "contacts_session_title": "Session expired", "contacts_session_body": "Close and reopen from the bot.",
+        "contacts_close": "Close", "contacts_link": "Who has my number", "btn_contacts": "Who received my contact",
+        "schedule_share_note": "When a broker confirms a time, your contact {contact} is revealed only to that person: {names}. Until then they cannot see it.",
     },
     "vi": {
         "btn_schedule_n": "Đặt lịch xem {n} căn", "schedule_empty": "Chưa chọn căn nào.",
@@ -551,6 +566,17 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_privacy_note": "Thông tin liên hệ của khách được giữ kín đến khi xác nhận giờ xem.", "pick_times_section": "Giờ rảnh",
         "pick_available_count": "Còn {n} giờ", "pick_legend_selected": "Đã chọn", "pick_legend_busy": "Không thể chọn",
         "pick_photo_alt": "Ảnh căn hộ",
+        "contacts_title": "Ai có số của bạn", "contacts_head": "Ai đã nhận liên hệ",
+        "contacts_count": "môi giới đã nhận liên hệ", "contacts_phone_note": "Số điện thoại {phone} · mở khi môi giới chốt giờ",
+        "contacts_newest": "Mới nhất trước", "contacts_received": "Nhận lúc {at}", "contacts_viewing": "xem {when}",
+        "contacts_active": "Lịch còn hiệu lực", "contacts_pending": "Chờ chốt giờ mới · vẫn giữ liên hệ",
+        "contacts_cancelled": "Lịch đã huỷ", "contacts_kept": "vẫn giữ liên hệ", "contacts_reopened": "mở lại lần {n}",
+        "contacts_hint": "Huỷ lịch hẹn không thu hồi liên hệ đã mở. Danh sách này chỉ để bạn xem, không cần làm gì.",
+        "contacts_empty_title": "Chưa ai có số của bạn", "contacts_empty_body": "Môi giới chỉ thấy liên hệ sau khi chốt giờ xem nhà với bạn. Khi có, tên và thời điểm hiện ở đây.",
+        "contacts_error_title": "Không tải được danh sách", "contacts_error_body": "Kiểm tra mạng rồi thử lại. Liên hệ của bạn không bị ảnh hưởng.",
+        "contacts_retry": "Thử lại", "contacts_session_title": "Phiên đã hết hạn", "contacts_session_body": "Đóng rồi mở lại từ bot để xem danh sách.",
+        "contacts_close": "Đóng", "contacts_link": "Ai có số của bạn", "btn_contacts": "Ai đã nhận liên hệ",
+        "schedule_share_note": "Khi môi giới chốt giờ, số {contact} của bạn mở cho đúng người đó: {names}. Chưa chốt thì họ không thấy.",
     },
     "ru": {
         "btn_schedule_n": "Записаться на просмотр объектов: {n}", "schedule_empty": "Объекты не выбраны.",
@@ -574,6 +600,16 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_privacy_note": "Контакты арендатора скрыты до подтверждения времени.", "pick_times_section": "Свободное время",
         "pick_available_count": "Доступно: {n}", "pick_legend_selected": "Выбрано", "pick_legend_busy": "Недоступно",
         "pick_photo_alt": "Фото объекта",
+        "contacts_title": "У кого есть ваш номер", "contacts_head": "Кто получил ваш контакт", "contacts_count": "риелторов получили контакт",
+        "contacts_phone_note": "Контакт {phone} · открывается после подтверждения времени", "contacts_newest": "Сначала новые",
+        "contacts_received": "Получен {at}", "contacts_viewing": "просмотр {when}", "contacts_active": "Просмотр активен",
+        "contacts_pending": "Ожидается новое время · контакт сохранён", "contacts_cancelled": "Просмотр отменён", "contacts_kept": "контакт сохранён",
+        "contacts_reopened": "открыто снова: {n}", "contacts_hint": "Отмена просмотра не отзывает уже открытый контакт. Список доступен только для чтения.",
+        "contacts_empty_title": "Ваш номер пока ни у кого", "contacts_empty_body": "Риелтор увидит контакт только после подтверждения времени просмотра.",
+        "contacts_error_title": "Не удалось загрузить список", "contacts_error_body": "Проверьте сеть и повторите. Контакт не изменён.",
+        "contacts_retry": "Повторить", "contacts_session_title": "Сеанс истёк", "contacts_session_body": "Закройте и снова откройте из бота.",
+        "contacts_close": "Закрыть", "contacts_link": "У кого есть мой номер", "btn_contacts": "Кто получил мой контакт",
+        "schedule_share_note": "Когда риелтор подтвердит время, ваш контакт {contact} увидит только этот человек: {names}. До подтверждения контакт скрыт.",
     },
     "zh": {
         "btn_schedule_n": "预约看 {n} 套房", "schedule_empty": "尚未选择房源。", "schedule_back": "返回比较",
@@ -592,6 +628,15 @@ _SCHEDULE_TRANSLATIONS = {
         "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram", "pick_subtitle": "请选择租客的一个可用时间。",
         "pick_homes_section": "待看房源", "pick_privacy_note": "确认时间前，租客联系方式会保持私密。", "pick_times_section": "可用时间",
         "pick_available_count": "{n} 个时间可选", "pick_legend_selected": "已选择", "pick_legend_busy": "不可选", "pick_photo_alt": "房源照片",
+        "contacts_title": "谁有您的号码", "contacts_head": "谁收到了联系方式", "contacts_count": "位经纪人收到了联系方式",
+        "contacts_phone_note": "联系方式 {phone} · 经纪人确认时间后显示", "contacts_newest": "最新优先", "contacts_received": "收到于 {at}",
+        "contacts_viewing": "看房 {when}", "contacts_active": "看房仍有效", "contacts_pending": "等待新时间 · 联系方式仍保留",
+        "contacts_cancelled": "看房已取消", "contacts_kept": "仍保留联系方式", "contacts_reopened": "重新开启 {n} 次",
+        "contacts_hint": "取消看房不会收回已经公开的联系方式。此列表仅供查看。", "contacts_empty_title": "还没有人获得您的号码",
+        "contacts_empty_body": "经纪人只有在与您确认看房时间后才会看到联系方式。", "contacts_error_title": "无法加载列表",
+        "contacts_error_body": "请检查网络后重试。您的联系方式不会受影响。", "contacts_retry": "重试", "contacts_session_title": "会话已过期",
+        "contacts_session_body": "请关闭后从机器人重新打开。", "contacts_close": "关闭", "contacts_link": "谁有我的号码",
+        "btn_contacts": "谁收到了联系方式", "schedule_share_note": "经纪人确认时间后，您的联系方式 {contact} 只会向该经纪人显示：{names}。确认前他们看不到。",
     },
     "ko": {
         "btn_schedule_n": "매물 {n}개 방문 예약", "schedule_empty": "선택한 매물이 없습니다.",
@@ -615,6 +660,16 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_privacy_note": "시간이 확정될 때까지 임차인 연락처는 비공개입니다.", "pick_times_section": "가능한 시간",
         "pick_available_count": "가능한 시간 {n}개", "pick_legend_selected": "선택됨", "pick_legend_busy": "선택 불가",
         "pick_photo_alt": "매물 사진",
+        "contacts_title": "누가 내 번호를 갖고 있나요", "contacts_head": "연락처를 받은 중개인", "contacts_count": "명의 중개인이 연락처를 받음",
+        "contacts_phone_note": "연락처 {phone} · 중개인이 시간을 확정하면 공개", "contacts_newest": "최신순", "contacts_received": "받은 시간 {at}",
+        "contacts_viewing": "방문 {when}", "contacts_active": "방문 일정 유효", "contacts_pending": "새 시간 확정 대기 · 연락처 유지",
+        "contacts_cancelled": "방문 취소됨", "contacts_kept": "연락처 유지", "contacts_reopened": "{n}회 다시 열림",
+        "contacts_hint": "방문을 취소해도 이미 공개된 연락처는 회수되지 않습니다. 이 목록은 읽기 전용입니다.",
+        "contacts_empty_title": "아직 아무도 번호를 받지 않았습니다", "contacts_empty_body": "중개인은 방문 시간을 확정한 뒤에만 연락처를 볼 수 있습니다.",
+        "contacts_error_title": "목록을 불러오지 못했습니다", "contacts_error_body": "네트워크를 확인하고 다시 시도하세요. 연락처에는 영향이 없습니다.",
+        "contacts_retry": "다시 시도", "contacts_session_title": "세션이 만료되었습니다", "contacts_session_body": "닫은 뒤 봇에서 다시 여세요.",
+        "contacts_close": "닫기", "contacts_link": "누가 내 번호를 갖고 있나요", "btn_contacts": "연락처를 받은 중개인",
+        "schedule_share_note": "중개인이 시간을 확정하면 연락처 {contact}은(는) 해당 중개인에게만 공개됩니다: {names}. 확정 전에는 볼 수 없습니다.",
     },
 }
 for _lang, _translations in _SCHEDULE_TRANSLATIONS.items():
