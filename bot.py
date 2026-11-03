@@ -78,6 +78,7 @@ from db.brokers import broker_pronoun_choice
 logging.basicConfig(level=logging.INFO)
 # httpx INFO includes full Bot API URLs (and therefore the bot token).
 logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("apscheduler.executors.default").setLevel(logging.WARNING)
 log = logging.getLogger("linh")
 _last_seen_writes = {}
 

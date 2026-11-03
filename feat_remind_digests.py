@@ -146,10 +146,12 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
     text, button_specs = brief
     buttons = [InlineKeyboardButton(
         item["text"],
-        web_app=WebAppInfo(url=webapp_url(item["web_app"]))
+        web_app=(item["web_app"]
+                 if hasattr(item.get("web_app"), "url")
+                 else WebAppInfo(url=webapp_url(item["web_app"])))
         if item.get("web_app") else None,
-        callback_data=item.get("callback_data")
-        if not item.get("web_app") else None)
+        url=item.get("url"),
+        callback_data=item.get("callback_data"))
         for item in button_specs]
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
     buttons = buttons[:5] + [dashboard]

@@ -31,8 +31,12 @@ def digest_done_viewings(viewings):
 def _button_spec(button):
     if isinstance(button, dict):
         return dict(button)
-    return {"text": getattr(button, "text", ""),
-            "callback_data": getattr(button, "callback_data", None)}
+    spec = {"text": getattr(button, "text", "")}
+    for field in ("callback_data", "web_app", "url"):
+        value = getattr(button, field, None)
+        if value is not None:
+            spec[field] = value
+    return spec
 
 
 def _render_morning(pronoun, sections):
