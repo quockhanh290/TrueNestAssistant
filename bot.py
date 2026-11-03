@@ -35,6 +35,7 @@ import db.paste_drafts as paste_drafts
 import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
+from msg_shape import describe
 
 # Feature modules
 import feat_intake
@@ -365,6 +366,10 @@ async def show_help_topic(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def on_unsupported_message(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Acknowledge media the intake flow cannot parse; never answer groups."""
+    msg = update.effective_message
+    shape = describe(msg)
+    kind = shape.partition(" ")[0].removeprefix("kind=")
+    log.info("intake %s uid=%s %s", kind, update.effective_user.id, shape)
     chat = getattr(update, "effective_chat", None)
     if not chat or getattr(chat, "type", None) != "private":
         return
@@ -640,9 +645,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await react_heart(update.message)
     uid = update.effective_user.id
     text = update.message.text or ""
-    log.info(
-        "intake text uid=%s media_group_id=none forward_origin=%s text_length=%s",
-        uid, bool(getattr(update.message, "forward_origin", None)), len(text))
+    log.info("intake text uid=%s %s", uid, describe(update.message))
     # Text leaves the explicit mini-app photo handoff before normal routing.
     if ctx.user_data.get("web_photo_target"):
         await feat_intake._disarm_web_photo_target(ctx, uid)

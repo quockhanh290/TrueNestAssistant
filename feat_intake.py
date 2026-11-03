@@ -27,6 +27,7 @@ import photo_rules
 import listing_photos
 from amenities import AMENITY_LABELS
 from normalize import normalize_phone
+from msg_shape import describe
 
 from utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -3360,6 +3361,8 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
 async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await react_heart(update.message)
     uid = update.effective_user.id
+    msg = update.message
+    log.info("intake photo uid=%s %s", uid, describe(msg))
 
     # A ban blocks all photo traffic; the hourly part of this gate only
     # applies when this photo will start a new listing below.
@@ -3372,15 +3375,10 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"{get_pronoun(uid).capitalize()} trả lời tin nhắn trên giúp em trước nhé? 😊")
         return
-    msg = update.message
     file_id = msg.photo[-1].file_id  # largest size
     caption = (msg.caption or "").strip()
     mg_id = msg.media_group_id
     fwd_src = get_forward_source(msg)
-    log.info(
-        "intake photo uid=%s media_group_id=%s forward_origin=%s caption_length=%s",
-        uid, mg_id or "none", bool(getattr(msg, "forward_origin", None)),
-        len(caption))
     if mg_id:
         album_key = f"{uid}:{mg_id}"
         rejected_group = _media_groups.get(album_key)
