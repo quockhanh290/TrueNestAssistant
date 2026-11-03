@@ -110,6 +110,15 @@ CREATE TABLE IF NOT EXISTS album_listing_links (
     PRIMARY KEY (broker_id, media_group_id)
 );
 
+CREATE TABLE IF NOT EXISTS summary_card_listing_links (
+    broker_id  INTEGER NOT NULL,
+    chat_id    INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    listing_id TEXT NOT NULL,
+    linked_at  REAL NOT NULL,
+    PRIMARY KEY (broker_id, chat_id, message_id)
+);
+
 CREATE TABLE IF NOT EXISTS clients (
     id              TEXT PRIMARY KEY,
     broker_id       INTEGER NOT NULL REFERENCES brokers(user_id),

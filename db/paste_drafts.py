@@ -306,8 +306,11 @@ def intake_route(text, *, photo_context=False):
 
 
 def next_post_action(texts, photos, new_text, *, guided=False,
-                     photo_context=False):
+                     photo_context=False, album_receipt_reply=False):
     """Choose whether new text joins an open basket or starts another intake."""
+    if album_receipt_reply and not guided and buffer_ready(
+            texts, photos, guided=guided):
+        return "join", ""
     caption_can_split_text = (photo_context and not guided
                               and bool("\n".join(texts or []).strip()))
     if (not buffer_ready(texts, photos, guided=guided)
@@ -482,13 +485,20 @@ def route_intake(text, broker_id, context=None, forwarded=False,
             and not context.get("guided")):
         return "context", raw_reason
 
+    # A reply to the receipt for a still-open own album supplies the full
+    # caption for that album.  The receipt exists before any summary card.
+    if (context.get("album_receipt_reply")
+            and context.get("basket_mode") == "full"):
+        return "context", raw_reason
+
     if is_new_full_post:
         return "new_post", raw_reason
 
     if context.get("basket_mode") == "full":
         basket_action, basket_reason = next_post_action(
             context.get("basket_texts"), context.get("basket_photos"), text,
-            guided=False, photo_context=bool(has_photos))
+            guided=False, photo_context=bool(has_photos),
+            album_receipt_reply=context.get("album_receipt_reply", False))
         if basket_action == "join":
             return "context", basket_reason
         return basket_action, basket_reason

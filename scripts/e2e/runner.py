@@ -11,7 +11,7 @@ _SCENARIO_NO = 0
 LEGACY_FAMILIES = "OLCSERVXZTP"
 CODE_FAMILIES = LEGACY_FAMILIES + "Q"   # Q = broker-style intake family; handler takes (sim, code)
 SCENARIO_COUNTS = {"O":9,"L":15,"E":10,"C":10,"S":12,"R":10,
-                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":38}
+                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":39}
 
 
 def load_corpus(path=CORPUS_PATH):

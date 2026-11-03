@@ -708,6 +708,24 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_clients._handle_extra_req(update, ctx, er, text)
             return
 
+    # A swipe-reply to this broker's intake summary supplements exactly the
+    # listing represented by that card, even after in-memory state is lost.
+    replied = getattr(update.message, "reply_to_message", None)
+    replied_user = getattr(replied, "from_user", None)
+    reply_is_bot = bool(replied_user and (
+        getattr(replied_user, "is_bot", False)
+        or getattr(replied_user, "id", None) == 0))
+    reply_chat = (getattr(update, "effective_chat", None)
+                  or getattr(update.message, "chat", None))
+    reply_chat_id = (getattr(reply_chat, "id", None)
+                     or getattr(update.message, "chat_id", None))
+    card_link = (db.get_summary_card_link(
+        uid, reply_chat_id, getattr(replied, "message_id", None))
+        if replied is not None and reply_chat_id is not None else None)
+    if card_link and await feat_intake.handle_summary_card_supplement(
+            update, ctx, card_link["listing_id"], text):
+        return
+
     # Listing intake routing is shared with every photo/caption door. Keep
     # unrelated text workflows ahead of it: their words are not intake units.
     unrelated_flow = any(ctx.user_data.get(key) for key in (
@@ -769,6 +787,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                    or basket_mode in ("full", "photo")),
             "photo_file_ids": [],
             "existing_units": existing_units,
+            "album_receipt_reply": bool(
+                reply_is_bot and buf and buf.get("album")),
         }
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
@@ -959,7 +979,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if buf:
         action, reason = paste_drafts.next_post_action(
             buf.get("texts"), buf.get("photos"), text,
-            guided=buf.get("guided", False))
+            guided=buf.get("guided", False),
+            album_receipt_reply=bool(
+                reply_is_bot and buf.get("album")))
         if action != "join":
             if _buffers.get(uid) is buf:
                 _buffers.pop(uid, None)

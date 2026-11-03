@@ -173,6 +173,33 @@ def _confirm_summary(*args, **kwargs):
     return text, keyboard
 
 
+def _remember_summary_card(broker_id, chat_id, listing_id, message):
+    """Persist the Telegram message that displays one intake summary."""
+    message_id = getattr(message, "message_id", None)
+    db.remember_summary_card_link(
+        broker_id, chat_id, message_id, listing_id)
+    return message
+
+
+async def handle_summary_card_supplement(update, ctx, listing_id, text):
+    """Apply a swipe-replied supplement and render that listing's card."""
+    uid = update.effective_user.id
+    result = db.apply_listing_supplement(
+        uid, listing_id, text, source="bot")
+    if not result.get("ok"):
+        return False
+    listing = result["listing"]
+    summary, keyboard = _confirm_summary(
+        listing, get_pronoun(uid), "", "", hl_stage=False)
+    await natural_delay(update)
+    sent = await update.message.reply_text(
+        "Em cập nhật rồi nhé ✓\n\n" + summary,
+        reply_markup=keyboard)
+    _remember_summary_card(
+        uid, update.message.chat.id, listing_id, sent)
+    return True
+
+
 def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
     """Persist a non-listing collection buffer in the domain store."""
     photos = list(buf.get("photos") or [])
@@ -1551,7 +1578,8 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     send_kw = {"reply_markup": kb}
     if reply_to_message_id:
         send_kw["reply_to_message_id"] = reply_to_message_id
-    await ctx.bot.send_message(chat_id, text, **send_kw)
+    sent = await ctx.bot.send_message(chat_id, text, **send_kw)
+    _remember_summary_card(uid, chat_id, listing_id, sent)
     return listing_id
 
 
@@ -1580,7 +1608,8 @@ async def _promote_next_confirming(ctx, chat_id, uid):
         if nxt.get("field_errors"):
             text = ("\n".join(nxt["field_errors"]) +
                     "\n\nEm vẫn lưu các thông tin hợp lệ vào nháp rồi.\n\n" + text)
-        await ctx.bot.send_message(chat_id, text, reply_markup=kb)
+        sent = await ctx.bot.send_message(chat_id, text, reply_markup=kb)
+        _remember_summary_card(uid, chat_id, nxt["listing_id"], sent)
         return True
     ctx.user_data.pop("confirming_queue", None)
     return False
@@ -1703,6 +1732,7 @@ async def hl_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(q.from_user.id)
     t, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     await q.edit_message_text(t, reply_markup=kb)
+    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message)
 
 
 async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1732,6 +1762,7 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         l, pn, confirming.get("phone_note", ""),
         confirming.get("forward_source", ""), hl_stage=True)
     await q.edit_message_text(t, reply_markup=kb)
+    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message)
 
 
 async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
@@ -2507,9 +2538,16 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
 
     async def reply(message, **kwargs):
         if getattr(update, "message", None):
-            await update.message.reply_text(message, **kwargs)
+            return await update.message.reply_text(message, **kwargs)
         else:
-            await update.callback_query.message.reply_text(message, **kwargs)
+            return await update.callback_query.message.reply_text(
+                message, **kwargs)
+
+    async def reply_summary(message, **kwargs):
+        sent = await reply(message, **kwargs)
+        _remember_summary_card(
+            uid, update.effective_chat.id, listing_id, sent)
+        return sent
 
     async def _reshow(stage_done=False):
         fresh = db.get_listing(listing_id)
@@ -2524,7 +2562,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
     if txt.lower() in _CONFIRM_WORDS:
         confirming["awaiting_highlights"] = False
         t, kb = await _reshow(stage_done=True)
-        await reply("Ok, tiếp tục nhé ✓\n\n" + t, reply_markup=kb)
+        await reply_summary("Ok, tiếp tục nhé ✓\n\n" + t, reply_markup=kb)
         return
 
     # 2. structured fields → correction (merge, stay in hl stage)
@@ -2549,7 +2587,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
                   "Em cập nhật rồi nhé ✓\n\n")
         if phone_note:
             prefix += phone_note + "\n\n"
-        await reply(prefix + t, reply_markup=kb)
+        await reply_summary(prefix + t, reply_markup=kb)
         return
 
     # 3. otherwise → selling points: split on commas/newlines, append
@@ -2557,7 +2595,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
     parts = [p for p in parts if p]
     if not parts:
         t, kb = await _reshow()
-        await reply(t, reply_markup=kb)
+        await reply_summary(t, reply_markup=kb)
         return
     cur = (l["parsed"] or {}).get("highlights") or []
     seen_lower = {h.lower() for h in cur}
@@ -2574,7 +2612,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
             return
     t, kb = await _reshow()
     notice = listing_rules.highlight_repeat_notice(cur)
-    await reply(
+    await reply_summary(
         f"Đã thêm {added} điểm nổi bật ✨" + (f"\n{notice}" if notice else "") +
         "\n\n" + t, reply_markup=kb)
 
@@ -2635,9 +2673,14 @@ async def _continue_confirm_correction(
 
     async def reply(message, **kwargs):
         if getattr(update, "message", None):
-            await update.message.reply_text(message, **kwargs)
+            return await update.message.reply_text(message, **kwargs)
         else:
-            await ctx.bot.send_message(chat_id, message, **kwargs)
+            return await ctx.bot.send_message(chat_id, message, **kwargs)
+
+    async def reply_summary(message, **kwargs):
+        sent = await reply(message, **kwargs)
+        _remember_summary_card(uid, chat_id, listing_id, sent)
+        return sent
 
     if confirming.get("awaiting_area"):
         district, _ = listing_parser.parse_district(text)
@@ -2661,7 +2704,7 @@ async def _continue_confirm_correction(
         t, kb = _confirm_summary(db.get_listing(listing_id), pn,
                                  confirming.get("phone_note", ""),
                                  confirming.get("forward_source", ""))
-        await reply(t, reply_markup=kb)
+        await reply_summary(t, reply_markup=kb)
         return
 
     # ---- highlights stage: typed text = selling point (or "done")
@@ -2706,7 +2749,7 @@ async def _continue_confirm_correction(
     await natural_delay(update)
     prefix = (("\n".join(errors) + "\n\n") if errors else
               "Em cập nhật rồi nhé ✓\n\n")
-    await reply(prefix + t, reply_markup=kb)
+    await reply_summary(prefix + t, reply_markup=kb)
 
 
 async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
@@ -2780,9 +2823,10 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
     prefix = "\n".join(errors) + "\n\n" if errors else ""
     if phone_note:
         prefix += phone_note + "\n\n"
-    await update.message.reply_text(
+    sent = await update.message.reply_text(
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
         reply_markup=kb)
+    _remember_summary_card(uid, update.effective_chat.id, listing_id, sent)
 
 
 def _question_text(pn):
