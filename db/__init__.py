@@ -116,6 +116,10 @@ from .paste_drafts import (
     set_paste_draft_duplicate_of,
 )
 
+from .album_links import (
+    ALBUM_LINK_TTL, get_album_listing_link, remember_album_listing,
+)
+
 from .clients import (
     CLIENT_STATUSES,
     add_note,
@@ -370,6 +374,9 @@ __all__ = [
     "connect",
     "get_metrics_summary",
     "init_db",
+    "ALBUM_LINK_TTL",
+    "get_album_listing_link",
+    "remember_album_listing",
     "LISTING_CAP",
     "TIER_ORDER",
     "TIER_PRICE_VND",

@@ -102,6 +102,14 @@ CREATE TABLE IF NOT EXISTS paste_photo_holds (
 CREATE INDEX IF NOT EXISTS idx_paste_photo_holds_broker_expiry
     ON paste_photo_holds(broker_id, expires_at);
 
+CREATE TABLE IF NOT EXISTS album_listing_links (
+    broker_id       INTEGER NOT NULL,
+    media_group_id  TEXT NOT NULL,
+    listing_id      TEXT NOT NULL,
+    materialized_at REAL NOT NULL,
+    PRIMARY KEY (broker_id, media_group_id)
+);
+
 CREATE TABLE IF NOT EXISTS clients (
     id              TEXT PRIMARY KEY,
     broker_id       INTEGER NOT NULL REFERENCES brokers(user_id),
@@ -358,6 +366,8 @@ def init_db(path=None):
         _migrate_listings_duplicate_of(conn)
         from .paste_drafts import _migrate_paste_drafts
         _migrate_paste_drafts(conn)
+        from .album_links import _migrate_album_listing_links
+        _migrate_album_listing_links(conn)
         _migrate_updated_at(conn)
         _migrate_deals_paid(conn)
         _migrate_deal_edit(conn)

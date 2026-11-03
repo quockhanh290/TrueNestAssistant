@@ -62,7 +62,9 @@ async def _tell_album_target_gone(entry, ctx, update=None):
     if entry.get("target_gone_told"):
         return
     entry["target_gone_told"] = True
-    text = "Ảnh không được lưu vì tin đăng không còn nữa."
+    uid = entry["uid"]
+    text = (f"Ảnh này em không lưu được vì tin đăng đã bị xoá rồi "
+            f"{get_pronoun(uid)} ạ.")
     if update and getattr(update, "message", None):
         await update.message.reply_text(text)
     else:
@@ -71,7 +73,7 @@ async def _tell_album_target_gone(entry, ctx, update=None):
 
 def _retarget_materialized_album(uid, draft_id, listing_id):
     """Point live late-album links at the listing made from their draft."""
-    for entry in _media_groups.values():
+    for key, entry in list(_media_groups.items()):
         if entry.get("uid") != uid:
             continue
         if draft_id not in (entry.get("draft_id"),
@@ -79,6 +81,37 @@ def _retarget_materialized_album(uid, draft_id, listing_id):
             continue
         entry["target_kind"] = "listing"
         entry["listing_id"] = listing_id
+        media_group_id = entry.get("media_group_id")
+        if not media_group_id:
+            prefix = f"{uid}:"
+            media_group_id = key[len(prefix):] if key.startswith(prefix) else None
+        db.remember_album_listing(uid, media_group_id, listing_id)
+
+
+def _restore_materialized_album(uid, media_group_id, chat_id):
+    """Rebuild a recent late-album target after an in-memory restart."""
+    link = db.get_album_listing_link(uid, media_group_id)
+    if not link:
+        return None
+    key = f"{uid}:{media_group_id}"
+    entry = {
+        "photos": [], "caption": "", "uid": uid, "chat_id": chat_id,
+        "task": None, "media_group_id": media_group_id,
+        "processed_at": db._now(), "target_kind": "listing",
+        "listing_id": link["listing_id"], "restored_from_db": True,
+    }
+    _media_groups[key] = entry
+    entry["link_handle"] = asyncio.get_running_loop().call_later(
+        MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, entry)
+    return entry
+
+
+def _remember_materialized_album(entry):
+    """Persist an album entry once its intake target is a new listing."""
+    if (entry.get("target_kind") == "listing"
+            and entry.get("listing_id") and entry.get("media_group_id")):
+        db.remember_album_listing(
+            entry["uid"], entry["media_group_id"], entry["listing_id"])
 
 
 async def _append_to_album_target(entry, file_ids, ctx, update=None):
@@ -2960,6 +2993,7 @@ async def _flush_media_group_inner(key, ctx):
                     and after_confirming_id != before_confirming_id):
                 entry["listing_id"] = after_confirming_id
                 entry["target_kind"] = "listing"
+                _remember_materialized_album(entry)
                 await _append_to_album_target(
                     entry, entry["photos"][initial_count:], ctx,
                     update=entry.get("update"))
@@ -2984,6 +3018,7 @@ async def _flush_media_group_inner(key, ctx):
                            listing_id=listing_id)
             entry["listing_id"] = listing_id
             entry["target_kind"] = "listing"
+            _remember_materialized_album(entry)
             await _append_to_album_target(
                 entry, entry["photos"][initial_count:], ctx,
                 update=entry.get("update"))
@@ -3026,6 +3061,7 @@ async def _flush_media_group_inner(key, ctx):
                 elif extra_photos:
                     entry["listing_id"] = duplicate_draft_id
                     entry["target_kind"] = "listing"
+                    _remember_materialized_album(entry)
                     await _append_to_album_target(
                         entry, extra_photos, ctx,
                         update=entry.get("update"))
@@ -3042,6 +3078,7 @@ async def _flush_media_group_inner(key, ctx):
                     and after_confirming_id != before_confirming_id):
                 entry["listing_id"] = after_confirming_id
                 entry["target_kind"] = "listing"
+                _remember_materialized_album(entry)
                 await _append_to_album_target(
                     entry, entry["photos"][initial_count:], ctx,
                     update=entry.get("update"))
@@ -3329,8 +3366,18 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     mg_id = msg.media_group_id
     fwd_src = get_forward_source(msg)
     if mg_id:
-        rejected_group = _media_groups.get(f"{uid}:{mg_id}")
+        album_key = f"{uid}:{mg_id}"
+        rejected_group = _media_groups.get(album_key)
         if rejected_group and rejected_group.get("rejected"):
+            return
+        if rejected_group is None:
+            rejected_group = _restore_materialized_album(
+                uid, mg_id, msg.chat.id)
+        if rejected_group and rejected_group.get("restored_from_db"):
+            added = await _append_to_album_target(
+                rejected_group, [file_id], ctx, update=update)
+            if added:
+                rejected_group["photos"].extend(added)
             return
 
     # F0. A captioned forward is a complete new post.  A loose forward may
@@ -3677,6 +3724,7 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
     if entry is None:
         entry = {"photos": [], "caption": "", "uid": uid,
                  "chat_id": msg.chat.id, "task": None,
+                 "media_group_id": mg_id,
                  "forward_source": fwd_src,
                  "is_forward": bool(fwd_src), "web_target": bool(web_target),
                  "listing_id": (web_target or {}).get("listing_id"),
