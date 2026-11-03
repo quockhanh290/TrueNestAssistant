@@ -3,13 +3,17 @@
 import renter_rules
 import renter_offers
 import renter_schedule
+from market_cells import market_for_request
 from db.core import _now
 
 
 def get_request(tg_id, request_id, now=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
-    return (renter_rules.edit_page(row, now), 200) if row else ({"error": "not_found"}, 404)
+    if not row:
+        return {"error": "not_found"}, 404
+    return {**renter_rules.edit_page(row, now),
+            "market": market_for_request(row.get("parsed_fields"))}, 200
 
 
 def put_request(tg_id, request_id, body, now=None):
