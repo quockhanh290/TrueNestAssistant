@@ -2,6 +2,7 @@
 import asyncio
 from contextlib import contextmanager
 import datetime
+import heapq
 import random
 import sys
 import weakref
@@ -85,11 +86,12 @@ class MessageUpdate:
 
 
 class BotLayer:
-    def __init__(self):
+    def __init__(self, clock=None):
         self.outbox = []
         self.contexts = {}
         self.taps = []
         self.typed = []
+        self.clock = clock
         self._runner = None
         self._session_old_values = None
         _ACTIVE_BOT_LAYERS.add(self)
@@ -193,7 +195,20 @@ class BotLayer:
     def advance(self, seconds):
         if seconds < 0:
             raise ValueError("seconds phải không âm")
+        if self.clock is not None:
+            self.clock.advance(seconds=seconds)
+            if self._runner is not None:
+                scheduled = self._runner.get_loop()._scheduled
+                for handle in scheduled:
+                    handle._when -= seconds
+                heapq.heapify(scheduled)
+            return self.run(self._run_due())
         return self.run(asyncio.sleep(seconds))
+
+    async def _run_due(self):
+        """Let tasks made runnable by a simulated time jump settle."""
+        for _ in range(10):
+            await asyncio.sleep(0)
 
     async def _drain(self):
         current = asyncio.current_task()

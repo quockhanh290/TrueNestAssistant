@@ -62,7 +62,9 @@ class Simulation:
         import db
         from scripts.e2e.scenario_support import reset_product_state
         reset_product_state()
-        self.clock, self.bot = FakeClock(), BotLayer(); self.seed = load_seed(db); self.corpus = load_corpus(); self.db_path = os.environ["BOT_DB_PATH"]
+        self.clock = FakeClock()
+        self.bot = BotLayer(self.clock)
+        self.seed = load_seed(db); self.corpus = load_corpus(); self.db_path = os.environ["BOT_DB_PATH"]
 def main(argv=None):
     safety_check(); sys.path.insert(0, str(ROOT))
     from scripts.e2e.report import line, write_report
