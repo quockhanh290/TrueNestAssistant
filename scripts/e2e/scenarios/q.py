@@ -33,6 +33,7 @@ PLAN = {
     "Q19": "F1", "Q20": "F4", "Q21": "F5", "Q22": "F6", "Q23": "F8", "Q24": "F9",
     "Q25": "F10", "Q26": "C1", "Q27": "C2", "Q28": "C3", "Q29": "C4", "Q30": "W1",
     "Q31": "W2", "Q32": "W3", "Q33": "E1", "Q34": "E2", "Q35": "E3",
+    "Q36": "REAL-A", "Q37": "REAL-B", "Q38": "REAL-A1", "Q39": "REAL-C",
 }
 
 
@@ -912,6 +913,132 @@ def Q35(sim):
     finally:
         config.ADMIN_TELEGRAM_ID = old_admin
     return r.finish("Q35")
+
+
+# ------------------------------------------------------------------ REAL: hình dạng tin thật ghi từ điện thoại 3/11
+def _user_album(r, fids, caption, mg, gap=0.01, uid=None, origin=None):
+    """Album forward từ NGƯỜI (forward_origin user): caption chỉ ở ảnh đầu, ảnh cách nhau `gap` giây.
+    Thật: ảnh cách 0,3 s trong cửa sổ album 2 s. Sim ép cửa sổ còn 0,05 s nên khoảng cách phải
+    nhỏ hơn 0,05 s để giữ đúng quan hệ "mọi ảnh đến trong cửa sổ"."""
+    from scripts.e2e.fake_telegram import origin_user
+    uid = uid or r.uid
+    origin = origin or origin_user()
+    for i, fid in enumerate(fids):
+        r.bot.fwd_photo(uid, fid, caption=caption if i == 0 else None, media_group_id=mg, origin=origin)
+        r.bot.advance(gap)
+    return origin
+
+
+def _taps_to_join(r, mark):
+    """Bấm nút ghép ảnh nếu bot hỏi; trả số chạm."""
+    for sub in ("Ảnh này", "ghép", "Ghép", "Đúng", "Lưu"):
+        if r.tap_like(sub):
+            return 1
+    return 0
+
+
+def Q36(sim):
+    """REAL-A  Forward album từ người: 8 ảnh, chú thích chỉ ở ảnh đầu, cách nhau 0,3 s: 1 căn 8 ảnh."""
+    r = _rig(sim, 880536)
+    r.broker("free")
+    with r.bot.session():
+        r.watch_loop()
+        fids = [f"ra-{i}" for i in range(8)]
+        _user_album(r, fids, r.C[13], "ra-mg")
+        r.bot.advance(3.0)
+        rows = r.ls()
+        r.ck.qs("căn", [(r.photos(x), r.parsed(x).get("price_vnd")) for x in rows])
+        r.ck.hard(len(rows) == 1, f"album 8 ảnh có chú thích phải ra 1 căn; có {len(rows)} căn, {len(r.drafts())} nháp")
+        r.ck.hard(bool(rows) and sorted(r.photos(rows[0])) == sorted(fids), f"căn phải có đủ 8 ảnh; có {r.photos(rows[0]) if rows else None}")
+        r.ck.hard(r.strikes() == 0, f"strikes={r.strikes()}")
+    return r.finish("Q36")
+
+
+def Q37(sim):
+    """REAL-B  Album người 10 ảnh không chú thích, 13 s sau chữ forward cùng người: 1 căn 10 ảnh + chữ."""
+    r = _rig(sim, 880537)
+    r.broker("free")
+    with r.bot.session():
+        r.watch_loop()
+        fids = [f"rb-{i}" for i in range(10)]
+        o = _user_album(r, fids, None, "rb-mg")
+        r.bot.advance(13.0)
+        r.ck.qs("căn sau album trơn", len(r.ls()))
+        mark = len(r.bot.outbox)
+        r.bot.fwd_text(r.uid, r.C[22], o)
+        r.bot.advance(0.6)
+        taps = 0
+        if len(r.ls()) == 0:
+            taps = _taps_to_join(r, mark)
+            r.bot.advance(0.6)
+        rows = r.ls()
+        r.ck.qs("số chạm để ghép", taps)
+        r.ck.qs("lời bot sau chữ", [t[:90] for t in r.texts(mark)])
+        r.ck.qs("căn", [(len(r.photos(x)), r.parsed(x).get("price_vnd")) for x in rows])
+        got = [x for x in rows if sorted(r.photos(x)) == sorted(fids) and r.parsed(x).get("price_vnd") == 5_900_000]
+        r.ck.hard(len(got) == 1, f"phải có 1 căn 10 ảnh + giá 5,9tr (sau {taps} chạm); căn={len(rows)}, nháp={len(r.drafts())}, khớp={len(got)}")
+        r.ck.hard(len(rows) == 1, f"không được ra nhiều hơn 1 căn; có {len(rows)}")
+    return r.finish("Q37")
+
+
+def Q38(sim):
+    """REAL-A1  Có căn <2 giờ từ channel; forward album người 10 ảnh trơn, 4,5 s sau ảnh cuối forward chữ: 1 căn MỚI 10 ảnh + chữ."""
+    r = _rig(sim, 880538)
+    r.broker("free")
+    with r.bot.session():
+        r.watch_loop()
+        r.bot.fwd_photo(r.uid, "a1-old", caption=r.C[13], origin=r.chan("Kênh Cho Thuê Đà Nẵng", 7))
+        r.bot.advance(0.3)
+        old = r.ls()
+        r.ck.hard(len(old) == 1, f"dựng sẵn: phải có 1 căn cũ; có {len(old)}")
+        old_id = old[0]["id"] if old else None
+        fids = [f"a1-n{i}" for i in range(10)]
+        o = _user_album(r, fids, None, "a1-mg")
+        r.bot.advance(4.5)   # album đã xả (cửa sổ sim 0,05 s) trước khi chữ đến, như ca thật
+        mark = len(r.bot.outbox)
+        r.bot.fwd_text(r.uid, r.C[22], o)
+        r.bot.advance(0.6)
+        rows = r.ls()
+        new = [x for x in rows if x["id"] != old_id]
+        r.ck.qs("lời bot", [t[:90] for t in r.texts(mark)])
+        r.ck.qs("căn", [(x["id"] == old_id, len(r.photos(x)), r.parsed(x).get("price_vnd")) for x in rows])
+        r.ck.hard(len(new) == 1 and sorted(r.photos(new[0])) == sorted(fids) and r.parsed(new[0]).get("price_vnd") == 5_900_000,
+                  f"phải có 1 căn MỚI 10 ảnh + giá 5,9tr; căn mới={[(len(r.photos(x)), r.parsed(x).get('price_vnd')) for x in new]}, tổng căn={len(rows)}")
+        r.ck.hard(not r.said("Ảnh này cho tin", mark), "bot hỏi 'Ảnh này cho tin' (không được hỏi)")
+        oldrow = next((x for x in rows if x["id"] == old_id), None)
+        r.ck.hard(oldrow is not None and r.photos(oldrow) == ["a1-old"], f"căn cũ bị thêm ảnh: {r.photos(oldrow) if oldrow else None}")
+        stored = {p for x in rows for p in r.photos(x)} | {p for d in r.drafts() for p in (d.get("photo_file_ids") or [])}
+        held = repr(r.bot.ctx(r.uid).user_data)
+        lost = [f for f in fids if f not in stored]
+        r.ck.hard(not lost, f"{len(lost)}/10 ảnh không nằm ở căn/nháp nào (kẹt ctx.user_data={sum(f in held for f in lost)}): {lost[:3]}")
+    return r.finish("Q38")
+
+
+def Q39(sim):
+    """REAL-C  Album tự chụp 2 ảnh, chú thích 4 ký tự, rồi tin chữ là trả lời tin của bot: không mất ảnh/chữ, 1 căn 2 ảnh."""
+    r = _rig(sim, 880539)
+    r.broker("free")
+    with r.bot.session():
+        r.watch_loop()
+        fids = ["rc-0", "rc-1"]
+        for i, fid in enumerate(fids):
+            r.bot.photo(r.uid, fid, caption="1PN." if i == 0 else None, media_group_id="rc-mg")
+            r.bot.advance(0.3)
+        r.bot.advance(3.0)
+        mark = len(r.bot.outbox)
+        r.ck.qs("lời bot sau album", [t[:90] for t in r.texts()])
+        r.bot.reply_text_msg(r.uid, r.C[22], "(câu hỏi của bot)")
+        r.bot.advance(6.0)
+        rows = r.ls()
+        r.ck.qs("lời bot sau chữ", [t[:90] for t in r.texts(mark)])
+        r.ck.qs("căn", [(sorted(r.photos(x)), r.parsed(x).get("price_vnd")) for x in rows])
+        r.ck.qs("nháp", [((d.get("photo_file_ids") or []), (d.get("raw_text") or "")[:30]) for d in r.drafts()])
+        got = [x for x in rows if sorted(r.photos(x)) == fids and r.parsed(x).get("price_vnd") == 5_900_000]
+        summary = [t for t in r.texts(mark) if "Em tóm tắt lại tin này" in t and "2 ảnh" in t and "còn thiếu" not in t.split("Giá:")[-1][:12]]
+        r.ck.hard(len(got) == 1 or bool(summary),
+                  f"chữ trả lời tin bot phải ghép với album 2 ảnh (ra căn 2 ảnh + giá 5,9tr hoặc bảng tóm tắt có giá); căn={len(rows)}, nháp không ảnh={len(r.drafts())}, khớp={len(got)}, tóm tắt có giá={len(summary)}")
+        r.ck.hard(not r.drafts(), f"tin chữ bị giữ thành {len(r.drafts())} nháp riêng không ảnh trong khi 2 ảnh đã nằm ở nơi khác")
+    return r.finish("Q39")
 
 
 RUNNERS = {code: globals()[code] for code in PLAN}

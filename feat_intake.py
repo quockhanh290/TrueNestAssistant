@@ -870,9 +870,15 @@ async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
 async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
     msg = update.message
     state = ctx.user_data.get("forward_join")
+    origin = getattr(msg, "forward_origin", None)
+    forwarded_by_person = (
+        getattr(origin, "type", None) in ("user", "hidden_user")
+        or getattr(msg, "forward_from", None) is not None
+        or bool(getattr(msg, "forward_sender_name", None)))
     action = db.forward_photo_action(
         state, is_album=is_album, source=get_forward_source(msg),
-        origin_ts=forward_origin_ts(msg))
+        origin_ts=forward_origin_ts(msg),
+        album_starts_new=forwarded_by_person)
 
     if action == "join_text":
         row = db.get_paste_draft(state.get("draft_id"), broker_id=uid)
@@ -1279,6 +1285,20 @@ async def stray_confirm_new(update, ctx, listing_id=None):
 
 # ---------------------------------------------------------------- full pre-save confirmation
 
+def _pending_forward_album(uid, msg, fwd_source):
+    """Return the live forwarded album that this forwarded text completes."""
+    for entry in reversed(list(_media_groups.values())):
+        if (entry.get("uid") != uid or not entry.get("task")
+                or not entry.get("is_forward") or entry.get("caption")):
+            continue
+        action = db.forward_text_action(
+            entry.get("forward_join"), source=fwd_source,
+            origin_ts=forward_origin_ts(msg))
+        if action == "complete_photos":
+            return entry
+    return None
+
+
 async def handle_forward_text(update, ctx, uid, text, fwd_source):
     """Route one forwarded text post, joining an open photo-only buffer."""
     msg = update.message
@@ -1289,6 +1309,10 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
             reply_to_message_id=msg.message_id)
         return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
+        return
+    pending_album = _pending_forward_album(uid, msg, fwd_source)
+    if pending_album:
+        pending_album["caption"] = clean
         return
     buf = _buffers.get(uid)
     if (buf and buf.get("album") and not buf.get("guided")
@@ -2975,7 +2999,8 @@ async def _flush_media_group_inner(key, ctx):
             else:
                 await _route_forward_loose(
                     entry.get("forward_update") or entry["update"], ctx, uid,
-                    list(entry["photos"][:initial_count]), is_album=True)
+                    list(entry["photos"][:initial_count]),
+                    is_album=initial_count > 1)
             state = ctx.user_data.get("forward_join") or {}
             entry["draft_id"] = state.get("draft_id")
             entry["listing_id"] = (entry.get("listing_id")
@@ -3749,6 +3774,10 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
     elif fwd_src:
         entry["is_forward"] = True
         entry["forward_update"] = update
+    if fwd_src:
+        entry["forward_join"] = {
+            "kind": "photos", "source": fwd_src,
+            "origin_ts": forward_origin_ts(msg), "at": db._now()}
     entry["photos"].append(file_id)
     if caption and not entry["caption"]:
         entry["caption"] = strip_forward_noise(caption) if fwd_src else caption

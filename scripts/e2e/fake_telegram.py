@@ -142,6 +142,15 @@ class BotLayer:
         return self.run(__import__("feat_intake").on_photo(
             MessageUpdate(msg), self.ctx(uid)))
 
+    def reply_text_msg(self, uid, value, reply_to_text="(tin của bot)"):
+        """A plain text typed as a Telegram reply to an earlier bot message."""
+        msg = self.message(uid, text=value)
+        bot_msg = FakeMessage(self, FakeChat(uid), FakeUser(0), text=reply_to_text)
+        msg.reply_to_message = bot_msg
+        self.typed.append((uid, value))
+        return self.run(__import__("bot").on_text(
+            MessageUpdate(msg), self.ctx(uid)))
+
     def fwd_text(self, uid, value, origin):
         return self.text(uid, value, forward_origin=origin)
 

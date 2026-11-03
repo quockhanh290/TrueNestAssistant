@@ -41,17 +41,20 @@ def _forward_state_valid(state, *, source, origin_ts, now):
     return True
 
 
-def forward_photo_action(state, *, is_album, source, origin_ts, now=None):
+def forward_photo_action(state, *, is_album, source, origin_ts, now=None,
+                         album_starts_new=False):
     """Choose the domain action for one loose forwarded photo unit."""
     if now is None:
         from .core import _now
         now = _now()
     if not _forward_state_valid(
             state, source=source, origin_ts=origin_ts, now=now):
-        return "route"
+        return "start" if is_album and album_starts_new else "route"
     kind = state.get("kind")
     if kind == "text":
         return "join_text" if state.get("burst", 1) == 1 else "route"
+    if is_album and album_starts_new:
+        return "start"
     if kind == "photos":
         return "add_draft" if not is_album and not state.get("album") else "start"
     if kind == "open":
