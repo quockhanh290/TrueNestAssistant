@@ -8,3 +8,9 @@ Bạn là bộ đọc bài đăng cho thuê nhà ở Đà Nẵng của một bot
  "electricity_price": đồng/kWh hoặc /người, "electricity_unit": "per_kwh"|"state_price"|"per_person"|"included"|"metered",
  "water_price": đồng/m³ hoặc /người, "water_unit": "per_m3"|"state_price"|"per_person"|"included"|"metered"}
 Bài liệt kê nhiều căn khác nhau: đọc căn đầu tiên.
+
+
+Also return these three keys in the same JSON object, about the home being offered (the first one if the post offers several):
+- "property_type": "apartment" (căn hộ, chung cư, condo, flat, serviced apartment), "house" (whole house, nhà nguyên căn, townhouse, nhà N tầng), "villa" (biệt thự, villa), "room" (a single rented room, phòng trọ), "studio", or null when the post does not say. Read the description only; a word inside a link, handle or hashtag says nothing.
+- "bedrooms": integer number of bedrooms of that home; a studio with no separate bedroom is 0; null if not written.
+- "available_from": the date the home is free, as YYYY-MM-DD, given that today is 2026-11-01. "Now", "today", "trống sẵn" mean today. A past date within six months means today. A day and month with no year that is already past means next year. Only a month means the 1st of it. null if the post does not say.

@@ -1,5 +1,6 @@
 """AI-assisted listing reader with a deterministic parser fallback."""
 from collections import OrderedDict
+import datetime as dt
 import hashlib
 import json
 import logging
@@ -13,6 +14,7 @@ import urllib.request
 import locations
 import cities
 import parser
+from db import vntime
 from db.listing_rules import REQUIRED_LISTING_FIELDS
 
 log = logging.getLogger(__name__)
@@ -22,10 +24,12 @@ _URL = "https://api.anthropic.com/v1/messages"
 _VERSION = "2023-06-01"
 _AI_FIELDS = (
     "price_vnd", "district", "street",
+    "property_type", "bedrooms", "available_from",
     "ward",
     "deposit_months", "min_lease_months", "electricity_price",
     "electricity_unit", "water_price", "water_unit",
 )
+_NEW_AI_FIELDS = {"property_type", "bedrooms", "available_from"}
 _CACHE = OrderedDict()
 _CACHE_LIMIT = 256
 _UNITS = {"per_kwh", "state_price", "per_person", "included"}
@@ -43,7 +47,7 @@ def _fold(value):
 def _prompt():
     path = os.path.join(os.path.dirname(__file__), "data", "listing_ai_prompt.txt")
     with open(path, encoding="utf-8") as fh:
-        return fh.read()
+        return fh.read().replace("2026-11-01", vntime.today().isoformat())
 
 
 def _call_model(text, *, timeout=8):
@@ -367,6 +371,22 @@ def _valid(field, value, text):
             return False
         blocked = {"my an", "nam viet a", "ngu hanh son", "bath house", "bath house", "an hai dong"}
         return _street_in_text(value, value, text) and _fold(value) not in blocked
+    if field == "property_type":
+        return (isinstance(value, str)
+                and value in {"apartment", "house", "villa", "room", "studio"})
+    if field == "bedrooms":
+        whole_number = (isinstance(value, int) and not isinstance(value, bool)
+                        or isinstance(value, float) and value.is_integer())
+        return whole_number and 0 <= value <= 20
+    if field == "available_from":
+        if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return False
+        try:
+            available = dt.date.fromisoformat(value)
+        except ValueError:
+            return False
+        today = vntime.today()
+        return today <= available <= today + dt.timedelta(days=548)
     if field.endswith("_unit"):
         return value in _UNITS
     if field in {"price_vnd", "electricity_price", "water_price"}:
@@ -380,7 +400,7 @@ def _valid(field, value, text):
 
 def read_listing(text, photo_count=0):
     rule_result = parser.parse_listing(text, photo_count=photo_count)
-    digest = hashlib.sha1(text.encode("utf-8")).hexdigest()
+    digest = (vntime.today().isoformat(), hashlib.sha1(text.encode("utf-8")).hexdigest())
     if digest in _CACHE:
         ai = _CACHE[digest]
         _CACHE.move_to_end(digest)
@@ -395,16 +415,23 @@ def read_listing(text, photo_count=0):
     fields = dict(rule_result.get("fields", {}))
     confidence = dict(rule_result.get("confidence", {}))
     for field in _AI_FIELDS:
+        if field in _NEW_AI_FIELDS and field not in ai:
+            continue
         value = ai.get(field)
         if not _valid(field, value, text):
             # Vòng 3: an unverified AI street is removed, never restored from
             # the rule parser. Other invalid non-null fields keep rule output.
-            if field == "street" or (value in (None, "") and field != "ward"):
+            empty_new_field = field in _NEW_AI_FIELDS and value is None
+            if (field == "street" or empty_new_field
+                    or (value in (None, "") and field != "ward"
+                        and field not in _NEW_AI_FIELDS)):
                 fields.pop(field, None)
                 confidence.pop(field, None)
             continue
         if field == "street":
             value = _canonical_street(value) or value
+        elif field == "bedrooms":
+            value = int(value)
         elif field == "ward":
             value = next((entry["new_unit"] for entry in locations._load().get("unit_map", {}).values()
                           if _fold(entry.get("new_unit")) == _fold(value)), value)
