@@ -10,18 +10,27 @@
     });
   }
   function locale() { return LOCALES[PF.userLanguage()] || LOCALES.en; }
+  function dateTimeParts(ts, weekday) {
+    var parts = {};
+    new Intl.DateTimeFormat(locale(), {
+      timeZone: ZONE, weekday: weekday ? 'short' : undefined, day: '2-digit', month: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date(Number(ts) * 1000)).forEach(function (part) { parts[part.type] = part.value; });
+    return parts;
+  }
   function when(ts) {
-    if (ts == null) return '—';
-    return new Intl.DateTimeFormat(locale(), {
-      timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit',
-      hour: '2-digit', minute: '2-digit'
-    }).format(new Date(Number(ts) * 1000));
+    if (ts == null) return { when: '—', time: '—' };
+    var parts = dateTimeParts(ts, true);
+    var weekdays = { Mon: 'T2', Tue: 'T3', Wed: 'T4', Thu: 'T5', Fri: 'T6', Sat: 'T7', Sun: 'CN' };
+    var weekday = PF.userLanguage() === 'vi' ? weekdays[new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONE, weekday: 'short'
+    }).format(new Date(Number(ts) * 1000))] : parts.weekday;
+    return { when: weekday + ' ' + parts.day + '/' + parts.month, time: parts.hour + ':' + parts.minute };
   }
   function received(ts) {
     if (ts == null) return '—';
-    return new Intl.DateTimeFormat(locale(), {
-      timeZone: ZONE, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-    }).format(new Date(Number(ts) * 1000));
+    var parts = dateTimeParts(ts, false);
+    return parts.hour + ':' + parts.minute + ', ' + parts.day + '/' + parts.month;
   }
 
   App.route('/contacts/:id', '', function (ctx) {
@@ -43,14 +52,16 @@
       var stateText = t('contacts_' + item.state);
       var reopen = Number(item.reopen_count) > 0
         ? '<span class="contacts-reopen" data-contact-reopen>' + UI.esc(t('contacts_reopened', { n: item.reopen_count })) + '</span>' : '';
-      var slot = item.slot_at == null ? '—' : t('contacts_viewing', { when: when(item.slot_at) });
+      var visit = when(item.slot_at);
+      var slot = t('contacts_viewing', { homes: homes || '—', when: visit.when, time: visit.time });
       var got = item.released_at == null ? '—' : t('contacts_received', { at: received(item.released_at) });
       return '<article class="contact-row contact-row--' + UI.esc(item.state) + '" data-contact-row="' + UI.esc(item.key) + '" data-contact-state="' + UI.esc(item.state) + '">' +
         '<span class="contact-avatar contact-avatar--' + (index % 6) + '" aria-hidden="true">' + UI.esc(String(item.broker_name || '?').charAt(0).toUpperCase()) + '</span>' +
-        '<div class="contact-row__body"><strong data-contact-name>' + UI.esc(item.broker_name) + '</strong>' +
-        '<span data-contact-homes>' + UI.esc(homes) + '</span><span data-contact-slot>' + UI.esc(slot) + '</span>' +
+        '<div class="contact-row__body"><strong data-contact-name>' + UI.esc(item.broker_name) +
+        (item.state === 'cancelled' ? '<small class="contact-kept"> · ' + UI.esc(t('contacts_kept')) + '</small>' : '') + '</strong>' +
+        '<span data-contact-viewing data-contact-homes data-contact-slot>' + UI.esc(slot) + '</span>' +
         '<span class="contact-received" data-contact-received>' + UI.esc(got) + '</span></div>' +
-        '<div class="contact-row__status"><span class="contact-channel">' + UI.esc(t('channel_' + item.channel)) + '</span>' +
+        '<div class="contact-row__status"><span class="contact-channel' + (item.channel === 'phone' ? ' contact-channel--phone' : '') + '">' + UI.esc(t('channel_' + item.channel)) + '</span>' +
         '<span class="contact-status">' + UI.esc(stateText) + '</span>' + reopen + '</div></article>';
     }
     function paint(data) {
