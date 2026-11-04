@@ -18,6 +18,9 @@ def _migrate_paste_drafts(conn):
         "PRAGMA table_info(paste_drafts)")}
     if "duplicate_of" not in cols:
         conn.execute("ALTER TABLE paste_drafts ADD COLUMN duplicate_of TEXT")
+    if "forward_origin_key" not in cols:
+        conn.execute(
+            "ALTER TABLE paste_drafts ADD COLUMN forward_origin_key TEXT")
 
 
 def duplicate_age_days(created_at, now=None):
@@ -42,19 +45,20 @@ def _forward_state_valid(state, *, source, origin_ts, now):
 
 
 def forward_photo_action(state, *, is_album, source, origin_ts, now=None,
-                         album_starts_new=False):
+                         album_starts_new=False,
+                         has_matching_text_draft=False):
     """Choose the domain action for one loose forwarded photo unit."""
     if now is None:
         from .core import _now
         now = _now()
+    if is_album and album_starts_new:
+        return "route" if has_matching_text_draft else "start"
     if not _forward_state_valid(
             state, source=source, origin_ts=origin_ts, now=now):
-        return "start" if is_album and album_starts_new else "route"
+        return "route"
     kind = state.get("kind")
     if kind == "text":
         return "join_text" if state.get("burst", 1) == 1 else "route"
-    if is_album and album_starts_new:
-        return "start"
     if kind == "photos":
         return "add_draft" if not is_album and not state.get("album") else "start"
     if kind == "open":
@@ -64,6 +68,18 @@ def forward_photo_action(state, *, is_album, source, origin_ts, now=None,
     if kind == "stray":
         return "extend_stray" if not is_album else "start"
     return "start"
+
+
+def matching_forward_text_drafts(broker_id, forward_origin_key, now=None):
+    """Return this person's live text-only drafts, oldest first."""
+    if not forward_origin_key:
+        return []
+    return [
+        row for row in list_paste_drafts(broker_id, now=now)
+        if row.get("forward_origin_key") == forward_origin_key
+        and (row.get("raw_text") or "").strip()
+        and not row.get("photo_file_ids")
+    ]
 
 
 def forward_text_action(state, *, source, origin_ts, now=None):
@@ -93,7 +109,8 @@ def _row(row):
 
 def create_paste_draft(broker_id, chat_id, raw_text="", photo_file_ids=(),
                        source="text", forward_source=None,
-                       reply_to_message_id=None, now=None):
+                       reply_to_message_id=None, now=None,
+                       forward_origin_key=None):
     """Store one kept post and return ``(row, dropped_oldest)``."""
     now = time.time() if now is None else now
     draft_id = "pd:" + uuid.uuid4().hex[:16]
@@ -101,11 +118,12 @@ def create_paste_draft(broker_id, chat_id, raw_text="", photo_file_ids=(),
         conn.execute(
             "INSERT INTO paste_drafts "
             "(id, broker_id, chat_id, raw_text, photo_file_ids, source, "
-            "forward_source, reply_to_message_id, created_at, expires_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "forward_source, forward_origin_key, reply_to_message_id, "
+            "created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (draft_id, broker_id, chat_id, raw_text,
              json.dumps(list(photo_file_ids), ensure_ascii=False), source,
-             forward_source, reply_to_message_id, now, now + PASTE_DRAFT_TTL),
+             forward_source, forward_origin_key, reply_to_message_id,
+             now, now + PASTE_DRAFT_TTL),
         )
         old = []
         while conn.execute(
@@ -521,7 +539,8 @@ def route_intake(text, broker_id, context=None, forwarded=False,
 
 
 def keep_buffer(broker_id, chat_id, texts, photos, forward_source=None,
-                reply_to_message_id=None, now=None, guided=False):
+                reply_to_message_id=None, now=None, guided=False,
+                forward_origin_key=None):
     """Keep an incomplete collection and apply the live five-post cap."""
     raw = "\n".join(text for text in (texts or []) if text)
     photos = list(photos or [])
@@ -531,6 +550,7 @@ def keep_buffer(broker_id, chat_id, texts, photos, forward_source=None,
         broker_id, chat_id, raw, photos,
         source="forward" if forward_source else ("photo" if photos and not raw else "text"),
         forward_source=forward_source,
+        forward_origin_key=forward_origin_key,
         reply_to_message_id=reply_to_message_id,
         now=now)
 

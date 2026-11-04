@@ -206,6 +206,7 @@ def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
     return db.keep_buffer(
         uid, buf.get("chat_id") or uid, buf.get("texts") or [], photos,
         forward_source=buf.get("forward_source"),
+        forward_origin_key=buf.get("forward_origin_key"),
         guided=buf.get("guided", False),
         reply_to_message_id=reply_to_message_id)
 
@@ -530,6 +531,25 @@ def _forward_state(ctx, msg, kind, **values):
     state.update(values)
     ctx.user_data["forward_join"] = state
     return state
+
+
+def _forward_person_origin_key(msg):
+    """Return the stable person identity exposed by Telegram forwarding."""
+    origin = getattr(msg, "forward_origin", None)
+    origin_type = getattr(origin, "type", None)
+    if origin_type == "user":
+        sender = getattr(origin, "sender_user", None)
+        sender_id = getattr(sender, "id", None)
+        return f"user:{sender_id}" if sender_id is not None else None
+    if origin_type == "hidden_user":
+        name = getattr(origin, "sender_user_name", None)
+        return f"hidden:{name}" if name else None
+    sender = getattr(msg, "forward_from", None)
+    sender_id = getattr(sender, "id", None)
+    if sender_id is not None:
+        return f"user:{sender_id}"
+    hidden_name = getattr(msg, "forward_sender_name", None)
+    return f"hidden:{hidden_name}" if hidden_name else None
 
 
 async def _forward_relevance_refusal(update, ctx, uid, text):
@@ -902,10 +922,14 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
         getattr(origin, "type", None) in ("user", "hidden_user")
         or getattr(msg, "forward_from", None) is not None
         or bool(getattr(msg, "forward_sender_name", None)))
+    person_origin_key = _forward_person_origin_key(msg)
+    matching_text_rows = paste_drafts.matching_forward_text_drafts(
+        uid, person_origin_key) if forwarded_by_person and is_album else []
     action = db.forward_photo_action(
         state, is_album=is_album, source=get_forward_source(msg),
         origin_ts=forward_origin_ts(msg),
-        album_starts_new=forwarded_by_person)
+        album_starts_new=forwarded_by_person,
+        has_matching_text_draft=bool(matching_text_rows))
 
     if action == "join_text":
         row = db.get_paste_draft(state.get("draft_id"), broker_id=uid)
@@ -958,8 +982,9 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
                                          is_album=is_album)
         return
 
-    text_rows = [row for row in db.list_paste_drafts(uid)
-                 if (row.get("raw_text") or "").strip()]
+    text_rows = matching_text_rows or [
+        row for row in db.list_paste_drafts(uid)
+        if (row.get("raw_text") or "").strip()]
     if text_rows:
         await _ask_forward_text_choice(update, ctx, uid, text_rows, file_ids)
         return
@@ -1391,6 +1416,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         "deadline": time.time(),
         "chat_id": msg.chat.id,
         "forward_source": fwd_source,
+        "forward_origin_key": _forward_person_origin_key(msg),
     }
     before = {item["id"] for item in db.list_paste_drafts(uid)}
     await _process_buffer(
