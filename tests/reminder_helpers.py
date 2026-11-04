@@ -42,15 +42,22 @@ def create_listing(path, broker_id, now):
 def create_viewing(path, broker_id, now, client_id=None):
     viewing_id = db.create_viewing(broker_id, client_id=client_id,
                                    scheduled_at=vntime.to_ts(now), path=path)
-    _set_updated_at(path, "viewings", viewing_id, vntime.to_ts(now))
+    fixed_at = vntime.to_ts(make_now(2026, 10, 31, 12, 0))
+    _set_updated_at(path, "viewings", viewing_id, fixed_at,
+                    created_at=fixed_at)
     return viewing_id
 
 
-def _set_updated_at(path, table, row_id, timestamp):
+def _set_updated_at(path, table, row_id, timestamp, created_at=None):
     import sqlite3
     with sqlite3.connect(path) as conn:
-        conn.execute("UPDATE " + table + " SET updated_at = ? WHERE id = ?",
-                     (timestamp, row_id))
+        if created_at is None:
+            conn.execute("UPDATE " + table + " SET updated_at = ? WHERE id = ?",
+                         (timestamp, row_id))
+        else:
+            conn.execute("UPDATE " + table +
+                         " SET created_at = ?, updated_at = ? WHERE id = ?",
+                         (created_at, timestamp, row_id))
 
 
 @contextmanager

@@ -1,5 +1,6 @@
 """RS: sending listings, public shares, and bookings use the same rules."""
 import asyncio
+import gc
 import os
 import sqlite3
 import time
@@ -29,6 +30,11 @@ def fresh_db():
     db.init_db()
     for broker in (A, B):
         db.get_or_create_broker(broker, str(broker), f"Broker {broker}")
+    yield
+    # Flask response/async-loop cycles created by the real-route parity calls
+    # can keep a SQLite handle alive until cyclic GC runs.  On Windows that
+    # makes the next test's fresh-DB unlink fail with WinError 32.
+    gc.collect()
 
 
 def pro(uid=A):
