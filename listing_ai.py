@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 
 import locations
+from listing_address import ward_written_for_storage
 import cities
 import parser
 from db import vntime
@@ -360,7 +361,11 @@ def _valid(field, value, text):
         allowed = set(locations.OLD_DISTRICTS) | {"Hội An"}
         return any(_fold(value) == _fold(candidate) for candidate in allowed)
     if field == "ward":
-        return isinstance(value, str) and _fold(value) in locations._load().get("unit_map", {})
+        if not isinstance(value, str):
+            return False
+        key = _fold(value)
+        catalog = locations._load()
+        return key in catalog.get("unit_map", {}) or key in catalog.get("old_unit_by_norm", {})
     if field == "street":
         if not isinstance(value, str):
             return False
@@ -433,8 +438,14 @@ def read_listing(text, photo_count=0):
         elif field == "bedrooms":
             value = int(value)
         elif field == "ward":
-            value = next((entry["new_unit"] for entry in locations._load().get("unit_map", {}).values()
-                          if _fold(entry.get("new_unit")) == _fold(value)), value)
+            written_ward = value
+            levels = locations.area_levels(fields.get("district"), written_ward)
+            value = levels.get("ward") or written_ward
+            ward_written = ward_written_for_storage(written_ward, value, edited=True)
+            if ward_written:
+                fields["ward_written"] = ward_written
+            else:
+                fields.pop("ward_written", None)
         elif field == "district":
             value = next((candidate for candidate in set(locations.OLD_DISTRICTS) | {"Hội An"}
                           if _fold(candidate) == _fold(value)), value)

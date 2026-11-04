@@ -5,6 +5,7 @@ import inspect
 import json
 
 from listing_codes import codes as listing_codes, label as code_label
+from listing_address import format_listing_address
 
 DEFAULT_POST_SETTINGS = {
     "location_level": "full",
@@ -18,7 +19,7 @@ DEFAULT_POST_SETTINGS = {
 # the pure template module makes the saved-post fingerprint independent of DB
 # columns that are deliberately not shown (photos, unit number, private note).
 TEMPLATE_FIELDS = (
-    "property_type", "bedrooms", "district", "ward", "street",
+    "property_type", "bedrooms", "district", "ward", "ward_written", "street",
     "building_name", "floor_number", "price_vnd", "deposit_months",
     "min_lease_months", "bathrooms", "area_m2", "furnishing", "view",
     "balcony_direction", "amenities", "highlights", "description",
@@ -194,12 +195,20 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
         ward = fold_place_name(ward)
         street = fold_place_name(street, street=True)
         building = fold_place_name(building)
-    title_loc = {"district": [district], "ward": [ward, district],
-                 "street": [ward, district], "full": [building, ward, district]}[level]
-    address = {"district": [district], "ward": [ward, district],
-               "street": [street, ward, district], "full": [street, ward, district]}[level]
-    title_loc = ", ".join(x for x in title_loc if x)
-    address = ", ".join(x for x in address if x)
+    display = dict(p, district=district, ward=ward, street=street,
+                   building_name=building)
+    if not vi and display.get("ward_written"):
+        display["ward_written"] = fold_place_name(display["ward_written"])
+    title_fields = {"district": ("district",),
+                    "ward": ("ward", "district"),
+                    "street": ("ward", "district"),
+                    "full": ("building_name", "ward", "district")}[level]
+    address_fields = {"district": ("district",),
+                      "ward": ("ward", "district"),
+                      "street": ("street", "ward", "district"),
+                      "full": ("street", "ward", "district")}[level]
+    title_loc = format_listing_address(display, title_fields)
+    address = format_listing_address(display, address_fields)
     floor = p.get("floor_number")
     if level == "full" and floor not in (None, "") and (isinstance(floor, (int, float)) and float(floor).is_integer() or (isinstance(floor, str) and floor.isdigit())):
         address += f" · {frame['floor']} {int(floor)}"

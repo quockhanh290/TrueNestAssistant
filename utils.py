@@ -785,14 +785,11 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         lines.append(f"🏠 Loại: {_PTYPE_SHORT.get(ptype, ptype)}")
         has = True
 
-    district = p.get("district")
-    if district and "district" in guessed:
-        district = f"{district} (em đoán)"
-    addr_bits = [str(x) for x in
-                 (p.get("building_name"), p.get("street"), district) if x]
-    ward = p.get("ward")
-    if ward:
-        addr_bits.append(f"{ward}{' (em đoán)' if 'ward' in guessed else ''}")
+    from listing_address import format_listing_address
+    address = format_listing_address(
+        p, ("building_name", "street", "district", "ward"),
+        guessed_fields=guessed)
+    addr_bits = [address] if address else []
     try:
         if p.get("floor_number"):
             addr_bits.append(f"tầng {int(p['floor_number'])}")

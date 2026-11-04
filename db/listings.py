@@ -11,6 +11,7 @@ import uuid
 from listing_photos import add_entry, legacy_columns, list_entries, set_web_url
 
 from .validate import FieldError, to_bool, choice, listing_value
+from listing_address import ward_written_for_storage
 
 
 # Every status a listing row may hold. "active" is a filter alias in
@@ -431,13 +432,40 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
                                     value[k], changed_by, now)
                     parsed[k] = value[k]
             import locations
-            parsed.update(locations.area_levels(parsed.get("district"),
-                                                parsed.get("ward")))
+            levels = locations.area_levels(parsed.get("district"),
+                                           parsed.get("ward"))
+            parsed.update(levels)
+            if "ward" in value:
+                ward_written = ward_written_for_storage(
+                    value.get("ward"), levels.get("ward"), edited=True)
+                if ward_written:
+                    parsed["ward_written"] = ward_written
+                else:
+                    parsed.pop("ward_written", None)
             _follow_address_edit(conn, listing_id, before, parsed)
             conn.execute(
                 "UPDATE tg_listings SET parsed = ?, updated_at = ? WHERE id = ?",
                 (json.dumps(parsed, ensure_ascii=False), now, listing_id),
             )
+        elif field == "ward":
+            import locations
+            levels = locations.area_levels(parsed.get("district"), value)
+            stored_ward = levels.get("ward")
+            ward_written = ward_written_for_storage(value, stored_ward, edited=True)
+            _log_field_edit(conn, listing_id, field, parsed.get(field),
+                            stored_ward, changed_by, now)
+            parsed.update(levels)
+            if ward_written:
+                parsed["ward_written"] = ward_written
+            else:
+                parsed.pop("ward_written", None)
+            _follow_address_edit(conn, listing_id, before, parsed)
+            conn.execute(
+                "UPDATE tg_listings SET parsed = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(parsed, ensure_ascii=False), now, listing_id),
+            )
+            if _filled(stored_ward) and field in missing:
+                missing.remove(field)
         else:
             _log_field_edit(conn, listing_id, field, parsed.get(field),
                             value, changed_by, now)
@@ -506,7 +534,15 @@ def _check_parsed_fields(parsed, *, lenient=False):
             dropped.append(exc.field or canonical)
     if "district" in checked or "ward" in checked:
         import locations
-        checked.update(locations.area_levels(checked.get("district"), checked.get("ward")))
+        written_ward = checked.get("ward")
+        levels = locations.area_levels(checked.get("district"), written_ward)
+        checked.update(levels)
+        ward_written = ward_written_for_storage(
+            written_ward, levels.get("ward"), checked.get("ward_written"))
+        if ward_written:
+            checked["ward_written"] = ward_written
+        else:
+            checked.pop("ward_written", None)
     if lenient:
         return checked, list(dict.fromkeys(dropped))
     return checked

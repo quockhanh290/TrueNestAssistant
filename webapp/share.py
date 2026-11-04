@@ -21,6 +21,7 @@ import db  # noqa: E402
 import market  # noqa: E402
 import locations  # noqa: E402
 import schema as master_schema  # noqa: E402
+from listing_address import format_listing_address  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
 from listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
@@ -257,8 +258,9 @@ def _facts(lst, number, lang="vi"):
     photos = [url for entry in list_entries(lst) if (url := web_url(entry))]
     # Area: the ward when there is one, else the old district (never both).
     levels = locations.area_levels(p.get("district"), p.get("ward"))
-    area_label = str(levels.get("ward") or levels.get("district")
-                     or district or "").strip()
+    area_label = format_listing_address(
+        levels, ("ward", "district"), include_ward_written=False,
+        first_only=True) or district
     price_num, price_unit = _price_parts(p.get("price_vnd"))
     return {
         "n": number, "id": lst["id"], "p": p, "title": title,
