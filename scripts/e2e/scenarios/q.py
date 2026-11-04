@@ -18,9 +18,10 @@ import config
 import db
 from db import gate
 from scripts.e2e.fake_telegram import (MessageUpdate, origin_channel,
-                                       origin_hidden)
+                                       origin_chat, origin_hidden, origin_user)
 from scripts.e2e.scenario_support import (button_labels, check, counters,
-                                          message_texts, result)
+                                          message_texts, result,
+                                          send_forward_album)
 from scripts.e2e.scenarios.r import Checks
 
 SAVE = "✅ Đúng rồi, lưu tin"
@@ -34,6 +35,7 @@ PLAN = {
     "Q25": "F10", "Q26": "C1", "Q27": "C2", "Q28": "C3", "Q29": "C4", "Q30": "W1",
     "Q31": "W2", "Q32": "W3", "Q33": "E1", "Q34": "E2", "Q35": "E3",
     "Q36": "REAL-A", "Q37": "REAL-B", "Q38": "REAL-A1", "Q39": "REAL-C",
+    "Q40": "REAL-D",
 }
 
 
@@ -190,7 +192,7 @@ def Q2(sim):
         r.bot.tap(r.uid, "onboard2:pronoun:chi")
         mark = len(r.bot.outbox)
         r.album([f"n2-a{i}" for i in range(4)], r.C[3], mg="n2-first")
-        r.bot.advance(0.5)
+        r.bot.advance(3.0)
         first = r.ls()
         blocked = len(first) == 0 and len(r.texts(mark)) >= 1
         kept = len(first) == 1 and len(r.photos(first[0])) == 4
@@ -201,7 +203,7 @@ def Q2(sim):
         r.ck.hard((db.get_broker(r.uid) or {}).get("phone") == "0905000111", "khai SĐT sau album bị nuốt")
         before = len(r.ls())
         r.album([f"n2-b{i}" for i in range(4)], r.C[3], mg="n2-second")
-        r.bot.advance(0.5)
+        r.bot.advance(3.0)
         if kept:
             r.ck.hard(r.tap_like("Vẫn tạo tin mới"), "không có màn hỏi trùng")
             r.save()
@@ -584,7 +586,7 @@ def Q21(sim):
         r.watch_loop()
         o = r.chan("Kênh Cho Thuê Đà Nẵng", 9)
         r.album(["f5-a1", "f5-a2", "f5-a3"], None, mg="f5-mg", mid=9)
-        r.bot.advance(0.6)
+        r.bot.advance(3.0)
         rows0 = r.ls()
         r.ck.qs("căn sau album trơn", [(r.photos(x), r.parsed(x).get("price_vnd")) for x in rows0])
         r.ck.fwd(len(rows0) == 0, f"album không chú thích tạo ngay {len(rows0)} căn rỗng (quyết định 3: giữ chờ chữ)")
@@ -607,7 +609,7 @@ def Q22(sim):
         r.watch_loop()
         for k, n in enumerate([15, 20, 24]):
             r.album([f"f6-{k}-{i}" for i in range(3)], r.C[n], mg=f"f6-mg{k}", title=f"Kênh {k}", mid=50 + k)
-            r.bot.advance(0.5)
+            r.bot.advance(3.0)
         rows = r.ls()
         r.ck.hard(len(rows) == 3, f"3 album phải ra 3 căn; có {len(rows)}")
         sets = sorted(sorted(r.photos(x)) for x in rows)
@@ -796,7 +798,7 @@ def Q31(sim):
         mg = "w2-mg"
         for i in range(3):
             r.bot.photo(r.uid, f"w2-new{i}", media_group_id=mg)
-        r.bot.advance(0.8)
+        r.bot.advance(3.0)
         r.bot.flush_buffers(r.uid)
         r.bot.advance(0.3)
         after = r.photos(db.get_listing(lid))
@@ -865,7 +867,7 @@ def Q34(sim):
         r.bot.fwd_photo(r.uid, "e2-p1", caption=r.C[15], media_group_id=mg, origin=o)
         db.update_broker(r.uid, tier_expires_at=time.time() - 60)   # đồng hồ sim đứng yên: cho hết hạn bằng cách đặt hạn quá khứ
         r.bot.fwd_photo(r.uid, "e2-p2", media_group_id=mg, origin=o)
-        r.bot.advance(0.8)
+        r.bot.advance(3.0)
         r.ck.hard(gate.effective_tier(r.uid) == "free", f"gói chưa hết hạn trong phép thử: {gate.effective_tier(r.uid)!r}")
         rows = r.ls()
         r.ck.qs("căn", [(r.photos(x), x.get("status")) for x in rows])
@@ -916,10 +918,9 @@ def Q35(sim):
 
 
 # ------------------------------------------------------------------ REAL: hình dạng tin thật ghi từ điện thoại 3/11
-def _user_album(r, fids, caption, mg, gap=0.01, uid=None, origin=None):
+def _user_album(r, fids, caption, mg, gap=0.3, uid=None, origin=None):
     """Album forward từ NGƯỜI (forward_origin user): caption chỉ ở ảnh đầu, ảnh cách nhau `gap` giây.
-    Thật: ảnh cách 0,3 s trong cửa sổ album 2 s. Sim ép cửa sổ còn 0,05 s nên khoảng cách phải
-    nhỏ hơn 0,05 s để giữ đúng quan hệ "mọi ảnh đến trong cửa sổ"."""
+    Thật và sim: ảnh cách 0,3 s trong cửa sổ album 2 s."""
     from scripts.e2e.fake_telegram import origin_user
     uid = uid or r.uid
     origin = origin or origin_user()
@@ -944,7 +945,7 @@ def Q36(sim):
     with r.bot.session():
         r.watch_loop()
         fids = [f"ra-{i}" for i in range(8)]
-        _user_album(r, fids, r.C[13], "ra-mg")
+        send_forward_album(sim, r.uid, fids, r.C[13], origin_user())
         r.bot.advance(3.0)
         rows = r.ls()
         r.ck.qs("căn", [(r.photos(x), r.parsed(x).get("price_vnd")) for x in rows])
@@ -994,7 +995,7 @@ def Q38(sim):
         old_id = old[0]["id"] if old else None
         fids = [f"a1-n{i}" for i in range(10)]
         o = _user_album(r, fids, None, "a1-mg")
-        r.bot.advance(4.5)   # album đã xả (cửa sổ sim 0,05 s) trước khi chữ đến, như ca thật
+        r.bot.advance(4.5)   # album đã xả qua cửa sổ 2 s trước khi chữ đến, như ca thật
         mark = len(r.bot.outbox)
         r.bot.fwd_text(r.uid, r.C[22], o)
         r.bot.advance(0.6)
@@ -1039,6 +1040,24 @@ def Q39(sim):
                   f"chữ trả lời tin bot phải ghép với album 2 ảnh (ra căn 2 ảnh + giá 5,9tr hoặc bảng tóm tắt có giá); căn={len(rows)}, nháp không ảnh={len(r.drafts())}, khớp={len(got)}, tóm tắt có giá={len(summary)}")
         r.ck.hard(not r.drafts(), f"tin chữ bị giữ thành {len(r.drafts())} nháp riêng không ảnh trong khi 2 ảnh đã nằm ở nơi khác")
     return r.finish("Q39")
+
+
+def Q40(sim):
+    """REAL-D  Forward album từ nhóm: 8 ảnh, caption ảnh đầu, cách 0,3 s: 1 căn 8 ảnh."""
+    r = _rig(sim, 880540)
+    r.broker("free")
+    with r.bot.session():
+        r.watch_loop()
+        fids = [f"rd-{i}" for i in range(8)]
+        send_forward_album(sim, r.uid, fids, r.C[13], origin_chat())
+        r.bot.advance(3.0)
+        rows = r.ls()
+        r.ck.hard(len(rows) == 1,
+                  f"album nhóm 8 ảnh có chú thích phải ra 1 căn; có {len(rows)} căn, {len(r.drafts())} nháp")
+        r.ck.hard(bool(rows) and sorted(r.photos(rows[0])) == sorted(fids),
+                  f"căn phải có đủ 8 ảnh; có {r.photos(rows[0]) if rows else None}")
+        r.ck.hard(r.strikes() == 0, f"strikes={r.strikes()}")
+    return r.finish("Q40")
 
 
 RUNNERS = {code: globals()[code] for code in PLAN}

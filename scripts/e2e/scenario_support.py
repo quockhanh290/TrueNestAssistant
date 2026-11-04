@@ -133,7 +133,9 @@ def send_forward_album(sim, uid, files, caption, origin):
         sim.bot.photo(uid, file_id,
                       caption=caption if index == 0 else None,
                       media_group_id=media_group_id,
-                      forward_origin=origin)
+                      forward_origin=origin,
+                      photo_sizes=4)
+        sim.bot.advance(0.3)
     return media_group_id
 
 

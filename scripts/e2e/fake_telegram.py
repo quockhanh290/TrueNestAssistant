@@ -132,10 +132,11 @@ class BotLayer:
             self.update(uid, value, forward_origin=forward_origin), self.ctx(uid)))
 
     def photo(self, uid, file_id, *, caption=None, media_group_id=None,
-              forward_from=None, forward_origin=None):
+              forward_from=None, forward_origin=None, photo_sizes=4):
         """Send a real PHOTO update through feat_intake.on_photo."""
-        msg = self.message(uid, text=None, photo=[type("Photo", (), {
-            "file_id": file_id})()], media_group_id=media_group_id,
+        photos = [type("Photo", (), {"file_id": file_id})()
+                  for _ in range(photo_sizes)]
+        msg = self.message(uid, text=None, photo=photos, media_group_id=media_group_id,
             caption=caption, forward_origin=forward_origin)
         if forward_from is not None:
             msg.forward_from = forward_from
@@ -179,13 +180,8 @@ class BotLayer:
         """Keep one event loop alive so product background tasks can finish."""
         if self._runner is not None:
             raise RuntimeError("BotLayer.session() không thể lồng nhau")
-        import feat_intake
-        import utils
-        old_values = (feat_intake.MEDIA_GROUP_WINDOW,
-                      utils.MEDIA_GROUP_WINDOW, random.uniform)
-        self._session_old_values = old_values
-        feat_intake.MEDIA_GROUP_WINDOW = 0.05
-        utils.MEDIA_GROUP_WINDOW = 0.05
+        old_random_uniform = random.uniform
+        self._session_old_values = (old_random_uniform,)
         random.uniform = lambda _a, _b: 0.0
         runner = asyncio.Runner()
         self._runner = runner
@@ -197,8 +193,7 @@ class BotLayer:
             finally:
                 self._runner = None
                 runner.close()
-                (feat_intake.MEDIA_GROUP_WINDOW,
-                 utils.MEDIA_GROUP_WINDOW, random.uniform) = old_values
+                random.uniform = old_random_uniform
                 self._session_old_values = None
 
     def advance(self, seconds):
