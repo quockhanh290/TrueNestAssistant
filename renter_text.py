@@ -60,10 +60,20 @@ SCHEDULE_KINDS = tuple((
     "contacts_hint contacts_empty_title contacts_empty_body contacts_error_title contacts_error_body contacts_retry "
     "contacts_session_title contacts_session_body contacts_close contacts_link btn_contacts schedule_share_note"
 ).split())
-KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS
+DEBRIEF_KINDS = tuple((
+    "debrief_verdict_liked debrief_verdict_disliked debrief_verdict_may_close debrief_verdict_not_viewed "
+    "debrief_tag_as_photos debrief_tag_bright debrief_tag_quiet debrief_tag_broker_helpful "
+    "debrief_tag_noisy debrief_tag_damp debrief_tag_overpriced "
+    "debrief_reason_broker_moved debrief_reason_already_rented debrief_reason_renter_busy debrief_reason_other "
+    "debrief_minus_prefix debrief_ask debrief_optional debrief_why debrief_remind debrief_done "
+    "debrief_next debrief_note debrief_more debrief_stop debrief_reply debrief_empty debrief_thanks debrief_door"
+).split())
+KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS + DEBRIEF_KINDS
 
 SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "move_in": "01/11", "days": "7", "n": "5", "left": "2",
+                 "at": "14:00 04/11", "broker": "Lan Anh", "date": "04/11",
+                 "verdict": "Ưng",
                  "used": "1", "field": "x", "min": "5", "x": "4",
                  "gap": "0,5 triệu", "date": "01/11", "beds": "2",
                  "baths": "2", "name": "Linh", "price": "11 triệu",
@@ -769,6 +779,95 @@ def public_schedule_texts(lang):
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
     target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
     return {key: target[key] for key in SCHEDULE_KINDS}
+
+
+_DEBRIEF_VI = {
+    "debrief_verdict_liked": "Ưng", "debrief_verdict_disliked": "Không ưng",
+    "debrief_verdict_may_close": "Có thể chốt", "debrief_verdict_not_viewed": "Không xem được",
+    "debrief_tag_as_photos": "Đúng như ảnh", "debrief_tag_bright": "Sáng",
+    "debrief_tag_quiet": "Yên tĩnh", "debrief_tag_broker_helpful": "Môi giới nhiệt tình",
+    "debrief_tag_noisy": "Ồn", "debrief_tag_damp": "Mùi/ẩm", "debrief_tag_overpriced": "Giá chưa xứng",
+    "debrief_reason_broker_moved": "Môi giới huỷ/đổi giờ",
+    "debrief_reason_already_rented": "Tới nơi căn đã cho thuê",
+    "debrief_reason_renter_busy": "Mình bận", "debrief_reason_other": "Lý do khác",
+    "debrief_minus_prefix": "điểm trừ: ",
+    "debrief_ask": "Buổi xem lúc {at} với {broker} xong chưa bạn? Cho mình biết cảm nhận từng căn nhé, mỗi căn một chạm.",
+    "debrief_optional": "Đã ghi: {verdict}. Thêm vài điểm nếu muốn (bỏ qua cũng được):",
+    "debrief_why": "Vì sao chưa xem được căn này?",
+    "debrief_remind": "Bạn còn nhớ buổi xem với {broker} hôm {date}? Một chạm cho mỗi căn giúp mình lọc căn sát ý bạn hơn.",
+    "debrief_done": "Tóm tắt các căn bạn đã xem:", "debrief_next": "Căn tiếp ›",
+    "debrief_note": "Gõ thêm ghi chú", "debrief_more": "Xem thêm căn khác",
+    "debrief_stop": "Dừng ở đây", "debrief_reply": "Trả lời ngay",
+    "debrief_empty": "Chưa có căn cần phản hồi", "debrief_thanks": "Cảm ơn bạn, mình đã ghi lại buổi xem này.",
+    "debrief_door": "Phản hồi buổi xem",
+}
+_DEBRIEF_EN = {
+    "debrief_verdict_liked": "Liked", "debrief_verdict_disliked": "Didn't like",
+    "debrief_verdict_may_close": "Could close", "debrief_verdict_not_viewed": "Could not view",
+    "debrief_tag_as_photos": "As pictured", "debrief_tag_bright": "Bright", "debrief_tag_quiet": "Quiet",
+    "debrief_tag_broker_helpful": "Helpful broker", "debrief_tag_noisy": "Noisy", "debrief_tag_damp": "Damp/smell",
+    "debrief_tag_overpriced": "Not worth the price", "debrief_reason_broker_moved": "Broker cancelled/rescheduled",
+    "debrief_reason_already_rented": "Already rented on arrival", "debrief_reason_renter_busy": "I was busy",
+    "debrief_reason_other": "Other reason", "debrief_minus_prefix": "downsides: ",
+    "debrief_ask": "Is your {at} viewing with {broker} finished? Tell us how each home felt, one tap per home.",
+    "debrief_optional": "Saved: {verdict}. Add details if you like (or skip):", "debrief_why": "Why couldn't you view this home?",
+    "debrief_remind": "Do you remember the viewing with {broker} on {date}? One tap per home helps us narrow the search.",
+    "debrief_done": "Summary of the homes you viewed:", "debrief_next": "Next home ›", "debrief_note": "Add a note",
+    "debrief_more": "See more homes", "debrief_stop": "Stop here", "debrief_reply": "Reply now",
+    "debrief_empty": "No homes need feedback", "debrief_thanks": "Thank you, this viewing has been recorded.",
+    "debrief_door": "Viewing feedback",
+}
+_DEBRIEF_RU = {
+    "debrief_verdict_liked": "Понравилось", "debrief_verdict_disliked": "Не понравилось",
+    "debrief_verdict_may_close": "Можно снимать", "debrief_verdict_not_viewed": "Не удалось посмотреть",
+    "debrief_tag_as_photos": "Как на фото", "debrief_tag_bright": "Светло", "debrief_tag_quiet": "Тихо",
+    "debrief_tag_broker_helpful": "Риелтор помог", "debrief_tag_noisy": "Шумно", "debrief_tag_damp": "Сырость/запах",
+    "debrief_tag_overpriced": "Цена завышена", "debrief_reason_broker_moved": "Риелтор отменил/перенёс",
+    "debrief_reason_already_rented": "Уже сдано к приезду", "debrief_reason_renter_busy": "Я был(а) занят(а)",
+    "debrief_reason_other": "Другая причина", "debrief_minus_prefix": "минусы: ",
+    "debrief_ask": "Просмотр в {at} с {broker} уже закончился? Оцените каждый вариант одним нажатием.",
+    "debrief_optional": "Сохранено: {verdict}. При желании добавьте детали (можно пропустить):",
+    "debrief_why": "Почему не удалось посмотреть этот вариант?",
+    "debrief_remind": "Помните просмотр с {broker} {date}? Одна оценка для каждого варианта поможет уточнить поиск.",
+    "debrief_done": "Итоги просмотренных вариантов:", "debrief_next": "Следующий ›",
+    "debrief_note": "Добавить заметку", "debrief_more": "Посмотреть ещё", "debrief_stop": "Закончить",
+    "debrief_reply": "Ответить сейчас", "debrief_empty": "Нет вариантов для отзыва",
+    "debrief_thanks": "Спасибо, отзыв о просмотре сохранён.", "debrief_door": "Отзыв о просмотре",
+}
+_DEBRIEF_ZH = {
+    "debrief_verdict_liked": "喜欢", "debrief_verdict_disliked": "不喜欢", "debrief_verdict_may_close": "可以成交",
+    "debrief_verdict_not_viewed": "未能看房", "debrief_tag_as_photos": "与照片一致", "debrief_tag_bright": "采光好",
+    "debrief_tag_quiet": "安静", "debrief_tag_broker_helpful": "经纪人热心", "debrief_tag_noisy": "吵闹",
+    "debrief_tag_damp": "潮湿/异味", "debrief_tag_overpriced": "性价比低",
+    "debrief_reason_broker_moved": "经纪人取消/改期", "debrief_reason_already_rented": "到场时已出租",
+    "debrief_reason_renter_busy": "我临时有事", "debrief_reason_other": "其他原因", "debrief_minus_prefix": "不足：",
+    "debrief_ask": "您与 {broker} 在 {at} 的看房结束了吗？请一键评价每套房。",
+    "debrief_optional": "已记录：{verdict}。如愿意可补充细节（也可跳过）：", "debrief_why": "为什么没能看这套房？",
+    "debrief_remind": "还记得 {date} 与 {broker} 的看房吗？逐套一键评价能帮助我们更精准筛选。",
+    "debrief_done": "您看过的房源总结：", "debrief_next": "下一套 ›", "debrief_note": "添加备注",
+    "debrief_more": "查看更多房源", "debrief_stop": "到此为止", "debrief_reply": "立即评价",
+    "debrief_empty": "暂无需要反馈的房源", "debrief_thanks": "谢谢，已记录本次看房反馈。", "debrief_door": "看房反馈",
+}
+_DEBRIEF_KO = {
+    "debrief_verdict_liked": "마음에 들어요", "debrief_verdict_disliked": "마음에 안 들어요",
+    "debrief_verdict_may_close": "계약 가능", "debrief_verdict_not_viewed": "보지 못했어요",
+    "debrief_tag_as_photos": "사진과 같아요", "debrief_tag_bright": "밝아요", "debrief_tag_quiet": "조용해요",
+    "debrief_tag_broker_helpful": "중개인이 친절해요", "debrief_tag_noisy": "시끄러워요", "debrief_tag_damp": "습기/냄새",
+    "debrief_tag_overpriced": "가격이 아쉬워요", "debrief_reason_broker_moved": "중개인이 취소/변경",
+    "debrief_reason_already_rented": "도착했을 때 이미 임대됨", "debrief_reason_renter_busy": "제가 바빴어요",
+    "debrief_reason_other": "기타 이유", "debrief_minus_prefix": "아쉬운 점: ",
+    "debrief_ask": "{at}에 {broker}님과 본 집은 어떠셨나요? 집마다 한 번씩 눌러 알려 주세요.",
+    "debrief_optional": "저장됨: {verdict}. 원하면 세부 내용을 추가하세요(건너뛰어도 됩니다):",
+    "debrief_why": "왜 이 집을 보지 못했나요?",
+    "debrief_remind": "{date}에 {broker}님과 본 집을 기억하시나요? 집마다 한 번씩 평가하면 더 잘 골라 드릴 수 있어요.",
+    "debrief_done": "본 집 요약:", "debrief_next": "다음 집 ›", "debrief_note": "메모 추가",
+    "debrief_more": "다른 집 더 보기", "debrief_stop": "여기서 끝내기", "debrief_reply": "지금 답하기",
+    "debrief_empty": "피드백할 집이 없습니다", "debrief_thanks": "감사합니다. 이번 방문 피드백을 저장했어요.",
+    "debrief_door": "방문 피드백",
+}
+for _target, _source in ((_VI, _DEBRIEF_VI), (_EN, _DEBRIEF_EN), (_RU, _DEBRIEF_RU),
+                         (_ZH, _DEBRIEF_ZH), (_KO, _DEBRIEF_KO)):
+    _target.update(_source)
 
 _TEXT = {"vi": _VI, "en": _EN, "ru": _RU, "zh": _ZH, "ko": _KO}
 

@@ -298,6 +298,8 @@
     renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
     renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },
     renterContacts: function (id) { return request('GET', '/api/renter/contacts/' + seg(id)); },
+    renterDebrief: function (id) { return request('GET', '/api/renter/debrief/' + seg(id)); },
+    saveRenterDebrief: function (id, body) { return request('POST', '/api/renter/debrief/' + seg(id), null, body); },
     saveRenterSchedule: function (id, body) { return request('POST', '/api/renter/schedule/' + seg(id), null, body); },
     cancelRenterBooking: function (id, key) { return request('POST', '/api/renter/schedule/' + seg(id) + '/cancel', null, { key: key }); },
     renterViewing: function (id) { return request('GET', '/api/renter-viewing/' + seg(id)); },

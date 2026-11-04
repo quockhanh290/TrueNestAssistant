@@ -101,8 +101,13 @@
       entry.el.insertBefore(crumb, header ? header.nextSibling : entry.el.firstChild);
     }
     var items = [];
-    if (spec.secondary) items.push(['secondary', spec.secondary]);
-    if (spec.main) items.push(['main', spec.main]);
+    if (spec.mainFirst) {
+      if (spec.main) items.push(['main', spec.main]);
+      if (spec.secondary) items.push(['secondary', spec.secondary]);
+    } else {
+      if (spec.secondary) items.push(['secondary', spec.secondary]);
+      if (spec.main) items.push(['main', spec.main]);
+    }
     if (items.length) {
       var bar = doc.createElement('div');
       bar.className = 'actionbar'; bar.setAttribute('data-chrome', '');
@@ -136,7 +141,7 @@
     var visibleHeight = root.visualViewport ? root.visualViewport.height : root.innerHeight;
     tallestViewport = Math.max(tallestViewport || 0, visibleHeight || 0);
     var keyboardOpen = tallestViewport - visibleHeight > 120;
-    var schedulePage = entry.el.querySelector('[data-schedule-page]');
+    var schedulePage = entry.el.querySelector('[data-schedule-page], [data-debrief-page]');
     var hidden = !!(isTextEntry(active) && entry.el.contains && entry.el.contains(active)
       && (!schedulePage || keyboardOpen));
     bar.hidden = hidden;
@@ -394,6 +399,8 @@
     if (availability) return '/schedule/rr:' + availability[1];
     var contacts = /^ct_([0-9a-f]{12})$/.exec(p);
     if (contacts) return '/contacts/rr:' + contacts[1];
+    var debrief = /^db_([0-9a-f]{12})$/.exec(p);
+    if (debrief) return '/debrief/rr:' + debrief[1];
     var pick = /^pk_([0-9a-f]{12})$/.exec(p);
     if (pick) return '/pick/rr:' + pick[1];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);

@@ -1,5 +1,7 @@
 """Telegram presentation layer for the renter sale bot."""
 import asyncio
+import datetime as dt
+import html
 import os
 import secrets
 
@@ -11,6 +13,7 @@ from db import renter, vntime
 import demand_ai
 import renter_rules as rules
 import renter_text as text
+import renter_debrief
 from utils import webapp_url
 
 _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
@@ -106,7 +109,7 @@ def _step_view(draft, notice=""):
     return prefix + body, InlineKeyboardMarkup(rows)
 
 
-def _open_view(request, lang, mine=False):
+def _open_view(request, lang, mine=False, debrief=False):
     values = _fields(request.get("parsed_fields"), lang)
     values["days"] = max(0, int((request["expires_at"] - vntime.now().timestamp() + 86399) // 86400))  # ui-timer
     kind = "my_request" if mine else "already_open"
@@ -124,6 +127,10 @@ def _open_view(request, lang, mine=False):
         rows.append([InlineKeyboardButton(
             text.get("btn_contacts", lang),
             web_app=WebAppInfo(url=webapp_url("/contacts/" + request["id"])))])
+    if debrief:
+        rows.append([InlineKeyboardButton(
+            text.get("debrief_door", lang),
+            web_app=WebAppInfo(url=webapp_url("/debrief/" + request["id"])))])
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -134,6 +141,74 @@ def _saved_view(request_id, lang):
             [InlineKeyboardButton(text.get("btn_offers", lang),
                                   web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))]]
     return body, InlineKeyboardMarkup(rows)
+
+
+_DV = {"l": "liked", "d": "disliked", "m": "may_close", "n": "not_viewed"}
+_DT = {"a": "as_photos", "b": "bright", "q": "quiet", "h": "broker_helpful",
+       "n": "noisy", "d": "damp", "o": "overpriced"}
+_DR = {"m": "broker_moved", "a": "already_rented", "b": "renter_busy", "o": "other"}
+
+
+def _rid_tail(request_id):
+    return request_id[3:] if request_id.startswith("rr:") else request_id
+
+
+def _debrief_page(uid, request_id, now):
+    return renter_debrief.page(uid, request_id, now.timestamp() if hasattr(now, "timestamp") else now)
+
+
+def debrief_ask_content(uid, request_id, viewing_id, lang, now):
+    """Render the first unanswered home of one viewing for Telegram."""
+    state = _debrief_page(uid, request_id, now)
+    if not state:
+        return None
+    view = next((item for item in state["viewings"] if item["key"] == viewing_id), None)
+    if not view:
+        return None
+    home = next((item for item in view["homes"] if not item.get("verdict")), None)
+    if not home:
+        return text.get("debrief_thanks", lang), None
+    at = dt.datetime.fromtimestamp(float(view["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+    body = text.get("debrief_ask", lang, at=at, broker=view["broker_name"])
+    body += "\n\n🏠 " + html.escape(home["title"]) + " · " + html.escape(home["price_text"])
+    tail = _rid_tail(request_id)
+    rows = [[InlineKeyboardButton(text.get("debrief_verdict_liked", lang), callback_data=f"rb:dv:{tail}:{home['key']}:l"),
+             InlineKeyboardButton(text.get("debrief_verdict_disliked", lang), callback_data=f"rb:dv:{tail}:{home['key']}:d")],
+            [InlineKeyboardButton(text.get("debrief_verdict_may_close", lang), callback_data=f"rb:dv:{tail}:{home['key']}:m"),
+             InlineKeyboardButton(text.get("debrief_verdict_not_viewed", lang), callback_data=f"rb:dv:{tail}:{home['key']}:n")]]
+    return body, InlineKeyboardMarkup(rows)
+
+
+def _debrief_optional(uid, request_id, home_key, lang):
+    saved = renter_debrief.answer(uid, request_id, home_key)
+    if not saved:
+        return None
+    verdict = saved["verdict"]
+    body = text.get("debrief_optional", lang, verdict=text.get("debrief_verdict_" + verdict, lang))
+    tail = _rid_tail(request_id)
+    rows = []
+    items = list(_DT.items())
+    for index in range(0, len(items), 2):
+        row = []
+        for code, tag in items[index:index + 2]:
+            label = text.get("debrief_tag_" + tag, lang)
+            if tag in saved["tags"]:
+                label = "✓ " + label
+            row.append(InlineKeyboardButton(label, callback_data=f"rb:dt:{tail}:{home_key}:{code}"))
+        rows.append(row)
+    rows.append([InlineKeyboardButton(text.get("debrief_note", lang),
+                                      web_app=WebAppInfo(url=webapp_url("/debrief/" + request_id))),
+                 InlineKeyboardButton(text.get("debrief_next", lang),
+                                      callback_data=f"rb:dn:{tail}:{saved['viewing_id']}")])
+    return body, InlineKeyboardMarkup(rows)
+
+
+def _debrief_reasons(request_id, home_key, lang):
+    tail = _rid_tail(request_id)
+    rows = [[InlineKeyboardButton(text.get("debrief_reason_" + reason, lang),
+                                  callback_data=f"rb:dr:{tail}:{home_key}:{code}")]
+            for code, reason in _DR.items()]
+    return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
 async def _reply(update, body, markup=None):
@@ -243,7 +318,9 @@ async def on_my(update, context):
     lang = _lang(update, request=request)
     if not request:
         return await _reply(update, text.get("none_open", lang))
-    body, markup = _open_view(request, lang, mine=True)
+    body, markup = _open_view(
+        request, lang, mine=True,
+        debrief=renter_debrief.has_due(update.effective_user.id, request["id"], vntime.now().timestamp()))
     return await _reply(update, body, markup)
 
 
@@ -303,6 +380,64 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     if action == "nb":
         return await _stale(query, lang)
+    if action in ("dv", "dr", "dt", "dn", "ds"):
+        parts = rest.split(":")
+        if not parts:
+            return await _stale(query, lang)
+        rid = "rr:" + parts[0]
+        request = renter.get_request(rid)
+        lang = _lang(update, request=request)
+        if not request or request["renter_telegram_id"] != uid:
+            return await _stale(query, lang)
+        if action == "ds":
+            await query.answer()
+            return await _edit(query, getattr(query.message, "text", "") or text.get("debrief_done", lang))
+        if action == "dn":
+            viewing_id = ":".join(parts[1:])
+            content = debrief_ask_content(uid, rid, viewing_id, lang, now)
+            if not content:
+                return await _stale(query, lang)
+            await query.answer()
+            return await _edit(query, *content)
+        if len(parts) != 3:
+            return await _stale(query, lang)
+        home_key, code = parts[1], parts[2]
+        if action == "dv":
+            verdict = _DV.get(code)
+            if not verdict:
+                return await _stale(query, lang)
+            await query.answer()
+            if verdict == "not_viewed":
+                return await _edit(query, *_debrief_reasons(rid, home_key, lang))
+            _body, status = renter_debrief.record(uid, rid, home_key, verdict, now=now.timestamp())
+            if status != 200:
+                return await _stale(query, lang)
+            return await _edit(query, *_debrief_optional(uid, rid, home_key, lang))
+        if action == "dr":
+            reason = _DR.get(code)
+            if not reason:
+                return await _stale(query, lang)
+            _body, status = renter_debrief.record(
+                uid, rid, home_key, "not_viewed", reason=reason, now=now.timestamp())
+            if status != 200:
+                return await _stale(query, lang)
+            await query.answer()
+            saved = renter_debrief.answer(uid, rid, home_key)
+            return await _edit(query, *(debrief_ask_content(uid, rid, saved["viewing_id"], lang, now)
+                                        if saved else (text.get("debrief_thanks", lang), None)))
+        tag = _DT.get(code)
+        saved = renter_debrief.answer(uid, rid, home_key)
+        if not tag or not saved:
+            return await _stale(query, lang)
+        tags = list(saved["tags"])
+        tags.remove(tag) if tag in tags else tags.append(tag)
+        _body, status = renter_debrief.record(
+            uid, rid, home_key, saved["verdict"], tags=tags, reason=saved["reason"],
+            note=saved["note"], now=now.timestamp())
+        if status != 200:
+            return await _stale(query, lang)
+        await query.answer()
+        return await _edit(query, *_debrief_optional(uid, rid, home_key, lang))
     if action == "more":
         row = renter.get_request(rest)
         lang = _lang(update, request=row)

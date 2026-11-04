@@ -130,6 +130,22 @@ def migrate(path=None):
             PRIMARY KEY(request_id, kind, ref)
         );
 
+        CREATE TABLE IF NOT EXISTS renter_debrief (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            viewing_id TEXT NOT NULL,
+            broker_id INTEGER NOT NULL,
+            listing_id TEXT NOT NULL,
+            verdict TEXT NOT NULL CHECK(verdict IN ('liked','disliked','may_close','not_viewed')),
+            tags TEXT NOT NULL DEFAULT '[]',
+            reason TEXT,
+            note TEXT,
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL,
+            PRIMARY KEY(viewing_id, listing_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_debrief_request
+            ON renter_debrief(request_id, broker_id);
+
         CREATE TABLE IF NOT EXISTS renter_offer_codes (
             request_id TEXT NOT NULL REFERENCES renter_requests(id),
             kind TEXT NOT NULL CHECK(kind IN ('broker','home')),

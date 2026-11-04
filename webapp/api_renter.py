@@ -3,6 +3,7 @@
 import renter_rules
 import renter_offers
 import renter_schedule
+import renter_debrief
 from market_cells import market_for_request
 from db.core import _now
 
@@ -83,6 +84,20 @@ def get_contacts(tg_id, request_id, now=None):
     result = renter_schedule.contacts_page(
         tg_id, request_id, _now() if now is None else now)
     return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
+def get_debrief(tg_id, request_id, now=None):
+    result = renter_debrief.page(tg_id, request_id, _now() if now is None else now)
+    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
+def post_debrief(tg_id, request_id, body, now=None):
+    if not isinstance(body, dict):
+        return {"error": "bad_field", "reason": "Dữ liệu phản hồi không hợp lệ"}, 400
+    return renter_debrief.record(
+        tg_id, request_id, body.get("home"), body.get("verdict"),
+        tags=body.get("tags", ()), reason=body.get("reason"), note=body.get("note"),
+        now=_now() if now is None else now)
 
 
 def post_schedule(tg_id, request_id, body, now=None, username=None):

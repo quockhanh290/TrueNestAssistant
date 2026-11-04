@@ -24,7 +24,7 @@ def quiet_until(now):
 _quiet_until = quiet_until
 
 
-def _add(conn, request, kind, ref, payload, now):
+def _add(conn, request, kind, ref, payload, now, next_try_at=None):
     ref = str(ref)
     cur = conn.execute("INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at) VALUES (?,?,?,?)",
                        (request["id"], kind, ref, now))
@@ -33,7 +33,8 @@ def _add(conn, request, kind, ref, payload, now):
     conn.execute("INSERT INTO renter_message_queue"
                  " (id,renter_telegram_id,request_id,kind,payload,created_at,next_try_at) VALUES (?,?,?,?,?,?,?)",
                  ("rmq:" + uuid.uuid4().hex[:12], request["renter_telegram_id"], request["id"], kind,
-                  json.dumps(payload, ensure_ascii=False), now, now))
+                  json.dumps(payload, ensure_ascii=False), now,
+                  now if next_try_at is None else float(next_try_at)))
     return True
 
 
@@ -82,6 +83,28 @@ def plan(now, path=None):
                 continue
             if status in ("closed", "expired"):
                 continue
+            booked = conn.execute(
+                "SELECT viewing_id,broker_id,slot_at FROM renter_contact_intents"
+                " WHERE request_id=? AND status='booked' AND viewing_id IS NOT NULL AND slot_at IS NOT NULL",
+                (request["id"],)).fetchall()
+            for intent in booked:
+                payload = {"viewing_id": intent["viewing_id"], "broker_id": intent["broker_id"],
+                           "slot_at": intent["slot_at"]}
+                made += _add(conn, request, "notice:debrief_ask", intent["viewing_id"], payload, now,
+                             next_try_at=float(intent["slot_at"]) + 3600)
+                sent = conn.execute(
+                    "SELECT sent_at FROM renter_message_queue WHERE request_id=?"
+                    " AND kind='notice:debrief_ask' AND json_extract(payload,'$.viewing_id')=?"
+                    " AND sent_at IS NOT NULL ORDER BY sent_at LIMIT 1",
+                    (request["id"], intent["viewing_id"])).fetchone()
+                answered = conn.execute("SELECT 1 FROM renter_debrief WHERE viewing_id=? LIMIT 1",
+                                        (intent["viewing_id"],)).fetchone()
+                if sent and not answered and now >= float(sent["sent_at"]) + 86400:
+                    made += _add(conn, request, "notice:debrief_remind", intent["viewing_id"], payload, now)
+            if booked:
+                import renter_debrief
+                if renter_debrief.done_state(conn, request["id"], now):
+                    made += _add(conn, request, "notice:debrief_done", request["id"], {}, now)
             match_ids = json.loads(request["match_request_ids"] or "[]")
             if status in ("open", "proposed") and match_ids:
                 from db import lead_priority
@@ -153,7 +176,8 @@ def plan(now, path=None):
     return made
 
 
-NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:booked": 1,
+NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0,
+                   "notice:booked": 1,
                    "notice:slots_gone": 2}
 
 
@@ -218,6 +242,31 @@ def _still_due(conn, row, request, now):
             return False
         if (not cancelled
                 and float(current["slot_at"] or 0) != float(payload.get("slot_at") or 0)):
+            return False
+    if kind in ("notice:debrief_ask", "notice:debrief_remind"):
+        payload = json.loads(row["payload"] or "{}")
+        current = conn.execute(
+            "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND viewing_id=?"
+            " AND broker_id=? AND status='booked' AND slot_at=?",
+            (row["request_id"], payload.get("viewing_id"), payload.get("broker_id"),
+             payload.get("slot_at"))).fetchone()
+        if not current:
+            return False
+        if kind == "notice:debrief_ask" and not conn.execute(
+                "SELECT 1 FROM renter_shortlist s JOIN renter_contact_intents i"
+                " ON i.request_id=s.request_id AND i.broker_id=s.broker_id"
+                " LEFT JOIN renter_debrief d ON d.viewing_id=i.viewing_id AND d.listing_id=s.listing_id"
+                " WHERE i.viewing_id=? AND d.listing_id IS NULL LIMIT 1",
+                (payload.get("viewing_id"),)).fetchone():
+            return False
+        if kind == "notice:debrief_remind" and conn.execute(
+                "SELECT 1 FROM renter_debrief WHERE viewing_id=? LIMIT 1",
+                (payload.get("viewing_id"),)).fetchone():
+            return False
+    if kind == "notice:debrief_done":
+        import renter_debrief
+        state = renter_debrief.page(request["renter_telegram_id"], row["request_id"], now)
+        if not state or not state["done"]:
             return False
     return True
 

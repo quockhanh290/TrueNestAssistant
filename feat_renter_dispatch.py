@@ -33,6 +33,9 @@ def _board_markup(request_id):
 
 async def send_tick(ctx):
     async def sender(chat_id, payload):
+        if payload.get("_kind") == "renter_debrief_summary":
+            await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""))
+            return
         if payload.get("_kind") == "renter_viewing_cancelled":
             at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
                                            dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")

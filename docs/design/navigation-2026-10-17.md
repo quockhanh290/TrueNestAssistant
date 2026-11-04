@@ -481,3 +481,11 @@ Recording contact intent takes 3 taps: select a broker, use the bottom action,
 then confirm the named brokers in a sheet. This is an intentional exception to
 the two-tap rule because the final confirmation prevents an accidental contact
 intent and no data is written before it.
+
+## Renter viewing debrief
+
+`/v2/debrief/<id>` opens the per-home feedback flow after a booked viewing is due.
+The direct `startapp` code is `db_<12hex>` and maps to `/debrief/rr:<12hex>`.
+The renter reaches it in one tap from `/my`, the ask, or the reminder. The ask has
+no bottom action; optional details have one; the completed summary has exactly
+the primary “more homes” action followed by the secondary close action.

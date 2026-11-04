@@ -32,6 +32,27 @@ def _content(row, request):
     lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
     payload = json.loads(row["payload"] or "{}")
     kind = row["kind"]
+    if kind == "notice:debrief_ask":
+        from feat_renter import debrief_ask_content
+        return debrief_ask_content(
+            request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
+    if kind == "notice:debrief_remind":
+        broker, _titles = renter_notify.booking_details(request["id"], payload.get("broker_id"))
+        broker_name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "")
+        date = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0), VN).strftime("%d/%m")
+        return renter_text.get("debrief_remind", lang, broker=broker_name, date=date), _button(
+            renter_text.get("debrief_reply", lang), "/debrief/" + request["id"])
+    if kind == "notice:debrief_done":
+        import renter_debrief
+        state = renter_debrief.page(request["renter_telegram_id"], request["id"], _now())
+        lines = [item["text"] for item in ((state or {}).get("summary") or [])]
+        body = renter_text.get("debrief_done", lang) + (("\n" + "\n".join(lines)) if lines else "")
+        tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
+        markup = InlineKeyboardMarkup([
+            [InlineKeyboardButton(renter_text.get("debrief_more", lang),
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))],
+            [InlineKeyboardButton(renter_text.get("debrief_stop", lang), callback_data="rb:ds:" + tail)]])
+        return body, markup
     if kind == "notice:proposals":
         return renter_text.get("notice_proposals", lang, n=payload.get("count", 0)), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])

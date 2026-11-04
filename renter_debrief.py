@@ -1,0 +1,252 @@
+"""Shared domain rules for renter feedback after booked viewings."""
+import datetime as dt
+import json
+from contextlib import closing
+from zoneinfo import ZoneInfo
+
+from db.core import connect, _now
+from db import renter
+import renter_offers
+import renter_rules
+import renter_text
+
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+VERDICTS = ("liked", "disliked", "may_close", "not_viewed")
+TAGS = ("as_photos", "bright", "quiet", "broker_helpful", "noisy", "damp", "overpriced")
+MINUS_TAGS = ("noisy", "damp", "overpriced")
+REASONS = ("broker_moved", "already_rented", "renter_busy", "other")
+ORDER = {value: index for index, value in enumerate(("may_close", "liked", "disliked", "not_viewed"))}
+
+
+def _stamp(value):
+    return value.timestamp() if hasattr(value, "timestamp") else float(value)
+
+
+def _json_list(value):
+    try:
+        data = json.loads(value or "[]")
+    except (TypeError, ValueError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def _listing(row, lang):
+    listing = dict(row)
+    try:
+        parsed = json.loads(listing.get("parsed") or "{}")
+    except (TypeError, ValueError):
+        parsed = {}
+    urls = renter_offers._photo_urls(listing)
+    price = parsed.get("price_vnd")
+    meta = []
+    if parsed.get("bedrooms") is not None:
+        meta.append(renter_offers._number(parsed["bedrooms"]) + " PN")
+    if parsed.get("area_m2") is not None:
+        meta.append(renter_offers._number(parsed["area_m2"]).replace(".", ",") + " m²")
+    return {
+        "title": renter_offers._safe_title(parsed, lang),
+        "price_text": renter_text.money(float(price) / 1_000_000, lang, short=True)
+        if isinstance(price, (int, float)) else "—",
+        "meta_text": " · ".join(meta),
+        "thumb": (renter_offers._photo_urls(listing) or [None])[0],
+    }
+
+
+def _owned(conn, tg_id, request_id):
+    row = conn.execute("SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?",
+                       (request_id, tg_id)).fetchone()
+    return dict(row) if row else None
+
+
+def _home_rows(conn, request_id, now):
+    return conn.execute(
+        "SELECT i.viewing_id,i.broker_id,i.slot_at,b.display_name,b.name,s.listing_id,l.* "
+        "FROM renter_contact_intents i "
+        "JOIN renter_shortlist s ON s.request_id=i.request_id AND s.broker_id=i.broker_id "
+        "JOIN tg_listings l ON l.id=s.listing_id "
+        "JOIN brokers b ON b.user_id=i.broker_id "
+        "WHERE i.request_id=? AND i.status='booked' AND i.viewing_id IS NOT NULL "
+        "AND i.slot_at+3600<=? ORDER BY i.slot_at,s.listing_id",
+        (request_id, now)).fetchall()
+
+
+def _answers(conn, request_id):
+    rows = conn.execute("SELECT * FROM renter_debrief WHERE request_id=?", (request_id,)).fetchall()
+    return {(row["viewing_id"], str(row["listing_id"])): dict(row) for row in rows}
+
+
+def _labels(lang):
+    return {
+        "verdicts": {code: renter_text.get("debrief_verdict_" + code, lang) for code in VERDICTS},
+        "tags": {code: renter_text.get("debrief_tag_" + code, lang) for code in TAGS},
+        "reasons": {code: renter_text.get("debrief_reason_" + code, lang) for code in REASONS},
+    }
+
+
+def summary_lines(homes, lang="vi"):
+    """Return ordered, note-free summary rows shared by bot and web."""
+    labels = _labels(lang)
+    icons = {"may_close": "⭐", "liked": "👍", "disliked": "👎", "not_viewed": "⛔"}
+    ordered = sorted((home for home in homes if home.get("verdict")),
+                     key=lambda home: (ORDER[home["verdict"]], home.get("slot_at", 0), home.get("order", 0)))
+    result = []
+    for home in ordered:
+        verdict = home["verdict"]
+        text = icons[verdict] + " " + labels["verdicts"][verdict] + " — " + home["title"]
+        if verdict == "not_viewed":
+            text += " (" + labels["reasons"].get(home.get("reason"), "") + ")"
+        else:
+            text += " · " + home["price_text"]
+            minus = [labels["tags"][tag] for tag in home.get("tags", []) if tag in MINUS_TAGS]
+            if minus:
+                text += (" · " + (renter_text.get("debrief_minus_prefix", lang) if verdict == "may_close" else "")
+                         + ", ".join(minus))
+        result.append({"verdict": verdict, "text": text, "key": home["key"]})
+    return result
+
+
+def done_state(conn, request_id, now, homes=None):
+    """Return the persisted completion state for one renter request."""
+    due_homes = homes
+    if due_homes is None:
+        answers = _answers(conn, request_id)
+        due_homes = [answers.get((row["viewing_id"], str(row["listing_id"])), {})
+                     for row in _home_rows(conn, request_id, now)]
+    future = conn.execute(
+        "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked'"
+        " AND slot_at>? LIMIT 1", (request_id, now)).fetchone()
+    return bool(due_homes) and all(home.get("verdict") for home in due_homes) and not future
+
+
+def page(tg_id, request_id, now=None, path=None):
+    """Build the entire renter debrief page, or ``None`` for a non-owner."""
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        request = _owned(conn, tg_id, request_id)
+        if not request:
+            return None
+        lang = request.get("language") if request.get("language") in renter_rules.LANGS else "vi"
+        rows = _home_rows(conn, request_id, now)
+        answers = _answers(conn, request_id)
+        grouped, flat = [], []
+        current = None
+        for index, row in enumerate(rows):
+            raw = dict(row)
+            if current is None or current["viewing_id"] != raw["viewing_id"]:
+                current = {"viewing_id": raw["viewing_id"], "key": raw["viewing_id"],
+                           "broker_name": raw["display_name"] or raw["name"] or "",
+                           "slot_at": raw["slot_at"], "homes": []}
+                grouped.append(current)
+            key = renter.offer_code(request_id, "home", raw["listing_id"], path=path)
+            answer = answers.get((raw["viewing_id"], str(raw["listing_id"])), {})
+            home = {"key": key, **_listing(raw, lang), "verdict": answer.get("verdict"),
+                    "tags": _json_list(answer.get("tags")), "reason": answer.get("reason"),
+                    "slot_at": raw["slot_at"], "order": index}
+            current["homes"].append(home)
+            flat.append(home)
+        done = done_state(conn, request_id, now, homes=flat)
+        nxt = next(({"viewing": view["key"], "key": home["key"]}
+                    for view in grouped for home in view["homes"] if not home["verdict"]), None)
+        public_texts = {kind: renter_text._TEXT[lang][kind] for kind in renter_text.DEBRIEF_KINDS}
+        public_texts.update(_labels(lang))
+        return {"viewings": [{key: value for key, value in view.items() if key != "viewing_id"}
+                              for view in grouped], "next": nxt, "done": done,
+                "summary": summary_lines(flat, lang), "texts": public_texts}
+
+
+def _resolve_home(conn, request_id, home_key):
+    code = conn.execute("SELECT target FROM renter_offer_codes WHERE request_id=? AND kind='home' AND code=?",
+                        (request_id, str(home_key))).fetchone()
+    if not code:
+        return None
+    return conn.execute(
+        "SELECT i.viewing_id,i.broker_id,i.slot_at,s.listing_id FROM renter_shortlist s "
+        "JOIN renter_contact_intents i ON i.request_id=s.request_id AND i.broker_id=s.broker_id "
+        "WHERE s.request_id=? AND s.listing_id=? AND i.status='booked' AND i.viewing_id IS NOT NULL",
+        (request_id, code["target"])).fetchone()
+
+
+def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
+    homes = conn.execute(
+        "SELECT d.verdict,d.tags,s.listing_id,l.parsed FROM renter_shortlist s "
+        "JOIN renter_debrief d ON d.viewing_id=? AND d.listing_id=s.listing_id "
+        "JOIN tg_listings l ON l.id=s.listing_id WHERE s.request_id=? AND s.broker_id=? ORDER BY s.listing_id",
+        (viewing_id, request["id"], broker_id)).fetchall()
+    total = conn.execute("SELECT COUNT(*) FROM renter_shortlist WHERE request_id=? AND broker_id=?",
+                         (request["id"], broker_id)).fetchone()[0]
+    if len(homes) != total or not total:
+        return
+    labels = _labels("vi")
+    lines = []
+    for home in homes:
+        try:
+            parsed = json.loads(home["parsed"] or "{}")
+        except (TypeError, ValueError):
+            parsed = {}
+        title = renter_offers._safe_title(parsed, "vi")
+        tags = [labels["tags"][tag] for tag in _json_list(home["tags"]) if tag in TAGS]
+        lines.append("• " + title + ": " + labels["verdicts"][home["verdict"]]
+                     + ((" · " + ", ".join(tags)) if tags else ""))
+    at = dt.datetime.fromtimestamp(float(slot_at), VN).strftime("%H:%M %d/%m")
+    name = str(request.get("name") or "").strip().split()[0] or "—"
+    text = f"Khách {name} đã xem {total} căn của bạn lúc {at}:\n" + "\n".join(lines)
+    conn.execute("INSERT OR IGNORE INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at) "
+                 "VALUES ('renter_debrief_summary',?,?,?,'queued',0,?)",
+                 (request["id"], broker_id, json.dumps({"text": text}, ensure_ascii=False), _now()))
+
+
+def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None, now=None, path=None):
+    """Validate and upsert one home response, returning an HTTP-style pair."""
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    if verdict not in VERDICTS or not isinstance(tags, (list, tuple)) or any(tag not in TAGS for tag in tags):
+        return {"error": "bad_field", "reason": "Giá trị phản hồi không hợp lệ"}, 400
+    if (verdict == "not_viewed") != (reason in REASONS):
+        return {"error": "bad_field", "reason": "Lý do không hợp lệ"}, 400
+    if note is not None and (not isinstance(note, str) or len(note) > 500):
+        return {"error": "bad_field", "reason": "Ghi chú tối đa 500 ký tự"}, 400
+    with closing(connect(path)) as conn:
+        request = _owned(conn, tg_id, request_id)
+        if not request:
+            return {"error": "not_found"}, 404
+        home = _resolve_home(conn, request_id, home_key)
+        if not home:
+            return {"error": "not_found"}, 404
+        if float(home["slot_at"] or 0) + 3600 > now:
+            return {"error": "too_early"}, 409
+        conn.execute(
+            "INSERT INTO renter_debrief(request_id,viewing_id,broker_id,listing_id,verdict,tags,reason,note,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(viewing_id,listing_id) DO UPDATE SET "
+            "verdict=excluded.verdict,tags=excluded.tags,reason=excluded.reason,note=excluded.note,updated_at=excluded.updated_at",
+            (request_id, home["viewing_id"], home["broker_id"], home["listing_id"], verdict,
+             json.dumps(list(dict.fromkeys(tags)), ensure_ascii=False), reason, note, now, now))
+        _broker_summary(conn, request, home["viewing_id"], home["broker_id"], home["slot_at"])
+        conn.commit()
+    body = page(tg_id, request_id, now, path=path)
+    return {"ok": True, **body}, 200
+
+
+def has_due(tg_id, request_id, now=None, path=None):
+    result = page(tg_id, request_id, now, path=path)
+    return bool(result and result["viewings"])
+
+
+def answer(tg_id, request_id, home_key, path=None):
+    """Load one owned home answer for callback rendering without exposing raw ids."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        if not _owned(conn, tg_id, request_id):
+            return None
+        home = _resolve_home(conn, request_id, home_key)
+        if not home:
+            return None
+        row = conn.execute(
+            "SELECT verdict,tags,reason,note FROM renter_debrief WHERE viewing_id=? AND listing_id=?",
+            (home["viewing_id"], home["listing_id"])).fetchone()
+        if not row:
+            return None
+        result = dict(row)
+        result["tags"] = _json_list(result.get("tags"))
+        result["viewing_id"] = home["viewing_id"]
+        return result
