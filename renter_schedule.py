@@ -293,9 +293,10 @@ def broker_page(broker_id, request_id, now=None, path=None):
                 price_text = "—"
             meta = []
             if parsed.get("bedrooms") is not None:
-                meta.append(str(parsed["bedrooms"]) + " PN")
+                meta.append(renter_offers._number(parsed["bedrooms"]) + " PN")
             if parsed.get("area_m2") is not None:
-                meta.append(str(parsed["area_m2"]) + " m²")
+                area_text = renter_offers._number(parsed["area_m2"]).replace(".", ",")
+                meta.append(area_text + " m²")
             homes.append({"title": parsed.get("building_name") or parsed.get("title") or "Căn đã chọn",
                           "thumb": urls[0] if urls else None, "price_vnd": price, "price_text": price_text,
                           "meta_text": " · ".join(meta)})
