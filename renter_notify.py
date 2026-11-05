@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from db.core import connect
 from db import renter
 import renter_offers
+import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -36,6 +37,23 @@ def _add(conn, request, kind, ref, payload, now, next_try_at=None):
                   json.dumps(payload, ensure_ascii=False), now,
                   now if next_try_at is None else float(next_try_at)))
     return True
+
+
+def _add_or_refresh_prep_soon(conn, request, payload, now):
+    """Keep one unsent reminder aligned with a rescheduled viewing."""
+    viewing_id = payload["viewing_id"]
+    if _add(conn, request, renter_prep.SOON_KIND, viewing_id, payload, now):
+        return True
+    queued = conn.execute(
+        "SELECT id,sent_at FROM renter_message_queue WHERE request_id=?"
+        " AND kind=? AND json_extract(payload,'$.viewing_id')=?"
+        " ORDER BY created_at DESC LIMIT 1",
+        (request["id"], renter_prep.SOON_KIND, viewing_id)).fetchone()
+    if queued and queued["sent_at"] is None:
+        conn.execute(
+            "UPDATE renter_message_queue SET payload=?,next_try_at=?,failed_at=NULL,attempts=0"
+            " WHERE id=?", (json.dumps(payload, ensure_ascii=False), now, queued["id"]))
+    return False
 
 
 def _visible_count(conn, match_ids):
@@ -87,6 +105,19 @@ def plan(now, path=None):
                 "SELECT viewing_id,broker_id,slot_at FROM renter_contact_intents"
                 " WHERE request_id=? AND status='booked' AND viewing_id IS NOT NULL AND slot_at IS NOT NULL",
                 (request["id"],)).fetchall()
+            evening_days = {}
+            for intent in booked:
+                if float(intent["slot_at"]) > now + 3600:
+                    evening_days.setdefault(renter_prep.viewing_day(intent["slot_at"]), []).append(intent)
+                if float(intent["slot_at"]) - 1800 <= now < float(intent["slot_at"]):
+                    payload = {"viewing_id": intent["viewing_id"], "broker_id": intent["broker_id"],
+                               "slot_at": intent["slot_at"]}
+                    made += _add_or_refresh_prep_soon(conn, request, payload, now)
+            for day, intents in evening_days.items():
+                first_slot = min(float(intent["slot_at"]) for intent in intents)
+                if now >= renter_prep.evening_due(first_slot):
+                    made += _add(conn, request, renter_prep.EVENING_KIND, day, {"day": day}, now,
+                                 next_try_at=quiet_until(now))
             for intent in booked:
                 payload = {"viewing_id": intent["viewing_id"], "broker_id": intent["broker_id"],
                            "slot_at": intent["slot_at"]}
@@ -177,6 +208,7 @@ def plan(now, path=None):
 
 
 NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0,
+                   renter_prep.EVENING_KIND: 0, renter_prep.SOON_KIND: 0,
                    "notice:booked": 1,
                    "notice:slots_gone": 2}
 
@@ -243,6 +275,17 @@ def _still_due(conn, row, request, now):
         if (not cancelled
                 and float(current["slot_at"] or 0) != float(payload.get("slot_at") or 0)):
             return False
+    if kind == renter_prep.EVENING_KIND:
+        payload = json.loads(row["payload"] or "{}")
+        current = renter_prep.booked_viewings(
+            conn, row["request_id"], request["language"], day=payload.get("day"))
+        return any(item["slot_at"] > now + 3600 for item in current)
+    if kind == renter_prep.SOON_KIND:
+        payload = json.loads(row["payload"] or "{}")
+        current = renter_prep.booked_viewings(
+            conn, row["request_id"], request["language"], viewing_id=payload.get("viewing_id"))
+        return (len(current) == 1 and float(current[0]["slot_at"]) == float(payload.get("slot_at") or 0)
+                and now < current[0]["slot_at"])
     if kind in ("notice:debrief_ask", "notice:debrief_remind"):
         payload = json.loads(row["payload"] or "{}")
         current = conn.execute(
@@ -290,7 +333,7 @@ def outbox_batch(now, path=None):
         for row in rows:
             if NOTICE_PRIORITY.get(row["kind"], 3) != priorities[row["request_id"]]:
                 continue
-            quiet_due = quiet_until(now)
+            quiet_due = now if row["kind"] == renter_prep.SOON_KIND else quiet_until(now)
             if quiet_due > now:
                 conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
                              (quiet_due, row["id"]))
@@ -324,6 +367,23 @@ def booking_details(request_id, broker_id, path=None):
     return dict(broker) if broker else None, titles
 
 
+def prep_content(request_id, lang, kind, payload, now=None, path=None):
+    """Load current viewing state and call the shared bot/web S8 text builder."""
+    payload = payload if isinstance(payload, dict) else {}
+    with closing(connect(path)) as conn:
+        if kind == renter_prep.EVENING_KIND:
+            viewings = renter_prep.booked_viewings(
+                conn, request_id, lang, day=payload.get("day"))
+            if now is not None:
+                viewings = [item for item in viewings if item["slot_at"] > float(now) + 3600]
+        elif kind == renter_prep.SOON_KIND:
+            viewings = renter_prep.booked_viewings(
+                conn, request_id, lang, viewing_id=payload.get("viewing_id"))
+        else:
+            raise KeyError(kind)
+    return renter_prep.build_texts(lang, kind, viewings)
+
+
 def mark_sent(row_id, now, path=None):
     with closing(connect(path)) as conn:
         conn.execute("UPDATE renter_message_queue SET sent_at=? WHERE id=?", (now, row_id))
@@ -333,14 +393,15 @@ def mark_sent(row_id, now, path=None):
 def mark_failed(row_id, now, error_name, retry_after=0, path=None):
     """Persist the transport retry policy for one notice."""
     with closing(connect(path)) as conn:
-        row = conn.execute("SELECT attempts FROM renter_message_queue WHERE id=?",
+        row = conn.execute("SELECT attempts,kind FROM renter_message_queue WHERE id=?",
                            (row_id,)).fetchone()
         if not row:
             return
         attempts = int(row["attempts"] or 0) + (0 if error_name == "RetryAfter" else 1)
         delay = (float(retry_after or 0) if error_name == "RetryAfter"
                  else 30 * (2 ** (attempts - 1)))
-        next_try = quiet_until(float(now) + delay)
+        retry_at = float(now) + delay
+        next_try = retry_at if row["kind"] == renter_prep.SOON_KIND else quiet_until(retry_at)
         failed = now if error_name == "Forbidden" or attempts >= 5 else None
         conn.execute(
             "UPDATE renter_message_queue SET attempts=?,next_try_at=?,failed_at=? WHERE id=?",

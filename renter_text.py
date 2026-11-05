@@ -60,6 +60,12 @@ SCHEDULE_KINDS = tuple((
     "contacts_hint contacts_empty_title contacts_empty_body contacts_error_title contacts_error_body contacts_retry "
     "contacts_session_title contacts_session_body contacts_close contacts_link btn_contacts schedule_share_note"
 ).split())
+PREP_KINDS = tuple((
+    "prep_evening_one prep_evening_many prep_evening_item prep_questions_head "
+    "prep_q1 prep_q2 prep_q3 prep_q4 prep_q5 prep_q6 prep_q7 "
+    "prep_soon_head prep_c1 prep_c2 prep_c3 prep_c4 "
+    "prep_view_schedule prep_show_questions prep_tips_line"
+).split())
 DEBRIEF_KINDS = tuple((
     "debrief_verdict_liked debrief_verdict_disliked debrief_verdict_may_close debrief_verdict_not_viewed "
     "debrief_tag_as_photos debrief_tag_bright debrief_tag_quiet debrief_tag_broker_helpful "
@@ -71,7 +77,7 @@ DEBRIEF_KINDS = tuple((
     " debrief_load_error_body debrief_save_error_title debrief_save_error_body debrief_empty_body"
     " debrief_done_count"
 ).split())
-KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS + DEBRIEF_KINDS
+KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS + DEBRIEF_KINDS + PREP_KINDS
 
 SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "move_in": "01/11", "days": "7", "n": "5", "left": "2",
@@ -138,8 +144,14 @@ _VI = {
     "btn_mode_ask": "Trả lời câu hỏi", "btn_done": "Xong", "unit_million": "triệu",
 }
 _you = "bạn"
-_VI = {kind: value.replace("[[You]]", _you.capitalize()).replace("[[you]]", _you)
-       for kind, value in _VI.items()}
+
+
+def _renter_vi(value):
+    """Apply the renter address-word rule to approved Vietnamese copy."""
+    return value.replace("[[You]]", _you.capitalize()).replace("[[you]]", _you)
+
+
+_VI = {kind: _renter_vi(value) for kind, value in _VI.items()}
 
 _RU = {
     "greeting": "Здравствуйте! Сервис аренды TrueNest бесплатный. Контакты получит только выбранный вами риелтор.",
@@ -700,6 +712,65 @@ _SCHEDULE_TRANSLATIONS = {
     },
 }
 for _lang, _translations in _SCHEDULE_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+_PREP_TRANSLATIONS = {
+    "en": {
+        "prep_evening_one": "Tomorrow ({date}) you have 1 viewing:",
+        "prep_evening_many": "Tomorrow ({date}) you have {n} viewings:",
+        "prep_evening_item": "• {time} — {homes} · agent {broker}",
+        "prep_questions_head": "Worth asking the landlord or agent on the spot:",
+        "prep_q1": "What does the rent include (management fee, internet, cleaning, parking)?",
+        "prep_q2": "Are electricity and water charged at the state (EVN) rate or a service rate? How much per kWh / m³?",
+        "prep_q3": "How many months' deposit? What are the conditions for getting it back when you move out?",
+        "prep_q4": "Is there an English or bilingual contract?",
+        "prep_q5": "Will the landlord register your temporary residence?",
+        "prep_q6": "Are pets allowed? Can guests stay overnight?",
+        "prep_q7": "If something breaks during your stay, who repairs it and who pays?",
+        "prep_soon_head": "Your viewing with {broker} at {time} starts in 30 minutes. Keep these 4 things in mind:",
+        "prep_c1": "Ask to see the ownership certificate (pink book) or the landlord's letter of authorisation.",
+        "prep_c2": "Never pay a holding deposit for a home you haven't seen in person.",
+        "prep_c3": "Every amount you agree on must be written into the contract.",
+        "prep_c4": "When you move in, take photos of every room as it is.",
+        "prep_view_schedule": "View schedule", "prep_show_questions": "Show these questions again",
+        "prep_tips_line": "Questions to ask & tips before the viewing ›",
+    },
+    "vi": {
+        "prep_evening_one": "Ngày mai ({date}) [[you]] có 1 buổi xem:",
+        "prep_evening_many": "Ngày mai ({date}) [[you]] có {n} buổi xem:",
+        "prep_evening_item": "• {time} — {homes} · môi giới {broker}",
+        "prep_questions_head": "Vài câu nên hỏi chủ nhà/môi giới ngay tại chỗ:",
+        "prep_q1": "Giá thuê đã gồm những gì (phí quản lý, internet, dọn phòng, gửi xe)?",
+        "prep_q2": "Điện nước tính giá nhà nước (EVN) hay giá dịch vụ? Bao nhiêu một số/khối?",
+        "prep_q3": "Cọc mấy tháng? Điều kiện để lấy lại cọc khi trả nhà?",
+        "prep_q4": "Hợp đồng có bản tiếng Anh/song ngữ không?",
+        "prep_q5": "Chủ nhà có đăng ký tạm trú cho [[you]] không?",
+        "prep_q6": "Có cho nuôi thú cưng, có khách ở qua đêm được không?",
+        "prep_q7": "Đồ hỏng trong lúc ở thì ai sửa, ai trả tiền?",
+        "prep_soon_head": "Còn 30 phút nữa là tới buổi xem lúc {time} với {broker}. Nhớ 4 điều này:",
+        "prep_c1": "Xem sổ hồng hoặc giấy uỷ quyền của người cho thuê.",
+        "prep_c2": "Không đặt cọc giữ chỗ cho căn mình chưa xem tận mắt.",
+        "prep_c3": "Mọi khoản tiền đã thoả thuận phải ghi vào hợp đồng.",
+        "prep_c4": "Khi nhận nhà, chụp ảnh hiện trạng từng phòng.",
+        "prep_view_schedule": "Xem lịch", "prep_show_questions": "Mở lại danh sách câu hỏi",
+        "prep_tips_line": "Câu nên hỏi & lưu ý trước khi xem ›",
+    },
+    "ru": {
+        "prep_evening_one": "Завтра ({date}) у вас 1 просмотр:", "prep_evening_many": "Завтра ({date}) у вас {n} просмотра(-ов):",
+        "prep_evening_item": "• {time} — {homes} · риелтор {broker}", "prep_questions_head": "Что стоит спросить у владельца или риелтора на месте:",
+        "prep_q1": "Что входит в аренду (управление, интернет, уборка, парковка)?", "prep_q2": "Электричество и вода оплачиваются по гостарифу (EVN) или сервисному? Сколько за кВт·ч / м³?", "prep_q3": "Сколько месяцев залога? Каковы условия его возврата при выезде?", "prep_q4": "Есть ли договор на английском или двух языках?", "prep_q5": "Зарегистрирует ли владелец ваше временное проживание?", "prep_q6": "Разрешены ли животные? Могут ли гости оставаться на ночь?", "prep_q7": "Если что-то сломается, кто ремонтирует и платит?",
+        "prep_soon_head": "Просмотр с {broker} в {time} начнется через 30 минут. Помните 4 вещи:", "prep_c1": "Попросите свидетельство о собственности (розовую книгу) или доверенность владельца.", "prep_c2": "Не платите залог за жильё, которое не видели лично.", "prep_c3": "Все согласованные суммы должны быть в договоре.", "prep_c4": "При въезде сфотографируйте каждую комнату.", "prep_view_schedule": "Открыть расписание", "prep_show_questions": "Показать вопросы снова", "prep_tips_line": "Вопросы и советы перед просмотром ›",
+    },
+    "zh": {
+        "prep_evening_one": "明天（{date}）您有 1 次看房：", "prep_evening_many": "明天（{date}）您有 {n} 次看房：", "prep_evening_item": "• {time} — {homes} · 经纪人 {broker}", "prep_questions_head": "建议现场询问房东或经纪人：", "prep_q1": "租金包含哪些费用（管理费、网费、保洁、停车）？", "prep_q2": "水电按国家（EVN）价格还是服务价格收取？每度电/每立方米多少？", "prep_q3": "押金是几个月？退租时退回押金的条件是什么？", "prep_q4": "有英文或双语合同吗？", "prep_q5": "房东会为您办理暂住登记吗？", "prep_q6": "允许养宠物吗？客人可以过夜吗？", "prep_q7": "入住期间如果物品损坏，由谁维修和付费？", "prep_soon_head": "您与 {broker} 的 {time} 看房将在 30 分钟后开始。请记住这 4 点：", "prep_c1": "查看房产证（粉红本）或房东授权书。", "prep_c2": "不要为未亲自看过的房子支付留房押金。", "prep_c3": "所有商定的金额都必须写入合同。", "prep_c4": "入住时拍下每个房间的当前状况。", "prep_view_schedule": "查看日程", "prep_show_questions": "再次显示这些问题", "prep_tips_line": "看房前必问问题与注意事项 ›",
+    },
+    "ko": {
+        "prep_evening_one": "내일({date}) 집 보기가 1건 있습니다:", "prep_evening_many": "내일({date}) 집 보기가 {n}건 있습니다:", "prep_evening_item": "• {time} — {homes} · 중개인 {broker}", "prep_questions_head": "현장에서 집주인이나 중개인에게 물어볼 사항:", "prep_q1": "임대료에 무엇이 포함되나요(관리비, 인터넷, 청소, 주차)?", "prep_q2": "전기와 수도는 국가(EVN) 요금인가요, 서비스 요금인가요? kWh / m³당 얼마인가요?", "prep_q3": "보증금은 몇 개월치인가요? 퇴거 시 돌려받는 조건은 무엇인가요?", "prep_q4": "영문 또는 이중 언어 계약서가 있나요?", "prep_q5": "집주인이 임시 거주 등록을 해 주나요?", "prep_q6": "반려동물이 가능한가요? 손님이 숙박해도 되나요?", "prep_q7": "거주 중 고장이 나면 누가 수리하고 비용을 내나요?", "prep_soon_head": "{broker}와(과) {time}에 진행할 집 보기가 30분 후 시작됩니다. 다음 4가지를 기억하세요:", "prep_c1": "소유권 증서(핑크북) 또는 집주인 위임장을 확인하세요.", "prep_c2": "직접 보지 않은 집에는 절대 홀딩 보증금을 내지 마세요.", "prep_c3": "합의한 모든 금액은 계약서에 기재되어야 합니다.", "prep_c4": "입주할 때 모든 방의 현상태를 사진으로 남기세요.", "prep_view_schedule": "일정 보기", "prep_show_questions": "이 질문 다시 보기", "prep_tips_line": "집 보기 전 질문과 유의 사항 ›",
+    },
+}
+for _lang, _translations in _PREP_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 _CB3_R5_TRANSLATIONS = {

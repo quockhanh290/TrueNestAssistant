@@ -37,7 +37,8 @@ KEYS = {"proposals": "notice_proposals", "round_full": "notice_round_full", "no_
         "expired": "notice_expired", "booked": "notice_booked", "declined": "notice_declined",
         "broker_silent": "notice_broker_silent", "slots_gone": "notice_slots_gone",
         "viewing_changed": "notice_viewing_changed", "viewing_cancelled": "notice_viewing_cancelled",
-        "debrief_ask": "debrief_ask", "debrief_remind": "debrief_remind", "debrief_done": "debrief_done"}
+        "debrief_ask": "debrief_ask", "debrief_remind": "debrief_remind", "debrief_done": "debrief_done",
+        "prep_evening": "prep_evening_one", "prep_soon": "prep_soon_head"}
 NEW_WORDS = ("pick_closed", "pick_error_confirm", "pick_error_decline", "schedule_error_contact",
              "schedule_error_no_broker", "schedule_error_send", "schedule_cancel_booking", "schedule_cancel_confirm",
              "offer_viewing_pending", "offer_viewing_booked", "offer_viewing_declined")
@@ -216,10 +217,31 @@ def scene_debrief_done(app, rw, lang, night):
     return s.rid, go(rw, night, 3)
 
 
+def scene_prep_evening(app, rw, lang, night):
+    """S8: the viewing at 09:00 on day 3 is announced at 20:00 on day 2 (the night case lives in tests/acceptance/s8)."""
+    s = booked(app, rw, uids=(L,), slots=FAR, lang=lang)
+    rw.tick()  # the booked notice leaves now, not together with the S8 one
+    rw.at(2, 20)
+    return s.rid, 2
+
+
+def scene_prep_soon(app, rw, lang, night):
+    """S8: thirty minutes before the viewing at 09:00 on day 3; by design it ignores quiet hours."""
+    s = booked(app, rw, uids=(L,), slots=FAR, lang=lang)
+    rw.tick()
+    rw.at(2, 20)
+    ticks(rw, rw.bot())  # the evening message leaves first
+    rw.at(3, 8, 30)
+    return s.rid, 3
+
+
 SCENES = {"proposals": scene_proposals, "round_full": scene_round_full, "no_offer": scene_no_offer, "nudge": scene_nudge, "expired": scene_expired,
           "booked": scene_booked, "declined": scene_declined, "broker_silent": scene_broker_silent,
           "slots_gone": scene_slots_gone, "viewing_changed": scene_changed, "viewing_cancelled": scene_cancelled,
-          "debrief_ask": scene_debrief_ask, "debrief_remind": scene_debrief_remind, "debrief_done": scene_debrief_done}
+          "debrief_ask": scene_debrief_ask, "debrief_remind": scene_debrief_remind, "debrief_done": scene_debrief_done,
+          "prep_evening": scene_prep_evening, "prep_soon": scene_prep_soon}
+# S8 messages are tied to the viewing hour (20:00 the evening before, 30 minutes before), so they have no night scene here
+NIGHT_SCENES = [name for name in SCENES if not name.startswith("prep_")]
 
 
 # ---- all notices: words ----------------------------------------------------------------------------------------------
@@ -245,7 +267,7 @@ def test_every_notice_leaves_in_its_own_words_in_every_language(app, rw, name, l
     if lang != "vi":
         assert not VIETNAMESE.search(" ".join(labels(hits[0]))), labels(hits[0])
         # these carry broker names and home titles, which keep their Vietnamese letters
-        assert name in ("booked", "debrief_ask", "debrief_remind", "debrief_done") or not VIETNAMESE.search(text), text
+        assert name in ("booked", "debrief_ask", "debrief_remind", "debrief_done", "prep_evening", "prep_soon") or not VIETNAMESE.search(text), text
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -280,7 +302,7 @@ def test_the_expired_message_offers_no_edit(app, rw):
 
 # ---- all notices: quiet hours ----------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("name", list(SCENES))
+@pytest.mark.parametrize("name", NIGHT_SCENES)
 def test_no_notice_reaches_the_renter_before_seven(app, rw, name):
     _, day = SCENES[name](app, rw, "vi", True)
     bot = ticks(rw, rw.bot(), n=3)

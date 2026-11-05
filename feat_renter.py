@@ -14,6 +14,7 @@ import demand_ai
 import renter_rules as rules
 import renter_text as text
 import renter_debrief
+import renter_prep
 from utils import webapp_url
 
 _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
@@ -385,6 +386,15 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     if action == "nb":
         return await _stale(query, lang)
+    if action == "pq":
+        rid = "rr:" + rest
+        request = renter.get_request(rid)
+        lang = _lang(update, request=request)
+        if not request or request["renter_telegram_id"] != uid:
+            return await _stale(query, lang)
+        await query.answer()
+        content = renter_prep.build_texts(lang, "callback:prep_questions")
+        return await _reply(update, content["body"])
     if action in ("dv", "dr", "dt", "dn", "ds"):
         parts = rest.split(":")
         if not parts:

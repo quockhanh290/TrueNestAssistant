@@ -7,6 +7,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from db.core import _now
 import renter_notify
+import renter_prep
 import renter_text
 from utils import webapp_url
 
@@ -28,10 +29,26 @@ def _round_full_buttons(request_id, lang):
     ])
 
 
+def _prep_buttons(request_id, lang, *, questions=False):
+    rows = [[InlineKeyboardButton(
+        renter_text.get("prep_view_schedule", lang),
+        web_app=WebAppInfo(url=webapp_url("/schedule/" + request_id)))]]
+    if questions:
+        tail = request_id[3:] if request_id.startswith("rr:") else request_id
+        rows.append([InlineKeyboardButton(
+            renter_text.get("prep_show_questions", lang), callback_data="rb:pq:" + tail)])
+    return InlineKeyboardMarkup(rows)
+
+
 def _content(row, request):
     lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
     payload = json.loads(row["payload"] or "{}")
     kind = row["kind"]
+    if kind in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND):
+        content = renter_notify.prep_content(
+            request["id"], lang, kind, payload, now=_now())
+        return content["body"], _prep_buttons(
+            request["id"], lang, questions=kind == renter_prep.EVENING_KIND)
     if kind == "notice:debrief_ask":
         from feat_renter import debrief_ask_content
         return debrief_ask_content(
@@ -97,7 +114,10 @@ async def _renter_tick(ctx):
         row, request = item["row"], item["request"]
         try:
             text, markup = _content(row, request)
-            await ctx.bot.send_message(chat_id=row["renter_telegram_id"], text=text, reply_markup=markup)
+            kwargs = {"chat_id": row["renter_telegram_id"], "text": text, "reply_markup": markup}
+            if row["kind"] in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND):
+                kwargs["parse_mode"] = "HTML"
+            await ctx.bot.send_message(**kwargs)
         except Exception as exc:
             name = type(exc).__name__
             retry = getattr(exc, "retry_after", 0)

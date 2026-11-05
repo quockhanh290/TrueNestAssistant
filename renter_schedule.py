@@ -10,6 +10,7 @@ from db import clients, renter, deals, refresh
 import renter_rules
 import renter_offers
 import renter_text
+import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 HOURS = (9, 10, 11, 13, 14, 15, 16, 18, 19)
@@ -177,6 +178,7 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None):
             "locked": request["status"] if request["status"] in ("closed", "expired") else None,
             "status": request["status"],
             "bookings": bookings,
+            "viewing_tips": renter_prep.build_texts(lang, "schedule:tips"),
             "share_with": share_brokers(request_id, path=path),
         }
 
