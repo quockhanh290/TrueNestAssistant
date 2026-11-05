@@ -101,13 +101,9 @@
       entry.el.insertBefore(crumb, header ? header.nextSibling : entry.el.firstChild);
     }
     var items = [];
-    if (spec.mainFirst) {
-      if (spec.main) items.push(['main', spec.main]);
-      if (spec.secondary) items.push(['secondary', spec.secondary]);
-    } else {
-      if (spec.secondary) items.push(['secondary', spec.secondary]);
-      if (spec.main) items.push(['main', spec.main]);
-    }
+    if (spec.secondary) items.push(['secondary', spec.secondary]);
+    if (spec.main) items.push(['main', spec.main]);
+    if (spec.mainFirst) items.reverse();
     if (items.length) {
       var bar = doc.createElement('div');
       bar.className = 'actionbar'; bar.setAttribute('data-chrome', '');

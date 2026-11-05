@@ -875,6 +875,7 @@ BROKER_VIEWING_TEXT = {
     "message": "Khách đã chọn {n} căn của anh/chị. Anh/chị chọn một giờ xem phù hợp nhé.",
     "button": "Chọn giờ xem",
     "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
+    "debrief_summary": "Khách {name} đã xem {total} căn của anh/chị lúc {at}:",
 }
 
 

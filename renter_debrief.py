@@ -190,7 +190,8 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
                      + ((" · " + ", ".join(tags)) if tags else ""))
     at = dt.datetime.fromtimestamp(float(slot_at), VN).strftime("%H:%M %d/%m")
     name = str(request.get("name") or "").strip().split()[0] or "—"
-    text = f"Khách {name} đã xem {total} căn của bạn lúc {at}:\n" + "\n".join(lines)
+    text = (renter_text.broker_viewing_text("debrief_summary", broker_id, name=name, total=total, at=at)
+            + "\n" + "\n".join(lines))
     conn.execute("INSERT OR IGNORE INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at) "
                  "VALUES ('renter_debrief_summary',?,?,?,'queued',0,?)",
                  (request["id"], broker_id, json.dumps({"text": text}, ensure_ascii=False), _now()))

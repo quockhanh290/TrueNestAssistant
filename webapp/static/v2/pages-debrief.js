@@ -44,7 +44,7 @@
         return '<button type="button" class="debrief-choice" data-verdict="' + code + '">' + UI.esc(labels[code]) + '</button>';
       }).join('');
       shell('ready', '<div class="debrief-eyebrow">Căn ' + number + '<span class="debrief-count">' + number + '/' + list.length +
-        '</span></div><h1>Bạn thấy căn này thế nào?</h1><p class="debrief-lead">Mỗi căn một chạm. Bạn có thể thêm chi tiết ở bước sau.</p>' +
+        '</span></div><h1>Căn này thế nào?</h1><p class="debrief-lead">Mỗi căn một chạm. Có thể thêm chi tiết ở bước sau.</p>' +
         homeCard(active.home, '<div class="debrief-grid">' + buttons + '</div>') + upcoming);
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-verdict]'), function (button) {
         button.addEventListener('click', function () { choose(button.getAttribute('data-verdict')); });
@@ -93,12 +93,12 @@
     }
     function failSave(error) { saving = false; if (!alive) return; if (error && error.status === 401) shell('session', center('Phiên đã hết hạn', 'Đóng rồi mở lại từ bot để tiếp tục phản hồi.', false)); else shell('error', center('Không lưu được phản hồi', 'Kiểm tra mạng rồi thử lại.', true)); }
     function paintSummary() {
-      shell('ready', '<h1>' + UI.esc(t('debrief_done')) + '</h1><p class="debrief-lead">Bạn đã phản hồi đủ ' + allHomes().length + ' căn.</p><div class="debrief-summary">' + (data.summary || []).map(function (line) {
+      shell('ready', '<h1>' + UI.esc(t('debrief_done')) + '</h1><p class="debrief-lead">Đã phản hồi đủ ' + allHomes().length + ' căn.</p><div class="debrief-summary">' + (data.summary || []).map(function (line) {
         return '<div class="debrief-summary__line" data-summary-line>' + UI.esc(line.text) + '</div>';
       }).join('') + '</div>');
     }
     function paint() {
-      if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty') || 'Chưa có căn cần phản hồi', 'Sau buổi xem, các căn cần bạn cho biết cảm nhận sẽ hiện ở đây.', false)); return; }
+      if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty') || 'Chưa có căn cần phản hồi', 'Sau buổi xem, các căn cần cho biết cảm nhận sẽ hiện ở đây.', false)); return; }
       if (data.done) { mode = 'summary'; paintSummary(); } else if (mode === 'detail') paintDetail(); else if (mode === 'missed') paintMissed(); else { mode = 'ask'; paintAsk(); }
     }
     function load() {
@@ -106,7 +106,7 @@
       API.renterDebrief(ctx.params.id).then(function (result) { if (alive) { data = result; paint(); } }, function (error) {
         if (!alive) return;
         if (error && error.status === 401) shell('session', center('Phiên đã hết hạn', 'Đóng rồi mở lại từ bot để tiếp tục phản hồi.', false));
-        else shell('error', center('Không tải được buổi xem', 'Kiểm tra mạng rồi thử lại. Phản hồi của bạn không bị mất.', true));
+        else shell('error', center('Không tải được buổi xem', 'Kiểm tra mạng rồi thử lại. Phản hồi đã gửi không bị mất.', true));
       });
     }
     load();
