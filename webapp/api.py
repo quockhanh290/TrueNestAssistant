@@ -29,6 +29,7 @@ import db.viewings as viewing_rules  # noqa: E402
 import write_core  # noqa: E402
 import photo_rules  # noqa: E402
 import photos  # noqa: E402
+import photo_store  # noqa: E402
 import map_geo  # noqa: E402
 import map_service  # noqa: E402
 from db.brokers import broker_pronoun  # noqa: E402
@@ -98,7 +99,7 @@ def _card_missing(parsed, photo_count, status=None):
             for row in rows]
 
 
-def listing_summary(row):
+def listing_summary(row, *, photo_token=None, viewer_id=None):
     """Compact dict for the list view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     photo_count = listing_rules.listing_photo_count(row)
@@ -106,10 +107,18 @@ def listing_summary(row):
     refresh_days = today.listing_needs_refresh(row)
     labels = listing_labels(p, row.get("status"))
     entries = list_entries(row)
-    entry_payload = [{"id": entry["id"], "web_url": web_url(entry),
-                      "thumbnail": (photos.thumb_url(web_url(entry))
-                                    if web_url(entry) else None)}
-                     for entry in entries]
+    entry_payload = []
+    for entry in entries:
+        url = web_url(entry)
+        temporary = False
+        if (not url and photo_token and viewer_id == row.get("broker_id")
+                and entry.get("telegram_file_id")):
+            url = photo_store.broker_photo_url(
+                row["id"], entry["id"], viewer_id, photo_token)
+            temporary = bool(url)
+        entry_payload.append({"id": entry["id"], "web_url": url,
+                              "thumbnail": (url if temporary else
+                                            photos.thumb_url(url) if url else None)})
     urls = [entry["web_url"] for entry in entry_payload if entry["web_url"]]
     return {
         "id": row["id"],
@@ -172,12 +181,12 @@ def get_client_area_options():
     return options, 200
 
 
-def listing_detail(row):
+def listing_detail(row, *, photo_token=None, viewer_id=None):
     """Full detail dict for the detail view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     quality_parsed = dict(p)
     quality_parsed.setdefault("status", row.get("status"))
-    d = listing_summary(row)
+    d = listing_summary(row, photo_token=photo_token, viewer_id=viewer_id)
     visible_private_note = "\n".join(
         line for line in (row.get("private_note") or "").splitlines()
         if "[bot_handoff_pending]" not in line).strip()
@@ -251,7 +260,7 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
                  limit=50, offset=0, min_price=None, max_price=None,
                  min_score=None, district=None, furnishing=None,
                  pet_friendly=None, min_area=None, property_type=None,
-                 ids=None, client_id=None):
+                 ids=None, client_id=None, photo_token=None):
     """GET /api/listings — filters map to schema FILTER_GROUPS.
 
     ids: optional list of listing IDs to return (broker ownership checked).
@@ -271,7 +280,8 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
             row = db.get_listing(lid)
             if (row and row.get("broker_id") == broker_id
                     and row.get("status") != "deleted"):
-                items.append(listing_summary(row))
+                items.append(listing_summary(
+                    row, photo_token=photo_token, viewer_id=broker_id))
                 item_rows.append(row)
         if client_id:
             labels = listing_rules.picker_labels(item_rows)
@@ -349,7 +359,8 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         if min_area and (not area or area < min_area):
             continue
 
-        summary = listing_summary(r)
+        summary = listing_summary(
+            r, photo_token=photo_token, viewer_id=broker_id)
         if q:
             ql = q.lower()
             searchable = " ".join(str(p.get(k) or "") for k in
@@ -483,12 +494,13 @@ def get_listing_clients(broker_id, listing_id, limit=20):
             "hidden_budget_floor_count": result["hidden_budget_floor_count"]}, 200
 
 
-def get_listing(broker_id, listing_id):
+def get_listing(broker_id, listing_id, *, photo_token=None):
     """GET /api/listing/<id>"""
     row = db.get_listing(listing_id)
     if not row or row.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
-    return listing_detail(row), 200
+    return listing_detail(row, photo_token=photo_token,
+                          viewer_id=broker_id), 200
 
 
 # One edit contract shared with the bot.  Location is accepted through its

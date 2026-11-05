@@ -64,6 +64,7 @@ import share  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import photos  # noqa: E402
+import photo_store  # noqa: E402
 import renter_offers  # noqa: E402
 import renter_text  # noqa: E402
 
@@ -278,7 +279,7 @@ def _get_listings(r):
         pet_friendly=(pf == "true" if pf else None),
         min_area=_f("min_area"),
         property_type=q.get("property_type"),
-        ids=ids, client_id=q.get("client_id"))
+        ids=ids, client_id=q.get("client_id"), photo_token=BOT_TOKEN)
 
 
 def _limit(query, default):
@@ -348,7 +349,8 @@ ROUTES = [
     Route("POST", "/api/listings/parse",
           lambda r: api2.parse_text_api("listing", r.body.get("text"))),
     Route("GET", "/api/listing/{listing}",
-          lambda r: api.get_listing(r.broker, r.p["listing"])),
+          lambda r: api.get_listing(r.broker, r.p["listing"],
+                                    photo_token=BOT_TOKEN)),
     Route("GET", "/api/listing/{listing}/clients",
            lambda r: api.get_listing_clients(r.broker, r.p["listing"],
                                              limit=_limit(r.q, 20))),
@@ -627,6 +629,28 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, data, MIME.get(ext, "image/jpeg"),
                           {"Cache-Control": "private, max-age=3600"})
 
+    def _broker_tgphoto(self, value):
+        """Serve a signed Telegram photo after re-checking listing ownership."""
+        payload, reason = photo_store.verify_broker_photo_token(
+            value, BOT_TOKEN, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404,
+                              {"error": reason})
+        file_id = photo_store.broker_photo_file(payload)
+        if not file_id:
+            return self._json(404, {"error": "not_found"})
+        file_path = photos._get_file_path(file_id, BOT_TOKEN)
+        if not file_path:
+            return self._json(404, {"error": "not_found"})
+        data = photos._download_file(file_path, BOT_TOKEN)
+        if not data:
+            return self._json(502, {"error": "telegram_unavailable"})
+        if len(data) > 20 * 1024 * 1024:
+            return self._json(502, {"error": "too_large"})
+        ext = os.path.splitext(file_path)[1].lower()
+        return self._send(200, data, MIME.get(ext, "image/jpeg"),
+                          {"Cache-Control": "private, max-age=3600"})
+
     def _client_ip(self):
         """Return the tunnel-provided visitor IP only for loopback peers."""
         peer = self.client_address[0]
@@ -721,6 +745,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._upload_photo(query)
 
         if method == "GET":
+            prefix = "/api/tgphoto/"
+            if path.startswith(prefix):
+                return self._broker_tgphoto(path[len(prefix):])
             prefix = "/api/renter/tgphoto/"
             if path.startswith(prefix):
                 return self._renter_tgphoto(path[len(prefix):])

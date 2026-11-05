@@ -26,6 +26,7 @@ import parser as listing_parser
 import listing_ai
 import photo_rules
 import listing_photos
+import photo_store
 from amenities import AMENITY_LABELS
 from normalize import normalize_phone
 from msg_shape import describe
@@ -48,6 +49,14 @@ from utils import (
 from db.brokers import with_pronoun
 
 log = logging.getLogger("linh")
+
+
+def _start_photo_store(listing_id, entry_ids=None):
+    """Start silent receipt-time storage for canonical listing entries."""
+    token = getattr(config, "BOT_TOKEN", "")
+    if token:
+        photo_store.schedule_new_photos(
+            listing_id, token, entry_ids=entry_ids)
 
 # Telegram may deliver another member of an already-flushed album late. Keep
 # the group-to-target link briefly; after this TTL the same id is ordinary input.
@@ -154,6 +163,9 @@ async def _append_to_album_target(entry, file_ids, ctx, update=None):
                 photos = listing_photos.add_entry(
                     photos, telegram_file_id=file_id)
             db.update_listing(listing["id"], photos=photos)
+            _start_photo_store(
+                listing["id"],
+                [entry["id"] for entry in photos[-len(added):]])
         if refused and not entry.get("photo_cap_told"):
             sender = update.message.reply_text if update else None
             if sender:
@@ -491,6 +503,8 @@ async def kept_paste_callback(update, ctx):
         for file_id in pending[:accepted]:
             photos = listing_photos.add_entry(photos, telegram_file_id=file_id)
         db.update_listing(listing_id, photos=photos)
+        _start_photo_store(
+            listing_id, [entry["id"] for entry in photos[-accepted:]])
         await q.edit_message_text(
             f"Đã thêm {accepted} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
         return
@@ -575,6 +589,8 @@ async def kept_paste_callback(update, ctx):
             photos = listing_photos.add_entry(
                 photos, telegram_file_id=file_id)
         db.update_listing(listing["id"], photos=photos)
+        _start_photo_store(
+            listing["id"], [entry["id"] for entry in photos[-accepted:]])
         if refused:
             rest_hold_id = db.hold_photos_for_choice(uid, pending[accepted:])
             await q.edit_message_text(
@@ -1078,6 +1094,9 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
                 for file_id in file_ids[:accepted]:
                     entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
                 db.update_listing(listing["id"], photos=entries)
+                _start_photo_store(
+                    listing["id"],
+                    [entry["id"] for entry in entries[-accepted:]])
                 _forward_state(ctx, msg, "open", listing_id=listing["id"])
             if refused and not state.get("photo_cap_told"):
                 await update.message.reply_text(photo_rules.REASON_MESSAGES[refused])
@@ -1347,6 +1366,8 @@ async def stray_confirm_yes(update, ctx, listing_id=None):
     for file_id in file_ids[:accepted]:
         entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
     db.update_listing(listing_id, photos=entries)
+    _start_photo_store(
+        listing_id, [entry["id"] for entry in entries[-accepted:]])
     photos = entries
     cap_note = (f"\n{photo_rules.REASON_MESSAGES[refused]}"
                 if refused else "")
@@ -1658,6 +1679,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         status="draft", content_hash=chash,
         lenient=True,
     )
+    _start_photo_store(listing_id, [entry["id"] for entry in entries])
     if buf.get("duplicate_of"):
         db.update_listing(listing_id, duplicate_of=buf["duplicate_of"])
     if buf.get("paste_draft_id"):
@@ -2472,10 +2494,7 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
                                         entry_ids=None):
     """Background task: upload photos to R2, store hashes, suggest dups.
 
-    1. Uploads each photo (url + dhash + phash). Only a real public URL goes
-       onto its matching canonical entry; the hashes are always stored via
-       db.add_photo_hash under the storage key (the URL, or
-       ``telegram:<file_id>`` when nothing was uploaded).
+    1. Waits for receipt-time storage and retries one failed attempt at save.
     2. For each hashed photo, finds near-duplicate images in the broker's
        OTHER listings (dHash OR pHash hamming distance <= 5).
     3. If matches found, suggests the first one: broker chooses view /
@@ -2500,22 +2519,24 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
         if entries:
             db.update_listing(listing_id, photos=entries)
     entry_ids = list(entry_ids)
-    callback_index = 0
+    receipt_started = photo_store.has_receipt_attempt(listing_id, entry_ids)
 
-    def _store(lid, key, dhash, phash):
-        nonlocal callback_index
-        entry_id = entry_ids[callback_index] if callback_index < len(entry_ids) else None
-        callback_index += 1
-        if is_public_photo_url(key):
+    def _legacy_store(lid, key, dhash, phash):
+        index = _legacy_store.index
+        _legacy_store.index += 1
+        entry_id = entry_ids[index] if index < len(entry_ids) else None
+        if is_public_photo_url(key) and entry_id:
             listing = db.get_listing(lid)
-            if listing and entry_id:
+            if listing:
                 entries = listing_photos.set_web_url(
                     listing_photos.list_entries(listing), entry_id, key)
                 db.update_listing(lid, photos=entries)
         db.add_photo_hash(lid, key, dhash, phash)
+    _legacy_store.index = 0
 
     # Notify: photos are uploading (instead of silence)
-    n = len(file_ids) if file_ids else 0
+    n = (photo_store.save_upload_count(listing_id, entry_ids)
+         if receipt_started else len(file_ids or []))
     upload_on = bool(getattr(photos_mod, "R2_ENABLED", True))
     status_msg = None
     if n:
@@ -2529,8 +2550,13 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
             log.warning("upload status msg failed", exc_info=True)
 
     try:
-        done = await photos_mod.upload_listing_photos(
-            listing_id, file_ids, token, _store)
+        legacy_done = None
+        if receipt_started:
+            await photo_store.store_new_photos(
+                listing_id, token, entry_ids=entry_ids, retry_failed=True)
+        else:
+            legacy_done = await photos_mod.upload_listing_photos(
+                listing_id, file_ids, token, _legacy_store)
     except Exception:
         log.warning("bg photo upload failed for %s", listing_id,
                     exc_info=True)
@@ -2546,8 +2572,13 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
     # Notify completion
     if status_msg:
         try:
-            ok = sum(1 for key, _d, _p in done if is_public_photo_url(key))
-            hashed = len(done) - ok
+            fresh = db.get_listing(listing_id) or {}
+            by_id = {entry["id"]: entry
+                     for entry in listing_photos.list_entries(fresh)}
+            ok = sum(1 for entry_id in entry_ids
+                     if by_id.get(entry_id, {}).get("web_url"))
+            hashed = (sum(1 for _key, dhash, phash in (legacy_done or [])
+                          if dhash or phash) - ok)
             if ok >= n:
                 txt = f"\u2705 \u0110\u00e3 up xong {ok} \u1ea3nh."
             elif ok == 0:
@@ -2563,7 +2594,17 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
         except Exception:
             log.warning("upload done msg failed", exc_info=True)
 
-    # Dedup check: collect first match per other listing.
+    # Dedup uses receipt-time hashes; saving never downloads a stored photo.
+    fresh = db.get_listing(listing_id) or {}
+    hashes = fresh.get("photo_hashes") or {}
+    phashes = fresh.get("photo_phashes") or {}
+    by_id = {entry["id"]: entry
+             for entry in listing_photos.list_entries(fresh)}
+    done = (legacy_done if legacy_done is not None else
+            [(url, hashes.get(url), phashes.get(url))
+             for entry_id in entry_ids
+             for url in [by_id.get(entry_id, {}).get("web_url")]
+             if url and (hashes.get(url) or phashes.get(url))])
     seen_old = {}
     for _url, dhash, phash in done:
         if not dhash and not phash:
@@ -2578,7 +2619,8 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
             if old_id in seen_old:
                 continue
             old = db.get_listing(old_id)
-            if not old or old.get("broker_id") != uid:
+            if (not old or old.get("broker_id") != uid
+                    or old.get("status") == "draft"):
                 continue
             seen_old[old_id] = old
     if not seen_old:
@@ -2941,6 +2983,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
     else:
         errors = []
     db.update_listing(listing_id, photos=photos, raw_text=raw)
+    _start_photo_store(listing_id, [photos[-1]["id"]])
     l = db.get_listing(listing_id)
     phone_note = listing_rules.phone_change_notice(
         old_phone, (l.get("parsed") or {}).get("primary_phone"))
@@ -3508,6 +3551,10 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     if result["kind"] == "not_found":
         ctx.user_data.pop("awaiting", None)
         return
+    added_entries = listing_photos.list_entries(
+        db.get_listing(listing_id))[-len(file_ids):]
+    _start_photo_store(
+        listing_id, [entry["id"] for entry in added_entries])
     photos = listing_photos.list_entries(db.get_listing(listing_id))
     raw = listing["raw_text"]
     if caption:
