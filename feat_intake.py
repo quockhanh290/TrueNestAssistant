@@ -1,6 +1,7 @@
 """Listing intake: collection buffer, parsing, confirmation, missing fields."""
 import asyncio
 import html
+import inspect
 import json
 import logging
 import os
@@ -181,22 +182,80 @@ def _remember_summary_card(broker_id, chat_id, listing_id, message):
     return message
 
 
+def _quote_kwargs(message_id, sender):
+    """Build deleted-original-safe quote kwargs without breaking strict fakes."""
+    if not message_id:
+        return {}
+    kwargs = {"reply_to_message_id": message_id}
+    try:
+        parameters = inspect.signature(sender).parameters.values()
+        if (any(item.kind == inspect.Parameter.VAR_KEYWORD for item in parameters)
+                or any(item.name == "allow_sending_without_reply"
+                       for item in parameters)):
+            kwargs["allow_sending_without_reply"] = True
+    except (TypeError, ValueError):
+        kwargs["allow_sending_without_reply"] = True
+    return kwargs
+
+
+def _summary_reply_kwargs(broker_id, chat_id, listing_id, sender):
+    """Quote the newest card for this home, even if Telegram later loses it."""
+    link = db.latest_summary_card_link(broker_id, listing_id, chat_id=chat_id)
+    if not link:
+        return {}
+    return _quote_kwargs(link["message_id"], sender)
+
+
+def _supplement_prefix(result):
+    labels = [listing_rules.listing_field_label(field).lower()
+              for field in result.get("updated") or []]
+    if not labels:
+        return "Em chưa thấy thông tin mới để cập nhật.\n\n"
+    if result.get("explicit"):
+        return "Em đã đổi " + ", ".join(labels) + " rồi nhé ✓\n\n"
+    return "Em cập nhật rồi nhé ✓\n\n"
+
+
+async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
+    """Render the shared supplement decision for swipe and plain-text paths."""
+    listing = result["listing"]
+    summary, keyboard = _confirm_summary(
+        listing, get_pronoun(uid), "", "", hl_stage=False)
+    quote = _summary_reply_kwargs(
+        uid, chat_id, listing_id, ctx.bot.send_message)
+    conflicts = result.get("conflicts") or []
+    if conflicts:
+        conflict = conflicts[0]
+        token = db.create_supplement_conflict(
+            uid, listing_id, conflict["field"], conflict["value"])
+        label = listing_rules.listing_field_label(conflict["field"])
+        markup = InlineKeyboardMarkup([[
+            InlineKeyboardButton("Đổi", callback_data=f"paste:conflict-change:{token}"),
+            InlineKeyboardButton("Giữ", callback_data=f"paste:conflict-keep:{token}"),
+        ]])
+        return await ctx.bot.send_message(
+            chat_id, f"{label} đang khác thông tin trên thẻ. {get_pronoun(uid).capitalize()} muốn Đổi hay Giữ ạ?",
+            reply_markup=markup, **quote)
+    sent = await ctx.bot.send_message(
+        chat_id, _supplement_prefix(result) + summary,
+        reply_markup=keyboard, **quote)
+    _remember_summary_card(uid, chat_id, listing_id, sent)
+    return sent
+
+
 async def handle_summary_card_supplement(update, ctx, listing_id, text):
     """Apply a swipe-replied supplement and render that listing's card."""
     uid = update.effective_user.id
     result = db.apply_listing_supplement(
-        uid, listing_id, text, source="bot")
+        uid, listing_id, text, source="bot",
+        allow_explicit_correction=False)
     if not result.get("ok"):
         return False
-    listing = result["listing"]
-    summary, keyboard = _confirm_summary(
-        listing, get_pronoun(uid), "", "", hl_stage=False)
+    db.reply_log.record_reply(
+        uid, listing_id, text, intent="supplement", fields=result.get("fields"))
     await natural_delay(update)
-    sent = await update.message.reply_text(
-        "Em cập nhật rồi nhé ✓\n\n" + summary,
-        reply_markup=keyboard)
-    _remember_summary_card(
-        uid, update.message.chat.id, listing_id, sent)
+    await _send_supplement_result(
+        ctx, uid, update.message.chat.id, listing_id, result)
     return True
 
 
@@ -208,7 +267,8 @@ def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
         forward_source=buf.get("forward_source"),
         forward_origin_key=buf.get("forward_origin_key"),
         guided=buf.get("guided", False),
-        reply_to_message_id=reply_to_message_id)
+        reply_to_message_id=reply_to_message_id,
+        return_dropped_row=True)
 
 
 def _kept_notice(row, *, dropped=False, broker_id=None):
@@ -221,8 +281,9 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
                 "ảnh của căn này, em sẽ ghép vào và lưu tin ngay. Bài được "
                 f"giữ trong 3 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
     if dropped:
+        dropped_label = paste_drafts.photo_target_label(dropped) if isinstance(dropped, dict) else ""
         text += (f"\nEm đã bỏ bài cũ nhất vì {get_pronoun(broker_id)} đang có quá 5 bài "
-                 "chờ ảnh.")
+                 "chờ ảnh." + (f" Bài đã bỏ: {dropped_label}." if dropped_label else ""))
     notice = listing_rules.several_prices_notice(
         (row or {}).get("raw_text") or "")
     if notice:
@@ -247,7 +308,8 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
     if row:
         kwargs = {"reply_markup": _kept_markup(row, merge_photo_id)}
         if reply_to_message_id:
-            kwargs["reply_to_message_id"] = reply_to_message_id
+            kwargs.update(_quote_kwargs(
+                reply_to_message_id, ctx.bot.send_message))
         await ctx.bot.send_message(buf.get("chat_id") or uid,
                                    _kept_notice(row, dropped=dropped, broker_id=uid), **kwargs)
     return row
@@ -389,6 +451,49 @@ async def kept_paste_callback(update, ctx):
     await q.answer()
     uid = q.from_user.id
     action, payload = q.data[len("paste:"):].split(":", 1)
+    if action in ("conflict-change", "conflict-keep"):
+        changed = action == "conflict-change"
+        result = db.resolve_supplement_conflict(
+            uid, payload, change=changed, source="bot")
+        if not result.get("ok"):
+            await q.edit_message_text("Câu hỏi này đã hết hạn hoặc đã được trả lời rồi ạ.")
+            return
+        listing_id = result["listing_id"]
+        db.reply_log.attach_button(
+            uid, listing_id, "Đổi" if changed else "Giữ")
+        listing = db.get_listing(listing_id)
+        if not listing:
+            await q.edit_message_text("Tin này không còn nữa.")
+            return
+        text, markup = _confirm_summary(
+            listing, get_pronoun(uid), "", "", hl_stage=False)
+        label = listing_rules.listing_field_label(result["field"]).lower()
+        prefix = (f"Em đã đổi {label} rồi nhé ✓" if changed
+                  else f"Em giữ nguyên {label} trên thẻ nhé ✓")
+        await q.edit_message_text(prefix + "\n\n" + text, reply_markup=markup)
+        _remember_summary_card(uid, q.message.chat_id, listing_id, q.message)
+        return
+    if action == "list":
+        listing_id, marker, hold_tail = payload.partition(":ph:")
+        hold_id = "ph:" + hold_tail if marker else ""
+        listing = db.get_listing(listing_id)
+        pending = db.peek_held_photos(uid, hold_id) if hold_id else None
+        if (not listing or listing.get("broker_id") != uid or not pending):
+            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        accepted, refused = photo_rules.can_add(
+            photo_rules.photo_count(listing), len(pending))
+        if not accepted:
+            await q.edit_message_text(photo_rules.REASON_MESSAGES[refused])
+            return
+        db.take_held_photos(uid, hold_id)
+        photos = listing_photos.list_entries(listing)
+        for file_id in pending[:accepted]:
+            photos = listing_photos.add_entry(photos, telegram_file_id=file_id)
+        db.update_listing(listing_id, photos=photos)
+        await q.edit_message_text(
+            f"Đã thêm {accepted} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
+        return
     if action == "cancel":
         draft_id = payload
         db.delete_paste_draft(draft_id, broker_id=uid)
@@ -420,7 +525,8 @@ async def kept_paste_callback(update, ctx):
                     "Bài này đã hết hạn hoặc đã được xử lý.")
                 return
             await _continue_confirm_correction(
-                update, ctx, confirming, pending["text"], q.message.chat_id)
+                update, ctx, confirming, pending["text"], q.message.chat_id,
+                force_correction=True)
             return
         buf = _buffers.get(uid)
         if (not buf or id(buf) != pending.get("buffer_marker")):
@@ -823,7 +929,9 @@ async def _detach_and_flush_buffer(uid, buf, ctx):
     elif db.should_keep_buffer(
             buf.get("texts"), buf.get("photos"),
             guided=buf.get("guided", False)):
-        await _keep_and_tell(uid, buf, ctx)
+        await _keep_and_tell(
+            uid, buf, ctx,
+            reply_to_message_id=buf.get("reply_to_message_id"))
 
 
 def _mark_album_rejected(key, uid):
@@ -865,22 +973,35 @@ def _late_photo_drafts(uid, confirming):
         db.list_paste_drafts(uid), listing)
 
 
+def _summary_photo_targets(ctx, uid, confirming):
+    current = db.get_listing((confirming or {}).get("listing_id"))
+    queued = [db.get_listing(item.get("listing_id"))
+              for item in (ctx.user_data.get("confirming_queue") or [])]
+    return paste_drafts.summary_photo_targets(
+        current, [item for item in queued if item], db.list_paste_drafts(uid))
+
+
 async def _ask_summary_photo_choice(
-        ctx, uid, chat_id, rows, file_ids, confirming_listing_id):
+        ctx, uid, chat_id, targets, file_ids, *, reply_to_message_id=None):
     hold_id = db.hold_photos_for_choice(uid, file_ids)
-    buttons = [[InlineKeyboardButton(
-        f"Bài {i + 1}", callback_data=f"paste:pick:{row['id']}:{hold_id}")]
-        for i, row in enumerate(rows)]
-    buttons.append([InlineKeyboardButton(
-        "Tin đang xác nhận",
-        callback_data=(
-            f"paste:cur:{confirming_listing_id}:{hold_id}"))])
+    buttons = []
+    for target in targets:
+        current_listing_id = (ctx.user_data.get("confirming") or {}).get(
+            "listing_id")
+        action = ("cur" if (target["kind"] == "listing"
+                            and target["id"] == current_listing_id)
+                  else "list" if target["kind"] == "listing" else "pick")
+        buttons.append([InlineKeyboardButton(
+            target["label"][:64],
+            callback_data=f"paste:{action}:{target['id']}:{hold_id}")])
     buttons.append([InlineKeyboardButton(
         "Căn mới", callback_data=f"paste:new:{hold_id}")])
+    body = "\n".join(f"• {target['label']}" for target in targets)
+    kwargs = _quote_kwargs(reply_to_message_id, ctx.bot.send_message)
     await ctx.bot.send_message(
         chat_id,
-        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
-        reply_markup=InlineKeyboardMarkup(buttons))
+        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
+        reply_markup=InlineKeyboardMarkup(buttons), **kwargs)
 
 
 def _remaining_photo_choice_markup(uid, listing_id, hold_id):
@@ -997,19 +1118,7 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
     await _start_forward_photo_draft(update, ctx, uid, file_ids,
                                      is_album=is_album)
 
-_BOT_FIELD_LABELS = {
-    "price_vnd": "Giá thuê", "bedrooms": "Số phòng ngủ",
-    "bathrooms": "Số phòng tắm", "area_m2": "Diện tích",
-    "floor_number": "Số tầng", "house_floors": "Số tầng của nhà",
-    "min_lease_months": "Thời hạn thuê tối thiểu",
-    "deposit_months": "Tiền cọc", "management_fee": "Phí quản lý",
-    "primary_phone": f"Số điện thoại", "property_type": "Loại hình",
-    "furnishing": "Nội thất", "balcony_direction": "Hướng ban công",
-    "available_from": "Ngày trống", "electricity_price": "Giá điện",
-    "water_price": "Giá nước", "district": "Quận/khu vực",
-    "ward": "Phường/xã", "street": "Đường", "building_name": "Tên tòa nhà",
-    "location": "Địa chỉ", "highlights": "Điểm nổi bật",
-}
+_BOT_FIELD_LABELS = listing_rules.LISTING_FIELD_LABELS_VI
 
 
 def bot_field_error_message(error, value=None, broker_id=None):
@@ -1125,14 +1234,17 @@ async def _flush_after(uid, ctx, expected_buf=None):
         _buffers.pop(uid, None)
         row = None
         dropped = False
-        row, dropped = _keep_paste_buffer(uid, buf)
+        reply_to_message_id = buf.get("reply_to_message_id")
+        row, dropped = _keep_paste_buffer(
+            uid, buf, reply_to_message_id=reply_to_message_id)
         if row:
             buf["paste_draft_id"] = row["id"]
             buf["paste_draft_dropped"] = dropped
         if row:
+            quote = _quote_kwargs(reply_to_message_id, ctx.bot.send_message)
             await ctx.bot.send_message(
                 buf["chat_id"], _kept_notice(row, dropped=dropped, broker_id=uid),
-                reply_markup=_kept_markup(row))
+                reply_markup=_kept_markup(row), **quote)
             return
         if uid not in _buffers:
             _buffers[uid] = buf
@@ -2051,6 +2163,7 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                        show_alert=True)
         return
     await q.answer()
+    db.reply_log.attach_button(uid, lid, "Đúng rồi, lưu tin")
     # confirming is None: no other draft is being confirmed (e.g. the state
     # was lost on a bot restart, or cleared by /huy) -- the broker is
     # confirming this draft explicitly, so let it through.
@@ -2147,9 +2260,15 @@ async def _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=60,
     _finish_duplicate_decision(ctx, dc)
     ctx.user_data["dup_confirmed"] = True
     if dc.get("held_kind") == "paste_draft":
+        row = db.get_paste_draft(draft_id, broker_id=uid)
+        label = paste_drafts.photo_target_label(row) if row else ""
+        kwargs = _quote_kwargs(
+            row.get("reply_to_message_id") if row else None,
+            ctx.bot.send_message)
         await ctx.bot.send_message(
             chat_id,
-            f"⏰ {get_pronoun(uid).capitalize()} không chọn nên em giữ bài chờ ảnh để tạo tin mới nhé ✓")
+            f"⏰ {get_pronoun(uid).capitalize()} không chọn nên em giữ bài chờ ảnh để tạo tin mới nhé ✓"
+            + (f" ({label})" if label else ""), **kwargs)
         return
     l = db.get_listing(draft_id)
     if not l:
@@ -2687,7 +2806,7 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
 
 
 async def _continue_confirm_correction(
-        update, ctx, confirming, text, chat_id):
+        update, ctx, confirming, text, chat_id, *, force_correction=False):
     """Apply a confirmed correction after the intake verdict has stepped aside."""
     uid = update.effective_user.id
     listing_id = confirming["listing_id"]
@@ -2745,37 +2864,22 @@ async def _continue_confirm_correction(
             via_callback=False)
         return
 
-    result = listing_parser.parse_listing(text)
-    fields = {k: v for k, v in result["fields"].items()
-              if k not in ("photo_count", "description") and v is not None}
+    result = db.apply_listing_supplement(
+        uid, listing_id, text, source="bot",
+        allow_explicit_correction=False,
+        force_correction=force_correction)
+    fields = result.get("fields") or {}
     if not fields:
         await reply(
             f"Em chưa hiểu chỗ này lắm, {pn} ghi rõ hơn giúp em nhé? "
             "(VD: giá 13tr, 2PN)")
         return
-    errors = []
-    for k, v in fields.items():
-        if k == "highlights":
-            # merge with existing highlights instead of overwriting
-            cur = (l["parsed"] or {}).get("highlights") or []
-            seen = {h.lower() for h in cur}
-            for h in v:
-                if h.lower() not in seen:
-                    cur.append(h)
-                    seen.add(h.lower())
-            error = _try_bot_field_update(listing_id, k, cur)
-        else:
-            error = _try_bot_field_update(listing_id, k, v)
-        if error:
-            errors.append(error)
-    old_raw = l.get("raw_text") or ""
-    db.update_listing(listing_id, raw_text=(old_raw + "\n" + text).strip())
-    l = db.get_listing(listing_id)
-    t, kb = _confirm_summary(l, pn, confirming.get("phone_note", ""), confirming.get("forward_source", ""))
+    db.reply_log.record_reply(
+        uid, listing_id, text, intent=("correction" if result.get("explicit")
+                                      else "supplement"),
+        fields=fields)
     await natural_delay(update)
-    prefix = (("\n".join(errors) + "\n\n") if errors else
-              "Em cập nhật rồi nhé ✓\n\n")
-    await reply_summary(prefix + t, reply_markup=kb)
+    await _send_supplement_result(ctx, uid, chat_id, listing_id, result)
 
 
 async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
@@ -2952,18 +3056,20 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
             if handoff_listing:
                 db.update_listing(listing_id,
                                   private_note=(note + "\n[bot_handoff_pending]").strip())
-        labels = {"bedrooms": "số phòng", "bathrooms": "số phòng tắm",
-                  "property_type": "loại hình", "furnishing": "nội thất",
-                  "available_from": "ngày trống", "min_lease_months": "thuê tối thiểu",
-                  "deposit_months": "cọc", "pet_policy": "thú cưng"}
         ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": "web_required_fields",
                                       "remaining": [], "prompt_fields": []}
+        quote = _summary_reply_kwargs(
+            uid, chat_id, listing_id, ctx.bot.send_message)
         await ctx.bot.send_message(
             chat_id,
-            "Căn còn thiếu: " + ", ".join(labels.get(name, name) for name in all_fields) + ".",
+            "Căn còn thiếu: " + ", ".join(
+                listing_rules.listing_field_label(name).lower()
+                for name in all_fields) + ".",
             reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
                 "Mở form bổ sung", web_app=WebAppInfo(
-                    url=webapp_url(f"/listings/{listing_id}/edit")))]]))
+                    url=webapp_url(f"/listings/{listing_id}/edit")))]]),
+            **quote)
+        await _promote_next_confirming(ctx, chat_id, uid)
         return
     groups.sort(key=lambda group: min(all_fields.index(name) for name in group))
     fields = groups[0]
@@ -2993,7 +3099,10 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
         # through to the listing-management handler.
         await update.callback_query.edit_message_text(text, reply_markup=markup)
     else:
-        await ctx.bot.send_message(chat_id, text, reply_markup=markup)
+        await ctx.bot.send_message(
+            chat_id, text, reply_markup=markup,
+            **_summary_reply_kwargs(
+                uid, chat_id, listing_id, ctx.bot.send_message))
 
 
 async def _flush_media_group(key, ctx):
@@ -3269,11 +3378,11 @@ async def _flush_media_group_inner(key, ctx):
                           "chat_id": entry["chat_id"]},
                     ctx, check_rental_relevance=True)
                 return
-        rows = _late_photo_drafts(uid, confirming) if not caption else []
-        if rows:
+        targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
+        if len(targets) >= 2:
             await _ask_summary_photo_choice(
-                ctx, uid, entry["chat_id"], rows, entry["photos"],
-                confirming["listing_id"])
+                ctx, uid, entry["chat_id"], targets, entry["photos"],
+                reply_to_message_id=entry.get("reply_to_message_id"))
             return
         for index, file_id in enumerate(entry["photos"]):
             await _handle_confirm_photo(
@@ -3292,14 +3401,19 @@ async def _flush_media_group_inner(key, ctx):
             return
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, entry["photos"])
+            targets = [{"kind": "draft", "id": row["id"],
+                        "label": paste_drafts.photo_target_label(row)}
+                       for row in route["rows"]]
+            body = "\n".join(f"• {target['label']}" for target in targets)
             await ctx.bot.send_message(
-                entry["chat_id"], f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
+                entry["chat_id"], f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
                 reply_markup=InlineKeyboardMarkup([
                     [InlineKeyboardButton(
-                        f"Bài {i + 1}",
-                        callback_data=f"paste:pick:{row['id']}:{hold_id}")]
-                    for i, row in enumerate(route["rows"])
-                ]))
+                        target["label"][:64],
+                        callback_data=f"paste:pick:{target['id']}:{hold_id}")]
+                    for target in targets
+                ]), **_quote_kwargs(
+                    entry.get("reply_to_message_id"), ctx.bot.send_message))
             return
     buf = _buffers.get(uid)
     if buf:
@@ -3745,11 +3859,11 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await _handle_album_photo(update, ctx, uid, msg, file_id,
                                       caption, mg_id, None)
             return
-        rows = _late_photo_drafts(uid, confirming) if not caption else []
-        if rows:
+        targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
+        if len(targets) >= 2:
             await _ask_summary_photo_choice(
-                ctx, uid, msg.chat.id, rows, [file_id],
-                confirming["listing_id"])
+                ctx, uid, msg.chat.id, targets, [file_id],
+                reply_to_message_id=msg.message_id)
             return
         await _handle_confirm_photo(update, ctx, confirming, file_id, caption)
         return
@@ -3904,13 +4018,18 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, [file_id])
             from telegram import InlineKeyboardButton as _IB, InlineKeyboardMarkup as _IM
+            targets = [{"id": row["id"],
+                        "label": paste_drafts.photo_target_label(row)}
+                       for row in route["rows"]]
+            body = "\n".join(f"• {target['label']}" for target in targets)
             await update.message.reply_text(
-                f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
+                f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
                 reply_markup=_IM([
-                    [_IB(f"Bài {i + 1}",
-                         callback_data=f"paste:pick:{row['id']}:{hold_id}")]
-                    for i, row in enumerate(route["rows"])
-                ]))
+                    [_IB(target["label"][:64],
+                         callback_data=f"paste:pick:{target['id']}:{hold_id}")]
+                    for target in targets
+                ]), **_quote_kwargs(
+                    msg.message_id, update.message.reply_text))
             return
     buf = _buffers.get(uid)
     if buf:

@@ -26,6 +26,7 @@ Lane REGEN-B (outdated mark + regenerate), see _spec_regen.md "Lanes".
 import pytest
 
 import db
+from post_template import build_post
 from regen_harness import (HAND_EDITED_ERROR, OUTDATED_TEXT, REGEN_CONFIRM_LABEL,
                            REGEN_LABEL, Harness, fake_translation, fold, lines_of)
 
@@ -283,7 +284,19 @@ def test_vi_hand_edit_still_retranslates_the_whole_post_and_failure_keeps_old(h)
     h.generated(uid, lid, "en")
     edited = h.stored_posts(lid)["vi"] + "\n\nNhà mới, vào ở ngay."
     assert h.web_save(uid, lid, "vi", edited)[0] == 200
-    assert h.stored_posts(lid)["en"] == clean_translation(edited, "en")
+    actual_lines = lines_of(h.stored_posts(lid)["en"])
+    translated_lines = lines_of(clean_translation(edited, "en"))
+    vi_lines = lines_of(edited)
+    price_index = next(i for i, line in enumerate(vi_lines)
+                       if line.startswith("💰"))
+    # TRIALFIX L1: post_template.py:166 builds code-owned listing lines.
+    listing_price = next(
+        line for line in lines_of(build_post(db.get_listing(lid)["parsed"], "en"))
+        if line.startswith("💰"))
+    assert actual_lines and len(actual_lines) == len(translated_lines)
+    expected_lines = list(translated_lines)
+    expected_lines[price_index] = listing_price
+    assert actual_lines == expected_lines
     en_before = h.stored_posts(lid)["en"]
     # Translation down: keep the last valid foreign post byte-for-byte.
     h.translator = lambda text, lang: None

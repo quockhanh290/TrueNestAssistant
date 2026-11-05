@@ -83,20 +83,31 @@ def test_photo_only_kept_notice_asks_for_the_description(h):
     run(go())
 
 
-def test_photo_while_a_summary_is_open_goes_to_that_summary_not_the_kept_post(h):
+def test_photo_with_summary_and_kept_post_asks_then_uses_chosen_summary(h):
     async def go():
         uid = h.broker(7604)
         await h.text(uid, fake_post("PNPR4KEPT"))
         await h.settle(uid, tap_done=False)
         await h.text(uid, fake_post("PNPR4SUMMARY"))
-        await h.photo(uid, "pnp-r4-summary-first")
+        await h.photo(uid, "pnp-r4-summary-seed")
         await h.settle(uid)
-        await h.photo(uid, "pnp-r4-summary-second")
+        cursor = len(h.outbox)
+        await h.photo(uid, "pnp-r4-summary-first")
+        choices = [m for m in h.to(uid, cursor)
+                   if "căn/bài nào" in (m.get("text") or "")]
+        assert len(choices) == 1
+        # test_trialfix2.py:35-37 requires an explicit named choice for 2 homes.
+        summary_buttons = [data for _label, data in h.buttons(choices[0])
+                           if data.startswith("paste:cur:")]
+        assert len(summary_buttons) == 1
+        await h.tap(uid, summary_buttons[0])
         rows = h.listings_with(uid, "PNPR4SUMMARY")
         assert len(rows) == 1
         assert rows[0].get("photo_file_ids") == [
-            "pnp-r4-summary-first", "pnp-r4-summary-second"]
-        assert h.is_kept("PNPR4KEPT")
+            "pnp-r4-summary-seed", "pnp-r4-summary-first"]
+        kept = [row for row in db.list_paste_drafts(uid)
+                if "PNPR4KEPT" in (row.get("raw_text") or "")]
+        assert len(kept) == 1 and not kept[0].get("photo_file_ids")
     run(go())
 
 

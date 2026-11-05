@@ -2,6 +2,7 @@
 import datetime as _dt
 import hashlib
 import re
+from contextlib import closing
 import config
 import db
 from db import vntime
@@ -272,6 +273,28 @@ REQUIRED_LISTING_FIELDS = (
     "min_lease_months", "deposit_months", "pet_policy",
 )
 
+LISTING_FIELD_LABELS_VI = {
+    "price_vnd": "Giá thuê", "primary_phone": "Số điện thoại",
+    "district": "Quận/khu vực", "photos": "Ảnh",
+    "bedrooms": "Số phòng ngủ", "bathrooms": "Số phòng tắm",
+    "area_m2": "Diện tích", "floor_number": "Số tầng",
+    "house_floors": "Số tầng của nhà",
+    "min_lease_months": "Thời hạn thuê tối thiểu",
+    "deposit_months": "Tiền cọc", "management_fee": "Phí quản lý",
+    "property_type": "Loại hình", "furnishing": "Nội thất",
+    "pet_policy": "Chính sách thú cưng",
+    "balcony_direction": "Hướng ban công", "available_from": "Ngày trống",
+    "electricity_price": "Giá điện", "water_price": "Giá nước",
+    "ward": "Phường/xã", "street": "Đường", "building_name": "Tên tòa nhà",
+    "location": "Địa chỉ", "amenities": "Tiện ích",
+    "highlights": "Điểm nổi bật",
+}
+
+
+def listing_field_label(field):
+    """Return the one broker-facing Vietnamese label for a listing field."""
+    return LISTING_FIELD_LABELS_VI.get(field, str(field))
+
 
 def has_exactly_one_required_missing(fields):
     """Whether the L2 single-question intake rule applies."""
@@ -458,9 +481,38 @@ def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=Non
     refusal = listing_create_gate(broker_id, source=source)
     if not refusal or refusal.get("kind") != "rate_limited":
         return refusal
+    from .core import _now
+    with closing(db.connect()) as conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS rate_limit_operations ("
+            "broker_id INTEGER PRIMARY KEY, created_at REAL NOT NULL, "
+            "album_key TEXT)"
+        )
+        columns = {row["name"] for row in conn.execute(
+            "PRAGMA table_info(rate_limit_operations)")}
+        if "album_key" not in columns:
+            conn.execute("ALTER TABLE rate_limit_operations ADD COLUMN album_key TEXT")
+        previous = conn.execute(
+            "SELECT created_at, album_key FROM rate_limit_operations WHERE broker_id=?",
+            (broker_id,)).fetchone()
+        stamp = _now()
+        if (album_key is not None and previous
+                and previous["album_key"] is None
+                and stamp - previous["created_at"] <= 10):
+            conn.execute(
+                "UPDATE rate_limit_operations SET created_at=?, album_key=? "
+                "WHERE broker_id=?", (stamp, str(album_key), broker_id))
+            conn.commit()
+            refusal = dict(refusal)
+            refusal["already_recorded"] = True
+            return refusal
+        conn.execute(
+            "INSERT INTO rate_limit_operations (broker_id, created_at, album_key) "
+            "VALUES (?, ?, ?) ON CONFLICT(broker_id) DO UPDATE SET "
+            "created_at=excluded.created_at, album_key=excluded.album_key",
+            (broker_id, stamp, str(album_key) if album_key is not None else None))
+        conn.commit()
     if album_key:
-        from .core import _now
-        from contextlib import closing
         with closing(db.connect()) as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS rate_limit_albums (broker_id INTEGER, album_key TEXT, created_at REAL, PRIMARY KEY (broker_id, album_key))")
             seen = conn.execute("SELECT 1 FROM rate_limit_albums WHERE broker_id=? AND album_key=?", (broker_id, str(album_key))).fetchone()
@@ -479,12 +531,15 @@ def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=Non
         if level >= 4:
             line = f"Tài khoản đã bị khóa vĩnh viễn. {subject} chưa được lưu."
         else:
-            line = f"Đây là cảnh báo {min(level, 3)}/3. {subject} chưa được lưu, {p} gửi lại sau "
+            line = f"Đây là cảnh báo {min(level, 3)}/3. {subject} chưa được lưu"
         if level >= 4:
             pass
         else:
-            line += "24 giờ" if level == 3 else ("1 giờ" if level in (1, 2) else "")
-            line += " nhé."
+            if level == 1:
+                line += f", {p} gửi lại sau nhé"
+            elif level >= 2:
+                line += f", {p} gửi lại sau " + ("24 giờ" if level == 3 else "1 giờ")
+            line += "."
     else:
         if level == 1: tail = "Đây là cảnh báo 1/3, lần sau em sẽ tạm khóa 1 giờ."
         elif level == 2: tail = "Đây là cảnh báo 2/3, hiện bị tạm khóa 1 giờ."
@@ -512,21 +567,7 @@ def listing_cap_refusal(broker_id, path=None):
 
 def _listing_error_text_base(field, reason, suggested=None, broker_id=None):
     """One Vietnamese validation message for both listing entry points."""
-    labels = {
-        "price_vnd": "Giá thuê", "primary_phone": "Số điện thoại",
-        "district": "Quận/khu vực", "photos": "Ảnh", "bedrooms": "Số phòng ngủ",
-        "bathrooms": "Số phòng tắm", "area_m2": "Diện tích", "floor_number": "Số tầng",
-        "house_floors": "Số tầng của nhà", "min_lease_months": "Thời hạn thuê tối thiểu",
-        "deposit_months": "Tiền cọc", "management_fee": "Phí quản lý",
-        "property_type": "Loại hình", "furnishing": "Nội thất",
-        "balcony_direction": "Hướng ban công", "available_from": "Ngày trống",
-        "electricity_price": "Giá điện", "water_price": "Giá nước",
-        "ward": "Phường/xã", "street": "Đường", "building_name": "Tên tòa nhà",
-        "location": "Địa chỉ", "amenities": "Tiện ích", "highlights": "Điểm nổi bật",
-    }
-    labels.update({"pet_policy": "Chính sách thú cưng", "available_from": "Ngày trống",
-                   "min_lease_months": "Thời hạn thuê tối thiểu"})
-    label = labels.get(field, field)
+    label = listing_field_label(field)
     if reason == "required":
         return f"{label} là thông tin bắt buộc. {broker_pronoun(broker_id).capitalize()} bổ sung giúp em nhé."
     if reason == "price_maybe_millions":

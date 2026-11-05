@@ -162,11 +162,12 @@
   function trieu(vnd) { return (Math.round(Number(vnd) / 1e5) / 10).toString().replace('.', ',') + ' triệu'; }
   function nghin(vnd) { return fmtNum(Math.round(Number(vnd) / 1e3)) + ' nghìn'; }
 
-  function moneyHint(raw) {
+  function moneyHint(raw, fieldName) {
     if (/^\s*\d+[.,]\d{1,2}\s*$/.test(String(raw == null ? '' : raw))) return '';
     var m = moneyParse(raw);
     if (!isFinite(m.n) || m.n >= 1000) return '';
-    return 'Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo triệu.';
+    var unit = /(?:management_fee|electricity_price|water_price)/.test(String(fieldName || '')) ? 'nghìn' : 'triệu';
+    return 'Giá trị dưới 1.000 đ sẽ được máy chủ hỏi lại theo ' + unit + '.';
   }
 
   function dateDisplay(raw) {
@@ -254,7 +255,7 @@
         }
       }
     }
-    var hint = f.type === 'money' ? (texts ? '' : moneyHint(v)) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
+    var hint = f.type === 'money' ? (texts ? '' : moneyHint(v, f.name)) : (f.hint || (f.type === 'date' ? 'Bấm vào ô để chọn ngày (ngày/tháng/năm)' : f.type === 'time' ? 'Bấm vào ô để chọn giờ, ví dụ 14:30' : ''));
     if (f.name === 'available_from') inner += '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-now-date>Trống ngay</button>';
     return '<div class="tn-fr" data-row="' + f.name + '">' + lb + inner +
       (f.type === 'date' ? '<div class="tn-fr__hint" data-date-display="' + f.name + '"' + (v ? '' : ' hidden') + '>' + esc(dateDisplay(v)) + '</div>' : '') +
@@ -568,7 +569,7 @@
         if (shownDate) { shownDate.textContent = dateText; shownDate.hidden = !dateText; }
       }
       if (fields[name].type === 'money') {
-        var h = el.querySelector('[data-hint="' + name + '"]'), txt = cfg.texts ? '' : moneyHint(t.value);
+        var h = el.querySelector('[data-hint="' + name + '"]'), txt = cfg.texts ? '' : moneyHint(t.value, name);
         if (h) { h.textContent = txt; h.hidden = !txt; }
       }
       Object.keys(fields).forEach(function (child) {
@@ -649,7 +650,7 @@
         var n = acc.getAttribute('data-accept'), val = acc.getAttribute('data-val');
         values[n] = val;
         var inp = el.querySelector('[name="' + n + '"]'); if (inp) inp.value = moneyFormat(val);
-        var hh = el.querySelector('[data-hint="' + n + '"]'), tx = cfg.texts ? '' : moneyHint(val); if (hh) { hh.textContent = tx; hh.hidden = !tx; }
+        var hh = el.querySelector('[data-hint="' + n + '"]'), tx = cfg.texts ? '' : moneyHint(val, n); if (hh) { hh.textContent = tx; hh.hidden = !tx; }
         clearOne(n); PF.haptic.tap(); updateDirty(); return;
       }
       var pk = t.closest && t.closest('[data-pick]');

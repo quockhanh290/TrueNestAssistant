@@ -158,6 +158,8 @@ SHOW = {
     "fixask": "chưa vào căn, không tạo gì, không tính lỗi, hỏi kèm nút đây là câu sửa",
     "hl": "nhận làm điểm nổi bật, không hiện nút câu sửa, không tính lỗi",
     "dupask": "đi màn hỏi trùng có sẵn, không tạo im lặng, không tính lỗi",
+    "conflict": "hỏi Đổi/Giữ, chưa đổi trường trên căn {to}",
+    "ask_pending": "hỏi ảnh vào căn/bài nào và giữ ảnh chờ lựa chọn",
 }
 JK = "luật 1 chốt 1/11: not_rental từ 40 ký tự, căn chờ hoặc giỏ mở"
 
@@ -518,6 +520,22 @@ def build_cells():
     cells["G5__t_sale_short"] = ("co", "S35", "t_sale_short", E("refuse", "nhóm 5: giá đang có không được mất"))
     cells["G5__t_junk_long"] = ("co", "S35", "t_junk_long", E("refuse", "nhóm 5: giá đang có không được mất"))
     cells["G5__t_big"] = ("co", "S35", "t_big", E("flow", "nhóm 5: giá đang có không được mất"))
+    # đổi theo quyết định Khanh 4/11: câu giá khác luôn hỏi Đổi/Giữ, chưa đổi giá DB.
+    for cid in (
+            "S06__t_corr", "S07__t_corr", "S08__t_corr", "S09__t_corr",
+            "S10__t_corr", "S11__t_corr", "S17__t_corr", "S26__t_corr",
+            "S27__t_corr", "T5_S04__t_corr", "T5_S07__t_corr",
+            "T5_S08__t_corr", "TW_S07__t_corr", "TW_S08__t_corr",
+            "L1_S06__t_ll"):
+        axis, sid, key, _old = cells[cid]
+        cells[cid] = (axis, sid, key, E(
+            "conflict", "Khanh 4/11", to="A", allow=("A",)))
+    # đổi theo quyết định Khanh 5/11: có căn/bài khác thì ảnh được giữ và bot hỏi đích.
+    for cid in (
+            "S09__a_none", "S09__p_none", "S11__a_none", "S11__p_none",
+            "T5_S08__a_none", "T5_S08__p_none"):
+        axis, sid, key, _old = cells[cid]
+        cells[cid] = (axis, sid, key, E("ask_pending", "Khanh 5/11"))
     for sid in ("S04", "S06", "S07"):
         cells[f"HH_{sid}__two"] = ("hh", sid, "t_full", IMP(SAME_TIME))
     cells["S25b__idle_no_recent"] = ("co", "S25", "t_full", IMP(
@@ -1112,6 +1130,37 @@ class Matrix(R3):
     def ck_ask(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
         if not any(d.startswith("paste:") for d in datas):
             fails.append("R không hỏi ảnh của bài nào")
+        self._nothing(i, hits, has_photos, fails)
+        self._no_strike(strikes, fails)
+
+    def ck_conflict(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
+        now = self._one(w["prot"][e.to])
+        if now[1] != before[e.to][1]:
+            fails.append(f"R giá đổi trước khi bấm Đổi: {before[e.to][1]} -> {now[1]}")
+        # feat_intake.py:_send_supplement_result is the public conflict template.
+        expected = "Giá thuê đang khác thông tin trên thẻ. Bạn muốn Đổi hay Giữ ạ?"
+        if not any((m.get("text") or "") == expected for m in self.outbox):
+            fails.append("R không hỏi đúng câu Đổi/Giữ")
+        if not any(d.startswith("paste:conflict-change:") for d in datas):
+            fails.append("R thiếu nút Đổi")
+        if not any(d.startswith("paste:conflict-keep:") for d in datas):
+            fails.append("R thiếu nút Giữ")
+        self._no_strike(strikes, fails)
+
+    def ck_ask_pending(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
+        # feat_intake.py:_ask_summary_photo_choice is the public photo-choice template.
+        expected = "Bạn muốn ghép ảnh này vào căn/bài nào ạ?"
+        if not any((m.get("text") or "").splitlines()[0] == expected
+                   for m in self.outbox if m.get("text")):
+            fails.append("R không hỏi đúng câu chọn căn/bài")
+        choices = [d for d in datas if d.startswith("paste:") and ":ph:" in d]
+        if not choices:
+            fails.append("R không có lựa chọn ảnh đang giữ")
+        else:
+            hold_id = "ph:" + choices[0].split(":ph:", 1)[1]
+            pending = db.peek_held_photos(w["uid"], hold_id)
+            if not pending or not set(i.photos) <= set(pending):
+                fails.append(f"R ảnh không còn chờ lựa chọn: {pending}")
         self._nothing(i, hits, has_photos, fails)
         self._no_strike(strikes, fails)
 

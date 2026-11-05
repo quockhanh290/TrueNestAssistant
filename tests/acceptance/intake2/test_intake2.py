@@ -363,12 +363,28 @@ class TestA_PostWhileSummaryWaits(IntakeCase):
                 self.assertEqual(self.kept(uid), [])
                 self.assertEqual(self.ud(uid).get("confirming_queue") or [], [])
 
+    # đổi theo quyết định Khanh 4/11: mọi mâu thuẫn, kể cả có chữ "nhầm", đều hỏi Đổi/Giữ.
     async def test_guard_a11_correction_changes_the_field(self):
-        uid = self.broker()
-        lid = await self.summary_waiting(uid)
-        self.clock.advance(6)
-        await self.text(uid, "giá 13tr")
-        self.assertEqual(db.get_listing(lid)["parsed"]["price_vnd"], 13_000_000.0)
+        for correction in ("giá 13tr", "nhầm, giá 13tr"):
+            with self.subTest(correction=correction):
+                uid = self.broker()
+                lid = await self.summary_waiting(uid)
+                self.clock.advance(6)
+                mark = len(self.outbox)
+                await self.text(uid, correction)
+                self.assertEqual(
+                    db.get_listing(lid)["parsed"]["price_vnd"], A_PRICE)
+                # feat_intake.py:_send_supplement_result is the public conflict template.
+                self.assertEqual(
+                    self.outbox[mark:][-1]["text"],
+                    "Giá thuê đang khác thông tin trên thẻ. Bạn muốn Đổi hay Giữ ạ?")
+                callbacks = self.data_since(mark)
+                self.assertTrue(any(
+                    data.startswith("paste:conflict-change:")
+                    for data in callbacks))
+                self.assertTrue(any(
+                    data.startswith("paste:conflict-keep:")
+                    for data in callbacks))
 
 
 # ======================================================================================

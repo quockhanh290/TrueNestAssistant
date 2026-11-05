@@ -439,6 +439,29 @@ def retranslate_posts(listing_id, langs, *, from_listing=False, force=False):
             else:
                 translated = translate_post(edited_post, lang)
                 translated = finish_translation(edited_post, translated, lang)
+                if translated:
+                    from db.post_build import build_post_for_listing
+                    source_build = build_post_for_listing(
+                        listing, "vi", settings, use_translation=False)
+                    target_build = build_post_for_listing(
+                        listing, lang, settings, use_translation=False)
+                    source_lines = source_build.splitlines()
+                    target_lines = target_build.splitlines()
+                    price_index = next((i for i, line in enumerate(source_lines)
+                                        if line.startswith("💰")), None)
+                    edited_lines = edited_post.splitlines()
+                    translated_lines = translated.splitlines()
+                    if price_index is not None and price_index < len(source_lines):
+                        try:
+                            actual_index = edited_lines.index(source_lines[price_index])
+                        except ValueError:
+                            actual_index = None
+                        target_price = next((line for line in target_lines
+                                             if line.startswith("💰")), None)
+                        if (actual_index is not None and target_price
+                                and actual_index < len(translated_lines)):
+                            translated_lines[actual_index] = target_price
+                            translated = "\n".join(translated_lines)
         except Exception:
             log.warning("translate %s failed for %s", lang, listing_id,
                         exc_info=True)

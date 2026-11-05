@@ -1878,6 +1878,9 @@ _RENTER_BUDGET_BEFORE = re.compile(r"(?:ngan\s+sach|budget|tai\s+chinh|tam|khoan
 _RENTER_DETAIL = re.compile(r"\d\s*(?:pn|br|wc|phong\s+ngu|bed)|noi\s+that|furnished|full\s+do|\d\s*(?:m2|m²|sqm)|ban\s+cong|balcony|may\s+lanh|dieu\s+hoa|san\s+(?:de\s+)?xe|gac|camera|khoa\s+van\s+tay|phong\s+sach|brand\s+new|moi\s+(?:xay|100)|view|walk\s+to")
 _RENTER_CONTACT = re.compile(r"(?<![a-z@])(?:lh|lien\s+he|inbox|ib|zalo|contact|call|sdt|dm|pm|nhan\s+tin)(?![a-z@])|(?:\+?84|0)[\d .]{8,}")
 _RENTER_AI_OPEN = re.compile(r"^ai\s+(?!co\s+(?!nhu\s+cau))(?!biet)")
+_RENTER_OCCUPIED_UNTIL = re.compile(
+    r"(?<![a-z@])dang\s+thue\s+(?:toi|den)\s+"
+    r"(?:(?:ngay|thang)\s+)?\d{1,2}(?:[/-]\d{1,2}(?:[/-]\d{2,4})?)?(?!\d)")
 
 
 def _renter_offer_shape(text, need_contact=True):
@@ -1895,6 +1898,8 @@ def looks_like_renter_request(text):
         return False                      # the verdict tries sale first; "dang thue" in a sale means rented out
     head = _RENTER_GREETING.sub("", _renter_fold_keep_breve(text).lstrip())[:_RENTER_HEAD]
     head = re.split(r"\n|[.!?](?:\s|$)", head, maxsplit=1)[0]
+    if _RENTER_OCCUPIED_UNTIL.search(head):
+        return False
     m = _RENTER_SEEK_VI.search(head) or _RENTER_SEEK_EN.search(head)
     if not m or _RENTER_NOT_SEEK.search(head) or _RENTER_NOT_HOME.search(head):
         return False

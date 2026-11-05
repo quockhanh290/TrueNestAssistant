@@ -144,7 +144,8 @@ class MockBot:
         self._outbox = outbox
 
     async def send_message(self, chat_id, text, reply_markup=None,
-                           parse_mode=None, reply_to_message_id=None):
+                           parse_mode=None, reply_to_message_id=None,
+                           allow_sending_without_reply=None, **kwargs):
         self._outbox.append({"kind": "send", "chat_id": chat_id,
                              "text": text, "markup": reply_markup,
                              "reply_to": reply_to_message_id})

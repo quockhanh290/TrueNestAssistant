@@ -1059,7 +1059,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _buffers[uid] = {"texts": [text], "photos": [],
                      "deadline": time.time() + COLLECT_WINDOW,
                      "chat_id": update.effective_chat.id,
-                     "forward_source": get_forward_source(update.message)}
+                     "forward_source": get_forward_source(update.message),
+                     "reply_to_message_id": update.message.message_id}
     fwd = _buffers[uid]["forward_source"]
     if fwd:
         # clean channel promo footers from forwarded text
@@ -1067,7 +1068,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     fwd_note = f" (forward từ {fwd})" if fwd else ""
     await update.message.reply_text(
         f"Em nhận text{fwd_note} rồi! Đang đợi ảnh... 📥\n"
-        f"({get_pronoun(uid)} gửi ít nhất 1 ảnh trong 5s nhé, em cần ảnh để lưu tin)")
+        f"({get_pronoun(uid)} gửi ít nhất 1 ảnh nhé, em cần ảnh để lưu tin)")
     asyncio.create_task(feat_intake._flush_after(uid, ctx))
 
 

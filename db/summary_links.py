@@ -57,3 +57,23 @@ def get_summary_card_link(
     except sqlite3.OperationalError:
         return None
     return dict(row) if row else None
+
+
+def latest_summary_card_link(broker_id, listing_id, chat_id=None, now=None):
+    """Return the newest unexpired summary card for one broker-owned listing."""
+    stamp = _now() if now is None else now
+    sql = (
+        "SELECT broker_id, chat_id, message_id, listing_id, linked_at "
+        "FROM summary_card_listing_links WHERE broker_id=? AND listing_id=? "
+        "AND linked_at>=?")
+    values = [broker_id, listing_id, stamp - SUMMARY_CARD_LINK_TTL]
+    if chat_id is not None:
+        sql += " AND chat_id=?"
+        values.append(chat_id)
+    sql += " ORDER BY linked_at DESC, message_id DESC LIMIT 1"
+    try:
+        with closing(connect()) as conn:
+            row = conn.execute(sql, values).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    return dict(row) if row else None

@@ -110,7 +110,7 @@ def _row(row):
 def create_paste_draft(broker_id, chat_id, raw_text="", photo_file_ids=(),
                        source="text", forward_source=None,
                        reply_to_message_id=None, now=None,
-                       forward_origin_key=None):
+                       forward_origin_key=None, return_dropped_row=False):
     """Store one kept post and return ``(row, dropped_oldest)``."""
     now = time.time() if now is None else now
     draft_id = "pd:" + uuid.uuid4().hex[:16]
@@ -131,14 +131,15 @@ def create_paste_draft(broker_id, chat_id, raw_text="", photo_file_ids=(),
                 "WHERE broker_id = ? AND expires_at > ?",
                 (broker_id, now)).fetchone()[0] > PASTE_DRAFT_MAX:
             row = conn.execute(
-                "SELECT id FROM paste_drafts WHERE broker_id = ? "
+                "SELECT * FROM paste_drafts WHERE broker_id = ? "
                 "AND expires_at > ? ORDER BY created_at ASC, rowid ASC LIMIT 1",
                 (broker_id, now)
             ).fetchone()
-            old.append(row)
+            old.append(_row(row))
             conn.execute("DELETE FROM paste_drafts WHERE id = ?", (row["id"],))
         conn.commit()
-    return get_paste_draft(draft_id), bool(old)
+    dropped = old[0] if old and return_dropped_row else bool(old)
+    return get_paste_draft(draft_id), dropped
 
 
 def list_paste_drafts(broker_id, now=None):
@@ -159,6 +160,7 @@ def late_photo_choice_drafts(drafts, waiting_listing):
             if row.get("created_at") is not None
             and row["created_at"] > listing_created_at
             and (row.get("raw_text") or "").strip()
+            and row.get("source") != "duplicate_hold"
             and not row.get("photo_file_ids")]
 
 
@@ -200,7 +202,9 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
         return {"kind": "attach" if (draft.get("raw_text") or "").strip()
                 else "join_photo_first", "row": draft}
     rows = list_paste_drafts(broker_id, now=now)
-    text_rows = [row for row in rows if (row.get("raw_text") or "").strip()]
+    text_rows = [row for row in rows
+                 if (row.get("raw_text") or "").strip()
+                 and row.get("source") != "duplicate_hold"]
     if len(text_rows) == 1:
         return {"kind": "attach", "row": text_rows[0]}
     if len(text_rows) > 1:
@@ -209,6 +213,43 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
     if len(photo_rows) == 1:
         return {"kind": "join_photo_first", "row": photo_rows[0]}
     return {"kind": "none"}
+
+
+def photo_target_label(target):
+    """Return a named listing/draft label for Telegram photo choices."""
+    from .listing_rules import listing_display_name
+    from utils import fmt_price
+    if target.get("parsed") is not None:
+        parsed = target.get("parsed") or {}
+    else:
+        import parser as listing_parser
+        parsed = (listing_parser.parse_listing(
+            target.get("raw_text") or "").get("fields") or {})
+    name = listing_display_name(parsed)
+    price = parsed.get("price_vnd")
+    return " · ".join(x for x in (name, fmt_price(price) if price else "") if x)
+
+
+def summary_photo_targets(current_listing, queued_listings, drafts):
+    """Build eligible named targets for a captionless summary-time photo."""
+    targets = []
+    if current_listing:
+        targets.append({"kind": "listing", "id": current_listing["id"],
+                        "label": photo_target_label(current_listing)})
+    seen = {item["id"] for item in targets}
+    for listing in queued_listings or []:
+        if listing and listing.get("id") not in seen:
+            targets.append({"kind": "listing", "id": listing["id"],
+                            "label": photo_target_label(listing)})
+            seen.add(listing["id"])
+    for row in drafts or []:
+        if (row.get("source") == "duplicate_hold"
+                or not (row.get("raw_text") or "").strip()
+                or row.get("photo_file_ids")):
+            continue
+        targets.append({"kind": "draft", "id": row["id"],
+                        "label": photo_target_label(row)})
+    return targets
 
 
 def hold_photos_for_choice(broker_id, photo_file_ids, now=None):
@@ -540,7 +581,7 @@ def route_intake(text, broker_id, context=None, forwarded=False,
 
 def keep_buffer(broker_id, chat_id, texts, photos, forward_source=None,
                 reply_to_message_id=None, now=None, guided=False,
-                forward_origin_key=None):
+                forward_origin_key=None, return_dropped_row=False):
     """Keep an incomplete collection and apply the live five-post cap."""
     raw = "\n".join(text for text in (texts or []) if text)
     photos = list(photos or [])
@@ -552,7 +593,7 @@ def keep_buffer(broker_id, chat_id, texts, photos, forward_source=None,
         forward_source=forward_source,
         forward_origin_key=forward_origin_key,
         reply_to_message_id=reply_to_message_id,
-        now=now)
+        now=now, return_dropped_row=return_dropped_row)
 
 
 def finish_kept(broker_id, draft_id):
@@ -576,7 +617,8 @@ def set_paste_draft_duplicate_of(broker_id, draft_id, duplicate_of):
     """Persist the broker's duplicate decision on an owned draft."""
     with closing(connect()) as conn:
         cur = conn.execute(
-            "UPDATE paste_drafts SET duplicate_of = ? "
+            "UPDATE paste_drafts SET duplicate_of = ?, "
+            "source = CASE WHEN source = 'duplicate_hold' THEN 'text' ELSE source END "
             "WHERE id = ? AND broker_id = ?",
             (duplicate_of, draft_id, broker_id))
         conn.commit()
