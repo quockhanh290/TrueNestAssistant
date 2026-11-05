@@ -9,32 +9,32 @@
       return slots && slots[key] != null ? String(slots[key]) : '';
     });
   }
-  function locale() { return LOCALES[PF.userLanguage()] || LOCALES.en; }
-  function dateTimeParts(ts, weekday) {
+  function locale(lang) { return LOCALES[lang || PF.userLanguage()] || LOCALES.en; }
+  function dateTimeParts(ts, weekday, lang) {
     var parts = {};
-    new Intl.DateTimeFormat(locale(), {
+    new Intl.DateTimeFormat(locale(lang), {
       timeZone: ZONE, weekday: weekday ? 'short' : undefined, day: '2-digit', month: '2-digit',
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     }).formatToParts(new Date(Number(ts) * 1000)).forEach(function (part) { parts[part.type] = part.value; });
     return parts;
   }
-  function when(ts) {
+  function when(ts, lang) {
     if (ts == null) return { when: '—', time: '—' };
-    var parts = dateTimeParts(ts, true);
+    var parts = dateTimeParts(ts, true, lang);
     var weekdays = { Mon: 'T2', Tue: 'T3', Wed: 'T4', Thu: 'T5', Fri: 'T6', Sat: 'T7', Sun: 'CN' };
-    var weekday = PF.userLanguage() === 'vi' ? weekdays[new Intl.DateTimeFormat('en-US', {
+    var weekday = lang === 'vi' ? weekdays[new Intl.DateTimeFormat('en-US', {
       timeZone: ZONE, weekday: 'short'
     }).format(new Date(Number(ts) * 1000))] : parts.weekday;
     return { when: weekday + ' ' + parts.day + '/' + parts.month, time: parts.hour + ':' + parts.minute };
   }
-  function received(ts) {
+  function received(ts, lang) {
     if (ts == null) return '—';
-    var parts = dateTimeParts(ts, false);
+    var parts = dateTimeParts(ts, false, lang);
     return parts.hour + ':' + parts.minute + ', ' + parts.day + '/' + parts.month;
   }
 
   App.route('/contacts/:id', '', function (ctx) {
-    var alive = true, texts = {};
+    var alive = true, texts = {}, language = 'en';
     function t(key, slots) { return fill(texts[key] || '', slots); }
     function shell(state, body) {
       ctx.el.innerHTML = '<main class="contacts-page" data-contacts-page data-contacts-state="' + state + '">' + body + '</main>';
@@ -52,9 +52,9 @@
       var stateText = t('contacts_' + item.state);
       var reopen = Number(item.reopen_count) > 0
         ? '<span class="contacts-reopen" data-contact-reopen>' + UI.esc(t('contacts_reopened', { n: item.reopen_count })) + '</span>' : '';
-      var visit = when(item.slot_at);
+      var visit = when(item.slot_at, language);
       var slot = t('contacts_viewing', { homes: homes || '—', when: visit.when, time: visit.time });
-      var got = item.released_at == null ? '—' : t('contacts_received', { at: received(item.released_at) });
+      var got = item.released_at == null ? '—' : t('contacts_received', { at: received(item.released_at, language) });
       return '<article class="contact-row contact-row--' + UI.esc(item.state) + '" data-contact-row="' + UI.esc(item.key) + '" data-contact-state="' + UI.esc(item.state) + '">' +
         '<span class="contact-avatar contact-avatar--' + (index % 6) + '" aria-hidden="true">' + UI.esc(String(item.broker_name || '?').charAt(0).toUpperCase()) + '</span>' +
         '<div class="contact-row__body"><strong data-contact-name>' + UI.esc(item.broker_name) +
@@ -79,7 +79,7 @@
     function load() {
       shell('loading', '<h1>' + UI.esc(t('contacts_title')) + '</h1><div class="contacts-skeleton contacts-skeleton--head"></div><div class="contacts-skeleton"></div><div class="contacts-skeleton"></div><div class="contacts-skeleton"></div>');
       API.renterContacts(ctx.params.id).then(function (data) {
-        if (alive) paint(data);
+        if (alive) { texts = data.texts || texts; language = data.lang || language; paint(data); }
       }, function (error) {
         if (!alive) return;
         if (error.status === 401) shell('session', center(t('contacts_session_title'), t('contacts_session_body'), false));

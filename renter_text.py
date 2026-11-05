@@ -42,7 +42,7 @@ OFFER_KINDS = tuple((
 ).split())
 SCHEDULE_KINDS = tuple((
     "btn_schedule_n schedule_empty schedule_back schedule_locked schedule_title schedule_summary "
-    "schedule_contact schedule_open_hours schedule_loading schedule_session schedule_error schedule_retry "
+    "schedule_contact schedule_open_hours schedule_loading schedule_session schedule_error schedule_error_context schedule_retry "
     "schedule_send schedule_contact_placeholder schedule_share_phone schedule_band_morning "
     "schedule_band_afternoon schedule_band_evening pick_empty pick_title pick_loading pick_session "
     "pick_not_found pick_retry pick_decline pick_decline_confirm pick_confirm "
@@ -67,6 +67,9 @@ DEBRIEF_KINDS = tuple((
     "debrief_reason_broker_moved debrief_reason_already_rented debrief_reason_renter_busy debrief_reason_other "
     "debrief_minus_prefix debrief_ask debrief_optional debrief_why debrief_remind debrief_done "
     "debrief_next debrief_note debrief_more debrief_stop debrief_reply debrief_empty debrief_thanks debrief_door"
+    " debrief_session_expired_title debrief_session_expired_body debrief_load_error_title"
+    " debrief_load_error_body debrief_save_error_title debrief_save_error_body debrief_empty_body"
+    " debrief_done_count"
 ).split())
 KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS + DEBRIEF_KINDS
 
@@ -526,7 +529,7 @@ _SCHEDULE_TRANSLATIONS = {
         "schedule_back": "Back to comparison", "schedule_locked": "This request is locked.",
         "schedule_title": "Choose available times", "schedule_summary": "{n} homes from {x} brokers",
         "schedule_contact": "Contact", "schedule_open_hours": "Open hours", "schedule_loading": "Loading…",
-        "schedule_session": "This session expired.", "schedule_error": "Could not load.", "schedule_retry": "Try again",
+        "schedule_session": "This session expired.", "schedule_error": "Could not load.", "schedule_error_context": "viewing schedule", "schedule_retry": "Try again",
         "schedule_send": "Send available times", "schedule_contact_placeholder": "Contact details",
         "schedule_share_phone": "Use Telegram number", "schedule_band_morning": "Morning",
         "schedule_band_afternoon": "Afternoon", "schedule_band_evening": "Evening",
@@ -561,7 +564,7 @@ _SCHEDULE_TRANSLATIONS = {
         "schedule_back": "Về màn so sánh", "schedule_locked": "Yêu cầu đã khóa.",
         "schedule_title": "Bạn rảnh lúc nào?", "schedule_summary": "{n} căn của {x} môi giới",
         "schedule_contact": "Liên hệ", "schedule_open_hours": "Mở giờ", "schedule_loading": "Đang tải…",
-        "schedule_session": "Phiên đã hết.", "schedule_error": "Không tải được.", "schedule_retry": "Thử lại",
+        "schedule_session": "Phiên đã hết.", "schedule_error": "Không tải được.", "schedule_error_context": "lịch xem", "schedule_retry": "Thử lại",
         "schedule_send": "Gửi lịch rảnh", "schedule_contact_placeholder": "Liên hệ",
         "schedule_share_phone": "Dùng số Telegram", "schedule_band_morning": "Sáng",
         "schedule_band_afternoon": "Chiều", "schedule_band_evening": "Tối",
@@ -596,7 +599,7 @@ _SCHEDULE_TRANSLATIONS = {
         "schedule_back": "Вернуться к сравнению", "schedule_locked": "Запрос заблокирован.",
         "schedule_title": "Выберите свободное время", "schedule_summary": "Объектов: {n}, риелторов: {x}",
         "schedule_contact": "Контакт", "schedule_open_hours": "Открыть часы", "schedule_loading": "Загрузка…",
-        "schedule_session": "Сеанс истёк.", "schedule_error": "Не удалось загрузить.", "schedule_retry": "Повторить",
+        "schedule_session": "Сеанс истёк.", "schedule_error": "Не удалось загрузить.", "schedule_error_context": "расписание просмотров", "schedule_retry": "Повторить",
         "schedule_send": "Отправить свободное время", "schedule_contact_placeholder": "Контактные данные",
         "schedule_share_phone": "Использовать номер Telegram", "schedule_band_morning": "Утро",
         "schedule_band_afternoon": "После обеда", "schedule_band_evening": "Вечер",
@@ -629,7 +632,7 @@ _SCHEDULE_TRANSLATIONS = {
         "btn_schedule_n": "预约看 {n} 套房", "schedule_empty": "尚未选择房源。", "schedule_back": "返回比较",
         "schedule_locked": "该需求已锁定。", "schedule_title": "选择可用时间", "schedule_summary": "{n} 套房，{x} 位经纪人",
         "schedule_contact": "联系方式", "schedule_open_hours": "展开时间", "schedule_loading": "正在加载…",
-        "schedule_session": "会话已过期。", "schedule_error": "无法加载。", "schedule_retry": "重试",
+        "schedule_session": "会话已过期。", "schedule_error": "无法加载。", "schedule_error_context": "看房日程", "schedule_retry": "重试",
         "schedule_send": "发送可用时间", "schedule_contact_placeholder": "联系方式",
         "schedule_share_phone": "使用 Telegram 号码", "schedule_band_morning": "上午",
         "schedule_band_afternoon": "下午", "schedule_band_evening": "晚上",
@@ -657,7 +660,7 @@ _SCHEDULE_TRANSLATIONS = {
         "schedule_back": "비교 화면으로", "schedule_locked": "요청이 잠겼습니다.",
         "schedule_title": "가능한 시간 선택", "schedule_summary": "매물 {n}개 · 중개인 {x}명",
         "schedule_contact": "연락처", "schedule_open_hours": "시간 열기", "schedule_loading": "불러오는 중…",
-        "schedule_session": "세션이 만료되었습니다.", "schedule_error": "불러오지 못했습니다.", "schedule_retry": "다시 시도",
+        "schedule_session": "세션이 만료되었습니다.", "schedule_error": "불러오지 못했습니다.", "schedule_error_context": "집 보기 일정", "schedule_retry": "다시 시도",
         "schedule_send": "가능 시간 보내기", "schedule_contact_placeholder": "연락처",
         "schedule_share_phone": "Telegram 번호 사용", "schedule_band_morning": "오전",
         "schedule_band_afternoon": "오후", "schedule_band_evening": "저녁",
@@ -769,6 +772,8 @@ PUBLIC_MINIAPP_TEXT_KINDS = (
 
 def public_miniapp_texts(lang):
     """Public, database-free bootstrap copy shared by renter mini-app screens."""
+    if str(lang).startswith("debrief-"):
+        return public_debrief_texts(str(lang)[len("debrief-"):])
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
     target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
     return {key: target[key] for key in PUBLIC_MINIAPP_TEXT_KINDS}
@@ -779,6 +784,13 @@ def public_schedule_texts(lang):
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
     target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
     return {key: target[key] for key in SCHEDULE_KINDS}
+
+
+def public_debrief_texts(lang):
+    """Database-free bootstrap copy for the renter debrief screen."""
+    language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
+    target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
+    return {key: target[key] for key in DEBRIEF_KINDS}
 
 
 _DEBRIEF_VI = {
@@ -800,6 +812,14 @@ _DEBRIEF_VI = {
     "debrief_stop": "Dừng ở đây", "debrief_reply": "Trả lời ngay",
     "debrief_empty": "Chưa có căn cần phản hồi", "debrief_thanks": "Cảm ơn bạn, mình đã ghi lại buổi xem này.",
     "debrief_door": "Phản hồi buổi xem",
+    "debrief_session_expired_title": "Phiên đã hết hạn",
+    "debrief_session_expired_body": "Đóng rồi mở lại từ bot để tiếp tục phản hồi.",
+    "debrief_load_error_title": "Không tải được buổi xem",
+    "debrief_load_error_body": "Kiểm tra mạng rồi thử lại. Phản hồi đã gửi không bị mất.",
+    "debrief_save_error_title": "Không lưu được phản hồi",
+    "debrief_save_error_body": "Kiểm tra mạng rồi thử lại.",
+    "debrief_empty_body": "Sau buổi xem, các căn cần cho biết cảm nhận sẽ hiện ở đây.",
+    "debrief_done_count": "Đã phản hồi đủ {n} căn.",
 }
 _DEBRIEF_EN = {
     "debrief_verdict_liked": "Liked", "debrief_verdict_disliked": "Didn't like",
@@ -816,6 +836,14 @@ _DEBRIEF_EN = {
     "debrief_more": "See more homes", "debrief_stop": "Stop here", "debrief_reply": "Reply now",
     "debrief_empty": "No homes need feedback", "debrief_thanks": "Thank you, this viewing has been recorded.",
     "debrief_door": "Viewing feedback",
+    "debrief_session_expired_title": "Session expired",
+    "debrief_session_expired_body": "Close this and reopen it from the bot to continue giving feedback.",
+    "debrief_load_error_title": "Couldn't load this viewing",
+    "debrief_load_error_body": "Check your connection and try again. Feedback you've already sent is safe.",
+    "debrief_save_error_title": "Couldn't save feedback",
+    "debrief_save_error_body": "Check your connection and try again.",
+    "debrief_empty_body": "After your viewing, homes that need feedback will appear here.",
+    "debrief_done_count": "Answered all {n} homes.",
 }
 _DEBRIEF_RU = {
     "debrief_verdict_liked": "Понравилось", "debrief_verdict_disliked": "Не понравилось",
@@ -833,6 +861,14 @@ _DEBRIEF_RU = {
     "debrief_note": "Добавить заметку", "debrief_more": "Посмотреть ещё", "debrief_stop": "Закончить",
     "debrief_reply": "Ответить сейчас", "debrief_empty": "Нет вариантов для отзыва",
     "debrief_thanks": "Спасибо, отзыв о просмотре сохранён.", "debrief_door": "Отзыв о просмотре",
+    "debrief_session_expired_title": "Сеанс истёк",
+    "debrief_session_expired_body": "Закройте экран и снова откройте его из бота, чтобы продолжить отзыв.",
+    "debrief_load_error_title": "Не удалось загрузить просмотр",
+    "debrief_load_error_body": "Проверьте подключение и попробуйте снова. Уже отправленные ответы сохранены.",
+    "debrief_save_error_title": "Не удалось сохранить отзыв",
+    "debrief_save_error_body": "Проверьте подключение и попробуйте снова.",
+    "debrief_empty_body": "После просмотра здесь появятся варианты, для которых нужен отзыв.",
+    "debrief_done_count": "Даны ответы по всем вариантам: {n}.",
 }
 _DEBRIEF_ZH = {
     "debrief_verdict_liked": "喜欢", "debrief_verdict_disliked": "不喜欢", "debrief_verdict_may_close": "可以成交",
@@ -847,6 +883,14 @@ _DEBRIEF_ZH = {
     "debrief_done": "您看过的房源总结：", "debrief_next": "下一套 ›", "debrief_note": "添加备注",
     "debrief_more": "查看更多房源", "debrief_stop": "到此为止", "debrief_reply": "立即评价",
     "debrief_empty": "暂无需要反馈的房源", "debrief_thanks": "谢谢，已记录本次看房反馈。", "debrief_door": "看房反馈",
+    "debrief_session_expired_title": "会话已过期",
+    "debrief_session_expired_body": "请关闭此页面，然后从机器人重新打开以继续反馈。",
+    "debrief_load_error_title": "无法加载本次看房",
+    "debrief_load_error_body": "请检查网络后重试。已发送的反馈不会丢失。",
+    "debrief_save_error_title": "无法保存反馈",
+    "debrief_save_error_body": "请检查网络后重试。",
+    "debrief_empty_body": "看房结束后，需要反馈的房源会显示在这里。",
+    "debrief_done_count": "已完成全部 {n} 套房源的反馈。",
 }
 _DEBRIEF_KO = {
     "debrief_verdict_liked": "마음에 들어요", "debrief_verdict_disliked": "마음에 안 들어요",
@@ -864,6 +908,14 @@ _DEBRIEF_KO = {
     "debrief_more": "다른 집 더 보기", "debrief_stop": "여기서 끝내기", "debrief_reply": "지금 답하기",
     "debrief_empty": "피드백할 집이 없습니다", "debrief_thanks": "감사합니다. 이번 방문 피드백을 저장했어요.",
     "debrief_door": "방문 피드백",
+    "debrief_session_expired_title": "세션이 만료되었습니다",
+    "debrief_session_expired_body": "이 화면을 닫고 봇에서 다시 열어 피드백을 계속해 주세요.",
+    "debrief_load_error_title": "방문 정보를 불러오지 못했습니다",
+    "debrief_load_error_body": "네트워크를 확인하고 다시 시도해 주세요. 이미 보낸 피드백은 안전하게 저장되어 있습니다.",
+    "debrief_save_error_title": "피드백을 저장하지 못했습니다",
+    "debrief_save_error_body": "네트워크를 확인하고 다시 시도해 주세요.",
+    "debrief_empty_body": "방문 후 피드백이 필요한 집이 여기에 표시됩니다.",
+    "debrief_done_count": "집 {n}곳에 모두 답변했습니다.",
 }
 for _target, _source in ((_VI, _DEBRIEF_VI), (_EN, _DEBRIEF_EN), (_RU, _DEBRIEF_RU),
                          (_ZH, _DEBRIEF_ZH), (_KO, _DEBRIEF_KO)):

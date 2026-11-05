@@ -286,9 +286,13 @@
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return request('GET', '/api/renter/texts/' + seg(lang || 'en'));
     },
-    renterScheduleTexts: function () {
-      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+    renterScheduleTexts: function (preferredLang) {
+      var platform = P(), lang = preferredLang || (platform.userLanguage ? platform.userLanguage() : '');
       return request('GET', '/api/renter/schedule-texts/' + seg(lang || 'en'));
+    },
+    renterDebriefTexts: function (preferredLang) {
+      var platform = P(), lang = preferredLang || (platform.userLanguage ? platform.userLanguage() : '');
+      return request('GET', '/api/renter/texts/' + seg('debrief-' + (lang || 'en')));
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },

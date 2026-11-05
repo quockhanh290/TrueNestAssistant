@@ -14,7 +14,7 @@ import renter_text
 from db.core import connect
 from contextlib import closing
 import schema
-from db import match, matching, renter, vntime
+from db import match, matching, post_lang, renter, vntime
 from db.listings import get_listing
 
 
@@ -187,7 +187,8 @@ def _availability_text(listing, lang, today):
     return renter_text.get("offer_avail_unknown", lang)
 
 
-def _safe_title(parsed, lang):
+def safe_title(parsed, lang):
+    """Return the language-aware public listing title used on renter screens."""
     found = buildings.find_building(parsed.get("building_name"))
     if found:
         return found["name"]
@@ -199,7 +200,12 @@ def _safe_title(parsed, lang):
         renter_text.get("offer_title_bedrooms", lang, beds=int(bedrooms))
         if isinstance(bedrooms, (int, float)) else "—")
     area = parsed.get("ward") or parsed.get("district") or "—"
+    if lang != "vi":
+        area = post_lang.fold_place_name(area)
     return " ".join(value for value in (label, room, area) if value)
+
+
+_safe_title = safe_title  # Compatibility for older callers outside this module.
 
 
 def public_broker_name(value, lang):
@@ -267,7 +273,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
     return {
         "key": key,
         "broker_key": broker_key,
-        "title": _safe_title(parsed, lang),
+        "title": safe_title(parsed, lang),
         "thumb": (photos.thumb_url(urls[0]) or urls[0]) if urls else None,
         "price_vnd": price,
         "price_text": renter_text.money(price / 1_000_000 if price is not None else None, lang, short=True),
@@ -431,6 +437,7 @@ def offers_page(row, now):
     can_request_more = lead_priority.can_request_more(
         row["renter_telegram_id"], row["id"], now).get("ok", False)
     return {
+        "lang": lang,
         "request": {"id": row["id"], "language": lang, "status": row.get("status"),
                     "read_only": reason is not None, "reason": reason, "reason_text": reason_text,
                     "days_left": days, "can_request_more": bool(can_request_more)},

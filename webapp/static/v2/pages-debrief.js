@@ -1,10 +1,14 @@
 (function (root) {
   'use strict';
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
+  var TEXT_STORE = 'truenest-debrief-texts-';
+  function savedTexts(requestId) { try { return JSON.parse(root.sessionStorage.getItem(TEXT_STORE + requestId) || '{}') || {}; } catch (_) { return {}; } }
+  function rememberTexts(requestId, value) { try { root.sessionStorage.setItem(TEXT_STORE + requestId, JSON.stringify(value || {})); } catch (_) {} }
+  function fill(value, slots) { return String(value || '').replace(/\{([^}]+)\}/g, function (_, key) { return slots && slots[key] != null ? String(slots[key]) : ''; }); }
 
-  App.route('/debrief/:id', 'Phản hồi buổi xem', function (ctx) {
-    var alive = true, data = null, mode = 'loading', active = null, draft = null, saving = false;
-    function t(key) { return data && data.texts && data.texts[key] || ''; }
+  App.route('/debrief/:id', '', function (ctx) {
+    var alive = true, data = null, texts = savedTexts(ctx.params.id), mode = 'loading', active = null, draft = null, saving = false;
+    function t(key, slots) { return fill(data && data.texts && data.texts[key] || texts[key] || '', slots); }
     function shell(state, body) {
       ctx.el.innerHTML = '<main class="debrief-page" data-debrief-page data-debrief-state="' + state + '">' + body + '</main>';
       var retry = ctx.el.querySelector('[data-retry]');
@@ -13,7 +17,7 @@
     }
     function center(title, copy, retry) {
       return '<section class="debrief-center"><div><h1>' + UI.esc(title) + '</h1><p>' + UI.esc(copy) + '</p>' +
-        (retry ? '<button type="button" class="btn btn--primary debrief-retry" data-retry>Thử lại</button>' : '') + '</div></section>';
+        (retry ? '<button type="button" class="btn btn--primary debrief-retry" data-retry>' + UI.esc(t('debrief_reply')) + '</button>' : '') + '</div></section>';
     }
     function allHomes() {
       var out = [];
@@ -36,15 +40,16 @@
       var list = allHomes(), keys = list.map(function (item) { return item.home.key; });
       var number = keys.indexOf(active.home.key) + 1, labels = data.texts.verdicts;
       var rest = list.filter(function (item) { return !item.home.verdict && item.home.key !== active.home.key; });
-      var upcoming = rest.length ? '<h2 class="debrief-next">Tiếp theo</h2><div class="debrief-queue">' + rest.map(function (item) {
+      var upcoming = rest.length ? '<h2 class="debrief-next">' + UI.esc(t('debrief_next')) + '</h2><div class="debrief-queue">' + rest.map(function (item) {
         return '<div class="debrief-queue__row"><strong>' + UI.esc(item.home.title) + '</strong><span>' + UI.esc(item.home.price_text) +
-          '</span><em>Chờ trả lời</em></div>';
+          '</span><em>' + UI.esc(t('debrief_reply')) + '</em></div>';
       }).join('') + '</div>' : '';
       var buttons = ['liked', 'disliked', 'may_close', 'not_viewed'].map(function (code) {
         return '<button type="button" class="debrief-choice" data-verdict="' + code + '">' + UI.esc(labels[code]) + '</button>';
       }).join('');
-      shell('ready', '<div class="debrief-eyebrow">Căn ' + number + '<span class="debrief-count">' + number + '/' + list.length +
-        '</span></div><h1>Căn này thế nào?</h1><p class="debrief-lead">Mỗi căn một chạm. Có thể thêm chi tiết ở bước sau.</p>' +
+      var at = new Date(Number(active.view.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
+      shell('ready', '<div class="debrief-eyebrow">' + UI.esc(active.home.title) + '<span class="debrief-count">' + number + '/' + list.length +
+        '</span></div><h1>' + UI.esc(t('debrief_ask', { at: at, broker: active.view.broker_name })) + '</h1>' +
         homeCard(active.home, '<div class="debrief-grid">' + buttons + '</div>') + upcoming);
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-verdict]'), function (button) {
         button.addEventListener('click', function () { choose(button.getAttribute('data-verdict')); });
@@ -78,7 +83,7 @@
     function paintMissed() {
       var reasons = data.texts.reasons;
       var buttons = Object.keys(reasons).map(function (code) { return '<button type="button" class="debrief-reason" data-reason="' + code + '">' + UI.esc(reasons[code]) + '</button>'; }).join('');
-      shell('ready', '<h1>' + UI.esc(t('debrief_why')) + '</h1><p class="debrief-lead">Chỉ ghi lại, không trừ điểm môi giới.</p>' +
+      shell('ready', '<h1>' + UI.esc(t('debrief_why')) + '</h1>' +
         homeCard(active.home, '') + '<div class="debrief-reasons">' + buttons + '</div>');
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-reason]'), function (button) {
         button.addEventListener('click', function () { draft.reason = button.getAttribute('data-reason'); saveAndAdvance(); });
@@ -91,25 +96,33 @@
         if (!alive) return; data = result; saving = false; draft = null; active = null; mode = data.done ? 'summary' : 'ask'; paint();
       }, failSave);
     }
-    function failSave(error) { saving = false; if (!alive) return; if (error && error.status === 401) shell('session', center('Phiên đã hết hạn', 'Đóng rồi mở lại từ bot để tiếp tục phản hồi.', false)); else shell('error', center('Không lưu được phản hồi', 'Kiểm tra mạng rồi thử lại.', true)); }
+    function failSave(error) { saving = false; if (!alive) return; if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false)); else shell('error', center(t('debrief_save_error_title'), t('debrief_save_error_body'), true)); }
     function paintSummary() {
-      shell('ready', '<h1>' + UI.esc(t('debrief_done')) + '</h1><p class="debrief-lead">Đã phản hồi đủ ' + allHomes().length + ' căn.</p><div class="debrief-summary">' + (data.summary || []).map(function (line) {
+      shell('ready', '<h1>' + UI.esc(t('debrief_done')) + '</h1><p>' + UI.esc(t('debrief_done_count', { n: allHomes().length })) + '</p><div class="debrief-summary">' + (data.summary || []).map(function (line) {
         return '<div class="debrief-summary__line" data-summary-line>' + UI.esc(line.text) + '</div>';
       }).join('') + '</div>');
     }
     function paint() {
-      if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty') || 'Chưa có căn cần phản hồi', 'Sau buổi xem, các căn cần cho biết cảm nhận sẽ hiện ở đây.', false)); return; }
+      if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty'), t('debrief_empty_body'), false)); return; }
       if (data.done) { mode = 'summary'; paintSummary(); } else if (mode === 'detail') paintDetail(); else if (mode === 'missed') paintMissed(); else { mode = 'ask'; paintAsk(); }
     }
     function load() {
-      mode = 'loading'; shell('loading', '<h1>Phản hồi buổi xem</h1><div class="debrief-skeleton"></div>');
-      API.renterDebrief(ctx.params.id).then(function (result) { if (alive) { data = result; paint(); } }, function (error) {
+      mode = 'loading'; shell('loading', '<div class="debrief-skeleton"></div>');
+      API.renterDebrief(ctx.params.id).then(function (result) { if (alive) { data = result; ctx.setTitle(t('debrief_door')); paint(); } }, function (error) {
         if (!alive) return;
-        if (error && error.status === 401) shell('session', center('Phiên đã hết hạn', 'Đóng rồi mở lại từ bot để tiếp tục phản hồi.', false));
-        else shell('error', center('Không tải được buổi xem', 'Kiểm tra mạng rồi thử lại. Phản hồi đã gửi không bị mất.', true));
+        if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false));
+        else shell('error', center(t('debrief_load_error_title'), t('debrief_load_error_body'), true));
       });
     }
-    load();
+    function loadTexts(lang) {
+      API.renterDebriefTexts(lang).then(function (result) {
+        if (!alive) return;
+        texts = result && result.texts || texts; rememberTexts(ctx.params.id, texts); load();
+      }, load);
+    }
+    API.renterRequest(ctx.params.id).then(function (request) {
+      if (alive) loadTexts(request && request.lang);
+    }, function () { if (alive) { if (Object.keys(texts).length) load(); else loadTexts(); } });
     return { buttons: function () {
       if (mode === 'detail') return { main: { text: t('debrief_next'), loading: saving, onClick: saveAndAdvance } };
       if (mode === 'summary') return { mainFirst: true,

@@ -24,6 +24,20 @@ AREA_KEYS = {
 }
 
 
+def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
+                       fallback="en", path=None):
+    """Choose renter language for both Telegram and web presentation layers."""
+    for source in (draft, request):
+        language = dict(source).get("language") if source else None
+        if language in LANGS:
+            return language
+    if renter_telegram_id is not None:
+        latest = renter.get_latest_request(renter_telegram_id, path=path)
+        if latest and latest.get("language") in LANGS:
+            return latest["language"]
+    return fallback if fallback in LANGS else "en"
+
+
 def clean_contact(channel, value, username=None):
     """Return the canonical contact for one supported renter channel."""
     channel = str(channel or "").strip().lower()
@@ -420,6 +434,7 @@ def edit_page(row, now):
     }
     wards = [item.get("name") for item in locations.get_wards() if item.get("name")]
     return {
+        "lang": language,
         "request": {"id": row["id"], "language": language, "status": row.get("status"),
                     "days_left": days_left, "fields": edit_view(row), **status},
         "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS),

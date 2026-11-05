@@ -44,7 +44,7 @@ def _listing(row, lang):
     if parsed.get("area_m2") is not None:
         meta.append(renter_offers._number(parsed["area_m2"]).replace(".", ",") + " m²")
     return {
-        "title": renter_offers._safe_title(parsed, lang),
+        "title": renter_offers.safe_title(parsed, lang),
         "price_text": renter_text.money(float(price) / 1_000_000, lang, short=True)
         if isinstance(price, (int, float)) else "—",
         "meta_text": " · ".join(meta),
@@ -150,7 +150,8 @@ def page(tg_id, request_id, now=None, path=None):
                     for view in grouped for home in view["homes"] if not home["verdict"]), None)
         public_texts = {kind: renter_text._TEXT[lang][kind] for kind in renter_text.DEBRIEF_KINDS}
         public_texts.update(_labels(lang))
-        return {"viewings": [{key: value for key, value in view.items() if key != "viewing_id"}
+        return {"lang": lang,
+                "viewings": [{key: value for key, value in view.items() if key != "viewing_id"}
                               for view in grouped], "next": nxt, "done": done,
                 "summary": summary_lines(flat, lang), "texts": public_texts}
 
@@ -184,7 +185,7 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
             parsed = json.loads(home["parsed"] or "{}")
         except (TypeError, ValueError):
             parsed = {}
-        title = renter_offers._safe_title(parsed, "vi")
+        title = renter_offers.safe_title(parsed, "vi")
         tags = [labels["tags"][tag] for tag in _json_list(home["tags"]) if tag in TAGS]
         lines.append("• " + title + ": " + labels["verdicts"][home["verdict"]]
                      + ((" · " + ", ".join(tags)) if tags else ""))

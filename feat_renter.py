@@ -29,12 +29,10 @@ def _private(update):
 
 
 def _lang(update, draft=None, request=None):
-    if draft and draft.get("language") in rules.LANGS:
-        return draft["language"]
-    if request and request.get("language") in rules.LANGS:
-        return request["language"]
-    return rules.language_from_code(getattr(getattr(update, "effective_user", None),
-                                            "language_code", None)) or "en"
+    user = getattr(update, "effective_user", None)
+    fallback = rules.language_from_code(getattr(user, "language_code", None)) or "en"
+    return rules.preferred_language(
+        getattr(user, "id", None), draft=draft, request=request, fallback=fallback)
 
 
 def _button(kind, lang, data):

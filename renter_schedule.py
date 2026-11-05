@@ -73,7 +73,7 @@ def share_brokers(request_id, path=None):
                        if (row["display_name"] or row["name"] or "").strip()})
 
 
-def _contact_home_titles(conn, request_id, broker_id):
+def _contact_home_titles(conn, request_id, broker_id, lang):
     homes = []
     for row in conn.execute(
             "SELECT l.parsed FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
@@ -83,7 +83,7 @@ def _contact_home_titles(conn, request_id, broker_id):
             parsed = json.loads(row["parsed"] or "{}")
         except ValueError:
             parsed = {}
-        homes.append({"title": parsed.get("building_name") or parsed.get("title") or "Căn đã chọn"})
+        homes.append({"title": renter_offers.safe_title(parsed, lang)})
     return homes
 
 
@@ -96,6 +96,7 @@ def contacts_page(tg_id, request_id, now=None, path=None):
             (request_id, tg_id)).fetchone()
         if not request:
             return None
+        lang = renter_rules.preferred_language(request=request, fallback="vi")
         items = []
         query = (
             "SELECT i.broker_id,i.status,i.contact_released_at,i.confirmed_contact,"
@@ -114,7 +115,7 @@ def contacts_page(tg_id, request_id, now=None, path=None):
             items.append({
                 "key": row["code"],
                 "broker_name": row["display_name"] or row["name"] or "",
-                "homes": _contact_home_titles(conn, request_id, row["broker_id"]),
+                "homes": _contact_home_titles(conn, request_id, row["broker_id"], lang),
                 "slot_at": row["viewing_slot"] if row["viewing_id"] else row["slot_at"],
                 "released_at": row["contact_released_at"],
                 "channel": request["contact_channel"],
@@ -122,7 +123,8 @@ def contacts_page(tg_id, request_id, now=None, path=None):
                 "reopen_count": int(row["reopen_count"] or 0),
             })
         sent = request["availability_sent_at"] is not None
-        return {"request": request_id, "count": len(items),
+        return {"lang": lang, "texts": renter_text.public_schedule_texts(lang),
+                "request": request_id, "count": len(items),
                 "contact": request["phone"] if sent else None,
                 "channel": request["contact_channel"] if sent else None,
                 "items": items}
@@ -136,6 +138,7 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None):
             "SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?", (request_id, tg_id)).fetchone()
         if not request:
             return None
+        lang = renter_rules.preferred_language(request=request, fallback="vi")
         shortlist = conn.execute("SELECT * FROM renter_shortlist WHERE request_id=?", (request_id,)).fetchall()
         booked = {row[0] for row in conn.execute(
             "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))}
@@ -162,6 +165,8 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None):
                     "too_soon" if value < now + MIN_NOTICE else "free")
             slots.append({"slot_at": value, "state": state, "selected": value in selected})
         return {
+            "lang": lang,
+            "texts": renter_text.public_schedule_texts(lang),
             "request": request_id,
             "summary": {"homes": len(shortlist), "brokers": len({r["broker_id"] for r in shortlist})},
             "slots": slots,
@@ -297,7 +302,7 @@ def broker_page(broker_id, request_id, now=None, path=None):
             if parsed.get("area_m2") is not None:
                 area_text = renter_offers._number(parsed["area_m2"]).replace(".", ",")
                 meta.append(area_text + " m²")
-            homes.append({"title": parsed.get("building_name") or parsed.get("title") or "Căn đã chọn",
+            homes.append({"title": parsed.get("building_name") or renter_offers.safe_title(parsed, "vi"),
                           "thumb": urls[0] if urls else None, "price_vnd": price, "price_text": price_text,
                           "meta_text": " · ".join(meta)})
         booked = [row[0] for row in conn.execute(

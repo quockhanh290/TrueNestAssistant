@@ -19,28 +19,72 @@
 <link rel="stylesheet" href="/static/v2/debrief.css">
 </head>
 <body>
-<main class="app" id="app"></main>
-<script src="/static/v2/platform.js"></script>
-<script src="/static/v2/api2.js"></script>
-<script src="/static/v2/ui2.js"></script>
-<script src="/static/v2/router.js"></script>
+<main class="app" id="app"><section class="tn-form" role="status" data-load-pending>Đang tải TrueNest…</section></main>
+<script type="application/x-truenest-script" src="/static/v2/platform.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/api2.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/ui2.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/router.js"></script>
 <!-- pages-static trước: /clients/new, /listings/new, /viewings/new phải khớp trước /clients/:id, /listings/:id -->
-<script src="/static/v2/forms.js"></script>
-<script src="/static/v2/pages-static.js"></script>
-<script src="/static/v2/pages-forms.js"></script>
-<script src="/static/v2/pages-hub.js"></script>
-<script src="/static/v2/pages-listings.js"></script>
-<script src="/static/v2/pages-lists.js"></script>
-<script src="/static/v2/pages-more.js"></script>
-<script src="/static/v2/pages-tools.js"></script>
-<script src="/static/v2/pages-request.js"></script>
-<script src="/static/v2/pages-offers.js"></script>
-<script src="/static/v2/pages-schedule.js"></script>
-<script src="/static/v2/pages-contacts.js"></script>
-<script src="/static/v2/pages-debrief.js"></script>
-<script>
-  TrueNestPlatform.init();
-  TrueNestApp.start(document.getElementById('app'));
+<script type="application/x-truenest-script" src="/static/v2/forms.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-static.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-forms.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-hub.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-listings.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-lists.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-more.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-tools.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-request.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-offers.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-schedule.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-contacts.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/pages-debrief.js"></script>
+<script type="module">
+  var app = document.getElementById('app');
+  var sources = Array.prototype.map.call(
+    document.querySelectorAll('script[type="application/x-truenest-script"]'),
+    function (node) { return node.getAttribute('src'); });
+  var delays = [500, 1500];
+
+  function showLoadError() {
+    app.innerHTML = '<section role="alert" data-load-error><p>Không tải được TrueNest. Vui lòng kiểm tra mạng rồi thử lại.</p>' +
+      '<button type="button" data-load-retry>Thử lại</button></section>';
+    app.querySelector('[data-load-retry]').addEventListener('click', function () { window.history.go(0); });
+  }
+
+  function requestSource(source) {
+    return new Promise(function (resolve) {
+      var script = document.createElement('script');
+      script.src = source;
+      script.onload = function () { resolve(true); };
+      script.onerror = function () { resolve(false); };
+      document.body.appendChild(script);
+    });
+  }
+
+  function wait(delay) {
+    return new Promise(function (resolve) { window.setTimeout(resolve, delay); });
+  }
+
+  async function loadSources() {
+    for (var index = 0; index < sources.length; index += 1) {
+      var loaded = false;
+      for (var attempt = 0; attempt <= delays.length; attempt += 1) {
+        loaded = await requestSource(sources[index]);
+        if (loaded) break;
+        if (attempt < delays.length) await wait(delays[attempt]);
+      }
+      if (!loaded) return false;
+    }
+    return true;
+  }
+
+  if (await loadSources()) {
+    app.innerHTML = '';
+    TrueNestPlatform.init();
+    TrueNestApp.start(app);
+  } else {
+    showLoadError();
+  }
 </script>
 </body>
 </html>

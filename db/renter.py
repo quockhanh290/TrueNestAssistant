@@ -654,6 +654,21 @@ def get_active_request(renter_telegram_id, path=None):
         return result
 
 
+def get_latest_request(renter_telegram_id, path=None):
+    """Return the renter's newest request, including requests no longer active."""
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("""SELECT * FROM renter_requests
+            WHERE renter_telegram_id=? ORDER BY created_at DESC, id DESC LIMIT 1""",
+                           (renter_telegram_id,)).fetchone()
+        if not row:
+            return None
+        result = dict(row)
+        result["parsed_fields"] = json.loads(result["parsed_fields"] or "{}")
+        result["match_request_ids"] = json.loads(result["match_request_ids"] or "[]")
+        return result
+
+
 def count_recent_requests(renter_telegram_id, now=None, path=None):
     _ensure(path)
     stamp = _now() if now is None else now
