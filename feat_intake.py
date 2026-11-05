@@ -11,7 +11,7 @@ import secrets
 import time
 import unicodedata
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message, Update
 from telegram.ext import ContextTypes
 
 import config
@@ -199,6 +199,8 @@ def _quote_kwargs(message_id, sender):
     if not message_id:
         return {}
     kwargs = {"reply_to_message_id": message_id}
+    if isinstance(getattr(sender, "__self__", None), Message):
+        return kwargs
     try:
         parameters = inspect.signature(sender).parameters.values()
         if (any(item.kind == inspect.Parameter.VAR_KEYWORD for item in parameters)
@@ -4069,14 +4071,15 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                         "label": paste_drafts.photo_target_label(row)}
                        for row in route["rows"]]
             body = "\n".join(f"• {target['label']}" for target in targets)
-            await update.message.reply_text(
+            await ctx.bot.send_message(
+                msg.chat.id,
                 f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
                 reply_markup=_IM([
                     [_IB(target["label"][:64],
                          callback_data=f"paste:pick:{target['id']}:{hold_id}")]
                     for target in targets
                 ]), **_quote_kwargs(
-                    msg.message_id, update.message.reply_text))
+                    msg.message_id, ctx.bot.send_message))
             return
     buf = _buffers.get(uid)
     if buf:
