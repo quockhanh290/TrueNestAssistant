@@ -189,7 +189,7 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
         lines.append("• " + title + ": " + labels["verdicts"][home["verdict"]]
                      + ((" · " + ", ".join(tags)) if tags else ""))
     at = dt.datetime.fromtimestamp(float(slot_at), VN).strftime("%H:%M %d/%m")
-    name = str(request.get("name") or "").strip().split()[0] or "—"
+    name = (str(request.get("name") or "").split() or ["—"])[0]
     text = (renter_text.broker_viewing_text("debrief_summary", broker_id, name=name, total=total, at=at)
             + "\n" + "\n".join(lines))
     conn.execute("INSERT OR IGNORE INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at) "
