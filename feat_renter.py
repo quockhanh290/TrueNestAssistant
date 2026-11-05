@@ -111,7 +111,8 @@ def _open_view(request, lang, mine=False, debrief=False):
     values = _fields(request.get("parsed_fields"), lang)
     values["days"] = max(0, int((request["expires_at"] - vntime.now().timestamp() + 86399) // 86400))  # ui-timer
     kind = "my_request" if mine else "already_open"
-    body = text.get(kind, lang, **values)
+    body = text.get(kind, lang, **values) + "\n\n" + text.get(
+        "request_code", lang, code=request["id"].split(":", 1)[-1])
     rows = [[_button("btn_close", lang, "rb:close:" + request["id"])]]
     if request.get("status") not in ("chosen", "closed", "expired"):
         rows[0].append(InlineKeyboardButton(
@@ -133,7 +134,8 @@ def _open_view(request, lang, mine=False, debrief=False):
 
 
 def _saved_view(request_id, lang):
-    body = text.get("saved", lang)
+    body = text.get("saved", lang) + "\n\n" + text.get(
+        "request_code", lang, code=request_id.split(":", 1)[-1])
     rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id)))],
             [InlineKeyboardButton(text.get("btn_offers", lang),
@@ -312,14 +314,19 @@ async def on_start(update, context):
 async def on_my(update, context):
     if not _private(update):
         return
-    request = renter.get_active_request(update.effective_user.id)
-    lang = _lang(update, request=request)
-    if not request:
+    requests = renter.list_active_requests(update.effective_user.id)
+    lang = _lang(update, request=requests[0] if requests else None)
+    if not requests:
         return await _reply(update, text.get("none_open", lang))
-    body, markup = _open_view(
-        request, lang, mine=True,
-        debrief=renter_debrief.has_due(update.effective_user.id, request["id"], vntime.now().timestamp()))
-    return await _reply(update, body, markup)
+    sent = None
+    for request in requests:
+        request_lang = _lang(update, request=request)
+        body, markup = _open_view(
+            request, request_lang, mine=True,
+            debrief=renter_debrief.has_due(
+                update.effective_user.id, request["id"], vntime.now().timestamp()))
+        sent = await _reply(update, body, markup)
+    return sent
 
 
 async def on_cancel(update, context):
@@ -453,7 +460,9 @@ async def on_callback(update, context):
             await query.answer()
             markup = InlineKeyboardMarkup([[_button("btn_close_yes", lang, "rb:closeyes:" + rid),
                                             _button("btn_close_no", lang, "rb:closeno:" + rid)]])
-            return await _edit(query, text.get("close_confirm", lang), markup)
+            body = text.get("close_confirm", lang) + "\n\n" + text.get(
+                "request_code", lang, code=rid.split(":", 1)[-1])
+            return await _edit(query, body, markup)
         if action == "closeno":
             if not row or row["renter_telegram_id"] != uid:
                 return await _stale(query, lang)
@@ -464,7 +473,10 @@ async def on_callback(update, context):
         kind = {"closed": "closed", "already_closed": "already_closed",
                 "not_yours": "not_yours", "not_found": "not_yours"}[result]
         await query.answer(text.get(kind, lang))
-        return await _edit(query, text.get(kind, lang))
+        body = text.get(kind, lang)
+        if row:
+            body += "\n\n" + text.get("request_code", lang, code=rid.split(":", 1)[-1])
+        return await _edit(query, body)
     draft = renter.get_draft(uid, now.timestamp())
     if not draft:
         return await _stale(query, lang)

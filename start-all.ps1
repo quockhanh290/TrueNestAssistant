@@ -62,6 +62,17 @@ if (-not (Set-TrueNestWebAppUrl -UrlFile $urlFile)) {
     exit 1
 }
 
+# UNLIMITED_TELEGRAM_IDS: optional local comma-separated test account IDs.
+$unlimitedIdsFile = Join-Path $PSScriptRoot "unlimited_ids.txt"
+if (Test-Path $unlimitedIdsFile) {
+    $unlimitedIds = (Get-Content $unlimitedIdsFile -Raw).Trim()
+    if ($unlimitedIds -notmatch '^[0-9]+(,[0-9]+)*$') {
+        Write-Host "unlimited_ids.txt chi duoc chua Telegram ID bang chu so, phan cach boi dau phay." -ForegroundColor Red
+        exit 1
+    }
+    $env:UNLIMITED_TELEGRAM_IDS = $unlimitedIds
+}
+
 # ADMIN_TELEGRAM_ID: optional local owner id for the self-service test tier.
 $adminIdFile = Join-Path $PSScriptRoot "admin_id.txt"
 if (Test-Path $adminIdFile) {

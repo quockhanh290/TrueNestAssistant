@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 KINDS = tuple((
     "greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area "
-    "summary saved already_open limit_7d my_request none_open close_confirm closed "
+    "summary saved already_open limit_7d my_request none_open request_code close_confirm closed "
     "already_closed not_yours draft_expired stale not_text cancelled_draft "
     "nothing_to_cancel edit_prompt bad_value error_generic "
     "request_more_done request_more_unavailable "
@@ -16,7 +16,7 @@ EDIT_KINDS = tuple((
     "edit_title btn_edit_request btn_edit_save btn_edit_saving edit_saved edit_no_change "
     "edit_loading edit_empty edit_error_network edit_session_expired edit_confirm_discard "
     "edit_limit_reached edit_locked_closed edit_locked_expired edit_locked_chosen "
-    "edit_invalid edit_edits_left edit_field_min_price edit_field_max_price edit_field_bedrooms "
+    "edit_invalid edit_edits_left edit_unlimited edit_field_min_price edit_field_max_price edit_field_bedrooms "
     "edit_field_areas edit_field_property_type edit_field_move_in "
     "edit_field_pets edit_field_excluded_areas edit_pets_yes edit_pets_no edit_err_required "
     "edit_err_out_of_range edit_err_price_range edit_err_unknown_area edit_err_overlap_area "
@@ -80,7 +80,7 @@ SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "used": "1", "field": "x", "min": "5", "x": "4",
                  "gap": "0,5 triệu", "date": "01/11", "beds": "2",
                  "baths": "2", "name": "Linh", "price": "11 triệu",
-                 "homes": "2BR My An", "time": "10:00"}
+                 "homes": "2BR My An", "time": "10:00", "code": "abc123"}
 
 _EN = {
     "greeting": "Hello! TrueNest's renter service is free. Contact details go only to the broker you choose.",
@@ -96,6 +96,7 @@ _EN = {
     "limit_7d": "You have reached the limit of 3 requests in 7 days.",
     "my_request": "Your open request: budget {budget}, bedrooms {bedrooms}, area {area}. {days} days left.",
     "none_open": "You have no open rental request.",
+    "request_code": "Request code: <code>{code}</code>",
     "close_confirm": "Do you want to close this rental request?",
     "closed": "The rental request is closed.", "already_closed": "This request is already closed.",
     "not_yours": "This rental request is not yours.",
@@ -122,7 +123,8 @@ _VI = {
     "summary": "[[You]] xác nhận nhé: ngân sách {budget}; phòng ngủ {bedrooms}; khu vực {area}; ngày vào {move_in}.",
     "saved": "Nhu cầu thuê của [[you]] đã được lưu.", "already_open": "[[You]] đang có nhu cầu mở: ngân sách {budget}, phòng ngủ {bedrooms}, khu vực {area}.",
     "limit_7d": "[[You]] đã đạt giới hạn 3 nhu cầu trong 7 ngày.", "my_request": "Nhu cầu đang mở: ngân sách {budget}, phòng ngủ {bedrooms}, khu vực {area}. Còn {days} ngày.",
-    "none_open": "[[You]] chưa có nhu cầu thuê đang mở.", "close_confirm": "[[You]] có muốn đóng nhu cầu thuê này không?",
+    "none_open": "[[You]] chưa có nhu cầu thuê đang mở.", "request_code": "Mã nhu cầu: <code>{code}</code>",
+    "close_confirm": "[[You]] có muốn đóng nhu cầu thuê này không?",
     "closed": "Nhu cầu thuê đã được đóng.", "already_closed": "Nhu cầu này đã đóng rồi.", "not_yours": "Nhu cầu thuê này không thuộc về [[you]].",
     "draft_expired": "Bản nháp đã hết hạn. [[You]] hãy bắt đầu lại.", "stale": "Nút này không còn hiệu lực.", "not_text": "[[You]] vui lòng gửi tin nhắn chữ.",
     "cancelled_draft": "Bản nháp của [[you]] đã được hủy.", "nothing_to_cancel": "[[You]] không có bản nháp để hủy.",
@@ -146,7 +148,8 @@ _RU = {
     "ask_area": "Сейчас у TrueNest есть объявления только в Дананге. Какие районы подходят? Выберите один или несколько, затем нажмите «Готово».", "summary": "Подтвердите: бюджет {budget}; спальни {bedrooms}; район {area}; въезд {move_in}.",
     "saved": "Ваш запрос на аренду сохранён.", "already_open": "У вас уже открыт запрос: бюджет {budget}, спальни {bedrooms}, район {area}.",
     "limit_7d": "Достигнут лимит: 3 запроса за 7 дней.", "my_request": "Ваш запрос: бюджет {budget}, спальни {bedrooms}, район {area}. Осталось дней: {days}.",
-    "none_open": "У вас нет открытого запроса.", "close_confirm": "Закрыть этот запрос на аренду?", "closed": "Запрос закрыт.",
+    "none_open": "У вас нет открытого запроса.", "request_code": "Код запроса: <code>{code}</code>",
+    "close_confirm": "Закрыть этот запрос на аренду?", "closed": "Запрос закрыт.",
     "already_closed": "Этот запрос уже закрыт.", "not_yours": "Этот запрос не ваш.", "draft_expired": "Черновик истёк. Начните снова.",
     "stale": "Эта кнопка больше не действует.", "not_text": "Отправьте текстовое сообщение.", "cancelled_draft": "Черновик отменён.",
     "nothing_to_cancel": "Нет черновика для отмены.", "edit_prompt": "Напишите полный новый запрос.", "bad_value": "Выберите допустимый вариант.",
@@ -164,6 +167,7 @@ _ZH = {
     "summary": "请确认：预算 {budget}；卧室 {bedrooms}；区域 {area}；入住 {move_in}。", "saved": "您的租房需求已保存。",
     "already_open": "您已有进行中的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。", "limit_7d": "您已达到七天三个需求的上限。",
     "my_request": "您的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。还剩 {days} 天。", "none_open": "您目前没有进行中的租房需求。",
+    "request_code": "需求代码：<code>{code}</code>",
     "close_confirm": "确定关闭这个租房需求吗？", "closed": "租房需求已关闭。", "already_closed": "这个需求已经关闭。", "not_yours": "这个租房需求不属于您。",
     "draft_expired": "草稿已过期，请重新开始。", "stale": "这个按钮已经失效。", "not_text": "请发送文字消息。", "cancelled_draft": "草稿已取消。",
     "nothing_to_cancel": "没有可以取消的草稿。", "edit_prompt": "请写下完整的新需求。", "bad_value": "请选择有效选项。", "error_generic": "发生错误，请重试。",
@@ -180,6 +184,7 @@ _KO = {
     "summary": "확인해 주세요: 예산 {budget}; 침실 {bedrooms}; 지역 {area}; 입주 {move_in}.", "saved": "임대 요청이 저장되었습니다.",
     "already_open": "이미 진행 중인 요청이 있습니다: 예산 {budget}, 침실 {bedrooms}, 지역 {area}.", "limit_7d": "7일 동안 요청 3개 한도에 도달했습니다.",
     "my_request": "진행 중인 요청: 예산 {budget}, 침실 {bedrooms}, 지역 {area}. {days}일 남았습니다.", "none_open": "진행 중인 임대 요청이 없습니다.",
+    "request_code": "요청 코드: <code>{code}</code>",
     "close_confirm": "이 임대 요청을 닫을까요?", "closed": "임대 요청을 닫았습니다.", "already_closed": "이미 닫힌 요청입니다.", "not_yours": "고객님의 요청이 아닙니다.",
     "draft_expired": "초안이 만료되었습니다. 다시 시작해 주세요.", "stale": "더 이상 사용할 수 없는 버튼입니다.", "not_text": "문자 메시지를 보내 주세요.",
     "cancelled_draft": "초안을 취소했습니다.", "nothing_to_cancel": "취소할 초안이 없습니다.", "edit_prompt": "새 요청 전체를 다시 적어 주세요.",
@@ -200,6 +205,7 @@ _EDIT_EN = {
     "edit_locked_closed": "This request is closed.", "edit_locked_expired": "This request expired.",
     "edit_locked_chosen": "This request is locked after choosing a broker.",
     "edit_invalid": "Please correct the highlighted fields.", "edit_edits_left": "{left} edits left ({used} used)",
+    "edit_unlimited": "Unlimited edits",
     "edit_field_min_price": "Minimum budget", "edit_field_max_price": "Maximum budget",
     "edit_field_bedrooms": "Bedrooms", "edit_field_areas": "Areas", "edit_field_property_type": "Property type",
     "edit_field_move_in": "Move-in date",
@@ -241,6 +247,7 @@ _EDIT_TRANSLATIONS = {
         "edit_locked_chosen": "Nhu cầu đã khóa sau khi bạn chọn môi giới.",
         "edit_invalid": "Vui lòng sửa các mục được đánh dấu.",
         "edit_edits_left": "Còn {left} lượt sửa (đã dùng {used})",
+        "edit_unlimited": "Sửa không giới hạn",
         "edit_field_min_price": "Ngân sách tối thiểu", "edit_field_max_price": "Ngân sách tối đa",
         "edit_field_bedrooms": "Phòng ngủ", "edit_field_areas": "Khu vực",
         "edit_field_property_type": "Loại nhà", "edit_field_move_in": "Ngày vào ở",
@@ -276,6 +283,7 @@ _EDIT_TRANSLATIONS = {
         "edit_locked_chosen": "После выбора риелтора запрос заблокирован.",
         "edit_invalid": "Исправьте отмеченные поля.",
         "edit_edits_left": "Осталось изменений: {left} (использовано: {used})",
+        "edit_unlimited": "Неограниченное число изменений",
         "edit_field_min_price": "Минимальный бюджет", "edit_field_max_price": "Максимальный бюджет",
         "edit_field_bedrooms": "Спальни", "edit_field_areas": "Районы",
         "edit_field_property_type": "Тип жилья", "edit_field_move_in": "Дата въезда",
@@ -308,6 +316,7 @@ _EDIT_TRANSLATIONS = {
         "edit_locked_closed": "此需求已关闭。", "edit_locked_expired": "此需求已过期。",
         "edit_locked_chosen": "选择经纪人后，需求已锁定。",
         "edit_invalid": "请修改标记的项目。", "edit_edits_left": "剩余 {left} 次（已用 {used} 次）",
+        "edit_unlimited": "无限次修改",
         "edit_field_min_price": "最低预算", "edit_field_max_price": "最高预算",
         "edit_field_bedrooms": "卧室", "edit_field_areas": "区域", "edit_field_property_type": "房屋类型",
         "edit_field_move_in": "入住日期",
@@ -335,6 +344,7 @@ _EDIT_TRANSLATIONS = {
         "edit_locked_closed": "이 요청은 닫혔습니다.", "edit_locked_expired": "이 요청은 만료되었습니다.",
         "edit_locked_chosen": "중개인을 선택한 뒤 요청이 잠겼습니다.",
         "edit_invalid": "표시된 항목을 수정해 주세요.", "edit_edits_left": "{left}회 남음({used}회 사용)",
+        "edit_unlimited": "수정 횟수 무제한",
         "edit_field_min_price": "최소 예산", "edit_field_max_price": "최대 예산",
         "edit_field_bedrooms": "침실", "edit_field_areas": "지역", "edit_field_property_type": "주택 유형",
         "edit_field_move_in": "입주일",

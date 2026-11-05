@@ -45,6 +45,19 @@ BROADCAST_COOLDOWN_HOURS = int(os.getenv("BROADCAST_COOLDOWN_HOURS", "6")) # min
 # Premium tiers
 ADMIN_TELEGRAM_ID = int(os.getenv("ADMIN_TELEGRAM_ID", "0"))  # Khanh's Telegram user id
 
+
+def _unlimited_telegram_ids():
+    """Configured owner test accounts; malformed optional entries are ignored."""
+    ids = {ADMIN_TELEGRAM_ID} if ADMIN_TELEGRAM_ID > 0 else set()
+    for raw in os.getenv("UNLIMITED_TELEGRAM_IDS", "").split(","):
+        value = raw.strip()
+        if value.isdigit() and int(value) > 0:
+            ids.add(int(value))
+    return frozenset(ids)
+
+
+UNLIMITED_TELEGRAM_IDS = _unlimited_telegram_ids()
+
 # Payment info for premium upgrades (shown in /premium)
 PAYMENT_BANK = os.getenv("PAYMENT_BANK", "")
 PAYMENT_MOMO = os.getenv("PAYMENT_MOMO", "")

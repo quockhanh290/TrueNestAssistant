@@ -110,9 +110,14 @@ def round_state(match_request_id, now=None, *, path=None):
     # but the board link remains gated as required by L2.
     priority = has_window is None or (has_window and (until is None or now < float(until)))
     number = int(row.get("round") or 1)
+    from . import match, renter_owner
+    request = match.get_match_request(match_request_id, path=path)
+    cap = (renter_owner.UNLIMITED_RESPONDER_CAP
+           if renter_owner.unlimited_renter_owner(request, path=path)
+           else BROKERS_PER_ROUND * number)
     return {
         "round": number,
-        "cap": BROKERS_PER_ROUND * number,
+        "cap": cap,
         "phase": "priority" if priority else "open",
         "window_ends_at": until,
         "has_window": has_window,
@@ -182,6 +187,9 @@ def _priority_text(broker_id, priority, state, now):
 
 def priority_note(broker_id, request, now=None, *, path=None, state=None):
     """Return the single low-quality sentence for a full lead, or empty text."""
+    from .gate import is_unlimited
+    if is_unlimited(broker_id):
+        return ""
     now = _now() if now is None else float(now)
     state = state or round_state(request["id"], now, path=path)
     if not state["has_window"]:
@@ -200,6 +208,9 @@ def priority_note(broker_id, request, now=None, *, path=None, state=None):
 def submit_refusal(broker_id, request, listing_ids, now=None, *, path=None):
     """Refuse a submit that violates the current priority window."""
     if not listing_ids:
+        return None
+    from .gate import is_unlimited
+    if is_unlimited(broker_id):
         return None
     now = _now() if now is None else float(now)
     state = round_state(request["id"], now, path=path)
@@ -271,7 +282,8 @@ def can_request_more(tg_id, request_id, now=None, *, path=None):
     if not request or not match.request_open(request, now):
         return {"ok": False, "reason": "closed"}
     state = round_state(request["id"], now, path=path)
-    if held_count(request["id"], path=path) < state["cap"]:
+    from .gate import is_unlimited
+    if not is_unlimited(tg_id) and held_count(request["id"], path=path) < state["cap"]:
         return {"ok": False, "reason": "not_full"}
     if not _has_remaining_broker(request, path=path):
         return {"ok": False, "reason": "no_broker"}

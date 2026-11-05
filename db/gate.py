@@ -17,6 +17,13 @@ FREE_SENDS_PER_MONTH = 10
 PERSONAL_TRIAL_DAYS = 14
 
 
+def is_unlimited(telegram_id):
+    """Read the live configured owner-account set on every call."""
+    if not isinstance(telegram_id, int) or isinstance(telegram_id, bool) or telegram_id <= 0:
+        return False
+    return telegram_id in config.UNLIMITED_TELEGRAM_IDS
+
+
 def _ensure_pilot_read_schema(conn):
     """Create pilot tables only on an explicit write/migration path."""
     conn.execute("CREATE TABLE IF NOT EXISTS pilot_mode (id INTEGER PRIMARY KEY CHECK (id = 1), enabled INTEGER NOT NULL DEFAULT 0, changed_by INTEGER, changed_at REAL, round_no INTEGER NOT NULL DEFAULT 0)")
@@ -97,6 +104,8 @@ def real_tier(broker_id, path=None):
 
 def effective_tier(broker_id, path=None):
     """Return the stored tier plus the global pilot entitlement."""
+    if is_unlimited(broker_id):
+        return "premium"
     try:
         with closing(connect(path)) as conn:
             broker = conn.execute("SELECT tier, tier_expires_at, trial_ends_at FROM brokers WHERE user_id = ?", (broker_id,)).fetchone()
@@ -122,6 +131,9 @@ def effective_tier(broker_id, path=None):
 
 def personal_trial_refusal(broker_id, path=None):
     """Return the stable refusal for the one-time personal trial, if any."""
+    if is_unlimited(broker_id):
+        pn = broker_pronoun(broker_id, path=path)
+        return {"kind": "already_premium", "text_vi": f"{pn.capitalize()} đang dùng Premium rồi."}
     pn = broker_pronoun(broker_id, path=path)
     if real_tier(broker_id, path=path) != "free":
         return {"kind": "already_premium", "text_vi": f"{pn.capitalize()} đang dùng Premium rồi."}

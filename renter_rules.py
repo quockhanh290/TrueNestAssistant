@@ -7,7 +7,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from client_request import parse_client_request
-from db import client_rules, matching, renter
+from db import client_rules, gate, matching, renter
 import demand_ai
 import locations
 import schema
@@ -179,6 +179,8 @@ def _ts(now):
 
 
 def start_gate(tg_id, now):
+    if gate.is_unlimited(tg_id):
+        return "ok"
     if renter.get_active_request(tg_id):
         return "already_open"
     if renter.count_recent_requests(tg_id, _ts(now)) >= 3:
@@ -187,7 +189,7 @@ def start_gate(tg_id, now):
 
 
 def ai_allowed(tg_id, now):
-    return renter.count_ai_calls(tg_id, _ts(now)) < 5
+    return gate.is_unlimited(tg_id) or renter.count_ai_calls(tg_id, _ts(now)) < 5
 
 
 def submit_draft(tg_id, token, name, now):
@@ -413,11 +415,15 @@ def edit_status(row, now):
     used, pending, proposed = _match_state(row)
     stamp = _ts(now)
     state = row.get("status")
+    unlimited = gate.is_unlimited(row.get("renter_telegram_id"))
     reason = ("expired" if state == "expired" or row.get("expires_at", stamp + 1) <= stamp else
               "closed" if state == "closed" else "chosen" if state == "chosen" else
-              "limit" if used >= 3 and not pending else None)
-    return {"editable": reason is None, "reason": reason, "edits_used": used,
-            "edits_left": max(0, 3 - used)}
+              "limit" if not unlimited and used >= 3 and not pending else None)
+    result = {"editable": reason is None, "reason": reason, "edits_used": used,
+              "edits_left": None if unlimited else max(0, 3 - used)}
+    if unlimited:
+        result["unlimited"] = True
+    return result
 
 
 def edit_page(row, now):
@@ -432,6 +438,8 @@ def edit_page(row, now):
                          days=days_left, field="")
         for kind in __import__("renter_text").EDIT_KINDS
     }
+    if status.get("unlimited"):
+        texts["edit_edits_left"] = texts["edit_unlimited"]
     wards = [item.get("name") for item in locations.get_wards() if item.get("name")]
     return {
         "lang": language,
@@ -629,7 +637,8 @@ def request_more(tg_id, request_id, now):
         held = conn.execute(
             "SELECT COUNT(*) FROM match_responses WHERE request_id=?",
             (match_request_id,)).fetchone()[0]
-        if held < lead_priority.BROKERS_PER_ROUND * current_round:
+        if (not gate.is_unlimited(tg_id)
+                and held < lead_priority.BROKERS_PER_ROUND * current_round):
             conn.rollback()
             return {"ok": False, "reason": "not_full"}
         next_round = current_round + 1
@@ -637,8 +646,8 @@ def request_more(tg_id, request_id, now):
             "INSERT INTO lead_rounds(match_request_id,round,opened_at) VALUES (?,?,?)",
             (match_request_id, next_round, stamp))
         conn.commit()
-    return {"ok": True, "round": next_round,
-            "cap": lead_priority.BROKERS_PER_ROUND * next_round}
+    state = lead_priority.round_state(match_request_id, stamp)
+    return {"ok": True, "round": next_round, "cap": state["cap"]}
 
 
 def close_request_for(tg_id, rid, now):

@@ -41,15 +41,14 @@ def migrate(path=None):
             created_at REAL NOT NULL,
             expires_at REAL NOT NULL,
             match_request_ids TEXT NOT NULL DEFAULT '[]',
-            chosen_broker_id INTEGER
+            chosen_broker_id INTEGER,
+            unlimited_exempt INTEGER NOT NULL DEFAULT 0
+                CHECK (unlimited_exempt IN (0,1))
         );
         CREATE INDEX IF NOT EXISTS idx_renter_req_account_status
             ON renter_requests(renter_telegram_id, status);
         CREATE INDEX IF NOT EXISTS idx_renter_req_created
             ON renter_requests(renter_telegram_id, created_at);
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_renter_one_open
-            ON renter_requests(renter_telegram_id) WHERE status = 'open';
-
         CREATE TABLE IF NOT EXISTS renter_suggestion_pages (
             token TEXT PRIMARY KEY, request_id TEXT NOT NULL REFERENCES renter_requests(id),
             expires_at REAL NOT NULL
@@ -185,6 +184,19 @@ def migrate(path=None):
         );
         """)
         request_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_requests)")}
+        if "unlimited_exempt" not in request_cols:
+            conn.execute("ALTER TABLE renter_requests ADD COLUMN unlimited_exempt INTEGER NOT NULL DEFAULT 0 CHECK (unlimited_exempt IN (0,1))")
+        from .gate import is_unlimited
+        for row in conn.execute("SELECT DISTINCT renter_telegram_id FROM renter_requests"):
+            if is_unlimited(row["renter_telegram_id"]):
+                conn.execute("UPDATE renter_requests SET unlimited_exempt=1 WHERE renter_telegram_id=?",
+                             (row["renter_telegram_id"],))
+        index_row = conn.execute("SELECT sql FROM sqlite_master WHERE type='index'"
+                                 " AND name='idx_renter_one_open'").fetchone()
+        if not index_row or "unlimited_exempt" not in (index_row["sql"] or ""):
+            conn.execute("DROP INDEX IF EXISTS idx_renter_one_open")
+            conn.execute("CREATE UNIQUE INDEX idx_renter_one_open ON renter_requests(renter_telegram_id)"
+                         " WHERE status='open' AND unlimited_exempt=0")
         for name, definition in (
             ("contact_channel", "TEXT"),
             ("phone_verified", "INTEGER NOT NULL DEFAULT 0"),
@@ -309,19 +321,28 @@ def create_request(renter_telegram_id, name, parsed_fields, original_text,
     expires_at = expires_at if expires_at is not None else now + 7 * 86400
     rid = "rr:" + uuid.uuid4().hex[:12]
     fields = json.dumps(parsed_fields or {}, ensure_ascii=False, sort_keys=True)
+    from .gate import is_unlimited
+    unlimited = is_unlimited(renter_telegram_id)
     with closing(connect(path)) as conn:
         conn.execute("BEGIN IMMEDIATE")
-        if conn.execute("SELECT 1 FROM renter_requests WHERE renter_telegram_id=? AND status IN ('open','proposed','chosen')",
-                        (renter_telegram_id,)).fetchone():
+        if (not unlimited and
+                conn.execute("SELECT 1 FROM renter_requests WHERE renter_telegram_id=? AND status IN ('open','proposed','chosen')",
+                             (renter_telegram_id,)).fetchone()):
             raise ValueError("renter_already_has_open_request")
-        if conn.execute("SELECT COUNT(*) FROM renter_requests WHERE renter_telegram_id=? AND created_at>=?",
-                        (renter_telegram_id, now - 7 * 86400)).fetchone()[0] >= 3:
+        if (not unlimited and
+                conn.execute("SELECT COUNT(*) FROM renter_requests WHERE renter_telegram_id=? AND created_at>=?",
+                             (renter_telegram_id, now - 7 * 86400)).fetchone()[0] >= 3):
             raise ValueError("renter_request_limit_7_days")
+        latest = conn.execute("SELECT MAX(created_at) FROM renter_requests WHERE renter_telegram_id=?",
+                              (renter_telegram_id,)).fetchone()[0]
+        created_at = (max(float(now), float(latest) + 0.000001)
+                      if unlimited and latest is not None else now)
         conn.execute("""INSERT INTO renter_requests
-            (id,renter_telegram_id,name,parsed_fields,original_text,language,status,created_at,expires_at)
-            VALUES (?,?,?,?,? ,?,'open',?,?)""",
-            (rid, renter_telegram_id, name or '', fields, original_text or '', language or 'vi', now, expires_at))
-        _virtual_owner(conn, rid, parsed_fields, now=now)
+            (id,renter_telegram_id,name,parsed_fields,original_text,language,status,created_at,expires_at,unlimited_exempt)
+            VALUES (?,?,?,?,? ,?,'open',?,?,?)""",
+            (rid, renter_telegram_id, name or '', fields, original_text or '', language or 'vi', created_at, expires_at,
+             int(unlimited)))
+        _virtual_owner(conn, rid, parsed_fields, now=created_at)
         conn.commit()
     return rid
 
@@ -645,7 +666,7 @@ def get_active_request(renter_telegram_id, path=None):
     with closing(connect(path)) as conn:
         row = conn.execute("""SELECT * FROM renter_requests
             WHERE renter_telegram_id=? AND status IN ('open','proposed','chosen')
-            ORDER BY created_at DESC LIMIT 1""", (renter_telegram_id,)).fetchone()
+            ORDER BY created_at DESC, rowid DESC LIMIT 1""", (renter_telegram_id,)).fetchone()
         if not row:
             return None
         result = dict(row)
@@ -654,12 +675,28 @@ def get_active_request(renter_telegram_id, path=None):
         return result
 
 
+def list_active_requests(renter_telegram_id, path=None):
+    """Return every active request for one account, newest first."""
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        rows = conn.execute("""SELECT * FROM renter_requests
+            WHERE renter_telegram_id=? AND status IN ('open','proposed','chosen')
+            ORDER BY created_at DESC, rowid DESC""", (renter_telegram_id,)).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            item["parsed_fields"] = json.loads(item["parsed_fields"] or "{}")
+            item["match_request_ids"] = json.loads(item["match_request_ids"] or "[]")
+            result.append(item)
+        return result
+
+
 def get_latest_request(renter_telegram_id, path=None):
     """Return the renter's newest request, including requests no longer active."""
     _ensure(path)
     with closing(connect(path)) as conn:
         row = conn.execute("""SELECT * FROM renter_requests
-            WHERE renter_telegram_id=? ORDER BY created_at DESC, id DESC LIMIT 1""",
+            WHERE renter_telegram_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1""",
                            (renter_telegram_id,)).fetchone()
         if not row:
             return None

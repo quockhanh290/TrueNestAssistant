@@ -4,6 +4,8 @@ from contextlib import closing
 from .core import connect, _now
 from . import renter
 
+UNLIMITED_RESPONDER_CAP = 2 ** 63 - 1
+
 
 def is_virtual_owner(broker_id):
     return renter.is_virtual_owner(broker_id)
@@ -30,11 +32,32 @@ def owner_delivery(request_row, path=None):
     return {"route": "renter_queue", "renter_telegram_id": row["renter_telegram_id"]}
 
 
+def unlimited_renter_owner(request_row, path=None):
+    """Whether a virtual match request belongs to a configured unlimited renter."""
+    if not is_virtual_owner((request_row or {}).get("broker_id")):
+        return False
+    request_id = _renter_id(request_row)
+    if not request_id:
+        return False
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute("SELECT renter_telegram_id FROM renter_requests WHERE id=?",
+                               (request_id,)).fetchone()
+    except Exception as exc:
+        if "no such table" in str(exc).lower():
+            return False
+        raise
+    from .gate import is_unlimited
+    return bool(row and is_unlimited(row["renter_telegram_id"]))
+
+
 def request_cap(request_row, path=None):
     """Responder cap: five per renter round, legacy three otherwise."""
     if not is_virtual_owner((request_row or {}).get("broker_id")):
         from .match import MAX_RESPONDERS
         return MAX_RESPONDERS
+    if unlimited_renter_owner(request_row, path=path):
+        return UNLIMITED_RESPONDER_CAP
     from . import lead_priority
     request_id = (request_row or {}).get("id")
     if not request_id:

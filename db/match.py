@@ -722,6 +722,32 @@ def can_broadcast(broker_id, client=None, path=None):
     return True, None, stats
 
 
+def _with_unlimited_broadcast(legacy_can_broadcast):
+    """Add the configured quota exemption without changing the legacy gate."""
+    def can_broadcast_unlimited(broker_id, client=None, path=None):
+        from .gate import is_unlimited
+
+        if not is_unlimited(broker_id):
+            return legacy_can_broadcast(broker_id, client=client, path=path)
+
+        expire_old_requests(path=path)
+        urgency = (client or {}).get("urgency") or "normal"
+        if urgency not in ("urgent", "normal"):
+            return False, "low_urgency", {"urgency": urgency}
+
+        client_id = (client or {}).get("id")
+        if client_id and open_request_for_client(
+                broker_id, client_id, path=path):
+            return False, "already_open", {"client_name": client.get("name")}
+
+        return True, None, broadcast_stats(broker_id, path=path)
+
+    return can_broadcast_unlimited
+
+
+can_broadcast = _with_unlimited_broadcast(can_broadcast)
+
+
 def record_broadcast(broker_id, path=None):
     """Hook called right after a broadcast posts successfully. The
     match_requests row created by create_match_request() IS the record —

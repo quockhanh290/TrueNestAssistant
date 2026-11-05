@@ -468,6 +468,8 @@ def listing_create_gate(broker_id, *, source):
     blocked, text = db.is_muted_or_banned(broker_id)
     if blocked:
         return {"kind": "banned", "limit": 0, "text_vi": text}
+    if db.gate.is_unlimited(broker_id):
+        return None
     tier = db.gate.effective_tier(broker_id)
     limit = config.RATE_LIMITS_PER_HOUR.get(tier, config.RATE_LIMITS_PER_HOUR["free"])
     if db.count_recent_listings(broker_id, hours=1) >= limit:
@@ -554,6 +556,8 @@ def listing_rate_limit_attempt(broker_id, *, source, album_key=None, subject=Non
 
 def listing_cap_refusal(broker_id, path=None):
     """Return the shared hard-cap refusal for more than 300 active listings."""
+    if db.gate.is_unlimited(broker_id):
+        return None
     from .brokers import LISTING_CAP
     if db.active_listing_count(broker_id, path=path) <= LISTING_CAP:
         return None
