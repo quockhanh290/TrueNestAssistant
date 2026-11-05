@@ -37,6 +37,9 @@ def _configure_logging(environ, base_dir):
                                   maxBytes=5_000_000, backupCount=5,
                                   encoding="utf-8")
     logging.basicConfig(level=logging.INFO, handlers=[handler])
+    # HTTP client INFO records contain full Bot API URLs, including the token.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 def main(environ=None, base_dir=None):
