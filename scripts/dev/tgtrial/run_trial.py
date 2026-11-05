@@ -1,0 +1,587 @@
+"""Chạy các kịch bản thử luồng môi giới trên Telegram thật bằng Telethon."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Awaitable, Callable, Sequence, TypeVar
+
+from telethon import TelegramClient, functions
+from telethon.errors import FloodWaitError
+
+from common import (
+    JsonlRecorder,
+    SESSION_PATH,
+    TrialConfigError,
+    configure_utf8_stdio,
+    extract_saved_identifiers,
+    generate_trial_images,
+    grade_expectation,
+    read_env,
+    safe_bot_username,
+    validate_secret_locations,
+)
+
+
+SOURCE_TITLE = "TrueNest trial source"
+STEP_TIMEOUT = 60.0
+MIN_ACTION_INTERVAL = 1.0
+MAX_MESSAGES = 200
+LATE_PHOTO_DELAY = 65.0
+
+POST_A = (
+    "Cho thuê căn hộ 2 phòng ngủ đường Võ Nguyên Giáp, phường Mỹ An, quận Ngũ Hành Sơn.\n"
+    "Giá 12tr/tháng, đã gồm phí quản lý. Full nội thất, có ban công, thang máy, cho nuôi thú cưng.\n"
+    "Trống từ 15/11. Liên hệ: 0900000000"
+)
+POST_B = "Cho thuê studio gần biển Mỹ Khê, đường Hồ Nghinh, có bếp, máy giặt, ban công. Trống ngay."
+POST_B_NO_DATE = "Cho thuê studio gần biển Mỹ Khê, đường Hồ Nghinh, có bếp, máy giặt, ban công."
+POST_C = (
+    "Cho thuê nhà nguyên căn 3 phòng ngủ đường Nguyễn Văn Thoại, giá 18tr/tháng, "
+    "sân đậu ô tô, trống từ 1/12. Liên hệ 0900000000"
+)
+POST_D = (
+    "Cho thuê căn hộ 1 phòng ngủ đường An Thượng 4, giá 9tr/tháng, ban công, "
+    "trống từ 20/12. Liên hệ 0900000000"
+)
+RENT_REQUEST = "Cần thuê căn hộ 2 phòng ngủ khu Mỹ Khê, ngân sách 10tr, dọn vào đầu tháng 12"
+
+
+SCENARIOS: dict[str, dict[str, object]] = {
+    "1": {
+        "title": "Dán bài A, AI đọc trường",
+        "expect": {
+            "must_see": [["căn hộ"], ["2 phòng ngủ", "2 pn"], ["15/11"],
+                         ["12tr", "12 tr", "12.000.000"], ["Võ Nguyên Giáp"], ["Đã lưu ✅"]],
+            "must_not_see": [], "min_buttons": 1,
+        },
+    },
+    "2": {
+        "title": "Reply thẻ tóm tắt để bổ sung",
+        "expect": {
+            "must_see": [["Em cập nhật rồi nhé"], ["5,9tr", "5.900.000"], ["Hồ Nghinh"]],
+            "must_not_see": [], "min_buttons": 1,
+            "manual_checks": [
+                "Hai tin reply không được báo quá ngắn/nhận bài mới; tin đối chứng không reply được đi đường cũ."
+            ],
+        },
+    },
+    "3": {
+        "title": "Forward album rồi forward chữ",
+        "expect": {
+            "must_see": [["Nguyễn Văn Thoại"], ["3 ảnh", "ảnh"]],
+            "must_not_see": ["Ảnh này cho tin", "Nhận 3 ảnh!"], "min_buttons": 1,
+        },
+    },
+    "4": {
+        "title": "Forward album khi có căn mới lưu",
+        "expect": {
+            "must_see": [["An Thượng 4"], ["9tr", "9 tr", "9.000.000"]],
+            "must_not_see": ["Ảnh này cho tin"], "min_buttons": 1,
+        },
+    },
+    "5": {
+        "title": "Ảnh đơn tới trễ sau album",
+        "expect": {
+            "must_see": [["ảnh", "đã thêm"]],
+            "must_not_see": ["Đã thêm 0 ảnh"], "min_buttons": 0,
+        },
+    },
+    "6": {
+        "title": "Hai bài liên tiếp, trùng, cần thuê",
+        "expect": {
+            "must_see": [["Võ Nguyên Giáp"], ["Nguyễn Văn Thoại"],
+                         ["có vẻ giống tin"], ["lưu tin này dạng trùng"], ["thêm khách", "nhu cầu"]],
+            "must_not_see": [], "min_buttons": 1,
+        },
+    },
+    "7": {
+        "title": "Câu ngày trống ngắn",
+        "expect": {
+            "must_see": [["15/12"], ["1/12", "01/12"]],
+            "must_not_see": ["Đã thêm 0 ảnh"], "min_buttons": 1,
+        },
+    },
+    "TEXTFIRST": {
+        "title": "Forward chữ rồi album cùng người",
+        "expect": {
+            "must_see": [["ghép ảnh", "bài nào"]],
+            "must_not_see": [], "min_buttons": 2,
+        },
+    },
+}
+
+
+@dataclass
+class SourceBatch:
+    channel: object
+    group: object
+    group_text: dict[str, object]
+    group_album: list[object]
+    image_paths: list[Path]
+
+
+T = TypeVar("T")
+
+
+def _buttons(message: object) -> list[str]:
+    labels: list[str] = []
+    for row in getattr(message, "buttons", None) or []:
+        for button in row:
+            text = getattr(button, "text", "")
+            if text:
+                labels.append(text)
+    return labels
+
+
+class TrialRunner:
+    def __init__(self, client: TelegramClient, bot: object, recorder: JsonlRecorder):
+        self.client = client
+        self.bot = bot
+        self.recorder = recorder
+        self.last_action = 0.0
+        self.message_count = 0
+        self.scenario_texts: list[str] = []
+        self.scenario_buttons: list[str] = []
+        self.saved_identifiers: list[str] = []
+        self.have_recent_listing = False
+        self.pending_sent: list[dict[str, object]] = []
+
+    def consume_pending_sent(self) -> list[dict[str, object]]:
+        pending = self.pending_sent
+        self.pending_sent = []
+        return pending
+
+    async def _throttle(self) -> None:
+        delay = MIN_ACTION_INTERVAL - (time.monotonic() - self.last_action)
+        if delay > 0:
+            await asyncio.sleep(delay)
+
+    async def call(self, operation: Callable[[], Awaitable[T]], *, cost: int = 1) -> T:
+        if self.message_count + cost > MAX_MESSAGES:
+            raise RuntimeError(f"Chạm giới hạn {MAX_MESSAGES} tin/thao tác trong một lần chạy.")
+        await self._throttle()
+        while True:
+            try:
+                result = await operation()
+                self.last_action = time.monotonic()
+                self.message_count += cost
+                return result
+            except FloodWaitError as exc:
+                wait_seconds = max(1, int(exc.seconds))
+                self.recorder.write({"event": "flood_wait", "seconds": wait_seconds})
+                print(f"Telegram yêu cầu chờ {wait_seconds} giây (FloodWait).")
+                await asyncio.sleep(wait_seconds)
+
+    async def latest_id(self) -> int:
+        messages = await self.client.get_messages(self.bot, limit=1)
+        return int(messages[0].id) if messages else 0
+
+    async def wait_bot(self, after_id: int, sent_at: float) -> list[object]:
+        deadline = time.monotonic() + STEP_TIMEOUT
+        collected: dict[int, object] = {}
+        last_new: float | None = None
+        while time.monotonic() < deadline:
+            async for message in self.client.iter_messages(
+                self.bot, min_id=after_id, reverse=True, limit=100
+            ):
+                if not getattr(message, "out", False) and message.id not in collected:
+                    collected[message.id] = message
+                    last_new = time.monotonic()
+            if collected and last_new is not None and time.monotonic() - last_new >= 2.0:
+                break
+            await asyncio.sleep(0.5)
+        messages = [collected[key] for key in sorted(collected)]
+        texts = [(getattr(message, "raw_text", None) or "") for message in messages]
+        labels = [label for message in messages for label in _buttons(message)]
+        self.scenario_texts.extend(texts)
+        self.scenario_buttons.extend(labels)
+        for value in extract_saved_identifiers(texts):
+            if value not in self.saved_identifiers:
+                self.saved_identifiers.append(value)
+        self.recorder.write({
+            "event": "exchange",
+            "sent": self.consume_pending_sent(),
+            "latency_ms": round((time.monotonic() - sent_at) * 1000),
+            "bot_messages": [
+                {"id": message.id, "text": text, "buttons": _buttons(message)}
+                for message, text in zip(messages, texts)
+            ],
+            "timed_out": not bool(messages),
+        })
+        return messages
+
+    def record_sent(self, scenario: str, kind: str, **shape: object) -> None:
+        sent = {"kind": kind, **shape}
+        self.pending_sent.append(sent)
+        self.recorder.write({
+            "event": "sent", "scenario": scenario,
+            "sent": sent, "message_count": self.message_count,
+        })
+
+    async def send_text(
+        self, scenario: str, text: str, *, reply_to: int | None = None, wait: bool = True
+    ) -> list[object]:
+        before = await self.latest_id()
+        started = time.monotonic()
+        message = await self.call(
+            lambda: self.client.send_message(self.bot, text, reply_to=reply_to)
+        )
+        self.record_sent(scenario, "text", chars=len(text), reply_to=reply_to, id=message.id)
+        return await self.wait_bot(before, started) if wait else []
+
+    async def send_photo(self, scenario: str, path: Path) -> list[object]:
+        before = await self.latest_id()
+        started = time.monotonic()
+        message = await self.call(lambda: self.client.send_file(self.bot, str(path)))
+        self.record_sent(scenario, "photo", count=1, id=message.id, dimensions="960x800")
+        return await self.wait_bot(before, started)
+
+    async def forward(
+        self, scenario: str, messages: Sequence[object], source: object, *, wait: bool = True
+    ) -> list[object]:
+        before = await self.latest_id()
+        started = time.monotonic()
+        ids = [int(getattr(message, "id")) for message in messages]
+        result = await self.call(
+            lambda: self.client.forward_messages(
+                self.bot, ids, from_peer=source, as_album=len(ids) > 1
+            ),
+            cost=len(ids),
+        )
+        forwarded = list(result) if isinstance(result, (list, tuple)) else [result]
+        self.record_sent(
+            scenario, "forward_album" if len(ids) > 1 else "forward_text",
+            count=len(ids), ids=[message.id for message in forwarded],
+        )
+        return await self.wait_bot(before, started) if wait else []
+
+    async def click_label(self, scenario: str, labels: Sequence[str]) -> list[object]:
+        messages = await self.client.get_messages(self.bot, limit=25)
+        wanted = [label.casefold() for label in labels]
+        for message in messages:
+            for row in getattr(message, "buttons", None) or []:
+                for button in row:
+                    label = (getattr(button, "text", "") or "").strip()
+                    if any(token == label.casefold() or token in label.casefold() for token in wanted):
+                        before = await self.latest_id()
+                        started = time.monotonic()
+                        old_fingerprint = (
+                            getattr(message, "raw_text", "") or "", tuple(_buttons(message))
+                        )
+                        await self.call(lambda b=button: b.click())
+                        self.record_sent(scenario, "inline_click", label=label, message_id=message.id)
+                        deadline = time.monotonic() + STEP_TIMEOUT
+                        while time.monotonic() < deadline:
+                            watched = await self.client.get_messages(self.bot, ids=message.id)
+                            current = watched if not isinstance(watched, list) else watched[0]
+                            new_messages = [
+                                item async for item in self.client.iter_messages(
+                                    self.bot, min_id=before, reverse=True, limit=100
+                                ) if not getattr(item, "out", False)
+                            ]
+                            current_fingerprint = (
+                                getattr(current, "raw_text", "") or "", tuple(_buttons(current))
+                            ) if current else old_fingerprint
+                            if new_messages or current_fingerprint != old_fingerprint:
+                                evidence = new_messages or ([current] if current else [])
+                                texts = [(getattr(item, "raw_text", None) or "") for item in evidence]
+                                button_labels = [item for msg in evidence for item in _buttons(msg)]
+                                self.scenario_texts.extend(texts)
+                                self.scenario_buttons.extend(button_labels)
+                                for value in extract_saved_identifiers(texts):
+                                    if value not in self.saved_identifiers:
+                                        self.saved_identifiers.append(value)
+                                self.recorder.write({
+                                    "event": "exchange",
+                                    "sent": self.consume_pending_sent(),
+                                    "latency_ms": round((time.monotonic() - started) * 1000),
+                                    "bot_messages": [
+                                        {"id": item.id, "text": text, "buttons": _buttons(item)}
+                                        for item, text in zip(evidence, texts)
+                                    ],
+                                    "timed_out": False,
+                                    "edited_message": not bool(new_messages),
+                                })
+                                return evidence
+                            await asyncio.sleep(0.5)
+                        self.recorder.write({
+                            "event": "exchange", "latency_ms": round(STEP_TIMEOUT * 1000),
+                            "sent": self.consume_pending_sent(),
+                            "bot_messages": [], "timed_out": True, "after_inline_click": label,
+                        })
+                        return []
+        self.recorder.write({
+            "event": "button_not_found", "scenario": scenario, "wanted_labels": list(labels),
+        })
+        return []
+
+    async def newest_summary_id(self) -> int | None:
+        messages = await self.client.get_messages(self.bot, limit=30)
+        for message in messages:
+            text = (getattr(message, "raw_text", "") or "").casefold()
+            if "tóm tắt" in text or ("giá" in text and getattr(message, "buttons", None)):
+                return int(message.id)
+        return None
+
+    async def _source_entity(self, *, megagroup: bool) -> object:
+        async for dialog in self.client.iter_dialogs():
+            entity = dialog.entity
+            if dialog.name == SOURCE_TITLE and bool(getattr(entity, "megagroup", False)) == megagroup:
+                if megagroup or bool(getattr(entity, "broadcast", False)):
+                    return entity
+        result = await self.call(lambda: self.client(functions.channels.CreateChannelRequest(
+            title=SOURCE_TITLE,
+            about="Nguồn riêng tư cho thử TrueNest; chỉ chứa dữ liệu giả.",
+            megagroup=megagroup,
+        )))
+        return result.chats[0]
+
+    async def prepare_source(self, image_paths: list[Path]) -> SourceBatch:
+        channel = await self._source_entity(megagroup=False)
+        group = await self._source_entity(megagroup=True)
+        group_text: dict[str, object] = {}
+        group_album: list[object] = []
+        for entity, keep in ((channel, False), (group, True)):
+            texts: dict[str, object] = {}
+            for key, value in (("A", POST_A), ("B", POST_B), ("C", POST_C), ("D", POST_D)):
+                sent = await self.call(lambda e=entity, v=value: self.client.send_message(e, v))
+                texts[key] = sent
+            album = await self.call(
+                lambda e=entity: self.client.send_file(e, [str(path) for path in image_paths]),
+                cost=len(image_paths),
+            )
+            if keep:
+                group_text = texts
+                group_album = list(album)
+        self.recorder.write({
+            "event": "source_ready", "title": SOURCE_TITLE,
+            "channel_id": getattr(channel, "id", None), "group_id": getattr(group, "id", None),
+            "album_count": len(group_album),
+        })
+        return SourceBatch(channel, group, group_text, group_album, image_paths)
+
+    async def save_if_offered(self, scenario: str) -> None:
+        result = await self.click_label(scenario, ["Đúng rồi", "Lưu tin", "Lưu"])
+        if result:
+            self.have_recent_listing = True
+
+    async def establish_forward_listing(self, scenario: str, source: SourceBatch) -> None:
+        await self.forward(scenario, source.group_album[:3], source.group, wait=False)
+        await asyncio.sleep(2.1)
+        await self.forward(scenario, [source.group_text["C"]], source.group)
+        await self.save_if_offered(scenario)
+        self.have_recent_listing = True
+
+    async def scenario_1(self, source: SourceBatch) -> None:
+        await self.send_text("1", POST_A)
+        await self.send_photo("1", source.image_paths[0])
+        await self.save_if_offered("1")
+
+    async def scenario_2(self, source: SourceBatch) -> None:
+        await self.send_text("2", POST_B)
+        await self.send_photo("2", source.image_paths[1])
+        summary_id = await self.newest_summary_id()
+        await self.send_text("2", "Giá 5,9tr", reply_to=summary_id)
+        updated_id = await self.newest_summary_id()
+        await self.send_text("2", "2 phòng ngủ đường Hồ Nghinh", reply_to=updated_id)
+        await self.send_text("2", "Giá 5,9tr")
+        await self.save_if_offered("2")
+
+    async def scenario_3(self, source: SourceBatch) -> None:
+        await self.establish_forward_listing("3", source)
+
+    async def scenario_4(self, source: SourceBatch) -> None:
+        if not self.have_recent_listing:
+            await self.establish_forward_listing("4", source)
+        await self.forward("4", source.group_album[3:6], source.group, wait=False)
+        await asyncio.sleep(2.1)
+        await self.forward("4", [source.group_text["D"]], source.group)
+        await self.save_if_offered("4")
+        self.have_recent_listing = True
+
+    async def scenario_5(self, source: SourceBatch) -> None:
+        if not self.have_recent_listing:
+            await self.establish_forward_listing("5", source)
+        self.recorder.write({"event": "intentional_delay", "scenario": "5",
+                             "seconds": LATE_PHOTO_DELAY, "reason": "ảnh trễ 1–2 phút"})
+        await asyncio.sleep(LATE_PHOTO_DELAY)
+        await self.send_photo("5", source.image_paths[7])
+
+    async def scenario_6(self, source: SourceBatch) -> None:
+        await self.send_text("6", POST_A, wait=False)
+        await self.send_text("6", POST_C)
+        await self.send_text("6", POST_A)
+        await self.click_label("6", ["Lưu trùng", "dạng trùng"])
+        await self.send_text("6", RENT_REQUEST)
+
+    async def scenario_7(self, source: SourceBatch) -> None:
+        await self.send_text("7", POST_B_NO_DATE)
+        await self.send_photo("7", source.image_paths[5])
+        summary_id = await self.newest_summary_id()
+        await self.send_text("7", "khách đang thuê tới 15/12", reply_to=summary_id)
+        await self.save_if_offered("7")
+        second = POST_B_NO_DATE.replace("Hồ Nghinh", "Hà Bổng")
+        await self.send_text("7", second)
+        await self.send_photo("7", source.image_paths[6])
+        second_summary = await self.newest_summary_id()
+        await self.send_text("7", "hết hợp đồng tháng 12", reply_to=second_summary)
+        await self.save_if_offered("7")
+
+    async def scenario_textfirst(self, source: SourceBatch) -> None:
+        await self.forward("TEXTFIRST", [source.group_text["C"]], source.group, wait=False)
+        await self.forward("TEXTFIRST", source.group_album[:3], source.group)
+        await self.click_label("TEXTFIRST", ["Bài 1"])
+        await self.save_if_offered("TEXTFIRST")
+
+    async def run_scenario(self, name: str, source: SourceBatch) -> None:
+        self.scenario_texts = []
+        self.scenario_buttons = []
+        info = SCENARIOS[name]
+        print(f"\n[{name}] {info['title']}")
+        self.recorder.write({"event": "scenario_start", "scenario": name, "expected": info["expect"]})
+        method_name = "scenario_textfirst" if name == "TEXTFIRST" else f"scenario_{name}"
+        await getattr(self, method_name)(source)
+        verdict = grade_expectation(self.scenario_texts, self.scenario_buttons, info["expect"])
+        self.recorder.write({
+            "event": "scenario_verdict", "scenario": name,
+            "expected": info["expect"], "verdict": verdict.as_dict(),
+            "evidence": {"bot_text_count": len(self.scenario_texts),
+                         "button_labels": self.scenario_buttons},
+        })
+        print(f"Kết quả tự chấm: {verdict.status}")
+        if verdict.missing_groups:
+            print("  Chưa thấy: " + "; ".join(" / ".join(group) for group in verdict.missing_groups))
+
+    async def cleanup(self) -> None:
+        print("Đang huỷ trạng thái nhập dở và các bài chờ còn hiện trong lịch sử…")
+        await self.send_text("CLEANUP", "/huy")
+        clicked = 0
+        history = await self.client.get_messages(self.bot, limit=300)
+        for value in extract_saved_identifiers(
+            (getattr(message, "raw_text", "") or "") for message in history
+        ):
+            if value not in self.saved_identifiers:
+                self.saved_identifiers.append(value)
+        for message in history:
+            for row in getattr(message, "buttons", None) or []:
+                button = next((item for item in row if "huỷ bài này" in
+                               (getattr(item, "text", "") or "").casefold() or
+                               "hủy bài này" in (getattr(item, "text", "") or "").casefold()), None)
+                if button is not None:
+                    try:
+                        await self.call(lambda b=button: b.click())
+                        clicked += 1
+                        self.record_sent("CLEANUP", "inline_click",
+                                         label=getattr(button, "text", ""), message_id=message.id)
+                    except Exception as exc:
+                        self.recorder.write({"event": "cleanup_button_error",
+                                             "message_id": message.id,
+                                             "error_type": type(exc).__name__})
+                    break
+        self.recorder.write({
+            "event": "cleanup", "pending_cancel_buttons_clicked": clicked,
+            "saved_identifiers_for_db_cleanup": self.saved_identifiers,
+            "note": "Bot không có lệnh xoá trực tiếp căn đã lưu; xoá qua chi tiết cần định danh thủ công.",
+        })
+        print("Mã/nhãn căn cần điều phối dọn qua DB:")
+        if self.saved_identifiers:
+            for value in self.saved_identifiers:
+                print(f"- {value}")
+        else:
+            print("- Chưa trích được mã/nhãn từ phản hồi bot; xem các dòng scenario_verdict/exchange trong JSONL.")
+
+
+def _plan(names: Sequence[str], cleanup: bool) -> None:
+    print("Kế hoạch TGTRIAL (dry-run, không kết nối và không gửi Telegram):")
+    print(f"- Nguồn riêng tư: 1 kênh + 1 nhóm tên “{SOURCE_TITLE}”, mỗi nơi 4 bài giả + album 8 JPEG 960x800.")
+    for name in names:
+        info = SCENARIOS[name]
+        print(f"- {name}: {info['title']}")
+        print(f"  Mong đợi (dữ liệu): {info['expect']}")
+    if cleanup:
+        print("- Cleanup: /huy, bấm Huỷ bài này còn thấy được, xuất mã/nhãn căn đã lưu.")
+    print(f"- Timeout mỗi bước: {int(STEP_TIMEOUT)} giây; khoảng cách thao tác ≥ {MIN_ACTION_INTERVAL:.0f} giây; tối đa {MAX_MESSAGES} tin/thao tác.")
+
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--all", action="store_true", help="Chạy mục 1–7 rồi TEXTFIRST.")
+    selection.add_argument("--only", choices=list(SCENARIOS), help="Chỉ chạy một kịch bản.")
+    parser.add_argument("--dry-run", action="store_true", help="In kế hoạch; không kết nối/gửi gì.")
+    parser.add_argument("--cleanup", action="store_true", help="Huỷ phần chờ và báo căn cần dọn DB.")
+    parser.add_argument("--log", type=Path, help="Đường dẫn JSONL (mặc định trong tgtrial/logs).")
+    args = parser.parse_args()
+    if not (args.all or args.only or args.cleanup):
+        parser.error("chọn --all, --only <tên>, hoặc --cleanup")
+    return args
+
+
+async def _async_main(args: argparse.Namespace, env: dict[str, str], names: list[str]) -> int:
+    log_path = args.log or Path(__file__).with_name("logs") / (
+        "tgtrial-" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".jsonl"
+    )
+    recorder = JsonlRecorder(log_path)
+    client = TelegramClient(str(SESSION_PATH), int(env["TG_API_ID"]), env["TG_API_HASH"])
+    await client.connect()
+    try:
+        if not await client.is_user_authorized():
+            print("Phiên chưa hợp lệ. Chủ dự án hãy chạy login.py trước.", file=sys.stderr)
+            return 3
+        bot = await client.get_entity(safe_bot_username(env["BOT_USERNAME"]))
+        runner = TrialRunner(client, bot, recorder)
+        with tempfile.TemporaryDirectory(prefix="truenest-tgtrial-") as temp:
+            image_paths = generate_trial_images(Path(temp), 8)
+            source = await runner.prepare_source(image_paths) if names else None
+            for name in names:
+                if source is None:
+                    raise RuntimeError("Chưa chuẩn bị nguồn Telegram cho kịch bản.")
+                await runner.run_scenario(name, source)
+            if args.cleanup:
+                await runner.cleanup()
+        recorder.write({"event": "run_end", "message_count": runner.message_count,
+                        "saved_identifiers": runner.saved_identifiers})
+        print(f"\nBản ghi JSONL: {log_path}")
+        print("Claude cần đọc các dòng exchange + scenario_verdict để chấm kết quả cuối.")
+        return 0
+    except Exception as exc:
+        recorder.write({"event": "run_error", "error_type": type(exc).__name__})
+        raise
+    finally:
+        await client.disconnect()
+
+
+def main() -> int:
+    configure_utf8_stdio()
+    args = _parse_args()
+    names = list(SCENARIOS) if args.all else ([args.only] if args.only else [])
+    try:
+        validate_secret_locations()
+        env = read_env()
+        safe_bot_username(env["BOT_USERNAME"])
+    except TrialConfigError as exc:
+        print(f"Lỗi cấu hình: {exc}", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        _plan(names, args.cleanup)
+        return 0
+    try:
+        return asyncio.run(_async_main(args, env, names))
+    except KeyboardInterrupt:
+        print("Đã dừng theo yêu cầu.", file=sys.stderr)
+        return 130
+    except Exception as exc:
+        print(f"TGTRIAL dừng vì lỗi {type(exc).__name__}; chi tiết không được in để tránh lộ dữ liệu.",
+              file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
