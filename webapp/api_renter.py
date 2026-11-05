@@ -43,10 +43,10 @@ def put_request(tg_id, request_id, body, now=None):
     return {"error": "bad_field", "text": result.get("text", "")}, 400
 
 
-def get_offers(tg_id, request_id, now=None):
+def get_offers(tg_id, request_id, now=None, photo_token=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
-    return (renter_offers.offers_page(row, now), 200) if row else ({"error": "not_found"}, 404)
+    return (renter_offers.offers_page(row, now, photo_token), 200) if row else ({"error": "not_found"}, 404)
 
 
 def post_more(tg_id, request_id, now=None):
@@ -58,10 +58,10 @@ def post_more(tg_id, request_id, now=None):
     return {"error": result.get("reason", "not_allowed")}, status
 
 
-def get_offer_home(tg_id, request_id, offer, now=None):
+def get_offer_home(tg_id, request_id, offer, now=None, photo_token=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
-    result = renter_offers.home_page(row, offer, now) if row else None
+    result = renter_offers.home_page(row, offer, now, photo_token) if row else None
     return (result, 200) if result else ({"error": "not_found"}, 404)
 
 

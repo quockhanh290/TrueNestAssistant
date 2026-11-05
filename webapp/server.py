@@ -64,6 +64,7 @@ import share  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import photos  # noqa: E402
+import renter_offers  # noqa: E402
 import renter_text  # noqa: E402
 
 log = logging.getLogger("webapp")
@@ -302,11 +303,13 @@ ROUTES = [
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"]), role="renter"),
     Route("PUT", "/api/renter/request/{request}", lambda r: api_renter.put_request(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/offers/{request}",
-          lambda r: api_renter.get_offers(r.broker, r.p["request"]), role="renter"),
+          lambda r: api_renter.get_offers(
+              r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("POST", "/api/renter/offers/{request}/more",
           lambda r: api_renter.post_more(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/offers/{request}/home/{offer}",
-          lambda r: api_renter.get_offer_home(r.broker, r.p["request"], r.p["offer"]), role="renter"),
+          lambda r: api_renter.get_offer_home(
+              r.broker, r.p["request"], r.p["offer"], photo_token=BOT_TOKEN), role="renter"),
     Route("POST", "/api/renter/offers/{request}/shortlist",
           lambda r: api_renter.post_shortlist(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/schedule/{request}",
@@ -602,6 +605,28 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(201, {"url": url, "thumbnail_url": photos.thumb_url(url),
                                 "dhash": dhash, "phash": phash})
 
+    def _renter_tgphoto(self, value):
+        """Serve one signed, still-authorized renter offer photo."""
+        payload, reason = renter_offers.verify_photo_token(value, BOT_TOKEN, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404,
+                              {"error": reason})
+        file_id, reason = renter_offers.renter_photo_file(payload, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404,
+                              {"error": reason})
+        file_path = photos._get_file_path(file_id, BOT_TOKEN)
+        if not file_path:
+            return self._json(404, {"error": "not_found"})
+        data = photos._download_file(file_path, BOT_TOKEN)
+        if not data:
+            return self._json(502, {"error": "telegram_unavailable"})
+        if len(data) > 20 * 1024 * 1024:
+            return self._json(502, {"error": "too_large"})
+        ext = os.path.splitext(file_path)[1].lower()
+        return self._send(200, data, MIME.get(ext, "image/jpeg"),
+                          {"Cache-Control": "private, max-age=3600"})
+
     def _client_ip(self):
         """Return the tunnel-provided visitor IP only for loopback peers."""
         peer = self.client_address[0]
@@ -696,6 +721,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._upload_photo(query)
 
         if method == "GET":
+            prefix = "/api/renter/tgphoto/"
+            if path.startswith(prefix):
+                return self._renter_tgphoto(path[len(prefix):])
             if path == "/":
                 return self._legacy_v1_redirect(query)
             if path.startswith("/media/"):

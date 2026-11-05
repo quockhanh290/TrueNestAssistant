@@ -1,6 +1,8 @@
 """Domain rules for the renter proposal comparison screen."""
 import datetime as dt
+import base64
 import hashlib
+import hmac
 import json
 import math
 import re
@@ -21,6 +23,7 @@ from db.listings import get_listing
 LIVE_STATUSES = frozenset(("submitted", "uncertain", "active"))
 COLORS = ("blue", "orange", "purple", "red", "green", "teal")
 FIT_ORDER = ("price", "bedrooms", "area", "property_type", "move_in", "pets")
+RENTER_PHOTO_TTL = 3600
 
 
 def _fields(source):
@@ -246,11 +249,84 @@ def _utility_text(value, unit):
     return f"{_number(value)} {unit}" if value is not None else "—"
 
 
-def _photo_urls(listing):
-    return [url for url in (listing_photos.web_url(entry) for entry in listing_photos.list_entries(listing)) if url]
+def _photo_key(token):
+    return hmac.new(b"TrueNest renter photo", token.encode(), hashlib.sha256).digest()
 
 
-def _public_home(listing, request_fields, request_id, broker_key, lang, today, gone):
+def _photo_token(payload, token):
+    raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
+    body = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    signature = hmac.new(_photo_key(token), body.encode(), hashlib.sha256).hexdigest()
+    return body + "." + signature
+
+
+def verify_photo_token(value, token, now):
+    """Validate a renter-photo token without reading the database or Telegram."""
+    if not token or not isinstance(value, str):
+        return None, "invalid"
+    try:
+        body, signature = value.rsplit(".", 1)
+        expected = hmac.new(_photo_key(token), body.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, signature):
+            return None, "invalid"
+        raw = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
+        payload = json.loads(raw.decode())
+        if not isinstance(payload, dict) or int(payload["x"]) <= int(now):
+            return None, "expired"
+        if not all(isinstance(payload.get(key), str) and payload[key]
+                   for key in ("r", "l", "e")):
+            return None, "invalid"
+        payload["u"] = int(payload["u"])
+        return payload, None
+    except (KeyError, TypeError, ValueError, UnicodeDecodeError, json.JSONDecodeError):
+        return None, "invalid"
+
+
+def _temporary_photo_url(request_id, listing_id, entry_id, renter_id, token, now):
+    if not token:
+        return None
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    value = _photo_token({"r": request_id, "l": listing_id, "e": entry_id,
+                          "u": int(renter_id), "x": int(stamp) + RENTER_PHOTO_TTL}, token)
+    return "/api/renter/tgphoto/" + value
+
+
+def _photo_urls(listing, request_id=None, renter_id=None, token=None, now=None):
+    urls = []
+    for entry in listing_photos.list_entries(listing):
+        url = listing_photos.web_url(entry)
+        if not url and entry.get("telegram_file_id") and request_id and renter_id is not None:
+            url = _temporary_photo_url(request_id, listing["id"], entry["id"],
+                                       renter_id, token, now)
+        if url:
+            urls.append(url)
+    return urls
+
+
+def renter_photo_file(payload, now):
+    """Return an offered Telegram file id, after re-checking renter access."""
+    row = renter_rules.owned_request(payload["u"], payload["r"])
+    if not row:
+        return None, "not_found"
+    reason, _text, _days = _read_only(row, now, _language(row))
+    if reason:
+        return None, reason
+    brokers, _lang = _broker_rows(row, now)
+    for broker in brokers:
+        if broker["banned"]:
+            continue
+        for source in broker["homes"]:
+            listing = source["listing"]
+            if listing["id"] != payload["l"]:
+                continue
+            for entry in listing_photos.list_entries(listing):
+                if entry["id"] == payload["e"] and entry.get("telegram_file_id"):
+                    return entry["telegram_file_id"], None
+    return None, "not_found"
+
+
+def _public_home(listing, request_fields, request_id, broker_key, lang, today, gone,
+                 renter_id=None, photo_token=None, now=None):
     parsed = schema.normalize_parsed(listing.get("parsed") or {})
     listing = dict(listing, parsed=parsed)
     key = _opaque_code(request_id, "home", listing["id"])
@@ -269,7 +345,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
         rooms = renter_text.get("offer_rooms", lang, beds=_number(bedrooms), baths=_number(baths))
     gap = None if gone else cheaper_by_vnd(listing)
     gap_text = renter_text.money(gap / 1_000_000, lang, short=True) if gap is not None else None
-    urls = _photo_urls(listing)
+    urls = _photo_urls(listing, request_id, renter_id, photo_token, now)
     return {
         "key": key,
         "broker_key": broker_key,
@@ -297,7 +373,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
     }
 
 
-def _broker_rows(row, now):
+def _broker_rows(row, now, photo_token=None):
     request_id = row["id"]
     fields = row.get("parsed_fields") or {}
     lang, today = _language(row), _today(now)
@@ -340,7 +416,9 @@ def _broker_rows(row, now):
         broker_key = _opaque_code(request_id, "broker", data["id"])
         homes = []
         for source in data["homes"]:
-            public = _public_home(source["listing"], fields, request_id, broker_key, lang, today, source["gone"])
+            public = _public_home(source["listing"], fields, request_id, broker_key, lang,
+                                  today, source["gone"], row.get("renter_telegram_id"),
+                                  photo_token, now)
             homes.append(dict(source, public=public))
         if not homes:
             continue
@@ -390,8 +468,8 @@ def _best(homes, field, reverse=False):
     return [key for key, value in values if value == best]
 
 
-def offers_page(row, now):
-    brokers, lang = _broker_rows(row, now)
+def offers_page(row, now, photo_token=None):
+    brokers, lang = _broker_rows(row, now, photo_token)
     with closing(connect()) as conn:
         shortlisted = {item[0] for item in conn.execute(
             "SELECT listing_id FROM renter_shortlist WHERE request_id=?", (row["id"],))}
@@ -451,8 +529,8 @@ def offers_page(row, now):
     }
 
 
-def home_page(row, key, now):
-    brokers, lang = _broker_rows(row, now)
+def home_page(row, key, now, photo_token=None):
+    brokers, lang = _broker_rows(row, now, photo_token)
     for broker in brokers:
         if broker["banned"]:
             continue
@@ -464,7 +542,8 @@ def home_page(row, key, now):
             amenities = [_known_label("amenities", code, lang) for code in parsed.get("amenities") or []]
             detail = dict(home)
             detail.update({
-                "photos": _photo_urls(listing),
+                "photos": _photo_urls(listing, row["id"], row.get("renter_telegram_id"),
+                                        photo_token, now),
                 "amenities": [label for label in amenities if label],
                 "floor_text": _number(parsed.get("floor_number")),
                 "direction_text": _known_label("balcony_direction", parsed.get("balcony_direction"), lang) or "—",

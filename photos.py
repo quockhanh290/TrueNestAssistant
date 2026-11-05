@@ -35,7 +35,7 @@ _R2_ACCOUNT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "r2_account.txt")
 _LEGACY_R2_BUCKET = "rental" + "-images"
 
-# Legacy fallback only.  Local storage is always attempted first.
+# R2 is the primary public store when enabled; a local copy is always kept.
 R2_ENABLED = os.environ.get("R2_PHOTOS_ENABLED", "0") == "1"
 
 ALLOWED_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
@@ -430,6 +430,24 @@ def _store_local_photo(data, ext):
     return "/media/" + name
 
 
+def _local_photo_path(url):
+    """Resolve a generated /media URL to its local backing file."""
+    if not isinstance(url, str) or not url.startswith("/media/"):
+        return None
+    name = url[len("/media/"):]
+    return os.path.join(get_photo_dir(), name) if is_safe_local_photo_name(name) else None
+
+
+def _r2_url_for_local(local_url):
+    """Copy a local photo to R2 and return its public URL on success."""
+    local_path = _local_photo_path(local_url)
+    if not local_path or not os.path.isfile(local_path):
+        return None
+    name = os.path.basename(local_path)
+    key = R2_PREFIX + name
+    return _r2_public_url(key) if _r2_put_with_thumb(key, local_path) else None
+
+
 def store_photo_bytes(data, content_type="image/jpeg"):
     """Prepare, hash and store browser-uploaded image bytes.
 
@@ -453,11 +471,11 @@ def store_photo_bytes(data, content_type="image/jpeg"):
         with os.fdopen(fd, "wb") as f:
             f.write(data)
         dhash, phash = compute_dhash(tmp), compute_phash(tmp)
-        if R2_ENABLED:
+        local_url = _store_local_photo(data, ext)
+        url = (_r2_url_for_local(local_url) if R2_ENABLED else None) or local_url
+        if not url and R2_ENABLED:
             key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
             url = _r2_public_url(key) if _r2_put_with_thumb(key, tmp) else None
-        else:
-            url = _store_local_photo(data, ext)
         return url, dhash, phash
     finally:
         try:
@@ -503,9 +521,10 @@ def upload_photo_sync(file_id, bot_token):
         phash = compute_phash(tmp)
         # The server-owned store is the normal path.  Hashes above are kept
         # even if this write fails, so duplicate detection never loses data.
-        url = _store_local_photo(data, ext)
-        # Kept only as an explicitly enabled legacy fallback for installations
-        # that cannot yet write their local photo volume.
+        local_url = _store_local_photo(data, ext)
+        url = (_r2_url_for_local(local_url) if R2_ENABLED else None) or local_url
+        # If the backup volume is unavailable, retain the previous R2-only
+        # last resort rather than losing the photo entirely.
         if not url and R2_ENABLED:
             key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
             if _r2_put_with_thumb(key, tmp):

@@ -95,6 +95,7 @@ $oldWebScript = Join-Path $PSScriptRoot "webapp\server.py"
 $prodDir = Join-Path (Split-Path $PSScriptRoot -Parent) "TrueNestProd"
 $webScript = Join-Path $prodDir "webapp\server.py"
 $env:BOT_DB_PATH = Join-Path $PSScriptRoot "broker_bot.db"
+$env:R2_PHOTOS_ENABLED = "1"
 # pythonw khong co console: bot va webapp ghi log vao logsot.log, logs\webapp.log (xoay vong 5 MB x 5)
 $env:TRUENEST_LOG_DIR = Join-Path $PSScriptRoot "logs"
 
