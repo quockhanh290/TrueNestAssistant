@@ -58,6 +58,7 @@ class TimerDuringProcessing:
 
     def __enter__(self):
         real_process = feat_intake._process_buffer
+        real_action = tf.MockBot.send_chat_action
 
         async def process(uid, buf, ctx, *a, **k):
             mine = buf is self.basket
@@ -67,14 +68,17 @@ class TimerDuringProcessing:
             finally:
                 self.processing -= 1 if mine else 0
 
-        async def sleep(*a, **k):
+        async def send_chat_action(bot, *a, **k):
+            # đổi theo PHOTOACK 5/11: _process_buffer no longer sleeps; its
+            # first await after taking the basket is the typing action.
             if self.processing and not self.fired:
                 self.fired = True
                 self.basket["deadline"] = self.case.clock() - 1
                 await self.case._real_flush(self.uid, self.case.ctx(self.uid), self.basket)
+            return await real_action(bot, *a, **k)
 
         self.stack.enter_context(patch.object(feat_intake, "_process_buffer", process))
-        self.stack.enter_context(patch("asyncio.sleep", sleep))
+        self.stack.enter_context(patch.object(tf.MockBot, "send_chat_action", send_chat_action))
         return self
 
     def __exit__(self, *exc):

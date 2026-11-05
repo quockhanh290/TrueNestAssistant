@@ -58,6 +58,16 @@ def _start_photo_store(listing_id, entry_ids=None):
         photo_store.schedule_new_photos(
             listing_id, token, entry_ids=entry_ids)
 
+
+async def _ack_photo_batch(uid, state, ctx, chat_id):
+    """Acknowledge the first photo of one collection unit exactly once."""
+    if state.get("photo_ack_sent"):
+        return
+    state["photo_ack_sent"] = True
+    await ctx.bot.send_message(
+        chat_id,
+        f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…")
+
 # Telegram may deliver another member of an already-flushed album late. Keep
 # the group-to-target link briefly; after this TTL the same id is ordinary input.
 MEDIA_GROUP_LINK_TTL = 60
@@ -1643,9 +1653,9 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                              if m != "primary_phone"]
         phone_autofilled = True
 
-    await maybe_send_hint_to_chat(ctx, chat_id)
+    if not buf.get("photo_ack_sent"):
+        await maybe_send_hint_to_chat(ctx, chat_id)
     await ctx.bot.send_chat_action(chat_id, "typing")
-    await asyncio.sleep(random.uniform(1.0, 1.5))
 
     # List fields are strict on every create path.  Do this before the
     # bot-only lenient parser write, otherwise lenient=True would drop the
@@ -3269,6 +3279,7 @@ async def _flush_media_group_inner(key, ctx):
             "deadline": time.time(),
             "chat_id": entry["chat_id"],
             "forward_source": entry.get("forward_source"),
+            "photo_ack_sent": entry.get("photo_ack_sent", False),
         }
         listing_id = await _process_buffer(
             uid, buf, ctx,
@@ -3366,6 +3377,8 @@ async def _flush_media_group_inner(key, ctx):
             _buffers[uid] = buf
             asyncio.create_task(_flush_after(uid, ctx, buf))
         buf["photos"].extend(entry["photos"])
+        if entry.get("photo_ack_sent"):
+            buf["photo_ack_sent"] = True
         if entry["caption"]:
             buf["texts"].append(entry["caption"])
         buf["deadline"] = time.time() + COLLECT_WINDOW
@@ -3509,6 +3522,7 @@ async def _flush_media_group_inner(key, ctx):
             "forward_source": entry.get("forward_source"),
             "check_rental_relevance": bool(entry.get("caption")),
             "album": True,
+            "photo_ack_sent": entry.get("photo_ack_sent", False),
         }
         _buffers[uid] = buf
         fwd = entry.get("forward_source")
@@ -4001,8 +4015,8 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
                  "is_forward": bool(fwd_src), "web_target": bool(web_target),
                  "listing_id": (web_target or {}).get("listing_id"),
                  "reply_to_message_id": msg.message_id,
-                 "forward_update": update if fwd_src else None,
-                 "update": update}
+                  "forward_update": update if fwd_src else None,
+                  "update": update}
         _media_groups[key] = entry
     elif fwd_src:
         entry["is_forward"] = True
@@ -4017,6 +4031,22 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
     if not entry.get("forward_source") and fwd_src:
         entry["forward_source"] = fwd_src
     entry["task"] = asyncio.create_task(_flush_media_group(key, ctx))
+    if not entry.get("photo_ack_sent"):
+        active_buf = _buffers.get(uid)
+        recent = db.list_broker_listings(
+            uid, limit=1, statuses=["submitted", "draft", "pending_info",
+                                    "rented", "expired"])
+        recent = bool(
+            recent and db._now() - (recent[0].get("created_at") or 0) < 7200)
+        explicit_target = bool(
+            web_target or ctx.user_data.get("adding_photos")
+            or ((ctx.user_data.get("awaiting") or {}).get("field") == "photos")
+            or (ctx.user_data.get("confirming") and not active_buf))
+        durable_route = db.route_photo(uid, [file_id], caption).get("kind")
+        if (not explicit_target
+                and (caption or active_buf
+                     or (durable_route == "none" and not recent))):
+            await _ack_photo_batch(uid, entry, ctx, msg.chat.id)
 
 
 async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
@@ -4050,6 +4080,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             "chat_id": msg.chat.id,
             "forward_source": fwd_source,
         }
+        await _ack_photo_batch(uid, buf, ctx, msg.chat.id)
         listing_id = await _process_buffer(
             uid, buf, ctx, reply_to_message_id=msg.message_id)
         if listing_id:
@@ -4098,10 +4129,12 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                 await send_intake_refusal(
                     update, ctx, uid, caption, reason, strike=True)
                 return
+            next_buf = {"texts": [caption], "photos": [file_id],
+                        "deadline": time.time(),  # ui-timer
+                        "chat_id": msg.chat.id}
+            await _ack_photo_batch(uid, next_buf, ctx, msg.chat.id)
             await _process_buffer(
-                uid, {"texts": [caption], "photos": [file_id],
-                      "deadline": time.time(),  # ui-timer
-                      "chat_id": msg.chat.id},
+                uid, next_buf,
                 ctx, check_rental_relevance=True)
             return
         buf["photos"].append(file_id)
@@ -4110,6 +4143,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             buf["check_rental_relevance"] = True
         buf["deadline"] = time.time() + COLLECT_WINDOW
         _wake_flush(uid, ctx, buf)
+        await _ack_photo_batch(uid, buf, ctx, msg.chat.id)
     else:
         # No active buffer — stray photo. Usually it's for the most recent
         # listing, so ask to confirm instead of starting a new one blindly.
@@ -4140,15 +4174,8 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                          "deadline": time.time() + COLLECT_WINDOW,
                          "chat_id": msg.chat.id,
                          "check_rental_relevance": bool(caption)}
-        if caption and caption.strip():
-            await update.message.reply_text(
-                f"Em nhận ảnh + text rồi! {get_pronoun(uid).capitalize()} gửi thêm ảnh nếu có nhé 📥\n"
-                "(em chờ 5s)")
-        else:
-            await update.message.reply_text(
-                f"Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n"
-                f"({get_pronoun(uid)} gửi trong 5s nhé, em chờ)")
         asyncio.create_task(_flush_after(uid, ctx, _buffers[uid]))
+        await _ack_photo_batch(uid, _buffers[uid], ctx, msg.chat.id)
 
 
 async def _handle_answer(update, ctx, awaiting, text):

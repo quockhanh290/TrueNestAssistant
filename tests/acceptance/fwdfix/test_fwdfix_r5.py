@@ -342,11 +342,17 @@ async def _boom(*a, **k):
 
 class TestN4_ExceptionWhileProcessingAlbum(R5Case):
 
-    async def _check_cleanup(self, uid, mg, mark):
+    async def _check_cleanup(self, uid, mg, mark, expect_photoack=False):
         key = f"{uid}:{mg}"
         self.assertNotIn(key, _media_groups, "the album entry stays after the failure")
         told = self.replies(mark)
-        self.assertEqual(len(told), 1, f"the broker got {len(told)} messages, want exactly one: {[m['text'] for m in told]}")
+        # đổi theo PHOTOACK 5/11: the receipt is separate from the one error
+        # response whose cardinality this cleanup assertion protects.
+        photoacks = [m for m in told if m["text"].startswith("Đã nhận ảnh")]
+        remaining = [m for m in told if not m["text"].startswith("Đã nhận ảnh")]
+        if expect_photoack:
+            self.assertEqual(len(photoacks), 1, f"want exactly one PHOTOACK: {[m['text'] for m in told]}")
+        self.assertEqual(len(remaining), 1, f"the broker got {len(remaining)} non-PHOTOACK messages, want exactly one: {[m['text'] for m in told]}")
         for late, gap in (("late1", 3), ("late2", 4000)):
             self.clock.advance(gap)
             await feat_intake.on_photo(
@@ -361,7 +367,7 @@ class TestN4_ExceptionWhileProcessingAlbum(R5Case):
         with patch.object(feat_intake, "_process_buffer", _boom):
             await self.fwd_album(uid, ["e1", "e2"], caption=TA, mg_id="mgE")
             await self.drain(20)
-        await self._check_cleanup(uid, "mgE", mark)
+        await self._check_cleanup(uid, "mgE", mark, expect_photoack=True)
 
     async def test_plain_album_that_fails_releases_the_entry_and_tells_the_broker_once(self):
         """Diff: same stuck entry on the album that joins a kept text."""

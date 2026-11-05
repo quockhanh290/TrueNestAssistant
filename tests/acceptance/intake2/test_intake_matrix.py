@@ -618,26 +618,31 @@ class _Errors(logging.Handler):
 class Hook:
     """Calls fn once at the first point the handler yields to the bot: where a real timer can wake."""
 
-    def __init__(self, fn):
+    def __init__(self, fn, skip_photoack=False):
         self.fn, self.fired = fn, False
+        self.skip_photoack = skip_photoack
         self.ps = []
 
     def __enter__(self):
         real_reply, real_send = tf.MockMessage.reply_text, tf.MockBot.send_message
         hook = self
 
-        async def run():
+        async def run(text):
+            # đổi theo PHOTOACK 5/11: for the named weak timing cells, the
+            # receipt is not the business message that wakes the old basket.
+            if self.skip_photoack and (text or "").startswith("Đã nhận ảnh"):
+                return
             if not hook.fired:
                 hook.fired = True
                 await hook.fn()
 
-        async def reply(s, *a, **k):
-            await run()
-            return await real_reply(s, *a, **k)
+        async def reply(s, text, *a, **k):
+            await run(text)
+            return await real_reply(s, text, *a, **k)
 
-        async def send(s, *a, **k):
-            await run()
-            return await real_send(s, *a, **k)
+        async def send(s, chat_id, text, *a, **k):
+            await run(text)
+            return await real_send(s, chat_id, text, *a, **k)
 
         self.ps = [patch.object(tf.MockMessage, "reply_text", reply), patch.object(tf.MockBot, "send_message", send)]
         for p in self.ps:
@@ -937,7 +942,12 @@ class Matrix(R3):
                     async def wake():
                         if basket["deadline"] <= self.clock():
                             await self._real_flush(uid, self.ctx(uid), basket)
-                    with Hook(wake):
+                    weak_photoack = {
+                        "TW_S07__a_none", "TW_S08__a_none",
+                        "TW_S05__a_full", "TW_S03__p_none",
+                        "TW_S07__p_none",
+                    }
+                    with Hook(wake, skip_photoack=cid in weak_photoack):
                         await self.send(key, uid)
                 elif axis == "tp":
                     await self.during_processing(key, uid)
@@ -977,6 +987,7 @@ class Matrix(R3):
 
     async def during_processing(self, key, uid):
         real = feat_intake._process_buffer
+        real_action = tf.MockBot.send_chat_action
         state = {"on": 0, "fired": False}
 
         async def process(*a, **k):
@@ -986,12 +997,16 @@ class Matrix(R3):
             finally:
                 state["on"] -= 1
 
-        async def sleep(*a, **k):
+        async def send_chat_action(bot, *a, **k):
+            # đổi theo PHOTOACK 5/11: the removed parser sleep is replaced by
+            # the first real await after _process_buffer has taken the basket.
             if state["on"] and not state["fired"]:
                 state["fired"] = True
                 await self.send(key, uid)
+            return await real_action(bot, *a, **k)
 
-        with patch.object(feat_intake, "_process_buffer", process), patch("asyncio.sleep", sleep):
+        with patch.object(feat_intake, "_process_buffer", process), patch.object(
+                tf.MockBot, "send_chat_action", send_chat_action):
             await self.fire_flush(uid)
         assert state["fired"]
 
