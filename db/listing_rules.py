@@ -1,5 +1,6 @@
 """Shared listing-creation policy used by the bot and mini app."""
 import datetime as _dt
+import functools
 import hashlib
 import json
 import re
@@ -919,6 +920,12 @@ def clean_listing_text_list(field, value):
 
 def highlight_repeats_field(text):
     """Return the canonical field repeated by a typed highlight, if any."""
+    return _highlight_repeats_field(str(text or ""))
+
+
+@functools.lru_cache(maxsize=4096)
+def _highlight_repeats_field(text):
+    # Pure function of the text (no clock, no DB): safe to remember.
     import parser as listing_parser
     readers = (
         ("bedrooms", listing_parser.parse_bedrooms),
@@ -930,10 +937,10 @@ def highlight_repeats_field(text):
         ("area_m2", listing_parser.parse_area),
     )
     for field, reader in readers:
-        value, _confidence = reader(str(text or ""))
+        value, _confidence = reader(text)
         if value is not None:
             return field
-    deposit = listing_parser.parse_deposit_lease(str(text or ""))
+    deposit = listing_parser.parse_deposit_lease(text)
     if isinstance(deposit, dict) and deposit.get("deposit_months") is not None:
         return "deposit_months"
     return None
