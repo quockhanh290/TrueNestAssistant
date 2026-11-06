@@ -232,7 +232,10 @@ with r.bot.session():
     elif kind == "f1_timeout":
         r.hand(POSTS[0], ("a1",), save=True)
         r.bot.text(r.uid, POSTS[0])
-        mark = len(r.bot.outbox); r.bot.advance(65); out["msgs"] = msgs(mark)
+        # DUPUPDATE (5/11): no auto-create; one reminder after 10 min.
+        n_before = len(r.ls(statuses=None))
+        mark = len(r.bot.outbox); r.bot.advance(605); out["msgs"] = msgs(mark)
+        out["new_rows"] = len(r.ls(statuses=None)) - n_before
     elif kind in ("n4", "kept_reply"):
         mark = len(r.bot.outbox); keep(POSTS[1]); out["msgs"] = msgs(mark)
         out["user_ids"] = [m["id"] for m in USER_MSGS if not m["photo"]]
@@ -382,9 +385,12 @@ POST1_TOKENS = r"Hồ Nghinh|5[.,]9|studio"
 
 
 def test_f1_timeout_notice_names_the_post():
+    # Owner popup 06/11: the 10-minute duplicate reminder (DUPUPDATE replaced
+    # the 60 s auto-create) names the waiting post; nothing is created.
     res = run_sim(kind="f1_timeout")
-    note = [t for t in texts(res["msgs"]) if "không chọn" in t]
+    note = [t for t in texts(res["msgs"]) if "tin trùng" in t]
     assert note, res["msgs"]
+    assert res["new_rows"] == 0, res
     assert re.search(POST1_TOKENS, note[0], re.I), ("không nêu bài", note[0])
 
 

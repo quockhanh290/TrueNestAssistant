@@ -2600,8 +2600,16 @@ async def _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=60,
     old_rows = dc.get("old_rows") or [db.get_listing(old_id)
                                       for old_id in hold.get("old_ids") or []]
     old_rows = [row for row in old_rows if row]
+    # Name the waiting post: with several posts in flight the broker must see
+    # which one the reminder is about (owner popup 06/11, TRIALFIX2 F1).
+    held = (db.get_paste_draft(draft_id, broker_id=uid)
+            if dc.get("held_kind") == "paste_draft" else db.get_listing(draft_id))
+    label = paste_drafts.photo_target_label(held) if held else ""
+    named = f" <b>{html.escape(label)}</b>" if label else " này"
     await ctx.bot.send_message(
-        chat_id, f"⏰ {get_pronoun(uid).capitalize()} chọn giúp em cách xử lý tin trùng này nhé.",
+        chat_id,
+        f"⏰ {get_pronoun(uid).capitalize()} chọn giúp em cách xử lý tin trùng{named} nhé.",
+        parse_mode="HTML",
         reply_markup=_duplicate_keyboard(dc, old_rows))
 
 
