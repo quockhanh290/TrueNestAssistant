@@ -20,12 +20,6 @@
   var cleanLabel = UI.cleanLabel, titleOf = UI.listingTitle;
 
   /* ---------- hành động dùng chung (thẻ + chi tiết) ---------- */
-  function callListing(id, done) {
-    API.listing(id).then(function (d) {
-      if (done) done();
-      if (!UI.callPhone(d.phone)) UI.toast('Căn này chưa có số chủ nhà');
-    }, function (er) { if (done) done(); UI.toast(UI.errorText(er)); });
-  }
   /** Đặt lịch xem: mở form đặt lịch với căn này điền sẵn (form chọn khách, ngày, giờ). */
   function bookSheet(id, title) { window.TrueNestForms.open('/viewings/new', { listing_ids: [id], listing_labels: title }); }
 
@@ -343,9 +337,7 @@
       var card = btn.closest('.tn-lc'), id = card.getAttribute('data-id'), title = card.getAttribute('data-title');
       PF.haptic.tap();
       var act = btn.getAttribute('data-act');
-      var done = function () { btn.disabled = false; };
-      if (act === 'call') { btn.disabled = true; callListing(id, done); }
-      else if (act === 'share') {
+      if (act === 'share') {
         enterSelect([String(id)]);
       }
       else if (act === 'book') bookSheet(id, title);
@@ -626,12 +618,6 @@
           }, function () { handle.reload(); });
         });
         return;
-      }
-      var t = e.target.closest('[data-tile]');
-      if (t) {
-        PF.haptic.tap();
-        if (listing && listing.phone) { if (!UI.callPhone(listing.phone)) UI.toast('Không mở được ứng dụng gọi điện'); }
-        else { t.disabled = true; callListing(id, function () { t.disabled = false; }); }
       }
     }, { notFound: 'listings' });
     function bookingRows(r) {

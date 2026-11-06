@@ -652,50 +652,7 @@
     return ICON[icon](size || 14);
   }
 
-  /** Thẻ căn (danh sách). Nút hành động mang data-act = call | share | book; vùng trên là liên kết data-go tới chi tiết. */
-  function listingCard(l) {
-    var st = listingStatus(l), cardStatus = l.needs_refresh ? listingStatus(Object.assign({}, l, { needs_refresh: false })) : st;
-    var title = listingTitle(l), price = fmtPrice(l.price_vnd), id = encodeURIComponent(l.id);
-    var br = cleanLabel(l.bedroom_label), wc = l.bathrooms ? l.bathrooms + ' WC' : '', area = l.area_m2 ? l.area_m2 + ' m²' : '';
-    var where = [cleanLabel(l.street), areaLabel(l)].filter(Boolean).join(', ');
-    var amenities = (l.amenities || []).filter(Boolean).slice();
-    var FURNISHING = { full: 'Đầy đủ nội thất', basic: 'Nội thất cơ bản', empty: 'Không nội thất', fully_furnished: 'Đầy đủ nội thất', semi_furnished: 'Nội thất cơ bản', unfurnished: 'Không nội thất', none: 'Không nội thất' };
-    if (l.furnishing) amenities.push(FURNISHING[l.furnishing] || String(l.furnishing));
-    if (l.labels && l.labels.pet_policy) amenities.push(l.labels.pet_policy);
-    var highlights = (l.highlights || []).filter(Boolean);
-    var missing = cardMissing(l), photoBadge = cleanLabel(l.photo_badge), stale = l.needs_refresh === true || Number(l.refresh_days) > 14;
-    if (photoBadge) missing = missing.filter(function (field) { return field.name !== 'photos'; });
-    var h = '<article class="tn-lc tn-s-' + st.key + (st.quiet ? ' is-dim' : '') + (st.key === 'urgent' ? ' is-urg' : '') + '" data-id="' + esc(l.id) + '" data-title="' + esc(title) + '">';
-    var photo = listingPhoto(l, 'tn-ph', cardStatus, true);
-    var gap = function (name) { var field = missing.filter(function (item) { return item.name === name; })[0]; return field ? missingChip(l, id, field) : ''; };
-    var photoMarks = photoBadge ? '<span class="tn-lc__photo-badge">' + esc(photoBadge) + '</span>' : '';
-    if (photoMarks) photo = photo.replace(/<\/div>$/, photoMarks + '</div>');
-    h += '<div class="tn-lc__top">' + photo + '<div class="tn-lc__info">';
-    h += '<a class="tn-lc__link" href="/v2/listings/' + esc(id) + '" data-go="/listings/' + esc(id) + '" aria-label="Mở chi tiết ' + esc(title) + '"><h2>' + esc(title) + '</h2></a>';
-    h += '<div class="tn-lc__price-row">' + (price ? '<span class="tn-price">' + esc(price) + '</span>' : gap('price_vnd')) + '<span class="tn-lc__status tn-s-' + cardStatus.key + '">' + ICON[cardStatus.key === 'urgent' ? 'alert' : 'check'](12) + esc(cardStatus.label) + '</span></div>';
-    if (where) h += '<div class="tn-addr">' + ICON.pin(12) + '<span>' + esc(where) + '</span></div>';
-    if (br || wc || area || gap('bedrooms') || gap('bathrooms') || gap('area_m2')) {
-      h += '<div class="tn-specs">' + (br ? '<span>' + ICON.bed(13) + '<b>' + esc(br) + '</b></span>' : gap('bedrooms')) + (wc ? '<span>' + ICON.bath(13) + '<b>' + esc(wc) + '</b></span>' : gap('bathrooms')) + (area ? '<span>' + ICON.area(13) + '<b>' + esc(area) + '</b></span>' : gap('area_m2')) + '</div>';
-    }
-    if (amenities.length || gap('amenities')) h += '<div class="tn-tags tn-tags--amenities">' + amenities.slice(0, 2).map(function (x) { return '<span class="tn-am">' + amenityIcon(x, 12) + esc(x) + '</span>'; }).join('') + (amenities.length > 2 ? '<span class="tn-morepill" aria-label="Còn ' + (amenities.length - 2) + ' tiện ích">+' + (amenities.length - 2) + '</span>' : '') + gap('amenities') + '</div>'; // display-only
-    h += '</div></div>';
-    if (highlights.length) h += '<div class="tn-highlights">' + ICON.tag(13) + '<span>' + highlights.slice(0, 2).map(function (x) { return esc(x); }).join(' · ') + '</span>' + (highlights.length > 2 ? '<span class="tn-morepill" aria-label="Còn ' + (highlights.length - 2) + ' điểm nổi bật">+' + (highlights.length - 2) + '</span>' : '') + '</div>';
-    if (l.same_building_label) h += '<div class="tn-highlights tn-same-building">' + ICON.building(13) + '<span>' + esc(l.same_building_label) + '</span></div>';
-    var available = cleanLabel(l.availability && l.availability.label);
-    var months = Number(l.min_lease_months) || 0;
-    var lease = months ? (months === 12 ? 'HĐ 1 năm' : months === 24 ? 'HĐ 2 năm' : months === 6 ? 'HĐ 6 tháng' : 'HĐ ' + months + ' tháng') : '';
-    if (stale) h += '<button type="button" class="tn-lc__stale" data-act="status">Quá 14 ngày chưa xác nhận <span>· Xác nhận ›</span></button>';
-    var fallback = cardFooterAge(l);
-    var availability = (available || lease ? ICON.calendar(14) + (available ? '<span class="tn-avail' + (available === 'Trống ngay' ? ' is-open' : '') + '">' + esc(available) + '</span>' : '') + (available && lease ? '<i>·</i>' : '') + (lease ? '<span class="tn-lease">' + esc(lease) + '</span>' : '') : (gap('available_from') ? '' : '<span>' + esc(fallback) + '</span>'));
-    availability += gap('available_from') + gap('photos');
-    h += '<div class="tn-lc__fo"><div class="tn-lc__availability">' + availability + '</div><div class="tn-acts">' +
-      '<button type="button" class="tn-ibtn" data-act="call" aria-label="Gọi chủ nhà ' + esc(title) + '">' + ICON.phone(20) + '</button>' +
-      '<button type="button" class="tn-ibtn" data-act="share" aria-label="Chia sẻ ' + esc(title) + '">' + ICON.nodes(20) + '</button>' +
-      '<button type="button" class="tn-ibtn tn-ibtn--mute" data-act="book" aria-label="Đặt lịch xem ' + esc(title) + '">' + ICON.calendarPlus(20) + '</button></div></div></article>';
-    return h;
-  }
-
-  /** Dòng căn kiểu danh sách chat. opts.pick chỉ bật chế độ chọn; không đổi listingCard cũ. */
+  /** Dòng căn kiểu danh sách chat. opts.pick chỉ bật chế độ chọn. */
   function listingRow(l, opts) {
     opts = opts || {};
     var st = listingStatus(l), title = opts.title || listingTitle(l), price = fmtPrice(l.price_vnd);
@@ -900,7 +857,7 @@
     skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
-    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingCard: listingCard, listingRow: listingRow, cardMissing: cardMissing,
+    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingRow: listingRow, cardMissing: cardMissing,
     sb: sb, listingSkeleton: listingSkeleton, rowSkeleton: rowSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap

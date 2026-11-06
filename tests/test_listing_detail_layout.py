@@ -101,14 +101,6 @@ vm.runInThisContext(s); console.log(JSON.stringify(JSON.parse(process.argv[2]).m
     return json.loads(out)
 
 
-def node_card_amenity_icon():
-    script = r'''
-const fs=require('fs'),vm=require('vm'); global.window={}; vm.runInThisContext(fs.readFileSync(process.argv[1],'utf8'));
-console.log(window.TrueNestUI.listingCard({id:'tg:card',amenities:['wifi'],status:'submitted'}));
-'''
-    return subprocess.check_output(["node", "-e", script, str(UI)], text=True, encoding="utf-8")
-
-
 def field_icon(markup, label):
     match = re.search(r'<span class="tn-row__icon"[^>]*>(<svg.*?</svg>)</span><span class="tn-row__lb">' + re.escape(label), markup)
     if not match:
@@ -272,7 +264,7 @@ class ListingDetailLayout(unittest.TestCase):
     def test_detail_chips_are_neutral_14px_and_card_icons_stay_12px(self):
         detail = node_detail({"id":"tg:chips", "description":"x", "amenities":["wifi"], "highlights":["Gần biển"], "quality_rows":[], "quality_score":0, "status":"submitted"})["detail"]
         self.assertIn('<svg width="14" height="14"', detail)
-        self.assertIn('<svg width="12" height="12"', node_card_amenity_icon())
+        # The old listing card (12px icons) was removed after REDESIGN R1 replaced it with UI.listingRow.
         css = (ROOT / "webapp" / "static" / "v2" / "app2.css").read_text(encoding="utf-8")
         rule = re.search(r'\.tn-tagbox \.tn-am,.tn-tagbox \.tn-tg--hl \{([^}]+)\}', css).group(1)
         self.assertIn('min-height:26px', rule)
