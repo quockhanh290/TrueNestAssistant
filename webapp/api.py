@@ -23,6 +23,7 @@ from db import vntime  # noqa: E402
 import utils  # noqa: E402
 import schema as master_schema  # noqa: E402
 import config  # noqa: E402
+import market  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import db.client_rules as client_rules  # noqa: E402
 import db.viewings as viewing_rules  # noqa: E402
@@ -241,6 +242,8 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
     })
     d["map"] = map_service.broker_map_payload(row)
     d["map_hint"] = map_geo.map_hint(p, quality_rows=d["quality_rows"])
+    d["market"] = market.listing_market_summary(
+        {"id": row.get("id"), "parsed": row.get("parsed") or {}})
     return d
 
 
@@ -1524,6 +1527,9 @@ def admin_list_reports(broker_id):
 
 
 # ---------------------------------------------------------------- today
+OPEN_CLIENTS_API_LIMIT = 10
+
+
 def get_today(broker_id):
     """GET /api/today — the mini app's home screen in one call.
 
@@ -1586,18 +1592,33 @@ def get_today(broker_id):
 
     # -- shared Today rules: urgent or quiet > 3 days since last contact
     now = vntime.to_ts(now_vn)
-    followups = []
-    for c in today.followup_clients_for(broker_id, now=now):
+    all_listings = db.list_broker_listings(broker_id, limit=1_000_000)
+
+    def _today_client(c):
         contact_at = c.get("last_contact_at") or c.get("created_at") or now
-        followups.append({
+        return {
             "id": c["id"],
             "name": c.get("name") or "—",
             "summary": (today.NO_SHOW_TEXT if c.get("noshow_at") is not None else
                         api2._client_summary(c)["req_summary"]),
-            "urgency": c.get("urgency"),
             "days_since_update": int(max(0, now - contact_at) // 86400),
-            **({"reason": "no_show"} if c.get("noshow_at") is not None else {}),
-        })
+            "match_count": int(matching.client_match_count(
+                broker_id, c, listings=all_listings) or 0),
+        }
+
+    followups = []
+    for c in today.followup_clients_for(broker_id, now=now):
+        item = _today_client(c)
+        item["urgency"] = c.get("urgency")
+        if c.get("noshow_at") is not None:
+            item["reason"] = "no_show"
+        followups.append(item)
+    open_all = today.open_clients_for(broker_id, now=now)
+    open_clients = []
+    for c in open_all[:OPEN_CLIENTS_API_LIMIT]:
+        item = _today_client(c)
+        item["needs_callback"] = bool(c.get("needs_callback"))
+        open_clients.append(item)
 
     # -- shared Today rule: published and unconfirmed for more than 14 days
     window = today.REFRESH_AFTER_DAYS
@@ -1626,6 +1647,8 @@ def get_today(broker_id):
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,
         "followups": followups,
+        "open_clients": open_clients,
+        "open_clients_total": len(open_all),
         "today_items": today.today_items(broker_id),
         "stale_listings": {"count": stale, "window_days": window},
         "status_counts": status_counts,

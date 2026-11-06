@@ -114,3 +114,16 @@ def insight_badge_text(insight):
     if pct < 0.5:
         return "ngang giá trung bình khu vực"
     return f"{direction} {pct:.0f}% so với trung bình khu vực"
+
+
+def listing_market_summary(listing):
+    """Market line for the broker's listing detail, or None without data.
+
+    Same call as the share page (webapp/share.py), so both agree.
+    """
+    insight = get_market_insight(listing["parsed"], exclude_id=listing["id"])
+    if insight.get("insufficient_data"):
+        return None
+    return {"vs_median_pct": insight["vs_median_pct"], "count": insight["count"],
+            "label_vi": insight_badge_text(insight), "source": "truenest",
+            "source_label_vi": "so với căn trên TrueNest"}

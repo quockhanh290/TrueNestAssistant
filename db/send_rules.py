@@ -163,8 +163,7 @@ def send_listing_options(broker_id, client_id=None):
              if row.get("status") != "deleted"}
     rows = [by_id[lid] for lid in picker_listing_ids(broker_id, client_id)
             if lid in by_id and matching.is_sendable(by_id[lid])]
-    match_result = matching.client_matches(broker_id, client, include_stale=True,
-                                           limit=None) if client else {}
+    match_result = matching.header_matches(broker_id, client) if client else {}
     ranked = match_result.get("items", [])
     ranked_ids = [item["listing"]["id"] for item in ranked]
     ordered = rows

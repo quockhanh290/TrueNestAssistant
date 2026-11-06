@@ -395,8 +395,14 @@ class TestTodayApi(PendingMixin, LinhFlowTest):
         self.assertNotIn(done, ids)
         q = [f for f in data["followups"] if f["id"] == quiet][0]
         self.assertEqual(q["days_since_update"], 4)
+        # updated for R2a §1/§2 (owner 05/11): match_count added to followups; open_clients items
+        # carry exactly the R2a keys. Still no money or plan key in either list.
         self.assertEqual(set(q), {"id", "name", "summary", "urgency",
-                                  "days_since_update"})
+                                  "days_since_update", "match_count"})
+        oc = [c for c in data["open_clients"] if c["id"] == quiet][0]
+        self.assertEqual(set(oc), {"id", "name", "summary", "days_since_update",
+                                   "needs_callback", "match_count"})
+        self.assertIsInstance(data["open_clients_total"], int)
         for i in range(12):
             db.create_client(uid, name=f"G{i}", urgency="urgent")
         self.assertEqual(len(self.today(uid)["followups"]), 10)

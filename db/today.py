@@ -47,6 +47,41 @@ def listing_needs_refresh(row, now=None):
     return int(age_days)
 
 
+def _client_row(row):
+    return {**dict(row), "accepted_bedrooms": _safe_json_list(row["accepted_bedrooms"]),
+            "viewed_listings": json.loads(row["viewed_listings"])}
+
+
+# One follow-up rule for followup_clients_for and open_clients_for.
+_FOLLOWUP_WHERE = ("(urgency = 'urgent' OR noshow_at IS NOT NULL"
+                   " OR COALESCE(last_contact_at, created_at) < ?)")
+
+
+def open_clients_for(broker_id, *, now=None, limit=None, path=None):
+    """Every open client once: call-back block first, then the rest.
+
+    Call-back block is exactly followup_clients_for (same ids and order) and
+    carries needs_callback True; the rest is oldest contact first, ties by id.
+    """
+    now_ts = _now() if now is None else now
+    callback = followup_clients_for(broker_id, limit=None, now=now_ts, path=path)
+    seen = {c["id"] for c in callback}
+    cutoff = now_ts - FOLLOWUP_QUIET_DAYS * 86400
+    placeholders = ", ".join("?" for _ in CLOSED_CLIENT_STATUSES)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM clients WHERE broker_id = ?"
+            f" AND status NOT IN ({placeholders})"
+            f" AND NOT {_FOLLOWUP_WHERE}"
+            " ORDER BY COALESCE(last_contact_at, created_at) ASC, id ASC",
+            (broker_id, *CLOSED_CLIENT_STATUSES, cutoff),
+        ).fetchall()
+    out = [{**c, "needs_callback": True} for c in callback]
+    out += [{**_client_row(r), "needs_callback": False}
+            for r in rows if r["id"] not in seen]
+    return out if limit is None else out[:limit]
+
+
 def followup_clients_for(broker_id, limit=10, *, now=None, path=None):
     """Open urgent clients and clients silent for more than three days.
 
@@ -65,20 +100,14 @@ def followup_clients_for(broker_id, limit=10, *, now=None, path=None):
         rows = conn.execute(
             "SELECT * FROM clients WHERE broker_id = ?"
             f" AND status NOT IN ({placeholders})"
-            " AND (urgency = 'urgent'"
-            "      OR noshow_at IS NOT NULL"
-            "      OR COALESCE(last_contact_at, created_at) < ?)"
+            f" AND {_FOLLOWUP_WHERE}"
             " ORDER BY CASE urgency WHEN 'urgent' THEN 0 ELSE 1 END,"
              " CASE WHEN noshow_at IS NOT NULL THEN 0 ELSE 1 END,"
              " CASE WHEN noshow_at IS NOT NULL THEN noshow_at END DESC,"
              " CASE WHEN noshow_at IS NULL THEN COALESCE(last_contact_at, created_at) END ASC" + limit_sql,
             values,
         ).fetchall()
-        return [
-            {**dict(row), "accepted_bedrooms": _safe_json_list(row["accepted_bedrooms"]),
-             "viewed_listings": json.loads(row["viewed_listings"])}
-            for row in rows
-        ]
+        return [_client_row(row) for row in rows]
 
 
 def listings_to_refresh(broker_id, limit=10, *, now=None, path=None):

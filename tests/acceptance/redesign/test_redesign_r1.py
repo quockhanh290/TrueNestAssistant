@@ -219,27 +219,43 @@ def test_hub_client_row_opens_matches_of_that_client(h, mini):
 
 
 def test_hub_client_row_has_days_no_send_button_no_fake_badge(h, mini):
-    """Right column = days since contact (orange from 4 days). The 'N căn hợp' badge needs an R2 field: hidden."""
+    """Right column = days since contact; attention colour (tn-late) follows the server flag needs_callback;
+    the 'N căn hợp' badge only where the server match_count > 0, with that number; no send button in the row.
+    updated for R2a 1b (owner 05/11): the R1 display threshold '>= 4 days' is replaced by needs_callback."""
     me = h.broker(9312)
     h.listing(me, "HUBD")
     import db
     c1, _ = _two_quiet_clients(h, me)
-    fresh_id = h.client(me, name="Hoa")                    # created after the clock moved: 0 days
-    db.update_client(fresh_id, broker_id=me, urgency="urgent")
+    fresh_id = h.client(me, name="Hoa")                    # created after the clock moved: 0 days, not a call-back
     m = mini(me)
     m.open("/")
     sel = f'{ROW}[data-go="/clients/{c1}/matches"]'
     m.wait(sel, "hub: client row")
     txt = m.page.locator(VIEW + " " + sel).first.inner_text()
     assert re.search(r"\b5\s*ngày", txt), txt                      # api.get_today days_since_update = 5
-    assert m.count(sel + " .tn-late") == 1, "hub: >= 4 days must use the attention colour"
-    # negative case: an urgent client enters followups at 0 days (db/today.followup_clients_for) -> no tn-late
+    assert m.count(sel + " .tn-late") == 1, "hub: call-back client (silent > 3 days) uses the attention colour"
     fresh = f'{ROW}[data-go="/clients/{fresh_id}/matches"]'
-    m.wait(fresh, "hub: urgent client contacted today is listed")
+    m.wait(fresh, "hub: open client contacted today is listed (open_clients)")
     assert re.search(r"\b0\s*ngày", m.page.locator(VIEW + " " + fresh).first.inner_text())
-    assert m.count(fresh + " .tn-late") == 0, "hub: under 4 days must not use the attention colour"
-    assert m.count(sel + " button") == 0, "hub: no Gửi căn button on the client row (P5)"
-    assert m.count(".tn-bd") == 0 and not re.search(r"\d+\s*căn hợp", m.text()), "hub: match badge without API field"
+    assert m.count(fresh + " .tn-late") == 0, "hub: not a call-back -> no attention colour"
+    # every drawn row: tn-late == needs_callback, badge number == match_count (none at 0), no button
+    server = {str(c["id"]): c for c in _today(me)["open_clients"]}
+    rows = m.page.eval_on_selector_all(
+        VIEW + f' a{ROW}[data-go$="/matches"]',
+        "els => els.map(e => [e.getAttribute('data-go'), !!e.querySelector('.tn-late'),"
+        " Array.from(e.querySelectorAll('.tn-bd')).map(b => b.innerText.trim()), e.querySelectorAll('button').length])")
+    assert rows, "hub: no client rows"
+    for go, late, badges, buttons in rows:
+        c = server[go.split("/")[2]]
+        assert late == bool(c["needs_callback"]), (go, late, c["needs_callback"])
+        want = [] if not c["match_count"] else [str(c["match_count"])]
+        assert [re.sub(r"\D.*", "", b) for b in badges] == want, (go, badges, c["match_count"])
+        assert buttons == 0, "hub: no Gửi căn button on the client row (P5)"
+    # an urgent client is a call-back from day 0: the flag, not the day count, colours it
+    db.update_client(fresh_id, broker_id=me, urgency="urgent")
+    m.open("/")
+    m.wait(fresh, "hub: urgent client listed")
+    assert m.count(fresh + " .tn-late") == 1, "hub: urgent (needs_callback) at 0 days uses the attention colour"
 
 
 def _today(me):
@@ -274,18 +290,29 @@ def test_hub_client_group_caps_at_three_links_differ_and_page_fits_one_screen(h,
 
 
 def test_hub_without_followups_has_no_client_group_no_greeting_and_nav_values(h, mini):
-    """No followups -> no Khách cần căn group. Greeting card removed; the tier sits on Hồ sơ and the
-    counts on the two Quản lý rows, as the row's right value (spec section 4)."""
+    """No open client -> no Khách cần căn group; a client who is open but not a call-back is listed.
+    Greeting card removed; the tier sits on Hồ sơ and the counts on the two Quản lý rows (spec section 4).
+    updated for R2a 1b (owner 05/11): the group follows open_clients, not followups."""
     me = h.broker(9314)
     h.listings(me, 2, tag="HUBN")
-    h.client(me, name="Lan")                         # contacted now, not urgent: not a followup
+    lan = h.client(me, name="Lan")                   # contacted now, not urgent: not a followup, still open
     d = _today(me)
     assert d["followups"] == [], d["followups"]
+    assert [str(c["id"]) for c in d["open_clients"]] == [str(lan)], d["open_clients"]
     m = mini(me)
     m.open("/")
     m.wait('[data-go="/profile"]', "hub: nav rows")
     assert m.count(".tn-greet") == 0, "hub: greeting card removed"
+    m.wait(f'a{ROW}[data-go="/clients/{lan}/matches"]', "hub: open client listed without followups")
+    assert m.count(f'a{ROW}[data-go$="/matches"]') == 1 and "Khách cần căn" in m.text()
+    # no open client at all -> the group is hidden
+    import db
+    db.update_client(lan, broker_id=me, status="cancelled")
+    assert _today(me)["open_clients"] == []
+    m.open("/")
+    m.wait('[data-go="/profile"]', "hub: nav rows after the client closed")
     assert m.count(f'a{ROW}[data-go$="/matches"]') == 0 and "Khách cần căn" not in m.text()
+    d = _today(me)
 
     def val(path):
         loc = m.page.locator(f'{VIEW} [data-go="{path}"] .tn-row__val')

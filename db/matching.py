@@ -22,7 +22,7 @@ from cities import DEFAULT_CITY
 
 from . import gate
 from . import listing_rules
-from .clients import bedroom_or_more, list_clients
+from .clients import bedroom_or_more, get_client, list_clients
 from .listings import confirmed_ts, list_broker_listings
 
 
@@ -524,7 +524,7 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
 
 
 def client_matches(broker_id, client, *, include_stale=False, limit=30,
-                   keywords=(), now=None):
+                   keywords=(), now=None, listings=None):
     """Rank broker's own sendable listings for one of broker's clients.
 
     Returns {items: [{listing, score, raw_score, freshness}], total,
@@ -537,8 +537,26 @@ def client_matches(broker_id, client, *, include_stale=False, limit=30,
     if not client_is_matchable(client):
         reason = client_matchability_reason(client)
         return _empty(reason)
-    rows = list_broker_listings(broker_id, limit=1_000_000)
+    rows = (list_broker_listings(broker_id, limit=1_000_000)
+            if listings is None else listings)
     return _rank(rows, client, limit, include_stale, keywords, now)
+
+
+def header_matches(broker_id, client, *, listings=None):
+    """The ranked result behind the "N căn hợp" header (stale ones included).
+
+    Shared by send_rules.send_listing_options and client_match_count so the
+    hub badge and the matches header can never use two formulas.
+    """
+    return client_matches(broker_id, client, include_stale=True, limit=None,
+                          listings=listings)
+
+
+def client_match_count(broker_id, client, *, listings=None):
+    """Number printed as "N căn hợp"; equals send_listing_options matched_count."""
+    # Today rows are raw table rows; the header ranks the decoded client.
+    full = get_client(client["id"], broker_id=broker_id) if client else None
+    return len(header_matches(broker_id, full, listings=listings)["items"])
 
 
 def listing_clients(broker_id, listing, limit=20, *, now=None):

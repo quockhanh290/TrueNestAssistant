@@ -757,3 +757,5 @@ button.tn-ai-pill{padding:6px 10px;background:var(--c-surface-badge)}
 .tn-hero .tn-ph__pc { top: auto; left: auto; right: 10px; bottom: 10px; }
 /* The detail hero already carries the "Điểm AI" pill; the thumbnail score dot would repeat it. */
 .tn-detail .tn-hero .tn-ph__qs { display: none; }
+
+.tn-mk{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font:500 13px/18px var(--f-body);color:var(--c-muted)}.tn-mk svg{width:14px;height:14px;flex:none}.tn-mk--good{color:var(--c-good)}.tn-mk--high{color:var(--st-attn-fg)}.tn-mk__src{font-weight:400;color:var(--c-muted)}.tn-bd{color:var(--c-accent-text);font-weight:500}

@@ -21,9 +21,9 @@
     return UI.rows(rows);
   }
   function clientRows(d) {
-    return '<div class="tn-grp">' + (d.followups || []).slice(0, 3).map(function (c) { // display-only
+    return '<div class="tn-grp">' + (d.open_clients || []).slice(0, 3).map(function (c) { // display-only
       var days = Number(c.days_since_update) || 0, to = '/clients/' + String(c.id) + '/matches';
-      return '<a class="tn-cr" style="--sep:70px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(c.name || 'Khách', 44) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span class="' + (days >= 4 ? 'tn-late' : '') + '">' + days + ' ngày</span></span><span class="tn-ln tn-ln2"><span>' + esc(c.summary || '') + '</span></span></span></a>';
+      return '<a class="tn-cr" style="--sep:70px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(c.name || 'Khách', 44) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span class="' + (c.needs_callback ? 'tn-late' : '') + '">' + days + ' ngày</span></span><span class="tn-ln tn-ln2"><span>' + esc(c.summary || '') + '</span>' + (Number(c.match_count) > 0 ? '<span class="tn-bd">' + Number(c.match_count) + ' căn hợp</span>' : '') + '</span></span></a>';
     }).join('') + '</div>';
   }
   function navRows(d, p) {
@@ -68,7 +68,7 @@
       }
       var d = r[1], hasToday = (d.today_items || []).length > 0;
       today.innerHTML = UI.sec('Hôm nay', [d.date ? '<span>' + esc(UI.fmtDay(d.date)) + '</span>' : '', hasToday ? UI.secLink('/dashboard', 'Xem tất cả') : ''].filter(Boolean).join('')) + todayRows(d);
-      clients.innerHTML = (d.followups || []).length ? UI.sec('Khách cần căn', UI.secLink('/clients', 'Xem tất cả')) + clientRows(d) : '';
+      clients.innerHTML = (d.open_clients || []).length ? UI.sec('Khách cần căn · ' + (Number(d.open_clients_total) || 0), UI.secLink('/clients', 'Xem tất cả')) + clientRows(d) : '';
       nav.innerHTML = navRows(d, r[0]);
     }, function (e) { today.innerHTML = UI.sec('Hôm nay') + UI.blockError(e); clients.innerHTML = ''; nav.innerHTML = navRows({ counts: {} }, {}); });
     return { buttons: function () { return {}; } };

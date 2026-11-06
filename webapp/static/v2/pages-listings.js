@@ -433,6 +433,11 @@
   function fmtFullMoney(v) { return v === null || v === undefined || v === '' ? '' : UI.fmtMoney(v) + '/tháng'; }
   function fmtDirection(v) { return ({ north:'Bắc', northeast:'Đông Bắc', east:'Đông', southeast:'Đông Nam', south:'Nam', southwest:'Tây Nam', west:'Tây', northwest:'Tây Bắc' })[v] || v || ''; }
   function fmtType(v) { return ({ apartment:'Căn hộ', studio:'Studio', house:'Nhà', villa:'Biệt thự', room:'Phòng' })[v] || v || ''; }
+  function marketLine(m) {
+    if (!m || !m.label_vi) return '';
+    var pct = Number(m.vs_median_pct) || 0, cls = Math.abs(pct) < 0.5 ? 'tn-mk--flat' : (pct < 0 ? 'tn-mk--good' : 'tn-mk--high'), t = String(m.label_vi);
+    return '<span class="tn-mk ' + cls + '">' + I.chart(14) + '<span>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</span><span class="tn-mk__src">' + esc(m.source_label_vi || '') + '</span></span>';
+  }
   function renderDetail(d, options) {
     options = options || { mode: 'broker' };
     var id = String(d.id), st = UI.listingStatus(d), score = Math.round(Number(d.quality_score) || 0);
@@ -446,7 +451,7 @@
     if (d.electricity_price != null || unitLabel(d, 'electricity_unit')) termsHead.push('Điện ' + money(d.electricity_price, unitLabel(d, 'electricity_unit')));
     if (d.management_fee != null && d.management_fee !== '') termsHead.push('Phí QL ' + money(d.management_fee));
     h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small><button type="button" class="tn-pill' + (st.key === 'open' ? '' : ' tn-pill--soon') + ' tn-s-' + st.key + '" data-act="status">' + esc(st.label) + '</button></div>' +
-      (termsHead.length ? '<p class="tn-dt">' + esc(termsHead.join(' · ')) + '</p>' : '') + '<h2 class="tn-dn">' + esc(UI.listingTitle(d)) + '</h2><p class="tn-da">' + esc([d.address, d.ward, d.district].filter(Boolean).join(', ')) + '</p></div>';
+      (termsHead.length ? '<p class="tn-dt">' + esc(termsHead.join(' · ')) + '</p>' : '') + '<h2 class="tn-dn">' + esc(UI.listingTitle(d)) + '</h2><p class="tn-da">' + esc([d.address, d.ward, d.district].filter(Boolean).join(', ')) + '</p>' + marketLine(d.market) + '</div>';
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', cleanLabel(d.bedroom_label) || (d.bedrooms != null ? d.bedrooms : '')], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || '']
     ];
