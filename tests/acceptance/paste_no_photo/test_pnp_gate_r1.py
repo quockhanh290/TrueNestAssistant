@@ -21,6 +21,7 @@ import unicodedata
 import pytest
 
 import feat_intake
+from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
 from pnp_harness import DAY, HOUR, FakeUpdate, Harness, fake_post
 
 @pytest.fixture
@@ -132,6 +133,8 @@ def test_album_with_several_kept_posts_completes_the_chosen_post(h):
         await _keep(h, uid, "PNPR1TWOA")
         await _keep(h, uid, "PNPR1TWOB")
         cursor = len(h.outbox)
+        # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+        h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await _album(h, uid, ["r1two1", "r1two2"], mg="pnp-r1-two")
         await h.settle(uid)
         asks = [m for m in h.to(uid, cursor) if len(_choices(h, m)) >= 2]
@@ -194,6 +197,8 @@ def test_second_paste_after_window_end_keeps_each_post_once(h):
         await h.settle(uid)
         assert h.is_kept("PNPR1ONCEA") and h.is_kept("PNPR1ONCEB")   # guard
         cursor = len(h.outbox)
+        # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+        h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "r1once-photo")
         await h.settle(uid)
         asks = [m for m in h.to(uid, cursor) if _choices(h, m)]

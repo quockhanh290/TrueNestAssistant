@@ -215,6 +215,10 @@ with r.bot.session():
             if mode == "queued": r.hand(POSTS[1], ("b1",), save=False)
             elif mode == "kept": keep(POSTS[1])
         out["drafts_before"] = drafts()
+        if mode == "pending_dup":
+            # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+            from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
+            r.bot.clock.advance(seconds=LATE_PHOTO_AUTO_WINDOW + 1)   # clock only: the duplicate-hold timer must not fire
         mark = len(r.bot.outbox)
         r.bot.photo(r.uid, "zz"); r.bot.flush_buffers(r.uid); r.bot.advance(6)
         out["msgs"] = msgs(mark); out["photo_ids"] = [m["id"] for m in USER_MSGS if m["photo"]]

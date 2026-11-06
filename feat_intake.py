@@ -571,6 +571,9 @@ async def kept_paste_callback(update, ctx):
         await q.edit_message_text(
             f"Đã thêm {accepted} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
         return
+    if action == "notthis":
+        await _undo_recent_attach(q, ctx, uid, payload)
+        return
     if action == "cancel":
         draft_id = payload
         db.delete_paste_draft(draft_id, broker_id=uid)
@@ -1044,6 +1047,74 @@ def photo_choice_nudge(uid):
     """Answer for text typed as a reply to a photo-choice question."""
     return (f"{get_pronoun(uid).capitalize()} bấm chọn bài cho ảnh ở các nút "
             "phía trên giúp em nhé 👆")
+
+
+NOT_THIS_POST = "Không phải bài này"
+
+
+async def _attach_recent_photos(uid, row, photo_file_ids, ctx, chat_id, *,
+                                photo_ack_sent=False):
+    """Give late photos to the post just pasted, with a button to undo."""
+    label = paste_drafts.photo_target_label(row)
+    listing_id = await _complete_kept_photo(
+        uid, row, photo_file_ids, ctx, photo_ack_sent=photo_ack_sent)
+    if not listing_id:
+        return listing_id
+    await _best_effort(
+        "attach_recent_notice", ctx.bot.send_message, chat_id,
+        f"Em ghép ảnh vào bài vừa dán{(' (' + label + ')') if label else ''} rồi nhé.",
+        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+            NOT_THIS_POST, callback_data=f"paste:notthis:{listing_id}")]]))
+    return listing_id
+
+
+async def _undo_recent_attach(q, ctx, uid, listing_id):
+    """Put an auto-attached post back in the kept list and ask where the photos go."""
+    listing = db.get_listing(listing_id)
+    if (not listing or listing.get("broker_id") != uid
+            or listing.get("status") != "draft"):
+        await q.edit_message_text(
+            "Tin này đã lưu hoặc không còn nữa, "
+            f"{get_pronoun(uid)} đổi ảnh trong mini app giúp em nhé.")
+        return
+    photos = [entry["telegram_file_id"]
+              for entry in listing_photos.list_entries(listing)
+              if entry.get("telegram_file_id")]
+    chat_id = q.message.chat_id
+    card = db.latest_summary_card_link(uid, listing_id, chat_id=chat_id)
+    if not db.discard_unsubmitted_draft(listing_id, uid):
+        await q.edit_message_text("Bài này đã được xử lý rồi ạ.")
+        return
+    confirming = ctx.user_data.get("confirming") or {}
+    if confirming.get("listing_id") == listing_id:
+        ctx.user_data.pop("confirming", None)
+    queue = ctx.user_data.get("confirming_queue")
+    if queue:
+        ctx.user_data["confirming_queue"] = [
+            item for item in queue if item.get("listing_id") != listing_id]
+    deleter = getattr(ctx.bot, "delete_message", None)
+    if card and card.get("message_id") and deleter:
+        await _best_effort("undo_card_delete", deleter, chat_id, card["message_id"])
+    restored, _ = db.create_paste_draft(
+        uid, chat_id, raw_text=listing.get("raw_text") or "", source="text",
+        forward_source=listing.get("forward_source"))
+    others = [row for row in db.list_paste_drafts(uid)
+              if row["id"] != restored["id"]
+              and (row.get("raw_text") or "").strip()
+              and row.get("source") != "duplicate_hold"
+              and not row.get("photo_file_ids")]
+    hold_id = db.hold_photos_for_choice(uid, photos)
+    targets = paste_drafts.photo_choice_targets(list(reversed(others)))
+    buttons = [[InlineKeyboardButton(
+        target["label"][:64], callback_data=f"paste:pick:{target['id']}:{hold_id}")]
+        for target in targets]
+    buttons.append([InlineKeyboardButton(
+        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+    body = "\n".join(f"• {target['label']}" for target in targets)
+    await q.edit_message_text(
+        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?"
+        + (f"\n{body}" if body else ""),
+        reply_markup=InlineKeyboardMarkup(buttons))
 
 
 async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
@@ -3556,6 +3627,11 @@ async def _flush_media_group_inner(key, ctx):
                 uid, route["row"], entry["photos"], ctx,
                 photo_ack_sent=entry.get("photo_ack_sent", False))
             return
+        if route["kind"] == "attach_recent":
+            await _attach_recent_photos(
+                uid, route["row"], entry["photos"], ctx, entry["chat_id"],
+                photo_ack_sent=entry.get("photo_ack_sent", False))
+            return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], entry["photos"])
             await ctx.bot.send_message(entry["chat_id"],
@@ -4150,7 +4226,7 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
         has_text = bool(
             (caption or "").strip()
             or (active_buf and active_buf.get("texts"))
-            or durable_route == "attach")
+            or durable_route in ("attach", "attach_recent"))
         if not explicit_target and has_text:
             await _ack_photo_batch(uid, entry, ctx, msg.chat.id)
         elif (not explicit_target and not active_buf
@@ -4201,6 +4277,11 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
             await _complete_kept_photo(
                 uid, route["row"], [file_id], ctx, photo_ack_sent=True)
+            return
+        if route["kind"] == "attach_recent":
+            await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
+            await _attach_recent_photos(
+                uid, route["row"], [file_id], ctx, msg.chat.id, photo_ack_sent=True)
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], [file_id])

@@ -20,6 +20,7 @@ import pytest
 
 import config
 import db
+from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
 from pnp_harness import (DAY, HOUR, OLD_NO_PHOTO_TEXT, OLD_PROMISE,
                          STRAY_QUESTION, Harness, fake_post)
 
@@ -175,6 +176,8 @@ def test_second_paste_is_its_own_post_and_photo_asks_which(h, second_paste):
         assert h.is_kept("PNPPOSTA") and h.is_kept("PNPPOSTB")
         assert h.listing_rows(uid) == 0
         cursor = len(h.outbox)
+        # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+        h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "pnp-two-photo")
         await h.settle(uid)
         assert h.listing_rows(uid) == 0, "photo attached before the broker chose a post"

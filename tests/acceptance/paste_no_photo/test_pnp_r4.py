@@ -9,6 +9,7 @@ import pytest
 
 import db
 from pnp_harness import Harness, fake_post
+from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
 from utils import _buffers
 
 
@@ -30,6 +31,8 @@ def test_tap_on_a_cancelled_choice_reads_plain_vietnamese(h):
             await h.text(uid, fake_post(marker))
             await h.settle(uid)
         cursor = len(h.outbox)
+        # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+        h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "pnp-r4-choice-photo")
         picks = [d for m in h.to(uid, cursor) for _t, d in h.buttons(m)
                  if d and d.startswith("paste:pick:")]
@@ -135,6 +138,8 @@ def test_old_more_button_with_two_kept_posts_still_asks_which_post(h):
         await h.tap(uid, "buf:more")
         assert uid not in _buffers
         assert h.to(uid)[-1]["text"] == "Hết hạn rồi, anh gửi lại giúp em nhé 😅"
+        # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+        h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "pnp-r4-never-attached")
         assert h.is_kept("PNPR4OLD") and h.is_kept("PNPR4NEW")
         assert not h.listings_with(uid, "PNPR4OLD")

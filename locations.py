@@ -328,6 +328,38 @@ def _shape_ok(key):
                if w.isalpha() and len(w) >= 2 and w not in generic) >= 2
 
 
+_TONE_MARKS = {"̀", "́", "̃", "̉", "̣"}
+
+
+def _letter_shape(s):
+    """Lowercase without tone marks; keeps ă â ê ô ơ ư đ ("Hoà" == "Hòa")."""
+    nfd = unicodedata.normalize("NFD", (s or "").lower())
+    return unicodedata.normalize(
+        "NFC", "".join(c for c in nfd if c not in _TONE_MARKS))
+
+
+def _accents_contradict(key, name, text):
+    """True when every accented mention of ``key`` spells another word.
+
+    "12tr/tháng An Thượng" folds to "thang an", the key of Thăng An; the
+    writer typed "tháng", so the letters themselves say it is not the place.
+    Mentions typed without accents still count as the place.
+    """
+    original = unicodedata.normalize("NFC", text or "")
+    folded = _norm(original)
+    if len(folded) != len(original):
+        return False
+    want = _letter_shape(name)
+    found = False
+    for match in re.finditer(r"(?<![a-z0-9])" + re.escape(key) +
+                             r"(?![a-z0-9])", folded):
+        found = True
+        typed = original[match.start():match.end()]
+        if typed.isascii() or _letter_shape(typed) == want:
+            return False
+    return found
+
+
 def _district_name(value, city=cities.DEFAULT_CITY):
     key = _norm(value).strip()
     # User input often says "Quận X, Đà Nẵng".  It is a district, never a ward.
@@ -524,7 +556,8 @@ def guess_area(text, *, city=cities.DEFAULT_CITY):
     hits = []
     for key, unit in d["ward_by_norm"].items():
         entry = d["unit_map"].get(key, {})
-        if _shape_ok(key) and _whole_phrase(key, t) and not is_landmark_only(key):
+        if (_shape_ok(key) and _whole_phrase(key, t) and not is_landmark_only(key)
+                and not _accents_contradict(key, unit["name"], text)):
             # A former district name is not the current ward of that name
             # when the merger split the district.  An explicit "phường X"
             # still names the current ward and is accepted.

@@ -24,6 +24,7 @@ import pytest
 import feat_clients
 from utils import _buffers
 from pnp_harness import FakeUpdate, Harness, fake_post
+from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
 
 KEPT = "Em đã giữ bài của anh rồi"   # feat_intake._kept_notice
 
@@ -111,6 +112,8 @@ def test_choice_tap_on_a_cancelled_post_keeps_the_photo_for_the_other_choice(h):
             await h.text(uid, fake_post(marker))
             await h.settle(uid)
         cursor = len(h.outbox)
+        # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
+        h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "pnp-r2-pick-photo")
         picks = [d for m in h.to(uid, cursor) for _t, d in h.buttons(m)
                  if d and d.startswith("paste:pick:")]

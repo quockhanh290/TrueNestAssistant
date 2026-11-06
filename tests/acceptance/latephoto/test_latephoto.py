@@ -27,6 +27,8 @@ from test_fwdfix import FwdCase, tf  # noqa: E402
 db = tf.db
 POST = "Cho thuê 2PN 12tr/tháng An Thượng liên hệ 0905123456"
 ASK = "muốn ghép ảnh này vào"
+OUTSIDE = 11 * 60   # the newest kept post is past the 10-minute auto-attach window
+NOT_THIS = "paste:notthis:"
 
 
 class LatePhotoCase(FwdCase):
@@ -65,6 +67,7 @@ class TestChoiceOrder(LatePhotoCase):
     async def test_single_photo_choice_is_newest_first_with_distinct_labels(self):
         uid = self.broker()
         ids = self.keep_posts(uid, 3)
+        self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.photo(uid, "late1")
         self.assert_newest_first_distinct(self.ask_message(mark), ids)
@@ -72,6 +75,7 @@ class TestChoiceOrder(LatePhotoCase):
     async def test_album_choice_is_newest_first_with_distinct_labels(self):
         uid = self.broker()
         ids = self.keep_posts(uid, 3)
+        self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.album(uid, ["al1", "al2"], mg_id="late-mg")
         self.assert_newest_first_distinct(self.ask_message(mark), ids)
@@ -83,6 +87,7 @@ class TestChoiceOrder(LatePhotoCase):
         b, _ = db.create_paste_draft(
             uid, uid, raw_text="Cho thuê studio 6tr/tháng Sơn Trà liên hệ 0905123457",
             source="text")
+        self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.photo(uid, "late2")
         picks = self.choices(self.ask_message(mark))
@@ -101,6 +106,7 @@ class TestTypedReplyToChoice(LatePhotoCase):
     async def check_nudge(self, typed):
         uid = self.broker()
         self.keep_posts(uid, 3)
+        self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.photo(uid, "late3")
         ask = self.ask_message(mark)
@@ -122,3 +128,91 @@ class TestTypedReplyToChoice(LatePhotoCase):
 
     async def test_post_shaped_reply_is_not_a_new_post(self):
         await self.check_nudge("Cho thuê studio 6tr/tháng Sơn Trà liên hệ 0905123457")
+
+
+class TestAutoAttachRecent(LatePhotoCase):
+    """Owner 5/11: the newest kept post made within 10 minutes, with no photos, gets the photo
+    at once, with a "Không phải bài này" button that puts the post back and asks."""
+
+    def kept_posts(self, uid):
+        a, _ = db.create_paste_draft(uid, uid, raw_text=POST, source="text")
+        self.clock.advance(60)
+        b, _ = db.create_paste_draft(
+            uid, uid, raw_text="Cho thuê studio 6tr/tháng Sơn Trà liên hệ 0905123457",
+            source="text")
+        self.clock.advance(60)
+        c, _ = db.create_paste_draft(
+            uid, uid, raw_text="Cho thuê 3PN 20tr/tháng Hải Châu liên hệ 0905123458",
+            source="text")
+        self.clock.advance(4 * 60)
+        return a, b, c
+
+    def assert_attached_to(self, uid, raw, photos, mark):
+        hits = [r for r in self.rows(uid) if (r.get("raw_text") or "").strip() == raw]
+        self.assertEqual(len(hits), 1, self.shape(uid))
+        self.assertEqual(hits[0]["photo_file_ids"], photos)
+        self.assertFalse(any(ASK in (m.get("text") or "") for m in self.outbox[mark:]),
+                         [m.get("text") for m in self.outbox[mark:]])
+        return hits[0]
+
+    async def test_single_photo_goes_to_the_post_just_pasted(self):
+        uid = self.broker()
+        a, b, c = self.kept_posts(uid)
+        mark = len(self.outbox)
+        await self.photo(uid, "auto1")
+        self.assert_attached_to(uid, c["raw_text"], ["auto1"], mark)
+        self.assertEqual(sorted(r["id"] for r in self.kept(uid)), sorted([a["id"], b["id"]]))
+        self.button(NOT_THIS, mark=mark)
+
+    async def test_album_goes_to_the_post_just_pasted(self):
+        uid = self.broker()
+        _a, _b, c = self.kept_posts(uid)
+        mark = len(self.outbox)
+        await self.album(uid, ["auto2", "auto3"], mg_id="auto-mg")
+        self.assert_attached_to(uid, c["raw_text"], ["auto2", "auto3"], mark)
+        self.button(NOT_THIS, mark=mark)
+
+    async def test_not_this_post_puts_it_back_and_asks_for_the_others(self):
+        uid = self.broker()
+        a, b, c = self.kept_posts(uid)
+        mark = len(self.outbox)
+        await self.photo(uid, "auto4")
+        await self.cb(uid, self.button(NOT_THIS, mark=mark))
+        # the unsaved summary listing is gone, the post is kept again without photos
+        self.assertFalse([r for r in self.rows(uid)
+                          if (r.get("raw_text") or "").strip() == c["raw_text"]], self.shape(uid))
+        kept = {r["raw_text"]: r for r in self.kept(uid)}
+        self.assertEqual(sorted(kept), sorted([a["raw_text"], b["raw_text"], c["raw_text"]]))
+        self.assertEqual(kept[c["raw_text"]]["photo_file_ids"], [])
+        # the photo waits for a choice among the other posts, newest first, or a new unit
+        asks = [m for m in self.outbox[mark:] if ASK in (m.get("text") or "")]
+        self.assertEqual(len(asks), 1, [m.get("text") for m in self.outbox[mark:]])
+        picks = self.choices(asks[0])
+        self.assertEqual([d for d, _ in picks], [b["id"], a["id"]], picks)
+        data = [bt.callback_data or "" for row in asks[0]["markup"].inline_keyboard for bt in row]
+        self.assertTrue(any(d.startswith("paste:new:") for d in data), data)
+        # choosing another post completes it with the photo
+        pick = [d for d in data if d.startswith("paste:pick:" + a["id"] + ":")][0]
+        await self.cb(uid, pick)
+        hits = [r for r in self.rows(uid) if (r.get("raw_text") or "").strip() == POST]
+        self.assertEqual([h["photo_file_ids"] for h in hits], [["auto4"]], self.shape(uid))
+
+    async def test_not_this_post_after_saving_changes_nothing(self):
+        uid = self.broker()
+        _a, _b, c = self.kept_posts(uid)
+        mark = len(self.outbox)
+        await self.photo(uid, "auto5")
+        listing = self.assert_attached_to(uid, c["raw_text"], ["auto5"], mark)
+        db.update_listing(listing["id"], status="submitted")
+        await self.cb(uid, self.button(NOT_THIS, mark=mark))
+        self.assertEqual(db.get_listing(listing["id"])["photo_file_ids"], ["auto5"])
+        self.assertNotIn(c["raw_text"], [r["raw_text"] for r in self.kept(uid)])
+
+    async def test_newest_post_older_than_ten_minutes_is_asked(self):
+        uid = self.broker()
+        self.kept_posts(uid)
+        self.clock.advance(7 * 60)   # newest post now 11 minutes old
+        mark = len(self.outbox)
+        await self.photo(uid, "auto6")
+        self.ask_message(mark)
+        self.assertNotIn(NOT_THIS, " ".join(self.data_since(mark)))

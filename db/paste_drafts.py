@@ -10,6 +10,7 @@ PASTE_DRAFT_TTL = 3 * 86400
 PASTE_DRAFT_MAX = 5
 FORWARD_JOIN_WINDOW = 5
 FORWARD_ORIGIN_GAP = 120
+LATE_PHOTO_AUTO_WINDOW = 10 * 60
 
 
 def _migrate_paste_drafts(conn):
@@ -209,7 +210,15 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
         return {"kind": "attach", "row": text_rows[0]}
     if len(text_rows) > 1:
         # Newest first: the post the broker just pasted is the likeliest target.
-        return {"kind": "ask", "rows": list(reversed(text_rows))}
+        newest_first = list(reversed(text_rows))
+        newest = newest_first[0]
+        now_ts = time.time() if now is None else now
+        if (not newest.get("photo_file_ids") and newest.get("created_at") is not None
+                and now_ts - newest["created_at"] <= LATE_PHOTO_AUTO_WINDOW):
+            # Owner 5/11: a photo soon after a paste belongs to that paste;
+            # the broker can still say "Không phải bài này".
+            return {"kind": "attach_recent", "row": newest, "rows": newest_first}
+        return {"kind": "ask", "rows": newest_first}
     photo_rows = [row for row in rows if row.get("photo_file_ids")]
     if len(photo_rows) == 1:
         return {"kind": "join_photo_first", "row": photo_rows[0]}
