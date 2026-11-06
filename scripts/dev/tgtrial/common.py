@@ -200,3 +200,53 @@ def extract_saved_identifiers(texts: Iterable[str]) -> list[str]:
             if value and value not in found:
                 found.append(value)
     return found
+
+
+ACK_PREFIX = "đã nhận ảnh"
+CARD_BUTTON_HINTS = ("lưu", "đúng rồi")
+REPLY_LIMIT_S = 5.0
+ACK_LIMIT_S = 2.0
+
+
+def latency_bursts(messages: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
+    """Đo độ trễ theo giờ Telegram (message.date), không theo đồng hồ của script.
+
+    Mỗi phần tử: id, out (tin người thử), date (datetime), text, buttons.
+    Một đợt = các tin người thử liền nhau; trả lời của đợt = tin bot tới trước
+    tin người thử kế tiếp. reply_s tính từ tin cuối của đợt.
+    """
+    ordered = sorted(messages, key=lambda item: int(item["id"]))
+    bursts: list[dict[str, object]] = []
+    current: dict[str, object] | None = None
+    for item in ordered:
+        if item["out"]:
+            if current is None or current["replies"]:
+                current = {"sent": [], "replies": []}
+                bursts.append(current)
+            current["sent"].append(item)
+        elif current is not None:
+            current["replies"].append(item)
+    result = []
+    for burst in bursts:
+        sent, replies = burst["sent"], burst["replies"]
+        last_sent = sent[-1]["date"]
+
+        def gap(message):
+            return round((message["date"] - last_sent).total_seconds(), 1)
+
+        ack = next((m for m in replies
+                    if str(m.get("text") or "").casefold().startswith(ACK_PREFIX)), None)
+        card = next((m for m in replies
+                     if any(hint in str(label).casefold()
+                            for label in m.get("buttons") or ()
+                            for hint in CARD_BUTTON_HINTS)), None)
+        reply_s = gap(replies[0]) if replies else None
+        ack_s = gap(ack) if ack else None
+        result.append({
+            "first_id": sent[0]["id"], "last_id": sent[-1]["id"], "n_sent": len(sent),
+            "reply_s": reply_s, "ack_s": ack_s,
+            "card_s": gap(card) if card else None,
+            "ok": reply_s is not None and reply_s <= REPLY_LIMIT_S
+                  and (ack_s is None or ack_s <= ACK_LIMIT_S),
+        })
+    return result

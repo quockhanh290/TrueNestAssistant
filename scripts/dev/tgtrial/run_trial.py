@@ -23,6 +23,7 @@ from common import (
     extract_saved_identifiers,
     generate_trial_images,
     grade_expectation,
+    latency_bursts,
     read_env,
     safe_bot_username,
     validate_secret_locations,
@@ -57,8 +58,8 @@ SCENARIOS: dict[str, dict[str, object]] = {
     "1": {
         "title": "Dán bài A, AI đọc trường",
         "expect": {
-            "must_see": [["căn hộ"], ["2 phòng ngủ", "2 pn"], ["15/11"],
-                         ["12tr", "12 tr", "12.000.000"], ["Võ Nguyên Giáp"], ["Đã lưu ✅"]],
+            "must_see": [["căn hộ"], ["2 phòng ngủ", "2 pn", "2pn"], ["15/11"],
+                         ["12tr", "12 tr", "12.000.000"], ["Võ Nguyên Giáp"], ["Đã nhận ảnh"], ["Đã lưu ✅"]],
             "must_not_see": [], "min_buttons": 1,
         },
     },
@@ -97,7 +98,7 @@ SCENARIOS: dict[str, dict[str, object]] = {
         "title": "Hai bài liên tiếp, trùng, cần thuê",
         "expect": {
             "must_see": [["Võ Nguyên Giáp"], ["Nguyễn Văn Thoại"],
-                         ["có vẻ giống tin"], ["lưu tin này dạng trùng"], ["thêm khách", "nhu cầu"]],
+                         ["có vẻ giống tin"], ["Vẫn tạo tin mới"], ["thêm khách", "nhu cầu"]],
             "must_not_see": [], "min_buttons": 1,
         },
     },
@@ -152,6 +153,7 @@ class TrialRunner:
         self.saved_identifiers: list[str] = []
         self.have_recent_listing = False
         self.pending_sent: list[dict[str, object]] = []
+        self.scenario_start_ids: list[tuple[str, int]] = []
 
     def consume_pending_sent(self) -> list[dict[str, object]]:
         pending = self.pending_sent
@@ -208,9 +210,8 @@ class TrialRunner:
         self.recorder.write({
             "event": "exchange",
             "sent": self.consume_pending_sent(),
-            "latency_ms": round((time.monotonic() - sent_at) * 1000),
             "bot_messages": [
-                {"id": message.id, "text": text, "buttons": _buttons(message)}
+                {"id": message.id, "date": message.date.isoformat(), "text": text, "buttons": _buttons(message)}
                 for message, text in zip(messages, texts)
             ],
             "timed_out": not bool(messages),
@@ -301,7 +302,6 @@ class TrialRunner:
                                 self.recorder.write({
                                     "event": "exchange",
                                     "sent": self.consume_pending_sent(),
-                                    "latency_ms": round((time.monotonic() - started) * 1000),
                                     "bot_messages": [
                                         {"id": item.id, "text": text, "buttons": _buttons(item)}
                                         for item, text in zip(evidence, texts)
@@ -312,7 +312,7 @@ class TrialRunner:
                                 return evidence
                             await asyncio.sleep(0.5)
                         self.recorder.write({
-                            "event": "exchange", "latency_ms": round(STEP_TIMEOUT * 1000),
+                            "event": "exchange",
                             "sent": self.consume_pending_sent(),
                             "bot_messages": [], "timed_out": True, "after_inline_click": label,
                         })
@@ -418,7 +418,7 @@ class TrialRunner:
         await self.send_text("6", POST_A, wait=False)
         await self.send_text("6", POST_C)
         await self.send_text("6", POST_A)
-        await self.click_label("6", ["Lưu trùng", "dạng trùng"])
+        await self.click_label("6", ["Vẫn tạo tin mới"])
         await self.send_text("6", RENT_REQUEST)
 
     async def scenario_7(self, source: SourceBatch) -> None:
@@ -447,6 +447,7 @@ class TrialRunner:
         print(f"\n[{name}] {info['title']}")
         self.recorder.write({"event": "scenario_start", "scenario": name, "expected": info["expect"]})
         method_name = "scenario_textfirst" if name == "TEXTFIRST" else f"scenario_{name}"
+        self.scenario_start_ids.append((name, await self.latest_id()))
         await getattr(self, method_name)(source)
         verdict = grade_expectation(self.scenario_texts, self.scenario_buttons, info["expect"])
         self.recorder.write({
@@ -458,6 +459,33 @@ class TrialRunner:
         print(f"Kết quả tự chấm: {verdict.status}")
         if verdict.missing_groups:
             print("  Chưa thấy: " + "; ".join(" / ".join(group) for group in verdict.missing_groups))
+
+    async def latency_summary(self) -> bool:
+        """Bảng độ trễ theo giờ Telegram của từng kịch bản; True khi mọi đợt đạt."""
+        if not self.scenario_start_ids:
+            return True
+        first = self.scenario_start_ids[0][1]
+        history = [
+            {"id": m.id, "out": bool(m.out), "date": m.date,
+             "text": getattr(m, "raw_text", "") or "", "buttons": _buttons(m)}
+            async for m in self.client.iter_messages(self.bot, min_id=first, reverse=True)
+        ]
+        bounds = self.scenario_start_ids + [("", 1 << 62)]
+        all_ok = True
+        print("\nĐỘ TRỄ (giờ Telegram; chuẩn: trả lời ≤ 5 s, câu ảnh ≤ 2 s)")
+        print("kịch bản | tin gửi | trả lời | câu ảnh | thẻ | đạt")
+        fmt = lambda v: "—" if v is None else f"{v}s"
+        for (name, start), (_next, end) in zip(bounds, bounds[1:]):
+            bursts = latency_bursts([m for m in history if start < m["id"] <= end])
+            self.recorder.write({"event": "latency", "scenario": name, "bursts": bursts})
+            for b in bursts:
+                all_ok = all_ok and b["ok"]
+                print(f"{name} | {b['n_sent']} | {fmt(b['reply_s'])} | {fmt(b['ack_s'])} | "
+                      f"{fmt(b['card_s'])} | {'ĐẠT' if b['ok'] else 'KHÔNG'}")
+        trouble = sum("trục trặc" in m["text"].casefold() for m in history if not m["out"])
+        print(f"Tin 'trục trặc' của bot: {trouble}")
+        self.recorder.write({"event": "latency_total", "all_ok": all_ok, "trouble": trouble})
+        return all_ok and trouble == 0
 
     async def cleanup(self) -> None:
         print("Đang huỷ trạng thái nhập dở và các bài chờ còn hiện trong lịch sử…")
@@ -544,6 +572,7 @@ async def _async_main(args: argparse.Namespace, env: dict[str, str], names: list
                 if source is None:
                     raise RuntimeError("Chưa chuẩn bị nguồn Telegram cho kịch bản.")
                 await runner.run_scenario(name, source)
+            await runner.latency_summary()
             if args.cleanup:
                 await runner.cleanup()
         recorder.write({"event": "run_end", "message_count": runner.message_count,
