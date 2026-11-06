@@ -40,6 +40,7 @@ from utils import (
     _parse_filter_str, _build_filter_str, _filters_to_search,
     _describe_ui_filters, rel_time, parse_listing_cb,
     _buffers, COLLECT_WINDOW, _media_groups, MEDIA_GROUP_WINDOW,
+    _intake_refused_at, album_collecting,
     _addphoto_pending, ADD_PHOTO_WINDOW,
     natural_delay, PROCESSING_HINTS, react_heart,
     maybe_send_hint, maybe_send_hint_to_chat,
@@ -440,6 +441,35 @@ async def complete_photo_first_text(uid, row, text, ctx, *,
     return listing_id
 
 
+async def ask_old_photo_first_merge(uid, photo_row, text, ctx, *, chat_id,
+                                    reply_to_message_id=None):
+    """Keep new text separately and ask before using an old photo-first post."""
+    text_row, _dropped = _keep_paste_buffer(
+        uid, {"texts": [text], "photos": [], "chat_id": chat_id},
+        reply_to_message_id=reply_to_message_id)
+    if not text_row:
+        return None
+    created_at = photo_row.get("created_at") or 0
+    hhmm = db.vntime.fmt(created_at, "%H:%M")
+    when = f"lúc {hhmm}"
+    if db.vntime.fmt(created_at, "%d/%m/%Y") != db.vntime.fmt(
+            time.time(), "%d/%m/%Y"):
+        when += " ngày " + db.vntime.fmt(created_at, "%d/%m")
+    pn = get_pronoun(uid)
+    markup = InlineKeyboardMarkup([[
+        InlineKeyboardButton(
+            "Ghép", callback_data=(
+                f"paste:merge:{text_row['id']}:{photo_row['id']}")),
+        InlineKeyboardButton(
+            "Không", callback_data=(
+                f"paste:nomerge:{text_row['id']}:{photo_row['id']}")),
+    ]])
+    await ctx.bot.send_message(
+        chat_id, f"Ghép với ảnh {pn} gửi {when}?", reply_markup=markup,
+        **_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
+    return text_row
+
+
 def _stray_entries(ctx):
     """Return per-listing stray questions, migrating the legacy latest entry."""
     entries = ctx.user_data.get("stray_photos")
@@ -668,7 +698,7 @@ async def kept_paste_callback(update, ctx):
         await q.edit_message_text(
             f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓")
         return
-    if action == "merge":
+    if action in ("merge", "nomerge"):
         if not payload.startswith("pd:") or ":pd:" not in payload[3:]:
             await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
             return
@@ -679,6 +709,11 @@ async def kept_paste_callback(update, ctx):
                 or not (text_row.get("raw_text") or "").strip()
                 or not photo_row.get("photo_file_ids")):
             await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        if action == "nomerge":
+            await q.edit_message_text(
+                _kept_notice(text_row, broker_id=uid),
+                reply_markup=_kept_markup(text_row))
             return
         await q.edit_message_text(
             f"Ok, em đang ghép ảnh vào bài {get_pronoun(uid)} chọn... ⏳")
@@ -743,6 +778,7 @@ def _forward_person_origin_key(msg):
 async def _forward_relevance_refusal(update, ctx, uid, text):
     kind, reason = listing_parser.intake_verdict(text)
     if kind == "listing":
+        _intake_refused_at.pop(uid, None)
         return False
     if kind == "renter_request":
         await send_renter_suggestion(update, ctx, uid, text)
@@ -753,6 +789,10 @@ async def _forward_relevance_refusal(update, ctx, uid, text):
         f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!",
         reply_markup=menu_button_keyboard(),
         reply_to_message_id=update.message.message_id)
+    if db.refusal_opens_photo_window(text, reason):
+        _intake_refused_at[uid] = time.time()
+    else:
+        _intake_refused_at.pop(uid, None)
     return True
 
 
@@ -768,6 +808,8 @@ async def _send_renter_suggestion_to_chat(
         ctx, uid, chat_id, text, *, reply_to_message_id=None,
         confirming=None):
     """Send the single renter-request action from buffered intake paths."""
+    if db.refusal_opens_photo_window(text, "là nhu cầu tìm thuê nhà"):
+        _intake_refused_at[uid] = time.time()
     ctx.user_data["renter_post_text"] = text
     buttons = [InlineKeyboardButton(
         "Thêm khách", callback_data="clients:frompost")]
@@ -951,6 +993,7 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
         return True
     if action != "new_post":
         return False
+    _intake_refused_at.pop(uid, None)
     if not await _allow_new_listing(
             ctx, uid, update.message.chat.id, album_key=album_key,
             subject="Ảnh"):
@@ -982,6 +1025,10 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
 
 async def send_intake_refusal(update, ctx, uid, text, reason, *, strike):
     """Render the established non-rental refusal, optionally recording spam."""
+    if db.refusal_opens_photo_window(text, reason):
+        _intake_refused_at[uid] = time.time()
+    else:
+        _intake_refused_at.pop(uid, None)
     action = (db.maybe_strike_for_repeated_event(uid, "spam_content")
               if strike else None)
     await natural_delay(update)
@@ -1035,6 +1082,15 @@ def _mark_album_rejected(key, uid):
     _media_groups[key] = rejected
     rejected["link_handle"] = asyncio.get_running_loop().call_later(
         MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, rejected)
+
+
+def _log_album_route(entry, key, route):
+    """Write the single route audit line for one manual album."""
+    if entry.get("route_logged"):
+        return
+    entry["route_logged"] = True
+    log.info("intake album route uid=%s key=%s route=%s photos=%s",
+             entry.get("uid"), key, route, len(entry.get("photos") or []))
 
 
 async def _start_forward_photo_draft(update, ctx, uid, file_ids, *, is_album):
@@ -1380,6 +1436,25 @@ async def _flush_after_inner(uid, ctx, expected_buf=None):
         if wait <= 0:
             break
         await asyncio.sleep(min(wait + 0.5, 5))
+    buf = _buffers.get(uid)
+    if buf is not target:
+        return
+    # A manual album can begin just before the text basket expires but only
+    # become routable after its own quiet window.  Let that album merge first.
+    original_deadline = buf.get("deadline", time.time())
+    # Bounded by step count as well as by the clock: a stalled or frozen clock
+    # must never turn this wait into a busy loop (20 x 0.5 s = the same 10 s).
+    hold_steps = 0
+    while (album_collecting(uid) and time.time() < original_deadline + 10
+           and hold_steps < 20):
+        hold_steps += 1
+        buf["album_hold"] = True
+        await asyncio.sleep(0.5)
+        if _buffers.get(uid) is not target:
+            return
+        buf = _buffers.get(uid)
+    if album_collecting(uid):
+        log.info("basket hold timeout uid=%s", uid)
     buf = _buffers.get(uid)
     if buf is not target:
         return
@@ -3568,6 +3643,10 @@ async def _flush_media_group_inner(key, ctx):
     if not entry:
         return
     initial_count = len(entry["photos"])
+    if entry.get("refusal_window") and not entry.get("caption"):
+        _log_album_route(entry, key, "rejected_window")
+        _mark_album_rejected(key, uid)
+        return
     if entry.get("caption"):
         recent = db.list_broker_listings(
             uid, limit=1, statuses=["submitted", "draft", "pending_info",
@@ -3586,6 +3665,7 @@ async def _flush_media_group_inner(key, ctx):
             current_entry = _media_groups.get(key)
             if current_entry is not entry and (
                     current_entry or {}).get("rejected"):
+                _log_album_route(entry, key, "refused")
                 return
             duplicate_draft_id = entry.get("duplicate_draft_id")
             if duplicate_draft_id:
@@ -3608,6 +3688,7 @@ async def _flush_media_group_inner(key, ctx):
                 entry["processed_at"] = db._now()
                 entry["link_handle"] = asyncio.get_running_loop().call_later(
                     MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, entry)
+                _log_album_route(entry, key, "new_post")
                 return
             after_confirming_id = (
                 (ctx.user_data.get("confirming") or {}).get("listing_id"))
@@ -3627,6 +3708,7 @@ async def _flush_media_group_inner(key, ctx):
                         key, entry))
             else:
                 _media_groups.pop(key, None)
+            _log_album_route(entry, key, "new_post")
             return
         entry["processing"] = False
     entry = _media_groups.pop(key, None)
@@ -3647,6 +3729,7 @@ async def _flush_media_group_inner(key, ctx):
         if entry["caption"]:
             buf["texts"].append(entry["caption"])
         buf["deadline"] = time.time() + COLLECT_WINDOW
+        _log_album_route(entry, key, "web_target")
         return
     recent = db.list_broker_listings(
         uid, limit=1, statuses=["submitted", "draft", "pending_info",
@@ -3660,12 +3743,14 @@ async def _flush_media_group_inner(key, ctx):
             await _handle_add_photo(
                 entry["update"], ctx, addp, photo_id,
                 entry.get("caption", "") if index == 0 else "")
+        _log_album_route(entry, key, "add_photos")
         return
     awaiting = ctx.user_data.get("awaiting")
     if awaiting and awaiting.get("field") == "photos":
         await _handle_photo_answer(
             entry["update"], ctx, awaiting, entry["photos"],
             entry.get("caption") or "")
+        _log_album_route(entry, key, "awaiting")
         return
     confirming = ctx.user_data.get("confirming")
     hand_buf = _buffers.get(uid)
@@ -3682,17 +3767,20 @@ async def _flush_media_group_inner(key, ctx):
                 await _send_renter_suggestion_to_chat(
                     ctx, uid, entry["chat_id"], caption,
                     reply_to_message_id=entry.get("reply_to_message_id"))
+                _log_album_route(entry, key, "refused")
                 return
             if action == "not_rental":
                 _mark_album_rejected(key, uid)
                 await send_intake_refusal(
                     entry["update"], ctx, uid, caption, reason, strike=True)
+                _log_album_route(entry, key, "refused")
                 return
             if action == "new_post":
                 if not await _allow_new_listing(
                         ctx, uid, entry["chat_id"], album_key=key,
                         subject="Ảnh"):
                     _mark_album_rejected(key, uid)
+                    _log_album_route(entry, key, "refused")
                     return
                 await _process_buffer(
                     uid, {"texts": [caption],
@@ -3700,17 +3788,20 @@ async def _flush_media_group_inner(key, ctx):
                           "deadline": time.time(),  # ui-timer
                           "chat_id": entry["chat_id"]},
                     ctx, check_rental_relevance=True)
+                _log_album_route(entry, key, "new_post")
                 return
         targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
         if len(targets) >= 2:
             await _ask_summary_photo_choice(
                 ctx, uid, entry["chat_id"], targets, entry["photos"],
                 reply_to_message_id=entry.get("reply_to_message_id"))
+            _log_album_route(entry, key, "ask")
             return
         for index, file_id in enumerate(entry["photos"]):
             await _handle_confirm_photo(
                 entry["update"], ctx, confirming, file_id,
                 caption if index == 0 else "")
+        _log_album_route(entry, key, "confirm")
         return
     if not _buffers.get(uid):
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
@@ -3718,16 +3809,19 @@ async def _flush_media_group_inner(key, ctx):
             await _complete_kept_photo(
                 uid, route["row"], entry["photos"], ctx,
                 photo_ack_sent=entry.get("photo_ack_sent", False))
+            _log_album_route(entry, key, "attach")
             return
         if route["kind"] == "attach_recent":
             await _attach_recent_photos(
                 uid, route["row"], entry["photos"], ctx, entry["chat_id"],
                 photo_ack_sent=entry.get("photo_ack_sent", False))
+            _log_album_route(entry, key, "attach_recent")
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], entry["photos"])
             await ctx.bot.send_message(entry["chat_id"],
                                        "Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+            _log_album_route(entry, key, "join_photo_first")
             return
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, entry["photos"])
@@ -3742,6 +3836,7 @@ async def _flush_media_group_inner(key, ctx):
                     for target in targets
                 ]), **_quote_kwargs(
                     entry.get("reply_to_message_id"), ctx.bot.send_message))
+            _log_album_route(entry, key, "ask")
             return
     buf = _buffers.get(uid)
     if buf:
@@ -3779,7 +3874,8 @@ async def _flush_media_group_inner(key, ctx):
         if entry["caption"]:
             buf["texts"].append(entry["caption"])
             buf["check_rental_relevance"] = True
-        buf["deadline"] = time.time() + COLLECT_WINDOW
+        buf["deadline"] = (time.time() if buf.get("album_hold")
+                           else time.time() + COLLECT_WINDOW)
         if not buf.get("forward_source") and entry.get("forward_source"):
             buf["forward_source"] = entry["forward_source"]
         _wake_flush(uid, ctx, buf)
@@ -3807,6 +3903,7 @@ async def _flush_media_group_inner(key, ctx):
             except Exception:
                 pass
         asyncio.create_task(_flush_after(uid, ctx, buf))
+    _log_album_route(entry, key, "buffer")
 
 
 async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
@@ -3921,6 +4018,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     caption = (msg.caption or "").strip()
     mg_id = msg.media_group_id
     fwd_src = get_forward_source(msg)
+    if (not fwd_src and not mg_id and db.photo_belongs_to_refusal(
+            _intake_refused_at.get(uid), time.time(), caption)):
+        return
     if mg_id:
         album_key = f"{uid}:{mg_id}"
         rejected_group = _media_groups.get(album_key)
@@ -4226,6 +4326,14 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # 2. part of a manual album? buffer by media_group_id, debounce,
     # then merge into the collection buffer.
+    if mg_id:
+        refusal_entry = _media_groups.get(f"{uid}:{mg_id}")
+        if ((refusal_entry and refusal_entry.get("refusal_window"))
+                or db.photo_belongs_to_refusal(
+                    _intake_refused_at.get(uid), time.time(), caption)):
+            await _handle_album_photo(update, ctx, uid, msg, file_id,
+                                      caption, mg_id, None)
+            return
     refusal = listing_rules.listing_rate_limit_attempt(uid, source="bot", album_key=mg_id or f"photo:{file_id}", subject="Ảnh")
     if refusal and refusal.get("already_recorded"):
         return
@@ -4284,7 +4392,10 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
                  "forward_source": fwd_src,
                  "is_forward": bool(fwd_src), "web_target": bool(web_target),
                  "listing_id": (web_target or {}).get("listing_id"),
-                 "reply_to_message_id": msg.message_id,
+                  "reply_to_message_id": msg.message_id,
+                  "first_at": time.time(),
+                  "refusal_window": db.photo_belongs_to_refusal(
+                      _intake_refused_at.get(uid), time.time(), caption),
                   "forward_update": update if fwd_src else None,
                   "update": update}
         _media_groups[key] = entry
@@ -4301,6 +4412,8 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
     if not entry.get("forward_source") and fwd_src:
         entry["forward_source"] = fwd_src
     entry["task"] = asyncio.create_task(_flush_media_group(key, ctx))
+    if entry.get("refusal_window") and not entry.get("caption"):
+        return
     if not entry.get("photo_ack_sent"):
         active_buf = _buffers.get(uid)
         if active_buf and active_buf.get("photo_ack_sent"):
@@ -4313,7 +4426,8 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
         explicit_target = bool(
             web_target or ctx.user_data.get("adding_photos")
             or ((ctx.user_data.get("awaiting") or {}).get("field") == "photos")
-            or (ctx.user_data.get("confirming") and not active_buf))
+            or (ctx.user_data.get("confirming") and not active_buf
+                and not (caption or "").strip()))
         durable_route = db.route_photo(uid, [file_id], caption).get("kind")
         has_text = bool(
             (caption or "").strip()

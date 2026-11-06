@@ -179,6 +179,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
         db.init_db()
         _buffers.clear()
         _media_groups.clear()
+        utils._intake_refused_at.clear()  # INTAKERACE: per-broker refusal window is module state
 
         self.outbox = []          # every bot-visible message, in order
         self._ctxs = {}
@@ -208,6 +209,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
             p.stop()
         _buffers.clear()
         _media_groups.clear()
+        utils._intake_refused_at.clear()  # INTAKERACE: per-broker refusal window is module state
         # cancel stray tasks
         for t in asyncio.all_tasks():
             if t is not asyncio.current_task():

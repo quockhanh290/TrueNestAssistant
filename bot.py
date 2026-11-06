@@ -72,7 +72,8 @@ from utils import (
     _buffers, COLLECT_WINDOW,
     natural_delay, react_heart, maybe_send_hint,
     fmt_price, listing_line, _confirm_summary,
-    get_forward_source, strip_forward_noise,
+    get_forward_source, strip_forward_noise, album_collecting,
+    _intake_refused_at,
 )
 from db.brokers import broker_pronoun_choice
 
@@ -762,7 +763,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     "created_at": pending_row.get("created_at"),
                     "same_unit": True,
                 })
-        photo_first = db.route_text(uid)
+        photo_first = db.photo_first_text_route(uid)
         basket_mode = ("full" if basket_texts and basket_photos else
                        "text" if basket_texts else
                        "photo" if basket_photos else None)
@@ -783,7 +784,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "basket_mode": basket_mode,
             "basket_texts": basket_texts,
             "basket_photos": basket_photos,
-            "persisted_photo_waiting": bool(photo_first),
+            "persisted_photo_waiting": photo_first.get("kind") != "none",
             # Only the plain text+photo basket (S04) owns a short query as
             # more caption text.  A basket parked behind a pending listing
             # must not hide the pending flow's search escape.
@@ -798,6 +799,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         }
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
+        if route_action in ("join", "new_post"):
+            _intake_refused_at.pop(uid, None)
 
         if (buf and not buf.get("guided")
                 and route_action in ("refuse", "renter_request", "new_post")):
@@ -846,6 +849,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 update, ctx, uid, text, route_reason, strike=True)
             return
         if route_action == "new_post":
+            _intake_refused_at.pop(uid, None)
             if guided:
                 await feat_intake.stop_guided_for_new_intake(
                     uid, ctx, update.effective_chat.id)
@@ -1012,9 +1016,16 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
 
     if photo_first is None:
-        photo_first = db.route_text(uid)
-    if photo_first:
-        await feat_intake.complete_photo_first_text(uid, photo_first, text, ctx)
+        photo_first = db.photo_first_text_route(uid)
+    if photo_first.get("kind") == "attach":
+        await feat_intake.complete_photo_first_text(
+            uid, photo_first["row"], text, ctx)
+        return
+    if photo_first.get("kind") == "ask":
+        await feat_intake.ask_old_photo_first_merge(
+            uid, photo_first["row"], text, ctx,
+            chat_id=update.effective_chat.id,
+            reply_to_message_id=update.message.message_id)
         return
 
     # Verdict precedes the length/query gate: renter requests never become a
@@ -1038,6 +1049,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # 5. otherwise treat as a fresh listing
     # spam/relevance check first
     if intake_kind == "not_rental":
+        if db.refusal_opens_photo_window(text, reason):
+            _intake_refused_at[uid] = time.time()
+        else:
+            _intake_refused_at.pop(uid, None)
         # 3rd spam submission in 1h → automatic strike
         action = db.maybe_strike_for_repeated_event(uid, "spam_content")
         await natural_delay(update)
@@ -1062,6 +1077,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             reply_markup=menu_button_keyboard(),
         )
         return
+    _intake_refused_at.pop(uid, None)
     _buffers[uid] = {"texts": [text], "photos": [],
                      "deadline": time.time() + COLLECT_WINDOW,
                      "chat_id": update.effective_chat.id,
@@ -1072,9 +1088,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # clean channel promo footers from forwarded text
         _buffers[uid]["texts"] = [strip_forward_noise(text)]
     fwd_note = f" (forward từ {fwd})" if fwd else ""
-    await update.message.reply_text(
-        f"Em nhận text{fwd_note} rồi! Đang đợi ảnh... 📥\n"
-        f"({get_pronoun(uid)} gửi ít nhất 1 ảnh nhé, em cần ảnh để lưu tin)")
+    if not album_collecting(uid):
+        await update.message.reply_text(
+            f"Em nhận text{fwd_note} rồi! Đang đợi ảnh... 📥\n"
+            f"({get_pronoun(uid)} gửi ít nhất 1 ảnh nhé, em cần ảnh để lưu tin)")
     asyncio.create_task(feat_intake._flush_after(uid, ctx))
 
 

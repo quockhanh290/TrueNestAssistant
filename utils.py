@@ -558,6 +558,23 @@ def content_hash_for_listing(texts, photos):
 
 _media_groups = {}
 
+# Short-lived, per-broker memory of pasted text which intake refused.  This is
+# intentionally RAM-only: a restart ends the association window.
+_intake_refused_at = {}
+
+
+def album_collecting(uid):
+    """Return whether this broker has a live manual album being collected."""
+    return any(
+        entry.get("uid") == uid
+        and bool(entry.get("photos"))
+        and not entry.get("rejected")
+        and not entry.get("is_forward")
+        and not entry.get("web_target")
+        and entry.get("processed_at") is None
+        for entry in _media_groups.values()
+    )
+
 MEDIA_GROUP_WINDOW = 2  # seconds of quiet before flushing an album
 
 # "add photos to existing listing" buffer:

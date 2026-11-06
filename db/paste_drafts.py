@@ -1,6 +1,7 @@
 """Durable broker-owned paste/photo drafts (kept outside listing tables)."""
 from contextlib import closing
 import json
+import re
 import time
 import uuid
 
@@ -353,6 +354,40 @@ def route_text(broker_id, now=None):
                   if not (row.get("raw_text") or "").strip()
                   and row.get("photo_file_ids")]
     return candidates[0] if len(candidates) == 1 else None
+
+
+def photo_first_text_route(broker_id, now=None):
+    """Choose whether a sole photo-first draft auto-attaches or needs consent."""
+    row = route_text(broker_id, now=now)
+    if not row:
+        return {"kind": "none"}
+    now_ts = time.time() if now is None else now
+    age = now_ts - (row.get("created_at") or 0)
+    return {"kind": "attach" if age <= LATE_PHOTO_AUTO_WINDOW else "ask",
+            "row": row}
+
+
+def photo_belongs_to_refusal(refused_at, now, caption):
+    """Return whether a captionless photo belongs to a just-refused text."""
+    if refused_at is None or (caption or "").strip():
+        return False
+    age = now - refused_at
+    return 0 <= age <= 15
+
+
+def refusal_opens_photo_window(text, reason):
+    """Return whether this refusal kind owns subsequent captionless photos."""
+    import parser as listing_parser
+
+    if reason in (
+        listing_parser.SALE_REASON,
+        "là nội dung xe máy",
+        "là nhu cầu tìm thuê nhà",
+    ):
+        return True
+    folded = listing_parser._strip_accents(str(text or "")).lower()
+    return bool(re.search(
+        r"\b(?:xe\s+(?:may|so|ga)|o\s*to|oto|motor)\b", folded))
 
 
 def should_keep_buffer(texts, photos, *, guided=False, processing_failed=False):
