@@ -666,6 +666,10 @@ def _migrate_match_responses(conn):
         conn.execute("ALTER TABLE match_responses ADD COLUMN struck_listing_ids TEXT NOT NULL DEFAULT '[]'")
     if "decline_count" not in cols:
         conn.execute("ALTER TABLE match_responses ADD COLUMN decline_count INTEGER NOT NULL DEFAULT 0")
+    # KHO 05/11: a proposal row created by the renter's own "Xin xem" on the stock page; it takes no lead-round
+    # slot. Added only when missing, so a database that has it is never written here.
+    if "renter_asked" not in cols:
+        conn.execute("ALTER TABLE match_responses ADD COLUMN renter_asked INTEGER NOT NULL DEFAULT 0")
 
 
 def _migrate_listings_duplicate_of(conn):

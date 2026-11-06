@@ -84,8 +84,11 @@ def _content(row, request):
         return (renter_text.get("notice_round_full", lang),
                 _round_full_buttons(request["id"], lang))
     if kind == "notice:no_offer":
-        return renter_text.get("notice_no_offer", lang), _button(
-            renter_text.get("btn_edit_request", lang), "/request/" + request["id"])
+        # KHO 05/11: one message; with matching homes in the stock it carries the area price line and the stock button.
+        import renter_stock
+        from db import renter as renter_db
+        body, label, path = renter_stock.no_offer_message(renter_db.get_request(request["id"]) or request, lang)
+        return body, _button(renter_text.get(label, lang), path)
     if kind == "notice:nudge":
         return renter_text.get("notice_nudge", lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])

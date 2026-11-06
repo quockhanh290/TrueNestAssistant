@@ -240,13 +240,15 @@ def submit_refusal(broker_id, request, listing_ids, now=None, *, path=None):
     return None
 
 
-def held_count(match_request_id, *, path=None, conn=None):
+def held_count(match_request_id, *, path=None, conn=None, include_renter_asked=True):
     if conn is None:
         with closing(connect(path)) as own_conn:
-            return held_count(match_request_id, conn=own_conn)
-    return conn.execute(
-        "SELECT COUNT(*) FROM match_responses WHERE request_id=?",
-        (match_request_id,)).fetchone()[0]
+            return held_count(
+                match_request_id, conn=own_conn,
+                include_renter_asked=include_renter_asked)
+    from .lead_slots import response_count
+    return response_count(
+        conn, match_request_id, include_renter_asked=include_renter_asked)
 
 
 def _has_remaining_broker(request, *, path=None):
@@ -283,7 +285,8 @@ def can_request_more(tg_id, request_id, now=None, *, path=None):
         return {"ok": False, "reason": "closed"}
     state = round_state(request["id"], now, path=path)
     from .gate import is_unlimited
-    if not is_unlimited(tg_id) and held_count(request["id"], path=path) < state["cap"]:
+    if (not is_unlimited(tg_id)
+            and held_count(request["id"], path=path, include_renter_asked=False) < state["cap"]):
         return {"ok": False, "reason": "not_full"}
     if not _has_remaining_broker(request, path=path):
         return {"ok": False, "reason": "no_broker"}

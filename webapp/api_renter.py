@@ -5,6 +5,7 @@ import renter_offers
 import renter_schedule
 import renter_debrief
 import renter_kept
+import renter_stock
 from market_cells import market_for_request
 from db.core import _now
 
@@ -73,6 +74,22 @@ def post_shortlist(tg_id, request_id, body, now=None):
         return {"error": "not_found"}, 404
     keys = body.get("keys") if isinstance(body, dict) else None
     return renter_offers.save_shortlist(row, keys, now)
+
+
+def get_stock(tg_id, request_id, now=None, photo_token=None):
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    return (renter_stock.stock_page(row, now, photo_token), 200) if row else ({"error": "not_found"}, 404)
+
+
+def post_stock_ask(tg_id, request_id, body, now=None):
+    now = _now() if now is None else now
+    row = renter_rules.owned_request(tg_id, request_id)
+    if not row:
+        return {"error": "not_found"}, 404
+    if not isinstance(body, dict):
+        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+    return renter_stock.ask(row, body.get("keys"), now)
 
 
 def get_schedule(tg_id, request_id, now=None, username=None):

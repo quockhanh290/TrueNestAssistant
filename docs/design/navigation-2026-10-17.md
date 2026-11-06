@@ -4,6 +4,15 @@
 
 - Khách: `/offers/<request>` → `/schedule/<request>`; startapp `av_<12hex>`.
 - Môi giới: tin nhắn → `/pick/<request>`; startapp `pk_<12hex>`.
+
+## KHO — trang kho của khách thuê (05/11/2026)
+
+- Khách: tin "chưa có đề xuất" lúc 2 giờ (chỉ khi kho có căn khớp) → nút "Xem căn trong kho" → `/kho/<request>`;
+  startapp `k_<12hex>` → `/kho/rr:<12hex>`. Trang mở thẳng từ bot nên không có BackButton (như `/offers`).
+- Trong trang: tích căn (1 chạm mỗi căn) → nút đáy "Xin xem N căn" → `/offers/<request>` với các căn vừa xin đã
+  tích sẵn → nút đáy "Đặt lịch xem N căn" → `/schedule/<request>` (luồng CB3 có sẵn).
+- Đếm chạm: một căn = nút trong tin (1) + tích (2) + Xin xem (3). Ngoại lệ có chủ ý như CB3: bước chọn căn phải
+  có trước khi gửi yêu cầu cho môi giới. Đổi danh sách/lưới là 1 chạm, nhớ trong trình duyệt.
 - Từ danh sách đề xuất đến gửi lịch rảnh cần ba chạm (chọn căn, mở lịch, gửi). Đây là ngoại lệ có chủ ý vì một bước riêng phải thu giờ rảnh và kênh liên hệ trước khi mở dữ liệu cho môi giới; gộp bước sẽ trái nguyên tắc chỉ mở liên hệ sau khi môi giới chốt giờ.
 
 Người viết: phiên E (thiết kế). Chỉ đọc code và dựng mockup trong `docs/design/`; không sửa code, không commit.

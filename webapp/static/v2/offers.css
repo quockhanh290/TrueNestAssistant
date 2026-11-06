@@ -31,7 +31,7 @@
 .offer-home__body { min-width:0; display:grid; gap:var(--s-1); }
 .offer-home__title { width:100%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-meta); }
 .offer-home__line { overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-badge); }.offer-home__line strong { color:var(--c-text); font:var(--t-meta); }.offer-home__meta,.offer-home__gone { color:var(--c-text-3); font:var(--t-badge); }
-.offer-home__meta { width:100%; overflow-wrap:anywhere; }
+.offer-home__meta { width:100%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; }
 .offer-home__cheaper { color:var(--c-warn); font:var(--t-badge); }
 .offer-home__chev { color:var(--c-text-3); font:var(--t-title); }
 .offer-home.is-gone,[data-home][data-gone] { opacity:.55; }
@@ -63,3 +63,7 @@
 .offer-detail dl { display:grid; grid-template-columns:minmax(100px,1fr) minmax(0,1.4fr); margin:var(--s-4) 0; border:1px solid var(--c-border); border-radius:var(--r-card); overflow:hidden; }
 .offer-detail dt,.offer-detail dd { min-width:0; margin:0; padding:var(--s-2); border-bottom:1px solid var(--c-border); overflow-wrap:anywhere; }
 .offer-detail dt { color:var(--c-text-3); background:var(--c-surface-quiet); font:var(--t-meta); }.offer-detail dd { font:var(--t-body); }
+/* KHO S6 05/11 + owner 06/11: position shares the price row; the row owns ellipsis. */
+.offer-home__pos { display:inline-block; max-width:42%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; vertical-align:bottom; font:var(--t-badge); color:var(--c-text-3); }
+.offer-home__pos--below { color:var(--c-good); }.offer-home__pos--above { color:var(--c-warn); }
+.offer-detail__pos { display:block; color:var(--c-text-3); font:var(--t-body); overflow-wrap:anywhere; }

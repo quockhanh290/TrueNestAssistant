@@ -946,6 +946,9 @@ def public_miniapp_texts(lang):
     """Public, database-free bootstrap copy shared by renter mini-app screens."""
     if str(lang).startswith("debrief-"):
         return public_debrief_texts(str(lang)[len("debrief-"):])
+    if str(lang).startswith("kho-"):
+        language = str(lang)[len("kho-"):]
+        return kho_texts(language if language in ("vi", "en", "ru", "zh", "ko") else "en")
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
     target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
     return {key: target[key] for key in PUBLIC_MINIAPP_TEXT_KINDS}
@@ -1168,3 +1171,150 @@ def get(kind, lang, **slots):
 
 def edit_note_kind(miniapp_edit=False):
     return "edit_note_miniapp" if miniapp_edit else "edit_note_temp"
+
+
+# KHO (owner decisions 05/11/2026): stock page, area price numbers (S2/S6/S3b). English is the source copy
+# (.coord/clientbot/kho-market-wording-draft.md, approved 05/11); Vietnamese follows the [[You]] address rule.
+KHO_KINDS = tuple((
+    "kho_page_title kho_title kho_hint kho_sort kho_from_price kho_incomplete_heading kho_loading "
+    "kho_empty_title kho_empty_body kho_btn_edit kho_btn_back kho_error_title kho_error_body kho_btn_retry "
+    "kho_expired_title kho_expired_body kho_btn_reopen kho_btn_select kho_btn_ask kho_btn_ask_one "
+    "kho_view_list kho_view_grid market_line market_line_noffers market_none market_beds market_studio "
+    "price_below price_about price_above btn_kho notice_no_offer_stock notice_no_offer_stock_ask"
+).split())
+KINDS = KINDS + KHO_KINDS
+_KHO_TRANSLATIONS = {
+    "en": {
+        "kho_page_title": "TrueNest stock", "kho_title": "Homes that match your request",
+        "kho_hint": "Tick the homes you want to view. The agents who list them will get your request.",
+        "kho_sort": "{n} homes · lowest price first, lowest price per home", "kho_from_price": "from {price}/month",
+        "kho_incomplete_heading": "Listings with less detail", "kho_loading": "Looking through the TrueNest stock…",
+        "kho_empty_title": "No matching homes yet",
+        "kho_empty_body": "The stock has no home that fits your budget, area and bedrooms. Raising the budget or adding an area usually helps.",
+        "kho_btn_edit": "Edit request", "kho_btn_back": "Back to chat",
+        "kho_error_title": "Couldn’t load the stock", "kho_error_body": "The connection is unstable. Your request is safe.",
+        "kho_btn_retry": "Try again", "kho_expired_title": "Session expired",
+        "kho_expired_body": "Close this page and reopen it from the bot’s message.", "kho_btn_reopen": "Reopen",
+        "kho_btn_select": "Select homes to view", "kho_btn_ask": "Ask to view {n} homes", "kho_btn_ask_one": "Ask to view 1 home",
+        "kho_view_list": "List", "kho_view_grid": "Grid",
+        "market_line": "Typical price in this area: {area}, {beds} — around {median}/month, most {p25}–{p75} ({n} listings, last 30 days to {date}).",
+        "market_line_noffers": "Typical price in this area: {beds} in {area} is usually {p25}–{p75}/month, around {median} ({n} listings, last 30 days to {date}).",
+        "market_none": "Not enough price data for this area yet.", "market_beds": "{n}-bed", "market_studio": "studio",
+        "price_below": "{x}% below the typical price in this area", "price_about": "About the typical price in this area",
+        "price_above": "{x}% above the typical price in this area", "btn_kho": "Browse matching homes",
+        "notice_no_offer_stock": "No agent has sent a proposal yet. The TrueNest stock already has homes that match your request.",
+        "notice_no_offer_stock_ask": "Want to browse them?",
+    },
+    "vi": {
+        "kho_page_title": "Kho TrueNest", "kho_title": "Căn khớp yêu cầu của [[you]]",
+        "kho_hint": "Tích căn muốn xem. Môi giới có căn đó sẽ nhận yêu cầu.",
+        "kho_sort": "{n} căn · giá thấp trước, giá thấp nhất mỗi căn", "kho_from_price": "từ {price}/tháng",
+        "kho_incomplete_heading": "Tin chưa đầy đủ thông tin", "kho_loading": "Đang tìm trong kho TrueNest…",
+        "kho_empty_title": "Chưa có căn nào khớp",
+        "kho_empty_body": "Kho TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của [[you]]. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.",
+        "kho_btn_edit": "Sửa yêu cầu", "kho_btn_back": "Quay lại tin nhắn",
+        "kho_error_title": "Không tải được kho", "kho_error_body": "Kết nối đang chập chờn. Yêu cầu của [[you]] vẫn còn nguyên.",
+        "kho_btn_retry": "Thử lại", "kho_expired_title": "Phiên đã hết hạn",
+        "kho_expired_body": "Hãy đóng rồi mở lại trang này từ tin nhắn của bot.", "kho_btn_reopen": "Mở lại",
+        "kho_btn_select": "Chọn căn để xin xem", "kho_btn_ask": "Xin xem {n} căn", "kho_btn_ask_one": "Xin xem 1 căn",
+        "kho_view_list": "Danh sách", "kho_view_grid": "Lưới",
+        "market_line": "Giá phổ biến của khu: {area}, {beds} — quanh {median}/tháng, phần lớn {p25}–{p75} ({n} tin, 30 ngày tới {date}).",
+        "market_line_noffers": "Giá phổ biến của khu: căn {beds} ở {area} thường {p25}–{p75}/tháng, quanh mức {median} ({n} tin, 30 ngày tới {date}).",
+        "market_none": "Chưa đủ dữ liệu giá khu này.", "market_beds": "{n}PN", "market_studio": "studio",
+        "price_below": "Thấp hơn giá phổ biến của khu {x}%", "price_about": "Gần bằng giá phổ biến của khu",
+        "price_above": "Cao hơn giá phổ biến của khu {x}%", "btn_kho": "Xem căn trong kho",
+        "notice_no_offer_stock": "Chưa có môi giới nào gửi đề xuất. Kho TrueNest đã có sẵn các căn khớp yêu cầu của [[you]].",
+        "notice_no_offer_stock_ask": "[[You]] muốn xem thử không?",
+    },
+    "ru": {
+        "kho_page_title": "Каталог TrueNest", "kho_title": "Жильё по вашему запросу",
+        "kho_hint": "Отметьте жильё, которое хотите посмотреть. Риелторы, у которых оно есть, получат ваш запрос.",
+        "kho_sort": "Вариантов: {n} · сначала дешевле, лучшая цена за каждый объект", "kho_from_price": "от {price}/мес.",
+        "kho_incomplete_heading": "Объявления с неполной информацией", "kho_loading": "Ищем в каталоге TrueNest…",
+        "kho_empty_title": "Подходящего жилья пока нет",
+        "kho_empty_body": "В каталоге нет жилья под ваш бюджет, район и число спален. Обычно помогает поднять бюджет или добавить район.",
+        "kho_btn_edit": "Изменить запрос", "kho_btn_back": "Вернуться в чат",
+        "kho_error_title": "Не удалось загрузить каталог", "kho_error_body": "Соединение нестабильно. Ваш запрос сохранён.",
+        "kho_btn_retry": "Повторить", "kho_expired_title": "Сессия истекла",
+        "kho_expired_body": "Закройте страницу и откройте её снова из сообщения бота.", "kho_btn_reopen": "Открыть снова",
+        "kho_btn_select": "Выберите жильё для просмотра", "kho_btn_ask": "Запросить просмотр: {n}",
+        "kho_btn_ask_one": "Запросить просмотр: 1", "kho_view_list": "Список", "kho_view_grid": "Сетка",
+        "market_line": "Типичная цена в районе: {area}, {beds} — около {median}/мес., чаще всего {p25}–{p75} (объявлений: {n}, 30 дней до {date}).",
+        "market_line_noffers": "Типичная цена в районе: {beds} в районе {area} обычно {p25}–{p75}/мес., около {median} (объявлений: {n}, 30 дней до {date}).",
+        "market_none": "Пока недостаточно данных о ценах в этом районе.", "market_beds": "спален: {n}", "market_studio": "студия",
+        "price_below": "На {x}% ниже типичной цены в районе", "price_about": "Примерно по типичной цене в районе",
+        "price_above": "На {x}% выше типичной цены в районе", "btn_kho": "Смотреть подходящее жильё",
+        "notice_no_offer_stock": "Пока ни один риелтор не прислал предложение. В каталоге TrueNest уже есть жильё под ваш запрос.",
+        "notice_no_offer_stock_ask": "Хотите посмотреть?",
+    },
+    "zh": {
+        "kho_page_title": "TrueNest 房源库", "kho_title": "符合您需求的房源",
+        "kho_hint": "勾选想看的房源，发布这些房源的经纪人会收到您的请求。",
+        "kho_sort": "{n} 套 · 价格从低到高，每套取最低价", "kho_from_price": "{price}/月起",
+        "kho_incomplete_heading": "信息不完整的房源", "kho_loading": "正在 TrueNest 房源库中查找…",
+        "kho_empty_title": "暂无符合的房源",
+        "kho_empty_body": "房源库中暂无符合您预算、区域和卧室数的房源。提高预算或增加区域通常会有更多选择。",
+        "kho_btn_edit": "修改需求", "kho_btn_back": "返回聊天",
+        "kho_error_title": "无法加载房源库", "kho_error_body": "网络不稳定。您的需求仍然保留。",
+        "kho_btn_retry": "重试", "kho_expired_title": "会话已过期",
+        "kho_expired_body": "请关闭此页面，然后从机器人消息中重新打开。", "kho_btn_reopen": "重新打开",
+        "kho_btn_select": "选择要看的房源", "kho_btn_ask": "申请看 {n} 套", "kho_btn_ask_one": "申请看 1 套",
+        "kho_view_list": "列表", "kho_view_grid": "网格",
+        "market_line": "本区常见价格：{area}，{beds} — 约 {median}/月，多数在 {p25}–{p75}（{n} 条房源，截至 {date} 的 30 天）。",
+        "market_line_noffers": "本区常见价格：{area} 的 {beds} 通常为 {p25}–{p75}/月，约 {median}（{n} 条房源，截至 {date} 的 30 天）。",
+        "market_none": "该区域的价格数据暂时不足。", "market_beds": "{n} 室", "market_studio": "开间",
+        "price_below": "比本区常见价格低 {x}%", "price_about": "与本区常见价格相近",
+        "price_above": "比本区常见价格高 {x}%", "btn_kho": "查看匹配房源",
+        "notice_no_offer_stock": "还没有经纪人发送推荐。TrueNest 房源库中已有符合您需求的房源。",
+        "notice_no_offer_stock_ask": "要看看吗？",
+    },
+    "ko": {
+        "kho_page_title": "TrueNest 매물함", "kho_title": "요청에 맞는 매물",
+        "kho_hint": "보고 싶은 매물을 선택하세요. 해당 매물을 가진 중개인이 요청을 받습니다.",
+        "kho_sort": "{n}개 · 낮은 가격순, 매물별 최저가", "kho_from_price": "월 {price}부터",
+        "kho_incomplete_heading": "정보가 부족한 매물", "kho_loading": "TrueNest 매물함에서 찾는 중…",
+        "kho_empty_title": "아직 맞는 매물이 없습니다",
+        "kho_empty_body": "예산, 지역, 침실 수에 맞는 매물이 아직 없습니다. 예산을 늘리거나 지역을 추가하면 보통 더 많이 나옵니다.",
+        "kho_btn_edit": "요청 수정", "kho_btn_back": "채팅으로 돌아가기",
+        "kho_error_title": "매물함을 불러오지 못했습니다", "kho_error_body": "연결이 불안정합니다. 요청은 그대로 저장되어 있습니다.",
+        "kho_btn_retry": "다시 시도", "kho_expired_title": "세션이 만료되었습니다",
+        "kho_expired_body": "이 페이지를 닫고 봇 메시지에서 다시 여세요.", "kho_btn_reopen": "다시 열기",
+        "kho_btn_select": "볼 매물을 선택하세요", "kho_btn_ask": "매물 {n}개 보기 요청", "kho_btn_ask_one": "매물 1개 보기 요청",
+        "kho_view_list": "목록", "kho_view_grid": "격자",
+        "market_line": "이 지역 일반 시세: {area}, {beds} — 월 약 {median}, 대부분 {p25}–{p75} (매물 {n}건, {date}까지 30일).",
+        "market_line_noffers": "이 지역 일반 시세: {area}의 {beds} 매물은 보통 월 {p25}–{p75}, 약 {median} (매물 {n}건, {date}까지 30일).",
+        "market_none": "이 지역의 가격 데이터가 아직 부족합니다.", "market_beds": "침실 {n}개", "market_studio": "원룸",
+        "price_below": "이 지역 일반 시세보다 {x}% 낮음", "price_about": "이 지역 일반 시세와 비슷함",
+        "price_above": "이 지역 일반 시세보다 {x}% 높음", "btn_kho": "맞는 매물 보기",
+        "notice_no_offer_stock": "아직 제안을 보낸 중개인이 없습니다. TrueNest 매물함에 요청에 맞는 매물이 이미 있습니다.",
+        "notice_no_offer_stock_ask": "둘러보시겠어요?",
+    },
+}
+for _lang, _translations in _KHO_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+_MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def market_date(value, lang):
+    """The data date of a market cell (ISO day) in the reader's language."""
+    import datetime as _dt
+    try:
+        day = _dt.date.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return "—"
+    if lang == "en":
+        return f"{day.day} {_MONTHS_EN[day.month - 1]}"
+    if lang == "zh":
+        return f"{day.month}月{day.day}日"
+    if lang == "ko":
+        return f"{day.month}월 {day.day}일"
+    return day.strftime("%d/%m")
+
+
+def kho_texts(lang):
+    """Every kho page phrase, {n}/{price} slots left for the page to fill."""
+    return {kind: get(kind, lang, n="{n}", price="{price}") for kind in KHO_KINDS
+            if kind.startswith("kho_") or kind == "market_none"}

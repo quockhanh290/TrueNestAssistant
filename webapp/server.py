@@ -311,6 +311,10 @@ ROUTES = [
     Route("GET", "/api/renter/offers/{request}/home/{offer}",
           lambda r: api_renter.get_offer_home(
               r.broker, r.p["request"], r.p["offer"], photo_token=BOT_TOKEN), role="renter"),
+    Route("GET", "/api/renter/stock/{request}",
+          lambda r: api_renter.get_stock(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
+    Route("POST", "/api/renter/stock/{request}/ask",
+          lambda r: api_renter.post_stock_ask(r.broker, r.p["request"], r.body), role="renter"),
     Route("POST", "/api/renter/offers/{request}/shortlist",
           lambda r: api_renter.post_shortlist(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/schedule/{request}",

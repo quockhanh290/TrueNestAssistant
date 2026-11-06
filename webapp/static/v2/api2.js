@@ -313,6 +313,13 @@
     renterOffers: function (id) { return request('GET', '/api/renter/offers/' + seg(id)); },
     renterRequestMore: function (id) { return request('POST', '/api/renter/offers/' + seg(id) + '/more', null, {}); },
     renterOfferHome: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key)); },
+    /** KHO 05/11: GET /api/renter/stock/<rid> -> {lang, texts, read_only, request, items}; POST .../ask {keys} -> {ok, count, next}. */
+    renterStock: function (id) { return request('GET', '/api/renter/stock/' + seg(id)); },
+    renterStockAsk: function (id, keys) { return request('POST', '/api/renter/stock/' + seg(id) + '/ask', null, { keys: keys }); },
+    renterKhoTexts: function () {
+      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+      return request('GET', '/api/renter/texts/' + seg('kho-' + (lang || 'en')));
+    },
     renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
     renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },
     waitForRenterContact: waitForRenterContact,

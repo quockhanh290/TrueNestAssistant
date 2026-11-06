@@ -11,6 +11,7 @@ from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
 
 from db import renter, vntime
 import demand_ai
+import market_cells
 import renter_rules as rules
 import renter_text as text
 import renter_debrief
@@ -105,7 +106,8 @@ def _step_view(draft, notice=""):
         return prefix + text.get("ask_area", lang), InlineKeyboardMarkup(rows)
     values = _fields(draft["parsed_fields"], lang)
     note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
-    body = text.get("summary", lang, **values) + "\n\n" + note
+    body = (text.get("summary", lang, **values) + "\n" + market_cells.card_line(draft["parsed_fields"], lang)
+            + "\n\n" + note)
     rows = [[_button("btn_post", lang, f"rb:ok:{token}"),
              _button("btn_edit", lang, f"rb:edit:{token}"),
              _button("btn_cancel", lang, f"rb:no:{token}")]]
@@ -139,7 +141,8 @@ def _open_view(request, lang, mine=False, debrief=False):
 
 
 def _saved_view(request_id, lang):
-    body = text.get("saved", lang) + "\n\n" + text.get(
+    request = renter.get_request(request_id) or {}
+    body = text.get("saved", lang) + "\n" + market_cells.card_line(request.get("parsed_fields"), lang) + "\n\n" + text.get(
         "request_code", lang, code=request_id.split(":", 1)[-1])
     rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id)))],

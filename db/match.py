@@ -1259,6 +1259,12 @@ def _held_count(conn, request_id):
         (request_id,)).fetchone()["c"]
 
 
+# KHO owner decision 05/11: stock-page asks are stored responses but are not
+# lead-round slots.  Keep the guarded legacy function above byte-for-byte and
+# route its two existing call sites through the shared domain counter.
+from . import lead_slots
+
+
 def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     """Take one of MAX_RESPONDERS slots of a request for broker_id.
 
@@ -1302,7 +1308,7 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
                 (request_id, broker_id)).fetchone():
             return {"kind": "already", "submitted": False}
         cap = renter_owner.request_cap(dict(req), path=path)
-        if _held_count(conn, request_id) >= cap:
+        if lead_slots.response_count(conn, request_id) >= cap:
             conn.execute(
                 "INSERT OR IGNORE INTO match_waitlist"
                 " (request_id, broker_id, asked_at) VALUES (?, ?, ?)",
@@ -1360,7 +1366,7 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
             return priority_refusal
         if not row:
             with closing(connect(path)) as conn:
-                if _held_count(conn, request["id"]) >= renter_owner.request_cap(request, path=path):
+                if lead_slots.response_count(conn, request["id"]) >= renter_owner.request_cap(request, path=path):
                     return _refusal("full", broker_id=broker_id)
     else:
         if not row:

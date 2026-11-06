@@ -343,6 +343,14 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         assert old.returncode == 0, "git show df45526 did not work: " + old.stderr.decode("utf-8", "replace")[:120]
         old_src = old.stdout.decode("utf-8").replace("\r\n", "\n")
         new_src = (ROOT / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+        if name == "db/match.py":
+            # KHO (owner 05/11, kho-spec answered item 2): a stock-page ask is a stored response but not a lead-round
+            # slot, so hold_slot and propose_refusal count slots through the shared db.lead_slots.response_count.
+            # That call replacing _held_count( is the only change allowed by this exception (coordinator 06/11).
+            import re
+            assert not re.search(r"\b_held_count\s*=|as\s+_held_count\b", new_src), \
+                "do not rebind _held_count; call lead_slots.response_count( at the two call sites"
+            new_src = new_src.replace("lead_slots.response_count(", "_held_count(")
         old_fns = {n.name: ast.get_source_segment(old_src, n) for n in ast.parse(old_src).body
                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         new_fns = {n.name: ast.get_source_segment(new_src, n) for n in ast.parse(new_src).body
@@ -350,8 +358,9 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         assert len(old_fns) > 20, "control: the base was read"
         # MULTICITY1 (2/11, spec section 6) must change these three to write and follow listings.city.
         # BF2 (2/11, spec task 1) must change _check_parsed_fields to refuse or drop unknown parsed keys.
+        # DUPUPDATE (2dcc068, 5/11) must change find_potential_duplicates to also compare rented homes (coordinator 06/11).
         allowed_later = {"db/listings.py": {"create_listing", "update_listing", "update_listing_field",
-                                            "_check_parsed_fields"}}
+                                            "_check_parsed_fields", "find_potential_duplicates"}}
         changed = [k for k, v in old_fns.items()
                    if new_fns.get(k) != v and not (k in allowed_later.get(name, set()) and k in new_fns)]
         # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice

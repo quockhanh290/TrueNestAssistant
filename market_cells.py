@@ -401,3 +401,100 @@ def market_for_request(parsed_fields, path=None):
     result = {"pairs": pairs, "basis": {**basis, "built_at": built_at}}
     result["text_vi"] = market_text_vi(result)
     return result
+
+
+# ---- KHO (owner decisions 05/11/2026): one cell per request, the price position, the area price line ----------------
+POSITION_ABOUT_PCT = 5
+
+
+def price_position(price_vnd, median_vnd):
+    """Where a price sits against the typical price of its cell: below / about / above / unknown.
+    pct = round(|price - median| / median * 100); "about" when the gap is <= 5% in exact integer arithmetic, so
+    12.6M against 12.0M is "about" (no float rounding). Bot and web both call this one function."""
+    try:
+        price = int(price_vnd) if price_vnd is not None else None
+        median = int(median_vnd) if median_vnd is not None else None
+    except (TypeError, ValueError):
+        return {"state": "unknown", "pct": None}
+    if price is None or not median or median <= 0 or price <= 0:
+        return {"state": "unknown", "pct": None}
+    gap = abs(price - median)
+    pct = (gap * 200 + median) // (2 * median)
+    if gap * 100 <= POSITION_ABOUT_PCT * median:
+        state = "about"
+    else:
+        state = "below" if price < median else "above"
+    return {"state": state, "pct": int(pct)}
+
+
+def _best_row(pair):
+    rows = [row for row in pair.get("rows") or () if row.get("enough")]
+    if not rows:
+        return None
+    row = max(rows, key=lambda item: item.get("n") or 0)        # owner 05/11: the source with more listings
+    return {"district": pair.get("district"), "bedrooms": pair.get("bedrooms"), "median": row["median"],
+            "p25": row["p25"], "p75": row["p75"], "n": row["n"], "as_of": row.get("as_of"), "source": row["source"]}
+
+
+def area_cells(parsed_fields, path=None):
+    """Every cell of the request that has enough data (n >= MIN_N), in request order, one row each."""
+    result = market_for_request(parsed_fields, path=path)
+    return [cell for cell in (_best_row(pair) for pair in result.get("pairs") or ()) if cell]
+
+
+def area_cell(parsed_fields, path=None):
+    """The first cell of the request with enough data (owner 05/11), or None ("not enough price data")."""
+    cells = area_cells(parsed_fields, path=path)
+    return cells[0] if cells else None
+
+
+def cell_for_home(cells, district, bedrooms, property_type=None):
+    """The cell matching a home's district and bedrooms, else the request's first cell, else None."""
+    if not cells:
+        return None
+    key = _district_key(district)
+    cell_bed = 0 if property_type == "studio" else _bedroom_cell(bedrooms)
+    for cell in cells:
+        if key and DISTRICT_KEYS.get(key) == cell["district"] and cell["bedrooms"] == cell_bed:
+            return cell
+    return cells[0]
+
+
+def _place(name, lang):
+    return name if lang == "vi" else " ".join(_plain(name).title().split())
+
+
+def area_price_line(parsed_fields, lang, kind="market_line", path=None):
+    """The one area price sentence (S2 card: kind market_line, two-hour message: market_line_noffers), or None when
+    no cell has enough data. Callers decide what to show instead (S2: market_none; two-hour message: nothing)."""
+    cell = area_cell(parsed_fields, path=path)
+    if not cell:
+        return None
+    import renter_text
+
+    def money(value):
+        return renter_text.money(round(value / 100_000) / 10, lang, short=True)
+    beds = (renter_text.get("market_studio", lang) if cell["bedrooms"] == 0
+            else renter_text.get("market_beds", lang, n=cell["bedrooms"]))
+    return renter_text.get(kind, lang, area=_place(cell["district"], lang), beds=beds, median=money(cell["median"]),
+                           p25=money(cell["p25"]), p75=money(cell["p75"]), n=cell["n"],
+                           date=renter_text.market_date(cell["as_of"], lang))
+
+
+def card_line(parsed_fields, lang, path=None):
+    """S2: the line on the request confirmation card; says "not enough price data" when no cell has enough data."""
+    line = area_price_line(parsed_fields, lang, path=path)
+    if line:
+        return line
+    import renter_text
+    return renter_text.get("market_none", lang)
+
+
+def home_position(cells, price_vnd, district, bedrooms, lang, property_type=None):
+    """S6: {"state", "pct", "text"} for one home against its cell; unknown + "not enough price data" without a cell."""
+    import renter_text
+    cell = cell_for_home(cells, district, bedrooms, property_type)
+    position = price_position(price_vnd, cell["median"] if cell else None)
+    if position["state"] == "unknown":
+        return {"state": "unknown", "pct": None, "text": renter_text.get("market_none", lang)}
+    return dict(position, text=renter_text.get("price_" + position["state"], lang, x=position["pct"]))

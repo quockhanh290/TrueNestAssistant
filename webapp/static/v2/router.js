@@ -401,6 +401,8 @@
     if (kept) return '/kept/rr:' + kept[1];
     var debrief = /^db_([0-9a-f]{12})$/.exec(p);
     if (debrief) return '/debrief/rr:' + debrief[1];
+    var kho = /^k_([0-9a-f]{12})$/.exec(p);
+    if (kho) return '/kho/rr:' + kho[1];
     var pick = /^pk_([0-9a-f]{12})$/.exec(p);
     if (pick) return '/pick/rr:' + pick[1];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);

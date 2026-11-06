@@ -322,6 +322,15 @@ def renter_photo_file(payload, now):
             for entry in listing_photos.list_entries(listing):
                 if entry["id"] == payload["e"] and entry.get("telegram_file_id"):
                     return entry["telegram_file_id"], None
+    # KHO 05/11: a live listing this renter was shown on the stock page of this request (its stock code exists).
+    with closing(connect()) as conn:
+        shown = conn.execute("SELECT 1 FROM renter_offer_codes WHERE request_id=? AND kind='home' AND target=?",
+                             (row["id"], "stock:" + str(payload["l"]))).fetchone()
+    listing = get_listing(payload["l"]) if shown else None
+    if listing and listing.get("status") in LIVE_STATUSES:
+        for entry in listing_photos.list_entries(listing):
+            if entry["id"] == payload["e"] and entry.get("telegram_file_id"):
+                return entry["telegram_file_id"], None
     return None, "not_found"
 
 
@@ -430,6 +439,18 @@ def _broker_rows(row, now, photo_token=None):
     return result, lang
 
 
+def _add_price_positions(row, brokers, lang):
+    """S6 (KHO 05/11): every home gets its position against the typical price of its area cell."""
+    import market_cells
+    cells = market_cells.area_cells(row.get("parsed_fields") or {})
+    for broker in brokers:
+        for home in broker["homes"]:
+            parsed = home["listing"]["parsed"]
+            home["public"]["price_position"] = market_cells.home_position(
+                cells, home["public"]["price_vnd"], parsed.get("district"), parsed.get("bedrooms"), lang,
+                parsed.get("property_type"))
+
+
 def _home_order(home):
     public = home["public"]
     return (1 if home["gone"] else 0,
@@ -470,6 +491,7 @@ def _best(homes, field, reverse=False):
 
 def offers_page(row, now, photo_token=None):
     brokers, lang = _broker_rows(row, now, photo_token)
+    _add_price_positions(row, brokers, lang)
     with closing(connect()) as conn:
         shortlisted = {item[0] for item in conn.execute(
             "SELECT listing_id FROM renter_shortlist WHERE request_id=?", (row["id"],))}
@@ -532,6 +554,7 @@ def offers_page(row, now, photo_token=None):
 
 def home_page(row, key, now, photo_token=None):
     brokers, lang = _broker_rows(row, now, photo_token)
+    _add_price_positions(row, brokers, lang)
     for broker in brokers:
         if broker["banned"]:
             continue

@@ -490,6 +490,7 @@ class TestOwnershipMatrix(HTTPCase):
             "/api/xbroker/{request}/hold", "/api/renter/request/{request}",
             "/api/renter/offers/{request}", "/api/renter/offers/{request}/home/{offer}",
             "/api/renter/offers/{request}/shortlist", "/api/renter/offers/{request}/more",
+            "/api/renter/stock/{request}", "/api/renter/stock/{request}/ask",
             "/api/renter/schedule/{request}", "/api/renter/contacts/{request}",
             "/api/renter/debrief/{request}", "/api/renter/kept/{request}",
             "/api/renter/schedule/{request}/cancel", "/api/renter-viewing/{request}",

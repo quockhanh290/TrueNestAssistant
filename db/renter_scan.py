@@ -398,7 +398,8 @@ def _queue_full_notices(match_request_id, *, now=None, path=None):
         return 0
     state = lead_priority.round_state(match_request_id, now, path=path)
     with closing(connect(path)) as conn:
-        if lead_priority.held_count(match_request_id, conn=conn) < state["cap"]:
+        if lead_priority.held_count(
+                match_request_id, conn=conn, include_renter_asked=False) < state["cap"]:
             return 0
         conn.execute(
             "UPDATE lead_rounds SET full_at=COALESCE(full_at,?)"

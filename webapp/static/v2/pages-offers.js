@@ -22,6 +22,16 @@
     });
   }
 
+  /* KHO S6: compact on cards, complete on the home detail page. */
+  function positionLine(home, detail) {
+    var pos = home.price_position;
+    if (!pos || !pos.state) return '';
+    var mark = { below: '↓', above: '↑', about: '=', unknown: 'i' }[pos.state] || '';
+    return '<span class="' + (detail ? 'offer-detail__pos' : 'offer-home__pos') + ' offer-home__pos--' +
+      UI.esc(pos.state) + '" data-price-position="' + UI.esc(pos.state) + '">' +
+      '<span aria-hidden="true">' + mark + '</span> ' + UI.esc(pos.text || '') + '</span>';
+  }
+
   App.route('/offers/:id', '', function (ctx) {
     var data = null, publicTexts = savedTexts(), selected = {}, view = 'brokers', alive = true;
     var sending = false, saveError = null, screenState = 'loading';
@@ -64,7 +74,8 @@
         picture(home, 'offer-home__photo') + '<span class="offer-home__body">' +
         '<span class="offer-home__title">' + UI.esc(home.title) + '</span>' +
         '<span class="offer-home__line"><strong>' + UI.esc(home.price_text) + '</strong> \u00b7 ' +
-        UI.esc(home.area_label) + ' \u00b7 ' + UI.esc(home.area_text) + '</span>' +
+        positionLine(home, false) + ' \u00b7 ' + UI.esc(home.area_label) + ' \u00b7 ' +
+        UI.esc(home.area_text) + '</span>' +
         '<span class="offer-home__meta">' + UI.esc(fitLabel(home)) + '</span>' +
         (home.cheaper_text ? '<span class="offer-home__cheaper" data-cheaper>' + UI.esc(home.cheaper_text) + '</span>' : '') +
         (home.gone && home.status_text ? '<span class="offer-home__gone" data-home-status>' + UI.esc(home.status_text) + '</span>' : '') +
@@ -274,7 +285,7 @@
         return '<img src="' + UI.esc(url) + '" alt="' + UI.esc(home.title) + '">';
       }).join('') : '<div class="offer-detail__photo-empty">' + UI.esc(detailText('offer_no_photo')) + '</div>';
       ctx.el.innerHTML = '<main class="offers-page offer-detail" data-home-page><div class="offer-detail__photos">' + photos + '</div><h1>' + UI.esc(home.title) + '</h1>' +
-        '<div class="offer-detail__price">' + UI.esc(home.price_text) + '</div><p>' +
+        '<div class="offer-detail__price">' + UI.esc(home.price_text) + '</div>' + positionLine(home, true) + '<p>' +
         UI.esc(home.fit_text + (home.fit_reason_text ? ' \u00b7 ' + home.fit_reason_text : '')) + '</p>' +
         (home.cheaper_text ? '<p data-cheaper>' + UI.esc(home.cheaper_text) + '</p>' : '') +
         '<dl>' + fact(detailText('offer_row_area'), home.area_label) + fact(detailText('offer_row_size'), home.area_text) +
