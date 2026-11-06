@@ -187,10 +187,13 @@ def migrate(path=None):
         if "unlimited_exempt" not in request_cols:
             conn.execute("ALTER TABLE renter_requests ADD COLUMN unlimited_exempt INTEGER NOT NULL DEFAULT 0 CHECK (unlimited_exempt IN (0,1))")
         from .gate import is_unlimited
-        for row in conn.execute("SELECT DISTINCT renter_telegram_id FROM renter_requests"):
-            if is_unlimited(row["renter_telegram_id"]):
+        # Only rows not yet marked: once marked, migrate stays read-only and takes no write lock.
+        pending = [row["renter_telegram_id"] for row in conn.execute(
+            "SELECT DISTINCT renter_telegram_id FROM renter_requests WHERE unlimited_exempt=0")]
+        for telegram_id in pending:
+            if is_unlimited(telegram_id):
                 conn.execute("UPDATE renter_requests SET unlimited_exempt=1 WHERE renter_telegram_id=?",
-                             (row["renter_telegram_id"],))
+                             (telegram_id,))
         index_row = conn.execute("SELECT sql FROM sqlite_master WHERE type='index'"
                                  " AND name='idx_renter_one_open'").fetchone()
         if not index_row or "unlimited_exempt" not in (index_row["sql"] or ""):

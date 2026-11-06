@@ -219,3 +219,28 @@ def test_bot_my_lists_every_open_request(env):
     for row in env.reqs(ME):
         code = row["id"].split(":")[-1]
         assert code in blob or ("18" in blob and "15" in blob), f"/my does not show request {row['id']}"
+
+
+
+# ---- migrate stays read-only once every row is marked (real trial 05/11: renter_tick "database is locked") ----------
+
+def test_migrate_takes_no_write_lock_once_marked(path, monkeypatch):
+    """migrate() runs on every renter tick and through _ensure in all three processes; once the owner's rows are
+    marked it must not write, or it fails whenever another process holds the write lock."""
+    import sqlite3
+    renter = prod("db.renter")
+    make(ME, path)
+    renter.migrate(path)
+
+    def quick(p=None):
+        conn = sqlite3.connect(p or path, timeout=0.2)
+        conn.row_factory = sqlite3.Row
+        return conn
+    monkeypatch.setattr(renter, "connect", quick)
+    holder = sqlite3.connect(path)
+    holder.execute("BEGIN IMMEDIATE")
+    try:
+        renter.migrate(path)
+    finally:
+        holder.rollback()
+        holder.close()
