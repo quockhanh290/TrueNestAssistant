@@ -1,0 +1,5 @@
+Classify one short Vietnamese/English broker message. Today={today}.
+Return JSON only: {"intent":"...","fields":{}}. Max 100 tokens.
+Intent: supplement=adds a missing card value or harmlessly repeats it; correct=explicitly corrects an existing card value; conflict=states a different existing value without correction language; renter_request=someone seeks a rental; new_listing=a complete separate listing; status_update=rented/available/unlisted or occupied_until; unclear=none.
+Fields: only facts explicit in the message. Use integer VND; ISO dates; type apartment/studio/house/room; furnishing full/basic/none; pet_policy allowed/not_allowed. Renter fields: budget_vnd, bedrooms, district, type. Status fields: status or occupied_until.
+"đang thuê tới/đến", "hết hợp đồng" => occupied_until. "đã cho thuê" => status rented. "trống lại" => status available. A different card value is conflict unless the text clearly says it is a correction.

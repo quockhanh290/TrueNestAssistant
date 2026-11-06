@@ -127,8 +127,9 @@ from .summary_links import (
 
 from .listing_supplements import (
     apply_listing_supplement, create_supplement_conflict,
-    resolve_supplement_conflict,
+    reply_rules_certainty, resolve_supplement_conflict, understand_reply,
 )
+from . import reply_ai_budget
 from . import reply_log
 
 from .clients import (
@@ -393,6 +394,8 @@ __all__ = [
     "get_summary_card_link",
     "remember_summary_card_link",
     "apply_listing_supplement",
+    "understand_reply",
+    "reply_rules_certainty",
     "LISTING_CAP",
     "TIER_ORDER",
     "TIER_PRICE_VND",

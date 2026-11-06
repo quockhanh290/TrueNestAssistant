@@ -10,6 +10,20 @@ from contextlib import closing
 from .core import connect
 
 
+_CONFUSABLE_RE = re.compile(
+    r"\b(?:thue\s+(?:toi|den)|het\s+hop\s+dong|da\s+cho\s+thue|"
+    r"trong\s+lai)\b"
+)
+
+_AI_CARD_FIELDS = (
+    "price_vnd", "bedrooms", "bathrooms", "area_m2", "property_type",
+    "furnishing", "furnished", "pet_friendly", "pet_policy",
+    "deposit_months", "deposit", "min_lease_months", "available_from",
+    "district", "ward", "street", "electricity_price", "water_price",
+    "electricity_unit", "water_unit", "management_fee",
+)
+
+
 def _is_missing(value):
     return value is None or value == "" or value == [] or value == {}
 
@@ -18,6 +32,38 @@ def _fold(value):
     text = unicodedata.normalize("NFD", str(value or "").lower())
     return "".join(char for char in text
                    if unicodedata.category(char) != "Mn").replace("đ", "d")
+
+
+def _same_value(left, right):
+    try:
+        return float(left) == float(right)
+    except (TypeError, ValueError):
+        return left == right
+
+
+def _rule_candidates(text):
+    import parser as listing_parser
+    fields = (listing_parser.parse_listing(str(text or "")).get("fields") or {})
+    return {key: value for key, value in fields.items()
+            if key not in ("description", "photo_count") and value is not None}
+
+
+def reply_rules_certainty(card_parsed, text):
+    """Return whether deterministic parsing is sufficient for this reply."""
+    candidates = _rule_candidates(text)
+    if explicit_correction(text):
+        return True, []
+    card = card_parsed if isinstance(card_parsed, dict) else {}
+    reasons = []
+    if not candidates:
+        reasons.append("no_fields")
+    if any(not _is_missing(card.get(field)) and
+           not _same_value(card.get(field), value)
+           for field, value in candidates.items()):
+        reasons.append("differs_from_card")
+    if _CONFUSABLE_RE.search(_fold(text)):
+        reasons.append("confusable_phrase")
+    return not reasons, reasons
 
 
 def explicit_correction(text):
@@ -75,20 +121,23 @@ def resolve_supplement_conflict(broker_id, token, *, change, source="bot"):
 
 def apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
                              allow_explicit_correction=True,
-                             force_correction=False):
+                             force_correction=False, candidates=None):
     """Apply missing values and return non-explicit conflicts without overwriting."""
     from . import listing_rules
     from .gate import usable_listing
     import db
-    import listing_ai
 
     listing = usable_listing(broker_id, listing_id)
     if not listing:
         return {"ok": False, "kind": "not_found", "updated": []}
 
-    result = listing_ai.read_listing(
-        text, photo_count=len(listing.get("photo_file_ids") or []))
-    candidates = result.get("fields") or {}
+    if candidates is None:
+        import listing_ai
+        result = listing_ai.read_listing(
+            text, photo_count=len(listing.get("photo_file_ids") or []))
+        candidates = result.get("fields") or {}
+    else:
+        candidates = dict(candidates)
     updated = []
     conflicts = []
     errors = []
@@ -141,3 +190,139 @@ def apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
             "fields": {k: v for k, v in candidates.items()
                        if k not in ("description", "photo_count") and v is not None},
             "listing": db.get_listing(listing_id)}
+
+
+def _empty_result(listing, *, intent, via, fallback_reason=None):
+    return {
+        "ok": True, "kind": "unchanged", "updated": [], "conflicts": [],
+        "explicit": False, "errors": [], "fields": {}, "listing": listing,
+        "intent": intent, "via": via, "fallback_reason": fallback_reason,
+    }
+
+
+def _masked_ai_context(listing, reply_to):
+    from .reply_log import mask_phones
+    parsed = (listing or {}).get("parsed") or {}
+    card = {field: parsed[field] for field in _AI_CARD_FIELDS
+            if not _is_missing(parsed.get(field))}
+    missing = [field for field in _AI_CARD_FIELDS
+               if _is_missing(parsed.get(field))]
+
+    def mask(value):
+        if isinstance(value, dict):
+            return {key: mask(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [mask(item) for item in value]
+        return mask_phones(value) if isinstance(value, str) else value
+
+    return mask({"reply_to": reply_to, "card": card, "missing": missing})
+
+
+def understand_reply(broker_id, listing_id, text, *, source="bot",
+                     reply_to="card", now=None, confirmed_correction=False):
+    """Understand one existing-card reply through rules, AI, or fallback."""
+    import os
+    import db
+    import reply_ai
+    from . import reply_ai_budget
+    from .gate import usable_listing
+
+    listing = usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "updated": [],
+                "intent": "unclear", "via": "fallback",
+                "fallback_reason": "off"}
+    parsed = listing.get("parsed") or {}
+    candidates = _rule_candidates(text)
+    if confirmed_correction:
+        result = apply_listing_supplement(
+            broker_id, listing_id, text, source=source,
+            allow_explicit_correction=False, force_correction=True)
+        result.update(intent="correct", via="rules", fallback_reason=None)
+        return result
+    certain, _reasons = reply_rules_certainty(parsed, text)
+    if certain:
+        result = apply_listing_supplement(
+            broker_id, listing_id, text, source=source,
+            allow_explicit_correction=False, candidates=candidates)
+        result.update(intent=("correct" if explicit_correction(text)
+                              else "supplement"),
+                      via="rules", fallback_reason=None)
+        return result
+
+    fallback_reason = None
+    if not reply_ai.enabled():
+        fallback_reason = "off"
+    elif not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        fallback_reason = "no_key"
+    else:
+        try:
+            broker_cap = int(os.environ.get("REPLY_AI_DAILY_CAP", "30"))
+        except ValueError:
+            broker_cap = 30
+        try:
+            global_cap = int(os.environ.get("REPLY_AI_GLOBAL_DAILY_CAP", "1500"))
+        except ValueError:
+            global_cap = 1500
+        if reply_ai_budget.calls_today(broker_id, now=now) >= broker_cap:
+            fallback_reason = "cap"
+        elif reply_ai_budget.calls_today_all(now=now) >= global_cap:
+            fallback_reason = "global_cap"
+
+    if fallback_reason:
+        result = apply_listing_supplement(
+            broker_id, listing_id, text, source=source,
+            allow_explicit_correction=False)
+        result.update(intent="supplement", via="fallback",
+                      fallback_reason=fallback_reason)
+        return result
+
+    context = _masked_ai_context(listing, reply_to)
+    answer = None
+    try:
+        from .reply_log import mask_phones
+        answer = reply_ai.call_model(
+            context, mask_phones(str(text or "")[:500]),
+            timeout=reply_ai.TIMEOUT)
+    except Exception:
+        answer = None
+    valid = (isinstance(answer, dict) and answer.get("intent") in reply_ai.INTENTS
+             and isinstance(answer.get("fields"), dict))
+    cost = (reply_ai.last_cost_usd()
+            if callable(getattr(reply_ai, "last_cost_usd", None)) else 0.0)
+    reply_ai_budget.record_call(
+        broker_id, ok=valid, cost_usd=cost, now=now)
+    if not valid:
+        result = apply_listing_supplement(
+            broker_id, listing_id, text, source=source,
+            allow_explicit_correction=False)
+        result.update(intent="supplement", via="fallback",
+                      fallback_reason="ai_failed")
+        return result
+
+    intent = answer["intent"]
+    ai_fields = dict(answer["fields"])
+    if "type" in ai_fields and "property_type" not in ai_fields:
+        ai_fields["property_type"] = ai_fields.pop("type")
+    ai_fields.pop("primary_phone", None)
+    if not _is_missing(candidates.get("primary_phone")):
+        ai_fields["primary_phone"] = candidates["primary_phone"]
+    if intent == "status_update":
+        occupied = ai_fields.pop("occupied_until", None)
+        if occupied is not None:
+            ai_fields["available_from"] = occupied
+        if ai_fields.get("status") in {"rented", "unlisted", "available"}:
+            return _empty_result(listing, intent=intent, via="ai")
+    if intent in {"renter_request", "new_listing", "unclear"}:
+        return _empty_result(listing, intent=intent, via="ai")
+    allowed = set(__import__("db.listing_rules", fromlist=["x"]).EDITABLE_LISTING_FIELDS)
+    filtered = {
+        field: value for field, value in ai_fields.items()
+        if ((field in allowed and field != "primary_phone") or
+            (field == "primary_phone" and field in candidates))
+    }
+    result = apply_listing_supplement(
+        broker_id, listing_id, text, source=source,
+        allow_explicit_correction=False, candidates=filtered)
+    result.update(intent=intent, via="ai", fallback_reason=None)
+    return result

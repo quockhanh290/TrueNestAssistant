@@ -304,13 +304,15 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
 async def handle_summary_card_supplement(update, ctx, listing_id, text):
     """Apply a swipe-replied supplement and render that listing's card."""
     uid = update.effective_user.id
-    result = db.apply_listing_supplement(
-        uid, listing_id, text, source="bot",
-        allow_explicit_correction=False)
+    result = db.understand_reply(
+        uid, listing_id, text, source="bot", reply_to="card")
     if not result.get("ok"):
         return False
+    if result.get("intent") in ("renter_request", "new_listing"):
+        return True
     db.reply_log.record_reply(
-        uid, listing_id, text, intent="supplement", fields=result.get("fields"))
+        uid, listing_id, text, intent=result.get("intent"),
+        fields=result.get("fields"))
     await natural_delay(update)
     await _send_supplement_result(
         ctx, uid, update.message.chat.id, listing_id, result)
@@ -1695,7 +1697,9 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     # Keep the no-model path synchronous.  Besides avoiding needless thread
     # scheduling, this preserves the legacy bot event ordering when the model
     # is unavailable (the timeout/callback tasks must not run mid-parse).
-    if os.environ.get("LISTING_AI", "1") == "0" or not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+    if os.environ.get("LISTING_AI", "1") == "0":
+        result = listing_parser.parse_listing(raw, photo_count=len(photos))
+    elif not os.environ.get("ANTHROPIC_API_KEY", "").strip():
         result = listing_ai.read_listing(raw, photo_count=len(photos))
     else:
         result = await asyncio.to_thread(
@@ -2984,10 +2988,9 @@ async def _continue_confirm_correction(
             via_callback=False)
         return
 
-    result = db.apply_listing_supplement(
-        uid, listing_id, text, source="bot",
-        allow_explicit_correction=False,
-        force_correction=force_correction)
+    result = db.understand_reply(
+        uid, listing_id, text, source="bot", reply_to="card",
+        confirmed_correction=force_correction)
     fields = result.get("fields") or {}
     if not fields:
         await reply(
@@ -2995,8 +2998,7 @@ async def _continue_confirm_correction(
             "(VD: giá 13tr, 2PN)")
         return
     db.reply_log.record_reply(
-        uid, listing_id, text, intent=("correction" if result.get("explicit")
-                                      else "supplement"),
+        uid, listing_id, text, intent=result.get("intent"),
         fields=fields)
     await natural_delay(update)
     await _send_supplement_result(ctx, uid, chat_id, listing_id, result)
