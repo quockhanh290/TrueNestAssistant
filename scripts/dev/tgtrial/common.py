@@ -103,8 +103,12 @@ def safe_bot_username(value: str) -> str:
     return username
 
 
-def generate_trial_images(directory: Path, count: int = 8) -> list[Path]:
-    """Sinh các JPEG phân biệt, 960x800, không dùng ảnh hay dữ liệu thật."""
+def generate_trial_images(directory: Path, count: int = 8, seed: str = "") -> list[Path]:
+    """Sinh các JPEG phân biệt, 960x800, không dùng ảnh hay dữ liệu thật.
+
+    seed rỗng: ảnh y như cũ. seed khác rỗng (dấu riêng của lần chạy): đổi màu nền và
+    vị trí hình để băm ảnh khác hẳn lần chạy trước, bot không coi là ảnh trùng cũ.
+    """
     from PIL import Image, ImageDraw
 
     if count < 1:
@@ -115,8 +119,12 @@ def generate_trial_images(directory: Path, count: int = 8) -> list[Path]:
         (204, 148, 47), (43, 137, 145), (172, 68, 100), (82, 98, 167),
     ]
     paths: list[Path] = []
+    salt = sum((i + 1) * ord(ch) for i, ch in enumerate(seed)) if seed else 0
+    shift = (salt * 7) % 61 if seed else 0
     for index in range(count):
-        base = palette[index % len(palette)]
+        base = palette[(index + salt) % len(palette)]
+        if seed:
+            base = tuple((channel + (salt * (k + 3)) % 90) % 256 for k, channel in enumerate(base))
         image = Image.new("RGB", (960, 800), base)
         draw = ImageDraw.Draw(image)
         inset = 55 + index * 4
@@ -125,9 +133,11 @@ def generate_trial_images(directory: Path, count: int = 8) -> list[Path]:
             (inset, inset, 960 - inset, 800 - inset), radius=36,
             outline=accent, width=12,
         )
-        draw.rectangle((110 + index * 9, 180, 850, 580), fill=(245, 239, 224))
-        draw.ellipse((145 + index * 11, 235, 345 + index * 11, 435), fill=accent)
-        draw.text((390, 315), f"TrueNest trial {index + 1}", fill=(25, 25, 25))
+        draw.rectangle((110 + index * 9 + shift, 180 + shift, 850, 580 - shift // 2),
+                       fill=(245, 239, 224))
+        draw.ellipse((145 + index * 11 + shift * 3, 235 + shift, 345 + index * 11 + shift * 3,
+                      435 + shift), fill=accent)
+        draw.text((390, 315), f"TrueNest trial {index + 1} {seed}".strip(), fill=(25, 25, 25))
         path = directory / f"trial-{index + 1:02d}.jpg"
         image.save(path, "JPEG", quality=91, optimize=True)
         paths.append(path)

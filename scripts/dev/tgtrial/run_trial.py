@@ -52,6 +52,29 @@ POST_D = (
     "Cho thuê căn hộ 1 phòng ngủ đường An Thượng 4, giá 9tr/tháng, ban công, "
     "trống từ 20/12. Liên hệ 0900000000"
 )
+
+def make_run_tag(now: float | None = None) -> str:
+    """Dấu riêng của lần chạy: 5 chữ cái in hoa theo giây chạy (chỉ chữ, không số để
+    parser không đọc nhầm thành giá/số phòng/ngày). Lặp lại sau ~137 ngày."""
+    value = int(time.time() if now is None else now)
+    letters = []
+    for _ in range(5):
+        value, rest = divmod(value, 26)
+        letters.append(chr(ord("A") + rest))
+    return "".join(reversed(letters))
+
+
+def make_posts(tag: str) -> dict[str, str]:
+    """Bài mẫu của một lần chạy: thêm đúng một câu 'Ghi chú nội bộ: <tag>' vào cuối.
+    Mọi trường kiểm (đường, giá, số phòng, ngày) giữ nguyên. Cùng tag thì cùng chữ,
+    nên bài gửi lặp CỐ Ý trong một lần chạy vẫn trùng nhau; khác tag thì không trùng."""
+    note = f" Ghi chú nội bộ: {tag}."
+    return {
+        "A": POST_A + note, "B": POST_B + note, "B_NO_DATE": POST_B_NO_DATE + note,
+        "C": POST_C + note, "D": POST_D + note, "RENT": RENT_REQUEST,
+    }
+
+
 RENT_REQUEST = "Cần thuê căn hộ 2 phòng ngủ khu Mỹ Khê, ngân sách 10tr, dọn vào đầu tháng 12"
 
 
@@ -98,6 +121,9 @@ SCENARIOS: dict[str, dict[str, object]] = {
     "6": {
         "title": "Hai bài liên tiếp, trùng, cần thuê",
         "expect": {
+            # TODO-OWNER: kỳ vọng ["Nguyễn Văn Thoại"] nghi lỗi thời. Bài C là chữ không ảnh,
+            # bot giữ chờ ảnh ("Đang chờ ảnh cho tin ...", feat_intake.py:1673) và không nêu
+            # tên đường. Đề xuất thay bằng [["Đang chờ ảnh", "chờ ảnh"]]. Chưa nới theo lệnh.
             "must_see": [["Võ Nguyên Giáp"], ["Nguyễn Văn Thoại"],
                          ["có vẻ giống tin"], ["Vẫn tạo tin mới"], ["thêm khách", "nhu cầu"]],
             "must_not_see": [], "min_buttons": 1,
@@ -117,6 +143,20 @@ SCENARIOS: dict[str, dict[str, object]] = {
             "must_not_see": [], "min_buttons": 2,
         },
     },
+    "DUPUPDATE": {
+        "title": "Forward lại bài đã lưu kèm album, bấm Cập nhật căn cũ",
+        "expect": {
+            # Câu thật: feat_intake.py dup_action_cb nhánh update -> "Em đã nhận lựa chọn
+            # cập nhật căn cũ ✓", rồi "Em đã cập nhật căn cũ rồi nhé ✓" (hoặc hỏi Đổi/Giữ
+            # khi có trường lệch). Cần kịch bản 4 đã lưu bài D trong cùng lần chạy.
+            "must_see": [["có vẻ giống tin"], ["Cập nhật căn cũ"],
+                         ["Em đã nhận lựa chọn cập nhật căn cũ", "Em đã cập nhật căn cũ",
+                          "Đổi hay Giữ"]],
+            "must_not_see": [], "min_buttons": 1,
+        },
+    },
+    # OLDPHOTO: bỏ. Cửa sổ LATE_PHOTO_AUTO_WINDOW = 600 s (db/paste_drafts.py) tính theo
+    # created_at của nháp; thử không thể rút ngắn mà không đụng code sản phẩm/đồng hồ DB.
 }
 
 
@@ -143,7 +183,10 @@ def _buttons(message: object) -> list[str]:
 
 
 class TrialRunner:
-    def __init__(self, client: TelegramClient, bot: object, recorder: JsonlRecorder):
+    def __init__(self, client: TelegramClient, bot: object, recorder: JsonlRecorder,
+                 run_tag: str | None = None):
+        self.run_tag = run_tag or make_run_tag()
+        self.posts = make_posts(self.run_tag)
         self.client = client
         self.bot = bot
         self.recorder = recorder
@@ -354,7 +397,8 @@ class TrialRunner:
         group_album: list[object] = []
         for entity, keep in ((channel, False), (group, True)):
             texts: dict[str, object] = {}
-            for key, value in (("A", POST_A), ("B", POST_B), ("C", POST_C), ("D", POST_D)):
+            for key in ("A", "B", "C", "D"):
+                value = self.posts[key]
                 sent = await self.call(lambda e=entity, v=value: self.client.send_message(e, v))
                 texts[key] = sent
             album = await self.call(
@@ -365,7 +409,7 @@ class TrialRunner:
                 group_text = texts
                 group_album = list(album)
         self.recorder.write({
-            "event": "source_ready", "title": SOURCE_TITLE,
+            "event": "source_ready", "title": SOURCE_TITLE, "run_tag": self.run_tag,
             "channel_id": getattr(channel, "id", None), "group_id": getattr(group, "id", None),
             "album_count": len(group_album),
         })
@@ -384,12 +428,12 @@ class TrialRunner:
         self.have_recent_listing = True
 
     async def scenario_1(self, source: SourceBatch) -> None:
-        await self.send_text("1", POST_A)
+        await self.send_text("1", self.posts["A"])
         await self.send_photo("1", source.image_paths[0])
         await self.save_if_offered("1")
 
     async def scenario_2(self, source: SourceBatch) -> None:
-        await self.send_text("2", POST_B)
+        await self.send_text("2", self.posts["B"])
         await self.send_photo("2", source.image_paths[1])
         summary_id = await self.newest_summary_id()
         await self.send_text("2", "Giá 5,9tr", reply_to=summary_id)
@@ -419,19 +463,19 @@ class TrialRunner:
         await self.send_photo("5", source.image_paths[7])
 
     async def scenario_6(self, source: SourceBatch) -> None:
-        await self.send_text("6", POST_A, wait=False)
-        await self.send_text("6", POST_C)
-        await self.send_text("6", POST_A)
+        await self.send_text("6", self.posts["A"], wait=False)
+        await self.send_text("6", self.posts["C"])
+        await self.send_text("6", self.posts["A"])
         await self.click_label("6", ["Vẫn tạo tin mới"])
-        await self.send_text("6", RENT_REQUEST)
+        await self.send_text("6", self.posts["RENT"])
 
     async def scenario_7(self, source: SourceBatch) -> None:
-        await self.send_text("7", POST_B_NO_DATE)
+        await self.send_text("7", self.posts["B_NO_DATE"])
         await self.send_photo("7", source.image_paths[5])
         summary_id = await self.newest_summary_id()
         await self.send_text("7", "khách đang thuê tới 15/12", reply_to=summary_id)
         await self.save_if_offered("7")
-        second = POST_B_NO_DATE.replace("Hồ Nghinh", "Hà Bổng")
+        second = self.posts["B_NO_DATE"].replace("Hồ Nghinh", "Hà Bổng")
         await self.send_text("7", second)
         await self.send_photo("7", source.image_paths[6])
         second_summary = await self.newest_summary_id()
@@ -444,13 +488,21 @@ class TrialRunner:
         await self.click_label("TEXTFIRST", ["Bài 1"])
         await self.save_if_offered("TEXTFIRST")
 
+    async def scenario_dupupdate(self, source: SourceBatch) -> None:
+        # Bài D và album[3:6] đã được kịch bản 4 lưu trong CÙNG lần chạy (cùng dấu riêng),
+        # nên forward lại là trùng ảnh/chữ với căn đã lưu -> bot hỏi trùng.
+        await self.forward("DUPUPDATE", source.group_album[3:6], source.group, wait=False)
+        await asyncio.sleep(2.1)
+        await self.forward("DUPUPDATE", [source.group_text["D"]], source.group)
+        await self.click_label("DUPUPDATE", ["Cập nhật căn cũ"])
+
     async def run_scenario(self, name: str, source: SourceBatch) -> None:
         self.scenario_texts = []
         self.scenario_buttons = []
         info = SCENARIOS[name]
         print(f"\n[{name}] {info['title']}")
         self.recorder.write({"event": "scenario_start", "scenario": name, "expected": info["expect"]})
-        method_name = "scenario_textfirst" if name == "TEXTFIRST" else f"scenario_{name}"
+        method_name = f"scenario_{name.lower()}"
         self.scenario_start_ids.append((name, await self.latest_id()))
         await getattr(self, method_name)(source)
         verdict = grade_expectation(self.scenario_texts, self.scenario_buttons, info["expect"])
@@ -534,6 +586,9 @@ class TrialRunner:
 def _plan(names: Sequence[str], cleanup: bool) -> None:
     print("Kế hoạch TGTRIAL (dry-run, không kết nối và không gửi Telegram):")
     print(f"- Nguồn riêng tư: 1 kênh + 1 nhóm tên “{SOURCE_TITLE}”, mỗi nơi 4 bài giả + album 8 JPEG 960x800.")
+    tag = make_run_tag()
+    print(f"- Dấu riêng lần chạy này: {tag} (câu “Ghi chú nội bộ: {tag}.” cuối mỗi bài + ảnh đổi màu/vị trí theo dấu); "
+          "bài/ảnh đăng lại mỗi lần chạy, bài gửi lặp cố ý trong lần chạy vẫn giống hệt.")
     for name in names:
         info = SCENARIOS[name]
         print(f"- {name}: {info['title']}")
@@ -546,7 +601,7 @@ def _plan(names: Sequence[str], cleanup: bool) -> None:
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--all", action="store_true", help="Chạy mục 1–7 rồi TEXTFIRST.")
+    selection.add_argument("--all", action="store_true", help="Chạy mục 1–7, TEXTFIRST rồi DUPUPDATE.")
     selection.add_argument("--only", choices=list(SCENARIOS), help="Chỉ chạy một kịch bản.")
     parser.add_argument("--dry-run", action="store_true", help="In kế hoạch; không kết nối/gửi gì.")
     parser.add_argument("--cleanup", action="store_true", help="Huỷ phần chờ và báo căn cần dọn DB.")
@@ -580,8 +635,9 @@ async def _async_main(args: argparse.Namespace, env: dict[str, str], names: list
             return 3
         bot = await client.get_entity(safe_bot_username(env["BOT_USERNAME"]))
         runner = TrialRunner(client, bot, recorder)
+        recorder.write({"event": "run_tag", "run_tag": runner.run_tag})
         with tempfile.TemporaryDirectory(prefix="truenest-tgtrial-") as temp:
-            image_paths = generate_trial_images(Path(temp), 8)
+            image_paths = generate_trial_images(Path(temp), 8, seed=runner.run_tag)
             source = await runner.prepare_source(image_paths) if names else None
             for name in names:
                 if source is None:
