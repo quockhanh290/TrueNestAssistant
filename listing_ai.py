@@ -129,6 +129,23 @@ def _canonical_street(value):
     return streets.get(numeric_aliases.get(key, ""))
 
 
+def _complete_numbered_street(value, rule_street):
+    """AI often drops the number of a numbered street ("An Thượng" for
+    "An Thượng 4"); keep the parser's catalog street when it is the AI value
+    plus a trailing number."""
+    if not isinstance(value, str) or not rule_street or _canonical_street(value):
+        return value
+    canonical_rule = _canonical_street(rule_street)
+    if not canonical_rule:
+        return value
+    strip = lambda v: re.sub(r"^(duong|street|st)\s+", "", _fold(v)).strip()
+    ai_key, rule_key = strip(value), strip(canonical_rule)
+    rest = rule_key[len(ai_key):]
+    if ai_key and rule_key.startswith(ai_key) and re.fullmatch(r"\s+\d+", rest):
+        return canonical_rule
+    return value
+
+
 def _street_in_text(value, canonical, text):
     def token_phrase(candidate):
         folded = re.sub(r"[^a-z0-9]+", " ", _fold(candidate)).strip()
@@ -423,6 +440,9 @@ def read_listing(text, photo_count=0):
         if field in _NEW_AI_FIELDS and field not in ai:
             continue
         value = ai.get(field)
+        if field == "street":
+            value = _complete_numbered_street(
+                value, rule_result.get("fields", {}).get("street"))
         if not _valid(field, value, text):
             # Vòng 3: an unverified AI street is removed, never restored from
             # the rule parser. Other invalid non-null fields keep rule output.
