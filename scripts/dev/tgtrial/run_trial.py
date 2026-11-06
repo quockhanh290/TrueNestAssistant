@@ -59,7 +59,7 @@ SCENARIOS: dict[str, dict[str, object]] = {
         "title": "Dán bài A, AI đọc trường",
         "expect": {
             "must_see": [["căn hộ"], ["2 phòng ngủ", "2 pn", "2pn"], ["15/11"],
-                         ["12tr", "12 tr", "12.000.000"], ["Võ Nguyên Giáp"], ["Đã nhận ảnh"], ["Đã lưu ✅"]],
+                         ["12tr", "12 tr", "12.000.000"], ["Võ Nguyên Giáp"], ["Đã nhận ảnh"], ["Đã lưu ✅", "lưu nháp"]],
             "must_not_see": [], "min_buttons": 1,
         },
     },
@@ -112,7 +112,7 @@ SCENARIOS: dict[str, dict[str, object]] = {
     "TEXTFIRST": {
         "title": "Forward chữ rồi album cùng người",
         "expect": {
-            "must_see": [["ghép ảnh", "bài nào"]],
+            "must_see": [["có vẻ giống tin"], ["lưu nháp", "ghép ảnh", "bài nào"]],
             "must_not_see": [], "min_buttons": 2,
         },
     },
@@ -154,6 +154,7 @@ class TrialRunner:
         self.have_recent_listing = False
         self.pending_sent: list[dict[str, object]] = []
         self.scenario_start_ids: list[tuple[str, int]] = []
+        self.seen_buttons: dict[int, list[str]] = {}
 
     def consume_pending_sent(self) -> list[dict[str, object]]:
         pending = self.pending_sent
@@ -202,6 +203,8 @@ class TrialRunner:
         messages = [collected[key] for key in sorted(collected)]
         texts = [(getattr(message, "raw_text", None) or "") for message in messages]
         labels = [label for message in messages for label in _buttons(message)]
+        for message in messages:
+            self.seen_buttons.setdefault(message.id, _buttons(message))
         self.scenario_texts.extend(texts)
         self.scenario_buttons.extend(labels)
         for value in extract_saved_identifiers(texts):
@@ -467,7 +470,8 @@ class TrialRunner:
         first = self.scenario_start_ids[0][1]
         history = [
             {"id": m.id, "out": bool(m.out), "date": m.date,
-             "text": getattr(m, "raw_text", "") or "", "buttons": _buttons(m)}
+             "text": getattr(m, "raw_text", "") or "",
+             "buttons": self.seen_buttons.get(m.id) or _buttons(m)}
             async for m in self.client.iter_messages(self.bot, min_id=first, reverse=True)
         ]
         bounds = self.scenario_start_ids + [("", 1 << 62)]

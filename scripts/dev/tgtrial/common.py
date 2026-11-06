@@ -158,7 +158,8 @@ def grade_expectation(
     bot_texts: Sequence[str], button_labels: Sequence[str], expectation: Mapping[str, object]
 ) -> Verdict:
     """Chấm bảo thủ: thiếu phản hồi là KHÔNG RÕ, có bằng chứng trái là SAI."""
-    combined = "\n".join(bot_texts).casefold()
+    # Nút cũng là bằng chứng (vd. "Vẫn tạo tin mới" chỉ có trên nút).
+    combined = "\n".join([*bot_texts, *button_labels]).casefold()
     groups = tuple(
         tuple(str(item) for item in group)
         for group in expectation.get("must_see", ())  # type: ignore[arg-type]
