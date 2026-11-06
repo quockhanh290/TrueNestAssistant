@@ -19,7 +19,7 @@ def node_card(row):
     script = r'''
 const fs=require('fs'), vm=require('vm'); global.window={};
 vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
-console.log(window.TrueNestUI.listingCard(JSON.parse(process.argv[2])));
+console.log(window.TrueNestUI.listingRow(JSON.parse(process.argv[2])));
 '''
     return subprocess.run(["node", "-e", script, str(V2 / "ui2.js"), json.dumps(row)],
                           check=True, capture_output=True, text=True, encoding="utf-8").stdout
@@ -89,8 +89,8 @@ class TestMiniappGallery(unittest.TestCase):
         detail = node_detail({"id": "tg:gallery", "description": "Mô tả",
                               "quality_rows": [{"field": "description", "label": "Mô tả chi tiết", "earned": 2, "max": 2, "ok": True, "reason": ""}],
                               "quality_score": 0, "status": "submitted"})["detail"]
-        edit_href = 'data-go="/listings/tg%3Agallery/edit"'
-        post_href = 'data-go="/listings/tg%3Agallery/post"'
+        edit_href = 'data-go="/listings/tg:gallery/edit"'
+        post_href = 'data-go="/listings/tg:gallery/post"'
         self.assertIn(edit_href, detail)
         self.assertIn(post_href, detail)
         self.assertLess(detail.index(edit_href), detail.index(post_href))

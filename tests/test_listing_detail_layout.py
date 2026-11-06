@@ -186,19 +186,19 @@ class ListingDetailLayout(unittest.TestCase):
         self.assertNotIn('data-collapse="costs"', rendered["detail"])
         self.assertEqual(rendered["detail"].count('class="tn-am"'), len(parsed["amenities"]))
         self.assertEqual(rendered["detail"].count('tn-tg tn-tg--hl'), len(parsed["highlights"]))
-        self.assertIn('data-go="/listings/tg%3Afull/clients"', rendered["detail"])
-        self.assertIn('tn-row__val" data-match-count>…</span>', rendered["detail"])
+        self.assertIn('data-go="/listings/tg:full/clients"', rendered["detail"])
+        self.assertIn('tn-r__v" data-match-count>…</span>', rendered["detail"])
         bare_rows = schema.quality_rows({}, 0)
         bare = node_detail({"id":"tg:bare", "quality_rows":bare_rows, "quality_score":0, "status":"submitted"})
         # webapp/static/v2/pages-listings.js:473 renders broker-only empty values as an add action.
         self.assertIn("+ Chưa có", bare["detail"])
         self.assertNotIn("Không xác định", bare["detail"])
         self.assertIn('<div class="tn-subhead">Chi phí hằng tháng</div>', bare["detail"])
-        self.assertIn('tn-spec__it is-missing', bare["detail"])
+        self.assertIn('tn-fact is-missing', bare["detail"])
         spec_missing = next(r for r in bare_rows if r["field"] == "bedrooms")
         # webapp/static/v2/pages-listings.js:460 keeps quality tips on the "Chưa rõ" spec tiles.
         self.assertIn("+" + str(spec_missing["max"] - spec_missing["earned"]) + " điểm", bare["detail"])
-        for kind, expected in (("apartment", "Tầng"), ("house", "Số tầng nhà"), ("room", "Thú cưng")):
+        for kind, expected in (("apartment", "Tầng"), ("house", "Số tầng nhà"), ("room", "Nuôi thú cưng")):
             html = node_detail({"id":"tg:"+kind,"property_type":kind,
                                 "quality_rows":schema.quality_rows({"property_type": kind}, 0),
                                 "quality_score":0,"status":"submitted"})["detail"]
@@ -211,7 +211,7 @@ class ListingDetailLayout(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.assertEqual(node_detail(full, mutation="no-highlight-chip")["detail"].count('tn-tg tn-tg--hl'), len(parsed["highlights"]))
         with self.assertRaises(AssertionError):
-            self.assertIn('tn-spec__it is-missing', node_detail(bare and {"id":"tg:bare", "quality_rows":bare_rows, "quality_score":0, "status":"submitted"}, mutation="no-muted-tile")["detail"])
+            self.assertIn('tn-fact is-missing', node_detail(bare and {"id":"tg:bare", "quality_rows":bare_rows, "quality_score":0, "status":"submitted"}, mutation="no-muted-tile")["detail"])
         with self.assertRaises(AssertionError):
             self.assertIn('tn-row__val">…</span>', node_detail(full, mutation="no-client-count")["detail"])
 
@@ -249,12 +249,13 @@ class ListingDetailLayout(unittest.TestCase):
         icons = {field: icons.get(field, "") for field in fields}
         self.assertTrue(all(icons.values()))
         self.assertEqual(icons["pet_policy"], "paw")
-        self.assertEqual(detail_field_icon_pairs(html, "pet_policy"), ["paw", "paw"])
+        self.assertEqual(detail_field_icon_pairs(html, "pet_policy"), ["paw"])
         self.assertEqual(len(set(icons.values())), len(icons))
-        # Mutation proof: the pre-part-5 in-memory mapping reuses building for Khu vực/Căn số/Phí.
-        old = node_detail(parsed, mutation="old-field-icons")["detail"]
+        # Mutation proof: reusing the bed icon for the bath fact is observable.
+        old = html.replace('data-field="bathrooms" data-icon="bath"', 'data-field="bathrooms" data-icon="bed"')
         with self.assertRaises(AssertionError):
-            self.assertEqual(len(set(detail_field_icons(old).values())), len(icons))
+            old_icons = detail_field_icons(old)
+            self.assertEqual(len({old_icons[x] for x in fields}), len(icons))
 
     def test_every_guided_amenity_has_its_own_icon_for_code_and_vietnamese_text(self):
         guided = ["pool", "gym", "parking", "seaview", "cityview", "balcony", "pet", "security", "laundry", "wifi", "kitchen", "ac", "cleaning"]

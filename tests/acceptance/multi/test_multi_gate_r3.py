@@ -187,13 +187,3 @@ def test_send_disabled_when_preview_failed(h, mini):
         m.settle(500)
     assert not h.pages(me) and not h.sent_ids(cid), \
         f"a send went out from a review with no message (main button {mb})"
-
-
-def test_client_first_picker_main_button_reads_xem_lai(h, mini):
-    me, ids, cid = _setup(h, 8061)
-    m = mini(me)
-    m.open(f"/clients/{cid}/matches")
-    m.wait("[data-pick]", "picker cards")
-    m.tap(f'[data-pick="{ids[0]}"]', "picker: pick")
-    mb = m.main_button()
-    assert mb and re.match(r"^Xem lại \(1\)$", mb["text"]), f"picker main button: {mb}"

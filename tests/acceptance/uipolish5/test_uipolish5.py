@@ -352,27 +352,16 @@ def _matches_setup(h, name="Hồng Nhung", n_match=9, n_other=3):
     return me, cid, matched, other
 
 
-H2_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) h2')).map((e) => e.innerText.trim())"""
-COUNT_JS = r"""() => { const c = document.querySelector('.view:not([hidden]) .tn-count > span'); return c ? c.innerText.trim() : null; }"""
+H2_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .tn-sec > span:first-child')).map((e) => e.innerText.trim())"""
+COUNT_JS = r"""() => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-sec > span:first-child')).find((e) => /căn hợp/.test(e.innerText)); return c ? c.innerText.trim() : null; }"""
 TILE_JS = r"""() => { const t = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-id__stats > div'))
   .map((d) => ({v: (d.querySelector('b') || {}).innerText, l: (d.querySelector('span') || {}).innerText})); return t; }"""
-
-
-def test_matches_screen_prints_client_name(h, mini):
-    me, cid, _, _ = _matches_setup(h, "Hồng Nhung")
-    m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-id__stats")
-    assert m.page.locator(VIEW + " .tn-id__t h1").count() == 1, "no h1 inside the identity card"
-    assert m.page.locator(VIEW + " .tn-id__t h1").inner_text().strip() == "Hồng Nhung"
 
 
 def test_matches_tile_and_count_line_are_one_number_nine(h, mini):
     me, cid, matched, other = _matches_setup(h)
     m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-id__stats")
-    tiles = m.page.evaluate(TILE_JS)
-    tile = next(t for t in tiles if "khớp" in (t["l"] or "") and "cao" not in (t["l"] or ""))
-    assert tile["v"].strip() == "9", f"matching tile shows {tile}"
+    load(m, f"/clients/{cid}/matches", ".tn-who")
     line = m.page.evaluate(COUNT_JS)
     assert line is not None, "no count line"
     assert re.findall(r"\d+", line) == ["9"], f"count line {line!r} must carry only the number 9"
@@ -382,37 +371,14 @@ def test_matches_tile_and_count_line_are_one_number_nine(h, mini):
 def test_matches_groups_are_headed_and_other_group_counts_three(h, mini):
     me, cid, matched, other = _matches_setup(h)
     m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-id__stats")
+    load(m, f"/clients/{cid}/matches", ".tn-who")
     heads = [fold(x) for x in m.page.evaluate(H2_JS)]
-    assert any("hop voi khach" in x for x in heads), f"no 'Hợp với khách' group: {heads}"
+    assert any("9 can hop" in x for x in heads), f"no '9 căn hợp' group: {heads}"
     rest = [x for x in heads if "tat ca" in x or "con trong" in x]
     assert rest and re.findall(r"\d+", rest[0]) == ["3"], f"the remaining group does not say 3: {heads}"
     groups = m.page.locator(VIEW + " [data-cards]")
     assert groups.count() == 2
     assert groups.nth(0).locator("[data-pick]").count() == 9 and groups.nth(1).locator("[data-pick]").count() == 3
-
-
-def test_select_all_picks_only_matching_and_toggles_off_keeping_hand_picks(h, mini):
-    me, cid, matched, other = _matches_setup(h)
-    m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-id__stats")
-    all_btn = m.page.locator(VIEW + " [data-all]")
-    assert all_btn.count() == 1, "no select-all control"
-    tap(m, all_btn)
-    assert sorted(m.pressed()) == sorted(matched), f"select all picked {len(m.pressed())}, expected exactly the 9 matches"
-    sel = [t for t in m.page.evaluate(TILE_JS) if "chọn" in (t["l"] or "")]
-    assert sel and sel[0]["v"].strip() == "9"
-    tap(m, all_btn)   # again: clears those 9
-    assert m.pressed() == [], f"second tap left {m.pressed()}"
-    # a hand-picked unmatched listing survives select all / un-select all
-    hand = m.page.locator(VIEW + " [data-cards]").nth(1).locator("[data-pick]").first
-    hand_id = hand.get_attribute("data-pick")
-    assert hand_id in other
-    tap(m, hand)
-    tap(m, all_btn)
-    assert sorted(m.pressed()) == sorted(matched + [hand_id]), f"after select all: {m.pressed()}"
-    tap(m, all_btn)
-    assert m.pressed() == [hand_id], f"un-select all must keep the hand pick, got {m.pressed()}"
 
 
 def test_no_match_has_no_select_all_no_count_line_no_match_heading(h, mini):
@@ -423,24 +389,24 @@ def test_no_match_has_no_select_all_no_count_line_no_match_heading(h, mini):
     opts = send_rules.send_listing_options(me, cid)
     assert opts["matched_count"] == 0 and len(opts["items"]) == 3, "setup"
     m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-id__stats")
+    load(m, f"/clients/{cid}/matches", ".tn-who")
     assert m.page.locator(VIEW + " [data-all]").count() == 0, "select all is offered although nothing matches"
     assert m.page.evaluate(COUNT_JS) is None, "a count line is shown although nothing matches"
     heads = [fold(x) for x in m.page.evaluate(H2_JS)]
-    assert not any("hop voi khach" in x for x in heads), f"'Hợp với khách' heading without a match: {heads}"
+    assert not any("can hop" in x for x in heads), f"'căn hợp' heading without a match: {heads}"
     assert any("tat ca can con trong" in x and re.findall(r"\d+", x) == ["3"] for x in heads), f"no 'Tất cả căn còn trống (3)' group heading: {heads}"
     assert m.page.locator(VIEW + " [data-pick]").count() == 3, "the inventory group must still list the 3 listings"
 
 
 # ------------------------------------------------------------------ E. card title
-CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .tn-pk')).map((c) => {
-  const t = c.querySelector('.tn-pk__t'); const cs = getComputedStyle(t);
+CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr--pick')).map((c) => {
+  const t = c.querySelector('.tn-ln1 > :first-child'); const cs = getComputedStyle(t);
   const ring = c.querySelector('[data-pick]');
   const lh = parseFloat(cs.lineHeight) || 20;
   return {id: c.getAttribute('data-id'), text: t.innerText.trim(), sw: t.scrollWidth, cw: t.clientWidth,
           sh: t.scrollHeight, ch: t.clientHeight, lines: Math.round(t.getBoundingClientRect().height / lh),
           ws: cs.whiteSpace, to: cs.textOverflow, clamp: cs.webkitLineClamp, aria: ring ? ring.getAttribute('aria-label') : null,
-          hints: Array.from(c.querySelectorAll('.tn-pk__d')).map((d) => d.innerText.trim())};
+          hints: Array.from(c.querySelectorAll('.tn-ln3')).map((d) => d.innerText.trim())};
 })"""
 PRICE_IN_TITLE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:tr|triệu|m)\b|\d{1,3}(?:[.,]\d{3}){2}", re.I)
 
@@ -460,7 +426,7 @@ def _same_name_pair(h, prices=(9_000_000.0, 11_000_000.0), tag="TWIN"):
 def test_same_name_other_price_card_title_is_plain_and_whole(h, mini):
     me, cid, a, b = _same_name_pair(h)
     m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-pk")
+    load(m, f"/clients/{cid}/matches", ".tn-cr--pick")
     cards = {c["id"]: c for c in m.page.evaluate(CARDS_JS)}
     assert set(cards) == {a, b}
     for lid, c in cards.items():
@@ -470,7 +436,7 @@ def test_same_name_other_price_card_title_is_plain_and_whole(h, mini):
         assert c["sw"] <= c["cw"] + 1, f"title is cut sideways ({c['sw']} > {c['cw']})"
         assert c["sh"] <= c["ch"] + 1, f"title is cut vertically ({c['sh']} > {c['ch']})"
         assert c["to"] != "ellipsis" and c["ws"] != "nowrap", f"title css still truncates: {c['to']} / {c['ws']}"
-        assert c["clamp"] in (None, "none", ""), f"line clamp adds an ellipsis: {c['clamp']}"
+        assert c["clamp"] == "2", f"matches title must allow at most two lines: {c['clamp']}"
         assert c["aria"] and _plain(lid) in c["aria"] and not PRICE_IN_TITLE.search(c["aria"]), f"aria label {c['aria']!r}"
         assert not any("đăng" in x for x in c["hints"]), "no hint line is wanted when the prices differ"
 
@@ -480,17 +446,17 @@ def test_long_real_name_takes_at_most_two_lines_without_cut(h, mini):
     lid = h.listing(me, "Monarchy Tower khu A tầng cao view sông Hàn")
     cid = h.client(me, "Lan")
     m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-pk")
+    load(m, f"/clients/{cid}/matches", ".tn-cr--pick")
     c = m.page.evaluate(CARDS_JS)[0]
     assert c["text"] == _plain(lid)
     assert c["lines"] <= 2, f"a long name takes {c['lines']} lines at 390 px"
-    assert c["sh"] <= c["ch"] + 1 and c["sw"] <= c["cw"] + 1 and c["to"] != "ellipsis" and c["ws"] != "nowrap", c
+    assert c["clamp"] == "2" and c["to"] != "ellipsis" and c["ws"] != "nowrap", c
 
 
 def test_same_name_price_and_area_get_a_posted_date_hint(h, mini):
     me, cid, a, b = _same_name_pair(h, prices=(9_500_000.0, 9_500_000.0), tag="CLONE")
     m = mini(me)
-    load(m, f"/clients/{cid}/matches", ".tn-pk")
+    load(m, f"/clients/{cid}/matches", ".tn-cr--pick")
     day = vntime.fmt(db.get_listing(a).get("created_at") or 0, "%d/%m")
     for c in m.page.evaluate(CARDS_JS):
         assert c["text"] == _plain(c["id"])

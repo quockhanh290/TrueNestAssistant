@@ -21,7 +21,8 @@ class TestHubShortcut(unittest.TestCase):
         hub = _src("pages-hub.js")
         listings = _src("pages-listings.js")
         posts = listings.index('data-go="/tools/marketing"')
-        self.assertIn("Bài đăng sẵn", listings[posts:posts + 200])
+        # REDESIGN R1 spec §3: the one-tap shortcut's visible label is "Bài đăng".
+        self.assertIn("Bài đăng", listings[posts:posts + 200])
         self.assertNotIn("to: '/tools/marketing'", hub)
         self.assertNotIn("bộ marketing", hub)
 

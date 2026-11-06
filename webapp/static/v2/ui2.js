@@ -695,6 +695,44 @@
     return h;
   }
 
+  /** Dòng căn kiểu danh sách chat. opts.pick chỉ bật chế độ chọn; không đổi listingCard cũ. */
+  function listingRow(l, opts) {
+    opts = opts || {};
+    var st = listingStatus(l), title = opts.title || listingTitle(l), price = fmtPrice(l.price_vnd);
+    var id = String(l.id), entries = Array.isArray(l.photos) ? l.photos : [];
+    var photo = entries.filter(function (entry) { return entry && (entry.thumbnail || entry.web_url); })[0] || {};
+    var src = photo.thumbnail || photo.web_url || '';
+    var thumb = src
+      ? '<img class="tn-th" src="' + esc(src) + '" alt="" loading="lazy" onerror="if(this.dataset.full&&!this.dataset.fullUsed){this.dataset.fullUsed=\'1\';this.src=this.dataset.full}else{this.outerHTML=\'<span class=&quot;tn-th tn-th--none&quot;\' + this.dataset.empty + \'</span>\'}" data-full="' + esc(photo.web_url || '') + '" data-empty="&gt;' + ICON.camera(22).replace(/"/g, '&quot;') + '">'
+      : '<span class="tn-th tn-th--none">' + ICON.camera(22) + '</span>';
+    var specs = [];
+    if (cleanLabel(l.bedroom_label)) specs.push('<span class="tn-sp">' + ICON.bed(14) + esc(cleanLabel(l.bedroom_label)) + '</span>');
+    if (l.bathrooms != null && l.bathrooms !== '') specs.push('<span class="tn-sp">' + ICON.bath(14) + esc(l.bathrooms) + 'WC</span>');
+    if (l.area_m2 != null && l.area_m2 !== '') specs.push('<span class="tn-sp">' + ICON.area(14) + esc(l.area_m2) + ' m²</span>');
+    var statusClass = st.key === 'rented' ? ' tn-st--rented' : (st.key === 'soon' || st.key === 'urgent' ? ' tn-st--soon' : '');
+    var status = opts.noStatus ? '' : '<span class="tn-st' + statusClass + '">' + esc(st.key === 'open' && l.availability && l.availability.label ? l.availability.label : st.label) + '</span>';
+    var where = [cleanLabel(l.street), areaLabel(l)].filter(Boolean).join(', ') || 'Chưa có địa chỉ';
+    var missing = cardMissing(l);
+    var left3 = opts.left3 !== undefined ? opts.left3 : esc(where);
+    var right3 = opts.right3 !== undefined ? opts.right3 : (missing.length ? '<span class="tn-lack">' + ICON.alert(14) + 'Thiếu ' + missing.length + '</span>' : '');
+    var body = thumb + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(title) + '</span><span class="tn-pr' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span></span>' +
+      '<span class="tn-ln tn-ln2"><span>' + specs.join('') + '</span>' + status + '</span>' +
+      '<span class="tn-ln tn-ln3"><span>' + left3 + '</span>' + right3 + '</span></span>';
+    var base = 'tn-cr' + (st.quiet ? ' tn-cr--rented' : '');
+    var href = '/listings/' + id;
+    if (typeof opts.pick === 'boolean') {
+      var disabled = !!opts.disabled, on = !!opts.pick;
+      return '<div class="' + base + ' tn-cr--pick" data-id="' + esc(l.id) + '" data-title="' + esc(title) + '"><button type="button" class="tn-sel' + (on ? ' tn-sel--on' : '') + '" data-pick="' + esc(l.id) + '" aria-pressed="' + on + '" aria-disabled="' + disabled + '" aria-label="Chọn ' + esc(title) + '"><i>' + (on ? ICON.check(14) : '') + '</i></button><a class="tn-cr__go" href="/v2' + href + '" data-go="' + href + '">' + body + '</a></div>';
+    }
+    return '<a class="' + base + '" data-id="' + esc(l.id) + '" data-title="' + esc(title) + '" href="/v2' + href + '" data-go="' + href + '">' + body + '</a>';
+  }
+
+  function rowSkeleton(n) {
+    var one = '<div class="tn-cr tn-cr--sk"><div class="tn-th tn-skb"></div><span class="tn-cr__b">' + sb('58%', 16) + sb('82%', 12) + sb('68%', 12) + '</span></div>';
+    var out = ''; for (var i = 0; i < (n || 3); i++) out += one;
+    return skWrap('<div class="tn-grp">' + out + '</div>');
+  }
+
   /* Missing fields are owned by the server.  Do not infer them from values. */
   function cardMissing(l) {
     var source = Array.isArray(l.quality_missing) ? l.quality_missing : (l.quality_rows || []).filter(function (row) { return row && row.ok === false; }).map(function (row) { return row.field; });
@@ -861,8 +899,8 @@
     skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
-    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingCard: listingCard,
-    sb: sb, listingSkeleton: listingSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
+    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingCard: listingCard, listingRow: listingRow, cardMissing: cardMissing,
+    sb: sb, listingSkeleton: listingSkeleton, rowSkeleton: rowSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap
   };

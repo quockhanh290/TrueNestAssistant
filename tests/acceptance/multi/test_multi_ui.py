@@ -60,20 +60,6 @@ def to_review(m, ids, cid):
 
 
 # ---------------------------------------------------------------- U1-U6 select mode on the board
-def test_card_share_enters_select_mode(h, mini):
-    me, ids, _ = _setup(h)
-    m = mini(me)
-    m.open("/listings")
-    m.tap(f'.tn-lc[data-id="{ids[1]}"] [data-act="share"]', "card share button")
-    m.wait(f'[data-pick="{ids[1]}"]', "select mode after the card share button")
-    assert m.pressed() == [str(ids[1])], f"only that card must be ticked: {m.pressed()}"
-    assert f"Đã chọn 1/{CAP}" in m.text(), f"count line 'Đã chọn 1/{CAP}' missing: {m.text()[:300]!r}"
-    mb = m.main_button()
-    assert mb and mb["text"].startswith("Tiếp") and "1" in mb["text"] and not mb["disabled"], \
-        f"bottom button must read Tiếp (1): {mb!r}"
-    assert m.share_texts() == [] and m.shares == [], "entering select mode must not share anything"
-
-
 def test_select_button_starts_empty(h, mini):
     me, ids, _ = _setup(h)
     m = mini(me)
@@ -154,17 +140,18 @@ def test_back_leaves_select_mode(h, mini):
 
 
 # ---------------------------------------------------------------- U7-U8 the two paths, tap counts
-def test_path_listing_first_five_taps(h, mini):
+def test_path_listing_first_six_taps(h, mini):
     me, ids, cid = _setup(h)
     m = mini(me)
     m.open("/")
     m.tap('[data-go="/listings"]', "hub row Quản lý căn")
-    m.tap(f'.tn-lc[data-id="{ids[0]}"] [data-act="share"]', "card share")
+    m.tap_text("Chọn để gửi", "board select-mode button")
+    m.tap(f'.tn-sel[data-pick="{ids[0]}"]', "pick listing")
     m.press_main("Tiếp", expect=r"^Tiếp")
     m.choose_client(cid)
     m.press_main("review: Gửi cho khách", expect=r"Gửi cho khách")
     assert wait_until(lambda: m.share_texts()), "nothing handed to Telegram's share box"
-    assert m.taps == 5, f"path A must be 5 taps (approved 19/10), took {m.taps}"
+    assert m.taps == 6, f"path A must be 6 taps (owner 05/11 Q1), took {m.taps}"
     st = m.share_texts()
     assert len(st) == 1, f"one share box expected, got {st}"
     msg = (m.shares[-1] if m.shares else {}).get("message")
@@ -416,16 +403,17 @@ def test_double_tap_send(h, mini):
 
 
 # ---------------------------------------------------------------- U18-U19 owner decisions 23/10
-def test_send_without_client_three_taps(h, mini):
+def test_send_without_client_four_taps(h, mini):
     me, ids, cid = _setup(h)
     m = mini(me)
     m.open("/listings")
     m.taps = 0
-    m.tap(f'.tn-lc[data-id="{ids[0]}"] [data-act="share"]', "card share")
+    m.tap_text("Chọn để gửi", "board select-mode button")
+    m.tap(f'.tn-sel[data-pick="{ids[0]}"]', "pick listing")
     m.press_main("Tiếp", expect=r"^Tiếp")
     m.tap("[data-client-none]", "row Gửi không chọn khách")
     assert wait_until(lambda: m.share_texts()), "nothing handed to Telegram"
-    assert m.taps == 3, f"sending one listing with no client must take 3 taps from the board, took {m.taps}"
+    assert m.taps == 4, f"sending one listing with no client must take 4 taps from the board (owner 05/11 Q1), took {m.taps}"
     body = m.share_bodies[-1] if m.share_bodies else {}
     assert not body.get("client_id"), f"no client may be sent: {body!r}"
     assert body.get("lang", "vi") == "vi" and body.get("template", "greet") == "greet" \

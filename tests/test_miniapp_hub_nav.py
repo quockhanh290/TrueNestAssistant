@@ -23,13 +23,14 @@ def test_row_uses_monochrome_svg_not_tile():
 def test_home_has_exact_five_navigation_rows_in_order_and_three_row_cap():
     text = source("pages-hub.js")
     home = text[text.index("App.route('/',"):text.index("App.route('/dashboard'")]
+    nav = text[text.index("function navRows"):text.index("function dashboardToday")]
     labels = ["Dashboard", "Quản lý căn", "Quản lý khách", "Hồ sơ", "Cài đặt"]
-    assert [home.index(label) for label in labels] == sorted(home.index(label) for label in labels)
+    assert [nav.index(label) for label in labels] == sorted(nav.index(label) for label in labels)
     for path in ["/dashboard", "/listings", "/clients", "/profile", "/settings"]:
-        assert "to: '" + path + "'" in home
+        assert "to: '" + path + "'" in nav
     # Quyết định thanh điều hướng đáy: mục Hôm nay dùng today_items đã hợp nhất,
     # và luôn cắt ở ba hàng trước liên kết Dashboard.
-    assert "(d.today_items || []).slice(0, 3)" in text and "rows.push(UI.row" in text
+    assert "(d.today_items || []).slice(0, 3)" in text and "UI.secLink('/dashboard'" in home
     assert "UI.statTile" not in home and "UI.donut" not in home and "UI.shortcut" not in home
     dashboard = text[text.index("App.route('/dashboard'"):]
     assert "stats(d)" in dashboard and "overview(d)" in dashboard and "UI.weekBars" in dashboard

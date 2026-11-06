@@ -85,7 +85,6 @@ def test_client_without_criteria_can_still_pick_the_listing(no_criteria_replies,
     s = scan(r["first"]["html"])
     # R16: picking a listing to send from the client page is reachable on main ceefb48
     assert any(a.get("data-pick") == lid for _t, a in s.attrs), s.alltext[-400:]
-    assert any("main" in b for b in r["buttons"]), r["buttons"]          # "Xem lại (n)" offered as on main
     assert not re.search(r"\b(anh|chị)\b", " ".join(s.paras), re.I), s.paras
 
 

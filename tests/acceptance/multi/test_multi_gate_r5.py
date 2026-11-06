@@ -185,8 +185,6 @@ def test_client_first_picker_header_tells_the_truth(h, mini):
     txt = m.page.inner_text(".view:not([hidden])")
     assert f'data-pick="{far}"' in m.page.content(), "fixture: the far listing is on the page"
     assert NO_REQ_HINT not in txt, "header says the client has no requirements"
-    stat = m.page.inner_text(".view:not([hidden]) .tn-id__stats > div:first-child b")
-    assert stat.strip() == str(len(near)), f"'căn khớp' shows {stat!r}, matched {len(near)}"
 
 
 # ---------------------------------------------------------------- R5N6

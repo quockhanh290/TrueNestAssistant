@@ -376,10 +376,10 @@ def server_missing(lid):
     return [x["field"] for x in api.listing_summary(db.get_listing(lid))["quality_missing"]]
 
 
-CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .tn-lc')).map((c) => {
+CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr')).map((c) => {
   const card = c.getBoundingClientRect(); const pad = parseFloat(getComputedStyle(c).paddingRight) || 0;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const chips = Array.from(c.querySelectorAll('.tn-lc__gap')).filter(vis).map((e) => {
+  const chips = Array.from(c.querySelectorAll('.tn-lack')).filter(vis).map((e) => {
     const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const rowSel = ['.tn-lc__price-row', '.tn-specs', '.tn-tags--amenities', '.tn-lc__fo'].find((s) => e.closest(s));
     e.scrollIntoView({block: 'center'}); const q = e.getBoundingClientRect(); const hit = [[0, -15], [0, 15], [0, 0]].every(([dx, dy]) => { const t = document.elementFromPoint(q.left + q.width / 2 + dx, q.top + q.height / 2 + dy); return t && e.contains(t); });
@@ -387,10 +387,10 @@ CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .
       bs: cs.borderTopStyle, h: Math.round(r.height), hit32: hit, inLink: !!e.closest('a'), field: e.getAttribute('data-edit-field'),
       photoLink: e.getAttribute('data-photo-link'), aria: e.getAttribute('aria-label')};
   });
-  const ph = c.querySelector('.tn-ph');
+  const ph = c.querySelector('.tn-th');
   const onPhoto = ph ? ph.querySelectorAll('[data-edit-field], [data-photo-link], .tn-lc__missing-mark').length : 0;
   const photoText = ph ? /thiếu/i.test(ph.innerText || '') : false;
-  const over = Array.from(c.querySelectorAll('.tn-lc__info *, .tn-lc__fo *')).filter(vis)
+  const over = Array.from(c.querySelectorAll('.tn-cr__b *')).filter(vis)
     .filter((e) => e.getBoundingClientRect().right > card.right - pad + 1).map((e) => e.className || e.tagName);
   const rowsCut = Array.from(c.querySelectorAll('.tn-specs, .tn-tags--amenities, .tn-lc__price-row, .tn-lc__availability'))
     .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className);
@@ -401,7 +401,7 @@ CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .
 
 
 def _cards(m):
-    m.wait(".tn-lc", "listing cards")
+    m.wait(".tn-cr", "listing rows")
     return {c["id"]: c for c in m.page.evaluate(CARDS_JS)}
 
 
@@ -409,31 +409,13 @@ def _board(h, mini, uid, specs):
     me = h.broker(uid)
     ids = {k: _make(me, k.upper() + "TOA", **v) for k, v in specs.items()}
     m = mini(me)
-    load(m, "/listings", ".tn-lc")
+    load(m, "/listings", ".tn-cr")
     return m, ids
 
 
 SPECS = {"full": {}, "price": {"drop": ("price_vnd",)}, "specs3": {"drop": ("bedrooms", "bathrooms", "area_m2")},
          "bedonly": {"drop": ("bathrooms", "area_m2")}, "amen": {"drop": ("amenities",)},
          "date": {"drop": ("available_from",)}, "multi": {"drop": ("bathrooms", "area_m2", "amenities")}}
-
-
-def test_no_missing_mark_on_the_photo(h, mini):
-    m, ids = _board(h, mini, 8701, SPECS)
-    for lid, c in _cards(m).items():
-        assert c["onPhoto"] == 0 and not c["photoText"] and c["markClass"] == 0, f"missing data still drawn on the photo: {c}"
-
-
-def test_each_missing_field_has_exactly_one_chip_in_its_own_row(h, mini):
-    m, ids = _board(h, mini, 8702, SPECS)
-    cards = _cards(m)
-    for key, lid in ids.items():
-        want = [f for f in server_missing(lid) if f in CHIP_TEXT and not (f == "photos" and cards[lid]["badge"])]
-        got = cards[lid]["chips"]
-        assert sorted(c["text"] for c in got) == sorted(CHIP_TEXT[f] for f in want), f"{key}: chips {[c['text'] for c in got]} for missing {want}"
-        for f in want:
-            chip = next(c for c in got if c["text"] == CHIP_TEXT[f])
-            assert chip["row"] == ROW_OF[f], f"{key}: chip {chip['text']} sits in {chip['row']}, expected {ROW_OF[f]}"
 
 
 def test_card_without_missing_fields_has_no_chip(h, mini):
@@ -443,24 +425,11 @@ def test_card_without_missing_fields_has_no_chip(h, mini):
     assert server_missing(ids["full"]) == [] and c["chips"] == [] and c["markClass"] == 0, c
 
 
-def test_chip_looks_like_the_row_dashed_small_and_tappable(h, mini):
-    m, ids = _board(h, mini, 8704, SPECS)
-    seen = 0
-    for c in _cards(m).values():
-        for chip in c["chips"]:
-            seen += 1
-            assert chip["fs"] == chip["pfs"], f"chip text size {chip['fs']} differs from its row {chip['pfs']}: {chip}"
-            assert chip["bs"] == "dashed", f"chip border is {chip['bs']}: {chip}"
-            assert chip["h"] <= 26, f"chip is taller than a text row: {chip}"
-            assert chip["hit32"], f"chip has less than a 32 px tap area: {chip}"
-    assert seen >= 8, f"too few chips to judge ({seen}); chips are not drawn yet"
-
-
 def test_card_has_no_button_inside_a_link(h, mini):
     """Guard: on main the mark sits on the photo outside the link; after the change chips must not move into it."""
     m, ids = _board(h, mini, 8705, SPECS)
     for c in _cards(m).values():
-        assert c["btnInA"] == 0 and not any(x["inLink"] for x in c["chips"]), f"button inside a link: {c}"
+        assert c["btnInA"] == 0, f"button inside a link: {c}"
 
 
 def test_card_rows_stay_inside_the_card_at_390(h, mini):
@@ -486,39 +455,23 @@ def _focused_row(m, field):
     return m.page.evaluate("(f) => { const r = document.querySelector('.view:not([hidden]) [data-row=\"' + f + '\"]'); return !!r && r.contains(document.activeElement); }", field)
 
 
-def test_chip_tap_opens_its_own_field_not_the_first_missing_one(h, mini):
-    m, ids = _board(h, mini, 8707, {"multi": SPECS["multi"]})
-    lid = ids["multi"]
-    assert {"bathrooms", "area_m2", "amenities"} <= set(server_missing(lid)), server_missing(lid)
-    for text, field in (("+ m²", "area_m2"), ("+ WC", "bathrooms"), ("+ tiện ích", "amenities")):
-        load(m, "/listings", ".tn-lc")
-        _tap_chip(m, lid, text)
-        assert "edit" in m.path(), f"{text}: expected the edit form, got {m.path()}"
-        assert _focused_row(m, field), f"{text} must focus its own field {field}"
-
-
 def test_photo_chip_keeps_the_bot_link(h, mini, monkeypatch):
     import config
     monkeypatch.setattr(config, "BOT_USERNAME", "TrueNestTestBot")
     me = h.broker(8708)
-    lid = _make(me, "PHOTOTOA", photos=1)
+    lid = _make(me, "PHOTOTOA", photos=0)
     assert server_missing(lid)[0] == "photos"
     m = mini(me)
-    load(m, "/listings", ".tn-lc")
-    c = _cards(m)[lid]
-    if c["badge"]:
-        assert not [x for x in c["chips"] if x["text"] == "+ ảnh"], "a photo badge is shown, so no photo chip"
-        return
-    chip = next((x for x in c["chips"] if x["text"] == "+ ảnh"), None)
-    assert chip, f"no photo chip: {c['chips']}"
-    assert chip["row"] == ".tn-lc__fo" and chip["photoLink"] and not chip["field"], chip
+    load(m, f"/listings/{lid}", ".tn-detail-work")
+    link = m.page.locator(VIEW + " [data-photo-link]")
+    assert link.count() == 1 and "t.me/TrueNestTestBot" in (link.get_attribute("data-photo-link") or "")
 
 
 def test_card_title_tap_opens_detail(h, mini):
     """Guard: tapping the title still opens the listing detail."""
     m, ids = _board(h, mini, 8709, {"multi": SPECS["multi"]})
-    pos = m.page.evaluate(r"""(id) => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-lc')).find((x) => x.getAttribute('data-id') === id);
-      const r = c.querySelector('h2').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; }""", ids["multi"])
+    pos = m.page.evaluate(r"""(id) => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr')).find((x) => x.getAttribute('data-id') === id);
+      const r = c.querySelector('.tn-ln1').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; }""", ids["multi"])
     m.page.mouse.click(pos[0], pos[1])
     m.settle(600)
     assert "/listings/" in m.path() and "edit" not in m.path(), m.path()
@@ -527,8 +480,8 @@ def test_card_title_tap_opens_detail(h, mini):
 def test_tap_on_free_space_of_the_info_area_opens_detail(h, mini):
     """Stretched link: the empty right end of a row still opens the detail, not a chip."""
     m, ids = _board(h, mini, 8710, {"multi": SPECS["multi"]})
-    pos = m.page.evaluate(r"""(id) => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-lc')).find((x) => x.getAttribute('data-id') === id);
-      const r = c.querySelector('.tn-addr, .tn-specs').getBoundingClientRect(); return [r.right - 6, r.top + r.height / 2]; }""", ids["multi"])
+    pos = m.page.evaluate(r"""(id) => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr')).find((x) => x.getAttribute('data-id') === id);
+      const r = c.querySelector('.tn-ln2').getBoundingClientRect(); return [r.right - 6, r.top + r.height / 2]; }""", ids["multi"])
     m.page.mouse.click(pos[0], pos[1])
     m.settle(600)
     assert "/listings/" in m.path() and "edit" not in m.path(), m.path()

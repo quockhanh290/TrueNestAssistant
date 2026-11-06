@@ -65,7 +65,7 @@ def mark(m):
     m.page.evaluate("""() => {
       const v = document.querySelector('.view:not([hidden])');
       v.querySelectorAll('.tn-list').forEach(n => n.__m = 1);
-      v.querySelectorAll('.tn-lc').forEach(c => { c.__m = 1;
+      v.querySelectorAll('.tn-cr').forEach(c => { c.__m = 1;
         c.querySelectorAll('*').forEach(n => { n.__m = 1; }); });
     }""")
 
@@ -75,7 +75,7 @@ def unmarked_outside(m, lid):
     return m.page.evaluate("""(lid) => {
       const v = document.querySelector('.view:not([hidden])');
       let bad = 0, cards = 0;
-      v.querySelectorAll('.tn-lc').forEach(c => {
+      v.querySelectorAll('.tn-cr').forEach(c => {
         if (c.getAttribute('data-id') === String(lid)) return;
         cards++; if (!c.__m) bad++;
         c.querySelectorAll('*').forEach(n => { if (!n.__m) bad++; });
@@ -140,7 +140,7 @@ def text_inputs(m):
 
 
 # ================================================================== 1. selection ring
-def test_ring_small_dot_in_photo_corner(h, mini):
+def test_ring_has_44px_hit_area_and_24px_visible_circle(h, mini):
     me, ids, _ = _setup(h)
     m = mini(me)
     m.open("/listings")
@@ -150,16 +150,10 @@ def test_ring_small_dot_in_photo_corner(h, mini):
     r.scroll_into_view_if_needed()
     rb = box(r)
     assert rb["width"] >= 43.5 and rb["height"] >= 43.5, f"touch area must stay 44px: {rb}"
-    ph = box(m.page.locator(f'{VIEW} .tn-lc[data-id="{lid}"] .tn-ph').first)
-    cx, cy = rb["x"] + rb["width"] / 2, rb["y"] + rb["height"] / 2
-    assert ph["x"] <= cx <= ph["x"] + ph["width"] and ph["y"] <= cy <= ph["y"] + ph["height"], \
-        f"ring centre {cx, cy} must sit on the photo {ph}"
-    assert cx > ph["x"] + ph["width"] / 2 and cy < ph["y"] + ph["height"] / 2, \
-        f"ring must be in the top-right corner of the photo {ph}, centre {cx, cy}"
-    assert m.count(f'[data-pick="{lid}"] .tn-select-ring__dot') == 1, "ring needs a .tn-select-ring__dot child"
-    dot = m.page.locator(f'{VIEW} [data-pick="{lid}"] .tn-select-ring__dot').first
+    assert m.count(f'[data-pick="{lid}"] i') == 1, "ring needs one visible-circle child"
+    dot = m.page.locator(f'{VIEW} [data-pick="{lid}"] i').first
     dbox = box(dot)
-    assert 24 <= dbox["width"] <= 32 and 24 <= dbox["height"] <= 32, f"visible dot ~28px: {dbox}"
+    assert 23.5 <= dbox["width"] <= 24.5 and 23.5 <= dbox["height"] <= 24.5, f"visible ring 24px: {dbox}"
     assert r.evaluate("e => e.textContent.indexOf('\\u2713') < 0"), "no check-mark character; use an icon"
 
 
@@ -171,23 +165,23 @@ def test_ring_states_use_tokens(h, mini):
     off, on = ids[1], ids[0]
 
     def css(lid):
-        assert m.count(f'[data-pick="{lid}"] .tn-select-ring__dot') == 1, "ring needs a .tn-select-ring__dot child"
-        return m.page.locator(f'{VIEW} [data-pick="{lid}"] .tn-select-ring__dot').first.evaluate(
-            "e => { const s = getComputedStyle(e); return {bg: s.backgroundColor, svg: e.querySelectorAll('svg').length}; }")
+        assert m.count(f'[data-pick="{lid}"] i') == 1, "ring needs a visible-circle child"
+        return m.page.locator(f'{VIEW} [data-pick="{lid}"] i').first.evaluate(
+            "e => { const s = getComputedStyle(e); return {bg: s.backgroundColor, border: s.borderColor, svg: e.querySelectorAll('svg').length}; }")
     primary = m.page.evaluate("""() => { const p = document.createElement('i'); p.style.background = 'var(--c-primary)';
       document.body.appendChild(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; }""")
     c_on, c_off = css(on), css(off)
     assert c_on["bg"] == primary, f"ticked dot must be the primary token {primary}: {c_on}"
     assert c_on["svg"] >= 1, "ticked dot shows an icon (svg)"
     assert c_off["svg"] == 0, "unticked dot is an empty circle"
-    nums = [float(x) for x in re.findall(r"[\d.]+", c_off["bg"])]
-    assert len(nums) == 4 and 0 < nums[3] < 1, f"unticked dot background must be semi-transparent: {c_off['bg']}"
+    chevron = m.page.evaluate("""() => { const p = document.createElement('i'); p.style.color = 'var(--c-chevron)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; }""")
+    assert c_off["border"] == chevron, (c_off, chevron)
 
 
 def test_ring_rules_have_no_hex():
     css = (V2 / "app2.css").read_text(encoding="utf-8")
-    rules = re.findall(r"[^{}]*tn-select-ring[^{}]*\{[^}]*\}", css)
-    assert rules, "tn-select-ring rules not found in app2.css"
+    rules = re.findall(r"[^{}]*tn-sel[^{}]*\{[^}]*\}", css)
+    assert rules, "tn-sel rules not found in app2.css"
     for rule in rules:
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b", rule), f"hex colour in {rule!r}; use tokens"
 
@@ -203,7 +197,7 @@ def test_unsendable_ring_dim_and_inert(h, mini):
     r = ring(m, rented)
     assert r.get_attribute("aria-disabled") == "true"
     assert float(r.evaluate("e => getComputedStyle(e).opacity")) < 1, "unsendable ring must look dim"
-    card = box(m.page.locator(f'{VIEW} .tn-lc[data-id="{rented}"]').first)
+    card = box(m.page.locator(f'{VIEW} .tn-cr[data-id="{rented}"]').first)
     m.page.mouse.click(card["x"] + card["width"] / 2, card["y"] + card["height"] / 2)
     m.settle()
     assert str(rented) not in m.pressed(), "tapping an unsendable card must not select it"
@@ -217,7 +211,7 @@ def test_tap_anywhere_on_card_toggles_without_opening(h, mini):
     m.open("/listings")
     m.tap_text("Chọn để gửi", "select mode")
     m.wait(f'[data-pick="{ids[0]}"]', "rings")
-    link = m.page.locator(f'{VIEW} .tn-lc[data-id="{ids[0]}"] .tn-lc__link').first
+    link = m.page.locator(f'{VIEW} .tn-cr[data-id="{ids[0]}"] .tn-ln1').first
     link.scroll_into_view_if_needed()
     link.click()
     m.settle()
@@ -226,13 +220,7 @@ def test_tap_anywhere_on_card_toggles_without_opening(h, mini):
     link.click()
     m.settle()
     assert m.pressed() == [], "second tap unselects"
-    book = m.page.locator(f'{VIEW} .tn-lc[data-id="{ids[1]}"] [data-act="book"]').first
-    book.scroll_into_view_if_needed()
-    book.click()
-    m.settle()
-    assert m.page.locator(".scrim").count() == 0, "a card action button must not run in select mode (no sheet)"
-    assert m.pressed() == [str(ids[1])], f"tap on an action button selects the card instead: {m.pressed()}"
-    card = box(m.page.locator(f'{VIEW} .tn-lc[data-id="{ids[2]}"]').first)
+    card = box(m.page.locator(f'{VIEW} .tn-cr[data-id="{ids[2]}"]').first)
     m.page.mouse.click(card["x"] + card["width"] - 6, card["y"] + card["height"] - 6)
     m.settle()
     assert str(ids[2]) in m.pressed() and m.path().endswith("/listings"), f"card corner tap selects: {m.pressed()}"
@@ -286,17 +274,6 @@ def test_pick_at_cap_refused_without_rebuild(h, mini):
     assert f"Đã chọn {CAP}/{CAP}" in m.text()
 
 
-def test_card_share_button_in_select_mode_keeps_dom(h, mini):
-    me, ids, _ = _setup(h)
-    m = mini(me)
-    m.open("/listings")
-    m.board_select(ids[:1])
-    mark(m)
-    m.tap(f'.tn-lc[data-id="{ids[2]}"] [data-act="share"]', "card share in select mode")
-    assert str(ids[2]) in m.pressed()
-    assert unmarked_outside(m, ids[2])["bad"] == 0
-
-
 def test_more_while_selecting_keeps_selection(h, mini):
     me = h.broker(7402)
     ids = h.listings(me, 103)
@@ -306,7 +283,7 @@ def test_more_while_selecting_keeps_selection(h, mini):
     before = m.pressed()
     assert len(before) == 2
     m.tap("[data-more]", "Xem thêm")
-    assert wait_until(lambda: m.count(".tn-lc") > 100), "more cards must load"
+    assert wait_until(lambda: m.count(".tn-cr[data-id]") > 100), "more rows must load"
     assert m.pressed() == before, f"selection must survive Xem thêm: {m.pressed()} vs {before}"
     assert "Đã chọn 2/" in m.text()
 

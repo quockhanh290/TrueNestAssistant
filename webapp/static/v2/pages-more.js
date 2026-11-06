@@ -191,12 +191,18 @@
     function paintSel() {
       sendKey = API.newKey(); showSendErr(null);   // lựa chọn đổi = lần gửi mới, mã mới; lời từ chối cũ không còn đúng
       Array.prototype.forEach.call(body.querySelectorAll('[data-pick]'), function (b) {
-        b.setAttribute('aria-pressed', sel[b.getAttribute('data-pick')] ? 'true' : 'false');
+        var on = !!sel[b.getAttribute('data-pick')];
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.classList.toggle('tn-sel--on', on);
+        var dot = b.querySelector('i'); if (dot) dot.innerHTML = on ? I.check(14) : '';
       });
       var all = body.querySelector('[data-all]');
       if (all) { var matching = inventoryPath ? items.filter(function (l) { return l.matched === true; }) : items; all.textContent = matching.length && matching.every(function (l) { return sel[l.id]; }) ? 'Bỏ chọn tất cả' : 'Chọn tất cả'; }
       var sc = body.querySelector('[data-selcount]');
       if (sc) sc.textContent = nSel();
+      var sw = body.querySelector('[data-selwrap]'); if (sw) sw.hidden = !nSel();
+      var best = body.querySelector('[data-best]'); if (best) best.hidden = !!nSel();
+      var hint = body.querySelector('[data-pick-hint]'); if (hint) hint.hidden = !!nSel();
       App.refreshChrome();
     }
     function send() {
@@ -226,35 +232,34 @@
       var matchedItems = sendInventory ? items.filter(function (l) { return l.matched === true; }) : items;
       var unmatchedItems = sendInventory ? items.filter(function (l) { return l.matched !== true; }) : [];
       var hasMatch = matchedItems.length > 0;
-      var tags = needTags(c);
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 44) + '<div class="tn-id__t"><h1>' + esc(c.name || 'Khách') + '</h1>' +
-        (tags.length ? tagsHtml(tags) : (d.reason ? '' : '<div class="tn-hint">Khách này chưa có yêu cầu cụ thể, nên danh sách chỉ xếp theo điểm khớp chung.</div>')) + '</div></div>' +
-        '<div class="tn-id__stats"><div><b class="tn-num">' + matchedItems.length + '</b><span>căn khớp</span></div>' +
-        '<div><b class="tn-num" data-selcount>0</b><span>đã chọn</span></div><div><b class="tn-num">' + (top ? Math.round(top) : '—') + '</b><span>khớp cao nhất</span></div></div></div>';
+      var tags = needTags(c), clientPath = '/clients/' + String(id);
+      var h = '<div class="tn-grp"><a class="tn-cr tn-who" href="/v2' + clientPath + '" data-go="' + clientPath + '">' + UI.avatar(c.name || 'Khách', 52) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span>Hồ sơ</span></span><span class="tn-ln tn-ln2"><span>' + esc(tags.join(' · ')) + '</span></span></span>' + I.chevron(16) + '</a></div>';
       if (!items.length || (sendInventory && !hasMatch)) {
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list"><a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' : '');
       }
       if (items.length) {
-        var count = sendInventory ? matchedItems.length + ' căn hợp với khách' : (total !== null && total > items.length ? 'Hiện ' + items.length + ' căn khớp nhất trong ' + total + ' căn' : (total === null && items.length === limit ? items.length + '+ căn hợp với khách' : items.length + ' căn hợp với khách'));
+        var count = matchedItems.length + ' căn hợp · hợp nhất trước';
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
-        if (!closed && (d.suggested_ids || []).length) h += '<button type="button" class="tn-btn tn-btn--soft" data-best>Chọn 3 căn hợp nhất</button>';
-        if (hasMatch) h += UI.countLine('<b>' + esc(count) + '</b>', closed ? '' : '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-all>Chọn tất cả</button>');
-        function cardNotes(l) {
+        if (hasMatch) h += UI.sec(count, closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
+        function rowOptions(l) {
           var notes = [l.pet_note, l.over_budget_note].filter(Boolean);
-          return (l.warning_label ? '<span class="tn-pk__warn">' + esc(l.warning_label) + '</span>' : '') +
-            (l.sent_label_vi ? '<span class="tn-pk__d">' + esc(l.sent_label_vi) + '</span>' : '') +
-            notes.map(function (note) { return '<span class="tn-pk__warn">' + esc(note) + '</span>'; }).join('');
+          var warning = [l.warning_label].concat(notes).filter(Boolean);
+          var left = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
+          var score = Number(l.match_score);
+          var safePhoto = typeof l.photo === 'string' && (/^https?:\/\//.test(l.photo) || l.photo.charAt(0) === '/') ? [{ web_url: l.photo }] : [];
+          var copy = Object.assign({}, l, { photos: safePhoto, bedroom_label: bedLabel(l.bedrooms) });
+          return { listing: copy, opts: { pick: closed ? undefined : !!sel[l.id], noStatus: true, title: l.title_plain || titleOf(l), left3: left, right3: isFinite(score) ? '<span class="tn-score">Hợp ' + Math.round(score) + '</span>' : '' } };
         }
-        if (hasMatch) h += '<h2>Hợp với khách</h2><div class="tn-list" data-cards>' + matchedItems.map(function (l) {
-          /* warning_label: câu cảnh báo của máy chủ cho căn "uncertain", in nguyên văn */
-          var card = pickCard(l, closed ? null : sel, cardNotes(l));
+        if (hasMatch) h += '<div class="tn-grp" data-cards>' + matchedItems.map(function (l) {
+          var x = rowOptions(l), card = UI.listingRow(x.listing, x.opts);
           return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
         }).join('') + '</div>';
-        if (unmatchedItems.length) h += '<h2>Tất cả căn còn trống (' + unmatchedItems.length + ')</h2><div class="tn-list" data-cards>' + unmatchedItems.map(function (l) {
-          var card = pickCard(l, closed ? null : sel, cardNotes(l));
+        if (unmatchedItems.length) h += UI.sec('Tất cả căn còn trống (' + unmatchedItems.length + ')') + '<div class="tn-grp" data-cards>' + unmatchedItems.map(function (l) {
+          var x = rowOptions(l), card = UI.listingRow(x.listing, x.opts);
           return suggestedIds.indexOf(String(l.id)) >= 0 ? card.replace('data-pick="' + esc(l.id) + '"', 'data-pick="' + esc(l.id) + '" data-suggested="true"') : card;
         }).join('') + '</div>';
+        if (!closed && !nSel()) h += '<p class="tn-hint" data-pick-hint>Chạm ô tròn để chọn nhiều căn, gửi chung một tin.</p>';
       }
       /* Số căn bị ẩn do máy chủ đếm (db.matching): bản nháp / chờ bổ sung, quá 60 ngày chưa xác nhận, giá thấp hơn hẳn ngân sách tối thiểu. */
       var nDraft = n0(d.hidden_draft_count), nStale = n0(d.hidden_stale_count), nFloor = n0(d.hidden_budget_floor_count);
@@ -295,13 +300,14 @@
         return d;
       });
     }, render,
-      { what: 'danh sách căn hợp', notFound: 'clients', skeleton: UI.skWrap('<div class="tn-card tn-id"><div class="tn-id__top">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('60%', 16) + UI.sb('85%', 14, 'margin-top:8px') + '</div></div></div>' + gap('<div class="tn-list">' + pickSkeleton() + '</div>')),
+      { what: 'danh sách căn hợp', notFound: 'clients', skeleton: '<div class="tn-grp">' + UI.skWrap(UI.skRows(1, 'av')) + '</div>' + UI.rowSkeleton(6),
         onData: function () { App.refreshChrome(); }, onError: function () { items = []; App.refreshChrome(); } });
     return {
       buttons: function () {
         var n = nSel();
         if (!items.length || closed) return {};
-        return { main: { text: 'Xem lại (' + n + ')', onClick: send, disabled: !n || sending, loading: sending } };
+        if (!n) return {};
+        return { main: { text: 'Gửi ' + n + ' căn' + (clientName ? ' cho ' + clientName : ''), onClick: send, disabled: sending, loading: sending } };
       }
     };
   });

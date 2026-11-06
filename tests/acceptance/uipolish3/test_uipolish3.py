@@ -149,6 +149,7 @@ def test_shortcuts_reachable_in_one_tap(h, mini):
     m = mini(me)
     for suffix in ("/shares", "/tools/marketing"):
         load(m, "/listings")
+        assert m.page.locator(f'{VIEW} .tn-seg [href$="{suffix}"], {VIEW} .tn-seg [data-go="{suffix}"]').count() == 1
         found = m.page.evaluate(BY_TARGET_JS, suffix)
         assert found, f"no visible control to {suffix} on Can ho (needs one tap, no menu to open first)"
         assert found[0]["bottom"] <= 844, f"the control to {suffix} is below the first screen"
@@ -162,6 +163,7 @@ def test_shortcuts_on_one_line(h, mini):
     h.listings(me, 3)
     m = mini(me)
     load(m, "/listings")
+    assert m.page.locator(f"{VIEW} .tn-seg a").count() >= 2, "segmented navigation lost its shortcut items"
     boxes = []
     for suffix in ("/shares", "/tools/marketing"):
         found = m.page.evaluate(BY_TARGET_JS, suffix)
@@ -181,55 +183,31 @@ def test_first_card_in_top_part_of_screen(h, mini):
     h.listings(me, 4)
     m = mini(me)
     load(m, "/listings")
-    m.wait(".tn-lc", "first listing card")
-    top = m.page.evaluate("() => Math.round(document.querySelector('.view:not([hidden]) .tn-lc').getBoundingClientRect().top)")
+    m.wait(".tn-cr", "first listing row")
+    assert m.page.locator(f"{VIEW} .tn-cr").count() >= 4
+    top = m.page.evaluate("() => Math.round(document.querySelector('.view:not([hidden]) .tn-cr').getBoundingClientRect().top)")
     assert top <= FIRST_CARD_TOP_MAX, f"first listing card starts at {top}px of an 844px screen; limit {FIRST_CARD_TOP_MAX}px"
 
 
 def test_first_card_gain_does_not_hide_the_tools(h, mini):
-    """The card must come up by tidying, not by hiding: search, filter, the pet quick chip and the
-    select-to-send button all stay visible above the first card (spec B2)."""
+    """The compact redesign keeps segmented navigation and the send action above the first row."""
     me = h.broker(7915)
     h.listings(me, 4)
     m = mini(me)
     load(m, "/listings")
-    m.wait(".tn-lc", "first listing card")
+    m.wait(".tn-cr", "first listing row")
+    assert m.page.locator(f"{VIEW} .tn-cr").count() >= 4
     got = m.page.evaluate(r"""() => {
       const v = document.querySelector('.view:not([hidden])');
-      const card = v.querySelector('.tn-lc').getBoundingClientRect();
+      const card = v.querySelector('.tn-cr').getBoundingClientRect();
       const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect();
         return (r.width > 0 && r.height > 0) ? {top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height)} : null; };
       const sel = Array.from(v.querySelectorAll('button, a, [role=button]')).find((e) => /chọn để gửi/i.test(e.innerText || '') && box(e));
-      return {card: Math.round(card.top), search: box(v.querySelector('input[type=search]')),
-              filter: box(v.querySelector('[aria-label^="Bộ lọc"]')), pet: box(v.querySelector('[data-q="pet"]')),
-              select: box(sel)}; }""")
-    for name in ("search", "filter", "pet", "select"):
+      return {card: Math.round(card.top), seg: box(v.querySelector('.tn-seg')), select: box(sel)}; }""")
+    for name in ("seg", "select"):
         assert got[name], f"'{name}' is not visible on Can ho any more: {got}"
         assert got[name]["bottom"] <= got["card"] + 1, f"'{name}' sits below the first card: {got}"
-    assert got["pet"]["h"] >= 32 and got["select"]["h"] >= 32, f"chips or the select button shrunk below 32 px: {got}"
-
-
-def test_first_card_gain_does_not_hide_the_tools(h, mini):
-    """The card must come up by tidying, not by hiding: search, filter, the pet quick chip and the
-    select-to-send button all stay visible above the first card (spec B2)."""
-    me = h.broker(7915)
-    h.listings(me, 4)
-    m = mini(me)
-    load(m, "/listings")
-    m.wait(".tn-lc", "first listing card")
-    got = m.page.evaluate(r"""() => {
-      const v = document.querySelector('.view:not([hidden])');
-      const card = v.querySelector('.tn-lc').getBoundingClientRect();
-      const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect();
-        return (r.width > 0 && r.height > 0) ? {top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height)} : null; };
-      const sel = Array.from(v.querySelectorAll('button, a, [role=button]')).find((e) => /chọn để gửi/i.test(e.innerText || '') && box(e));
-      return {card: Math.round(card.top), search: box(v.querySelector('input[type=search]')),
-              filter: box(v.querySelector('[aria-label^="Bộ lọc"]')), pet: box(v.querySelector('[data-q="pet"]')),
-              select: box(sel)}; }""")
-    for name in ("search", "filter", "pet", "select"):
-        assert got[name], f"'{name}' is not visible on Can ho any more: {got}"
-        assert got[name]["bottom"] <= got["card"] + 1, f"'{name}' sits below the first card: {got}"
-    assert got["pet"]["h"] >= 32 and got["select"]["h"] >= 32, f"chips or the select button shrunk below 32 px: {got}"
+    assert got["select"]["h"] >= 32, f"the select button shrunk below 32 px: {got}"
 
 
 # ------------------------------------------------------------------ 4. English pet label
@@ -320,11 +298,12 @@ def _same_building(h, mini, uid):
     c = h.listing(me, "LONELYBLD", price=11_000_000.0)
     m = mini(me)
     load(m, "/listings")
-    m.wait(".tn-lc", "listing card")
+    m.wait(".tn-cr", "listing row")
+    assert m.page.locator(f"{VIEW} .tn-cr").count() >= 3
     return m, (a, b, c)
 
 
-HINT_JS = r"""() => Object.fromEntries(Array.from(document.querySelectorAll('.view:not([hidden]) .tn-lc')).map((c) => {
+HINT_JS = r"""() => Object.fromEntries(Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr')).map((c) => {
   const t = Array.from(c.querySelectorAll('*')).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.children.length; })
     .map((e) => e.textContent).join(' | ');
   return [c.getAttribute('data-id'), t]; }))"""

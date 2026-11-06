@@ -105,7 +105,8 @@ def test_s11_listing_detail_reaches_post_in_one_tap_and_ready_posts_in_two_from_
     nav = (ROOT / "docs/design/navigation-2026-10-17.md").read_text(encoding="utf-8")
     # pages-listings.js:432 and navigation doc:125-129 — detail has a direct post action.
     assert 'href="/v2/listings/\' + id + \'/post"' in listings
-    assert "label:'Bài đăng'" in listings or "<span>Bài đăng</span>" in listings
+    assert ("label:'Bài đăng'" in listings or "<span>Bài đăng</span>" in listings
+            or "<b>Bài đăng</b>" in listings)
     # navigation doc:154 — the ready-post card opens the same post route.
     assert "/v2/tools/marketing" in nav and "/v2/listings/<id>/post" in nav
     assert "data-go=\"/listings/" in listings

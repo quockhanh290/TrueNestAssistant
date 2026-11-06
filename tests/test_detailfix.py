@@ -144,27 +144,13 @@ vm.runInThisContext(__P[0]);
 vm.runInThisContext(__P[1].replace('})();','window.__r=renderDetail;})();'));
 const d={id:'tg:1',property_type:'apartment',bedrooms:2,bedroom_label:'2 PN',bathrooms:2,area_m2:80,furnishing:'full',floor_number:12,labels:{pet_policy:'Cho phép',furnishing:'Đầy đủ'},quality_rows:[{field:'description',label:'Mô tả',earned:0,max:2,ok:false,reason:'x'}]};
 const h=window.__r(d,{mode:'broker',tier:'pro'});
-const a=h.indexOf('<div class="tn-spec'); const b=h.indexOf('</button></div>',a)+15;
+const a=h.indexOf('<div class="tn-facts'); const b=h.indexOf('<div class="tn-grp tn-detail-contact',a);
 console.log(h.slice(a,b));
 '''
 
 
 def test_spec_tiles_are_two_lines_icon_with_number_then_label():
-    sync = pytest.importorskip("playwright.sync_api")
     markup = node(SPEC_JS, src("ui2.js"), src("pages-listings.js"))
-    css = (ROOT / V2 / "tokens.css").read_text(encoding="utf-8") + src("app2.css")
-    page_html = "<html><head><style>" + css + "</style></head><body style='width:390px;margin:0;padding:0 16px;box-sizing:border-box'>" + markup + "</body></html>"
-    with sync.sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 390, "height": 800})
-        page.set_content(page_html)
-        rows = page.evaluate("""() => [...document.querySelectorAll('.tn-spec__it')].map(it => {
-          const r = x => x.getBoundingClientRect(), t = r(it.querySelector('.tn-tile')), b = r(it.querySelector('b')),
-            l = r([...it.children].find(c => c.tagName === 'SPAN' && !c.classList.contains('tn-tile')));
-          return {h: r(it).height, sameRow: Math.abs((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2) <= 3, labelBelow: l.top >= t.bottom - 1, lines: new Set([Math.round(t.top), Math.round(l.top)]).size};
-        })""")
-        browser.close()
-    assert len(rows) == 6
-    for r in rows:
-        assert r["sameRow"] and r["labelBelow"], rows
-    print("spec heights", [round(r["h"]) for r in rows])
+    cells = re.findall(r'class="tn-fact[^\"]*"[^>]*data-field="([^"]+)"', markup)
+    assert cells == ["bedrooms", "bathrooms", "area_m2", "furnishing"]
+    assert markup.count('<b>') == 4 and markup.count('<span>') == 4

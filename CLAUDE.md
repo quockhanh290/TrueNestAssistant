@@ -16,7 +16,8 @@ làm đầy đủ.**
   `tabular-nums`; thanh đầu và nút gốc do Telegram vẽ;
   trang chính và Cài đặt là danh sách gom nhóm bo góc, dòng có icon + `›`; nút đặc màu nút của
   palette, nút nguy hiểm màu destructive của palette.
-  Trang chính = Hôm nay (tối đa 3 dòng) cùng năm dòng điều hướng Dashboard, Quản lý căn, Quản lý khách, Hồ sơ, Cài đặt, vừa một màn hình; dòng dùng icon nét đơn sắc, cùng loại cùng icon, không có ô màu trong dòng; bộ 6 màu nhấn vẫn dành cho avatar, biểu đồ, ô số liệu (chủ dự án quyết 18/10/2026).
+  Trang chính = Hôm nay (tối đa 3 dòng), nhóm "Khách cần căn" (tối đa 3 dòng khách, chạm cả dòng mở màn Căn hợp với khách đó) và năm dòng điều hướng Dashboard, Quản lý căn, Quản lý khách, Hồ sơ, Cài đặt, vừa một màn hình (chủ dự án duyệt 05/11/2026); dòng dùng icon nét đơn sắc, cùng loại cùng icon, không có ô màu trong dòng; bộ 6 màu nhấn vẫn dành cho avatar, biểu đồ, ô số liệu (chủ dự án quyết 18/10/2026).
+  Mọi danh sách (căn, khách) dùng một kiểu dòng giống danh sách chat của Telegram: ảnh hoặc avatar bên trái, ba hàng chữ, cột phải ghi giá/số ngày, trạng thái/huy hiệu, nhãn cảnh báo; dòng không có hàng nút (chủ dự án duyệt 05/11/2026, mẫu `UI/mock-redesign-2026-11-05/`).
   Hướng thiết kế đã cố định (chủ dự án quyết 18/10/2026): khung BotFather tối giản cho broker mini app, nội dung phong phú (ảnh, số, biểu đồ) chỉ ở nơi trả lời câu hỏi chính như chi tiết căn và Dashboard, còn trang khách công khai `/s/` có diện mạo riêng ở vòng khác; muốn đổi hướng này cần lý do đo được.
 - **Nội dung từng trang làm đầy đủ**, không rút gọn thành danh sách cài đặt: thẻ căn có ảnh (bố
   cục theo `UI/Main.dc.html`), ô số liệu lớn, ảnh đại diện chữ cái đầu, lưới thông số có icon,
@@ -51,13 +52,17 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
      của palette, tối đa 2 nút (chính + phụ), ghim đáy theo `viewportStableHeight` và chừa
      `--tg-safe-area-inset-bottom` + `--tg-content-safe-area-inset-bottom`, nội dung trang chừa
      chỗ để không bị nút che. Nút rộng hết khung (hai nút chia đều) và ẩn khi ô nhập văn bản đang
-     focus (chủ dự án quyết 30/10/2026 sau khi thử máy thật). Trang chính và trang danh sách không
-     có nút đáy; nút thêm đặt trong nội dung.
+     focus (chủ dự án quyết 30/10/2026 sau khi thử máy thật). Trang chính và trang danh sách tra
+     cứu không có nút đáy; nút thêm đặt trong nội dung. Ngoại lệ: màn chọn để gửi (Căn hợp với
+     khách, chế độ Chọn để gửi ở Quản lý căn) được có nút đáy, chỉ hiện khi đã chọn ít nhất một
+     mục (chủ dự án duyệt 05/11/2026, P2).
    - SettingsButton phải qua `isVersionAtLeast`, thiếu thì có nút thay trong nội dung.
    - Không có thanh tab dưới hay nút nổi/FAB tự vẽ; ngoài nút đáy hành động chính ở trên thì
      không có thanh đáy nào khác.
-   - Mọi hành động thường dùng đạt được trong **≤ 2 chạm** từ trang chính; thêm màn mới thì
-     cập nhật bản đồ trang trong `docs/design/`.
+   - Mọi hành động thường dùng đạt được trong **≤ 2 chạm** từ trang chính, đếm tới màn bắt đầu
+     hành động (ví dụ Gọi: Quản lý căn → dòng căn → chi tiết có nút Gọi = 2 chạm), không đếm chạm
+     thao tác trong chính màn đó (chủ dự án quyết 05/11/2026, P1); thêm màn mới thì cập nhật bản
+     đồ trang trong `docs/design/`.
 4. **Mọi tính năng Telegram mới** phải kiểm `isVersionAtLeast` và có đường lùi.
 5. **Xác thực:** gửi `initData` qua header `X-Telegram-Init-Data`; máy chủ kiểm chữ ký và
    `auth_date`. Không dùng `tg_user_id`, không tin `initDataUnsafe` hay `start_param` để phân
@@ -117,7 +122,7 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 - Tìm `window.Telegram`, `location.search`, `fetch(`: chỉ có trong lớp bọc nền tảng và `api.js`.
 - Chụp ảnh khổ 390px cả bốn trạng thái, đặt cạnh `UI/Main.dc.html`.
 - Mở trong Telegram thật (ít nhất một máy iOS hoặc Android) trước khi báo xong.
-- Cập nhật bản đồ trang; đếm chạm từ trang chính tới mọi hành động thường dùng: không cái nào > 2.
+- Cập nhật bản đồ trang; đếm chạm từ trang chính tới màn bắt đầu mọi hành động thường dùng: không cái nào > 2.
 - Không còn thanh tab dưới hay nút nổi tự vẽ trong tệp giao diện; nút đáy hành động chính
   không bị bàn phím che và không che nội dung cuối trang (chụp 390px có bàn phím mở).
 - Ảnh 390px khung đầu tiên của mỗi màn: thấy được câu trả lời cho câu hỏi chính của màn mà

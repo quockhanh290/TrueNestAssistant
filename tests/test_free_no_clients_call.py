@@ -1,4 +1,4 @@
-"""FREE403: trang chi tiết không gọi matching cho môi giới Free."""
+"""FREE parity: trang chi tiết gọi matching cho cả môi giới Free và Pro."""
 import json
 import subprocess
 import unittest
@@ -36,21 +36,21 @@ Promise.resolve().then(()=>Promise.resolve()).then(()=>Promise.resolve()).then((
 
 
 class TestFreeListingDetail(unittest.TestCase):
-    def test_free_detail_shows_pro_line_without_clients_request(self):
+    def test_free_detail_shows_matching_clients_like_pro(self):
         result = detail_load("free")
-        self.assertEqual(result["detailClients"], 0)
+        self.assertEqual(result["detailClients"], 1)
         self.assertIn("Khách hợp với căn này", result["html"])
-        self.assertIn('data-go="/listings/tg%3Afree403/clients"', result["html"])
+        self.assertIn('data-go="/listings/tg:free403/clients"', result["html"])
 
     def test_pro_detail_keeps_clients_request_and_shows_matching_list(self):
         result = detail_load("pro")
         self.assertEqual(result["detailClients"], 1)
-        self.assertIn('data-go="/listings/tg%3Afree403/clients"', result["html"])
+        self.assertIn('data-go="/listings/tg:free403/clients"', result["html"])
         self.assertIn("Lan", result["match"])
 
 
 class TestFreeListingClientsServerGate(HTTPCase):
-    def test_free_server_still_refuses_listing_clients(self):
+    def test_free_server_allows_listing_clients(self):
         ids = self.world()
         db.update_broker(A, tier="free")
         status, body = self.req("GET", f"/api/listing/{ids[A]['listing']}/clients")

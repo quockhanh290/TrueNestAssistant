@@ -96,7 +96,7 @@ def load(m, path):
 
 
 # ------------------------------------------------------------------ 1. stuck blocks
-BLOCK_SEL = (".tn-card, .tn-rows, .tn-list, .tn-lc, .tn-search, .tn-sq, .tn-chips, .tn-tiles, "
+BLOCK_SEL = (".tn-card, .tn-rows, .tn-list, .tn-lc, .tn-grp, .tn-cr, .tn-seg, .tn-facts, .tn-search, .tn-sq, .tn-chips, .tn-tiles, "
              ".tn-btn, .tn-note, .tn-empty, .tn-chart, .tn-photo-picker")
 
 GAPS_JS = r"""(sel) => {
@@ -189,7 +189,7 @@ def test_gap_today_card_and_stat_tiles(h, mini):
 
 
 def test_gap_choose_to_send_button_and_group_above(h, mini):
-    """Căn hộ: the 'Chọn để gửi' button shares the search row (UIPOLISH3); it keeps its gap to the group above and to its neighbour."""
+    """The redesigned action row keeps its gap below the segmented navigation."""
     me, ids, _ = seed(h)
     m = mini(me)
     load(m, "/listings")
@@ -198,15 +198,12 @@ def test_gap_choose_to_send_button_and_group_above(h, mini):
       const btn = Array.from(v.querySelectorAll('button, a')).find((e) => /Chọn để gửi/.test(e.innerText));
       if (!btn) return {err: 'no Chọn để gửi button'};
       const b = btn.getBoundingClientRect();
-      const above = v.querySelector('.tn-listing-shortcuts');
-      const side = v.querySelector('#filter-btn');
-      return {above: above ? b.top - above.getBoundingClientRect().bottom : null,
-              side: side ? b.left - side.getBoundingClientRect().right : null};
+      const above = v.querySelector('.tn-seg');
+      return {above: above ? b.top - above.getBoundingClientRect().bottom : null};
     }""")
     assert "err" not in r, r
     assert r["above"] is not None, "no group above the Chọn để gửi button"
     assert r["above"] >= GAP_MIN - 0.5, f"Chọn để gửi touches the group above it: {r['above']}px"
-    assert r["side"] is not None and r["side"] >= 6, f"Chọn để gửi touches the filter button beside it: {r['side']}px"
 
 
 def test_gap_synthetic_unlike_blocks_get_gap(h, mini):

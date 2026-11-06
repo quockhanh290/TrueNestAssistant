@@ -36,7 +36,7 @@ let source = fs.readFileSync(process.argv[1], 'utf8');
 if (process.argv[3]) source = source.replace(process.argv[3], '');
 global.window = {};
 vm.runInThisContext(source, { filename: process.argv[1] });
-console.log(global.window.TrueNestUI.listingCard(JSON.parse(process.argv[2])));
+console.log(global.window.TrueNestUI.listingRow(JSON.parse(process.argv[2])));
 '''
     result = subprocess.run(
         ["node", "-e", script, str(UI), json.dumps(row), mutate or ""],
@@ -150,36 +150,37 @@ class ListingCardFields(unittest.TestCase):
                 "amenities": ["Hồ bơi"], "highlights": ["Gần biển", "View đẹp", "Ban công"]}
         full = with_availability(full)
         markup = render_card(full)
-        for text in ("tn-lc__price-row", "tn-lc__status", "An Thượng", "tn-specs", "<b>2PN</b>",
-                     "Hồ bơi", "Đầy đủ nội thất", "tn-tags--amenities",
-                     "Gần biển · View đẹp", "tn-highlights", "tn-morepill", full["availability"]["label"], "HĐ 1 năm",
-                     "tn-ph__pc", ">6<"):
+        for text in ("tn-cr", "tn-th", "tn-ln1", "tn-ln2", "tn-ln3", "2PN", "2WC",
+                     "55 m²", "An Thượng", full["availability"]["label"]):
             self.assertIn(text, markup)
         bare = {"id": "tg:bare", "price_vnd": 8_000_000, "bedroom_label": "1PN",
                 "bedrooms": 1, "area_m2": 35, "photo_count": 0,
                 "quality_score": 60, "status": "submitted", "updated_at": time.time()}
         bare_markup = render_card(bare)
-        for text in ("tn-tags--amenities", "tn-highlights", "tn-addr", "HĐ "):
-            self.assertNotIn(text, bare_markup)
-        # Mutation proof: remove the highlights row from in-memory JS only.
+        self.assertEqual(bare_markup.count('class="tn-sp"'), 2)
+        self.assertIn("1PN", bare_markup)
+        self.assertIn("35 m²", bare_markup)
+        self.assertNotIn("WC", bare_markup)
+        # Mutation proof: remove the row class from in-memory JS only.
         with self.assertRaises(AssertionError):
-            self.assertIn("tn-highlights", render_card(full, mutate="tn-highlights"))
+            self.assertIn("tn-ln3", render_card(full, mutate="tn-ln3"))
 
-    def test_card_availability_keeps_unknown_text_and_omits_missing_value(self):
+    def test_card_status_keeps_unknown_text_and_availability_omits_missing_value(self):
         base = {"id": "tg:availability", "price_vnd": 12_000_000,
                 "bedroom_label": "2PN", "district": "Sơn Trà", "photo_count": 4,
                 "quality_score": 80, "status": "uncertain", "updated_at": time.time()}
         missing = render_card(with_availability(base))
-        self.assertIn(availability({}, "uncertain", today=AVAILABILITY_TODAY)["label"], missing)
+        self.assertIn("Chưa xác nhận", missing)
+        self.assertNotIn(availability({}, "uncertain", today=AVAILABILITY_TODAY)["label"], missing)
         self.assertNotIn("Tạo hôm nay", missing)
         cases = [("2000-01-01", "submitted"), ("2099-11-15", "submitted")]
         for value, status in cases:
             row = with_availability({**base, "status": status, "available_from": value})
             self.assertIn(row["availability"]["label"], render_card(row))
-        # Mutation proof: removing the server label read only in memory loses it.
+        # Mutation proof: removing the open-status guard leaks the availability label onto uncertain rows.
         with self.assertRaises(AssertionError):
-            self.assertIn(availability({}, "uncertain", today=AVAILABILITY_TODAY)["label"],
-                          render_card(with_availability(base), mutate="l.availability && l.availability.label"))
+            self.assertNotIn(availability({}, "uncertain", today=AVAILABILITY_TODAY)["label"],
+                             render_card(with_availability(base), mutate="st.key === 'open' &&"))
 
     def test_card_status_badge_replaces_confirmation_row(self):
         row = {"id": "tg:footer", "price_vnd": 12_000_000,
@@ -188,67 +189,34 @@ class ListingCardFields(unittest.TestCase):
                "available_from": "2099-11-15", "min_lease_months": 6}
         row = with_availability(row)
         markup = render_card(row)
-        _before_footer, footer = markup.split('tn-lc__fo', 1)
         self.assertEqual(markup.count('data-act="status"'), 0)
-        self.assertIn('class="tn-lc__status tn-s-open"', markup)
-        self.assertIn('>Còn trống</span>', markup)
+        self.assertIn('class="tn-st"', markup)
+        self.assertIn(row["availability"]["label"], markup)
         self.assertNotIn("tn-lc__confirm", markup)
         self.assertNotIn("tn-ph__stat", markup)
         self.assertNotIn("tn-warnrow", markup)
-        self.assertIn('class="tn-avail">' + row["availability"]["label"] + '</span><i>·</i><span class="tn-lease">HĐ 6 tháng', footer)
-        self.assertNotIn("Xác nhận", footer)
+        self.assertNotIn("Xác nhận", markup)
         # Mutation proof: removing the price-row status class makes the
         # badge contract fail without writing source files.
         with self.assertRaises(AssertionError):
-            self.assertIn('class="tn-lc__status', render_card(row, mutate='class="tn-lc__status'))
+            self.assertIn('class="tn-st', render_card(row, mutate='class="tn-st'))
 
-    def test_card_status_badge_has_fresh_stale_and_rented_labels(self):
-        row = {"id": "tg:urgent", "title": "Căn cần gọi lại", "photo_count": 4,
-               "quality_score": 40, "status": "submitted", "needs_refresh": True,
-               "refresh_days": 20, "updated_at": time.time()}
+    def test_card_status_badge_has_open_and_rented_labels(self):
+        row = {"id": "tg:open", "title": "Căn còn trống", "photo_count": 4,
+               "quality_score": 40, "status": "submitted", "needs_refresh": False,
+               "updated_at": time.time()}
         markup = render_card(row)
-        self.assertIn('class="tn-lc__status tn-s-open"', markup)
+        self.assertIn('class="tn-st"', markup)
         self.assertIn("Còn trống", markup)
-        self.assertIn("Quá 14 ngày chưa xác nhận", markup)
-        self.assertNotIn("Cần kiểm tra lại", markup)
         rented = render_card({**row, "status": "rented", "needs_refresh": False})
         self.assertIn("Đã thuê", rented)
+        self.assertIn("tn-cr--rented", rented)
         for path in (UI, ROOT / "webapp" / "static" / "v2" / "app2.css"):
             self.assertNotRegex(path.read_text(encoding="utf-8"), r"#[0-9a-fA-F]{3,8}\\b")
-        # Mutation proof: removing the stale line in memory loses the contract
-        # while leaving the source file untouched.
-        with self.assertRaises(AssertionError):
-            self.assertIn("Quá 14 ngày chưa xác nhận", render_card(row, mutate="Quá 14 ngày chưa xác nhận"))
-
-    def test_card_missing_chips_photo_layout_footer_and_form_focus(self):
-        incomplete = {"id": "tg:missing", "status": "submitted", "title": "Studio",
-                      "quality_missing": ["bathrooms", "amenities", "available_from", "price_vnd", "photos"],
-                      "created_at": time.time()}
-        markup = render_card(incomplete)
-        self.assertIn("tn-ph--empty", markup)
-        self.assertNotIn("tn-lc__missing-mark", markup)
-        self.assertEqual(markup.count('class="tn-lc__gap"'), 5)
-        self.assertIn("+ giá", markup)
-        self.assertIn('data-edit-field="bathrooms"', markup)
-        self.assertIn('data-edit-path="/listings/tg%3Amissing/edit"', markup)
-        self.assertIn("+ ngày trống", markup)
-        self.assertNotIn("tn-lc__missing", render_card({**incomplete, "quality_missing": []}))
-        css = CSS.read_text(encoding="utf-8")
-        self.assertIn(".tn-lc .tn-ph { width: 112px; height: auto", css)
-        self.assertIn("min-height: 44px", css)
-        self.assertIn("gap: 8px", css)
-        self.assertLess(markup.index("tn-lc__price-row"), markup.index("tn-lc__status"))
-        self.assertNotIn("tn-ph__stat", markup)
+    def test_router_and_forms_keep_field_focus_contract(self):
         self.assertIn("data-edit-field", ROUTER.read_text(encoding="utf-8"))
         self.assertIn("focusRequestedField", FORMS.read_text(encoding="utf-8"))
-        photo_markup = render_card({**incomplete, "quality_missing": ["photos", "bathrooms"],
-                                    "photos_deep_link": "https://t.me/truenest_bot?start=photos_tg_missing"})
-        self.assertIn('data-photo-link="https://t.me/truenest_bot?start=photos_tg_missing"', photo_markup)
         self.assertIn("PF.openBotLink", ROUTER.read_text(encoding="utf-8"))
-        # Mutation proof: deleting the chip marker in the in-memory source
-        # makes this newly-added rendering contract red without file writes.
-        with self.assertRaises(AssertionError):
-            self.assertEqual(render_card(incomplete, mutate="data-edit-field=").count("data-edit-field="), 1)
 
     def test_card_missing_is_core_only(self):
         parsed = {"price_vnd": 12_000_000, "district": "Sơn Trà", "property_type": "apartment",
@@ -270,9 +238,6 @@ class ListingCardFields(unittest.TestCase):
         self.assertIn("amenities", [item["field"] for item in one["quality_missing"]])
         self.assertIn("amenities", [item["field"] for item in none["quality_missing"]])
         labeled = webapi.listing_summary(db.get_listing(self.create({**base, "amenities": ["seaview", "elevator"]}, file_ids=["a", "b", "c"])))
-        markup = render_card(labeled)
-        self.assertIn("View biển", markup)
-        self.assertIn("Thang máy", markup)
         self.assertIs(feat_intake._AMENITY_TEXT, AMENITY_LABELS)
         self.assertEqual(labeled["amenities"], [AMENITY_LABELS["seaview"], AMENITY_LABELS["elevator"]])
         # Mutation proof: treating a partly-earned amenity row as missing

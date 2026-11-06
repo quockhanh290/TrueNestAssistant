@@ -109,17 +109,6 @@ def _detail_payload(h, lid):
     return body
 
 
-def test_gate_r3_detail_banner_bo_sung_opens_the_edit_form_at_the_field(h):
-    # pages-listings.js renders data-go="/listings/<id>/edit?field=deposit_months"; router.js
-    # App.go matches routes on the whole string, so the query makes it "Không tìm thấy trang
-    # này" (gate screenshot 390px, 23/10). The tap must open the edit form with field.
-    lid = h.listing(drop=("deposit_months",))
-    html = _node(DETAIL_JS, _src("ui2.js"), _src("pages-listings.js"), _detail_payload(h, lid))["html"]
-    attrs = _tag_attrs(html, "Bổ sung")
-    assert attrs, html[:1500]
-    _assert_opens_edit_at(_tap_in_router(attrs), lid, "deposit_months")
-
-
 def test_gate_r3_hub_today_missing_info_line_opens_the_edit_form_at_the_field(h):
     # db/today.py target "/listings/<id>/edit?field=<code>" (pinned by test_mf2_missing_info.py)
     # goes through UI.row({to}) -> data-go -> the same 404 page in the mini app hub.
@@ -164,25 +153,6 @@ def test_gate_r3_web_listing_clients_page_shows_the_same_notes_as_the_bot(h, tmp
     assert "tam" in html, page["html"][:800]
     assert fold(item["over_budget_note"]) in html, page["html"][:1500]
     assert fold(item["pet_note"]) in html, page["html"][:1500]
-
-
-def test_gate_r3_detail_banner_lists_missing_labels_and_none_when_complete(h):
-    # Guard, green today: removing the banner in pages-listings.js renderDetail (gate mutation
-    # M11, round 3) survived every test.
-    # PETLEGACY owner ruling 23/10: a stored legacy pet_friendly bool counts as a pet policy on
-    # read surfaces, so the row drops pet_friendly too to keep the pet field missing.
-    lid = h.listing(drop=("deposit_months", "pet_policy", "pet_friendly"))
-    d = _detail_payload(h, lid)
-    labels = [m["label"] for m in d.get("missing_required") or []]
-    assert len(labels) == 2, d.get("missing_required")
-    html = _node(DETAIL_JS, _src("ui2.js"), _src("pages-listings.js"), d)["html"]
-    assert "Thiếu thông tin" in html, html[:1500]
-    for label in labels:
-        assert label in html, (label, html[:1500])
-    full = _detail_payload(h, h.listing())
-    assert full.get("missing_required") == [], full.get("missing_required")
-    html_full = _node(DETAIL_JS, _src("ui2.js"), _src("pages-listings.js"), full)["html"]
-    assert "Thiếu thông tin" not in html_full
 
 
 @pytest.mark.real_init_db

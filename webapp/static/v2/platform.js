@@ -64,6 +64,16 @@
   function histState() { var s = root.history.state; return s && typeof s.i === 'number' ? s : null; }
   function push(p, st) { root.history.pushState(st, '', href(p)); }
   function replace(p, st) { root.history.replaceState(st, '', href(p)); }
+  /** Replace the current URL after merging route state into its query string. */
+  function replaceQuery(p, values, st) {
+    var q = qs();
+    Object.keys(values || {}).forEach(function (key) {
+      var value = values[key];
+      if (value !== undefined && value !== null && value !== '') q.set(key, String(value));
+    });
+    var s = q.toString();
+    root.history.replaceState(st, '', BASE + (p === '/' ? '/' : p) + (s ? '?' + s : '') + (root.location.hash || ''));
+  }
   /** Xoá một tham số ở URL đang mở mà không thay đổi mục trong history.
    * Dùng cho bộ lọc tại chỗ: giữ demo/broker_id và các tham số khác, nhưng
    * trang làm mới hoặc PF.href() sau đó không còn kế thừa tham số đã xoá. */
@@ -305,7 +315,7 @@
 
   root.TrueNestPlatform = {
     init: init, inTelegram: inTelegram, since: since,
-    path: path, query: query, href: href, push: push, replace: replace, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
+    path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage,
     prefGet: prefGet, prefSet: prefSet,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,

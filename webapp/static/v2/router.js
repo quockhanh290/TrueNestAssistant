@@ -281,6 +281,7 @@
       if (top() && top().path === path) return;
       leave();
       PF.push(path, { i: stack.length });
+      if (query && Object.keys(query).length && PF.replaceQuery) PF.replaceQuery(path, query, { i: stack.length });
       stack.push(mount(path, query));
       show();
     },

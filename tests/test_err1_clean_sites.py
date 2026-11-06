@@ -61,6 +61,9 @@ PROFILE = {"name": "Kevin", "phone": "0905123456", "zalo": "", "facebook": "", "
 LISTING = {"id": "L1", "title": "Căn 1PN Sơn Trà", "price_vnd": 8000000, "status": "submitted", "refresh_days": 20,
            "district": "Sơn Trà", "bedrooms": 1, "updated_at": NOW, "last_confirmed_at": NOW}
 LISTINGS = [200, {"items": [LISTING], "total": 1}]
+LISTING_DETAIL = {**LISTING, "phone": "0905123456", "photos": [], "photo_count": 0,
+                  "missing_required": [], "quality_rows": [], "labels": {}, "post_langs": [],
+                  "description": "Căn sáng và yên tĩnh."}
 CLIENT = {"id": "c1", "name": "Chị Lan", "phone": "0905000111", "status": "new", "viewings": []}
 DEAL = {"id": "d1", "can_edit": True, "commission_vnd": 5000000, "closed_at": NOW - 86400, "client_name": "Chị Lan",
         "listing_title": "Căn 1PN", "notes": ""}
@@ -277,14 +280,16 @@ return h.text('[data-paste-message]');""", "zz_raw_paste", exact=S["server_error
     # ---------------- pages-listings.js ----------------
     # MULTI gate r6: the card "Chia sẻ" button now starts the multi-pick (owner 19/10), so
     # the old one-tap share site moved to the choose-client page (no-client send) below.
-    case("plistings_46_call_error", "pages-listings.js:46", "server_error",
-         {"GET /api/listings": LISTINGS, "GET /api/listing/L1": [500, {"error": "zz_raw_call"}]},
-         "h.mount('/listings'); await h.settle(); h.click('[data-act=\"call\"]'); await h.settle(); return h.toast();",
+    case("plistings_detail_load_error", "pages-listings.js:631", "server_error",
+         {"GET /api/listing/L1": [500, {"error": "zz_raw_call"}], "GET /api/profile": [200, PROFILE]},
+         "h.mount('/listings/L1'); await h.settle(); return h.text('.msg p');",
          "zz_raw_call", exact=S["server_error"]),
     case("plistings_63_status_sheet_error", "pages-listings.js:63", "bad_transition",
-         {"GET /api/listings": LISTINGS, "PUT /api/listing/L1/status": [400, {"error": "bad_transition"}]},
+         {"GET /api/listing/L1": [200, LISTING_DETAIL], "GET /api/profile": [200, PROFILE],
+          "GET /api/listing/L1/clients": [200, {"items": [], "count": 0}],
+          "PUT /api/listing/L1/status": [400, {"error": "bad_transition"}]},
          """
-h.mount('/listings'); await h.settle();
+h.mount('/listings/L1'); await h.settle();
 h.click('[data-act="status"]'); await h.settle();
 h.click('[data-do="status"][data-s="rented"]'); await h.settle();
 return h.text('.sheet [data-err]');""", "bad_transition", exact=S["bad_transition"]),

@@ -24,7 +24,7 @@ const document={body:node('document-body'),createElement:()=>node('tip'),
 const window={innerWidth:390,innerHeight:844,addEventListener:(t,f)=>winEvents[t]=f,
   removeEventListener:()=>{},TrueNestApp:{route:(p,t,f)=>routes[p]=f||t,refreshChrome:()=>{}},
   TrueNestAPI:{listing:()=>new Promise(()=>{}),listingClients:()=>new Promise(()=>{})},
-  TrueNestPlatform:{},TrueNestUI:{ICON:{},esc:x=>x,cleanLabel:x=>x,listingTitle:x=>x,sb:()=>'',
+  TrueNestPlatform:{},TrueNestUI:{ICON:{},esc:x=>x,cleanLabel:x=>x,listingTitle:x=>x,sb:()=>'',bindCalls:()=>{},
     load:()=>({reload:()=>{}})}};
 global.window=window;global.document=document;global.navigator={};
 vm.runInThisContext(fs.readFileSync(process.argv[1],'utf8'));

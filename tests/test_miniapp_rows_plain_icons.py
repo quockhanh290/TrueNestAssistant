@@ -29,7 +29,8 @@ def test_callers_do_not_pass_acc_to_rows_and_edits_use_pencil():
     assert "UI.row({" in joined
     assert joined.count("icon: 'wrench'") == 1  # Công cụ là nghĩa còn lại của wrench.
     assert "I.wrench" not in joined
-    assert "icon: 'pencil'" in joined and "I.pencil(18)" in joined
+    # REDESIGN R1 spec §6: the edit work-row keeps the pencil icon at 22px.
+    assert "icon: 'pencil'" in joined and "I.pencil(22)" in joined
     assert "houseCheck" in source("pages-listings.js")
     # Những acc còn lại chỉ thuộc stat/spec tile, không phải caller UI.row.
     for chunk in joined.split("UI.row({ ")[1:]:
