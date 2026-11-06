@@ -333,32 +333,7 @@
       if (e.target.closest('[data-retry]')) { PF.haptic.tap(); return reload(); }
       if (e.target.closest('[data-more]')) return loadMore();
       if (e.target.closest('[data-select-cancel]')) { leaveSelect(); return; }
-      var btn = e.target.closest('[data-act]'); if (!btn) return;
-      var card = btn.closest('.tn-lc'), id = card.getAttribute('data-id'), title = card.getAttribute('data-title');
-      PF.haptic.tap();
-      var act = btn.getAttribute('data-act');
-      if (act === 'share') {
-        enterSelect([String(id)]);
-      }
-      else if (act === 'book') bookSheet(id, title);
-      else if (act === 'status') {
-        var row = items.filter(function (x) { return x.id === id; })[0];
-        statusSheet({ id: id, status: row && row.status }, refreshRow(id));
-      }
     });
-    /** Sau khi đổi trạng thái: đọc lại đúng căn đó (chi tiết có đủ trường của thẻ); căn đã xoá thì bỏ khỏi danh sách. */
-    function refreshRow(id) {
-      return function () {
-        API.listing(id).then(function (d) {
-          if (d.status === 'deleted') { items = items.filter(function (x) { return x.id !== id; }); total = Math.max(0, total - 1); }
-          else items = items.map(function (x) { return x.id === id ? d : x; });
-          render();
-        }, function (e) {
-          if (e.status === 404) { items = items.filter(function (x) { return x.id !== id; }); total = Math.max(0, total - 1); render(); }
-          else reload();
-        });
-      };
-    }
 
     var timer = null;
     searchEl.addEventListener('input', function () {
