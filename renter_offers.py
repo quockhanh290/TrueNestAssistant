@@ -505,6 +505,7 @@ def offers_page(row, now, photo_token=None):
         state = intent.get("status")
         for home in broker["homes"]:
             home["public"]["selectable"] = not home["public"]["gone"] and reason is None
+            home["public"]["schedule_allowed"] = state != "booked"
             home["public"]["in_shortlist"] = home["listing"]["id"] in shortlisted and not home["public"]["gone"]
             home["public"]["viewing_state"] = (state if home["public"]["in_shortlist"]
                                                 and state in ("pending", "booked", "declined") else None)

@@ -95,7 +95,10 @@ def _step_view(draft, notice=""):
         return prefix + text.get("ask_bedrooms", lang), InlineKeyboardMarkup(rows)
     if step == "area":
         entries = list(rules.AREA_KEYS.items())
-        rows = [[InlineKeyboardButton(label, callback_data=f"rb:area:{token}:{key}")]
+        picked = {item.get("district") for item in (draft.get("parsed_fields", {}).get("areas") or [])
+                  if isinstance(item, dict)}
+        rows = [[InlineKeyboardButton(("✓ " if label in picked else "") + label,
+                                     callback_data=f"rb:area:{token}:{key}")]
                 for key, label in entries]
         rows.append([_button("btn_done", lang, f"rb:area:{token}:done")])
         return prefix + text.get("ask_area", lang), InlineKeyboardMarkup(rows)
@@ -246,7 +249,11 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     if gate == "already_open":
         renter.delete_draft(uid)
         request = renter.get_active_request(uid)
-        body, markup = _open_view(request, _lang(update, request=request))
+        lang = _lang(update, request=request)
+        if not rules.read_anything(rules.read_request(raw, now)["parsed"]):
+            return await _reply(update, text.get("cannot_answer", lang))
+        body = text.get("open_need_first", lang)
+        markup = InlineKeyboardMarkup([[_button("btn_close", lang, "rb:close:" + request["id"])]] )
         return await _reply(update, body, markup)
     if gate == "limit_7d":
         renter.delete_draft(uid)
@@ -470,7 +477,14 @@ async def on_callback(update, context):
             await query.answer()
             markup = InlineKeyboardMarkup([[_button("btn_close_yes", lang, "rb:closeyes:" + rid),
                                             _button("btn_close_no", lang, "rb:closeno:" + rid)]])
-            body = text.get("close_confirm", lang) + "\n\n" + text.get(
+            future = rules.future_booked_viewings(uid, rid, now)
+            viewing_note = ""
+            if future:
+                details = "\n".join(
+                    dt.datetime.fromtimestamp(item["slot_at"], vntime.VN_TZ).strftime("%H:%M %d/%m")
+                    + " · " + item["broker_name"] for item in future)
+                viewing_note = "\n\n" + text.get("close_confirm_viewing", lang, details=details)
+            body = text.get("close_confirm", lang) + viewing_note + "\n\n" + text.get(
                 "request_code", lang, code=rid.split(":", 1)[-1])
             return await _edit(query, body, markup)
         if action == "closeno":

@@ -311,7 +311,8 @@
       var initial = splitPathQuery(PF.path()), path = initial.path, query = initial.query;
       var kept = PF.prefGet && PF.prefGet('address');
       if (kept) root.TrueNestUI.setAddress(kept);
-      if (path.indexOf('/contacts/') !== 0 && root.TrueNestAPI && root.TrueNestAPI.profile) {
+      var renterPath = ['/offers/', '/schedule/', '/contacts/', '/request/', '/debrief/'].some(function (prefix) { return path.indexOf(prefix) === 0; });
+      if (!renterPath && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {
           if (profile && profile.address) {
             root.TrueNestUI.setAddress(profile.address);

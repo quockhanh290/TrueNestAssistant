@@ -63,13 +63,16 @@ def _queue_notice(conn, request, kind, ref, payload, now):
 
 
 def share_brokers(request_id, path=None):
-    """Names of shortlisted brokers who may receive contact after confirming."""
+    """Names of shortlisted brokers who may still receive new availability."""
     renter.migrate(path)
     with closing(connect(path)) as conn:
         return sorted({(row["display_name"] or row["name"] or "").strip()
                        for row in conn.execute(
-                           "SELECT b.display_name,b.name FROM renter_shortlist s"
-                           " JOIN brokers b ON b.user_id=s.broker_id WHERE s.request_id=?",
+                            "SELECT b.display_name,b.name FROM renter_shortlist s"
+                            " JOIN brokers b ON b.user_id=s.broker_id"
+                            " LEFT JOIN renter_contact_intents i ON i.request_id=s.request_id"
+                            "  AND i.broker_id=s.broker_id"
+                            " WHERE s.request_id=? AND COALESCE(i.status,'')!='booked'",
                            (request_id,))
                        if (row["display_name"] or row["name"] or "").strip()})
 
@@ -150,8 +153,11 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None):
                 " ON c.request_id=i.request_id AND c.kind='broker' AND CAST(c.target AS INTEGER)=i.broker_id"
                 " WHERE i.request_id=? AND i.status='booked' AND i.slot_at>=? ORDER BY i.slot_at",
                 (request_id, now)):
+            titles = [home["title"] for home in _contact_home_titles(
+                conn, request_id, item["broker_id"], lang)]
             bookings.append({"key": item["code"], "broker_name": item["display_name"] or item["name"] or "",
-                             "broker_phone": item["phone"] or "", "slot_at": item["slot_at"]})
+                             "broker_phone": item["phone"] or "", "slot_at": item["slot_at"],
+                             "titles": titles})
         selected = {row[0] for row in conn.execute(
             "SELECT slot_at FROM renter_availability WHERE request_id=?", (request_id,))}
         shared = conn.execute(

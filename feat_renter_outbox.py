@@ -100,7 +100,7 @@ def _content(row, request):
                 details.append(broker["phone"])
         details.extend(x for x in titles if x)
         return renter_text.get("notice_booked", lang, details=" · ".join(details)), _button(
-            renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+            renter_text.get("prep_view_schedule", lang), "/schedule/" + request["id"])
     if kind == "notice:viewing_changed":
         key = "notice_viewing_cancelled" if payload.get("cancelled") else "notice_viewing_changed"
         return renter_text.get(key, lang, at=_at(payload.get("slot_at"))), _button(

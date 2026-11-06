@@ -187,11 +187,16 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
             parsed = {}
         title = renter_offers.safe_title(parsed, "vi")
         tags = [labels["tags"][tag] for tag in _json_list(home["tags"]) if tag in TAGS]
-        lines.append("• " + title + ": " + labels["verdicts"][home["verdict"]]
+        lines.append("• " + title + " — " + labels["verdicts"][home["verdict"]]
                      + ((" · " + ", ".join(tags)) if tags else ""))
     at = dt.datetime.fromtimestamp(float(slot_at), VN).strftime("%H:%M %d/%m")
-    name = (str(request.get("name") or "").split() or ["—"])[0]
-    text = (renter_text.broker_viewing_text("debrief_summary", broker_id, name=name, total=total, at=at)
+    name = (str(request.get("name") or "").split() or [
+        renter_text.BROKER_VIEWING_TEXT["debrief_guest"]])[0]
+    seen = sum(1 for home in homes if home["verdict"] != "not_viewed")
+    kind = "debrief_summary" if seen == total else (
+        "debrief_summary_partial" if seen else "debrief_summary_none")
+    text = (renter_text.broker_viewing_text(
+        kind, broker_id, name=name, seen=seen, total=total, at=at)
             + "\n" + "\n".join(lines))
     conn.execute("INSERT OR IGNORE INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at) "
                  "VALUES ('renter_debrief_summary',?,?,?,'queued',0,?)",

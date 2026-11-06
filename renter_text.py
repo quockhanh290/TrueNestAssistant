@@ -4,7 +4,8 @@ from decimal import Decimal, InvalidOperation
 
 KINDS = tuple((
     "greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area "
-    "summary saved already_open limit_7d my_request none_open request_code close_confirm closed "
+    "summary saved already_open open_need_first cannot_answer limit_7d my_request none_open request_code "
+    "close_confirm close_confirm_viewing closed "
     "already_closed not_yours draft_expired stale not_text cancelled_draft "
     "nothing_to_cancel edit_prompt bad_value error_generic "
     "request_more_done request_more_unavailable "
@@ -42,6 +43,7 @@ OFFER_KINDS = tuple((
 ).split())
 SCHEDULE_KINDS = tuple((
     "btn_schedule_n schedule_empty schedule_back schedule_locked schedule_title schedule_summary "
+    "schedule_summary_counts schedule_home_one schedule_home_many schedule_broker_one schedule_broker_many "
     "schedule_contact schedule_open_hours schedule_loading schedule_session schedule_error schedule_error_context schedule_retry "
     "schedule_send schedule_contact_placeholder schedule_share_phone schedule_band_morning "
     "schedule_band_afternoon schedule_band_evening pick_empty pick_title pick_loading pick_session "
@@ -86,7 +88,8 @@ SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "used": "1", "field": "x", "min": "5", "x": "4",
                  "gap": "0,5 triệu", "date": "01/11", "beds": "2",
                  "baths": "2", "name": "Linh", "price": "11 triệu",
-                 "homes": "2BR My An", "time": "10:00", "code": "abc123"}
+                  "homes": "2BR My An", "time": "10:00", "code": "abc123",
+                  "details": "09:00 05/11 · Linh"}
 
 _EN = {
     "greeting": "Hello! TrueNest's renter service is free. Contact details go only to the broker you choose.",
@@ -99,11 +102,14 @@ _EN = {
     "summary": "Please confirm: budget {budget}; bedrooms {bedrooms}; area {area}; move-in {move_in}.",
     "saved": "Your rental request has been saved.",
     "already_open": "You already have an open request: budget {budget}, bedrooms {bedrooms}, area {area}.",
+    "open_need_first": "You already have an open request. To search for something else, close this one first.",
+    "cannot_answer": "I cannot answer this question yet. I can take your rental request, show proposals and book viewings with agents. Send /my to see your open request.",
     "limit_7d": "You have reached the limit of 3 requests in 7 days.",
     "my_request": "Your open request: budget {budget}, bedrooms {bedrooms}, area {area}. {days} days left.",
     "none_open": "You have no open rental request.",
     "request_code": "Request code: <code>{code}</code>",
     "close_confirm": "Do you want to close this rental request?",
+    "close_confirm_viewing": "The following confirmed viewing will also be cancelled:\n{details}",
     "closed": "The rental request is closed.", "already_closed": "This request is already closed.",
     "not_yours": "This rental request is not yours.",
     "draft_expired": "This draft expired. Please start again.",
@@ -128,9 +134,12 @@ _VI = {
     "ask_area": "TrueNest hiện chỉ có tin nhà tại Đà Nẵng. [[You]] chấp nhận khu vực nào? Chọn một hoặc nhiều khu vực rồi bấm Xong.",
     "summary": "[[You]] xác nhận nhé: ngân sách {budget}; phòng ngủ {bedrooms}; khu vực {area}; ngày vào {move_in}.",
     "saved": "Nhu cầu thuê của [[you]] đã được lưu.", "already_open": "[[You]] đang có nhu cầu mở: ngân sách {budget}, phòng ngủ {bedrooms}, khu vực {area}.",
+    "open_need_first": "[[You]] đang có một nhu cầu mở. Muốn tìm căn khác, [[you]] hãy đóng nhu cầu này trước.",
+    "cannot_answer": "Mình chưa trả lời được câu hỏi này. Mình có thể ghi nhu cầu thuê, hiện đề xuất và đặt lịch xem với môi giới. [[You]] gửi /my để xem nhu cầu đang mở.",
     "limit_7d": "[[You]] đã đạt giới hạn 3 nhu cầu trong 7 ngày.", "my_request": "Nhu cầu đang mở: ngân sách {budget}, phòng ngủ {bedrooms}, khu vực {area}. Còn {days} ngày.",
     "none_open": "[[You]] chưa có nhu cầu thuê đang mở.", "request_code": "Mã nhu cầu: <code>{code}</code>",
     "close_confirm": "[[You]] có muốn đóng nhu cầu thuê này không?",
+    "close_confirm_viewing": "Lịch xem đã chốt sau đây cũng sẽ bị hủy:\n{details}",
     "closed": "Nhu cầu thuê đã được đóng.", "already_closed": "Nhu cầu này đã đóng rồi.", "not_yours": "Nhu cầu thuê này không thuộc về [[you]].",
     "draft_expired": "Bản nháp đã hết hạn. [[You]] hãy bắt đầu lại.", "stale": "Nút này không còn hiệu lực.", "not_text": "[[You]] vui lòng gửi tin nhắn chữ.",
     "cancelled_draft": "Bản nháp của [[you]] đã được hủy.", "nothing_to_cancel": "[[You]] không có bản nháp để hủy.",
@@ -161,7 +170,10 @@ _RU = {
     "saved": "Ваш запрос на аренду сохранён.", "already_open": "У вас уже открыт запрос: бюджет {budget}, спальни {bedrooms}, район {area}.",
     "limit_7d": "Достигнут лимит: 3 запроса за 7 дней.", "my_request": "Ваш запрос: бюджет {budget}, спальни {bedrooms}, район {area}. Осталось дней: {days}.",
     "none_open": "У вас нет открытого запроса.", "request_code": "Код запроса: <code>{code}</code>",
+    "open_need_first": "У вас уже есть открытый запрос. Чтобы искать другое жильё, сначала закройте его.",
+    "cannot_answer": "Я пока не могу ответить на этот вопрос. Я могу записать ваш запрос на аренду, показать предложения и назначить просмотры с риелторами. Отправьте /my, чтобы увидеть открытый запрос.",
     "close_confirm": "Закрыть этот запрос на аренду?", "closed": "Запрос закрыт.",
+    "close_confirm_viewing": "Следующий подтверждённый просмотр также будет отменён:\n{details}",
     "already_closed": "Этот запрос уже закрыт.", "not_yours": "Этот запрос не ваш.", "draft_expired": "Черновик истёк. Начните снова.",
     "stale": "Эта кнопка больше не действует.", "not_text": "Отправьте текстовое сообщение.", "cancelled_draft": "Черновик отменён.",
     "nothing_to_cancel": "Нет черновика для отмены.", "edit_prompt": "Напишите полный новый запрос.", "bad_value": "Выберите допустимый вариант.",
@@ -180,7 +192,10 @@ _ZH = {
     "already_open": "您已有进行中的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。", "limit_7d": "您已达到七天三个需求的上限。",
     "my_request": "您的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。还剩 {days} 天。", "none_open": "您目前没有进行中的租房需求。",
     "request_code": "需求代码：<code>{code}</code>",
+    "open_need_first": "您已有一个进行中的需求。若要寻找其他房源，请先关闭当前需求。",
+    "cannot_answer": "我暂时无法回答这个问题。我可以记录您的租房需求、展示房源建议，并与经纪人预约看房。发送 /my 可查看进行中的需求。",
     "close_confirm": "确定关闭这个租房需求吗？", "closed": "租房需求已关闭。", "already_closed": "这个需求已经关闭。", "not_yours": "这个租房需求不属于您。",
+    "close_confirm_viewing": "以下已确认的看房也会被取消：\n{details}",
     "draft_expired": "草稿已过期，请重新开始。", "stale": "这个按钮已经失效。", "not_text": "请发送文字消息。", "cancelled_draft": "草稿已取消。",
     "nothing_to_cancel": "没有可以取消的草稿。", "edit_prompt": "请写下完整的新需求。", "bad_value": "请选择有效选项。", "error_generic": "发生错误，请重试。",
     "ai_limit": "智能读取次数已用完，现使用标准读取。",
@@ -197,7 +212,10 @@ _KO = {
     "already_open": "이미 진행 중인 요청이 있습니다: 예산 {budget}, 침실 {bedrooms}, 지역 {area}.", "limit_7d": "7일 동안 요청 3개 한도에 도달했습니다.",
     "my_request": "진행 중인 요청: 예산 {budget}, 침실 {bedrooms}, 지역 {area}. {days}일 남았습니다.", "none_open": "진행 중인 임대 요청이 없습니다.",
     "request_code": "요청 코드: <code>{code}</code>",
+    "open_need_first": "이미 진행 중인 요청이 있습니다. 다른 집을 찾으려면 먼저 이 요청을 닫아 주세요.",
+    "cannot_answer": "아직 이 질문에는 답할 수 없습니다. 임대 요청을 접수하고, 제안을 보여 드리고, 중개인과 방문 일정을 잡아 드릴 수 있습니다. 진행 중인 요청은 /my로 확인해 주세요.",
     "close_confirm": "이 임대 요청을 닫을까요?", "closed": "임대 요청을 닫았습니다.", "already_closed": "이미 닫힌 요청입니다.", "not_yours": "고객님의 요청이 아닙니다.",
+    "close_confirm_viewing": "다음 확정된 방문 일정도 취소됩니다:\n{details}",
     "draft_expired": "초안이 만료되었습니다. 다시 시작해 주세요.", "stale": "더 이상 사용할 수 없는 버튼입니다.", "not_text": "문자 메시지를 보내 주세요.",
     "cancelled_draft": "초안을 취소했습니다.", "nothing_to_cancel": "취소할 초안이 없습니다.", "edit_prompt": "새 요청 전체를 다시 적어 주세요.",
     "bad_value": "올바른 항목을 선택해 주세요.", "error_generic": "오류가 발생했습니다. 다시 시도해 주세요.",
@@ -550,6 +568,8 @@ _SCHEDULE_TRANSLATIONS = {
         "btn_schedule_n": "Book viewings for {n} homes", "schedule_empty": "No homes selected.",
         "schedule_back": "Back to comparison", "schedule_locked": "This request is locked.",
         "schedule_title": "Choose available times", "schedule_summary": "{n} homes from {x} brokers",
+        "schedule_summary_counts": "{homes} from {brokers}", "schedule_home_one": "{n} home",
+        "schedule_home_many": "{n} homes", "schedule_broker_one": "{n} broker", "schedule_broker_many": "{n} brokers",
         "schedule_contact": "Contact", "schedule_open_hours": "Open hours", "schedule_loading": "Loading…",
         "schedule_session": "This session expired.", "schedule_error": "Could not load.", "schedule_error_context": "viewing schedule", "schedule_retry": "Try again",
         "schedule_send": "Send available times", "schedule_contact_placeholder": "Contact details",
@@ -585,6 +605,8 @@ _SCHEDULE_TRANSLATIONS = {
         "btn_schedule_n": "Đặt lịch xem {n} căn", "schedule_empty": "Chưa chọn căn nào.",
         "schedule_back": "Về màn so sánh", "schedule_locked": "Yêu cầu đã khóa.",
         "schedule_title": "Bạn rảnh lúc nào?", "schedule_summary": "{n} căn của {x} môi giới",
+        "schedule_summary_counts": "{homes} của {brokers}", "schedule_home_one": "{n} căn",
+        "schedule_home_many": "{n} căn", "schedule_broker_one": "{n} môi giới", "schedule_broker_many": "{n} môi giới",
         "schedule_contact": "Liên hệ", "schedule_open_hours": "Mở giờ", "schedule_loading": "Đang tải…",
         "schedule_session": "Phiên đã hết.", "schedule_error": "Không tải được.", "schedule_error_context": "lịch xem", "schedule_retry": "Thử lại",
         "schedule_send": "Gửi lịch rảnh", "schedule_contact_placeholder": "Liên hệ",
@@ -620,6 +642,8 @@ _SCHEDULE_TRANSLATIONS = {
         "btn_schedule_n": "Записаться на просмотр объектов: {n}", "schedule_empty": "Объекты не выбраны.",
         "schedule_back": "Вернуться к сравнению", "schedule_locked": "Запрос заблокирован.",
         "schedule_title": "Выберите свободное время", "schedule_summary": "Объектов: {n}, риелторов: {x}",
+        "schedule_summary_counts": "{homes}, {brokers}", "schedule_home_one": "{n} объект",
+        "schedule_home_many": "{n} объектов", "schedule_broker_one": "{n} риелтор", "schedule_broker_many": "{n} риелторов",
         "schedule_contact": "Контакт", "schedule_open_hours": "Открыть часы", "schedule_loading": "Загрузка…",
         "schedule_session": "Сеанс истёк.", "schedule_error": "Не удалось загрузить.", "schedule_error_context": "расписание просмотров", "schedule_retry": "Повторить",
         "schedule_send": "Отправить свободное время", "schedule_contact_placeholder": "Контактные данные",
@@ -653,6 +677,8 @@ _SCHEDULE_TRANSLATIONS = {
     "zh": {
         "btn_schedule_n": "预约看 {n} 套房", "schedule_empty": "尚未选择房源。", "schedule_back": "返回比较",
         "schedule_locked": "该需求已锁定。", "schedule_title": "选择可用时间", "schedule_summary": "{n} 套房，{x} 位经纪人",
+        "schedule_summary_counts": "{homes}，{brokers}", "schedule_home_one": "{n} 套房",
+        "schedule_home_many": "{n} 套房", "schedule_broker_one": "{n} 位经纪人", "schedule_broker_many": "{n} 位经纪人",
         "schedule_contact": "联系方式", "schedule_open_hours": "展开时间", "schedule_loading": "正在加载…",
         "schedule_session": "会话已过期。", "schedule_error": "无法加载。", "schedule_error_context": "看房日程", "schedule_retry": "重试",
         "schedule_send": "发送可用时间", "schedule_contact_placeholder": "联系方式",
@@ -681,6 +707,8 @@ _SCHEDULE_TRANSLATIONS = {
         "btn_schedule_n": "매물 {n}개 방문 예약", "schedule_empty": "선택한 매물이 없습니다.",
         "schedule_back": "비교 화면으로", "schedule_locked": "요청이 잠겼습니다.",
         "schedule_title": "가능한 시간 선택", "schedule_summary": "매물 {n}개 · 중개인 {x}명",
+        "schedule_summary_counts": "{homes} · {brokers}", "schedule_home_one": "매물 {n}개",
+        "schedule_home_many": "매물 {n}개", "schedule_broker_one": "중개인 {n}명", "schedule_broker_many": "중개인 {n}명",
         "schedule_contact": "연락처", "schedule_open_hours": "시간 열기", "schedule_loading": "불러오는 중…",
         "schedule_session": "세션이 만료되었습니다.", "schedule_error": "불러오지 못했습니다.", "schedule_error_context": "집 보기 일정", "schedule_retry": "다시 시도",
         "schedule_send": "가능 시간 보내기", "schedule_contact_placeholder": "연락처",
@@ -1009,6 +1037,9 @@ BROKER_VIEWING_TEXT = {
     "button": "Chọn giờ xem",
     "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
     "debrief_summary": "Khách {name} đã xem {total} căn của anh/chị lúc {at}:",
+    "debrief_summary_partial": "Khách {name} đã xem {seen}/{total} căn của anh/chị lúc {at}:",
+    "debrief_summary_none": "Khách {name} chưa xem được căn nào của anh/chị lúc {at}:",
+    "debrief_guest": "thuê",
 }
 
 

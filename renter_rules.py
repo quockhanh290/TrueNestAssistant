@@ -99,6 +99,20 @@ def read_anything(parsed):
             or bool(data.get("district")) or bool(data.get("areas")))
 
 
+def future_booked_viewings(tg_id, request_id, now, path=None):
+    """Return future confirmed viewings owned by one renter request."""
+    stamp = _ts(now)
+    with closing(renter.connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT i.slot_at,b.display_name,b.name FROM renter_contact_intents i "
+            "JOIN renter_requests r ON r.id=i.request_id "
+            "JOIN brokers b ON b.user_id=i.broker_id "
+            "WHERE i.request_id=? AND r.renter_telegram_id=? AND i.status='booked' AND i.slot_at>? "
+            "ORDER BY i.slot_at,i.broker_id", (request_id, tg_id, stamp)).fetchall()
+    return [{"slot_at": row["slot_at"],
+             "broker_name": row["display_name"] or row["name"] or ""} for row in rows]
+
+
 def missing_steps(parsed):
     data = parsed or {}
     missing = []

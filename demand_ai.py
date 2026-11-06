@@ -32,6 +32,15 @@ def _fallback(text, now):
     return parse_client_request(text, reference_time=now)
 
 
+def fill_missing_from_rules(parsed, text, now):
+    """Keep AI fields and fill only its empty fields with the shared rule reader."""
+    result = dict(parsed or {})
+    for name, value in _fallback(text, now).items():
+        if result.get(name) in (None, "", []):
+            result[name] = value
+    return result
+
+
 def _validated(raw):
     if not isinstance(raw, dict):
         return {}
@@ -124,12 +133,12 @@ def read_demand(text, now):
         model_result = json.loads(answer[start:end + 1])
         parsed = _validated(model_result)
         if parsed:
-            return parsed
+            return fill_missing_from_rules(parsed, raw_text, now)
         expected = {"max_price_vnd", "bedrooms", "districts", "move_in"}
         if (isinstance(model_result, dict) and expected <= set(model_result)
                 and all(model_result[name] is None or model_result[name] == []
                         for name in expected)):
-            return {}
+            return fill_missing_from_rules({}, raw_text, now)
         return _fallback(raw_text, now)
     except Exception:
         return _fallback(raw_text, now)

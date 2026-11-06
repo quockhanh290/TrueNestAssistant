@@ -31,6 +31,7 @@
     function viewingText(home) { return home.viewing_state ? fill(text('offer_viewing_' + home.viewing_state), { at: home.viewing_at ? viewingAt(home.viewing_at) : '' }) : ''; }
     function broker(key) { return (data && data.brokers || []).filter(function (item) { return item.key === key; })[0]; }
     function chosenKeys() { return Object.keys(selected).filter(function (key) { return selected[key]; }); }
+    function schedulableKeys() { return chosenKeys().filter(function (key) { var home = (data.homes || []).filter(function (item) { return item.key === key; })[0]; return home && home.schedule_allowed !== false; }); }
     function state(kind, retry) {
       screenState = kind;
       var labels = { loading: 'offer_loading', empty: 'offer_empty', network: 'offer_error_network',
@@ -243,7 +244,7 @@
     return {
       noBack: true,
       buttons: function () {
-        var count = chosenKeys().length;
+        var count = schedulableKeys().length;
         return screenState === 'ready' && count && data && !data.request.read_only ?
           { main: { text: fill(text('btn_schedule_n'), { n: count }), loading: sending, onClick: confirmContact } } : {};
       },

@@ -820,9 +820,12 @@ def _move_in_iso(t, reference_time=None):
         return None
     if re.search(r"\bavailability\s+starting\b", t) and not re.search(r"\b(?:move\s*-?\s*in|don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o)\b", t):
         return None
-    months = {"january": 1, "february": 2, "march": 3, "april": 4,
+    months = {"january": 1, "jan": 1, "february": 2, "feb": 2,
+              "march": 3, "mar": 3, "april": 4, "apr": 4,
               "may": 5, "june": 6, "july": 7, "august": 8,
-              "september": 9, "october": 10, "november": 11, "december": 12}
+              "jun": 6, "jul": 7, "aug": 8, "september": 9, "sept": 9, "sep": 9,
+              "october": 10, "oct": 10, "november": 11, "nov": 11,
+              "december": 12, "dec": 12}
 
     def finish(month, day=1, year=None):
         if not 1 <= month <= 12 or day < 1:
@@ -852,7 +855,7 @@ def _move_in_iso(t, reference_time=None):
 
     # The cue is deliberately required: a bare price/date elsewhere in a
     # request is not a move-in date.
-    cue = r"(?:don\s+(?:vao|vo)|vao\s+o|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|move\s*-?\s*in(?:\s+date)?|from|starting|start\s+from)"
+    cue = r"(?:don\s+(?:vao|vo)|vao(?:\s+o)?|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|move\s*-?\s*in(?:\s+date)?|from|starting|start\s+from)"
     prefix = rf"(?:{cue})\s*(?:la\s*)?(?:(?:tu|from|on)\s*)?(?:ngay\s*)?(?:the\s*)?(?:date\s*[:=-]?\s*)?[\s*_:-]*"
     date_num = r"(?P<day>\d{1,2})\s*[./-]\s*(?P<month>\d{1,2})(?:\s*[./-]\s*(?P<year>\d{2,4}))?"
     for match in re.finditer(prefix + date_num, t):
@@ -873,7 +876,7 @@ def _move_in_iso(t, reference_time=None):
         return finish(int(match.group("month")), int(match.group("day")),
                       int(match.group("year")) if match.group("year") else None)
 
-    word_month = r"(?:january|february|march|april|may|june|july|august|september|october|november|december)"
+    word_month = r"(?:september|november|december|february|january|october|august|march|april|sept|june|july|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|may)"
     for match in re.finditer(prefix + r"(?P<day>\d{1,2})(?!\d)(?:st|nd|rd|th)?\s+(?P<month>" + word_month + r")(?:\s+(?P<year>\d{4}))?", t):
         if is_non_date_number(match.end()):
             continue

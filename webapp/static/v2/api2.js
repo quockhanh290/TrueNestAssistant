@@ -103,6 +103,20 @@
     }, function () { throw ApiError(0, 'network', 'Không kết nối được máy chủ'); });
   }
 
+  /** Poll the renter schedule briefly after Telegram says a contact was shared.
+   * The bot receives that contact asynchronously, so the first GET may still be empty. */
+  function waitForRenterContact(id, attempts, delay) {
+    var left = Math.max(1, Number(attempts) || 12), pause = Math.max(50, Number(delay) || 500);
+    function poll() {
+      return request('GET', '/api/renter/schedule/' + seg(id)).then(function (data) {
+        left--;
+        if (data.shared_phone || left <= 0) return data;
+        return new Promise(function (resolve) { root.setTimeout(resolve, pause); }).then(poll);
+      });
+    }
+    return poll();
+  }
+
   var API = {
     ApiError: ApiError,
     authMode: authMode,
@@ -301,6 +315,7 @@
     renterOfferHome: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key)); },
     renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
     renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },
+    waitForRenterContact: waitForRenterContact,
     renterContacts: function (id) { return request('GET', '/api/renter/contacts/' + seg(id)); },
     renterDebrief: function (id) { return request('GET', '/api/renter/debrief/' + seg(id)); },
     saveRenterDebrief: function (id, body) { return request('POST', '/api/renter/debrief/' + seg(id), null, body); },

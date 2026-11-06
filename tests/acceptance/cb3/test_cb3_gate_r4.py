@@ -717,7 +717,10 @@ def test_the_schedule_answer_lists_only_the_hours_booked_now(app, rw):
     status, body = get_times(app, s.rid)
     key = broker_key(page_of(app, s.rid), NAMES[L])
     assert status == 200
-    assert body.get("bookings") == [{"key": key, "broker_name": NAMES[L], "broker_phone": PHONES[L], "slot_at": s.slot}]
+    # 06/11: SALEFIX B9 adds the home titles to each booking; compare the four booking fields, extra keys allowed.
+    four = ("key", "broker_name", "broker_phone", "slot_at")
+    assert [{k: b.get(k) for k in four} for b in body.get("bookings") or []] == [
+        {"key": key, "broker_name": NAMES[L], "broker_phone": PHONES[L], "slot_at": s.slot}]
 
 
 def test_the_renter_cancels_one_booking_on_the_schedule_page(app, rw, phone):

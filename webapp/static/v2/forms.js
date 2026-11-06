@@ -366,7 +366,8 @@
         if (fields[name] && setError(name, html)) bad.push(name); else stray.push(it);
       });
       if (stray.length) banner('bad', tr('form_save_failed', 'Chưa lưu được'),
-        cfg.texts ? tr('form_error_generic', '') : stray.map(function (s) { return UI.errorText({ code: s.reason }).replace(/[.]$/, ''); }).join('; ') + '.');
+        (typeof data.error_vi === 'string' && data.error_vi.trim()) ? data.error_vi :
+          (cfg.texts ? tr('form_error_generic', '') : stray.map(function (s) { return UI.errorText({ code: s.reason }).replace(/[.]$/, ''); }).join('; ') + '.'));
       else banner('bad', tr('form_invalid_title', bad.length > 1 ? 'Có ' + bad.length + ' ô cần sửa' : 'Có 1 ô cần sửa'),
         tr('form_invalid_help', 'Sửa các ô màu đỏ rồi bấm ' + cfg.mainText + ' lại.'));
       focusFirst(bad);
