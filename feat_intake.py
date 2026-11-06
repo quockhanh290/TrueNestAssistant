@@ -12,6 +12,7 @@ import time
 import unicodedata
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message, Update
+from telegram.error import NetworkError, TimedOut
 from telegram.ext import ContextTypes
 
 import config
@@ -49,6 +50,39 @@ from utils import (
 from db.brokers import with_pronoun
 
 log = logging.getLogger("linh")
+
+
+async def _best_effort(label, call, *args, **kwargs):
+    """Run decorative Telegram UI without making intake depend on it."""
+    try:
+        return await call(*args, **kwargs)
+    except Exception:
+        log.warning("best-effort intake UI failed: %s", label, exc_info=True)
+        return None
+
+
+async def _send_summary_card(ctx, chat_id, text, **kwargs):
+    """Retry one transient Telegram failure without repeating DB work."""
+    try:
+        return await ctx.bot.send_message(chat_id, text, **kwargs)
+    except (TimedOut, NetworkError):
+        log.warning("summary card send failed; retrying once", exc_info=True)
+        return await ctx.bot.send_message(chat_id, text, **kwargs)
+
+
+async def _run_intake_task(label, operation, recover):
+    """Run one detached intake job and contain unexpected task failures."""
+    try:
+        return await operation()
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        log.exception("%s failed", label)
+        try:
+            await recover()
+        except Exception:
+            log.exception("%s recovery failed", label)
+        return None
 
 
 def _start_photo_store(listing_id, entry_ids=None):
@@ -283,7 +317,8 @@ async def handle_summary_card_supplement(update, ctx, listing_id, text):
     return True
 
 
-def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
+def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None,
+                       processing_failed=False):
     """Persist a non-listing collection buffer in the domain store."""
     photos = list(buf.get("photos") or [])
     return db.keep_buffer(
@@ -292,7 +327,8 @@ def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None):
         forward_origin_key=buf.get("forward_origin_key"),
         guided=buf.get("guided", False),
         reply_to_message_id=reply_to_message_id,
-        return_dropped_row=True)
+        return_dropped_row=True,
+        processing_failed=processing_failed)
 
 
 def _kept_notice(row, *, dropped=False, broker_id=None):
@@ -1218,7 +1254,7 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def _flush_after(uid, ctx, expected_buf=None):
+async def _flush_after_inner(uid, ctx, expected_buf=None):
     # Wait until the buffer deadline passes (extended by each new photo/text).
     # Fixes: broker sending photos one-by-one slowly would get split listings.
     target = expected_buf if expected_buf is not None else _buffers.get(uid)
@@ -1307,6 +1343,32 @@ async def _flush_after(uid, ctx, expected_buf=None):
                     "allow_no_photo_draft", False),
                 check_rental_relevance=target.get(
                     "check_rental_relevance", False))
+
+
+async def _recover_failed_buffer(uid, buf, ctx):
+    """Keep a popped intake basket durably and tell its broker once."""
+    if not buf:
+        return
+    row = None
+    if not buf.get("listing_id"):
+        row, _dropped = _keep_paste_buffer(
+            uid, buf,
+            reply_to_message_id=buf.get("reply_to_message_id"),
+            processing_failed=True)
+    await ctx.bot.send_message(
+        buf.get("chat_id") or uid,
+        (f"Em chưa xử lý được bài này, nhưng đã giữ lại nội dung và ảnh rồi. "
+         f"{get_pronoun(uid).capitalize()} thử lại sau giúp em nhé."))
+    return row
+
+
+async def _flush_after(uid, ctx, expected_buf=None):
+    """Detached buffer flush that never leaks an unexpected exception."""
+    target = expected_buf if expected_buf is not None else _buffers.get(uid)
+    return await _run_intake_task(
+        "intake buffer flush",
+        lambda: _flush_after_inner(uid, ctx, expected_buf),
+        lambda: _recover_failed_buffer(uid, target, ctx))
 
 
 def _wake_flush(uid, ctx, buf):
@@ -1654,8 +1716,10 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         phone_autofilled = True
 
     if not buf.get("photo_ack_sent"):
-        await maybe_send_hint_to_chat(ctx, chat_id)
-    await ctx.bot.send_chat_action(chat_id, "typing")
+        await _best_effort(
+            "listing hint", maybe_send_hint_to_chat, ctx, chat_id)
+    await _best_effort(
+        "typing indicator", ctx.bot.send_chat_action, chat_id, "typing")
 
     # List fields are strict on every create path.  Do this before the
     # bot-only lenient parser write, otherwise lenient=True would drop the
@@ -1691,6 +1755,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         status="draft", content_hash=chash,
         lenient=True,
     )
+    buf["listing_id"] = listing_id
     _start_photo_store(listing_id, [entry["id"] for entry in entries])
     if buf.get("duplicate_of"):
         db.update_listing(listing_id, duplicate_of=buf["duplicate_of"])
@@ -1750,7 +1815,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     send_kw = {"reply_markup": kb}
     if reply_to_message_id:
         send_kw["reply_to_message_id"] = reply_to_message_id
-    sent = await ctx.bot.send_message(chat_id, text, **send_kw)
+    sent = await _send_summary_card(ctx, chat_id, text, **send_kw)
     _remember_summary_card(uid, chat_id, listing_id, sent)
     return listing_id
 
@@ -1780,7 +1845,8 @@ async def _promote_next_confirming(ctx, chat_id, uid):
         if nxt.get("field_errors"):
             text = ("\n".join(nxt["field_errors"]) +
                     "\n\nEm vẫn lưu các thông tin hợp lệ vào nháp rồi.\n\n" + text)
-        sent = await ctx.bot.send_message(chat_id, text, reply_markup=kb)
+        sent = await _send_summary_card(
+            ctx, chat_id, text, reply_markup=kb)
         _remember_summary_card(uid, chat_id, nxt["listing_id"], sent)
         return True
     ctx.user_data.pop("confirming_queue", None)
@@ -3162,28 +3228,35 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
 
 async def _flush_media_group(key, ctx):
     """Flush an album and always release a failed processing entry."""
-    failed = False
-    entry = None
+    entry = _media_groups.get(key)
+    return await _run_intake_task(
+        "intake album flush",
+        lambda: _flush_media_group_inner(key, ctx),
+        lambda: _recover_failed_album(key, entry, ctx))
+
+
+async def _recover_failed_album(key, original_entry, ctx):
+    """Keep a failed album durably, notify once, and release its live key."""
+    entry = _media_groups.get(key) or original_entry
+    if not entry:
+        return
     try:
-        await _flush_media_group_inner(key, ctx)
-    except Exception:
-        failed = True
-        entry = _media_groups.get(key)
-        if entry:
-            try:
-                await ctx.bot.send_message(
-                    entry["chat_id"],
-                    f"Album này xử lý bị lỗi, {get_pronoun(entry['uid'])} gửi lại giúp em nhé 😅")
-            except Exception:
-                pass
+        buf = {
+            "texts": [entry["caption"]] if entry.get("caption") else [],
+            "photos": list(entry.get("photos") or []),
+            "chat_id": entry.get("chat_id") or entry.get("uid"),
+            "forward_source": entry.get("forward_source"),
+            "reply_to_message_id": entry.get("reply_to_message_id"),
+            "listing_id": entry.get("listing_id"),
+        }
+        await _recover_failed_buffer(entry["uid"], buf, ctx)
     finally:
-        if failed and entry:
-            entry["processing"] = False
-            handle = entry.get("link_handle")
-            if handle:
-                handle.cancel()
-            if _media_groups.get(key) is entry:
-                _media_groups.pop(key, None)
+        entry["processing"] = False
+        handle = entry.get("link_handle")
+        if handle:
+            handle.cancel()
+        if _media_groups.get(key) is entry:
+            _media_groups.pop(key, None)
 
 
 async def _flush_media_group_inner(key, ctx):
@@ -4033,6 +4106,8 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
     entry["task"] = asyncio.create_task(_flush_media_group(key, ctx))
     if not entry.get("photo_ack_sent"):
         active_buf = _buffers.get(uid)
+        if active_buf and active_buf.get("photo_ack_sent"):
+            entry["photo_ack_sent"] = True
         recent = db.list_broker_listings(
             uid, limit=1, statuses=["submitted", "draft", "pending_info",
                                     "rented", "expired"])

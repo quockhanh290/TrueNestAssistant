@@ -330,9 +330,11 @@ def route_text(broker_id, now=None):
     return candidates[0] if len(candidates) == 1 else None
 
 
-def should_keep_buffer(texts, photos, *, guided=False):
+def should_keep_buffer(texts, photos, *, guided=False, processing_failed=False):
     """Return whether an incomplete manual collection belongs in the store."""
     raw = "\n".join(text for text in (texts or []) if text)
+    if processing_failed:
+        return not guided and bool(raw.strip() or list(photos or []))
     return not guided and bool(raw.strip()) != bool(list(photos or []))
 
 
@@ -581,11 +583,14 @@ def route_intake(text, broker_id, context=None, forwarded=False,
 
 def keep_buffer(broker_id, chat_id, texts, photos, forward_source=None,
                 reply_to_message_id=None, now=None, guided=False,
-                forward_origin_key=None, return_dropped_row=False):
+                forward_origin_key=None, return_dropped_row=False,
+                processing_failed=False):
     """Keep an incomplete collection and apply the live five-post cap."""
     raw = "\n".join(text for text in (texts or []) if text)
     photos = list(photos or [])
-    if not should_keep_buffer(texts, photos, guided=guided):
+    if not should_keep_buffer(
+            texts, photos, guided=guided,
+            processing_failed=processing_failed):
         return None, False
     return create_paste_draft(
         broker_id, chat_id, raw, photos,
