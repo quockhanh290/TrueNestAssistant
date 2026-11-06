@@ -467,6 +467,28 @@ def test_album_then_text_decides_two_seconds_after_the_text_not_five(h):
     h.run(go())
 
 
+def test_two_text_posts_in_a_row_keep_notice_names_and_quotes_the_first(h):
+    # Button run 6/11 scenario 6 + owner popup: "Em đã giữ bài… ảnh của căn này"
+    # did not say which post; it must name it and quote the broker's message.
+    async def go():
+        uid = h.broker(7348)
+        mark = len(h.outbox)
+        first = await h.text(uid, POST_A)
+        await h.advance(1.0)
+        await h.text(uid, POST_B)
+        await h.run_out(10)
+        rows = [r for r in h.kept(uid) if "RACEA" in (r.get("raw_text") or "")]
+        assert len(rows) == 1, h.shape(uid)
+        from db.paste_drafts import photo_target_label
+        label = photo_target_label(rows[0])
+        assert label, rows[0]
+        kept = [m for m in h.to(uid, mark) if KEPT_WORDS in (m["text"] or "")]
+        assert kept, h.texts_since(uid, mark)
+        assert label in kept[0]["text"], (label, kept[0]["text"])
+        assert kept[0]["reply_to"] == first.message_id, kept[0]
+    h.run(go())
+
+
 def test_text_with_no_album_collecting_still_says_waiting_for_photo(h):
     # control (green today): plain text, nothing collecting.
     async def go():

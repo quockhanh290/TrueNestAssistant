@@ -365,8 +365,11 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
                 "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 3 ngày. "
                 f"Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
     else:
+        # Name the kept post (owner popup 06/11), e.g. "ảnh của căn 3PN · ... · 18tr".
+        label = paste_drafts.photo_target_label(row) if row else ""
+        target = f"căn {label}" if label else "căn này"
         text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
-                "ảnh của căn này, em sẽ ghép vào và lưu tin ngay. Bài được "
+                f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
                 f"giữ trong 3 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
     if dropped:
         dropped_label = paste_drafts.photo_target_label(dropped) if isinstance(dropped, dict) else ""
@@ -391,6 +394,9 @@ def _kept_markup(row, merge_photo_id=None):
 
 async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
                          merge_photo_id=None):
+    # Quote the broker's own post (owner popup 06/11): with two posts in a row
+    # the notice must point at the one being kept.
+    reply_to_message_id = reply_to_message_id or buf.get("reply_to_message_id")
     row, dropped = _keep_paste_buffer(
         uid, buf, reply_to_message_id=reply_to_message_id)
     if row:
