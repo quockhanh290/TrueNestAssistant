@@ -1,6 +1,7 @@
 """Shared listing-creation policy used by the bot and mini app."""
 import datetime as _dt
 import hashlib
+import json
 import re
 from contextlib import closing
 import config
@@ -11,6 +12,122 @@ from listing_codes import pet_friendly_from_policy, pet_policy
 from db.post_build import build_post_for_listing
 from db.brokers import broker_pronoun, with_pronoun as _address_text
 import db.money as money
+
+
+def status_group_counts(status_counts):
+    """Roll raw listing statuses into the groups used by search_listings."""
+    counts = status_counts or {}
+    return {
+        "active": sum(counts.get(status, 0) for status in AVAILABLE_LISTING_STATUSES),
+        "waiting": sum(counts.get(status, 0) for status in WAITING_LISTING_STATUSES),
+        "inactive": sum(counts.get(status, 0) for status in
+                        ("rented", "negotiating", "deposited")),
+        "rented": counts.get("rented", 0),
+    }
+
+
+def listing_summary_fields(row, *, photo_token=None, viewer_id=None):
+    """Fields shared by API listing summaries and bot/web send inventory."""
+    from listing_labels import fields as listing_labels
+    from listing_photos import list_entries, web_url
+    import photo_store
+    import photos
+
+    parsed = row.get("parsed") or {}
+    entries = []
+    for entry in list_entries(row):
+        url = web_url(entry)
+        temporary = False
+        if (not url and photo_token and viewer_id == row.get("broker_id")
+                and entry.get("telegram_file_id")):
+            url = photo_store.broker_photo_url(
+                row["id"], entry["id"], viewer_id, photo_token)
+            temporary = bool(url)
+        entries.append({"id": entry["id"], "web_url": url,
+                        "thumbnail": (url if temporary else
+                                      photos.thumb_url(url) if url else None)})
+    labels = listing_labels(parsed, row.get("status"))
+    return {
+        "bathrooms": parsed.get("bathrooms"),
+        "area_m2": parsed.get("area_m2"),
+        "status": row.get("status"),
+        "availability": labels["availability"],
+        "street": parsed.get("street"),
+        "ward": parsed.get("ward"),
+        "photos": entries,
+    }
+
+
+def listing_matches_summary_filters(row, *, q=None, min_price=None,
+                                    max_price=None, min_score=None,
+                                    furnishing=None, pet_friendly=None,
+                                    min_area=None):
+    """Apply list filters that are not handled by search_listings SQL."""
+    import schema as master_schema
+
+    parsed = master_schema.normalize_parsed(row.get("parsed") or {})
+    price = parsed.get("price_vnd")
+    if min_price and (not price or price < min_price):
+        return False
+    if max_price and (not price or price > max_price):
+        return False
+    if min_score and listing_quality(row) < min_score:
+        return False
+    if furnishing and parsed.get("furnishing") != furnishing:
+        return False
+    if pet_friendly is not None:
+        policy = listing_pet_policy(parsed)
+        if pet_friendly != (policy in ("allowed", "small_only")):
+            return False
+        if policy not in ("allowed", "small_only", "not_allowed"):
+            return False
+    area = parsed.get("area_m2")
+    if min_area and (not area or area < min_area):
+        return False
+    if q:
+        searchable = " ".join(str(parsed.get(key) or "") for key in
+                              ("building_name", "street", "district"))
+        if q.lower() not in (listing_display_name(parsed) + " " + searchable).lower():
+            return False
+    return True
+
+
+def listing_activity(broker_id, listing_id, path=None):
+    """Count sends, page views and non-cancelled viewings for one owned listing."""
+    empty = {"sent_count": 0, "page_views": 0, "viewing_count": 0}
+    with closing(db.connect(path)) as conn:
+        owned = conn.execute(
+            "SELECT 1 FROM tg_listings WHERE id=? AND broker_id=?",
+            (listing_id, broker_id)).fetchone()
+        if not owned:
+            return empty
+        pages = conn.execute(
+            "SELECT listing_ids, view_count FROM share_pages WHERE broker_id=?",
+            (broker_id,)).fetchall()
+        viewings = conn.execute(
+            "SELECT listing_id, listing_ids FROM viewings "
+            "WHERE broker_id=? AND status != 'cancelled'", (broker_id,)).fetchall()
+
+    sent_count = page_views = 0
+    for page in pages:
+        try:
+            ids = json.loads(page["listing_ids"] or "[]")
+        except (TypeError, ValueError):
+            ids = []
+        if str(listing_id) in {str(value) for value in ids}:
+            sent_count += 1
+            page_views += int(page["view_count"] or 0)
+    viewing_count = 0
+    for viewing in viewings:
+        try:
+            ids = json.loads(viewing["listing_ids"] or "[]")
+        except (TypeError, ValueError):
+            ids = []
+        if (str(viewing["listing_id"]) == str(listing_id)
+                or str(listing_id) in {str(value) for value in ids}):
+            viewing_count += 1
+    return {"sent_count": sent_count, "page_views": page_views,
+            "viewing_count": viewing_count}
 
 
 def listing_display_name(parsed):

@@ -5,11 +5,18 @@ import json
 from .core import connect
 
 
-def listing_status_counts(broker_id, path=None):
+def listing_status_counts(broker_id, path=None, *, listing_ids=None):
+    ids = None if listing_ids is None else list(dict.fromkeys(listing_ids))
+    if ids == []:
+        return {}
+    where = "broker_id=? AND status != 'deleted'"
+    values = [broker_id]
+    if ids is not None:
+        where += " AND id IN (" + ",".join("?" for _ in ids) + ")"
+        values.extend(ids)
     with closing(connect(path)) as conn:
-        rows = conn.execute("SELECT status, COUNT(*) AS n FROM tg_listings "
-                            "WHERE broker_id=? AND status != 'deleted' GROUP BY status",
-                            (broker_id,)).fetchall()
+        rows = conn.execute("SELECT status, COUNT(*) AS n FROM tg_listings WHERE "
+                            + where + " GROUP BY status", values).fetchall()
         return {r["status"]: r["n"] for r in rows}
 
 

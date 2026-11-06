@@ -140,6 +140,7 @@
       if (state.pet) c.push({ key: 'pet', label: 'Nuôi thú cưng' });
       return c;
     }
+    var groupCounts = null;
     function renderChips() {
       var chips = activeChips(), h = '';
       if (state.ids) {
@@ -151,7 +152,9 @@
       });
       QUICK.forEach(function (q) {
         var on = q.k === 'pet' ? state.pet : state.status === q.v;
-        if (!on) h += UI.chip(q.label, { attrs: 'data-q="' + q.k + '" data-v="' + q.v + '" aria-label="Lọc ' + esc(q.label) + '"' });
+        var gc = q.k === 'status' && groupCounts ? groupCounts[q.v] : null;
+        var hint = gc != null && gc !== '' ? String(gc) : '';
+        if (!on) h += UI.chip(q.label, { hint: hint, attrs: 'data-q="' + q.k + '" data-v="' + q.v + '" aria-label="Lọc ' + esc(q.label) + '"' });
       });
       if (chips.length > 1) h += '<button type="button" class="tn-chip" id="chips-clear">Xoá tất cả</button>';
       chipsEl.innerHTML = h;
@@ -262,8 +265,10 @@
       setCount();
     }
     function absorb(data) {
+      groupCounts = data.status_group_counts || null;
       (data.items || []).forEach(function (l) { if (l.district) districts[l.district] = 1; });
       if (state.ids) state.batchCount = Number(data.total) || 0;
+      renderChips();
     }
 
     function reload(quiet) {
@@ -438,6 +443,13 @@
     var pct = Number(m.vs_median_pct) || 0, cls = Math.abs(pct) < 0.5 ? 'tn-mk--flat' : (pct < 0 ? 'tn-mk--good' : 'tn-mk--high'), t = String(m.label_vi);
     return '<span class="tn-mk ' + cls + '">' + I.chart(14) + '<span>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</span><span class="tn-mk__src">' + esc(m.source_label_vi || '') + '</span></span>';
   }
+  /** Dòng hoạt động: số lần gửi, lượt xem trang, lịch hẹn (từ máy chủ: db.listing_rules.listing_activity). Cả ba là 0 thì ẩn. */
+  function activityBlock(a) {
+    if (!a) return '';
+    var sent = Number(a.sent_count) || 0, views = Number(a.page_views) || 0, vw = Number(a.viewing_count) || 0;
+    if (!sent && !views && !vw) return '';
+    return '<div class="tn-card tn-activity">Đã gửi ' + sent + ' lần · ' + views + ' lượt xem trang · ' + vw + ' lịch hẹn</div>';
+  }
   function renderDetail(d, options) {
     options = options || { mode: 'broker' };
     var id = String(d.id), st = UI.listingStatus(d), score = Math.round(Number(d.quality_score) || 0);
@@ -469,7 +481,7 @@
         '<a class="tn-r" href="/v2/listings/' + id + '/edit" data-go="/listings/' + id + '/edit">' + I.pencil(22) + '<span class="tn-r__t"><b>Sửa thông tin</b></span>' + lack + I.chevron(16) + '</a>' +
         (d.photos_deep_link && Number(d.photo_count) === 0 ? '<a class="tn-photo-link" href="#" data-photo-link="' + esc(d.photos_deep_link) + '">Thêm ảnh qua bot</a>' : '') +
         '<a class="tn-r" href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>Bài đăng</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a></div>';
-      h += UI.sec('Hoạt động').replace('tn-sec', 'tn-sec tn-sec--gap') + '<div data-bookings hidden><div data-bk></div></div>';
+      h += UI.sec('Hoạt động').replace('tn-sec', 'tn-sec tn-sec--gap') + activityBlock(d.activity) + '<div data-bookings hidden><div data-bk></div></div>';
     }
     if (d.map) h += '<section class="tn-card tn-map" data-map-level="' + esc(d.map.level) + '" style="display:grid;gap:6px;margin-top:14px;padding-bottom:12px"><img src="' + esc(d.map.url) + '" alt="' + esc(d.map.label) + '" loading="lazy" style="display:block;width:100%;height:auto" onerror="this.parentNode.remove()"><b style="padding:0 12px">' + esc(d.map.label) + '</b><small style="padding:0 12px">' + esc(d.map.attribution) + '</small><a style="padding:0 12px" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer">Mở Google Maps</a></section>';
     if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { return '<span class="tn-am">' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>';

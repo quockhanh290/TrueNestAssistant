@@ -107,19 +107,9 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
     score = listing_rules.listing_quality(row)
     refresh_days = today.listing_needs_refresh(row)
     labels = listing_labels(p, row.get("status"))
-    entries = list_entries(row)
-    entry_payload = []
-    for entry in entries:
-        url = web_url(entry)
-        temporary = False
-        if (not url and photo_token and viewer_id == row.get("broker_id")
-                and entry.get("telegram_file_id")):
-            url = photo_store.broker_photo_url(
-                row["id"], entry["id"], viewer_id, photo_token)
-            temporary = bool(url)
-        entry_payload.append({"id": entry["id"], "web_url": url,
-                              "thumbnail": (url if temporary else
-                                            photos.thumb_url(url) if url else None)})
+    shared = listing_rules.listing_summary_fields(
+        row, photo_token=photo_token, viewer_id=viewer_id)
+    entry_payload = shared["photos"]
     urls = [entry["web_url"] for entry in entry_payload if entry["web_url"]]
     return {
         "id": row["id"],
@@ -129,19 +119,19 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "bedrooms": p.get("bedrooms"),
         "bedroom_label": _bedroom_label(p.get("bedrooms"),
                                         p.get("property_type")),
-        "area_m2": p.get("area_m2"),
-        "bathrooms": p.get("bathrooms"),
+        "area_m2": shared["area_m2"],
+        "bathrooms": shared["bathrooms"],
         "district": p.get("district"),
-        "ward": p.get("ward"),
+        "ward": shared["ward"],
         "guessed_fields": list(p.get("guessed_fields") or []),
-        "street": p.get("street"),
+        "street": shared["street"],
         "available_from": p.get("available_from"),
-        "availability": labels["availability"],
+        "availability": shared["availability"],
         "min_lease_months": p.get("min_lease_months"),
         "furnishing": p.get("furnishing"),
         "pet_friendly": p.get("pet_friendly"),
         "pet_policy": pet_policy(p.get("pet_policy") or p.get("pet_friendly")),
-        "status": row.get("status"),
+        "status": shared["status"],
         "photo_count": photo_count,
         "photos": entry_payload,
         # Compatibility during the web client transition.  These are derived
@@ -325,6 +315,8 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
     if pet_friendly is not None:
         filters["pet_friendly"] = pet_friendly
 
+    count_filters = dict(filters)
+    count_filters.pop("status", None)
     if filters:
         candidate_total = db.count_search(broker_id, filters)
         rows = db.search_listings(broker_id, filters,
@@ -342,41 +334,19 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
         rows = [row_by_id[lid] for lid in send_rules.picker_listing_ids(
             broker_id, client_id) if lid in row_by_id]
 
-    items = []
-    for r in rows:
-        p = master_schema.normalize_parsed(r.get("parsed") or {})
-        photo_count = listing_rules.listing_photo_count(r)
-        score, _ = master_schema.quality_score(p, photo_count)
+    match_args = {"q": q, "min_price": min_price, "max_price": max_price,
+                  "min_score": min_score, "furnishing": furnishing,
+                  "pet_friendly": pet_friendly, "min_area": min_area}
+    items = [listing_summary(r, photo_token=photo_token, viewer_id=broker_id)
+             for r in rows
+             if listing_rules.listing_matches_summary_filters(r, **match_args)]
 
-        # Python-side filters (not in db.search_listings)
-        price = p.get("price_vnd")
-        if min_price and (not price or price < min_price):
-            continue
-        if max_price and (not price or price > max_price):
-            continue
-        if min_score and score < min_score:
-            continue
-        if furnishing and p.get("furnishing") != furnishing:
-            continue
-        if pet_friendly is not None:
-            policy = listing_rules.listing_pet_policy(p)
-            if pet_friendly != (policy in ("allowed", "small_only")):
-                continue
-            if policy not in ("allowed", "small_only", "not_allowed"):
-                continue
-        area = p.get("area_m2")
-        if min_area and (not area or area < min_area):
-            continue
-
-        summary = listing_summary(
-            r, photo_token=photo_token, viewer_id=broker_id)
-        if q:
-            ql = q.lower()
-            searchable = " ".join(str(p.get(k) or "") for k in
-                                    ("building_name", "street", "district"))
-            if ql not in (summary["title"] + " " + searchable).lower():
-                continue
-        items.append(summary)
+    count_total = db.count_search(broker_id, count_filters)
+    count_rows = db.search_listings(broker_id, count_filters,
+                                   limit=count_total, offset=0)
+    count_ids = [r["id"] for r in count_rows
+                 if listing_rules.listing_matches_summary_filters(r, **match_args)]
+    status_counts = db.listing_status_counts(broker_id, listing_ids=count_ids)
 
     if client_id:
         visible_ids = {item["id"] for item in items}
@@ -390,7 +360,8 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
     items = items[offset:offset + limit]
     return {"items": items, "total": total,
             "limit": limit, "offset": offset,
-            "status_counts": db.listing_status_counts(broker_id),
+            "status_counts": status_counts,
+            "status_group_counts": listing_rules.status_group_counts(status_counts),
             "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
 
 
@@ -506,8 +477,10 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
     row = db.get_listing(listing_id)
     if not row or row.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
-    return listing_detail(row, photo_token=photo_token,
-                          viewer_id=broker_id), 200
+    result = listing_detail(row, photo_token=photo_token,
+                            viewer_id=broker_id)
+    result["activity"] = listing_rules.listing_activity(broker_id, listing_id)
+    return result, 200
 
 
 # One edit contract shared with the bot.  Location is accepted through its

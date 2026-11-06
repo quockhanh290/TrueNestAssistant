@@ -50,6 +50,7 @@ def clients_menu_keyboard():
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("Thêm khách", callback_data="clients:new"),
          InlineKeyboardButton("Danh sách khách", callback_data="menu:clients")],
+        [InlineKeyboardButton("Khách cần căn", callback_data="openclients:0")],
         [_app_button("Mở Quản lý khách", "/clients")],
     ])
 

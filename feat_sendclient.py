@@ -195,13 +195,14 @@ def _candidates(uid, client_id):
         for row in rows:
             row["warning_label"] = matching.warning_label(row)
         return rows, bool(c and db.gate.requires_tier(uid, "auto_match"))
-    rows = []
-    for item in result["items"]:
-        row = db.get_listing(item["id"])
-        if row:
-            row["warning_label"] = matching.warning_label(row)
-            rows.append(row)
-    return rows, bool(result.get("suggested_ids"))
+    return list(result["items"]), bool(result.get("suggested_ids"))
+
+
+def _current_candidates(uid, client_id, candidate_ids):
+    """Reload shared send items while preserving the picker's allowed IDs."""
+    rows, auto = _candidates(uid, client_id)
+    by_id = {str(row["id"]): row for row in rows}
+    return [by_id[str(lid)] for lid in candidate_ids if str(lid) in by_id], auto
 
 
 async def s2c_start(update, ctx):
@@ -256,13 +257,13 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     if auto:
         lines.append("<i>✨ Tự động gợi ý theo nhu cầu khách</i>")
     kb = []
-    picker_labels = __import__("db.listing_rules", fromlist=["picker_labels"]).picker_labels(listings)
     for l in visible:
         mark = "✅" if l["id"] in sel else "⬜"
-        base = __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name(l.get("parsed") or {})
-        brief = (picker_labels[l["id"]] if picker_labels[l["id"]] != base
-                 else listing_line(l).splitlines()[0])
-        warning = (l.get("warning_label") or matching.warning_label(l))
+        brief = l.get("title") or listing_line(l).splitlines()[0]
+        specs = send_rules.send_item_specs_vi(l)
+        if specs:
+            lines.append(f"• {client_html(brief)} · {client_html(specs)}")
+        warning = l.get("warning_label") or ""
         prefix = f"{warning} " if warning else ""
         sent_at = next((item.get("sent_at") for item in (c.get("sent_listings") or [])
                         if isinstance(item, dict) and str(item.get("id")) == str(l["id"])), None)
@@ -298,9 +299,9 @@ async def s2c_page(update, ctx):
     s2c = ctx.user_data.get("send2client") or {}
     s2c["page"] = int(page_s)
     ctx.user_data["send2client"] = s2c
-    listings = [db.get_listing(lid) for lid in s2c.get("cands", [])]
-    listings = [l for l in listings if l]
-    await _render_picker(q, ctx, uid, c, listings, bool(s2c.get("auto")))
+    listings, auto = _current_candidates(
+        uid, client_id, s2c.get("cands", []))
+    await _render_picker(q, ctx, uid, c, listings, auto)
 
 
 async def s2c_toggle(update, ctx):
@@ -330,9 +331,9 @@ async def s2c_toggle(update, ctx):
         return
     s2c["selected"] = sel
     ctx.user_data["send2client"] = s2c
-    listings = [db.get_listing(lid) for lid in s2c.get("cands", [])]
-    listings = [l for l in listings if l]
-    await _render_picker(q, ctx, uid, c, listings, True)
+    listings, auto = _current_candidates(
+        uid, s2c.get("client_id"), s2c.get("cands", []))
+    await _render_picker(q, ctx, uid, c, listings, auto)
 
 
 # Compatibility names are aliases to the domain composer; the domain module is

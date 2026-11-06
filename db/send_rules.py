@@ -123,16 +123,17 @@ def sent_label_vi(sent_at):
 
 def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
                        sent_at=None):
+    from . import listing_rules
     parsed = listing.get("parsed") or {}
-    photos = listing.get("photos") or []
-    return {
+    shared = listing_rules.listing_summary_fields(listing)
+    photos = shared["photos"]
+    item = {
         "id": listing["id"],
         "title": __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name(parsed),
         "price_vnd": parsed.get("price_vnd") or listing.get("price_vnd"),
         "district": parsed.get("district") or listing.get("district"),
         "bedrooms": parsed.get("bedrooms"),
-        "photo": (photos[0].get("url") if photos and isinstance(photos[0], dict)
-                  else (photos[0] if photos else None)),
+        "photo": photos[0].get("web_url") if photos else None,
         "matched": bool(matched),
         "score": score,
         "match_score": score,
@@ -142,6 +143,24 @@ def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
         "sent_at": sent_at,
         "sent_label_vi": sent_label_vi(sent_at),
     }
+    item.update(shared)
+    return item
+
+
+def send_item_specs_vi(item):
+    """Compact Vietnamese specs for one shared send-inventory item."""
+    parts = []
+    for key, suffix in (("bedrooms", "PN"), ("bathrooms", "WC"),
+                        ("area_m2", "m²")):
+        value = item.get(key)
+        if value in (None, ""):
+            continue
+        try:
+            value = f"{float(value):g}"
+        except (TypeError, ValueError):
+            value = str(value)
+        parts.append(value + suffix)
+    return " · ".join(parts)
 
 
 def send_listing_options(broker_id, client_id=None):

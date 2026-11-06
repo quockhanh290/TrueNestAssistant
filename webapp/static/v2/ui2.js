@@ -706,9 +706,10 @@
       ? '<img class="tn-th" src="' + esc(src) + '" alt="" loading="lazy" onerror="if(this.dataset.full&&!this.dataset.fullUsed){this.dataset.fullUsed=\'1\';this.src=this.dataset.full}else{this.outerHTML=\'<span class=&quot;tn-th tn-th--none&quot;\' + this.dataset.empty + \'</span>\'}" data-full="' + esc(photo.web_url || '') + '" data-empty="&gt;' + ICON.camera(22).replace(/"/g, '&quot;') + '">'
       : '<span class="tn-th tn-th--none">' + ICON.camera(22) + '</span>';
     var specs = [];
-    if (cleanLabel(l.bedroom_label)) specs.push('<span class="tn-sp">' + ICON.bed(14) + esc(cleanLabel(l.bedroom_label)) + '</span>');
-    if (l.bathrooms != null && l.bathrooms !== '') specs.push('<span class="tn-sp">' + ICON.bath(14) + esc(l.bathrooms) + 'WC</span>');
-    if (l.area_m2 != null && l.area_m2 !== '') specs.push('<span class="tn-sp">' + ICON.area(14) + esc(l.area_m2) + ' m²</span>');
+    var bedroom = cleanLabel(l.bedroom_label);
+    specs.push('<span class="tn-sp' + (bedroom ? '' : ' tn-sp--none') + '">' + ICON.bed(14) + (bedroom ? esc(bedroom) : '?') + '</span>');
+    specs.push('<span class="tn-sp' + (l.bathrooms != null && l.bathrooms !== '' ? '' : ' tn-sp--none') + '">' + ICON.bath(14) + (l.bathrooms != null && l.bathrooms !== '' ? esc(l.bathrooms) + 'WC' : '?') + '</span>');
+    specs.push('<span class="tn-sp' + (l.area_m2 != null && l.area_m2 !== '' ? '' : ' tn-sp--none') + '">' + ICON.area(14) + (l.area_m2 != null && l.area_m2 !== '' ? esc(l.area_m2) + ' m²' : '?') + '</span>');
     var statusClass = st.key === 'rented' ? ' tn-st--rented' : (st.key === 'soon' || st.key === 'urgent' ? ' tn-st--soon' : '');
     var status = opts.noStatus ? '' : '<span class="tn-st' + statusClass + '">' + esc(st.key === 'open' && l.availability && l.availability.label ? l.availability.label : st.label) + '</span>';
     var where = [cleanLabel(l.street), areaLabel(l)].filter(Boolean).join(', ') || 'Chưa có địa chỉ';

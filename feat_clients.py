@@ -226,6 +226,42 @@ async def show_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await _send_client_list(q, uid, page, s, u_, edit=True)
 
 
+OPEN_CLIENTS_PER_PAGE = 3
+
+
+async def show_open_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """callback: openclients:{page}. Same set and order as /api/today open_clients."""
+    import db.today as today_db
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    try:
+        page = max(0, int(q.data.split(":")[1]))
+    except (IndexError, ValueError):
+        page = 0
+    open_all = today_db.open_clients_for(uid)
+    total = len(open_all)
+    start = page * OPEN_CLIENTS_PER_PAGE
+    visible = open_all[start:start + OPEN_CLIENTS_PER_PAGE]
+    lines = [f"<b>Khách cần căn · {total}</b>"]
+    rows = []
+    for c in visible:
+        name = c.get("name") or client_rules.CLIENT_NAME_EMPTY_TEXT
+        n = matching.client_match_count(uid, c)
+        suffix = f" — {n} căn hợp" if n else ""
+        lines.append(f"• {client_html(name)}{suffix}")
+        rows.append([InlineKeyboardButton(
+            f"{name}{suffix}"[:60], callback_data=f"send2client:start:{c['id']}")])
+    if not visible:
+        lines.append("Chưa có khách nào đang cần căn.")
+    if start + OPEN_CLIENTS_PER_PAGE < total:
+        rows.append([InlineKeyboardButton(
+            "➡️ Xem thêm", callback_data=f"openclients:{page + 1}")])
+    rows.append([InlineKeyboardButton("⬅️ Quản lý khách", callback_data="menu:clients:menu")])
+    await q.edit_message_text("\n".join(lines), parse_mode="HTML",
+                              reply_markup=InlineKeyboardMarkup(rows))
+
+
 # ---- add client (step-by-step) ----
 
 # ---- free-text client intake ----

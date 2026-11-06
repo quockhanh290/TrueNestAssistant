@@ -1515,6 +1515,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.callback_query.edit_message_text(refusal["text_vi"], reply_markup=menu_button_keyboard())
             return
         await feat_clients.client_send_listing(update, ctx)
+    elif data.startswith("openclients:"):
+        await feat_clients.show_open_clients(update, ctx)
     elif data.startswith("send2client:"):
         if not feat_premium.requires_tier(update.callback_query.from_user.id,
                                           "send2client"):

@@ -764,3 +764,6 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 
 .tn-mk{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font:500 13px/18px var(--f-body);color:var(--c-muted)}.tn-mk svg{width:14px;height:14px;flex:none}.tn-mk--good{color:var(--c-good)}.tn-mk--high{color:var(--st-attn-fg)}.tn-mk__src{font-weight:400;color:var(--c-muted)}.tn-bd{color:var(--c-accent-text);font-weight:500}
 .tn-call--q{color:var(--c-accent-text)}.tn-call--q i{background:var(--c-surface)}.tn-own{display:block;font:400 12px/16px var(--f-body);color:var(--c-muted)}
+
+.tn-sp--none{color:var(--c-muted)}
+.tn-activity{margin:0 16px 8px;padding:12px 14px;font:400 13px/18px var(--f-body);color:var(--c-muted);font-variant-numeric:tabular-nums}
