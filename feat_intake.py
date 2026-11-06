@@ -102,6 +102,17 @@ async def _ack_photo_batch(uid, state, ctx, chat_id):
         chat_id,
         f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…")
 
+
+async def _tell_photo_first_wait(uid, state, ctx, chat_id):
+    """Ask for text once when a collection unit currently has only photos."""
+    if state.get("photo_wait_sent"):
+        return
+    state["photo_wait_sent"] = True
+    await ctx.bot.send_message(
+        chat_id,
+        f"Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n"
+        f"({get_pronoun(uid)} gửi trong 5s nhé, em chờ)")
+
 # Telegram may deliver another member of an already-flushed album late. Keep
 # the group-to-target link briefly; after this TTL the same id is ordinary input.
 MEDIA_GROUP_LINK_TTL = 60
@@ -377,7 +388,8 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
     return row
 
 
-async def _complete_kept_photo(uid, row, photo_file_ids, ctx):
+async def _complete_kept_photo(uid, row, photo_file_ids, ctx, *,
+                               photo_ack_sent=False):
     """Run the normal listing path for one broker-owned kept post."""
     refusal = listing_rules.listing_rate_limit_attempt(
         uid, source="bot", album_key=row.get("id"), subject="Ảnh")
@@ -395,7 +407,8 @@ async def _complete_kept_photo(uid, row, photo_file_ids, ctx):
            "deadline": row.get("created_at") or 0, "chat_id": row["chat_id"],
            "forward_source": row.get("forward_source"),
            "paste_draft_id": row["id"],
-           "duplicate_of": duplicate_of}
+           "duplicate_of": duplicate_of,
+           "photo_ack_sent": photo_ack_sent}
     listing_id = await _process_buffer(
         uid, buf, ctx, reply_to_message_id=row.get("reply_to_message_id"))
     if listing_id:
@@ -3525,7 +3538,9 @@ async def _flush_media_group_inner(key, ctx):
     if not _buffers.get(uid):
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
         if route["kind"] == "attach":
-            await _complete_kept_photo(uid, route["row"], entry["photos"], ctx)
+            await _complete_kept_photo(
+                uid, route["row"], entry["photos"], ctx,
+                photo_ack_sent=entry.get("photo_ack_sent", False))
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], entry["photos"])
@@ -4120,10 +4135,15 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
             or ((ctx.user_data.get("awaiting") or {}).get("field") == "photos")
             or (ctx.user_data.get("confirming") and not active_buf))
         durable_route = db.route_photo(uid, [file_id], caption).get("kind")
-        if (not explicit_target
-                and (caption or active_buf
-                     or (durable_route == "none" and not recent))):
+        has_text = bool(
+            (caption or "").strip()
+            or (active_buf and active_buf.get("texts"))
+            or durable_route == "attach")
+        if not explicit_target and has_text:
             await _ack_photo_batch(uid, entry, ctx, msg.chat.id)
+        elif (not explicit_target and not active_buf
+              and durable_route == "none" and not recent):
+            await _tell_photo_first_wait(uid, entry, ctx, msg.chat.id)
 
 
 async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
@@ -4166,7 +4186,9 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
     if not _buffers.get(uid):
         route = db.route_photo(uid, [file_id], caption)
         if route["kind"] == "attach":
-            await _complete_kept_photo(uid, route["row"], [file_id], ctx)
+            await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
+            await _complete_kept_photo(
+                uid, route["row"], [file_id], ctx, photo_ack_sent=True)
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], [file_id])
@@ -4220,7 +4242,8 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             buf["check_rental_relevance"] = True
         buf["deadline"] = time.time() + COLLECT_WINDOW
         _wake_flush(uid, ctx, buf)
-        await _ack_photo_batch(uid, buf, ctx, msg.chat.id)
+        if buf.get("texts"):
+            await _ack_photo_batch(uid, buf, ctx, msg.chat.id)
     else:
         # No active buffer — stray photo. Usually it's for the most recent
         # listing, so ask to confirm instead of starting a new one blindly.
@@ -4252,7 +4275,11 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                          "chat_id": msg.chat.id,
                          "check_rental_relevance": bool(caption)}
         asyncio.create_task(_flush_after(uid, ctx, _buffers[uid]))
-        await _ack_photo_batch(uid, _buffers[uid], ctx, msg.chat.id)
+        if caption and caption.strip():
+            await _ack_photo_batch(uid, _buffers[uid], ctx, msg.chat.id)
+        else:
+            await _tell_photo_first_wait(
+                uid, _buffers[uid], ctx, msg.chat.id)
 
 
 async def _handle_answer(update, ctx, awaiting, text):
