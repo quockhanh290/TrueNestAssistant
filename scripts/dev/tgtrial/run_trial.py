@@ -680,7 +680,7 @@ async def _async_cases(args: argparse.Namespace, env: dict[str, str]) -> int:
         print(f"\nBản ghi JSONL: {log_path}")
         return 0
     except Exception as exc:
-        recorder.write({"event": "run_error", "error_type": type(exc).__name__, "run_tag": args.run_tag})
+        recorder.write({"event": "run_error", "error_type": type(exc).__name__, "run_tag": args.run_tag, "sqlite_msg": str(exc)[:60] if type(exc).__name__ == "OperationalError" else None})
         raise
     finally:
         await client.disconnect()
