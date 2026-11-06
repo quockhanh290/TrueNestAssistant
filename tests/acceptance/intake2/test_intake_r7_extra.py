@@ -25,7 +25,7 @@ class TestRound7DuplicateOwnership(TapCase):
         return query
 
     async def test_b4_late_album_photo_follows_each_duplicate_choice(self):
-        for action in ("dup:save", "dup:skip"):
+        for action in ("dup:save", "dup:update"):
             with self.subTest(action=action):
                 uid = self.broker(phone="0905123456")
                 old_id = await self.saved_original(uid)
@@ -36,12 +36,15 @@ class TestRound7DuplicateOwnership(TapCase):
                 await self.fire_media(uid)
                 await self.cb(uid, action)
 
-                rows = self.rows_with(uid, photo="n1", exclude=old_id)
-                self.assertEqual(len(rows), 1)
-                self.assertEqual(rows[0]["photo_file_ids"], ["n1", "n2", "n3"])
-                self.assertEqual(
-                    rows[0].get("duplicate_of"),
-                    old_id if action == "dup:skip" else None)
+                if action == "dup:update":
+                    self.assertEqual(
+                        db.get_listing(old_id)["photo_file_ids"],
+                        ["o1", "n1", "n2", "n3"])
+                    self.assertEqual(self.rows_with(uid, photo="n1", exclude=old_id), [])
+                else:
+                    rows = self.rows_with(uid, photo="n1", exclude=old_id)
+                    self.assertEqual(len(rows), 1)
+                    self.assertEqual(rows[0]["photo_file_ids"], ["n1", "n2", "n3"])
 
     async def test_b1_image_duplicate_view_keeps_a_working_back_button(self):
         uid = self.broker(phone="0905123456")
@@ -87,31 +90,25 @@ class TestRound7DuplicateOwnership(TapCase):
                          ["m1"])
 
         before = [(row["id"], row.get("duplicate_of")) for row in self.live_rows(uid)]
-        answered = await self._tap_question(uid, qids[0], "dup:skip")
+        answered = await self._tap_question(uid, qids[0], "dup:update")
         # feat_intake.py:2054-2056: an answered question reports this exact alert.
         self.assertEqual(answered.answered,
                          ["Câu hỏi này đã được trả lời rồi ạ ✓"])
         self.assertEqual(
             [(row["id"], row.get("duplicate_of")) for row in self.live_rows(uid)], before)
 
-        await self._tap_question(uid, qids[1], "dup:skip")
-        second_rows = self.rows_with(uid, photo="m1", exclude=old2)
-        self.assertEqual(len(second_rows), 1)
-        self.assertEqual(second_rows[0].get("duplicate_of"), old2)
+        await self._tap_question(uid, qids[1], "dup:update")
+        self.assertIn("m1", db.get_listing(old2)["photo_file_ids"])
+        self.assertEqual(self.rows_with(uid, photo="m1", exclude=old2), [])
 
-    async def test_text_merge_link_survives_until_the_waiting_post_gets_a_photo(self):
+    async def test_text_update_finishes_without_waiting_for_a_photo(self):
         uid = self.broker(phone="0905123456")
         old_id = await self.saved_original(uid)
         await self.fwd_text(uid, POST)
         mark = len(self.outbox)
-        await self.cb(uid, "dup:skip")
+        await self.cb(uid, "dup:update")
         visible = [m["text"] for m in self.outbox[mark:]
                    if m.get("kind") in ("send", "reply", "edit")]
-        # feat_intake.py:2136-2138: the kept-text decision is one sentence.
-        self.assertEqual(
-            visible,
-            ["Em đã giữ bài của bạn để chờ ít nhất 1 ảnh; khi ảnh tới em sẽ lưu tin ngay."])
-        await self.photo(uid, "text-late-photo")
-        rows = self.rows_with(uid, photo="text-late-photo", exclude=old_id)
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].get("duplicate_of"), old_id)
+        self.assertTrue(any("cập nhật căn cũ" in text.lower() for text in visible))
+        self.assertEqual(self.kept(uid), [])
+        self.assertEqual([row for row in self.live_rows(uid) if row["id"] != old_id], [])

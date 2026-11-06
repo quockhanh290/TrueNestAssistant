@@ -92,6 +92,21 @@ CREATE TABLE IF NOT EXISTS paste_drafts (
 CREATE INDEX IF NOT EXISTS idx_paste_drafts_broker_expiry
     ON paste_drafts(broker_id, expires_at, created_at);
 
+CREATE TABLE IF NOT EXISTS listing_duplicate_holds (
+    token        TEXT PRIMARY KEY,
+    broker_id    INTEGER NOT NULL REFERENCES brokers(user_id),
+    draft_id     TEXT NOT NULL,
+    held_kind    TEXT NOT NULL,
+    old_ids      TEXT NOT NULL DEFAULT '[]',
+    status       TEXT NOT NULL DEFAULT 'open',
+    reminded     INTEGER NOT NULL DEFAULT 0,
+    chat_id      INTEGER,
+    created_at   REAL NOT NULL,
+    updated_at   REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_duplicate_holds_broker_status
+    ON listing_duplicate_holds(broker_id, status, created_at);
+
 CREATE TABLE IF NOT EXISTS paste_photo_holds (
     id             TEXT PRIMARY KEY,
     broker_id      INTEGER NOT NULL REFERENCES brokers(user_id),
@@ -375,6 +390,8 @@ def init_db(path=None):
         _migrate_listings_duplicate_of(conn)
         from .paste_drafts import _migrate_paste_drafts
         _migrate_paste_drafts(conn)
+        from .listing_dupupdate import _migrate_duplicate_holds
+        _migrate_duplicate_holds(conn)
         from .album_links import _migrate_album_listing_links
         _migrate_album_listing_links(conn)
         _migrate_updated_at(conn)

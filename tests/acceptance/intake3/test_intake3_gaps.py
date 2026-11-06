@@ -61,17 +61,14 @@ class Gaps(TapCase):
 
 
 class TestG1MergeChoiceSurvivesRestart(Gaps):
-    async def test_text_merge_then_restart_then_photo_keeps_the_link(self):
+    async def test_text_update_is_complete_before_restart(self):
         uid = self.broker(phone="0905123456")
         old_id = await self.saved_original(uid)
         await self.fwd_text(uid, POST)
-        await self.cb(uid, "dup:skip")
+        await self.cb(uid, "dup:update")
         self.ud(uid).clear()  # bot restart: all in-memory per-user state is gone
-        await self.photo(uid, "after-restart")
-        rows = self.rows_with(uid, photo="after-restart", exclude=old_id)
-        self.assertEqual(len(rows), 1, self.shape(uid))
-        self.assertEqual(rows[0].get("duplicate_of"), old_id,
-                         "Gop choice lost on restart (link lives only in user_data)")
+        self.assertEqual(self.kept(uid), [])
+        self.assertEqual([row for row in self.live_rows(uid) if row["id"] != old_id], [])
 
     async def test_create_new_choice_after_restart_stays_unlinked(self):
         uid = self.broker(phone="0905123456")
@@ -87,32 +84,29 @@ class TestG1MergeChoiceSurvivesRestart(Gaps):
 
 class TestG2LatePhotoAfterAnswer(Gaps):
     async def test_late_album_photo_after_the_tap_joins_the_listing(self):
-        for action in ("dup:save", "dup:skip"):
+        for action in ("dup:save", "dup:update"):
             with self.subTest(action=action):
                 uid = self.broker(phone="0905123456")
                 old_id = await self.saved_original(uid)
                 await self.held_album(uid, "held", ["n1", "n2"])
                 await self.cb(uid, action)
-                rows = self.rows_with(uid, photo="n1", exclude=old_id)
-                self.assertEqual(len(rows), 1, self.shape(uid))
-                before = len(rows[0]["photo_file_ids"])
+                target = (db.get_listing(old_id) if action == "dup:update" else
+                          self.rows_with(uid, photo="n1", exclude=old_id)[0])
+                before = len(target["photo_file_ids"])
                 self.clock.advance(3)
                 await self.album(uid, ["n3"], mg_id="held")
                 await self.fire_media(uid)
-                rows = self.rows_with(uid, photo="n1", exclude=old_id)
-                self.assertEqual(len(rows), 1, self.shape(uid))
-                self.assertEqual(len(rows[0]["photo_file_ids"]), before + 1,
+                target = db.get_listing(target["id"])
+                self.assertEqual(len(target["photo_file_ids"]), before + 1,
                                  f"late photo dropped: {self.shape(uid)}")
-                self.assertIn("n3", rows[0]["photo_file_ids"])
-                self.assertEqual(rows[0].get("duplicate_of"),
-                                 old_id if action == "dup:skip" else None)
+                self.assertIn("n3", target["photo_file_ids"])
 
     async def test_late_album_photo_after_the_listing_was_deleted_is_not_silent(self):
         uid = self.broker(phone="0905123456")
         old_id = await self.saved_original(uid)
         await self.held_album(uid, "held", ["n1", "n2"])
-        await self.cb(uid, "dup:skip")
-        new = self.rows_with(uid, photo="n1", exclude=old_id)[0]
+        await self.cb(uid, "dup:update")
+        new = db.get_listing(old_id)
         db.update_listing(new["id"], status="deleted")
         mark = len(self.outbox)
         self.clock.advance(3)
@@ -141,7 +135,7 @@ class TestG3PhotoWhileAlbumIsProcessed(Gaps):
                          ["x1", "x2", "x3"], self.shape(uid))
 
     async def test_extra_photo_joins_the_held_duplicate_post(self):
-        for action in ("dup:save", "dup:skip"):
+        for action in ("dup:save", "dup:update"):
             with self.subTest(action=action):
                 uid = self.broker(phone="0905123456")
                 old_id = await self.saved_original(uid)
@@ -150,11 +144,16 @@ class TestG3PhotoWhileAlbumIsProcessed(Gaps):
                     await self.fire_media(uid)
                 await self.drain()
                 await self.cb(uid, action)
-                rows = self.rows_with(uid, photo="x1", exclude=old_id)
-                self.assertEqual(len(rows), 1, self.shape(uid))
-                self.assertEqual(sorted(rows[0]["photo_file_ids"]), ["x1", "x2", "x3"])
-                self.assertEqual(rows[0].get("duplicate_of"),
-                                 old_id if action == "dup:skip" else None)
+                if action == "dup:update":
+                    self.assertEqual(
+                        sorted(db.get_listing(old_id)["photo_file_ids"]),
+                        ["o1", "x1", "x2", "x3"])
+                    self.assertEqual(self.rows_with(uid, photo="x1", exclude=old_id), [])
+                else:
+                    rows = self.rows_with(uid, photo="x1", exclude=old_id)
+                    self.assertEqual(len(rows), 1, self.shape(uid))
+                    self.assertEqual(sorted(rows[0]["photo_file_ids"]),
+                                     ["x1", "x2", "x3"])
 
 
 class TestG4TwoOpenQuestions(Gaps):
@@ -176,11 +175,10 @@ class TestG4TwoOpenQuestions(Gaps):
         self.assertNotIn("n9", db.get_paste_draft(d2, broker_id=uid)["photo_file_ids"])
         for lid in (old1, old2):  # a draft id must not be read as a listing id
             self.assertNotIn("n9", db.get_listing(lid)["photo_file_ids"])
-        await self.tap_question(uid, qids[0], "dup:skip")
-        first = self.rows_with(uid, photo="n1", exclude=old1)
-        self.assertEqual(len(first), 1, self.shape(uid))
-        self.assertEqual(sorted(first[0]["photo_file_ids"]), ["n1", "n9"])
-        self.assertEqual(first[0].get("duplicate_of"), old1)
+        await self.tap_question(uid, qids[0], "dup:update")
+        self.assertEqual(sorted(db.get_listing(old1)["photo_file_ids"]),
+                         ["n1", "n9", "o1"])
+        self.assertEqual(self.rows_with(uid, photo="n1", exclude=old1), [])
         await self.tap_question(uid, qids[1], "dup:save")
         second = self.rows_with(uid, photo="m1", exclude=old2)
         self.assertEqual(len(second), 1, self.shape(uid))
@@ -198,10 +196,10 @@ class TestG4TwoOpenQuestions(Gaps):
         qids = list(self.ud(uid).get("dup_questions") or {})
         self.assertEqual(len(qids), 2, self.shape(uid))
         await self.tap_question(uid, qids[0], "dup:save")
-        await self.tap_question(uid, qids[1], "dup:skip")
+        await self.tap_question(uid, qids[1], "dup:update")
         one = self.rows_with(uid, photo="n1", exclude=old1)
-        two = self.rows_with(uid, photo="m1", exclude=old2)
-        self.assertEqual((len(one), len(two)), (1, 1), self.shape(uid))
+        self.assertEqual(len(one), 1, self.shape(uid))
         self.assertEqual(one[0]["photo_file_ids"], ["n1"])
-        self.assertEqual(sorted(two[0]["photo_file_ids"]), ["m1", "m9"])
-        self.assertEqual(two[0].get("duplicate_of"), old2)
+        self.assertEqual(sorted(db.get_listing(old2)["photo_file_ids"]),
+                         ["m1", "m9", "o2"])
+        self.assertEqual(self.rows_with(uid, photo="m1", exclude=old2), [])

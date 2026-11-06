@@ -96,15 +96,12 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
             db.update_listing(listing_id, parsed=parsed)
             listing["parsed"] = parsed
 
-    exact = (db.find_exact_duplicate_by_hash(broker_id, listing.get("content_hash"),
-                                              exclude_id=listing_id)
-             if listing.get("content_hash") else None)
-    potential = None
-    if not exact:
-        matches = db.find_potential_duplicates(broker_id, listing.get("parsed") or {},
-                                               exclude_id=listing_id)
-        potential = matches[0] if matches else None
-    duplicate = exact or potential
+    duplicate = db.find_duplicate_listing(
+        broker_id, parsed=listing.get("parsed") or {},
+        raw_text=listing.get("raw_text") or "",
+        photo_hashes={**(listing.get("photo_hashes") or {}),
+                      **(listing.get("photo_phashes") or {})},
+        exclude_id=listing_id)
     if duplicate and duplicate_action == "ask":
         return {"ok": True, "kind": "possible_duplicate", "listing_id": listing_id,
                 "duplicate": duplicate, "submitted": False,

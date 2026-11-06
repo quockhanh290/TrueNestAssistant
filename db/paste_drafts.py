@@ -545,6 +545,16 @@ def route_intake(text, broker_id, context=None, forwarded=False,
             return "repeat", duplicate
         return "duplicate_ask", duplicate
 
+    if (is_new_full_post and forwarded and not context.get("basket_open")
+            and not context.get("pending_listing")):
+        from .listings import find_duplicate_listing
+        parsed = listing_parser.parse_listing(text).get("fields") or {}
+        duplicate = find_duplicate_listing(
+            broker_id, parsed=parsed, raw_text=text,
+            photo_hashes=context.get("photo_hashes") or ())
+        if duplicate:
+            return "duplicate_ask", duplicate
+
     # A missing-field prompt can coexist with the listing summary.  When the
     # broker names a different listing field (for example "giá 13tr" while
     # area is being asked), that is a correction to the pending listing, not

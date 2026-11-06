@@ -83,6 +83,7 @@ from .listings import (
     count_search,
     create_listing,
     find_exact_duplicate_by_hash,
+    find_duplicate_listing,
     find_photos_by_hash,
     find_potential_duplicates,
     get_listing,
@@ -129,6 +130,10 @@ from .summary_links import (
 from .listing_supplements import (
     apply_listing_supplement, create_supplement_conflict,
     reply_rules_certainty, resolve_supplement_conflict, understand_reply,
+)
+from .listing_dupupdate import (
+    create_duplicate_hold, get_duplicate_hold, mark_duplicate_hold,
+    update_listing_from_duplicate,
 )
 from . import reply_ai_budget
 from . import reply_log
@@ -435,8 +440,13 @@ __all__ = [
     "count_search",
     "create_listing",
     "find_exact_duplicate_by_hash",
+    "find_duplicate_listing",
     "find_photos_by_hash",
     "find_potential_duplicates",
+    "create_duplicate_hold",
+    "get_duplicate_hold",
+    "mark_duplicate_hold",
+    "update_listing_from_duplicate",
     "get_listing",
     "get_saved_post",
     "get_saved_post_meta",

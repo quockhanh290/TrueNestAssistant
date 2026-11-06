@@ -1048,7 +1048,7 @@ def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT * FROM tg_listings WHERE broker_id = ?"
-            " AND status IN ('submitted', 'uncertain')"
+            " AND status != 'deleted'"
             " AND (duplicate_of IS NULL OR duplicate_of = '')",
             (broker_id,),
         ).fetchall()
@@ -1124,6 +1124,68 @@ def find_exact_duplicate_by_hash(broker_id, content_hash, exclude_id=None,
             d = _listing_dict(r)
             return d
         return None
+
+
+def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
+                           exclude_id=None, path=None):
+    """Find an old home by photo, normalized text, then listing fields.
+
+    Photo/text matches select one home.  A fields-only result carries up to
+    three candidates so the Telegram layer can let the broker choose.
+    """
+    from .paste_drafts import _normal_intake_text
+
+    def incoming_hashes(value):
+        if isinstance(value, dict):
+            value = value.values()
+        out = []
+        for item in value or ():
+            if isinstance(item, dict):
+                out.extend(v for v in (item.get("dhash"), item.get("phash")) if v)
+            elif isinstance(item, (tuple, list)):
+                out.extend(v for v in item if isinstance(v, str) and v)
+            elif item:
+                out.append(item)
+        return out
+
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'"
+            " AND (duplicate_of IS NULL OR duplicate_of = '')"
+            " ORDER BY created_at DESC", (broker_id,)).fetchall()
+    candidates = []
+    for row in rows:
+        if exclude_id and row["id"] == exclude_id:
+            continue
+        candidates.append(_listing_dict(row))
+
+    wanted_hashes = incoming_hashes(photo_hashes)
+    if wanted_hashes:
+        for old in candidates:
+            stored = list((old.get("photo_hashes") or {}).values())
+            stored += list((old.get("photo_phashes") or {}).values())
+            if any(_hamming_hex(new, previous) <= 5
+                   for new in wanted_hashes for previous in stored):
+                old["match_by"] = "photo"
+                return old
+
+    wanted_text = _normal_intake_text(raw_text)
+    if wanted_text:
+        for old in candidates:
+            if _normal_intake_text(old.get("raw_text")) == wanted_text:
+                old["match_by"] = "text"
+                return old
+
+    matches = find_potential_duplicates(
+        broker_id, parsed or {}, exclude_id=exclude_id, path=path)[:3]
+    if not matches:
+        return None
+    for old in matches:
+        old["match_by"] = "fields"
+    result = dict(matches[0])
+    result["match_by"] = "fields"
+    result["candidates"] = matches
+    return result
 
 
 def detect_amenity_gaming(broker_id, path=None):

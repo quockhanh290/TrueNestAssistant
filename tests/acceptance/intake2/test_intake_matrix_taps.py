@@ -7,8 +7,8 @@ per album. Every test enters through the real handlers on a temporary DB.
 
     LISTING_AI=0 python -m pytest tests/acceptance/intake2/test_intake_matrix_taps.py
 
-The 60 second "no answer" timer is a real loop timer (call_later), which the frame does not speed up.
-LoopTimers records it; .fire() runs what is due once 60 seconds have passed, as the loop would.
+The 10 minute reminder is a real loop timer (call_later), which the frame does not speed up.
+LoopTimers records it; .fire() runs what is due once 600 seconds have passed, as the loop would.
 """
 import asyncio
 import sys
@@ -27,7 +27,11 @@ db = t2.db
 feat_intake = t2.feat_intake
 
 POST = tf.DUP_CAPTION
-DUP_BUTTONS = ["dup:view", "dup:save", "dup:skip"]
+DUP_BUTTONS = ["dup:view", "dup:save", "dup:update"]
+
+
+def _dup_button_kinds(values):
+    return [":".join(value.split(":")[:2]) for value in values]
 DOORS = ("forward_album", "hand_album", "forward_text", "hand_text")
 ROW_STATUSES = ["draft", "submitted", "pending_info"]
 
@@ -103,7 +107,8 @@ class TapCase(IntakeCase):
         else:
             self.fail(door)
         datas = self.data_since(mark)
-        self.assertEqual([d for d in datas if d.startswith("dup:")], DUP_BUTTONS,
+        self.assertEqual(_dup_button_kinds(
+            [d for d in datas if d.startswith("dup:")]), DUP_BUTTONS,
                          f"{door}: no duplicate question: {self.shape(uid)}")
         return mark
 
@@ -139,6 +144,19 @@ class TestDuplicateQuestionTaps(TapCase):
                 with LoopTimers(asyncio.get_running_loop()) as timers:
                     mark = await self.resend(uid, door)
                     new = await act(uid, door, timers)
+                    if new == "updated":
+                        old = db.get_listing(old_id)
+                        if door.endswith("album"):
+                            self.assertIn("n1", old["photo_file_ids"])
+                        self.assertEqual(
+                            [r for r in self.live_rows(uid) if r["id"] != old_id], [])
+                        self.assertEqual(self.kept(uid), [])
+                        continue
+                    if new == "held":
+                        self.assertFalse([
+                            r for r in self.live_rows(uid)
+                            if r["id"] != old_id and r["status"] == "submitted"])
+                        continue
                     row = self.assert_new_kept(uid, door, old_id, mark)
                     if not door.endswith("album"):
                         pass  # a kept text has no listing yet; the link is checked on albums only
@@ -153,10 +171,10 @@ class TestDuplicateQuestionTaps(TapCase):
             await self.cb(uid, "dup:save")
         await self._each_door(act)
 
-    async def test_merge_keeps_a_linked_copy(self):
+    async def test_update_moves_the_post_into_the_old_home(self):
         async def act(uid, door, timers):
-            await self.cb(uid, "dup:skip")
-            return "linked"
+            await self.cb(uid, "dup:update")
+            return "updated"
         await self._each_door(act)
 
     async def test_view_then_back_then_create_new(self):
@@ -167,12 +185,13 @@ class TestDuplicateQuestionTaps(TapCase):
             self.assertFalse(self.said("không còn nữa", m), f"{door}: old post not found")
             m = len(self.outbox)
             await self.cb(uid, "dup:back")
-            self.assertEqual([d for d in self.data_since(m) if d.startswith("dup:")],
-                             DUP_BUTTONS, f"{door}: back did not return to the question")
+            self.assertEqual(_dup_button_kinds(
+                [d for d in self.data_since(m) if d.startswith("dup:")]),
+                DUP_BUTTONS, f"{door}: back did not return to the question")
             await self.cb(uid, "dup:save")
         await self._each_door(act)
 
-    async def test_no_answer_for_60_seconds_creates_the_new_post(self):
+    async def test_no_answer_for_60_seconds_keeps_the_post_held(self):
         async def act(uid, door, timers):
             self.assertFalse(self.rows_with(uid, photo="n1") if door.endswith("album")
                              else self.rows_with(uid, phrase=POST, exclude=None)[1:],
@@ -180,11 +199,11 @@ class TestDuplicateQuestionTaps(TapCase):
             self.clock.advance(61)
             timers.fire(61)
             await self.drain(12)
-            if door.endswith("album"):
-                self.assertTrue(self.said("không chọn nên em tạo tin mới"),
-                                f"{door}: the 60 s default did not run")
+            self.assertFalse(self.said("không chọn nên em tạo tin mới"),
+                             f"{door}: 60 s still created a home")
             dc = self.ud(uid).get("dup_check")
-            self.assertTrue(dc is None or dc.get("auto_created"), f"{door}: question still open")
+            self.assertTrue(dc and not dc.get("answered"), f"{door}: question was not held")
+            return "held"
         await self._each_door(act)
 
     async def test_open_basket_same_text_asks_without_error(self):

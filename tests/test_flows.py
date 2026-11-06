@@ -472,11 +472,13 @@ class TestForwardHandling(LinhFlowTest):
         self.assertTrue(asked, "same text with a new photo got no question")
         datas = [b.callback_data for row in asked[-1]["markup"].inline_keyboard
                  for b in row]
-        self.assertEqual(datas, ["dup:view", "dup:save", "dup:skip"])
+        self.assertEqual(
+            [":".join(data.split(":")[:2]) for data in datas],
+            ["dup:view", "dup:save", "dup:update"])
         self.assertEqual(db.get_spam_status(uid).get("strikes", 0), 0)
 
-        # past 10 minutes the identical forward is a new post again: draft,
-        # then the old duplicate suggestion, not auto-blocked.
+        # Past 10 minutes it bypasses the repeat window but still reaches the
+        # durable duplicate question; it is held before a second draft is made.
         conn = db.connect()
         try:
             conn.execute("UPDATE tg_listings SET created_at = created_at - 601 "
@@ -486,17 +488,12 @@ class TestForwardHandling(LinhFlowTest):
             conn.close()
         await self.album(uid, ["dup1"], caption=DUP_CAPTION, mg_id="mg4",
                          forward_from_chat=kenh)
-        cfm2 = self.ctx(uid).user_data.get("confirming")
-        self.assertIsNotNone(cfm2)
-        # Note: the 60s timeout is instant in tests (sleep mocked), so the
-        # suggestion is immediately followed by auto-save as new.
-        await self.cb(uid, f"cfm:save:{cfm2['listing_id']}")
+        self.assertIsNone(self.ctx(uid).user_data.get("confirming"))
+        self.assertIsNotNone(self.ctx(uid).user_data.get("dup_check"))
         texts = [m["text"] for m in self.outbox if m.get("text")]
         self.assertTrue(any("có vẻ giống" in t for t in texts),
                         "duplicate suggestion not shown")
-        # timeout defaulted to new listing → submitted (not merged/blocked)
-        l2 = db.get_listing(cfm2["listing_id"])
-        self.assertEqual(l2["status"], "submitted")
+        self.assertEqual(len(db.list_broker_listings(uid, limit=10)), 1)
 
     async def _same_text_new_photo_question(self, uid):
         kenh = self._fwd_chat("Kênh BĐS")
@@ -522,17 +519,18 @@ class TestForwardHandling(LinhFlowTest):
         self.assertEqual(len(self._rows_with_photo(uid, "dup2")), 1,
                          "the new photo is gone")
 
-    async def test_same_text_new_photo_merge_links_the_old_listing(self):
-        """Nút 'Gộp vào tin cũ' giữ bản ảnh mới, liên kết tin gốc, không xoá."""
+    async def test_same_text_new_photo_updates_the_old_listing(self):
+        """Nút 'Cập nhật căn cũ' chuyển ảnh mới vào căn gốc, không tạo căn thứ hai."""
         uid = self.broker(phone="0905123456")
         old_id = await self._same_text_new_photo_question(uid)
-        await self.cb(uid, "dup:skip")
+        await self.cb(uid, "dup:update")
         self.assertFalse(any("Hết hạn" in (m.get("text") or "")
                              for m in self.outbox), "the button is dead")
-        rows = self._rows_with_photo(uid, "dup2")
-        self.assertEqual(len(rows), 1, "the new photo is gone")
-        self.assertEqual(rows[0].get("duplicate_of"), old_id)
-        self.assertIsNone(db.get_listing(old_id).get("duplicate_of"))
+        old = db.get_listing(old_id)
+        self.assertIn("dup2", old["photo_file_ids"], "the new photo was not added")
+        rows = [row for row in self._rows_with_photo(uid, "dup2")
+                if row["id"] != old_id and row["status"] != "deleted"]
+        self.assertEqual(rows, [], "a second live home remains")
 
     async def test_album_at_the_hourly_limit_is_warned_once(self):
         """Mỗi ảnh của album qua cùng nhánh trần giờ: một cảnh báo, một vi phạm."""

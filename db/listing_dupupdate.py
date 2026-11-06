@@ -1,0 +1,196 @@
+"""Duplicate-listing update and durable held-decision rules."""
+from contextlib import closing
+import json
+import time
+import uuid
+
+from listing_photos import add_entry, list_entries
+from photo_rules import MAX_PHOTOS
+
+from .core import connect
+from .listings import _hamming_hex
+
+
+def _migrate_duplicate_holds(conn):
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS listing_duplicate_holds ("
+        "token TEXT PRIMARY KEY, broker_id INTEGER NOT NULL, draft_id TEXT NOT NULL, "
+        "held_kind TEXT NOT NULL, old_ids TEXT NOT NULL DEFAULT '[]', "
+        "status TEXT NOT NULL DEFAULT 'open', reminded INTEGER NOT NULL DEFAULT 0, "
+        "chat_id INTEGER, created_at REAL NOT NULL, updated_at REAL NOT NULL)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_duplicate_holds_broker_status "
+        "ON listing_duplicate_holds(broker_id, status, created_at)"
+    )
+
+
+def _hold_row(row):
+    if not row:
+        return None
+    value = dict(row)
+    try:
+        value["old_ids"] = json.loads(value.get("old_ids") or "[]")
+    except (TypeError, ValueError):
+        value["old_ids"] = []
+    return value
+
+
+def create_duplicate_hold(broker_id, draft_id, held_kind, old_ids, *, chat_id=None):
+    token = uuid.uuid4().hex[:12]
+    now = time.time()
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        conn.execute(
+            "INSERT INTO listing_duplicate_holds "
+            "(token, broker_id, draft_id, held_kind, old_ids, status, reminded, "
+            "chat_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', 0, ?, ?, ?)",
+            (token, broker_id, draft_id, held_kind,
+             json.dumps(list(old_ids), ensure_ascii=False), chat_id, now, now))
+        conn.commit()
+    return get_duplicate_hold(broker_id, token)
+
+
+def get_duplicate_hold(broker_id, token=None):
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        if token:
+            row = conn.execute(
+                "SELECT * FROM listing_duplicate_holds WHERE broker_id=? AND token=?",
+                (broker_id, token)).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT * FROM listing_duplicate_holds WHERE broker_id=? AND status='open' "
+                "ORDER BY created_at DESC LIMIT 1", (broker_id,)).fetchone()
+    return _hold_row(row)
+
+
+def mark_duplicate_hold(broker_id, token, *, status=None, reminded=None):
+    updates, values = [], []
+    if status is not None:
+        updates.append("status=?")
+        values.append(status)
+    if reminded is not None:
+        updates.append("reminded=?")
+        values.append(int(bool(reminded)))
+    if not updates:
+        return get_duplicate_hold(broker_id, token)
+    updates.append("updated_at=?")
+    values.extend([time.time(), broker_id, token])
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        conn.execute(
+            f"UPDATE listing_duplicate_holds SET {', '.join(updates)} "
+            "WHERE broker_id=? AND token=?", values)
+        conn.commit()
+    return get_duplicate_hold(broker_id, token)
+
+
+def _missing(value):
+    return value is None or value == "" or value == [] or value == {}
+
+
+def _photo_key(entry):
+    if entry.get("telegram_file_id"):
+        return "telegram:" + entry["telegram_file_id"]
+    return entry.get("web_url") or entry.get("id")
+
+
+def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
+                                  photos=(), photo_hashes=None, source,
+                                  source_listing_id=None, paste_draft_id=None):
+    """Merge non-conflicting data into an owned old home in one workflow."""
+    import db
+    from . import listing_rules
+
+    old = db.get_listing(old_id)
+    if not old or old.get("broker_id") != broker_id or old.get("status") == "deleted":
+        return {"ok": False, "kind": "not_found", "listing_id": old_id,
+                "updated": [], "conflicts": [], "photos_added": 0,
+                "photos_skipped": 0, "reactivated": False}
+
+    incoming = list_entries({"photos": photos}) if photos else []
+    if photos and not incoming:
+        for value in photos:
+            incoming = add_entry(incoming, telegram_file_id=value)
+    hashes = dict(photo_hashes or {})
+    existing_hashes = dict(old.get("photo_hashes") or {})
+    existing_phashes = dict(old.get("photo_phashes") or {})
+    existing_values = list(existing_hashes.values()) + list(existing_phashes.values())
+    entries = list_entries(old)
+    added_keys = []
+    skipped = 0
+    for entry in incoming:
+        key = _photo_key(entry)
+        value = hashes.get(key)
+        if value is None and entry.get("telegram_file_id"):
+            value = hashes.get(entry["telegram_file_id"])
+        values = list(value) if isinstance(value, (tuple, list)) else [value]
+        values = [item for item in values if item]
+        duplicate = bool(values and any(
+            _hamming_hex(item, previous) <= 5
+            for item in values for previous in existing_values))
+        if duplicate or any(_photo_key(item) == key for item in entries):
+            skipped += 1
+            continue
+        if len(entries) >= MAX_PHOTOS:
+            skipped += 1
+            continue
+        entries = add_entry(
+            entries, telegram_file_id=entry.get("telegram_file_id"),
+            web_url=entry.get("web_url"))
+        added_keys.append((key, values))
+        existing_values.extend(values)
+    if added_keys:
+        db.update_listing(old_id, photos=entries)
+        for key, values in added_keys:
+            db.add_photo_hash(old_id, key, values[0] if values else None,
+                              values[1] if len(values) > 1 else None)
+
+    updated, conflicts = [], []
+    current = db.get_listing(old_id)
+    current_parsed = dict(current.get("parsed") or {})
+    for field, value in dict(parsed or {}).items():
+        if field not in listing_rules.EDITABLE_LISTING_FIELDS or _missing(value):
+            continue
+        previous = current_parsed.get(field)
+        if previous == value:
+            continue
+        if not _missing(previous):
+            token = db.create_supplement_conflict(
+                broker_id, old_id, field, value)
+            conflicts.append({"field": field, "current": previous,
+                              "value": value, "token": token})
+            continue
+        result = listing_rules.edit_listing_field(
+            broker_id, old_id, field, value, source=source)
+        if result.get("ok") and result.get("kind") != "unchanged":
+            updated.append(field)
+            current_parsed[field] = value
+
+    fresh = db.get_listing(old_id)
+    if raw_text and raw_text.strip() and raw_text.strip() not in (fresh.get("raw_text") or ""):
+        db.update_listing(old_id, raw_text=(
+            (fresh.get("raw_text") or "") + "\n" + raw_text.strip()).strip())
+
+    reactivated = False
+    fresh = db.get_listing(old_id)
+    if fresh.get("status") in ("rented", "negotiating", "deposited", "expired", "uncertain",
+                               "draft", "pending_info"):
+        result = listing_rules.change_listing_status(
+            broker_id, old_id, "submitted", source=source)
+        reactivated = bool(result.get("ok") and db.get_listing(old_id).get("status") == "submitted")
+
+    if source_listing_id and source_listing_id != old_id:
+        source_row = db.get_listing(source_listing_id)
+        if source_row and source_row.get("broker_id") == broker_id:
+            db.update_listing(source_listing_id, status="deleted", duplicate_of=old_id)
+    if paste_draft_id:
+        db.delete_paste_draft(paste_draft_id, broker_id=broker_id)
+
+    kind = "conflict" if conflicts else (
+        "updated" if updated or added_keys or reactivated else "unchanged")
+    return {"ok": True, "kind": kind, "listing_id": old_id,
+            "updated": updated, "conflicts": conflicts,
+            "photos_added": len(added_keys), "photos_skipped": skipped,
+            "reactivated": reactivated}
