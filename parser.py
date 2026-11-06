@@ -496,6 +496,23 @@ def parse_district(text):
     return None, None
 
 
+_PRICE_NUMBER_RE = re.compile(
+    r"\d+(?:[.,]\d+)?(?=\s*(?:tr\b|tr\d|triệu|trieu|củ\b|tỷ|ty\b|k\b|usd|\$|vnd|"
+    r"m2|m²|pn\b|wc\b|căn|phòng|tầng|lầu|người))", re.I)
+_STREET_GROUPS = {}
+
+
+def _numbered_street_groups(street_by_norm):
+    """Catalog names that exist only with a number: "an thuong" for An Thượng 1..."""
+    cached = _STREET_GROUPS.get(id(street_by_norm))
+    if cached is None:
+        cached = {re.sub(r"\s+\d+$", "", key) for key in street_by_norm
+                  if re.search(r"\s\d+$", key)}
+        _STREET_GROUPS.clear()
+        _STREET_GROUPS[id(street_by_norm)] = cached
+    return cached
+
+
 def _stable_catalog_street(text):
     """Catalog lookup with deterministic address-context ranking."""
     try:
@@ -532,15 +549,24 @@ def _stable_catalog_street(text):
             direct.sort(reverse=True)
             if direct[0][0] >= 3:
                 return direct[0][3]
-        words = re.findall(r"[a-zà-ỹ]+|\d+", original.lower())
-        words = re.findall(r"[^\W\d_]+|\d+", original.lower(), re.UNICODE)
+        # A number written against a money/size unit ("12tr", "5tr5", "7 triệu",
+        # "70m2") is a price, not the number of a street such as An Thượng 12.
+        unitless = _PRICE_NUMBER_RE.sub(" ", original.lower())
+        words = re.findall(r"[^\W\d_]+|\d+", unitless, re.UNICODE)
+        groups = _numbered_street_groups(d["street_by_norm"])
+        covered = set()
         candidates = {}
         for size in (4, 3, 2, 1):
             for i in range(len(words) - size + 1):
                 phrase = " ".join(words[i:i + size])
                 if len(phrase) >= 2:
                     key = _loc._strip_road_prefix(_loc._norm(phrase))
-                    if key in d["street_by_norm"]:
+                    if key in groups and key not in d["street_by_norm"]:
+                        # "An Thượng" without its number names a group of
+                        # streets; its last word alone is not a street.
+                        covered.update(range(i, i + size))
+                    elif key in d["street_by_norm"] and not set(
+                            range(i, i + size)) <= covered:
                         candidates.setdefault(key, (i, phrase))
         ranked = []
         for key, (word_index, phrase) in candidates.items():

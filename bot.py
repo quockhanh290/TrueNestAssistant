@@ -725,6 +725,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if card_link and await feat_intake.handle_summary_card_supplement(
             update, ctx, card_link["listing_id"], text):
         return
+    # Text typed as a reply to "ghép ảnh này vào bài nào" is not a new post:
+    # the photos stay held until the broker taps one of the choices.
+    if reply_is_bot and feat_intake.is_photo_choice_question(
+            getattr(replied, "text", None)):
+        await update.message.reply_text(feat_intake.photo_choice_nudge(uid))
+        return
 
     # Listing intake routing is shared with every photo/caption door. Keep
     # unrelated text workflows ahead of it: their words are not intake units.

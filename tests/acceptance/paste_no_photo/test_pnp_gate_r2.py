@@ -115,7 +115,13 @@ def test_choice_tap_on_a_cancelled_post_keeps_the_photo_for_the_other_choice(h):
         picks = [d for m in h.to(uid, cursor) for _t, d in h.buttons(m)
                  if d and d.startswith("paste:pick:")]
         assert len(picks) == 2, picks                            # guard
-        first, second = picks
+        # LATEPHOTO 5/11: the choice lists the newest post first, so find PA by its text.
+        import db
+
+        def raw(d):
+            return (db.get_paste_draft(d[len("paste:pick:"):].split(":ph:")[0]) or {}).get(
+                "raw_text") or ""
+        first, second = sorted(picks, key=lambda d: "PNPR2PA" not in raw(d))
         first_id = first[len("paste:pick:"):].split(":ph:")[0]
         await h.tap(uid, "paste:cancel:" + first_id)
         assert not h.is_kept("PNPR2PA")                          # guard

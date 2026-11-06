@@ -208,7 +208,8 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
     if len(text_rows) == 1:
         return {"kind": "attach", "row": text_rows[0]}
     if len(text_rows) > 1:
-        return {"kind": "ask", "rows": text_rows}
+        # Newest first: the post the broker just pasted is the likeliest target.
+        return {"kind": "ask", "rows": list(reversed(text_rows))}
     photo_rows = [row for row in rows if row.get("photo_file_ids")]
     if len(photo_rows) == 1:
         return {"kind": "join_photo_first", "row": photo_rows[0]}
@@ -230,6 +231,23 @@ def photo_target_label(target):
     return " · ".join(x for x in (name, fmt_price(price) if price else "") if x)
 
 
+def photo_choice_targets(rows):
+    """Label kept posts for a photo choice; equal labels get their paste time."""
+    from .vntime import fmt
+    base = [photo_target_label(row) for row in rows]
+    labels = list(base)
+    for pattern in ("%H:%M", "%H:%M:%S"):
+        repeated = {label for label in labels if labels.count(label) > 1}
+        if not repeated:
+            break
+        labels = [
+            " · ".join(x for x in (name, "dán " + fmt(row["created_at"], pattern)) if x)
+            if label in repeated and row.get("created_at") is not None else label
+            for row, name, label in zip(rows, base, labels)]
+    return [{"kind": "draft", "id": row["id"], "label": label}
+            for row, label in zip(rows, labels)]
+
+
 def summary_photo_targets(current_listing, queued_listings, drafts):
     """Build eligible named targets for a captionless summary-time photo."""
     targets = []
@@ -242,13 +260,11 @@ def summary_photo_targets(current_listing, queued_listings, drafts):
             targets.append({"kind": "listing", "id": listing["id"],
                             "label": photo_target_label(listing)})
             seen.add(listing["id"])
-    for row in drafts or []:
-        if (row.get("source") == "duplicate_hold"
-                or not (row.get("raw_text") or "").strip()
-                or row.get("photo_file_ids")):
-            continue
-        targets.append({"kind": "draft", "id": row["id"],
-                        "label": photo_target_label(row)})
+    eligible = [row for row in drafts or []
+                if row.get("source") != "duplicate_hold"
+                and (row.get("raw_text") or "").strip()
+                and not row.get("photo_file_ids")]
+    targets.extend(photo_choice_targets(eligible))
     return targets
 
 

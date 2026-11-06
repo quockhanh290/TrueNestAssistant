@@ -1032,6 +1032,20 @@ async def _start_forward_photo_draft(update, ctx, uid, file_ids, *, is_album):
     return row
 
 
+# Every "which post gets this photo" question contains this phrase.
+PHOTO_CHOICE_MARK = "muốn ghép ảnh này vào"
+
+
+def is_photo_choice_question(text):
+    return PHOTO_CHOICE_MARK in (text or "")
+
+
+def photo_choice_nudge(uid):
+    """Answer for text typed as a reply to a photo-choice question."""
+    return (f"{get_pronoun(uid).capitalize()} bấm chọn bài cho ảnh ở các nút "
+            "phía trên giúp em nhé 👆")
+
+
 async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
     hold_id = db.hold_photos_for_choice(uid, file_ids)
     buttons = [[InlineKeyboardButton(
@@ -3549,9 +3563,7 @@ async def _flush_media_group_inner(key, ctx):
             return
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, entry["photos"])
-            targets = [{"kind": "draft", "id": row["id"],
-                        "label": paste_drafts.photo_target_label(row)}
-                       for row in route["rows"]]
+            targets = paste_drafts.photo_choice_targets(route["rows"])
             body = "\n".join(f"• {target['label']}" for target in targets)
             await ctx.bot.send_message(
                 entry["chat_id"], f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
@@ -4197,9 +4209,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, [file_id])
             from telegram import InlineKeyboardButton as _IB, InlineKeyboardMarkup as _IM
-            targets = [{"id": row["id"],
-                        "label": paste_drafts.photo_target_label(row)}
-                       for row in route["rows"]]
+            targets = paste_drafts.photo_choice_targets(route["rows"])
             body = "\n".join(f"• {target['label']}" for target in targets)
             await ctx.bot.send_message(
                 msg.chat.id,
