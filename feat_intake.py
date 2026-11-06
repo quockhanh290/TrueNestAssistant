@@ -1789,6 +1789,29 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
             buf["forward_source"] = fwd_source
         _wake_flush(uid, ctx, buf)
         return
+    # FWDSPLIT (6/11): forwarded photos already wait for exactly this text.
+    # Join them first; the duplicate question is asked on the joined post at
+    # save time (_finalize_after_confirm).  Asking it here on the bare text
+    # left the photos as one draft and the text as another.
+    early_state = ctx.user_data.get("forward_join")
+    if db.forward_text_action(
+            early_state, source=fwd_source,
+            origin_ts=forward_origin_ts(msg)) == "complete_photos":
+        row = db.get_paste_draft(early_state.get("draft_id"), broker_id=uid)
+        if row:
+            refusal = listing_rules.listing_rate_limit_attempt(
+                uid, source="bot", subject="Tin này")
+            if refusal:
+                await msg.reply_text(refusal["text_vi"],
+                                     reply_markup=menu_button_keyboard())
+                return
+            listing_id = await complete_photo_first_text(
+                uid, row, clean, ctx,
+                reply_to_message_id=msg.message_id, forward_text=True)
+            _forward_state(
+                ctx, msg, "closed",
+                **({"listing_id": listing_id} if listing_id else {}))
+            return
     action, reason = paste_drafts.route_intake(
         clean, uid,
         {"allow_search": False, "accept_context": False,
