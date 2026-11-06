@@ -36,6 +36,11 @@ async def send_tick(ctx):
         if payload.get("_kind") == "renter_debrief_summary":
             await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""))
             return
+        if payload.get("_kind") == "renter_request_ended":
+            kind = "expired" if payload.get("status") == "expired" else "closed"
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                kind, chat_id, name=payload.get("name") or "—"))
+            return
         if payload.get("_kind") == "renter_viewing_cancelled":
             at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
                                            dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")

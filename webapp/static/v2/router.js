@@ -311,7 +311,7 @@
       var initial = splitPathQuery(PF.path()), path = initial.path, query = initial.query;
       var kept = PF.prefGet && PF.prefGet('address');
       if (kept) root.TrueNestUI.setAddress(kept);
-      var renterPath = ['/offers/', '/schedule/', '/contacts/', '/request/', '/debrief/'].some(function (prefix) { return path.indexOf(prefix) === 0; });
+      var renterPath = ['/offers/', '/schedule/', '/contacts/', '/request/', '/debrief/', '/kept/'].some(function (prefix) { return path.indexOf(prefix) === 0; });
       if (!renterPath && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {
           if (profile && profile.address) {
@@ -397,6 +397,8 @@
     if (availability) return '/schedule/rr:' + availability[1];
     var contacts = /^ct_([0-9a-f]{12})$/.exec(p);
     if (contacts) return '/contacts/rr:' + contacts[1];
+    var kept = /^kp_([0-9a-f]{12})$/.exec(p);
+    if (kept) return '/kept/rr:' + kept[1];
     var debrief = /^db_([0-9a-f]{12})$/.exec(p);
     if (debrief) return '/debrief/rr:' + debrief[1];
     var pick = /^pk_([0-9a-f]{12})$/.exec(p);

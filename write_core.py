@@ -248,6 +248,11 @@ def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancel
         conn.execute("UPDATE renter_contact_intents SET status=?,slot_at=?,cancelled_by=?,updated_at=? WHERE viewing_id=?",
                      (status, None if cancelled else scheduled_at,
                       cancelled_by if cancelled else None, now, viewing_id))
+        if cancelled and (scheduled_at is None or float(scheduled_at) > now):
+            # S5 (owner 04/11 + 05/11): whoever cancels a confirmed viewing still ahead, the broker loses the
+            # renter's number unless another confirmed viewing still backs the same card.
+            from db import renter_ended
+            renter_ended.revoke_contact(conn, intent["request_id"], intent["broker_id"], now)
         if not notify:
             conn.commit()
             return

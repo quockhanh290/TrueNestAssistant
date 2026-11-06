@@ -129,6 +129,7 @@ def contacts_page(tg_id, request_id, now=None, path=None):
         sent = request["availability_sent_at"] is not None
         return {"lang": lang, "texts": renter_text.public_schedule_texts(lang),
                 "request": request_id, "count": len(items),
+                "ended": request["status"] in ("closed", "expired"),
                 "contact": request["phone"] if sent else None,
                 "channel": request["contact_channel"] if sent else None,
                 "items": items}

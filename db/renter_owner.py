@@ -119,5 +119,8 @@ def sync_closed(now=None, path=None):
                     "UPDATE clients SET status='cancelled', updated_at=? WHERE id=?",
                     (now, renter.VIRTUAL_CLIENT_PREFIX + request_id))
         conn.commit()
+    if renter_closed:
+        from . import renter_ended
+        renter_ended.settle(now, path=path)
     return {"expired": expired, "match_closed": match_closed,
             "renter_closed": renter_closed}

@@ -489,3 +489,14 @@ The direct `startapp` code is `db_<12hex>` and maps to `/debrief/rr:<12hex>`.
 The renter reaches it in one tap from `/my`, the ask, or the reminder. The ask has
 no bottom action; optional details have one; the completed summary has exactly
 the primary “more homes” action followed by the secondary close action.
+
+## Renter kept list (S12, 05/11/2026)
+
+`/v2/kept/<id>` shows, after a request has closed or expired, the homes the renter
+ticked minus those she marked "not liked"; homes no longer for rent are marked
+rented. The direct `startapp` code is `kp_<12hex>` and maps to `/kept/rr:<12hex>`.
+It uses the platform BackButton. While the renter has not answered, the bottom bar
+has the primary "keep" action followed by the secondary "don't keep" action; after
+an answer it has none. The
+same answer takes one tap on the bot question sent when the request ends; `/my`
+shows a kept list read-only for 30 days after the end, with no buttons.

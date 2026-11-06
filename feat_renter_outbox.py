@@ -7,6 +7,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from db.core import _now
 import renter_notify
+import renter_kept
 import renter_prep
 import renter_text
 from utils import webapp_url
@@ -49,6 +50,12 @@ def _content(row, request):
             request["id"], lang, kind, payload, now=_now())
         return content["body"], _prep_buttons(
             request["id"], lang, questions=kind == renter_prep.EVENING_KIND)
+    if kind == renter_kept.KEEP_ASK_KIND:
+        from feat_renter import keep_ask_content
+        body, markup = keep_ask_content(request["id"], lang)
+        if payload.get("expired"):
+            body = renter_text.get("notice_expired", lang) + "\n\n" + body
+        return body, markup
     if kind == "notice:debrief_ask":
         from feat_renter import debrief_ask_content
         return debrief_ask_content(

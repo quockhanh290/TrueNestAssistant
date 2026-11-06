@@ -69,7 +69,7 @@ async def send_due(send, *, now=None, path=None):
         if not fresh or fresh["status"] != "queued":
             continue
         row = dict(fresh)
-        if row["kind"] == "renter_viewing_nudge":
+        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended"):
             import renter_notify
             due = renter_notify.quiet_until(now)
             if due > now:

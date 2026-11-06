@@ -60,7 +60,8 @@ SCHEDULE_KINDS = tuple((
     "contacts_title contacts_head contacts_count contacts_phone_note contacts_newest contacts_received "
     "contacts_viewing contacts_active contacts_pending contacts_cancelled contacts_kept contacts_reopened "
     "contacts_hint contacts_empty_title contacts_empty_body contacts_error_title contacts_error_body contacts_retry "
-    "contacts_session_title contacts_session_body contacts_close contacts_link btn_contacts schedule_share_note"
+    "contacts_session_title contacts_session_body contacts_close contacts_link btn_contacts schedule_share_note "
+    "contacts_removed contacts_ended keep_ask keep_yes keep_no keep_title keep_gone keep_empty"
 ).split())
 PREP_KINDS = tuple((
     "prep_evening_one prep_evening_many prep_evening_item prep_questions_head "
@@ -742,6 +743,68 @@ _SCHEDULE_TRANSLATIONS = {
 for _lang, _translations in _SCHEDULE_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
+# S5 + S12 (owner decisions 04/11 and 05/11/2026): a broker keeps the number only while a confirmed viewing stands;
+# an ended request asks once whether to keep the list of liked homes. English is the source copy.
+_S5S12_TRANSLATIONS = {
+    "en": {
+        "contacts_pending": "Waiting for a new time · number not shared",
+        "contacts_kept": "number removed",
+        "contacts_hint": "A broker keeps your number only while a confirmed viewing stands. Cancelling takes it back."
+                         " This list is read-only.",
+        "contacts_removed": "This broker no longer has your number",
+        "contacts_ended": "This request has ended: no broker keeps your number. The list stays as a record.",
+        "keep_ask": "Your request has ended. Keep the list of homes you liked so you can look back at it later?",
+        "keep_yes": "Keep the list", "keep_no": "Don't keep", "keep_title": "Homes you liked",
+        "keep_gone": "rented out", "keep_empty": "No saved homes",
+    },
+    "vi": {
+        "contacts_pending": "Chờ chốt giờ mới · chưa gửi số",
+        "contacts_kept": "đã gỡ số",
+        "contacts_hint": "Môi giới chỉ giữ số của [[you]] khi còn lịch xem đã chốt. Huỷ lịch là số được gỡ."
+                         " Danh sách này chỉ để xem.",
+        "contacts_removed": "Môi giới này không còn số của [[you]]",
+        "contacts_ended": "Nhu cầu đã kết thúc: không môi giới nào còn giữ số của [[you]]. Danh sách giữ lại để tra cứu.",
+        "keep_ask": "Nhu cầu của [[you]] đã kết thúc. [[You]] có muốn giữ danh sách căn đã ưng để xem lại sau không?",
+        "keep_yes": "Giữ danh sách", "keep_no": "Không giữ", "keep_title": "Căn [[you]] đã ưng",
+        "keep_gone": "đã cho thuê", "keep_empty": "Không có căn nào được giữ",
+    },
+    "ru": {
+        "contacts_pending": "Ожидается новое время · номер не передан",
+        "contacts_kept": "номер удалён",
+        "contacts_hint": "Риелтор хранит ваш номер, только пока есть подтверждённый просмотр. Отмена просмотра"
+                         " удаляет номер. Список только для просмотра.",
+        "contacts_removed": "У этого риелтора больше нет вашего номера",
+        "contacts_ended": "Запрос завершён: ни у одного риелтора больше нет вашего номера. Список сохранён для справки.",
+        "keep_ask": "Ваш запрос завершён. Сохранить список понравившихся вариантов, чтобы вернуться к нему позже?",
+        "keep_yes": "Сохранить список", "keep_no": "Не сохранять", "keep_title": "Понравившиеся варианты",
+        "keep_gone": "уже сдано", "keep_empty": "Нет сохранённых вариантов",
+    },
+    "zh": {
+        "contacts_pending": "等待新时间 · 未发送号码",
+        "contacts_kept": "号码已移除",
+        "contacts_hint": "只有在已确认的看房仍有效时，经纪人才保留您的号码。取消看房即移除号码。此列表仅供查看。",
+        "contacts_removed": "该经纪人已不再有您的号码",
+        "contacts_ended": "此需求已结束：所有经纪人都不再保留您的号码。列表保留供您查阅。",
+        "keep_ask": "您的需求已结束。要保留您喜欢的房源列表以便日后查看吗？",
+        "keep_yes": "保留列表", "keep_no": "不保留", "keep_title": "您喜欢的房源",
+        "keep_gone": "已出租", "keep_empty": "没有保留的房源",
+    },
+    "ko": {
+        "contacts_pending": "새 시간 확정 대기 · 번호 미공개",
+        "contacts_kept": "번호 삭제됨",
+        "contacts_hint": "확정된 방문 일정이 있는 동안에만 중개인이 번호를 보관합니다. 방문을 취소하면 번호가"
+                         " 삭제됩니다. 이 목록은 읽기 전용입니다.",
+        "contacts_removed": "이 중개인은 더 이상 번호를 갖고 있지 않습니다",
+        "contacts_ended": "요청이 종료되어 어떤 중개인도 번호를 보관하지 않습니다. 목록은 기록으로 남습니다.",
+        "keep_ask": "요청이 종료되었습니다. 마음에 든 집 목록을 나중에 다시 볼 수 있도록 보관할까요?",
+        "keep_yes": "목록 보관", "keep_no": "보관 안 함", "keep_title": "마음에 든 집",
+        "keep_gone": "임대 완료", "keep_empty": "보관된 집이 없습니다",
+    },
+}
+_S5S12_TRANSLATIONS["vi"] = {kind: _renter_vi(value) for kind, value in _S5S12_TRANSLATIONS["vi"].items()}
+for _lang, _translations in _S5S12_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
 _PREP_TRANSLATIONS = {
     "en": {
         "prep_evening_one": "Tomorrow ({date}) you have 1 viewing:",
@@ -1040,6 +1103,8 @@ BROKER_VIEWING_TEXT = {
     "debrief_summary_partial": "Khách {name} đã xem {seen}/{total} căn của anh/chị lúc {at}:",
     "debrief_summary_none": "Khách {name} chưa xem được căn nào của anh/chị lúc {at}:",
     "debrief_guest": "thuê",
+    "closed": "Khách {name} đã đóng nhu cầu.",
+    "expired": "Nhu cầu của khách {name} đã hết hạn.",
 }
 
 

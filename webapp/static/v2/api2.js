@@ -317,6 +317,8 @@
     renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },
     waitForRenterContact: waitForRenterContact,
     renterContacts: function (id) { return request('GET', '/api/renter/contacts/' + seg(id)); },
+    renterKept: function (id) { return request('GET', '/api/renter/kept/' + seg(id)); },
+    saveRenterKept: function (id, choice) { return request('POST', '/api/renter/kept/' + seg(id), null, { choice: choice }); },
     renterDebrief: function (id) { return request('GET', '/api/renter/debrief/' + seg(id)); },
     saveRenterDebrief: function (id, body) { return request('POST', '/api/renter/debrief/' + seg(id), null, body); },
     saveRenterSchedule: function (id, body) { return request('POST', '/api/renter/schedule/' + seg(id), null, body); },

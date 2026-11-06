@@ -1,0 +1,135 @@
+"""S5 + S12 shared rules (owner decisions 04/11 and 05/11/2026), used by the bot jobs and the mini app alike.
+
+S5: a broker holds the renter's number only while a confirmed viewing with her stands. When the renter or the broker
+cancels a confirmed viewing that has not taken place yet, that broker's client card loses the number (``revoke_contact``)
+unless another confirmed viewing of an open request still points at the same card. When a request closes or expires,
+every broker loses it (``revoke_all``); the viewings, intents and the renter's contacts log stay.
+
+S12: when a request ends, each broker who still held the number (a visit that took place) is told once, without a
+reason (send_queue kind ``renter_request_ended``). A broker whose visit was still ahead gets only the existing
+cancellation message. ``settle`` runs this once per request; it is a single SELECT when nothing has ended.
+"""
+from contextlib import closing
+
+from .core import connect, _now
+
+OPEN_STATUSES = ("open", "proposed", "chosen")
+ENDED_KIND = "renter_request_ended"
+
+
+def short_name(name):
+    """First word of the renter name, the only part a broker may see (same rule as the S9 summary)."""
+    return (str(name or "").split() or ["—"])[0]
+
+
+def _card_still_backed(conn, broker_id, client_id):
+    return conn.execute(
+        "SELECT 1 FROM renter_contact_intents i JOIN renter_requests r ON r.id=i.request_id"
+        " WHERE i.broker_id=? AND i.client_id=? AND i.status='booked'"
+        f" AND r.status IN ({','.join('?' for _ in OPEN_STATUSES)}) LIMIT 1",
+        (broker_id, client_id, *OPEN_STATUSES)).fetchone() is not None
+
+
+def _strip_card(conn, broker_id, client_id, now):
+    """Take every trace of the renter's contact off one broker card; True when something changed."""
+    if not client_id or _card_still_backed(conn, broker_id, client_id):
+        return False
+    card = conn.execute("SELECT phone,notes FROM clients WHERE id=? AND broker_id=?",
+                        (client_id, broker_id)).fetchone()
+    contacts = {str(row[0]).strip() for row in conn.execute(
+        "SELECT confirmed_contact FROM renter_contact_intents WHERE broker_id=? AND client_id=?"
+        " AND confirmed_contact IS NOT NULL", (broker_id, client_id)) if str(row[0] or "").strip()}
+    if card is None:
+        return False
+    if not contacts:
+        return False
+    squeezed = {value.replace(" ", "") for value in contacts}
+    card_phone = str(card["phone"] or "").strip()
+    clear_phone = bool(card_phone) and (
+        card_phone in contacts or card_phone.replace(" ", "") in squeezed)
+    lines = str(card["notes"] or "").splitlines()
+    kept = [line for line in lines
+            if not any(value in line or value in line.replace(" ", "") for value in contacts | squeezed)]
+    changed = clear_phone or kept != lines
+    if changed:
+        conn.execute("UPDATE clients SET phone=?,notes=?,updated_at=? WHERE id=? AND broker_id=?",
+                     ("" if clear_phone else card["phone"], "\n".join(kept), now, client_id, broker_id))
+    # The next confirm after a reopen compares request.phone with confirmed_contact: clear it so the number is
+    # written back on the card then.
+    if not card_phone or clear_phone:
+        conn.execute("UPDATE renter_contact_intents SET confirmed_contact=NULL WHERE broker_id=? AND client_id=?"
+                     " AND confirmed_contact IS NOT NULL", (broker_id, client_id))
+    return changed
+
+
+def revoke_contact(conn, request_id, broker_id, now=None):
+    """S5: the broker of this request loses the renter's number (no commit; caller owns the transaction)."""
+    row = conn.execute("SELECT client_id FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+                       (request_id, broker_id)).fetchone()
+    if not row or not row[0]:
+        return False
+    return _strip_card(conn, broker_id, row[0], _now() if now is None else now)
+
+
+def revoke_all(conn, request_id, now=None):
+    """S5: every broker of an ended request loses the number; safe to run again (no commit)."""
+    now = _now() if now is None else now
+    changed = 0
+    for row in conn.execute("SELECT broker_id FROM renter_contact_intents WHERE request_id=?"
+                            " AND client_id IS NOT NULL", (request_id,)).fetchall():
+        changed += revoke_contact(conn, request_id, row[0], now)
+    return changed
+
+
+def _cancel_future_visits(request_id, now, path):
+    """Decision 05/11 (7): a request that ends with a visit still ahead cancels it like close_request_for."""
+    with closing(connect(path)) as conn:
+        visits = conn.execute(
+            "SELECT broker_id,viewing_id,slot_at FROM renter_contact_intents WHERE request_id=?"
+            " AND status='booked' AND viewing_id IS NOT NULL AND slot_at>?", (request_id, now)).fetchall()
+    if not visits:
+        return
+    import write_core
+    from . import send_queue
+    for visit in visits:
+        write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
+        send_queue.enqueue("renter_viewing_cancelled", request_id, visit["broker_id"],
+                           {"request_id": request_id, "slot_at": visit["slot_at"]}, now=now, path=path)
+
+
+def settle(now=None, path=None):
+    """Run the S5/S12 follow-up once for every request that has ended and was not settled yet."""
+    now = _now() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(renter_requests)")}
+        if "ended_at" not in cols:
+            return 0
+        pending = [row[0] for row in conn.execute(
+            "SELECT id FROM renter_requests WHERE status IN ('closed','expired') AND ended_at IS NULL")]
+    done = 0
+    for request_id in pending:
+        _cancel_future_visits(request_id, now, path)
+        with closing(connect(path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            request = conn.execute("SELECT id,name,status FROM renter_requests WHERE id=? AND ended_at IS NULL"
+                                   " AND status IN ('closed','expired')", (request_id,)).fetchone()
+            if not request:
+                conn.rollback()
+                continue
+            # Holding the number at the end = a confirmed viewing still stands (it took place, or it is the
+            # last one of a shared card). Brokers told by a cancellation are already 'cancelled' here.
+            told = [row[0] for row in conn.execute(
+                "SELECT DISTINCT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'"
+                " AND viewing_id IS NOT NULL", (request_id,))]
+            revoke_all(conn, request_id, now)
+            conn.execute("UPDATE renter_requests SET ended_at=? WHERE id=?", (now, request_id))
+            import json
+            payload = json.dumps({"status": request["status"], "name": short_name(request["name"])},
+                                 ensure_ascii=False)
+            for broker_id in told:
+                conn.execute("INSERT OR IGNORE INTO send_queue(kind,request_id,broker_id,payload,status,attempts,"
+                             "next_try_at) VALUES (?,?,?,?,'queued',0,?)",
+                             (ENDED_KIND, request_id, broker_id, payload, now))
+            conn.commit()
+            done += 1
+    return done

@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from db.core import connect
 from db import renter
 import renter_offers
+import renter_kept
 import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -89,6 +90,8 @@ def plan(now, path=None):
     """Persist every notice due at ``now`` and return the number created."""
     now = float(now)
     renter.migrate(path)
+    from db import renter_ended
+    renter_ended.settle(now, path=path)          # S5/S12 follow-up of any request that ended by another path
     made = 0
     with closing(connect(path)) as conn:
         conn.execute("DELETE FROM renter_contact_share WHERE created_at<?", (now - 3600,))
@@ -96,10 +99,19 @@ def plan(now, path=None):
         for raw in rows:
             request = dict(raw)
             status = request["status"]
-            if status == "expired":
-                made += _add(conn, request, "notice:expired", "1", {}, now)
-                continue
             if status in ("closed", "expired"):
+                asked = conn.execute("SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind=?",
+                                     (request["id"], renter_kept.KEEP_ASK_KIND)).fetchone()
+                if not asked and renter_kept.ask_due(conn, request):
+                    # S12: an expired request gets ONE message, the expiry line followed by the keep question,
+                    # so the plain expiry notice is logged as covered and not queued on its own.
+                    expired_now = status == "expired" and conn.execute(
+                        "INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at)"
+                        " VALUES (?,'notice:expired','1',?)", (request["id"], now)).rowcount
+                    made += _add(conn, request, renter_kept.KEEP_ASK_KIND, request["id"],
+                                 {"expired": bool(expired_now)}, now, next_try_at=quiet_until(now))
+                elif status == "expired":
+                    made += _add(conn, request, "notice:expired", "1", {}, now)
                 continue
             booked = conn.execute(
                 "SELECT viewing_id,broker_id,slot_at FROM renter_contact_intents"
@@ -213,9 +225,14 @@ NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice
                    "notice:slots_gone": 2}
 
 
+ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND)
+
+
 def _still_due(conn, row, request, now):
     """Recheck a delayed notice against current persisted state."""
     kind = row["kind"]
+    if kind == renter_kept.KEEP_ASK_KIND:
+        return renter_kept.ask_due(conn, request)
     if request["status"] in ("closed", "expired") and kind != "notice:expired":
         return False
     if kind == "notice:no_offer":
@@ -324,14 +341,21 @@ def outbox_batch(now, path=None):
             "SELECT q.* FROM renter_message_queue q"
             " WHERE q.kind LIKE 'notice:%' AND q.sent_at IS NULL AND q.failed_at IS NULL"
             " AND q.next_try_at<=? ORDER BY q.created_at,q.id", (now,)).fetchall()]
+        ended = {r[0] for r in conn.execute(
+            "SELECT id FROM renter_requests WHERE status IN ('closed','expired')")} if rows else set()
         priorities = {}
         for row in rows:
+            if row["request_id"] in ended and row["kind"] not in ENDED_KINDS:
+                continue        # will be dropped by _still_due below; must not hold back the S12 question
             value = NOTICE_PRIORITY.get(row["kind"], 3)
             priorities[row["request_id"]] = min(
                 priorities.get(row["request_id"], 3), value)
         due = []
         for row in rows:
-            if NOTICE_PRIORITY.get(row["kind"], 3) != priorities[row["request_id"]]:
+            if row["request_id"] in ended and row["kind"] not in ENDED_KINDS:
+                conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE id=?", (now, row["id"]))
+                continue
+            if NOTICE_PRIORITY.get(row["kind"], 3) != priorities.get(row["request_id"], 3):
                 continue
             quiet_due = now if row["kind"] == renter_prep.SOON_KIND else quiet_until(now)
             if quiet_due > now:

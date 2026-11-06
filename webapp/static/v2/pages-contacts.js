@@ -47,7 +47,10 @@
         '<h1>' + UI.esc(title) + '</h1><p>' + UI.esc(copy) + '</p>' +
         (retry ? '<button type="button" class="btn btn--primary" data-retry>' + UI.esc(t('contacts_retry')) + '</button>' : '') + '</section>';
     }
+    var ended = false;
     function row(item, index) {
+      // S5: a broker holds the number only while the viewing stands and the request is still open.
+      var held = item.state === 'active' && !ended;
       var homes = (item.homes || []).map(function (home) { return home.title; }).filter(Boolean).join(' · ');
       var stateText = t('contacts_' + item.state);
       var reopen = Number(item.reopen_count) > 0
@@ -55,16 +58,17 @@
       var visit = when(item.slot_at, language);
       var slot = t('contacts_viewing', { homes: homes || '—', when: visit.when, time: visit.time });
       var got = item.released_at == null ? '—' : t('contacts_received', { at: received(item.released_at, language) });
-      return '<article class="contact-row contact-row--' + UI.esc(item.state) + '" data-contact-row="' + UI.esc(item.key) + '" data-contact-state="' + UI.esc(item.state) + '">' +
+      return '<article class="contact-row contact-row--' + UI.esc(item.state) + '" data-contact-row="' + UI.esc(item.key) + '" data-contact-state="' + UI.esc(item.state) + '" data-contact-held="' + (held ? 'yes' : 'no') + '">' +
         '<span class="contact-avatar contact-avatar--' + (index % 6) + '" aria-hidden="true">' + UI.esc(String(item.broker_name || '?').charAt(0).toUpperCase()) + '</span>' +
         '<div class="contact-row__body"><strong data-contact-name>' + UI.esc(item.broker_name) +
-        (item.state === 'cancelled' ? '<small class="contact-kept"> · ' + UI.esc(t('contacts_kept')) + '</small>' : '') + '</strong>' +
+        '</strong>' + (held ? '' : '<small class="contact-kept" data-contact-removed>' + UI.esc(t('contacts_removed')) + '</small>') +
         '<span data-contact-viewing data-contact-homes data-contact-slot>' + UI.esc(slot) + '</span>' +
         '<span class="contact-received" data-contact-received>' + UI.esc(got) + '</span></div>' +
         '<div class="contact-row__status"><span class="contact-channel' + (item.channel === 'phone' ? ' contact-channel--phone' : '') + '">' + UI.esc(t('channel_' + item.channel)) + '</span>' +
         '<span class="contact-status">' + UI.esc(stateText) + '</span>' + reopen + '</div></article>';
     }
     function paint(data) {
+      ended = !!data.ended;
       if (!data.items || !data.items.length) {
         shell('empty', center(t('contacts_empty_title'), t('contacts_empty_body'), false));
         return;
@@ -72,7 +76,9 @@
       var body = '<header class="contacts-head"><h1>' + UI.esc(t('contacts_title')) + '</h1>' +
         '<div class="contacts-summary"><b data-contacts-count>' + UI.esc(data.count) + '</b><span>' + UI.esc(t('contacts_count')) +
         '<small data-contacts-phone>' + UI.esc(t('contacts_phone_note', { phone: data.contact || '—' })) + '</small></span></div>' +
-        '<p>' + UI.esc(t('contacts_newest')) + '</p></header><section class="contacts-list">' +
+        '<p>' + UI.esc(t('contacts_newest')) + '</p></header>' +
+        (ended ? '<p class="contacts-ended" data-contacts-ended>' + UI.esc(t('contacts_ended')) + '</p>' : '') +
+        '<section class="contacts-list">' +
         data.items.map(row).join('') + '</section><p class="contacts-hint">' + UI.esc(t('contacts_hint')) + '</p>';
       shell('ready', body);
     }

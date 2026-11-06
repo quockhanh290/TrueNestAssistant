@@ -14,6 +14,7 @@ import demand_ai
 import renter_rules as rules
 import renter_text as text
 import renter_debrief
+import renter_kept
 import renter_prep
 from utils import webapp_url
 
@@ -145,6 +146,30 @@ def _saved_view(request_id, lang):
             [InlineKeyboardButton(text.get("btn_offers", lang),
                                   web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))]]
     return body, InlineKeyboardMarkup(rows)
+
+
+_KEEP = {"k": "keep", "d": "drop"}
+
+
+def keep_ask_content(request_id, lang):
+    """S12 question after a request ended: exactly two callback buttons, keep first, drop second."""
+    tail = _rid_tail(request_id)
+    return text.get("keep_ask", lang), InlineKeyboardMarkup([[
+        InlineKeyboardButton(text.get("keep_yes", lang), callback_data=f"rb:kp:{tail}:k"),
+        InlineKeyboardButton(text.get("keep_no", lang), callback_data=f"rb:kp:{tail}:d")]])
+
+
+def keep_answered_content(choice, lang):
+    """The question once answered: same words, the chosen answer, no buttons."""
+    return text.get("keep_ask", lang) + "\n✓ " + text.get("keep_yes" if choice == "keep" else "keep_no", lang), None
+
+
+def kept_block(block):
+    """Read-only /my block of one ended request: title, then one line per home (rented homes say so)."""
+    lang = block["lang"]
+    lines = [html.escape(home["title"]) + ((" · " + text.get("keep_gone", lang)) if home["gone"] else "")
+             for home in block["homes"]]
+    return "<b>" + text.get("keep_title", lang) + "</b>\n" + "\n".join("• " + line for line in lines)
 
 
 _DV = {"l": "liked", "d": "disliked", "m": "may_close", "n": "not_viewed"}
@@ -323,10 +348,11 @@ async def on_my(update, context):
     if not _private(update):
         return
     requests = renter.list_active_requests(update.effective_user.id)
+    kept = renter_kept.my_blocks(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, request=requests[0] if requests else None)
-    if not requests:
-        return await _reply(update, text.get("none_open", lang))
     sent = None
+    if not requests:
+        sent = await _reply(update, text.get("none_open", lang))
     for request in requests:
         request_lang = _lang(update, request=request)
         body, markup = _open_view(
@@ -334,6 +360,8 @@ async def on_my(update, context):
             debrief=renter_debrief.has_due(
                 update.effective_user.id, request["id"], vntime.now().timestamp()))
         sent = await _reply(update, body, markup)
+    for block in kept:
+        sent = await _reply(update, kept_block(block))
     return sent
 
 
@@ -393,6 +421,20 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     if action == "nb":
         return await _stale(query, lang)
+    if action == "kp":
+        parts = rest.split(":")
+        if len(parts) != 2 or parts[1] not in _KEEP:
+            return await _stale(query, lang)
+        rid = "rr:" + parts[0]
+        request = renter.get_request(rid)
+        lang = _lang(update, request=request)
+        if not request or request["renter_telegram_id"] != uid:
+            return await _stale(query, lang)
+        body, status = renter_kept.answer(uid, rid, _KEEP[parts[1]], first_only=True)
+        if status != 200:
+            return await _stale(query, lang)
+        await query.answer()
+        return await _edit(query, *keep_answered_content(body["choice"], lang))
     if action == "pq":
         rid = "rr:" + rest
         request = renter.get_request(rid)

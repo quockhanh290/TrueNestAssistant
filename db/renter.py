@@ -207,6 +207,15 @@ def migrate(path=None):
         ):
             if name not in request_cols:
                 conn.execute(f"ALTER TABLE renter_requests ADD COLUMN {name} {definition}")
+        # S5/S12 (05/11): ended_at marks a closed/expired request whose follow-up ran (numbers taken back,
+        # brokers told); keep_choice is the renter's keep/drop answer. Written only when the column is first
+        # added: requests that ended before S12 get ended_at=0 (time unknown, no late notices).
+        if "keep_choice" not in request_cols:
+            conn.execute("ALTER TABLE renter_requests ADD COLUMN keep_choice TEXT"
+                         " CHECK (keep_choice IS NULL OR keep_choice IN ('keep','drop'))")
+        if "ended_at" not in request_cols:
+            conn.execute("ALTER TABLE renter_requests ADD COLUMN ended_at REAL")
+            conn.execute("UPDATE renter_requests SET ended_at=0 WHERE status IN ('closed','expired')")
         if "board_message_id" not in request_cols:
             conn.execute("ALTER TABLE renter_requests ADD COLUMN board_message_id INTEGER")
         if "board_closed_at" not in request_cols:
@@ -378,7 +387,15 @@ def expire_requests(now=None, path=None):
         for row in conn.execute("SELECT id FROM renter_requests WHERE status='expired' AND expires_at<=?", (now,)).fetchall():
             conn.execute("UPDATE clients SET status='cancelled', updated_at=? WHERE id=?", (_now(), VIRTUAL_CLIENT_PREFIX + row[0]))
         conn.commit()
-        return cur.rowcount
+        count = cur.rowcount
+    _settle_ended(now, path)
+    return count
+
+
+def _settle_ended(now, path):
+    """S5/S12 follow-up of every request that just ended (numbers taken back, brokers told)."""
+    from . import renter_ended
+    renter_ended.settle(now, path=path)
 
 
 def expire_request(request_id, now=None, path=None):
@@ -396,7 +413,8 @@ def _finish(request_id, status, now=None, path=None):
         conn.execute("UPDATE clients SET status='cancelled', updated_at=? WHERE id=?",
                      (_now(), VIRTUAL_CLIENT_PREFIX + request_id))
         conn.commit()
-        return True
+    _settle_ended(_now() if now is None else now, path)
+    return True
 
 
 def set_phone(request_id, phone, path=None):

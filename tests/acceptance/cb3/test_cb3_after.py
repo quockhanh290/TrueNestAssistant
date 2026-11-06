@@ -301,11 +301,20 @@ def test_every_way_out_deletes_the_number_and_the_channel(app, rw, end):
 
 
 @pytest.mark.parametrize("end", [_closed, _expired_one], ids=["closed", "expired one"])
-def test_the_number_stays_in_the_client_of_the_broker_who_booked(app, rw, end):
+def test_the_number_leaves_the_client_of_the_broker_who_booked(app, rw, end):
+    """Changed 05/11/2026 for S5 (owner decisions 04/11 + 05/11, .coord/clientbot/s5-s12-spec.md sections 1, 2, 9).
+
+    Was test_the_number_stays_in_the_client_of_the_broker_who_booked, which asserted the number stayed on the broker's
+    client card after the request closed or expired. S5 reversed that: when a request ends every broker loses the
+    renter's number; only the log stays (the card itself, the viewing row, the intent with contact_released_at)."""
     s = booked(app, rw)
+    assert rw.clients(L)[0]["phone"] == CONTACT, "control: the confirm put the number on the card"
     end(rw, s)
     assert rw.rr(s.rid)["phone"] is None
-    assert rw.clients(L)[0]["phone"] == CONTACT
+    cards = rw.clients(L)
+    assert len(cards) == 1, "the card itself is kept"
+    assert not cards[0]["phone"] and CONTACT not in json.dumps(dict(cards[0]), ensure_ascii=False, default=str)
+    assert rw.intent(s.rid, L)["contact_released_at"] is not None, "the log of the release stays"
 
 
 def test_a_closed_request_of_another_status_also_loses_the_number(app, rw):
