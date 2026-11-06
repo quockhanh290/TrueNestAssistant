@@ -131,7 +131,7 @@ FIELD_ALIASES = {
 # parser keys which are deliberately not exposed by the web listing form.
 ALLOWED_PARSED_FIELDS = frozenset(MASTER_SCHEMA) | frozenset(FIELD_ALIASES) | {
     "telegram_username", "availability_note", "photo_count", "map",
-    "ward_written",
+    "ward_written", "landlord_phone",
 }
 
 

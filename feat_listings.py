@@ -967,7 +967,7 @@ async def _show_edit_picker(q, listing_id, page, filt):
         [InlineKeyboardButton("📅 Ngày trống",
                              callback_data=f"editfield:{listing_id}:available_from:{page}:{filt}")],
         [InlineKeyboardButton("📱 Liên hệ",
-                             callback_data=f"editfield:{listing_id}:primary_phone:{page}:{filt}")],
+                             callback_data=f"editphone:{listing_id}:{page}:{filt}")],
     ]
     kb.append([InlineKeyboardButton(
         "Sửa đầy đủ trong ứng dụng",
@@ -982,8 +982,8 @@ def _edit_current_text(l, field):
     if field == "price_vnd":
         v = p.get("price_vnd")
         return f"Giá hiện tại là {fmt_price(v)}/tháng." if v else "Hiện chưa có giá."
-    if field == "primary_phone":
-        v = p.get("primary_phone")
+    if field in ("primary_phone", "landlord_phone"):
+        v = p.get(field)
         return f"SĐT hiện tại là {v}." if v else "Hiện chưa có SĐT."
     if field == "bedrooms":
         br = p.get("bedrooms")
@@ -1025,6 +1025,7 @@ _EDIT_QUESTION = {
     "min_lease_months": "{pn} muốn đổi thời hạn thuê tối thiểu thành bao nhiêu tháng?",
     "price_vnd": "{pn} muốn đổi thành bao nhiêu?",
     "primary_phone": "{pn} muốn đổi thành số nào?",
+    "landlord_phone": "{pn} muốn đổi số chủ nhà thành số nào?",
     "description": "{pn} gửi mô tả mới cho em nhé?",
     "bedrooms": "{pn} muốn đổi thành mấy PN? (ghi 0 nếu là studio)",
     "area_m2": "{pn} muốn đổi thành bao nhiêu m²?",
@@ -1113,7 +1114,7 @@ def _validate_edit(field, text, broker_id=None):
         if not v or v <= 0:
             return None, f"Giá này em chưa hiểu, {pn} ghi lại giúp em VD: 13tr ạ?"
         return v, None
-    if field == "primary_phone":
+    if field in ("primary_phone", "landlord_phone"):
         v, _ = listing_parser.parse_phone(t)
         if not v:
             return None, f"Số này em chưa nhận ra, {pn} ghi lại 10 số giúp em nhé?"
@@ -1234,7 +1235,7 @@ def _edit_confirm_text(field, value, old_value=None):
             return (f"Em cập nhật giá {fmt_price(old_value)} → "
                     f"{fmt_price(value)}/tháng rồi nhé ✓")
         return f"Em cập nhật giá thành {fmt_price(value)}/tháng rồi nhé ✓"
-    if field == "primary_phone":
+    if field in ("primary_phone", "landlord_phone"):
         return f"Em cập nhật SĐT thành {value} rồi nhé ✓"
     if field == "description":
         return "Em cập nhật mô tả rồi nhé ✓"
@@ -1357,6 +1358,23 @@ async def edit_from_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not c["lid"]:
         return
     await _show_edit_picker(q, c["lid"], c["page"], c["filt"])
+
+
+async def edit_phone_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    c = parse_edit_cb(q.data, "editphone")
+    if not c["lid"] or not usable_listing(q.from_user.id, c["lid"]):
+        return
+    kb = [
+        [InlineKeyboardButton("Số trong tin", callback_data=(
+            f"editfield:{c['lid']}:primary_phone:{c['page']}:{c['filt']}"))],
+        [InlineKeyboardButton("Chủ nhà", callback_data=(
+            f"editfield:{c['lid']}:landlord_phone:{c['page']}:{c['filt']}"))],
+        [InlineKeyboardButton("⬅️ Quay lại", callback_data=(
+            f"edit:{c['lid']}:{c['page']}:{c['filt']}"))],
+    ]
+    await q.edit_message_text("Muốn sửa số nào?", reply_markup=InlineKeyboardMarkup(kb))
 
 
 async def edit_field_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

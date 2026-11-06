@@ -302,6 +302,7 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
 
     intent = answer["intent"]
     ai_fields = dict(answer["fields"])
+    ai_fields.pop("landlord_phone", None)
     if "type" in ai_fields and "property_type" not in ai_fields:
         ai_fields["property_type"] = ai_fields.pop("type")
     ai_fields.pop("primary_phone", None)
@@ -318,7 +319,7 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
     allowed = set(__import__("db.listing_rules", fromlist=["x"]).EDITABLE_LISTING_FIELDS)
     filtered = {
         field: value for field, value in ai_fields.items()
-        if ((field in allowed and field != "primary_phone") or
+        if ((field in allowed and field not in ("primary_phone", "landlord_phone")) or
             (field == "primary_phone" and field in candidates))
     }
     result = apply_listing_supplement(

@@ -14,6 +14,7 @@ import config
 import db
 import db.matching as matching
 import db.client_rules as client_rules
+import db.listing_rules as listing_rules
 import parser as listing_parser
 from normalize import normalize_phone
 
@@ -2055,22 +2056,14 @@ async def enrich_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await _enrich_finish(q, ctx, q.from_user.id)
 
 
-LISTING_CLIENTS_LIMIT = 8
-
-
 def _listing_clients_content(uid, listing_id, page=0):
     """(text, kb) for "khách hợp với căn này" (C9), from the shared rule."""
     pn = get_pronoun(uid)
     back = [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]
     if not db.gate.usable_listing(uid, listing_id):
         return "Tin này không còn nữa.", InlineKeyboardMarkup([back])
-    # Automatic matching needs Pro on bot and web (C7); same refusal as
-    # GET /api/listing/<id>/clients.
-    refusal = db.gate.feature_refusal(uid, "auto_match")
-    if refusal:
-        return refusal["text_vi"], InlineKeyboardMarkup([back])
     result = matching.listing_clients(uid, {"id": listing_id},
-                                      limit=LISTING_CLIENTS_LIMIT)
+                                      limit=listing_rules.LISTING_CLIENTS_LIMIT)
     hidden = result.get("listing_hidden")
     if hidden == "draft":
         return ("Căn này còn là tin nháp/chờ bổ sung nên chưa gửi khách được."
@@ -2088,7 +2081,7 @@ def _listing_clients_content(uid, listing_id, page=0):
             InlineKeyboardMarkup([back])
     lines = [f"👥 <b>{result['total']}</b> khách hợp với căn này:"]
     kb = []
-    per_page = 4
+    per_page = 3
     page = max(0, int(page or 0))
     visible = result["items"][page * per_page:(page + 1) * per_page]
     for i, item in enumerate(visible, start=page * per_page + 1):

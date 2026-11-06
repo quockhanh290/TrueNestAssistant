@@ -295,7 +295,10 @@
         { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
       ] },
       { title: 'Mô tả', fields: [{ name: 'description', label: 'Nội dung mô tả', type: 'textarea', optional: true, rows: 4 }] },
-      { title: 'Liên hệ', fields: [{ name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true }] },
+      { title: 'Liên hệ', fields: [
+        { name: 'landlord_phone', label: 'Chủ nhà', type: 'tel' },
+        { name: 'primary_phone', label: 'Số trong tin', type: 'tel', required: true, serverRequired: true }
+      ] },
       { title: 'Ghi chú riêng', fields: [{ name: 'private_note', label: 'Nội dung ghi chú riêng', type: 'textarea', optional: true, rows: 3, hint: 'Chỉ môi giới xem được ghi chú này.' }] }
     ];
   }
@@ -510,6 +513,7 @@
               price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
               district: s(d.district), ward: s(d.ward), building_name: s(d.building_name), street: s(d.address), unit_number: s(d.unit_number), floor_number: s(d.floor_number), alley_info: s(d.alley_info), furnishing: FURN_MAP[d.furnishing] || '',
               deposit_months: s(d.deposit_months), pet_policy: s(d.pet_policy),
+              landlord_phone: s(d.landlord_phone),
               available_from: s(d.available_from).slice(0, 10), min_lease_months: s(d.min_lease_months), electricity_price: s(d.electricity_price), water_price: s(d.water_price), management_fee: s(d.management_fee), balcony_direction: s(d.balcony_direction), view: s(d.view), house_floors: s(d.house_floors), amenities: d.amenity_codes || [], highlights: d.highlights || [], primary_phone: s(d.phone), description: s(d.description), private_note: s(d.private_note), lease_type: s(d.lease_type), electricity_unit: s(d.electricity_unit), water_unit: s(d.water_unit), foreigner_ok: s(d.foreigner_ok), ev_policy: s(d.ev_policy)
             }
           };

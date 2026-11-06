@@ -197,6 +197,8 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
     # Detail is for an already-stored row; creation still requires pet_policy.
     missing_required = listing_rules.missing_required_fields(
         row, allow_legacy_pet_friendly=True)
+    detail_broker_id = viewer_id if viewer_id is not None else row.get("broker_id")
+    own_phone = listing_rules.phone_is_own(detail_broker_id, p)
     d.update({
         "raw_text": row.get("raw_text", ""),
         "description": p.get("description", ""),
@@ -207,6 +209,10 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         "amenities": d["amenities"],
         "highlights": p.get("highlights"),
         "phone": p.get("primary_phone"),
+        "landlord_phone": p.get("landlord_phone"),
+        "phone_is_own": own_phone,
+        "phone_own_label_vi": (f"Số của {broker_pronoun(detail_broker_id)}"
+                               if own_phone else None),
         "deposit_months": p.get("deposit_months"),
         "available_from": p.get("available_from"),
         "min_lease_months": p.get("min_lease_months"),
@@ -476,10 +482,8 @@ def get_listing_clients(broker_id, listing_id, limit=20):
     row = db.get_listing(listing_id)
     if not row or row.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
-    # Same Pro gate as the bot's lclients screen (C7: automatic matching).
-    refusal = gate.feature_refusal(broker_id, "auto_match")
-    if refusal:
-        return _tier_refusal_body(refusal), 403
+    limit = listing_rules.LISTING_CLIENTS_LIMIT if limit is None else min(
+        int(limit), listing_rules.LISTING_CLIENTS_LIMIT)
     result = matching.listing_clients(broker_id, row, limit=limit)
     items = [{"id": candidate["client"]["id"],
               "name": candidate["client"].get("name") or "",

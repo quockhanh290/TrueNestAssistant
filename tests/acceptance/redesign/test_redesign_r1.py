@@ -9,6 +9,7 @@ import pathlib
 import re
 import sys
 import tempfile
+import time
 from urllib.parse import parse_qs, urlparse
 
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.mkdtemp(prefix="redesign_r1_"), "t.db"))
@@ -166,16 +167,24 @@ def test_list_segment_replaces_the_two_shortcut_buttons(h, mini):
     assert m.count(".tn-listing-shortcuts") == 0
 
 
+@pytest.mark.skipif(os.environ.get("R2B_ROUND") == "1", reason="R2b-2 rule (chip counts); skipped in the R2b-1 lane")
 def test_list_shows_no_number_without_an_api_field(h, mini):
-    """Chip counts are not in the API (README 'Trường còn thiếu'): R1 shows none, never a sample number."""
+    """Updated for R2b (spec-r2b2.md 1): the chips may show numbers now, but only numbers from the API field
+    status_group_counts (never a sample or browser-counted number); the segmented control shows none."""
     me = h.broker(9305)
     h.listings(me, 2, tag="RNUM")
+    code, data = h.web("GET", "/api/listings", None, me)
+    assert code == 200, data
+    groups = data.get("status_group_counts") or {}
+    assert groups.get("active") == 2, f"API has no status_group_counts for the chips: {sorted(data)}"
     m = mini(me)
     m.open("/listings")
     rows_on(m, 2, "list")
     assert m.count(".tn-chips .tn-chip") > 0, "list: filter chips are drawn (otherwise the check below is empty)"
     chips = m.page.locator(VIEW + " .tn-chips").first.inner_text()
-    assert not re.search(r"\d", chips), f"list: chip shows a number with no API field: {chips!r}"
+    shown = re.findall(r"\d+", chips)
+    assert "2" in shown, f"list: the 'Còn trống' chip does not show its count: {chips!r}"
+    assert set(shown) <= {str(v) for v in groups.values()}, f"list: chip shows a number not from the API: {chips!r}"
     seg = m.page.locator(VIEW + " .tn-seg").first.inner_text()
     assert not re.search(r"\d", seg), seg
 
@@ -439,13 +448,17 @@ def test_detail_call_button_calls_the_listing_phone(h, mini):
 
 
 def test_detail_has_no_landlord_row_or_market_line_without_fields(h, mini):
-    """landlord_phone and market numbers are R2 fields: R1 draws neither."""
+    """Updated for R2b (spec-r2b1.md 1.5): with no landlord_phone the 'Chủ nhà' row is drawn empty ('Chưa có',
+    one tap to edit, no call button); the only call button is the post number's. No market line without data."""
     me = h.broker(9335)
     lid = h.listing(me, "DETN")
     m = mini(me)
     open_detail(m, lid)
+    m.wait('[data-edit-field="landlord_phone"]', "detail: empty landlord row opens the edit form")
     assert m.count(".tn-call") == 1, m.count(".tn-call")
-    assert "Chủ nhà" not in m.text()
+    assert m.count(f'.tn-call[data-call="{OWNER_PHONE}"]') == 1
+    landlord = m.page.locator(VIEW + ' [data-edit-field="landlord_phone"]').first.inner_text()
+    assert "Chủ nhà" in landlord and "Chưa có" in landlord, landlord
     assert m.count(".tn-mk") == 0                                   # market line element
     m.wait(".tn-dh .tn-dp", "detail: price block")
     assert "%" not in m.page.locator(VIEW + " .tn-dh").first.inner_text(), "no market percentage without its field"
@@ -540,17 +553,27 @@ def test_list_loading_skeleton_uses_row_shape(h, mini):
     """Loading state of the list draws row-shaped skeletons (role=status), not the old 153px cards."""
     me = h.broker(9341)
     h.listing(me, "SK")
-    hold = {"on": True}
+    hold = {"on": True, "seen": 0}
 
     def slow(route):
         if hold["on"] and urlparse(route.request.url).path == "/api/listings":
+            hold["seen"] += 1
             return True     # never answered: the page stays in its loading state
         return False
     m = mini(me, route_hook=slow)
     url = m.base + f"/v2/listings?demo=1&broker_id={me}"
     m.page.goto(url, wait_until="domcontentloaded")
-    m.page.wait_for_timeout(400)
+    # R2b-2 item 5 (flaky fix 05/11): index.html loads 17 scripts in sequence before the app starts, so a fixed
+    # 400 ms wait sometimes looked before the first render. Wait for the skeleton itself (attached is enough:
+    # the rows are what is checked, not paint), then assert its shape. The list request is held forever, so
+    # whatever is on screen is the loading state, never the loaded list.
+    m.wait('[role="status"] .tn-cr--sk', "list loading skeleton", timeout=10000, visible=False)
+    deadline = time.monotonic() + 3.0         # the route hook runs on the playwright side: poll, do not race it
+    while not hold["seen"] and time.monotonic() < deadline:
+        m.page.wait_for_timeout(50)
+    assert hold["seen"] >= 1, "the held /api/listings request was never made: not the loading state"
     assert m.count('[role="status"] .tn-cr--sk') >= 3, m.page.locator(VIEW).inner_html()[:400]
+    assert m.count(".tn-cr:not(.tn-cr--sk)") == 0, "a loaded row appeared while the list request was held"
 
 
 def test_matches_401_has_no_bar_and_no_retry(h, mini):

@@ -436,7 +436,7 @@ def normalize_available_from(value, *, today=None):
 # These are the fields exposed by the listing edit form.  The Telegram picker
 # uses the same list (with ``location`` as its friendly district/street wrapper).
 EDITABLE_LISTING_FIELDS = (
-    "price_vnd", "primary_phone", "description", "bedrooms", "area_m2",
+    "price_vnd", "primary_phone", "landlord_phone", "description", "bedrooms", "area_m2",
     "location", "furnishing", "pet_friendly", "property_type", "bathrooms",
     "deposit_months", "available_from", "district", "ward", "street",
     "building_name", "unit_number", "floor_number", "management_fee",
@@ -445,6 +445,9 @@ EDITABLE_LISTING_FIELDS = (
     "private_note", "amenities", "highlights", "pet_policy", "lease_type",
     "electricity_unit", "water_unit", "foreigner_ok", "ev_policy",
 )
+
+# One cap for the listing -> matching-clients screen on every surface.
+LISTING_CLIENTS_LIMIT = 20
 
 LIST_TEXT_FIELDS = frozenset({"amenities", "highlights"})
 LIST_TEXT_MAX_ITEMS = 20
@@ -623,6 +626,17 @@ def listing_quality_missing(listing):
     parsed = dict(listing.get("parsed") or {})
     parsed.setdefault("status", listing.get("status"))
     return schema.quality_score(parsed, listing_photo_count(listing))[1]
+
+
+def phone_is_own(broker_id, parsed):
+    """Whether the listing's post number is the broker's saved number."""
+    from normalize import normalize_phone
+    from db.brokers import get_broker_phone
+    parsed = parsed if isinstance(parsed, dict) else {}
+    listing_numbers = normalize_phone(str(parsed.get("primary_phone") or ""))
+    broker_numbers = normalize_phone(str(get_broker_phone(broker_id) or ""))
+    return bool(listing_numbers and broker_numbers and
+                listing_numbers[0] == broker_numbers[0])
 
 
 def listing_pet_policy(parsed):
