@@ -15,6 +15,7 @@ from typing import Awaitable, Callable, Sequence, TypeVar
 from telethon import TelegramClient, functions
 from telethon.errors import FloodWaitError
 
+import cases_mode
 from common import (
     JsonlRecorder,
     SESSION_PATH,
@@ -550,9 +551,19 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="In kế hoạch; không kết nối/gửi gì.")
     parser.add_argument("--cleanup", action="store_true", help="Huỷ phần chờ và báo căn cần dọn DB.")
     parser.add_argument("--log", type=Path, help="Đường dẫn JSONL (mặc định trong tgtrial/logs).")
+    parser.add_argument("--cases", type=Path, help="JSONL các bài thật để phát vào bot (chế độ CASES).")
+    parser.add_argument("--limit", type=int, help="CASES: chỉ chạy N ca đầu.")
+    parser.add_argument("--start-at", help="CASES: bắt đầu từ mã ca này.")
+    parser.add_argument("--run-tag", help="CASES: nhãn ghi vào mọi dòng JSONL.")
+    parser.add_argument("--gap", type=float, default=cases_mode.DEFAULT_GAP_S,
+                        help="CASES: giây nghỉ giữa hai ca (mặc định 70, tối thiểu 65).")
     args = parser.parse_args()
-    if not (args.all or args.only or args.cleanup):
-        parser.error("chọn --all, --only <tên>, hoặc --cleanup")
+    if not (args.all or args.only or args.cleanup or args.cases):
+        parser.error("chọn --all, --only <tên>, --cleanup, hoặc --cases")
+    if args.cases and (args.all or args.only or args.cleanup):
+        parser.error("--cases không dùng chung với --all/--only/--cleanup")
+    if args.gap < cases_mode.MIN_GAP_S:
+        parser.error(f"--gap tối thiểu {cases_mode.MIN_GAP_S:g} giây (cửa sổ gom của bot)")
     return args
 
 
@@ -591,9 +602,41 @@ async def _async_main(args: argparse.Namespace, env: dict[str, str], names: list
         await client.disconnect()
 
 
+async def _async_cases(args: argparse.Namespace, env: dict[str, str]) -> int:
+    cases = cases_mode.select_cases(
+        cases_mode.load_cases(args.cases), start_at=args.start_at, limit=args.limit
+    )
+    log_path = args.log or Path(__file__).with_name("logs") / (
+        "tgtrial-cases-" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".jsonl"
+    )
+    recorder = JsonlRecorder(log_path)
+    client = TelegramClient(str(SESSION_PATH), int(env["TG_API_ID"]), env["TG_API_HASH"])
+    await client.connect()
+    try:
+        if not await client.is_user_authorized():
+            print("Phiên chưa hợp lệ. Chủ dự án hãy chạy login.py trước.", file=sys.stderr)
+            return 3
+        bot = await client.get_entity(safe_bot_username(env["BOT_USERNAME"]))
+        runner = cases_mode.CasesRunner(
+            client, bot, recorder, run_tag=args.run_tag, gap=args.gap, flood_error=FloodWaitError
+        )
+        await runner.run(cases)
+        print(f"\nBản ghi JSONL: {log_path}")
+        return 0
+    except Exception as exc:
+        recorder.write({"event": "run_error", "error_type": type(exc).__name__, "run_tag": args.run_tag})
+        raise
+    finally:
+        await client.disconnect()
+
+
 def main() -> int:
     configure_utf8_stdio()
     args = _parse_args()
+    if args.cases and args.dry_run:
+        cases_mode.print_plan(cases_mode.select_cases(
+            cases_mode.load_cases(args.cases), start_at=args.start_at, limit=args.limit))
+        return 0
     names = list(SCENARIOS) if args.all else ([args.only] if args.only else [])
     try:
         validate_secret_locations()
@@ -606,6 +649,8 @@ def main() -> int:
         _plan(names, args.cleanup)
         return 0
     try:
+        if args.cases:
+            return asyncio.run(_async_cases(args, env))
         return asyncio.run(_async_main(args, env, names))
     except KeyboardInterrupt:
         print("Đã dừng theo yêu cầu.", file=sys.stderr)
