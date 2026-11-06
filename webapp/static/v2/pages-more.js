@@ -233,13 +233,13 @@
       var unmatchedItems = sendInventory ? items.filter(function (l) { return l.matched !== true; }) : [];
       var hasMatch = matchedItems.length > 0;
       var tags = needTags(c), clientPath = '/clients/' + String(id);
-      var h = '<div class="tn-grp"><a class="tn-cr tn-who" href="/v2' + clientPath + '" data-go="' + clientPath + '">' + UI.avatar(c.name || 'Khách', 52) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span>Hồ sơ</span></span><span class="tn-ln tn-ln2"><span>' + esc(tags.join(' · ')) + '</span></span></span>' + I.chevron(16) + '</a></div>';
+      var h = '<div class="tn-grp"><a class="tn-cr tn-who" href="/v2' + clientPath + '" data-go="' + clientPath + '">' + UI.avatar(c.name || 'Khách', 52) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span></span><span class="tn-ln tn-ln2"><span>' + esc(tags.join(' · ')) + '</span></span></span>' + I.chevron(16) + '</a></div>';
       if (!items.length || (sendInventory && !hasMatch)) {
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list"><a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' : '');
       }
       if (items.length) {
-        var count = matchedItems.length + ' căn hợp · hợp nhất trước';
+        var count = matchedItems.length + ' căn hợp';
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
         if (hasMatch) h += UI.sec(count, closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
         function rowOptions(l) {

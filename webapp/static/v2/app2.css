@@ -274,6 +274,7 @@ a.tn-card:active { background: var(--c-icon-btn-bg); }
 .tn-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; flex: none; background: color-mix(in srgb, var(--st) 15%, var(--c-surface)); color: var(--st); }
 .tn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--c-primary); color: var(--c-on-primary); font-weight: 600; font-size: 14px; }
 .tn-btn--soft { background: color-mix(in srgb, var(--c-primary) 14%, var(--c-surface)); color: var(--c-accent); }
+.tn-btn--text { background: transparent; color: var(--c-accent-text); }
 .tn-btn--sm { height: 32px; padding: 0 12px; }
 .tn-ibtn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; padding: 0; color: var(--c-accent); }
 .tn-ibtn[disabled] { opacity: 0.4; }
