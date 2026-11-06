@@ -104,6 +104,20 @@ async def _ack_photo_batch(uid, state, ctx, chat_id):
         f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…")
 
 
+async def ack_text_during_album(uid, buf, ctx, chat_id):
+    """Text arrived while this broker's manual album is still collecting:
+    send the photo ack once for the album + text pair (RID50 run 2, 6/11)."""
+    entries = [e for e in _media_groups.values()
+               if e.get("uid") == uid and e.get("photos")
+               and e.get("processed_at") is None and not e.get("rejected")
+               and not e.get("is_forward") and not e.get("web_target")]
+    if any(e.get("photo_ack_sent") for e in entries):
+        buf["photo_ack_sent"] = True
+    await _ack_photo_batch(uid, buf, ctx, chat_id)
+    for e in entries:
+        e["photo_ack_sent"] = True
+
+
 async def _tell_photo_first_wait(uid, state, ctx, chat_id):
     """Ask for text once when a collection unit currently has only photos."""
     if state.get("photo_wait_sent"):
@@ -1435,7 +1449,10 @@ async def _flush_after_inner(uid, ctx, expected_buf=None):
         wait = buf["deadline"] - now
         if wait <= 0:
             break
-        await asyncio.sleep(min(wait + 0.5, 5))
+        # Text during an album: the album may pull the deadline in to text + 2 s,
+        # so look again every 0.5 s instead of sleeping the whole 5 s window.
+        step = 0.5 if buf.get("text_during_album") else 5
+        await asyncio.sleep(min(wait + 0.5, step))
     buf = _buffers.get(uid)
     if buf is not target:
         return
@@ -3874,8 +3891,16 @@ async def _flush_media_group_inner(key, ctx):
         if entry["caption"]:
             buf["texts"].append(entry["caption"])
             buf["check_rental_relevance"] = True
-        buf["deadline"] = (time.time() if buf.get("album_hold")
-                           else time.time() + COLLECT_WINDOW)
+        if buf.get("album_hold"):
+            buf["deadline"] = time.time()
+        elif buf.get("text_during_album") and buf.get("texts"):
+            # Album first, text while it collected: the post is complete once
+            # the album closes; wait only 2 s after the text (owner 6/11).
+            buf["deadline"] = max(
+                time.time(),
+                buf.get("text_at", time.time()) + MEDIA_GROUP_WINDOW)
+        else:
+            buf["deadline"] = time.time() + COLLECT_WINDOW
         if not buf.get("forward_source") and entry.get("forward_source"):
             buf["forward_source"] = entry["forward_source"]
         _wake_flush(uid, ctx, buf)

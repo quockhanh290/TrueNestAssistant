@@ -417,6 +417,56 @@ def test_text_during_album_collection_gets_no_waiting_for_photo_line(h):
     h.run(go())
 
 
+async def _album_then_text(h, uid, letter):
+    # RID50 run 2 (6/11): 6 photos over 0.5 s, the text 1.0 s after the first photo.
+    await h.album(uid, [f"{letter}{i}" for i in range(6)], spread=0.5)
+    await h.advance(0.5)
+    await h.text(uid, POST_B)
+
+
+def test_album_then_text_acknowledges_photos_within_two_seconds(h):
+    # RID50 run 2: 7/7 album-then-text cases had no photo ack at all.
+    async def go():
+        uid = h.broker(7345)
+        mark = len(h.outbox)
+        await _album_then_text(h, uid, "g")
+        await h.advance(0.9)                     # 1.9 s after the first photo
+        assert h.any_text_has(uid, mark, PHOTO_ACK_WORDS), h.texts_since(uid, mark)
+        await h.run_out(15)
+        assert len(h.any_text_has(uid, mark, PHOTO_ACK_WORDS)) == 1, h.texts_since(uid, mark)
+        assert not h.any_text_has(uid, mark, WAITING_PHOTO_WORDS)
+        assert photos_of(h, uid, "RACEB") == [f"g{i}" for i in range(6)]
+    h.run(go())
+
+
+def test_album_then_text_after_a_recent_listing_still_acknowledges(h):
+    # The trial account always had a listing from the last 2 hours; then the
+    # photo path sends neither the ack nor the "waiting for text" line.
+    async def go():
+        uid = h.broker(7346)
+        await open_card(h, uid)
+        h.ctx(uid).user_data.pop("confirming", None)   # card left behind (/huy)
+        mark = len(h.outbox)
+        await _album_then_text(h, uid, "k")
+        await h.advance(0.9)
+        assert h.any_text_has(uid, mark, PHOTO_ACK_WORDS), h.texts_since(uid, mark)
+        await h.run_out(15)
+        assert photos_of(h, uid, "RACEB") == [f"k{i}" for i in range(6)], h.shape(uid)
+    h.run(go())
+
+
+def test_album_then_text_decides_two_seconds_after_the_text_not_five(h):
+    # Owner 6/11: album done (2.5 s) and text in (1.0 s) -> decide at text + 2 s,
+    # not album + 5 s (7.5 s). No run_out on purpose.
+    async def go():
+        uid = h.broker(7347)
+        await _album_then_text(h, uid, "m")
+        await h.advance(3.2)                     # 4.2 s after the first photo
+        assert [r["photo_file_ids"] for r in h.listing_with(uid, "RACEB")] == \
+            [[f"m{i}" for i in range(6)]], h.shape(uid)
+    h.run(go())
+
+
 def test_text_with_no_album_collecting_still_says_waiting_for_photo(h):
     # control (green today): plain text, nothing collecting.
     async def go():

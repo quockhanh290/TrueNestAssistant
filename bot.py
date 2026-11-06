@@ -1012,6 +1012,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         buf["texts"].append(text)
         buf["check_rental_relevance"] = True
         buf["deadline"] = time.time() + COLLECT_WINDOW
+        buf["text_at"] = time.time()
         feat_intake._wake_flush(uid, ctx, buf)
         return
 
@@ -1088,7 +1089,15 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # clean channel promo footers from forwarded text
         _buffers[uid]["texts"] = [strip_forward_noise(text)]
     fwd_note = f" (forward từ {fwd})" if fwd else ""
-    if not album_collecting(uid):
+    _buffers[uid]["text_at"] = time.time()
+    if album_collecting(uid):
+        # Album first, text while it is still collecting (RID50 run 2, owner
+        # 6/11): acknowledge the photos now and let the album close the basket
+        # 2 s after this text instead of 5 s after the album.
+        _buffers[uid]["text_during_album"] = True
+        await feat_intake.ack_text_during_album(
+            uid, _buffers[uid], ctx, update.effective_chat.id)
+    else:
         await update.message.reply_text(
             f"Em nhận text{fwd_note} rồi! Đang đợi ảnh... 📥\n"
             f"({get_pronoun(uid)} gửi ít nhất 1 ảnh nhé, em cần ảnh để lưu tin)")

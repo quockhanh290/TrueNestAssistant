@@ -119,6 +119,29 @@ def _testfast_init_db(path=None):
         return original(path)
 
 
+# Hang guard (6/11): twice a busy loop under the patched instant sleep spun for
+# over an hour with no output.  Any single test running longer than this kills
+# the whole run with every thread's stack printed, so a hang is loud and short.
+HANG_LIMIT_S = float(os.environ.get("TEST_HANG_LIMIT", "180"))
+# pytest captures fd 2, so the stack goes to a file: <tmp>/truenest_hang_dump.txt
+_HANG_DUMP = open(os.path.join(tempfile.gettempdir(), "truenest_hang_dump.txt"),
+                  "w", encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def _hang_guard(request):
+    import faulthandler
+    _HANG_DUMP.seek(0)
+    _HANG_DUMP.truncate()
+    _HANG_DUMP.write(f"HANG > {HANG_LIMIT_S:.0f}s in {request.node.nodeid}\n")
+    _HANG_DUMP.flush()
+    faulthandler.dump_traceback_later(HANG_LIMIT_S, exit=True, file=_HANG_DUMP)
+    try:
+        yield
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+
+
 @pytest.fixture(autouse=True)
 def _real_init_db_marker(request, monkeypatch):
     if request.node.get_closest_marker("real_init_db") is not None:
