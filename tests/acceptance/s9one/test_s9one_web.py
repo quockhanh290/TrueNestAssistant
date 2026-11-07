@@ -7,6 +7,8 @@ API: POST /api/renter/debrief/{request} takes an optional "finish": true (the we
 import pathlib
 import re
 
+import pytest
+
 from s9one_harness import (DONE, EARLY, END, LATE, NEXT, L, ROOT, Session, app, booked_one, booked_two, homes,
                            page_ok, phone, post, rows, rw)
 
@@ -75,11 +77,43 @@ def test_web_finish_on_a_home_that_is_not_the_last_does_not_close(app, rw):
     sess.open_ask()
     t0 = rw.clock.t
     first = homes(page_ok(app, s.rid))[0]["key"]
-    status, body = _post_finish(app, s.rid, first, "liked")
-    assert status in (200, 409), (status, body)
+    status, body = _post_finish(app, s.rid, first, "liked", tags=["bright"])
+    assert status == 200, ("finish on a home that is not the last is still a normal save", status, body)
+    stored = [r for r in rows(rw, s.rid) if r["verdict"]]
+    assert len(stored) == 1 and stored[0]["verdict"] == "liked" and "bright" in stored[0]["tags"], stored
     sess.at(t0 + 3 * LATE).run()
     assert sess.ends() == [] and sess.broker_summaries() == [], "a viewing with an unanswered home never closes"
     assert page_ok(app, s.rid)["viewings"][0].get("closed") is False
+
+
+@pytest.mark.parametrize("bad", ["true", 1, "yes"])
+def test_web_finish_must_be_a_real_boolean(app, rw, bad):
+    s = booked_one(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    key = homes(page_ok(app, s.rid))[0]["key"]
+    body = {"home": key, "verdict": "liked", "tags": [], "finish": bad}
+    status, answer = app.call("POST", DEBRIEF + s.rid, uid=__import__("s9one_harness").RENTER_TG, body=body)
+    assert status == 400 and answer.get("error") == "bad_field", (status, answer)
+    assert rows(rw, s.rid) == [], "a refused body writes nothing"
+    sess.at(t0 + EARLY).run()
+    assert sess.ends() == [] and sess.broker_summaries() == []
+
+
+def test_page_done_holds_during_the_wait_and_finished_follows_the_close(app, rw):
+    s = booked_one(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    key = homes(page_ok(app, s.rid))[0]["key"]
+    assert post(app, s.rid, key, "liked")[0] == 200
+    sess.at(t0 + 60)
+    body = page_ok(app, s.rid)
+    assert body["done"] is True, "spec Tự áp 8: the page's done keeps its old meaning during the 2-minute wait"
+    assert body.get("finished") is False, "finished waits for the close"
+    sess.at(t0 + LATE).run()
+    assert page_ok(app, s.rid).get("finished") is True
 
 
 def test_web_could_not_view_on_the_last_home_closes_at_the_reason(app, rw):
@@ -115,6 +149,8 @@ def test_the_done_label_exists_in_five_languages():
         assert value and "{" not in value, (lang, value)
     assert renter_text._TEXT["vi"]["debrief_finish"] == DONE
     assert renter_text._TEXT["en"]["debrief_finish"].strip().lower() == "done"
+    no_answer = renter_text.BROKER_VIEWING_TEXT.get("debrief_no_answer")
+    assert no_answer and "chưa trả lời" in no_answer and "{" not in no_answer, no_answer
 
 
 # ---- the page (Playwright) ------------------------------------------------------------------------------------------

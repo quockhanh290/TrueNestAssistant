@@ -16,7 +16,7 @@ if _S9 not in sys.path:
     sys.path.insert(0, _S9)
 
 from s9_harness import (  # noqa: E402,F401
-    CONTACT, L, NAMES, PHONES, RENTER_TG, ROOT, SECRET_NOTE, T, Tapper, answer_all, app, at_ask, booked_at, callbacks,
+    CONTACT, L, NAMES, PHONES, RENTER_TG, ROOT, SECRET_NOTE, T, Tapper, prod, vn_ts, answer_all, app, at_ask, booked_at, callbacks,
     confirm, get_page, homes, markup_buttons, page_ok, payload_text, phone, post, post_times, rows, rw, sent_texts,
     summaries, web_urls)
 from cb3_harness import SLOTS, home_keys, page_of, post_shortlist  # noqa: E402

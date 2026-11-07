@@ -3,7 +3,7 @@ summary leave only on [Xong] or 2 minutes after the last tap, exactly once per v
 message. Owner popup 07/11/2026 after the real-phone run (run7-s9)."""
 import pytest
 
-from s9one_harness import (DONE, EARLY, END, LATE, NEXT, RENTER_TG, SECRET_NOTE, T, L, NAMES, Session, app, booked_one,
+from s9one_harness import (prod, DONE, EARLY, END, LATE, NEXT, RENTER_TG, SECRET_NOTE, T, L, NAMES, Session, app, booked_one,
                            booked_two, confirm, homes, labels, page_ok, payload_text, post, press_tag, rows, rw)
 
 
@@ -59,6 +59,8 @@ def test_done_leaves_the_message_without_stale_buttons(app, rw):
     sess.press(DONE)
     left = set(sess.buttons())
     assert DONE not in left and NEXT not in left, f"after Xong the message keeps {sorted(left)}"
+    text = sess.screen.get("text") or ""
+    assert text == thanks() or text.startswith(END),         f"the old message becomes the thanks line (or the end message, if sent in place): {text!r}"
 
 
 def test_the_end_message_still_has_more_homes_and_stop(app, rw):
@@ -105,14 +107,15 @@ def test_each_tag_tap_moves_the_two_minute_mark(app, rw):
     sess.at(t0 + 100 + EARLY).run()              # > 2 min after Ưng, < 2 min after the tag
     assert sess.ends() == [] and sess.broker_summaries() == [], "a tag tap starts the 2 minutes again"
     sess.at(t0 + 200)
-    press_tag(sess, "noisy")                     # untick also counts as a tap
-    press_tag(sess, "damp")
+    press_tag(sess, "noisy")                     # untick, at its own time
+    sess.at(t0 + 100 + LATE).run()               # past the mark of the tick, before the mark of the untick
+    assert sess.ends() == [] and sess.broker_summaries() == [], "unticking a tag also moves the mark"
     sess.at(t0 + 200 + EARLY).run()
-    assert sess.ends() == [], "every tap moves the mark, not only the first"
+    assert sess.ends() == []
     sess.at(t0 + 200 + LATE).run()
     assert len(sess.ends()) == 1
     got = sess.broker_summaries()
-    assert len(got) == 1 and "Mùi/ẩm" in got[0] and "Ồn" not in got[0], got
+    assert len(got) == 1 and "Ồn" not in got[0], got
 
 
 def test_a_web_save_counts_as_a_tap_for_the_mark(app, rw):
@@ -291,6 +294,22 @@ def answer_viewing(sess, rw, rid, broker):
         sess.press(DONE if last else NEXT)
 
 
+def thanks():
+    from s9one_harness import prod
+    return prod("renter_text").get("debrief_thanks", "vi")
+
+
+def in_quiet_hours(ts):
+    from s9one_harness import prod
+    return prod("renter_notify").quiet_until(ts) > ts
+
+
+def button_rows(entry):
+    """Rows of visible labels of one message, as Telegram lays them out."""
+    markup = entry.get("markup") if "kw" not in entry else entry["kw"].get("reply_markup")
+    return [[b.text for b in row] for row in (getattr(markup, "inline_keyboard", None) or [])]
+
+
 def callbacks_of(call):
     from s9_harness import callbacks
     return callbacks(call)
@@ -308,6 +327,7 @@ def test_done_late_in_the_evening_still_gets_the_end_at_once(app, rw):
     day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
     late = dt.datetime(day.year, day.month, day.day, 22, 30, tzinfo=vn).timestamp()
     assert late > rw.clock.t, "harness: the ask went out before 22:30 the same day"
+    assert in_quiet_hours(late), "harness: 22:30 must be inside the product's quiet hours"
     sess.at(late)
     sess.press("Ưng")
     sess.press(DONE)
@@ -325,6 +345,7 @@ def test_auto_close_late_in_the_evening_also_goes_at_two_minutes(app, rw):
     vn = ZoneInfo("Asia/Ho_Chi_Minh")
     day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
     late = dt.datetime(day.year, day.month, day.day, 22, 30, tzinfo=vn).timestamp()
+    assert in_quiet_hours(late) and in_quiet_hours(late + LATE), "harness: the tap and the close are in quiet hours"
     sess.at(late)
     sess.press("Ưng")
     sess.at(late + LATE).run()
@@ -402,3 +423,166 @@ def test_a_viewing_with_no_answer_at_all_never_closes_by_itself(app, rw):
     sess.at(t0 + 3 * HOURS2).run()
     assert sess.broker_summaries() == [] and sess.ends() == [], \
         "no tap means no last tap: S9 reminder rules apply, no partial summary"
+
+
+# ---- G12 cross-check patches (07/11) --------------------------------------------------------------------------------
+
+def test_done_sits_on_the_same_row_as_add_a_note(app, rw):
+    sess, _ = _liked_one(app, rw)
+    row = [r for r in button_rows(sess.screen) if "Gõ thêm ghi chú" in r]
+    assert len(row) == 1 and DONE in row[0], f"spec 2.2: Xong takes the place of Căn tiếp ›; rows {button_rows(sess.screen)}"
+
+
+def test_done_callback_fits_telegram_64_bytes(app, rw):
+    sess, _ = _liked_one(app, rw)
+    found = sess.buttons()
+    assert DONE in found, f"the last home must offer {DONE!r}; buttons {sorted(found)}"
+    data = found[DONE].callback_data
+    assert data and len(data.encode()) <= 64, data
+
+
+def test_done_pressed_twice_sends_each_message_once(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    found = sess.buttons()
+    assert DONE in found, f"the last home must offer {DONE!r}; buttons {sorted(found)}"
+    data = found[DONE].callback_data
+    for _ in range(2):
+        for entry in sess.tapper.tap(data):
+            if entry.get("text"):
+                sess.renter_texts.append(entry["text"])
+    sess.run()
+    sess.at(t0 + LATE).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+    assert len(sess.queued_summaries()) == 1
+
+
+@pytest.mark.parametrize("order", ["tick_first", "done_first"])
+def test_done_at_the_same_moment_as_the_automatic_close_sends_each_once(app, rw, order):
+    sess, t0 = _liked_one(app, rw)
+    sess.at(t0 + LATE)
+    if order == "tick_first":
+        sess.run()
+        sess.press(DONE)
+    else:
+        sess.press(DONE)
+        sess.run()
+    sess.run()
+    sess.at(t0 + 3 * LATE).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, order
+
+
+def test_next_home_after_the_rest_was_answered_on_the_web_offers_done(app, rw):
+    s = booked_two(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    sess.press("Ưng")
+    assert NEXT in sess.buttons()
+    second = homes(page_ok(app, s.rid))[1]["key"]
+    assert post(app, s.rid, second, "disliked")[0] == 200   # the renter finished the viewing in the mini app
+    sess.press(NEXT)
+    on = sess.buttons()
+    assert DONE in on and "Ưng" not in on, f"no home is left to ask: thanks + Xong, got {sorted(on)}"
+    assert (sess.screen.get("text") or "") == thanks(), "spec 5: dn with nothing left shows the thanks line + Xong"
+    sess.press(DONE)
+    sess.run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+
+
+def test_two_viewings_with_the_clock_between_the_slots(app, rw):
+    s9 = __import__("s9_harness")
+    s = s9.booked_at(app, rw, uids=(L, T), uid=L)
+    assert confirm(app, s.rid, T, s.slots[2])[0] == 200
+    linh = Session(app, rw, s, broker=L)
+    linh.open_ask()
+    assert rw.clock.t < rw.intent(s.rid, T)["slot_at"], "harness: Tuan's viewing is still ahead"
+    answer_viewing(linh, rw, s.rid, L)
+    linh.run()
+    assert len(linh.broker_summaries()) == 1, "Linh's viewing is closed: Linh hears once"
+    assert linh.ends() == [], "a viewing is still ahead: no renter summary yet (S9 done rule)"
+    tuan = Session(app, rw, s, broker=T)
+    tuan.renter_texts = linh.renter_texts         # one renter, one chat
+    rw.clock.t = rw.intent(s.rid, T)["slot_at"] + 3600
+    asks = [c for c in tuan.tick() if callbacks_of(c) and "Buổi xem" in c["text"]]
+    assert len(asks) == 1 and NAMES[T] in asks[0]["text"]
+    tuan.screen = asks[0]
+    answer_viewing(tuan, rw, s.rid, T)
+    tuan.run()
+    linh.deliver()
+    assert len(tuan.broker_summaries()) == 1 and len(linh.broker_summaries()) == 1
+    assert len(tuan.ends()) == 1, "one renter summary once the second viewing is closed"
+
+
+def test_half_answered_then_the_rest_before_two_hours_uses_the_two_minute_mark(app, rw):
+    sess, t0 = _half_answered(app, rw)
+    sess.at(t0 + 1800)
+    sess.press(NEXT)
+    sess.press("Không ưng")                      # the viewing is now fully answered
+    sess.at(t0 + 1800 + EARLY).run()
+    assert sess.ends() == [] and sess.broker_summaries() == []
+    sess.at(t0 + 1800 + LATE).run()
+    got = sess.broker_summaries()
+    assert len(got) == 1 and NO_ANSWER not in got[0], "closed at 2 minutes, not 2 hours, and nothing is unanswered"
+    assert len(sess.ends()) == 1
+
+
+def test_half_answered_close_late_at_night_sends_the_broker_now_and_the_renter_at_seven(app, rw):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    sess, _ = _half_answered(app, rw)
+    vn = ZoneInfo("Asia/Ho_Chi_Minh")
+    day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
+    tap = dt.datetime(day.year, day.month, day.day, 20, 30, tzinfo=vn).timestamp()
+    assert tap > rw.clock.t, "harness: the ask went out before 20:30 the same day"
+    sess.at(tap)
+    press_tag(sess, "quiet")                     # last tap 20:30, the 2-hour close falls at 22:31
+    close = tap + HOURS2 + 60
+    assert in_quiet_hours(close), "harness: the close must fall inside the product's quiet hours"
+    sess.at(close).run()
+    assert len(sess.broker_summaries()) == 1, "the broker message has no quiet hours"
+    assert sess.ends() == [], "Tự áp 13: the renter's end message after a half-answered close waits for 07:00"
+    seven = prod("renter_notify").quiet_until(close)
+    sess.at(seven - 60).run()
+    assert sess.ends() == []
+    sess.at(seven + 1).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+
+
+# ---- owner popup 07/11: a viewing with no answer stops blocking the renter summary once the reminder is spent -------
+
+DAY = 86400
+
+
+def test_unanswered_viewing_stops_blocking_the_renter_summary_after_the_reminder(app, rw):
+    s9 = __import__("s9_harness")
+    s = s9.booked_at(app, rw, uids=(L, T), uid=L)
+    assert confirm(app, s.rid, T, s.slots[2])[0] == 200
+    rw.clock.t = rw.intent(s.rid, T)["slot_at"] + 3600     # both viewings are due
+    linh, tuan = Session(app, rw, s, broker=L), Session(app, rw, s, broker=T)
+    tuan.renter_texts = linh.renter_texts                  # one renter chat
+    asks = [c for c in linh.tick() if callbacks_of(c) and "Buổi xem" in c["text"]]
+    assert len(asks) == 2
+    asked = rw.clock.t
+    linh.screen = next(c for c in asks if NAMES[L] in c["text"])
+    linh.press("Ưng")                                      # Linh's viewing: 1 of 2 answered; Tuan's: nothing
+    linh.at(asked + HOURS2 + 60).run()
+    tuan.deliver()
+    assert len(linh.broker_summaries()) == 1, "Linh's half-answered viewing closed at 2 hours"
+    assert linh.ends() == [], "Tuan's viewing has no answer and its reminder is not spent: no summary yet"
+    linh.at(asked + DAY - 60).run()
+    assert linh.ends() == []
+    linh.at(asked + DAY + 1).run()
+    assert [t for t in linh.renter_texts if "còn nhớ buổi xem" in t], "harness: Tuan's one reminder went out"
+    reminded = rw.clock.t
+    assert linh.ends() == [], "the reminder itself does not end the request"
+    linh.at(reminded + HOURS2 - 60).run()
+    assert linh.ends() == [], "Tự áp 14: the renter gets 2 hours to answer the reminder"
+    linh.at(reminded + HOURS2 + 60).run()
+    tuan.deliver()
+    ends = linh.ends()
+    assert len(ends) == 1, f"the summary goes once the reminder is spent, got {ends!r}"
+    assert len([line for line in ends[0].split("\n")[1:] if line.strip()]) == 1, \
+        f"only the answered home is listed: {ends[0]!r}"
+    assert tuan.broker_summaries() == [], "the broker of the unanswered viewing hears nothing (S9 rule)"
+    linh.at(reminded + 3 * DAY).run()
+    tuan.deliver()
+    assert len(linh.ends()) == 1 and tuan.broker_summaries() == []

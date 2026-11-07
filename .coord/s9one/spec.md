@@ -8,8 +8,8 @@ Nhánh `s9one` tách từ main 99da65c.
 ## 0. Lỗi đã thấy trên máy thật (đã xác minh, 07/11)
 Buổi xem 1 căn. Khách bấm [Ưng] → tin hỏi sửa thành bước tuỳ chọn có [Căn tiếp ›]. Cùng lúc `record()` thấy mọi căn
 của buổi đã có verdict nên xếp ngay tin môi giới (môi giới nhận sau 2 giây), và tick 30 giây sau gửi tin kết cho khách
-(27 giây). Ghi chú khách chạm sau đó vẫn lưu vào `renter_debrief` nhưng không còn tới môi giới; nút [Căn tiếp ›] vẫn
-nằm trên tin dù không còn căn nào.
+(27 giây). Điểm cộng/trừ (tag, ví dụ "Đúng như ảnh") khách chạm sau đó vẫn lưu vào `renter_debrief` nhưng không còn
+tới môi giới; nút [Căn tiếp ›] vẫn nằm trên tin dù không còn căn nào. (Ghi chú tự do vẫn không bao giờ tới môi giới, S9.)
 Cơ chế trong code: `renter_debrief.record()` gọi `_broker_summary()` ngay khi đủ verdict; `renter_notify.plan()` xếp
 `notice:debrief_done` ngay khi `done_state()` đúng; `feat_renter._debrief_optional()` luôn vẽ [Căn tiếp ›].
 
@@ -46,7 +46,8 @@ Không làm: đổi câu chữ cũ, đổi luật hỏi/nhắc, đổi luật `d
 
 ## 3. Dữ liệu (migration trong db/renter.py)
 Bảng mới `renter_debrief_closed(viewing_id TEXT PRIMARY KEY, request_id TEXT NOT NULL, broker_id INTEGER NOT NULL,
-closed_at REAL NOT NULL, how TEXT NOT NULL CHECK (how IN ('done','reason','auto','partial')))`.
+closed_at REAL NOT NULL, how TEXT NOT NULL CHECK (how IN ('done','reason','auto','partial','none')))`.
+Đóng how='none' không xếp tin môi giới.
 Đóng = `INSERT OR IGNORE`; chỉ lời gọi có `rowcount = 1` mới xếp tin (chống bấm đúp, chống tick và Xong cùng lúc).
 Không dùng `renter_message_queue.next_try_at` làm mốc 2 phút (lý do ở Tự áp 1).
 
@@ -59,8 +60,14 @@ Không dùng `renter_message_queue.next_try_at` làm mốc 2 phút (lý do ở T
 - `close_due(conn, request_id, now) -> int`: tự đóng các buổi đủ điều kiện 2(c) hoặc 2(d); gọi trong `renter_notify.plan()` cho
   mọi yêu cầu có buổi booked, **trước** đoạn xếp `notice:debrief_done`.
 - `is_last(conn, viewing_id, listing_id)`: luật 2.1, dùng chung cho bot (chọn nút) và web (trường `last` nếu cần).
-- `finished(conn, request_id, now)` = mọi buổi đã tới giờ hỏi đều đã đóng (kể cả đóng dở) **và** không còn buổi booked
-  nào có slot_at > now. (Không đòi đủ verdict nữa, để tin kết của khách đi được sau khi đóng dở.)
+- `finished(conn, request_id, now)` = mọi buổi đã tới giờ hỏi đều **đã đóng (kể cả đóng dở) hoặc đã hết lượt nhắc**,
+  **và** không còn buổi booked nào có slot_at > now. (Không đòi đủ verdict nữa, để tin kết của khách đi được sau khi
+  đóng dở.)
+  **Buổi chưa trả lời căn nào** (chủ dự án quyết popup 07/11, sau soát chéo G12): không chặn tin kết của khách sau khi
+  đã hết lượt nhắc S9 (đúng 1 lần nhắc). "Hết lượt nhắc" = tin `notice:debrief_remind` của buổi đã gửi (`sent_at`) và đã
+  qua 2 giờ mà buổi vẫn chưa có câu trả lời nào (Tự áp 14). Lúc đó ghi dòng đóng how='none'. Tin kết chỉ liệt kê căn
+  đã trả lời (của các buổi khác); môi giới của buổi chưa trả lời KHÔNG nhận tin (như luật cũ). Nếu khách trả lời sau
+  lần nhắc trong 2 giờ đó thì buổi theo luật thường (2 phút / 2 giờ).
   `done` của trang giữ nguyên nghĩa cũ (đủ verdict, không còn buổi tương lai) để màn tóm tắt mini app không đổi.
 - `page()` thêm `viewings[].closed: bool` và `finished: bool`.
 - `_broker_summary()` giữ luật INSERT OR IGNORE; chỉ được gọi từ hàm đóng; bỏ điều kiện "đủ mọi căn" và thêm dòng
@@ -83,8 +90,10 @@ Không dùng `renter_message_queue.next_try_at` làm mốc 2 phút (lý do ở T
   (partial) không mang cờ này, theo giờ yên lặng thường — Tự áp 13.
 
 ## 6. Mini app
-- API: `POST /api/renter/debrief/{request}` nhận thêm `finish` (chỉ `true`/`false`/không có; kiểu khác → 400
-  bad_field) → `record(..., finish=...)`. Không thêm route mới (allowlist tests/test_backend_hardening.py không đổi).
+- API: `POST /api/renter/debrief/{request}` nhận thêm `finish`: chỉ JSON `true`/`false` hoặc không có trường; mọi kiểu
+  khác (`"true"`, `1`, `"yes"`) → 400 bad_field, kiểm **trước** khi ghi (không ghi gì, buổi không đóng) →
+  `record(..., finish=...)`. `finish: true` ở căn chưa phải căn cuối vẫn là một lần lưu bình thường (200, câu trả lời
+  được lưu, buổi không đóng). Không thêm route mới (allowlist tests/test_backend_hardening.py không đổi).
 - `pages-debrief.js`: ở bước detail, nếu căn đang mở là căn cuối của buổi (mọi căn khác cùng `view` đã có verdict) thì
   nút đáy duy nhất đọc `t('debrief_finish')` và `saveAndAdvance` gửi `finish: true`; còn lại đọc `t('debrief_next')`
   như cũ. Lý do "Không xem được" ở căn cuối không cần cờ (máy chủ tự đóng). Không viết chữ "Xong"/"Done" trong mã.
@@ -131,8 +140,17 @@ Mọi test khác nhắc `debrief` (s9, salefix a2/b8, c2, cb3_gate_r4) phải xa
   finish hai lần + Xong bot sau finish web không gửi lại; finish ở căn chưa phải cuối không đóng; Không xem được ở căn
   cuối đóng; người lạ không finish được; `debrief_finish` đủ 5 ngôn ngữ (vi "Xong", en "Done"); Playwright: căn duy
   nhất nút đáy "Xong" và bấm thì đóng, căn 1/2 "Căn tiếp ›" rồi căn 2/2 "Xong"; mã trang không viết cứng nhãn.
-- Đo trên code 99da65c (07/11, từng tệp, BOT_DB_PATH riêng trong _e2e_run): bot 26 test = 20 đỏ, 6 xanh; web 10 test =
-  9 đỏ, 1 xanh. 3 test 2 giờ đỏ vì chưa có đóng dở (tới 2h01 không có tin môi giới nào). Mọi chỗ đỏ là thiếu tính năng (không có nút Xong, tin kết/tin môi giới đi ngay, thiếu `closed`, thiếu
+- Vá theo soát chéo G12 (07/11): Xong cùng hàng "Gõ thêm ghi chú"; callback Xong ≤ 64 byte; Xong bấm 2 lần; Xong trùng
+  tick tự đóng (hai thứ tự); dn sau khi làm nốt trên web = `debrief_thanks` + Xong; màn cũ sau đóng tra theo khoá
+  `debrief_thanks`; bỏ chọn tag ở thời điểm riêng dời mốc; trả lời nốt trước 2 giờ → mốc 2 phút; hai buổi, đồng hồ giữa
+  hai slot; đóng dở 22:31 → môi giới ngay, khách 07:00; các test 22:30 kiểm thời điểm nằm trong giờ yên lặng bằng
+  `renter_notify.quiet_until`; web `finish` sai kiểu → 400 không ghi; finish ở căn chưa cuối → 200 + lưu; `done` giữ
+  trong 2 phút chờ, `finished` theo dòng đóng; khoá `debrief_no_answer`; buổi 0 câu trả lời + hết nhắc (popup 07/11).
+- Không viết thêm test Playwright "căn cuối khi căn kia đã trả lời qua bot": trang tính "căn cuối" từ chính dữ liệu GET
+  (`verdict` của các căn cùng buổi) mà test 2 căn trên trang đã đi qua; ca bot ↔ web đã khoá ở tầng bot (dn sau khi
+  làm nốt trên web) và API. Thêm một phiên trình duyệt (~10 giây) không phủ thêm đường code nào.
+- Đo trên code 99da65c (07/11, từng tệp, BOT_DB_PATH riêng trong _e2e_run): bot 36 test = 30 đỏ, 6 xanh; web 14 test =
+  13 đỏ, 1 xanh (sau vá G12). 3 test 2 giờ đỏ vì chưa có đóng dở (tới 2h01 không có tin môi giới nào). Mọi chỗ đỏ là thiếu tính năng (không có nút Xong, tin kết/tin môi giới đi ngay, thiếu `closed`, thiếu
   khoá `debrief_finish`, tin kết bị giữ qua giờ yên lặng), không có lỗi harness. 6 test xanh là test canh hành vi đã
   đúng và phải giữ: tag sau khi đã gửi không gửi lại; buổi còn căn chưa trả lời không kết; ba ca "Không xem được"
   (căn duy nhất, căn đầu của hai, căn cuối) ở bot và một ở web; thêm "buổi chưa trả lời căn nào không tự đóng". Kiểm
@@ -162,10 +180,18 @@ Mọi test khác nhắc `debrief` (s9, salefix a2/b8, c2, cb3_gate_r4) phải xa
 12. Đóng dở: tin kết khách chỉ liệt kê căn đã trả lời (summary_lines cũ); câu mở đầu tin môi giới dùng câu partial/none
     sẵn có của salefix B8, không thêm câu mới.
 13. Tin kết khách sau đóng dở KHÔNG miễn giờ yên lặng: nó đi 2 giờ sau lần chạm cuối, lúc khách không còn đang bấm, nên
-    theo luật thường (dời tới 07:00). Tin môi giới vốn không có giờ yên lặng.
+    theo luật thường (dời tới 07:00). Tin môi giới vốn không có giờ yên lặng, nên đóng dở lúc 22:30 thì môi giới nhận
+    ngay, khách nhận lúc 07:00 sáng sau (test khoá đúng hành vi này).
+14. "Hết lượt nhắc" tính sau lần nhắc 2 giờ (cùng khung 2 giờ của đóng dở), để lần nhắc còn tác dụng; không gửi tin kết
+    ngay sau tin nhắc. Tin kết lúc đó theo giờ yên lặng thường như Tự áp 13.
+15. Bấm Xong hai lần hoặc Xong trùng lúc tick tự đóng: dòng đóng INSERT OR IGNORE quyết định ai đóng; mỗi tin đúng một.
+16. `dn` khi mọi căn đã có verdict (khách làm nốt trên web): tin sửa thành đúng câu `debrief_thanks` + [Xong]; sau khi
+    đóng, tin cũ là `debrief_thanks` không nút (hoặc là chính tin kết nếu sửa tại chỗ).
 
 ## 12. Câu hỏi đã trả lời (popup 07/11)
 1. "Không xem được" ở căn cuối: chọn lý do là kết luôn — giữ Tự áp 5.
 2. Trả lời dở rồi bỏ: tự đóng sau 2 giờ kể từ lần chạm cuối; môi giới nhận phần đã trả lời, căn chưa trả lời ghi
    "khách chưa trả lời" — luật 2.3d, mục 7.
 3. Sửa tại chỗ hay xếp hàng: điều phối chấp nhận cả hai, miễn đúng một tin kết (test đếm cả hai đường).
+4. Buổi chưa trả lời căn nào không chặn tin kết của khách sau khi hết lượt nhắc; tin kết chỉ liệt kê căn đã trả lời;
+   môi giới buổi đó không nhận tin — mục 4, Tự áp 14.
