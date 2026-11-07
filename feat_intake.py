@@ -1462,6 +1462,32 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     )
 
 
+def _ai_reads_enabled():
+    return (os.environ.get("LISTING_AI", "1") != "0"
+            and bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()))
+
+
+def _maybe_prefetch_ai(buf):
+    """AIEARLY 07/11 (owner popup): start the AI read while the collect window
+    runs, so the card does not wait 5 s + the AI.  Same text = one call."""
+    try:
+        raw = "\n".join(buf.get("texts") or [])
+        if not raw.strip() or buf.get("ai_prefetched") == raw:
+            return
+        if not _ai_reads_enabled():
+            return
+        kind, _reason = listing_parser.intake_verdict(
+            raw, photo_context=bool(buf.get("photos")))
+        if kind in ("renter_request", "not_rental"):
+            return
+        buf["ai_prefetched"] = raw
+        task = asyncio.get_running_loop().create_task(
+            asyncio.to_thread(listing_ai.prefetch, raw))
+        buf.setdefault("_ai_prefetch_tasks", []).append(task)
+    except Exception:
+        log.exception("AI prefetch not started")
+
+
 async def _flush_after_inner(uid, ctx, expected_buf=None):
     # Wait until the buffer deadline passes (extended by each new photo/text).
     # Fixes: broker sending photos one-by-one slowly would get split listings.
@@ -1474,10 +1500,13 @@ async def _flush_after_inner(uid, ctx, expected_buf=None):
         wait = buf["deadline"] - now
         if wait <= 0:
             break
+        _maybe_prefetch_ai(buf)
         # Text during an album: the album may pull the deadline in to text + 2 s,
-        # so look again every 0.5 s instead of sleeping the whole 5 s window.
-        step = 0.5 if buf.get("text_during_album") else 5
-        await asyncio.sleep(min(wait + 0.5, step))
+        # so look again every 0.5 s.  Otherwise every 1 s, so a text that grows
+        # during the window is read early again (AIEARLY 07/11).  Wake just
+        # after the deadline, not 0.5 s late.
+        step = 0.5 if buf.get("text_during_album") else 1
+        await asyncio.sleep(min(wait + 0.05, step))
     buf = _buffers.get(uid)
     if buf is not target:
         return

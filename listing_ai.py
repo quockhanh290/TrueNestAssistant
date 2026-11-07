@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -33,6 +34,15 @@ _AI_FIELDS = (
 _NEW_AI_FIELDS = {"property_type", "bedrooms", "available_from"}
 _CACHE = OrderedDict()
 _CACHE_LIMIT = 256
+# AIEARLY 07/11: the bot starts reading a post while it still waits out the
+# 5 s collect window (prefetch).  A read already running for the same text is
+# waited for instead of calling the model twice.
+_INFLIGHT = {}
+_INFLIGHT_LOCK = threading.Lock()
+_INFLIGHT_WAIT = 12
+# Haiku 5.5 list price per million tokens (was logged at Sonnet's 2/10).
+_USD_IN_PER_M = 0.10
+_USD_OUT_PER_M = 0.50
 _UNITS = {"per_kwh", "state_price", "per_person", "included"}
 _FURNISHING = {"full", "basic", "none"}
 _LEARNED_STREET_DISTRICTS = None
@@ -98,7 +108,8 @@ def _call_model(text, *, timeout=8):
         return None
     finally:
         elapsed = time.monotonic() - started
-        cost = (float(input_tokens or 0) * 2 + float(output_tokens or 0) * 10) / 1_000_000
+        cost = (float(input_tokens or 0) * _USD_IN_PER_M
+                + float(output_tokens or 0) * _USD_OUT_PER_M) / 1_000_000
         log.info("listing_ai call seconds=%.3f input_tokens=%s output_tokens=%s cost_usd=%.6f",
                  elapsed, input_tokens, output_tokens, cost)
 
@@ -420,18 +431,56 @@ def _valid(field, value, text):
     return False
 
 
+def _digest(text):
+    return (vntime.today().isoformat(), hashlib.sha1(text.encode("utf-8")).hexdigest())
+
+
+def _model_answer(text):
+    """The model's reading of text: cached, and one call per text at a time."""
+    digest = _digest(text)
+    with _INFLIGHT_LOCK:
+        if digest in _CACHE:
+            _CACHE.move_to_end(digest)
+            return _CACHE[digest]
+        event = _INFLIGHT.get(digest)
+        owner = event is None
+        if owner:
+            event = _INFLIGHT[digest] = threading.Event()
+    if not owner:
+        if event.wait(_INFLIGHT_WAIT):
+            with _INFLIGHT_LOCK:
+                if digest in _CACHE:
+                    return _CACHE[digest]
+        log.info("listing_ai prefetch wait missed; calling again")
+        return _call_model(text)
+    try:
+        ai = _call_model(text)
+        with _INFLIGHT_LOCK:
+            _CACHE[digest] = ai
+            _CACHE.move_to_end(digest)
+            while len(_CACHE) > _CACHE_LIMIT:
+                _CACHE.popitem(last=False)
+        return ai
+    finally:
+        with _INFLIGHT_LOCK:
+            _INFLIGHT.pop(digest, None)
+        event.set()
+
+
+def prefetch(text):
+    """Start reading text early; read_listing later reuses the answer."""
+    if not (text or "").strip():
+        return None
+    try:
+        return _model_answer(text)
+    except Exception:
+        log.exception("listing_ai prefetch failed")
+        return None
+
+
 def read_listing(text, photo_count=0):
     rule_result = parser.parse_listing(text, photo_count=photo_count)
-    digest = (vntime.today().isoformat(), hashlib.sha1(text.encode("utf-8")).hexdigest())
-    if digest in _CACHE:
-        ai = _CACHE[digest]
-        _CACHE.move_to_end(digest)
-    else:
-        ai = _call_model(text)
-        _CACHE[digest] = ai
-        _CACHE.move_to_end(digest)
-        while len(_CACHE) > _CACHE_LIMIT:
-            _CACHE.popitem(last=False)
+    ai = _model_answer(text)
     if not isinstance(ai, dict):
         return rule_result
     fields = dict(rule_result.get("fields", {}))
