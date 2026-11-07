@@ -141,7 +141,6 @@
       if (alive) load();
     });
     return {
-      noBack: true,
       buttons: function () { return formPage ? formPage.buttons() : {}; },
       onShow: function () { if (formPage && formPage.onShow) formPage.onShow(); },
       onHide: function () { if (formPage && formPage.onHide) formPage.onHide(); },

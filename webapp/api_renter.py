@@ -6,6 +6,7 @@ import renter_schedule
 import renter_debrief
 import renter_kept
 import renter_stock
+import renter_hub
 from market_cells import market_for_request
 from db.core import _now
 
@@ -45,10 +46,46 @@ def put_request(tg_id, request_id, body, now=None):
     return {"error": "bad_field", "text": result.get("text", "")}, 400
 
 
-def get_offers(tg_id, request_id, now=None, photo_token=None):
+def get_offers(tg_id, request_id, now=None, photo_token=None, area=None, price_max=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
-    return (renter_offers.offers_page(row, now, photo_token), 200) if row else ({"error": "not_found"}, 404)
+    if not row:
+        return {"error": "not_found"}, 404
+    try:
+        if price_max not in (None, ""):
+            if isinstance(price_max, bool) or not str(price_max).isdigit() or int(price_max) <= 0:
+                raise ValueError("Giá tối đa phải là số nguyên dương")
+            price_max = int(price_max)
+        else:
+            price_max = None
+        result = renter_offers.offers_page(row, now, photo_token, area=area or None, price_max=price_max)
+    except (TypeError, ValueError) as exc:
+        return {"error": "bad_filter", "reason": str(exc) or "Bộ lọc không hợp lệ"}, 400
+    renter_hub.mark_seen(request_id, "offers", now)
+    return result, 200
+
+
+def get_me(tg_id, now=None):
+    return renter_hub.hub_state(tg_id, _now() if now is None else now), 200
+
+
+def get_history(tg_id, request_id, now=None):
+    result = renter_hub.history(tg_id, request_id, _now() if now is None else now)
+    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
+def post_skip(tg_id, request_id, body, now=None):
+    if not isinstance(body, dict) or not isinstance(body.get("key"), str) or not body["key"]:
+        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+    row = renter_rules.owned_request(tg_id, request_id)
+    return renter_offers.skip_home(row, body["key"], _now() if now is None else now) if row else ({"error": "not_found"}, 404)
+
+
+def post_unskip(tg_id, request_id, body, now=None):
+    if not isinstance(body, dict) or not isinstance(body.get("key"), str) or not body["key"]:
+        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+    row = renter_rules.owned_request(tg_id, request_id)
+    return renter_offers.unskip_home(row, body["key"], _now() if now is None else now) if row else ({"error": "not_found"}, 404)
 
 
 def post_more(tg_id, request_id, now=None):

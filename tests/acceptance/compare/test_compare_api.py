@@ -55,7 +55,7 @@ def test_a_block_says_how_many_from_what_price_and_best_fit(app, rw):
     assert linh["initial"] == "L" and linh["count"] == 2 and linh["best_fit"] == 5
     assert linh["from_price_vnd"] == 11_000_000
     assert linh["selectable"] is True and linh["contacted"] is False
-    assert page["summary"] == {"brokers": 4, "homes": 5, "contacted": 0}
+    assert page["summary"] == {"brokers": 4, "homes": 5, "contacted": 0, "skipped": 0, "shown": 5}  # 2C spec 5: summary gains skipped + shown
 
 
 def test_keys_are_opaque_different_per_request_and_stable(app, rw):
@@ -103,7 +103,7 @@ def test_no_offer_yet_is_a_plain_empty_answer(app, rw):
     rid = rw.request({"areas": SON_TRA, "district": "Sơn Trà"})
     page = page_of(app, rid)
     assert page["brokers"] == [] and page["homes"] == []
-    assert page["summary"] == {"brokers": 0, "homes": 0, "contacted": 0}
+    assert page["summary"] == {"brokers": 0, "homes": 0, "contacted": 0, "skipped": 0, "shown": 0}  # 2C spec 5
     assert page["request"]["read_only"] is False
 
 

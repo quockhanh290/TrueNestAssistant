@@ -33,14 +33,18 @@
   }
 
   App.route('/offers/:id', '', function (ctx) {
-    var data = null, publicTexts = savedTexts(), selected = {}, view = 'brokers', alive = true;
-    var sending = false, saveError = null, screenState = 'loading';
+    var data = null, publicTexts = savedTexts(), selected = {}, view = 'list', alive = true;
+    var sending = false, saveError = null, screenState = 'loading', lastSkipped = null, showSkipped = false;
+    var filters = { area: null, price_max: null }, draftFilters = { area: null, price_max: null };
 
     function text(key) { return data && data.texts && data.texts[key] || publicTexts[key] || FALLBACK_TEXTS[key] || ''; }
     function viewingAt(ts) { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Number(ts) * 1000)).forEach(function (x) { p[x.type] = x.value; }); return p.hour + ':' + p.minute + ' ' + p.day + '/' + p.month; }
     function viewingText(home) { return home.viewing_state ? fill(text('offer_viewing_' + home.viewing_state), { at: home.viewing_at ? viewingAt(home.viewing_at) : '' }) : ''; }
+    function applyLabel(n) { return fill(text('offer_filter_apply'), { n: '\b' + n + '\b' }); }
     function broker(key) { return (data && data.brokers || []).filter(function (item) { return item.key === key; })[0]; }
     function chosenKeys() { return Object.keys(selected).filter(function (key) { return selected[key]; }); }
+    function activeHomes() { return (data && data.homes || []).filter(function (home) { return !home.skipped; }); }
+    function skippedHomes() { return (data && data.homes || []).filter(function (home) { return home.skipped; }); }
     function schedulableKeys() { return chosenKeys().filter(function (key) { var home = (data.homes || []).filter(function (item) { return item.key === key; })[0]; return home && home.schedule_allowed !== false; }); }
     function state(kind, retry) {
       screenState = kind;
@@ -56,9 +60,11 @@
     }
     function selectControl(home) {
       if (!home.selectable) return '';
-      return '<button type="button" class="offers-pick" data-select-home="' + UI.esc(home.key) +
-        '" aria-pressed="' + (selected[home.key] ? 'true' : 'false') + '" aria-label="' + UI.esc(home.title) + '">' +
-        '<span aria-hidden="true">' + (selected[home.key] ? '\u2713' : '+') + '</span></button>';
+      return '<div class="offer-home__actions"><button type="button" class="offers-card-action" data-select-home="' + UI.esc(home.key) +
+        '" aria-pressed="' + (selected[home.key] ? 'true' : 'false') + '">' +
+        UI.esc(text(selected[home.key] ? 'offer_shortlisted' : 'offer_shortlist')) + '</button>' +
+        '<button type="button" class="offers-card-action" data-skip-home="' + UI.esc(home.key) + '">' +
+        UI.esc(text('offer_skip')) + '</button></div>';
     }
     function picture(home, className) {
       return home.thumb ? '<img class="' + className + '" src="' + UI.esc(home.thumb) + '" alt="' + UI.esc(home.title) + '">' :
@@ -74,22 +80,28 @@
         picture(home, 'offer-home__photo') + '<span class="offer-home__body">' +
         '<span class="offer-home__title">' + UI.esc(home.title) + '</span>' +
         '<span class="offer-home__line"><strong>' + UI.esc(home.price_text) + '</strong> \u00b7 ' +
-        positionLine(home, false) + ' \u00b7 ' + UI.esc(home.area_label) + ' \u00b7 ' +
-        UI.esc(home.area_text) + '</span>' +
-        '<span class="offer-home__meta">' + UI.esc(fitLabel(home)) + '</span>' +
+        UI.esc(home.rooms_text) + ' \u00b7 ' + UI.esc(home.area_text) + ' \u00b7 ' + UI.esc(home.available_text) + '</span>' +
+        '<span class="offer-home__meta"><span data-home-broker>' + UI.esc(home.broker_name) + '</span> · ' +
+        UI.esc(home.area_label) + '<strong>' + UI.esc(fitLabel(home)) + '</strong></span>' + positionLine(home, false) +
         (home.cheaper_text ? '<span class="offer-home__cheaper" data-cheaper>' + UI.esc(home.cheaper_text) + '</span>' : '') +
         (home.gone && home.status_text ? '<span class="offer-home__gone" data-home-status>' + UI.esc(home.status_text) + '</span>' : '') +
         (home.viewing_state ? '<span class="offer-home__gone" data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</span>' : '') +
         '</span><span class="offer-home__chev" aria-hidden="true">›</span></button>' + selectControl(home) + '</div>';
     }
-    function brokerView() {
-      return '<section data-view="brokers">' + data.brokers.map(function (item) {
-        var homes = data.homes.filter(function (home) { return item.home_keys.indexOf(home.key) >= 0; });
-        return '<article class="offer-broker" data-broker="' + UI.esc(item.key) + '"><div class="offer-broker__head">' +
-          '<span class="offer-avatar offer-avatar--' + UI.esc(item.color) + '">' + UI.esc(item.initial) + '</span>' +
-          '<span class="offer-broker__identity"><strong>' + UI.esc(item.name) + '</strong><small>' + UI.esc(item.meta_text) + '</small></span>' +
-          '</div><div class="offer-broker__homes">' + homes.map(homeCard).join('') + '</div></article>';
-      }).join('') + '</section>';
+    function listView() {
+      var skipped = skippedHomes();
+      var seenBrokers = {};
+      var hidden = skipped.length ? '<button type="button" class="offers-skipped-row" data-skipped-row>' +
+        UI.esc(fill(text('offer_skipped_count'), { n: skipped.length })) + '<span aria-hidden="true">›</span></button>' +
+        (showSkipped ? '<div class="offers-skipped-list">' + skipped.map(function (home) {
+          return '<div class="offers-skipped-home"><span>' + UI.esc(home.title) + '</span><button type="button" data-unskip-home="' +
+            UI.esc(home.key) + '">' + UI.esc(text('offer_unskip')) + '</button></div>';
+        }).join('') + '</div>' : '') : '';
+      return '<section data-view="list">' + activeHomes().map(function (home) {
+        var html = homeCard(home), marker = seenBrokers[home.broker_key] ? '' : ' data-broker="' + UI.esc(home.broker_key) + '"';
+        seenBrokers[home.broker_key] = true;
+        return '<div' + marker + '>' + html + '</div>';
+      }).join('') + hidden + '</section>';
     }
     function cell(value, home, kind) {
       var best = data.best[kind] && data.best[kind].indexOf(home.key) >= 0;
@@ -97,21 +109,24 @@
     }
     function row(label, render, marker) {
       return '<div class="offer-compare__row"' + (marker ? ' data-row-negotiate' : '') + '><div class="offer-compare__label" data-row-label>' + UI.esc(label) + '</div>' +
-        data.homes.map(render).join('') + '</div>';
+        activeHomes().map(render).join('') + '</div>';
     }
     function compareView() {
       var byKey = {};
       data.brokers.forEach(function (item) { byKey[item.key] = item; });
       var out = '<section data-view="compare"><p class="offer-scroll-hint">' + UI.esc(text('offer_scroll_hint')) + '</p>' +
         '<p class="offer-best-legend">' + UI.esc(text('offer_legend_best')) + '</p>' +
-        '<div class="offer-compare" data-compare-scroll><div class="offer-compare__table" data-compare-table style="--offer-count:' + data.homes.length + '">';
+        '<div class="offer-compare" data-compare-scroll><div class="offer-compare__table" data-compare-table style="--offer-count:' + activeHomes().length + '">';
       out += '<div class="offer-compare__row offer-compare__row--head"><div class="offer-compare__label" data-row-label>' +
-        UI.esc(text('offer_row_home')) + '</div>' + data.homes.map(function (home) {
+        UI.esc(text('offer_row_home')) + '</div>' + activeHomes().map(function (home) {
           var item = byKey[home.broker_key];
           return '<div class="offer-compare__head" data-compare-col><button type="button" data-home="' + UI.esc(home.key) + '"' +
             (home.gone ? ' data-gone' : '') + '>' + picture(home, 'offer-compare__photo') +
             '<strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(item.name) + '</small></button>' +
-            selectControl(home) + (home.gone && home.status_text ? '<small data-home-status>' + UI.esc(home.status_text) + '</small>' : '') +
+            (home.selectable ? '<button type="button" class="offers-pick" data-select-home="' + UI.esc(home.key) +
+              '" aria-pressed="' + (selected[home.key] ? 'true' : 'false') + '"><span aria-hidden="true">' +
+              (selected[home.key] ? '\u2713' : '+') + '</span></button>' : '') +
+            (home.gone && home.status_text ? '<small data-home-status>' + UI.esc(home.status_text) + '</small>' : '') +
             (home.viewing_state ? '<small data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</small>' : '') + '</div>';
         }).join('') + '</div>';
       out += row(text('offer_row_broker'), function (home) { return cell(byKey[home.broker_key].name, home, 'broker'); });
@@ -129,6 +144,17 @@
       }, true);
       return out + '</div></div><div data-compare-end></div></section>';
     }
+    function filterSheet() {
+      var areas = data.filters && data.filters.areas || [];
+      return '<div class="offers-filter-sheet" data-filter-sheet hidden role="dialog"><h2>' + UI.esc(text('offer_filter_title')) + '</h2>' +
+        '<h3>' + UI.esc(text('offer_filter_area')) + '</h3><div class="offers-filter-areas">' + areas.map(function (area) {
+          return '<button type="button" data-filter-area="' + UI.esc(area.key) + '" aria-pressed="' + (draftFilters.area === area.key) + '">' +
+            UI.esc(area.label) + ' · ' + area.count + '</button>';
+        }).join('') + '</div><label>' + UI.esc(text('offer_filter_price')) +
+        '<input type="number" min="1" inputmode="numeric" data-filter-price value="' + UI.esc(draftFilters.price_max || '') + '"></label>' +
+        '<div class="offers-filter-actions"><button type="button" data-filter-clear>' + UI.esc(text('offer_filter_clear')) + '</button>' +
+        '<button type="button" data-filter-apply>' + UI.esc(applyLabel(data.summary.shown)) + '</button></div></div>';
+    }
     function paint() {
       if (!data.brokers.length) { state('empty', false); return; }
       var oldScroll = ctx.el.querySelector('[data-compare-scroll]');
@@ -141,14 +167,16 @@
         '<div class="offers-summary"><span>' + UI.esc(text('offer_pill_brokers')) + ' ' + summary.brokers + '</span>' +
         '<span>' + UI.esc(text('offer_pill_homes')) + ' ' + summary.homes + '</span><span>' +
         UI.esc(text('offer_pill_contacted')) + ' ' + chosenKeys().length + '</span></div>' +
-        '<p class="offers-hint">' + UI.esc(text('offer_section_hint')) + '</p>' +
+        '<div class="offers-toolbar"><button type="button" data-filter-open>' + UI.esc(text('offer_filter')) + '</button></div>' +
         '<div class="offers-switch" role="group"><button type="button" data-view-switch="brokers" aria-selected="' +
-        (view === 'brokers') + '">' + UI.esc(text('offer_view_brokers')) + '</button><button type="button" data-view-switch="compare" aria-selected="' +
+        (view === 'list') + '">' + UI.esc(text('offer_view_brokers')) + '</button><button type="button" data-view-switch="compare" aria-selected="' +
         (view === 'compare') + '">' + UI.esc(text('offer_view_compare')) + '</button></div>' +
         '<div class="offers-saved" data-intent-saved hidden></div>' +
         (saveError ? '<div class="offers-save-error" role="alert">' + UI.esc(saveError.text) +
           (saveError.retry ? '<button type="button" class="btn" data-retry>' + UI.esc(text('offer_retry')) + '</button>' : '') + '</div>' : '') +
-        (view === 'brokers' ? brokerView() : compareView()) +
+        (view === 'list' ? '<p class="offers-hint">' + UI.esc(text('offer_section_hint')) + '</p>' + listView() : compareView()) + filterSheet() +
+        (lastSkipped ? '<div class="offers-undo"><span>' + UI.esc(fill(text('offer_skipped_count'), { n: data.summary.skipped })) +
+          '</span><button type="button" data-undo>' + UI.esc(text('offer_undo')) + '</button></div>' : '') +
         (data.request.can_request_more ? '<button type="button" class="btn" data-request-more>' +
           UI.esc(text('btn_request_more')) + '</button>' : '') + '</main>';
       bind();
@@ -162,6 +190,27 @@
       saveError = null;
       selected[key] = !selected[key];
       paint();
+    }
+    function fetchWith(next, closeSheet) {
+      API.renterOffers(ctx.params.id, next).then(function (result) {
+        if (!alive) return;
+        data = result;
+        var apply = ctx.el.querySelector('[data-filter-apply]');
+        if (apply) apply.textContent = applyLabel(result.summary.shown);
+        if (closeSheet) { filters = { area: next.area || null, price_max: next.price_max || null }; paint(); }
+      }, function () {});
+    }
+    function skipHome(key) {
+      API.renterSkip(ctx.params.id, key).then(function () {
+        if (!alive) return; lastSkipped = key; selected[key] = false;
+        API.renterOffers(ctx.params.id, filters).then(function (result) { if (alive) { data = result; paint(); } });
+      }, function (error) { if (error.status === 401) state('session', false); });
+    }
+    function unskipHome(key) {
+      API.renterUnskip(ctx.params.id, key).then(function () {
+        if (!alive) return; if (lastSkipped === key) lastSkipped = null;
+        API.renterOffers(ctx.params.id, filters).then(function (result) { if (alive) { data = result; paint(); } });
+      });
     }
     function homeSheet(key) {
       var home = data.homes.filter(function (item) { return item.key === key; })[0];
@@ -211,14 +260,42 @@
     }
     function bind() {
       ctx.el.querySelectorAll('[data-view-switch]').forEach(function (button) {
-        button.addEventListener('click', function () { view = button.getAttribute('data-view-switch'); paint(); });
+        button.addEventListener('click', function () { var next = button.getAttribute('data-view-switch'); view = next === 'brokers' ? 'list' : next; paint(); });
       });
       ctx.el.querySelectorAll('[data-select-home]').forEach(function (button) {
-        button.addEventListener('click', function () { toggle(button.getAttribute('data-select-home')); });
+        button.addEventListener('click', function (ev) { ev.stopPropagation(); toggle(button.getAttribute('data-select-home')); });
       });
+      ctx.el.querySelectorAll('[data-skip-home]').forEach(function (button) {
+        button.addEventListener('click', function (ev) { ev.stopPropagation(); skipHome(button.getAttribute('data-skip-home')); });
+      });
+      ctx.el.querySelectorAll('[data-unskip-home]').forEach(function (button) {
+        button.addEventListener('click', function () { unskipHome(button.getAttribute('data-unskip-home')); });
+      });
+      var skippedRow = ctx.el.querySelector('[data-skipped-row]');
+      if (skippedRow) skippedRow.addEventListener('click', function () { showSkipped = !showSkipped; paint(); });
+      var undo = ctx.el.querySelector('[data-undo]');
+      if (undo) undo.addEventListener('click', function () { unskipHome(lastSkipped); });
       ctx.el.querySelectorAll('[data-home]').forEach(function (button) {
         button.addEventListener('click', function () { homeSheet(button.getAttribute('data-home')); });
       });
+      var filterOpen = ctx.el.querySelector('[data-filter-open]');
+      if (filterOpen) filterOpen.addEventListener('click', function () {
+        draftFilters = { area: filters.area, price_max: filters.price_max };
+        var sheet = ctx.el.querySelector('[data-filter-sheet]'); if (sheet) sheet.hidden = false;
+      });
+      ctx.el.querySelectorAll('[data-filter-area]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          draftFilters.area = button.getAttribute('data-filter-area');
+          ctx.el.querySelectorAll('[data-filter-area]').forEach(function (node) { node.setAttribute('aria-pressed', node === button ? 'true' : 'false'); });
+          fetchWith(draftFilters, false);
+        });
+      });
+      var price = ctx.el.querySelector('[data-filter-price]');
+      if (price) price.addEventListener('change', function () { draftFilters.price_max = price.value || null; fetchWith(draftFilters, false); });
+      var clear = ctx.el.querySelector('[data-filter-clear]');
+      if (clear) clear.addEventListener('click', function () { draftFilters = { area: null, price_max: null }; fetchWith(draftFilters, false); });
+      var apply = ctx.el.querySelector('[data-filter-apply]');
+      if (apply) apply.addEventListener('click', function () { fetchWith(draftFilters, true); });
       var retry = ctx.el.querySelector('[data-retry]');
       if (retry) retry.addEventListener('click', confirmContact);
       var more = ctx.el.querySelector('[data-request-more]');
@@ -234,7 +311,7 @@
     }
     function load() {
       state('loading', false);
-      API.renterOffers(ctx.params.id).then(function (result) {
+      API.renterOffers(ctx.params.id, filters).then(function (result) {
         if (!alive) return;
         data = result; selected = {}; (data.homes || []).forEach(function (home) { if (home.in_shortlist) selected[home.key] = true; }); paint();
       }, function (error) {
@@ -253,7 +330,6 @@
       load();
     }, load);
     return {
-      noBack: true,
       buttons: function () {
         var count = schedulableKeys().length;
         return screenState === 'ready' && count && data && !data.request.read_only ?

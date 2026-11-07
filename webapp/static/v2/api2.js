@@ -310,7 +310,15 @@
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
-    renterOffers: function (id) { return request('GET', '/api/renter/offers/' + seg(id)); },
+    renterMe: function () { return request('GET', '/api/renter/me'); },
+    renterHubTexts: function () {
+      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+      return request('GET', '/api/renter/texts/' + seg('hub-' + (lang || 'en')));
+    },
+    renterHistory: function (id) { return request('GET', '/api/renter/history/' + seg(id)); },
+    renterOffers: function (id, filters) { return request('GET', '/api/renter/offers/' + seg(id), filters || null); },
+    renterSkip: function (id, key) { return request('POST', '/api/renter/offers/' + seg(id) + '/skip', null, { key: key }); },
+    renterUnskip: function (id, key) { return request('POST', '/api/renter/offers/' + seg(id) + '/unskip', null, { key: key }); },
     renterRequestMore: function (id) { return request('POST', '/api/renter/offers/' + seg(id) + '/more', null, {}); },
     renterOfferHome: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key)); },
     /** KHO 05/11: GET /api/renter/stock/<rid> -> {lang, texts, read_only, request, items}; POST .../ask {keys} -> {ok, count, next}. */

@@ -413,6 +413,7 @@ def _broker_rows(row, now, photo_token=None):
             item["targets"].add(listing_id)
             item["homes"].append({"listing": dict(listing, parsed=parsed),
                                   "proposal_index": proposal_index, "listing_index": listing_index,
+                                  "proposal_created_at": proposal.get("created_at") or 0,
                                   "gone": not live})
     result = []
     with closing(connect()) as conn:
@@ -460,6 +461,43 @@ def _home_order(home):
             home["proposal_index"], home["listing_index"])
 
 
+def _area_key(value):
+    """Use the market-cell district key so filters and market comparisons agree."""
+    import market_cells
+    key = market_cells._district_key(value)
+    return key.replace(" ", "") if key else None
+
+
+def filter_homes(homes, area=None, price_max=None):
+    """Apply the authoritative Offers filters; the maximum price is inclusive."""
+    return [home for home in homes
+            if (not area or home.get("area_key") == area)
+            and (price_max is None or (home.get("price_vnd") is not None
+                                       and home["price_vnd"] <= price_max))]
+
+
+def _skip_rows(request_id):
+    with closing(connect()) as conn:
+        return {(str(row["listing_id"]), int(row["broker_id"])) for row in conn.execute(
+            "SELECT listing_id,broker_id FROM renter_offer_skips WHERE request_id=?", (request_id,))}
+
+
+def offer_stats(row, now):
+    """Live, unskipped and new counts used by the renter hub without marking the page seen."""
+    brokers, _lang = _broker_rows(row, now)
+    skipped = _skip_rows(row["id"])
+    with closing(connect()) as conn:
+        seen = conn.execute("SELECT seen_at FROM renter_page_seen WHERE request_id=? AND page='offers'",
+                            (row["id"],)).fetchone()
+    seen_at = float(seen[0]) if seen else None
+    live = [(home, broker["id"]) for broker in brokers if not broker["banned"]
+            for home in broker["homes"] if not home["gone"]
+            and (str(home["listing"]["id"]), int(broker["id"])) not in skipped]
+    return {"count": len(live),
+            "new": sum(1 for home, _broker_id in live
+                       if seen_at is None or float(home.get("proposal_created_at") or 0) >= seen_at)}
+
+
 def _read_only(row, now, lang):
     stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
     reason = ("closed" if row.get("status") == "closed"
@@ -474,8 +512,9 @@ def _page_texts(lang, with_cheaper):
     omitted = {"offer_locked_closed", "offer_locked_expired"}
     if not with_cheaper:
         omitted.update(("offer_row_negotiate", "offer_cheaper", "offer_cheaper_short"))
-    kinds = renter_text.OFFER_KINDS + ("btn_schedule_n", "offer_viewing_pending",
-                                       "offer_viewing_booked", "offer_viewing_declined")
+    offer_controls = tuple(kind for kind in renter_text.HUB_KINDS if kind.startswith("offer_"))
+    kinds = renter_text.OFFER_KINDS + offer_controls + ("btn_schedule_n", "offer_viewing_pending",
+                                                        "offer_viewing_booked", "offer_viewing_declined")
     return {kind: renter_text.get(kind, lang, n="{n}", x="{x}", gap="{gap}", date="{date}", at="{at}",
                                   beds="{beds}", baths="{baths}", name="{name}", price="{price}")
             for kind in kinds if kind not in omitted}
@@ -489,12 +528,14 @@ def _best(homes, field, reverse=False):
     return [key for key, value in values if value == best]
 
 
-def offers_page(row, now, photo_token=None):
+def offers_page(row, now, photo_token=None, area=None, price_max=None):
     brokers, lang = _broker_rows(row, now, photo_token)
     _add_price_positions(row, brokers, lang)
     with closing(connect()) as conn:
         shortlisted = {item[0] for item in conn.execute(
             "SELECT listing_id FROM renter_shortlist WHERE request_id=?", (row["id"],))}
+        skipped_rows = {(str(item["listing_id"]), int(item["broker_id"])) for item in conn.execute(
+            "SELECT listing_id,broker_id FROM renter_offer_skips WHERE request_id=?", (row["id"],))}
     reason, reason_text, days = _read_only(row, now, lang)
     for broker in brokers:
         broker["homes"].sort(key=_home_order)
@@ -526,6 +567,10 @@ def offers_page(row, now, photo_token=None):
         intent = broker.get("intent") or {}
         state = intent.get("status")
         for home in broker["homes"]:
+            parsed = home["listing"]["parsed"]
+            home["public"]["broker_name"] = broker["name"]
+            home["public"]["area_key"] = _area_key(parsed.get("district"))
+            home["public"]["skipped"] = ((str(home["listing"]["id"]), int(broker["id"])) in skipped_rows)
             home["public"]["selectable"] = not home["public"]["gone"] and reason is None
             home["public"]["schedule_allowed"] = state != "booked"
             home["public"]["in_shortlist"] = home["listing"]["id"] in shortlisted and not home["public"]["gone"]
@@ -533,6 +578,16 @@ def offers_page(row, now, photo_token=None):
                                                 and state in ("pending", "booked", "declined") else None)
             home["public"]["viewing_at"] = intent.get("slot_at") if state == "booked" else None
     live_homes = [home for home in homes if not home["gone"]]
+    area_counts = {}
+    for home in live_homes:
+        key = home.get("area_key")
+        if key:
+            area_counts.setdefault(key, {"key": key, "label": home["area_label"].split(" · ")[-1], "count": 0})
+            area_counts[key]["count"] += 1
+    if area and area not in area_counts:
+        raise ValueError("Khu vực không hợp lệ")
+    shown_homes = filter_homes(homes, area, price_max)
+    shown_count = sum(1 for home in shown_homes if not home["gone"] and not home["skipped"])
     with_cheaper = any(home["cheaper_by_vnd"] is not None for home in homes)
     from db import lead_priority
     can_request_more = lead_priority.can_request_more(
@@ -543,13 +598,70 @@ def offers_page(row, now, photo_token=None):
                     "read_only": reason is not None, "reason": reason, "reason_text": reason_text,
                     "days_left": days, "can_request_more": bool(can_request_more)},
         "summary": {"brokers": len(public_brokers), "homes": len(live_homes),
+                    "skipped": sum(1 for home in live_homes if home["skipped"]), "shown": shown_count,
                     "contacted": sum(1 for broker in public_brokers if broker["contacted"])},
         "brokers": public_brokers,
-        "homes": homes,
-        "best": {"price": _best(live_homes, "price_vnd"), "fit": _best(live_homes, "fit", True),
-                 "area": _best(live_homes, "area_m2", True)},
+        "homes": shown_homes,
+        "filters": {"areas": list(area_counts.values()), "price_max": price_max},
+        "best": {"price": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "price_vnd"),
+                 "fit": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "fit", True),
+                 "area": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "area_m2", True)},
         "texts": _page_texts(lang, with_cheaper),
     }
+
+
+def _skip_target(row, key, now):
+    if not isinstance(key, str) or not key:
+        return None
+    brokers, _lang = _broker_rows(row, now)
+    for broker in brokers:
+        if broker["banned"]:
+            continue
+        for home in broker["homes"]:
+            if home["public"]["key"] == key and not home["gone"]:
+                return broker["id"], str(home["listing"]["id"])
+    return None
+
+
+def skip_home(row, key, now):
+    """Hide one offered home and untick it atomically; booked homes cannot be hidden."""
+    reason, _text, _days = _read_only(row, now, _language(row))
+    if reason:
+        return {"error": "read_only"}, 409
+    target = _skip_target(row, key, now)
+    if not target:
+        return {"error": "not_found"}, 404
+    broker_id, listing_id = target
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    with closing(connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        booked = conn.execute(
+            "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND broker_id=? AND status='booked'",
+            (row["id"], broker_id)).fetchone()
+        if booked:
+            return {"error": "home_booked"}, 409
+        conn.execute("INSERT OR IGNORE INTO renter_offer_skips(request_id,listing_id,broker_id,created_at) "
+                     "VALUES (?,?,?,?)", (row["id"], listing_id, broker_id, stamp))
+        conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND listing_id=? AND broker_id=?",
+                     (row["id"], listing_id, broker_id))
+        conn.commit()
+    return {"ok": True, "skipped": True}, 200
+
+
+def unskip_home(row, key, now):
+    """Show one previously hidden home again without restoring its shortlist tick."""
+    reason, _text, _days = _read_only(row, now, _language(row))
+    if reason:
+        return {"error": "read_only"}, 409
+    target = _skip_target(row, key, now)
+    if not target:
+        return {"error": "not_found"}, 404
+    broker_id, listing_id = target
+    with closing(connect()) as conn:
+        conn.execute("DELETE FROM renter_offer_skips WHERE request_id=? AND listing_id=? AND broker_id=?",
+                     (row["id"], listing_id, broker_id))
+        conn.commit()
+    return {"ok": True, "skipped": False}, 200
 
 
 def home_page(row, key, now, photo_token=None):

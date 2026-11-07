@@ -1,0 +1,130 @@
+/* Renter hub, Privacy & profile, and viewed-home history. Server data owns every door and count. */
+(function (root) {
+  'use strict';
+  var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
+
+  function goRows(ctx) {
+    ctx.el.querySelectorAll('[data-go]').forEach(function (row) {
+      row.addEventListener('click', function () { App.go(row.getAttribute('data-go')); });
+    });
+  }
+  function stateBlock(kind, text, retry, openBot) {
+    return '<div class="me-state" role="status"><p>' + UI.esc(text || '') + '</p>' +
+      (retry ? '<button type="button" data-retry>' + UI.esc(retry) + '</button>' : '') +
+      (openBot ? '<button type="button" data-open-bot>' + UI.esc(openBot) + '</button>' : '') + '</div>';
+  }
+  function count(value, fresh) {
+    if (value == null) return '';
+    return '<span class="me-count">' + (fresh ? '<i></i>' : '') + UI.esc(value) + '</span>';
+  }
+  function row(kind, title, sub, path, number, fresh, attrs) {
+    return '<button type="button" class="me-row" data-me-row="' + UI.esc(kind) + '" data-go="' + UI.esc(path) + '" ' + (attrs || '') +
+      '><span class="me-icon" aria-hidden="true">' + (UI.ICON[{ offers: 'home', schedule: 'calendar', request: 'doc', kho: 'building', privacy: 'lock' }[kind]] || UI.ICON.chevron)(20) +
+      '</span><span class="me-row__text"><strong>' + UI.esc(title) + '</strong><small>' + UI.esc(sub || '') +
+      '</small></span>' + count(number, fresh) + '<span class="me-chevron" aria-hidden="true">›</span></button>';
+  }
+
+  App.route('/me', '', function (ctx) {
+    var alive = true, data = { texts: {} };
+    function paintState(kind) {
+      var t = data && data.texts || {};
+      var body = kind === 'loading' ? '<div class="me-skeleton"></div><div class="me-skeleton"></div><div class="me-skeleton"></div>' :
+        stateBlock(kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body,
+          '', false, false);
+      if (kind !== 'loading') body = stateBlock(
+        kind === 'expired' ? (t.hub_expired || '⌛') : kind === 'error' ? (t.hub_error || '⚠') : (t.hub_empty_body || '—'),
+        '', kind === 'error' ? (t.hub_retry || '↻') : '', kind === 'empty' || kind === 'expired' ? (t.hub_open_bot || '↗') : '');
+      if (kind === 'empty') body += '<div class="me-group">' +
+        '<button type="button" class="me-row" data-me-row="request" data-open-bot><span class="me-row__text"><strong>' +
+        UI.esc(t.hub_row_request || '') + '</strong><small>' + UI.esc(t.hub_empty_title || '') + '</small></span></button>' +
+        '<button type="button" class="me-row" data-me-row="privacy" data-go="/me/privacy"><span class="me-row__text"><strong>' +
+        UI.esc(t.hub_row_privacy || '') + '</strong></span><span class="me-chevron" aria-hidden="true">›</span></button></div>';
+      ctx.el.innerHTML = '<main class="me-page" data-me-page data-me-state="' + kind + '">' + body + '</main>';
+      bind(); goRows(ctx); App.refreshChrome();
+    }
+    function paint() {
+      var t = data.texts || {}; ctx.setTitle(t.hub_title || '');
+      if (!data.request) { paintState('empty'); return; }
+      var today = data.today.length ? '<h2>' + UI.esc(t.hub_today) + '</h2><div class="me-group me-today">' + data.today.map(function (item) {
+        return '<button type="button" class="me-row" data-today-row data-kind="' + UI.esc(item.kind) + '" data-go="' + UI.esc(item.path) +
+          '"><span class="me-row__text"><strong>' + UI.esc(item.title) + '</strong><small>' + UI.esc(item.sub) +
+          '</small></span><span class="me-chevron" aria-hidden="true">›</span></button>';
+      }).join('') + '</div>' : '';
+      var labels = { offers: t.hub_row_offers, schedule: t.hub_row_schedule, request: t.hub_row_request,
+        kho: t.hub_row_kho, privacy: t.hub_row_privacy };
+      ctx.el.innerHTML = '<main class="me-page" data-me-page data-me-state="ready">' +
+        '<p class="me-summary">' + UI.esc(data.request.summary) + '</p>' + today + '<div class="me-group">' +
+        data.rows.map(function (item) { return row(item.kind, labels[item.kind], item.sub, item.path, item.count,
+          item.new > 0); }).join('') + '</div></main>';
+      goRows(ctx); App.refreshChrome();
+    }
+    function bind() {
+      var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load);
+      ctx.el.querySelectorAll('[data-open-bot]').forEach(function (open) { open.addEventListener('click', function () { PF.close(); }); });
+    }
+    function load() {
+      paintState('loading');
+      API.renterMe().then(function (result) { if (alive) { data = result; paint(); } }, function (error) {
+        if (!alive) return; paintState(error.status === 401 ? 'expired' : 'error');
+      });
+    }
+    paintState('loading');
+    API.renterHubTexts().then(function (result) { if (alive) { data.texts = result.texts || {}; load(); } }, load);
+    return { noBack: true, buttons: function () { return {}; }, destroy: function () { alive = false; } };
+  });
+
+  App.route('/me/privacy', '', function (ctx) {
+    var alive = true;
+    function load() {
+      ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('loading', '…') + '</main>';
+      API.renterMe().then(function (data) {
+        if (!alive) return;
+        var t = data.texts || {}, p = data.privacy;
+        ctx.setTitle(t.privacy_title || '');
+        if (!p) { ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('empty', t.hub_empty_body) + '</main>'; return; }
+        function privacyRow(kind, title, sub, item, disabled) {
+          var attrs = disabled ? 'data-disabled' : 'data-go="' + UI.esc(item.path) + '"';
+          return '<button type="button" class="me-row" data-privacy-row="' + kind + '" ' + attrs +
+            '><span class="me-row__text"><strong>' + UI.esc(title) + '</strong><small>' + UI.esc(sub) + '</small></span>' +
+            count(item.count) + (disabled ? '' : '<span class="me-chevron" aria-hidden="true">›</span>') + '</button>';
+        }
+        ctx.el.innerHTML = '<main class="me-page" data-privacy-page><div class="privacy-note">' + UI.esc(p.note) + '</div>' +
+          '<div class="me-group">' + privacyRow('contacts', t.privacy_contacts,
+            p.contacts.open ? t.hub_row_privacy_sub : t.privacy_contacts_closed, p.contacts, !p.contacts.open) + '</div>' +
+          '<div class="me-group">' + privacyRow('kept', t.privacy_kept, t.privacy_kept_sub, p.kept, false) +
+          privacyRow('history', t.privacy_history, t.privacy_history_sub, p.history, false) + '</div>' +
+          '<p class="privacy-hint" data-privacy-note>' + UI.esc(p.note) + '</p></main>';
+        goRows(ctx); App.refreshChrome();
+      }, function (error) {
+        if (alive) ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('error', error.status === 401 ? '⌛' : '⚠') + '</main>';
+      });
+    }
+    load(); return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
+  });
+
+  App.route('/history/:id', '', function (ctx) {
+    var alive = true, texts = {};
+    function show(kind, message, retry) {
+      ctx.el.innerHTML = '<main class="me-page" data-history-page data-history-state="' + kind + '">' +
+        stateBlock(kind, message, retry ? texts.history_retry : '') + '</main>';
+      var button = ctx.el.querySelector('[data-retry]'); if (button) button.addEventListener('click', load);
+      App.refreshChrome();
+    }
+    function load() {
+      show('loading', texts.history_loading || '…');
+      API.renterHistory(ctx.params.id).then(function (data) {
+        if (!alive) return; texts = data.texts || {}; ctx.setTitle(texts.history_title || '');
+        if (!data.homes.length) { show('empty', texts.history_empty); return; }
+        ctx.el.innerHTML = '<main class="me-page" data-history-page data-history-state="ready"><div class="history-list">' +
+          data.homes.map(function (home) {
+            var date = new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(home.viewed_at * 1000));
+            return '<article class="history-row" data-history-home="' + UI.esc(home.key) + '"><span class="history-thumb" aria-hidden="true">' + UI.ICON.home(22) + '</span>' +
+              '<span><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(date) + '</small><small>' +
+              UI.esc(home.note || texts.history_note_empty) + '</small></span><b>' +
+              UI.esc(home.verdict ? texts['debrief_verdict_' + home.verdict] : '—') + '</b></article>';
+          }).join('') + '</div></main>'; App.refreshChrome();
+      }, function (error) { if (alive) show(error.status === 401 ? 'expired' : 'error', error.status === 401 ? texts.history_expired : texts.history_error, error.status !== 401); });
+    }
+    load(); return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
+  });
+})(window);

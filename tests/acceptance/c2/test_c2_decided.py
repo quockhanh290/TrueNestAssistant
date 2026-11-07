@@ -177,3 +177,16 @@ def test_stock_page_shows_the_position_on_each_card(app, rw, phone, monkeypatch,
     p.wait("[data-kho-page] [data-price-position]")
     states = p.page.eval_on_selector_all("[data-kho-page] [data-price-position]", "els => els.map(e => e.dataset.pricePosition)")
     assert sorted(states) == ["above", "below"], states
+
+
+def test_home_button_is_the_last_row_and_reads_home_in_english(app, rw):
+    tg = 91000300
+    rw.request(tg=tg, lang="en")
+    out = Tapper(rw).my(uid=tg, code="en")
+    rows = [line for entry in out if isinstance(entry, dict)
+            for line in (getattr(entry.get("markup"), "inline_keyboard", None) or [])]
+    assert rows, "control: /my has buttons"
+    last = rows[-1]
+    hub = [b for b in last if getattr(b, "web_app", None) and b.web_app.url.split("?")[0].endswith("/v2/me")]
+    assert len(hub) == 1, [getattr(b, "text", "") for b in last]
+    assert hub[0].text == "Home"

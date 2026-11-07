@@ -104,7 +104,7 @@ def test_a_locked_account_disappears_with_no_reason_given(app, rw):
     page = page_of(app, rid)
     assert NAMES[T] not in [b["name"] for b in page["brokers"]] and tuan not in [b["key"] for b in page["brokers"]]
     assert 12_500_000 not in [h["price_vnd"] for h in page["homes"]]
-    assert page["summary"] == {"brokers": 3, "homes": 4, "contacted": 0}, "not counted"
+    assert page["summary"] == {"brokers": 3, "homes": 4, "contacted": 0, "skipped": 0, "shown": 4}, "not counted"
     assert tuan_home not in page["best"]["price"] + page["best"]["fit"] + page["best"]["area"]
     low = _dump(page).lower()
     for word in ("banned", "spam", "strike", "locked", "khóa", "khoá", "cấm"):
@@ -168,7 +168,7 @@ def test_a_home_whose_row_is_gone_from_the_database_is_hidden(app, rw):
     page = page_of(app, rid)
     assert 12_500_000 not in [h["price_vnd"] for h in page["homes"]] and len(page["homes"]) == 4
     assert NAMES[T] not in [b["name"] for b in page["brokers"]] and before["summary"]["brokers"] == 4
-    assert page["summary"] == {"brokers": 3, "homes": 4, "contacted": 0}
+    assert page["summary"] == {"brokers": 3, "homes": 4, "contacted": 0, "skipped": 0, "shown": 4}
 
 
 def test_a_gone_home_is_not_in_the_count_of_its_block(app, rw):

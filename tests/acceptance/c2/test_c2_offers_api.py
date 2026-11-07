@@ -39,17 +39,38 @@ def test_price_filter_keeps_only_homes_under_the_cap(app, rw):
     assert body["summary"]["homes"] == 5, "the filter changes what is shown, not what was received"
 
 
-def test_area_filter_lists_areas_with_counts(app, rw):
-    rid, _, _ = rw.scene()
+def test_area_filter_picks_each_area_and_combines_with_price(app, rw):
+    rid, _, ids = rw.scene()
+    rw.set_parsed(ids["e"], district="Ngũ Hành Sơn")        # Hung's 12.0M home moves to a second area
     body = page_of(app, rid)
     assert "filters" in body, "GET offers carries the filter choices"
-    areas = body["filters"]["areas"]
-    assert len(areas) == 1 and areas[0]["count"] == 5, areas      # sample D is all Son Tra
-    status, picked = offers(app, rid, query="?area=" + areas[0]["key"])
-    assert status == 200 and len(picked["homes"]) == 5
+    counts = {a["label"]: (a["key"], a["count"]) for a in body["filters"]["areas"]}
+    assert {label: n for label, (_, n) in counts.items()} == {"Sơn Trà": 4, "Ngũ Hành Sơn": 1}, counts
+    for label, (key, n) in counts.items():
+        status, picked = offers(app, rid, query="?area=" + key)
+        assert status == 200 and len(picked["homes"]) == n, (label, len(picked["homes"]))
+    son_tra, nhs = counts["Sơn Trà"][0], counts["Ngũ Hành Sơn"][0]
+    status, both = offers(app, rid, query=f"?area={son_tra}&price_max=11000000")
+    assert status == 200 and sorted(h["price_vnd"] for h in both["homes"]) == [10_500_000, 11_000_000]
+    status, none = offers(app, rid, query=f"?area={nhs}&price_max=11000000")
+    assert status == 200 and none["homes"] == [] and none["summary"]["shown"] == 0
 
 
-@pytest.mark.parametrize("query", ["?area=khong-co-khu-nay", "?price_max=abc", "?price_max=-5"])
+def test_price_cap_is_inclusive(app, rw):
+    rid, _, _ = rw.scene()
+    status, body = offers(app, rid, query="?price_max=10500000")
+    assert status == 200 and [h["price_vnd"] for h in body["homes"]] == [10_500_000], body.get("homes")
+
+
+def test_skip_lowers_the_shown_count(app, rw):
+    rid, _, _ = rw.scene()
+    page = page_of(app, rid)
+    assert page["summary"].get("shown") == 5, "summary.shown counts the homes on screen"
+    assert skip(app, rid, _last_key(page))[0] == 200
+    assert page_of(app, rid)["summary"]["shown"] == 4
+
+
+@pytest.mark.parametrize("query", ["?area=khong-co-khu-nay", "?price_max=abc", "?price_max=-5", "?price_max=0"])
 def test_bad_filter_is_a_400_not_a_500(app, rw, query):
     rid, _, _ = rw.scene()
     assert offers(app, rid)[0] == 200, "control"
@@ -100,6 +121,8 @@ def test_skip_is_the_owners_only(app, rw):
     key = _last_key(page_of(app, rid))
     assert skip(app, rid, key, uid=OTHER_TG)[0] == 404
     assert skip(app, rid, "khongphaikey")[0] == 404
+    assert skip(app, rid, key, uid=OTHER_TG, undo=True)[0] == 404
+    assert skip(app, rid, "khongphaikey", undo=True)[0] == 404
     assert app.call("POST", "/api/renter/offers/" + rid + "/skip", uid=rw.rr(rid)["renter_telegram_id"],
                     body={"key": 5})[0] == 400
     assert rw.q(SKIPS, rid) == []

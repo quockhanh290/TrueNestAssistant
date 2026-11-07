@@ -13,6 +13,9 @@
   'use strict';
   var doc = root.document, PF = root.TrueNestPlatform;
   var routes = [], stack = [], host = null, swipePreview = null;
+  var RENTER_PAGES = ['/me', '/offers/', '/schedule/', '/contacts/', '/request/', '/debrief/', '/kept/', '/kho/', '/history/'];
+  function isRenterPath(path) { return RENTER_PAGES.some(function (prefix) { return path === prefix || path.indexOf(prefix) === 0; }); }
+  function isHubPath(path) { return path === '/' || path === '/me'; }
 
   function compile(pattern) {
     var keys = [];
@@ -90,7 +93,7 @@
     entry.el.className = entry.el.className.replace(/\s?view--has-actionbar\b/g, '');
     if (entry.el.style.removeProperty) entry.el.style.removeProperty('--actionbar-h');
     else delete entry.el.style.actionbarH;
-    var isHub = entry.path === '/';
+    var isHub = isHubPath(entry.path);
     var needBack = (!isHub || stack.length > 1) && !(entry.page && entry.page.noBack);
     if (needBack && !PF.hasNativeBack()) {
       var crumb = doc.createElement('button');
@@ -160,7 +163,7 @@
 
   function chrome() {
     var e = top(); if (!e) return;
-    var hub = e.path === '/' && stack.length === 1;
+    var hub = isHubPath(e.path) && stack.length === 1;
     PF.setBack(hub || (e.page && e.page.noBack) ? null : function () { if (e.page && e.page.onBack && e.page.onBack()) return; App.back(); });
     var spec = (e.page && e.page.buttons && e.page.buttons()) || {};
     PF.setButtons(spec);
@@ -203,11 +206,12 @@
 
   function goBack() {
     if (stack.length > 1) { PF.historyBack(); return; }
-    if (top().path === '/') return;
+    if (isHubPath(top().path)) return;
+    var target = isRenterPath(top().path) ? '/me' : '/';
     leave();
     var old = stack.pop(); drop(old);
-    PF.replace('/', { i: 0 });
-    stack.push(mount('/'));
+    PF.replace(target, { i: 0 });
+    stack.push(mount(target));
     show();
   }
 
@@ -232,7 +236,7 @@
       toggleClass(previous.el, 'view--swipe-preview', true);
       previous.el.hidden = false;
     }
-    function blocked(target) { return !top() || top().path === '/' || doc.querySelector('.scrim, .tn-viewer') || isHorizontalScroller(target); }
+    function blocked(target) { return !top() || isHubPath(top().path) || doc.querySelector('.scrim, .tn-viewer') || isHorizontalScroller(target); }
     host.addEventListener('touchstart', function (ev) {
       var t = ev.touches && ev.touches[0];
       if (!t || t.clientX > 24 || blocked(ev.target)) return;
@@ -311,7 +315,7 @@
       var initial = splitPathQuery(PF.path()), path = initial.path, query = initial.query;
       var kept = PF.prefGet && PF.prefGet('address');
       if (kept) root.TrueNestUI.setAddress(kept);
-      var renterPath = ['/offers/', '/schedule/', '/contacts/', '/request/', '/debrief/', '/kept/'].some(function (prefix) { return path.indexOf(prefix) === 0; });
+      var renterPath = isRenterPath(path);
       if (!renterPath && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {
           if (profile && profile.address) {
@@ -386,7 +390,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { h: '/', dboard: '/dashboard', settings: '/settings', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
+    var map = { h: '/', me: '/me', mp: '/me/privacy', dboard: '/dashboard', settings: '/settings', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var renter = /^r_([0-9a-f]{12})$/.exec(p);

@@ -432,7 +432,7 @@ def test_opening_the_offers_again_shows_the_homes_already_sent_as_ticked(app, rw
     p = phone()
     p.open(s.rid)
     for key in sent:
-        assert p.page.locator(f'[data-view="brokers"] [data-select-home="{key}"]').get_attribute("aria-pressed") == "true"
+        assert p.page.locator(f'[data-view="list"] [data-select-home="{key}"]').get_attribute("aria-pressed") == "true"
     assert str(len(sent)) in p.main_button()
 
 
@@ -682,7 +682,7 @@ def test_a_ticked_home_is_marked_in_words_on_the_next_open(app, rw, phone, lang)
 
     def mark(uid):
         key = home_keys(page, uid)[0]
-        return p.text(f'[data-view="brokers"] [data-home="{key}"] [data-viewing-status]')
+        return p.text(f'[data-view="list"] [data-home="{key}"] [data-viewing-status]')
     assert mark(L) == rt().get("offer_viewing_booked", lang, at=HOUR_FORM)
     assert mark(T) == rt().get("offer_viewing_declined", lang)
     assert mark(M) == rt().get("offer_viewing_pending", lang)
@@ -703,7 +703,7 @@ def test_a_home_she_did_not_tick_carries_no_mark(app, rw, phone):
     p = phone()
     p.open(rid)
     p.wait("[data-viewing-status]")
-    assert p.count('[data-view="brokers"] [data-viewing-status]') == 1
+    assert p.count('[data-view="list"] [data-viewing-status]') == 1
 
 
 CONFIRM_SPY = """

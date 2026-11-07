@@ -6,8 +6,11 @@ import pytest
 from c2_harness import *  # noqa: F401,F403
 from c2_harness import (L, LANGS, OTHER_TG, RENTER_TG, ROW_ORDER, SLOTS, T, TODAY_ORDER, app, at_ask, booked,  # noqa: F401
                         bot_paths, confirm, contacts_ok, get_me, history, homes, jsdump, kinds, lang_ok, me_ok,
-                        page_of, pick_homes, post, post_times, prod, row, rw, stage, today)
+                        end_closed, page_of, pick_homes, post, post_times, prod, row, rw, stage, today)
 from s9_harness import page_ok as debrief_ok  # noqa: E402
+from cb3_harness import N1, leaks  # noqa: E402
+from contactlog_harness import cancel_visit  # noqa: E402
+from kho_harness import broker_secrets  # noqa: E402
 from kho_harness import good, stock_ok  # noqa: E402
 
 
@@ -50,16 +53,53 @@ def test_rows_come_in_the_fixed_order_with_their_pages(app, rw):
 # ---- counts ----------------------------------------------------------------------------------------------------
 
 def test_offers_row_counts_homes_and_new_ones_until_the_renter_looks(app, rw):
-    rid, _, _ = rw.scene()
+    rid, mr, _ = rw.scene()
     body = me_ok(app)
     assert row(body, "offers")["count"] == 5, "sample D: five live homes"
     assert row(body, "offers")["new"] == 5, "none opened yet"
     item = today(body, "new_offers")
     assert item and item["path"] == "/offers/" + rid
+    assert row(me_ok(app), "offers")["new"] == 5, "opening the hub is not opening Offers"
     page_of(app, rid)                                      # the renter opens Offers
     body = me_ok(app)
     assert row(body, "offers")["new"] == 0
     assert today(body, "new_offers") is None
+    rw.offer(N1, mr, [rw.home(N1, 11_800_000)])            # a fifth broker sends one home later
+    body = me_ok(app)
+    assert row(body, "offers")["new"] == 1 and row(body, "offers")["count"] == 6
+    assert today(body, "new_offers")["path"] == "/offers/" + rid
+
+
+def test_a_skipped_home_is_not_new(app, rw):
+    rid, _, _ = rw.scene()
+    key = page_of(app, rid)["homes"][-1]["key"]
+    assert app.call("POST", "/api/renter/offers/" + rid + "/skip", uid=RENTER_TG, body={"key": key})[0] == 200
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(rw.path)) as conn:        # forget the look (spec table renter_page_seen)
+        conn.execute("DELETE FROM renter_page_seen WHERE request_id=?", (rid,))
+        conn.commit()
+    offers_row = row(me_ok(app), "offers")
+    assert offers_row["new"] == 4 and offers_row["count"] == 4, offers_row
+
+
+def test_today_keeps_exactly_three_in_priority_order(app, rw):
+    s = booked(app, rw)                                    # Linh tomorrow 09:00 (page_of inside: Offers seen)
+    assert confirm(app, s.rid, T, SLOTS[2])[0] == 200      # Tuan tomorrow 14:00
+    rw.offer(N1, s.mr, [rw.home(N1, 11_800_000)])          # one new home after the last look
+    s.rw = rw
+    at_ask(s)                                              # Linh's viewing is over, Tuan's is ahead
+    assert kinds(me_ok(app)["today"]) == ["viewing", "debrief", "new_offers"]
+
+
+def test_keep_question_shows_in_today_after_the_end(app, rw):
+    rid, _, _ = rw.scene()
+    pick_homes(app, rid, L)                                # ticked homes make the keep list
+    end_closed(rw, rid)
+    rw.tick()
+    assert rw.rr(rid)["ended_at"] and rw.rr(rid)["keep_choice"] is None, "control: asked, not answered"
+    item = today(me_ok(app), "keep")
+    assert item and item["path"] == "/kept/" + rid
 
 
 def test_kho_row_is_hidden_when_the_stock_has_no_matching_home(app, rw):
@@ -150,6 +190,21 @@ def test_history_lists_viewed_homes_with_the_renters_note(app, rw):
     assert any(h["note"] == "ghi chu 4471" and h["verdict"] == "liked" for h in body["homes"])
     assert all(h["viewed_at"] for h in body["homes"])
     assert me_ok(app)["privacy"]["history"] == {"path": "/history/" + s.rid, "count": len(body["homes"])}
+
+
+def test_history_hides_brokers_skips_cancelled_and_leaves_unanswered_empty(app, rw):
+    s = booked(app, rw)
+    assert confirm(app, s.rid, T, SLOTS[2])[0] == 200
+    cancel_visit(app, s, uid=T)                            # Tuan's visit cancelled before it happened
+    s.rw = rw
+    rw.at(3, 12)                                           # both hours are long past
+    status, body = history(app, s.rid)
+    assert status == 200 and body["homes"], body
+    assert all(h["verdict"] is None for h in body["homes"]), "nothing answered yet"
+    titles = {h["title"] for h in body["homes"]}
+    linh = {h["title"] for h in homes(debrief_ok(app, s.rid))}
+    assert titles == linh, (titles, linh)                  # only Linh's viewed homes, none of Tuan's
+    assert not leaks(body, broker_secrets()), "no broker name, phone, id or username"
 
 
 def test_history_is_the_owners_only(app, rw):

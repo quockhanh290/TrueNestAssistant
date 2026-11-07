@@ -24,7 +24,7 @@ def test_it_opens_on_the_broker_view_in_the_right_order(app, rw, phone):
     p.wait("[data-broker]")
     blocks = seen(p, "[data-broker]")
     assert [next(n for n in NAMES.values() if n in b) for b in blocks] == [NAMES[L], NAMES[T], NAMES[M], NAMES[H]]
-    assert p.visible('[data-view="brokers"]') and not p.visible('[data-view="compare"]')
+    assert p.visible('[data-view="list"]') and not p.visible('[data-view="compare"]')
     assert p.page.locator('[data-view-switch="brokers"]').get_attribute("aria-selected") == "true"
     body = p.text()
     assert "5/5" in body and "4/5" in body and _money11() in body
@@ -38,7 +38,7 @@ def test_switching_view_keeps_the_selection_and_shows_every_home(app, rw, phone)
     p.tick(first)
     assert "1" in p.main_button()
     p.to_view("compare")
-    assert p.visible('[data-view="compare"]') and not p.visible('[data-view="brokers"]')
+    assert p.visible('[data-view="compare"]') and not p.visible('[data-view="list"]')
     assert p.count("[data-compare-col]") == 5, "every home, no favourites step"
     assert "1" in p.main_button()
     picked = p.page.locator(f'[data-view="compare"] [data-select-home="{first}"]')
@@ -49,7 +49,7 @@ def test_switching_view_keeps_the_selection_and_shows_every_home(app, rw, phone)
     p.page.wait_for_timeout(100)
     assert p.main_button() is None, "unticked in the other view"
     p.to_view("brokers")
-    assert p.page.locator(f'[data-view="brokers"] [data-select-home="{first}"]').get_attribute("aria-pressed") == "false"
+    assert p.page.locator(f'[data-view="list"] [data-select-home="{first}"]').get_attribute("aria-pressed") == "false"
 
 
 def test_the_button_counts_and_is_gone_at_zero(app, rw, phone):
@@ -136,7 +136,7 @@ def test_the_detail_page_opens_with_telegram_back_and_no_contact(app, rw, phone)
     assert p.count("a[href^='tel:'], a[href*='zalo'], a[href*='t.me']") == 0
     assert p.page.evaluate("() => window.Telegram.WebApp.BackButton.visible") is True
     p.page.evaluate("() => window.Telegram.WebApp.BackButton._h.slice().forEach(f => f())")
-    p.wait('[data-view="brokers"]')
+    p.wait('[data-view="list"]')
 
 
 def test_a_direct_open_of_the_detail_works(app, rw, phone):

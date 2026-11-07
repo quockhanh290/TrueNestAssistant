@@ -944,6 +944,9 @@ PUBLIC_MINIAPP_TEXT_KINDS = (
 
 def public_miniapp_texts(lang):
     """Public, database-free bootstrap copy shared by renter mini-app screens."""
+    if str(lang).startswith("hub-"):
+        language = str(lang)[len("hub-"):]
+        return hub_texts(language if language in ("vi", "en", "ru", "zh", "ko") else "en")
     if str(lang).startswith("debrief-"):
         return public_debrief_texts(str(lang)[len("debrief-"):])
     if str(lang).startswith("kho-"):
@@ -1294,6 +1297,176 @@ for _lang, _translations in _KHO_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# 2C renter hub, privacy/history and flat Offers controls (owner 06/11/2026).
+# English is the reference; every translation keeps the same placeholders.
+HUB_KINDS = tuple((
+    "btn_hub hub_title hub_today hub_row_offers hub_row_schedule hub_row_request hub_row_kho hub_row_privacy "
+    "hub_row_offers_sub hub_row_schedule_sub hub_row_kho_sub hub_row_privacy_sub "
+    "hub_today_viewing hub_today_viewing_sub hub_today_debrief hub_today_debrief_sub "
+    "hub_today_keep hub_today_keep_sub hub_today_offers hub_today_kho hub_today_kho_sub hub_count_homes "
+    "hub_status_open hub_status_proposed hub_status_chosen hub_status_closed hub_status_expired "
+    "hub_loading hub_empty_title hub_empty_body hub_error hub_expired hub_retry hub_open_bot "
+    "privacy_title privacy_contacts privacy_contacts_closed privacy_kept privacy_history privacy_kept_sub privacy_history_sub "
+    "history_title history_empty history_note_empty history_loading history_error history_expired history_retry "
+    "offer_filter offer_filter_title offer_filter_area offer_filter_price offer_filter_clear offer_filter_apply "
+    "offer_skip offer_unskip offer_undo offer_skipped_count offer_shortlist offer_shortlisted"
+).split())
+# Offer controls remain part of the Offers screen's public text contract too.
+# Keeping them in HUB_KINDS lets the public bootstrap expose every 2C phrase.
+OFFER_KINDS = OFFER_KINDS + tuple(kind for kind in HUB_KINDS if kind.startswith("offer_"))
+KINDS = KINDS + HUB_KINDS
+_HUB_TRANSLATIONS = {
+    "en": {
+        "btn_hub": "Home", "hub_title": "Your rental", "hub_today": "Today",
+        "hub_row_offers": "Offers", "hub_row_schedule": "Viewing schedule", "hub_row_request": "My request",
+        "hub_row_kho": "TrueNest stock", "hub_row_privacy": "Privacy & profile",
+        "hub_row_offers_sub": "Homes agents sent you", "hub_row_schedule_sub": "Times and confirmed viewings",
+        "hub_row_kho_sub": "More homes matching your request", "hub_row_privacy_sub": "Contacts, saved homes and history",
+        "hub_today_viewing": "Upcoming viewing", "hub_today_viewing_sub": "{n} homes · {time}",
+        "hub_today_debrief": "How was the viewing?", "hub_today_debrief_sub": "Add a quick note for each home",
+        "hub_today_keep": "Keep these homes?", "hub_today_keep_sub": "Choose what to keep after your request",
+        "hub_today_offers": "New offers", "hub_today_kho": "More matching homes",
+        "hub_today_kho_sub": "Browse the TrueNest stock", "hub_count_homes": "Homes: {n}",
+        "hub_status_open": "Searching", "hub_status_proposed": "Searching", "hub_status_chosen": "Searching",
+        "hub_status_closed": "Closed", "hub_status_expired": "Expired",
+        "hub_loading": "Loading your home…", "hub_empty_title": "No rental request yet",
+        "hub_empty_body": "Create a request in the renter bot to start receiving homes.",
+        "hub_error": "Couldn’t load your home.", "hub_expired": "This session has expired.",
+        "hub_retry": "Try again", "hub_open_bot": "Open renter bot",
+        "privacy_title": "Privacy & profile", "privacy_contacts": "Who has my contact",
+        "privacy_contacts_closed": "No one has received it", "privacy_kept": "Saved homes",
+        "privacy_history": "Viewed-home history", "privacy_kept_sub": "Homes you want to keep",
+        "privacy_history_sub": "Your notes after each viewing", "history_title": "Viewed-home history",
+        "history_empty": "No completed viewings yet", "history_note_empty": "No note",
+        "history_loading": "Loading viewing history…", "history_error": "Couldn’t load viewing history.",
+        "history_expired": "This session has expired.", "history_retry": "Try again",
+        "offer_filter": "Filter", "offer_filter_title": "Filter offers", "offer_filter_area": "Area",
+        "offer_filter_price": "Maximum monthly price", "offer_filter_clear": "Clear filters",
+        "offer_filter_apply": "View {n} homes", "offer_skip": "Skip", "offer_unskip": "Show again",
+        "offer_undo": "Undo", "offer_skipped_count": "Skipped {n} homes", "offer_shortlist": "Shortlist",
+        "offer_shortlisted": "Shortlisted",
+    },
+    "vi": {
+        "btn_hub": "Trang chính", "hub_title": "Trang thuê nhà", "hub_today": "Hôm nay",
+        "hub_row_offers": "Đề xuất", "hub_row_schedule": "Lịch xem", "hub_row_request": "Yêu cầu của [[you]]",
+        "hub_row_kho": "Kho TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ",
+        "hub_row_offers_sub": "Căn môi giới gửi cho [[you]]", "hub_row_schedule_sub": "Giờ hẹn và lịch đã chốt",
+        "hub_row_kho_sub": "Thêm căn khớp yêu cầu", "hub_row_privacy_sub": "Liên hệ, căn đã giữ và lịch sử",
+        "hub_today_viewing": "Sắp tới giờ xem", "hub_today_viewing_sub": "{n} căn · {time}",
+        "hub_today_debrief": "Buổi xem thế nào?", "hub_today_debrief_sub": "Ghi nhanh cảm nhận từng căn",
+        "hub_today_keep": "Giữ lại các căn này?", "hub_today_keep_sub": "Chọn căn muốn giữ sau khi đóng yêu cầu",
+        "hub_today_offers": "Đề xuất mới", "hub_today_kho": "Có thêm căn khớp",
+        "hub_today_kho_sub": "Xem trong kho TrueNest", "hub_count_homes": "{n} căn",
+        "hub_status_open": "Đang tìm", "hub_status_proposed": "Đang tìm", "hub_status_chosen": "Đang tìm",
+        "hub_status_closed": "Đã đóng", "hub_status_expired": "Hết hạn",
+        "hub_loading": "Đang tải trang chính…", "hub_empty_title": "Chưa có yêu cầu thuê nhà",
+        "hub_empty_body": "Tạo yêu cầu trong bot khách thuê để bắt đầu nhận căn.",
+        "hub_error": "Không tải được trang chính.", "hub_expired": "Phiên đã hết hạn.",
+        "hub_retry": "Thử lại", "hub_open_bot": "Mở bot khách thuê",
+        "privacy_title": "Riêng tư & hồ sơ", "privacy_contacts": "Ai giữ số của [[you]]",
+        "privacy_contacts_closed": "Chưa ai nhận số", "privacy_kept": "Căn đã giữ",
+        "privacy_history": "Lịch sử căn đã xem", "privacy_kept_sub": "Căn [[you]] thích, giữ lại xem sau",
+        "privacy_history_sub": "Kèm ghi chú sau mỗi buổi xem", "history_title": "Lịch sử căn đã xem",
+        "history_empty": "Chưa có buổi xem nào đã xong", "history_note_empty": "Chưa ghi chú",
+        "history_loading": "Đang tải lịch sử…", "history_error": "Không tải được lịch sử căn đã xem.",
+        "history_expired": "Phiên đã hết hạn.", "history_retry": "Thử lại",
+        "offer_filter": "Lọc", "offer_filter_title": "Lọc đề xuất", "offer_filter_area": "Khu vực",
+        "offer_filter_price": "Giá tối đa mỗi tháng", "offer_filter_clear": "Xoá lọc",
+        "offer_filter_apply": "Xem {n} căn", "offer_skip": "Bỏ qua", "offer_unskip": "Hiện lại",
+        "offer_undo": "Hoàn tác", "offer_skipped_count": "Đã bỏ qua {n} căn", "offer_shortlist": "Shortlist",
+        "offer_shortlisted": "Đã shortlist",
+    },
+    "ru": {
+        "btn_hub": "Главная", "hub_title": "Аренда жилья", "hub_today": "Сегодня",
+        "hub_row_offers": "Предложения", "hub_row_schedule": "Просмотры", "hub_row_request": "Мой запрос",
+        "hub_row_kho": "Каталог TrueNest", "hub_row_privacy": "Приватность и профиль",
+        "hub_row_offers_sub": "Жильё от риелторов", "hub_row_schedule_sub": "Время и подтверждённые просмотры",
+        "hub_row_kho_sub": "Ещё жильё по запросу", "hub_row_privacy_sub": "Контакты, избранное и история",
+        "hub_today_viewing": "Скоро просмотр", "hub_today_viewing_sub": "Объектов: {n} · {time}",
+        "hub_today_debrief": "Как прошёл просмотр?", "hub_today_debrief_sub": "Оставьте заметку о каждом объекте",
+        "hub_today_keep": "Сохранить это жильё?", "hub_today_keep_sub": "Выберите, что оставить после запроса",
+        "hub_today_offers": "Новые предложения", "hub_today_kho": "Есть ещё варианты",
+        "hub_today_kho_sub": "Открыть каталог TrueNest", "hub_count_homes": "Объектов: {n}",
+        "hub_status_open": "Идёт поиск", "hub_status_proposed": "Идёт поиск", "hub_status_chosen": "Идёт поиск",
+        "hub_status_closed": "Закрыт", "hub_status_expired": "Истёк",
+        "hub_loading": "Загружаем главную…", "hub_empty_title": "Запроса на аренду пока нет",
+        "hub_empty_body": "Создайте запрос в боте для арендаторов.", "hub_error": "Не удалось загрузить главную.",
+        "hub_expired": "Сессия истекла.", "hub_retry": "Повторить", "hub_open_bot": "Открыть бот",
+        "privacy_title": "Приватность и профиль", "privacy_contacts": "У кого есть мой контакт",
+        "privacy_contacts_closed": "Контакт ещё никто не получил", "privacy_kept": "Сохранённое жильё",
+        "privacy_history": "История просмотров", "privacy_kept_sub": "Жильё, которое вы сохранили",
+        "privacy_history_sub": "Ваши заметки после просмотров", "history_title": "История просмотров",
+        "history_empty": "Завершённых просмотров пока нет", "history_note_empty": "Без заметки",
+        "history_loading": "Загружаем историю…", "history_error": "Не удалось загрузить историю.",
+        "history_expired": "Сессия истекла.", "history_retry": "Повторить", "offer_filter": "Фильтр",
+        "offer_filter_title": "Фильтр предложений", "offer_filter_area": "Район",
+        "offer_filter_price": "Максимальная цена в месяц", "offer_filter_clear": "Сбросить",
+        "offer_filter_apply": "Показать объектов: {n}", "offer_skip": "Пропустить", "offer_unskip": "Вернуть",
+        "offer_undo": "Отменить", "offer_skipped_count": "Пропущено объектов: {n}",
+        "offer_shortlist": "В избранное", "offer_shortlisted": "В избранном",
+    },
+    "zh": {
+        "btn_hub": "主页", "hub_title": "租房主页", "hub_today": "今天", "hub_row_offers": "推荐",
+        "hub_row_schedule": "看房日程", "hub_row_request": "我的需求", "hub_row_kho": "TrueNest 房源库",
+        "hub_row_privacy": "隐私与档案", "hub_row_offers_sub": "经纪人发来的房源",
+        "hub_row_schedule_sub": "时间和已确认看房", "hub_row_kho_sub": "更多符合需求的房源",
+        "hub_row_privacy_sub": "联系方式、收藏和历史", "hub_today_viewing": "即将看房",
+        "hub_today_viewing_sub": "{n} 套 · {time}", "hub_today_debrief": "看房体验如何？",
+        "hub_today_debrief_sub": "为每套房留下简短备注", "hub_today_keep": "保留这些房源？",
+        "hub_today_keep_sub": "需求结束后选择要保留的房源", "hub_today_offers": "新推荐",
+        "hub_today_kho": "还有匹配房源", "hub_today_kho_sub": "浏览 TrueNest 房源库", "hub_count_homes": "{n} 套房源",
+        "hub_status_open": "正在寻找", "hub_status_proposed": "正在寻找", "hub_status_chosen": "正在寻找",
+        "hub_status_closed": "已关闭", "hub_status_expired": "已过期", "hub_loading": "正在加载主页…",
+        "hub_empty_title": "还没有租房需求", "hub_empty_body": "请在租客机器人中创建需求。",
+        "hub_error": "无法加载主页。", "hub_expired": "会话已过期。", "hub_retry": "重试", "hub_open_bot": "打开租客机器人",
+        "privacy_title": "隐私与档案", "privacy_contacts": "谁有我的联系方式", "privacy_contacts_closed": "还没有人收到",
+        "privacy_kept": "已收藏房源", "privacy_history": "看房历史", "privacy_kept_sub": "想保留的房源",
+        "privacy_history_sub": "每次看房后的备注", "history_title": "看房历史", "history_empty": "暂无已完成看房",
+        "history_note_empty": "无备注", "history_loading": "正在加载历史…", "history_error": "无法加载看房历史。",
+        "history_expired": "会话已过期。", "history_retry": "重试", "offer_filter": "筛选",
+        "offer_filter_title": "筛选推荐", "offer_filter_area": "区域", "offer_filter_price": "每月最高价格",
+        "offer_filter_clear": "清除筛选", "offer_filter_apply": "查看 {n} 套", "offer_skip": "跳过",
+        "offer_unskip": "重新显示", "offer_undo": "撤销", "offer_skipped_count": "已跳过 {n} 套",
+        "offer_shortlist": "收藏", "offer_shortlisted": "已收藏",
+    },
+    "ko": {
+        "btn_hub": "홈", "hub_title": "임대 홈", "hub_today": "오늘", "hub_row_offers": "추천",
+        "hub_row_schedule": "방문 일정", "hub_row_request": "내 요청", "hub_row_kho": "TrueNest 매물함",
+        "hub_row_privacy": "개인정보 및 프로필", "hub_row_offers_sub": "중개인이 보낸 매물",
+        "hub_row_schedule_sub": "시간 및 확정된 방문", "hub_row_kho_sub": "요청에 맞는 더 많은 매물",
+        "hub_row_privacy_sub": "연락처, 저장 매물 및 기록", "hub_today_viewing": "곧 방문 예정",
+        "hub_today_viewing_sub": "매물 {n}개 · {time}", "hub_today_debrief": "방문은 어떠셨나요?",
+        "hub_today_debrief_sub": "각 매물에 짧은 메모를 남겨 주세요", "hub_today_keep": "이 매물을 보관할까요?",
+        "hub_today_keep_sub": "요청 종료 후 보관할 매물을 선택해 주세요", "hub_today_offers": "새 추천",
+        "hub_today_kho": "맞는 매물이 더 있습니다", "hub_today_kho_sub": "TrueNest 매물함 둘러보기",
+        "hub_count_homes": "매물 {n}개", "hub_status_open": "찾는 중", "hub_status_proposed": "찾는 중",
+        "hub_status_chosen": "찾는 중", "hub_status_closed": "종료됨", "hub_status_expired": "만료됨",
+        "hub_loading": "홈을 불러오는 중…", "hub_empty_title": "아직 임대 요청이 없습니다",
+        "hub_empty_body": "임차인 봇에서 요청을 만들어 주세요.", "hub_error": "홈을 불러오지 못했습니다.",
+        "hub_expired": "세션이 만료되었습니다.", "hub_retry": "다시 시도", "hub_open_bot": "임차인 봇 열기",
+        "privacy_title": "개인정보 및 프로필", "privacy_contacts": "내 연락처를 받은 사람",
+        "privacy_contacts_closed": "아직 받은 사람이 없습니다", "privacy_kept": "저장한 매물",
+        "privacy_history": "방문 기록", "privacy_kept_sub": "보관하고 싶은 매물",
+        "privacy_history_sub": "방문 후 남긴 메모", "history_title": "방문 기록", "history_empty": "완료된 방문이 없습니다",
+        "history_note_empty": "메모 없음", "history_loading": "기록을 불러오는 중…", "history_error": "기록을 불러오지 못했습니다.",
+        "history_expired": "세션이 만료되었습니다.", "history_retry": "다시 시도", "offer_filter": "필터",
+        "offer_filter_title": "추천 필터", "offer_filter_area": "지역", "offer_filter_price": "월 최대 가격",
+        "offer_filter_clear": "필터 지우기", "offer_filter_apply": "매물 {n}개 보기", "offer_skip": "건너뛰기",
+        "offer_unskip": "다시 표시", "offer_undo": "실행 취소", "offer_skipped_count": "건너뛴 매물 {n}개",
+        "offer_shortlist": "저장", "offer_shortlisted": "저장됨",
+    },
+}
+for _lang, _translations in _HUB_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+def hub_texts(lang):
+    """Every 2C phrase with count/time placeholders left for domain and UI rendering."""
+    language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
+    return {kind: get(kind, language, n="{n}", time="{time}") for kind in HUB_KINDS}
 
 _MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 

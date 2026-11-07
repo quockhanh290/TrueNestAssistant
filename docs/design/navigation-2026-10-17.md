@@ -509,3 +509,21 @@ has the primary "keep" action followed by the secondary "don't keep" action; aft
 an answer it has none. The
 same answer takes one tap on the bot question sent when the request ends; `/my`
 shows a kept list read-only for 30 days after the end, with no buttons.
+
+## 10. Renter hub (2C, 06/11/2026)
+
+```text
+/v2/me
+├─ /offers/<request> ── /offers/<request>/home/<home>
+├─ /schedule/<request>
+├─ /request/<request>
+├─ /kho/<request>
+└─ /me/privacy
+   ├─ /contacts/<request>
+   ├─ /kept/<request>
+   └─ /history/<request>
+```
+
+Mã `startapp`: `me` mở `/v2/me`, `mp` mở `/v2/me/privacy`. Trang khách mở thẳng từ tin bot dùng BackButton về
+`/v2/me`; từ hub vào trang con thì Back trở lại lịch sử. Số chạm từ hub: xem đề xuất 1; đặt lịch 2; huỷ lịch 1;
+ai giữ số 2; căn đã giữ 2; lịch sử 2; sửa yêu cầu 1; kho 1. Không hành động thường dùng nào vượt quá hai chạm.

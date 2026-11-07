@@ -119,7 +119,7 @@ def bot_paths(rw, uid=RENTER_TG):
 
 def slot_state(rw, mr):
     """Everything the 5-slot round reads: responses, held count, can-request-more, outgoing broker queue."""
-    from db import lead_slots  # noqa: F401
+
     lp = prod("db.lead_priority")
     return {
         "responses": rw.q("SELECT COUNT(*) AS n FROM match_responses WHERE request_id=?", mr)[0]["n"],

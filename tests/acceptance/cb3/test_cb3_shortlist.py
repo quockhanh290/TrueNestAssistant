@@ -177,7 +177,7 @@ def test_the_bot_keeps_offers_and_hides_edit_at_chosen(rw, lang):
     rid = rw.request(lang=lang, bridge=False)
     _, markup = feat._open_view(dict(rw.rr(rid), status="chosen"), lang, mine=True)
     flat = [b for row in markup.inline_keyboard for b in row]
-    web = [b for b in flat if getattr(b, "web_app", None)]
+    web = [b for b in flat if getattr(b, "web_app", None) and not b.web_app.url.endswith("/v2/me")]  # 2C: Home button is the last row
     assert len(web) == 1 and "/offers/" in web[0].web_app.url and web[0].text == text.get("btn_offers", lang)
     assert not [b for b in web if "/request/" in b.web_app.url]
     assert [b for b in flat if getattr(b, "callback_data", None) == "rb:close:" + rid], "closing stays possible"
@@ -188,7 +188,8 @@ def test_the_bot_shows_neither_button_on_a_finished_request(rw, status):
     feat = prod("feat_renter")
     rid = rw.request(bridge=False)
     _, markup = feat._open_view(dict(rw.rr(rid), status=status), "vi", mine=True)
-    assert not [b for row in markup.inline_keyboard for b in row if getattr(b, "web_app", None)]
+    assert not [b for row in markup.inline_keyboard for b in row
+                if getattr(b, "web_app", None) and not b.web_app.url.endswith("/v2/me")]  # 2C: Home button is the last row
 
 
 # ---- the limits and the empty list (spec 13b) ----------------------------------------------------------------------

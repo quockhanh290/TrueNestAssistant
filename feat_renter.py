@@ -17,6 +17,7 @@ import renter_text as text
 import renter_debrief
 import renter_kept
 import renter_prep
+import renter_hub
 from utils import webapp_url
 
 _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
@@ -120,23 +121,27 @@ def _open_view(request, lang, mine=False, debrief=False):
     kind = "my_request" if mine else "already_open"
     body = text.get(kind, lang, **values) + "\n\n" + text.get(
         "request_code", lang, code=request["id"].split(":", 1)[-1])
+    gate = renter_hub.doors(request)
     rows = [[_button("btn_close", lang, "rb:close:" + request["id"])]]
-    if request.get("status") not in ("chosen", "closed", "expired"):
+    if gate["edit"]:
         rows[0].append(InlineKeyboardButton(
             text.get("btn_edit_request", lang),
             web_app=WebAppInfo(url=webapp_url("/request/" + request["id"]))))
-    if request.get("status") not in ("closed", "expired"):
+    if gate["offers"]:
         rows.append([InlineKeyboardButton(
             text.get("btn_offers", lang),
             web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))])
-    if request.get("availability_sent_at") and request.get("status") not in ("closed", "expired"):
+    if gate["contacts"]:
         rows.append([InlineKeyboardButton(
             text.get("btn_contacts", lang),
             web_app=WebAppInfo(url=webapp_url("/contacts/" + request["id"])))])
-    if debrief:
+    if gate["debrief"]:
         rows.append([InlineKeyboardButton(
             text.get("debrief_door", lang),
             web_app=WebAppInfo(url=webapp_url("/debrief/" + request["id"])))])
+    if gate["home"]:
+        rows.append([InlineKeyboardButton(
+            text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me")))])
     return body, InlineKeyboardMarkup(rows)
 
 

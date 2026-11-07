@@ -1,0 +1,172 @@
+"""Shared renter-hub domain rules.  No Telegram, HTTP, or DOM imports live here."""
+import datetime as dt
+import json
+from contextlib import closing
+
+from db import renter, vntime
+from db.core import connect, _now
+import renter_debrief
+import renter_kept
+import renter_offers
+import renter_rules
+import renter_schedule
+import renter_stock
+import renter_text
+
+
+def _stamp(value):
+    return value.timestamp() if hasattr(value, "timestamp") else float(value)
+
+
+def current_request(tg_id, now=None):
+    """Newest live request, else the newest request ended in the last MY_DAYS."""
+    renter.migrate()
+    stamp = _stamp(_now() if now is None else now)
+    with closing(connect()) as conn:
+        found = conn.execute(
+            "SELECT id FROM renter_requests WHERE renter_telegram_id=? "
+            "AND status IN ('open','proposed','chosen') ORDER BY created_at DESC,rowid DESC LIMIT 1",
+            (tg_id,)).fetchone()
+        if not found:
+            found = conn.execute(
+                "SELECT id FROM renter_requests WHERE renter_telegram_id=? "
+                "AND status IN ('closed','expired') AND ended_at IS NOT NULL AND ended_at>0 AND ended_at>=? "
+                "ORDER BY ended_at DESC,rowid DESC LIMIT 1",
+                (tg_id, stamp - renter_kept.MY_DAYS * 86400)).fetchone()
+    return renter.get_request(found["id"]) if found else None
+
+
+def doors(request, now=None):
+    """The single visibility rule shared by the renter bot and web hub."""
+    if not request:
+        return {key: False for key in ("edit", "offers", "contacts", "debrief", "home")}
+    status = request.get("status")
+    stamp = _stamp(_now() if now is None else now)
+    return {
+        "edit": status not in ("chosen", "closed", "expired"),
+        "offers": status not in ("closed", "expired"),
+        "contacts": bool(request.get("availability_sent_at")) and status not in ("closed", "expired"),
+        "debrief": renter_debrief.has_due(request.get("renter_telegram_id"), request["id"], stamp),
+        "home": True,
+    }
+
+
+def mark_seen(request_id, page, now=None):
+    """Remember a successfully opened renter page without changing business data."""
+    renter.migrate()
+    stamp = _stamp(_now() if now is None else now)
+    with closing(connect()) as conn:
+        conn.execute("INSERT INTO renter_page_seen(request_id,page,seen_at) VALUES (?,?,?) "
+                     "ON CONFLICT(request_id,page) DO UPDATE SET seen_at=excluded.seen_at",
+                     (request_id, page, stamp))
+        conn.commit()
+
+
+def history(tg_id, request_id, now=None):
+    """Homes whose confirmed viewing has finished, using the debrief query as the source."""
+    renter.migrate()
+    stamp = _stamp(_now() if now is None else now)
+    request = renter_rules.owned_request(tg_id, request_id)
+    if not request:
+        return None
+    lang = renter_rules.preferred_language(request=request, fallback="en")
+    homes = []
+    with closing(connect()) as conn:
+        answers = renter_debrief._answers(conn, request_id)
+        for row in renter_debrief._home_rows(conn, request_id, stamp):
+            raw = dict(row)
+            answer = answers.get((raw["viewing_id"], str(raw["listing_id"])), {})
+            try:
+                parsed = json.loads(raw.get("parsed") or "{}")
+            except (TypeError, ValueError, json.JSONDecodeError):
+                parsed = {}
+            homes.append({
+                "key": renter.offer_code(request_id, "home", raw["listing_id"]),
+                "title": renter_offers.safe_title(renter_offers.schema.normalize_parsed(parsed), lang),
+                "viewed_at": raw["slot_at"],
+                "verdict": answer.get("verdict"),
+                "note": answer.get("note"),
+            })
+    texts = renter_text.hub_texts(lang)
+    texts.update({"debrief_verdict_" + verdict: renter_text.get("debrief_verdict_" + verdict, lang)
+                  for verdict in renter_debrief.VERDICTS})
+    return {"lang": lang, "texts": texts, "homes": homes}
+
+
+def _viewing_items(conn, request, now, texts):
+    rows = conn.execute(
+        "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked' AND slot_at>? "
+        "ORDER BY slot_at", (request["id"], now)).fetchall()
+    if not rows:
+        return None, 0
+    first_day = vntime.from_ts(rows[0]["slot_at"]).date()
+    same = [row for row in rows if vntime.from_ts(row["slot_at"]).date() == first_day]
+    times = first_day.strftime("%d/%m") + " · " + ", ".join(
+        vntime.from_ts(row["slot_at"]).strftime("%H:%M") for row in same)
+    return {"kind": "viewing", "path": "/schedule/" + request["id"],
+            "title": texts["hub_today_viewing"],
+            "sub": texts["hub_today_viewing_sub"].format(n=len(same), time=times)}, len(rows)
+
+
+def hub_state(tg_id, now=None):
+    """Complete JSON-ready contract for GET /api/renter/me."""
+    stamp = _stamp(_now() if now is None else now)
+    request = current_request(tg_id, stamp)
+    lang = renter_rules.preferred_language(tg_id, request=request, fallback="en")
+    texts = renter_text.hub_texts(lang)
+    if not request:
+        return {"lang": lang, "texts": texts, "request": None, "today": [], "rows": [], "privacy": None}
+    gate = doors(request, stamp)
+    rid = request["id"]
+    ended = request.get("status") in ("closed", "expired")
+    offer_stats = renter_offers.offer_stats(request, stamp)
+    with closing(connect()) as conn:
+        viewing, schedule_count = _viewing_items(conn, request, stamp, texts)
+        keep_due = renter_kept.ask_due(conn, request)
+    today = []
+    if not ended and viewing:
+        today.append(viewing)
+    if not ended and gate["debrief"]:
+        today.append({"kind": "debrief", "path": "/debrief/" + rid,
+                      "title": texts["hub_today_debrief"], "sub": texts["hub_today_debrief_sub"]})
+    if keep_due:
+        today.append({"kind": "keep", "path": "/kept/" + rid,
+                      "title": texts["hub_today_keep"], "sub": texts["hub_today_keep_sub"]})
+    if not ended and offer_stats["new"]:
+        today.append({"kind": "new_offers", "path": "/offers/" + rid,
+                      "title": texts["hub_today_offers"],
+                      "sub": texts["hub_count_homes"].format(n=offer_stats["new"])})
+    stock = renter_stock.stock_units(request) if renter_stock.has_stock(request) else []
+    if not ended and stock and not offer_stats["count"]:
+        today.append({"kind": "kho", "path": "/kho/" + rid,
+                      "title": texts["hub_today_kho"], "sub": texts["hub_today_kho_sub"]})
+    rows = []
+    if gate["offers"]:
+        rows.extend([
+            {"kind": "offers", "path": "/offers/" + rid, "count": offer_stats["count"],
+             "new": offer_stats["new"], "sub": texts["hub_row_offers_sub"]},
+            {"kind": "schedule", "path": "/schedule/" + rid, "count": schedule_count,
+             "new": None, "sub": texts["hub_row_schedule_sub"]},
+        ])
+    status_key = "hub_status_" + request.get("status", "open")
+    rows.append({"kind": "request", "path": "/request/" + rid, "count": None, "new": None,
+                 "sub": texts.get(status_key, texts["hub_status_open"])})
+    if not ended and stock:
+        rows.append({"kind": "kho", "path": "/kho/" + rid, "count": len(stock), "new": None,
+                     "sub": texts["hub_row_kho_sub"]})
+    rows.append({"kind": "privacy", "path": "/me/privacy", "count": None, "new": None,
+                 "sub": texts["hub_row_privacy_sub"]})
+    contacts = renter_schedule.contacts_page(tg_id, rid, stamp) or {"items": []}
+    kept = renter_kept.page(tg_id, rid, stamp) or {"homes": []}
+    viewed = history(tg_id, rid, stamp) or {"homes": []}
+    privacy = {
+        "contacts": {"open": gate["contacts"], "path": "/contacts/" + rid if gate["contacts"] else None,
+                     "count": sum(1 for item in contacts["items"] if item.get("released_at"))},
+        "kept": {"path": "/kept/" + rid, "count": len(kept["homes"])},
+        "history": {"path": "/history/" + rid, "count": len(viewed["homes"])},
+        "note": renter_text.get("contacts_hint", lang),
+    }
+    return {"lang": lang, "texts": texts,
+            "request": {"id": rid, "status": request.get("status"), "ended": ended,
+                        "summary": renter_stock._summary(request, lang)},
+            "today": today[:3], "rows": rows, "privacy": privacy}

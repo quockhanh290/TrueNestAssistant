@@ -155,6 +155,20 @@ def migrate(path=None):
         CREATE INDEX IF NOT EXISTS idx_renter_offer_codes_request
             ON renter_offer_codes(request_id, kind);
 
+        CREATE TABLE IF NOT EXISTS renter_offer_skips (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            listing_id TEXT NOT NULL,
+            broker_id INTEGER NOT NULL,
+            created_at REAL NOT NULL,
+            PRIMARY KEY(request_id, listing_id, broker_id)
+        );
+        CREATE TABLE IF NOT EXISTS renter_page_seen (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            page TEXT NOT NULL,
+            seen_at REAL NOT NULL,
+            PRIMARY KEY(request_id, page)
+        );
+
         CREATE TABLE IF NOT EXISTS send_queue (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             kind TEXT NOT NULL,

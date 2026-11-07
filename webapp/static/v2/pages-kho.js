@@ -69,6 +69,11 @@
     function price(item) {
       return '<span class="kho-p" data-num>' + UI.esc(item.from_text || item.price_text) + '</span>';
     }
+    function position(item) {
+      var value = item.price_position || {};
+      return '<span class="kho-position kho-position--' + UI.esc(value.state || 'unknown') +
+        '" data-price-position="' + UI.esc(value.state || 'unknown') + '">' + UI.esc(value.text || '') + '</span>';
+    }
     function card(item) {
       var on = !!picked[item.key], low = item.incomplete ? ' is-low' : '';
       var attrs = ' data-kho-item data-kho-key="' + UI.esc(item.key) + '" data-kho-price="' + Number(item.price_vnd) + '"';
@@ -76,11 +81,11 @@
         '" aria-label="' + UI.esc(item.title) + '">' + IC.chk + '</button>';
       if (view === 'grid') {
         return '<div class="kho-cell' + low + '"' + attrs + ' aria-selected="' + on + '">' + photo(item, 'kho-cell__ph') + pick +
-          '<span class="kho-cell__body">' + price(item) + '<span class="kho-m">' + UI.esc(item.meta || item.title) + '</span></span></div>';
+          '<span class="kho-cell__body">' + price(item) + position(item) + '<span class="kho-m">' + UI.esc(item.meta || item.title) + '</span></span></div>';
       }
       return '<div class="kho-row' + low + '"' + attrs + ' aria-selected="' + on + '">' + photo(item, 'kho-row__ph') +
         '<span class="kho-row__body"><span class="kho-t">' + UI.esc(item.title) + '</span><span class="kho-m">' + UI.esc(item.meta || '') +
-        '</span>' + price(item) + '</span>' + pick + '</div>';
+        '</span>' + price(item) + position(item) + '</span>' + pick + '</div>';
     }
     function paint() {
       if (!data.items.length) { state('empty'); return; }
@@ -168,7 +173,6 @@
     }, function () {});
     load();
     return {
-      noBack: true,
       buttons: function () {
         if (screen !== 'ready' || !data || data.read_only || !data.items.length) return {};
         var n = chosen().length;

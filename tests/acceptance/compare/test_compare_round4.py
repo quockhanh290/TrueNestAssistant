@@ -196,7 +196,7 @@ def test_a_stored_text_fee_does_not_crash_the_detail(app, rw, fee):
 def _cards(p, rid_page):
     out = []
     for h in rid_page["homes"]:
-        sel = f'[data-view="brokers"] [data-home="{h["key"]}"]'
+        sel = f'[data-view="list"] [data-home="{h["key"]}"]'
         shown = p.visible(sel)
         assert shown, f"card of {h['key']} not visible"
         out.append((h, p.page.locator(sel).nth(shown[0])))

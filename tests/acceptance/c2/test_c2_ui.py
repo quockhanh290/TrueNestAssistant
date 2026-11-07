@@ -16,6 +16,7 @@ import pytest
 from c2_harness import *  # noqa: F401,F403
 from c2_harness import MAIN, app, booked, page_of, phone, rw, skip  # noqa: F401
 from c2_harness import home_by_key, ui_files  # noqa: F401
+from c2_harness import offers as get_offers  # noqa: F401
 
 ME_STATE = "[data-me-page][data-me-state='{}']"
 BACK_VISIBLE = "() => window.Telegram.WebApp.BackButton.visible === true"
@@ -178,3 +179,57 @@ def test_bottom_button_only_after_a_shortlist(app, rw, phone):
     p.tick(key)
     p.wait(MAIN)
     assert "1" in p.text(MAIN)
+
+
+# ---- review G12 additions ------------------------------------------------------------------------------------------
+
+def test_history_page_opens_in_one_of_its_states(app, rw, phone):
+    s = booked(app, rw)
+    p = phone()
+    _open(p, "/v2/history/" + s.rid, "[data-history-page]")
+    state = p.page.get_attribute("[data-history-page]", "data-history-state")
+    assert state in ("loading", "ready", "empty"), state
+
+
+def test_closed_contacts_row_cannot_be_tapped(app, rw, phone):
+    rw.scene()                                              # no hours sent: nobody holds the number
+    p = phone()
+    _open(p, "/v2/me/privacy", "[data-privacy-page]")
+    contacts = "[data-privacy-row='contacts']"
+    assert p.page.get_attribute(contacts, "data-disabled") is not None, "the closed row says so in the DOM"
+    p.page.click(contacts)
+    p.page.wait_for_timeout(500)
+    assert "/me/privacy" in p.page.url, "a closed row opens nothing"
+    assert p.visible("[data-privacy-page]")
+
+
+def test_filter_sheet_narrows_and_clears_the_list(app, rw, phone):
+    rid, _, ids = rw.scene()
+    rw.set_parsed(ids["e"], district="Ngũ Hành Sơn")
+    areas = {a["label"]: a["key"] for a in get_offers(app, rid)[1].get("filters", {}).get("areas", [])}
+    assert "Ngũ Hành Sơn" in areas, f"GET offers has no filter areas: {areas}"
+    p = phone()
+    p.open(rid)
+    p.wait("[data-view='list']")
+    p.tap("[data-filter-open]")
+    p.wait("[data-filter-sheet]")
+    p.tap(f"[data-filter-area='{areas['Ngũ Hành Sơn']}']")
+    p.page.wait_for_function("() => /\b1\b/.test((document.querySelector('[data-filter-apply]') || {}).textContent || '')")
+    p.tap("[data-filter-apply]")
+    p.page.wait_for_function("() => document.querySelectorAll(\"[data-view='list'] [data-home]\").length === 1")
+    p.tap("[data-filter-open]")
+    p.tap("[data-filter-clear]")
+    p.tap("[data-filter-apply]")
+    p.page.wait_for_function("() => document.querySelectorAll(\"[data-view='list'] [data-home]\").length === 5")
+
+
+def test_back_from_a_page_opened_from_me_returns_to_me(app, rw, phone):
+    rid, _, _ = rw.scene()
+    p = phone()
+    _open(p, "/v2/me", ME_STATE.format("ready"))
+    p.tap("[data-me-row='offers']")
+    p.wait("[data-offers-page]")
+    assert _back_visible(p) is True
+    _press_back(p)
+    p.wait(ME_STATE.format("ready"))
+    assert "/v2/me" in p.page.url and _back_visible(p) is False

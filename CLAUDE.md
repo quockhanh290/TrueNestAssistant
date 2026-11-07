@@ -18,6 +18,7 @@ làm đầy đủ.**
   palette, nút nguy hiểm màu destructive của palette.
   Trang chính = Hôm nay (tối đa 3 dòng), nhóm "Khách cần căn" (tối đa 3 dòng khách, chạm cả dòng mở màn Căn hợp với khách đó) và năm dòng điều hướng Dashboard, Quản lý căn, Quản lý khách, Hồ sơ, Cài đặt, vừa một màn hình (chủ dự án duyệt 05/11/2026); dòng dùng icon nét đơn sắc, cùng loại cùng icon, không có ô màu trong dòng; bộ 6 màu nhấn vẫn dành cho avatar, biểu đồ, ô số liệu (chủ dự án quyết 18/10/2026).
   Mọi danh sách (căn, khách) dùng một kiểu dòng giống danh sách chat của Telegram: ảnh hoặc avatar bên trái, ba hàng chữ, cột phải ghi giá/số ngày, trạng thái/huy hiệu, nhãn cảnh báo; dòng không có hàng nút (chủ dự án duyệt 05/11/2026, mẫu `UI/mock-redesign-2026-11-05/`).
+  Ngoại lệ: màn Đề xuất phía khách được hàng nút Shortlist / Bỏ qua dưới mỗi căn (màn chọn, chủ dự án duyệt 06/11/2026).
   Hướng thiết kế đã cố định (chủ dự án quyết 18/10/2026): khung BotFather tối giản cho broker mini app, nội dung phong phú (ảnh, số, biểu đồ) chỉ ở nơi trả lời câu hỏi chính như chi tiết căn và Dashboard, còn trang khách công khai `/s/` có diện mạo riêng ở vòng khác; muốn đổi hướng này cần lý do đo được.
 - **Nội dung từng trang làm đầy đủ**, không rút gọn thành danh sách cài đặt: thẻ căn có ảnh (bố
   cục theo `UI/Main.dc.html`), ô số liệu lớn, ảnh đại diện chữ cái đầu, lưới thông số có icon,

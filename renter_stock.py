@@ -131,6 +131,8 @@ def stock_page(row, now, photo_token=None):
     lang = renter_offers._language(row)
     reason, reason_text, _ = renter_offers._read_only(row, now, lang)
     items = []
+    import market_cells
+    cells = market_cells.area_cells(row.get("parsed_fields") or {})
     known = _known_codes(row)
     for unit in stock_units(row):
         listing = unit["rep"]
@@ -155,6 +157,9 @@ def stock_page(row, now, photo_token=None):
             "from_text": renter_text.get("kho_from_price", lang, price=price_text),
             "thumb": (renter_offers.photos.thumb_url(urls[0]) or urls[0]) if urls else None,
             "incomplete": unit["incomplete"],
+            "price_position": market_cells.home_position(
+                cells, unit["price_vnd"], parsed.get("district"), parsed.get("bedrooms"), lang,
+                parsed.get("property_type")),
         })
     return {
         "lang": lang,
