@@ -199,7 +199,8 @@ def test_list_select_mode_still_goes_to_choose_client(h, mini):
     m.tap_text("Chọn để gửi", "list: select button")
     for lid in (a, b):
         m.tap(f'.tn-sel[data-pick="{lid}"]', f"list: pick {lid}")
-    assert m.pressed() == [a, b]
+    # pressed() is DOM order; a and b share a created_at, so their row order is not fixed.
+    assert sorted(m.pressed()) == sorted([a, b])
     m.press_main("list: next")
     assert m.path() == "/v2/send/clients", m.path()
     assert query_of(m).get("ids", "").split(",") == [a, b]
