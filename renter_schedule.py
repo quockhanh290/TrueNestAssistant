@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
 from db import clients, renter, deals, refresh
+from db.viewings import viewing_state
 import renter_rules
 import renter_offers
 import renter_text
@@ -100,12 +101,14 @@ def contacts_page(tg_id, request_id, now=None, path=None):
             (request_id, tg_id)).fetchone()
         if not request:
             return None
+        now = _stamp(_now() if now is None else now)
+        ended = request["status"] in ("closed", "expired")
         lang = renter_rules.preferred_language(request=request, fallback="vi")
         items = []
         query = (
-            "SELECT i.broker_id,i.status,i.contact_released_at,i.confirmed_contact,"
+            "SELECT i.broker_id,i.status,i.cancelled_by,i.contact_released_at,i.confirmed_contact,"
             " i.reopen_count,i.slot_at,i.viewing_id,b.display_name,b.name,c.code,"
-            " v.scheduled_at AS viewing_slot FROM renter_contact_intents i"
+            " v.status AS viewing_status,v.scheduled_at AS viewing_slot FROM renter_contact_intents i"
             " JOIN brokers b ON b.user_id=i.broker_id"
             " JOIN renter_offer_codes c ON c.request_id=i.request_id AND c.kind='broker'"
             "  AND CAST(c.target AS INTEGER)=i.broker_id"
@@ -114,8 +117,29 @@ def contacts_page(tg_id, request_id, now=None, path=None):
             " ORDER BY i.contact_released_at IS NULL, i.contact_released_at DESC, i.broker_id"
         )
         for row in conn.execute(query, (request_id,)):
-            state = "active" if row["status"] == "booked" else (
-                "cancelled" if row["status"] == "cancelled" else "pending")
+            # Contact history gives renter answers precedence over a later
+            # cancellation, while the shared helper still owns the seen/past rules.
+            candidate_status = ("done" if row["viewing_status"] == "done" else
+                                "scheduled" if row["viewing_id"] else row["viewing_status"])
+            worked_state = viewing_state({
+                "id": row["viewing_id"], "status": candidate_status,
+                "scheduled_at": row["viewing_slot"] if row["viewing_id"] else row["slot_at"],
+            }, now=now, conn=conn)
+            broker_cancelled = (row["status"] == "cancelled"
+                                and row["cancelled_by"] != "renter")
+            if worked_state == "done":
+                state = "viewed"
+            elif ended and not broker_cancelled:
+                state = "closed"
+            elif row["status"] == "cancelled":
+                state = "cancelled"
+            elif row["status"] == "booked" and worked_state == "past":
+                state = "past"
+            elif row["status"] == "booked":
+                state = "active"
+            else:
+                state = "pending"
+            held = state in ("active", "past", "viewed") and not ended
             items.append({
                 "key": row["code"],
                 "broker_name": row["display_name"] or row["name"] or "",
@@ -124,12 +148,13 @@ def contacts_page(tg_id, request_id, now=None, path=None):
                 "released_at": row["contact_released_at"],
                 "channel": request["contact_channel"],
                 "state": state,
+                "held": held,
                 "reopen_count": int(row["reopen_count"] or 0),
             })
         sent = request["availability_sent_at"] is not None
         return {"lang": lang, "texts": renter_text.public_schedule_texts(lang),
                 "request": request_id, "count": len(items),
-                "ended": request["status"] in ("closed", "expired"),
+                "ended": ended,
                 "contact": request["phone"] if sent else None,
                 "channel": request["contact_channel"] if sent else None,
                 "items": items}

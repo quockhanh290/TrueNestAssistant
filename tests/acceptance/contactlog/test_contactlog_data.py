@@ -186,7 +186,8 @@ def test_the_list_gives_no_broker_phone_or_id(app, rw):
     text = json.dumps(body, ensure_ascii=False)
     for secret in list(PHONES.values()) + [str(L), str(T), str(M), str(H)]:
         assert secret not in text, secret
-    allowed = {"key", "broker_name", "homes", "slot_at", "released_at", "channel", "state", "reopen_count"}
+    allowed = {"key", "broker_name", "homes", "slot_at", "released_at", "channel", "state", "reopen_count",
+               "held"}  # VIEWDONE spec section 4 adds held (bool) to each row
     assert rows(body), "control: there are rows to scan"
     for item in rows(body):
         assert set(item) <= allowed, set(item) - allowed

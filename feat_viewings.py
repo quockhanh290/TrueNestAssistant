@@ -952,8 +952,9 @@ def _viewings_list(uid, page=0):
     rows = []
     for i, (kind, v) in enumerate(shown, 1):
         name = client_html(v.get("client_name") or "?")
-        pending = (f" — {viewing_rules.status_label(v.get('status'))}"
-                   if v.get("status") == "pending" else "")
+        state = viewing_rules.viewing_state(v)
+        pending = (f" — {viewing_rules.status_label(state)}"
+                   if state in ("pending", "past", "done") else "")
         lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {name}{pending}")
         if not use_direct_actions:
             rows.append([InlineKeyboardButton(

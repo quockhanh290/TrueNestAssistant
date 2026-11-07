@@ -49,8 +49,8 @@
     }
     var ended = false;
     function row(item, index) {
-      // S5: a broker holds the number only while the viewing stands and the request is still open.
-      var held = item.state === 'active' && !ended;
+      // S5: the server owns whether this broker still holds the number.
+      var held = item.held === true;
       var homes = (item.homes || []).map(function (home) { return home.title; }).filter(Boolean).join(' · ');
       var stateText = t('contacts_' + item.state);
       var reopen = Number(item.reopen_count) > 0

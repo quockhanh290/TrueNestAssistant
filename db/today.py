@@ -7,6 +7,7 @@ from .clients import CLOSED_CLIENT_STATUSES
 from .core import _now, connect
 from . import vntime
 from . import listing_rules
+from . import viewings as viewing_rules
 from .listings import list_broker_listings
 
 
@@ -223,8 +224,12 @@ def today_items(broker_id, now=None):
 
     stale = listings_to_refresh(broker_id, limit=None, now=now_ts)
     incomplete = incomplete_listings_for(broker_id)
-    viewings = [viewing for viewing in viewings_for_day(broker_id, start, end)
-                if viewing.get("status") not in ("done", "cancelled")]
+    viewings = []
+    for viewing in viewings_for_day(broker_id, start, end):
+        state = viewing_rules.viewing_state(viewing, now=now_ts)
+        if state not in ("done", "cancelled"):
+            viewing["state"] = state
+            viewings.append(viewing)
     reserved_slots = int(bool(stale)) + int(bool(incomplete))
     max_viewings = max(0, 3 - reserved_slots)
     items = []
@@ -245,8 +250,12 @@ def today_items(broker_id, now=None):
         sub = " · ".join(part for part in
                            (vntime.fmt(viewing["scheduled_at"], "%H:%M"), listing_title)
                            if part)
+        if viewing["state"] == "past":
+            sub = " · ".join(part for part in
+                             (sub, viewing_rules.status_label("past")) if part)
         items.append({
             "kind": "viewing", "label": name or "Buổi xem", "sub": sub,
+            "state": viewing["state"],
             "target": (f"/clients/{client_id}" if client_id
                        else "/viewings"),
         })

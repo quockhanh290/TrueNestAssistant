@@ -1196,16 +1196,18 @@ def _client_detail_text(c, pn):
     lines.append(f"📌 Trạng thái: {st_e} {st_l}")
     if c.get("notes"):
         lines.append(f"📝 Ghi chú:\n{client_html(c['notes'])}")
-    n_viewed = len(c.get("viewed_listings") or [])
+    from db import viewings as viewing_rules
+    n_viewed = len(viewing_rules.seen_listing_ids(c))
     if n_viewed:
         lines.append(f"🏠 Đã gửi/xem: {n_viewed} tin")
-    viewings = db.client_viewings(c["id"])
-    upcoming = [v for v in viewings if v.get("status") in ("scheduled", "pending")]
+    viewings = db.client_viewings(c["id"], broker_id=c.get("broker_id"))
+    upcoming = [(v, viewing_rules.viewing_state(v)) for v in viewings]
+    upcoming = [(v, state) for v, state in upcoming
+                if state in ("scheduled", "pending")]
     if upcoming:
-        from db.viewings import VIEWING_STATUS_LABEL
         lines.append("📅 Lịch sắp tới: " + ", ".join(
-            f"{VIEWING_STATUS_LABEL.get(v.get('status'), v.get('status'))}"
-            for v in upcoming[:3]))
+            f"{viewing_rules.status_label(state)}"
+            for _v, state in upcoming[:3]))
     return "\n".join(lines)
 
 

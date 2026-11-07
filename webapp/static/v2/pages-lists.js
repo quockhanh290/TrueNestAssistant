@@ -229,8 +229,9 @@
    *   scheduled sắp tới       : Đã xem / Đổi giờ / Huỷ lịch        chưa có kết quả     : Đã xem / Khách không đến
    * Lỗi của máy chủ (error_vi) hiện nguyên văn; cảnh báo trùng giờ (warning_vi) hiện nguyên văn trong khung riêng. */
   function vwStatusPill(v) {
-    var key = v.status === 'pending' ? 'urgent' : v.status === 'done' ? 'open' : v.status === 'cancelled' ? 'rented' : 'soon';
-    return UI.pill(v.status_label || v.status_vi || v.status || '', key, v.status === 'pending' ? 'clock' : '');
+    var state = v.state || v.status;
+    var key = state === 'pending' ? 'urgent' : state === 'done' ? 'open' : state === 'cancelled' ? 'rented' : 'soon';
+    return UI.pill(v.status_label || v.status_vi || v.status || '', key, state === 'pending' ? 'clock' : '');
   }
   function vwErr(e) {
     return UI.errorText(e);

@@ -2,6 +2,7 @@
 from contextlib import closing
 import datetime
 import html
+import sqlite3
 import uuid
 
 from .core import connect, _now
@@ -19,7 +20,8 @@ VIEWING_STATUSES = ("scheduled", "pending", "done", "cancelled")
 # reminder: every reminder query reads status = 'scheduled' only.
 OPEN_VIEWING_STATUSES = ("scheduled", "pending")
 _STATUS_LABELS = {"scheduled": "Đã hẹn", "pending": "Chờ xác nhận",
-                  "done": "Đã xem", "cancelled": "Đã huỷ"}
+                  "done": "Đã xem", "cancelled": "Đã huỷ",
+                  "past": "Đã qua giờ hẹn"}
 # A scheduled viewing in the past without feedback is "awaiting feedback"
 # for this long, then it moves to "past".
 AWAITING_FEEDBACK_HOURS = 72
@@ -48,6 +50,83 @@ def day_part(scheduled_at, now=None):
 def status_label(status):
     """One public/bot label for a viewing status."""
     return _STATUS_LABELS.get(status, status)
+
+
+def _timestamp(value):
+    """Return an epoch value for either a datetime or an existing epoch."""
+    if value is None:
+        from . import vntime
+        value = vntime.now()
+    return value.timestamp() if hasattr(value, "timestamp") else float(value)
+
+
+def _has_seen_answer(conn, viewing_id):
+    """Whether this viewing currently has a renter answer proving a visit."""
+    if not viewing_id:
+        return False
+    try:
+        return conn.execute(
+            "SELECT 1 FROM renter_debrief WHERE viewing_id = ?"
+            " AND verdict != 'not_viewed' LIMIT 1", (viewing_id,)
+        ).fetchone() is not None
+    except sqlite3.OperationalError as exc:
+        if "no such table" not in str(exc).lower():
+            raise
+        return False
+
+
+def viewing_state(viewing, now=None, conn=None, path=None):
+    """Work out the broker-facing state without changing stored data."""
+    viewing = viewing or {}
+    status = viewing.get("status")
+    if status != "scheduled":
+        return status
+
+    def calculate(connection):
+        if _has_seen_answer(connection, viewing.get("id")):
+            return "done"
+        scheduled_at = viewing.get("scheduled_at")
+        if scheduled_at is not None and _timestamp(now) >= float(scheduled_at) + 3600:
+            return "past"
+        return "scheduled"
+
+    if conn is not None:
+        return calculate(conn)
+    with closing(connect(path)) as connection:
+        return calculate(connection)
+
+
+def seen_listing_ids(client, conn=None, path=None):
+    """Union stored viewed homes with this client's currently seen S9 homes."""
+    client = client or {}
+    values = list(client.get("viewed_listings") or [])
+    seen = {str(v.get("id") if isinstance(v, dict) else v) for v in values}
+
+    def add_answers(connection):
+        try:
+            rows = connection.execute(
+                "SELECT DISTINCT d.listing_id FROM renter_debrief d"
+                " JOIN viewings v ON v.id = d.viewing_id"
+                " WHERE v.client_id = ? AND d.verdict != 'not_viewed'"
+                " ORDER BY d.listing_id", (client.get("id"),)
+            ).fetchall()
+        except sqlite3.OperationalError as exc:
+            if "no such table" not in str(exc).lower():
+                raise
+            rows = []
+        for row in rows:
+            listing_id = row["listing_id"]
+            if str(listing_id) not in seen:
+                seen.add(str(listing_id))
+                values.append(listing_id)
+        return values
+
+    if not client.get("id"):
+        return values
+    if conn is not None:
+        return add_answers(conn)
+    with closing(connect(path)) as connection:
+        return add_answers(connection)
 
 
 class _StatusLabelAlias(dict):

@@ -1537,6 +1537,7 @@ def get_today(broker_id):
     viewings = []
     client_names = {}
     for v in today.viewings_for_day(broker_id, start, end):
+        state = db.viewings.viewing_state(v, now=now_vn)
         ids = v.get("listing_ids") or []
         lid = ids[0] if ids else v.get("listing_id")
         title = ""
@@ -1564,7 +1565,8 @@ def get_today(broker_id):
             "listing_id": lid,
             "listing_title": title,
             "status": v.get("status"),
-            "status_label": db.viewings.status_label(v.get("status")),
+            "state": state,
+            "status_label": db.viewings.status_label(state),
         })
 
     # -- shared Today rules: urgent or quiet > 3 days since last contact

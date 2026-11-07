@@ -184,7 +184,8 @@ def get_client_api(broker_id, client_id):
     out["gender"] = c.get("gender") or None
     out["language"] = c.get("language") or None
     out["sent_listings"] = c.get("sent_listings") or []
-    out["viewed_listings"] = c.get("viewed_listings") or []
+    import db.viewings as viewing_rules
+    out["viewed_listings"] = viewing_rules.seen_listing_ids(c)
     def listing_id(value):
         return value.get("id") if isinstance(value, dict) else value
 
@@ -212,23 +213,24 @@ def get_client_api(broker_id, client_id):
     out["statuses"] = _client_statuses()
     # viewings for this client
     try:
-        from db.viewings import status_label
         from feat_viewings import parse_feedback_map
-        vws = db.client_viewings(client_id)
-        out["viewings"] = [
-            {
+        vws = db.client_viewings(client_id, broker_id=broker_id)
+        now = vntime.now()
+        out["viewings"] = []
+        for v in vws[:20]:
+            state = viewing_rules.viewing_state(v, now=now)
+            out["viewings"].append({
                 "id": v["id"],
                 "scheduled_at": v.get("scheduled_at"),
                 "status": v.get("status"),
-                "status_label": status_label(v.get("status")),
+                "state": state,
+                "status_label": viewing_rules.status_label(state),
                 "listing_ids": v.get("listing_ids") or [],
                 "listing_titles": [_listing_title(db.listing_titles(broker_id, v.get("listing_ids") or {}).get(lid, {}))
                                    for lid in v.get("listing_ids") or []],
                 "notes": v.get("notes") or "",
                 "feedback": parse_feedback_map(v),
-            }
-            for v in vws[:20]
-        ]
+            })
     except Exception:
         out["viewings"] = []
     return out, 200
@@ -551,7 +553,8 @@ def _listing_title(row):
 
 def _viewing_item(v, listings):
     from feat_viewings import parse_feedback_map
-    from db.viewings import is_no_show, status_label
+    from db.viewings import is_no_show, status_label, viewing_state
+    state = viewing_state(v)
     return {
         "id": v["id"],
         "client_id": v.get("client_id"),
@@ -559,7 +562,8 @@ def _viewing_item(v, listings):
         "listing_ids": v.get("listing_ids") or [],
         "scheduled_at": v.get("scheduled_at"),
         "status": v.get("status"),
-        "status_label": status_label(v.get("status")),
+        "state": state,
+        "status_label": status_label(state),
         "no_show": is_no_show(v),
         "notes": v.get("notes") or "",
         "feedback": parse_feedback_map(v),
