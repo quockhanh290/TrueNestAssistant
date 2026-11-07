@@ -254,7 +254,8 @@ def test_pick_updates_only_that_card(h, mini):
     assert res["bad"] == 0, "unticking must not rebuild other cards either"
     assert m.pressed() == [] and "Đã chọn 0/" in m.text()
     mb = m.main_button()
-    assert mb and mb["disabled"], "Tiếp disabled at 0"
+    # Owner 05/11 (CLAUDE.md, P2): the bottom button hides again at 0 (was: disabled at 0).
+    assert mb is None, f"no bottom button at 0: {mb}"
 
 
 def test_pick_at_cap_refused_without_rebuild(h, mini):

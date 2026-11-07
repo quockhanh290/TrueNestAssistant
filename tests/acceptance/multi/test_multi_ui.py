@@ -69,7 +69,8 @@ def test_select_button_starts_empty(h, mini):
     assert m.pressed() == [], f"nothing ticked at entry: {m.pressed()}"
     assert f"Đã chọn 0/{CAP}" in m.text(), "count line at 0 missing"
     mb = m.main_button()
-    assert mb and mb["text"].startswith("Tiếp") and mb["disabled"], f"Tiếp must be disabled at 0: {mb!r}"
+    # Owner 05/11 (CLAUDE.md, P2): the bottom button shows only once one item is picked (was: disabled at 0).
+    assert mb is None, f"no bottom button at 0: {mb!r}"
     m.tap(f'[data-pick="{ids[0]}"]', "tick")
     m.tap(f'[data-pick="{ids[0]}"]', "untick")
     assert m.pressed() == [], "tapping a ticked card unticks it"

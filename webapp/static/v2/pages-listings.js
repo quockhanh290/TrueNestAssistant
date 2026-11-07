@@ -345,8 +345,8 @@
     var fresh = UI.watch(el, reload);
     fresh.reload(false);
     return { buttons: function () {
-      if (!selectMode) return {};
-      return { main: { text: 'Tiếp (' + selected.length + ')', disabled: !selected.length, onClick: function () {
+      if (!selectMode || !selected.length) return {};
+      return { main: { text: 'Tiếp (' + selected.length + ')', onClick: function () {
         App.go('/send/clients', { ids: selected.join(',') });
       } } };
     }, onBack: leaveSelect };
