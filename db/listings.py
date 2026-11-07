@@ -1033,6 +1033,26 @@ def stale_listings(older_than_days=7, statuses=("submitted",), path=None, *, now
         return out
 
 
+def _street_key(value):
+    """'Đường Nguyễn Xuân Khoát' / 'Nguyen Xuan Khoat St.' -> 'nguyen xuan khoat'."""
+    import re
+    import unicodedata
+    text = unicodedata.normalize("NFD", str(value or "")).replace("đ", "d").replace("Đ", "D")
+    text = "".join(ch for ch in text if not unicodedata.combining(ch)).lower()
+    text = re.sub(r"[^a-z0-9 ]+", " ", text)
+    text = re.sub(r"\b(duong|pho|street|st|road|kiet|hem|ngo)\b", " ", text)
+    return " ".join(text.split())
+
+
+def _streets_differ(a, b):
+    """True only when both streets are known and clearly not the same one.
+    'Đa Mặn 14' and 'Đa Mặn' count as the same street."""
+    ka, kb = _street_key(a), _street_key(b)
+    if not ka or not kb:
+        return False
+    return not (ka == kb or ka.startswith(kb + " ") or kb.startswith(ka + " "))
+
+
 def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
     """Find existing listings that look like duplicates of a new one.
 
@@ -1086,6 +1106,12 @@ def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
             elif district and odistrict and district == odistrict:
                 loc_match = True
             if not loc_match:
+                continue
+            # Owner popup 06/11 (real channel run: 4 of 5 field matches were
+            # other homes): both name a street and the streets differ ->
+            # not the same home. Same photos / same text still match elsewhere.
+            same_building = bool(building and obuilding and building == obuilding)
+            if not same_building and _streets_differ(parsed.get("street"), op.get("street")):
                 continue
             # need at least bedrooms or price to agree to avoid over-matching
             if br is None and not price:

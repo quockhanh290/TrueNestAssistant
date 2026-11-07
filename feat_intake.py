@@ -370,7 +370,8 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
     else:
         # Name the kept post (owner popup 06/11), e.g. "ảnh của căn 3PN · ... · 18tr".
         label = paste_drafts.photo_target_label(row) if row else ""
-        target = f"căn {label}" if label else "căn này"
+        target = (("" if label.lower().startswith("căn") else "căn ") + label
+                  if label else "căn này")
         text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                 f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
                 f"giữ trong 3 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
@@ -2694,15 +2695,24 @@ async def _duplicate_photo_hashes(file_ids):
     values = {}
     if not file_ids:
         return values
-    try:
-        import photos as photos_mod
-        for file_id in file_ids:
-            _url, dhash, phash = await photos_mod.upload_photo(
-                file_id, config.BOT_TOKEN)
-            values[file_id] = tuple(value for value in (dhash, phash) if value)
-    except Exception:
-        log.warning("duplicate update hash failed", exc_info=True)
-    return values
+    # Concurrent, at most 6 at a time: one by one took ~2 s per photo, so a
+    # 10-photo forwarded album waited ~20 s before the AI read the post
+    # (real channel run 6/11: cards at 14-19 s, three posts >25 s).
+    import photos as photos_mod
+    gate = asyncio.Semaphore(6)
+
+    async def one(file_id):
+        async with gate:
+            try:
+                _url, dhash, phash = await photos_mod.upload_photo(
+                    file_id, config.BOT_TOKEN)
+            except Exception:
+                log.warning("duplicate update hash failed", exc_info=True)
+                return
+            values[file_id] = tuple(v for v in (dhash, phash) if v)
+
+    await asyncio.gather(*(one(file_id) for file_id in file_ids))
+    return {file_id: values[file_id] for file_id in file_ids if file_id in values}
 
 
 async def _send_duplicate_update_result(ctx, uid, chat_id, result):
@@ -4087,6 +4097,47 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
         )
 
 
+# Owner popup 06/11 (real channel run: a forwarded album whose caption sat on
+# its video lost the caption and got "Em hiểu chữ và ảnh ạ"): an album video
+# gives its caption to the album and is dropped. key -> (caption, at).
+_album_video_captions = {}
+ALBUM_VIDEO_TTL = 60
+ALBUM_VIDEO_NOTE = "🎬 Em lấy chữ kèm video rồi; video em chưa lưu được, chỉ lưu ảnh nhé."
+
+
+def _take_album_video_caption(uid, mg_id):
+    item = _album_video_captions.pop(f"{uid}:{mg_id}", None)
+    if item and time.time() - item[1] <= ALBUM_VIDEO_TTL:
+        return item[0]
+    return ""
+
+
+async def on_album_video(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Video inside an album: keep its caption for the album, drop the video.
+    Returns False for anything else so the caller keeps its old reply."""
+    msg = update.message
+    if not msg or not msg.media_group_id or not msg.video:
+        return False
+    uid = update.effective_user.id
+    key = f"{uid}:{msg.media_group_id}"
+    caption = (msg.caption or "").strip()
+    if caption and get_forward_source(msg):
+        caption = strip_forward_noise(caption)
+    entry = _media_groups.get(key)
+    if caption:
+        if entry is not None and not entry.get("processed_at"):
+            if not entry.get("caption"):
+                entry["caption"] = caption
+        else:
+            _album_video_captions[key] = (caption, time.time())
+    told = ctx.user_data.setdefault("album_video_told", [])
+    if key not in told:
+        told.append(key)
+        del told[:-20]
+        await _best_effort("album video note", msg.reply_text, ALBUM_VIDEO_NOTE)
+    return True
+
+
 async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await react_heart(update.message)
     uid = update.effective_user.id
@@ -4107,6 +4158,8 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     file_id = msg.photo[-1].file_id  # largest size
     caption = (msg.caption or "").strip()
     mg_id = msg.media_group_id
+    if mg_id and not caption:
+        caption = _take_album_video_caption(uid, mg_id)
     fwd_src = get_forward_source(msg)
     if (not fwd_src and not mg_id and db.photo_belongs_to_refusal(
             _intake_refused_at.get(uid), time.time(), caption)):

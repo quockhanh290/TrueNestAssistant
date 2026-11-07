@@ -238,3 +238,45 @@ class TestTextHeldForDuplicateThenAlbum(Base):
         self.assertEqual(list(held[0].get("photo_file_ids") or []), ids, self.describe(uid))
         photo_only = [p for p in self.posts(uid) if p["photos"] and not p["text"].strip()]
         self.assertFalse(photo_only, self.describe(uid))
+
+
+class TestAlbumCaptionOnVideo(Base):
+    """Real channel run 6/11 (rentapartmentDaNang post 2): the album caption sat
+    on its video. The caption was lost, the bot said "Em hiểu chữ và ảnh ạ" and
+    then asked "Ảnh này cho tin ...". Owner popup 06/11: take the video's
+    caption for the album, keep the photos, drop the video, say so once."""
+
+    async def _video(self, uid, org, caption, mg):
+        msg = self._msg(uid, caption=caption, media_group_id=mg)
+        msg.forward_origin = org
+        msg.video = object()
+        upd = tf.MockUpdate(message=msg)
+        await bot.on_unsupported_message(upd, self.ctx(uid))
+
+    async def _case(self, video_first):
+        uid = self.broker()
+        ctx = self.ctx(uid)
+        org = origin(NAME, 777, dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3))
+        ids = self.ids("v")[:4]
+        if video_first:
+            await self._video(uid, org, POST, "mg-v")
+        for i, pid in enumerate(ids):
+            await feat_intake.on_photo(
+                self.upd(uid, org, photo_ids=[pid], media_group_id="mg-v"), ctx)
+            await asyncio.sleep(0.2)
+            if not video_first and i == 1:
+                await self._video(uid, org, POST, "mg-v")
+        await asyncio.sleep(TAIL)
+        said = [t for t in self.texts() if t]
+        self.assertFalse(any("Em hiểu chữ và ảnh" in t for t in said), self.describe(uid))
+        self.assertFalse(self.asked(), self.describe(uid))
+        self.assertEqual(sum("video em chưa lưu" in t for t in said), 1, self.describe(uid))
+        full = [p for p in self.posts(uid) if set(ids) <= set(p["photos"])]
+        self.assertEqual(len(full), 1, self.describe(uid))
+        self.assertTrue(all(w in full[0]["text"] for w in KEY_WORDS), self.describe(uid))
+
+    async def test_video_first_gives_its_caption_to_the_album(self):
+        await self._case(video_first=True)
+
+    async def test_video_in_the_middle_gives_its_caption_to_the_album(self):
+        await self._case(video_first=False)

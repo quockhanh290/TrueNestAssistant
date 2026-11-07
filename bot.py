@@ -374,6 +374,8 @@ async def on_unsupported_message(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     chat = getattr(update, "effective_chat", None)
     if not chat or getattr(chat, "type", None) != "private":
         return
+    if await feat_intake.on_album_video(update, ctx):
+        return
     await update.effective_message.reply_text(
         "Em hiểu chữ và ảnh ạ. Gửi chữ hoặc ảnh để em xử lý nhé.",
         reply_markup=menu_button_keyboard(),
