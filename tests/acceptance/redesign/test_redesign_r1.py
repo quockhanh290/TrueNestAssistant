@@ -104,9 +104,9 @@ def test_list_row_right_column_has_price_and_status(h, mini):
     for lid in ids:
         r = f'{ROW}[data-id="{lid}"]'
         m.wait(r + " .tn-ln1 .tn-pr", f"list {lid}: price cell")
-        m.wait(r + " .tn-ln2 .tn-st", f"list {lid}: status cell")
+        m.wait(r + " .tn-ln3 .tn-st", f"list {lid}: status cell")   # B4 (owner 07/11): status moved to line 3
         box = m.page.locator(VIEW + " " + r).first.bounding_box()
-        for cell in (".tn-ln1 .tn-pr", ".tn-ln2 .tn-st"):
+        for cell in (".tn-ln1 .tn-pr", ".tn-ln3 .tn-st"):
             b = m.page.locator(VIEW + " " + r + " " + cell).first.bounding_box()
             assert b and b["x"] > box["x"] + box["width"] / 2, f"list {lid}: {cell} not in the right column"
     prices = [m.page.locator(f'{VIEW} {ROW}[data-id="{lid}"] .tn-pr').first.inner_text() for lid in ids]
@@ -118,7 +118,8 @@ def test_list_row_right_column_has_price_and_status(h, mini):
 
 
 def test_list_row_shell_thumb_three_lines_and_missing_count(h, mini):
-    """Row shell (spec section 2): thumb (photo or empty box), three text lines, 'Thiếu N' = quality_missing count."""
+    """Row shell: thumb (photo or empty box), four text lines since B4 (owner 07/11), Thiếu N = quality_missing
+    count, shown short as icon + N with Thiếu N kept in aria-label/title."""
     import api
     me = h.broker(9307)
     with_photo = h.listing(me, "RSH1")
@@ -133,9 +134,12 @@ def test_list_row_shell_thumb_three_lines_and_missing_count(h, mini):
         r = f'{ROW}[data-id="{lid}"]'
         assert m.count(r + " .tn-th") == 1, f"list {lid}: one thumb (img or empty box)"
         assert m.count(r + " .tn-ln3") == 1, f"list {lid}: third line"
+        assert m.count(r + " .tn-ln4") == 1, f"list {lid}: fourth line (amenities, B4)"
         if missing[lid]:
-            lack = m.page.locator(f"{VIEW} {r} .tn-lack").first.inner_text()
+            el = m.page.locator(f"{VIEW} {r} .tn-lack").first
+            lack = (el.get_attribute("aria-label") or "") + " " + (el.get_attribute("title") or "")
             assert re.search(r"Thiếu\s*%d\b" % missing[lid], lack), (missing[lid], lack)
+            assert re.search(r"\b%d\b" % missing[lid], el.inner_text()), (missing[lid], el.inner_text())
         else:
             assert m.count(r + " .tn-lack") == 0
     assert m.count(f'{ROW}[data-id="{no_photo}"] .tn-th--none') == 1, "no photo -> empty thumb box"
