@@ -7,7 +7,7 @@ import asyncio
 import sys
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Awaitable, Callable, Sequence, TypeVar
@@ -52,6 +52,13 @@ POST_D = (
     "Cho thuê căn hộ 1 phòng ngủ đường An Thượng 4, giá 9tr/tháng, ban công, "
     "trống từ 20/12. Liên hệ 0900000000"
 )
+# Bài D2 = cùng căn với D (cùng đường, quận, số PN, giá) nhưng KHÁC chữ mô tả, để không đụng
+# luật "repeat" (cùng chữ + cùng ảnh trong 10 phút chỉ trả "đã nhận rồi"). Giữ tên đường
+# "An Thượng 4" vì hai bài khác tên đường thì bot không hỏi trùng nữa (d42e8a8).
+POST_D2 = (
+    "Căn hộ 1 phòng ngủ đường An Thượng 4 cần cho thuê, giá 9tr/tháng, có ban công thoáng, "
+    "nhà sạch sẽ, trống từ 20/12. Liên hệ 0900000000"
+)
 
 def make_run_tag(now: float | None = None) -> str:
     """Dấu riêng của lần chạy: 5 chữ cái in hoa theo giây chạy (chỉ chữ, không số để
@@ -71,7 +78,7 @@ def make_posts(tag: str) -> dict[str, str]:
     note = f" Ghi chú nội bộ: {tag}."
     return {
         "A": POST_A + note, "B": POST_B + note, "B_NO_DATE": POST_B_NO_DATE + note,
-        "C": POST_C + note, "D": POST_D + note, "RENT": RENT_REQUEST,
+        "C": POST_C + note, "D": POST_D + note, "D2": POST_D2 + note, "RENT": RENT_REQUEST,
     }
 
 
@@ -83,7 +90,10 @@ SCENARIOS: dict[str, dict[str, object]] = {
         "title": "Dán bài A, AI đọc trường",
         "expect": {
             "must_see": [["căn hộ"], ["2 phòng ngủ", "2 pn", "2pn"], ["15/11"],
-                         ["12tr", "12 tr", "12.000.000"], ["Võ Nguyên Giáp"], ["Đã nhận ảnh"], ["Đã lưu ✅", "lưu nháp"]],
+                         ["12tr", "12 tr", "12.000.000"], ["Võ Nguyên Giáp"], ["Đã nhận ảnh"], ["Đã lưu ✅", "lưu nháp",
+                                                       # Thiếu trường thì bot đúng khi báo thiếu và
+                                                       # mở form mini app, không hỏi từng trường.
+                                                       "Căn còn thiếu", "Mở form bổ sung"]],
             "must_not_see": [], "min_buttons": 1,
         },
     },
@@ -167,6 +177,8 @@ class SourceBatch:
     group_text: dict[str, object]
     group_album: list[object]
     image_paths: list[Path]
+    d2_text: object = None
+    d2_album: list[object] = field(default_factory=list)
 
 
 T = TypeVar("T")
@@ -390,7 +402,9 @@ class TrialRunner:
         )))
         return result.chats[0]
 
-    async def prepare_source(self, image_paths: list[Path]) -> SourceBatch:
+    async def prepare_source(
+        self, image_paths: list[Path], d2_paths: list[Path] | None = None
+    ) -> SourceBatch:
         channel = await self._source_entity(megagroup=False)
         group = await self._source_entity(megagroup=True)
         group_text: dict[str, object] = {}
@@ -408,12 +422,21 @@ class TrialRunner:
             if keep:
                 group_text = texts
                 group_album = list(album)
+        d2_text: object = None
+        d2_album: list[object] = []
+        if d2_paths:
+            # Bài D2 + ảnh khác hẳn (băm khác) chỉ nằm ở nhóm, dùng cho DUPUPDATE.
+            d2_text = await self.call(lambda: self.client.send_message(group, self.posts["D2"]))
+            d2_album = list(await self.call(
+                lambda: self.client.send_file(group, [str(path) for path in d2_paths]),
+                cost=len(d2_paths),
+            ))
         self.recorder.write({
             "event": "source_ready", "title": SOURCE_TITLE, "run_tag": self.run_tag,
             "channel_id": getattr(channel, "id", None), "group_id": getattr(group, "id", None),
             "album_count": len(group_album),
         })
-        return SourceBatch(channel, group, group_text, group_album, image_paths)
+        return SourceBatch(channel, group, group_text, group_album, image_paths, d2_text, d2_album)
 
     async def save_if_offered(self, scenario: str) -> None:
         result = await self.click_label(scenario, ["Đúng rồi", "Lưu tin", "Lưu"])
@@ -489,11 +512,14 @@ class TrialRunner:
         await self.save_if_offered("TEXTFIRST")
 
     async def scenario_dupupdate(self, source: SourceBatch) -> None:
-        # Bài D và album[3:6] đã được kịch bản 4 lưu trong CÙNG lần chạy (cùng dấu riêng),
-        # nên forward lại là trùng ảnh/chữ với căn đã lưu -> bot hỏi trùng.
-        await self.forward("DUPUPDATE", source.group_album[3:6], source.group, wait=False)
+        # Kịch bản 4 đã lưu bài D + album[3:6] trong CÙNG lần chạy. Gửi lại y hệt sẽ đụng luật
+        # "repeat" (cùng chữ + cùng ảnh trong 10 phút). Nên forward bài D2 (chữ khác, cùng
+        # đường/quận/PN/giá) kèm ảnh khác để bot đi vào nhánh hỏi trùng theo trường.
+        if not source.d2_album or source.d2_text is None:
+            raise RuntimeError("Thiếu bài D2/ảnh D2; prepare_source cần d2_paths cho DUPUPDATE.")
+        await self.forward("DUPUPDATE", source.d2_album, source.group, wait=False)
         await asyncio.sleep(2.1)
-        await self.forward("DUPUPDATE", [source.group_text["D"]], source.group)
+        await self.forward("DUPUPDATE", [source.d2_text], source.group)
         await self.click_label("DUPUPDATE", ["Cập nhật căn cũ"])
 
     async def run_scenario(self, name: str, source: SourceBatch) -> None:
@@ -638,7 +664,9 @@ async def _async_main(args: argparse.Namespace, env: dict[str, str], names: list
         recorder.write({"event": "run_tag", "run_tag": runner.run_tag})
         with tempfile.TemporaryDirectory(prefix="truenest-tgtrial-") as temp:
             image_paths = generate_trial_images(Path(temp), 8, seed=runner.run_tag)
-            source = await runner.prepare_source(image_paths) if names else None
+            d2_paths = generate_trial_images(
+                Path(temp) / "d2", 3, seed=runner.run_tag + "DUPD") if "DUPUPDATE" in names else None
+            source = await runner.prepare_source(image_paths, d2_paths) if names else None
             for name in names:
                 if source is None:
                     raise RuntimeError("Chưa chuẩn bị nguồn Telegram cho kịch bản.")
