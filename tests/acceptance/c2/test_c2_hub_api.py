@@ -186,7 +186,7 @@ def test_bot_my_and_hub_read_one_shared_door_function(app, rw, monkeypatch):
     assert hasattr(hub, "doors"), "renter_hub.doors(request, now) is the one rule bot and web call"
     rid, _, _ = rw.scene()
     assert "/offers/" + rid in bot_paths(rw), "control"
-    shut = {"edit": False, "offers": False, "contacts": False, "debrief": False}
+    shut = {"edit": False, "offers": False, "contacts": False, "debrief": False, "home": False}
     monkeypatch.setattr(hub, "doors", lambda *a, **k: dict(shut))
     assert "/offers/" + rid not in bot_paths(rw), "the bot reads renter_hub.doors"
     assert "offers" not in kinds(me_ok(app)["rows"]), "the hub reads renter_hub.doors"
