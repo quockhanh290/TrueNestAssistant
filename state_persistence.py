@@ -82,6 +82,16 @@ class IntakeStatePersistence(BasePersistence):
             except (TypeError, ValueError):
                 continue
             if isinstance(value, dict) and value:
+                confirming = value.get("confirming")
+                if isinstance(confirming, dict):
+                    # Chỉ đánh dấu thẻ còn mở thật; trạng thái giả/cũ không được
+                    # biến thành một lần nhắc gửi lại sau khi khởi động.
+                    from db.listings import get_listing
+                    listing = get_listing(confirming.get("listing_id"))
+                    if (listing and listing.get("broker_id") == int(user_id)
+                            and listing.get("status") in ("draft", "pending_info")):
+                        confirming["restored"] = True
+                        confirming.pop("resent", None)
                 data[int(user_id)] = value
                 self._last[int(user_id)] = raw
         return data

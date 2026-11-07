@@ -267,6 +267,39 @@ def _remember_summary_card(broker_id, chat_id, listing_id, message):
     return message
 
 
+async def _resend_restored_confirming(ctx, chat_id, uid):
+    """Gửi lại đúng một lần thẻ xác nhận vừa được nạp sau khởi động."""
+    confirming = ctx.user_data.get("confirming")
+    if (not isinstance(confirming, dict)
+            or not confirming.get("restored")
+            or confirming.get("resent")):
+        return False
+    listing_id = confirming.get("listing_id")
+    listing = db.get_listing(listing_id)
+    if not listing:
+        return False
+    pn = get_pronoun(uid)
+    text, keyboard = _confirm_summary(
+        listing, pn, confirming.get("phone_note", ""),
+        confirming.get("forward_source", ""), hl_stage=False)
+    if confirming.get("several_prices_notice"):
+        text = confirming["several_prices_notice"] + "\n\n" + text
+    if confirming.get("area_notice"):
+        text = confirming["area_notice"] + "\n\n" + text
+    if confirming.get("field_errors"):
+        text = ("\n".join(confirming["field_errors"]) +
+                "\n\nEm vẫn lưu các thông tin hợp lệ vào nháp rồi.\n\n" + text)
+    sent = await _send_summary_card(
+        ctx, chat_id, text, reply_markup=keyboard)
+    _remember_summary_card(uid, chat_id, listing_id, sent)
+    confirming["resent"] = True
+    await ctx.bot.send_message(
+        chat_id,
+        f"Thẻ này em chưa lưu từ trước khi em khởi động lại. "
+        f"{pn.capitalize()} bấm 'Đúng rồi, lưu tin' hoặc gõ /huy để bỏ nhé!")
+    return True
+
+
 def _quote_kwargs(message_id, sender):
     """Build deleted-original-safe quote kwargs without breaking strict fakes."""
     if not message_id:
@@ -2124,6 +2157,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
             prefix + f"Em đã lưu nháp tin này rồi 📝"
             f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!",
             **send_kw)
+        await _resend_restored_confirming(ctx, chat_id, uid)
         return listing_id
     l = db.get_listing(listing_id)
     if fwd_source and l and not buf.get("duplicate_of"):
