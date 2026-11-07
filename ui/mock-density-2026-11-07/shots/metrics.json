@@ -1,0 +1,242 @@
+{
+ "cur": {
+  "am": [],
+  "amclip": false,
+  "th": 64,
+  "txt": 68,
+  "full": 6,
+  "hs": [
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ },
+ "a": {
+  "am": [],
+  "amclip": false,
+  "th": 64,
+  "txt": 68,
+  "full": 6,
+  "hs": [
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ },
+ "b": {
+  "am": [],
+  "amclip": false,
+  "th": 64,
+  "txt": 68,
+  "full": 6,
+  "hs": [
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ },
+ "c": {
+  "am": [],
+  "amclip": false,
+  "th": 64,
+  "txt": 44,
+  "full": 6,
+  "hs": [
+   92,
+   92,
+   92,
+   92,
+   92,
+   92,
+   92,
+   92
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)",
+   "2PN?64 m² (ln ln2)",
+   "2PN?72 m² (ln ln2)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ },
+ "b80": {
+  "am": [],
+  "amclip": false,
+  "th": 80,
+  "txt": 68,
+  "full": 5,
+  "hs": [
+   108,
+   108,
+   108,
+   108,
+   108,
+   108,
+   108,
+   108
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ },
+ "b88": {
+  "am": [],
+  "amclip": false,
+  "th": 88,
+  "txt": 68,
+  "full": 5,
+  "hs": [
+   116,
+   116,
+   116,
+   116,
+   116,
+   116,
+   116,
+   116
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "Căn chưa đủ thông tin (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ },
+ "b4": {
+  "am": [
+   "3+2",
+   "0",
+   "2+2",
+   "3+5",
+   "2+1",
+   "2",
+   "2+2",
+   "2+4"
+  ],
+  "amclip": false,
+  "th": 92,
+  "txt": 92,
+  "full": 4,
+  "hs": [
+   120,
+   120,
+   120,
+   120,
+   120,
+   120,
+   120,
+   120
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "Căn chưa đủ thông tin (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)",
+   "Liên Chiểu, Đà Nẵng (ln ln3)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ },
+ "b4h": {
+  "am": [
+   "3+2",
+   "2+2",
+   "3+5",
+   "2+1",
+   "2",
+   "2+2",
+   "2+4"
+  ],
+  "amclip": false,
+  "th": 92,
+  "txt": 92,
+  "full": 4,
+  "hs": [
+   120,
+   120,
+   120,
+   120,
+   120,
+   120,
+   120,
+   120
+  ],
+  "clip": [],
+  "ell": [
+   "2PN · Trương Quang Được, Ngũ (ln ln1)",
+   "Căn chưa đủ thông tin (ln ln1)",
+   "2PN · An Dương Vương, Ngũ Hà (ln ln1)",
+   "2PN · Doãn Khuê, Ngũ Hành Sơ (ln ln1)",
+   "Liên Chiểu, Đà Nẵng (ln ln3)"
+  ],
+  "ln2over": false,
+  "small": 0,
+  "priceFont": "\"Space Grotesk\", \"Be Vietnam Pro\", system-ui, sans-serif",
+  "tot": 8
+ }
+}
