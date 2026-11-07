@@ -247,37 +247,42 @@ def test_web_edit_and_detail_carry_landlord_phone(h):
     assert http_json(h, f"/api/listing/{lid}", me).get("landlord_phone") == LANDLORD
 
 
-def test_bot_edit_menu_reaches_landlord_phone_and_stores_the_same_value(h):
-    """Bot = web: from the listing edit menu the broker reaches 'Chủ nhà' in at most 2 taps (no message over
-    6 buttons), types the number, and the stored value equals what the web stores for the same input."""
+def test_bot_edit_menu_has_no_landlord_phone_and_keeps_one_tap_contact(h):
+    """Owner 06/11 (replaces spec-r2b1.md 1.4): the landlord phone is edited ONLY in the mini app. The bot edit
+    menu shows no landlord-phone button and no phone sub-menu; the contact button goes straight to editing the
+    post's own number (1 tap, as before R2b-1), and 'Sửa đầy đủ trong ứng dụng' stays for everything else."""
     me = h.broker(9503)
     lid = h.listing(me, "LLBOT")
-    # spec-r2b1.md 1.4: menu button editphone:<lid>:<page>:<filt> -> sub-menu with the two editfield buttons.
-    # Only buttons seen on screen are tapped, and only the read/edit-menu ones (no save, status or delete).
     since = tap(h, me, f"edit:{lid}:0")
     menu = [m for m in h.to(me, since) if m.get("markup") is not None]
     assert menu, "edit menu: no message"
     kb = buttons(menu[-1])
     assert len(kb) <= BOT_BUTTON_LIMIT, f"edit menu with {len(kb)} buttons: {kb}"
-    phone_btn = [d for _t, d in kb if d.startswith(f"editphone:{lid}:0:")]
-    assert len(phone_btn) == 1, f"edit menu has no editphone:{lid}:0:<filt> button: {kb}"
-    since = tap(h, me, phone_btn[0])
-    sub = [m for m in h.to(me, since) if m.get("markup") is not None]
-    assert sub, "phone sub-menu: no message"
-    kb = buttons(sub[-1])
-    assert len(kb) <= BOT_BUTTON_LIMIT, f"phone sub-menu with {len(kb)} buttons: {kb}"
-    assert any(d.startswith(f"editfield:{lid}:primary_phone:0:") for _t, d in kb), kb
-    found = next((d for _t, d in kb if d.startswith(f"editfield:{lid}:landlord_phone:0:")), None)
-    assert found, f"phone sub-menu has no editfield:{lid}:landlord_phone:0:<filt> button: {kb}"
-    tap(h, me, found)
-    say(h, me, LANDLORD_TYPED)
-    p = stored(lid)
-    assert p.get("landlord_phone") == LANDLORD, p.get("landlord_phone")
-    assert p.get("primary_phone") == OWNER_PHONE
-    # same input through the web on a twin listing -> same stored value (one rule)
+    datas = [d or "" for _t, d in kb]
+    assert not any("landlord_phone" in d or d.startswith("editphone:") for d in datas), kb
+    phone = [d for d in datas if d.startswith(f"editfield:{lid}:primary_phone:0:")]
+    assert len(phone) == 1, f"edit menu has no direct editfield:{lid}:primary_phone:0:<filt> button: {kb}"
+    raw = menu[-1]["markup"]
+    assert "web_app" in json.dumps(raw, ensure_ascii=False, default=str), "edit menu lost the mini-app button"
+    # the post's own number still edits in one step
+    tap(h, me, phone[0])
+    say(h, me, "0901 222 333")
+    assert stored(lid).get("primary_phone") == "0901222333", stored(lid).get("primary_phone")
+    assert not stored(lid).get("landlord_phone")
+    # an editphone button left in an old chat message must not crash and must not open a landlord prompt
+    since = tap(h, me, f"editphone:{lid}:0:all")
+    for m in h.to(me, since):
+        assert "chủ nhà" not in (m.get("text") or "").lower(), m
+    # the 'Chủ nhà' button from the R2b-1 sub-menu (deployed 06/11 01:40) may still sit in old chats:
+    # tapping it must not crash, must not start a landlord edit, and typing a number after it stores nothing
+    tap(h, me, f"editfield:{lid}:landlord_phone:0:all")
+    say(h, me, "0938 777 666")
+    assert not stored(lid).get("landlord_phone"), stored(lid).get("landlord_phone")
+    assert stored(lid).get("primary_phone") == "0901222333", stored(lid).get("primary_phone")
+    # the web still edits the landlord phone (one rule, normalised)
     twin = h.listing(me, "LLTWIN")
     set_landlord_web(me, twin, LANDLORD_TYPED)
-    assert stored(twin).get("landlord_phone") == p.get("landlord_phone")
+    assert stored(twin).get("landlord_phone") == LANDLORD
 
 
 def test_intake_parser_and_ai_never_fill_landlord_phone(h, monkeypatch):

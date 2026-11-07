@@ -1687,14 +1687,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await contact_edit_prompt(update, ctx)
     elif data.startswith("editpick:"):
         await feat_listings.edit_pick_cb(update, ctx)
-    elif data.startswith("editfield:"):
+    elif data.startswith(("editfield:", "editphone:")):
         await feat_listings.edit_field_cb(update, ctx)
     elif data.startswith("editval:"):
         await feat_listings.edit_value_cb(update, ctx)
     elif data.startswith("editcancel:"):
         await feat_listings.edit_cancel_cb(update, ctx)
-    elif data.startswith("editphone:"):
-        await feat_listings.edit_phone_cb(update, ctx)
     elif data.startswith("edit:"):
         await feat_listings.edit_from_detail(update, ctx)
     elif data.startswith("lclients:"):
