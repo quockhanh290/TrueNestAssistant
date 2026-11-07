@@ -143,6 +143,18 @@ def _hang_guard(request):
 
 
 @pytest.fixture(autouse=True)
+def _no_connection_pool_leak():
+    """bot.main() turns on the bot's SQLite pool; keep it out of other tests."""
+    yield
+    from db import core
+    if core._POOL_ON:
+        core.enable_connection_pool(False)
+    import parser as listing_parser
+    if listing_parser._PARSE_CACHE_ON:
+        listing_parser.enable_parse_cache(False)
+
+
+@pytest.fixture(autouse=True)
 def _real_init_db_marker(request, monkeypatch):
     if request.node.get_closest_marker("real_init_db") is not None:
         monkeypatch.setenv("TESTFAST_OFF", "1")

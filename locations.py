@@ -7,6 +7,7 @@ Source: data/danang_locations.json (post-merger catalog, effective 2025-07-01).
 
 Loaded once at startup; all search is accent-insensitive.
 """
+import functools
 import json
 import os
 import re
@@ -317,9 +318,16 @@ def find_ward(text):
     return (guess_area(text).get("ward") or None)
 
 
+@functools.lru_cache(maxsize=None)
+def _whole_phrase_re(key):
+    # CONCUR2 07/11: one pattern per place name (~300 per post) used to go
+    # through re's 512-entry cache, flushing it, so every parser regex was
+    # compiled again on each post (16.8 s of 82 s with 50 brokers at once).
+    return re.compile(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])")
+
+
 def _whole_phrase(key, text):
-    return bool(re.search(r"(?<![a-z0-9])" + re.escape(key) +
-                          r"(?![a-z0-9])", text))
+    return bool(_whole_phrase_re(key).search(text))
 
 
 def _shape_ok(key):

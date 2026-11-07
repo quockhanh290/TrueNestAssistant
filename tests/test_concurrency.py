@@ -81,3 +81,16 @@ def test_bot_builds_with_per_user_concurrency(monkeypatch):
     except SystemExit:
         pass
     assert isinstance(seen.get("c"), concurrency.PerUserUpdateProcessor)
+
+
+def test_blocking_work_gets_a_bigger_thread_pool():
+    """100 AI reads at once must not queue behind a 20-thread default pool."""
+    proc = concurrency.PerUserUpdateProcessor(8)
+
+    async def run():
+        await proc.initialize()
+        t0 = time.monotonic()
+        await asyncio.gather(*[asyncio.to_thread(time.sleep, 0.2) for _ in range(60)])
+        return time.monotonic() - t0
+
+    assert asyncio.run(run()) < 0.45   # 20 threads would need 3 waves = 0.6 s

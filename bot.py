@@ -1808,6 +1808,10 @@ def main():
         builder = add_post_init(feat_menu.post_init)
     # Intake waiting states (summary-card queue, stray photos, duplicate
     # questions, forward pairing) survive restarts (research 6/11).
+    # CONCUR2 07/11: reuse SQLite connections (a new one costs ~2.9 ms here).
+    from db.core import enable_connection_pool
+    enable_connection_pool()
+    listing_parser.enable_parse_cache()
     # CONCUR 6/11: different brokers at once, each broker's updates in order.
     add_concurrency = getattr(builder, "concurrent_updates", None)
     if add_concurrency:

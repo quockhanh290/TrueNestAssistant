@@ -9,10 +9,16 @@ cards 9.3-10.1 s (the rest is the 5 s collect window + AI). All intake state
 one asyncio.Lock per person keeps each person's messages in arrival order.
 """
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 from telegram.ext import BaseUpdateProcessor
 
 MAX_CONCURRENT_UPDATES = 32
+# CONCUR2 07/11: AI reads and photo uploads run in asyncio.to_thread, whose
+# default pool here is min(32, cpu+4) = 20 threads. 100 posts at once, each
+# AI call holding a thread ~3 s, queued in 5 waves (paste cards p95 15-17 s).
+# These threads mostly wait on the network, so a larger pool costs little CPU.
+IO_THREADS = 64
 
 
 def update_key(update):
@@ -35,7 +41,8 @@ class PerUserUpdateProcessor(BaseUpdateProcessor):
         self._waiting = {}
 
     async def initialize(self):
-        return None
+        asyncio.get_running_loop().set_default_executor(
+            ThreadPoolExecutor(max_workers=IO_THREADS, thread_name_prefix="bot-io"))
 
     async def shutdown(self):
         return None

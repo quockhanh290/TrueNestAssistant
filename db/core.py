@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 import logging
 import sqlite3
+import threading
 import time
 
 import config
@@ -371,8 +372,105 @@ CREATE INDEX IF NOT EXISTS idx_reminder_log_broker_kind_sent
 """
 
 
+# CONCUR2 07/11: opening a connection costs ~2.9 ms here because SQLite reads
+# the whole schema (264 triggers) on the first statement; a reused connection
+# answers in ~0.22 ms. With 100 brokers at once the bot opened 6,589
+# connections and spent ~22 s of an 80 s run inside SQLite on its one thread.
+# The bot (not tests, not the web app) turns this pool on in bot.main().
+_POOL = threading.local()
+_POOL_ON = False
+POOL_MAX_PER_THREAD = 4
+
+
+def enable_connection_pool(on=True):
+    """Reuse connections in this process (bot only). Off drains the pool."""
+    global _POOL_ON
+    _POOL_ON = bool(on)
+    if not _POOL_ON:
+        for conn in [c for free in getattr(_POOL, "free", {}).values() for c in free]:
+            try:
+                conn.close()
+            except sqlite3.Error:
+                pass
+        _POOL.free = {}
+
+
+def _free_list(path):
+    free = getattr(_POOL, "free", None)
+    if free is None:
+        free = _POOL.free = {}
+    return free.setdefault(path, [])
+
+
+def _release(path, conn):
+    try:
+        if conn.in_transaction:
+            conn.rollback()          # what close() did to uncommitted work
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error:
+        conn.close()
+        return
+    free = _free_list(path)
+    if _POOL_ON and len(free) < POOL_MAX_PER_THREAD:
+        free.append(conn)
+    else:
+        conn.close()
+
+
+class _Lease:
+    """One borrow of a pooled connection; behaves like the connection.
+
+    close() gives the connection back once (a second close is a no-op), and
+    after close the lease refuses use like a closed connection does. A lease
+    dropped without close() gives the connection back when it is collected.
+    """
+    __slots__ = ("_conn", "_path")
+
+    def __init__(self, conn, path):
+        object.__setattr__(self, "_conn", conn)
+        object.__setattr__(self, "_path", path)
+
+    def _live(self):
+        conn = self._conn
+        if conn is None:
+            raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
+        return conn
+
+    def __getattr__(self, name):
+        return getattr(self._live(), name)
+
+    def __setattr__(self, name, value):
+        setattr(self._live(), name, value)
+
+    def __enter__(self):
+        self._live().__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        return self._live().__exit__(*exc)
+
+    def close(self):
+        conn = self._conn
+        if conn is None:
+            return
+        object.__setattr__(self, "_conn", None)
+        _release(self._path, conn)
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
+
+
 def connect(path=None):
-    conn = sqlite3.connect(path or config.DB_PATH)
+    path = path or config.DB_PATH
+    if _POOL_ON:
+        free = _free_list(path)
+        conn = free.pop() if free else sqlite3.connect(path)
+        conn.row_factory = sqlite3.Row
+        return _Lease(conn, path)
+    conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     return conn
 

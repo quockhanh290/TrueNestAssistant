@@ -1516,7 +1516,44 @@ def parse_highlights(text):
 
 # ---------------------------------------------------------------- main
 
+# CONCUR2 07/11: one post is parsed ~3.3 times on its way in (route, full-post
+# check, buffer), 26 ms each; with 100 brokers at once that was ~9 s of the
+# bot's single thread. The bot turns this short cache on in bot.main(); tests
+# keep it off so a monkeypatched helper is never hidden by an older answer.
+_PARSE_CACHE = {}
+_PARSE_CACHE_ON = False
+_PARSE_CACHE_MAX = 256
+_PARSE_CACHE_TTL_S = 120.0
+
+
+def enable_parse_cache(on=True):
+    global _PARSE_CACHE_ON
+    _PARSE_CACHE_ON = bool(on)
+    _PARSE_CACHE.clear()
+
+
 def parse_listing(text, photo_count=0):
+    if not _PARSE_CACHE_ON:
+        return _parse_listing_uncached(text, photo_count)
+    import copy
+    import time as _time
+    from db import vntime
+    key = (text, photo_count, vntime.today())
+    now = _time.monotonic()
+    hit = _PARSE_CACHE.get(key)
+    if hit is not None and now - hit[0] < _PARSE_CACHE_TTL_S:
+        return copy.deepcopy(hit[1])
+    result = _parse_listing_uncached(text, photo_count)
+    if len(_PARSE_CACHE) >= _PARSE_CACHE_MAX:
+        for k in [k for k, v in _PARSE_CACHE.items() if now - v[0] >= _PARSE_CACHE_TTL_S]:
+            _PARSE_CACHE.pop(k, None)
+        while len(_PARSE_CACHE) >= _PARSE_CACHE_MAX:
+            _PARSE_CACHE.pop(next(iter(_PARSE_CACHE)))
+    _PARSE_CACHE[key] = (now, copy.deepcopy(result))
+    return result
+
+
+def _parse_listing_uncached(text, photo_count=0):
     """Parse a broker post. Returns dict:
     {
       "fields": {name: value},
