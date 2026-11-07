@@ -8,8 +8,9 @@
       row.addEventListener('click', function () { App.go(row.getAttribute('data-go')); });
     });
   }
-  function stateBlock(kind, text, retry, openBot) {
-    return '<div class="me-state" role="status"><p>' + UI.esc(text || '') + '</p>' +
+  function stateBlock(kind, text, retry, openBot, title) {
+    return '<div class="me-state" role="status">' + (title ? '<h2 class="me-state__title">' + UI.esc(title) + '</h2>' : '') +
+      '<p>' + UI.esc(text || '') + '</p>' +
       (retry ? '<button type="button" data-retry>' + UI.esc(retry) + '</button>' : '') +
       (openBot ? '<button type="button" data-open-bot>' + UI.esc(openBot) + '</button>' : '') + '</div>';
   }
@@ -35,7 +36,7 @@
       var body = kind === 'loading' ? '<div class="me-skeleton"></div><div class="me-skeleton"></div><div class="me-skeleton"></div>' :
         stateBlock(kind,
           kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body,
-          kind === 'error' ? t.hub_retry : '', kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '');
+          kind === 'error' ? t.hub_retry : '', kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '', kind === 'empty' ? t.hub_empty_title : '');
       if (kind === 'empty') body += '<div class="me-group">' +
         '<button type="button" class="me-row" data-me-row="request" data-open-bot><span class="me-row__text"><strong>' +
         UI.esc(t.hub_row_request || '') + '</strong><small>' + UI.esc(t.hub_empty_title || '') + '</small></span></button>' +
