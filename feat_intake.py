@@ -131,6 +131,9 @@ async def _tell_photo_first_wait(uid, state, ctx, chat_id):
 # Telegram may deliver another member of an already-flushed album late. Keep
 # the group-to-target link briefly; after this TTL the same id is ordinary input.
 MEDIA_GROUP_LINK_TTL = 60
+# A forwarded album that follows a text held for the duplicate question
+# joins that held post when it arrives within this many seconds.
+DUP_HELD_PHOTO_WINDOW = 60
 
 
 def _expire_media_group_link(key, entry):
@@ -1291,6 +1294,21 @@ async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
 async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
     msg = update.message
     state = ctx.user_data.get("forward_join")
+    if (state and state.get("kind") == "dup_held"
+            and state.get("source") == get_forward_source(msg)
+            and db._now() - (state.get("at") or 0) <= DUP_HELD_PHOTO_WINDOW):
+        # Text forwarded first is waiting on the duplicate question: its
+        # album joins that held post instead of starting a photo-only one.
+        dc = ctx.user_data.get("dup_check") or {}
+        if dc.get("draft_id") == state.get("draft_id") and not dc.get("answered"):
+            row = db.add_photos_to_draft(uid, state["draft_id"], file_ids)
+            if row:
+                _forward_state(ctx, msg, "dup_held", draft_id=row["id"])
+                pn = get_pronoun(uid)
+                await update.message.reply_text(
+                    f"Em đã ghép ảnh vào bài này rồi 📸 {pn.capitalize()} chọn "
+                    f"giúp em cách xử lý tin trùng ở trên nhé.")
+                return
     origin = getattr(msg, "forward_origin", None)
     forwarded_by_person = (
         getattr(origin, "type", None) in ("user", "hidden_user")
@@ -1827,9 +1845,13 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         await send_repeat_received(update, ctx, uid)
         return
     if action == "duplicate_ask":
-        await hold_duplicate_intake(
+        held_id = await hold_duplicate_intake(
             update, ctx, uid, clean, [], reason,
             forward_source=fwd_source)
+        if held_id:
+            # Its album usually follows within a second: let it join this
+            # held post (button run 6/11 TEXTFIRST).
+            _forward_state(ctx, msg, "dup_held", draft_id=held_id)
         return
     refusal = listing_rules.listing_rate_limit_attempt(
         uid, source="bot", subject="Tin này")
@@ -3635,7 +3657,8 @@ async def _flush_media_group_inner(key, ctx):
                                    or state.get("listing_id"))
             entry["hold_id"] = state.get("hold_id")
             entry["target_kind"] = entry.get("target_kind") or {
-                "photos": "draft", "held": "hold", "stray": "stray",
+                "photos": "draft", "dup_held": "draft", "held": "hold",
+                "stray": "stray",
                 "open": "listing", "closed": "listing",
             }.get(state.get("kind"))
             await _append_to_album_target(

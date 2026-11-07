@@ -207,3 +207,34 @@ class TestNoRegression(Base):
         await feat_intake.on_photo(self.upd(uid, org, photo_ids=["fw1"]), ctx)
         await asyncio.sleep(3)
         self.assertTrue(self.asked(), "lone forwarded photo no longer asked: " + self.describe(uid))
+
+
+class TestTextHeldForDuplicateThenAlbum(Base):
+    """Button run 6/11 TEXTFIRST: forward again a home already saved, text
+    first, album 1 s later. The text is held for the duplicate question; the
+    album must join that held post, not become a photo-only post that asks
+    for the text the broker just sent."""
+
+    async def test_album_joins_the_text_held_for_the_duplicate_question(self):
+        uid = self.broker()
+        ctx = self.ctx(uid)
+        self.listing(uid, status="submitted")       # 2PN · 12tr · Sơn Trà
+        t0 = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)
+        org = origin(NAME, 777, t0)
+        await bot.on_text(self.upd(uid, org, text=POST), ctx)
+        await asyncio.sleep(1.0)
+        ids = self.ids("h")[:4]
+        for pid in ids:
+            await feat_intake.on_photo(
+                self.upd(uid, org, photo_ids=[pid], media_group_id="mg-h"), ctx)
+            await asyncio.sleep(0.2)
+        await asyncio.sleep(TAIL)
+        said = [t for t in self.texts() if t]
+        self.assertTrue(any("có vẻ giống" in t for t in said), self.describe(uid))
+        self.assertFalse(any("gửi giúp em text" in t for t in said), self.describe(uid))
+        held = [r for r in db.list_paste_drafts(uid)
+                if "Hồ Nghinh" in (r.get("raw_text") or "")]
+        self.assertEqual(len(held), 1, self.describe(uid))
+        self.assertEqual(list(held[0].get("photo_file_ids") or []), ids, self.describe(uid))
+        photo_only = [p for p in self.posts(uid) if p["photos"] and not p["text"].strip()]
+        self.assertFalse(photo_only, self.describe(uid))
