@@ -1310,7 +1310,8 @@ HUB_KINDS = tuple((
     "privacy_title privacy_contacts privacy_contacts_closed privacy_kept privacy_history privacy_kept_sub privacy_history_sub "
     "history_title history_empty history_note_empty history_loading history_error history_expired history_retry "
     "offer_filter offer_filter_title offer_filter_area offer_filter_price offer_filter_clear offer_filter_apply "
-    "offer_skip offer_unskip offer_undo offer_skipped_count offer_shortlist offer_shortlisted"
+    "offer_skip offer_unskip offer_undo offer_skipped_count offer_shortlist offer_shortlisted "
+    "offer_home_booked offer_best_first"
 ).split())
 # Offer controls remain part of the Offers screen's public text contract too.
 # Keeping them in HUB_KINDS lets the public bootstrap expose every 2C phrase.
@@ -1345,7 +1346,8 @@ _HUB_TRANSLATIONS = {
         "offer_filter_price": "Maximum monthly price", "offer_filter_clear": "Clear filters",
         "offer_filter_apply": "View {n} homes", "offer_skip": "Skip", "offer_unskip": "Show again",
         "offer_undo": "Undo", "offer_skipped_count": "Skipped {n} homes", "offer_shortlist": "Shortlist",
-        "offer_shortlisted": "Shortlisted",
+        "offer_shortlisted": "Shortlisted", "offer_home_booked": "This home already has a confirmed viewing, so it can't be skipped.",
+        "offer_best_first": "Best match first",
     },
     "vi": {
         "btn_hub": "Trang chính", "hub_title": "Trang thuê nhà", "hub_today": "Hôm nay",
@@ -1375,7 +1377,8 @@ _HUB_TRANSLATIONS = {
         "offer_filter_price": "Giá tối đa mỗi tháng", "offer_filter_clear": "Xoá lọc",
         "offer_filter_apply": "Xem {n} căn", "offer_skip": "Bỏ qua", "offer_unskip": "Hiện lại",
         "offer_undo": "Hoàn tác", "offer_skipped_count": "Đã bỏ qua {n} căn", "offer_shortlist": "Shortlist",
-        "offer_shortlisted": "Đã shortlist",
+        "offer_shortlisted": "Đã shortlist", "offer_home_booked": "Căn này đã có lịch xem được chốt nên không bỏ qua được.",
+        "offer_best_first": "Khớp nhất trước",
     },
     "ru": {
         "btn_hub": "Главная", "hub_title": "Аренда жилья", "hub_today": "Сегодня",
@@ -1405,6 +1408,8 @@ _HUB_TRANSLATIONS = {
         "offer_filter_apply": "Показать объектов: {n}", "offer_skip": "Пропустить", "offer_unskip": "Показать снова",
         "offer_undo": "Отменить пропуск", "offer_skipped_count": "Пропущено объектов: {n}",
         "offer_shortlist": "В избранное", "offer_shortlisted": "В избранном",
+        "offer_home_booked": "Для этого жилья уже подтверждён просмотр, поэтому его нельзя пропустить.",
+        "offer_best_first": "Сначала лучшие совпадения",
     },
     "zh": {
         "btn_hub": "主页", "hub_title": "租房主页", "hub_today": "今天", "hub_row_offers": "推荐",
@@ -1429,6 +1434,7 @@ _HUB_TRANSLATIONS = {
         "offer_filter_clear": "清除筛选", "offer_filter_apply": "查看 {n} 套", "offer_skip": "跳过",
         "offer_unskip": "重新显示", "offer_undo": "撤销", "offer_skipped_count": "已跳过 {n} 套",
         "offer_shortlist": "加入候选", "offer_shortlisted": "已加入候选",
+        "offer_home_booked": "此房源已有已确认的看房安排，因此无法跳过。", "offer_best_first": "最佳匹配优先",
     },
     "ko": {
         "btn_hub": "홈", "hub_title": "내 집 찾기", "hub_today": "오늘", "hub_row_offers": "추천",
@@ -1455,6 +1461,7 @@ _HUB_TRANSLATIONS = {
         "offer_filter_clear": "필터 지우기", "offer_filter_apply": "매물 {n}개 보기", "offer_skip": "건너뛰기",
         "offer_unskip": "다시 표시", "offer_undo": "실행 취소", "offer_skipped_count": "건너뛴 매물 {n}개",
         "offer_shortlist": "후보에 추가", "offer_shortlisted": "후보에 추가됨",
+        "offer_home_booked": "이 매물은 이미 방문 일정이 확정되어 건너뛸 수 없습니다.", "offer_best_first": "가장 잘 맞는 매물부터",
     },
 }
 for _lang, _translations in _HUB_TRANSLATIONS.items():

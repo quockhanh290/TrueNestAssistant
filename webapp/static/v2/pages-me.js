@@ -29,11 +29,9 @@
     function paintState(kind) {
       var t = data && data.texts || {};
       var body = kind === 'loading' ? '<div class="me-skeleton"></div><div class="me-skeleton"></div><div class="me-skeleton"></div>' :
-        stateBlock(kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body,
-          '', false, false);
-      if (kind !== 'loading') body = stateBlock(
-        kind === 'expired' ? (t.hub_expired || '⌛') : kind === 'error' ? (t.hub_error || '⚠') : (t.hub_empty_body || '—'),
-        '', kind === 'error' ? (t.hub_retry || '↻') : '', kind === 'empty' || kind === 'expired' ? (t.hub_open_bot || '↗') : '');
+        stateBlock(kind,
+          kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body,
+          kind === 'error' ? t.hub_retry : '', kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '');
       if (kind === 'empty') body += '<div class="me-group">' +
         '<button type="button" class="me-row" data-me-row="request" data-open-bot><span class="me-row__text"><strong>' +
         UI.esc(t.hub_row_request || '') + '</strong><small>' + UI.esc(t.hub_empty_title || '') + '</small></span></button>' +
@@ -74,32 +72,38 @@
   });
 
   App.route('/me/privacy', '', function (ctx) {
-    var alive = true;
-    function load() {
+    var alive = true, texts = {};
+    function loadData() {
       ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('loading', '…') + '</main>';
       API.renterMe().then(function (data) {
         if (!alive) return;
-        var t = data.texts || {}, p = data.privacy;
+        var t = data.texts || texts, p = data.privacy;
+        texts = t;
         ctx.setTitle(t.privacy_title || '');
         if (!p) { ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('empty', t.hub_empty_body) + '</main>'; return; }
-        function privacyRow(kind, title, sub, item, disabled) {
+        function privacyRow(kind, title, sub, item, disabled, avatar) {
           var attrs = disabled ? 'data-disabled' : 'data-go="' + UI.esc(item.path) + '"';
           return '<button type="button" class="me-row" data-privacy-row="' + kind + '" ' + attrs +
-            '><span class="me-row__text"><strong>' + UI.esc(title) + '</strong><small>' + UI.esc(sub) + '</small></span>' +
+            '>' + (avatar ? UI.avatar(title, 36) : '') + '<span class="me-row__text"><strong>' + UI.esc(title) + '</strong><small>' + UI.esc(sub) + '</small></span>' +
             count(item.count) + (disabled ? '' : '<span class="me-chevron" aria-hidden="true">›</span>') + '</button>';
         }
-        ctx.el.innerHTML = '<main class="me-page" data-privacy-page><div class="privacy-note">' + UI.esc(p.note) + '</div>' +
+        ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' +
           '<div class="me-group">' + privacyRow('contacts', t.privacy_contacts,
-            p.contacts.open ? t.hub_row_privacy_sub : t.privacy_contacts_closed, p.contacts, !p.contacts.open) + '</div>' +
+            p.contacts.open ? t.hub_row_privacy_sub : t.privacy_contacts_closed, p.contacts, !p.contacts.open, true) + '</div>' +
           '<div class="me-group">' + privacyRow('kept', t.privacy_kept, t.privacy_kept_sub, p.kept, false) +
           privacyRow('history', t.privacy_history, t.privacy_history_sub, p.history, false) + '</div>' +
           '<p class="privacy-hint" data-privacy-note>' + UI.esc(p.note) + '</p></main>';
         goRows(ctx); App.refreshChrome();
       }, function (error) {
-        if (alive) ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('error', error.status === 401 ? '⌛' : '⚠') + '</main>';
+        if (alive) ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock(
+          error.status === 401 ? 'expired' : 'error', error.status === 401 ? texts.hub_expired : texts.hub_error) + '</main>';
       });
     }
-    load(); return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
+    ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('loading', '…') + '</main>';
+    API.renterHubTexts().then(function (result) {
+      if (alive) { texts = result.texts || {}; loadData(); }
+    }, loadData);
+    return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
   });
 
   App.route('/history/:id', '', function (ctx) {

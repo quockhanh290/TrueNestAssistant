@@ -80,7 +80,8 @@
         picture(home, 'offer-home__photo') + '<span class="offer-home__body">' +
         '<span class="offer-home__title">' + UI.esc(home.title) + '</span>' +
         '<span class="offer-home__line"><strong>' + UI.esc(home.price_text) + '</strong> \u00b7 ' +
-        UI.esc(home.rooms_text) + ' \u00b7 ' + UI.esc(home.area_text) + ' \u00b7 ' + UI.esc(home.available_text) + '</span>' +
+        UI.esc(home.rooms_text) + ' \u00b7 ' + UI.esc(home.area_text) +
+        (home.available_text ? '<span class="offer-home__availability">' + UI.esc(home.available_text) + '</span>' : '') + '</span>' +
         '<span class="offer-home__meta"><span data-home-broker>' + UI.esc(home.broker_name) + '</span> · ' +
         UI.esc(home.area_label) + '<strong>' + UI.esc(fitLabel(home)) + '</strong></span>' + positionLine(home, false) +
         (home.cheaper_text ? '<span class="offer-home__cheaper" data-cheaper>' + UI.esc(home.cheaper_text) + '</span>' : '') +
@@ -167,14 +168,16 @@
         '<div class="offers-summary"><span>' + UI.esc(text('offer_pill_brokers')) + ' ' + summary.brokers + '</span>' +
         '<span>' + UI.esc(text('offer_pill_homes')) + ' ' + summary.homes + '</span><span>' +
         UI.esc(text('offer_pill_contacted')) + ' ' + chosenKeys().length + '</span></div>' +
-        '<div class="offers-toolbar"><button type="button" data-filter-open>' + UI.esc(text('offer_filter')) + '</button></div>' +
+        '<div class="offers-toolbar"><button type="button" data-filter-open="area">' + UI.esc(text('offer_filter_area')) + '</button>' +
+        '<button type="button" data-filter-open="price">' + UI.esc(text('offer_filter_price')) + '</button></div>' +
         '<div class="offers-switch" role="group"><button type="button" data-view-switch="brokers" aria-selected="' +
         (view === 'list') + '">' + UI.esc(text('offer_view_brokers')) + '</button><button type="button" data-view-switch="compare" aria-selected="' +
         (view === 'compare') + '">' + UI.esc(text('offer_view_compare')) + '</button></div>' +
         '<div class="offers-saved" data-intent-saved hidden></div>' +
         (saveError ? '<div class="offers-save-error" role="alert">' + UI.esc(saveError.text) +
           (saveError.retry ? '<button type="button" class="btn" data-retry>' + UI.esc(text('offer_retry')) + '</button>' : '') + '</div>' : '') +
-        (view === 'list' ? '<p class="offers-hint">' + UI.esc(text('offer_section_hint')) + '</p>' + listView() : compareView()) + filterSheet() +
+        (view === 'list' ? '<p class="offers-best-first">' + UI.esc(text('offer_best_first')) + '</p>' +
+          '<p class="offers-hint">' + UI.esc(text('offer_section_hint')) + '</p>' + listView() : compareView()) + filterSheet() +
         (lastSkipped ? '<div class="offers-undo"><span>' + UI.esc(fill(text('offer_skipped_count'), { n: data.summary.skipped })) +
           '</span><button type="button" data-undo>' + UI.esc(text('offer_undo')) + '</button></div>' : '') +
         (data.request.can_request_more ? '<button type="button" class="btn" data-request-more>' +
@@ -204,7 +207,12 @@
       API.renterSkip(ctx.params.id, key).then(function () {
         if (!alive) return; lastSkipped = key; selected[key] = false;
         API.renterOffers(ctx.params.id, filters).then(function (result) { if (alive) { data = result; paint(); } });
-      }, function (error) { if (error.status === 401) state('session', false); });
+      }, function (error) {
+        if (error.status === 401) { state('session', false); return; }
+        if (error.status === 409 && error.data && error.data.error === 'home_booked') {
+          UI.toast(text('offer_home_booked'));
+        }
+      });
     }
     function unskipHome(key) {
       API.renterUnskip(ctx.params.id, key).then(function () {
@@ -278,10 +286,11 @@
       ctx.el.querySelectorAll('[data-home]').forEach(function (button) {
         button.addEventListener('click', function () { homeSheet(button.getAttribute('data-home')); });
       });
-      var filterOpen = ctx.el.querySelector('[data-filter-open]');
-      if (filterOpen) filterOpen.addEventListener('click', function () {
-        draftFilters = { area: filters.area, price_max: filters.price_max };
-        var sheet = ctx.el.querySelector('[data-filter-sheet]'); if (sheet) sheet.hidden = false;
+      ctx.el.querySelectorAll('[data-filter-open]').forEach(function (filterOpen) {
+        filterOpen.addEventListener('click', function () {
+          draftFilters = { area: filters.area, price_max: filters.price_max };
+          var sheet = ctx.el.querySelector('[data-filter-sheet]'); if (sheet) sheet.hidden = false;
+        });
       });
       ctx.el.querySelectorAll('[data-filter-area]').forEach(function (button) {
         button.addEventListener('click', function () {

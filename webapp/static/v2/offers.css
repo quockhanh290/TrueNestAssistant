@@ -30,7 +30,8 @@
 .offer-home__photo { display:grid; place-content:center; width:52px; height:52px; object-fit:cover; border-radius:var(--r-thumb); background:var(--c-surface-thumb); color:var(--c-thumb-fg); font:var(--t-badge); overflow:hidden; }
 .offer-home__body { min-width:0; display:grid; gap:var(--s-1); }
 .offer-home__title { width:100%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-meta); }
-.offer-home__line { overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; font:var(--t-badge); }.offer-home__line strong { color:var(--c-text); font:var(--t-meta); }.offer-home__meta,.offer-home__gone { color:var(--c-text-3); font:var(--t-badge); }
+.offer-home__line { display:flex; align-items:center; gap:var(--s-1); min-width:0; font:var(--t-badge); }.offer-home__line strong { color:var(--c-text); font:var(--t-meta); }.offer-home__meta,.offer-home__gone { color:var(--c-text-3); font:var(--t-badge); }
+.offer-home__availability { margin-left:auto; padding:2px var(--s-2); border-radius:var(--r-pill); background:var(--c-good-soft); color:var(--c-good); text-wrap:nowrap; }
 .offer-home__meta { width:100%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; }
 .offer-home__cheaper { color:var(--c-warn); font:var(--t-badge); }
 .offer-home__chev { color:var(--c-text-3); font:var(--t-title); }
@@ -64,14 +65,16 @@
 .offer-detail dt,.offer-detail dd { min-width:0; margin:0; padding:var(--s-2); border-bottom:1px solid var(--c-border); overflow-wrap:anywhere; }
 .offer-detail dt { color:var(--c-text-3); background:var(--c-surface-quiet); font:var(--t-meta); }.offer-detail dd { font:var(--t-body); }
 /* KHO S6 05/11 + owner 06/11: position shares the price row; the row owns ellipsis. */
-.offer-home__pos { display:inline-block; max-width:42%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; vertical-align:bottom; font:var(--t-badge); color:var(--c-text-3); }
+.offer-home__pos { display:block; max-width:100%; overflow-wrap:anywhere; text-wrap:wrap; font:var(--t-badge); color:var(--c-text-3); }
 .offer-home__pos--below { color:var(--c-good); }.offer-home__pos--above { color:var(--c-warn); }
 .offer-detail__pos { display:block; color:var(--c-text-3); font:var(--t-body); overflow-wrap:anywhere; }
-.offers-toolbar { display:flex; justify-content:flex-end; margin:var(--s-2) 0; }
+.offers-toolbar { display:flex; gap:var(--s-2); margin:var(--s-2) 0; }
 .offers-toolbar button,.offers-card-action,.offers-skipped-row,.offers-skipped-home button,.offers-filter-sheet button { min-height:var(--tap); border:0; border-radius:var(--r-field); background:var(--c-field); color:var(--c-text); font:var(--t-chip); }
+.offers-toolbar button { padding:0 var(--s-3); border:1px solid var(--c-chip-border); border-radius:var(--r-pill); background:var(--c-chip-bg); }
 .offer-home { padding-right:var(--s-3); }
 .offer-home__actions { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); padding:var(--s-2) 0 var(--s-3) 60px; }
-.offers-card-action[aria-pressed="true"] { color:var(--c-primary); }
+.offers-card-action[aria-pressed="true"] { background:var(--c-primary); color:var(--c-on-primary); }
+.offers-best-first { margin:var(--s-2) 0 0; color:var(--c-text-3); font:var(--t-badge); }
 .offer-home__meta { display:flex; justify-content:space-between; gap:var(--s-2); }
 .offer-home__meta>span,.offer-home__meta>strong { min-width:0; max-width:50%; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; }
 .offer-home__meta strong { color:var(--c-primary); font-weight:600; }

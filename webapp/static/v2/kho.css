@@ -40,5 +40,5 @@
 .kho-skel::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,var(--c-skel-hi),transparent); animation:kho-sh 1.4s infinite; }
 @keyframes kho-sh { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
 @media (prefers-reduced-motion:reduce) { .kho-skel::after { animation:none; } }
-.kho-position { display:block; overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; color:var(--c-text-3); font:var(--t-badge); }
+.kho-position { display:block; overflow-wrap:anywhere; white-space:normal; color:var(--c-text-3); font:var(--t-badge); }
 .kho-position--below { color:var(--c-good); }.kho-position--above { color:var(--c-warn); }
