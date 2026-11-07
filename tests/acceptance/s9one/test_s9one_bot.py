@@ -1,0 +1,331 @@
+"""S9ONE spec 2-4: on the last home of a viewing [Căn tiếp ›] becomes [Xong]; the renter's end message and the broker's
+summary leave only on [Xong] or 2 minutes after the last tap, exactly once per viewing, with the tags in the broker's
+message. Owner popup 07/11/2026 after the real-phone run (run7-s9)."""
+import pytest
+
+from s9one_harness import (DONE, EARLY, END, LATE, NEXT, RENTER_TG, SECRET_NOTE, T, L, NAMES, Session, app, booked_one,
+                           booked_two, confirm, homes, labels, page_ok, payload_text, post, press_tag, rows, rw)
+
+
+def _liked_one(app, rw):
+    """One-home viewing, the renter pressed [Ưng] at t0. Returns (session, t0)."""
+    s = booked_one(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    sess.press("Ưng")
+    return sess, t0
+
+
+# ---- one home: the last home shows Xong, nothing leaves before it ---------------------------------------------------
+
+def test_one_home_the_optional_step_has_done_and_no_next(app, rw):
+    sess, _ = _liked_one(app, rw)
+    step = sess.buttons()
+    assert DONE in step, f"the last (only) home must offer {DONE!r}; buttons {sorted(step)}"
+    assert NEXT not in step, "no 'next home' button when there is no next home"
+    assert "Đúng như ảnh" in step and "Gõ thêm ghi chú" in step, "the optional points stay"
+
+
+def test_one_home_liked_sends_nothing_before_done(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    for extra in (0, 30, 60, EARLY):
+        sess.at(t0 + extra).run()
+    assert sess.ends() == [], "the renter's summary must wait for Xong (or 2 minutes)"
+    assert sess.broker_summaries() == [] and sess.queued_summaries() == [], \
+        "the broker hears nothing while the renter may still add points"
+
+
+def test_one_home_tag_then_done_sends_both_once_and_the_broker_sees_the_tag(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    sess.at(t0 + 20)
+    press_tag(sess, "as_photos")
+    press_tag(sess, "quiet")
+    sess.at(t0 + 40)
+    sess.press(DONE)
+    sess.run()                                   # same instant: no 2-minute wait after Xong
+    assert len(sess.ends()) == 1, f"one end message right after Xong, got {sess.ends()!r}"
+    got = sess.broker_summaries()
+    assert len(got) == 1, f"one broker summary right after Xong, got {got!r}"
+    assert "Ưng" in got[0] and "Đúng như ảnh" in got[0] and "Yên tĩnh" in got[0], got[0]
+    for extra in (60, 300, 3600):
+        sess.at(t0 + 40 + extra).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, "never a second time"
+    assert len(sess.queued_summaries()) == 1
+
+
+def test_done_leaves_the_message_without_stale_buttons(app, rw):
+    sess, _ = _liked_one(app, rw)
+    sess.press(DONE)
+    left = set(sess.buttons())
+    assert DONE not in left and NEXT not in left, f"after Xong the message keeps {sorted(left)}"
+
+
+def test_the_end_message_still_has_more_homes_and_stop(app, rw):
+    sess, _ = _liked_one(app, rw)
+    sess.press(DONE)
+    entries = []
+    if sess.screen and (sess.screen.get("text") or "").startswith(END):
+        entries.append(sess.screen)
+    bot = rw.tick()
+    entries += [c for c in rw.told_calls(bot) if c["text"].startswith(END)]
+    assert len(entries) == 1, "exactly one end message, in place or as a new message"
+    found = labels(entries[0])
+    assert set(found) == {"Xem thêm căn khác", "Dừng ở đây"}, sorted(found)
+
+
+def test_the_free_note_still_never_reaches_the_broker(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    key = homes(page_ok(app, sess.s.rid))[0]["key"]
+    assert post(app, sess.s.rid, key, "liked", tags=["bright"], note=SECRET_NOTE)[0] == 200
+    sess.press(DONE)
+    sess.run()
+    assert len(sess.broker_summaries()) == 1
+    assert SECRET_NOTE not in sess.broker_summaries()[0] and SECRET_NOTE not in payload_text(rw)
+
+
+# ---- one home, no Xong: it goes by itself after 2 minutes, once -----------------------------------------------------
+
+def test_without_done_both_messages_leave_two_minutes_after_the_last_tap_once(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    sess.at(t0 + EARLY).run()
+    assert sess.ends() == [] and sess.broker_summaries() == []
+    sess.at(t0 + LATE).run()
+    assert len(sess.ends()) == 1, f"the end message goes by itself after 2 minutes, got {sess.ends()!r}"
+    assert len(sess.broker_summaries()) == 1 and "Ưng" in sess.broker_summaries()[0]
+    for extra in (60, 600, 86400):
+        sess.at(t0 + LATE + extra).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, "never a second time"
+
+
+def test_each_tag_tap_moves_the_two_minute_mark(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    sess.at(t0 + 100)
+    press_tag(sess, "noisy")
+    sess.at(t0 + 100 + EARLY).run()              # > 2 min after Ưng, < 2 min after the tag
+    assert sess.ends() == [] and sess.broker_summaries() == [], "a tag tap starts the 2 minutes again"
+    sess.at(t0 + 200)
+    press_tag(sess, "noisy")                     # untick also counts as a tap
+    press_tag(sess, "damp")
+    sess.at(t0 + 200 + EARLY).run()
+    assert sess.ends() == [], "every tap moves the mark, not only the first"
+    sess.at(t0 + 200 + LATE).run()
+    assert len(sess.ends()) == 1
+    got = sess.broker_summaries()
+    assert len(got) == 1 and "Mùi/ẩm" in got[0] and "Ồn" not in got[0], got
+
+
+def test_a_web_save_counts_as_a_tap_for_the_mark(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    key = homes(page_ok(app, sess.s.rid))[0]["key"]
+    sess.at(t0 + 100)
+    assert post(app, sess.s.rid, key, "liked", tags=["bright"])[0] == 200
+    sess.at(t0 + 100 + EARLY).run()
+    assert sess.ends() == []
+    sess.at(t0 + 100 + LATE).run()
+    assert len(sess.ends()) == 1 and "Sáng" in sess.broker_summaries()[0]
+
+
+# ---- Xong after the automatic send ----------------------------------------------------------------------------------
+
+def test_done_after_the_automatic_send_sends_nothing_again(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    sess.at(t0 + LATE).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+    sess.at(t0 + LATE + 60)
+    out = sess.press(DONE)                       # the old message still shows Xong
+    assert not [e for e in out if e["kind"] == "send"], "Xong after the automatic send sends no new message"
+    sess.run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, "nothing is sent twice"
+    left = set(sess.buttons())
+    assert DONE not in left and NEXT not in left
+
+
+def test_a_tag_after_the_automatic_send_is_stored_but_not_resent(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    sess.at(t0 + LATE).run()
+    sess.at(t0 + LATE + 30)
+    press_tag(sess, "bright")
+    assert "bright" in rows(rw, sess.s.rid)[0]["tags"], "the answer is still saved"
+    sess.at(t0 + LATE + 30 + LATE).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+
+
+def test_someone_else_pressing_done_changes_nothing(app, rw):
+    sess, t0 = _liked_one(app, rw)
+    sess.press(DONE, uid=RENTER_TG + 7)
+    sess.run()
+    assert sess.ends() == [] and sess.broker_summaries() == []
+    sess.at(t0 + LATE).run()
+    assert len(sess.ends()) == 1, "the real renter's 2 minutes still run"
+
+
+# ---- two homes: Căn tiếp › on the first, Xong on the last -----------------------------------------------------------
+
+def test_two_homes_next_on_the_first_done_on_the_second(app, rw):
+    s = booked_two(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    sess.press("Ưng")
+    first = sess.buttons()
+    assert NEXT in first and DONE not in first, sorted(first)
+    sess.press(NEXT)
+    sess.press("Không ưng")
+    second = sess.buttons()
+    assert DONE in second and NEXT not in second, sorted(second)
+    sess.at(t0 + 60).run()
+    assert sess.ends() == [] and sess.broker_summaries() == [], "every home answered is not the end: Xong or 2 minutes"
+    press_tag(sess, "overpriced")
+    sess.press(DONE)
+    sess.run()
+    assert len(sess.ends()) == 1
+    got = sess.broker_summaries()
+    assert len(got) == 1 and "Giá chưa xứng" in got[0] and "Không ưng" in got[0] and "Ưng" in got[0]
+
+
+def test_two_homes_the_mark_does_not_start_before_the_last_home_is_answered(app, rw):
+    s = booked_two(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    sess.press("Ưng")
+    sess.at(t0 + 3 * LATE).run()
+    assert sess.ends() == [] and sess.broker_summaries() == [], \
+        "one home still has no answer: nothing leaves (S9: the broker summary needs every home)"
+
+
+# ---- Không xem được and the other branches --------------------------------------------------------------------------
+
+def test_could_not_view_on_the_only_home_ends_at_the_reason(app, rw):
+    s = booked_one(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    sess.press("Không xem được")
+    assert NEXT not in sess.buttons() and DONE not in sess.buttons(), "the reasons screen keeps its four reasons"
+    sess.press("Tới nơi căn đã cho thuê")
+    sess.run()                                   # spec Tự áp 5: the reason tap is the closing tap
+    assert len(sess.ends()) == 1
+    got = sess.broker_summaries()
+    assert len(got) == 1 and "Không xem được" in got[0], got
+    left = set(sess.buttons())
+    assert NEXT not in left and DONE not in left
+
+
+def test_could_not_view_on_the_first_of_two_goes_to_the_next_home_and_does_not_end(app, rw):
+    s = booked_two(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    sess.press("Không xem được")
+    sess.press("Mình bận")
+    now_on = sess.buttons()
+    assert {"Ưng", "Không ưng", "Có thể chốt", "Không xem được"} <= set(now_on), "the second home is asked next"
+    sess.at(t0 + 3 * LATE).run()
+    assert sess.ends() == [] and sess.broker_summaries() == []
+
+
+def test_liked_then_could_not_view_on_the_last_home_ends_at_the_reason(app, rw):
+    s = booked_two(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    sess.press("Có thể chốt")
+    press_tag(sess, "bright")
+    sess.press(NEXT)
+    sess.press("Không xem được")
+    sess.press("Lý do khác")
+    sess.run()
+    assert len(sess.ends()) == 1
+    got = sess.broker_summaries()
+    assert len(got) == 1 and "Có thể chốt" in got[0] and "Sáng" in got[0] and "Không xem được" in got[0]
+
+
+@pytest.mark.parametrize("verdict", ["Có thể chốt", "Không ưng"])
+def test_may_close_and_disliked_end_the_same_way_as_liked(app, rw, verdict):
+    s = booked_one(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    sess.press(verdict)
+    assert DONE in sess.buttons(), verdict
+    sess.press(DONE)
+    sess.run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, verdict
+    assert verdict in sess.broker_summaries()[0]
+
+
+# ---- two brokers: one broker summary per viewing, one renter end per request ----------------------------------------
+
+def test_two_viewings_closed_one_by_one(app, rw):
+    s9 = __import__("s9_harness")
+    s = s9.booked_at(app, rw, uids=(L, T), uid=L)
+    assert confirm(app, s.rid, T, s.slots[2])[0] == 200
+    rw.clock.t = rw.intent(s.rid, T)["slot_at"] + 3600   # both viewings are due
+    linh, tuan = Session(app, rw, s, broker=L), Session(app, rw, s, broker=T)
+    asks = [c for c in rw.told_calls(rw.tick()) if callbacks_of(c) and "Buổi xem" in c["text"]]
+    assert len(asks) == 2
+    linh.screen = next(c for c in asks if NAMES[L] in c["text"])
+    tuan.screen = next(c for c in asks if NAMES[T] in c["text"])
+    answer_viewing(linh, rw, s.rid, L)
+    linh.run()
+    tuan.deliver()
+    assert len(linh.broker_summaries()) == 1, "Linh hears about her viewing when it is closed"
+    assert tuan.broker_summaries() == [], "Tuan's viewing is still open"
+    assert linh.ends() == [], "the renter's summary waits for every due viewing (S9 done rule)"
+    answer_viewing(tuan, rw, s.rid, T)
+    tuan.run()
+    linh.deliver()
+    assert len(tuan.broker_summaries()) == 1 and len(linh.broker_summaries()) == 1
+    assert len(tuan.ends()) == 1, "one renter summary for the request once both viewings are closed"
+    assert NAMES[T] not in linh.broker_summaries()[0] and NAMES[L] not in tuan.broker_summaries()[0]
+
+
+def answer_viewing(sess, rw, rid, broker):
+    """Answer every home of this broker's viewing in the bot, pressing Căn tiếp › between homes and Xong at the end."""
+    n = len(rw.q("SELECT * FROM renter_shortlist WHERE request_id=? AND broker_id=?", rid, broker))
+    assert n >= 1
+    for index in range(n):
+        sess.press("Ưng")
+        last = index == n - 1
+        found = sess.buttons()
+        assert (DONE in found) == last and (NEXT in found) == (not last), (index, n, sorted(found))
+        sess.press(DONE if last else NEXT)
+
+
+def callbacks_of(call):
+    from s9_harness import callbacks
+    return callbacks(call)
+
+
+# ---- quiet hours: the end answers a tap, it does not wait for 07:00 (spec Tự áp 7) ----------------------------------
+
+def test_done_late_in_the_evening_still_gets_the_end_at_once(app, rw):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    s = booked_one(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    vn = ZoneInfo("Asia/Ho_Chi_Minh")
+    day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
+    late = dt.datetime(day.year, day.month, day.day, 22, 30, tzinfo=vn).timestamp()
+    assert late > rw.clock.t, "harness: the ask went out before 22:30 the same day"
+    sess.at(late)
+    sess.press("Ưng")
+    sess.press(DONE)
+    sess.run()
+    assert len(sess.ends()) == 1, "the renter just tapped Xong; the summary is not held until 07:00"
+    assert len(sess.broker_summaries()) == 1
+
+
+def test_auto_close_late_in_the_evening_also_goes_at_two_minutes(app, rw):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    s = booked_one(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    vn = ZoneInfo("Asia/Ho_Chi_Minh")
+    day = dt.datetime.fromtimestamp(rw.clock.t, vn).date()
+    late = dt.datetime(day.year, day.month, day.day, 22, 30, tzinfo=vn).timestamp()
+    sess.at(late)
+    sess.press("Ưng")
+    sess.at(late + LATE).run()
+    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
