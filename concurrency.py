@@ -1,0 +1,56 @@
+"""Process Telegram updates of different people at once, each person in order.
+
+CONCUR 6/11 (owner popup): the bot handled one update at a time, so one
+broker's post waiting for the AI held every other broker. Measured on the
+harness (AI ~3 s): 10 brokers at once -> 95% of first replies in 14.9 s,
+cards in 24 s; with this processor (3 runs each) first replies 0.53-0.78 s,
+cards 9.3-10.1 s (the rest is the 5 s collect window + AI). All intake state
+(ctx.user_data, _buffers, _media_groups, forward pairing) is per person, so
+one asyncio.Lock per person keeps each person's messages in arrival order.
+"""
+import asyncio
+
+from telegram.ext import BaseUpdateProcessor
+
+MAX_CONCURRENT_UPDATES = 32
+
+
+def update_key(update):
+    """The person an update belongs to; the chat when there is no user."""
+    user = getattr(update, "effective_user", None)
+    if user is not None:
+        return ("user", user.id)
+    chat = getattr(update, "effective_chat", None)
+    if chat is not None:
+        return ("chat", chat.id)
+    return ("none", None)
+
+
+class PerUserUpdateProcessor(BaseUpdateProcessor):
+    """Different people concurrently; one person's updates first-in first-out."""
+
+    def __init__(self, max_concurrent_updates=MAX_CONCURRENT_UPDATES):
+        super().__init__(max_concurrent_updates)
+        self._locks = {}
+        self._waiting = {}
+
+    async def initialize(self):
+        return None
+
+    async def shutdown(self):
+        return None
+
+    async def do_process_update(self, update, coroutine):
+        key = update_key(update)
+        lock = self._locks.setdefault(key, asyncio.Lock())
+        self._waiting[key] = self._waiting.get(key, 0) + 1
+        try:
+            async with lock:
+                await coroutine
+        finally:
+            left = self._waiting[key] - 1
+            if left:
+                self._waiting[key] = left
+            else:
+                self._waiting.pop(key, None)
+                self._locks.pop(key, None)

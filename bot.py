@@ -1808,6 +1808,11 @@ def main():
         builder = add_post_init(feat_menu.post_init)
     # Intake waiting states (summary-card queue, stray photos, duplicate
     # questions, forward pairing) survive restarts (research 6/11).
+    # CONCUR 6/11: different brokers at once, each broker's updates in order.
+    add_concurrency = getattr(builder, "concurrent_updates", None)
+    if add_concurrency:
+        import concurrency
+        builder = add_concurrency(concurrency.PerUserUpdateProcessor())
     add_persistence = getattr(builder, "persistence", None)
     if add_persistence:
         import state_persistence
