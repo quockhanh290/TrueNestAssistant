@@ -324,9 +324,11 @@ def test_a_home_marked_not_liked_is_not_in_the_kept_list(app, rw):
     assert post(app, s.rid, hs[0]["key"], "liked")[0] == 200
     assert post(app, s.rid, hs[1]["key"], "disliked")[0] == 200
     end_closed(rw, s.rid)
-    got = [h["title"] for h in kept_ok(app, s.rid)["homes"]]
-    assert sum(1 for t in s.l_titles if t in got) == 1, got
-    assert len(got) == 2, got                                  # the liked home + Tuan's ticked, never-viewed home
+    # 06/11 S12FLAKE: Linh's and Tuan's homes can share one fallback title and the two Linh homes come in UUID order,
+    # so counting by title was flaky; check by verdict instead (coordinator 06/11).
+    got = kept_ok(app, s.rid)["homes"]
+    assert sorted(str(h.get("verdict")) for h in got) == ["None", "liked"], got  # liked home + Tuan's never-viewed home
+    assert len(got) == 2, got
 
 
 def test_my_shows_the_kept_list_for_30_days_then_hides_it(app, rw):
