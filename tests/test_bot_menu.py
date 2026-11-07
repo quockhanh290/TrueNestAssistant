@@ -182,6 +182,7 @@ def test_every_menu_callback_reaches_its_intended_real_dispatcher(monkeypatch):
     monkeypatch.setattr(bot.feat_listings, "show_my_listings", lambda *a: mark("listing_list"))
     monkeypatch.setattr(bot.feat_clients, "client_add_start", lambda *a: mark("new_client"))
     monkeypatch.setattr(bot.feat_clients, "show_clients", lambda *a: mark("client_list"))
+    monkeypatch.setattr(bot.feat_clients, "show_open_clients", lambda *a: mark("open_clients"))
 
     class Query:
         def __init__(self, data):
@@ -201,6 +202,8 @@ def test_every_menu_callback_reaches_its_intended_real_dispatcher(monkeypatch):
         "menu:listings": "listings_menu", "menu:clients:menu": "clients_menu",
         "menu:new": "new_listing", "menu:list:0:s:a": "listing_list",
         "clients:new": "new_client", "menu:clients": "client_list",
+        # Hub row "Khách cần căn" (owner approved 05/11, REDESIGN R2b-2).
+        "openclients:0": "open_clients",
     }
     callbacks = [button.callback_data for markup in feat_menu.built_keyboards()
                  for row in markup.inline_keyboard for button in row

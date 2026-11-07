@@ -383,6 +383,14 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                 for row in item.get("buttons", [])
             ]
             item["buttons"] = [row for row in item["buttons"] if row]
+            # DUPUPDATE (owner 04/11): the duplicate card's "Gộp vào tin cũ"
+            # (dup:skip) became a real "Cập nhật căn cũ" (dup:update:...).
+            item["buttons"] = [
+                [{"text": "<old-home>", "callback_data": "dup:old", "url": None}
+                 if (button.get("callback_data") == "dup:skip"
+                     or (button.get("callback_data") or "").startswith("dup:update:"))
+                 else button for button in row]
+                for row in item["buttons"]]
             if isinstance(item.get("text"), str):
                 # LISTNAME G2/G10: compare the listing-name facts while the
                 # shared helper remains free to own its canonical separator.

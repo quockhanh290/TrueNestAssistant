@@ -5781,8 +5781,13 @@ async def _guided_cancel(uid, ctx, chat_id):
                                reply_markup=menu_button_keyboard())
 
 
-async def stop_guided_for_new_intake(uid, ctx, chat_id):
-    """Persist partial guided answers before another intake unit takes over."""
+async def stop_guided_for_new_intake(uid, ctx, chat_id, photos_follow_text=False):
+    """Persist partial guided answers before another intake unit takes over.
+
+    photos_follow_text: a typed post ends the flow at its photo step. The
+    photos sent there belong to that post (owner popup 07/11), so they go
+    into a photo-only draft which the photo-first route attaches to the
+    post; the typed answers stay a draft of their own."""
     gd = ctx.user_data.get("guided")
     if not gd:
         return False
@@ -5792,7 +5797,13 @@ async def stop_guided_for_new_intake(uid, ctx, chat_id):
     live = _buffers.get(uid)
     if live and live.get("guided"):
         photos = list(live.get("photos") or photos)
-    if raw.strip() or photos:
+    if photos_follow_text and photos:
+        if raw.strip():
+            db.create_paste_draft(uid, chat_id, raw, [], source="text")
+            await ctx.bot.send_message(
+                chat_id, "Em đã giữ phần tin đang nhập thành nháp rồi nhé ✓")
+        db.create_paste_draft(uid, chat_id, "", photos, source="photo")
+    elif raw.strip() or photos:
         db.create_paste_draft(
             uid, chat_id, raw, photos, source="text" if raw else "photo")
         await ctx.bot.send_message(

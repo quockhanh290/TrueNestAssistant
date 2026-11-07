@@ -882,6 +882,9 @@ class TestGuidedPhotoStepText(LinhFlowTest):
         self.assertEqual(len(replies), 1, "the text got no answer")
 
         await self.text(uid, LISTING_PASTE)
+        # Since INTAKERACE (06/11) a pasted post waits its 5 s collect window
+        # (the timer is off in this harness): let it close, as it does live.
+        await self.fire_flush(uid)
         data = self.ctx(uid).user_data
         self.assertNotIn("guided", data)
         self.assertNotIn(uid, tf._buffers, "the guided buffer is still open")

@@ -22,11 +22,21 @@ from webapp import share as public_share
 
 A, B = 78101, 78102
 
+def _reset_db_file():
+    """Delete the test DB; never a DB outside the temp dir (07/11: the live
+    broker_bot.db was nearly removed by a test run outside pytest)."""
+    import tempfile
+    tmp_root = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
+    path = os.path.normcase(os.path.realpath(config.DB_PATH))
+    if not path.startswith(tmp_root + os.sep):
+        raise RuntimeError(f"refusing to reset a DB outside the temp dir: {config.DB_PATH}")
+    os.remove(config.DB_PATH)
+
 
 @pytest.fixture(autouse=True)
 def fresh_db():
     if os.path.exists(config.DB_PATH):
-        os.remove(config.DB_PATH)
+        _reset_db_file()
     db.init_db()
     for broker in (A, B):
         db.get_or_create_broker(broker, str(broker), f"Broker {broker}")
@@ -85,7 +95,7 @@ def test_pro_bot_and_web_send_record_the_same_client_fields_and_create_share():
     assert db.list_share_pages(A) == []  # B3: "Đã gửi" never creates a page.
 
     # Fresh database state makes the comparison independent of IDs/timestamps.
-    os.remove(config.DB_PATH); db.init_db(); db.get_or_create_broker(A, "a", "A"); pro()
+    _reset_db_file(); db.init_db(); db.get_or_create_broker(A, "a", "A"); pro()
     cid, lids = client(), [listing(), listing()]
     status, body = web_call("POST", "/api/share", {"listing_ids": lids, "client_id": cid}, A)
     assert status == 200 and body["url"].endswith("/s/" + body["token"])

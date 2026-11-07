@@ -387,10 +387,24 @@ async def on_unsupported_message(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
         return
     if await feat_intake.on_album_video(update, ctx):
         return
+    if getattr(msg, "video", None) and update.message is msg:
+        # A lone video, like an album video (owner popup 07/11): its caption
+        # is a post on its own; the video itself is not stored.
+        caption = (msg.caption or "").strip()
+        if caption:
+            await msg.reply_text(feat_intake.ALBUM_VIDEO_NOTE)
+            await on_text(update, ctx, text_override=caption)
+        else:
+            await msg.reply_text(LONE_VIDEO_NOTE,
+                                 reply_markup=menu_button_keyboard())
+        return
     await update.effective_message.reply_text(
         "Em hiểu chữ và ảnh ạ. Gửi chữ hoặc ảnh để em xử lý nhé.",
         reply_markup=menu_button_keyboard(),
     )
+
+
+LONE_VIDEO_NOTE = "🎬 Video em chưa lưu được ạ. Gửi ảnh giúp em nhé, em cần ảnh để lưu tin."
 
 
 async def show_profile(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -655,10 +669,13 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
 # ---------------------------------------------------------------- intake
 
-async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
+                  text_override=None):
     await react_heart(update.message)
     uid = update.effective_user.id
-    text = update.message.text or ""
+    # text_override: the caption of a lone video (owner popup 07/11).
+    text = (text_override if text_override is not None
+            else update.message.text or "")
     log.info("intake text uid=%s %s", uid, describe(update.message))
     # Text leaves the explicit mini-app photo handoff before normal routing.
     if ctx.user_data.get("web_photo_target"):
@@ -869,7 +886,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             _intake_refused_at.pop(uid, None)
             if guided:
                 await feat_intake.stop_guided_for_new_intake(
-                    uid, ctx, update.effective_chat.id)
+                    uid, ctx, update.effective_chat.id,
+                    photos_follow_text=True)
+                # The flow's photos are now a photo-only draft: route again.
+                photo_first = None
             # A new post may queue behind a summary which is still waiting.
             # Missing-field questions, unlike summaries, are closed by it.
             ctx.user_data.pop("awaiting", None)

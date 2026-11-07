@@ -117,7 +117,10 @@ def test_bot_and_web_store_the_same_area_for_the_same_text(monkeypatch):
                       available_from=__import__("datetime").date.today().isoformat(),
                       min_lease_months=1, deposit_months=1, pet_policy="ask",
                       photo_urls=["/media/" + "6" * 32 + ".jpg"])
-    status, created = web_call("POST", "/api/listings", {"fields": web_fields}, 701)
+    # Another broker: the same broker posting the same home twice is now a
+    # duplicate question (409, DUPUPDATE), which is not what this test checks.
+    db.get_or_create_broker(702, "area2", "Area2")
+    status, created = web_call("POST", "/api/listings", {"fields": web_fields}, 702)
     assert status == 201, created
     web_row = db.get_listing(created["id"])["parsed"]
     assert {k: bot_row.get(k) for k in ("district", "ward")} == {

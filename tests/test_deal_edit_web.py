@@ -14,11 +14,21 @@ from parity_helpers import web_call
 
 A, B = 88101, 88102
 
+def _reset_db_file():
+    """Delete the test DB; never a DB outside the temp dir (07/11: the live
+    broker_bot.db was nearly removed by a test run outside pytest)."""
+    import tempfile
+    tmp_root = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
+    path = os.path.normcase(os.path.realpath(config.DB_PATH))
+    if not path.startswith(tmp_root + os.sep):
+        raise RuntimeError(f"refusing to reset a DB outside the temp dir: {config.DB_PATH}")
+    os.remove(config.DB_PATH)
+
 
 @pytest.fixture(autouse=True)
 def fresh_db():
     if os.path.exists(config.DB_PATH):
-        os.remove(config.DB_PATH)
+        _reset_db_file()
     db.init_db()
     db.get_or_create_broker(A, "a", "Broker A")
     db.get_or_create_broker(B, "b", "Broker B")

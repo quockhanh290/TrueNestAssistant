@@ -77,7 +77,9 @@ def test_bot_intake_zero_photo_does_not_create_listing_and_guided_has_no_skip(
 
     assert created == []
     assert ctx.bot.messages[-1][1] != photo_rules.REASON_MESSAGES["no_photo"]
-    assert ctx.bot.messages[-1][1] == feat_intake._kept_notice(None)  # feat_intake._kept_notice:55-67
+    # The notice names the kept post since the owner popup of 06/11.
+    kept = feat_intake.db.list_paste_drafts(wired_db)[0]
+    assert ctx.bot.messages[-1][1] == feat_intake._kept_notice(kept, broker_id=wired_db)
     text, markup = feat_intake._guided_step_content({"step": feat_intake.GUIDED_STEPS.index("photos"),
                                                       "answers": {}})
     assert "Không có ảnh" not in text
