@@ -301,7 +301,7 @@
       });
     }, render,
       { what: 'danh sách căn hợp', notFound: 'clients', skeleton: '<div class="tn-grp">' + UI.skWrap(UI.skRows(1, 'av')) + '</div>' + UI.rowSkeleton(6),
-        onData: function () { App.refreshChrome(); }, onError: function () { items = []; App.refreshChrome(); } });
+        onData: function () { UI.scheduleListingAmenities(body); App.refreshChrome(); }, onError: function () { items = []; App.refreshChrome(); } });
     return {
       buttons: function () {
         var n = nSel();

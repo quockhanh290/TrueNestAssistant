@@ -122,7 +122,7 @@ def sent_label_vi(sent_at):
 
 
 def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
-                       sent_at=None):
+                       sent_at=None, include_amenities=False):
     from . import listing_rules
     parsed = listing.get("parsed") or {}
     shared = listing_rules.listing_summary_fields(listing)
@@ -144,6 +144,10 @@ def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
         "sent_label_vi": sent_label_vi(sent_at),
     }
     item.update(shared)
+    if include_amenities:
+        from listing_labels import fields as listing_labels
+        item["amenity_codes"] = list(parsed.get("amenities") or [])
+        item["amenities"] = listing_labels(parsed, listing.get("status"))["amenities"]
     return item
 
 
@@ -204,7 +208,8 @@ def send_listing_options(broker_id, client_id=None):
         row, matched=row["id"] in candidates,
         score=(candidates.get(row["id"]) or {}).get("score"),
         candidate=candidates.get(row["id"]),
-        sent_at=sent_by_id.get(str(row["id"]))) for row in ordered]
+        sent_at=sent_by_id.get(str(row["id"])),
+        include_amenities=True) for row in ordered]
     for item in items:
         item["title"] = labels[item["id"]]
         item.update(card_titles[item["id"]])

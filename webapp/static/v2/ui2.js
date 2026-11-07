@@ -652,7 +652,67 @@
     return ICON[icon](size || 14);
   }
 
-  /** Dòng căn kiểu danh sách chat. opts.pick chỉ bật chế độ chọn. */
+  var AMENITY_LABELS = {
+    pool: 'Hồ bơi', gym: 'Gym', parking: 'Chỗ đậu xe', balcony: 'Ban công', security: 'An ninh 24/7',
+    wifi: 'Wifi mạnh', kitchen: 'Bếp đầy đủ', ac: 'Điều hoà', cleaning: 'Dọn phòng', elevator: 'Thang máy',
+    washing_machine: 'Máy giặt riêng', laundry_service: 'Dịch vụ giặt', dryer: 'Máy sấy',
+    rooftop_terrace: 'Sân thượng', garden: 'Sân vườn', bathtub: 'Bồn tắm', spa_sauna: 'Xông hơi/spa', bbq: 'Khu BBQ'
+  };
+
+  function listingAmenities(l) {
+    var labels = Array.isArray(l.amenities) ? l.amenities.filter(Boolean) : [];
+    if (labels.length) return labels;
+    return (Array.isArray(l.amenity_codes) ? l.amenity_codes : []).filter(Boolean).map(function (code) {
+      return AMENITY_LABELS[code] || code;
+    });
+  }
+
+  /** Measure once, then update once: whole amenity labels only, followed by +N. */
+  function fitListingAmenities(scope) {
+    if (!root.document) return;
+    scope = scope && scope.querySelectorAll ? scope : root.document;
+    Array.prototype.forEach.call(scope.querySelectorAll('.tn-ln4[data-amenities]'), function (row) {
+      var items = Array.prototype.slice.call(row.querySelectorAll('[data-amenity], [data-amenity-hidden]'));
+      var more = row.querySelector('[data-amenity-more], [data-amenity-more-hidden]');
+      if (!items.length || !more) return;
+      items.forEach(function (item) { item.hidden = false; item.setAttribute('data-amenity', ''); item.removeAttribute('data-amenity-hidden'); });
+      more.textContent = '+' + items.length;
+      more.hidden = false;
+      more.setAttribute('data-amenity-more', '');
+      more.removeAttribute('data-amenity-more-hidden');
+      var style = root.getComputedStyle ? root.getComputedStyle(row) : null;
+      var gap = style ? parseFloat(style.columnGap || style.gap) || 0 : 0;
+      var available = row.clientWidth;
+      var widths = items.map(function (item) { return item.offsetWidth; });
+      var moreWidth = more.offsetWidth;
+      var shown = items.length, used = 0;
+      widths.forEach(function (width, index) { used += width + (index ? gap : 0); });
+      while (shown > 0 && used + gap + moreWidth > available) {
+        used -= widths[shown - 1] + (shown > 1 ? gap : 0);
+        shown -= 1;
+      }
+      items.forEach(function (item, index) {
+        item.hidden = index >= shown;
+        if (index >= shown) { item.removeAttribute('data-amenity'); item.setAttribute('data-amenity-hidden', ''); }
+      });
+      var rest = items.length - shown;
+      more.textContent = '+' + rest;
+      more.hidden = rest === 0;
+      if (!rest) { more.removeAttribute('data-amenity-more'); more.setAttribute('data-amenity-more-hidden', ''); }
+    });
+  }
+
+  var amenityFitFrame = 0;
+  function scheduleListingAmenities(scope) {
+    if (amenityFitFrame && root.cancelAnimationFrame) root.cancelAnimationFrame(amenityFitFrame);
+    var run = function () { amenityFitFrame = 0; fitListingAmenities(scope); };
+    amenityFitFrame = root.requestAnimationFrame ? root.requestAnimationFrame(run) : root.setTimeout(run, 0);
+  }
+
+  if (typeof root.addEventListener === 'function') root.addEventListener('resize', function () { scheduleListingAmenities(); });
+  if (root.document && root.document.fonts && root.document.fonts.ready) root.document.fonts.ready.then(function () { scheduleListingAmenities(); });
+
+  /** Dòng căn kiểu danh sách chat, bốn hàng (B4): tên + giá, thông số, địa chỉ + trạng thái, tiện ích. opts.left3/right3 thay hàng ba; opts.pick biến thành dòng chọn. */
   function listingRow(l, opts) {
     opts = opts || {};
     var st = listingStatus(l), title = opts.title || listingTitle(l), price = fmtPrice(l.price_vnd);
@@ -673,10 +733,18 @@
     var missing = cardMissing(l);
     var left3 = opts.left3 !== undefined ? opts.left3 : esc(where);
     var right3 = opts.right3 !== undefined ? opts.right3 : (missing.length ? '<span class="tn-lack">' + ICON.alert(14) + 'Thiếu ' + missing.length + '</span>' : '');
+    var lackLabel = 'Thiếu ' + missing.length + ' mục';
+    var shortLack = missing.length ? '<span class="tn-lack" aria-label="' + lackLabel + '" title="' + lackLabel + '">' + ICON.alert(14) + missing.length + '</span>' : '';
+    var amenities = listingAmenities(l);
+    var amenityLine = amenities.length
+      ? amenities.map(function (label) { return '<span data-amenity>' + amenityIcon(label, 13) + esc(label) + '</span>'; }).join('') + '<span data-amenity-more hidden></span>'
+      : '<span class="tn-ln4__empty">Chưa có tiện ích</span>';
     var body = thumb + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(title) + '</span><span class="tn-pr' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span></span>' +
-      '<span class="tn-ln tn-ln2"><span>' + specs.join('') + '</span>' + status + '</span>' +
-      '<span class="tn-ln tn-ln3"><span>' + left3 + '</span>' + right3 + '</span></span>';
-    var base = 'tn-cr' + (st.quiet ? ' tn-cr--rented' : '');
+      '<span class="tn-ln tn-ln2"><span>' + specs.join('') + '</span>' + shortLack + '</span>' +
+      '<span class="tn-ln tn-ln3"><span>' + left3 + '</span>' + (opts.right3 !== undefined ? right3 : status) + '</span>' +
+      '<span class="tn-ln tn-ln4" data-amenities>' + amenityLine + '</span></span>';
+
+    var base = 'tn-cr tn-lr' + (st.quiet ? ' tn-cr--rented' : '');
     var href = '/listings/' + id;
     if (typeof opts.pick === 'boolean') {
       var disabled = !!opts.disabled, on = !!opts.pick;
@@ -686,7 +754,7 @@
   }
 
   function rowSkeleton(n) {
-    var one = '<div class="tn-cr tn-cr--sk"><div class="tn-th tn-skb"></div><span class="tn-cr__b">' + sb('58%', 16) + sb('82%', 12) + sb('68%', 12) + '</span></div>';
+    var one = '<div class="tn-cr tn-lr tn-cr--sk"><div class="tn-th tn-skb"></div><span class="tn-cr__b">' + sb('58%', 16) + sb('82%', 12) + sb('68%', 12) + sb('74%', 12) + '</span></div>';
     var out = ''; for (var i = 0; i < (n || 3); i++) out += one;
     return skWrap('<div class="tn-grp">' + out + '</div>');
   }
@@ -857,7 +925,7 @@
     skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
-    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingRow: listingRow, cardMissing: cardMissing,
+    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingRow: listingRow, fitListingAmenities: fitListingAmenities, scheduleListingAmenities: scheduleListingAmenities, cardMissing: cardMissing,
     sb: sb, listingSkeleton: listingSkeleton, rowSkeleton: rowSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap

@@ -255,6 +255,7 @@
         }).join('');
         listEl.innerHTML = (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' : '') + '<div class="tn-grp">' + cards + '</div>' +
           (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : '');
+        UI.scheduleListingAmenities(listEl);
       }
       setCount();
     }
