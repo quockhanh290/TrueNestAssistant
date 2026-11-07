@@ -177,7 +177,12 @@ def test_real_callback_path_saves_after_button_taps_and_opens_next_draft():
         db.init_db(); uid = 990109; db.get_or_create_broker(uid, "req", "Req")
         first_values = _fields(); first_values.pop("bedrooms"); first_values.pop("property_type")
         first = db.create_listing(uid, parsed=first_values, photo_file_ids=["p"], status="pending_info")
-        next_id = db.create_listing(uid, parsed=_fields(), photo_file_ids=["p2"], status="draft")
+        # A different home: since DUPUPDATE (Q4, owner 05/11) a queued draft
+        # with the same fields is a duplicate candidate and gets asked about.
+        next_id = db.create_listing(
+            uid, parsed=_fields(district="Hải Châu", price_vnd=25_000_000,
+                                bedrooms=2, property_type="apartment"),
+            photo_file_ids=["p2"], status="draft")
         ctx = SimpleNamespace(user_data={"confirming_queue": [{"listing_id": next_id}]}, bot=_Bot())
         asyncio.run(feat_intake._ask_missing(uid, uid, first, "bedrooms", ctx, ["property_type"]))
         q = Query(f"editval:{first}:bedrooms:0:0:s:a", uid)

@@ -196,7 +196,13 @@ REAL_PULSE_IDS = ("2259377048023287", "2258705951423730", "2387244078780605", "1
 def real_posts():
     """The 4 pulse posts and the Ho Huan Nghiep rental posts, read from the lead databases (read only)."""
     out = []
-    if PULSE_DB.exists():
+    # The pulse work DB is gone; the 4 posts were copied here with phones masked (owner popup 07/11).
+    fixture = Path(__file__).with_name("real_pulse_posts.json")
+    if fixture.exists():
+        import json
+        for post in json.loads(fixture.read_text(encoding="utf-8")):
+            out.append((f"pulse {post['post_id']}", post["text"]))
+    elif PULSE_DB.exists():
         with closing(sqlite3.connect(f"file:{PULSE_DB.as_posix()}?mode=ro", uri=True)) as c:
             for pid in REAL_PULSE_IDS:
                 row = c.execute("SELECT text FROM pulse_posts WHERE post_id = ?", (pid,)).fetchone()
