@@ -5,7 +5,7 @@ from contextlib import closing
 
 import pytest
 
-from s9_harness import L, answer_all, app, at_ask, booked_at, rows, rw, summaries  # noqa: F401
+from s9_harness import L, RENTER_TG, answer_all, app, at_ask, booked_at, homes, page_ok, rows, rw, summaries  # noqa: F401
 
 
 @pytest.mark.parametrize("name", ["", "   "])
@@ -16,6 +16,11 @@ def test_nameless_request_records_answers_and_summary(app, rw, name):
         conn.commit()
     at_ask(s, L)
     answer_all(app, s, "liked")
+    last = homes(page_ok(app, s.rid))[-1]
+    status, _body = app.call(
+        "POST", "/api/renter/debrief/" + s.rid, uid=RENTER_TG,
+        body={"home": last["key"], "verdict": "liked", "tags": [], "finish": True})
+    assert status == 200
     assert rows(rw, s.rid), "no answer was stored"
     found = summaries(rw, L)
     assert len(found) == 1, f"expected one broker summary, found {len(found)}"

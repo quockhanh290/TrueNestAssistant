@@ -145,6 +145,14 @@ def migrate(path=None):
         CREATE INDEX IF NOT EXISTS idx_renter_debrief_request
             ON renter_debrief(request_id, broker_id);
 
+        CREATE TABLE IF NOT EXISTS renter_debrief_closed (
+            viewing_id TEXT PRIMARY KEY,
+            request_id TEXT NOT NULL,
+            broker_id INTEGER NOT NULL,
+            closed_at REAL NOT NULL,
+            how TEXT NOT NULL CHECK(how IN ('done','reason','auto','partial','none'))
+        );
+
         CREATE TABLE IF NOT EXISTS renter_offer_codes (
             request_id TEXT NOT NULL REFERENCES renter_requests(id),
             kind TEXT NOT NULL CHECK(kind IN ('broker','home')),

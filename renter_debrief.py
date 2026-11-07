@@ -118,6 +118,53 @@ def done_state(conn, request_id, now, homes=None):
     return bool(due_homes) and all(home.get("verdict") for home in due_homes) and not future
 
 
+def is_last(conn, viewing_id, listing_id):
+    """Return whether every other home in this viewing already has a verdict."""
+    row = conn.execute(
+        "SELECT i.request_id,i.broker_id FROM renter_contact_intents i"
+        " WHERE i.viewing_id=? AND i.status='booked' LIMIT 1", (viewing_id,)).fetchone()
+    if not row:
+        return False
+    missing = conn.execute(
+        "SELECT 1 FROM renter_shortlist s LEFT JOIN renter_debrief d"
+        " ON d.viewing_id=? AND d.listing_id=s.listing_id"
+        " WHERE s.request_id=? AND s.broker_id=? AND s.listing_id<>?"
+        " AND d.listing_id IS NULL LIMIT 1",
+        (viewing_id, row["request_id"], row["broker_id"], str(listing_id))).fetchone()
+    return not missing
+
+
+def _reminder_exhausted(conn, request_id, viewing_id, now):
+    sent = conn.execute(
+        "SELECT MAX(sent_at) AS sent_at FROM renter_message_queue"
+        " WHERE request_id=? AND kind='notice:debrief_remind' AND sent_at IS NOT NULL"
+        " AND json_extract(payload,'$.viewing_id')=?",
+        (request_id, viewing_id)).fetchone()
+    return bool(sent and sent["sent_at"] is not None and now >= float(sent["sent_at"]) + 7200)
+
+
+def finished(conn, request_id, now):
+    """Return whether every due viewing is closed or has exhausted its reminder."""
+    if conn.execute(
+            "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked'"
+            " AND slot_at>? LIMIT 1", (request_id, now)).fetchone():
+        return False
+    due = conn.execute(
+        "SELECT viewing_id FROM renter_contact_intents WHERE request_id=? AND status='booked'"
+        " AND viewing_id IS NOT NULL AND slot_at+3600<=?", (request_id, now)).fetchall()
+    if not due:
+        return False
+    for item in due:
+        if conn.execute("SELECT 1 FROM renter_debrief_closed WHERE viewing_id=?",
+                        (item["viewing_id"],)).fetchone():
+            continue
+        answered = conn.execute("SELECT 1 FROM renter_debrief WHERE viewing_id=? LIMIT 1",
+                                (item["viewing_id"],)).fetchone()
+        if answered or not _reminder_exhausted(conn, request_id, item["viewing_id"], now):
+            return False
+    return True
+
+
 def page(tg_id, request_id, now=None, path=None):
     """Build the entire renter debrief page, or ``None`` for a non-owner."""
     renter.migrate(path)
@@ -142,17 +189,22 @@ def page(tg_id, request_id, now=None, path=None):
             answer = answers.get((raw["viewing_id"], str(raw["listing_id"])), {})
             home = {"key": key, **_listing(raw, lang), "verdict": answer.get("verdict"),
                     "tags": _json_list(answer.get("tags")), "reason": answer.get("reason"),
-                    "slot_at": raw["slot_at"], "order": index}
+                    "slot_at": raw["slot_at"], "order": index,
+                    "last": is_last(conn, raw["viewing_id"], raw["listing_id"])}
             current["homes"].append(home)
             flat.append(home)
         done = done_state(conn, request_id, now, homes=flat)
+        closed_ids = {row["viewing_id"] for row in conn.execute(
+            "SELECT viewing_id FROM renter_debrief_closed WHERE request_id=?", (request_id,))}
         nxt = next(({"viewing": view["key"], "key": home["key"]}
                     for view in grouped for home in view["homes"] if not home["verdict"]), None)
         public_texts = {kind: renter_text._TEXT[lang][kind] for kind in renter_text.DEBRIEF_KINDS}
         public_texts.update(_labels(lang))
         return {"lang": lang,
-                "viewings": [{key: value for key, value in view.items() if key != "viewing_id"}
+                "viewings": [{**{key: value for key, value in view.items() if key != "viewing_id"},
+                               "closed": view["viewing_id"] in closed_ids}
                               for view in grouped], "next": nxt, "done": done,
+                "finished": finished(conn, request_id, now),
                 "summary": summary_lines(flat, lang), "texts": public_texts}
 
 
@@ -168,15 +220,14 @@ def _resolve_home(conn, request_id, home_key):
         (request_id, code["target"])).fetchone()
 
 
-def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
+def _broker_summary(conn, request, viewing_id, broker_id, slot_at, now=None):
     homes = conn.execute(
         "SELECT d.verdict,d.tags,s.listing_id,l.parsed FROM renter_shortlist s "
-        "JOIN renter_debrief d ON d.viewing_id=? AND d.listing_id=s.listing_id "
+        "LEFT JOIN renter_debrief d ON d.viewing_id=? AND d.listing_id=s.listing_id "
         "JOIN tg_listings l ON l.id=s.listing_id WHERE s.request_id=? AND s.broker_id=? ORDER BY s.listing_id",
         (viewing_id, request["id"], broker_id)).fetchall()
-    total = conn.execute("SELECT COUNT(*) FROM renter_shortlist WHERE request_id=? AND broker_id=?",
-                         (request["id"], broker_id)).fetchone()[0]
-    if len(homes) != total or not total:
+    total = len(homes)
+    if not total:
         return
     labels = _labels("vi")
     lines = []
@@ -186,13 +237,16 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
         except (TypeError, ValueError):
             parsed = {}
         title = renter_offers.safe_title(parsed, "vi")
-        tags = [labels["tags"][tag] for tag in _json_list(home["tags"]) if tag in TAGS]
-        lines.append("• " + title + " — " + labels["verdicts"][home["verdict"]]
-                     + ((" · " + ", ".join(tags)) if tags else ""))
+        if home["verdict"] is None:
+            lines.append("• " + title + " — " + renter_text.BROKER_VIEWING_TEXT["debrief_no_answer"])
+        else:
+            tags = [labels["tags"][tag] for tag in _json_list(home["tags"]) if tag in TAGS]
+            lines.append("• " + title + " — " + labels["verdicts"][home["verdict"]]
+                         + ((" · " + ", ".join(tags)) if tags else ""))
     at = dt.datetime.fromtimestamp(float(slot_at), VN).strftime("%H:%M %d/%m")
     name = (str(request.get("name") or "").split() or [
         renter_text.BROKER_VIEWING_TEXT["debrief_guest"]])[0]
-    seen = sum(1 for home in homes if home["verdict"] != "not_viewed")
+    seen = sum(1 for home in homes if home["verdict"] not in (None, "not_viewed"))
     kind = "debrief_summary" if seen == total else (
         "debrief_summary_partial" if seen else "debrief_summary_none")
     text = (renter_text.broker_viewing_text(
@@ -200,10 +254,64 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at):
             + "\n" + "\n".join(lines))
     conn.execute("INSERT OR IGNORE INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at) "
                  "VALUES ('renter_debrief_summary',?,?,?,'queued',0,?)",
-                 (request["id"], broker_id, json.dumps({"text": text}, ensure_ascii=False), _now()))
+                 (request["id"], broker_id, json.dumps({"text": text}, ensure_ascii=False),
+                  _stamp(_now() if now is None else now)))
 
 
-def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None, now=None, path=None):
+def _close(conn, request, viewing_id, broker_id, slot_at, now, how):
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO renter_debrief_closed"
+        " (viewing_id,request_id,broker_id,closed_at,how) VALUES (?,?,?,?,?)",
+        (viewing_id, request["id"], broker_id, now, how))
+    if not cur.rowcount:
+        return False
+    if how != "none":
+        _broker_summary(conn, request, viewing_id, broker_id, slot_at, now=now)
+    if finished(conn, request["id"], now):
+        import renter_notify
+        queue_now = min(float(now), float(_now()))
+        renter_notify._add(conn, request, "notice:debrief_done", request["id"],
+                           {"tap": how in ("done", "reason", "auto")}, queue_now)
+    return True
+
+
+def close_due(conn, request_id, now):
+    """Close complete, partial, and reminder-exhausted viewings due at ``now``."""
+    request_row = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+    if not request_row:
+        return 0
+    request = dict(request_row)
+    made = 0
+    intents = conn.execute(
+        "SELECT viewing_id,broker_id,slot_at FROM renter_contact_intents"
+        " WHERE request_id=? AND status='booked' AND viewing_id IS NOT NULL AND slot_at+3600<=?",
+        (request_id, now)).fetchall()
+    for intent in intents:
+        if conn.execute("SELECT 1 FROM renter_debrief_closed WHERE viewing_id=?",
+                        (intent["viewing_id"],)).fetchone():
+            continue
+        total = conn.execute(
+            "SELECT COUNT(*) FROM renter_shortlist WHERE request_id=? AND broker_id=?",
+            (request_id, intent["broker_id"])).fetchone()[0]
+        answer = conn.execute(
+            "SELECT COUNT(*) AS n,MAX(updated_at) AS touched FROM renter_debrief WHERE viewing_id=?",
+            (intent["viewing_id"],)).fetchone()
+        count = int(answer["n"] or 0)
+        how = None
+        if total and count >= total and now >= float(answer["touched"]) + 120:
+            how = "auto"
+        elif count and count < total and now >= float(answer["touched"]) + 7200:
+            how = "partial"
+        elif not count and _reminder_exhausted(conn, request_id, intent["viewing_id"], now):
+            how = "none"
+        if how:
+            made += int(_close(conn, request, intent["viewing_id"], intent["broker_id"],
+                               intent["slot_at"], now, how))
+    return made
+
+
+def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None, now=None, path=None,
+           finish=False):
     """Validate and upsert one home response, returning an HTTP-style pair."""
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
@@ -228,10 +336,39 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
             "verdict=excluded.verdict,tags=excluded.tags,reason=excluded.reason,note=excluded.note,updated_at=excluded.updated_at",
             (request_id, home["viewing_id"], home["broker_id"], home["listing_id"], verdict,
              json.dumps(list(dict.fromkeys(tags)), ensure_ascii=False), reason, note, now, now))
-        _broker_summary(conn, request, home["viewing_id"], home["broker_id"], home["slot_at"])
+        last = is_last(conn, home["viewing_id"], home["listing_id"])
+        if last and verdict == "not_viewed":
+            _close(conn, request, home["viewing_id"], home["broker_id"], home["slot_at"], now, "reason")
+        elif last and finish:
+            _close(conn, request, home["viewing_id"], home["broker_id"], home["slot_at"], now, "done")
         conn.commit()
     body = page(tg_id, request_id, now, path=path)
     return {"ok": True, **body}, 200
+
+
+def finish(tg_id, request_id, home_key, now=None, path=None):
+    """Close the owned viewing containing ``home_key`` when all homes are answered."""
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        request = _owned(conn, tg_id, request_id)
+        if not request:
+            return {"error": "not_found"}, 404
+        home = _resolve_home(conn, request_id, home_key)
+        if not home:
+            return {"error": "not_found"}, 404
+        prior = conn.execute("SELECT 1 FROM renter_debrief_closed WHERE viewing_id=?",
+                             (home["viewing_id"],)).fetchone()
+        closed = False
+        if not prior and is_last(conn, home["viewing_id"], home["listing_id"]):
+            answer = conn.execute(
+                "SELECT 1 FROM renter_debrief WHERE viewing_id=? AND listing_id=?",
+                (home["viewing_id"], home["listing_id"])).fetchone()
+            if answer:
+                closed = _close(conn, request, home["viewing_id"], home["broker_id"],
+                                home["slot_at"], now, "done")
+        conn.commit()
+        return {"ok": True, "closed": bool(closed), "already": bool(prior)}, 200
 
 
 def has_due(tg_id, request_id, now=None, path=None):
@@ -256,4 +393,7 @@ def answer(tg_id, request_id, home_key, path=None):
         result = dict(row)
         result["tags"] = _json_list(result.get("tags"))
         result["viewing_id"] = home["viewing_id"]
+        result["last"] = is_last(conn, home["viewing_id"], home["listing_id"])
+        result["closed"] = bool(conn.execute(
+            "SELECT 1 FROM renter_debrief_closed WHERE viewing_id=?", (home["viewing_id"],)).fetchone())
         return result

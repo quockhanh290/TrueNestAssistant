@@ -155,6 +155,25 @@ def test_the_done_label_exists_in_five_languages():
 
 # ---- the page (Playwright) ------------------------------------------------------------------------------------------
 
+def _run_outside_the_browser_loop(sess):
+    """Playwright's sync API keeps an asyncio loop running in this thread; the send tick uses asyncio.run, so run it
+    in a worker thread (coordinator fix 07/11, harness only)."""
+    import threading
+    err = []
+
+    def work():
+        try:
+            sess.run()
+        except BaseException as e:  # re-raised below in the test thread
+            err.append(e)
+    t = threading.Thread(target=work)
+    t.start()
+    t.join(120)
+    assert not t.is_alive(), "the send tick hung"
+    if err:
+        raise err[0]
+
+
 def _open(p, rid):
     p.go("/v2/debrief/" + rid, "[data-debrief-page]")
     p.wait('[data-debrief-state="ready"]')
@@ -172,7 +191,7 @@ def test_page_last_home_bottom_button_is_done_and_closes(app, rw, phone):
     p.tap('[data-tag="quiet"]')
     p.tap(".actionbar[data-chrome] .actionbar__btn--main")
     p.wait("[data-summary-line]")
-    sess.run()
+    _run_outside_the_browser_loop(sess)
     assert len(sess.ends()) == 1
     got = sess.broker_summaries()
     assert len(got) == 1 and "Yên tĩnh" in got[0], got

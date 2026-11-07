@@ -209,11 +209,14 @@ def scene_debrief_done(app, rw, lang, night):
     ticks(rw, rw.bot())
     status, page = app.call("GET", "/api/renter/debrief/" + s.rid, uid=RENTER_TG)
     assert status == 200, (status, page)
-    for v in page["viewings"]:
-        for h in v["homes"]:
-            status, body = app.call("POST", "/api/renter/debrief/" + s.rid, uid=RENTER_TG,
-                                    body={"home": h["key"], "verdict": "liked", "tags": []})
-            assert status == 200, (status, body)
+    homes = [h for v in page["viewings"] for h in v["homes"]]
+    for i, h in enumerate(homes):
+        # S9ONE (07/11): the viewing closes on Done at the last home; without it the end message waits 120 s
+        body = {"home": h["key"], "verdict": "liked", "tags": []}
+        if i == len(homes) - 1:
+            body["finish"] = True
+        status, body = app.call("POST", "/api/renter/debrief/" + s.rid, uid=RENTER_TG, body=body)
+        assert status == 200, (status, body)
     return s.rid, go(rw, night, 3)
 
 
@@ -241,7 +244,8 @@ SCENES = {"proposals": scene_proposals, "round_full": scene_round_full, "no_offe
           "debrief_ask": scene_debrief_ask, "debrief_remind": scene_debrief_remind, "debrief_done": scene_debrief_done,
           "prep_evening": scene_prep_evening, "prep_soon": scene_prep_soon}
 # S8 messages are tied to the viewing hour (20:00 the evening before, 30 minutes before), so they have no night scene here
-NIGHT_SCENES = [name for name in SCENES if not name.startswith("prep_")]
+# S9ONE (07/11): the end message after a Done tap answers the renter's own tap, so like prep_soon it ignores quiet hours
+NIGHT_SCENES = [name for name in SCENES if not name.startswith("prep_") and name != "debrief_done"]
 
 
 # ---- all notices: words ----------------------------------------------------------------------------------------------

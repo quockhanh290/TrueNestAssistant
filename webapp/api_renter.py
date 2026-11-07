@@ -163,10 +163,13 @@ def get_debrief(tg_id, request_id, now=None):
 def post_debrief(tg_id, request_id, body, now=None):
     if not isinstance(body, dict):
         return {"error": "bad_field", "reason": "Dữ liệu phản hồi không hợp lệ"}, 400
+    finish = body.get("finish", False)
+    if type(finish) is not bool:
+        return {"error": "bad_field", "reason": "Giá trị hoàn tất không hợp lệ"}, 400
     return renter_debrief.record(
         tg_id, request_id, body.get("home"), body.get("verdict"),
         tags=body.get("tags", ()), reason=body.get("reason"), note=body.get("note"),
-        now=_now() if now is None else now)
+        now=_now() if now is None else now, finish=finish)
 
 
 def post_schedule(tg_id, request_id, body, now=None, username=None):

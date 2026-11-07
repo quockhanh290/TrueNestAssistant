@@ -204,7 +204,15 @@ def debrief_ask_content(uid, request_id, viewing_id, lang, now):
         return None
     home = next((item for item in view["homes"] if not item.get("verdict")), None)
     if not home:
-        return text.get("debrief_thanks", lang), None
+        if view.get("closed"):
+            return text.get("debrief_thanks", lang), None
+        answered = next((item for item in reversed(view["homes"]) if item.get("verdict")), None)
+        if not answered:
+            return text.get("debrief_thanks", lang), None
+        tail = _rid_tail(request_id)
+        return text.get("debrief_thanks", lang), InlineKeyboardMarkup([[
+            InlineKeyboardButton(text.get("debrief_finish", lang),
+                                 callback_data=f"rb:dx:{tail}:{answered['key']}")]])
     at = dt.datetime.fromtimestamp(float(view["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
     body = text.get("debrief_ask", lang, at=at, broker=view["broker_name"])
     body += "\n\n🏠 " + html.escape(home["title"]) + " · " + html.escape(home["price_text"])
@@ -233,10 +241,14 @@ def _debrief_optional(uid, request_id, home_key, lang):
                 label = "✓ " + label
             row.append(InlineKeyboardButton(label, callback_data=f"rb:dt:{tail}:{home_key}:{code}"))
         rows.append(row)
+    action = (InlineKeyboardButton(text.get("debrief_finish", lang),
+                                   callback_data=f"rb:dx:{tail}:{home_key}")
+              if saved["last"] else
+              InlineKeyboardButton(text.get("debrief_next", lang),
+                                   callback_data=f"rb:dn:{tail}:{saved['viewing_id']}"))
     rows.append([InlineKeyboardButton(text.get("debrief_note", lang),
                                       web_app=WebAppInfo(url=webapp_url("/debrief/" + request_id))),
-                 InlineKeyboardButton(text.get("debrief_next", lang),
-                                      callback_data=f"rb:dn:{tail}:{saved['viewing_id']}")])
+                 action])
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -452,7 +464,7 @@ async def on_callback(update, context):
         await query.answer()
         content = renter_prep.build_texts(lang, "callback:prep_questions")
         return await _reply(update, content["body"])
-    if action in ("dv", "dr", "dt", "dn", "ds"):
+    if action in ("dv", "dr", "dt", "dn", "ds", "dx"):
         parts = rest.split(":")
         if not parts:
             return await _stale(query, lang)
@@ -464,6 +476,14 @@ async def on_callback(update, context):
         if action == "ds":
             await query.answer()
             return await _edit(query, getattr(query.message, "text", "") or text.get("debrief_done", lang))
+        if action == "dx":
+            if len(parts) != 2:
+                return await _stale(query, lang)
+            _body, status = renter_debrief.finish(uid, rid, parts[1], now=now.timestamp())
+            if status != 200:
+                return await _stale(query, lang)
+            await query.answer()
+            return await _edit(query, text.get("debrief_thanks", lang))
         if action == "dn":
             viewing_id = ":".join(parts[1:])
             content = debrief_ask_content(uid, rid, viewing_id, lang, now)
@@ -495,6 +515,8 @@ async def on_callback(update, context):
                 return await _stale(query, lang)
             await query.answer()
             saved = renter_debrief.answer(uid, rid, home_key)
+            if saved and saved.get("closed"):
+                return await _edit(query, text.get("debrief_thanks", lang))
             return await _edit(query, *(debrief_ask_content(uid, rid, saved["viewing_id"], lang, now)
                                         if saved else (text.get("debrief_thanks", lang), None)))
         tag = _DT.get(code)

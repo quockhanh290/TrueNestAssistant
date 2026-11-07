@@ -156,7 +156,7 @@ def test_no_reminder_once_one_home_was_answered(app, rw):
 def test_the_end_message_comes_once_with_more_homes_and_stop(app, rw):
     s = _sent_ask(app, rw)
     answer_all(app, s, "liked")
-    rw.clock.t += 60
+    rw.clock.t += 125
     bot = rw.tick()
     ends = [c for c in rw.told_calls(bot) if "Tóm tắt các căn bạn đã xem" in c["text"]]
     assert len(ends) == 1
@@ -182,6 +182,10 @@ def test_the_broker_gets_one_summary_of_their_own_homes_when_all_are_answered(ap
     assert post(app, s.rid, hs[0]["key"], "may_close", tags=["as_photos", "bright"], note=SECRET_NOTE)[0] == 200
     assert summaries(rw, L) == [], "not before every home of the viewing has an answer"
     answer_all(app, s, "disliked", tags=["overpriced"])
+    status, _body = app.call(
+        "POST", "/api/renter/debrief/" + s.rid, uid=RENTER_TG,
+        body={"home": hs[-1]["key"], "verdict": "disliked", "tags": ["overpriced"], "finish": True})
+    assert status == 200
     assert len(summaries(rw, L)) == 1 and summaries(rw, T) == []
     bot = rw.deliver()
     texts = sent_texts(bot, L)

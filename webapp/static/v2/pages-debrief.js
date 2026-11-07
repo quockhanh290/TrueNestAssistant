@@ -28,6 +28,9 @@
       var list = allHomes(), key = active && active.home.key || data && data.next && data.next.key;
       return list.filter(function (item) { return item.home.key === key; })[0] || list.filter(function (item) { return !item.home.verdict; })[0];
     }
+    function activeIsLast() {
+      return !!(active && active.home.last);
+    }
     function homeCard(home, choices) {
       var thumb = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="debrief-thumb"></span>';
       return '<article class="debrief-home"><div class="debrief-home__main">' + thumb + '<div class="debrief-home__copy"><strong>' +
@@ -91,6 +94,7 @@
     }
     function saveAndAdvance() {
       var note = ctx.el.querySelector('[data-note]'); if (note) draft.note = note.value;
+      draft.finish = draft.verdict !== 'not_viewed' && activeIsLast();
       saving = true; App.refreshChrome();
       API.saveRenterDebrief(ctx.params.id, draft).then(function (result) {
         if (!alive) return; data = result; saving = false; draft = null; active = null; mode = data.done ? 'summary' : 'ask'; paint();
@@ -124,7 +128,7 @@
       if (alive) loadTexts(request && request.lang);
     }, function () { if (alive) { if (Object.keys(texts).length) load(); else loadTexts(); } });
     return { buttons: function () {
-      if (mode === 'detail') return { main: { text: t('debrief_next'), loading: saving, onClick: saveAndAdvance } };
+      if (mode === 'detail') return { main: { text: t(activeIsLast() ? 'debrief_finish' : 'debrief_next'), loading: saving, onClick: saveAndAdvance } };
       if (mode === 'summary') return { mainFirst: true,
         main: { text: t('debrief_more'), onClick: function () { App.go('/offers/' + ctx.params.id); } },
         secondary: { text: t('debrief_stop'), onClick: PF.close } };

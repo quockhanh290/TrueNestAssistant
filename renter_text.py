@@ -78,7 +78,7 @@ DEBRIEF_KINDS = tuple((
     "debrief_next debrief_note debrief_more debrief_stop debrief_reply debrief_empty debrief_thanks debrief_door"
     " debrief_session_expired_title debrief_session_expired_body debrief_load_error_title"
     " debrief_load_error_body debrief_save_error_title debrief_save_error_body debrief_empty_body"
-    " debrief_done_count"
+    " debrief_done_count debrief_finish"
 ).split())
 KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS + DEBRIEF_KINDS + PREP_KINDS
 
@@ -998,6 +998,7 @@ _DEBRIEF_VI = {
     "debrief_save_error_body": "Kiểm tra mạng rồi thử lại.",
     "debrief_empty_body": "Sau buổi xem, các căn cần cho biết cảm nhận sẽ hiện ở đây.",
     "debrief_done_count": "Đã phản hồi đủ {n} căn.",
+    "debrief_finish": "Xong",
 }
 _DEBRIEF_EN = {
     "debrief_verdict_liked": "Liked", "debrief_verdict_disliked": "Didn't like",
@@ -1022,6 +1023,7 @@ _DEBRIEF_EN = {
     "debrief_save_error_body": "Check your connection and try again.",
     "debrief_empty_body": "After your viewing, homes that need feedback will appear here.",
     "debrief_done_count": "Answered all {n} homes.",
+    "debrief_finish": "Done",
 }
 _DEBRIEF_RU = {
     "debrief_verdict_liked": "Понравилось", "debrief_verdict_disliked": "Не понравилось",
@@ -1047,6 +1049,7 @@ _DEBRIEF_RU = {
     "debrief_save_error_body": "Проверьте подключение и попробуйте снова.",
     "debrief_empty_body": "После просмотра здесь появятся варианты, для которых нужен отзыв.",
     "debrief_done_count": "Даны ответы по всем вариантам: {n}.",
+    "debrief_finish": "Готово",
 }
 _DEBRIEF_ZH = {
     "debrief_verdict_liked": "喜欢", "debrief_verdict_disliked": "不喜欢", "debrief_verdict_may_close": "可以成交",
@@ -1069,6 +1072,7 @@ _DEBRIEF_ZH = {
     "debrief_save_error_body": "请检查网络后重试。",
     "debrief_empty_body": "看房结束后，需要反馈的房源会显示在这里。",
     "debrief_done_count": "已完成全部 {n} 套房源的反馈。",
+    "debrief_finish": "完成",
 }
 _DEBRIEF_KO = {
     "debrief_verdict_liked": "마음에 들어요", "debrief_verdict_disliked": "마음에 안 들어요",
@@ -1094,6 +1098,7 @@ _DEBRIEF_KO = {
     "debrief_save_error_body": "네트워크를 확인하고 다시 시도해 주세요.",
     "debrief_empty_body": "방문 후 피드백이 필요한 집이 여기에 표시됩니다.",
     "debrief_done_count": "집 {n}곳에 모두 답변했습니다.",
+    "debrief_finish": "완료",
 }
 for _target, _source in ((_VI, _DEBRIEF_VI), (_EN, _DEBRIEF_EN), (_RU, _DEBRIEF_RU),
                          (_ZH, _DEBRIEF_ZH), (_KO, _DEBRIEF_KO)):
@@ -1108,6 +1113,7 @@ BROKER_VIEWING_TEXT = {
     "debrief_summary": "Khách {name} đã xem {total} căn của anh/chị lúc {at}:",
     "debrief_summary_partial": "Khách {name} đã xem {seen}/{total} căn của anh/chị lúc {at}:",
     "debrief_summary_none": "Khách {name} chưa xem được căn nào của anh/chị lúc {at}:",
+    "debrief_no_answer": "khách chưa trả lời",
     "debrief_guest": "thuê",
     "closed": "Khách {name} đã đóng nhu cầu.",
     "expired": "Nhu cầu của khách {name} đã hết hạn.",

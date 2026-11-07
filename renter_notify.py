@@ -146,8 +146,15 @@ def plan(now, path=None):
                     made += _add(conn, request, "notice:debrief_remind", intent["viewing_id"], payload, now)
             if booked:
                 import renter_debrief
-                if renter_debrief.done_state(conn, request["id"], now):
-                    made += _add(conn, request, "notice:debrief_done", request["id"], {}, now)
+                had_done = conn.execute(
+                    "SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:debrief_done'",
+                    (request["id"],)).fetchone()
+                renter_debrief.close_due(conn, request["id"], now)
+                if renter_debrief.finished(conn, request["id"], now):
+                    added = _add(conn, request, "notice:debrief_done", request["id"], {"tap": False}, now)
+                    made += int(bool(added or (not had_done and conn.execute(
+                        "SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:debrief_done'",
+                        (request["id"],)).fetchone())))
             match_ids = json.loads(request["match_request_ids"] or "[]")
             if status in ("open", "proposed") and match_ids:
                 from db import lead_priority
@@ -325,8 +332,7 @@ def _still_due(conn, row, request, now):
             return False
     if kind == "notice:debrief_done":
         import renter_debrief
-        state = renter_debrief.page(request["renter_telegram_id"], row["request_id"], now)
-        if not state or not state["done"]:
+        if not renter_debrief.finished(conn, row["request_id"], now):
             return False
     return True
 
@@ -357,7 +363,10 @@ def outbox_batch(now, path=None):
                 continue
             if NOTICE_PRIORITY.get(row["kind"], 3) != priorities.get(row["request_id"], 3):
                 continue
-            quiet_due = now if row["kind"] == renter_prep.SOON_KIND else quiet_until(now)
+            payload = json.loads(row["payload"] or "{}")
+            quiet_due = (now if row["kind"] == renter_prep.SOON_KIND
+                         or (row["kind"] == "notice:debrief_done" and payload.get("tap"))
+                         else quiet_until(now))
             if quiet_due > now:
                 conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
                              (quiet_due, row["id"]))
@@ -417,7 +426,7 @@ def mark_sent(row_id, now, path=None):
 def mark_failed(row_id, now, error_name, retry_after=0, path=None):
     """Persist the transport retry policy for one notice."""
     with closing(connect(path)) as conn:
-        row = conn.execute("SELECT attempts,kind FROM renter_message_queue WHERE id=?",
+        row = conn.execute("SELECT attempts,kind,payload FROM renter_message_queue WHERE id=?",
                            (row_id,)).fetchone()
         if not row:
             return
@@ -425,7 +434,10 @@ def mark_failed(row_id, now, error_name, retry_after=0, path=None):
         delay = (float(retry_after or 0) if error_name == "RetryAfter"
                  else 30 * (2 ** (attempts - 1)))
         retry_at = float(now) + delay
-        next_try = retry_at if row["kind"] == renter_prep.SOON_KIND else quiet_until(retry_at)
+        payload = json.loads(row["payload"] or "{}")
+        next_try = (retry_at if row["kind"] == renter_prep.SOON_KIND
+                    or (row["kind"] == "notice:debrief_done" and payload.get("tap"))
+                    else quiet_until(retry_at))
         failed = now if error_name == "Forbidden" or attempts >= 5 else None
         conn.execute(
             "UPDATE renter_message_queue SET attempts=?,next_try_at=?,failed_at=? WHERE id=?",

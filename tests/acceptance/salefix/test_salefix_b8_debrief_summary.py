@@ -24,7 +24,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "s9"))
 
-from s9_harness import answer_all, at_ask, booked_at, homes, page_ok, post, summaries  # noqa: E402
+from s9_harness import RENTER_TG, answer_all, at_ask, booked_at, homes, page_ok, post, summaries  # noqa: E402
 from salefix_harness import *  # noqa: F401,F403
 from salefix_harness import L, app, rw  # noqa: F401
 
@@ -38,9 +38,12 @@ def summary_text(rw, rid):
 def answer(app, s, verdicts):
     keys = [h["key"] for h in homes(page_ok(app, s.rid))]
     assert len(keys) == len(verdicts), (keys, verdicts)
-    for key, verdict in zip(keys, verdicts):
+    for index, (key, verdict) in enumerate(zip(keys, verdicts)):
         reason = "renter_busy" if verdict == "not_viewed" else None
-        status, body = post(app, s.rid, key, verdict, reason=reason)
+        payload = {"home": key, "verdict": verdict, "tags": [], "finish": index == len(keys) - 1}
+        if reason is not None:
+            payload["reason"] = reason
+        status, body = app.call("POST", "/api/renter/debrief/" + s.rid, uid=RENTER_TG, body=payload)
         assert status == 200, (status, body)
 
 
