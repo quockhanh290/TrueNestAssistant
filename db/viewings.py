@@ -456,7 +456,10 @@ def viewings_overview(broker_id, now=None, past_limit=50, path=None):
     every pending one), soonest first.
     awaiting_feedback: scheduled, already started less than
     AWAITING_FEEDBACK_HOURS ago, no feedback yet, newest first.
-    past: everything else, newest first, at most past_limit rows."""
+    past: everything else, newest first, at most past_limit rows.
+    answered_unrecorded: scheduled viewings the renter answered (state done)
+    that the broker has not recorded; they also sit in past, never in
+    awaiting_feedback (VIEWDONEFIX)."""
     import time as _time
     now = _time.time() if now is None else now
     upcoming = list_viewings(broker_id, upcoming_only=True, limit=10000,
@@ -467,19 +470,28 @@ def viewings_overview(broker_id, now=None, past_limit=50, path=None):
             "SELECT * FROM viewings WHERE broker_id = ?"
             " ORDER BY scheduled_at DESC", (broker_id,)).fetchall()
         conn.close()
-    awaiting, past = [], []
+    awaiting, past, answered = [], [], []
     floor = now - AWAITING_FEEDBACK_HOURS * 3600
-    for row in rows:
-        v = _parse_viewing_row(row)
-        if v["id"] in seen:
-            continue
-        if (v.get("status") == "scheduled"
-                and floor < (v.get("scheduled_at") or 0) < now
-                and not (v.get("feedback") or "").strip()):
-            awaiting.append(v)
-        elif len(past) < past_limit:
-            past.append(v)
-    return {"upcoming": upcoming, "awaiting_feedback": awaiting, "past": past}
+    with closing(connect(path)) as conn:
+        for row in rows:
+            v = _parse_viewing_row(row)
+            if v["id"] in seen:
+                continue
+            waiting = (v.get("status") == "scheduled"
+                       and floor < (v.get("scheduled_at") or 0) < now
+                       and not (v.get("feedback") or "").strip())
+            if waiting and _has_seen_answer(conn, v["id"]):
+                # The renter answered S9 (state done): not "waiting" any more, but
+                # the broker may still record feedback, so it is listed apart.
+                answered.append(v)
+                past.append(v)
+                continue
+            if waiting:
+                awaiting.append(v)
+            elif len(past) < past_limit:
+                past.append(v)
+    return {"upcoming": upcoming, "awaiting_feedback": awaiting, "past": past,
+            "answered_unrecorded": answered}
 
 
 def viewing_listing_candidates(broker_id, client_id, path=None):

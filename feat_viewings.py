@@ -927,7 +927,8 @@ async def vw_time_page(update, ctx):
 
 def _viewing_records(uid):
     overview = viewing_rules.viewings_overview(uid)
-    waiting = list(overview["awaiting_feedback"])
+    waiting = (list(overview["awaiting_feedback"])
+               + list(overview.get("answered_unrecorded") or []))
     waiting_ids = {str(v.get("id")) for v in waiting}
     pending = [v for v in overview["upcoming"] if v.get("status") == "pending"]
     rest = [v for v in overview["upcoming"]
@@ -991,11 +992,13 @@ async def vw_card(update, ctx):
         rows.append([InlineKeyboardButton("Xác nhận", callback_data=f"vw:del:cf:{vid}"),
                      InlineKeyboardButton("Đổi giờ", callback_data=f"vw:del:rs:{vid}"),
                      InlineKeyboardButton("Từ chối", callback_data=f"vw:del:dc:{vid}")])
-    elif v.get("status") not in ("cancelled", "completed"):
+    elif (v.get("status") not in ("cancelled", "completed")
+            and viewing_rules.viewing_state(v) != "done"):
         rows.append([InlineKeyboardButton("Huỷ lịch", callback_data=f"vw:del:{vid}")])
     if v.get("client_id"):
         rows.append([InlineKeyboardButton("Đặt lịch mới", callback_data=f"vw:c:{v['client_id']}")])
-    if v.get("id") in {x.get("id") for x in viewing_rules.viewings_overview(q.from_user.id)["awaiting_feedback"]}:
+    _ov = viewing_rules.viewings_overview(q.from_user.id)
+    if v.get("id") in {x.get("id") for x in _ov["awaiting_feedback"] + (_ov.get("answered_unrecorded") or [])}:
         rows.append([InlineKeyboardButton("Nhập feedback", callback_data=f"vw:fb:{vid}")])
     rows.append([InlineKeyboardButton("Danh sách", callback_data="menu:viewings")])
     await q.edit_message_text(f"Lịch xem: {_fmt_sched(v['scheduled_at'])}\nKhách: {client_html(v.get('client_name') or '?')}", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))

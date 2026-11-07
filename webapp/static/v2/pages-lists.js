@@ -262,13 +262,14 @@
       if (kind === 'pending') acts = [b('confirm', '', 'check', 'Xác nhận'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
       else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
       else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
+      else if (kind === 'answered') acts = [b('done', 'tn-btn--soft', 'check', 'Ghi phản hồi')];
       else if (kind === 'past' && v.no_show && v.client_id) acts = [b('rebook', 'tn-btn--soft', 'calendar', 'Hẹn lại')];
       else if (kind !== 'past') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Huỷ lịch')];
       var who = esc(v.client_name || 'Khách');
       var name = v.client_id ? '<a href="/v2/clients/' + esc(encodeURIComponent(v.client_id)) + '" data-go="/clients/' + esc(encodeURIComponent(v.client_id)) + '" style="color:inherit">' + who + '</a>' : who;
       var when = UI.fmtDateTime(v.scheduled_at) + (kind === 'overdue' ? ' · đã quá giờ' : kind === 'await' ? ' · đã qua giờ hẹn' : '');
       return '<article class="tn-card tn-sh" data-card="' + id + '"><div class="tn-sh__top"><div class="tn-sh__t"><b>' + name + '</b><span class="tn-sh__sub">' + esc(when) + '</span>' +
-        (vwTitleLine(v) ? '<span class="tn-sh__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + '</div>' + (kind === 'await' ? UI.pill('Chưa có kết quả', 'soon') : vwStatusPill(v)) + '</div>' +
+        (vwTitleLine(v) ? '<span class="tn-sh__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
         (feedbackLines(v) ? '<div class="tn-vw-feedback">' + esc(feedbackLines(v)) + '</div>' : '') +
         (acts.length ? '<div class="tn-sh__act ' + (acts.length === 3 ? 'tn-sh__act--3' : '') + '">' + acts.join('') + '</div>' : '') + '</article>';
     }
@@ -367,11 +368,13 @@
       else if (act === 'noshow') PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã huỷ với ghi chú Khách không đến.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, true, k); }, 'Đã ghi khách không đến'); });
       else if (act === 'rebook') F.open('/viewings/new', { client_id: v.client_id, client_label: v.client_name || 'Khách' });
     });
+    /* Khách đã trả lời S9 (máy chủ tính state = done) nhưng lịch còn lưu scheduled: nhãn Đã xem, ngoài nhóm chờ phản hồi, vẫn ghi phản hồi được. */
+    function answeredOnly(v) { return v.status === 'scheduled' && v.state === 'done'; }
     handle = UI.load(list, function () { return API.viewings('all'); }, function (data) {
       var all = (data.viewings || []).slice(), aw = (data.awaiting_feedback || []).slice().sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); }), awaiting = {};
       aw.forEach(function (v) { awaiting[v.id] = true; });
-      var vs = all.filter(function (v) { return !awaiting[v.id] && (v.status === 'scheduled' || v.status === 'pending'); }).sort(function (a, b) { return Number(a.scheduled_at) - Number(b.scheduled_at); });
-      var past = all.filter(function (v) { return v.status === 'done' || v.status === 'cancelled'; }).sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); });
+      var vs = all.filter(function (v) { return !awaiting[v.id] && !answeredOnly(v) && (v.status === 'scheduled' || v.status === 'pending'); }).sort(function (a, b) { return Number(a.scheduled_at) - Number(b.scheduled_at); });
+      var past = all.filter(function (v) { return v.status === 'done' || v.status === 'cancelled' || answeredOnly(v); }).sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); });
       if (!vs.length && !aw.length && !past.length) return '';
       byId = {}; vs.concat(aw, past).forEach(function (v) { byId[v.id] = v; });
       var nowSec = Date.now() / 1000, today = UI.dayKey(nowSec), week = 0, todayN = 0, nextToday = null;
@@ -393,7 +396,7 @@
       if (aw.length) h += UI.sec('Chưa ghi kết quả', '<span class="tn-sec__n">' + aw.length + ' lịch</span>') + '<div class="tn-list">' +
         aw.map(function (v) { return card(v, 'await'); }).join('') + '</div>';
       if (past.length) h += UI.sec('Đã qua', '<span class="tn-sec__n">' + past.length + ' lịch</span>') + '<div class="tn-list">' +
-        past.map(function (v) { return card(v, 'past'); }).join('') + '</div>';
+        past.map(function (v) { return card(v, answeredOnly(v) ? 'answered' : 'past'); }).join('') + '</div>';
       var groups = [], idx = {};
       sched.forEach(function (v) {
         var k = UI.dayKey(Number(v.scheduled_at));
