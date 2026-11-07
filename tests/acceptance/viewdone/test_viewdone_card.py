@@ -3,8 +3,9 @@
 no longer says "Đã hẹn" for a viewing that is over. Bot card and mini app card show the same thing (one shared rule).
 Spec: .coord/viewdone/spec.md sections 2, 3 and 4."""
 from viewdone_harness import *  # noqa: F401,F403
+from viewdone_harness import SLOTS  # noqa: F401
 from viewdone_harness import (BROKER_TOKEN, HOUR, L, VIEWING_STATES, after, answer, app, booked, bot_card,  # noqa: F401
-                              bot_seen_numbers, card_id, client_row, end_closed, phone, prod, rw, seen_ids, web_card,
+                              bot_seen_numbers, broker_viewing, card_id, other_listing, viewing_of, client_row, end_closed, phone, prod, rw, seen_ids, web_card,
                               web_viewing)
 
 BOOKED = "Đã hẹn"
@@ -155,15 +156,23 @@ def test_bot_card_after_an_answered_visit_matches_the_web(app, rw):
     text = bot_card(rw, s)
     assert BOOKED not in text, "run10: the bot card still said the viewing was booked"
     n = len(seen_ids(card))
-    assert n == 1 and n in bot_seen_numbers(text), f"bot and web count the same seen homes: web {n}, bot {text!r}"
+    assert n == 1 and bot_seen_numbers(text) == [n], f"bot and web count the same seen homes: web {n}, bot {text!r}"
+    assert BOOKED not in upcoming_line(text)
+
+
+def upcoming_line(text):
+    lines = [x for x in text.splitlines() if "Lịch sắp tới" in x]
+    assert len(lines) <= 1, lines
+    return lines[0] if lines else ""
 
 
 def test_bot_card_past_with_no_answer_is_not_booked(app, rw):
     s = booked(app, rw)
     after(s, HOUR + 60)
     text = bot_card(rw, s)
-    assert BOOKED not in text, "a viewing that is over is not 'coming' on the bot card"
-    assert all(n == 0 for n in bot_seen_numbers(text)), "nothing seen"
+    assert BOOKED not in upcoming_line(text), "a viewing that is over is not under 'Lịch sắp tới'"
+    assert BOOKED not in text
+    assert bot_seen_numbers(text) == [], f"nothing seen, no count line: {text!r}"
 
 
 def test_bot_and_web_agree_after_close(app, rw):
@@ -174,7 +183,7 @@ def test_bot_and_web_agree_after_close(app, rw):
     card, _ = card_state(app, rw, s)
     text = bot_card(rw, s)
     assert BOOKED not in text
-    assert len(seen_ids(card)) == 2 and 2 in bot_seen_numbers(text), text
+    assert len(seen_ids(card)) == 2 and bot_seen_numbers(text) == [2], text
 
 
 # ---- the mini app page -----------------------------------------------------------------------------------------------------------
@@ -194,3 +203,88 @@ def test_page_counts_the_seen_homes_and_drops_booked(app, rw, phone):
     shown = p.page.locator("main, body").first.inner_text()
     assert BOOKED not in shown and DONE in shown
     assert "chưa đi xem" not in shown
+
+
+# ---- G12 cross-check 07/11 ------------------------------------------------------------------------------------------------
+
+def test_exactly_one_hour_after_is_past(app, rw):
+    s = booked(app, rw)
+    after(s, HOUR)                            # 10:00 for the 09:00 viewing
+    _, v = card_state(app, rw, s)
+    assert v.get("state") == "past" and v["status_label"] != BOOKED
+
+
+def test_a_pending_viewing_on_the_card_says_waiting(app, rw):
+    s = booked(app, rw)
+    rw.at(0, 12)
+    vid = broker_viewing(rw, s, SLOTS[2], status="pending")
+    v = viewing_of(web_card(app, rw, s), vid)
+    assert v["status_label"] == "Chờ xác nhận", "guard"
+    assert v.get("state") == "pending"
+
+
+def test_two_viewings_answers_follow_the_viewing_not_the_person(app, rw):
+    """Viewing A (renter bot, answered) and viewing B (same card, booked by hand, never answered)."""
+    s = booked(app, rw)
+    rw.at(0, 12)
+    extra = other_listing(rw, s)
+    b = broker_viewing(rw, s, SLOTS[2], listing_ids=[extra] if extra else None)
+    answer(app, s, ["liked", "liked"])
+    rw.clock.t = SLOTS[2] + HOUR + 60        # B is over too
+    card = web_card(app, rw, s)
+    assert viewing_of(card, s.viewing_id).get("state") == "done"
+    assert viewing_of(card, b).get("state") == "past", "B has no answer of its own"
+    seen = sorted(map(str, seen_ids(card)))
+    assert seen == answered_homes(rw, s), f"only A's homes are seen: {seen}"
+    if extra:
+        assert str(extra) not in seen
+
+
+def test_two_answered_viewings_count_each_home_once(app, rw):
+    s = booked(app, rw)
+    rw.at(0, 12)
+    b = broker_viewing(rw, s, SLOTS[2], listing_ids=list(answered_homes_all(rw, s)))
+    answer(app, s, ["liked", "disliked"])
+    rw.clock.t = SLOTS[2] + 2 * HOUR
+    assert prod("write_core").close_viewing(L, b, "done")["ok"], "the broker marks B done by hand"
+    card = web_card(app, rw, s)
+    ids = list(map(str, seen_ids(card)))
+    assert len(ids) == len(set(ids)) == 2, f"union of the viewings, each home once: {ids}"
+
+
+def answered_homes_all(rw, s):
+    return [r["listing_id"] for r in rw.q("SELECT listing_id FROM renter_shortlist WHERE request_id=? AND broker_id=?"
+                                          " ORDER BY listing_id", s.rid, L)]
+
+
+def test_a_home_already_in_viewed_listings_is_not_counted_twice(app, rw):
+    s = booked(app, rw)
+    first = answered_homes_all(rw, s)[0]
+    assert prod("db").link_listing(card_id(rw, s), first, broker_id=L), "control: the column already has the home"
+    before = len(seen_ids(web_card(app, rw, s)))
+    assert before == 1, "guard: the column is read as before"
+    answer(app, s, ["liked", "liked"])
+    ids = list(map(str, seen_ids(web_card(app, rw, s))))
+    assert len(ids) == len(set(ids)) == 2, ids
+
+
+def test_changing_the_answers_on_the_card(app, rw):
+    s = booked(app, rw)
+    answer(app, s, ["liked", "liked"])
+    card, v = card_state(app, rw, s)
+    assert v.get("state") == "done" and len(seen_ids(card)) == 2, "control"
+    answer(app, s, ["not_viewed", "not_viewed"])
+    card, v = card_state(app, rw, s)
+    assert v.get("state") == "past" and seen_ids(card) == [], "worked out from the answers as they are now"
+
+
+def test_a_viewing_the_broker_booked_by_hand_also_shows_past(app, rw):
+    """Tự áp 8: no renter bot involved."""
+    s = booked(app, rw)
+    rw.at(0, 12)
+    b = broker_viewing(rw, s, SLOTS[2])
+    rw.clock.t = SLOTS[2] + HOUR + 60
+    v = viewing_of(web_card(app, rw, s), b)
+    assert v.get("state") == "past" and v["status_label"] not in (BOOKED, DONE)
+    rw.clock.t = SLOTS[2] - 60
+    assert viewing_of(web_card(app, rw, s), b)["status_label"] == BOOKED, "before its hour it is booked"

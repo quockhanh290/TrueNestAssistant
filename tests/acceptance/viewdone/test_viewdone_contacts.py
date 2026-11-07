@@ -233,3 +233,88 @@ def test_page_past_without_answer(app, rw, phone):
     assert row.get_attribute("data-contact-state") == "past"
     assert row.get_attribute("data-contact-held") == "yes"
     assert words["contacts_past"] in row.inner_text()
+
+
+# ---- G12 cross-check 07/11: expiry with no answer, crossings of the rules ------------------------------------------------
+
+def test_request_expired_with_no_answer_is_closed(app, rw):
+    s = booked(app, rw)
+    end_expired(rw, s.rid)                    # day 9: long after the visit, nobody answered
+    item = state_of(app, s)
+    assert item["state"] == "closed"
+    assert held(item) is False
+
+
+def test_renter_cancels_then_closes_is_closed(app, rw):
+    s = booked(app, rw)
+    rw.at(0, 12)
+    cancel_visit(app, s)
+    assert rw.intent(s.rid, L)["cancelled_by"] == "renter", "control: the renter's cancel is marked renter"
+    rw.at(0, 13)
+    end_closed(rw, s.rid)
+    item = state_of(app, s)
+    assert item["state"] == "closed", "spec 2.4 rule 2: a renter cancel is folded into the close"
+    assert held(item) is False
+
+
+def test_broker_cancels_then_the_request_expires_is_cancelled(app, rw):
+    s = booked(app, rw)
+    rw.at(0, 12)
+    assert prod("write_core").close_viewing(L, s.viewing_id, "cancelled")["ok"]
+    assert rw.intent(s.rid, L)["cancelled_by"] == "broker", "control: close_viewing marks the broker (spec 0.3)"
+    end_expired(rw, s.rid)
+    item = state_of(app, s)
+    assert item["state"] == "cancelled"
+    assert held(item) is False
+
+
+def test_cancelled_wins_over_past(app, rw):
+    s = booked(app, rw)
+    rw.at(0, 12)
+    cancel_visit(app, s)
+    after(s, 3 * HOUR)                        # the cancelled hour is now behind us
+    item = state_of(app, s)
+    assert item["state"] == "cancelled", "a cancelled viewing never turns into 'time has passed'"
+    assert held(item) is False
+
+
+def test_viewed_wins_over_a_later_cancel(app, rw):
+    s = booked(app, rw)
+    answer(app, s, ["liked", "liked"])
+    assert prod("write_core").close_viewing(L, s.viewing_id, "cancelled")["ok"]
+    assert rw.intent(s.rid, L)["status"] == "cancelled", "control: the intent is cancelled now"
+    assert state_of(app, s)["state"] == "viewed", "spec 2.4 rule 1: the renter's answers say the visit took place"
+
+
+def test_broker_marked_done_then_request_closed_is_viewed(app, rw):
+    s = booked(app, rw)
+    after(s, 2 * HOUR)
+    assert prod("write_core").close_viewing(L, s.viewing_id, "done")["ok"]
+    after(s, 7 * HOUR)
+    end_closed(rw, s.rid)
+    item = state_of(app, s)
+    assert item["state"] == "viewed", "a viewing the broker marked done counts as viewed"
+    assert held(item) is False
+
+
+def test_page_closed_before_the_hour(app, rw, phone):
+    s = booked(app, rw)
+    rw.at(0, 12)
+    end_closed(rw, s.rid)
+    words = texts(app, "vi")
+    row = _row_on_page(phone, s)
+    assert row.get_attribute("data-contact-state") == "closed"
+    assert row.get_attribute("data-contact-held") == "no"
+    assert words["contacts_closed"] in row.inner_text()
+    assert words["contacts_active"] not in row.inner_text()
+
+
+def test_page_cancelled_by_the_broker(app, rw, phone):
+    s = booked(app, rw)
+    rw.at(0, 12)
+    assert prod("write_core").close_viewing(L, s.viewing_id, "cancelled")["ok"]
+    words = texts(app, "vi")
+    row = _row_on_page(phone, s)
+    assert row.get_attribute("data-contact-state") == "cancelled", "guard"
+    assert row.get_attribute("data-contact-held") == "no", "guard"
+    assert words["contacts_cancelled"] in row.inner_text()

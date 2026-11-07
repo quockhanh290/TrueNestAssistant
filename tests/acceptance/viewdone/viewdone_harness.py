@@ -16,6 +16,12 @@ DATA CONTRACT the tests read (fixed here, spec section 4):
 - Bot client card (feat_clients._client_detail_text): the same state and the same seen count as the web card.
 - Renter texts (GET /api/renter/schedule-texts/{lang}): new keys contacts_viewed, contacts_past, contacts_closed, five
   languages, no placeholder.
+- GET /api/viewings (scope=all) items and GET /api/today "viewings" items gain the same "state"; "status_label" is
+  db.viewings.status_label(state) (status_label gains "past" -> "Đã qua giờ hẹn").
+- Bot /viewings list (feat_viewings._viewings_list): a line whose state is pending, past or done carries
+  " — <status_label>"; a scheduled line carries no state label.
+- Today (db.today.today_items): a viewing item gains "state"; done and cancelled (stored or worked out) leave Today; a
+  past item's "sub" carries the past label. The bot hub text (feat_menu.menu_text) renders those same items.
 """
 import json
 import pathlib
@@ -125,3 +131,68 @@ def bot_seen_numbers(text):
 
 def dumps(value):
     return json.dumps(value, ensure_ascii=False, default=str)
+
+
+# ---- a second viewing the broker books by hand (not through the renter bot) ----------------------------------------------
+
+def other_listing(rw, s, uid=L):
+    """A home of this broker that is not in the renter's shortlist (None when the sample has none)."""
+    got = rw.q("SELECT id FROM tg_listings WHERE broker_id=? AND id NOT IN"
+               " (SELECT listing_id FROM renter_shortlist WHERE request_id=?) ORDER BY id", uid, s.rid)
+    return got[0]["id"] if got else None
+
+
+def broker_viewing(rw, s, slot, uid=L, status="scheduled", listing_ids=None):
+    """The broker books a viewing on the same client card by hand (clock must be before slot)."""
+    rw.bind()
+    assert rw.clock.t < slot, "harness: book before the hour"
+    out = prod("write_core").schedule_viewing(uid, client_id=card_id(rw, s, uid), scheduled_at=slot,
+                                              listing_ids=listing_ids or [], status=status)
+    assert out.get("ok") and out.get("viewing_id"), out
+    return out["viewing_id"]
+
+
+def viewing_of(card, vid):
+    found = [v for v in card.get("viewings") or [] if v.get("id") == vid]
+    assert len(found) == 1, f"the card lists viewing {vid} once"
+    return found[0]
+
+
+# ---- the broker's viewing list and Today ---------------------------------------------------------------------------------
+
+def web_viewings(app, uid=L, scope="all"):
+    status, body = app.call("GET", "/api/viewings?scope=" + scope, uid=uid, token=BROKER_TOKEN)
+    assert status == 200, (status, body)
+    return body["viewings"]
+
+
+def web_list_item(app, vid, uid=L):
+    found = [v for v in web_viewings(app, uid) if v.get("id") == vid]
+    assert len(found) == 1, f"/api/viewings lists {vid} once"
+    return found[0]
+
+
+def bot_viewings_text(rw, uid=L):
+    rw.bind()
+    text, _kb = prod("feat_viewings")._viewings_list(uid)
+    return text
+
+
+def web_today(app, uid=L):
+    status, body = app.call("GET", "/api/today", uid=uid, token=BROKER_TOKEN)
+    assert status == 200, (status, body)
+    return body
+
+
+def today_items(rw, uid=L):
+    rw.bind()
+    return prod("db.today").today_items(uid, now=rw.clock.t)
+
+
+def bot_hub_text(rw, uid=L):
+    rw.bind()
+    return prod("feat_menu").menu_text(uid)
+
+
+def label_of(state):
+    return prod("db.viewings").status_label(state)
