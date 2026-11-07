@@ -216,3 +216,81 @@ def test_edit_suggestion_chips_line_up(h, mini):
             space = b[0]["top"] - max(x["bottom"] for x in a)
             assert space <= 12, f"{lst['field']}: {space:.0f} px between suggestion rows {[x['t'] for x in a]} " \
                                 f"and {[x['t'] for x in b]} (want <= 12)"
+
+
+# ============================================================ L5, L6 (owner, iPhone, 07/11 22:15)
+def _jpg(color, w=1200, hgt=900):
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (w, hgt), color).save(buf, "JPEG", quality=80)
+    return buf.getvalue()
+
+
+def photo_listing(uid, tag, n=3):
+    """A sendable listing with n real landscape JPEGs stored the way the bot stores them."""
+    import photos
+    import listing_photos
+    entries = []
+    for i in range(n):
+        stored = photos.store_photo_bytes(_jpg(((60 * i) % 255, 120, 180)), "image/jpeg")
+        assert stored, "store_photo_bytes failed"
+        entries = listing_photos.add_entry(entries, web_url=stored[0])
+    return db.create_listing(uid, status="submitted", photos=entries, raw_text=f"Cho thue {tag}",
+                             parsed={"district": "Sơn Trà", "bedrooms": 2.0, "bathrooms": 2.0, "area_m2": 60.0,
+                                     "price_vnd": 12_500_000.0, "building_name": tag, "furnishing": "full",
+                                     "primary_phone": "0911222333"}, missing_fields=[])
+
+
+def test_photo_viewer_counter_is_a_pill_and_no_next_photo_peeks(h, mini):
+    """L5: tapping the detail photo opens .tn-viewer; the '1/N' counter became a full-height dark bar because
+    .tn-gallery__count has both top:10px (base) and bottom:10px (R1), and only '.tn-detail .tn-gallery__count'
+    resets top — the viewer is appended to body, outside .tn-detail. The counter must stay a small pill, and the
+    first photo box must fill the viewport width with the second photo fully off screen."""
+    me = h.broker(9707)
+    lid = photo_listing(me, "VIEWER")
+    m = mini(me)
+    m.open(f"/listings/{lid}")
+    m.wait("[data-gallery] img", "detail: gallery photo")
+    m.tap("[data-gallery]", "detail: open the photo viewer")
+    m.page.wait_for_selector(".tn-viewer .tn-gallery__track img", timeout=4000)
+    got = m.page.evaluate("""() => {
+      const v = document.querySelector('.tn-viewer');
+      const c = v.querySelector('.tn-gallery__count');
+      const imgs = Array.from(v.querySelectorAll('.tn-gallery__track img')).map(i => i.getBoundingClientRect());
+      return {vw: window.innerWidth, count: c ? c.getBoundingClientRect().height : null,
+              countText: c ? c.textContent.trim() : null,
+              first: imgs[0] ? {l: imgs[0].left, w: imgs[0].width} : null,
+              second: imgs[1] ? {l: imgs[1].left} : null};
+    }""")
+    assert got["countText"] == "1/3", got
+    assert got["count"] is not None and got["count"] <= 32, f"viewer counter is {got['count']:.0f} px tall (want a pill <= 32)"
+    assert got["first"] and abs(got["first"]["l"]) <= 1 and abs(got["first"]["w"] - got["vw"]) <= 1, \
+        f"viewer: first photo box {got['first']} must span the {got['vw']} px viewport"
+    assert got["second"] and got["second"]["l"] >= got["vw"] - 1, f"viewer: second photo peeks in at {got['second']}"
+
+
+def _font_of(m, selector):
+    return m.page.evaluate("(s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).fontFamily : null; }",
+                           f"{VIEW} {selector}")
+
+
+def test_row_prices_use_the_number_font(h, mini):
+    """L6: CLAUDE.md — Space Grotesk for prices and numbers. The row price .tn-pr uses var(--f-body)
+    (Be Vietnam Pro) in the Quản lý căn and Căn hợp rows; the detail price (.tn-dp > .tn-num) is already right."""
+    me = h.broker(9708)
+    lid = full_listing(me, "FONTROW")
+    cid = h.client(me, name="Lan")
+    m = mini(me)
+    m.open("/listings")
+    m.wait(f'{ROW}[data-id="{lid}"] .tn-pr', "list: row price")
+    fam = _font_of(m, f'{ROW}[data-id="{lid}"] .tn-pr')
+    assert fam and fam.lstrip().strip('"\'').startswith("Space Grotesk"), f"list row price font: {fam}"
+    m.open(f"/clients/{cid}/matches")
+    m.wait(f"{ROW} .tn-pr", "matches: row price")
+    fam = _font_of(m, f"{ROW} .tn-pr")
+    assert fam and fam.lstrip().strip('"\'').startswith("Space Grotesk"), f"matches row price font: {fam}"
+    m.open(f"/listings/{lid}")
+    m.wait(".tn-dp .tn-num", "detail price")
+    fam = _font_of(m, ".tn-dp .tn-num")
+    assert fam and fam.lstrip().strip('"\'').startswith("Space Grotesk"), f"detail price font (guard): {fam}"
