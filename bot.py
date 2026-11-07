@@ -1872,6 +1872,8 @@ def main():
     app.add_handler(MessageHandler(filters.PHOTO, feat_intake.on_photo))
     app.add_error_handler(on_error)
     register_jobs(app)
+    import graceful_stop
+    graceful_stop.register(app)
     log.info("Linh is running…")
     app.run_polling()
 

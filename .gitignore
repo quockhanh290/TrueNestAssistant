@@ -17,3 +17,4 @@ backups/
 photos/
 renter_token.txt
 scripts/dev/tgtrial/logs/
+.bot_stop

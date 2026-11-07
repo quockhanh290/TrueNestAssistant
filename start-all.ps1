@@ -138,6 +138,21 @@ function Get-TrueNestProcs {
 $old = @(Get-TrueNestProcs)
 if ($old.Count -gt 0) {
     Write-Host "Tat $($old.Count) ban dang chay..." -ForegroundColor Yellow
+    # Bot tu dung em (graceful_stop.py): xu ly xong tin/nut dang do va luu trang thai cho.
+    # Chi giet khi qua 30 s ma bot chua thoat (btn11 07/11: giet ngay lam mat cu bam).
+    $oldBots = @($old | Where-Object { $_.CommandLine.Contains($botScript) })
+    if ($oldBots.Count -gt 0) {
+        Set-Content -Path (Join-Path $PSScriptRoot ".bot_stop") -Value "stop" -Encoding ascii
+        $deadline = (Get-Date).AddSeconds(30)
+        while ((Get-Date) -lt $deadline -and
+               @(Get-TrueNestProcs | Where-Object { $_.CommandLine.Contains($botScript) }).Count -gt 0) {
+            Start-Sleep -Milliseconds 500
+        }
+        $stillBots = @(Get-TrueNestProcs | Where-Object { $_.CommandLine.Contains($botScript) }).Count
+        if ($stillBots -gt 0) { Write-Host "Bot chua tu dung sau 30 s, tat cung." -ForegroundColor Yellow }
+        else { Write-Host "Bot da tu dung em." -ForegroundColor Green }
+        Remove-Item -Path (Join-Path $PSScriptRoot ".bot_stop") -ErrorAction SilentlyContinue
+    }
     foreach ($p in $old) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Seconds 2
     $left = @(Get-TrueNestProcs)
