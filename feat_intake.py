@@ -2096,6 +2096,31 @@ def _queued_duplicate(uid, listing, queued):
         return None
 
 
+async def drop_stale_confirming(ctx, chat_id, uid):
+    """Forget a summary card whose draft no longer exists.
+
+    Button run 6/11: the draft behind a pending card was deleted (mini app
+    delete, trial cleanup) while ``confirming`` still pointed at it. The
+    next typed text went to _handle_confirm_correction, which saw the row
+    missing and returned without a reply, so the broker's post was lost.
+    Drop the card (and a forward pairing tied to it), show the next queued
+    card if any, and let the message be handled as usual.
+    """
+    confirming = ctx.user_data.get("confirming")
+    if not confirming or not confirming.get("listing_id"):
+        return False
+    if db.get_listing(confirming["listing_id"]):
+        return False
+    gone = confirming["listing_id"]
+    ctx.user_data.pop("confirming", None)
+    join = ctx.user_data.get("forward_join")
+    if isinstance(join, dict) and join.get("listing_id") == gone:
+        ctx.user_data.pop("forward_join", None)
+    log.info("stale summary card dropped uid=%s listing=%s", uid, gone)
+    await _promote_next_confirming(ctx, chat_id, uid)
+    return True
+
+
 async def _promote_next_confirming(ctx, chat_id, uid):
     """Show the next queued draft confirmation, if any.
 
@@ -4186,6 +4211,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"{get_pronoun(uid).capitalize()} trả lời tin nhắn trên giúp em trước nhé? 😊")
         return
+    await drop_stale_confirming(ctx, msg.chat.id, uid)
     file_id = msg.photo[-1].file_id  # largest size
     caption = (msg.caption or "").strip()
     mg_id = msg.media_group_id

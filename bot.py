@@ -677,6 +677,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await _handle_contact_edit(update, ctx, ec, text)
         return
 
+    # A summary card whose draft was deleted must not swallow this text.
+    await feat_intake.drop_stale_confirming(
+        ctx, update.effective_chat.id, uid)
+
     # 0b2. Forwarded text has its own durable pairing route and bypasses
     # unrelated typed-answer states (confirming/awaiting/guided).
     fwd_here = get_forward_source(update.message)

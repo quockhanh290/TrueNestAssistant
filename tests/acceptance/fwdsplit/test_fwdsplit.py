@@ -316,3 +316,33 @@ class TestQueuedPostStillAskedAsDuplicate(Base):
         self.assertTrue(any("có vẻ giống" in t for t in after), after)
         self.assertFalse(any("Em tóm tắt lại tin này" in t and "Hồ Nghinh" in t for t in after),
                          after)
+
+
+class TestCardOfDeletedDraftDoesNotSwallowText(Base):
+    """Button run 6/11 (bot.log 20:28:23): the draft behind a pending summary
+    card was deleted (mini app delete, trial cleanup). The next typed post
+    got no reply at all and was lost. It must be handled as a new post."""
+
+    async def test_text_after_the_card_draft_is_deleted_gets_a_reply(self):
+        import sqlite3
+        uid = self.broker()
+        ctx = self.ctx(uid)
+        org = origin(NAME, 778, dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3))
+        await feat_intake.on_photo(self.upd(uid, org, photo_ids=["c1"], caption=POST,
+                                            media_group_id="mg-c"), ctx)
+        await asyncio.sleep(TAIL)
+        self.assertTrue(ctx.user_data.get("confirming"), self.describe(uid))
+        con = sqlite3.connect(os.environ["BOT_DB_PATH"])
+        con.execute("DELETE FROM tg_listings WHERE broker_id=?", (uid,))
+        con.execute("DELETE FROM paste_drafts WHERE broker_id=?", (uid,))
+        con.commit()
+        con.close()
+        n = len(self.texts())
+        await bot.on_text(self.upd(uid, None, text=(
+            "Cho thuê căn hộ 2 phòng ngủ đường Võ Nguyên Giáp, Ngũ Hành Sơn, "
+            "giá 12tr/tháng, trống từ 15/11. LH 0900000000")), ctx)
+        await asyncio.sleep(TAIL)
+        after = [t for t in self.texts()[n:] if t]
+        self.assertTrue(after, "no reply to the text")
+        self.assertNotIn("confirming", {k for k, v in ctx.user_data.items() if v and k == "confirming"
+                                        and v.get("listing_id") and not db.get_listing(v["listing_id"])})
