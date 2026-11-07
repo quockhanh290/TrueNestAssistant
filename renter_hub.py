@@ -36,6 +36,30 @@ def current_request(tg_id, now=None):
     return renter.get_request(found["id"]) if found else None
 
 
+def live_requests(tg_id):
+    """Every live request owned by ``tg_id``, newest first."""
+    renter.migrate()
+    with closing(connect()) as conn:
+        rows = conn.execute(
+            "SELECT id FROM renter_requests WHERE renter_telegram_id=? "
+            "AND status IN ('open','proposed','chosen') "
+            "ORDER BY created_at DESC,rowid DESC",
+            (tg_id,)).fetchall()
+    return [renter.get_request(row["id"]) for row in rows]
+
+
+def chosen_request(tg_id, wanted, now=None):
+    """Resolve a hub choice without revealing whether another renter owns it."""
+    if not wanted:
+        return current_request(tg_id, now), True
+    request = renter_rules.owned_request(tg_id, wanted)
+    if not request:
+        return None, False
+    if request.get("status") in ("open", "proposed", "chosen"):
+        return request, True
+    return current_request(tg_id, now), True
+
+
 def doors(request, now=None):
     """The single visibility rule shared by the renter bot and web hub."""
     if not request:
@@ -108,14 +132,21 @@ def _viewing_items(conn, request, now, texts):
             "sub": texts["hub_today_viewing_sub"].format(n=len(same), time=times)}, len(rows)
 
 
-def hub_state(tg_id, now=None):
+def hub_state(tg_id, now=None, request_id=None):
     """Complete JSON-ready contract for GET /api/renter/me."""
     stamp = _stamp(_now() if now is None else now)
-    request = current_request(tg_id, stamp)
+    choices = live_requests(tg_id)
+    request, found = chosen_request(tg_id, request_id, stamp)
+    if not found:
+        return None
     lang = renter_rules.preferred_language(tg_id, request=request, fallback="en")
     texts = renter_text.hub_texts(lang)
+    requests = [{"id": item["id"], "summary": renter_stock._summary(item, lang),
+                 "status": item.get("status"), "created_at": item.get("created_at")}
+                for item in choices]
     if not request:
-        return {"lang": lang, "texts": texts, "request": None, "today": [], "rows": [], "privacy": None}
+        return {"lang": lang, "texts": texts, "request": None, "requests": requests,
+                "today": [], "rows": [], "privacy": None}
     gate = doors(request, stamp)
     rid = request["id"]
     ended = request.get("status") in ("closed", "expired")
@@ -169,4 +200,4 @@ def hub_state(tg_id, now=None):
     return {"lang": lang, "texts": texts,
             "request": {"id": rid, "status": request.get("status"), "ended": ended,
                         "summary": renter_stock._summary(request, lang)},
-            "today": today[:3], "rows": rows, "privacy": privacy}
+            "requests": requests, "today": today[:3], "rows": rows, "privacy": privacy}

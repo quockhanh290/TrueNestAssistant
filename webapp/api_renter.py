@@ -65,8 +65,9 @@ def get_offers(tg_id, request_id, now=None, photo_token=None, area=None, price_m
     return result, 200
 
 
-def get_me(tg_id, now=None):
-    return renter_hub.hub_state(tg_id, _now() if now is None else now), 200
+def get_me(tg_id, now=None, request_id=None):
+    result = renter_hub.hub_state(tg_id, _now() if now is None else now, request_id=request_id)
+    return (result, 200) if result is not None else ({"error": "not_found"}, 404)
 
 
 def get_history(tg_id, request_id, now=None):

@@ -310,7 +310,9 @@
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
-    renterMe: function () { return request('GET', '/api/renter/me'); },
+    renterMe: function (requestId) {
+      return request('GET', '/api/renter/me', requestId ? { request: requestId } : null);
+    },
     renterHubTexts: function () {
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return request('GET', '/api/renter/texts/' + seg('hub-' + (lang || 'en')));

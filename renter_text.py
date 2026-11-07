@@ -1314,7 +1314,7 @@ for _lang, _translations in _KHO_TRANSLATIONS.items():
 # 2C renter hub, privacy/history and flat Offers controls (owner 06/11/2026).
 # English is the reference; every translation keeps the same placeholders.
 HUB_KINDS = tuple((
-    "btn_hub hub_title hub_today hub_row_offers hub_row_schedule hub_row_request hub_row_kho hub_row_privacy "
+    "btn_hub hub_title hub_today hub_pick_title hub_pick_count hub_row_offers hub_row_schedule hub_row_request hub_row_kho hub_row_privacy "
     "hub_row_offers_sub hub_row_schedule_sub hub_row_kho_sub hub_row_privacy_sub "
     "hub_today_viewing hub_today_viewing_sub hub_today_debrief hub_today_debrief_sub "
     "hub_today_keep hub_today_keep_sub hub_today_offers hub_today_kho hub_today_kho_sub hub_count_homes "
@@ -1333,6 +1333,7 @@ KINDS = KINDS + HUB_KINDS
 _HUB_TRANSLATIONS = {
     "en": {
         "btn_hub": "Home", "hub_title": "Your rental", "hub_today": "Today",
+        "hub_pick_title": "Your requests", "hub_pick_count": "{n} open",
         "hub_row_offers": "Offers", "hub_row_schedule": "Viewing schedule", "hub_row_request": "My request",
         "hub_row_kho": "TrueNest stock", "hub_row_privacy": "Privacy & profile",
         "hub_row_offers_sub": "Homes agents sent you", "hub_row_schedule_sub": "Times and confirmed viewings",
@@ -1364,6 +1365,7 @@ _HUB_TRANSLATIONS = {
     },
     "vi": {
         "btn_hub": "Trang chính", "hub_title": "Trang thuê nhà", "hub_today": "Hôm nay",
+        "hub_pick_title": "Yêu cầu của bạn", "hub_pick_count": "{n} đang mở",
         "hub_row_offers": "Đề xuất", "hub_row_schedule": "Lịch xem", "hub_row_request": "Yêu cầu của [[you]]",
         "hub_row_kho": "Kho TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ",
         "hub_row_offers_sub": "Căn môi giới gửi cho [[you]]", "hub_row_schedule_sub": "Giờ hẹn và lịch đã chốt",
@@ -1395,6 +1397,7 @@ _HUB_TRANSLATIONS = {
     },
     "ru": {
         "btn_hub": "Главная", "hub_title": "Аренда жилья", "hub_today": "Сегодня",
+        "hub_pick_title": "Ваши запросы", "hub_pick_count": "{n} открыто",
         "hub_row_offers": "Предложения", "hub_row_schedule": "Расписание просмотров", "hub_row_request": "Мой запрос",
         "hub_row_kho": "Каталог TrueNest", "hub_row_privacy": "Приватность и профиль",
         "hub_row_offers_sub": "Жильё, которое вам прислали риелторы", "hub_row_schedule_sub": "Время и подтверждённые просмотры",
@@ -1425,7 +1428,8 @@ _HUB_TRANSLATIONS = {
         "offer_best_first": "Сначала лучшие совпадения",
     },
     "zh": {
-        "btn_hub": "主页", "hub_title": "租房主页", "hub_today": "今天", "hub_row_offers": "推荐",
+        "btn_hub": "主页", "hub_title": "租房主页", "hub_today": "今天", "hub_pick_title": "你的需求",
+        "hub_pick_count": "{n} 个进行中", "hub_row_offers": "推荐",
         "hub_row_schedule": "看房日程", "hub_row_request": "我的需求", "hub_row_kho": "TrueNest 房源库",
         "hub_row_privacy": "隐私与资料", "hub_row_offers_sub": "经纪人发来的房源",
         "hub_row_schedule_sub": "时间和已确认看房", "hub_row_kho_sub": "更多符合需求的房源",
@@ -1450,7 +1454,8 @@ _HUB_TRANSLATIONS = {
         "offer_home_booked": "此房源已有已确认的看房安排，因此无法跳过。", "offer_best_first": "最佳匹配优先",
     },
     "ko": {
-        "btn_hub": "홈", "hub_title": "내 집 찾기", "hub_today": "오늘", "hub_row_offers": "추천",
+        "btn_hub": "홈", "hub_title": "내 집 찾기", "hub_today": "오늘", "hub_pick_title": "내 요청",
+        "hub_pick_count": "{n}개 진행 중", "hub_row_offers": "추천",
         "hub_row_schedule": "방문 일정", "hub_row_request": "내 요청", "hub_row_kho": "TrueNest 매물함",
         "hub_row_privacy": "개인정보 및 프로필", "hub_row_offers_sub": "중개인이 보낸 매물",
         "hub_row_schedule_sub": "시간 및 확정된 방문", "hub_row_kho_sub": "요청에 맞는 더 많은 매물",

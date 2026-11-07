@@ -19,4 +19,10 @@
 .history-row:last-child { border-bottom:0; }.history-row>span:nth-child(2) { min-width:0; display:grid; gap:2px; }
 .history-row strong,.history-row small { overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; }.history-row small { color:var(--c-text-3); font:var(--t-badge); }.history-row b { color:var(--c-primary); font:var(--t-badge); }
 .history-thumb { width:48px; height:48px; display:grid; place-content:center; border-radius:var(--r-thumb); background:var(--c-surface-thumb); color:var(--c-thumb-fg); }
+.me-pick__list { border-top:1px solid var(--c-border); }
+.me-pick__list[hidden] { display:none; }
+.me-pick__option { min-height:48px; }
+.me-pick__option[aria-current="true"] .me-row__text strong { color:var(--c-text); }
+.me-check { flex:0 0 auto; display:grid; place-content:center; color:var(--c-primary); }
+.me-pick .me-row__text small { max-width:100%; }
 @media (max-width:390px) { .me-page { overflow-x:hidden; } }

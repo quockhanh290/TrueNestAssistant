@@ -24,8 +24,12 @@
       '</small></span>' + count(number, fresh) + '<span class="me-chevron" aria-hidden="true">›</span></button>';
   }
 
+  var PICK_KEY = 'tn.me.request';   /* UI preference only: the id of the chosen request, never its data */
+  function remembered() { return PF.prefGet(PICK_KEY) || ''; }
+  function forget() { PF.prefSet(PICK_KEY, ''); }
+
   App.route('/me', '', function (ctx) {
-    var alive = true, data = { texts: {} };
+    var alive = true, data = { texts: {} }, wanted = String((ctx.query || {}).request || '') || remembered(), pickOpen = false;
     function paintState(kind) {
       var t = data && data.texts || {};
       var body = kind === 'loading' ? '<div class="me-skeleton"></div><div class="me-skeleton"></div><div class="me-skeleton"></div>' :
@@ -50,11 +54,38 @@
       }).join('') + '</div>' : '';
       var labels = { offers: t.hub_row_offers, schedule: t.hub_row_schedule, request: t.hub_row_request,
         kho: t.hub_row_kho, privacy: t.hub_row_privacy };
-      ctx.el.innerHTML = '<main class="me-page" data-me-page data-me-state="ready">' +
-        '<p class="me-summary">' + UI.esc(data.request.summary) + '</p>' + today + '<div class="me-group">' +
+      var choices = data.requests || [], head;
+      if (choices.length >= 2) {
+        head = '<div class="me-group me-pick"><button type="button" class="me-row" data-request-picker aria-expanded="' + pickOpen +
+          '"><span class="me-icon" aria-hidden="true">' + UI.ICON.doc(20) + '</span><span class="me-row__text"><strong>' +
+          UI.esc(t.hub_pick_title) + '</strong><small>' + UI.esc(data.request.summary) + '</small></span>' +
+          count(String(t.hub_pick_count || '{n}').replace('{n}', choices.length)) + '<span class="me-chevron" aria-hidden="true">›</span></button>' +
+          '<div class="me-pick__list" data-request-list' + (pickOpen ? '' : ' hidden') + '>' + choices.map(function (item) {
+            var on = item.id === data.request.id;
+            return '<button type="button" class="me-row me-pick__option" data-request-option="' + UI.esc(item.id) + '"' +
+              (on ? ' aria-current="true"' : '') + '><span class="me-row__text"><strong>' + UI.esc(item.summary) +
+              '</strong></span>' + (on ? '<span class="me-check" aria-hidden="true">' + UI.ICON.check(18) + '</span>' : '') + '</button>';
+          }).join('') + '</div></div>';
+      } else head = '<p class="me-summary">' + UI.esc(data.request.summary) + '</p>';
+      ctx.el.innerHTML = '<main class="me-page" data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
+        head + today + '<div class="me-group">' +
         data.rows.map(function (item) { return row(item.kind, labels[item.kind], item.sub, item.path, item.count,
           item.new > 0); }).join('') + '</div></main>';
-      goRows(ctx); App.refreshChrome();
+      goRows(ctx); bindPicker(); App.refreshChrome();
+    }
+    function bindPicker() {
+      var toggle = ctx.el.querySelector('[data-request-picker]'), list = ctx.el.querySelector('[data-request-list]');
+      if (!toggle) return;
+      toggle.addEventListener('click', function () {
+        pickOpen = !pickOpen; list.hidden = !pickOpen; toggle.setAttribute('aria-expanded', String(pickOpen));
+      });
+      ctx.el.querySelectorAll('[data-request-option]').forEach(function (option) {
+        option.addEventListener('click', function () {
+          var rid = option.getAttribute('data-request-option'); PF.haptic.select(); pickOpen = false;
+          if (rid === (data.request && data.request.id)) { list.hidden = true; toggle.setAttribute('aria-expanded', 'false'); return; }
+          wanted = rid; PF.prefSet(PICK_KEY, rid); load();
+        });
+      });
     }
     function bind() {
       var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load);
@@ -62,8 +93,17 @@
     }
     function load() {
       paintState('loading');
-      API.renterMe().then(function (result) { if (alive) { data = result; paint(); } }, function (error) {
-        if (!alive) return; paintState(error.status === 401 ? 'expired' : 'error');
+      var asked = wanted;
+      API.renterMe(asked).then(function (result) {
+        if (!alive) return;
+        result.texts = result.texts || data.texts;
+        if (asked && (!result.request || result.request.id !== asked)) { forget(); wanted = ''; }
+        else if (asked && (result.requests || []).length >= 2) PF.prefSet(PICK_KEY, asked);
+        data = result; paint();
+      }, function (error) {
+        if (!alive) return;
+        if (error.status === 404 && asked) { forget(); wanted = ''; load(); return; }
+        paintState(error.status === 401 ? 'expired' : 'error');
       });
     }
     paintState('loading');
@@ -73,9 +113,10 @@
 
   App.route('/me/privacy', '', function (ctx) {
     var alive = true, texts = {};
-    function loadData() {
+    function loadData(ignoreChoice) {
+      var asked = ignoreChoice === true ? '' : (String((ctx.query || {}).request || '') || remembered());
       ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('loading', '…') + '</main>';
-      API.renterMe().then(function (data) {
+      API.renterMe(asked).then(function (data) {
         if (!alive) return;
         var t = data.texts || texts, p = data.privacy;
         texts = t;
@@ -95,6 +136,7 @@
           '<p class="privacy-hint" data-privacy-note>' + UI.esc(p.note) + '</p></main>';
         goRows(ctx); App.refreshChrome();
       }, function (error) {
+        if (alive && error.status === 404 && asked) { forget(); loadData(true); return; }
         if (alive) ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock(
           error.status === 401 ? 'expired' : 'error', error.status === 401 ? texts.hub_expired : texts.hub_error) + '</main>';
       });
@@ -102,7 +144,7 @@
     ctx.el.innerHTML = '<main class="me-page" data-privacy-page>' + stateBlock('loading', '…') + '</main>';
     API.renterHubTexts().then(function (result) {
       if (alive) { texts = result.texts || {}; loadData(); }
-    }, loadData);
+    }, function () { loadData(); });
     return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
   });
 
