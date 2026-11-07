@@ -156,3 +156,63 @@ def test_select_mode_bottom_button_only_after_first_pick(h, mini):
     # Kept behaviour: Huỷ leaves select mode; still no bottom button on the plain list.
     m.tap("[data-select-cancel]", "cancel select")
     assert m.main_button() is None, m.main_button()
+
+
+# ============================================================ L3, L4 (owner, iPhone, 07/11 22:11)
+def test_detail_has_no_blank_band_before_hoat_dong(h, mini):
+    """L3: on the broker detail page a ~144 px blank band sat between the Khách hợp / Sửa / Bài đăng group and
+    'Hoạt động' (app2.css: .tn-detail .tn-sec--gap{padding-top:144px} overrides the 40 px rule; no mock asks
+    for it). The heading must start within 48 px of that group, like the other section gaps."""
+    me = h.broker(9705)
+    lid = full_listing(me, "GAPDETAIL")
+    m = mini(me)
+    m.open(f"/listings/{lid}")
+    m.wait(".tn-detail-work", "detail: work group")
+    gap = m.page.evaluate("""() => {
+      const v = document.querySelector('%s');
+      const work = v.querySelector('.tn-detail-work');
+      const head = Array.from(v.querySelectorAll('.tn-sec')).find(e => /Hoạt động/.test(e.textContent));
+      if (!work || !head) return null;
+      const text = head.querySelector('h2, h3, b, span') || head;
+      return text.getBoundingClientRect().top - work.getBoundingClientRect().bottom;
+    }""" % VIEW)
+    assert gap is not None, "detail: no work group or no 'Hoạt động' heading"
+    assert 0 <= gap <= 48, f"detail: {gap:.0f} px between the work group and 'Hoạt động' (want <= 48)"
+
+
+def test_edit_suggestion_chips_line_up(h, mini):
+    """L4: in the edit form the amenity suggestions ('Gợi ý: Ban công, Bếp đầy đủ, …') sit on uneven rows: the
+    first chip is higher than the rest of its row and rows are far apart. Every suggestion chip has the same
+    height, chips on one row share the same top (±1 px), and the space between rows is at most 12 px."""
+    me = h.broker(9706)
+    lid = full_listing(me, "CHIPEDIT")
+    m = mini(me)
+    m.open(f"/listings/{lid}/edit")
+    m.wait('[data-tag-list] .tn-fr__hint [data-tag-value]', "edit: suggestion chips")
+    lists = m.page.evaluate("""() => Array.from(document.querySelectorAll('%s [data-tag-list]')).map(list => {
+      const hint = list.querySelector('.tn-fr__hint');
+      if (!hint) return null;
+      return {field: list.getAttribute('data-tag-list'),
+              chips: Array.from(hint.querySelectorAll('[data-tag-value]')).map(b => {
+                const r = b.getBoundingClientRect(); return {t: b.textContent.trim(), top: r.top, bottom: r.bottom, h: r.height};
+              })};
+    }).filter(Boolean)""" % VIEW)
+    assert lists, "edit: no tag list with suggestions"
+    for lst in lists:
+        chips = lst["chips"]
+        assert len(chips) >= 2, f"{lst['field']}: want >= 2 suggestions to compare, got {chips}"
+        heights = {round(c["h"]) for c in chips}
+        assert max(heights) - min(heights) <= 1, f"{lst['field']}: chip heights differ {sorted(heights)}"
+        rows = []
+        for c in sorted(chips, key=lambda c: c["top"]):
+            if rows and abs(c["top"] - rows[-1][0]["top"]) <= 1:
+                rows[-1].append(c)
+            elif rows and c["top"] < rows[-1][0]["bottom"]:
+                raise AssertionError(f"{lst['field']}: chip {c['t']!r} top {c['top']:.0f} is off its row "
+                                     f"{[x['t'] for x in rows[-1]]} top {rows[-1][0]['top']:.0f}")
+            else:
+                rows.append([c])
+        for a, b in zip(rows, rows[1:]):
+            space = b[0]["top"] - max(x["bottom"] for x in a)
+            assert space <= 12, f"{lst['field']}: {space:.0f} px between suggestion rows {[x['t'] for x in a]} " \
+                                f"and {[x['t'] for x in b]} (want <= 12)"
