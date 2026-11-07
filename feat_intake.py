@@ -2079,6 +2079,23 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     return listing_id
 
 
+def _queued_duplicate(uid, listing, queued):
+    """Old home matching a queued forwarded full post, or None."""
+    raw = listing.get("raw_text") or ""
+    if not queued.get("forward_source") or not listing_rules.post_is_full_post(raw):
+        return None
+    if listing.get("duplicate_of"):
+        return None
+    try:
+        return db.find_duplicate_listing(
+            uid, parsed=listing.get("parsed") or {}, raw_text=raw,
+            photo_hashes=list((listing.get("photo_hashes") or {}).values()),
+            exclude_id=listing["id"])
+    except Exception:
+        log.warning("queued duplicate check failed", exc_info=True)
+        return None
+
+
 async def _promote_next_confirming(ctx, chat_id, uid):
     """Show the next queued draft confirmation, if any.
 
@@ -2093,8 +2110,22 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             continue  # draft was deleted — try the next one
         if not q:
             ctx.user_data.pop("confirming_queue", None)
-        ctx.user_data["confirming"] = nxt
         pn = get_pronoun(uid)
+        old = _queued_duplicate(uid, l, nxt)
+        if old:
+            # Button run 6/11: a forwarded post queued behind another card
+            # skipped the duplicate check (route_intake skips it while a
+            # card is pending), so a home already saved came back as a
+            # plain card. Ask now, the same question as a direct forward.
+            async def _say_duplicate(text, kb=None):
+                await ctx.bot.send_message(
+                    chat_id, text, parse_mode="HTML", reply_markup=kb)
+
+            await _ask_duplicate_confirm(
+                _say_duplicate, ctx, nxt["listing_id"], old, pn, chat_id, uid,
+                forward_source=nxt.get("forward_source", ""))
+            return True
+        ctx.user_data["confirming"] = nxt
         text, kb = _confirm_summary(
             l, pn, nxt.get("phone_note", ""),
             nxt.get("forward_source", ""),

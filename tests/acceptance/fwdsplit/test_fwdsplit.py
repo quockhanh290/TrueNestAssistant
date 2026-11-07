@@ -280,3 +280,39 @@ class TestAlbumCaptionOnVideo(Base):
 
     async def test_video_in_the_middle_gives_its_caption_to_the_album(self):
         await self._case(video_first=False)
+
+
+OTHER_HOME = ("Cho thuê nhà 3 phòng ngủ đường Lê Duẩn, Hải Châu, giá 20 triệu/tháng, "
+              "full nội thất. LH 0905123456")
+
+
+class TestQueuedPostStillAskedAsDuplicate(Base):
+    """Button run 6/11 DUPUPDATE: a forwarded post that waits behind another
+    card skipped the duplicate check, so a home already saved came back as a
+    plain card and then the missing-fields form. When it comes up, the bot
+    must ask the duplicate question like for a direct forward."""
+
+    async def test_queued_repost_of_a_saved_home_is_asked_when_it_comes_up(self):
+        uid = self.broker()
+        ctx = self.ctx(uid)
+        self.listing(uid, status="submitted")       # 2PN · 12tr · Sơn Trà
+        org = origin(NAME, 777, dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3))
+        await feat_intake.on_photo(self.upd(uid, org, photo_ids=["o1"], caption=OTHER_HOME,
+                                            media_group_id="mg-o"), ctx)
+        await asyncio.sleep(TAIL)
+        first = (ctx.user_data.get("confirming") or {}).get("listing_id")
+        self.assertTrue(first, self.describe(uid))
+        for pid in ("a1", "a2", "a3"):
+            await feat_intake.on_photo(
+                self.upd(uid, org, photo_ids=[pid], media_group_id="mg-q"), ctx)
+            await asyncio.sleep(0.2)
+        await asyncio.sleep(1.5)
+        await bot.on_text(self.upd(uid, org, text=POST), ctx)
+        await asyncio.sleep(TAIL)
+        n = len(self.texts())
+        await self.cb(uid, f"cfm:save:{first}")
+        await asyncio.sleep(3)
+        after = [t for t in self.texts()[n:] if t]
+        self.assertTrue(any("có vẻ giống" in t for t in after), after)
+        self.assertFalse(any("Em tóm tắt lại tin này" in t and "Hồ Nghinh" in t for t in after),
+                         after)
