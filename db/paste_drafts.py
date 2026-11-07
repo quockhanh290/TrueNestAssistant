@@ -11,6 +11,10 @@ PASTE_DRAFT_TTL = 3 * 86400
 PASTE_DRAFT_MAX = 5
 FORWARD_JOIN_WINDOW = 5
 FORWARD_ORIGIN_GAP = 120
+# btn14 07/11: a restart held the text of an album 12 s, so it missed the 5 s
+# window measured on arrival. When both messages carry Telegram's send time
+# the window is measured on that; arrival may then lag up to this long.
+FORWARD_ARRIVAL_GRACE = 60
 LATE_PHOTO_AUTO_WINDOW = 10 * 60
 
 
@@ -33,11 +37,17 @@ def duplicate_age_days(created_at, now=None):
     return int((now - created_at) / 86400)
 
 
-def _forward_state_valid(state, *, source, origin_ts, now):
+def _forward_state_valid(state, *, source, origin_ts, now, sent_at=None):
     """Return whether an in-memory forward hint may auto-join this post."""
     if not state or state.get("source") != source:
         return False
-    if now - (state.get("at") or 0) > FORWARD_JOIN_WINDOW:
+    previous_sent = state.get("sent_at")
+    if previous_sent is not None and sent_at is not None:
+        if sent_at - previous_sent > FORWARD_JOIN_WINDOW:
+            return False
+        if now - (state.get("at") or 0) > FORWARD_ARRIVAL_GRACE:
+            return False
+    elif now - (state.get("at") or 0) > FORWARD_JOIN_WINDOW:
         return False
     previous_origin = state.get("origin_ts")
     if (previous_origin is not None and origin_ts is not None
@@ -48,7 +58,7 @@ def _forward_state_valid(state, *, source, origin_ts, now):
 
 def forward_photo_action(state, *, is_album, source, origin_ts, now=None,
                          album_starts_new=False,
-                         has_matching_text_draft=False):
+                         has_matching_text_draft=False, sent_at=None):
     """Choose the domain action for one loose forwarded photo unit."""
     if now is None:
         from .core import _now
@@ -56,7 +66,7 @@ def forward_photo_action(state, *, is_album, source, origin_ts, now=None,
     if is_album and album_starts_new:
         return "route" if has_matching_text_draft else "start"
     if not _forward_state_valid(
-            state, source=source, origin_ts=origin_ts, now=now):
+            state, source=source, origin_ts=origin_ts, now=now, sent_at=sent_at):
         return "route"
     kind = state.get("kind")
     if kind == "text":
@@ -84,15 +94,17 @@ def matching_forward_text_drafts(broker_id, forward_origin_key, now=None):
     ]
 
 
-def forward_text_action(state, *, source, origin_ts, now=None):
+def forward_text_action(state, *, source, origin_ts, now=None, sent_at=None):
     """Choose the domain action for forwarded text."""
     if now is None:
         from .core import _now
         now = _now()
-    if (_forward_state_valid(state, source=source, origin_ts=origin_ts, now=now)
+    if (_forward_state_valid(state, source=source, origin_ts=origin_ts, now=now,
+                                 sent_at=sent_at)
             and state.get("kind") == "photos"):
         return "complete_photos"
-    if (_forward_state_valid(state, source=source, origin_ts=origin_ts, now=now)
+    if (_forward_state_valid(state, source=source, origin_ts=origin_ts, now=now,
+                                 sent_at=sent_at)
             and state.get("kind") == "text"):
         return "keep_text_again"
     return "keep_text"

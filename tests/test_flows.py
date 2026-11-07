@@ -174,6 +174,11 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         # fresh DB
         db_path = config.DB_PATH
+        # 07/11: imported after config elsewhere, DB_PATH was the live
+        # broker_bot.db and this remove ran on it (a Windows lock saved it).
+        tmp_root = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
+        if not os.path.normcase(os.path.realpath(db_path)).startswith(tmp_root + os.sep):
+            raise RuntimeError(f"refusing to reset a DB outside the test dir: {db_path}")
         if os.path.exists(db_path):
             os.remove(db_path)
         db.init_db()
@@ -429,6 +434,28 @@ class TestForwardHandling(LinhFlowTest):
         # each confirmation reply threads to its own forward
         self.assertNotEqual(cfm.get("reply_to_message_id"),
                             q[0].get("reply_to_message_id"))
+
+    async def test_card_for_a_deleted_or_saved_home_does_not_hold_new_posts(self):
+        """07/11: a card whose draft was deleted (trial cleanup, mini app) or
+        already saved queued every later post behind it."""
+        uid = self.broker()
+        posts = {"deleted": ("Cho thuê 2PN 12tr/tháng An Thượng", "Cho thuê 3PN 18tr/tháng Sơn Trà"),
+                 "saved": ("Cho thuê 1PN 7tr/tháng Mỹ An", "Cho thuê 3PN 25tr/tháng Hải Châu")}
+        for gone in ("deleted", "saved"):
+            await self.photo(uid, f"g-{gone}", caption=posts[gone][0],
+                             forward_from_chat=self._fwd_chat("Kênh BĐS"))
+            first = self.ctx(uid).user_data["confirming"]["listing_id"]
+            if gone == "deleted":
+                db.delete_listing(first) if hasattr(db, "delete_listing") else \
+                    db.update_listing(first, status="deleted")
+            else:
+                db.update_listing(first, status="active")
+            await self.photo(uid, f"n-{gone}", caption=posts[gone][1],
+                             forward_from_chat=self._fwd_chat("Kênh BĐS"))
+            cfm = self.ctx(uid).user_data.get("confirming")
+            self.assertIn("3PN", db.get_listing(cfm["listing_id"])["raw_text"], gone)
+            self.assertFalse(self.ctx(uid).user_data.get("confirming_queue"), gone)
+            self.ctx(uid).user_data.pop("confirming", None)
 
     async def test_forwarded_album_processes_immediately(self):
         uid = self.broker()

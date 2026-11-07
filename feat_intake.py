@@ -772,9 +772,19 @@ async def kept_paste_callback(update, ctx):
     await _complete_kept_photo(uid, row, pending, ctx)
 
 
+def _sent_ts(msg):
+    """Telegram's send time of this message (None if absent)."""
+    date = getattr(msg, "date", None)
+    try:
+        return date.timestamp() if date is not None else None
+    except (AttributeError, TypeError, ValueError, OSError):
+        return None
+
+
 def _forward_state(ctx, msg, kind, **values):
     state = {"kind": kind, "source": get_forward_source(msg),
-             "origin_ts": forward_origin_ts(msg), "at": db._now()}
+             "origin_ts": forward_origin_ts(msg), "at": db._now(),
+             "sent_at": _sent_ts(msg)}
     state.update(values)
     ctx.user_data["forward_join"] = state
     return state
@@ -1322,7 +1332,7 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
         state, is_album=is_album, source=get_forward_source(msg),
         origin_ts=forward_origin_ts(msg),
         album_starts_new=forwarded_by_person,
-        has_matching_text_draft=bool(matching_text_rows))
+        has_matching_text_draft=bool(matching_text_rows), sent_at=_sent_ts(msg))
 
     if action == "join_text":
         row = db.get_paste_draft(state.get("draft_id"), broker_id=uid)
@@ -1811,7 +1821,7 @@ def _pending_forward_album(uid, msg, fwd_source):
             continue
         action = db.forward_text_action(
             entry.get("forward_join"), source=fwd_source,
-            origin_ts=forward_origin_ts(msg))
+            origin_ts=forward_origin_ts(msg), sent_at=_sent_ts(msg))
         if action == "complete_photos":
             return entry
     return None
@@ -1869,7 +1879,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
     early_state = ctx.user_data.get("forward_join")
     if db.forward_text_action(
             early_state, source=fwd_source,
-            origin_ts=forward_origin_ts(msg)) == "complete_photos":
+            origin_ts=forward_origin_ts(msg), sent_at=_sent_ts(msg)) == "complete_photos":
         row = db.get_paste_draft(early_state.get("draft_id"), broker_id=uid)
         if row:
             refusal = listing_rules.listing_rate_limit_attempt(
@@ -1909,7 +1919,8 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         return
     state = ctx.user_data.get("forward_join")
     action = db.forward_text_action(
-        state, source=fwd_source, origin_ts=forward_origin_ts(msg))
+        state, source=fwd_source, origin_ts=forward_origin_ts(msg),
+        sent_at=_sent_ts(msg))
     if action == "complete_photos":
         row = db.get_paste_draft(state.get("draft_id"), broker_id=uid)
         if row:
@@ -2093,6 +2104,11 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
             _say_duplicate, ctx, listing_id, duplicate_old, pn,
             chat_id, uid, forward_source=fwd_source)
         return listing_id
+    if (ctx.user_data.get("confirming")
+            and not _confirming_still_open(uid, ctx.user_data["confirming"])):
+        # The card on screen is for a home deleted or already saved
+        # (07/11): queueing behind it would hold every later post.
+        ctx.user_data.pop("confirming", None)
     if ctx.user_data.get("confirming"):
         # Another draft is awaiting confirmation (e.g. back-to-back
         # forwards) — queue this one instead of overwriting.
@@ -2656,6 +2672,13 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 # Listing statuses from which the [Đúng rồi, lưu tin] button may save.
 SAVEABLE_STATUSES = ("draft", "pending_info")
+
+
+def _confirming_still_open(uid, confirming):
+    """The card being confirmed is still this broker's unsaved draft."""
+    l = db.get_listing((confirming or {}).get("listing_id"))
+    return bool(l and l.get("broker_id") == uid
+                and l.get("status") in SAVEABLE_STATUSES)
 DUP_REMIND_SECONDS = 600
 
 
@@ -4387,7 +4410,8 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if not mg_id and not complete:
             action = db.forward_photo_action(
                 ctx.user_data.get("forward_join"), is_album=False,
-                source=fwd_src, origin_ts=forward_origin_ts(msg))
+                source=fwd_src, origin_ts=forward_origin_ts(msg),
+                sent_at=_sent_ts(msg))
             should_gate = action in ("route", "start")
         if complete or should_gate:
             refusal = listing_rules.listing_rate_limit_attempt(
@@ -4680,7 +4704,8 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
     if fwd_src:
         entry["forward_join"] = {
             "kind": "photos", "source": fwd_src,
-            "origin_ts": forward_origin_ts(msg), "at": db._now()}
+            "origin_ts": forward_origin_ts(msg), "at": db._now(),
+            "sent_at": _sent_ts(msg)}
     entry["photos"].append(file_id)
     if caption and not entry["caption"]:
         entry["caption"] = strip_forward_noise(caption) if fwd_src else caption
