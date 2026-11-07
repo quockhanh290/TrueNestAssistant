@@ -30,11 +30,14 @@ Không làm: đổi câu chữ cũ, đổi luật hỏi/nhắc, đổi luật `d
    - (c) tick thấy mọi căn của buổi đã có verdict và `now >= lần chạm cuối + 120 giây`.
    **Lần chạm cuối** = `MAX(renter_debrief.updated_at)` của buổi đó. Mọi lần ghi qua `record()` (verdict, bật/tắt tag,
    ghi chú, lưu từ mini app) đều dời mốc, vì `record()` đã đặt `updated_at = now`.
-   Buổi còn căn chưa có verdict thì không bao giờ tự đóng (giữ luật S9: tin môi giới cần đủ mọi căn).
+   - (d) **buổi trả lời dở** (ít nhất một căn có verdict, còn căn chưa có): tick thấy `now >= lần chạm cuối + 7200
+     giây` (2 giờ) → đóng với how='partial' (chủ dự án quyết popup 07/11, câu 2).
+   Buổi chưa có căn nào được trả lời thì không tự đóng (không có lần chạm; luật hỏi/nhắc S9 cũ áp dụng).
 4. **Khi đóng** (một lần duy nhất mỗi viewing_id, trong một giao dịch):
    - ghi dòng đóng (mục 3);
    - xếp tin môi giới `renter_debrief_summary` cho môi giới của buổi đó, dựng nội dung **lúc đóng** từ verdict + tag
-     hiện tại (vì vậy tag chạm trước khi đóng có mặt); `next_try_at = now`;
+     hiện tại (vì vậy tag chạm trước khi đóng có mặt); `next_try_at = now`. Đóng dở (2.3d): mỗi căn của buổi vẫn một
+     dòng; căn chưa trả lời ghi `• <tên căn> — khách chưa trả lời` (khoá mục 7) thay cho nhãn verdict;
    - nếu `finished(request)` (mục 4) đúng thì xếp `notice:debrief_done` qua `renter_notify._add` (ref = request_id như
      cũ, chống trùng bằng `renter_notice_log`), `next_try_at = now`.
 5. **Sau khi đã đóng**: bấm [Xong] lần nữa (tin cũ vẫn còn nút) → không xếp gì, sửa tin thành `debrief_thanks`, bỏ hết
@@ -43,7 +46,7 @@ Không làm: đổi câu chữ cũ, đổi luật hỏi/nhắc, đổi luật `d
 
 ## 3. Dữ liệu (migration trong db/renter.py)
 Bảng mới `renter_debrief_closed(viewing_id TEXT PRIMARY KEY, request_id TEXT NOT NULL, broker_id INTEGER NOT NULL,
-closed_at REAL NOT NULL, how TEXT NOT NULL CHECK (how IN ('done','reason','auto')))`.
+closed_at REAL NOT NULL, how TEXT NOT NULL CHECK (how IN ('done','reason','auto','partial')))`.
 Đóng = `INSERT OR IGNORE`; chỉ lời gọi có `rowcount = 1` mới xếp tin (chống bấm đúp, chống tick và Xong cùng lúc).
 Không dùng `renter_message_queue.next_try_at` làm mốc 2 phút (lý do ở Tự áp 1).
 
@@ -53,13 +56,17 @@ Không dùng `renter_message_queue.next_try_at` làm mốc 2 phút (lý do ở T
   đóng với how='done'; `finish=True` khi buổi còn căn chưa trả lời thì không đóng (vẫn trả 200 và lưu câu trả lời).
 - `finish(tg_id, request_id, home_key, now, path=None) -> (body, status)`: kiểm chủ (404 như record), tìm buổi của căn,
   đóng với how='done' nếu đủ verdict. Trả `{"ok": True, "closed": bool, "already": bool}`.
-- `close_due(conn, request_id, now) -> int`: tự đóng các buổi đủ điều kiện 2(c); gọi trong `renter_notify.plan()` cho
+- `close_due(conn, request_id, now) -> int`: tự đóng các buổi đủ điều kiện 2(c) hoặc 2(d); gọi trong `renter_notify.plan()` cho
   mọi yêu cầu có buổi booked, **trước** đoạn xếp `notice:debrief_done`.
 - `is_last(conn, viewing_id, listing_id)`: luật 2.1, dùng chung cho bot (chọn nút) và web (trường `last` nếu cần).
-- `finished(conn, request_id, now)` = `done_state(...)` **và** mọi buổi đã tới giờ hỏi đều đã đóng.
+- `finished(conn, request_id, now)` = mọi buổi đã tới giờ hỏi đều đã đóng (kể cả đóng dở) **và** không còn buổi booked
+  nào có slot_at > now. (Không đòi đủ verdict nữa, để tin kết của khách đi được sau khi đóng dở.)
   `done` của trang giữ nguyên nghĩa cũ (đủ verdict, không còn buổi tương lai) để màn tóm tắt mini app không đổi.
 - `page()` thêm `viewings[].closed: bool` và `finished: bool`.
-- `_broker_summary()` giữ nguyên nội dung và luật INSERT OR IGNORE; chỉ được gọi từ hàm đóng.
+- `_broker_summary()` giữ luật INSERT OR IGNORE; chỉ được gọi từ hàm đóng; bỏ điều kiện "đủ mọi căn" và thêm dòng
+  "khách chưa trả lời" cho căn chưa có verdict. Câu mở đầu theo salefix B8: `seen` = số căn đã trả lời khác
+  not_viewed, `total` = mọi căn của buổi; seen = total → câu thường, 0 < seen < total → câu partial, seen = 0 → câu none.
+- `summary_lines()` (tin kết của khách) không đổi: chỉ liệt kê căn đã trả lời.
 
 ## 5. Bot (feat_renter.py)
 - `_debrief_optional()`: nút cuối hàng là [Xong] (`debrief_finish`, callback `rb:dx:<tail>:<home_key>`, ≤ 64 byte) khi
@@ -71,8 +78,9 @@ Không dùng `renter_message_queue.next_try_at` làm mốc 2 phút (lý do ở T
 - Tin kết cho khách vẫn do `feat_renter_outbox` dựng (`notice:debrief_done`, không đổi nội dung, 2 nút). Được phép sửa
   tại chỗ tin đang bấm thành tin kết thay vì gửi tin mới, miễn mỗi yêu cầu chỉ một tin kết (test đếm cả hai đường).
 - `renter_notify._still_due` của `notice:debrief_done`: dùng `finished` thay `done`.
-- Giờ yên lặng: `notice:debrief_done` được miễn dời 22:00–07:00 giống `renter_prep.SOON_KIND` ở hai chỗ
-  (`outbox_batch` quiet_due và retry) — Tự áp 7.
+- Giờ yên lặng: `notice:debrief_done` xếp do đóng kiểu done / reason / auto mang payload `{"tap": true}` và được miễn
+  dời 22:00–07:00 giống `renter_prep.SOON_KIND` ở hai chỗ (`outbox_batch` quiet_due và retry) — Tự áp 7; đóng dở
+  (partial) không mang cờ này, theo giờ yên lặng thường — Tự áp 13.
 
 ## 6. Mini app
 - API: `POST /api/renter/debrief/{request}` nhận thêm `finish` (chỉ `true`/`false`/không có; kiểu khác → 400
@@ -84,7 +92,10 @@ Không dùng `renter_message_queue.next_try_at` làm mốc 2 phút (lý do ở T
 
 ## 7. Câu chữ
 Một khoá mới trong `renter_text.DEBRIEF_KINDS`: `debrief_finish` — en **"Done"**, vi **"Xong"** (chủ dự án đặt tên
-nút). ru/zh/ko: Codex dịch theo luật 5 ngôn ngữ (en là chuẩn), không chỗ trống. Không đổi khoá nào khác.
+nút). ru/zh/ko: Codex dịch theo luật 5 ngôn ngữ (en là chuẩn), không chỗ trống.
+Một khoá mới trong `BROKER_VIEWING_TEXT` (tin môi giới chỉ tiếng Việt như các khoá cùng bảng): `debrief_no_answer` —
+en nháp **"no answer yet"**, vi **"khách chưa trả lời"**. Dòng: `• {tên căn} — khách chưa trả lời`.
+Không đổi khoá nào khác.
 
 ## 8. Tệp được sửa
 renter_debrief.py, db/renter.py, renter_notify.py, feat_renter.py, webapp/api_renter.py,
@@ -113,15 +124,19 @@ Mọi test khác nhắc `debrief` (s9, salefix a2/b8, c2, cb3_gate_r4) phải xa
   không tự đóng; Không xem được ở căn duy nhất / căn cuối kết ngay, ở căn đầu sang căn tiếp; Có thể chốt và Không ưng
   kết như Ưng; hai buổi hai môi giới: mỗi môi giới đúng 1 tin khi buổi của họ đóng, khách 1 tin kết sau cả hai; 22:30
   bấm Xong hoặc tự đóng vẫn có tin kết ngay.
+- `test_s9one_bot.py` thêm 4 test luật 2 giờ (popup 07/11): 1/2 căn trả lời → 1h59 chưa gửi, 2h01 gửi đúng 1 lần, mỗi căn
+  một dòng, căn chưa trả lời có "chưa trả lời", tin kết khách đúng 1 lần; chạm tag lúc 1h dời mốc; trả lời nốt sau khi
+  đã đóng 2 giờ không gửi lại; buổi chưa trả lời căn nào không tự đóng (test canh).
 - `test_s9one_web.py` (10 test): POST không `finish` chờ như bot, `closed` trong GET; `finish: true` đóng ngay kèm tag;
   finish hai lần + Xong bot sau finish web không gửi lại; finish ở căn chưa phải cuối không đóng; Không xem được ở căn
   cuối đóng; người lạ không finish được; `debrief_finish` đủ 5 ngôn ngữ (vi "Xong", en "Done"); Playwright: căn duy
   nhất nút đáy "Xong" và bấm thì đóng, căn 1/2 "Căn tiếp ›" rồi căn 2/2 "Xong"; mã trang không viết cứng nhãn.
-- Đo trên code 99da65c (07/11, từng tệp, BOT_DB_PATH riêng trong _e2e_run): bot 22 test = 17 đỏ, 5 xanh; web 10 test =
-  9 đỏ, 1 xanh. Mọi chỗ đỏ là thiếu tính năng (không có nút Xong, tin kết/tin môi giới đi ngay, thiếu `closed`, thiếu
+- Đo trên code 99da65c (07/11, từng tệp, BOT_DB_PATH riêng trong _e2e_run): bot 26 test = 20 đỏ, 6 xanh; web 10 test =
+  9 đỏ, 1 xanh. 3 test 2 giờ đỏ vì chưa có đóng dở (tới 2h01 không có tin môi giới nào). Mọi chỗ đỏ là thiếu tính năng (không có nút Xong, tin kết/tin môi giới đi ngay, thiếu `closed`, thiếu
   khoá `debrief_finish`, tin kết bị giữ qua giờ yên lặng), không có lỗi harness. 6 test xanh là test canh hành vi đã
   đúng và phải giữ: tag sau khi đã gửi không gửi lại; buổi còn căn chưa trả lời không kết; ba ca "Không xem được"
-  (căn duy nhất, căn đầu của hai, căn cuối) ở bot và một ở web. Kiểm bằng đột biến ở vòng cổng.
+  (căn duy nhất, căn đầu của hai, căn cuối) ở bot và một ở web; thêm "buổi chưa trả lời căn nào không tự đóng". Kiểm
+  bằng đột biến ở vòng cổng.
 
 ## 11. Tự áp (chi tiết nhỏ coordinator tự quyết theo S9 cũ)
 1. **Mốc 2 phút là trạng thái của buổi, không phải một dòng hàng đợi.** `notice:debrief_done` là một tin cho cả yêu cầu
@@ -134,18 +149,23 @@ Mọi test khác nhắc `debrief` (s9, salefix a2/b8, c2, cb3_gate_r4) phải xa
 4. Tin kết cho khách vẫn một tin mỗi yêu cầu và vẫn chờ mọi buổi đã tới giờ hỏi + không còn buổi tương lai (S9 §3).
    Hai buổi: đóng buổi đầu chỉ gửi môi giới của buổi đó.
 5. **"Không xem được" ở căn cuối: chạm lý do là lần chạm đóng buổi**, không cần [Xong], vì sau "Không xem được" không
-   có bước tuỳ chọn nào (không tag, không ghi chú — đúng mẫu S9 "missed"). Xem câu hỏi mở 1.
+   có bước tuỳ chọn nào (không tag, không ghi chú — đúng mẫu S9 "missed"). **Chủ dự án duyệt popup 07/11.**
 6. Sau khi đóng, tin đang bấm sửa thành câu cảm ơn có sẵn (`debrief_thanks`), bỏ mọi nút — sửa luôn chỗ nút
    [Căn tiếp ›] còn sót trên máy thật.
 7. Tin kết sau [Xong] hoặc tự đóng được miễn giờ yên lặng: nó trả lời một lần chạm của chính khách trong 2 phút trước
    đó (cùng lý do `prep_soon` được miễn). Tin hỏi, tin nhắc giữ luật giờ yên lặng cũ.
 8. Mini app giữ `done` cũ cho màn tóm tắt: tải lại trang trong 2 phút chờ vẫn thấy tóm tắt; tự đóng vẫn chạy.
-9. Câu chữ mới chỉ một nhãn nút; không thêm câu "đã gửi môi giới" để khỏi phải duyệt câu mới.
+9. Câu chữ mới chỉ nhãn nút Xong và dòng "khách chưa trả lời"; không thêm câu "đã gửi môi giới".
+10. Mốc 2 giờ đo từ cùng "lần chạm cuối" như mốc 2 phút (`MAX(updated_at)` của buổi); buổi đủ verdict dùng 2 phút, buổi
+    dở dùng 2 giờ. Trả lời nốt căn còn lại trước 2 giờ thì buổi thành đủ verdict và mốc 2 phút áp từ lần chạm đó.
+11. Sau khi đóng dở, khách vẫn trả lời nốt được (lưu vào renter_debrief), không gửi lại tin nào (luật 2.5).
+12. Đóng dở: tin kết khách chỉ liệt kê căn đã trả lời (summary_lines cũ); câu mở đầu tin môi giới dùng câu partial/none
+    sẵn có của salefix B8, không thêm câu mới.
+13. Tin kết khách sau đóng dở KHÔNG miễn giờ yên lặng: nó đi 2 giờ sau lần chạm cuối, lúc khách không còn đang bấm, nên
+    theo luật thường (dời tới 07:00). Tin môi giới vốn không có giờ yên lặng.
 
-## 12. Câu hỏi còn mở (cho chủ dự án)
-1. Tự áp 5: "Không xem được" ở căn cuối gửi ngay khi chọn lý do (không hiện [Xong]). Nếu muốn đúng nguyên văn quyết định
-   (chỉ Xong hoặc 2 phút) thì bước lý do cần thêm một tin "Đã ghi: Không xem được" + [Xong] và 3 test đổi.
-2. Khách trả lời được một phần (vd. 1/2 căn) rồi bỏ: như S9 cũ, môi giới không bao giờ nhận tin. Có muốn tự đóng cả buổi
-   trả lời dở (vd. sau 24 giờ) không?
-3. Tin kết cho khách vẫn có độ trễ của tick (≤ 30 giây) nếu Codex chọn xếp hàng thay vì sửa tại chỗ; có cần bắt buộc
-   sửa tại chỗ không?
+## 12. Câu hỏi đã trả lời (popup 07/11)
+1. "Không xem được" ở căn cuối: chọn lý do là kết luôn — giữ Tự áp 5.
+2. Trả lời dở rồi bỏ: tự đóng sau 2 giờ kể từ lần chạm cuối; môi giới nhận phần đã trả lời, căn chưa trả lời ghi
+   "khách chưa trả lời" — luật 2.3d, mục 7.
+3. Sửa tại chỗ hay xếp hàng: điều phối chấp nhận cả hai, miễn đúng một tin kết (test đếm cả hai đường).

@@ -329,3 +329,76 @@ def test_auto_close_late_in_the_evening_also_goes_at_two_minutes(app, rw):
     sess.press("Ưng")
     sess.at(late + LATE).run()
     assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+
+
+# ---- answered in part, then left: the viewing closes by itself 2 hours after the last tap (owner popup 07/11) -------
+
+HOURS2 = 2 * 3600
+NO_ANSWER = "chưa trả lời"   # broker line of a home with no answer; en draft "no answer yet" (spec 7)
+
+
+def _half_answered(app, rw):
+    """Two-home viewing, the renter answered only the first (Ưng) at t0 and stopped."""
+    s = booked_two(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    sess.press("Ưng")
+    return sess, t0
+
+
+def test_half_answered_closes_two_hours_after_the_last_tap_once(app, rw):
+    sess, t0 = _half_answered(app, rw)
+    sess.at(t0 + HOURS2 - 60).run()
+    assert sess.ends() == [] and sess.broker_summaries() == [], "1h59 after the last tap: nothing yet"
+    sess.at(t0 + HOURS2 + 60).run()
+    got = sess.broker_summaries()
+    assert len(got) == 1, f"2h01: the broker gets what was answered, got {got!r}"
+    lines = [line for line in got[0].split("\n") if line.startswith("• ")]
+    assert len(lines) == 2, f"one line per home of the viewing: {got[0]!r}"
+    assert sum("Ưng" in line for line in lines) == 1
+    assert sum(NO_ANSWER in line for line in lines) == 1, f"the unanswered home says '{NO_ANSWER}': {got[0]!r}"
+    assert len(sess.ends()) == 1, "the renter's end message also goes, once"
+    for extra in (60, 3600, 86400):
+        sess.at(t0 + HOURS2 + 60 + extra).run()
+    assert len(sess.broker_summaries()) == 1 and len(sess.ends()) == 1, "never a second time"
+
+
+def test_half_answered_a_new_tap_before_two_hours_moves_the_mark(app, rw):
+    sess, t0 = _half_answered(app, rw)
+    sess.at(t0 + 3600)
+    press_tag(sess, "bright")                    # still on the first home's optional step
+    sess.at(t0 + HOURS2 + 60).run()
+    assert sess.ends() == [] and sess.broker_summaries() == [], "the tag at 1h moved the 2-hour mark"
+    sess.at(t0 + 3600 + HOURS2 - 60).run()
+    assert sess.broker_summaries() == []
+    sess.at(t0 + 3600 + HOURS2 + 60).run()
+    got = sess.broker_summaries()
+    assert len(got) == 1 and "Sáng" in got[0] and NO_ANSWER in got[0], got
+    assert len(sess.ends()) == 1
+
+
+def test_answering_the_rest_after_the_two_hour_close_sends_nothing_again(app, rw):
+    sess, t0 = _half_answered(app, rw)
+    sess.at(t0 + HOURS2 + 60).run()
+    assert len(sess.broker_summaries()) == 1 and len(sess.ends()) == 1
+    sess.at(t0 + HOURS2 + 600)
+    sess.press(NEXT)
+    sess.press("Không ưng")
+    assert len(rows(rw, sess.s.rid)) == 2, "the late answer is still stored"
+    if DONE in sess.buttons():
+        sess.press(DONE)
+    for extra in (0, LATE, HOURS2 + 60):
+        sess.at(t0 + HOURS2 + 600 + extra).run()
+    assert len(sess.broker_summaries()) == 1 and len(sess.ends()) == 1, "closed once, nothing is resent"
+
+
+def test_a_viewing_with_no_answer_at_all_never_closes_by_itself(app, rw):
+    s = booked_two(app, rw)
+    sess = Session(app, rw, s)
+    sess.open_ask()
+    t0 = rw.clock.t
+    sess.at(t0 + HOURS2 + 60).run()
+    sess.at(t0 + 3 * HOURS2).run()
+    assert sess.broker_summaries() == [] and sess.ends() == [], \
+        "no tap means no last tap: S9 reminder rules apply, no partial summary"
