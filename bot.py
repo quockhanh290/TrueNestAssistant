@@ -113,6 +113,15 @@ async def _outbox_poller(ctx):
         log.warning("outbox poller failed: %s", e)
 
 
+async def _expire_duplicate_holds_job(ctx):
+    try:
+        n = db.expire_duplicate_holds()
+        if n:
+            log.info("expired %s duplicate questions", n)
+    except Exception as e:
+        log.warning("expire duplicate holds failed: %s", e)
+
+
 def register_jobs(app):
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
@@ -131,6 +140,8 @@ def register_jobs(app):
                             name="purge_reminder_log")
     app.job_queue.run_repeating(feat_maps.map_tick_job, interval=300,
                                 name="map_tick")
+    app.job_queue.run_repeating(_expire_duplicate_holds_job, interval=3600, first=60,
+                                name="expire_duplicate_holds")
     app.job_queue.run_daily(feat_maps.map_nightly_job,
                             time=datetime.time(3, 30, tzinfo=vntime.VN_TZ),
                             name="map_nightly")
@@ -1795,6 +1806,12 @@ def main():
     add_post_init = getattr(builder, "post_init", None)
     if add_post_init:
         builder = add_post_init(feat_menu.post_init)
+    # Intake waiting states (summary-card queue, stray photos, duplicate
+    # questions, forward pairing) survive restarts (research 6/11).
+    add_persistence = getattr(builder, "persistence", None)
+    if add_persistence:
+        import state_persistence
+        builder = add_persistence(state_persistence.IntakeStatePersistence())
     app = builder.build()
     app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
     app.add_handler(MessageHandler(filters.COMMAND,

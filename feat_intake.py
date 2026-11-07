@@ -2841,7 +2841,12 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                   "old_id": selected_old_id or (hold.get("old_ids") or [None])[0],
                   "answered": hold.get("status") != "open"}
     if dc.get("answered"):
-        await q.answer("Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
+        expired = (dc.get("status") == "expired" or (
+            token and (db.get_duplicate_hold(uid, token) or {}).get("status") == "expired"))
+        await q.answer(
+            f"Câu hỏi này đã hết hạn sau 3 ngày ạ. {get_pronoun(uid).capitalize()}"
+            " gửi lại tin nếu vẫn cần nhé."
+            if expired else "Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
         return
     await q.answer()
     draft_id = dc.get("draft_id")

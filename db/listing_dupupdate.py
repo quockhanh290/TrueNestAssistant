@@ -86,6 +86,28 @@ def mark_duplicate_hold(broker_id, token, *, status=None, reminded=None):
     return get_duplicate_hold(broker_id, token)
 
 
+DUPLICATE_HOLD_TTL = 3 * 86400
+
+
+def expire_duplicate_holds(now=None, max_age=DUPLICATE_HOLD_TTL):
+    """Close open duplicate questions older than 3 days or whose post is gone.
+
+    Research 6/11: holds had no end, and 21 were left open after their
+    drafts were deleted. Same 3-day life as kept posts (paste_drafts).
+    """
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        cur = conn.execute(
+            "UPDATE listing_duplicate_holds SET status='expired', updated_at=? "
+            "WHERE status='open' AND (created_at < ? OR ("
+            " NOT EXISTS (SELECT 1 FROM tg_listings l WHERE l.id = draft_id)"
+            " AND NOT EXISTS (SELECT 1 FROM paste_drafts p WHERE p.id = draft_id)))",
+            (now, now - max_age))
+        conn.commit()
+        return cur.rowcount
+
+
 def _missing(value):
     return value is None or value == "" or value == [] or value == {}
 

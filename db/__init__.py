@@ -134,8 +134,8 @@ from .listing_supplements import (
     reply_rules_certainty, resolve_supplement_conflict, understand_reply,
 )
 from .listing_dupupdate import (
-    create_duplicate_hold, get_duplicate_hold, mark_duplicate_hold,
-    update_listing_from_duplicate,
+    create_duplicate_hold, expire_duplicate_holds, get_duplicate_hold,
+    mark_duplicate_hold, update_listing_from_duplicate,
 )
 from . import reply_ai_budget
 from . import reply_log
