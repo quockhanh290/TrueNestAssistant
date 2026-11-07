@@ -59,8 +59,26 @@ async def stop_gracefully(app):
     updater = getattr(app, "updater", None)
     if updater is not None and updater.running:
         await updater.stop()
-    left = await wait_own_tasks()
-    log.info("graceful stop: own tasks left=%d, stopping application", left)
+    deadline = time.monotonic() + STOP_WAIT
+    update_queue = getattr(app, "update_queue", None)
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        if update_queue is not None:
+            try:
+                await asyncio.wait_for(update_queue.join(), timeout=remaining)
+            except asyncio.TimeoutError:
+                break
+        pending = own_tasks()
+        if not pending and (update_queue is None or update_queue.empty()):
+            break
+        if pending:
+            await asyncio.wait(pending, timeout=max(0, deadline - time.monotonic()))
+    left = len(own_tasks())
+    queued = update_queue.qsize() if update_queue is not None else 0
+    log.info("graceful stop: queued updates=%d, own tasks left=%d, stopping application",
+             queued, left)
     app.stop_running()
 
 
