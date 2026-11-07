@@ -3936,6 +3936,11 @@ async def _flush_media_group_inner(key, ctx):
             buf["deadline"] = max(
                 time.time(),
                 buf.get("text_at", time.time()) + MEDIA_GROUP_WINDOW)
+        elif buf.get("texts"):
+            # Text first, then the album: text + photos are both here once
+            # the album closes; wait 2 s, not 5 (owner popup 06/11, RID50
+            # run 3: cards at 11-13 s). Later photos join as late photos.
+            buf["deadline"] = time.time() + MEDIA_GROUP_WINDOW
         else:
             buf["deadline"] = time.time() + COLLECT_WINDOW
         if not buf.get("forward_source") and entry.get("forward_source"):

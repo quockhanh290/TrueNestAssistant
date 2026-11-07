@@ -467,6 +467,20 @@ def test_album_then_text_decides_two_seconds_after_the_text_not_five(h):
     h.run(go())
 
 
+def test_text_then_album_decides_two_seconds_after_the_album_not_five(h):
+    # Owner popup 06/11 (RID50 run 3: cards at 11-13 s): text at 0, album
+    # 1.0-1.5 s, album closes at 3.5 s -> decide at 5.5 s, not 8.5 s.
+    async def go():
+        uid = h.broker(7349)
+        await h.text(uid, POST_B)
+        await h.advance(1.0)
+        await h.album(uid, [f"t{i}" for i in range(4)], spread=0.5)
+        await h.advance(5.0)                     # 6.5 s after the text
+        assert [r["photo_file_ids"] for r in h.listing_with(uid, "RACEB")] == \
+            [[f"t{i}" for i in range(4)]], h.shape(uid)
+    h.run(go())
+
+
 def test_two_text_posts_in_a_row_keep_notice_names_and_quotes_the_first(h):
     # Button run 6/11 scenario 6 + owner popup: "Em đã giữ bài… ảnh của căn này"
     # did not say which post; it must name it and quote the broker's message.
