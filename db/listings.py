@@ -1053,6 +1053,43 @@ def _streets_differ(a, b):
     return not (ka == kb or ka.startswith(kb + " ") or kb.startswith(ka + " "))
 
 
+def _old_parsed(old):
+    """Parsed fields of a stored home; street falls back to the rule parser on
+    its text when the stored fields lost it (real run 06/11: 'An Thượng 38
+    Street' saved with street None, so the street rule had nothing to compare)."""
+    value = old.get("parsed") or {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            value = {}
+    value = dict(value)
+    stored = _street_key(value.get("street"))
+    if old.get("raw_text") and (not stored or not any(ch.isdigit() for ch in stored)):
+        # Missing, or saved without its number ('An Thượng' for 'An Thượng 4').
+        try:
+            import parser as listing_parser
+            fields = listing_parser.parse_listing(old["raw_text"]).get("fields") or {}
+        except Exception:
+            fields = {}
+        from_text = fields.get("street")
+        key = _street_key(from_text)
+        if key and (not stored or key.startswith(stored + " ")):
+            value["street"] = from_text
+    return value
+
+
+def _fields_contradict(new, old):
+    """Both posts place the home and the places disagree (district or street).
+    Price and rooms are not used: a repost with a new price is still the same
+    home (DUPUPDATE u3: 12tr -> 15tr with one same photo is found)."""
+    d1 = (new.get("district") or "").strip().lower()
+    d2 = (old.get("district") or "").strip().lower()
+    if d1 and d2 and d1 != d2:
+        return True
+    return _streets_differ(new.get("street"), old.get("street"))
+
+
 def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
     """Find existing listings that look like duplicates of a new one.
 
@@ -1111,7 +1148,9 @@ def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
             # other homes): both name a street and the streets differ ->
             # not the same home. Same photos / same text still match elsewhere.
             same_building = bool(building and obuilding and building == obuilding)
-            if not same_building and _streets_differ(parsed.get("street"), op.get("street")):
+            if not same_building and _streets_differ(
+                    parsed.get("street"),
+                    _old_parsed({"parsed": op, "raw_text": r["raw_text"]}).get("street")):
                 continue
             # need at least bedrooms or price to agree to avoid over-matching
             if br is None and not price:
@@ -1185,15 +1224,33 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
             continue
         candidates.append(_listing_dict(row))
 
-    wanted_hashes = incoming_hashes(photo_hashes)
-    if wanted_hashes:
+    # One group of hashes per incoming photo, so we count photos, not hashes.
+    if isinstance(photo_hashes, dict):
+        photo_groups = [incoming_hashes([v]) for v in photo_hashes.values()]
+    else:
+        photo_groups = [incoming_hashes([v]) for v in (photo_hashes or ())]
+    photo_groups = [g for g in photo_groups if g]
+    if photo_groups:
+        best, best_count = None, 0
         for old in candidates:
             stored = list((old.get("photo_hashes") or {}).values())
             stored += list((old.get("photo_phashes") or {}).values())
-            if any(_hamming_hex(new, previous) <= 5
-                   for new in wanted_hashes for previous in stored):
-                old["match_by"] = "photo"
-                return old
+            count = sum(1 for group in photo_groups
+                        if any(_hamming_hex(new, previous) <= 5
+                               for new in group for previous in stored))
+            if not count:
+                continue
+            # Real channel run 06/11: an agency reused one photo in two
+            # homes (An Cư 5 and An Thượng 38), so one shared photo named the
+            # wrong home. One shared photo with clashing fields is not proof.
+            if count == 1 and len(photo_groups) > 1 and _fields_contradict(
+                    parsed or {}, _old_parsed(old)):
+                continue
+            if count > best_count:
+                best, best_count = old, count
+        if best is not None:
+            best["match_by"] = "photo"
+            return best
 
     wanted_text = _normal_intake_text(raw_text)
     if wanted_text:
