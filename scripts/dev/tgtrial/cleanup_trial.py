@@ -117,7 +117,12 @@ def plan(conn, broker, since, public_base):
         "SELECT id FROM paste_drafts WHERE broker_id=? AND created_at>=?", (broker, since))]
     holds = [r[0] for r in conn.execute(
         "SELECT id FROM paste_photo_holds WHERE broker_id=? AND created_at>=?", (broker, since))]
-    return {"listings": [(r["id"], r["status"]) for r in rows], "ids": ids,
+    # Duplicate questions held for the trial's drafts (6/11: 21 were left
+    # open after cleanup because this table was not covered).
+    dup_holds = ([r[0] for r in conn.execute(
+        "SELECT token FROM listing_duplicate_holds WHERE broker_id=? AND created_at>=?",
+        (broker, since))] if "listing_duplicate_holds" in tables else [])
+    return {"dup_holds": dup_holds, "listings": [(r["id"], r["status"]) for r in rows], "ids": ids,
             "children": children, "drafts": drafts, "holds": holds,
             "photo_urls": sorted(urls), "r2_keys": sorted(_r2_keys(urls, public_base)),
             "local": sorted(_local_names(urls)), "shared_kept": len(shared)}
@@ -195,14 +200,16 @@ def main(argv=None, r2_delete_fn=None, now=None) -> int:
         cur_notify = ro.execute("SELECT notify_match FROM brokers WHERE user_id=?",
                                 (a.broker,)).fetchone()
         counts = {t: ro.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
-                  for t in ["tg_listings", "paste_drafts", "paste_photo_holds", *p["children"]]}
+                  for t in ["tg_listings", "paste_drafts", "paste_photo_holds", *p["children"],
+                            *(["listing_duplicate_holds"] if p["dup_holds"] else [])]}
     finally:
         ro.close()
 
     print(f"DB: {path}")
     print(f"broker {a.broker}, since {datetime.fromtimestamp(since):%Y-%m-%d %H:%M:%S} ({since:.0f})")
     print(f"căn: {len(p['ids'])}  mã: {', '.join(f'{i}({s})' for i, s in p['listings']) or '-'}")
-    print(f"nháp dán: {len(p['drafts'])}  giữ ảnh: {len(p['holds'])}")
+    print(f"nháp dán: {len(p['drafts'])}  giữ ảnh: {len(p['holds'])}"
+          f"  giữ tin trùng: {len(p['dup_holds'])}")
     print(f"dòng bảng con: {p['children'] or '-'}")
     print(f"ảnh (url): {len(p['photo_urls'])}  khoá R2 (gồm thumb): {len(p['r2_keys'])}"
           f"  tệp local: {len(p['local'])}  ảnh dùng chung với căn giữ lại (bỏ qua): {p['shared_kept']}")
@@ -213,7 +220,7 @@ def main(argv=None, r2_delete_fn=None, now=None) -> int:
         print("CHẠY KHÔ: không đổi gì. Thêm --apply để ghi.")
         return 0
 
-    if p["ids"] or p["drafts"] or p["holds"]:
+    if p["ids"] or p["drafts"] or p["holds"] or p["dup_holds"]:
         backup(path, dest, counts)
         print(f"đã sao lưu và kiểm: {dest}")
         conn = sqlite3.connect(path, timeout=30)
@@ -230,6 +237,9 @@ def main(argv=None, r2_delete_fn=None, now=None) -> int:
                 for t, key in (("paste_drafts", "drafts"), ("paste_photo_holds", "holds")):
                     for i in p[key]:
                         conn.execute(f"DELETE FROM {t} WHERE id=? AND broker_id=?", (i, a.broker))
+                for tok in p["dup_holds"]:
+                    conn.execute("DELETE FROM listing_duplicate_holds WHERE token=? AND broker_id=?",
+                                 (tok, a.broker))
         finally:
             conn.close()
         print("đã xoá dòng DB")

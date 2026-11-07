@@ -323,8 +323,25 @@ class TrialRunner:
         return await self.wait_bot(before, started) if wait else []
 
     async def click_label(self, scenario: str, labels: Sequence[str]) -> list[object]:
-        messages = await self.client.get_messages(self.bot, limit=25)
         wanted = [label.casefold() for label in labels]
+        # Run 6/11 btn3: the bot was quiet 4 s while the AI read the post, the
+        # card was not there yet, and this clicked "Đúng rồi, lưu tin" on a
+        # card left from the previous run. Only messages of this scenario
+        # count, and wait for the button to appear.
+        floor = int(getattr(self, "scenario_floor", 0) or 0)
+
+        def has_wanted(message: object) -> bool:
+            return any(
+                any(token == label.casefold() or token in label.casefold() for token in wanted)
+                for label in _buttons(message))
+
+        find_deadline = time.monotonic() + STEP_TIMEOUT
+        while True:
+            messages = [m for m in await self.client.get_messages(self.bot, limit=25)
+                        if int(m.id) > floor]
+            if any(has_wanted(m) for m in messages) or time.monotonic() >= find_deadline:
+                break
+            await asyncio.sleep(1.0)
         for message in messages:
             for row in getattr(message, "buttons", None) or []:
                 for button in row:
@@ -508,7 +525,10 @@ class TrialRunner:
     async def scenario_textfirst(self, source: SourceBatch) -> None:
         await self.forward("TEXTFIRST", [source.group_text["C"]], source.group, wait=False)
         await self.forward("TEXTFIRST", source.group_album[:3], source.group)
-        await self.click_label("TEXTFIRST", ["Bài 1"])
+        # Text C repeats a home saved earlier in this run, so the bot asks the
+        # duplicate question and joins the album to it (DUPHELDALBUM). Answer
+        # it, or the open question leaks into the next scenario (run 6/11).
+        await self.click_label("TEXTFIRST", ["Vẫn tạo tin mới"])
         await self.save_if_offered("TEXTFIRST")
 
     async def scenario_dupupdate(self, source: SourceBatch) -> None:
@@ -529,7 +549,8 @@ class TrialRunner:
         print(f"\n[{name}] {info['title']}")
         self.recorder.write({"event": "scenario_start", "scenario": name, "expected": info["expect"]})
         method_name = f"scenario_{name.lower()}"
-        self.scenario_start_ids.append((name, await self.latest_id()))
+        self.scenario_floor = await self.latest_id()
+        self.scenario_start_ids.append((name, self.scenario_floor))
         await getattr(self, method_name)(source)
         verdict = grade_expectation(self.scenario_texts, self.scenario_buttons, info["expect"])
         self.recorder.write({

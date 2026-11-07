@@ -112,6 +112,24 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(b.execute("select count(*) from tg_listings").fetchone()[0], 6)
         b.close()
 
+    def test_apply_removes_trial_duplicate_holds(self):
+        # 6/11: 21 open duplicate questions survived cleanup.
+        now = time.time()
+        c = sqlite3.connect(self.db)
+        c.executemany(
+            "INSERT INTO listing_duplicate_holds(token,broker_id,draft_id,held_kind,created_at,updated_at)"
+            " VALUES (?,?,?,?,?,?)",
+            [("h_new", 1, "new2", "listing", now, now),
+             ("h_old", 1, "old1", "listing", now - 1000, now - 1000),
+             ("h_b2", 2, "oth1", "listing", now, now)])
+        c.commit()
+        c.close()
+        rc, out = self.run_ct("--apply")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("giữ tin trùng: 1", out)
+        self.assertEqual(sorted(r[0] for r in self.q("select token from listing_duplicate_holds")),
+                         ["h_b2", "h_old"])
+
     def test_since_in_future_finds_nothing(self):
         rc, _ = self.run_ct("--apply", since=time.time() + 500)
         self.assertEqual(rc, 0)
