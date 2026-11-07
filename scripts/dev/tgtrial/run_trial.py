@@ -8,21 +8,26 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Awaitable, Callable, Sequence, TypeVar
 
 from telethon import TelegramClient, functions
 from telethon.errors import FloodWaitError
+from telethon.tl.types import DocumentAttributeVideo
 
 import cases_mode
 from common import (
     JsonlRecorder,
     SESSION_PATH,
+    TRIAL_VIDEO_DURATION_S,
+    TRIAL_VIDEO_HEIGHT,
+    TRIAL_VIDEO_WIDTH,
     TrialConfigError,
     configure_utf8_stdio,
     extract_saved_identifiers,
     generate_trial_images,
+    generate_trial_video,
     grade_expectation,
     latency_bursts,
     read_env,
@@ -36,6 +41,44 @@ STEP_TIMEOUT = 60.0
 MIN_ACTION_INTERVAL = 1.0
 MAX_MESSAGES = 200
 LATE_PHOTO_DELAY = 65.0
+
+GUIDEDPHOTO_LABELS = {
+    "listings_menu": "Quản lý căn",
+    "new_listing": "Nhập căn",
+    "guided_mode": "✍️ Nhập từ đầu (em hỏi từng bước)",
+    "bedrooms": "2PN",
+    "bathrooms": "2",
+    "ptype": "Căn hộ dịch vụ",
+    "skip": "Bỏ qua",
+    "furnishing": "Full",
+    "pet": "Có",
+    "availability": "✅ Trống sẵn",
+    "lease_min": "12 tháng",
+    "deposit": "1 tháng",
+    "pay_schedule": "Hàng tháng",
+    "amenities_done": "✅ Xong",
+}
+
+
+def local_bot_process_fingerprint() -> tuple[tuple[int, float], ...]:
+    """PID/thời điểm tạo của tiến trình bot.py trong đúng worktree, nếu thấy."""
+    try:
+        import psutil
+    except ImportError:
+        return ()
+    root = Path(__file__).resolve().parents[2]
+    found: list[tuple[int, float]] = []
+    for process in psutil.process_iter(("pid", "create_time", "cmdline")):
+        try:
+            cmdline = process.info.get("cmdline") or []
+            if not any(Path(str(arg)).name.casefold() == "bot.py" for arg in cmdline):
+                continue
+            if Path(process.cwd()).resolve() != root:
+                continue
+            found.append((int(process.info["pid"]), float(process.info["create_time"])))
+        except (OSError, psutil.Error):
+            continue
+    return tuple(sorted(found))
 
 POST_A = (
     "Cho thuê căn hộ 2 phòng ngủ đường Võ Nguyên Giáp, phường Mỹ An, quận Ngũ Hành Sơn.\n"
@@ -59,6 +102,14 @@ POST_D2 = (
     "Căn hộ 1 phòng ngủ đường An Thượng 4 cần cho thuê, giá 9tr/tháng, có ban công thoáng, "
     "nhà sạch sẽ, trống từ 20/12. Liên hệ 0900000000"
 )
+POST_GUIDED = (
+    "Cho thuê căn hộ 2 phòng ngủ đường Trần Bạch Đằng, phường Ngũ Hành Sơn, "
+    "giá 14tr/tháng, full nội thất, ban công, trống ngay. Liên hệ 0900000000"
+)
+POST_VIDEO = (
+    "Cho thuê căn hộ 1 phòng ngủ đường Lê Quang Đạo, phường Ngũ Hành Sơn, "
+    "giá 10tr/tháng, full nội thất, trống ngay. Liên hệ 0900000000"
+)
 
 def make_run_tag(now: float | None = None) -> str:
     """Dấu riêng của lần chạy: 5 chữ cái in hoa theo giây chạy (chỉ chữ, không số để
@@ -78,7 +129,8 @@ def make_posts(tag: str) -> dict[str, str]:
     note = f" Ghi chú nội bộ: {tag}."
     return {
         "A": POST_A + note, "B": POST_B + note, "B_NO_DATE": POST_B_NO_DATE + note,
-        "C": POST_C + note, "D": POST_D + note, "D2": POST_D2 + note, "RENT": RENT_REQUEST,
+        "C": POST_C + note, "D": POST_D + note, "D2": POST_D2 + note,
+        "GUIDED": POST_GUIDED + note, "VIDEO": POST_VIDEO + note, "RENT": RENT_REQUEST,
     }
 
 
@@ -146,6 +198,44 @@ SCENARIOS: dict[str, dict[str, object]] = {
             "must_not_see": ["Đã thêm 0 ảnh"], "min_buttons": 1,
         },
     },
+    "GUIDEDPHOTO": {
+        "title": "Luồng từng bước: ảnh ở bước ảnh đi theo bài dán đầy đủ",
+        "expect": {
+            "must_see": [
+                # utils.py:787 — câu mở đầu thật của thẻ tóm tắt trước khi lưu.
+                ["Em tóm tắt lại tin này nhé:"],
+                # utils.py:879 — thẻ phải đếm đúng hai ảnh đã gửi ở bước ảnh.
+                ["📸 Ảnh: 2 ảnh"],
+                # feat_intake.py:5803-5804 — phần trả lời guided dở được giữ riêng.
+                ["Em đã giữ phần tin đang nhập thành nháp rồi nhé ✓"],
+            ],
+            "must_not_see": [
+                # feat_intake.py:3425-3426 — nếu ảnh không đi theo bài, bot sẽ hỏi lại câu này.
+                "Em nhận bài mới rồi! Anh gửi ảnh trong 5s giúp em nhé 📥",
+                # feat_intake.py:3425-3426 — cùng câu thật khi hồ sơ dùng đại từ “chị”.
+                "Em nhận bài mới rồi! Chị gửi ảnh trong 5s giúp em nhé 📥",
+            ],
+            "min_buttons": 1,
+        },
+    },
+    "LONEVIDEO": {
+        "title": "Video lẻ có caption rồi video lẻ không caption",
+        "expect": {
+            "must_see": [
+                # feat_intake.py:4259 — ghi chú dùng cho caption video được route như typed post.
+                ["🎬 Em lấy chữ kèm video rồi; video em chưa lưu được, chỉ lưu ảnh nhé."],
+                # utils.py:787 — caption đã đi hết typed-post path và tạo thẻ tóm tắt.
+                ["Em tóm tắt lại tin này nhé:"],
+                # bot.py:407 — phản hồi thật cho video lẻ không caption.
+                ["🎬 Video em chưa lưu được ạ. Gửi ảnh giúp em nhé, em cần ảnh để lưu tin."],
+            ],
+            "must_not_see": [
+                # bot.py:401-403 — fallback media cũ không được dùng cho hai video lẻ.
+                "Em hiểu chữ và ảnh ạ. Gửi chữ hoặc ảnh để em xử lý nhé.",
+            ],
+            "min_buttons": 1,
+        },
+    },
     "TEXTFIRST": {
         "title": "Forward chữ rồi album cùng người",
         "expect": {
@@ -170,6 +260,13 @@ SCENARIOS: dict[str, dict[str, object]] = {
 }
 
 
+def all_scenario_names() -> list[str]:
+    """Thứ tự --all; hai ca mới chạy sau DUPUPDATE theo brief 07/11."""
+    names = [name for name in SCENARIOS
+             if name not in ("GUIDEDPHOTO", "LONEVIDEO")]
+    return [*names, "GUIDEDPHOTO", "LONEVIDEO"]
+
+
 @dataclass
 class SourceBatch:
     channel: object
@@ -177,6 +274,7 @@ class SourceBatch:
     group_text: dict[str, object]
     group_album: list[object]
     image_paths: list[Path]
+    video_path: Path
     d2_text: object = None
     d2_album: list[object] = field(default_factory=list)
 
@@ -196,7 +294,9 @@ def _buttons(message: object) -> list[str]:
 
 class TrialRunner:
     def __init__(self, client: TelegramClient, bot: object, recorder: JsonlRecorder,
-                 run_tag: str | None = None):
+                 run_tag: str | None = None, *,
+                 clock: Callable[[], datetime] | None = None,
+                 restart_probe: Callable[[], object] | None = None):
         self.run_tag = run_tag or make_run_tag()
         self.posts = make_posts(self.run_tag)
         self.client = client
@@ -211,6 +311,44 @@ class TrialRunner:
         self.pending_sent: list[dict[str, object]] = []
         self.scenario_start_ids: list[tuple[str, int]] = []
         self.seen_buttons: dict[int, list[str]] = {}
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.restart_probe = restart_probe or local_bot_process_fingerprint
+        self._bot_process_fingerprint = self.restart_probe()
+        self._restart_outage = False
+        self.current_scenario: str | None = None
+        self.timing_markers: list[dict[str, object]] = []
+        self.restart_markers: list[dict[str, object]] = []
+        self.scenario_windows: dict[str, tuple[datetime, datetime]] = {}
+
+    def _poll_restart(self) -> None:
+        current = self.restart_probe()
+        previous = self._bot_process_fingerprint
+        if current == previous:
+            return
+        self._bot_process_fingerprint = current
+        if previous and not current:
+            self._restart_outage = True
+            self.mark_restart("RESTART (bot dừng/khởi động lại)")
+        elif previous and current:
+            self.mark_restart("RESTART (PID bot đổi)")
+        elif current and self._restart_outage:
+            self._restart_outage = False
+
+    def mark_restart(self, label: str = "RESTART") -> None:
+        """Gắn restart vào ca đang chạy; dùng cả cho detector và restart chủ động."""
+        if not self.current_scenario:
+            return
+        marker = {"scenario": self.current_scenario,
+                  "date": self.clock(), "label": label}
+        self.restart_markers.append(marker)
+        self.recorder.write({"event": "restart", "scenario": self.current_scenario,
+                             "detected_at": marker["date"].isoformat(), "label": label})
+
+    def record_action_time(
+        self, scenario: str, kind: str, *, dispatched_at: datetime | None = None
+    ) -> None:
+        self.timing_markers.append(
+            {"scenario": scenario, "date": dispatched_at or self.clock(), "kind": kind})
 
     def consume_pending_sent(self) -> list[dict[str, object]]:
         pending = self.pending_sent
@@ -218,16 +356,22 @@ class TrialRunner:
         return pending
 
     async def _throttle(self) -> None:
+        self._poll_restart()
         delay = MIN_ACTION_INTERVAL - (time.monotonic() - self.last_action)
         if delay > 0:
             await asyncio.sleep(delay)
 
-    async def call(self, operation: Callable[[], Awaitable[T]], *, cost: int = 1) -> T:
+    async def call(
+        self, operation: Callable[[], Awaitable[T]], *, cost: int = 1,
+        on_dispatch: Callable[[], None] | None = None,
+    ) -> T:
         if self.message_count + cost > MAX_MESSAGES:
             raise RuntimeError(f"Chạm giới hạn {MAX_MESSAGES} tin/thao tác trong một lần chạy.")
         await self._throttle()
         while True:
             try:
+                if on_dispatch is not None:
+                    on_dispatch()
                 result = await operation()
                 self.last_action = time.monotonic()
                 self.message_count += cost
@@ -247,6 +391,7 @@ class TrialRunner:
         collected: dict[int, object] = {}
         last_new: float | None = None
         while time.monotonic() < deadline:
+            self._poll_restart()
             async for message in self.client.iter_messages(
                 self.bot, min_id=after_id, reverse=True, limit=100
             ):
@@ -296,11 +441,36 @@ class TrialRunner:
         self.record_sent(scenario, "text", chars=len(text), reply_to=reply_to, id=message.id)
         return await self.wait_bot(before, started) if wait else []
 
-    async def send_photo(self, scenario: str, path: Path) -> list[object]:
+    async def send_photo(
+        self, scenario: str, path: Path, *, wait: bool = True
+    ) -> list[object]:
         before = await self.latest_id()
         started = time.monotonic()
         message = await self.call(lambda: self.client.send_file(self.bot, str(path)))
         self.record_sent(scenario, "photo", count=1, id=message.id, dimensions="960x800")
+        return await self.wait_bot(before, started) if wait else []
+
+    async def send_video(
+        self, scenario: str, path: Path, *, caption: str | None = None
+    ) -> list[object]:
+        before = await self.latest_id()
+        started = time.monotonic()
+        video_attribute = DocumentAttributeVideo(
+            duration=TRIAL_VIDEO_DURATION_S,
+            w=TRIAL_VIDEO_WIDTH,
+            h=TRIAL_VIDEO_HEIGHT,
+            supports_streaming=True,
+        )
+        message = await self.call(lambda: self.client.send_file(
+            self.bot,
+            str(path),
+            caption=caption,
+            attributes=[video_attribute],
+            mime_type="video/mp4",
+            supports_streaming=True,
+        ))
+        self.record_sent(
+            scenario, "video", id=message.id, caption_chars=len(caption or ""))
         return await self.wait_bot(before, started)
 
     async def forward(
@@ -337,6 +507,7 @@ class TrialRunner:
 
         find_deadline = time.monotonic() + STEP_TIMEOUT
         while True:
+            self._poll_restart()
             messages = [m for m in await self.client.get_messages(self.bot, limit=25)
                         if int(m.id) > floor]
             if any(has_wanted(m) for m in messages) or time.monotonic() >= find_deadline:
@@ -370,10 +541,17 @@ class TrialRunner:
                         old_fingerprint = (
                             getattr(message, "raw_text", "") or "", tuple(_buttons(message))
                         )
-                        await self.call(lambda b=button: b.click())
+                        dispatched_at: list[datetime] = []
+                        await self.call(
+                            lambda b=button: b.click(),
+                            on_dispatch=lambda: dispatched_at.append(self.clock()),
+                        )
+                        self.record_action_time(
+                            scenario, "inline_click", dispatched_at=dispatched_at[-1])
                         self.record_sent(scenario, "inline_click", label=label, message_id=message.id)
                         deadline = time.monotonic() + STEP_TIMEOUT
                         while time.monotonic() < deadline:
+                            self._poll_restart()
                             watched = await self.client.get_messages(self.bot, ids=message.id)
                             current = watched if not isinstance(watched, list) else watched[0]
                             new_messages = [
@@ -438,7 +616,8 @@ class TrialRunner:
         return result.chats[0]
 
     async def prepare_source(
-        self, image_paths: list[Path], d2_paths: list[Path] | None = None
+        self, image_paths: list[Path], video_path: Path,
+        d2_paths: list[Path] | None = None,
     ) -> SourceBatch:
         channel = await self._source_entity(megagroup=False)
         group = await self._source_entity(megagroup=True)
@@ -471,7 +650,9 @@ class TrialRunner:
             "channel_id": getattr(channel, "id", None), "group_id": getattr(group, "id", None),
             "album_count": len(group_album),
         })
-        return SourceBatch(channel, group, group_text, group_album, image_paths, d2_text, d2_album)
+        return SourceBatch(
+            channel, group, group_text, group_album, image_paths, video_path,
+            d2_text, d2_album)
 
     async def save_if_offered(self, scenario: str) -> None:
         result = await self.click_label(scenario, ["Đúng rồi", "Lưu tin", "Lưu"])
@@ -560,6 +741,49 @@ class TrialRunner:
         await self.forward("DUPUPDATE", [source.d2_text], source.group)
         await self.click_label("DUPUPDATE", ["Cập nhật căn cũ"])
 
+    async def _guided_click(self, labels: Sequence[str]) -> None:
+        if not await self.click_label("GUIDEDPHOTO", labels):
+            raise RuntimeError(
+                "Không tìm thấy nút guided bắt buộc: " + " / ".join(labels))
+
+    async def scenario_guidedphoto(self, source: SourceBatch) -> None:
+        await self.send_text("GUIDEDPHOTO", "/menu")
+        await self._guided_click([GUIDEDPHOTO_LABELS["listings_menu"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["new_listing"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["guided_mode"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["bedrooms"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["bathrooms"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["ptype"]])
+        await self.send_text("GUIDEDPHOTO", "14tr")
+        await self._guided_click([GUIDEDPHOTO_LABELS["skip"]])  # diện tích
+        await self._guided_click([GUIDEDPHOTO_LABELS["skip"]])  # phường/xã
+        await self._guided_click([GUIDEDPHOTO_LABELS["skip"]])  # đường
+        await self._guided_click([GUIDEDPHOTO_LABELS["skip"]])  # landmark
+        await self.send_text(
+            "GUIDEDPHOTO", f"Ghi chú nội bộ: {self.run_tag}")  # số nhà/tòa nhà
+        await self._guided_click([GUIDEDPHOTO_LABELS["skip"]])  # tầng
+        await self._guided_click([GUIDEDPHOTO_LABELS["furnishing"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["pet"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["availability"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["lease_min"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["deposit"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["pay_schedule"]])
+        await self._guided_click([GUIDEDPHOTO_LABELS["amenities_done"]])
+        await self.send_photo("GUIDEDPHOTO", source.image_paths[0], wait=False)
+        await self.send_photo("GUIDEDPHOTO", source.image_paths[1], wait=False)
+        await asyncio.sleep(2.1)
+        await self.send_text("GUIDEDPHOTO", self.posts["GUIDED"])
+        await self.save_if_offered("GUIDEDPHOTO")
+        await self.send_text("GUIDEDPHOTO", "/huy")
+
+    async def scenario_lonevideo(self, source: SourceBatch) -> None:
+        await self.send_video(
+            "LONEVIDEO", source.video_path, caption=self.posts["VIDEO"])
+        await self.send_photo("LONEVIDEO", source.image_paths[2])
+        await self.save_if_offered("LONEVIDEO")
+        await self.send_text("LONEVIDEO", "/huy")
+        await self.send_video("LONEVIDEO", source.video_path)
+
     async def run_scenario(self, name: str, source: SourceBatch) -> None:
         self.scenario_texts = []
         self.scenario_buttons = []
@@ -569,7 +793,14 @@ class TrialRunner:
         method_name = f"scenario_{name.lower()}"
         self.scenario_floor = await self.latest_id()
         self.scenario_start_ids.append((name, self.scenario_floor))
-        await getattr(self, method_name)(source)
+        started_at = self.clock()
+        self.current_scenario = name
+        try:
+            await getattr(self, method_name)(source)
+        finally:
+            finished_at = self.clock()
+            self.scenario_windows[name] = (started_at, finished_at)
+            self.current_scenario = None
         verdict = grade_expectation(self.scenario_texts, self.scenario_buttons, info["expect"])
         self.recorder.write({
             "event": "scenario_verdict", "scenario": name,
@@ -595,15 +826,23 @@ class TrialRunner:
         bounds = self.scenario_start_ids + [("", 1 << 62)]
         all_ok = True
         print("\nĐỘ TRỄ (giờ Telegram; chuẩn: trả lời ≤ 5 s, câu ảnh ≤ 2 s)")
-        print("kịch bản | tin gửi | trả lời | câu ảnh | thẻ | đạt")
+        print("kịch bản | tin gửi | trả lời | câu ảnh | thẻ | tổng ca | nhãn | đạt")
         fmt = lambda v: "—" if v is None else f"{v}s"
         for (name, start), (_next, end) in zip(bounds, bounds[1:]):
-            bursts = latency_bursts([m for m in history if start < m["id"] <= end])
+            started_at, finished_at = self.scenario_windows.get(name, (None, None))
+            bursts = latency_bursts(
+                [m for m in history if start < m["id"] <= end],
+                action_markers=[m for m in self.timing_markers if m["scenario"] == name],
+                restart_markers=[m for m in self.restart_markers if m["scenario"] == name],
+                scenario_started_at=started_at,
+                scenario_finished_at=finished_at,
+            )
             self.recorder.write({"event": "latency", "scenario": name, "bursts": bursts})
             for b in bursts:
                 all_ok = all_ok and b["ok"]
                 print(f"{name} | {b['n_sent']} | {fmt(b['reply_s'])} | {fmt(b['ack_s'])} | "
-                      f"{fmt(b['card_s'])} | {'ĐẠT' if b['ok'] else 'KHÔNG'}")
+                      f"{fmt(b['card_s'])} | {fmt(b['scenario_s'])} | "
+                      f"{b['restart'] or '—'} | {'ĐẠT' if b['ok'] else 'KHÔNG'}")
         trouble = sum("trục trặc" in m["text"].casefold() for m in history if not m["out"])
         print(f"Tin 'trục trặc' của bot: {trouble}")
         self.recorder.write({"event": "latency_total", "all_ok": all_ok, "trouble": trouble})
@@ -657,6 +896,11 @@ def _plan(names: Sequence[str], cleanup: bool) -> None:
     for name in names:
         info = SCENARIOS[name]
         print(f"- {name}: {info['title']}")
+        if name == "GUIDEDPHOTO":
+            print("  Bước đầu: /menu → "
+                  f"{GUIDEDPHOTO_LABELS['listings_menu']} → "
+                  f"{GUIDEDPHOTO_LABELS['new_listing']} → "
+                  f"{GUIDEDPHOTO_LABELS['guided_mode']}")
         print(f"  Mong đợi (dữ liệu): {info['expect']}")
     if cleanup:
         print("- Cleanup: /huy, bấm Huỷ bài này còn thấy được, xuất mã/nhãn căn đã lưu.")
@@ -666,7 +910,9 @@ def _plan(names: Sequence[str], cleanup: bool) -> None:
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--all", action="store_true", help="Chạy mục 1–7, TEXTFIRST rồi DUPUPDATE.")
+    selection.add_argument(
+        "--all", action="store_true",
+        help="Chạy mục 1–7, TEXTFIRST, DUPUPDATE, GUIDEDPHOTO rồi LONEVIDEO.")
     selection.add_argument("--only", choices=list(SCENARIOS), help="Chỉ chạy một kịch bản.")
     parser.add_argument("--dry-run", action="store_true", help="In kế hoạch; không kết nối/gửi gì.")
     parser.add_argument("--cleanup", action="store_true", help="Huỷ phần chờ và báo căn cần dọn DB.")
@@ -703,9 +949,11 @@ async def _async_main(args: argparse.Namespace, env: dict[str, str], names: list
         recorder.write({"event": "run_tag", "run_tag": runner.run_tag})
         with tempfile.TemporaryDirectory(prefix="truenest-tgtrial-") as temp:
             image_paths = generate_trial_images(Path(temp), 8, seed=runner.run_tag)
+            video_path = generate_trial_video(Path(temp), seed=runner.run_tag)
             d2_paths = generate_trial_images(
                 Path(temp) / "d2", 3, seed=runner.run_tag + "DUPD") if "DUPUPDATE" in names else None
-            source = await runner.prepare_source(image_paths, d2_paths) if names else None
+            source = await runner.prepare_source(
+                image_paths, video_path, d2_paths) if names else None
             for name in names:
                 if source is None:
                     raise RuntimeError("Chưa chuẩn bị nguồn Telegram cho kịch bản.")
@@ -763,7 +1011,10 @@ def main() -> int:
         cases_mode.print_plan(cases_mode.select_cases(
             cases_mode.load_cases(args.cases), start_at=args.start_at, limit=args.limit))
         return 0
-    names = list(SCENARIOS) if args.all else ([args.only] if args.only else [])
+    names = all_scenario_names() if args.all else ([args.only] if args.only else [])
+    if args.dry_run:
+        _plan(names, args.cleanup)
+        return 0
     try:
         validate_secret_locations()
         env = read_env()
@@ -771,9 +1022,6 @@ def main() -> int:
     except TrialConfigError as exc:
         print(f"Lỗi cấu hình: {exc}", file=sys.stderr)
         return 2
-    if args.dry_run:
-        _plan(names, args.cleanup)
-        return 0
     try:
         if args.cases:
             return asyncio.run(_async_cases(args, env))

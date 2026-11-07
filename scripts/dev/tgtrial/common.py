@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -20,6 +22,9 @@ SECRETS_DIR = REPO_ROOT.parent / "secrets"
 ENV_PATH = SECRETS_DIR / "tg_trial.env"
 SESSION_PATH = SECRETS_DIR / "tg_trial.session"
 REQUIRED_ENV = ("TG_API_ID", "TG_API_HASH", "TG_PHONE", "BOT_USERNAME")
+TRIAL_VIDEO_DURATION_S = 1.0
+TRIAL_VIDEO_WIDTH = 160
+TRIAL_VIDEO_HEIGHT = 120
 
 
 class TrialConfigError(ValueError):
@@ -144,6 +149,69 @@ def generate_trial_images(directory: Path, count: int = 8, seed: str = "") -> li
     return paths
 
 
+def generate_trial_video(directory: Path, seed: str = "") -> Path:
+    """Sinh video MP4 1 giây, 160x120, có audio im lặng khi dùng ffmpeg."""
+    directory.mkdir(parents=True, exist_ok=True)
+    suffix = re.sub(r"[^A-Za-z0-9_-]", "", seed) or "sample"
+    path = directory / f"trial-video-{suffix}.mp4"
+    ffmpeg = shutil.which("ffmpeg")
+    errors: list[str] = []
+    if ffmpeg:
+        for codec in ("libx264", "mpeg4"):
+            try:
+                result = subprocess.run(
+                    [
+                        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                        "-f", "lavfi", "-i",
+                        "color=c=0x1f5b85:s=160x120:r=5:d=1",
+                        "-f", "lavfi", "-i",
+                        "anullsrc=channel_layout=mono:sample_rate=48000",
+                        "-t", str(TRIAL_VIDEO_DURATION_S),
+                        "-c:v", codec, "-pix_fmt", "yuv420p",
+                        "-c:a", "aac", "-shortest",
+                        "-movflags", "+faststart", str(path),
+                    ],
+                    capture_output=True, text=True, timeout=30, check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                errors.append(f"ffmpeg/{codec}: {type(exc).__name__}")
+                path.unlink(missing_ok=True)
+                continue
+            if result.returncode == 0 and path.is_file() and path.stat().st_size > 128:
+                return path
+            errors.append(f"ffmpeg/{codec}: mã lỗi {result.returncode}")
+            path.unlink(missing_ok=True)
+
+    try:
+        import cv2
+        import numpy as np
+
+        writer = cv2.VideoWriter(
+            str(path), cv2.VideoWriter_fourcc(*"mp4v"), 5.0, (160, 120))
+        if writer.isOpened():
+            salt = sum(ord(ch) for ch in seed)
+            for index in range(5):
+                frame = np.zeros((120, 160, 3), dtype=np.uint8)
+                frame[:, :] = ((31 + salt) % 256, (91 + index * 19) % 256, 133)
+                cv2.rectangle(frame, (20 + index * 2, 20), (140, 100), (245, 239, 224), 3)
+                writer.write(frame)
+            writer.release()
+            if path.is_file() and path.stat().st_size > 128:
+                return path
+        else:
+            writer.release()
+        errors.append("OpenCV: không mở được bộ ghi MP4")
+    except Exception as exc:
+        errors.append(f"OpenCV: {type(exc).__name__}")
+        path.unlink(missing_ok=True)
+
+    path.unlink(missing_ok=True)
+    detail = "; ".join(errors) if errors else "không tìm thấy ffmpeg hoặc OpenCV"
+    raise RuntimeError(
+        "Không tạo được video MP4 thử nghiệm; cần ffmpeg hoặc OpenCV có bộ mã hoá "
+        f"MP4 hoạt động ({detail}).")
+
+
 @dataclass(frozen=True)
 class Verdict:
     status: str
@@ -219,7 +287,13 @@ REPLY_LIMIT_S = 5.0
 ACK_LIMIT_S = 2.0
 
 
-def latency_bursts(messages: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
+def latency_bursts(
+    messages: Sequence[Mapping[str, object]], *,
+    action_markers: Sequence[Mapping[str, object]] = (),
+    restart_markers: Sequence[Mapping[str, object]] = (),
+    scenario_started_at: datetime | None = None,
+    scenario_finished_at: datetime | None = None,
+) -> list[dict[str, object]]:
     """Đo độ trễ theo giờ Telegram (message.date), không theo đồng hồ của script.
 
     Mỗi phần tử: id, out (tin người thử), date (datetime), text, buttons.
@@ -227,6 +301,16 @@ def latency_bursts(messages: Sequence[Mapping[str, object]]) -> list[dict[str, o
     tin người thử kế tiếp. reply_s tính từ tin cuối của đợt.
     """
     ordered = sorted(messages, key=lambda item: int(item["id"]))
+    actions = sorted(action_markers, key=lambda item: item["date"])
+    restarts = sorted(restart_markers, key=lambda item: item["date"])
+    if ordered:
+        scenario_started_at = scenario_started_at or ordered[0]["date"]
+        scenario_finished_at = scenario_finished_at or ordered[-1]["date"]
+    scenario_s = (
+        round((scenario_finished_at - scenario_started_at).total_seconds(), 1)
+        if scenario_started_at is not None and scenario_finished_at is not None
+        else None
+    )
     bursts: list[dict[str, object]] = []
     current: dict[str, object] | None = None
     for item in ordered:
@@ -238,12 +322,12 @@ def latency_bursts(messages: Sequence[Mapping[str, object]]) -> list[dict[str, o
         elif current is not None:
             current["replies"].append(item)
     result = []
-    for burst in bursts:
+    for burst_index, burst in enumerate(bursts):
         sent, replies = burst["sent"], burst["replies"]
         last_sent = sent[-1]["date"]
 
-        def gap(message):
-            return round((message["date"] - last_sent).total_seconds(), 1)
+        def gap(message, anchor=last_sent):
+            return round(max(0.0, (message["date"] - anchor).total_seconds()), 1)
 
         ack = next((m for m in replies
                     if str(m.get("text") or "").casefold().startswith(ACK_PREFIX)), None)
@@ -253,10 +337,32 @@ def latency_bursts(messages: Sequence[Mapping[str, object]]) -> list[dict[str, o
                             for hint in CARD_BUTTON_HINTS)), None)
         reply_s = gap(replies[0]) if replies else None
         ack_s = gap(ack) if ack else None
+        card_anchor = last_sent
+        if card:
+            eligible_actions = [
+                marker for marker in actions
+                if last_sent <= marker["date"] <= card["date"]
+            ]
+            if eligible_actions:
+                card_anchor = eligible_actions[-1]["date"]
+        next_burst_at = (
+            bursts[burst_index + 1]["sent"][0]["date"]
+            if burst_index + 1 < len(bursts) else scenario_finished_at
+        )
+        burst_end = next_burst_at or max(
+            [last_sent, *(reply["date"] for reply in replies)],
+        )
+        restart_labels = [
+            str(marker.get("label") or "RESTART")
+            for marker in restarts
+            if sent[0]["date"] <= marker["date"] < burst_end
+        ]
         result.append({
             "first_id": sent[0]["id"], "last_id": sent[-1]["id"], "n_sent": len(sent),
             "reply_s": reply_s, "ack_s": ack_s,
-            "card_s": gap(card) if card else None,
+            "card_s": gap(card, card_anchor) if card else None,
+            "scenario_s": scenario_s,
+            "restart": ", ".join(dict.fromkeys(restart_labels)) or None,
             "ok": reply_s is not None and reply_s <= REPLY_LIMIT_S
                   and (ack_s is None or ack_s <= ACK_LIMIT_S),
         })

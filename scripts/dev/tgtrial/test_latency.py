@@ -40,6 +40,37 @@ class LatencyBurstsTest(unittest.TestCase):
         self.assertEqual(bursts[0]["card_s"], 9.0)
         self.assertFalse(bursts[0]["ok"])            # câu ảnh 3 s > 2 s
 
+    def test_card_time_starts_at_the_last_trial_action_not_the_wait_before_click(self):
+        messages = [
+            msg(1, True, 0, "bài trùng"),
+            msg(2, False, 4, "Căn này có vẻ trùng", ["Cập nhật căn cũ"]),
+            msg(3, False, 28, "Tóm tắt", ["✅ Đúng rồi, lưu"]),
+        ]
+        bursts = latency_bursts(
+            messages,
+            action_markers=[{"date": T0 + timedelta(seconds=24),
+                             "kind": "inline_click"}],
+            scenario_started_at=T0,
+            scenario_finished_at=T0 + timedelta(seconds=32),
+        )
+        # Callback được gửi ở giây 24; 24 giây trial chờ/tìm nút không thuộc card_s.
+        self.assertEqual(bursts[0]["card_s"], 4.0)
+        self.assertEqual(bursts[0]["scenario_s"], 32.0)
+        self.assertIsNone(bursts[0]["restart"])
+
+    def test_restart_is_labelled_separately_from_card_and_total_scenario_time(self):
+        bursts = latency_bursts(
+            [msg(1, True, 0, "bài"),
+             msg(2, False, 16, "Tóm tắt", ["✅ Đúng rồi, lưu"])],
+            restart_markers=[{"date": T0 + timedelta(seconds=7),
+                              "label": "RESTART (PID bot đổi)"}],
+            scenario_started_at=T0,
+            scenario_finished_at=T0 + timedelta(seconds=20),
+        )
+        self.assertEqual(bursts[0]["card_s"], 16.0)
+        self.assertEqual(bursts[0]["scenario_s"], 20.0)
+        self.assertEqual(bursts[0]["restart"], "RESTART (PID bot đổi)")
+
     def test_no_reply_is_not_ok_and_slow_reply_is_not_ok(self):
         self.assertFalse(latency_bursts([msg(1, True, 0)])[0]["ok"])
         self.assertFalse(latency_bursts([msg(1, True, 0), msg(2, False, 6, "x")])[0]["ok"])
