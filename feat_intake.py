@@ -1817,6 +1817,24 @@ def _pending_forward_album(uid, msg, fwd_source):
     return None
 
 
+FORWARD_ALBUM_WAIT = 8
+
+
+async def _wait_forward_album_in_progress(uid):
+    """FWDRACE (btn10 07/11): the album's 2 s debounce ended and it is being
+    saved (draft row, then the notice, then the forward_join hint).  A text
+    arriving in that gap saw no live album and no hint yet and became a second
+    post.  Wait for the save so the text joins the photos."""
+    tasks = [entry["flush_task"] for entry in list(_media_groups.values())
+             if entry.get("uid") == uid and entry.get("is_forward")
+             and entry.get("processing") and not entry.get("caption")
+             and entry.get("flush_task") is not None
+             and entry["flush_task"] is not asyncio.current_task()
+             and not entry["flush_task"].done()]
+    if tasks:
+        await asyncio.wait(tasks, timeout=FORWARD_ALBUM_WAIT)
+
+
 async def handle_forward_text(update, ctx, uid, text, fwd_source):
     """Route one forwarded text post, joining an open photo-only buffer."""
     msg = update.message
@@ -1828,6 +1846,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
         return
+    await _wait_forward_album_in_progress(uid)
     pending_album = _pending_forward_album(uid, msg, fwd_source)
     if pending_album:
         pending_album["caption"] = clean
@@ -2806,7 +2825,9 @@ async def _duplicate_photo_hashes(file_ids):
     async def one(file_id):
         async with gate:
             try:
-                _url, dhash, phash = await photos_mod.upload_photo(
+                # Hashes only: no local file or R2 copy for a photo that may
+                # belong to a post never saved (owner popup 07/11).
+                dhash, phash = await photos_mod.photo_hashes(
                     file_id, config.BOT_TOKEN)
             except Exception:
                 log.warning("duplicate update hash failed", exc_info=True)
@@ -3738,6 +3759,9 @@ async def _flush_media_group_inner(key, ctx):
     uid = entry["uid"]
     if entry.get("is_forward"):
         entry["processing"] = True
+        # A forwarded text landing while this album is being saved waits for
+        # it (_wait_forward_album_in_progress), see FWDRACE below.
+        entry["flush_task"] = asyncio.current_task()
         initial_count = len(entry["photos"])
         if not entry.get("caption"):
             addp = ctx.user_data.get("adding_photos")

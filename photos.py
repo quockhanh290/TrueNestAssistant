@@ -11,15 +11,18 @@ Uploads run in the background (asyncio.create_task) so the bot responds
 fast. Failures are logged but never break the intake flow.
 """
 import asyncio
+import collections
 import json
 import logging
 import mimetypes
 import os
 import re
 import tempfile
+import threading
 import urllib.request
 import urllib.parse
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import config
 
@@ -156,16 +159,31 @@ def compute_phash(image_path):
         return None
 
 
-def _get_file_path(file_id, bot_token, timeout=15):
-    """Call Telegram getFile API, return file_path or None."""
+GETFILE_TIMEOUT = 6
+GETFILE_ATTEMPTS = 3
+
+
+def _get_file_path(file_id, bot_token, timeout=GETFILE_TIMEOUT,
+                   attempts=GETFILE_ATTEMPTS):
+    """Call Telegram getFile API, return file_path or None.
+
+    Real runs 06-07/11: under parallel load a getFile now and then hangs and
+    hit the old 15 s timeout (8/24 and 10/60 photos lost when measured).  A
+    short timeout with retries gets those photos in seconds instead.
+    """
     url = f"https://api.telegram.org/bot{bot_token}/getFile?file_id={file_id}"
-    try:
-        with urllib.request.urlopen(url, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode())
-        if data.get("ok"):
-            return data["result"].get("file_path")
-    except Exception:
-        log.warning("getFile failed for %s", file_id[:20], exc_info=True)
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode())
+            if data.get("ok"):
+                return data["result"].get("file_path")
+            log.warning("getFile not ok for %s: %s", file_id[:20],
+                        data.get("description"))
+            return None
+        except Exception as exc:
+            log.warning("getFile failed for %s (attempt %s/%s): %s",
+                        file_id[:20], attempt, attempts, type(exc).__name__)
     return None
 
 
@@ -484,65 +502,123 @@ def store_photo_bytes(data, content_type="image/jpeg"):
             pass
 
 
-def upload_photo_sync(file_id, bot_token):
-    """Store one Telegram photo locally. Returns (public_url, dhash, phash).
+_FETCH_CACHE_LIMIT = 64
+_fetch_cache = collections.OrderedDict()
+_fetch_lock = threading.Lock()
+# Photo work gets its own threads so AI reads (asyncio.to_thread, default
+# pool) never queue behind a burst of photo downloads and R2 pushes.
+PHOTO_WORKERS = 8
+_PHOTO_POOL = ThreadPoolExecutor(PHOTO_WORKERS, thread_name_prefix="photo")
 
-    dhash/phash are 16-char hex strings, or None when PIL is unavailable /
-    hashing failed. Upload is never blocked by a missing hash.
 
-    Synchronous — call from a thread or background task, never from the
-    bot's event loop directly.
+def fetch_photo_sync(file_id, bot_token):
+    """getFile + download + prepare + hash one Telegram photo, no storing.
+
+    Returns (data, ext, dhash, phash) or None.  The result is cached by
+    file_id, so the duplicate check and the later save download it once.
     """
     if not bot_token or not file_id:
-        return None, None, None
+        return None
+    with _fetch_lock:
+        hit = _fetch_cache.get(file_id)
+        if hit is not None:
+            _fetch_cache.move_to_end(file_id)
+            return hit
     file_path = _get_file_path(file_id, bot_token)
     if not file_path:
-        return None, None, None
+        return None
     data = _download_file(file_path, bot_token)
     if not data:
-        return None, None, None
+        return None
     # Guess extension from Telegram file_path (usually .jpg).
     ext = os.path.splitext(file_path)[1].lower() or ".jpg"
     if ext not in (".jpg", ".jpeg", ".png", ".webp"):
         ext = ".jpg"
     data, compressed, reason = prepare_photo_bytes(data)
     if reason:
-        return None, None, None
+        return None
     if compressed:
         ext = ".jpg"
     fd, tmp = tempfile.mkstemp(suffix=ext)
-    url, dhash, phash = None, None, None
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
-        # Compute perceptual hashes BEFORE upload so dedup can use them
-        # even if the R2 upload later fails.
         dhash = compute_dhash(tmp)
         phash = compute_phash(tmp)
-        # The server-owned store is the normal path.  Hashes above are kept
-        # even if this write fails, so duplicate detection never loses data.
-        local_url = _store_local_photo(data, ext)
-        url = (_r2_url_for_local(local_url) if R2_ENABLED else None) or local_url
-        # If the backup volume is unavailable, retain the previous R2-only
-        # last resort rather than losing the photo entirely.
-        if not url and R2_ENABLED:
-            key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
-            if _r2_put_with_thumb(key, tmp):
-                url = _r2_public_url(key)
     finally:
         try:
             os.unlink(tmp)
         except OSError:
             pass
+    result = (data, ext, dhash, phash)
+    with _fetch_lock:
+        _fetch_cache[file_id] = result
+        while len(_fetch_cache) > _FETCH_CACHE_LIMIT:
+            _fetch_cache.popitem(last=False)
+    return result
+
+
+async def photo_hashes(file_id, bot_token):
+    """(dhash, phash) of one Telegram photo without storing it anywhere."""
+    if upload_photo is not _DEFAULT_UPLOAD_PHOTO:
+        # Keep the established test seam: bot tests fake upload_photo.
+        _url, dhash, phash = await upload_photo(file_id, bot_token)
+        return dhash, phash
+    fetched = await asyncio.get_running_loop().run_in_executor(
+        _PHOTO_POOL, fetch_photo_sync, file_id, bot_token)
+    if not fetched:
+        return None, None
+    return fetched[2], fetched[3]
+
+
+def upload_photo_sync(file_id, bot_token):
+    """Store one Telegram photo locally. Returns (public_url, dhash, phash).
+
+    dhash/phash are 16-char hex strings, or None when PIL is unavailable /
+    hashing failed. Upload is never blocked by a missing hash.
+
+    Synchronous - call from a thread or background task, never from the
+    bot's event loop directly.
+    """
+    fetched = fetch_photo_sync(file_id, bot_token)
+    if not fetched:
+        return None, None, None
+    data, ext, dhash, phash = fetched
+    # The server-owned store is the normal path.  Hashes above are kept
+    # even if this write fails, so duplicate detection never loses data.
+    local_url = _store_local_photo(data, ext)
+    url = (_r2_url_for_local(local_url) if R2_ENABLED else None) or local_url
+    # If the backup volume is unavailable, retain the previous R2-only
+    # last resort rather than losing the photo entirely.
+    if not url and R2_ENABLED:
+        fd, tmp = tempfile.mkstemp(suffix=ext)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            key = f"{R2_PREFIX}{uuid.uuid4().hex}{ext}"
+            if _r2_put_with_thumb(key, tmp):
+                url = _r2_public_url(key)
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    if url:
+        with _fetch_lock:
+            _fetch_cache.pop(file_id, None)
     return url, dhash, phash
 
 
 async def upload_photo(file_id, bot_token):
-    """Async wrapper: runs the blocking upload in a thread.
+    """Async wrapper: runs the blocking upload on the photo threads.
 
-    Returns (public_url, dhash, phash) — see upload_photo_sync.
+    Returns (public_url, dhash, phash) - see upload_photo_sync.
     """
-    return await asyncio.to_thread(upload_photo_sync, file_id, bot_token)
+    return await asyncio.get_running_loop().run_in_executor(
+        _PHOTO_POOL, upload_photo_sync, file_id, bot_token)
+
+
+_DEFAULT_UPLOAD_PHOTO = upload_photo
 
 
 TELEGRAM_KEY_PREFIX = "telegram:"

@@ -218,6 +218,34 @@ def _masked_ai_context(listing, reply_to):
     return mask({"reply_to": reply_to, "card": card, "missing": missing})
 
 
+def reply_ai_fallback_reason(broker_id, *, now=None):
+    """Why this reply skips the AI (None = call it): off, no_key, cap, global_cap."""
+    import os
+    import reply_ai
+    from . import reply_ai_budget
+    from .gate import is_unlimited
+    if not reply_ai.enabled():
+        return "off"
+    if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        return "no_key"
+    try:
+        broker_cap = int(os.environ.get("REPLY_AI_DAILY_CAP", "30"))
+    except ValueError:
+        broker_cap = 30
+    try:
+        global_cap = int(os.environ.get("REPLY_AI_GLOBAL_DAILY_CAP", "1500"))
+    except ValueError:
+        global_cap = 1500
+    # Owner test accounts skip the per-broker cap (owner popup 07/11: trials
+    # spent 27/30 in a day); the global cap still counts them.
+    if (not is_unlimited(broker_id)
+            and reply_ai_budget.calls_today(broker_id, now=now) >= broker_cap):
+        return "cap"
+    if reply_ai_budget.calls_today_all(now=now) >= global_cap:
+        return "global_cap"
+    return None
+
+
 def understand_reply(broker_id, listing_id, text, *, source="bot",
                      reply_to="card", now=None, confirmed_correction=False):
     """Understand one existing-card reply through rules, AI, or fallback."""
@@ -250,24 +278,7 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
                       via="rules", fallback_reason=None)
         return result
 
-    fallback_reason = None
-    if not reply_ai.enabled():
-        fallback_reason = "off"
-    elif not os.environ.get("ANTHROPIC_API_KEY", "").strip():
-        fallback_reason = "no_key"
-    else:
-        try:
-            broker_cap = int(os.environ.get("REPLY_AI_DAILY_CAP", "30"))
-        except ValueError:
-            broker_cap = 30
-        try:
-            global_cap = int(os.environ.get("REPLY_AI_GLOBAL_DAILY_CAP", "1500"))
-        except ValueError:
-            global_cap = 1500
-        if reply_ai_budget.calls_today(broker_id, now=now) >= broker_cap:
-            fallback_reason = "cap"
-        elif reply_ai_budget.calls_today_all(now=now) >= global_cap:
-            fallback_reason = "global_cap"
+    fallback_reason = reply_ai_fallback_reason(broker_id, now=now)
 
     if fallback_reason:
         result = apply_listing_supplement(

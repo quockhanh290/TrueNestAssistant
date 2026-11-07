@@ -13,6 +13,7 @@ import photos
 
 
 BROKER_PHOTO_TTL = 3600
+STORE_PARALLEL = 4
 _attempts = {}
 _inflight = {}
 _scheduled = set()
@@ -117,12 +118,17 @@ async def store_new_photos(listing_id, bot_token, *, entry_ids=None,
         saved = {entry["id"]: bool(entry.get("web_url"))
                  for entry in listing_photos.list_entries(fresh)}
         return [saved.get(entry["id"], False) for entry in selected]
-    results = []
-    for entry in selected:
-        results.append(await _store_entry(
-            listing_id, entry["id"], entry["telegram_file_id"],
-            bot_token, retry_failed))
-    return results
+    # Up to STORE_PARALLEL photos of one listing at a time (one by one took
+    # ~6 s per photo measured 07/11, so a 10-photo album needed a minute).
+    gate = asyncio.Semaphore(STORE_PARALLEL)
+
+    async def one(entry):
+        async with gate:
+            return await _store_entry(
+                listing_id, entry["id"], entry["telegram_file_id"],
+                bot_token, retry_failed)
+
+    return list(await asyncio.gather(*(one(entry) for entry in selected)))
 
 
 def schedule_new_photos(listing_id, bot_token, *, entry_ids=None):

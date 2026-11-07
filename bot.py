@@ -1817,6 +1817,12 @@ def main():
     if add_concurrency:
         import concurrency
         builder = add_concurrency(concurrency.PerUserUpdateProcessor())
+    # 07/11: pace Bot API calls at Telegram's ~30/s; hearts are dropped
+    # first, real messages wait and retry instead of ending in "trục trặc".
+    add_rate_limiter = getattr(builder, "rate_limiter", None)
+    if add_rate_limiter:
+        import tg_rate_limit
+        builder = add_rate_limiter(tg_rate_limit.IntakeRateLimiter())
     add_persistence = getattr(builder, "persistence", None)
     if add_persistence:
         import state_persistence

@@ -87,8 +87,15 @@ class TestStoredOnReceipt(PhotoInvCase):
         the failed one keeps its Telegram file_id, the count stays 3, Lưu works."""
         uid = self.broker(phone="0905123456")
         fids = ["ok1", "gone2", "ok3"]
+        # Owner popup 07/11 (parallel store): photos of one home are stored
+        # several at a time, so Telegram stops serving "gone2" before the album
+        # arrives instead of right after it.
+        class _NotServed(dict):
+            def setdefault(self, key, default=None):
+                return default if key == "gone2" else super().setdefault(key, default)
+
+        self.tg_files = _NotServed(self.tg_files)        # Telegram cannot serve it
         await self.fwd_album(uid, fids, TEXT_A)
-        del self.tg_files["gone2"]                       # Telegram cannot serve it
         lid = self.confirming_id(uid)
 
         def good_ones_stored():
