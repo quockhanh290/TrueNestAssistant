@@ -342,6 +342,24 @@ class TrialRunner:
             if any(has_wanted(m) for m in messages) or time.monotonic() >= find_deadline:
                 break
             await asyncio.sleep(1.0)
+        # btn5 scenario 1: the card came while waiting here, so it was clicked
+        # but never graded. Record bot messages not yet seen.
+        late = sorted((m for m in messages if not getattr(m, "out", False)
+                       and m.id not in self.seen_buttons), key=lambda m: m.id)
+        if late:
+            late_texts = [(getattr(m, "raw_text", None) or "") for m in late]
+            for m in late:
+                self.seen_buttons.setdefault(m.id, _buttons(m))
+            self.scenario_texts.extend(late_texts)
+            self.scenario_buttons.extend(label for m in late for label in _buttons(m))
+            for value in extract_saved_identifiers(late_texts):
+                if value not in self.saved_identifiers:
+                    self.saved_identifiers.append(value)
+            self.recorder.write({
+                "event": "exchange", "sent": [], "late": True,
+                "bot_messages": [{"id": m.id, "text": t, "buttons": _buttons(m)}
+                                 for m, t in zip(late, late_texts)],
+                "timed_out": False})
         for message in messages:
             for row in getattr(message, "buttons", None) or []:
                 for button in row:
@@ -701,7 +719,10 @@ async def _async_main(args: argparse.Namespace, env: dict[str, str], names: list
         print("Claude cần đọc các dòng exchange + scenario_verdict để chấm kết quả cuối.")
         return 0
     except Exception as exc:
-        recorder.write({"event": "run_error", "error_type": type(exc).__name__})
+        import traceback
+        recorder.write({"event": "run_error", "error_type": type(exc).__name__,
+                        "error": str(exc)[:200],
+                        "where": traceback.format_exc().splitlines()[-6:]})
         raise
     finally:
         await client.disconnect()

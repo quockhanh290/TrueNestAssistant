@@ -2061,8 +2061,25 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
             f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!",
             **send_kw)
         return listing_id
-    ctx.user_data["confirming"] = confirming_data
     l = db.get_listing(listing_id)
+    if fwd_source and l and not buf.get("duplicate_of"):
+        # Button run 6/11 btn6: album forwarded first, its text after. The
+        # text completed the photo draft, a path route_intake never sees, so
+        # a repost of a saved home came back as a plain card and Save went to
+        # the missing-fields form. Ask the duplicate question here instead.
+        old = _queued_duplicate(uid, l, {"forward_source": fwd_source})
+        if old:
+            async def _say_repost(text, kb=None):
+                await ctx.bot.send_message(
+                    chat_id, text, parse_mode="HTML", reply_markup=kb,
+                    **({"reply_to_message_id": reply_to_message_id}
+                       if reply_to_message_id else {}))
+
+            await _ask_duplicate_confirm(
+                _say_repost, ctx, listing_id, old, pn,
+                chat_id, uid, forward_source=fwd_source)
+            return listing_id
+    ctx.user_data["confirming"] = confirming_data
     text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     if confirming_data["several_prices_notice"]:
         text = confirming_data["several_prices_notice"] + "\n\n" + text

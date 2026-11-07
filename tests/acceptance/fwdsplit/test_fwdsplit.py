@@ -346,3 +346,28 @@ class TestCardOfDeletedDraftDoesNotSwallowText(Base):
         self.assertTrue(after, "no reply to the text")
         self.assertNotIn("confirming", {k for k, v in ctx.user_data.items() if v and k == "confirming"
                                         and v.get("listing_id") and not db.get_listing(v["listing_id"])})
+
+
+class TestAlbumFirstRepostAskedAsDuplicate(Base):
+    """Button run 6/11 btn6 DUPUPDATE: album forwarded first, its text a
+    second later, for a home already saved but with new photos and other
+    wording. The text joined the open album so route_intake skipped the
+    duplicate check; Save then went to the missing-fields form and the
+    question never came. The bot must ask it before the card."""
+
+    async def test_album_then_text_of_a_saved_home_asks_duplicate(self):
+        uid = self.broker()
+        ctx = self.ctx(uid)
+        self.listing(uid, status="draft")           # 2PN · 12tr · Sơn Trà, a draft like btn6
+        org = origin(NAME, 779, dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3))
+        for pid in ("d1", "d2", "d3"):
+            await feat_intake.on_photo(
+                self.upd(uid, org, photo_ids=[pid], media_group_id="mg-d"), ctx)
+            await asyncio.sleep(0.2)
+        await asyncio.sleep(2.5)          # btn6: album already gathered when the text comes
+        n = len(self.texts())
+        await bot.on_text(self.upd(uid, org, text=POST), ctx)
+        await asyncio.sleep(TAIL)
+        after = [t for t in self.texts()[n:] if t]
+        self.assertTrue(any("có vẻ giống" in t for t in after), after)
+        self.assertFalse(any("Em tóm tắt lại tin này" in t for t in after), after)
