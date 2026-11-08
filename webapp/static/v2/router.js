@@ -276,42 +276,31 @@
       var entry = start.entry, commit = active && dx >= 60;
       start = null;
       entry.el.style.transition = 'transform var(--motion) ease-out';
-      var settled = false;
-      function settle(fn) {
+      var settled = false, after, timer;
+      function settle() {
         if (settled) return; settled = true;
         if (entry.el.removeEventListener) entry.el.removeEventListener('transitionend', onEnd);
         if (root.clearTimeout) root.clearTimeout(timer);
-        fn();
+        toggleClass(entry.el, 'view--swiping', false);
+        entry.el.style.transition = '';
+        after();
       }
-      function onEnd(ev2) { if (ev2.target === entry.el && ev2.propertyName === 'transform') settle(after); }
-      var timer;
-      if (entry.el.addEventListener) entry.el.addEventListener('transitionend', onEnd);
-      timer = root.setTimeout(function () { settle(after); }, 220);
+      function onEnd(ev2) { if (ev2.target === entry.el && ev2.propertyName === 'transform') settle(); }
       if (commit) {
         /* The dim fades to 0 over the same duration as the slide, so the page
            swap below is invisible (SWIPEFIX 2.1). */
-        if (swipePreview) {
-          fadeDim(swipePreview.el, dimNow);
-        }
+        if (swipePreview) fadeDim(swipePreview.el, dimNow);
         entry.el.style.transform = 'translateX(100%)';
         PF.haptic.select();
+        /* Swap pages in the frame the slide ends; popstate comes later and
+           finds the stack already in sync, so it draws nothing. */
+        after = function () { swapNow = true; try { App.back(); } finally { swapNow = false; } };
       } else {
         entry.el.style.transform = '';
+        after = restoreSwipePreview;
       }
-      function after() {
-        if (commit) {
-          toggleClass(entry.el, 'view--swiping', false);
-          entry.el.style.transition = '';
-          /* Swap pages now, in the same frame the slide ends.  popstate comes
-             later and finds the stack already in sync, so it draws nothing. */
-          swapNow = true;
-          try { App.back(); } finally { swapNow = false; }
-        } else {
-          toggleClass(entry.el, 'view--swiping', false);
-          restoreSwipePreview();
-          entry.el.style.transition = '';
-        }
-      }
+      if (entry.el.addEventListener) entry.el.addEventListener('transitionend', onEnd);
+      timer = root.setTimeout(settle, 220);
     }
     host.addEventListener('touchend', finish, { passive: true });
     host.addEventListener('touchcancel', finish, { passive: true });

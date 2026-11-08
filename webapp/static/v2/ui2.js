@@ -402,7 +402,8 @@
     function run(quiet) {
       var my = ++seq;
       var scrollY = root.pageYOffset || 0;
-      if (!quiet) { el.innerHTML = opts.skeleton || skeleton(opts.skeletonN || 3, opts.skeletonH); lastHtml = null; }
+      if (!quiet) el.innerHTML = opts.skeleton || skeleton(opts.skeletonN || 3, opts.skeletonH);
+      if (!quiet) lastHtml = null;
       return loader().then(function (data) {
         if (my !== seq) return;
         var html = render(data);
