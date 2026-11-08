@@ -727,6 +727,9 @@ def _listing_error_text_base(field, reason, suggested=None, broker_id=None):
         pn = broker_pronoun(broker_id)
         return (f"{label} chưa rõ: ý {pn} là {amount} nghìn/tháng phải không? "
                 f"{pn.capitalize()} nhập lại giúp em, VD: 500k nhé.")
+    if field == "ward" and reason == "ward_not_in_district":
+        return (f"Phường/xã này không thuộc quận đã chọn, {broker_pronoun(broker_id)} "
+                "chọn lại giúp em nhé.")
     if field in LIST_TEXT_FIELDS and reason == "bad_type":
         return f"{label} phải là danh sách các mục bằng chữ. {broker_pronoun(broker_id).capitalize()} nhập lại giúp em nhé."
     if field in LIST_TEXT_FIELDS and reason == "bad_text":
@@ -871,6 +874,21 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
                     "error_vi": listing_error_text(field, exc.reason)}
     if field in REQUIRED_LISTING_FIELDS and field != "photos" and value in (None, "", []):
         return {"ok": False, "kind": "missing_info", "missing_fields": [field]}
+    # LOCFORM: street/building/alley canonical forms and the ward-in-district rule (shared by bot + web).
+    import location_fields
+    value = location_fields.normalize_edit(field, value)
+    ward_value = (value.get("ward") if field == "location" and isinstance(value, dict)
+                  else value if field == "ward" else None)
+    if ward_value:
+        stored = listing.get("parsed") or {}
+        district = (value.get("district") if field == "location" and value.get("district")
+                    else stored.get("district"))
+        try:
+            location_fields.check_area(district, ward_value)
+        except db.FieldError as exc:
+            return {"ok": False, "kind": "bad_value", "missing_fields": [],
+                    "field": "ward", "reason": exc.reason,
+                    "error_vi": listing_error_text("ward", exc.reason)}
     # Legacy posts acquire a baseline immediately before the first edit of a
     # field the template reads.  They are intentionally not treated as hand
     # edited until a later generated post has a template-text hash.

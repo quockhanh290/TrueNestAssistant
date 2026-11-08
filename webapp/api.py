@@ -25,6 +25,7 @@ import schema as master_schema  # noqa: E402
 import config  # noqa: E402
 import market  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
+import location_fields  # noqa: E402
 import db.client_rules as client_rules  # noqa: E402
 import db.viewings as viewing_rules  # noqa: E402
 import write_core  # noqa: E402
@@ -36,6 +37,7 @@ import map_service  # noqa: E402
 from db.brokers import broker_pronoun  # noqa: E402
 from db.listings import discard_unsubmitted_draft  # noqa: E402
 from listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
+import listing_codes  # noqa: E402
 from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
 from listing_labels import fields as listing_labels  # noqa: E402
 
@@ -138,6 +140,13 @@ def get_listing_codes():
     return {"fields": CODE_TABLE}, 200
 
 
+def location_suggest(kind, query):
+    """GET /api/location-suggest — catalog street / building suggestions (at most 5)."""
+    if kind not in ("street", "building"):
+        raise db.FieldError("kind", "not_allowed")
+    return {"items": location_fields.suggest(kind, query)}, 200
+
+
 def get_client_area_options():
     import locations
     options = locations.client_area_options()
@@ -198,6 +207,9 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         "view": p.get("view"),
         "view_labels": d["view_labels"],
         "alley_info": p.get("alley_info"),
+        "alley_label": listing_codes.label("alley_info", p.get("alley_info")) or None,
+        "location_catalog": {"street": location_fields.in_catalog("street", p.get("street")),
+                             "building_name": location_fields.in_catalog("building_name", p.get("building_name"))},
         "house_floors": p.get("house_floors"),
         "private_note": visible_private_note,
         "post_langs": db.get_saved_post_langs(row["id"]),
@@ -561,6 +573,15 @@ def update_listing(broker_id, listing_id, fields, expected=None):
                 checked[name] = _check_parsed_value(name, value)
             except db.FieldError as exc:
                 errors.append(exc)
+    if normalized_fields.get("ward"):
+        # LOCFORM: the ward must belong to the final district (sent value, else the stored one).
+        stored_parsed = (db.get_listing(listing_id) or {}).get("parsed") or {}
+        final_district = (normalized_fields["district"] if "district" in normalized_fields
+                         else stored_parsed.get("district"))
+        try:
+            location_fields.check_area(final_district or None, normalized_fields["ward"])
+        except db.FieldError as exc:
+            errors.append(exc)
     if errors:
         from db.validate import combined_field_error
         raise combined_field_error(errors)
@@ -584,7 +605,8 @@ def update_listing(broker_id, listing_id, fields, expected=None):
                     "current": {name: parsed.get(name) for name in conflicts},
                     "error_vi": f"Căn đã được sửa ở nơi khác, {broker_pronoun(broker_id)} tải lại giúp em nhé."}, 409
         post_sync = None
-        for name, value in normalized_fields.items():
+        # district first: a ward is judged against the district it is saved with
+        for name, value in sorted(normalized_fields.items(), key=lambda kv: kv[0] == "ward"):
             if name not in EDITABLE_FIELDS:
                 continue
             value = checked.get(name, value)
@@ -704,7 +726,13 @@ def create_listing(broker_id, data):
         if canonical == "available_from":
             value = listing_rules.normalize_available_from(value)
         try:
-            normalized[canonical] = _check_parsed_value(canonical, value)
+            normalized[canonical] = location_fields.normalize_edit(
+                canonical, _check_parsed_value(canonical, value))
+        except db.FieldError as exc:
+            errors.append(exc)
+    if normalized.get("ward"):
+        try:
+            location_fields.check_area(normalized.get("district"), normalized["ward"])
         except db.FieldError as exc:
             errors.append(exc)
     if errors:

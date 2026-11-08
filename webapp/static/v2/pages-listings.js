@@ -490,7 +490,7 @@
     var area = UI.areaLabel(d), areaV = detailValue(d, 'ward', area, 'Khu vực');
     var posRows = r('pin','Địa chỉ','street',d.address) + r('map','Khu vực','ward',area) + r('building','Tòa nhà','building_name',d.building_name) + r('door','Căn số','unit_number',d.unit_number) + r('home','Loại nhà','property_type',d.labels && d.labels.property_type || fmtType(d.property_type)) + r('compass','Hướng ban công','balcony_direction',fmtDirection(d.balcony_direction)) + r('eye','View','view',(d.view_labels || []).join(', ')) +
       (pt === 'apartment' || pt === 'studio' ? r('stairs','Tầng','floor_number',d.floor_number != null ? d.floor_number : '') : '') +
-      (pt === 'house' || pt === 'villa' ? r('pin','Hẻm/mặt tiền','alley_info',d.alley_info || '') + r('stairs','Số tầng nhà','house_floors',d.house_floors != null ? d.house_floors + ' tầng' : '') : '');
+      (pt === 'house' || pt === 'villa' ? r('pin','Hẻm/mặt tiền','alley_info',d.alley_label || d.alley_info || '') + r('stairs','Số tầng nhà','house_floors',d.house_floors != null ? d.house_floors + ' tầng' : '') : '');
     if (d.map_hint) posRows += '<p class="tn-map-hint">' + esc(d.map_hint.text) + '</p>';
     var terms = r('wallet','Giá thuê','price_vnd',fmtFullMoney(d.price_vnd)) + r('calendar','Có thể vào ở từ','available_from',(d.availability && d.availability.label) || fmtIso(d.available_from)) + r('clock','Thuê tối thiểu','min_lease_months',d.min_lease_months ? d.min_lease_months + ' tháng' : '') + r('paw','Nuôi thú cưng','pet_policy',d.labels && d.labels.pet_policy || '') + r('lock','Tiền cọc','deposit_months',d.deposit_months ? d.deposit_months + ' tháng' : '');
     function cost(icon, label, field, value) {

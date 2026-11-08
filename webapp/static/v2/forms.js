@@ -225,6 +225,12 @@
           return '<option value="' + esc(o[0]) + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select>';
         break;
+      case 'suggest':
+        inner = '<input id="' + id + '" name="' + f.name + '" type="text" inputmode="text" autocomplete="off" value="' + esc(v) + '"' +
+          (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + '>' +
+          '<div class="tn-fr__hint tn-suggest" data-suggest-list="' + f.name + '" role="listbox"></div>' +
+          '<div class="tn-fr__hint" data-offmap="' + f.name + '"' + (v && typeof f.unlisted === 'function' && f.unlisted(v, allValues || {}) ? '' : ' hidden') + '>Chưa có trên bản đồ</div>';
+        break;
       case 'textarea':
         inner = '<textarea id="' + id + '" name="' + f.name + '" rows="' + (f.rows || 3) + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(v) + '</textarea>';
         break;
@@ -564,6 +570,32 @@
       });
     }
 
+    /* ---------- gợi ý đường / toà từ danh mục (LOCFORM) ---------- */
+    var suggestTimers = {}, suggestSeq = {};
+    function suggestBox(name) { return el.querySelector('[data-suggest-list="' + name + '"]'); }
+    function suggestPaint(name, html) { var box = suggestBox(name); if (box) { box.innerHTML = html; box.hidden = !html; } }
+    function suggestRun(name) {
+      var f = fields[name], text = String(values[name] == null ? '' : values[name]).trim();
+      var seq = suggestSeq[name] = (suggestSeq[name] || 0) + 1;
+      if (text.length < 2) { suggestPaint(name, ''); return; }
+      suggestPaint(name, '<span>Đang tìm…</span>');
+      var done = function (fn) { return function (arg) { if (alive && suggestSeq[name] === seq) fn(arg); }; };
+      API.locationSuggest(f.suggestKind, text).then(done(function (r) {
+        var items = (r && r.items) || [];
+        if (!items.length) { suggestPaint(name, '<span>Chưa có trên bản đồ. Vẫn lưu được chữ đã gõ.</span>'); return; }
+        suggestPaint(name, items.map(function (it) {
+          return '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-suggest-pick="' + esc(name) + '" data-value="' + esc(it.value) + '">' + esc(it.name) + '</button>';
+        }).join(' '));
+      }), done(function (e) {
+        if (e && e.status === 401) { setSessionError(e); return; }
+        suggestPaint(name, '<span>Không tải được gợi ý. Chữ đã gõ vẫn lưu được.</span>');
+      }));
+    }
+    function suggestSoon(name) {
+      clearTimeout(suggestTimers[name]);
+      suggestTimers[name] = setTimeout(function () { suggestRun(name); }, 250);
+    }
+
     /* ---------- sự kiện ---------- */
     function onValue(t) {
       var name = t.name;
@@ -571,6 +603,10 @@
       if (!fields[name]) return;
       if (fields[name].type === 'money') moneyFormatInput(t);
       values[name] = t.value;
+      if (fields[name].type === 'suggest') {
+        var off = el.querySelector('[data-offmap="' + name + '"]'); if (off) off.hidden = true;
+        suggestSoon(name);
+      }
       if (t.classList && t.classList.contains('tn-dt')) t.classList.toggle('is-empty', !t.value);
       clearOne(name);
       if (fields[name].type === 'date') {
@@ -638,6 +674,17 @@
       if (t.closest && t.closest('[data-now-date]')) {
         var row = t.closest('[data-row]'), name = row && row.getAttribute('data-row');
         if (name) { var d = new Date(); values[name] = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); clearOne(name); paint(); updateDirty(); }
+        return;
+      }
+      var pickSuggest = t.closest && t.closest('[data-suggest-pick]');
+      if (pickSuggest) {
+        var sName = pickSuggest.getAttribute('data-suggest-pick'), sValue = pickSuggest.getAttribute('data-value');
+        if (fields[sName]) {
+          values[sName] = sValue == null ? '' : sValue;
+          var sInput = el.querySelector('input[name="' + sName + '"]'); if (sInput) sInput.value = values[sName];
+          clearTimeout(suggestTimers[sName]); suggestSeq[sName] = (suggestSeq[sName] || 0) + 1; suggestPaint(sName, '');
+          clearOne(sName); PF.haptic.select(); updateDirty();
+        }
         return;
       }
       var chip = t.closest && t.closest('[data-chips] button');

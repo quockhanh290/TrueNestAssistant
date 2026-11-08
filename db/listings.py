@@ -432,6 +432,13 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
                                     value[k], changed_by, now)
                     parsed[k] = value[k]
             import locations
+            import location_fields
+            if ("district" in value and "ward" not in value and parsed.get("ward")
+                    and not location_fields.ward_fits(parsed.get("district"), parsed.get("ward"))):
+                # LOCFORM: a ward of the old district does not follow the listing to the new one.
+                _log_field_edit(conn, listing_id, "ward", parsed.get("ward"), None, changed_by, now)
+                parsed["ward"] = None
+                parsed.pop("ward_written", None)
             levels = locations.area_levels(parsed.get("district"),
                                            parsed.get("ward"))
             parsed.update(levels)

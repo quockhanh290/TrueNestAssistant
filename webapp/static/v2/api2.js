@@ -148,6 +148,11 @@
       return areaOptionsRequest;
     },
 
+    /** GET /api/location-suggest?kind=street|building&q= -> { items: [{ name, value }] } (tối đa 5, gợi ý từ danh mục bản đồ). */
+    locationSuggest: function (kind, query) {
+      return request('GET', '/api/location-suggest?kind=' + encodeURIComponent(kind) + '&q=' + encodeURIComponent(query == null ? '' : query));
+    },
+
     /** GET /api/today -> { registered, bot_link?, date, viewings[], followups[], stale_listings{count,window_days}, counts{listings,clients,viewings_upcoming,xbroker_pending}, status_counts }
      *  Phía máy chủ (phiên G) có thể chưa có: khi đó ApiError.status === 404 và từng khối hiện "chưa có dữ liệu". */
     today: function () { return request('GET', '/api/today'); },

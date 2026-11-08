@@ -228,8 +228,8 @@
       ] },
       { title: 'Vị trí', fields: [
         { name: 'district', label: 'Khu vực (quận)', type: 'select', required: true, options: districtOpts(extraDistrict), placeholder: 'Chọn quận…' },
-        { name: 'building_name', label: 'Toà nhà', type: 'text', placeholder: 'Ví dụ The Royal Sông Hàn' },
-        { name: 'street', label: 'Đường / địa chỉ', type: 'text' }
+        { name: 'building_name', label: 'Toà nhà', type: 'suggest', suggestKind: 'building', placeholder: 'Ví dụ The Royal Sông Hàn' },
+        { name: 'street', label: 'Đường / địa chỉ', type: 'suggest', suggestKind: 'street' }
       ] },
       { title: 'Chi tiết', fields: [
         { name: 'furnishing', label: 'Nội thất', type: 'chips', options: FURN },
@@ -252,6 +252,13 @@
   }
   /* The edit screen is deliberately fuller than the intake form: all fields
    * that can be revised after the bot has received photos live here. */
+  /* LOCFORM: nhãn "Chưa có trên bản đồ" khi mở lại căn có đường/toà không có trong danh mục (máy chủ trả location_catalog). */
+  var editLocationDetail = null;
+  function locationUnlisted(field, v) {
+    var d = editLocationDetail, cat = d && d.location_catalog;
+    var stored = field === 'street' ? d && d.address : d && d.building_name;
+    return !!(cat && cat[field] === false && v && String(v) === String(stored));
+  }
   function listingEditSections(extraDistrict) {
     return [
       { title: 'Giá và phí', fields: [
@@ -265,12 +272,12 @@
       ] },
       { title: 'Vị trí', fields: [
         { name: 'district', label: 'Khu vực (quận)', type: 'select', required: true, serverRequired: true, options: districtOpts(extraDistrict), placeholder: 'Chọn quận…' },
-        { name: 'ward', label: 'Phường/xã', type: 'text', placeholder: 'Nhập phường/xã' },
-        { name: 'street', label: 'Đường / địa chỉ', type: 'text' },
-        { name: 'building_name', label: 'Tòa nhà', type: 'text' },
+        { name: 'ward', label: 'Phường/xã', type: 'select', options: wardOpts, keep: function () { return true; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
+        { name: 'street', label: 'Đường / địa chỉ', type: 'suggest', suggestKind: 'street', unlisted: function (v) { return locationUnlisted('street', v); } },
+        { name: 'building_name', label: 'Tòa nhà', type: 'suggest', suggestKind: 'building', unlisted: function (v) { return locationUnlisted('building_name', v); } },
         { name: 'unit_number', label: 'Số căn', type: 'text', propertyTypes: ['apartment', 'studio'] },
         { name: 'floor_number', label: 'Số tầng', type: 'number', propertyTypes: ['apartment', 'studio'] },
-        { name: 'alley_info', label: 'Hẻm / mặt tiền', type: 'text', propertyTypes: ['house', 'villa'] }
+        { name: 'alley_info', label: 'Hẻm / mặt tiền', type: 'chips', options: function () { return codeOptions('alley_info'); }, keep: function () { return true; }, propertyTypes: ['house', 'villa'] }
       ] },
       { title: 'Căn hộ', fields: [
         { name: 'property_type', label: 'Loại', type: 'chips', required: true, serverRequired: true, options: function () { return codeOptions('property_type'); } },
@@ -535,11 +542,11 @@
         bindPostDescriptionButton(body, formApi, id, canUsePostDescription);
       },
       load: function () {
-        return loadListingCodes().then(function () {
+        return Promise.all([loadListingCodes(), loadAreaOptionsForForm()]).then(function () {
           return API.listing(id);
         }).then(function (d) {
           canUsePostDescription = d.can_rewrite_description === true;
-          original = d;
+          original = d; editLocationDetail = d;
           var missing = d.missing_required || [];
           picker = photoPicker(d.photos || [], function () {}, function (entryId) { return API.deleteListingPhoto(id, entryId); });
           return {
