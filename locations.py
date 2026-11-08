@@ -478,7 +478,7 @@ def guess_client_area(text):
             if re.match(r"^" + re.escape(key) + r"(?:\b|\s)", marked):
                 t = re.sub(r"\b(?:duong|street)\s+" + re.escape(key) + r"\b", " ", t)
                 break
-    area = guess_area(t)
+    area = guess_area(t, accent_text=original)
     if area.get("district") or area.get("ward"):
         return area
     # The old client catalogue contains useful named neighbourhoods that are
@@ -503,7 +503,7 @@ def area_levels(district=None, ward=None, *, city=cities.DEFAULT_CITY):
     return _levels_from_names(district, ward, city=city)
 
 
-def guess_area(text, *, city=cities.DEFAULT_CITY):
+def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
     """Guess both area levels from free text.
 
     Only whole phrases count.  Matches from the former Da Nang province win
@@ -565,7 +565,8 @@ def guess_area(text, *, city=cities.DEFAULT_CITY):
     for key, unit in d["ward_by_norm"].items():
         entry = d["unit_map"].get(key, {})
         if (_shape_ok(key) and _whole_phrase(key, t) and not is_landmark_only(key)
-                and not _accents_contradict(key, unit["name"], text)):
+                and not _accents_contradict(
+                    key, unit["name"], text if accent_text is None else accent_text)):
             # A former district name is not the current ward of that name
             # when the merger split the district.  An explicit "phường X"
             # still names the current ward and is accepted.

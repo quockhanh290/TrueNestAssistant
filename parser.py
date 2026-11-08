@@ -88,6 +88,21 @@ def parse_price(text):
     text = re.sub(rf"(?<=\d[,.])\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", text)
     """12tr, 12 triệu, 12,000,000, 12.000.000, $500 -> VND float."""
     t = _norm(text)
+    # A masked digit makes the labelled monthly VND amount unknowable.  An
+    # approximate USD range must not be promoted to an exact rent instead.
+    if re.search(
+            r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)"
+            r"\s*[:=.-]?\s*\d[\dx.,]*x[\dx.,]*\s*(?:vnd|vnđ|đ|dong)?"
+            r"(?:\s*/\s*(?:month|mo|tháng|thang))?",
+            t, re.I):
+        return None, None
+
+    # The currency badge is the subject price, while the later M amounts are
+    # explicitly a catalogue of other homes.  The unsupported currency cannot
+    # be converted safely, so none of those other amounts may become the rent.
+    if (re.search(r"(?:💶|€|\beur\b)\s*\d", t, re.I)
+            and re.search(r"\bnot\s+in\s+this\s+building\b", t, re.I)):
+        return None, None
     # A nightly/weekly quote is not a monthly rent.  Keep it unread so the
     # intake asks again instead of silently storing the wrong unit.
     # Weekly cleaning is common in monthly rentals; reject only when there
@@ -243,7 +258,7 @@ def parse_price(text):
             # Imported headers frequently use a bare ``25M``.  It is safe
             # when the post otherwise has rental/property evidence; geometry
             # forms such as ``7.5m-wide`` are rejected below.
-            if not re.search(r"(?:for\s+rent|rental|monthly|bedroom|\bpn\b|apartment|villa|house|căn\s+hộ|can\s+ho|phòng|phong)", t):
+            if not re.search(r"(?:for\s+rent|rental|monthly|studio|bedroom|\bpn\b|apartment|villa|house|căn\s+hộ|can\s+ho|phòng|phong)", t):
                 return
         if kind == "bare_m" and re.search(r"\b(?:cách|cach|gần|gan|near)\b", before):
             return
