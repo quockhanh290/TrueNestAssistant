@@ -412,8 +412,13 @@
     return row ? { value: 'Chưa có', missing: true, points: Math.max(0, Number(row.max) - Number(row.earned)), label: label || row.label } : null;
   }
   function detailTip(x) { return x && x.missing ? ' data-tip="Thêm ' + esc(x.label) + ' để tăng điểm chất lượng tin (+' + x.points + ' điểm)"' : ''; }
-  function qualitySheetHtml(rows, score) {
-    return UI.rows((rows || []).map(function (r) {
+  function qualitySheetHtml(rows, score, recommended) {
+    var more = (recommended || []).map(function (rec) {
+      var q = (rows || []).filter(function (x) { return x.field === rec.field; })[0] || {};
+      return UI.row({ icon: 'alert', label: rec.label, sub: q.reason || 'Bổ sung thông tin này', val: q.max != null ? '+' + (Number(q.max) - Number(q.earned || 0)) : '' });
+    });
+    var moreHtml = more.length ? UI.sec('Nên thêm') + UI.rows(more) : '';
+    return moreHtml + UI.rows((rows || []).map(function (r) {
       return UI.row({ icon: r.ok ? 'check' : 'alert', label: r.label,
         sub: r.ok ? 'Đã đủ' : r.reason, val: r.earned + '/' + r.max });
     })) + '<div class="tn-score-total">Tổng điểm <b>' + Math.round(Number(score) || 0) + '/100</b></div>';
@@ -592,7 +597,7 @@
       var quality = e.target.closest('[data-act="quality"]');
       if (quality && listing) {
         UI.sheet('Vì sao ' + Math.round(Number(listing.quality_score) || 0) + '/100', function (sheet) {
-          sheet.innerHTML = qualitySheetHtml(listing.quality_rows, listing.quality_score);
+          sheet.innerHTML = qualitySheetHtml(listing.quality_rows, listing.quality_score, listing.recommended);
         }); return;
       }
       var thumb = e.target.closest('[data-thumb]');

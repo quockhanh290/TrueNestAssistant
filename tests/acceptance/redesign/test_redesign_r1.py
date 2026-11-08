@@ -118,7 +118,7 @@ def test_list_row_right_column_has_price_and_status(h, mini):
 
 
 def test_list_row_shell_thumb_three_lines_and_missing_count(h, mini):
-    """Row shell: thumb (photo or empty box), four text lines since B4 (owner 07/11), Thiếu N = quality_missing
+    """Row shell: thumb (photo or empty box), four text lines since B4 (owner 07/11), Thiếu N = missing_required (MISSFIX 08/11)
     count, shown short as icon + N with Thiếu N kept in aria-label/title."""
     import api
     me = h.broker(9307)
@@ -126,7 +126,7 @@ def test_list_row_shell_thumb_three_lines_and_missing_count(h, mini):
     no_photo = h.listing(me, "RSH2", photos=False)
     body = api.get_listings(me)
     body = body[0] if isinstance(body, tuple) else body
-    missing = {it["id"]: len(it.get("quality_missing") or []) for it in body["items"]}
+    missing = {it["id"]: len(it.get("missing_required") or []) for it in body["items"]}   # MISSFIX 08/11: required fields
     m = mini(me)
     m.open("/listings")
     rows_on(m, 2, "list")

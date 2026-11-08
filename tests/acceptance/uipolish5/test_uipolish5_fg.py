@@ -373,7 +373,7 @@ def _make(uid, tag, drop=(), photos=4):
 
 
 def server_missing(lid):
-    return [x["field"] for x in api.listing_summary(db.get_listing(lid))["quality_missing"]]
+    return [x["field"] for x in api.listing_summary(db.get_listing(lid))["missing_required"]]  # MISSFIX 08/11: required fields only
 
 
 CARDS_JS = r"""() => Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr')).map((c) => {
@@ -420,7 +420,13 @@ SPECS = {"full": {}, "price": {"drop": ("price_vnd",)}, "specs3": {"drop": ("bed
 
 def test_card_without_missing_fields_has_no_chip(h, mini):
     """Guard: a complete listing has no chip (and no mark) on main and after."""
-    m, ids = _board(h, mini, 8703, {"full": {}})
+    me = h.broker(8703)
+    parsed = dict(FULL, building_name="FULLTOA", street="Ngô Quyền", property_type="apartment", min_lease_months=12,
+                  deposit_months=1, pet_policy="allowed")   # MISSFIX 08/11: complete = every required field
+    lid = db.create_listing(me, status="submitted", photo_file_ids=["ph-f-0", "ph-f-1", "ph-f-2"], raw_text="Cho thue FULLTOA", parsed=parsed, missing_fields=[])
+    m = mini(me)
+    load(m, "/listings", ".tn-cr")
+    ids = {"full": lid}
     c = _cards(m)[ids["full"]]
     assert server_missing(ids["full"]) == [] and c["chips"] == [] and c["markClass"] == 0, c
 
@@ -460,7 +466,7 @@ def test_photo_chip_keeps_the_bot_link(h, mini, monkeypatch):
     monkeypatch.setattr(config, "BOT_USERNAME", "TrueNestTestBot")
     me = h.broker(8708)
     lid = _make(me, "PHOTOTOA", photos=0)
-    assert server_missing(lid)[0] == "photos"
+    assert "photos" in server_missing(lid)
     m = mini(me)
     load(m, f"/listings/{lid}", ".tn-detail-work")
     link = m.page.locator(VIEW + " [data-photo-link]")
@@ -481,7 +487,7 @@ def test_tap_on_free_space_of_the_info_area_opens_detail(h, mini):
     """Stretched link: the empty right end of a row still opens the detail, not a chip."""
     m, ids = _board(h, mini, 8710, {"multi": SPECS["multi"]})
     pos = m.page.evaluate(r"""(id) => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr')).find((x) => x.getAttribute('data-id') === id);
-      const r = c.querySelector('.tn-ln2').getBoundingClientRect(); return [r.right - 6, r.top + r.height / 2]; }""", ids["multi"])
+      const r = c.querySelector('.tn-ln4').getBoundingClientRect(); return [r.right - 6, r.top + r.height / 2]; }""", ids["multi"])  # MISSFIX 08/11: line 2 right end is now the widened Thieu badge; use the empty end of line 4
     m.page.mouse.click(pos[0], pos[1])
     m.settle(600)
     assert "/listings/" in m.path() and "edit" not in m.path(), m.path()

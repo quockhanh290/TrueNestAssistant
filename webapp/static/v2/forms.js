@@ -283,7 +283,7 @@
     var values = {}, initial = {}, guessedFields = [];
     var key = API.newKey();
     var mode = cfg.load ? 'loading' : 'form';
-    var busy = false, dirty = false, errState = null, result = null, sessionErr = null, alive = true, sub = cfg.sub || '';
+    var busy = false, dirty = false, errState = null, result = null, sessionErr = null, alive = true, sub = cfg.sub || '', missingRows = [];
     var clients = { status: 'idle', items: [], err: null }, clientsFresh = null;
     var labels = {};     // id căn -> tên hiển thị (cho chip đã chọn)
     if (cfg.labels) Object.keys(cfg.labels).forEach(function (k) { labels[k] = cfg.labels[k]; });
@@ -401,7 +401,7 @@
       var req = cfg.send(cfg.build(values, changedNames(), initial), key, extra || {}, values);
       req.then(function (res) {
         busy = false; dirty = false; PF.setClosingConfirm(false); PF.haptic.success();
-        result = res; mode = 'done';
+        result = res; missingRows = []; mode = 'done';
         paint(); chrome(); try { root.scrollTo(0, 0); } catch (e) { /* bỏ qua */ }
       }, function (e) { busy = false; onError(e); chrome(); });
     }
@@ -447,8 +447,16 @@
       if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu', cfg.notFound); return; }
       if (mode === 'done') { bodyEl.innerHTML = cfg.renderDone(result, api); if (cfg.afterDone) cfg.afterDone(result, bodyEl, api); return; }
       bodyEl.innerHTML = (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '') + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
-      paintPickers(); paintChosen();
+      paintPickers(); paintChosen(); markMissing();
       if (cfg.afterPaint) cfg.afterPaint(bodyEl, api);
+    }
+    /* MISSFIX: rows the server says are missing (load() -> r.missing) get is-missing + a small "Còn thiếu" tag. */
+    function markMissing() {
+      missingRows.forEach(function (n) {
+        var row = el.querySelector('[data-row="' + n + '"]'); if (!row) return;
+        row.classList.add('is-missing');
+        if (!row.querySelector('.tn-fr__miss')) row.insertAdjacentHTML('afterbegin', '<span class="tn-fr__miss">Còn thiếu</span>');
+      });
     }
     function refreshField(name) {
       if (!alive || mode !== 'form') return;
@@ -694,7 +702,7 @@
       cfg.load().then(function (r) {
         if (!alive) return;
         if (sessionErr && sessionErr.status === 401) { mode = 'session'; paint(); chrome(); return; }
-        sub = r.sub || sub; if (r.labels) Object.keys(r.labels).forEach(function (k) { labels[k] = r.labels[k]; });
+        sub = r.sub || sub; missingRows = Array.isArray(r.missing) ? r.missing.slice() : []; if (r.labels) Object.keys(r.labels).forEach(function (k) { labels[k] = r.labels[k]; });
         setInitial(r.values); mode = 'form'; paint(); focusRequestedField(); chrome();
       }, function (e) {
         if (!alive) return;

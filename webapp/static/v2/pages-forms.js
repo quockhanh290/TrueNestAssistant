@@ -540,10 +540,11 @@
         }).then(function (d) {
           canUsePostDescription = d.can_rewrite_description === true;
           original = d;
-          var missing = d.missing_fields || [];
+          var missing = d.missing_required || [];
           picker = photoPicker(d.photos || [], function () {}, function (entryId) { return API.deleteListingPhoto(id, entryId); });
           return {
-            sub: UI.listingTitle(d).replace(/^—\s*/, '') + (missing.length ? ' · Còn thiếu: ' + esc(missingText(missing)) : ''),
+            sub: UI.listingTitle(d).replace(/^—\s*/, '') + (missing.length ? ' · Thiếu ' + missing.length + ' mục' : ''),
+            missing: missing.map(function (it) { return it.field; }),
             values: {
               price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
               district: s(d.district), ward: s(d.ward), building_name: s(d.building_name), street: s(d.address), unit_number: s(d.unit_number), floor_number: s(d.floor_number), alley_info: s(d.alley_info), furnishing: FURN_MAP[d.furnishing] || '',

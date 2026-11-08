@@ -59,8 +59,8 @@ def mini(h):
 
 
 def listing(uid, tag, amenities, *, bathrooms=2.0, area=78.0, missing=None):
-    """Sendable listing (status, price, one photo). 'Thiếu N' comes from UI.cardMissing (unchanged by B4);
-    measured on main 6060b6d: SIX -> 1, TWO (no WC/area) -> 3, no amenities -> 2."""
+    """Sendable listing (status, price, one photo). 'Thiếu N' = required fields missing (MISSFIX 08/11: pet_policy, deposit, min lease, available_from, street...);
+    measured 08/11: this fixture lacks 5 of them for every variant."""
     parsed = {"district": "Ngũ Hành Sơn", "ward": "Mỹ An", "street": "Doãn Khuê", "bedrooms": 2.0,
               "bathrooms": bathrooms, "area_m2": area, "price_vnd": 14_500_000.0, "building_name": tag,
               "furnishing": "full", "primary_phone": "0911222333", "amenities": list(amenities)}
@@ -153,9 +153,9 @@ def test_quan_ly_can_rows_follow_b4(h, mini):
     m = mini(me)
     m.open("/listings")
     m.wait(f'{ROW}[data-id="{six}"]', "list rows")
-    assert_b4_row(measure(m, six), "list six", n_amen=6, want_lack=1)
-    assert_b4_row(measure(m, two), "list two", n_amen=2, want_lack=3)
-    assert_b4_row(measure(m, none), "list none", n_amen=0, want_lack=2)
+    assert_b4_row(measure(m, six), "list six", n_amen=6, want_lack=5)
+    assert_b4_row(measure(m, two), "list two", n_amen=2, want_lack=6)
+    assert_b4_row(measure(m, none), "list none", n_amen=0, want_lack=5)
 
 
 def test_select_mode_rows_follow_b4(h, mini):
@@ -167,8 +167,8 @@ def test_select_mode_rows_follow_b4(h, mini):
     m.wait(f'{ROW}[data-id="{six}"]', "list rows")
     m.tap_text("Chọn để gửi", "select mode")
     m.wait(".tn-sel[data-pick]", "pick column")
-    assert_b4_row(measure(m, six), "select six", n_amen=6, want_lack=1, select=True)
-    assert_b4_row(measure(m, none), "select none", n_amen=0, want_lack=2, select=True)
+    assert_b4_row(measure(m, six), "select six", n_amen=6, want_lack=5, select=True)
+    assert_b4_row(measure(m, none), "select none", n_amen=0, want_lack=5, select=True)
 
 
 def test_matches_rows_follow_b4(h, mini):

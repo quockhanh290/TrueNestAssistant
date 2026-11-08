@@ -756,7 +756,7 @@
     var left3 = opts.left3 !== undefined ? opts.left3 : esc(where);
     var right3 = opts.right3 !== undefined ? opts.right3 : (missing.length ? '<span class="tn-lack">' + ICON.alert(14) + 'Thiếu ' + missing.length + '</span>' : '');
     var lackLabel = 'Thiếu ' + missing.length + ' mục';
-    var shortLack = missing.length ? '<span class="tn-lack" aria-label="' + lackLabel + '" title="' + lackLabel + '">' + ICON.alert(14) + missing.length + '</span>' : '';
+    var shortLack = missing.length ? '<span class="tn-lack tn-lack--hit" data-edit-field="' + esc(missing[0].name) + '" data-edit-path="/listings/' + esc(id) + '/edit" aria-label="' + lackLabel + '" title="' + lackLabel + '">' + ICON.alert(14) + missing.length + '</span>' : '';
     var amenities = listingAmenities(l);
     var amenityLine = amenities.length
       ? amenities.map(function (label) { return '<span data-amenity>' + amenityIcon(label, 13) + esc(label) + '</span>'; }).join('') + '<span data-amenity-more hidden></span>'
@@ -781,20 +781,13 @@
     return skWrap('<div class="tn-grp">' + out + '</div>');
   }
 
-  /* Missing fields are owned by the server.  Do not infer them from values. */
+  /* Missing fields are owned by the server (MISSFIX 08/11): the required list, same as the detail. */
   function cardMissing(l) {
-    var source = Array.isArray(l.quality_missing) ? l.quality_missing : (l.quality_rows || []).filter(function (row) { return row && row.ok === false; }).map(function (row) { return row.field; });
-    var labels = { price_vnd: 'giá', photos: 'ảnh', bedrooms: 'phòng ngủ', bathrooms: 'WC', area_m2: 'diện tích', amenities: 'tiện ích', available_from: 'ngày trống' };
     var out = [], seen = {};
-    source.forEach(function (item) { var name = typeof item === 'object' ? item.field : item; name = String(name || ''); if (name && !seen[name]) { seen[name] = true; out.push({ name: name, label: (item && item.label) || labels[name] || 'thông tin' }); } });
+    (Array.isArray(l.missing_required) ? l.missing_required : []).forEach(function (item) {
+      var name = String(item && item.field || ''); if (name && !seen[name]) { seen[name] = true; out.push({ name: name, label: item.label || 'thông tin' }); }
+    });
     return out;
-  }
-  function missingChip(l, id, field) {
-    var attrs = field.name !== 'photos' || !l.photos_deep_link
-      ? ' data-edit-field="' + esc(field.name) + '" data-edit-path="/listings/' + esc(id) + '/edit"'
-      : ' data-photo-link="' + esc(l.photos_deep_link) + '"';
-    var short = { price_vnd: 'giá', bedrooms: 'PN', bathrooms: 'WC', area_m2: 'm²', amenities: 'tiện ích', available_from: 'ngày trống', photos: 'ảnh' };
-    return '<button type="button" class="tn-lc__gap"' + attrs + ' aria-label="Bổ sung ' + esc(field.label) + '">+ ' + esc(short[field.name] || field.label) + '<i class="tn-lc__gap-hit" aria-hidden="true"></i></button>';
   }
   function cardFooterAge(l) {
     var confirmed = Number(l.confirmed_at), created = Number(l.created_at), now = Date.now() / 1000;

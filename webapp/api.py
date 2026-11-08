@@ -72,34 +72,6 @@ def _title(parsed):
     return listing_rules.listing_display_name(parsed)
 
 
-CARD_MISSING_FIELDS = frozenset((
-    "price_vnd", "photos", "bedrooms", "bathrooms", "area_m2", "amenities",
-    "available_from",
-))
-
-
-def _card_missing(parsed, photo_count, status=None):
-    """Compact, ordered missing fields for the list card.
-
-    The rows and their order come exclusively from the canonical quality rule;
-    this only shortens labels for the constrained card surface.
-    """
-    short = {
-        "price_vnd": "giá", "photos": "ảnh", "bedrooms": "phòng ngủ",
-        "bathrooms": "WC", "area_m2": "diện tích", "amenities": "tiện ích",
-        "available_from": "ngày trống",
-    }
-    # A card chip means the field is empty, not merely short of full score.
-    # For photos, fewer than three photos earns zero, so the chip means add photos.
-    with_status = dict(parsed)
-    with_status.setdefault("status", status)
-    rows = [row for row in master_schema.quality_rows(with_status, photo_count)
-            if row["earned"] == 0 and row["field"] in CARD_MISSING_FIELDS]
-    rows.sort(key=lambda row: row["max"], reverse=True)
-    return [{"field": row["field"], "label": short.get(row["field"], row["label"])}
-            for row in rows]
-
-
 def listing_summary(row, *, photo_token=None, viewer_id=None):
     """Compact dict for the list view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
@@ -149,7 +121,9 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "needs_refresh": refresh_days is not None,
         "refresh_days": refresh_days,
         "quality_score": score,
-        "quality_missing": _card_missing(p, photo_count, row.get("status")),
+        # MISSFIX 08/11: one "Thieu N" rule - the required fields, same call as the detail.
+        "missing_required": listing_rules.missing_required_fields(
+            row, allow_legacy_pet_friendly=True),
         "photos_deep_link": _photos_deep_link(row["id"]),
         "amenities": labels["amenities"],
         "amenity_codes": list(p.get("amenities") or []),
@@ -227,8 +201,10 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         "house_floors": p.get("house_floors"),
         "private_note": visible_private_note,
         "post_langs": db.get_saved_post_langs(row["id"]),
-        "missing_fields": row.get("missing_fields") or [],
+        # MISSFIX: never the stored column; the edit form reads the live required list.
+        "missing_fields": [it["field"] for it in missing_required],
         "missing_required": missing_required,
+        "recommended": listing_rules.listing_recommended(row),
         "quality_score": score,
         "quality_missing": missing,
         "quality_breakdown": master_schema.quality_breakdown(p, photo_count)[1],

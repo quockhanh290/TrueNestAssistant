@@ -94,7 +94,7 @@ def test_web_create_refuses_zero_photo_and_card_uses_photo_badge(monkeypatch, tm
     assert api.listing_summary(db.get_listing(sendable_without_photos))["photo_badge"] == "Nháp · thiếu ảnh"
     ui = open("webapp/static/v2/ui2.js", encoding="utf-8").read()
     assert "photo_badge" in ui
-    assert "field.name !== 'photos'" in ui
+    assert "data-edit-field" in ui and "data-photo-link" not in ui.split('function listingRow')[1].split('function rowSkeleton')[0]  # MISSFIX 08/11: photo gap opens the form, not the bot link
 
 
 def test_web_send_path_returns_photo_rule_refusal(monkeypatch, tmp_path):

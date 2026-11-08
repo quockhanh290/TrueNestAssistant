@@ -129,16 +129,16 @@ class ListingCardFields(unittest.TestCase):
         row = db.get_listing(listing_id)
         summary = webapi.listing_summary(row)
         detail = webapi.listing_detail(row)
-        detail_fields = [item["field"] for item in detail["quality_rows"]
-                         if not item["ok"] and item["field"] in webapi.CARD_MISSING_FIELDS]
-        self.assertEqual({item["field"] for item in summary["quality_missing"]}, set(detail_fields))
-        self.assertTrue(all(item["label"] for item in summary["quality_missing"]))
-        # Mutation proof: suppressing the compact list only in process makes
-        # the parity assertion red; neither DB nor source is changed.
-        with patch.object(webapi, "_card_missing", return_value=[]):
+        # MISSFIX 08/11: the card counts the required fields, from the same call as the detail.
+        self.assertTrue(summary["missing_required"])
+        self.assertEqual(summary["missing_required"], detail["missing_required"])
+        self.assertTrue(all(item["label"] for item in summary["missing_required"]))
+        self.assertNotIn("quality_missing", summary)
+        # Mutation proof: suppressing the shared rule only in process makes the parity red.
+        with patch.object(webapi.listing_rules, "missing_required_fields", return_value=[]):
             changed = webapi.listing_summary(row)
             with self.assertRaises(AssertionError):
-                self.assertEqual({item["field"] for item in changed["quality_missing"]}, set(detail_fields))
+                self.assertEqual(changed["missing_required"], detail["missing_required"])
 
     def test_card_renders_full_rows_and_omits_bare_rows(self):
         full = {"id": "tg:full", "price_vnd": 12_000_000, "title": "2PN Biển",
@@ -218,32 +218,31 @@ class ListingCardFields(unittest.TestCase):
         self.assertIn("focusRequestedField", FORMS.read_text(encoding="utf-8"))
         self.assertIn("PF.openBotLink", ROUTER.read_text(encoding="utf-8"))
 
-    def test_card_missing_is_core_only(self):
-        parsed = {"price_vnd": 12_000_000, "district": "Sơn Trà", "property_type": "apartment",
-                  "bedrooms": 2, "bathrooms": 1, "area_m2": 55, "amenities": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
-                  "available_from": "2026-11-01"}
-        listing_id = self.create(parsed, file_ids=["a", "b", "c"])
+    def test_card_missing_is_required_only(self):
+        # MISSFIX 08/11: quality-only gaps (area, amenities, <3 photos) never raise the card N.
+        parsed = {"price_vnd": 12_000_000, "primary_phone": "0911222333", "district": "Sơn Trà",
+                  "street": "Ngô Quyền", "building_name": "T", "bedrooms": 2, "bathrooms": 1,
+                  "property_type": "apartment", "furnishing": "full", "available_from": "2026-11-01",
+                  "min_lease_months": 12, "deposit_months": 1, "pet_policy": "allowed"}
+        listing_id = self.create(parsed, file_ids=["a"])
         summary = webapi.listing_summary(db.get_listing(listing_id))
-        self.assertEqual(summary["quality_missing"], [{"field": "amenities", "label": "tiện ích"}])
-        # Mutation proof: retaining every schema row makes a non-core-only
-        # listing show a mark.
-        with patch.object(webapi, "CARD_MISSING_FIELDS", frozenset({"primary_phone"})):
-            self.assertNotEqual(webapi.listing_summary(db.get_listing(listing_id))["quality_missing"], [])
+        self.assertEqual(summary["missing_required"], [])
+        self.assertNotIn("quality_missing", summary)
+        # Mutation proof: dropping a required field makes the card list exactly that field.
+        parsed.pop("deposit_months")
+        short = webapi.listing_summary(db.get_listing(self.create(parsed, file_ids=["a"])))
+        self.assertEqual([i["field"] for i in short["missing_required"]], ["deposit_months"])
 
-    def test_amenity_chip_means_empty_and_shared_labels_reach_card(self):
+    def test_amenities_never_on_card_missing_and_shared_labels_reach_card(self):
         base = {"price_vnd": 12_000_000, "district": "Sơn Trà", "property_type": "apartment",
                 "bedrooms": 2, "bathrooms": 1, "area_m2": 55, "available_from": "2026-11-01"}
         one = webapi.listing_summary(db.get_listing(self.create({**base, "amenities": ["seaview"]}, file_ids=["a", "b", "c"])))
         none = webapi.listing_summary(db.get_listing(self.create(base, file_ids=["a", "b", "c"])))
-        self.assertIn("amenities", [item["field"] for item in one["quality_missing"]])
-        self.assertIn("amenities", [item["field"] for item in none["quality_missing"]])
+        self.assertNotIn("amenities", [item["field"] for item in one["missing_required"]])
+        self.assertNotIn("amenities", [item["field"] for item in none["missing_required"]])
         labeled = webapi.listing_summary(db.get_listing(self.create({**base, "amenities": ["seaview", "elevator"]}, file_ids=["a", "b", "c"])))
         self.assertIs(feat_intake._AMENITY_TEXT, AMENITY_LABELS)
         self.assertEqual(labeled["amenities"], [AMENITY_LABELS["seaview"], AMENITY_LABELS["elevator"]])
-        # Mutation proof: treating a partly-earned amenity row as missing
-        # makes the one-amenity card red without changing source or DB.
-        with patch("webapp.api.master_schema.quality_rows", return_value=[{"field": "amenities", "label": "Tiện ích", "earned": 0, "max": 5, "ok": False}]):
-            self.assertIn("amenities", [item["field"] for item in webapi.listing_summary(db.get_listing(self.create({**base, "amenities": ["seaview"]}, file_ids=["a", "b", "c"]))) ["quality_missing"]])
 
     def test_listing_refresh_is_shared_by_card_api_and_today_http(self):
         reference = time.time()

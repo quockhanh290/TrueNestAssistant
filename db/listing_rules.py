@@ -427,6 +427,20 @@ def missing_required_fields(listing, *, allow_legacy_pet_friendly=False):
                 listing, allow_legacy_pet_friendly=allow_legacy_pet_friendly)]
 
 
+def listing_recommended(listing):
+    """MISSFIX 08/11: "Nen them" - quality rows short of full score whose field is not a missing
+    required field of this very listing.  Never counted in "Thieu N"."""
+    import schema
+    listing = listing or {}
+    parsed = dict(schema.normalize_parsed(listing.get("parsed") or {}))
+    parsed.setdefault("status", listing.get("status"))
+    required = {it["field"] for it in missing_required_fields(
+        listing, allow_legacy_pet_friendly=True)}
+    return [{"field": row["field"], "label": row["label"]}
+            for row in schema.quality_rows(parsed, listing_photo_count(listing))
+            if row["earned"] < row["max"] and row["field"] not in required]
+
+
 def _legacy_pet_policy_present(parsed):
     """Whether an old stored row has the boolean pet answer projection."""
     return ("pet_policy" not in parsed or parsed.get("pet_policy") in (None, "", [])) and \

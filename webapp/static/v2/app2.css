@@ -837,3 +837,10 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 .cx-cmp__k { color: var(--c-muted); font-size: 13px; }
 .cx-cmp .is-diff { color: var(--st-attn-fg); font-weight: 600; background: var(--st-attn-bg); }
 .cx-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; color: var(--c-accent-text); font: 500 15px/20px var(--f-body); }
+
+/* MISSFIX 08/11: one "Thiếu N" rule. Card badge gets a wider touch area (opens the form); form rows the server calls missing are marked. Tokens only. */
+.tn-lack--hit{position:relative;cursor:pointer}
+.tn-lack--hit::after{content:"";position:absolute;inset:-12px -10px -12px -14px}
+.tn-fr.is-missing{position:relative;border-left:3px solid var(--st-attn-bd);padding-left:10px;border-radius:8px;background:var(--st-attn-bg)}
+.tn-fr.is-missing>label,.tn-fr.is-missing .tn-fr__l{color:var(--st-attn-fg)}
+.tn-fr__miss{display:block;margin:0 0 2px;font:500 11px/14px var(--f-body);color:var(--st-attn-fg)}
