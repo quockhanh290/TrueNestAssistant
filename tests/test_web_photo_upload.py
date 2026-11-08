@@ -196,16 +196,18 @@ def test_keyboard_viewport_keeps_focused_price_above_luu(monkeypatch, tmp_path):
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 390, "height": 470}, has_touch=True, is_mobile=True)
+            page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
             url = base + "/v2/listings/new?demo=1&broker_id=" + str(BROKER)
             page.goto(url, wait_until="networkidle")
             # Same signal platform.js consumes from Telegram when its keyboard
             # changes the usable stable viewport.
+            page.set_viewport_size({"width": 390, "height": 470})
             page.evaluate("document.documentElement.style.setProperty('--tg-viewport-stable-height', '470px')")
             page.locator("input[name='price_vnd']").focus()
             page.wait_for_timeout(20)
             page.locator("input[name='price_vnd']").scroll_into_view_if_needed()
-            # Owner decision 30/10: the bottom bar hides while a text field has focus.
+            # Owner decision 07/11: focus hides the bar only while the keyboard
+            # has actually shrunk the visual viewport.
             assert page.locator(".actionbar").is_hidden()
             page.locator("input[name='price_vnd']").blur()
             page.wait_for_timeout(50)

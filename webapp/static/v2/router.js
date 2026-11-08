@@ -140,9 +140,8 @@
     var visibleHeight = root.visualViewport ? root.visualViewport.height : root.innerHeight;
     tallestViewport = Math.max(tallestViewport || 0, visibleHeight || 0);
     var keyboardOpen = tallestViewport - visibleHeight > 120;
-    var schedulePage = entry.el.querySelector('[data-schedule-page], [data-debrief-page]');
     var hidden = !!(isTextEntry(active) && entry.el.contains && entry.el.contains(active)
-      && (!schedulePage || keyboardOpen));
+      && keyboardOpen);
     bar.hidden = hidden;
     toggleClass(entry.el, 'view--has-actionbar', !hidden);
     if (!hidden) measureActionbar(entry);
