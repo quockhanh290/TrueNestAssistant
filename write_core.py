@@ -94,9 +94,19 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
                         "missing_fields": missing, "submitted": False,
                         "enqueue_referral_check": False}
             _schedule_description(listing_id)
-            return {"ok": True, "kind": "pending_info", "listing_id": listing_id,
-                    "missing_fields": missing, "submitted": False,
-                    "enqueue_referral_check": False}
+            out = {"ok": True, "kind": "pending_info", "listing_id": listing_id,
+                   "missing_fields": missing, "submitted": False,
+                   "enqueue_referral_check": False}
+            # CXDRAFT: an incomplete draft is compared too; saving never waits for it
+            # and a failing check only means no question.
+            try:
+                import review_queue
+                notice = review_queue.notice_duplicate(broker_id, listing_id)
+                if notice:
+                    out["duplicate_notice"] = notice
+            except Exception:
+                log.warning("duplicate notice failed for %s", listing_id, exc_info=True)
+            return out
 
     parsed = dict(listing.get("parsed") or {})
     if "available_from" in parsed:

@@ -51,6 +51,65 @@ def create_duplicate_hold(broker_id, draft_id, held_kind, old_ids, *, chat_id=No
     return get_duplicate_hold(broker_id, token)
 
 
+def is_notice_hold(hold):
+    """A report-after-saving question (review_queue.notice_duplicate): the listing is already
+    saved, so answering only closes the question. Its ``chat_id`` is NULL by design."""
+    return bool(hold) and hold.get("held_kind") == "listing" and hold.get("chat_id") is None
+
+
+def list_holds_for_draft(broker_id, draft_id):
+    """Every duplicate question ever written for this listing, whatever its status."""
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        rows = conn.execute(
+            "SELECT * FROM listing_duplicate_holds WHERE broker_id=? AND draft_id=? "
+            "AND held_kind='listing' ORDER BY created_at", (broker_id, draft_id)).fetchall()
+    return [_hold_row(row) for row in rows]
+
+
+def create_duplicate_hold_once(broker_id, draft_id, old_ids, *, chat_id=None):
+    """CXDRAFT: one question per new listing. Insert only when no row exists for it
+    (any status, one statement); returns the new hold or None."""
+    token = uuid.uuid4().hex[:12]
+    now = time.time()
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        cur = conn.execute(
+            "INSERT INTO listing_duplicate_holds "
+            "(token, broker_id, draft_id, held_kind, old_ids, status, reminded, "
+            "chat_id, created_at, updated_at) "
+            "SELECT ?, ?, ?, 'listing', ?, 'open', 0, ?, ?, ? WHERE NOT EXISTS ("
+            " SELECT 1 FROM listing_duplicate_holds WHERE broker_id=? AND draft_id=? "
+            " AND held_kind='listing')",
+            (token, broker_id, draft_id, json.dumps(list(old_ids), ensure_ascii=False),
+             chat_id, now, now, broker_id, draft_id))
+        conn.commit()
+        created = cur.rowcount == 1
+    return get_duplicate_hold(broker_id, token) if created else None
+
+
+def keep_draft_hold(broker_id, draft_id):
+    """'Giữ làm căn mới' / 'Giữ riêng': close the open question as 'kept', or write a
+    closed one when there was none (an expired row does not count). Idempotent."""
+    now = time.time()
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        cur = conn.execute(
+            "UPDATE listing_duplicate_holds SET status='kept', updated_at=? "
+            "WHERE broker_id=? AND draft_id=? AND held_kind='listing' AND status='open'",
+            (now, broker_id, draft_id))
+        if cur.rowcount == 0 and not conn.execute(
+                "SELECT 1 FROM listing_duplicate_holds WHERE broker_id=? AND draft_id=? "
+                "AND held_kind='listing' AND status IN ('answered','kept')",
+                (broker_id, draft_id)).fetchone():
+            conn.execute(
+                "INSERT INTO listing_duplicate_holds "
+                "(token, broker_id, draft_id, held_kind, old_ids, status, reminded, "
+                "chat_id, created_at, updated_at) VALUES (?, ?, ?, 'listing', '[]', 'kept', 0, "
+                "NULL, ?, ?)", (uuid.uuid4().hex[:12], broker_id, draft_id, now, now))
+        conn.commit()
+
+
 def get_duplicate_hold(broker_id, token=None):
     with closing(connect()) as conn:
         _migrate_duplicate_holds(conn)
@@ -176,8 +235,14 @@ def _photo_key(entry):
 
 def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
                                   photos=(), photo_hashes=None, source,
-                                  source_listing_id=None, paste_draft_id=None):
-    """Merge non-conflicting data into an owned old home in one workflow."""
+                                  source_listing_id=None, paste_draft_id=None,
+                                  publish=True):
+    """Merge non-conflicting data into an owned old home in one workflow.
+
+    ``publish=False`` (CXDRAFT: merging into an older draft) keeps a draft target a
+    draft: it is not reopened to ``submitted`` and filling its last missing field
+    does not auto-submit it. Default keeps the old behaviour.
+    """
     import db
     from . import listing_rules
 
@@ -241,7 +306,7 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
                               "value": value, "token": token})
             continue
         result = listing_rules.edit_listing_field(
-            broker_id, old_id, field, value, source=source)
+            broker_id, old_id, field, value, source=source, publish=publish)
         if result.get("ok") and result.get("kind") != "unchanged":
             updated.append(field)
             current_parsed[field] = value
@@ -259,8 +324,10 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
 
     reactivated = False
     fresh = db.get_listing(old_id)
-    if fresh.get("status") in ("rented", "negotiating", "deposited", "expired", "uncertain",
-                               "draft", "pending_info"):
+    reopen = ("rented", "negotiating", "deposited", "expired", "uncertain")
+    if publish:
+        reopen += ("draft", "pending_info")
+    if fresh.get("status") in reopen:
         result = listing_rules.change_listing_status(
             broker_id, old_id, "submitted", source=source)
         reactivated = bool(result.get("ok") and db.get_listing(old_id).get("status") == "submitted")

@@ -72,8 +72,10 @@ class TestAddPhotoUpload(LinhFlowTest):
         self.assertEqual(stored["photo_urls"], [
             "https://images.example/new-1.jpg", "https://images.example/new-2.jpg"])
         self.assertEqual(len(stored["photo_hashes"]), 2)
-        self.assertEqual(self.ctx(uid).user_data["imgdup_check"]["new_id"], listing["id"])
-        self.assertEqual(self.ctx(uid).user_data["imgdup_check"]["old_id"], older["id"])
+        # CXDRAFT 08/11: the question is a durable listing_duplicate_holds row, not ctx.user_data.
+        hold = db.get_duplicate_hold(uid)
+        self.assertEqual(hold["draft_id"], listing["id"])
+        self.assertEqual(hold["old_ids"][0], older["id"])
 
     async def test_deeplink_and_addphoto_persist_the_same_urls_and_hashes(self):
         """Red before: the add-photo route never reached intake's upload/hash primitive."""

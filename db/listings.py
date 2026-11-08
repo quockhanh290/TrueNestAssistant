@@ -1090,7 +1090,8 @@ def _fields_contradict(new, old):
     return _streets_differ(new.get("street"), old.get("street"))
 
 
-def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
+def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None,
+                              skip_statuses=()):
     """Find existing listings that look like duplicates of a new one.
 
     Match criteria (all must hold):
@@ -1119,6 +1120,8 @@ def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None):
         out = []
         for r in rows:
             if exclude_id and r["id"] == exclude_id:
+                continue
+            if skip_statuses and r["status"] in skip_statuses:
                 continue
             try:
                 op = json.loads(r["parsed"])
@@ -1192,11 +1195,13 @@ def find_exact_duplicate_by_hash(broker_id, content_hash, exclude_id=None,
 
 
 def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
-                           exclude_id=None, path=None):
+                           exclude_id=None, path=None, skip_statuses=()):
     """Find an old home by photo, normalized text, then listing fields.
 
     Photo/text matches select one home.  A fields-only result carries up to
     three candidates so the Telegram layer can let the broker choose.
+    ``skip_statuses`` only narrows the candidate set (CXDRAFT: published homes
+    first); the matching rules are the same.
     """
     from .paste_drafts import _normal_intake_text
 
@@ -1221,6 +1226,8 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     candidates = []
     for row in rows:
         if exclude_id and row["id"] == exclude_id:
+            continue
+        if skip_statuses and row["status"] in skip_statuses:
             continue
         candidates.append(_listing_dict(row))
 
@@ -1260,7 +1267,8 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
                 return old
 
     matches = find_potential_duplicates(
-        broker_id, parsed or {}, exclude_id=exclude_id, path=path)[:3]
+        broker_id, parsed or {}, exclude_id=exclude_id, path=path,
+        skip_statuses=skip_statuses)[:3]
     if not matches:
         return None
     for old in matches:

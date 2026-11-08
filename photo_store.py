@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import time
 
@@ -11,6 +12,8 @@ import db
 import listing_photos
 import photos
 
+
+log = logging.getLogger("linh")
 
 BROKER_PHOTO_TTL = 3600
 HELD_KINDS = ("hold", "photohold", "stray", "dup")
@@ -82,7 +85,29 @@ async def _store_entry(listing_id, entry_id, file_id, bot_token, retry_failed):
 
 async def store_new_photos(listing_id, bot_token, *, entry_ids=None,
                            retry_failed=False):
-    """Store selected Telegram-only entries, coalescing concurrent callers."""
+    """Store selected Telegram-only entries, coalescing concurrent callers.
+
+    CXDRAFT: when the hashes have landed, the shared duplicate check runs once for the
+    listing (event, no timer); a new question goes to the notifier the bot registered.
+    """
+    result = await _store_new_photos(listing_id, bot_token, entry_ids=entry_ids,
+                                     retry_failed=retry_failed)
+    await _notice_duplicate_after_hashes(listing_id)
+    return result
+
+
+async def _notice_duplicate_after_hashes(listing_id):
+    try:
+        import review_queue
+        listing = db.get_listing(listing_id)
+        if listing:
+            await review_queue.notice_and_notify(listing["broker_id"], listing_id)
+    except Exception:
+        log.warning("duplicate notice after hashes failed for %s", listing_id, exc_info=True)
+
+
+async def _store_new_photos(listing_id, bot_token, *, entry_ids=None,
+                            retry_failed=False):
     listing = db.get_listing(listing_id)
     if not listing or not bot_token:
         return []

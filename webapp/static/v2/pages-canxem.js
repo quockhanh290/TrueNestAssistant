@@ -88,7 +88,7 @@
 
   /* ---------------------------------------------------------------- list */
   function listRow(item) {
-    var meta = KIND[item.kind] || KIND.draft;
+    var meta = KIND[item.kind === 'draft' && item.old_id ? 'dup' : item.kind] || KIND.draft;
     var late = item.expiring_soon;
     var thumb = item.thumb
       ? '<span class="cx-thw"><img class="tn-th cx-img" src="' + esc(item.thumb) + '" alt="" loading="lazy"><i class="cx-tbadge" aria-hidden="true">' + UI.ICON[meta.icon](13) + '</i></span>'
@@ -170,7 +170,7 @@
     }
     function openListing(res) {
       busy = false;
-      if (res && res.open) App.go(res.open); else App.back();
+      if (res && res.open) App.replace(res.open); else App.back();
     }
 
     function view(d) {
@@ -198,6 +198,11 @@
         var oldId = d.old && d.old.id, oldKind = d.old && d.old.kind;
         inner = '<p class="cx-ask">Tin này giống một tin đã có</p>' + photoGrid(d, 'Ảnh tin mới') + compare(d) +
           (oldId && oldKind === 'listing' ? '<a class="cx-link" href="/v2/listings/' + esc(oldId) + '" data-go="/listings/' + esc(oldId) + '">Xem tin cũ ›</a>' : '');
+      } else if (d.old) {
+        var oldDraft = d.old.status === 'draft' || d.old.status === 'pending_info';
+        inner = '<p class="cx-ask">' + (oldDraft ? 'Căn nháp này giống một nháp khác' : 'Căn nháp này giống một căn đã có') + '</p>' +
+          photoGrid(d, 'Ảnh căn nháp') + compare(d) +
+          (oldDraft ? '' : '<a class="cx-link" href="/v2/listings/' + esc(d.old.id) + '" data-go="/listings/' + esc(d.old.id) + '">Xem căn cũ ›</a>');
       } else {
         var miss = d.missing || [];
         inner = '<div class="tn-card cx-card"><h3>' + esc(d.title) + '</h3><p>' + (miss.length ? 'Còn thiếu ' + miss.length + ' mục trước khi lưu.' : 'Đủ thông tin, mở form để xác nhận.') + '</p></div>' + photoGrid(d, 'Ảnh của căn') +
@@ -213,16 +218,38 @@
       if (box) box.addEventListener('input', function () { text = box.value; App.refreshChrome(); });
     }
 
-    loader = UI.load(body, function () { return API.canxemItem(kind, id); }, function (d) { var html = view(d); return html; }, {
+    var loaded = false;
+    /* Back from the form after the item was settled: it is gone (404/409). That is not an error, go back quietly. */
+    function loadItem() {
+      return API.canxemItem(kind, id).then(function (d) { loaded = true; return d; }, function (e) {
+        if (loaded && alive && e && (e.status === 404 || e.status === 409)) { App.back(); return new Promise(function () {}); }
+        throw e;
+      });
+    }
+    loader = UI.load(body, loadItem, function (d) { var html = view(d); return html; }, {
       what: 'mục này', notFound: 'Mục này đã được xử lý hoặc hết hạn rồi ạ.',
       onData: function () { bind(); App.refreshChrome(); }
     });
 
     function buttons() {
       if (!data) return {};
+      if (kind === 'draft' && data.old) {
+        var intoDraft = data.old.status === 'draft' || data.old.status === 'pending_info';
+        return {
+          secondary: { text: intoDraft ? 'Giữ riêng' : 'Giữ làm căn mới', loading: busy,
+            onClick: function () { run('keep', {}, '', openListing); } },
+          main: { text: intoDraft ? 'Gộp vào nháp kia' : 'Cập nhật căn cũ', loading: busy,
+            onClick: function () {
+              run('update', { old_id: data.old.id }, '', function (res) {
+                if (res && res.conflicts) UI.toast('Có ' + res.conflicts + ' mục khác nhau, em để anh/chị chọn Đổi hay Giữ.');
+                openListing(res);
+              });
+            } }
+        };
+      }
       if (kind === 'draft') return {
         secondary: { text: 'Xoá nháp', destructive: true, loading: busy, onClick: function () { ask('Xoá căn nháp này? Không hoàn tác được.', 'delete', {}, 'Đã xoá nháp ạ.'); } },
-        main: { text: 'Mở form xác nhận', loading: busy, onClick: function () { App.go(data.form || ('/listings/' + id + '/edit')); } }
+        main: { text: 'Mở form xác nhận', loading: busy, onClick: function () { App.replace(data.form || ('/listings/' + id + '/edit')); } }
       };
       if (kind === 'hold') return {
         secondary: { text: 'Huỷ bài này', destructive: true, loading: busy, onClick: function () { ask('Huỷ bài này? Bot sẽ bỏ bài đang giữ.', 'cancel', {}, 'Đã huỷ bài ạ.'); } },
@@ -236,7 +263,7 @@
       };
       if (kind === 'stray') {
         var has = (data.candidates || []).length > 0;
-        var make = { text: 'Tạo tin mới', loading: busy, onClick: function () { ask('Giữ ảnh này làm tin mới, chờ chữ mô tả?', 'new', {}, '', function (res) { busy = false; if (res && res.open) App.go(res.open); else App.back(); }); } };
+        var make = { text: 'Tạo tin mới', loading: busy, onClick: function () { ask('Giữ ảnh này làm tin mới, chờ chữ mô tả?', 'new', {}, '', function (res) { busy = false; if (res && res.open) App.replace(res.open); else App.back(); }); } };
         if (!has) return { main: make };
         return {
           secondary: { text: make.text, loading: busy, onClick: make.onClick },

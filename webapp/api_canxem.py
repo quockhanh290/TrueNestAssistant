@@ -12,7 +12,7 @@ ACTIONS = {
     "photohold": ("cancel", "text"),
     "stray": ("cancel", "attach", "new"),
     "dup": ("update", "new"),
-    "draft": ("delete",),
+    "draft": ("delete", "update", "keep"),
 }
 _STATUS = {"not_found": 404, "gone": 409, "bad_target": 400, "empty_text": 400,
            "not_rental": 400, "photo_cap": 409, "rate_limited": 429, "field_error": 400}
@@ -62,11 +62,16 @@ def act_api(broker_id, kind, raw_id, action, body):
         result = review_queue.make_new(broker_id, raw_id, source=source)
     elif action == "new":
         result = review_queue.dup_new(broker_id, raw_id, source=source)
+    elif action == "keep":
+        result = review_queue.draft_keep(broker_id, raw_id, source=source)
     elif action == "update":
         old_id = body.get("old_id")
         if old_id is not None and not isinstance(old_id, str):
             return {"ok": False, "error": "bad_target", "error_vi": ""}, 400
-        result = review_queue.dup_update(broker_id, raw_id, old_id, source=source)
+        if kind == "draft":
+            result = review_queue.draft_update(broker_id, raw_id, old_id, source=source)
+        else:
+            result = review_queue.dup_update(broker_id, raw_id, old_id, source=source)
     else:  # delete
         result = review_queue.delete_draft(broker_id, raw_id, source=source)
     if not result.get("ok"):

@@ -10,6 +10,7 @@ Every action returns ``{"ok": True, ...}`` or ``{"ok": False, "reason": ..., "te
 with reason one of: gone, not_found, bad_target, empty_text, rate_limited, photo_cap,
 not_rental, field_error.
 """
+import asyncio
 import logging
 import time
 
@@ -184,12 +185,16 @@ def _collect(broker_id, now, photo_token):
         if row["id"] in held_listings:
             continue
         missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
+        match = draft_match(broker_id, row)
+        old = _old_record(broker_id, match["old_ids"][0], now) if match else None
         items.append(_item(
             "draft", row["id"], row.get("created_at") or 0, None, now,
             photo_count=listing_photos.photo_count(listing_photos.list_entries(row)),
             title=_label(row) or "Căn nháp",
-            sub=(f"thiếu {len(missing)} mục" if missing else "chưa lưu"),
+            sub=(("giống " + _label(old)) if old else
+                 (f"thiếu {len(missing)} mục" if missing else "chưa lưu")),
             source=None, missing_count=len(missing),
+            old_id=(old["id"] if old else None),
             thumbs=_listing_thumbs(row, broker_id, token)))
     items.sort(key=lambda item: (item["received_at"] or 0, str(item["id"])), reverse=True)
     return items
@@ -295,8 +300,20 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
         row = db.get_listing(raw_id) or {}
         missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
         item["missing"] = [{"field": m["field"], "label": m.get("label", "")} for m in missing]
-        field = f"?field={missing[0]['field']}" if missing else ""
-        item["form"] = f"/listings/{raw_id}/edit{field}"
+        item["form"] = _form_path(row)
+        match = draft_match(broker_id, row)
+        old = _old_record(broker_id, match["old_ids"][0], now) if match else None
+        new_parsed, old_parsed = _parsed_of(row), _parsed_of(old)
+        item["new"] = {"title": _label(row), "fields": _readable(new_parsed),
+                       "photo_count": item["photo_count"]}
+        item["old"] = ({"id": old["id"], "title": _label(old), "fields": _readable(old_parsed),
+                        "kind": "listing", "status": old.get("status")} if old else None)
+        item["old_ids"] = list(match["old_ids"]) if old else []
+        item["match_by"] = match["match_by"] if old else None
+        item["diff"] = [key for key in DIFF_FIELDS
+                        if new_parsed.get(key) not in (None, "", [])
+                        and old_parsed.get(key) not in (None, "", [])
+                        and new_parsed.get(key) != old_parsed.get(key)]
     return item
 
 
@@ -558,19 +575,30 @@ def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=
         file_ids = list(post.get("photo_file_ids") or [])
         parsed = post.get("parsed") or {}
         photos, source_listing_id, paste_draft_id = (post.get("photos") or []), hold["draft_id"], None
+    target = db.get_listing(old_id) if not str(old_id).startswith("pd:") else None
+    # CXDRAFT: a draft target is kept a draft for the new questions (notice / Cần xem: chat_id NULL).
+    # Questions the bot asked before saving (chat_id set) keep DUPUPDATE Q4: the filled draft is published.
+    into_draft = bool(target and target.get("status") in DRAFT_STATUSES
+                      and dupupdate.is_notice_hold(hold))
+    hashes = {}
+    if hold.get("held_kind") != "paste_draft":
+        hashes.update(listing_photo_hashes(post))      # CXDRAFT: hashes already stored
+    hashes.update(photo_hashes or {})
     try:
         result = db.update_listing_from_duplicate(
             broker_id, old_id, parsed=parsed, raw_text=raw_text, photos=photos,
-            photo_hashes=photo_hashes or {}, source=source,
-            source_listing_id=source_listing_id, paste_draft_id=paste_draft_id)
+            photo_hashes=hashes, source=source,
+            source_listing_id=source_listing_id, paste_draft_id=paste_draft_id,
+            publish=not into_draft)
     except Exception:
         dupupdate.reopen_duplicate_hold(broker_id, token)
         raise
     if not result.get("ok"):
         dupupdate.reopen_duplicate_hold(broker_id, token)
         return _fail("bad_target", "Tin cũ không còn nữa.")
+    opened = _form_path(db.get_listing(old_id)) if into_draft else f"/listings/{old_id}"
     return {"ok": True, "listing_id": old_id, "result": result, "file_ids": file_ids,
-            "paste_draft_id": paste_draft_id, "open": f"/listings/{old_id}"}
+            "paste_draft_id": paste_draft_id, "open": opened, "into_draft": into_draft}
 
 
 def dup_new(broker_id, token, *, source, now=None):
@@ -618,6 +646,189 @@ def dup_new(broker_id, token, *, source, now=None):
     made["kept"] = False
     made["paste_draft_id"] = row["id"]
     return made
+
+
+# ------------------------------------------------------------------ CXDRAFT
+def _form_path(row):
+    """The confirm form of an unsaved listing (first missing field highlighted)."""
+    missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
+    field = f"?field={missing[0]['field']}" if missing else ""
+    return f"/listings/{row['id']}/edit{field}"
+
+
+def listing_photo_hashes(row):
+    """Stored hashes of a listing's photos keyed like ``dupupdate._photo_key(entry)``.
+
+    photo_store saves a hash under the photo's web_url; a photo that is still Telegram-only
+    may be keyed ``telegram:<file_id>`` or the bare file id.
+    """
+    dhashes = dict(row.get("photo_hashes") or {})
+    phashes = dict(row.get("photo_phashes") or {})
+    out = {}
+    for entry in listing_photos.list_entries(row):
+        file_id = entry.get("telegram_file_id")
+        for cand in (entry.get("web_url"), ("telegram:" + file_id) if file_id else None, file_id):
+            if not cand:
+                continue
+            pair = tuple(v for v in (dhashes.get(cand), phashes.get(cand)) if v)
+            if pair:
+                out[dupupdate._photo_key(entry)] = pair
+                break
+    return out
+
+
+def _hash_groups(row):
+    dhashes = dict(row.get("photo_hashes") or {})
+    phashes = dict(row.get("photo_phashes") or {})
+    groups = []
+    for key in dict.fromkeys(list(dhashes) + list(phashes)):
+        group = tuple(v for v in (dhashes.get(key), phashes.get(key)) if v)
+        if group:
+            groups.append(group)
+    return groups
+
+
+def _age_key(row):
+    return (row.get("created_at") or 0, str(row.get("id")))
+
+
+def _find_match(broker_id, row):
+    """The one rule (db.find_duplicate_listing), published homes first.
+
+    Pass 1 skips drafts. A draft with no published match gets pass 2 over every home and keeps
+    only an OLDER draft (the newer one asks, so a pair is asked once). A listing that is already
+    published only takes pass 1: a draft like it asks on itself, naming it.
+    """
+    kwargs = dict(parsed=row.get("parsed") or {}, raw_text=row.get("raw_text") or "",
+                  photo_hashes=_hash_groups(row), exclude_id=row["id"])
+    found = db.find_duplicate_listing(broker_id, skip_statuses=DRAFT_STATUSES, **kwargs)
+    if found:
+        ids = [c["id"] for c in (found.get("candidates") or [found])
+               if c.get("status") not in DRAFT_STATUSES]
+        ids = list(dict.fromkeys([found["id"]] + ids))
+        return {"old_ids": ids[:3], "match_by": found.get("match_by"), "into_draft": False}
+    if row.get("status") not in DRAFT_STATUSES:
+        return None
+    found = db.find_duplicate_listing(broker_id, **kwargs)
+    if not found:
+        return None
+    me = _age_key(row)
+
+    def older_draft(cand):
+        return cand.get("status") in DRAFT_STATUSES and _age_key(cand) < me
+    if not older_draft(found):
+        return None
+    ids = list(dict.fromkeys([found["id"]] + [c["id"] for c in (found.get("candidates") or [])
+                                               if older_draft(c)]))
+    return {"old_ids": ids[:3], "match_by": found.get("match_by"), "into_draft": True}
+
+
+def _asked_before(broker_id, listing_id, statuses):
+    return any(h.get("status") in statuses
+               for h in dupupdate.list_holds_for_draft(broker_id, listing_id))
+
+
+def draft_match(broker_id, row):
+    """Does this unsaved draft look like another home of the broker? None or
+    ``{"old_ids", "match_by", "into_draft"}``. The only place Cần xem asks."""
+    if (not row or row.get("broker_id") != broker_id or row.get("status") not in DRAFT_STATUSES
+            or row.get("duplicate_of")):
+        return None
+    if _asked_before(broker_id, row["id"], ("open", "answered", "kept")):
+        return None
+    try:
+        return _find_match(broker_id, row)
+    except Exception:
+        log.warning("draft_match failed for %s", row.get("id"), exc_info=True)
+        return None
+
+
+def notice_duplicate(broker_id, listing_id):
+    """Report-after-saving check for a new listing of any status (CXDRAFT). Writes ONE durable
+    question (a ``listing_duplicate_holds`` row) per new listing and returns it, else None.
+    Never raises and never waits: a failing check means no question, the post stays saved."""
+    try:
+        row = db.get_listing(listing_id)
+        if (not row or row.get("broker_id") != broker_id or row.get("duplicate_of")
+                or row.get("status") not in DRAFT_STATUSES + ("submitted",)):
+            return None
+        if _asked_before(broker_id, listing_id, ("open", "answered", "kept", "expired")):
+            return None
+        match = _find_match(broker_id, row)
+        if not match:
+            return None
+        return dupupdate.create_duplicate_hold_once(broker_id, listing_id, match["old_ids"])
+    except Exception:
+        log.warning("notice_duplicate failed for %s", listing_id, exc_info=True)
+        return None
+
+
+_notifier = None
+
+
+def set_duplicate_notifier(fn):
+    """The bot registers ``async fn(broker_id, hold)`` here; None turns it off."""
+    global _notifier
+    _notifier = fn
+
+
+def get_duplicate_notifier():
+    return _notifier
+
+
+async def notice_and_notify(broker_id, listing_id):
+    """notice_duplicate, then tell the broker through the registered notifier (never raises).
+    No notifier registered = off: nothing is written, so the next checker can still tell the broker."""
+    if _notifier is None:
+        return None
+    hold = await asyncio.to_thread(notice_duplicate, broker_id, listing_id)
+    if hold and _notifier is not None:
+        try:
+            await _notifier(broker_id, hold)
+        except Exception:
+            log.warning("duplicate notifier failed for %s", listing_id, exc_info=True)
+    return hold
+
+
+def _own_draft(broker_id, listing_id):
+    row = db.get_listing(listing_id)
+    if not row or row.get("broker_id") != broker_id:
+        return None, _fail("not_found")
+    if row.get("status") not in DRAFT_STATUSES:
+        return None, _fail("gone")
+    return row, None
+
+
+def draft_update(broker_id, listing_id, old_id=None, *, source, now=None):
+    """'Cập nhật căn cũ' / 'Gộp vào nháp kia' on an unsaved draft: the same dup_update."""
+    row, err = _own_draft(broker_id, listing_id)
+    if err:
+        return err
+    match = draft_match(broker_id, row)
+    if not match:
+        return _fail("gone")
+    old_id = old_id or match["old_ids"][0]
+    if old_id not in match["old_ids"]:
+        return _fail("bad_target")
+    hold = dupupdate.create_duplicate_hold(broker_id, listing_id, "listing", match["old_ids"])
+    try:
+        result = dup_update(broker_id, hold["token"], old_id, source=source, now=now,
+                            photo_hashes=listing_photo_hashes(row))
+    except Exception:
+        dupupdate.claim_duplicate_hold(broker_id, hold["token"], status="expired")
+        raise
+    if not result.get("ok"):
+        dupupdate.claim_duplicate_hold(broker_id, hold["token"], status="expired")
+    return result
+
+
+def draft_keep(broker_id, listing_id, *, source, now=None):
+    """'Giữ làm căn mới' / 'Giữ riêng': the question is closed for good, the draft stays."""
+    row, err = _own_draft(broker_id, listing_id)
+    if err:
+        return err
+    dupupdate.keep_draft_hold(broker_id, listing_id)
+    return {"ok": True, "listing_id": listing_id, "open": _form_path(row)}
 
 
 def delete_draft(broker_id, listing_id, *, source):

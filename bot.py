@@ -1941,6 +1941,12 @@ async def _post_init(application):
     except Exception:
         log.exception("stray migration failed")
     try:
+        async def _duplicate_notifier(broker_id, hold):
+            await feat_intake.send_duplicate_notice(application.bot, broker_id, hold)
+        review_queue.set_duplicate_notifier(_duplicate_notifier)
+    except Exception:
+        log.exception("registering the duplicate notifier failed")
+    try:
         from telegram.ext import CallbackContext
 
         def _ctx(uid):

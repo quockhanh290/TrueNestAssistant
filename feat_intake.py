@@ -2502,6 +2502,12 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     result = write_core.submit_listing(uid, listing_id, source="bot",
                                        duplicate_action="new",
                                        check_missing=True)
+    if result.get("duplicate_notice"):
+        # CXDRAFT: the draft was saved at once; the duplicate question comes after.
+        try:
+            await send_duplicate_notice(ctx.bot, uid, result["duplicate_notice"])
+        except Exception:
+            log.warning("duplicate notice send failed for %s", listing_id, exc_info=True)
     if not result.get("submitted"):
         if (result.get("kind") == "pending_info"
                 and "photos" in result.get("missing_fields", [])):
@@ -2950,6 +2956,11 @@ def _finish_duplicate_decision(ctx, dc):
         ctx.user_data.pop("dup_check", None)
 
 
+def dupupdate_is_notice(uid, token):
+    import db.listing_dupupdate as _dupupdate
+    return _dupupdate.is_notice_hold(db.get_duplicate_hold(uid, token)) if token else False
+
+
 async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Handle dup:* callbacks from the duplicate-confirm prompt."""
     q = update.callback_query
@@ -2960,7 +2971,11 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if act == "skip":
         act = "update"
     dc = _duplicate_decision_for_callback(ctx, q)
-    token = parts[2] if act == "update" and len(parts) > 3 else dc.get("token")
+    # CXDRAFT: update and save both carry the question token (they survive a restart).
+    carried = parts[2] if act in ("update", "save") and len(parts) > 2 and parts[2] else None
+    if carried and dc.get("token") != carried:
+        dc = {}
+    token = carried or dc.get("token")
     selected_old_id = ":".join(parts[3:]) if act == "update" and len(parts) > 3 else None
     if not dc:
         hold = db.get_duplicate_hold(uid, token)
@@ -3063,7 +3078,13 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     # "Vẫn tạo tin mới": one shared function for bot and mini app; the question is always
     # closed (it used to stay open after a restart).
+    notice = dupupdate_is_notice(uid, token)
     done = await asyncio.to_thread(review_queue.dup_new, uid, token, source="bot")
+    if notice and done.get("ok"):
+        # CXDRAFT: the listing was already saved; keeping it only closes the question.
+        await q.edit_message_text("Vâng, em giữ tin mới như cũ nhé ✅",
+                                  reply_markup=menu_button_keyboard())
+        return
     _finish_duplicate_decision(ctx, dc)
     if not done.get("ok"):
         await q.edit_message_text(
@@ -3203,33 +3224,53 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
              for entry_id in entry_ids
              for url in [by_id.get(entry_id, {}).get("web_url")]
              if url and (hashes.get(url) or phashes.get(url))])
-    seen_old = {}
-    for _url, dhash, phash in done:
-        if not dhash and not phash:
-            continue
-        try:
-            matches = db.find_photos_by_hash(
-                dhash, max_distance=5, exclude_id=listing_id, phash=phash)
-        except Exception:
-            log.warning("find_photos_by_hash failed", exc_info=True)
-            continue
-        for old_id, _murl, _dist in matches:
-            if old_id in seen_old:
-                continue
-            old = db.get_listing(old_id)
-            if (not old or old.get("broker_id") != uid
-                    or old.get("status") == "draft"):
-                continue
-            seen_old[old_id] = old
-    if not seen_old:
-        return
-    old_id, old = next(iter(seen_old.items()))
+    # CXDRAFT: the ONE duplicate rule (db.find_duplicate_listing through review_queue). The
+    # question is a durable row; a second run (or the photo_store event) asks nothing more.
     try:
-        await _ask_image_dup_confirm(ctx, chat_id, uid, pn,
-                                     listing_id, old)
+        hold = await asyncio.to_thread(review_queue.notice_duplicate, uid, listing_id)
+        if hold:
+            await send_duplicate_notice(ctx.bot, uid, hold)
+            # Compat for imgdup:* buttons on older messages and tests/test_listing_create_parity.py;
+            # the durable question is the hold row, this state is no longer the source of truth.
+            if hold.get("old_ids"):
+                ctx.user_data["imgdup_check"] = {"new_id": listing_id, "old_id": hold["old_ids"][0]}
     except Exception:
-        log.warning("image dup notify failed for %s", listing_id,
-                    exc_info=True)
+        log.warning("duplicate notice failed for %s", listing_id, exc_info=True)
+
+
+async def send_duplicate_notice(bot, broker_id, hold):
+    """Tell the broker a saved listing looks like another one. Two durable buttons that carry
+    the question token, so they still work after a bot restart."""
+    token = hold["token"]
+    new = db.get_listing(hold["draft_id"])
+    olds = [row for row in (db.get_listing(old_id) for old_id in (hold.get("old_ids") or [])[:3])
+            if row and row.get("broker_id") == broker_id and row.get("status") != "deleted"]
+    if not new or not olds:
+        return
+    pn = get_pronoun(broker_id)
+    first = olds[0]
+    first_is_draft = first.get("status") in review_queue.DRAFT_STATUSES
+    op = first.get("parsed") or {}
+    label = listing_rules.listing_display_name(op)
+    price = op.get("price_vnd")
+    price_s = f"{price / 1_000_000:g}tr/tháng" if price else "?/tháng"
+    days = paste_drafts.duplicate_age_days(first.get("created_at"))
+    age = f"{days} ngày trước" if days > 0 else "hôm nay"
+    kind = "một tin nháp" if first_is_draft else "tin"
+    text = (f"💡 Tin vừa lưu có vẻ giống {kind} <b>{html.escape(label)}, {price_s}</b>"
+            f" {pn} đã gửi {age}.\n\n{pn.capitalize()} chọn giúp em nhé 👇")
+    labels = listing_rules.picker_labels(olds)
+    rows = []
+    for old in olds:
+        verb = "🔀 Gộp vào nháp kia" if old.get("status") in review_queue.DRAFT_STATUSES \
+            else "🔄 Cập nhật căn cũ"
+        if len(olds) > 1:
+            verb += " · " + labels.get(old["id"], old["id"])
+        rows.append([InlineKeyboardButton(verb, callback_data=f"dup:update:{token}:{old['id']}")])
+    rows.append([InlineKeyboardButton("📌 Giữ riêng" if first_is_draft else "✅ Vẫn giữ tin mới",
+                                      callback_data=f"dup:save:{token}")])
+    await bot.send_message(broker_id, text, parse_mode="HTML",
+                           reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def _ask_image_dup_confirm(ctx, chat_id, uid, pn, new_id, old):

@@ -33,7 +33,8 @@ class TestPhotosDeepLink(LinhFlowTest):
         self.assertNotIn("selected-photo", db.get_listing(newest)["photo_file_ids"])
         await feat_intake._upload_photos_and_check_dups(_Photos(), target_id, ["selected-photo"],
                                                          "fake", uid, uid, ctx, "anh")
-        self.assertEqual(ctx.user_data["imgdup_check"]["new_id"], target_id)
+        # CXDRAFT 08/11: the question is a durable listing_duplicate_holds row.
+        self.assertEqual(db.get_duplicate_hold(uid)["draft_id"], target_id)
 
     async def test_foreign_or_deleted_deeplink_never_arms_photo_target(self):
         """Mutation red: removing owner/status checks arms another broker's listing."""

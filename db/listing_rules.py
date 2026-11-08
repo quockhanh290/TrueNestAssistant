@@ -849,8 +849,12 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source):
             "warning_vi": REFRESH_VELOCITY_WARNING if warning else None}
 
 
-def edit_listing_field(broker_id, listing_id, field, value, *, source):
-    """Edit a permitted field on an owned live listing through shared rules."""
+def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=True):
+    """Edit a permitted field on an owned live listing through shared rules.
+
+    ``publish=False`` (CXDRAFT: merging into an older draft) fills the value and
+    refreshes ``missing_fields`` but never submits a ``pending_info`` listing.
+    """
     listing = usable_listing(broker_id, listing_id)
     if not listing:
         return {"ok": False, "kind": "not_found", "missing_fields": []}
@@ -901,7 +905,7 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
         missing = write_core._critical_missing(fresh)
         db.update_listing(listing_id, missing_fields=missing)
         fresh = db.get_listing(listing_id)
-        if not missing:
+        if not missing and publish:
             write_core.submit_listing(broker_id, listing_id, source=source,
                                       duplicate_action="new", check_missing=True)
             fresh = db.get_listing(listing_id)

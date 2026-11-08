@@ -1,6 +1,7 @@
 """Batch contract for mini-app listing photos (all Telegram I/O is fake)."""
 from unittest.mock import AsyncMock, patch
 
+import config
 import db
 import feat_intake
 import write_core
@@ -65,11 +66,23 @@ class TestWebPhotoBatch(LinhFlowTest):
         await feat_intake._upload_photos_and_check_dups(
             _SameHashPhotos(), target, ["d1", "d2", "d3"], "fake", uid, uid,
             self.ctx(uid), "anh")
-        self.assertEqual(self.ctx(uid).user_data["imgdup_check"]["new_id"], target)
+        # CXDRAFT 08/11: durable hold row + a dup:save:<token> button (was imgdup:keep).
+        hold = db.get_duplicate_hold(uid)
+        self.assertEqual(hold["draft_id"], target)
         prompts = [m for m in self.outbox if m.get("markup") and any(
-            button.callback_data == "imgdup:keep"
+            button.callback_data == "dup:save:" + hold["token"]
             for row in m["markup"].inline_keyboard for button in row)]
-        self.assertEqual(len(prompts), 1)
+        # The pending_info draft built by self.pending() already got its question row at save
+        # (write_core.submit_listing -> duplicate_notice, sent by the bot caller, which this
+        # fixture does not run), so the upload task asks nothing more: at most ONE prompt,
+        # and exactly one hold row for the whole 3-photo batch.
+        self.assertLessEqual(len(prompts), 1)
+        import sqlite3
+        from contextlib import closing
+        with closing(sqlite3.connect(config.DB_PATH)) as conn:
+            self.assertEqual(conn.execute(
+                "SELECT COUNT(*) FROM listing_duplicate_holds WHERE draft_id=?", (target,)
+            ).fetchone()[0], 1)
 
     async def test_text_disarms_target_and_next_photo_is_not_attached(self):
         """Mutation red: omitting text disarm keeps swallowing the next photo."""
