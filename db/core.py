@@ -492,6 +492,8 @@ def init_db(path=None):
         _migrate_duplicate_holds(conn)
         from .album_links import _migrate_album_listing_links
         _migrate_album_listing_links(conn)
+        from .pending_albums import _migrate_pending_album_photos
+        _migrate_pending_album_photos(conn)
         _migrate_updated_at(conn)
         _migrate_deals_paid(conn)
         _migrate_deal_edit(conn)

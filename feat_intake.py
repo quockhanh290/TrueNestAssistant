@@ -9,6 +9,8 @@ import random
 import re
 import secrets
 import time
+import datetime
+from types import SimpleNamespace
 import unicodedata
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message, Update
@@ -20,6 +22,7 @@ import db
 import db.money as money
 import db.listing_rules as listing_rules
 import db.paste_drafts as paste_drafts
+import db.pending_albums as pending_albums
 from db.paste_drafts import buffer_ready
 import feat_premium
 import write_core
@@ -3814,6 +3817,19 @@ async def _flush_media_group_inner(key, ctx):
         return
     entry["task"] = None
     uid = entry["uid"]
+    try:
+        await _flush_media_group_claimed(key, ctx, entry, uid)
+    except asyncio.CancelledError:
+        raise  # shutdown mid-flush: keep the pending record for the next start
+    except Exception:
+        # _recover_failed_album keeps the photos durably; the record is done.
+        pending_albums.forget_pending_album(uid, entry.get("media_group_id"))
+        raise
+    pending_albums.forget_pending_album(uid, entry.get("media_group_id"))
+
+
+async def _flush_media_group_claimed(key, ctx, entry, uid):
+    """The part of the album flush that starts after the quiet window."""
     if entry.get("is_forward"):
         entry["processing"] = True
         # A forwarded text landing while this album is being saved waits for
@@ -4685,7 +4701,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
-                               mg_id, fwd_src, web_target=None):
+                               mg_id, fwd_src, web_target=None, restoring=False):
     """Collect one photo of an album (media group), debounced.
 
     Forwarded albums are flagged is_forward → _flush_media_group processes
@@ -4745,7 +4761,21 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
         entry["caption"] = strip_forward_noise(caption) if fwd_src else caption
     if not entry.get("forward_source") and fwd_src:
         entry["forward_source"] = fwd_src
+    if not entry.get("web_target") and not entry.get("refusal_window"):
+        # ALBUMRESTART: keep the member until the flush ran, so a restart in
+        # the quiet window does not lose it.
+        try:
+            pending_albums.remember_pending_album_photo(
+                uid, mg_id, file_id, chat_id=msg.chat.id,
+                message_id=getattr(msg, "message_id", None),
+                caption=caption or None, forward_source=fwd_src,
+                origin_ts=forward_origin_ts(msg), sent_at=_sent_ts(msg))
+        except Exception:
+            log.exception("could not store a pending album photo")
     entry["task"] = asyncio.create_task(_flush_media_group(key, ctx))
+    if restoring:
+        entry["photo_ack_sent"] = True  # the broker was already acknowledged before the restart
+        return
     if entry.get("refusal_window") and not entry.get("caption"):
         return
     if not entry.get("photo_ack_sent"):
@@ -6164,3 +6194,57 @@ async def _guided_finish(uid, ctx, chat_id, gd, q):
         await ctx.bot.send_message(chat_id, "Xong! Để em tổng hợp lại nhé ⏳")
     await _process_buffer(uid, buf, ctx,
                           field_overrides=overrides or None)
+
+
+class _RestoredMessage:
+    """Stands in for the Telegram message of an album member read back from the DB."""
+
+    def __init__(self, bot, uid, row):
+        self._bot = bot
+        self.message_id = row.get("message_id")
+        self.chat = SimpleNamespace(id=row.get("chat_id") or uid, type="private", title=None, username=None)
+        self.chat_id = self.chat.id
+        self.from_user = SimpleNamespace(id=uid, username=None, full_name="", first_name="")
+        self.text = None
+        self.caption = row.get("caption")
+        self.photo = [SimpleNamespace(file_id=row["file_id"])]
+        self.media_group_id = row["media_group_id"]
+        source = row.get("forward_source")
+        self.forward_from_chat = SimpleNamespace(title=source, username=None) if source else None
+        self.forward_from = None
+        self.forward_sender_name = None
+        self.forward_origin = None
+        self.forward_date = row.get("origin_ts")
+        sent = row.get("sent_at")
+        self.date = (datetime.datetime.fromtimestamp(sent, tz=datetime.timezone.utc)
+                     if sent else None)
+
+    async def reply_text(self, text, reply_markup=None, parse_mode=None, **kwargs):
+        return await self._bot.send_message(
+            self.chat.id, text, reply_markup=reply_markup, parse_mode=parse_mode,
+            reply_to_message_id=self.message_id, allow_sending_without_reply=True)
+
+
+async def restore_pending_albums(bot, ctx_factory):
+    """At start-up, feed albums that were still collecting when the bot stopped
+    back through the normal album path (ALBUMRESTART).
+
+    Each stored member goes through _handle_album_photo again, so the usual
+    quiet window, caption, forward-album and manual-album rules apply and
+    members that arrive after the restart join the same album entry.  Albums
+    whose newest member is over a day old are dropped, not restored.
+    """
+    for group in pending_albums.take_pending_albums():
+        uid = group["broker_id"]
+        try:
+            ctx = ctx_factory(uid)
+            for row in group["photos"]:
+                msg = _RestoredMessage(bot, uid, row)
+                update = SimpleNamespace(
+                    message=msg, callback_query=None, effective_message=msg,
+                    effective_chat=msg.chat, effective_user=msg.from_user)
+                await _handle_album_photo(
+                    update, ctx, uid, msg, row["file_id"], row.get("caption") or "",
+                    row["media_group_id"], row.get("forward_source"), restoring=True)
+        except Exception:
+            log.exception("could not restore a pending album")

@@ -1814,6 +1814,20 @@ def _single_instance_lock():
     return s
 
 
+async def _post_init(application):
+    """Menu registration, then ALBUMRESTART: re-feed albums cut off by the last stop."""
+    await feat_menu.post_init(application)
+    try:
+        from telegram.ext import CallbackContext
+
+        def _ctx(uid):
+            return CallbackContext(application, chat_id=uid, user_id=uid)
+
+        await feat_intake.restore_pending_albums(application.bot, _ctx)
+    except Exception:
+        log.exception("restoring pending albums failed")
+
+
 def main():
     if not config.BOT_TOKEN:
         raise SystemExit("Set TELEGRAM_BOT_TOKEN env var first. See README.md")
@@ -1825,7 +1839,7 @@ def main():
     # registration testable without weakening the real startup behavior.
     add_post_init = getattr(builder, "post_init", None)
     if add_post_init:
-        builder = add_post_init(feat_menu.post_init)
+        builder = add_post_init(_post_init)
     # Intake waiting states (summary-card queue, stray photos, duplicate
     # questions, forward pairing) survive restarts (research 6/11).
     # CONCUR2 07/11: reuse SQLite connections (a new one costs ~2.9 ms here).
