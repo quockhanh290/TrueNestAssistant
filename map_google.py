@@ -1,0 +1,102 @@
+"""Pure signed Google Maps Static URL construction."""
+import base64
+import hashlib
+import hmac
+import math
+import os
+import urllib.parse
+
+
+_BASE_URL = "https://maps.googleapis.com/maps/api/staticmap"
+_ZOOM = {"building": 17, "street": 16, "ward": 14}
+_ICON_STYLES = (
+    "feature:poi.business|visibility:off",
+    "feature:transit|element:labels.icon|visibility:off",
+)
+_DARK_STYLES = (
+    "feature:all|element:geometry|color:0x242f3e",
+    "feature:all|element:labels.text.fill|color:0xd8dde5",
+    "feature:all|element:labels.text.stroke|color:0x17212b",
+    "feature:water|element:geometry|color:0x17212b",
+    "feature:road|element:geometry|color:0x536475",
+)
+
+
+def _encode_value(value):
+    value = int(round(value * 100000))
+    value = ~(value << 1) if value < 0 else value << 1
+    chars = []
+    while value >= 0x20:
+        chars.append(chr((0x20 | (value & 0x1f)) + 63))
+        value >>= 5
+    chars.append(chr(value + 63))
+    return "".join(chars)
+
+
+def _circle_polyline(target, points=48):
+    lat = math.radians(float(target["lat"]))
+    lon = math.radians(float(target["lon"]))
+    angular = float(target["radius_m"]) / 6371000.0
+    circle = []
+    for index in range(points):
+        bearing = 2 * math.pi * index / points
+        point_lat = math.asin(
+            math.sin(lat) * math.cos(angular)
+            + math.cos(lat) * math.sin(angular) * math.cos(bearing)
+        )
+        point_lon = lon + math.atan2(
+            math.sin(bearing) * math.sin(angular) * math.cos(lat),
+            math.cos(angular) - math.sin(lat) * math.sin(point_lat),
+        )
+        circle.append((math.degrees(point_lat), math.degrees(point_lon)))
+    circle.append(circle[0])
+
+    encoded = []
+    previous_lat = previous_lon = 0
+    for point_lat, point_lon in circle:
+        next_lat = int(round(point_lat * 100000))
+        next_lon = int(round(point_lon * 100000))
+        encoded.append(_encode_value((next_lat - previous_lat) / 100000))
+        encoded.append(_encode_value((next_lon - previous_lon) / 100000))
+        previous_lat, previous_lon = next_lat, next_lon
+    return "".join(encoded)
+
+
+def static_url(target, *, lang="vi", dark=False):
+    """Return a signed Static Maps URL, or None when credentials are absent/invalid."""
+    key = os.environ.get("GOOGLE_MAPS_KEY", "").strip()
+    secret = os.environ.get("GOOGLE_MAPS_SIGNING_SECRET", "").strip()
+    if not key or not secret:
+        return None
+
+    language = "zh-CN" if lang == "zh" else lang
+    center = f'{target["lat"]},{target["lon"]}'
+    path = (
+        "fillcolor:0x1c6fb024|color:0x1c6fb0ff|weight:2|enc:"
+        + _circle_polyline(target)
+    )
+    params = [
+        ("center", center),
+        ("zoom", str(_ZOOM[target["level"]])),
+        ("size", "640x320"),
+        ("scale", "2"),
+        ("region", "VN"),
+        ("language", language),
+        ("key", key),
+        ("path", path),
+    ]
+    params.extend(("style", style) for style in _ICON_STYLES)
+    if dark:
+        params.extend(("style", style) for style in _DARK_STYLES)
+    query = urllib.parse.urlencode(params)
+    resource = "/maps/api/staticmap?" + query
+    try:
+        padded_secret = secret + "=" * (-len(secret) % 4)
+        signing_key = base64.urlsafe_b64decode(padded_secret)
+    except (ValueError, TypeError):
+        return None
+    signature = base64.urlsafe_b64encode(
+        hmac.new(signing_key, resource.encode("utf-8"), hashlib.sha1).digest()
+    ).decode("ascii")
+    url = _BASE_URL + "?" + query + "&signature=" + signature
+    return url if len(url) <= 8192 else None

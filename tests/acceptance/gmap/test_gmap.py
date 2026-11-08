@@ -372,17 +372,13 @@ def card(h, keys):
     made = []
     png = _png()
 
-    def hook(route):
-        if route.request.url.startswith(STATIC):
-            route.fulfill(status=200, content_type="image/png", body=png)
-            return True
-        return False
-
     def make(uid, scheme="light"):
         me = h.broker(uid)
         lid = listing(me)
-        m = Mini(h, me, route_hook=hook)
+        m = Mini(h, me)
         made.append(m)
+        # Registered after Mini's catch-all (which aborts every non-local URL): Playwright tries the newest route first.
+        m.page.route(STATIC + "**", lambda route: route.fulfill(status=200, content_type="image/png", body=png))
         m.page.add_init_script("""(() => { const w = window.Telegram.WebApp; window.__ev = {};
             w.onEvent = (n, f) => { (window.__ev[n] = window.__ev[n] || []).push(f); };
             w.colorScheme = '%s'; })();""" % scheme)

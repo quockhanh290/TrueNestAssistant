@@ -29,6 +29,33 @@ if (Test-Path $anthropicWorkspaceFile) {
         $env:ANTHROPIC_WORKSPACE_ID = $anthropicWorkspaceRaw.Trim()
     }
 }
+$googleEnvFile = Join-Path $PSScriptRoot ".env"
+if (Test-Path $googleEnvFile) {
+    foreach ($googleEnvLine in Get-Content -LiteralPath $googleEnvFile -Encoding UTF8) {
+        $googleEnvLine = $googleEnvLine.Trim()
+        if (-not $googleEnvLine -or $googleEnvLine.StartsWith("#") -or -not $googleEnvLine.Contains("=")) {
+            continue
+        }
+        $googleEnvName, $googleEnvValue = $googleEnvLine.Split("=", 2)
+        $googleEnvName = $googleEnvName.Trim()
+        $googleEnvValue = $googleEnvValue.Trim()
+        if ($googleEnvValue.Length -ge 2 -and
+            (($googleEnvValue.StartsWith('"') -and $googleEnvValue.EndsWith('"')) -or
+             ($googleEnvValue.StartsWith("'") -and $googleEnvValue.EndsWith("'")))) {
+            $googleEnvValue = $googleEnvValue.Substring(1, $googleEnvValue.Length - 2)
+        }
+        if ($googleEnvName -eq "GOOGLE_MAPS_KEY") {
+            $env:GOOGLE_MAPS_KEY = $googleEnvValue
+        } elseif ($googleEnvName -eq "GOOGLE_MAPS_SIGNING_SECRET") {
+            $env:GOOGLE_MAPS_SIGNING_SECRET = $googleEnvValue
+        }
+    }
+}
+if ($env:GOOGLE_MAPS_KEY -and $env:GOOGLE_MAPS_SIGNING_SECRET) {
+    Write-Host "Ban do Google: bat"
+} else {
+    Write-Host "Ban do Google: tat (thieu GOOGLE_MAPS_KEY / GOOGLE_MAPS_SIGNING_SECRET trong .env)" -ForegroundColor Yellow
+}
 if (-not $env:TELEGRAM_BOT_TOKEN) {
     Write-Host "Chua co token! Tao file token.txt va paste token vao." -ForegroundColor Red
     exit 1

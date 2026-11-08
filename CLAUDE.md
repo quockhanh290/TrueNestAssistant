@@ -102,7 +102,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
     đích là trang công khai `/s/<token>`.
 15. **Ba phông tự lưu: Be Vietnam Pro cho chữ, Space Grotesk cho giá và số, JetBrains Mono cho số
     mono nhỏ** (woff2 + giấy phép OFL trong `v2/fonts/`), ảnh tự lưu, không nạp Google Fonts hay
-    CDN nào ngoài `telegram-web-app.js`.
+    CDN nào ngoài `telegram-web-app.js`. Ngoại lệ: ảnh bản đồ Google Maps Static từ
+    maps.googleapis.com (chủ dự án quyết 08/11/2026) — URL ký ở máy chủ, không tải về lưu.
 16. **Mỗi trang có đường dẫn URL** (`/v2/...`) và, nếu mở trực tiếp được, một mã `startapp`
     ngắn chỉ gồm chữ thường, số, gạch dưới. Router không đọc `window.Telegram`/`location` ngoài
     lớp bọc nền tảng. `start_param` chỉ để chọn màn mở; quyền kiểm ở máy chủ.

@@ -19,6 +19,21 @@
 
   var cleanLabel = UI.cleanLabel, titleOf = UI.listingTitle;
 
+  /* Scheme is the platform layer's data-scheme output; map rendering never reads Telegram directly. */
+  function mapImageUrl(map) {
+    return document.documentElement.getAttribute('data-scheme') === 'dark' ? map.url_dark : map.url;
+  }
+  function syncMapImages() {
+    var dark = document.documentElement.getAttribute('data-scheme') === 'dark';
+    document.querySelectorAll('.tn-map img[data-map-url-light]').forEach(function (img) {
+      var next = img.getAttribute(dark ? 'data-map-url-dark' : 'data-map-url-light');
+      if (next && img.getAttribute('src') !== next) img.setAttribute('src', next);
+    });
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncMapImages).observe(document.documentElement, { attributes: true, attributeFilter: ['data-scheme'] });
+  }
+
   /* ---------- hành động dùng chung (thẻ + chi tiết) ---------- */
   /** Đặt lịch xem: mở form đặt lịch với căn này điền sẵn (form chọn khách, ngày, giờ). */
   function bookSheet(id, title) { window.TrueNestForms.open('/viewings/new', { listing_ids: [id], listing_labels: title }); }
@@ -455,7 +470,7 @@
     if (d.map) {
       var mapRoad = String(d.address || '').replace(/^\s*\d+[A-Za-z]?[-/]?\d*\s+/, '');
       var mapLabel = d.map.label + (mapRoad ? ' · ' + mapRoad : '');
-      h += '<section class="tn-card tn-map" data-map-level="' + esc(d.map.level) + '"><div class="tn-map__media"><img src="' + esc(d.map.url) + '" alt="' + esc(d.map.label) + '" loading="lazy" onerror="this.closest(\'.tn-map\').remove()"><span class="tn-map__ring" data-map-ring aria-hidden="true"></span><span class="tn-map__chip">' + UI.ICON.pin(16) + esc(mapLabel) + '</span><small class="tn-map__credit">' + esc(d.map.attribution) + '</small></div><a class="tn-map__link" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer">' + UI.ICON.pin(22) + '<b>Mở Google Maps</b><span class="tn-map__chev">' + UI.ICON.chevron(16) + '</span></a></section>';
+      h += '<section class="tn-card tn-map" data-map-level="' + esc(d.map.level) + '"><a class="tn-map__media" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(mapImageUrl(d.map)) + '" data-map-url-light="' + esc(d.map.url) + '" data-map-url-dark="' + esc(d.map.url_dark) + '" alt="' + esc(d.map.label) + '" onerror="this.closest(\'.tn-map\').remove()"><span class="tn-map__chip">' + UI.ICON.pin(16) + esc(mapLabel) + '</span></a><a class="tn-map__link" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer">' + UI.ICON.pin(22) + '<b>Mở Google Maps</b><span class="tn-map__chev">' + UI.ICON.chevron(16) + '</span></a></section>';
     }
     if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { return '<span class="tn-am">' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>';
     if ((d.highlights || []).length) h += UI.sec('Điểm nổi bật') + '<div class="tn-card tn-tagbox tn-tagbox--highlights">' + d.highlights.map(function (x) { return '<span class="tn-tg tn-tg--hl">' + esc(x) + '</span>'; }).join('') + '</div>';
