@@ -14,13 +14,21 @@ import renter_prep
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
-def quiet_until(now):
+def quiet_until(now, path=None):
+    """The first moment a message may go out: ``now`` outside the quiet hours, else the end of them (ADMINCFG)."""
+    from db import settings
     local = dt.datetime.fromtimestamp(now, VN)
-    if local.hour >= 22:
-        return dt.datetime.combine(local.date() + dt.timedelta(days=1), dt.time(7), VN).timestamp()
-    if local.hour < 7:
-        return dt.datetime.combine(local.date(), dt.time(7), VN).timestamp()
-    return now
+    minute = local.hour * 60 + local.minute
+    if not settings.is_quiet_minute(minute, path):
+        return now
+    start, end = settings.quiet_bounds(path)
+    day = local.date() + dt.timedelta(days=1) if (start > end and minute >= start) else local.date()
+    return dt.datetime.combine(day, dt.time(end // 60, end % 60), VN).timestamp()
+
+
+def _minutes_setting(key, path=None):
+    from db import settings
+    return settings.get(key, path)
 
 
 _quiet_until = quiet_until
@@ -174,7 +182,7 @@ def plan(now, path=None):
                 marks = ",".join("?" for _ in match_ids)
                 offers = conn.execute("SELECT created_at FROM match_responses"
                                       f" WHERE request_id IN ({marks}) AND listing_ids!='[]' ORDER BY created_at", match_ids).fetchall()
-            if not offers and status in ("open", "proposed") and now >= request["created_at"] + 7200:
+            if not offers and status in ("open", "proposed") and now >= request["created_at"] + _minutes_setting("RENTER_NO_OFFER_INVITE_MINUTES", path) * 60:
                 made += _add(conn, request, "notice:no_offer", "1", {}, now)
             if offers:
                 count = _visible_count(conn, match_ids)
@@ -191,8 +199,8 @@ def plan(now, path=None):
                         last_count = json.loads(previous[-1]["payload"] or "{}").get("count", 0)
                     except (ValueError, TypeError):
                         pass
-                due = (not previous and now >= offers[0]["created_at"] + 900) or (
-                    previous and now >= previous[-1]["created_at"] + 10800 and count > last_count)
+                due = (not previous and now >= offers[0]["created_at"] + _minutes_setting("RENTER_FIRST_NOTICE_MINUTES", path) * 60) or (
+                    previous and now >= previous[-1]["created_at"] + _minutes_setting("RENTER_NOTICE_GAP_MINUTES", path) * 60 and count > last_count)
                 if count and due:
                     made += _add(conn, request, "notice:proposals", len(previous) + 1, {"count": count}, now)
                 first = conn.execute("SELECT created_at FROM renter_notice_log WHERE request_id=?"

@@ -592,7 +592,7 @@ def listing_create_gate(broker_id, *, source):
     if db.gate.is_unlimited(broker_id):
         return None
     tier = db.gate.effective_tier(broker_id)
-    limit = config.RATE_LIMITS_PER_HOUR.get(tier, config.RATE_LIMITS_PER_HOUR["free"])
+    limit = db.settings.get("LISTING_RATE_PREMIUM_PER_HOUR" if tier == "premium" else "LISTING_RATE_FREE_PER_HOUR")
     if db.count_recent_listings(broker_id, hours=1) >= limit:
         return {"kind": "rate_limited", "limit": limit,
                 "text_vi": f"{broker_pronoun(broker_id).capitalize()} đã gửi đủ {limit} tin trong giờ này rồi, nghỉ một chút rồi gửi tiếp nhé."}

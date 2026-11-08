@@ -422,6 +422,23 @@ CREATE TABLE IF NOT EXISTS reminder_log (
 );
 CREATE INDEX IF NOT EXISTS idx_reminder_log_broker_kind_sent
     ON reminder_log(broker_id, kind, sent_at);
+CREATE TABLE IF NOT EXISTS settings (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at REAL NOT NULL,
+    updated_by INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS settings_audit (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    key        TEXT NOT NULL,
+    old_value  TEXT,
+    new_value  TEXT,
+    old_source TEXT NOT NULL,
+    actor_id   INTEGER NOT NULL,
+    source     TEXT NOT NULL,
+    at         REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_settings_audit_at ON settings_audit(at);
 """
 
 

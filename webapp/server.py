@@ -57,6 +57,7 @@ from urllib.parse import urlencode, quote  # noqa: E402
 
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
+import api_admin  # noqa: E402
 import api_templates  # noqa: E402
 import api_posts  # noqa: E402
 import api_renter  # noqa: E402
@@ -509,6 +510,8 @@ ROUTES = [
           r.broker, r.body.get("tier"))),
     Route("PUT", "/api/admin/pilot-mode", lambda r: api2.set_pilot_mode_api(
           r.broker, r.body.get("enabled"))),
+    Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
+    Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
     Route("GET", "/api/templates", lambda r: api_templates.list_templates_api(
           r.broker, r.q.get("client_id"), r.q.get("listing_id"))),

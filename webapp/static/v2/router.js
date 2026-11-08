@@ -389,7 +389,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { h: '/', me: '/me', mp: '/me/privacy', dboard: '/dashboard', settings: '/settings', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
+    var map = { h: '/', me: '/me', mp: '/me/privacy', dboard: '/dashboard', settings: '/settings', admin: '/admin', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var renter = /^r_([0-9a-f]{12})$/.exec(p);

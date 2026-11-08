@@ -1509,7 +1509,7 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 def _ai_reads_enabled():
-    return (os.environ.get("LISTING_AI", "1") != "0"
+    return (db.settings.get("LISTING_AI")
             and bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()))
 
 
@@ -2047,7 +2047,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     # Keep the no-model path synchronous.  Besides avoiding needless thread
     # scheduling, this preserves the legacy bot event ordering when the model
     # is unavailable (the timeout/callback tasks must not run mid-parse).
-    if os.environ.get("LISTING_AI", "1") == "0":
+    if not db.settings.get("LISTING_AI"):
         result = listing_parser.parse_listing(raw, photo_count=len(photos))
     elif not os.environ.get("ANTHROPIC_API_KEY", "").strip():
         result = listing_ai.read_listing(raw, photo_count=len(photos))

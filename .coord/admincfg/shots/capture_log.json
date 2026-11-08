@@ -1,0 +1,45 @@
+{
+ "admin_home": {
+  "w": 390,
+  "text": "Quản trị\nQuản trị\nĐổi lần cuối 08/11 11:08\nGiờ yên lặng bắt đầu · 22:00 → 23:00\nCấu hình\nMôi giới\nGửi nhóm, tin đăng, nhắc việc\n1 đã đổi\nKhách thuê\nGiờ yên lặng"
+ },
+ "admin_group_money": {
+  "w": 390,
+  "text": "Cấu hình\nCấu hình\nTiền & gói\nThu phí khách TrueNest\nĐang bật\nđã đổi\nPhí khách TrueNest\n25%\nđã đổi\nThời hạn tính phí khách TrueNest\n90 ngày\nNgân hàng nhận phí\nVi"
+ },
+ "admin_editor_fee": {
+  "w": 390,
+  "text": "Cấu hình\nCấu hình\nTiền & gói\nThu phí khách TrueNest\nĐang bật\nđã đổi\nPhí khách TrueNest\n25%\nđã đổi\nThời hạn tính phí khách TrueNest\n90 ngày\nNgân hàng nhận phí\nVi"
+ },
+ "confirm_text": "Đổi Phí khách TrueNest từ 25% thành 40%? Áp dụng cho deal ghi từ bây giờ.",
+ "fee_after": 0.4,
+ "admin_log": {
+  "w": 390,
+  "text": "Nhật ký thay đổi\nNhật ký thay đổi\n20 thay đổi gần nhất\nPhí khách TrueNest\n08/11 11:08\n25% → 40%\nGiờ yên lặng bắt đầu\n08/11 11:08\n22:00 → 23:00\nNgân hàng nhận ph"
+ },
+ "state_loading": {
+  "w": 390,
+  "text": "Quản trị\nQuản trị"
+ },
+ "state_error": {
+  "w": 390,
+  "text": "Quản trị\nQuản trị\nKhông tải được cấu hình\n\nKhông kết nối được máy chủ, bạn kiểm tra mạng rồi thử lại giúp em nhé.\n\nThử lại"
+ },
+ "state_expired": {
+  "w": 390,
+  "text": "Quản trị\nQuản trị\nPhiên đã hết hạn\n\nPhiên đã hết hạn, bạn đóng ứng dụng rồi mở lại từ bot @truenest_bot."
+ },
+ "state_forbidden": {
+  "w": 390,
+  "text": "Quản trị\nQuản trị\nTrang này chỉ dành cho quản trị\n\nTài khoản của bạn không có quyền xem cấu hình hệ thống."
+ },
+ "state_empty": {
+  "w": 390,
+  "text": "Quản trị\nQuản trị\nChưa có cài đặt nào được đăng ký\n\nMáy chủ chưa đăng ký khoá cấu hình nào."
+ },
+ "settings_admin": {
+  "w": 390,
+  "text": "Cài đặt\nCài đặt\nCài đặt\nCài đặt thông báo\nBài đăng hiện gì\nNâng cấp gói\nQuản trị\nQuản trị"
+ },
+ "settings_other_has_admin_row": 0
+}

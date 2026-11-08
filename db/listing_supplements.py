@@ -228,14 +228,9 @@ def reply_ai_fallback_reason(broker_id, *, now=None):
         return "off"
     if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
         return "no_key"
-    try:
-        broker_cap = int(os.environ.get("REPLY_AI_DAILY_CAP", "30"))
-    except ValueError:
-        broker_cap = 30
-    try:
-        global_cap = int(os.environ.get("REPLY_AI_GLOBAL_DAILY_CAP", "1500"))
-    except ValueError:
-        global_cap = 1500
+    from . import settings
+    broker_cap = settings.get("REPLY_AI_DAILY_CAP")
+    global_cap = settings.get("REPLY_AI_GLOBAL_DAILY_CAP")
     # Owner test accounts skip the per-broker cap (owner popup 07/11: trials
     # spent 27/30 in a day); the global cap still counts them.
     if (not is_unlimited(broker_id)

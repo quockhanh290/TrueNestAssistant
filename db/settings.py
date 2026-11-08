@@ -1,0 +1,503 @@
+"""Admin-editable settings (ADMINCFG, spec .coord/admincfg/spec.md).
+
+Order of truth for ``get``: a valid row in the ``settings`` table > an environment variable of the same name >
+(a legacy module constant that someone changed away from the default, e.g. a test patching ``config.X``) >
+the default written in ``REGISTRY``. The table is cached for ``CACHE_SECONDS`` per database path; the
+bot and the webapp are two processes with no change channel, so a change made in one shows in the other within
+that window and needs no restart. Secrets are never in the registry.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import sys
+import time
+from contextlib import closing
+from dataclasses import dataclass
+
+import config
+from .core import connect, _now
+
+log = logging.getLogger(__name__)
+
+CACHE_SECONDS = 2.0
+_clock = time.monotonic          # tests replace this to step past the cache without sleeping
+
+_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class SettingError(Exception):
+    """A refused read or write. ``code`` is one of unknown_key, not_editable, not_admin, bad_type, out_of_range."""
+
+    def __init__(self, code, key="", text_vi=""):
+        super().__init__(f"{code}: {key}")
+        self.code, self.key = code, key
+        self.text_vi = text_vi or _TEXT_VI.get(code, "Không lưu được cài đặt.")
+
+
+_TEXT_VI = {
+    "unknown_key": "Cài đặt này không tồn tại.",
+    "not_editable": "Cài đặt này không sửa được từ đây (nằm trong tệp .env).",
+    "not_admin": "Chỉ quản trị mới đổi được cấu hình.",
+    "bad_type": "Giá trị không đúng dạng của cài đặt này.",
+    "out_of_range": "Giá trị nằm ngoài khoảng cho phép.",
+    "bad_request": "Yêu cầu không hợp lệ.",
+}
+
+
+@dataclass(frozen=True)
+class Spec:
+    type: str                      # bool | int | float | text | time
+    default: object
+    group: str                     # broker | renter | money | system
+    label_vi: str
+    help_vi: str = ""
+    unit_vi: str = ""
+    min: float | None = None
+    max: float | None = None
+    max_len: int = 200
+    money: bool = False
+    storage: str = "settings"      # "pilot_mode" = the old table stays the source of truth
+    scale: int = 1                 # the page shows value * scale (the fee rate 0.30 is shown as 30 %)
+    env_one_only: bool = False     # the old code accepted only "1" as on (REPLY_AI): "true" in env stays off
+    legacy: tuple | None = None    # (module, attr[, dict key[, divisor]]) read as "env" when it differs from default
+
+
+def _s(type_, default, group, label, help_="", unit="", lo=None, hi=None, **kw):
+    return Spec(type_, default, group, label, help_, unit, lo, hi, **kw)
+
+
+REGISTRY: dict[str, Spec] = {
+    # --- Tiền & gói ---
+    "TRUENEST_FEE_ENABLED": _s("bool", False, "money", "Thu phí khách TrueNest",
+                               "Bật thì deal đến từ khách của TrueNest (trong thời hạn tính phí) bị thu phí.",
+                               money=True),
+    "TRUENEST_FEE_RATE": _s("float", 0.30, "money", "Phí khách TrueNest",
+                            "Phần trăm hoa hồng TrueNest thu khi deal đến từ khách của TrueNest.",
+                            "%", 0, 0.5, money=True, scale=100),
+    "TRUENEST_FEE_WINDOW_DAYS": _s("int", 90, "money", "Thời hạn tính phí khách TrueNest",
+                                   "Số ngày kể từ khi TrueNest giới thiệu khách mà deal còn bị thu phí.",
+                                   "ngày", 1, 365, money=True),
+    "PAYMENT_BANK": _s("text", "", "money", "Ngân hàng nhận phí",
+                       "Thông tin tài khoản ngân hàng hiện cho môi giới khi chuyển phí.", "", money=True,
+                       legacy=("config", "PAYMENT_BANK")),
+    "PAYMENT_MOMO": _s("text", "", "money", "MoMo nhận phí",
+                       "Số MoMo hiện cho môi giới khi chuyển phí.", "", money=True,
+                       legacy=("config", "PAYMENT_MOMO")),
+    "PILOT_MODE": _s("bool", False, "money", "Chế độ dùng thử",
+                     "Bật thì mọi môi giới dùng như Premium và phí được ẩn. Tắt thì về gói thật.",
+                     money=True, storage="pilot_mode"),
+    "PREMIUM_PRICE_VND": _s("int", 149_000, "money", "Giá Premium",
+                            "Giá một tháng Premium.",
+                            "₫/tháng", 10_000, 5_000_000, money=True),
+    "PERSONAL_TRIAL_DAYS": _s("int", 14, "money", "Ngày dùng thử Premium",
+                              "Số ngày dùng thử Premium của mỗi môi giới (một lần).", "ngày", 0, 90,
+                              legacy=("db.gate", "PERSONAL_TRIAL_DAYS")),
+    "FREE_SENDS_PER_MONTH": _s("int", 10, "money", "Lượt gửi gói Miễn phí",
+                               "Số lượt gửi tin cho khách mỗi tháng của môi giới gói Miễn phí.", "lượt/tháng", 0, 1000,
+                               legacy=("db.gate", "FREE_SENDS_PER_MONTH")),
+    # --- Môi giới ---
+    "BROADCAST_DAILY_LIMIT": _s("int", 3, "broker", "Gửi nhóm môi giới mỗi ngày",
+                                "Số lần một môi giới được gửi yêu cầu vào nhóm môi giới trong 24 giờ.", "lần/ngày", 0, 100,
+                                legacy=("config", "BROADCAST_DAILY_LIMIT")),
+    "BROADCAST_WEEKLY_LIMIT": _s("int", 10, "broker", "Gửi nhóm môi giới mỗi tuần",
+                                 "Số lần gửi vào nhóm môi giới trong 7 ngày.", "lần/tuần", 0, 500,
+                                 legacy=("config", "BROADCAST_WEEKLY_LIMIT")),
+    "BROADCAST_COOLDOWN_HOURS": _s("int", 6, "broker", "Nghỉ giữa hai lần gửi nhóm",
+                                   "Số giờ tối thiểu giữa hai lần gửi vào nhóm môi giới.", "giờ", 0, 168,
+                                   legacy=("config", "BROADCAST_COOLDOWN_HOURS")),
+    "LISTING_RATE_FREE_PER_HOUR": _s("int", 10, "broker", "Tin đăng mỗi giờ · Miễn phí",
+                                     "Số tin một môi giới gói Miễn phí đăng được trong một giờ.", "tin/giờ", 1, 500,
+                                     legacy=("config", "RATE_LIMITS_PER_HOUR", "free")),
+    "LISTING_RATE_PREMIUM_PER_HOUR": _s("int", 30, "broker", "Tin đăng mỗi giờ · Premium",
+                                        "Số tin một môi giới Premium đăng được trong một giờ.", "tin/giờ", 1, 500,
+                                        legacy=("config", "RATE_LIMITS_PER_HOUR", "premium")),
+    "SEND_MAX_LISTINGS": _s("int", 5, "broker", "Căn tối đa mỗi lần gửi khách",
+                            "Số căn tối đa trong một lần gửi cho khách.", "căn", 1, 20,
+                            legacy=("db.send_rules", "SEND_MAX_LISTINGS")),
+    "REMIND_DAILY_CAP": _s("int", 3, "broker", "Nhắc việc tối đa mỗi ngày",
+                           "Số tin nhắc việc tổng hợp tối đa gửi cho một môi giới trong một ngày.", "tin/ngày", 0, 20,
+                           legacy=("db.remind_budget", "DAILY_CAP")),
+    # --- Khách thuê ---
+    "RENTER_QUIET_START": _s("time", "22:00", "renter", "Giờ yên lặng bắt đầu",
+                             "Từ giờ này bot khách thuê không nhắn (giờ Việt Nam).", ""),
+    "RENTER_QUIET_END": _s("time", "07:00", "renter", "Giờ yên lặng kết thúc",
+                           "Tới giờ này bot khách thuê mới nhắn lại (giờ Việt Nam).", ""),
+    "RENTER_FIRST_NOTICE_MINUTES": _s("int", 15, "renter", "Tin đầu tiên sau khi gửi yêu cầu",
+                                      "Bao lâu sau khi khách gửi yêu cầu thì bot báo căn đầu tiên.", "phút", 0, 1440),
+    "RENTER_NOTICE_GAP_MINUTES": _s("int", 180, "renter", "Khoảng cách giữa hai tin",
+                                    "Khoảng cách tối thiểu giữa hai tin báo căn cho một khách.", "phút", 10, 1440),
+    "RENTER_NO_OFFER_INVITE_MINUTES": _s("int", 120, "renter", "Mời xem kho khi chưa có căn",
+                                         "Sau bao lâu chưa có căn thì bot mời khách xem kho.", "phút", 10, 10080),
+    "RENTER_REQUEST_DAYS": _s("int", 7, "renter", "Hạn một yêu cầu",
+                              "Số ngày một yêu cầu của khách còn hiệu lực.", "ngày", 1, 60),
+    "RENTER_REQUESTS_PER_WEEK": _s("int", 3, "renter", "Yêu cầu mỗi tuần",
+                                   "Số yêu cầu mới một khách được gửi trong 7 ngày.", "yêu cầu", 1, 20),
+    "RENTER_EDITS_MAX": _s("int", 3, "renter", "Số lần sửa yêu cầu",
+                           "Số lần khách được sửa một yêu cầu.", "lần", 0, 20),
+    "LEAD_BROKERS_PER_ROUND": _s("int", 5, "renter", "Môi giới mời mỗi vòng",
+                                 "Số môi giới được mời trả lời một yêu cầu trong mỗi vòng.", "môi giới", 1, 20,
+                                 legacy=("db.lead_priority", "BROKERS_PER_ROUND")),
+    "LEAD_PRIORITY_MIN_QUALITY": _s("int", 50, "renter", "Điểm tin tối thiểu được ưu tiên",
+                                    "Tin phải đạt điểm này mới được ưu tiên giữ chỗ.", "điểm", 0, 100,
+                                    legacy=("db.lead_priority", "PRIORITY_MIN_QUALITY")),
+    "LEAD_PRIORITY_WINDOW_MINUTES": _s("int", 30, "renter", "Thời gian ưu tiên",
+                                       "Thời gian môi giới có tin tốt được ưu tiên trả lời trước.", "phút", 0, 240,
+                                       legacy=("db.lead_priority", "PRIORITY_WINDOW_SECONDS", None, 60)),
+    # --- Hệ thống ---
+    "TRANSLATION_ENABLED": _s("bool", True, "system", "Dịch AI bài đăng",
+                              "Bật thì bài đăng được AI dịch sang các ngôn ngữ khác.",
+                              legacy=("config", "TRANSLATION_ENABLED")),
+    "LISTING_AI": _s("bool", True, "system", "AI đọc bài môi giới dán",
+                     "Bật thì AI đọc bài môi giới dán. Tắt thì chỉ dùng bộ đọc luật."),
+    "REPLY_AI": _s("bool", False, "system", "AI hiểu câu trả lời ngắn",
+                   "Bật thì AI hiểu các câu trả lời ngắn khi luật không chắc.", env_one_only=True),
+    "REPLY_AI_DAILY_CAP": _s("int", 30, "system", "Lượt AI mỗi môi giới mỗi ngày",
+                             "Trần số lần gọi AI hiểu câu trả lời ngắn cho mỗi môi giới.", "lượt/ngày", 0, 1000),
+    "REPLY_AI_GLOBAL_DAILY_CAP": _s("int", 1500, "system", "Lượt AI toàn hệ thống mỗi ngày",
+                                    "Trần số lần gọi AI hiểu câu trả lời ngắn cho cả hệ thống.", "lượt/ngày", 0, 100_000),
+}
+
+GROUPS = (("broker", "Môi giới"), ("renter", "Khách thuê"), ("money", "Tiền & gói"), ("system", "Hệ thống"))
+
+# Never editable and never readable through this module: tokens, API keys, chat ids, owner ids, paths, ports and the
+# auth rules (inventory section 2). PLATFORM_FEE_RATE is the old fee, kept only to read deals made before DEAL30.
+SECRET_KEYS = frozenset({
+    "TELEGRAM_BOT_TOKEN", "BOT_TOKEN", "RENTER_BOT_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_WORKSPACE_ID",
+    "R2_ACCOUNT_ID", "R2_TOKEN_FILE", "R2_BUCKET", "R2_PUBLIC_BASE", "R2_PHOTOS_ENABLED",
+    "ADMIN_TELEGRAM_ID", "UNLIMITED_TELEGRAM_IDS", "BROKER_GROUP_ID", "BOARD_CHANNEL_ID",
+    "BOT_DB_PATH", "MARKET_CELLS_PATH", "PHOTO_DIR", "TRUENEST_LOG_DIR",
+    "BOT_LOCK_PORT", "WEBAPP_PORT", "WEBAPP_HOST", "WEBAPP_URL", "WEBAPP_DEV", "INIT_DATA_MAX_AGE", "BOT_USERNAME",
+    "PLATFORM_FEE_RATE",
+})
+
+# path -> (loaded_at, {key: raw json text}); ``warned`` keeps broken rows from flooding the log.
+_cache: dict[str, tuple[float, dict]] = {}
+_warned: set = set()
+
+
+def _path(path):
+    return path or config.DB_PATH
+
+
+def _spec(key):
+    if key in SECRET_KEYS:
+        raise SettingError("not_editable", key)
+    spec = REGISTRY.get(key)
+    if spec is None:
+        raise SettingError("unknown_key", key)
+    return spec
+
+
+# --- value checks -----------------------------------------------------------------------------------------------
+
+def _coerce(spec, key, value):
+    """Strict check of an incoming value; returns the clean value or raises bad_type / out_of_range."""
+    t = spec.type
+    if t == "bool":
+        if not isinstance(value, bool):
+            raise SettingError("bad_type", key)
+        return value
+    if t in ("int", "float"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise SettingError("bad_type", key)
+        if t == "int":
+            if isinstance(value, float):
+                if value != int(value):
+                    raise SettingError("bad_type", key)
+                value = int(value)
+        else:
+            value = float(value)
+        if value != value or value in (float("inf"), float("-inf")):
+            raise SettingError("bad_type", key)
+        if (spec.min is not None and value < spec.min) or (spec.max is not None and value > spec.max):
+            raise SettingError("out_of_range", key)
+        return value
+    if t == "time":
+        if not isinstance(value, str) or not _TIME_RE.match(value):
+            raise SettingError("bad_type", key)
+        return value
+    if not isinstance(value, str):
+        raise SettingError("bad_type", key)
+    value = value.strip()
+    if len(value) > spec.max_len:
+        raise SettingError("out_of_range", key)
+    return value
+
+
+def _valid(spec, key, value):
+    try:
+        return True, _coerce(spec, key, value)
+    except SettingError:
+        return False, None
+
+
+def _parse_env(spec, raw):
+    """A value from the environment, or None when it does not parse."""
+    if raw is None:
+        return None
+    t = spec.type
+    raw = raw.strip()
+    try:
+        if t == "bool":
+            low = raw.lower()
+            if low == "1" or (low == "true" and not spec.env_one_only):
+                return True
+            if low in ("0", "false"):
+                return False
+            return None
+        if t == "int":
+            return int(raw)
+        if t == "float":
+            return float(raw)
+        if t == "time":
+            return raw if _TIME_RE.match(raw) else None
+        return raw[:spec.max_len]
+    except ValueError:
+        return None
+
+
+def _legacy_value(spec):
+    """A legacy module constant that differs from the default counts as the env value (spec 5, last paragraph)."""
+    if not spec.legacy:
+        return None
+    mod = sys.modules.get(spec.legacy[0])
+    if mod is None:
+        return None
+    try:
+        val = getattr(mod, spec.legacy[1])
+        if len(spec.legacy) > 2 and spec.legacy[2] is not None:
+            val = val[spec.legacy[2]]
+        if len(spec.legacy) > 3:
+            val = val / spec.legacy[3]
+            val = int(val) if val == int(val) else val
+    except (AttributeError, KeyError, TypeError):
+        return None
+    if isinstance(val, bool) != (spec.type == "bool") or val == spec.default:
+        return None
+    return val
+
+
+def _resolve(key, spec, rows, path=None):
+    """(value, source) with ``rows`` = {key: raw json text} already loaded."""
+    raw = rows.get(key)
+    if raw is not None:
+        try:
+            ok, val = _valid(spec, key, json.loads(raw))
+        except ValueError:
+            ok, val = False, None
+        if ok:
+            return val, "db"
+        mark = (path, key, raw)
+        if mark not in _warned:
+            _warned.add(mark)
+            log.warning("settings: row %s is broken or out of range, using the default", key)
+    env = _parse_env(spec, os.environ.get(key))
+    if env is not None:
+        return env, "env"
+    legacy = _legacy_value(spec)
+    if legacy is not None:
+        return legacy, "env"
+    return spec.default, "code"
+
+
+# --- table access -----------------------------------------------------------------------------------------------
+
+def _ensure_tables(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, "
+                 "updated_at REAL NOT NULL, updated_by INTEGER NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS settings_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, "
+                 "old_value TEXT, new_value TEXT, old_source TEXT NOT NULL, actor_id INTEGER NOT NULL, "
+                 "source TEXT NOT NULL, at REAL NOT NULL)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_settings_audit_at ON settings_audit(at)")
+
+
+def _load_rows(path):
+    try:
+        with closing(connect(path)) as conn:
+            return {r[0]: r[1] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
+    except Exception:          # no table yet / unreadable file: behave as "no rows", never break the bot
+        return {}
+
+
+def _rows(path):
+    p = _path(path)
+    now = _clock()
+    hit = _cache.get(p)
+    if hit is not None and now - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    rows = _load_rows(p)
+    _cache[p] = (now, rows)
+    return rows
+
+
+def _invalidate(path):
+    _cache.pop(_path(path), None)
+
+
+def _pilot_enabled(path):
+    from . import gate
+    return bool(gate.pilot_mode_status(path)["enabled"])
+
+
+# --- public API -------------------------------------------------------------------------------------------------
+
+def get(key, path=None):
+    spec = _spec(key)
+    if spec.storage == "pilot_mode":
+        return _pilot_enabled(path)
+    return _resolve(key, spec, _rows(path), _path(path))[0]
+
+
+def source_of(key, path=None):
+    spec = _spec(key)
+    if spec.storage == "pilot_mode":
+        return "db"
+    return _resolve(key, spec, _rows(path), _path(path))[1]
+
+
+def describe(path=None):
+    items = []
+    for key, spec in REGISTRY.items():
+        if spec.storage == "pilot_mode":
+            value, source = _pilot_enabled(path), "db"
+        else:
+            value, source = _resolve(key, spec, _rows(path), _path(path))
+        items.append({"key": key, "value": value, "source": source, "default": spec.default, "type": spec.type,
+                      "min": spec.min, "max": spec.max, "group": spec.group, "label_vi": spec.label_vi,
+                      "help_vi": spec.help_vi, "unit_vi": spec.unit_vi, "money": spec.money,
+                      "scale": spec.scale, "max_len": spec.max_len})
+    return items
+
+
+def _jdump(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def history(limit=50, key=None, path=None):
+    sql = "SELECT id, key, old_value, new_value, old_source, actor_id, source, at FROM settings_audit"
+    args = []
+    if key:
+        sql += " WHERE key = ?"
+        args.append(key)
+    sql += " ORDER BY id DESC LIMIT ?"
+    args.append(int(limit))
+    try:
+        with closing(connect(_path(path))) as conn:
+            rows = conn.execute(sql, args).fetchall()
+    except Exception:
+        return []
+    out = []
+    for r in rows:
+        def load(raw):
+            if raw is None:
+                return None
+            try:
+                return json.loads(raw)
+            except ValueError:
+                return raw
+        out.append({"id": r[0], "key": r[1], "old_value": load(r[2]), "new_value": load(r[3]),
+                    "old_source": r[4], "actor_id": r[5], "source": r[6], "at": r[7]})
+    return out
+
+
+def _check_admin(actor, key):
+    if not config.ADMIN_TELEGRAM_ID or actor != config.ADMIN_TELEGRAM_ID:
+        raise SettingError("not_admin", key)
+
+
+def log_change(conn, key, old, new, old_source, actor, source, at):
+    """Append one audit row on ``conn`` (the caller commits). ``new`` None = back to the default."""
+    _ensure_tables(conn)
+    conn.execute("INSERT INTO settings_audit (key, old_value, new_value, old_source, actor_id, source, at) "
+                 "VALUES (?,?,?,?,?,?,?)",
+                 (key, _jdump(old), None if new is None else _jdump(new), old_source, actor, source, at))
+
+
+def set(key, value, actor, source="webapp", path=None):   # noqa: A001 - the name is fixed by the DEAL30 contract
+    spec = _spec(key)
+    _check_admin(actor, key)
+    clean = _coerce(spec, key, value)
+    if spec.storage == "pilot_mode":
+        from . import gate
+        old = _pilot_enabled(path)
+        if old == clean:
+            return {"key": key, "old": old, "new": clean, "changed": False, "source": "db"}
+        res = gate.set_pilot_mode(actor, clean, path=path, source=source)    # writes the audit row itself
+        if res.get("kind") != "ok":
+            raise SettingError("not_admin", key)
+        return {"key": key, "old": old, "new": clean, "changed": True, "source": "db"}
+    p = _path(path)
+    with closing(connect(p)) as conn:
+        _ensure_tables(conn)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = {r[0]: r[1] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
+            old, old_source = _resolve(key, spec, rows, p)
+            if old == clean and old_source == "db":
+                conn.rollback()
+                return {"key": key, "old": old, "new": clean, "changed": False, "source": "db"}
+            if old == clean:
+                conn.rollback()
+                return {"key": key, "old": old, "new": clean, "changed": False, "source": old_source}
+            now = _now()
+            conn.execute("INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?,?,?,?) "
+                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, "
+                         "updated_by=excluded.updated_by", (key, _jdump(clean), now, actor))
+            log_change(conn, key, old, clean, old_source, actor, source, now)
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+    _invalidate(p)
+    return {"key": key, "old": old, "new": clean, "changed": True, "source": "db"}
+
+
+def reset(key, actor, source="webapp", path=None):
+    spec = _spec(key)
+    _check_admin(actor, key)
+    if spec.storage == "pilot_mode":
+        return set(key, bool(spec.default), actor, source=source, path=path)
+    p = _path(path)
+    with closing(connect(p)) as conn:
+        _ensure_tables(conn)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = {r[0]: r[1] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
+            old, old_source = _resolve(key, spec, rows, p)
+            if key not in rows:
+                conn.rollback()
+                return {"key": key, "old": old, "new": old, "changed": False, "source": old_source}
+            conn.execute("DELETE FROM settings WHERE key = ?", (key,))
+            log_change(conn, key, old, None, old_source, actor, source, _now())
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+    _invalidate(p)
+    new, new_source = _resolve(key, spec, {}, p)
+    return {"key": key, "old": old, "new": new, "changed": True, "source": new_source}
+
+
+# --- shared helpers for the call sites -------------------------------------------------------------------------
+
+def _minutes(text):
+    hour, minute = text.split(":")
+    return int(hour) * 60 + int(minute)
+
+
+def quiet_bounds(path=None):
+    """(start, end) of the renter quiet hours in minutes after midnight, Vietnam time."""
+    return _minutes(get("RENTER_QUIET_START", path)), _minutes(get("RENTER_QUIET_END", path))
+
+
+def is_quiet_minute(minute_of_day, path=None):
+    """True when the minute of the day falls inside the renter quiet hours (start == end means never quiet)."""
+    start, end = quiet_bounds(path)
+    if start == end:
+        return False
+    if start > end:
+        return minute_of_day >= start or minute_of_day < end
+    return start <= minute_of_day < end

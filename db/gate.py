@@ -11,6 +11,7 @@ from .clients import get_client
 from .listings import get_listing
 from .ownership import owner_of
 from . import vntime
+from . import settings
 
 
 FREE_SENDS_PER_MONTH = 10
@@ -155,7 +156,7 @@ def start_personal_trial(broker_id, path=None):
     refusal = personal_trial_refusal(broker_id, path=path)
     if refusal:
         return refusal
-    end = _now() + PERSONAL_TRIAL_DAYS * 86400
+    end = _now() + settings.get("PERSONAL_TRIAL_DAYS", path) * 86400
     with closing(connect(path)) as conn:
         changed = conn.execute(
             "UPDATE brokers SET trial_ends_at = ?, updated_at = ? "
@@ -183,15 +184,16 @@ def send_quota_refusal(broker_id, path=None):
     except Exception:
         return None
     used = int(row["n"] or 0)
-    if used < FREE_SENDS_PER_MONTH:
+    free_sends = settings.get("FREE_SENDS_PER_MONTH", path)
+    if used < free_sends:
         return None
     pn = broker_pronoun(broker_id, path=path)
     return {
         "kind": "send_quota_exhausted",
-        "limit": FREE_SENDS_PER_MONTH,
+        "limit": free_sends,
         "used": used,
         "text_vi": (
-            f"{pn.capitalize()} đã dùng hết {FREE_SENDS_PER_MONTH} lượt gửi trong tháng này. "
+            f"{pn.capitalize()} đã dùng hết {free_sends} lượt gửi trong tháng này. "
             f"Hạn mức sẽ được đặt lại vào tháng sau; {pn} có thể nâng cấp để gửi tiếp."
         ),
     }
@@ -274,7 +276,7 @@ def fee_is_shown_for_deal(deal, path=None):
         (deal or {}).get("broker_id"), path=path)
 
 
-def set_pilot_mode(actor_id, enabled, path=None):
+def set_pilot_mode(actor_id, enabled, path=None, source="bot"):
     """The single admin-controlled switch used by bot and web."""
     if not config.ADMIN_TELEGRAM_ID or actor_id != config.ADMIN_TELEGRAM_ID:
         return {"kind": "not_admin", "text_vi": "Lệnh này chỉ dành cho admin ạ 😊"}
@@ -295,6 +297,8 @@ def set_pilot_mode(actor_id, enabled, path=None):
                      (1 if enabled else 0, actor_id, now, round_no))
         conn.execute("INSERT INTO pilot_mode_audit (changed_by, changed_at, enabled) VALUES (?, ?, ?)",
                      (actor_id, now, 1 if enabled else 0))
+        if old_enabled != enabled:      # ADMINCFG: one dashboard log row per real change, from any entry point
+            settings.log_change(conn, "PILOT_MODE", old_enabled, enabled, "db", actor_id, source, now)
         if old_enabled and not enabled:
             rows = conn.execute("SELECT broker_id FROM pilot_round_usage WHERE round_no = ? AND ended_at IS NULL", (old_round,)).fetchall()
             for row in rows:

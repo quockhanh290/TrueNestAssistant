@@ -7,7 +7,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from client_request import parse_client_request
-from db import client_rules, gate, matching, renter
+from db import client_rules, gate, matching, renter, settings
 import demand_ai
 import locations
 import schema
@@ -197,7 +197,7 @@ def start_gate(tg_id, now):
         return "ok"
     if renter.get_active_request(tg_id):
         return "already_open"
-    if renter.count_recent_requests(tg_id, _ts(now)) >= 3:
+    if renter.count_recent_requests(tg_id, _ts(now)) >= settings.get("RENTER_REQUESTS_PER_WEEK"):
         return "limit_7d"
     return "ok"
 
@@ -430,11 +430,12 @@ def edit_status(row, now):
     stamp = _ts(now)
     state = row.get("status")
     unlimited = gate.is_unlimited(row.get("renter_telegram_id"))
+    edits_max = settings.get("RENTER_EDITS_MAX")
     reason = ("expired" if state == "expired" or row.get("expires_at", stamp + 1) <= stamp else
               "closed" if state == "closed" else "chosen" if state == "chosen" else
-              "limit" if not unlimited and used >= 3 and not pending else None)
+              "limit" if not unlimited and used >= edits_max and not pending else None)
     result = {"editable": reason is None, "reason": reason, "edits_used": used,
-              "edits_left": None if unlimited else max(0, 3 - used)}
+              "edits_left": None if unlimited else max(0, edits_max - used)}
     if unlimited:
         result["unlimited"] = True
     return result

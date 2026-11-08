@@ -25,7 +25,8 @@ _LAST_COST_USD = 0.0
 
 
 def enabled():
-    return os.environ.get("REPLY_AI") == "1"
+    from db import settings
+    return settings.get("REPLY_AI")
 
 
 def last_cost_usd():

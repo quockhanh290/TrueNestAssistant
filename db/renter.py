@@ -13,6 +13,7 @@ from contextlib import closing
 
 from .core import connect, _now
 from . import vntime
+from . import settings
 
 PLATFORM_BROKER_ID = -900000001
 VIRTUAL_CLIENT_PREFIX = "renter-client:"
@@ -352,7 +353,7 @@ def create_request(renter_telegram_id, name, parsed_fields, original_text,
     """Create a request. Supplied phone is intentionally not accepted here."""
     _ensure(path)
     now = _now() if now is None else now
-    expires_at = expires_at if expires_at is not None else now + 7 * 86400
+    expires_at = expires_at if expires_at is not None else now + settings.get("RENTER_REQUEST_DAYS", path) * 86400
     rid = "rr:" + uuid.uuid4().hex[:12]
     fields = json.dumps(parsed_fields or {}, ensure_ascii=False, sort_keys=True)
     from .gate import is_unlimited
@@ -365,7 +366,7 @@ def create_request(renter_telegram_id, name, parsed_fields, original_text,
             raise ValueError("renter_already_has_open_request")
         if (not unlimited and
                 conn.execute("SELECT COUNT(*) FROM renter_requests WHERE renter_telegram_id=? AND created_at>=?",
-                             (renter_telegram_id, now - 7 * 86400)).fetchone()[0] >= 3):
+                             (renter_telegram_id, now - 7 * 86400)).fetchone()[0] >= settings.get("RENTER_REQUESTS_PER_WEEK", path)):
             raise ValueError("renter_request_limit_7_days")
         latest = conn.execute("SELECT MAX(created_at) FROM renter_requests WHERE renter_telegram_id=?",
                               (renter_telegram_id,)).fetchone()[0]
@@ -581,7 +582,8 @@ def queue_viewing_nudges(now, path=None):
     """Queue due broker nudges; all eligibility stays in the data layer."""
     _ensure(path)
     now = float(now)
-    if not 7 <= vntime.from_ts(now).hour < 22:
+    local = vntime.from_ts(now)
+    if settings.is_quiet_minute(local.hour * 60 + local.minute, path):
         return 0
     made = 0
     with closing(connect(path)) as conn:

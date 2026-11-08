@@ -466,60 +466,18 @@
     notify_match: 'Khách khớp căn đang có',
     notify_trial: 'Sắp hết lượt thử miễn phí'
   };
-  /* Cài đặt cấp một: các đường dẫn cố định luôn hiện; khối quản trị theo GET /api/profile. */
+  /* Cài đặt cấp một: các đường dẫn cố định luôn hiện; dòng Quản trị (chỉ admin, theo GET /api/profile) mở /admin. */
   App.route('/settings', 'Cài đặt', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Cài đặt', UI.sec('Cài đặt') + UI.rows([
       UI.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
       UI.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
       UI.row({ to: '/profile/upgrade', icon: 'tag', label: 'Nâng cấp gói' })
     ]) + '<div data-admin></div>');
-    var admin = ctx.el.querySelector('[data-admin]'), tiers = { free: 'Miễn phí', premium: 'Premium' }, load;
-    load = UI.load(admin, function () { return API.profile(); }, function (p) {
+    var admin = ctx.el.querySelector('[data-admin]');
+    UI.load(admin, function () { return API.profile(); }, function (p) {
       if (!p.is_admin) return '';
-      return UI.sec('Quản trị') + UI.rows([
-        UI.row({ btn: 'data-test-tier', icon: 'tag', label: 'Gói test', val: tiers[p.tier] || p.tier || 'Miễn phí' }),
-        UI.row({ btn: 'data-pilot-mode', icon: 'tag', label: 'Chế độ dùng thử', val: p.pilot_mode_enabled ? 'Đang bật' : 'Đang tắt' })
-      ]);
+      return UI.sec('Quản trị') + UI.rows([UI.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
     }, { what: 'quản trị', skeleton: UI.skWrap(UI.skRows(1, 'tile')), errorHtml: UI.blockError });
-    ctx.el.addEventListener('click', function (e) {
-      var pilot = e.target.closest('[data-pilot-mode]'); if (pilot) {
-        PF.haptic.tap();
-        UI.sheet('Chế độ dùng thử', function (body, sh) {
-          body.innerHTML = '<p class="tn-hint">Khi bật, broker Free dùng được tính năng Premium.</p><div class="sheet__actions"><button type="button" class="btn btn--primary" data-pilot="true">Bật</button><button type="button" class="btn" data-pilot="false">Tắt</button></div>';
-          body.addEventListener('click', function (ev) {
-            var choice = ev.target.closest('[data-pilot]'); if (!choice) return;
-            choice.disabled = true; PF.haptic.tap();
-            var enabled = choice.getAttribute('data-pilot') === 'true';
-            if (!enabled) {
-              PF.confirm('Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.', function (ok) {
-                if (ok) setPilotMode(); else choice.disabled = false;
-              });
-              return;
-            }
-            setPilotMode();
-            function setPilotMode() {
-              API.setPilotMode(enabled).then(function (res) {
-              PF.haptic.success(); sh.close(); load.reload(); UI.toast(res.enabled ? 'Đã bật chế độ dùng thử.' : 'Đã tắt chế độ dùng thử.');
-              }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
-            }
-          });
-        });
-        return;
-      }
-      var test = e.target.closest('[data-test-tier]'); if (!test) return;
-      PF.haptic.tap();
-      UI.sheet('Gói test', function (body, sh) {
-        body.innerHTML = `<p class="tn-hint">Chọn gói để thử trên tài khoản của ${UI.address()}.</p><div class="sheet__actions"><button type="button" class="btn" data-tier="free">Free</button><button type="button" class="btn btn--primary" data-tier="premium">Premium</button></div>`;
-        body.addEventListener('click', function (ev) {
-          var choice = ev.target.closest('[data-tier]'); if (!choice) return;
-          choice.disabled = true; PF.haptic.tap();
-          API.setTestTier(choice.getAttribute('data-tier')).then(function (res) {
-            PF.haptic.success(); sh.close(); load.reload();
-            UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Free (test).' : 'Đã chuyển sang gói ' + (tiers[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
-          }, function (err) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
-        });
-      });
-    });
     return { buttons: function () { return {}; } };
   });
   App.route('/settings/post', 'Bài đăng hiện gì', function (ctx) {

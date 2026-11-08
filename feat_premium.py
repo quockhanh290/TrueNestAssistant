@@ -15,8 +15,17 @@ TIER_LABEL = {"free": "Free", "premium": "Premium 💎",
               "p" + "ro": "Premium 💎", "m" + "ax": "Premium 💎"}
 # Labels built from the one price table in db (also used to convert the
 # Pro days left on a paid Pro -> Max upgrade).
-TIER_PRICE_K = {t: f"{v // 1000}k" for t, v in db.TIER_PRICE_VND.items()}
-TIER_PRICE = {t: f"{k}/tháng" for t, k in TIER_PRICE_K.items()}
+def tier_price_k():
+    """Labels like "149k", rebuilt on each call so a price changed on the admin page shows at once."""
+    return {t: f"{db.tier_price_vnd(t) // 1000}k" for t in db.TIER_PRICE_VND}
+
+
+def tier_price():
+    return {t: f"{k}/tháng" for t, k in tier_price_k().items()}
+
+
+def trial_days():
+    return db.settings.get("PERSONAL_TRIAL_DAYS")
 
 
 def _days_vi(d):
@@ -94,7 +103,7 @@ async def pilot_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 def premium_gate_text(feature, pn=None):
     """Upgrade prompt shown when a free user hits a paid feature."""
-    return gate.premium_gate_text(feature, pn or get_pronoun(None), TIER_LABEL, TIER_PRICE)
+    return gate.premium_gate_text(feature, pn or get_pronoun(None), TIER_LABEL, tier_price())
 
 
 def premium_gate_kb(manual_client_id=None):
@@ -140,9 +149,9 @@ def _plans_kb(uid):
     tier = gate.effective_tier(uid)
     kb = []
     if gate.personal_trial_available(uid):
-        kb.append([InlineKeyboardButton("🎁 Dùng thử 14 ngày", callback_data="premium:trial")])
+        kb.append([InlineKeyboardButton(f"🎁 Dùng thử {trial_days()} ngày", callback_data="premium:trial")])
     if tier == "free":
-        kb.append([InlineKeyboardButton(f"💎 Đăng ký Premium ({TIER_PRICE_K['premium']})",
+        kb.append([InlineKeyboardButton(f"💎 Đăng ký Premium ({tier_price_k()['premium']})",
                                         callback_data="premium:want:premium")])
     kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
     return InlineKeyboardMarkup(kb)
@@ -209,7 +218,7 @@ async def premium_trial_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     result = gate.start_personal_trial(q.from_user.id)
     if result["kind"] == "started":
-        text = "Đã bắt đầu 14 ngày dùng thử Premium."
+        text = f"Đã bắt đầu {trial_days()} ngày dùng thử Premium."
     else:
         text = result["text_vi"]
     await q.edit_message_text(text, reply_markup=_plans_kb(q.from_user.id))
@@ -316,8 +325,8 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         conv_txt = (
             f"{_days_vi(conv_left)} ngày {old_name} còn lại được quy đổi"
             f" thành {_days_vi(conv_credit)} ngày {new_name}"
-            f" (theo giá {TIER_PRICE_K.get(conv_from)} /"
-            f" {TIER_PRICE_K.get(tier)}), cộng thêm vào 30 ngày.")
+            f" (theo giá {tier_price_k().get(conv_from)} /"
+            f" {tier_price_k().get(tier)}), cộng thêm vào 30 ngày.")
     try:
         await ctx.bot.send_message(
             target,

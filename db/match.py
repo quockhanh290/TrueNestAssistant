@@ -2,6 +2,7 @@
 from contextlib import closing, contextmanager
 from .core import connect, _now
 import config
+from . import settings
 from .listings import count_broker_listings
 from .brokers import bump_match_stats, get_broker
 import json
@@ -707,18 +708,18 @@ def can_broadcast(broker_id, client=None, path=None):
 
     # 4/5/6. rate limits
     stats = broadcast_stats(broker_id, path=path)
-    if stats["last_24h"] >= config.BROADCAST_DAILY_LIMIT:
+    if stats["last_24h"] >= settings.get("BROADCAST_DAILY_LIMIT", path):
         return False, "daily_limit", {
-            "daily_limit": config.BROADCAST_DAILY_LIMIT}
-    if stats["last_7d"] >= config.BROADCAST_WEEKLY_LIMIT:
+            "daily_limit": settings.get("BROADCAST_DAILY_LIMIT", path)}
+    if stats["last_7d"] >= settings.get("BROADCAST_WEEKLY_LIMIT", path):
         return False, "weekly_limit", {
-            "weekly_limit": config.BROADCAST_WEEKLY_LIMIT}
+            "weekly_limit": settings.get("BROADCAST_WEEKLY_LIMIT", path)}
     if stats["last_at"]:
         hours_since = (now - stats["last_at"]) / 3600
-        if hours_since < config.BROADCAST_COOLDOWN_HOURS:
+        if hours_since < settings.get("BROADCAST_COOLDOWN_HOURS", path):
             return False, "cooldown", {
                 "hours_since": hours_since,
-                "hours_left": config.BROADCAST_COOLDOWN_HOURS - hours_since}
+                "hours_left": settings.get("BROADCAST_COOLDOWN_HOURS", path) - hours_since}
     return True, None, stats
 
 

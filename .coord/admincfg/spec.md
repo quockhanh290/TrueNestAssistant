@@ -227,3 +227,24 @@ Không đụng: `config.py` (vẫn là nơi đọc `.env`), `bot.py`, lịch job
 - Mốc nền của test hành vi đã chạy riêng và xanh (broadcast 3/3 → daily_limit; dịch gọi AI; profile is_admin).
 Tệp: `admincfg_harness.py` (DB tạm mỗi test, máy chủ thật, ký initData thật), `_child.py` (tiến trình thứ hai),
 `test_admincfg_store.py`, `test_admincfg_api.py`, `test_admincfg_pilot.py`, `test_admincfg_behavior.py`.
+
+## 11. Đã chốt 07/11 (Khanh duyệt mẫu, có sửa; thay mục 9 và các chỗ mâu thuẫn ở mục 6)
+1. **Chia nhiều trang, không gộp một trang.** `/v2/admin` là trang chính admin: ô "Đổi lần cuối", 4 dòng nhóm (Môi giới,
+   Khách thuê, Tiền & gói, Hệ thống) mỗi dòng icon + `›`, và dòng "Nhật ký thay đổi" (`/v2/admin/log`, 20 dòng). Mỗi nhóm một trang
+   con `/v2/admin/<broker|renter|money|system>` có BackButton, dòng giữ kiểu dòng của mẫu. Chạm dòng mở khung sửa (admin_sheet).
+   Đổi khoá `money` thì hỏi lại bằng showConfirm. Đếm chạm: Cài đặt → Admin → nhóm → dòng (thao tác trong khung sửa không tính).
+   Bản đồ trang đã cập nhật trong `docs/design/navigation-2026-10-17.md`; mã `startapp` `admin` → `/admin` (router.js).
+2. **Khoá mới `TRUENEST_FEE_WINDOW_DAYS`** (int, mặc định 90, khoảng 1–365, nhóm Tiền & gói, `money`). Chỉ áp cho deal mới;
+   DEAL30 đọc bằng `settings.get("TRUENEST_FEE_WINDOW_DAYS")`.
+3. **Giá Premium chỉ áp cho lượt mua/gia hạn mới.** `db/brokers.py: tier_price_vnd(tier)` đọc cài đặt lúc gọi; `feat_premium.py` bỏ
+   hai hằng dựng lúc nạp module (`TIER_PRICE_K`, `TIER_PRICE`), thay bằng hàm `tier_price_k()`, `tier_price()`; chữ "14 ngày" (nút
+   dùng thử và câu trả lời) lấy từ `PERSONAL_TRIAL_DAYS` qua `trial_days()`.
+4. **Chế độ dùng thử và Gói test chuyển vào trang admin** (nhóm Tiền & gói). Cài đặt chỉ còn một dòng "Quản trị" (chỉ admin thấy).
+   Lệnh bot `/pilotmode`, `/testtier` giữ nguyên. Gói test vẫn là của một người (`brokers.tier`), không vào bảng `settings`.
+- Khoảng an toàn: phí 0–50%, giá Premium 10.000–5.000.000 ₫, gửi nhóm 0–100/ngày; còn lại theo bảng mục 2.1.
+- Tên khoá và chữ ký đã chốt với DEAL30, không đổi: `get(key, path=None)`, `set(key, value, actor, source="webapp", path=None)`;
+  `TRUENEST_FEE_ENABLED` bool, `TRUENEST_FEE_RATE` float, `PAYMENT_BANK`, `PAYMENT_MOMO`. `PLATFORM_FEE_RATE` là khoá cũ, không lên dashboard.
+- Chi tiết cài đặt thực tế (lệch/bổ sung so với mục 2-6): môi trường đọc trực tiếp mỗi lần (bộ đệm 2 giây chỉ cho bảng `settings`);
+  `ADMIN` kiểm ở cả `api_admin` và `db.settings.set`; `?demo=1` trả 401 cho cả hai route; `gate.set_pilot_mode(..., source=)` ghi
+  dòng `settings_audit` khi có thay đổi thật, `settings.set("PILOT_MODE")` không ghi thêm.
+- Chưa có test chấp nhận cho 1-4 (điều phối giao người khác viết).

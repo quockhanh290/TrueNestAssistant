@@ -253,7 +253,7 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     visible = listings[page * per_page:(page + 1) * per_page]
     cname = client_html(c.get("name") or "(chưa có tên)")
     lines = [f"Chọn tin gửi cho <b>{cname}</b> "
-             f"(đã chọn {len(sel)}/{send_rules.SEND_MAX_LISTINGS}):"]
+             f"(đã chọn {len(sel)}/{send_rules.max_listings()}):"]
     if auto:
         lines.append("<i>✨ Tự động gợi ý theo nhu cầu khách</i>")
     kb = []
@@ -324,10 +324,10 @@ async def s2c_toggle(update, ctx):
     sel = s2c.get("selected", [])
     if listing_id in sel:
         sel.remove(listing_id)
-    elif len(sel) < send_rules.SEND_MAX_LISTINGS:
+    elif len(sel) < send_rules.max_listings():
         sel.append(listing_id)
     else:
-        await q.answer(f"Tối đa {send_rules.SEND_MAX_LISTINGS} căn thôi ạ!", show_alert=True)
+        await q.answer(f"Tối đa {send_rules.max_listings()} căn thôi ạ!", show_alert=True)
         return
     s2c["selected"] = sel
     ctx.user_data["send2client"] = s2c

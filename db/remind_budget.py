@@ -2,7 +2,7 @@
 from contextlib import closing
 
 from .core import connect
-from . import vntime
+from . import vntime, settings
 
 COUNTED_KINDS = ("morning_brief", "digest_midday", "digest_evening")
 DAILY_CAP = 3
@@ -23,7 +23,7 @@ def counted_today(broker_id, now, path=None):
 
 def may_send(broker_id, kind, now, path=None):
     return kind not in ("digest_midday", "digest_evening") or counted_today(
-        broker_id, now, path) < DAILY_CAP
+        broker_id, now, path) < settings.get("REMIND_DAILY_CAP", path)
 
 
 def mention_count(broker_id, key, now=None, path=None):

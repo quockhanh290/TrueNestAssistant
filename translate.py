@@ -41,6 +41,11 @@ class _RetryableProviderError(Exception):
     """A provider failure that is safe to retry."""
 
 
+
+def _translation_enabled(path=None):
+    """AI translation switch: the admin dashboard value, else .env, else on (ADMINCFG)."""
+    return db.settings.get("TRANSLATION_ENABLED", path)
+
 def _valid_phone(candidate):
     digits = re.sub(r"\D", "", candidate)
     if len(digits) == 12 and digits.startswith("840"):
@@ -255,7 +260,7 @@ def translate(text, target_lang, source_lang="vi", force=False):
     Posts use Claude only: cache → Claude → None.
     Only vi→{en,ko,zh,ru} is supported.
     """
-    if not config.TRANSLATION_ENABLED:
+    if not _translation_enabled():
         return None
     if (target_lang not in SUPPORTED_TRANSLATION_LANGS or
             (source_lang != "vi" and target_lang != "vi")):
@@ -302,7 +307,7 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
     saved = translations.get_translation(listing_id, target_lang, path=path)
     free_saved = (saved and not saved["stale"] and not saved["hand_edited"] and
                   saved.get("provider") in ("mymemory", "lingva") and not force)
-    if not config.TRANSLATION_ENABLED:
+    if not _translation_enabled(path):
         return (saved["text"] if saved and not saved["stale"] and not free_saved
                 else source)
     failure_key = (str(path or os.environ.get("BOT_DB_PATH") or ""), listing_id, target_lang)
@@ -334,7 +339,7 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
 
 def schedule_listing_translation(listing_id, target_lang, path=None):
     """Queue one best-effort refresh without doing provider I/O in the caller."""
-    if (not config.TRANSLATION_ENABLED or target_lang == "vi" or
+    if (not _translation_enabled(path) or target_lang == "vi" or
             target_lang not in SUPPORTED_TRANSLATION_LANGS):
         return False
     from db import translations

@@ -110,8 +110,8 @@ def payment_instructions_text(deal):
     return (
         f"💰 {pronoun.capitalize()} chuyển phí platform ({int(config.PLATFORM_FEE_RATE * 100)}%"
         f" hoa hồng) giúp em nhé:\n\n"
-        f"🏦 {config.PAYMENT_BANK}\n"
-        f"📱 MoMo: {config.PAYMENT_MOMO}\n"
+        f"🏦 {db.settings.get('PAYMENT_BANK')}\n"
+        f"📱 MoMo: {db.settings.get('PAYMENT_MOMO')}\n"
         f"💵 Số tiền: <b>{fmt_price(fee)}</b>\n"
         f"📝 Nội dung: <code>{short_id}</code>\n\n"
         f"Chuyển xong {pronoun} <b>up ảnh bill</b> lên đây giúp em 📸"

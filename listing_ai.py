@@ -63,7 +63,8 @@ def _prompt():
 
 def _call_model(text, *, timeout=8):
     """Call Claude and return its JSON object, or None for every failure."""
-    if os.environ.get("LISTING_AI", "1") == "0":
+    from db import settings
+    if not settings.get("LISTING_AI"):
         return None
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:

@@ -164,6 +164,12 @@
     /** PUT /api/admin/test-tier { tier:'free'|'pro'|'max' } — owner-only test switch. */
     setTestTier: function (tier) { return request('PUT', '/api/admin/test-tier', null, { tier: tier }); },
     setPilotMode: function (enabled) { return request('PUT', '/api/admin/pilot-mode', null, { enabled: !!enabled }); },
+    /** GET /api/admin/settings -> { groups:[{id,label_vi,items[]}], audit[], cache_seconds } (chỉ admin; người khác 403). */
+    adminSettings: function () { return request('GET', '/api/admin/settings'); },
+    /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
+    putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },
+    /** PUT /api/admin/settings { key, reset:true } -> về mặc định. */
+    resetAdminSetting: function (key) { return request('PUT', '/api/admin/settings', null, { key: key, reset: true }); },
 
     /** GET /api/client/<id> -> chi tiết khách + viewings[] */
     client: function (id) { return request('GET', '/api/client/' + seg(id)); },

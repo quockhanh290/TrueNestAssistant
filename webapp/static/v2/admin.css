@@ -1,0 +1,22 @@
+/* ADMINCFG: trang quản trị cấu hình. Màu chỉ qua biến của tokens.css; không mã hex. */
+.adm-sum { margin: 4px 16px 0; background: var(--c-surface); border-radius: var(--r-card); padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+.adm-sum > svg { color: var(--c-muted); flex: none; }
+.adm-sum b { display: block; font: var(--t-card); }
+.adm-sum span { display: block; font: var(--t-quiet); color: var(--c-muted); }
+.adm-val { text-align: right; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+.adm-val.is-on { color: var(--c-good); }
+.adm-val.is-unset { color: var(--c-warn); }
+.adm-chg { display: block; font: var(--t-badge); font-weight: 500; color: var(--c-accent-text); }
+.adm-note { padding: 6px 14px 0; margin: 0; font: var(--t-quiet); color: var(--c-muted); }
+.adm-help { margin: 0 0 14px; }
+.adm-seg { margin-bottom: 4px; }
+.adm-input { display: flex; align-items: center; gap: 8px; background: var(--c-field); border-radius: var(--r-field); padding: 0 14px; min-height: 52px; border: 1.5px solid var(--c-primary-ring); }
+.adm-input input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--c-text); font: 700 20px/28px var(--f-num); font-variant-numeric: tabular-nums; outline: none; padding: 0; }
+.adm-input input[type="text"]:not([inputmode]) { font: var(--t-input); font-weight: 500; }
+.adm-input span { font: var(--t-meta); color: var(--c-muted); white-space: nowrap; }
+.adm-meta { display: flex; justify-content: space-between; gap: 12px; margin: 8px 2px 14px; font: var(--t-quiet); color: var(--c-muted); }
+.adm-err { margin: -6px 2px 12px; font: var(--t-quiet); color: var(--c-bad); }
+.adm-save { display: block; width: 100%; }
+.adm-reset { display: block; width: 100%; min-height: var(--field-h); margin-top: 6px; border: 0; background: transparent; color: var(--c-accent-text); font: 600 15px/20px var(--f-body); }
+.adm-retry { width: auto; padding: 0 28px; margin-top: 4px; }
+.adm-logval { font: var(--t-mono-sm); text-align: right; max-width: 52%; white-space: normal; }

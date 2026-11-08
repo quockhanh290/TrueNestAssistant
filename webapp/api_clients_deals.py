@@ -821,7 +821,7 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
     fee = feat_payment.platform_fee_for(deal.get("commission_vnd"))
     return {"id": result["deal_id"], "commission_vnd": deal.get("commission_vnd"),
             "fee": ({"platform_fee_vnd": fee, "paid": False,
-                    "bank": config.PAYMENT_BANK, "momo": config.PAYMENT_MOMO,
+                    "bank": db.settings.get("PAYMENT_BANK"), "momo": db.settings.get("PAYMENT_MOMO"),
                     "transfer_note": result["deal_id"][-6:]} if show_fee else None),
             "listing_rented": bool(result.get("listing_rented")),
             "client_status": "rented" if data.get("client_id") else None}, route_status
@@ -959,7 +959,7 @@ def set_pilot_mode_api(broker_id, enabled):
     """PUT /api/admin/pilot-mode -- the same switch as /pilotmode."""
     if not isinstance(enabled, bool):
         return {"error": "bad_enabled", "error_vi": "Trạng thái phải là true hoặc false."}, 400
-    result = gate.set_pilot_mode(broker_id, enabled)
+    result = gate.set_pilot_mode(broker_id, enabled, source="webapp")
     if result["kind"] != "ok":
         return {"error": result["kind"], "error_vi": result["text_vi"]}, 403
     return result, 200

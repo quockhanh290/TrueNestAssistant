@@ -184,6 +184,14 @@ TIER_ORDER = {"free": 0, "premium": 1}
 TIER_PRICE_VND = {"premium": 149_000}
 
 
+def tier_price_vnd(tier, path=None):
+    """Price of a paid tier read at call time (the admin dashboard may change Premium), else None."""
+    if tier == "premium":
+        from . import settings
+        return settings.get("PREMIUM_PRICE_VND", path)
+    return TIER_PRICE_VND.get(tier)
+
+
 LISTING_CAP = 300
 
 
@@ -248,8 +256,8 @@ def upgrade_credit_days(old_tier, new_tier, days_left):
     days_left x price(old) / price(new). 0 for anything else (same tier,
     downgrade, free, a tier without a price, nothing left).
     """
-    p_old = TIER_PRICE_VND.get(old_tier)
-    p_new = TIER_PRICE_VND.get(new_tier)
+    p_old = tier_price_vnd(old_tier)
+    p_new = tier_price_vnd(new_tier)
     if not p_old or not p_new or days_left <= 0:
         return 0.0
     if TIER_ORDER.get(new_tier, 0) <= TIER_ORDER.get(old_tier, 0):
@@ -448,15 +456,17 @@ def premium_request_refusal(broker_id, tier, path=None):
 
 def plan_cards():
     """The one plan catalogue consumed by bot and mini app."""
+    from . import settings
+    bank, momo = settings.get("PAYMENT_BANK"), settings.get("PAYMENT_MOMO")
     transfer = []
-    if config.PAYMENT_BANK:
-        transfer.append(f"🏦 {config.PAYMENT_BANK}")
-    if config.PAYMENT_MOMO:
-        transfer.append(f"📱 MoMo: {config.PAYMENT_MOMO}")
+    if bank:
+        transfer.append(f"🏦 {bank}")
+    if momo:
+        transfer.append(f"📱 MoMo: {momo}")
     transfer_info = "\n".join(transfer) if transfer else "Chưa cài thông tin chuyển khoản"
     return [
         {"tier": "free", "price_vnd": 0, "benefits_vi": ["Không giới hạn số tin", "Quản lý tin/khách cơ bản", "Chọn tin thủ công cho khách", "Viết bài Việt + Anh"], "transfer_info": transfer_info},
-        {"tier": "premium", "price_vnd": TIER_PRICE_VND["premium"], "benefits_vi": ["Thông báo căn mới khớp khách", "Tìm kiếm bằng ngôn ngữ tự nhiên", "Viết bài 5 ngôn ngữ", "Đăng yêu cầu liên môi giới", "Tạo mẫu tin nhắn riêng"], "transfer_info": transfer_info},
+        {"tier": "premium", "price_vnd": tier_price_vnd("premium"), "benefits_vi": ["Thông báo căn mới khớp khách", "Tìm kiếm bằng ngôn ngữ tự nhiên", "Viết bài 5 ngôn ngữ", "Đăng yêu cầu liên môi giới", "Tạo mẫu tin nhắn riêng"], "transfer_info": transfer_info},
     ]
 
 

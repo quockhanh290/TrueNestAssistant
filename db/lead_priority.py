@@ -6,11 +6,24 @@ from zoneinfo import ZoneInfo
 
 from .core import connect, _now
 from . import listing_rules
+from . import settings
 
 
 PRIORITY_MIN_QUALITY = 50
 PRIORITY_WINDOW_SECONDS = 1800
 BROKERS_PER_ROUND = 5
+
+
+def min_quality(path=None):
+    return settings.get("LEAD_PRIORITY_MIN_QUALITY", path)
+
+
+def window_seconds(path=None):
+    return settings.get("LEAD_PRIORITY_WINDOW_MINUTES", path) * 60
+
+
+def brokers_per_round(path=None):
+    return settings.get("LEAD_BROKERS_PER_ROUND", path)
 
 _VN = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -72,7 +85,7 @@ def broker_priority(broker_id, request, now=None, *, path=None):
     scored.sort(key=lambda pair: (-pair[0], str(pair[1].get("id") or "")))
     best_score, best = scored[0] if scored else (0, None)
     qualifying = [listing.get("id") for score, listing in scored
-                  if score >= PRIORITY_MIN_QUALITY and listing.get("id")]
+                  if score >= min_quality(path) and listing.get("id")]
     return {
         "best_score": best_score,
         "best_listing_id": best.get("id") if best else None,
@@ -114,7 +127,7 @@ def round_state(match_request_id, now=None, *, path=None):
     request = match.get_match_request(match_request_id, path=path)
     cap = (renter_owner.UNLIMITED_RESPONDER_CAP
            if renter_owner.unlimited_renter_owner(request, path=path)
-           else BROKERS_PER_ROUND * number)
+           else brokers_per_round(path) * number)
     return {
         "round": number,
         "cap": cap,
@@ -132,7 +145,7 @@ def prospective_round_state(match_request_id, now=None, *, path=None):
     state = round_state(match_request_id, now, path=path)
     request = match.get_match_request(match_request_id, path=path)
     has_window = bool(request and _prospective_has_window(request, now=now, path=path))
-    until = (renter_notify.quiet_until(now) + PRIORITY_WINDOW_SECONDS
+    until = (renter_notify.quiet_until(now) + window_seconds(path)
              if has_window else None)
     return dict(state, phase="priority" if has_window else "open",
                 window_ends_at=until, has_window=has_window)
@@ -160,7 +173,7 @@ def mark_first_sent(match_request_id, sent_at, *, path=None, conn=None,
         has_window = bool(has_window)
     import renter_notify
     start = renter_notify.quiet_until(sent_at)
-    window_ends = start + PRIORITY_WINDOW_SECONDS if has_window else None
+    window_ends = start + window_seconds(path) if has_window else None
     row = _latest_round(match_request_id, conn=conn)
     if not row:
         row = ensure_round(match_request_id, now=sent_at, conn=conn, path=path)
@@ -201,7 +214,7 @@ def priority_note(broker_id, request, now=None, *, path=None, state=None):
         import renter_notify
         quiet_start = renter_notify.quiet_until(now)
         if quiet_start > now:
-            state = dict(state, window_ends_at=quiet_start + PRIORITY_WINDOW_SECONDS)
+            state = dict(state, window_ends_at=quiet_start + window_seconds(path))
     return _priority_text(broker_id, priority, state, now)
 
 
@@ -235,8 +248,8 @@ def submit_refusal(broker_id, request, listing_ids, now=None, *, path=None):
             parsed = (listing or {}).get("parsed") or {}
             labels.append(listing_display_name(parsed) or listing_id)
         return {"kind": "priority_listing", "status": 422,
-                "text_vi": "Trong 30 phút ưu tiên, chỉ gửi tin đạt từ "
-                           f"{PRIORITY_MIN_QUALITY} điểm: {', '.join(labels)}."}
+                "text_vi": f"Trong {window_seconds(path) // 60} phút ưu tiên, chỉ gửi tin đạt từ "
+                           f"{min_quality(path)} điểm: {', '.join(labels)}."}
     return None
 
 

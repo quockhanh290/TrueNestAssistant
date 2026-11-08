@@ -61,8 +61,8 @@ def request_cap(request_row, path=None):
     from . import lead_priority
     request_id = (request_row or {}).get("id")
     if not request_id:
-        return lead_priority.BROKERS_PER_ROUND
-    return lead_priority.BROKERS_PER_ROUND * lead_priority.round_number(
+        return lead_priority.brokers_per_round(path)
+    return lead_priority.brokers_per_round(path) * lead_priority.round_number(
         request_id, path=path)
 
 

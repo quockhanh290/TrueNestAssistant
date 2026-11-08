@@ -34,7 +34,10 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Quản lý căn | `/v2/listings` | `l` | một hàng hai lối tắt Trang đã chia sẻ / Bài đăng sẵn, tìm và lọc, nút Thêm căn cạnh số đếm (hoặc trong trạng thái rỗng), rồi bảng căn |
 | Quản lý khách | `/v2/clients` | `c` | Lịch xem, Deal và hoa hồng, nút Thêm khách cạnh số đếm (hoặc trong trạng thái rỗng), rồi danh sách khách |
 | Hồ sơ | `/v2/profile` | `p` | sửa hồ sơ, liên kết broker, công cụ, hướng dẫn; hồ sơ/gói/giới thiệu giữ ở đây |
-| Cài đặt | `/v2/settings` | `settings` | thông báo, nâng cấp gói và Quản trị/Gói test nếu là admin |
+| Cài đặt | `/v2/settings` | `settings` | thông báo, nâng cấp gói và một dòng Quản trị (chỉ admin thấy) |
+| Quản trị (ADMINCFG 07/11) | `/v2/admin` | `admin` | chỉ admin (máy chủ trả 403 cho người khác): ô "Đổi lần cuối", 4 dòng nhóm, dòng Nhật ký thay đổi |
+| Nhóm cấu hình | `/v2/admin/broker`, `/renter`, `/money`, `/system` | không | danh sách dòng cấu hình; chạm dòng mở khung sửa; Tiền & gói có thêm Chế độ dùng thử và Gói test |
+| Nhật ký thay đổi | `/v2/admin/log` | không | 20 thay đổi gần nhất: khoá, cũ → mới, giờ |
 | Bài đăng hiện gì | `/v2/settings/post` | `settings/post` | mức địa chỉ và bốn công tắc hiển thị; lưu ngay qua `/api/post-settings` |
 
 | Hành động thường dùng | Đường đi | Chạm |
@@ -46,6 +49,7 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Thêm khách | Trang chính → Quản lý khách → Thêm khách | 2 |
 | Mở một khách | Trang chính → Quản lý khách → dòng khách | 2 |
 | Mở lịch xem hôm nay | chạm dòng Hôm nay | 1 |
+| Sửa một cấu hình (admin) | Trang chính → Cài đặt → Quản trị → nhóm → dòng (khung sửa) | 4 (ngoại lệ chỉ admin, chủ dự án duyệt 07/11: đếm Cài đặt → Admin → nhóm → dòng; thao tác trong khung sửa không tính) |
 
 ### Cập nhật điều hướng 19/10/2026
 

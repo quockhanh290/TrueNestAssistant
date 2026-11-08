@@ -1,5 +1,5 @@
 """One send-to-client policy shared by Telegram and the mini app."""
-from . import gate, clients, client_rules, matching, share, vntime, listings as listings_db
+from . import gate, clients, client_rules, matching, share, vntime, settings, listings as listings_db
 from .send_message import public_base_url as _public_base_url, normalize_lang, REMINDER_LINE, build_client_message
 from .send_message import TEMPLATE_KEYS
 import config
@@ -8,6 +8,12 @@ import re
 import json
 
 SEND_MAX_LISTINGS = 5
+
+
+def max_listings(path=None):
+    """Listings allowed in one send: the admin dashboard value (bot and web share this one function)."""
+    return settings.get("SEND_MAX_LISTINGS", path)
+
 DEAD_PAGE_NOTICE = "Liên kết cũ đã hết hạn, em đã tạo liên kết mới."
 INVALID_REVIEW_LINK = "Liên kết chia sẻ không thuộc phiên gửi hiện tại hoặc đã hết hạn."
 _SHARE_LINK_RE = re.compile(r"/s/([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])")
@@ -213,7 +219,7 @@ def send_listing_options(broker_id, client_id=None):
     for item in items:
         item["title"] = labels[item["id"]]
         item.update(card_titles[item["id"]])
-    return {"ok": True, "max_listings": SEND_MAX_LISTINGS,
+    return {"ok": True, "max_listings": max_listings(),
             "total": match_count, "matched_count": match_count,
             "empty_state": empty_state,
             "empty_title": ("Chưa có căn nào còn trống để gửi" if empty_state == "no_sendable"
@@ -352,8 +358,8 @@ def send_refusal(broker_id, listing_ids, client_id=None):
         if refusal := client_rules.client_closed_refusal(client):
             return {k: v for k, v in refusal.items() if k != "ok"}
     ids = list(dict.fromkeys(listing_ids or []))
-    if len(ids) > SEND_MAX_LISTINGS:
-        return {"kind": "too_many", "text_vi": f"Mỗi lần chỉ gửi tối đa {SEND_MAX_LISTINGS} căn nhé."}
+    if len(ids) > max_listings():
+        return {"kind": "too_many", "text_vi": f"Mỗi lần chỉ gửi tối đa {max_listings()} căn nhé."}
     if not ids:
         return {"kind": "no_valid_listings", "text_vi": "Chưa có tin hợp lệ để gửi."}
     for lid in ids:
@@ -378,7 +384,7 @@ def dropped_listing_ids(broker_id, listing_ids, client_id=None):
     ids = list(dict.fromkeys(listing_ids or []))
     if client_id and not gate.owned_client(broker_id, client_id):
         return []
-    if len(ids) > SEND_MAX_LISTINGS:
+    if len(ids) > max_listings():
         return []
     if client_id:
         client = gate.owned_client(broker_id, client_id)
