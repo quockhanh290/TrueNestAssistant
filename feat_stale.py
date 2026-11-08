@@ -477,3 +477,6 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             [InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")]
         ] + list(kb.inline_keyboard))
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+    if act == "rented":
+        import feat_rented_by      # DEAL30 D7
+        await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), uid, listing_id, result.get("kind"))

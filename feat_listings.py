@@ -501,6 +501,9 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         text = (f"🔑 Đã chuyển sang Đã cho thuê. {get_pronoun(q.from_user.id).capitalize()} ghi deal luôn để tính hoa hồng nhé?\n\n" + text)
     await natural_delay(update)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+    if new_status == "rented":
+        import feat_rented_by      # DEAL30 D7: "is it {renter}?" when a TrueNest renter had this home
+        await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), q.from_user.id, listing_id, result.get("kind"))
 
 
 async def refresh_listing_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -543,6 +546,8 @@ async def mark_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if offer:
         text += "\n\n📝 Ghi deal để tính hoa hồng nhé?"
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(buttons))
+    import feat_rented_by      # DEAL30 D7
+    await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), q.from_user.id, listing_id, result.get("kind"))
 
 
 async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

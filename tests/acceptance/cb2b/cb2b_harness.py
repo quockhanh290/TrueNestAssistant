@@ -192,8 +192,25 @@ class World(_World):
             conn.commit()
 
     def in_debt(self, uid):
-        """A real unpaid deal: the same fact _broker_refusal reads."""
-        self.db.create_deal(uid, client_name="x", commission_vnd=5_000_000)
+        """A real unpaid deal: the same fact _broker_refusal reads.
+        DEAL30 (owner 07/11): only a deal whose renter came from TrueNest owes a fee, so the deal is made for a
+        client card that renter_schedule.confirm gave this broker (released contact), with the fee switch on."""
+        self.mp.setenv("TRUENEST_FEE_ENABLED", "true")
+        import db.renter as renter_db
+        renter_db.migrate(self.path)
+        now = time.time()
+        rid = "rr:" + uuid.uuid4().hex[:12]
+        cid = self.db.create_client(uid, name="x", phone="0977000111", status="new")
+        with closing(sqlite3.connect(self.path)) as conn:
+            conn.execute("INSERT INTO renter_requests (id, renter_telegram_id, name, phone, language, status,"
+                         " created_at, expires_at, contact_channel) VALUES (?,?,?,?,?,?,?,?,?)",
+                         (rid, 88000000 + uuid.uuid4().int % 100000, "x", "0977000111", "en", "chosen",
+                          now - 3600, now + 7 * DAY, "phone"))
+            conn.execute("INSERT INTO renter_contact_intents (request_id, broker_id, status, created_at,"
+                         " client_id, contact_released_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+                         (rid, uid, "booked", now - 1800, cid, now - 600, now - 600))
+            conn.commit()
+        self.db.create_deal(uid, client_id=cid, client_name="x", commission_vnd=5_000_000)
         assert self.db.has_unpaid_debt(uid), "harness: the deal did not make a debt"
 
     def ban(self, uid, days=5):

@@ -455,6 +455,20 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         await query.answer()
         return await _edit(query, *keep_answered_content(body["choice"], lang))
+    if action == "dc":
+        import renter_deal_check
+        parts = rest.split(":", 2)
+        answer = renter_deal_check.CODES.get(parts[1]) if len(parts) == 3 else None
+        request = renter.get_request("rr:" + parts[0])
+        lang = _lang(update, request=request)
+        if not answer or not request or request["renter_telegram_id"] != uid:
+            return await _stale(query, lang)
+        try:
+            renter_deal_check.record_answer(uid, request["id"], parts[2], answer)
+        except (LookupError, PermissionError, ValueError):
+            return await _stale(query, lang)
+        await query.answer()
+        return await _edit(query, text.get("deal_check_thanks", lang), None)
     if action == "pq":
         rid = "rr:" + rest
         request = renter.get_request(rid)

@@ -555,10 +555,15 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
     if gate.pilot_mode_status().get("enabled"):
         gate.mark_deal_fee_waived(deal_id)
     deal = db.get_deal(deal_id)
+    if deal and deal.get("source") != "truenest":
+        # DEAL30 D12: a home shown to a TrueNest renter, deal on another card without a closed report -> flag, never a fee.
+        from db import deal_outcome
+        deal_outcome.flag_other_card(broker_id, client_id, listing_id)
     return {"ok": True, "kind": "created", "deal_id": deal_id, "deal": deal,
             "commission_vnd": commission_vnd,
             "listing_rented": listing_rented,
-            "enqueue_deal_fee_instructions": True}
+            # DEAL30 D5: the bank text goes out only for a deal that owes a fee (bot and web read this one flag)
+            "enqueue_deal_fee_instructions": int((deal or {}).get("fee_vnd") or 0) > 0}
 
 
 def deal_edit_value(field, value):

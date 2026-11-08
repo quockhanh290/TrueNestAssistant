@@ -257,7 +257,9 @@ def deal_fee_waived(deal, path=None):
 
 def fee_owed_for_deal(deal, path=None):
     """Shared fee/debt predicate used by bot and web callers."""
-    return bool(deal and (deal.get("commission_vnd") or 0) > 0 and not deal_fee_waived(deal, path=path) and not deal.get("paid"))
+    from .deal_source import deal_fee_vnd
+    return bool(deal and (deal.get("commission_vnd") or 0) > 0 and deal_fee_vnd(deal) > 0
+                and not deal_fee_waived(deal, path=path) and not deal.get("paid"))
 
 
 def deal_counts_as_settled(deal, path=None):

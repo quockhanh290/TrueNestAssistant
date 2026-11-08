@@ -1,4 +1,5 @@
 """Read-route contracts: enrichment, ownership, and no database writes."""
+import os
 import time
 import json
 import unittest
@@ -49,8 +50,11 @@ class TestReadRoutes(HTTPCase):
         paid = db.create_deal(A, client_name="paid", commission_vnd=2_000_000,
                               closed_at=vntime.to_ts(current))
         db.mark_deal_paid(paid)
-        db.create_deal(A, client_name="owed", commission_vnd=3_000_000,
-                       closed_at=vntime.to_ts(previous))
+        # DEAL30: only a deal whose renter came from TrueNest is owed (fee switch on).
+        from deal30_old_helpers import truenest_client
+        with patch.dict(os.environ, {"TRUENEST_FEE_ENABLED": "true"}):
+            db.create_deal(A, client_id=truenest_client(A, name="owed"), client_name="owed",
+                           commission_vnd=3_000_000, closed_at=vntime.to_ts(previous))
         status, data = self.req("GET", "/api/deals?months=2")
         self.assertEqual(status, 200, data)
         self.assertEqual(len(data["by_month"]), 2)
@@ -62,9 +66,11 @@ class TestReadRoutes(HTTPCase):
             self.assertEqual(row["total_commission_vnd"], single["month_total"])
             self.assertEqual(row["paid_commission_vnd"], sum(
                 d["commission_vnd"] for d in single["closed"]))
-            self.assertEqual(row["owed_count"], len(single["negotiating"]))
+            # DEAL30: an own client's unpaid deal owes nothing, so only the TrueNest "owed" deal is counted.
+            owing = [d for d in single["negotiating"] if d["client_name"] == "owed"]
+            self.assertEqual(row["owed_count"], len(owing))
             self.assertEqual(row["owed_commission_vnd"], sum(
-                d["commission_vnd"] for d in single["negotiating"]))
+                d["commission_vnd"] for d in owing))
         for invalid in ("0", "13", "x"):
             status, body = self.req("GET", "/api/deals?months=" + invalid)
             self.assertEqual((status, body["error"]), (400, "bad_field"))

@@ -130,6 +130,14 @@ def migrate(path=None):
             PRIMARY KEY(request_id, kind, ref)
         );
 
+        CREATE TABLE IF NOT EXISTS renter_deal_checks (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            listing_id TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            answered_at REAL NOT NULL,
+            PRIMARY KEY(request_id, listing_id)
+        );
+
         CREATE TABLE IF NOT EXISTS renter_debrief (
             request_id TEXT NOT NULL REFERENCES renter_requests(id),
             viewing_id TEXT NOT NULL,

@@ -1,0 +1,96 @@
+"""DEAL30: where a deal's renter came from, and the fee terms frozen on the deal (domain layer, R24).
+
+One function decides the source (truenest_link) and one the terms (fee_terms); every deal writer goes through
+db.deals.create_deal, which calls fee_terms. Switch, rate, window and payment text are read at call time through
+db.settings.get (DB > env > default).
+"""
+from contextlib import closing
+import sqlite3
+
+from .core import connect, _now
+from . import settings
+
+
+def window_seconds(path=None):
+    try:
+        days = int(settings.get("TRUENEST_FEE_WINDOW_DAYS", path))
+    except (TypeError, ValueError):
+        days = 90
+    return max(1, days) * 86400
+
+
+def released_intents(broker_id, path=None, now=None):
+    """The broker's released TrueNest contacts inside the attribution window, newest first."""
+    since = (now if now is not None else _now()) - window_seconds(path)
+    try:
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT i.request_id, i.viewing_id, i.client_id, i.contact_released_at, r.name AS renter_name"
+                " FROM renter_contact_intents i LEFT JOIN renter_requests r ON r.id = i.request_id"
+                " WHERE i.broker_id = ? AND i.contact_released_at IS NOT NULL AND i.contact_released_at >= ?"
+                " ORDER BY i.contact_released_at DESC", (broker_id, since)).fetchall()
+            return [dict(r) for r in rows]
+    except sqlite3.OperationalError:
+        return []
+
+
+def _closed_for(conn, viewing_id, listing_id):
+    if not viewing_id or not listing_id:
+        return False
+    try:
+        return conn.execute("SELECT 1 FROM deal_outcomes WHERE viewing_id = ? AND listing_id = ?"
+                            " AND outcome = 'closed'", (viewing_id, listing_id)).fetchone() is not None
+    except sqlite3.OperationalError:
+        return False
+
+
+def truenest_link(broker_id, client_id=None, listing_id=None, path=None):
+    """None, or {"request_id", "viewing_id", "renter_name", "client_id"} when the deal's renter came from TrueNest:
+    the deal is on the card renter_schedule.confirm made, or the broker reported "closed" for this home on that
+    renter's viewing, and the contact was released inside the window."""
+    intents = released_intents(broker_id, path)
+    if not intents:
+        return None
+    with closing(connect(path)) as conn:
+        for it in intents:
+            if (client_id and it["client_id"] == client_id) or _closed_for(conn, it["viewing_id"], listing_id):
+                return {"request_id": it["request_id"], "viewing_id": it["viewing_id"],
+                        "renter_name": it["renter_name"], "client_id": it["client_id"]}
+    return None
+
+
+def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None):
+    """The fields stored on the deal when it is created (spec D2 table)."""
+    link = truenest_link(broker_id, client_id, listing_id, path)
+    if not link:
+        return {"source": "own", "renter_request_id": None, "viewing_id": None,
+                "fee_rate": 0.0, "fee_vnd": 0, "fee_reason": "own_client"}
+    terms = {"source": "truenest", "renter_request_id": link["request_id"], "viewing_id": link["viewing_id"],
+             "fee_rate": 0.0, "fee_vnd": 0}
+    from . import gate
+    if gate.pilot_mode_status(path).get("enabled"):
+        terms["fee_reason"] = "pilot"
+    elif not settings.get("TRUENEST_FEE_ENABLED", path):
+        terms["fee_reason"] = "switch_off"
+    else:
+        rate = float(settings.get("TRUENEST_FEE_RATE", path))
+        terms.update(fee_rate=rate, fee_reason="charged",
+                     fee_vnd=round(int(commission_vnd or 0) * rate) if (commission_vnd or 0) > 0 else 0)
+    return terms
+
+
+def deal_fee_vnd(deal, commission_vnd=None):
+    """The platform fee of a deal: the stored fee_vnd; for an edit preview, the new commission times the STORED rate.
+    A row with no stored terms (made before DEAL30) owes nothing."""
+    if not deal:
+        return 0
+    stored = int(deal.get("fee_vnd") or 0)
+    if commission_vnd is None:
+        return stored
+    if deal.get("fee_reason") != "charged":
+        return stored
+    return round(int(commission_vnd) * float(deal.get("fee_rate") or 0)) if commission_vnd > 0 else 0
+
+
+def fee_rate_of(deal):
+    return float((deal or {}).get("fee_rate") or 0)

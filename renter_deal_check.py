@@ -1,0 +1,48 @@
+"""DEAL30 D8: the renter's answer to the neutral "how is it going with {home}?" question.
+
+Domain layer (no telegram): content and storage. The answer only goes to the renter's own record; the deal and its
+fee never change from it (owner 07/11 point 8)."""
+from contextlib import closing
+import sqlite3
+
+from db import renter
+from db.core import connect, _now
+
+ANSWERS = ("deposited", "negotiating", "not_renting")
+CODES = {"d": "deposited", "n": "negotiating", "x": "not_renting"}
+
+
+def record_answer(renter_tg, request_id, listing_id, answer, path=None):
+    """Store one answer; a renter who does not own the request is refused (PermissionError)."""
+    if answer not in ANSWERS:
+        raise ValueError("bad_answer")
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT renter_telegram_id FROM renter_requests WHERE id = ?", (request_id,)).fetchone()
+        if not row:
+            raise LookupError("request_not_found")
+        if row["renter_telegram_id"] != renter_tg:
+            raise PermissionError("not_your_request")
+        conn.execute("INSERT INTO renter_deal_checks (request_id, listing_id, answer, answered_at) VALUES (?,?,?,?)"
+                     " ON CONFLICT(request_id, listing_id) DO UPDATE SET answer=excluded.answer,"
+                     " answered_at=excluded.answered_at", (request_id, listing_id, answer, _now()))
+        conn.commit()
+    return {"request_id": request_id, "listing_id": listing_id, "answer": answer}
+
+
+def answers(request_id, path=None):
+    """{listing_id: answer} for one request."""
+    try:
+        with closing(connect(path)) as conn:
+            return {r["listing_id"]: r["answer"] for r in conn.execute(
+                "SELECT listing_id, answer FROM renter_deal_checks WHERE request_id = ?", (request_id,))}
+    except sqlite3.OperationalError:
+        return {}
+
+
+def home_label(listing_id, path=None):
+    """The home's name for the question; the renter sees a building name, never broker details."""
+    import db
+    from db import listing_rules
+    listing = db.get_listing(listing_id)
+    return listing_rules.listing_display_name((listing or {}).get("parsed") or {}) if listing else ""

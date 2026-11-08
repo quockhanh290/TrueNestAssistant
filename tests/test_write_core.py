@@ -94,7 +94,13 @@ class TestWriteCore(unittest.TestCase):
         self.assertIsNotNone(db.get_client(cid)["last_contact_at"])
 
     def test_record_deal_rents_client(self):
-        cid = db.create_client(self.uid, name="A")
+        # DEAL30: only a TrueNest renter's deal owes a fee, so the fee-instructions flag needs one.
+        from deal30_old_helpers import truenest_client
+        with patch.dict(os.environ, {"TRUENEST_FEE_ENABLED": "true"}):
+            cid = truenest_client(self.uid, name="A")
+            return self._record_deal_rents_client(cid)
+
+    def _record_deal_rents_client(self, cid):
         listing_id = db.create_listing(
             self.uid, status="submitted", parsed={"district": "Sơn Trà"})
         result = write_core.record_deal(

@@ -795,7 +795,13 @@ def set_status(broker_id, listing_id, status):
             {"error": result["kind"], "missing_fields": result.get("missing_fields", []),
              "error_vi": listing_rules.listing_status_refusal_text(result["kind"])}, 400)
     offer = db.deals.offer_deal_after_status(broker_id, status, result.get("kind"))
-    return {"status": status, "offer_deal": offer}, 200
+    # DEAL30 D7: the same candidates the bot asks about (db.deal_outcome.rented_by_candidates)
+    ask = []
+    if status == "rented" and result.get("kind") == "changed":
+        from db import deal_outcome
+        ask = [{"request_id": c["request_id"], "name": c["renter_name"]}
+               for c in deal_outcome.rented_by_candidates(broker_id, listing_id)]
+    return {"status": status, "offer_deal": offer, "ask_renter": ask}, 200
 
 
 def refresh_listing(broker_id, listing_id, claimed_status):

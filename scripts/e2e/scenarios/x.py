@@ -19,7 +19,7 @@ from unittest.mock import patch
 import config
 import db
 import locations
-from scripts.e2e.scenario_support import call, counters
+from scripts.e2e.scenario_support import call, counters, truenest_debt_deal
 from scripts.e2e.scenarios.r import Checks, Env
 
 GROUP = -1001234500
@@ -491,8 +491,7 @@ def X7(sim):
         # --- debt on X: an unpaid deal
         xc = db.create_client(w.X, name="SIM-KHACH-DEBT", phone="0911000777", requirements_raw="Synthetic",
                               requirements={"bedrooms": 2}, urgency="normal", status="new")
-        db.create_deal(w.X, client_id=xc, client_name="SIM-KHACH-DEBT", commission_vnd=5_000_000,
-                       closed_at=sim.clock.epoch())
+        truenest_debt_deal(w.X, xc, "SIM-KHACH-DEBT", 5_000_000, sim.clock.epoch())
         c.hard(bool(db.has_unpaid_debt(w.X)), "dựng nợ chưa thành: has_unpaid_debt(X) là sai")
         st, _, body = web_hold(w, w.X, mid)
         c.hard(st == 403 and body.get("error") == "debt", f"web: X nợ phí phải 403 debt: {st} {body}")

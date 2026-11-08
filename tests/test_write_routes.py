@@ -111,9 +111,12 @@ class TestWriteRoutes(HTTPCase):
             "client_id": cid, "listing_id": lid, "commission_amount": "15tr"})
         self.assertEqual(status, 409, body)  # world already recorded this pair
         self.assertIn("existing_id", body)
-        other = db.create_client(A, name="Mới")
-        status, body = self.req("POST", "/api/deals", {
-            "client_id": other, "listing_id": lid, "commission_amount": "15tr"})
+        # DEAL30: only a TrueNest renter's deal owes a fee, so the queued instructions need one.
+        from deal30_old_helpers import truenest_client
+        with patch.dict(__import__("os").environ, {"TRUENEST_FEE_ENABLED": "true"}):
+            other = truenest_client(A, name="Mới")
+            status, body = self.req("POST", "/api/deals", {
+                "client_id": other, "listing_id": lid, "commission_amount": "15tr"})
         self.assertEqual((status, body["client_status"]), (201, "rented"))
         self.assertEqual(db.get_client(other)["status"], "rented")
         self.assertIsNone(db.get_deal(body["id"])["received_at"])

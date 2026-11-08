@@ -11,6 +11,7 @@ from normalize import normalize_phone
 
 import db
 import db.deals as deal_rules
+from db.deal_source import deal_fee_vnd
 import db.gate as gate
 import db.listing_rules as listing_rules
 from db import vntime
@@ -814,13 +815,13 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
         return {"error": "duplicate_deal", "existing_id": db.recent_duplicate_deal_id(
             broker_id, data.get("client_id"), data.get("listing_id"))}, 409
     deal = result["deal"]
-    import feat_payment
-    show_fee = gate.fee_is_shown(broker_id)
+    # DEAL30 D5: bank text and fee block only for a charged TrueNest deal (record_deal decides, bot = web).
+    show_fee = bool(result.get("enqueue_deal_fee_instructions")) and gate.fee_is_shown(broker_id)
     if show_fee:
         db.queue_notification("deal_fee_instructions", payload={"broker_id": broker_id, "deal_id": result["deal_id"]})
-    fee = feat_payment.platform_fee_for(deal.get("commission_vnd"))
+    fee = deal_fee_vnd(deal)
     return {"id": result["deal_id"], "commission_vnd": deal.get("commission_vnd"),
-            "fee": ({"platform_fee_vnd": fee, "paid": False,
+            "fee": ({"platform_fee_vnd": fee, "rate": float(deal.get("fee_rate") or 0), "paid": False,
                     "bank": db.settings.get("PAYMENT_BANK"), "momo": db.settings.get("PAYMENT_MOMO"),
                     "transfer_note": result["deal_id"][-6:]} if show_fee else None),
             "listing_rented": bool(result.get("listing_rented")),
@@ -828,10 +829,9 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
 
 
 def _deal_write_item(deal, changed):
-    import feat_payment
     paid = bool(deal.get("paid"))
     return {"id": deal["id"], "commission_vnd": deal.get("commission_vnd"),
-             "platform_fee_vnd": (feat_payment.platform_fee_for(deal.get("commission_vnd"))
+             "platform_fee_vnd": (deal_fee_vnd(deal)
                                    if gate.fee_is_shown_for_deal(deal) else None),
             "closed_at": deal.get("closed_at"), "notes": deal.get("notes") or "",
              "fee_paid": paid if gate.fee_is_shown_for_deal(deal) else None,
@@ -1044,3 +1044,47 @@ def start_personal_trial_api(broker_id):
     if result["kind"] == "started":
         return result, 200
     return {"error": result["kind"], "error_vi": result["text_vi"]}, 409
+
+
+def viewing_outcome_api(broker_id, viewing_id, data):
+    """POST /api/viewing/<id>/outcome - DEAL30 D6, same rules as the bot's dov:/dol: buttons (db.deal_outcome).
+    Body: {"happened": true|false} or {"listing_id": id, "outcome": closed|closing|considering|dropped}."""
+    from db import deal_outcome
+    data = data or {}
+    unknown = set(data) - {"happened", "listing_id", "outcome"}
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
+    try:
+        if "happened" in data:
+            if not isinstance(data["happened"], bool):
+                raise db.FieldError("happened", "bad_type")
+            result = deal_outcome.record_happened(broker_id, viewing_id, data["happened"], "webapp")
+            return {"ok": True, **result}, 200
+        if "listing_id" in data or "outcome" in data:
+            if not isinstance(data.get("listing_id"), str) or not data.get("listing_id"):
+                raise db.FieldError("listing_id", "required")
+            result = deal_outcome.record_listing_outcome(
+                broker_id, viewing_id, data["listing_id"], data.get("outcome"), "webapp")
+            return {"ok": True, **result}, 200
+    except LookupError:
+        return {"error": "not_found"}, 404
+    except ValueError as exc:
+        return {"error": str(exc) or "bad_value"}, 400
+    return {"error": "nothing_to_change"}, 400
+
+
+def rented_by_api(broker_id, listing_id, data):
+    """POST /api/listing/<id>/rented-by - DEAL30 D7 answer: {"request_id": id} = yes, {"request_id": null} = another."""
+    from db import deal_outcome
+    data = data or {}
+    unknown = set(data) - {"request_id"}
+    if unknown or "request_id" not in data or not (data["request_id"] is None or isinstance(data["request_id"], str)):
+        raise db.FieldError("request_id", "bad_type")
+    if db.get_listing(listing_id) is None or db.get_listing(listing_id).get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    try:
+        result = deal_outcome.answer_rented_by(broker_id, listing_id, data["request_id"], "webapp")
+    except LookupError:
+        return {"error": "not_found"}, 404
+    return {"ok": True, **result}, 200

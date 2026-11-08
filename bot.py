@@ -1497,6 +1497,13 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             else:
                 await feat_viewings.cmd_viewings_cb(update, ctx)
         await _maybe_show_hint(update, ctx, data, _viewings_flow)
+    elif data.startswith("dov:"):
+        await feat_viewings.vw_outcome_happened(update, ctx)
+    elif data.startswith("dol:"):
+        await feat_viewings.vw_outcome_home(update, ctx)
+    elif data.startswith("dlr:"):
+        import feat_rented_by
+        await feat_rented_by.rented_by_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
         if act in ("cf", "rs", "dc"):
@@ -1601,6 +1608,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_pick_client(update, ctx)
         elif rest.startswith("ml:"):
             await feat_deals.deal_pick_listing(update, ctx)
+        elif rest.startswith("tn:"):
+            await feat_deals.deal_tn_start(update, ctx)
         elif rest == "skip_auto":
             await feat_deals.deal_skip_auto(update, ctx)
         elif rest.startswith("ed:"):

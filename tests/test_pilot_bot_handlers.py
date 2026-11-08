@@ -63,12 +63,18 @@ def test_real_commission_handler_after_off_separates_waived_and_charged_deals():
                                commission_vnd=10_000_000)
     gate.mark_deal_fee_waived(waived_id)
     _pilot_off()
-    db.create_deal(BROKER, client_name="Khách sau pilot",
-                   commission_vnd=20_000_000)
+    # DEAL30: only a deal whose renter came from TrueNest owes a fee (30%, fee switch on).
+    from deal30_old_helpers import truenest_client
+    os.environ["TRUENEST_FEE_ENABLED"] = "true"
+    try:
+        db.create_deal(BROKER, client_id=truenest_client(BROKER, name="Khách sau pilot"),
+                       client_name="Khách sau pilot", commission_vnd=20_000_000)
+    finally:
+        os.environ.pop("TRUENEST_FEE_ENABLED", None)
     messages = asyncio.run(bot_call(feat_deals.cmd_commission, BROKER, text="/commission"))
     assert messages and "Tổng hoa hồng" in messages[-1]["text"]
     # feat_deals.py:_send_commission: the shared debt summary excludes waivers.
-    assert "còn nợ: 4.000.000đ" in messages[-1]["text"]
+    assert "còn nợ: 6.000.000đ" in messages[-1]["text"]
     # Mutation proof: removing readonly=True or the fee condition makes red.
 
 

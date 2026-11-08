@@ -54,10 +54,12 @@ async def rf_action(update, ctx):
             "Em đã xác nhận tin còn trống rồi ✓",
             reply_markup=menu_button_keyboard())
     elif act == "rented":
-        listing_rules.change_listing_status(uid, listing_id, "rented", source="bot")
+        rented = listing_rules.change_listing_status(uid, listing_id, "rented", source="bot")
         await q.edit_message_text(
             f"Đã đánh dấu đã cho thuê ✓ Chúc mừng {pn}!",
             reply_markup=menu_button_keyboard())
+        import feat_rented_by      # DEAL30 D7
+        await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), uid, listing_id, rented.get("kind"))
     elif act == "discount":
         ctx.user_data["refresh_discount"] = {"listing_id": listing_id}
         p = l["parsed"]

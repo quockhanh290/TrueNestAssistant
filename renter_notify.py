@@ -5,7 +5,7 @@ import uuid
 from contextlib import closing
 from zoneinfo import ZoneInfo
 
-from db.core import connect
+from db.core import connect, _now
 from db import renter
 import renter_offers
 import renter_kept
@@ -235,12 +235,28 @@ def plan(now, path=None):
 
 
 NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0,
+                   "notice:deal_check": 0,
                    renter_prep.EVENING_KIND: 0, renter_prep.SOON_KIND: 0,
                    "notice:booked": 1,
                    "notice:slots_gone": 2}
 
 
-ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND)
+DEAL_CHECK_KIND = "notice:deal_check"      # DEAL30 D8
+DEAL_CHECK_GAP_S = 3 * 3600                # DEAL30 D9: not within 3 hours after a message sent to the same renter
+ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND, DEAL_CHECK_KIND)
+
+
+def queue_deal_check(request_id, listing_id, path=None):
+    """DEAL30 D8: queue the ONE neutral question for (request, listing); never repeated. Domain function, no transport."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        request = conn.execute("SELECT id, renter_telegram_id FROM renter_requests WHERE id=?",
+                               (request_id,)).fetchone()
+        if not request:
+            return False
+        made = _add(conn, dict(request), DEAL_CHECK_KIND, listing_id, {"listing_id": listing_id}, _now())
+        conn.commit()
+    return made
 
 
 def _still_due(conn, row, request, now):
@@ -248,7 +264,7 @@ def _still_due(conn, row, request, now):
     kind = row["kind"]
     if kind == renter_kept.KEEP_ASK_KIND:
         return renter_kept.ask_due(conn, request)
-    if request["status"] in ("closed", "expired") and kind != "notice:expired":
+    if request["status"] in ("closed", "expired") and kind not in ENDED_KINDS:
         return False
     if kind == "notice:no_offer":
         ids = json.loads(request["match_request_ids"] or "[]")
@@ -379,6 +395,14 @@ def outbox_batch(now, path=None):
                 conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
                              (quiet_due, row["id"]))
                 continue
+            if row["kind"] == DEAL_CHECK_KIND:
+                last = conn.execute("SELECT MAX(sent_at) FROM renter_message_queue"
+                                    " WHERE renter_telegram_id=? AND sent_at IS NOT NULL",
+                                    (row["renter_telegram_id"],)).fetchone()[0]
+                if last and now < float(last) + DEAL_CHECK_GAP_S:
+                    conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
+                                 (float(last) + DEAL_CHECK_GAP_S, row["id"]))
+                    continue
             request = conn.execute("SELECT * FROM renter_requests WHERE id=?",
                                    (row["request_id"],)).fetchone()
             if not request or not _still_due(conn, row, request, now):

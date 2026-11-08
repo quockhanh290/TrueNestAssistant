@@ -172,3 +172,30 @@ def with_local_post_translator(func):
         with local_post_translator():
             return func(*args, **kwargs)
     return wrapped
+
+
+def truenest_debt_deal(uid, client_id, name, commission_vnd, closed_at):
+    """DEAL30 (owner 07/11): only a deal whose renter came from TrueNest owes the 30% fee, so the debt scenarios
+    give the client card a released TrueNest contact (the state renter_schedule.confirm leaves) and switch the fee on."""
+    import os
+    import sqlite3
+    import time
+    from contextlib import closing
+    import config
+    import db.renter as renter_db
+    os.environ["TRUENEST_FEE_ENABLED"] = "true"
+    path = os.environ.get("BOT_DB_PATH") or config.DB_PATH
+    renter_db.migrate(path)
+    now = time.time()
+    rid = "rr:" + uuid.uuid4().hex[:12]
+    with closing(sqlite3.connect(path)) as conn:
+        conn.execute("INSERT INTO renter_requests (id, renter_telegram_id, name, phone, language, status,"
+                     " created_at, expires_at, contact_channel) VALUES (?,?,?,?,?,?,?,?,?)",
+                     (rid, 88000000 + uuid.uuid4().int % 100000, name, "0977000111", "en", "chosen",
+                      now - 3600, now + 7 * 86400, "phone"))
+        conn.execute("INSERT INTO renter_contact_intents (request_id, broker_id, status, created_at,"
+                     " client_id, contact_released_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+                     (rid, uid, "booked", now - 1800, client_id, now - 600, now - 600))
+        conn.commit()
+    return db.create_deal(uid, client_id=client_id, client_name=name, commission_vnd=commission_vnd,
+                          closed_at=closed_at)

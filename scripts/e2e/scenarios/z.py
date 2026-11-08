@@ -23,7 +23,7 @@ from urllib.request import Request, urlopen
 
 import db
 from scripts.e2e.api_client import signed_init_data
-from scripts.e2e.scenario_support import counters
+from scripts.e2e.scenario_support import counters, truenest_debt_deal
 from scripts.e2e.scenarios.r import Checks, Env, _jpeg_flat, hget
 
 TOKEN = "123456:SIMULATION-ONLY"
@@ -188,8 +188,7 @@ def Z3(sim):
         B = e.broker(880020, "pro", "chị")
         lb = e.listing("SIM-Z3B", 9_000_000, beds=1, photos=1, uid=B)
         cb = e.client("SIM-Z3-KHACH-B", "new", uid=B, bedrooms=1)
-        db.create_deal(B, client_id=cb, client_name="SIM-Z3-KHACH-B", commission_vnd=3_000_000,
-                       closed_at=sim.clock.epoch())
+        truenest_debt_deal(B, cb, "SIM-Z3-KHACH-B", 3_000_000, sim.clock.epoch())
         deal_id = e.rows("SELECT id FROM deals WHERE broker_id=?", (B,))[0]["id"]
         token = e.share([lb], uid=B)
         st, _, vb = e.api("POST", "/api/viewings", {"client_id": cb, "listing_ids": [lb], "date": "2026-10-28",

@@ -567,6 +567,7 @@ def init_db(path=None):
         _migrate_updated_at(conn)
         _migrate_deals_paid(conn)
         _migrate_deal_edit(conn)
+        _migrate_deal_terms(conn)
         _migrate_listings_content_hash(conn)
         _migrate_listings_saved_post(conn)
         _migrate_listings_saved_post_meta(conn)
@@ -893,6 +894,32 @@ def _migrate_deal_edit(conn):
         "CREATE INDEX IF NOT EXISTS idx_deal_audit_broker_at "
         "ON deal_audit(broker_id, at DESC)"
     )
+
+
+def _migrate_deal_terms(conn):
+    """DEAL30 (owner 07/11): the deal's source and the fee terms frozen at creation, plus the outcome tables."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(deals)")}
+    for col, ddl in (("source", "TEXT"), ("renter_request_id", "TEXT"), ("viewing_id", "TEXT"),
+                     ("fee_rate", "REAL"), ("fee_vnd", "INTEGER"), ("fee_reason", "TEXT")):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS deal_viewing_state (
+            viewing_id TEXT PRIMARY KEY, broker_id INTEGER NOT NULL, happened INTEGER,
+            happened_at REAL, first_ask_at REAL, nudges INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS deal_outcomes (
+            viewing_id TEXT NOT NULL, listing_id TEXT NOT NULL, broker_id INTEGER NOT NULL,
+            outcome TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', at REAL NOT NULL,
+            PRIMARY KEY (viewing_id, listing_id));
+        CREATE TABLE IF NOT EXISTS deal_silence (
+            viewing_id TEXT PRIMARY KEY, broker_id INTEGER NOT NULL, at REAL NOT NULL,
+            answered_late INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS idx_deal_silence_broker ON deal_silence(broker_id, at);
+        CREATE TABLE IF NOT EXISTS deal_review_flags (
+            request_id TEXT NOT NULL, listing_id TEXT NOT NULL, reason TEXT NOT NULL,
+            broker_id INTEGER NOT NULL, at REAL NOT NULL,
+            PRIMARY KEY (request_id, listing_id, reason));
+    """)
 
 
 def _migrate_deals_received_at(conn):

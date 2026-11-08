@@ -67,16 +67,15 @@ import config
 import db
 import db.listing_rules as listing_rules
 from db import vntime
+from db.deal_source import deal_fee_vnd, fee_rate_of
 from utils import menu_button_keyboard, fmt_price, get_pronoun
 
 log = logging.getLogger("linh")
 
 
-def platform_fee_for(commission_vnd):
-    """Platform's cut of a deal's commission (20%)."""
-    if not commission_vnd or commission_vnd <= 0:
-        return 0
-    return round(commission_vnd * config.PLATFORM_FEE_RATE)
+def platform_fee_for(deal):
+    """The platform fee stored on a deal (DEAL30): 0 for an own client, rate frozen at creation for a TrueNest one."""
+    return deal_fee_vnd(deal)
 
 
 def fee_is_shown(broker_id):
@@ -104,11 +103,13 @@ def payment_instructions_text(deal):
         return "Đã ghi nhận deal. Deal trong chế độ dùng thử được miễn phí sàn ạ."
     if not fee_is_shown_for_deal(deal):
         return "Đã ghi nhận deal và tổng hoa hồng rồi ạ. Trong chế độ dùng thử, phí sàn đang được ẩn."
-    fee = platform_fee_for(deal.get("commission_vnd"))
+    fee = deal_fee_vnd(deal)
+    if fee <= 0:
+        return "Đã ghi nhận deal ạ."      # own client, switch off: nothing to pay, no bank text
     short_id = (deal.get("id") or "")[-6:]
     pronoun = get_pronoun(deal.get("broker_id"))
     return (
-        f"💰 {pronoun.capitalize()} chuyển phí platform ({int(config.PLATFORM_FEE_RATE * 100)}%"
+        f"💰 {pronoun.capitalize()} chuyển phí platform ({round(fee_rate_of(deal) * 100)}%"
         f" hoa hồng) giúp em nhé:\n\n"
         f"🏦 {db.settings.get('PAYMENT_BANK')}\n"
         f"📱 MoMo: {db.settings.get('PAYMENT_MOMO')}\n"
@@ -211,7 +212,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
     broker = db.get_broker(broker_id) or {}
     bname = (broker.get("display_name") or broker.get("username")
              or f"ID {broker_id}")
-    fee = platform_fee_for(deal.get("commission_vnd"))
+    fee = deal_fee_vnd(deal)
     closed = deal.get("closed_at")
     date_s = vntime.fmt(closed, "%d/%m/%Y") if closed else "?"
     caption = (

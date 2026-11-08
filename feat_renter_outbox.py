@@ -60,6 +60,16 @@ def _content(row, request):
         from feat_renter import debrief_ask_content
         return debrief_ask_content(
             request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
+    if kind == "notice:deal_check":
+        # DEAL30 D8: one neutral question; the buttons carry only the home and the renter's own answer
+        import renter_deal_check
+        listing_id = payload.get("listing_id") or ""
+        tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
+        rows = [[InlineKeyboardButton(renter_text.get("deal_check_" + name, lang),
+                                      callback_data=f"rb:dc:{tail}:{code}:{listing_id}")]
+                for code, name in (("d", "deposited"), ("n", "negotiating"), ("x", "not_renting"))]
+        return (renter_text.get("deal_check_ask", lang, home=renter_deal_check.home_label(listing_id)),
+                InlineKeyboardMarkup(rows))
     if kind == "notice:debrief_remind":
         broker, _titles = renter_notify.booking_details(request["id"], payload.get("broker_id"))
         broker_name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "")

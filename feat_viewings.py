@@ -14,6 +14,7 @@ import config
 import db
 import db.gate as gate
 import db.viewings as viewing_rules
+import db.listing_rules as listing_rules
 import write_core
 from db import vntime
 from db.vntime import now as shared_now
@@ -1011,3 +1012,55 @@ async def vw_more(update, ctx):
         [InlineKeyboardButton("Đặt lịch mới", callback_data="vw:c:new")],
         [InlineKeyboardButton("Menu", callback_data="menu:back")],
     ]))
+
+
+# ---------------------------------------------------------------- DEAL30 D6: TrueNest viewing outcomes
+async def vw_outcome_happened(update, ctx):
+    """dov:y:<viewing id> - "yes, the viewing took place": ask one question per unanswered home."""
+    import feat_remind_viewings
+    from db import deal_outcome
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    vid = q.data.split(":", 2)[2] if q.data.count(":") >= 2 else ""
+    try:
+        deal_outcome.record_happened(uid, vid, True, "bot")
+    except LookupError:
+        await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    await q.edit_message_text("Đã ghi: buổi xem có diễn ra ✓")
+    viewing = db.get_viewing(vid) or {}
+    count = len(viewing.get("listing_ids") or [])
+    for index in deal_outcome.unanswered_homes(vid):
+        if index < count:
+            text, markup = feat_remind_viewings.home_question(viewing, index)
+            await ctx.bot.send_message(chat_id=uid, text=text, reply_markup=markup, parse_mode="HTML")
+
+
+async def vw_outcome_home(update, ctx):
+    """dol:<outcome>:<viewing id>:<home index> - the broker's word on one home."""
+    import feat_remind_viewings
+    from db import deal_outcome
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    parts = q.data.split(":")
+    try:
+        outcome, index, vid = parts[1], int(parts[-1]), ":".join(parts[2:-1])
+        viewing = db.get_viewing(vid) or {}
+        if index < 0 or viewing.get("broker_id") != uid:
+            raise LookupError("viewing_not_found")
+        listing_id = (viewing.get("listing_ids") or [])[index]
+        deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
+    except (LookupError, ValueError, IndexError):
+        await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    done = feat_remind_viewings.OUTCOME_DONE.get(outcome, outcome)
+    listing = db.get_listing(listing_id) or {}
+    name = listing_rules.listing_display_name(listing.get("parsed") or {}) if listing else "?"
+    text = f"Căn {name}: đã ghi {done} ✓"
+    markup = None
+    if outcome == "closed":
+        text += "  🔑 Ghi deal luôn để TrueNest tính phí nhé?"
+        markup = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi deal", callback_data=f"deal:tn:{vid}:{index}")]])
+    await q.edit_message_text(text, reply_markup=markup)

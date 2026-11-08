@@ -1,0 +1,322 @@
+"""DEAL30: what the broker reports after a TrueNest viewing, the rented-by question, silence and review flags.
+
+Domain layer (R24): no telegram, no webapp. Bot (feat_viewings, feat_remind_viewings, feat_listings...) and web
+(webapp/api.py, webapp/api_clients_deals.py) both call these functions. Time comes from db.core._now (= time.time).
+"""
+from contextlib import closing
+import json
+import sqlite3
+
+from .core import connect, _now
+from . import deal_source
+
+OUTCOMES = ("closed", "closing", "considering", "dropped")
+RENTER_ASKING = ("closed", "closing")          # only these two ask the renter (D8)
+NUDGE_AFTER_S = (24 * 3600, 72 * 3600)         # D10: first ask + 24 h, + 72 h
+SILENCE_AFTER_S = 96 * 3600                    # D10: first ask + 96 h
+SILENCE_FLAG_COUNT = 3
+SILENCE_FLAG_WINDOW_S = 90 * 86400
+MAX_CANDIDATES = 3
+
+
+# ------------------------------------------------------------------ viewing helpers
+def _viewing(conn, viewing_id):
+    row = conn.execute("SELECT id, broker_id, status, client_id, client_name, listing_ids, listing_id, scheduled_at"
+                       " FROM viewings WHERE id = ?", (viewing_id,)).fetchone()
+    if not row:
+        return None
+    value = dict(row)
+    try:
+        ids = json.loads(value.get("listing_ids") or "[]")
+    except (TypeError, ValueError):
+        ids = []
+    if not ids and value.get("listing_id"):
+        ids = [value["listing_id"]]
+    value["listing_ids"] = ids
+    return value
+
+
+def _intent(conn, viewing_id):
+    try:
+        row = conn.execute(
+            "SELECT i.request_id, i.broker_id, i.viewing_id, i.client_id, i.contact_released_at, r.name AS renter_name"
+            " FROM renter_contact_intents i LEFT JOIN renter_requests r ON r.id = i.request_id"
+            " WHERE i.viewing_id = ? AND i.contact_released_at IS NOT NULL", (viewing_id,)).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    return dict(row) if row else None
+
+
+def _owned_truenest(conn, broker_id, viewing_id):
+    """(viewing, intent) of a TrueNest viewing this broker owns, else LookupError (another broker, own client...)."""
+    viewing = _viewing(conn, viewing_id)
+    intent = _intent(conn, viewing_id) if viewing else None
+    if not viewing or not intent or viewing["broker_id"] != broker_id or intent["broker_id"] != broker_id:
+        raise LookupError("viewing_not_found")
+    return viewing, intent
+
+
+def is_truenest_viewing(viewing_id, broker_id=None, path=None):
+    """True when the viewing belongs to a released TrueNest contact (and to this broker, when given)."""
+    with closing(connect(path)) as conn:
+        viewing = _viewing(conn, viewing_id)
+        intent = _intent(conn, viewing_id) if viewing else None
+        return bool(viewing and intent and (broker_id is None or viewing["broker_id"] == broker_id))
+
+
+def truenest_viewing_info(broker_id, viewing_id, path=None):
+    """{"viewing", "intent", "outcomes", "happened"} for an owned TrueNest viewing, else None."""
+    with closing(connect(path)) as conn:
+        try:
+            viewing, intent = _owned_truenest(conn, broker_id, viewing_id)
+        except LookupError:
+            return None
+        state = _state(conn, viewing_id)
+        return {"viewing": viewing, "intent": intent, "outcomes": _outcomes(conn, viewing_id),
+                "happened": None if state is None or state["happened"] is None else bool(state["happened"])}
+
+
+def _state(conn, viewing_id):
+    row = conn.execute("SELECT * FROM deal_viewing_state WHERE viewing_id = ?", (viewing_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def _outcomes(conn, viewing_id):
+    return {r["listing_id"]: r["outcome"] for r in conn.execute(
+        "SELECT listing_id, outcome FROM deal_outcomes WHERE viewing_id = ?", (viewing_id,))}
+
+
+def _late(conn, viewing_id):
+    """A late answer (after the silence event) marks the event answered_late = 1; answers are never refused."""
+    conn.execute("UPDATE deal_silence SET answered_late = 1 WHERE viewing_id = ?", (viewing_id,))
+
+
+def _ensure_state(conn, broker_id, viewing_id):
+    conn.execute("INSERT OR IGNORE INTO deal_viewing_state (viewing_id, broker_id) VALUES (?, ?)",
+                 (viewing_id, broker_id))
+
+
+# ------------------------------------------------------------------ D6 answers
+def record_happened(broker_id, viewing_id, happened, source, path=None):
+    """The broker says whether the TrueNest viewing took place (source: bot | webapp)."""
+    with closing(connect(path)) as conn:
+        _owned_truenest(conn, broker_id, viewing_id)
+        _ensure_state(conn, broker_id, viewing_id)
+        conn.execute("UPDATE deal_viewing_state SET happened = ?, happened_at = ? WHERE viewing_id = ?",
+                     (1 if happened else 0, _now(), viewing_id))
+        _late(conn, viewing_id)
+        conn.commit()
+    return {"viewing_id": viewing_id, "happened": bool(happened), "source": source}
+
+
+def _write_outcome(conn, broker_id, viewing_id, listing_id, outcome, source):
+    _ensure_state(conn, broker_id, viewing_id)
+    conn.execute("UPDATE deal_viewing_state SET happened = 1, happened_at = COALESCE(happened_at, ?)"
+                 " WHERE viewing_id = ? AND happened IS NULL", (_now(), viewing_id))
+    conn.execute("INSERT INTO deal_outcomes (viewing_id, listing_id, broker_id, outcome, source, at)"
+                 " VALUES (?,?,?,?,?,?) ON CONFLICT(viewing_id, listing_id) DO UPDATE SET"
+                 " outcome = excluded.outcome, source = excluded.source, at = excluded.at",
+                 (viewing_id, listing_id, broker_id, outcome, source, _now()))
+    _late(conn, viewing_id)
+
+
+def record_listing_outcome(broker_id, viewing_id, listing_id, outcome, source, path=None, strict=True):
+    """One outcome for one home of an owned TrueNest viewing. closed / closing queue the neutral renter question once."""
+    if outcome not in OUTCOMES:
+        raise ValueError("bad_outcome")
+    with closing(connect(path)) as conn:
+        viewing, intent = _owned_truenest(conn, broker_id, viewing_id)
+        if strict and listing_id not in viewing["listing_ids"]:
+            raise ValueError("listing_not_in_viewing")
+        _write_outcome(conn, broker_id, viewing_id, listing_id, outcome, source)
+        conn.commit()
+    if outcome in RENTER_ASKING:
+        import renter_notify
+        renter_notify.queue_deal_check(intent["request_id"], listing_id, path=path)
+    return {"viewing_id": viewing_id, "listing_id": listing_id, "outcome": outcome,
+            "offer_deal": outcome == "closed", "client_id": intent["client_id"]}
+
+
+def listing_outcomes(viewing_id, path=None):
+    """{listing_id: code} for one viewing."""
+    try:
+        with closing(connect(path)) as conn:
+            return _outcomes(conn, viewing_id)
+    except sqlite3.OperationalError:
+        return {}
+
+
+def unanswered_homes(viewing_id, path=None):
+    """Indexes (into viewing.listing_ids) of homes without an outcome; [] when happened is False or nothing is left."""
+    with closing(connect(path)) as conn:
+        return _unanswered(conn, viewing_id)
+
+
+def _unanswered(conn, viewing_id):
+    viewing = _viewing(conn, viewing_id)
+    state = _state(conn, viewing_id)
+    if not viewing:
+        return []
+    if state is not None and state["happened"] == 0:
+        return []
+    if state is None or state["happened"] is None:
+        return list(range(len(viewing["listing_ids"]))) or [0]
+    done = _outcomes(conn, viewing_id)
+    return [i for i, lid in enumerate(viewing["listing_ids"]) if lid not in done]
+
+
+def is_answered(viewing_id, path=None):
+    """True when the broker has already given everything the D6 question asks (nothing left to ask)."""
+    with closing(connect(path)) as conn:
+        state = _state(conn, viewing_id)
+        return state is not None and state["happened"] is not None and not _unanswered(conn, viewing_id)
+
+
+# ------------------------------------------------------------------ D7 rented question
+def rented_by_candidates(broker_id, listing_id, path=None):
+    """TrueNest renters who had this home in a released contact of this broker, newest first, at most 3."""
+    since = _now() - deal_source.window_seconds(path)
+    try:
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT i.request_id, i.viewing_id, r.name AS renter_name FROM renter_contact_intents i"
+                " JOIN renter_shortlist s ON s.request_id = i.request_id AND s.broker_id = i.broker_id"
+                " LEFT JOIN renter_requests r ON r.id = i.request_id"
+                " WHERE i.broker_id = ? AND s.listing_id = ? AND i.contact_released_at IS NOT NULL"
+                " AND i.contact_released_at >= ? ORDER BY i.contact_released_at DESC LIMIT ?",
+                (broker_id, listing_id, since, MAX_CANDIDATES)).fetchall()
+    except sqlite3.OperationalError:
+        return []
+    return [{"request_id": r["request_id"], "renter_name": r["renter_name"] or "", "viewing_id": r["viewing_id"]}
+            for r in rows]
+
+
+def _flag(conn, broker_id, request_id, listing_id, reason):
+    conn.execute("INSERT OR IGNORE INTO deal_review_flags (request_id, listing_id, reason, broker_id, at)"
+                 " VALUES (?,?,?,?,?)", (request_id, listing_id, reason, broker_id, _now()))
+
+
+def answer_rented_by(broker_id, listing_id, request_id, source, path=None):
+    """The broker's answer to "is it {renter}?": a request id = yes (outcome closed, same as D6); None = "another
+    client": flag for Khanh (D12), nothing automatic, and the renter is still asked the neutral question."""
+    candidates = rented_by_candidates(broker_id, listing_id, path=path)
+    if request_id:
+        match = [c for c in candidates if c["request_id"] == request_id]
+        if not match or not match[0]["viewing_id"]:
+            raise LookupError("candidate_not_found")
+        record_listing_outcome(broker_id, match[0]["viewing_id"], listing_id, "closed", source, path=path,
+                               strict=False)
+        return {"closed": True, "request_id": request_id, "viewing_id": match[0]["viewing_id"]}
+    import renter_notify
+    with closing(connect(path)) as conn:
+        for cand in candidates:
+            _flag(conn, broker_id, cand["request_id"], listing_id, "other_client")
+        conn.commit()
+    for cand in candidates:
+        renter_notify.queue_deal_check(cand["request_id"], listing_id, path=path)
+    return {"closed": False, "flagged": len(candidates)}
+
+
+def flag_other_card(broker_id, client_id, listing_id, path=None):
+    """D12: a deal on a card that is not the renter's, for a home shown to a TrueNest renter inside the window, with no
+    closed report: flag it (reason other_card) and ask the renter the neutral question. No fee, nothing automatic."""
+    if not listing_id:
+        return 0
+    flagged = 0
+    for it in deal_source.released_intents(broker_id, path):
+        if client_id and it["client_id"] == client_id:
+            continue
+        with closing(connect(path)) as conn:
+            shown = conn.execute("SELECT 1 FROM renter_shortlist WHERE request_id = ? AND broker_id = ?"
+                                 " AND listing_id = ?", (it["request_id"], broker_id, listing_id)).fetchone()
+            if not shown:
+                continue
+            _flag(conn, broker_id, it["request_id"], listing_id, "other_card")
+            conn.commit()
+        import renter_notify      # lazy: it pulls in the renter modules, only needed when something is flagged
+        renter_notify.queue_deal_check(it["request_id"], listing_id, path=path)
+        flagged += 1
+    return flagged
+
+
+def review_flags(since_ts=0, path=None):
+    """Flags for Khanh (admin only): [{"broker_id", "listing_id", "request_id", "reason", "at"}]."""
+    try:
+        with closing(connect(path)) as conn:
+            return [dict(r) for r in conn.execute(
+                "SELECT broker_id, listing_id, request_id, reason, at FROM deal_review_flags WHERE at >= ?"
+                " ORDER BY at, request_id", (since_ts,))]
+    except sqlite3.OperationalError:
+        return []
+
+
+# ------------------------------------------------------------------ D10 asks, nudges, silence
+def mark_first_ask(broker_id, viewing_id, now_ts, path=None):
+    with closing(connect(path)) as conn:
+        _ensure_state(conn, broker_id, viewing_id)
+        conn.execute("UPDATE deal_viewing_state SET first_ask_at = ? WHERE viewing_id = ? AND first_ask_at IS NULL",
+                     (now_ts, viewing_id))
+        conn.commit()
+
+
+def mark_nudged(viewing_id, n, path=None):
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE deal_viewing_state SET nudges = MAX(nudges, ?) WHERE viewing_id = ?", (n, viewing_id))
+        conn.commit()
+
+
+def outcome_tick(now_ts, path=None):
+    """Record the silence events that are due and return the nudges to send:
+    {"nudges": [{"viewing_id", "broker_id", "n", "happened", "homes": [index...]}], "silenced": [viewing_id...]}.
+    First ask + 24 h and + 72 h only while something is unanswered; first ask + 96 h with no answer = one silence event."""
+    nudges, silenced = [], []
+    try:
+        conn_cm = closing(connect(path))
+        conn = conn_cm.__enter__()
+    except sqlite3.OperationalError:
+        return {"nudges": nudges, "silenced": silenced}
+    try:
+        rows = conn.execute(
+            "SELECT s.* FROM deal_viewing_state s JOIN viewings v ON v.id = s.viewing_id"
+            " WHERE s.first_ask_at IS NOT NULL AND v.status = 'scheduled'"
+            " AND NOT EXISTS (SELECT 1 FROM deal_silence d WHERE d.viewing_id = s.viewing_id)").fetchall()
+        for state in rows:
+            homes = _unanswered(conn, state["viewing_id"])
+            if not homes:
+                continue
+            elapsed = now_ts - state["first_ask_at"]
+            if elapsed >= SILENCE_AFTER_S:
+                conn.execute("INSERT OR IGNORE INTO deal_silence (viewing_id, broker_id, at, answered_late)"
+                             " VALUES (?,?,?,0)", (state["viewing_id"], state["broker_id"], now_ts))
+                silenced.append(state["viewing_id"])
+                continue
+            due_n = sum(1 for after in NUDGE_AFTER if elapsed >= after)
+            if due_n > state["nudges"]:
+                nudges.append({"viewing_id": state["viewing_id"], "broker_id": state["broker_id"], "n": due_n,
+                               "happened": None if state["happened"] is None else bool(state["happened"]),
+                               "homes": homes})
+        conn.commit()
+    finally:
+        conn_cm.__exit__(None, None, None)
+    return {"nudges": nudges, "silenced": silenced}
+
+
+NUDGE_AFTER = NUDGE_AFTER_S
+
+
+def silence_events(broker_id, since_ts, path=None):
+    """[{"viewing_id", "at", "answered_late"}] of this broker since `since_ts`, oldest first."""
+    try:
+        with closing(connect(path)) as conn:
+            return [{"viewing_id": r["viewing_id"], "at": r["at"], "answered_late": int(r["answered_late"])}
+                    for r in conn.execute("SELECT viewing_id, at, answered_late FROM deal_silence"
+                                          " WHERE broker_id = ? AND at >= ? ORDER BY at, viewing_id",
+                                          (broker_id, since_ts))]
+    except sqlite3.OperationalError:
+        return []
+
+
+def silence_flag(broker_id, now, path=None):
+    """True when the broker has >= 3 silence events in the last 90 days. Shown only to the admin; it never touches
+    matching, scheduling, debt or tier (owner points 9, 10)."""
+    return len(silence_events(broker_id, now - SILENCE_FLAG_WINDOW_S, path)) >= SILENCE_FLAG_COUNT

@@ -7,6 +7,7 @@ import pytest
 import config
 import db
 import db.deals as deals_module
+from deal30_old_helpers import truenest_client
 from db.validate import FieldError
 
 
@@ -28,14 +29,25 @@ def make_deal(path, amount=1_000_000, *, listing=None, closed_at=None):
                           commission_vnd=amount, closed_at=closed_at, path=path)
 
 
+def make_tn_deal(path, amount=1_000_000, *, listing=None):
+    """DEAL30: a deal whose renter came from TrueNest (the only kind that owes a fee), fee switch on."""
+    return db.create_deal(BROKER, client_id=truenest_client(BROKER, path), client_name="Khach", listing_id=listing,
+                          commission_vnd=amount, path=path)
+
+
+@pytest.fixture(autouse=True)
+def _fee_on(monkeypatch):
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
+
+
 def test_edit_amount_writes_old_and_new_value_and_both_fees_in_the_same_transaction(deal_db):
-    deal_id = make_deal(deal_db, 10_000_001)
+    deal_id = make_tn_deal(deal_db, 10_000_001)
     result = db.update_deal(deal_id, BROKER, BROKER, "web",
                             commission_vnd=10_000_004, path=deal_db)
     log = db.audit_for_admin(0, path=deal_db)
     assert result["changed"] == ["commission_vnd"]
     assert (log[0]["old_value"], log[0]["new_value"]) == ("10000001", "10000004")
-    assert (log[0]["fee_old"], log[0]["fee_new"]) == (2_000_000, 2_000_001)
+    assert (log[0]["fee_old"], log[0]["fee_new"]) == (3_000_000, 3_000_001)
 
 
 @pytest.mark.real_init_db
@@ -112,17 +124,17 @@ def test_edit_to_future_date_is_refused(deal_db):
 
 
 def test_cancel_removes_the_row_and_keeps_a_full_snapshot_in_the_log(deal_db):
-    deal_id = make_deal(deal_db, 2_000_000)
+    deal_id = make_tn_deal(deal_db, 2_000_000)
     old = db.get_deal(deal_id, path=deal_db)
     assert db.cancel_deal(deal_id, BROKER, BROKER, "web", path=deal_db)
     log = db.audit_for_admin(0, path=deal_db)[0]
     assert db.get_deal(deal_id, path=deal_db) is None
     assert json.loads(log["old_value"]) == old == json.loads(log["snapshot"])
-    assert (log["action"], log["field"], log["fee_old"], log["fee_new"]) == ("delete", "*", 400_000, 0)
+    assert (log["action"], log["field"], log["fee_old"], log["fee_new"]) == ("delete", "*", 600_000, 0)
 
 
 def test_cancelled_deal_is_not_debt_and_does_not_block_reserve(deal_db):
-    deal_id = make_deal(deal_db)
+    deal_id = make_tn_deal(deal_db)
     assert db.has_unpaid_debt(BROKER, path=deal_db)
     db.cancel_deal(deal_id, BROKER, BROKER, "bot", path=deal_db)
     assert not db.has_unpaid_debt(BROKER, path=deal_db)
@@ -176,20 +188,20 @@ def test_audit_failure_rolls_back_the_deal_edit_in_the_same_transaction(deal_db,
 
 
 def test_fee_reconciliation_uses_each_deals_rounded_fee_and_persists_rate(deal_db, monkeypatch):
-    ids = [make_deal(deal_db, value, listing=f"tg:{i}")
+    ids = [make_tn_deal(deal_db, value, listing=f"tg:{i}")
            for i, value in enumerate((15_000_000, 8_000_000, 20_000_000))]
-    before = sum(round(value * .2) for value in (15_000_000, 8_000_000, 20_000_000))
+    before = sum(round(value * .3) for value in (15_000_000, 8_000_000, 20_000_000))
     db.update_deal(ids[0], BROKER, BROKER, "web", commission_vnd=12_000_000, path=deal_db)
     db.cancel_deal(ids[1], BROKER, BROKER, "web", path=deal_db)
     db.update_deal(ids[2], BROKER, BROKER, "web", commission_vnd=25_000_000, path=deal_db)
     audit = db.audit_for_admin(0, BROKER, path=deal_db)
     delta = sum(row["fee_new"] - row["fee_old"] for row in audit)
-    after = sum(round(d["commission_vnd"] * .2) for d in db.unpaid_deals(BROKER, path=deal_db))
-    assert (before, delta, after, before + delta) == (8_600_000, -1_200_000, 7_400_000, 7_400_000)
+    after = sum(round(d["commission_vnd"] * .3) for d in db.unpaid_deals(BROKER, path=deal_db))
+    assert (before, delta, after, before + delta) == (12_900_000, -1_800_000, 11_100_000, 11_100_000)
     assert sum(d["commission_vnd"] for d in db.unpaid_deals(BROKER, path=deal_db)) == 37_000_000
-    assert all(row["fee_rate"] == .2 for row in audit)
+    assert all(row["fee_rate"] == .3 for row in audit)
     monkeypatch.setattr(config, "PLATFORM_FEE_RATE", .25)
-    assert all(row["fee_rate"] == .2 for row in db.audit_for_admin(0, BROKER, path=deal_db))
+    assert all(row["fee_rate"] == .3 for row in db.audit_for_admin(0, BROKER, path=deal_db))
 
 
 def test_ownership_paid_bill_and_audit_guards_have_mutation_proofs(deal_db, monkeypatch):

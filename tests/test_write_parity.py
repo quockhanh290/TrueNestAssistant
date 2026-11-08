@@ -95,7 +95,8 @@ def _run(path, web):
             db.update_listing(lid, photo_urls=["/media/" + "5" * 32 + ".jpg"])
             write_core.schedule_viewing(uid, client_id=client, listing_ids=[lid], scheduled_at=scheduled_at)
             result = write_core.record_deal(uid, client_id=client, listing_id=lid, commission_vnd="15tr")
-            db.queue_notification("deal_fee_instructions", payload={"broker_id": uid, "deal_id": result["deal_id"]})
+            if result["enqueue_deal_fee_instructions"]:      # DEAL30: an own client owes no fee, nothing to queue
+                db.queue_notification("deal_fee_instructions", payload={"broker_id": uid, "deal_id": result["deal_id"]})
         return {table: _rows(path, table) for table in TABLES}
 
 

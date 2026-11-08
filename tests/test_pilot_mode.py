@@ -238,7 +238,11 @@ def test_round4_deal_waiver_survives_off_and_new_off_deal_is_chargeable(monkeypa
     assert not db.gate.fee_owed_for_deal(pilot_deal)
     assert db.has_unpaid_debt(FREE) is False
     assert "miễn phí sàn" in feat_payment.payment_instructions_text(pilot_deal)
-    after_body, status = api.create_deal_api(FREE, {"commission_amount": 10_000_000})
+    # DEAL30: only a deal whose renter came from TrueNest owes a fee, so the post-pilot deal needs one.
+    from deal30_old_helpers import truenest_client
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
+    after_body, status = api.create_deal_api(
+        FREE, {"commission_amount": 10_000_000, "client_id": truenest_client(FREE, name="TN")})
     assert status == 200
     after_deal = db.get_deal(after_body["id"])
     assert not db.gate.deal_fee_waived(after_deal)

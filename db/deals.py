@@ -34,11 +34,10 @@ def offer_deal_after_status(broker_id, new_status, result_kind):
             gate.requires_tier_readonly(broker_id, "commission"))
 
 
-def _platform_fee_for(commission_vnd):
-    # Keep the single fee/rounding rule owned by the payment feature.  A local
-    # import avoids the db <-> feat_payment import cycle at module load time.
-    from feat_payment import platform_fee_for
-    return platform_fee_for(commission_vnd)
+def _deal_fee(deal, commission_vnd=None):
+    """The fee stored on the deal (DEAL30): one rule in db.deal_source, never commission x a global rate."""
+    from .deal_source import deal_fee_vnd
+    return deal_fee_vnd(deal, commission_vnd)
 
 
 def _snapshot(row):
@@ -54,14 +53,15 @@ def _audit_value(field, value):
 
 
 def _audit(conn, *, deal_id, broker_id, action, field, old_value, new_value,
-           fee_old, fee_new, actor_id, source, snapshot, at):
+           fee_old, fee_new, actor_id, source, snapshot, at, fee_rate=None):
     import config
     conn.execute(
         "INSERT INTO deal_audit (id, deal_id, broker_id, action, field, "
         "old_value, new_value, fee_old, fee_new, fee_rate, actor_id, source, "
         "snapshot, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ("dlog:" + uuid.uuid4().hex[:12], deal_id, broker_id, action, field,
-         old_value, new_value, fee_old, fee_new, config.PLATFORM_FEE_RATE,
+         old_value, new_value, fee_old, fee_new,
+         config.PLATFORM_FEE_RATE if fee_rate is None else fee_rate,
          actor_id, source, snapshot, at),
     )
 
@@ -115,6 +115,8 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                 return_result=False):
     now = _now()
     commission_vnd, closed_at = deal_field_values(commission_vnd, closed_at)
+    from .deal_source import fee_terms
+    terms = fee_terms(broker_id, client_id, listing_id, commission_vnd, path=path)
     with closing(connect(path)) as conn:
         # Serialize the ownership/dedup check with the insert.  This protects
         # against both forged callers and two rapid commission submissions.
@@ -144,10 +146,13 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
         deal_id = "deal:" + uuid.uuid4().hex[:12]
         conn.execute(
             "INSERT INTO deals (id, broker_id, client_id, client_name, listing_id,"
-            " commission_vnd, closed_at, notes, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " commission_vnd, closed_at, notes, created_at, updated_at,"
+            " source, renter_request_id, viewing_id, fee_rate, fee_vnd, fee_reason)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (deal_id, broker_id, client_id, client_name, listing_id,
-             commission_vnd, closed_at or now, notes, now, now),
+             commission_vnd, closed_at or now, notes, now, now,
+             terms["source"], terms["renter_request_id"], terms["viewing_id"],
+             terms["fee_rate"], terms["fee_vnd"], terms["fee_reason"]),
         )
         conn.commit()
         conn.close()
@@ -196,10 +201,10 @@ def month_summary(broker_id, month=None, path=None):
     label, start, end = _month_bounds(month)
     deals = list_deals(broker_id, start, end, limit=10000, path=path)
     total = sum(int(deal.get("commission_vnd") or 0) for deal in deals)
-    fee_paid = sum(_platform_fee_for(deal.get("commission_vnd") or 0)
+    fee_paid = sum(_deal_fee(deal)
                    for deal in deals
                    if deal.get("paid") and not gate.deal_fee_waived(deal, path=path))
-    fee_owed = sum(_platform_fee_for(deal.get("commission_vnd") or 0)
+    fee_owed = sum(_deal_fee(deal)
                    for deal in deals if gate.fee_owed_for_deal(deal, path=path))
     return {"month": label, "start": start, "end": end,
             "total_commission_vnd": total, "fee_paid_vnd": fee_paid,
@@ -331,8 +336,13 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
             conn.commit()
             return {"changed": [], "deal": dict(old)}
         values = [supplied[field] for field in changed]
+        sets = [f"{field} = ?" for field in changed]
+        if "commission_vnd" in changed and old["fee_reason"] == "charged":
+            # DEAL30 D2: a charged deal keeps the rate it was recorded with.
+            sets.append("fee_vnd = ?")
+            values.append(_deal_fee(dict(old), supplied["commission_vnd"]))
         cur = conn.execute(
-            "UPDATE deals SET " + ", ".join(f"{field} = ?" for field in changed)
+            "UPDATE deals SET " + ", ".join(sets)
             + ", updated_at = ? WHERE id = ? AND " + _OWNERSHIP_GUARD + " AND " + _EDIT_GUARDS,
             (*values, now, deal_id, broker_id),
         )
@@ -344,15 +354,16 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
         snapshot = _snapshot(old)
         for field in changed:
             if field == "commission_vnd":
-                fee_old = _platform_fee_for(old[field])
-                fee_new = _platform_fee_for(new[field])
+                fee_old = _deal_fee(dict(old))
+                fee_new = _deal_fee(dict(new))
             else:
                 fee_old = fee_new = None
             _audit(conn, deal_id=deal_id, broker_id=broker_id, action="edit",
                    field=field, old_value=_audit_value(field, old[field]),
                    new_value=_audit_value(field, new[field]),
                    fee_old=fee_old, fee_new=fee_new, actor_id=actor_id,
-                   source=source, snapshot=snapshot, at=now)
+                   source=source, snapshot=snapshot, at=now,
+                   fee_rate=new["fee_rate"])
         conn.commit()
         return {"changed": changed, "deal": dict(new)}
 
@@ -380,8 +391,9 @@ def cancel_deal(deal_id, broker_id, actor_id, source, *, path=None):
             return result
         _audit(conn, deal_id=deal_id, broker_id=broker_id, action="delete",
                field="*", old_value=snapshot, new_value="",
-               fee_old=_platform_fee_for(old["commission_vnd"]), fee_new=0,
-               actor_id=actor_id, source=source, snapshot=snapshot, at=now)
+               fee_old=_deal_fee(dict(old)), fee_new=0,
+               actor_id=actor_id, source=source, snapshot=snapshot, at=now,
+               fee_rate=old["fee_rate"])
         conn.commit()
         return True
 

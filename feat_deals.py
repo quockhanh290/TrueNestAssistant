@@ -17,6 +17,7 @@ import config
 import db
 import db.deals as deal_rules
 import write_core
+from db.deal_source import deal_fee_vnd
 from feat_clients import client_html, require_owned_client
 from db import listing_rules, money, vntime
 import db.send_rules as send_rules
@@ -172,8 +173,9 @@ async def deal_edit_card(update, ctx):
         return
     deal = preview["deal"]
     import feat_payment
-    fee_line = (f"Phí sàn: {fmt_price(feat_payment.platform_fee_for(deal.get('commission_vnd')))}\n"
-                if feat_payment.fee_is_shown_for_deal(deal) else "")
+    fee = deal_fee_vnd(deal)       # DEAL30: the fee stored on the deal; an own client has none
+    fee_line = (f"Phí sàn: {fmt_price(fee)}\n"
+                if fee > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
     text = (f"👤 {client_html(deal.get('client_name') or '?')} — 🏠 {_deal_listing_label(uid, deal)}\n"
             f"Hoa hồng: {fmt_price(deal.get('commission_vnd'))}\n"
             f"{fee_line}"
@@ -228,9 +230,9 @@ async def _handle_edit_deal(update, ctx, state, text):
     if field == "commission_vnd":
         import feat_payment
         body = (f"Hoa hồng: {fmt_price(deal['commission_vnd'])} → {fmt_price(value)}")
-        if feat_payment.fee_is_shown_for_deal(deal):
-            body += (f"\nPhí sàn: {fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))} → "
-                     f"{fmt_price(feat_payment.platform_fee_for(value))}")
+        if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal):
+            body += (f"\nPhí sàn: {fmt_price(deal_fee_vnd(deal))} → "
+                     f"{fmt_price(deal_fee_vnd(deal, value))}")
     elif field == "closed_at":
         body = f"Ngày chốt: {vntime.fmt(deal['closed_at'])} → {vntime.fmt(value)}"
     else:
@@ -284,9 +286,9 @@ async def deal_delete_ask(update, ctx):
         return
     deal = result["deal"]
     import feat_payment
-    fee_text = (f"\nPhí sàn {fmt_price(feat_payment.platform_fee_for(deal['commission_vnd']))}"
+    fee_text = (f"\nPhí sàn {fmt_price(deal_fee_vnd(deal))}"
                 " sẽ không còn phải trả, admin sẽ được báo."
-                if feat_payment.fee_is_shown_for_deal(deal) else "")
+                if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
     await _edit_or_reply(q, f"Xoá deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
                           f"hoa hồng {fmt_price(deal['commission_vnd'])}?{fee_text}",
                           InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xoá", callback_data=f"deal:delok:{deal_id}"),
@@ -470,6 +472,34 @@ async def deal_pick_listing(update, ctx):
     if listing_id != "none" and (not l or not deal_rules.usable_listing(uid, listing_id)):
         await q.edit_message_text("Thông tin deal không còn hợp lệ.",
                                   reply_markup=menu_button_keyboard())
+        return
+    await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
+
+
+async def deal_tn_start(update, ctx):
+    """deal:tn:<viewing id>:<home index> - DEAL30 D6: the deal form at the commission step, with the TrueNest renter's
+    client card and the home the broker said was closed already chosen."""
+    from db import deal_outcome
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    parts = q.data.split(":")
+    info = None
+    try:
+        index, vid = int(parts[-1]), ":".join(parts[2:-1])
+        info = deal_outcome.truenest_viewing_info(uid, vid)
+        listing_id = info["viewing"]["listing_ids"][index] if info and index >= 0 else None
+    except (ValueError, IndexError):
+        listing_id = None
+    has_card = bool(info and listing_id and info["intent"].get("client_id"))
+    c = await require_owned_client(q, ctx, uid, info["intent"]["client_id"], "deal_new") if has_card else None
+    l = db.get_listing(listing_id) if listing_id else None
+    if not c:
+        if not (info and listing_id):
+            await q.edit_message_text("Thông tin deal không còn hợp lệ.", reply_markup=menu_button_keyboard())
+        return
+    if not l or not deal_rules.usable_listing(uid, listing_id):
+        await q.edit_message_text("Thông tin deal không còn hợp lệ.", reply_markup=menu_button_keyboard())
         return
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
 

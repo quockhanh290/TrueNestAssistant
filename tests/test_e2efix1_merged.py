@@ -129,7 +129,10 @@ def setup_function():
 
 
 def test_write_core_merge_runs_after_listing_transition_failure(monkeypatch):
-    client = db.create_client(BROKER, name="Closed")
+    # DEAL30: only a TrueNest renter's deal owes a fee, so the fee-instructions flag needs one.
+    from deal30_old_helpers import truenest_client
+    monkeypatch.setenv("TRUENEST_FEE_ENABLED", "true")
+    client = truenest_client(BROKER, name="Closed")
     lid = _listing()
     import db.listing_rules as listing_rules
     original = listing_rules.change_listing_status

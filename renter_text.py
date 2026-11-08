@@ -1516,3 +1516,31 @@ def kho_texts(lang):
     """Every kho page phrase, {n}/{price} slots left for the page to fill."""
     return {kind: get(kind, lang, n="{n}", price="{price}") for kind in KHO_KINDS
             if kind.startswith("kho_") or kind == "market_none"}
+
+
+# DEAL30 D8 (owner 07/11/2026): the neutral renter question after a broker reports a home as closing or closed.
+# The text never says what the broker said (no broker, no word for closed/confirmed/reported). English is the source.
+DEAL_CHECK_KINDS = ("deal_check_ask", "deal_check_deposited", "deal_check_negotiating",
+                    "deal_check_not_renting", "deal_check_thanks")
+KINDS = KINDS + DEAL_CHECK_KINDS
+_DEAL_CHECK_TRANSLATIONS = {
+    "en": {"deal_check_ask": "How is it going with {home}?", "deal_check_deposited": "Deposit paid / signed",
+           "deal_check_negotiating": "Still negotiating", "deal_check_not_renting": "Not renting it",
+           "deal_check_thanks": "Thanks, noted."},
+    "vi": {"deal_check_ask": "Căn {home} của [[you]] giờ thế nào?", "deal_check_deposited": "Đã đặt cọc / ký",
+           "deal_check_negotiating": "Đang thương lượng", "deal_check_not_renting": "Không thuê",
+           "deal_check_thanks": "Cảm ơn [[you]], mình đã ghi lại."},
+    "ru": {"deal_check_ask": "Как дела с объектом {home}?", "deal_check_deposited": "Залог внесён / договор подписан",
+           "deal_check_negotiating": "Пока обсуждаем условия", "deal_check_not_renting": "Не буду снимать",
+           "deal_check_thanks": "Спасибо, записали."},
+    "zh": {"deal_check_ask": "{home} 目前进展如何？", "deal_check_deposited": "已付定金 / 已签约",
+           "deal_check_negotiating": "仍在协商", "deal_check_not_renting": "不租了",
+           "deal_check_thanks": "谢谢，已记录。"},
+    "ko": {"deal_check_ask": "{home} 진행 상황은 어떤가요?", "deal_check_deposited": "보증금 납부 / 계약 완료",
+           "deal_check_negotiating": "아직 협의 중", "deal_check_not_renting": "임대하지 않음",
+           "deal_check_thanks": "감사합니다. 기록해 두었습니다."},
+}
+for _lang, _translations in _DEAL_CHECK_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
