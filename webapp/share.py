@@ -29,6 +29,7 @@ from db import vntime  # noqa: E402
 from db import viewings as viewings_db  # noqa: E402
 from db import listing_rules  # noqa: E402
 from db import deals as deals_db  # noqa: E402
+from db import viewing_bands  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
 from listing_photos import list_entries, web_url  # noqa: E402
 import photos  # noqa: E402
@@ -48,7 +49,9 @@ def _localized_reply(payload, lang):
                 "invalid_phone": "err_phone", "invalid_date": "err_date",
                 "booking_failed": "err_booking",
                 "invalid_token": "err_token", "rate_limited": "err_rate",
-                "invalid_listing": "err_listing", "invalid_reason": "err_report"}
+                "invalid_listing": "err_listing", "invalid_reason": "err_report",
+                "invalid_band": "r_err_band", "band_out_of_range": "r_err_range",
+                "band_too_soon": "r_err_soon"}
     key = messages.get(payload.get("error"), "booking_bad")
     if payload.get("error") == "booking_failed" and "đã qua" in payload.get("error_vi", ""):
         key = "err_past"
@@ -65,6 +68,8 @@ def _translate_fixed(value, lang, protected=()):
         value = value.replace(item, marker)
         held.append((marker, item))
     for key, vi in sorted(share_text.TEXT["vi"].items(), key=lambda pair: len(pair[1]), reverse=True):
+        if key.startswith("r_"):  # RENTERUI1 keys are already written per language
+            continue
         target = share_text.TEXT.get(lang, share_text.TEXT["vi"]).get(key, vi)
         if vi:
             value = value.replace(vi, target)
@@ -365,6 +370,11 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
 <symbol id="i-a-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol>
 <symbol id="i-a-map" viewBox="0 0 24 24"><path d="m9 18-6-3V5l6 3 6-3 6 3v10l-6-3Z"/><path d="M9 8v10M15 5v10"/></symbol>
 <symbol id="i-a-door" viewBox="0 0 24 24"><path d="M4 21h16M6 21V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M15 12h.01"/></symbol>
@@ -450,20 +460,34 @@ def _insight_badge(insight):
             f'<small>Dựa trên {_esc(count)} tin cùng khu vực · TrueNest phân tích</small></div>')
 
 
+def _status_attr(f):
+    return "rented" if f["rented"] else "uncertain" if f["uncertain"] else "open"
+
+
+def _status_chip(f, lang="vi"):
+    state = _status_attr(f)
+    label = {"rented": share_text.text(lang, "rented_status"),
+             "uncertain": share_text.text(lang, "uncertain"),
+             "open": share_text.text(lang, "available")}[state]
+    cls = {"rented": "chip--rented", "uncertain": "chip--attn", "open": "chip--open"}[state]
+    return f'<span class="chip {cls}" data-status="{state}">{_esc(label)}</span>'
+
+
 def _status_pill(f, lang="vi"):
-    if f.get("rented"):
-        return (f'<i class="pill pill-rented">'
-                f'{_esc(share_text.text(lang, "rented_status"))}</i>')
-    if f.get("uncertain"):
-        return '<i class="pill pill-warn">Chưa xác nhận</i>'
-    return '<i class="pill">Còn trống</i>'
+    """Kept name (older callers); the status chip of the B look."""
+    return _status_chip(f, lang)
+
+
+_IMG_FALLBACK = ('onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');'
+                 'this.onerror=function(){this.remove()}"')
 
 
 def _compact_card(f, lang="vi"):
+    """One chat-style list row: photo left, three text lines, price + status on the right."""
     photos = f["photos"]
     if photos:
-        thumb = (f'<img src="{_esc(f["photo_thumbs"][0])}" data-full="{_esc(photos[0])}" alt="" loading="lazy"'
-                 ' onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >')
+        thumb = (f'<img src="{_esc(f["photo_thumbs"][0])}" data-full="{_esc(photos[0])}"'
+                 f' alt="" loading="lazy" {_IMG_FALLBACK}>')
     else:
         thumb = _ic("home")
     meta_bits = []
@@ -477,52 +501,54 @@ def _compact_card(f, lang="vi"):
     if f["available"]:
         meta_bits.append(f["available"])
     meta = " · ".join(meta_bits)
-    price = (f'<span class="num">{_esc(f["price_num"])} '
-             f'<small>{_esc(f["price_unit"])} / tháng</small></span>'
-             if f["price_num"] else
-             '<span class="noprice">Liên hệ để biết giá</span>')
-    warn = (f' <i class="pill pill-rented">{_esc(share_text.text(lang, "rented_status"))}</i>'
-            if f["rented"] else
-            (' <i class="pill pill-warn">Chưa xác nhận</i>' if f["uncertain"] else ""))
+    if f["price_num"]:
+        price = (f'<span class="price price--m" data-price>{_esc(f["price_num"])}'
+                 f' {_esc(f["price_unit"])}</span>')
+    else:
+        price = (f'<span class="noprice" data-price>'
+                 f'{_esc(share_text.text(lang, "contact_price"))}</span>')
+    line3 = ""
+    if f["rented"]:
+        line3 = share_text.text(lang, "rented_note")
+    elif f.get("distinguishing_line"):
+        line3 = f["distinguishing_line"]
     rented_attr = ' data-rented="1"' if f["rented"] else ''
-    distinction = (f'<span class="dist">{_esc(f["distinguishing_line"])}</span>'
-                   if f.get("distinguishing_line") else "")
-    rented_note = (f'<small class="rented-note">{_esc(share_text.text(lang, "rented_note"))}</small>'
-                   if f["rented"] else "")
     return (
-        f'<a class="mc"{rented_attr} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
-        f'<span class="th">{thumb}</span>'
-        f'<div class="t"><span class="nn">Căn {f["n"]}{warn}</span>'
-        f'<h2>{_esc(f["title"])}</h2>{price}{distinction}{rented_note}'
-        f'<span class="m">{_esc(meta)}</span></div>'
-        f'<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
-        f' stroke-width="2" stroke-linecap="round" aria-hidden="true">'
-        f'<path d="M9 5l7 7-7 7"/></svg></a>')
+        f'<a class="lrow"{rented_attr} href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+        f'<span class="lrow__img">{thumb}</span>'
+        f'<span class="lrow__body"><span class="lrow__l1">{_esc(f["title"])}</span>'
+        f'<span class="lrow__l2">{_esc(meta)}</span>'
+        f'<span class="lrow__l3">{_esc(line3)}</span></span>'
+        f'<span class="lrow__side">{price}{_status_chip(f, lang)}</span></a>')
 
 
 def _tiles(rows):
-    """Icon tiles in the page's own spec style; empty values are skipped."""
-    tiles = [f'<li>{_ica(icon[2:]) if icon.startswith("a:") else _ic(icon)}'
-             f'<span class="k">{key}</span>'
-             f'<b class="v">{_esc(value)}</b></li>'
+    """Detail rows in the page's own style: icon box, label, value; empty values are skipped."""
+    tiles = [f'<div class="grow"><span class="grow__ic">{_ica(icon[2:]) if icon.startswith("a:") else _ic(icon)}</span>'
+             f'<span class="grow__b"><span class="grow__t">{key}</span></span>'
+             f'<span class="grow__r">{_esc(value)}</span></div>'
              for icon, key, value in rows if value]
-    return f'<ul class="specs">{"".join(tiles)}</ul>' if tiles else ""
+    return "".join(tiles)
 
 
 def _block(title, rows):
-    """A titled group of tiles; no tile at all means no title either."""
+    """A titled card of detail rows; no row at all means no card either."""
     tiles = _tiles(rows)
-    return f"<h3>{title}</h3>{tiles}" if tiles else ""
+    return (f'<section class="card-b card-pad--rows"><h3 class="group__t">{title}</h3>{tiles}</section>'
+            if tiles else "")
 
 
 def _spec_tiles(f):
-    return _tiles([
-        ("bed", "Phòng ngủ", f["bedrooms"]),
-        ("bath", "Phòng tắm", f["bathrooms"]),
-        ("area", "Diện tích", f'{f["area"]} m²' if f["area"] else ""),
-        ("floor", f["floor_label"], f["floor"]),
-        ("sofa", "Nội thất", f["furnishing"]),
-    ])
+    items = [("bed", "Phòng ngủ", f["bedrooms"]),
+             ("bath", "Phòng tắm", f["bathrooms"]),
+             ("area", "Diện tích", f'{f["area"]} m²' if f["area"] else ""),
+             ("floor", f["floor_label"], f["floor"]),
+             ("sofa", "Nội thất", f["furnishing"])]
+    tiles = "".join(f'<div class="spec">{_ic(icon)}<span class="spec__v">{_esc(value)}</span>'
+                    f'<span class="spec__l">{_esc(label)}</span></div>'
+                    for icon, label, value in items if value)
+    return (f'<section class="card-b card-pad"><div class="spec-grid" data-specs>{tiles}</div></section>'
+            if tiles else "")
 
 
 def _info_blocks(f):
@@ -559,49 +585,171 @@ def _chips(title, items, icon, per_item=None):
     if not items:
         return ""
     chips = "".join(
-        f'<li>{_ica(per_item(x)) if per_item else _ic(icon)}{_esc(x)}</li>'
+        f'<li class="chip">{_ica(per_item(x)) if per_item else _ic(icon)}{_esc(x)}</li>'
         for x in items)
-    return f'<h3>{title}</h3><ul class="chips chips-{icon}">{chips}</ul>'
+    return (f'<section class="card-b card-pad"><h3 class="sec__h">{title}</h3>'
+            f'<ul class="chips chips-{icon}">{chips}</ul></section>')
 
 
-def _detail(f, total, lang="vi"):
-    k = f["n"]
+def _broker_card(broker, lang="vi", line_key="broker_you"):
+    """Broker card: avatar, name, full number, tel: and Zalo links (same rule on list and detail)."""
+    bname, bphone, bzalo = broker
+    initial = (bname.strip()[:1] or "T").upper()
+    phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
+    zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
+    links = []
+    if phone_digits:
+        links.append(f'<a class="chip" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
+                     f'<span class="broker-b__phone">{_esc(bphone)}</span></a>')
+    if zalo_digits:
+        links.append(f'<a class="chip chip--blue" href="https://zalo.me/{zalo_digits}">'
+                     f'{_ic("chat")}{_esc(share_text.text(lang, "r_zalo"))}</a>')
+    sub = share_text.text(lang, line_key) if links else share_text.text(lang, "contact")
+    row = f'<div class="broker-b__links">{"".join(links)}</div>' if links else ""
+    return (f'<section class="card-b broker-b" data-broker-card><span class="avatar">{_esc(initial)}</span>'
+            f'<div class="broker-b__t"><b>{_esc(bname)}</b>'
+            f'<div class="meta">{_esc(sub)}</div>{row}</div></section>')
+
+
+def _day_label(day, lang):
+    import datetime
+    d = datetime.date.fromisoformat(day)
+    return f"{share_text.weekday_short(lang, d.weekday())} {d.day:02d}/{d.month:02d}"
+
+
+def _booking_form(f, lang="vi"):
+    """Seven day chips x three parts of the day, from the shared domain rule (db.viewing_bands)."""
+    from db import viewing_bands
+    k, lid = f["n"], _esc(f["id"])
+    choices = viewing_bands.band_choices()
+    default = next((c["date"] for c in choices if any(b["ok"] for b in c["bands"])), "")
+    day_chips, groups = [], []
+    for c in choices:
+        usable = any(b["ok"] for b in c["bands"])
+        picked = c["date"] == default
+        sel_cls = " chip--sel" if picked else ""
+        pressed = "true" if picked else "false"
+        off = "" if usable else ' disabled aria-disabled="true"'
+        day_chips.append(
+            f'<button type="button" class="chip{sel_cls}" data-day="{c["date"]}"'
+            f' aria-pressed="{pressed}"{off}>{_esc(_day_label(c["date"], lang))}</button>')
+        slots = []
+        for b in c["bands"]:
+            name = share_text.text(lang, "r_band_" + b["band"])
+            if b["ok"]:
+                label = f'{name} · {share_text.text(lang, "r_band_from", hour=b["first_hour"])}'
+                state = f' data-from="{b["first_hour"]}"'
+            else:
+                label, state = name, ' disabled aria-disabled="true"'
+            slots.append(f'<button type="button" class="slot" data-band="{b["band"]}" data-day="{c["date"]}"'
+                         f' data-label="{_esc(name)}" aria-pressed="false"{state}>{_esc(label)}</button>')
+        hide = "" if picked else " hidden"
+        groups.append(f'<div class="slots" data-slots-for="{c["date"]}"{hide}>{"".join(slots)}</div>')
+    t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
+    return f'''<section class="card-b card-pad" id="book-{k}">
+      <div class="sec__h"><span>{t("book")}</span><small>{t("r_vn_time")}</small></div>
+      <form data-form="book" data-listing="{lid}" novalidate>
+        <div data-fields>
+          <div class="chips">{"".join(day_chips)}</div>
+          {"".join(groups)}
+          <p class="meta" style="margin-top:8px">{t("r_band_hint")}</p>
+          <div class="sec__h" style="margin-top:16px"><span>{t("r_your_details")}</span></div>
+          <label class="field"><input name="name" placeholder="Họ tên của bạn *" required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
+          <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="20" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
+          <label class="field"><textarea name="note" placeholder="{t("note")}" rows="2" maxlength="300"></textarea></label>
+          <button type="submit" class="btn btn--block">{t("send")}</button>
+          <div class="form-msg" role="status"></div>
+        </div>
+        <div class="sent" data-state="sent" hidden>
+          <div class="sent__ic">{_ic("check")}</div>
+          <h2>{t("r_sent_title")}</h2>
+          <p class="sent__sum"><span data-slot="day"></span> · <span data-slot="band"></span></p>
+          <p>{t("r_sent_body")}</p>
+        </div>
+        <div class="errbox" data-state="error" hidden>
+          <div class="errbox__ic">{_ic("alert")}</div>
+          <h2>{t("r_net_title")}</h2><p>{t("r_net_body")}</p>
+          <button type="button" class="btn btn--sub" data-action="retry">{t("r_retry")}</button>
+        </div>
+      </form>
+    </section>'''
+
+
+def _report_form(f, lang="vi"):
+    k, lid = f["n"], _esc(f["id"])
+    t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
+    radios = "".join(
+        f'<label class="grow"><span class="grow__b"><span class="grow__t">{t(reason)}</span></span>'
+        f'<input type="radio" name="rr-{k}" value="{reason}"></label>'
+        for reason in share_db.REPORT_REASONS)
+    return f'''<section class="card-b card-pad--rows"><button type="button" class="grow" data-report-open="{k}">
+        <span class="grow__ic">{_ic("flag")}</span>
+        <span class="grow__b"><span class="grow__t">{t("report")}</span><span class="grow__s">{t("r_report_sub")}</span></span>
+        <span class="grow__r">{_ic("chevron")}</span></button></section>
+      <section class="card-b card-pad--rows" id="report-{k}" hidden>
+        <form data-form="report" data-listing="{lid}" novalidate>
+          <h3 class="group__t">{t("report_title")}</h3>
+          <div data-fields>{radios}
+            <div style="padding:8px 14px 10px"><button type="submit" class="btn btn--block" style="margin-top:4px">{t("send_report")}</button>
+            <div class="form-msg" role="status"></div></div>
+          </div>
+          <div class="sent" data-state="sent" hidden><div class="sent__ic">{_ic("check")}</div><p>{t("report_thanks")}</p></div>
+          <div class="errbox" data-state="error" hidden>
+            <div class="errbox__ic">{_ic("alert")}</div><h2>{t("r_net_title")}</h2><p>{t("r_net_body")}</p>
+            <button type="button" class="btn btn--sub" data-action="retry">{t("r_retry")}</button>
+          </div>
+        </form>
+      </section>'''
+
+
+def _action_bar(broker, lang="vi"):
+    """Bottom bar: Book (main) then Call (tel:, secondary when the broker has a number); nothing else."""
+    phone_digits = re.sub(r"[^0-9+]", "", broker[1] or "")
+    call = (f'<a class="btn btn--sub" data-action="call" href="tel:{_esc(phone_digits)}">{_ic("phone")}'
+            f'{_esc(share_text.text(lang, "call"))}</a>' if phone_digits else "")
+    return (f'<div class="actionbar" data-actionbar><button type="button" class="btn" data-action="book">'
+            f'{_ic("cal")} {_esc(share_text.text(lang, "book"))}</button>{call}</div>')
+
+
+def _gallery(f, total):
     photos = f["photos"]
-    if photos:
-        lazy = lambda i: "" if (i == 1 and total == 1) else ' loading="lazy"'
-        defer = total > 1
-        imgs = "".join(
-            f'<img src="{("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" if defer else (u if i == 1 else f["photo_thumbs"][i-1]))}"'
-            f' data-src="{_esc(f["photo_thumbs"][i-1])}" data-full="{_esc(u)}" alt="Ảnh {i} của {_esc(f["title"])}"'
-            f'{lazy(i)} onclick="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.removeAttribute(\'data-src\')"'
-            ' onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >'
-            for i, u in enumerate(photos, 1))
-        gallery = (f'<div class="galwrap"><div class="gal">{imgs}</div>'
-                   f'<span class="cnt">1/{len(photos)}</span></div>')
-    else:
-        gallery = f'<div class="galwrap"><div class="gal-ph">{_ic("home")}</div></div>'
+    if not photos:
+        return f'<div class="hero hero--card" data-gallery><div class="gal-ph">{_ic("home")}</div></div>'
+    imgs = []
+    for i, u in enumerate(photos, 1):
+        first_only = i == 1 and total == 1
+        src = u if first_only else f["photo_thumbs"][i - 1]
+        lazy = "" if first_only else ' loading="lazy"'
+        imgs.append(f'<img src="{_esc(src)}" data-full="{_esc(u)}"'
+                    f' alt="Ảnh {i} của {_esc(f["title"])}"{lazy} {_IMG_FALLBACK}>')
+    return (f'<div class="hero hero--card" data-gallery><div class="gal">{"".join(imgs)}</div>'
+            f'<span class="cnt hero__count">1/{len(photos)}</span></div>')
 
-    kick_no = f"Căn {k}/{total}" if total > 1 else f"Căn {k}"
+
+def _detail(f, total, lang="vi", broker=("", "", "")):
+    k = f["n"]
+    gallery = _gallery(f, total)
+
     warning = ""
     if f["uncertain"]:
         from db.matching import UNCERTAIN_WARNING_LABEL
         warning = f'<div class="avail-warn">{_esc(UNCERTAIN_WARNING_LABEL)}</div>'
 
     if f["price_num"]:
-        price = (f'<p class="price"><span class="num">{_esc(f["price_num"])}</span>'
+        price = (f'<span class="price"><span class="num">{_esc(f["price_num"])}</span>'
                  f'<span class="u">{_esc(f["price_unit"])}</span>'
-                 '<small>/ tháng</small></p>')
+                 f'<span class="price__per">/ tháng</span></span>')
     else:
-        price = '<p class="price"><span class="u">Liên hệ để biết giá</span></p>'
+        price = f'<span class="noprice">{_esc(share_text.text(lang, "contact_price"))}</span>'
 
-    loc = (f'<p class="loc">{_ic("pin")} {_esc(f["area_label"])}, Đà Nẵng</p>'
+    loc = (f'<div class="meta">{_esc(f["area_label"])}, Đà Nẵng</div>'
            if f["area_label"] else "")
 
     public_map = f.get("map")
     map_block = ""
     if public_map:
         map_block = (
-            f'<section class="map-block map-level-{_esc(public_map["level"])}" data-map-level="{_esc(public_map["level"])}"><div class="map-media">'
+            f'<section class="card-b card-pad map-block map-level-{_esc(public_map["level"])}" data-map-level="{_esc(public_map["level"])}"><div class="map-media">'
             f'<picture><source media="(prefers-color-scheme: dark)" srcset="{_esc(public_map["url_dark"])}">'
             f'<img class="map" src="{_esc(public_map["url"])}" loading="lazy" '
             'onerror="this.closest(\'.map-block\').remove()">'
@@ -613,64 +761,51 @@ def _detail(f, total, lang="vi"):
 
     desc = ""
     if f["description"]:
-        desc = (f'<h3>Mô tả</h3><p class="desc">{_esc(f["description"])}</p>'
-                '<button class="more" type="button">Xem thêm</button>')
+        desc = (f'<section class="card-b card-pad"><h3 class="sec__h">Mô tả</h3>'
+                f'<p class="desc">{_esc(f["description"])}</p>'
+                '<button class="more" type="button">Xem thêm</button></section>')
 
-    lid = _esc(f["id"])
-    booking_section = f'''<section class="book">
-      <div class="brow">
-        <div class="t"><b>{_esc(f["title"])}</b><small>{_esc(f["price_text"])}</small></div>
-        <button class="btn2" type="button" onclick="toggleForm({k})">{_ic("cal")} Đặt lịch xem</button>
-        <button class="rep" type="button" onclick="openReport({k}, '{lid}')">Báo tin sai</button>
-      </div>
-      <form class="book-form" id="form-{k}" onsubmit="return submitBooking(event, {k}, '{lid}')">
-        <input name="name" placeholder="Họ tên của bạn *" required maxlength="80"><small class="field-error" data-error="name"></small>
-        <input name="phone" placeholder="Số điện thoại *" required maxlength="20" inputmode="tel"><small class="field-error" data-error="phone"></small>
-        <input name="date" type="date" placeholder="Ngày muốn xem"><small class="field-error" data-error="date"></small>
-        <textarea name="note" placeholder="Ghi chú thêm (khung giờ, yêu cầu...)" rows="2" maxlength="300"></textarea>
-        <button type="submit">Gửi yêu cầu →</button>
-        <div class="form-msg" id="msg-{k}"></div>
-      </form>'''
+    insight = ""
+    if f.get("insight") and not f["insight"].get("insufficient_data"):
+        insight = f'<section class="card-b card-pad">{_insight_badge(f["insight"])}</section>'
+
+    head = (f'<article class="card-b" data-card>{gallery}'
+            f'<div class="pstrip" data-q="main">{price}{_status_chip(f, lang)}</div>'
+            f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}</div></article>')
     if f["rented"]:
-        booking_section = f'''<section class="book rented-book"><div class="brow">
-          <div class="t"><b>{_esc(f["title"])}</b><small>{_esc(share_text.text(lang, "rented_note"))}</small></div>
-          <button class="rep" type="button" onclick="openReport({k}, '{lid}')">Báo tin sai</button>
-        </div>'''
+        tail = (f'<section class="card-b card-pad"><p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
+                f'{_report_form(f, lang)}')
+        bar = ""
+    else:
+        tail = f'{_booking_form(f, lang)}{_report_form(f, lang)}'
+        bar = _action_bar(broker, lang)
     return f"""
     <section class="detail" id="detail-{k}">
-      {gallery}
-      <div class="pad">
-        <p class="kick">{kick_no} · {_esc(f["kicker_type"])} {_status_pill(f, lang)}</p>
-        <h1>{_esc(f["title"])}</h1>
-        {price}
-        {loc}
-        {warning}
-        {_spec_tiles(f)}
-        {map_block}
-        {_insight_badge(f["insight"])}
-        {_info_blocks(f)}
-        {_chips("Tiện ích", f["amenities"], "check", amenity_icon)}
-        {_chips("Điểm nổi bật", f["highlights"], "star")}
-        {desc}
-      </div>
+      {head}
+      {_broker_card(broker, lang)}
+      {_spec_tiles(f)}
+      {map_block}
+      {insight}
+      {_info_blocks(f)}
+      {_chips("Tiện ích", f["amenities"], "check", amenity_icon)}
+      {_chips("Điểm nổi bật", f["highlights"], "star")}
+      {desc}
+      {tail}
     </section>
-    {booking_section}
-      <div class="report-modal" id="report-{k}" style="display:none">
-        <div class="report-box">
-          <h3>Tin này có vấn đề gì?</h3>
-          <label><input type="radio" name="rr-{k}" value="rented"> Đã cho thuê rồi</label>
-          <label><input type="radio" name="rr-{k}" value="price_wrong"> Giá không đúng</label>
-          <label><input type="radio" name="rr-{k}" value="photo_wrong"> Ảnh không đúng thực tế</label>
-          <label><input type="radio" name="rr-{k}" value="address_wrong"> Địa chỉ sai</label>
-          <label><input type="radio" name="rr-{k}" value="amenity_wrong"> Tiện ích không đúng thực tế</label>
-          <div class="report-actions">
-            <button onclick="submitReport(event, {k}, '{lid}')">Gửi báo cáo</button>
-            <button onclick="closeReport({k})" class="cancel">Hủy</button>
-          </div>
-          <div class="form-msg" id="rmsg-{k}"></div>
-        </div>
-      </div>
-    </section>"""
+    {bar}"""
+
+
+def _rented_card(f, broker, lang="vi"):
+    """Single rented listing: a status card with how to reach the broker; no bar, no form."""
+    photos = f["photos"]
+    img = (f'<img src="{_esc(f["photo_thumbs"][0])}" data-full="{_esc(photos[0])}" alt="" {_IMG_FALLBACK}>'
+           if photos else _ic("home"))
+    return (f'<article class="card-b" data-card><div class="rented__img">{img}'
+            f'<span class="hero__badge chip chip--rented" data-status="rented">'
+            f'{_esc(share_text.text(lang, "rented_status"))}</span></div>'
+            f'<div class="st"><div class="st__ic">{_ic("home")}</div>'
+            f'<h2>{_esc(f["title"])}</h2><p>{_esc(share_text.text(lang, "rented_note"))}</p></div></article>'
+            f'{_broker_card(broker, lang)}')
 
 
 def _compare_table(facts, lang="vi"):
@@ -687,9 +822,9 @@ def _compare_table(facts, lang="vi"):
     def compare_head(f):
         image = (f'<img class="cmp-thumb" src="{_esc(f["photo_thumbs"][0])}" '
                  f'data-full="{_esc(f["photos"][0])}" loading="lazy" alt="" '
-                 'onerror="this.src=this.dataset.full;this.removeAttribute(\'data-full\');this.onerror=function(){this.remove()}" >' if f["photos"] else "")
-        rented = (f'<i class="pill pill-rented">'
-                  f'{_esc(share_text.text(lang, "rented_status"))}</i>'
+                 f'{_IMG_FALLBACK}>' if f["photos"] else "")
+        rented = (f'<span class="chip chip--rented" data-status="rented">'
+                  f'{_esc(share_text.text(lang, "rented_status"))}</span>'
                   if f["rented"] else "")
         return (f'<th><a href="#can-{f["n"]}" data-go="can-{f["n"]}">'
                 f'{image}{_esc(f["title"])}</a>{rented}'
@@ -713,271 +848,88 @@ def _compare_table(facts, lang="vi"):
         row(labels["electricity"], "electricity"), row(labels["water"], "water"),
         row(labels["management"], "mgmt_fee"),
     ])
-    return (f'<section class="cmp"><h2>{_esc(share_text.text(lang, "compare"))}</h2>'
+    return (f'<section class="card-b cmp" data-card><h2>{_esc(share_text.text(lang, "compare"))}</h2>'
             f'<p class="hint">{_esc(share_text.text(lang, "compare_hint"))}</p>'
             f'<div class="cmpw"><table><thead><tr><th></th>{head}</tr></thead>'
             f'<tbody>{rows}</tbody></table></div></section>')
 
 
-def _contact_bar(bname, bphone, bzalo, lang="vi"):
-    initial = (bname.strip()[:1] or "T").upper()
-    phone_digits = re.sub(r"[^0-9+]", "", bphone or "")
-    zalo_digits = re.sub(r"[^0-9]", "", bzalo or "")
-    sub = share_text.text(lang, "broker_you") + (f" · {bphone}" if bphone else "")
-    buttons = []
-    if zalo_digits:
-        buttons.append(f'<a class="cta s" href="https://zalo.me/{zalo_digits}">'
-                       f'{_ic("chat")} Zalo</a>')
-    if phone_digits:
-        buttons.append(f'<a class="cta p" href="tel:{_esc(phone_digits)}">'
-                       f'{_ic("phone")} {_esc(share_text.text(lang, "call"))}</a>')
-    row = f'<div class="row">{"".join(buttons)}</div>' if buttons else ""
-    if not buttons:
-        sub = share_text.text(lang, "contact")
-    return (f'<nav class="bar" id="bar"><div class="who"><span class="av">{_esc(initial)}</span>'
-            f'<div>{_esc(bname)}<small>{_esc(sub)}</small></div></div>{row}</nav>')
-
-
-PAGE_CSS = """
-.map-block{display:grid;margin-top:14px;overflow:hidden;border-radius:12px;background:var(--tile)}.map-media{position:relative;aspect-ratio:2/1;overflow:hidden}.map-media picture{display:block;width:100%;height:100%}.map-block img{display:block;width:100%;height:100%;object-fit:cover}.map-chip{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);padding:5px 8px;border-radius:999px;background:color-mix(in srgb,var(--tile) 88%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-block>a{min-height:44px;display:flex;align-items:center;padding:0 12px;color:var(--acc-blue);font-weight:600}
-/* vietnamese */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
-/* latin-ext */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-/* latin */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-/* vietnamese */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:500; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-500-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
-/* latin-ext */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:500; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-500-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-/* latin */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:500; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-500-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-/* vietnamese */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:600; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-600-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
-/* latin-ext */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:600; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-600-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-/* latin */
-@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:600; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-600-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-/* vietnamese */
-@font-face { font-family:'Space Grotesk'; font-style:normal; font-weight:700; font-display:swap; src:url(/static/v2/fonts/space-grotesk-700-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
-/* latin */
-@font-face { font-family:'Space Grotesk'; font-style:normal; font-weight:700; font-display:swap; src:url(/static/v2/fonts/space-grotesk-700-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-:root{--f-num:"Space Grotesk","Be Vietnam Pro",system-ui,sans-serif}
-/* COLOR VARIABLES START: the only place with hex colours.
-   Each value is copied from webapp/static/v2/tokens.css (light = data-scheme light, dark = default). */
-:root{
-  --acc-blue:var(--soon-fg);
-  --bg:#ffffff;            /* --fb-bg */
-  --tile:#efeff4;          /* --fb-secondary */
-  --ink:#000000;           /* --fb-text */
-  --muted:#6d7176;         /* --fb-hint */
-  --line:#d9d9de;          /* --fb-separator */
-  --brand:#12928b;         /* --acc-teal */
-  --brand-ink:#ffffff;     /* --fb-button-text */
-  --ok-fg:#2e7d32;         /* --st-open-fg */
-  --ok-bg:rgba(46,125,50,.1);   /* --st-open-bg */
-  --soon-fg:#1c6fb0;       /* --st-soon-fg */
-  --soon-bg:rgba(36,129,204,.1);/* --st-soon-bg */
-  --attn-fg:#9a5b00;       /* --st-attn-fg */
-  --attn-bg:rgba(176,108,0,.1); /* --st-attn-bg */
-  --bad:#d93025;           /* --fb-destructive */
-  --star:#d9731a;          /* --acc-orange */
-  --check:#2b9a4b;         /* --acc-green */
-  --scrim:rgba(0,0,0,.35); /* --c-scrim */
-  --on-scrim:#ffffff;      /* --fb-button-text */
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#17212b;            /* --fb-bg */
-  --tile:#0e1621;          /* --fb-secondary */
-  --ink:#f5f5f5;          /* --fb-text */
-  --muted:#8294a8;         /* --fb-hint */
-  --line:#243140;          /* --fb-separator */
-  --brand:#1fada5;         /* --acc-teal */
-  --brand-ink:#0e1621;     /* --fb-secondary */
-  --ok-fg:#7bdc75;         /* --st-open-fg */
-  --ok-bg:rgba(76,175,80,.16);  /* --st-open-bg */
-  --soon-fg:#8cc4f7;       /* --st-soon-fg */
-  --soon-bg:rgba(106,179,243,.16);/* --st-soon-bg */
-  --attn-fg:#ffb020;       /* --st-attn-fg */
-  --attn-bg:rgba(255,176,32,.16);/* --st-attn-bg */
-  --bad:#ff6b63;           /* --fb-destructive */
-  --star:#e8872b;          /* --acc-orange */
-  --check:#35ad56;         /* --acc-green */
-  --scrim:rgba(0,0,0,.6);  /* --c-scrim */
-  --on-scrim:#ffffff;      /* --fb-button-text */
-}}
-/* COLOR VARIABLES END */
-*{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%;color-scheme:light dark}
-body{font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;font-size:14px}
-ul{list-style:none}a{color:inherit;text-decoration:none}
-button{font:inherit;cursor:pointer;border:0}
-.wrap{max-width:520px;margin:0 auto}
-.ic{width:20px;height:20px;flex:none}
-.num{font-family:var(--f-num);font-weight:700;font-variant-numeric:tabular-nums}
-.top{display:flex;align-items:baseline;justify-content:space-between;padding:12px 20px;min-height:48px}
-.top b{font-size:15px;letter-spacing:.02em}.top span{font-size:12px;color:var(--muted)}
-.langs{display:flex;align-items:stretch;justify-content:space-between;gap:4px;margin:0 16px;white-space:nowrap}
-.langs a,.langs span{display:inline-flex;align-items:center;justify-content:center;min-height:32px;font-size:11px;font-weight:400}
-.langs [aria-current="true"]{font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.view[hidden]{display:none}
-.intro{padding:2px 20px 10px}.intro h1{font-size:22px;line-height:1.25;font-weight:600;margin:0}.intro p{color:var(--muted);font-size:13px;margin-top:2px}
-.cards{padding:0 16px;display:flex;flex-direction:column;gap:8px}
-.mc{display:flex;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px;text-align:left;width:100%;color:var(--ink);align-items:stretch}
-.mc .th{width:96px;height:96px;border-radius:12px;flex:none;background:var(--tile);color:var(--muted);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.mc .th img{width:96px;height:96px;object-fit:cover;display:block}
-.mc .t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding-right:4px}
-.mc .nn{font-size:12px;color:var(--brand);font-weight:600}
-.mc h2{font-size:16px;font-weight:600;line-height:1.25}
-.mc .num{font-size:22px;line-height:1.15}.mc .num small{font-family:"Be Vietnam Pro",sans-serif;font-size:12px;font-weight:400;color:var(--muted)}
-.mc .noprice{font-size:13px;color:var(--muted)}
-.mc .m{font-size:12px;color:var(--muted);white-space:normal}
-.mc .go{align-self:center;color:var(--muted);width:18px;height:18px;flex:none}
-.cmpbtn{margin:10px 16px 0;width:calc(100% - 32px);padding:14px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;display:flex;gap:8px;align-items:center;justify-content:center}
-.backbar{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:4px}
-.backbar button{background:transparent;color:var(--brand);font-weight:600;font-size:15px;padding:6px 8px;display:flex;align-items:center;gap:2px}
-.backbar span{margin-left:auto;font-size:12px;color:var(--muted);padding-right:8px}
-.galwrap{position:relative}
-.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.gal::-webkit-scrollbar{display:none}
-.gal img{flex:0 0 100%;width:100%;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:center;display:block;background:var(--line)}
-.gal-ph{aspect-ratio:4/3;background:var(--tile);color:var(--muted);display:flex;align-items:center;justify-content:center}
-.gal-ph .ic{width:48px;height:48px}
-.cnt{position:absolute;right:12px;bottom:12px;background:var(--scrim);color:var(--on-scrim);font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
-.pad{padding:20px 20px 8px}
-.kick{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.pill{font-style:normal;background:var(--ok-bg);color:var(--ok-fg);padding:1px 8px;border-radius:99px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:600}
-.pill-warn{background:var(--attn-bg);color:var(--attn-fg)}
-.pill-rented{background:var(--tile);color:var(--muted)}
-.mc[data-rented="1"]{opacity:.68}.rented-book{opacity:.82}.rented-note{background:transparent;color:var(--muted)}
-h1{font-size:28px;line-height:1.2;font-weight:600;margin-top:6px;letter-spacing:-.01em}
-.price{margin-top:10px;display:flex;align-items:baseline;gap:8px}
-.price .num{font-size:44px;line-height:1;color:var(--ink);letter-spacing:-.02em}
-.price .u{font-size:16px;font-weight:500}.price small{font-size:13px;color:var(--muted)}
-.loc{display:flex;gap:6px;align-items:center;color:var(--muted);margin-top:10px;font-size:14px}.loc .ic{width:18px;height:18px;color:var(--brand)}
-.avail-warn{margin-top:10px;background:var(--attn-bg);color:var(--attn-fg);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:500}
-.specs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
-.specs li{background:var(--tile);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:1px;min-width:0}
-.specs .ic{color:var(--brand);margin-bottom:4px}
-.specs .k{font-size:11px;color:var(--muted)}.specs .v{font-size:15px;font-weight:600;overflow-wrap:anywhere}
-.insight{margin-top:18px;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:500}
-.insight small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
-.insight-good{background:var(--ok-bg);color:var(--ok-fg)}
-.insight-fair{background:var(--soon-bg);color:var(--soon-fg)}
-.insight-high{background:var(--attn-bg);color:var(--attn-fg)}
-.insight-na{background:var(--tile);color:var(--muted);font-weight:400}
-h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:24px 0 10px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips li{display:flex;gap:6px;align-items:center;background:var(--tile);border-radius:99px;padding:6px 12px 6px 10px;font-size:13px}
-.chips .ic{width:16px;height:16px}
-.chips-check .ic{color:var(--check)}.chips-star .ic{color:var(--star)}
-.desc{font-size:15px;line-height:1.6;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
-.desc.open{-webkit-line-clamp:unset;display:block}
-.more{background:transparent;color:var(--brand);font-weight:600;font-size:14px;margin-top:6px;padding:4px 0}
-.book{padding:20px 20px 0}
-.brow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brow .t{flex:1;min-width:0;font-size:14px;line-height:1.3}.brow .t small{display:block;color:var(--muted);font-size:12px}
-.btn2{flex:none;border:1.5px solid var(--ink);color:var(--ink);background:transparent;border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:center}
-.rep{background:transparent;color:var(--muted);font-size:12px;text-decoration:underline;padding:6px 2px;flex:none}
-.book-form{display:none;margin-top:12px}
-.book-form.open{display:block}
-.book-form input,.book-form textarea{width:100%;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;background:var(--bg);color:var(--ink)}
-.book-form button{width:100%;padding:12px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
-.form-msg{font-size:13px;margin-top:6px;min-height:18px}
-.form-msg.ok{color:var(--ok-fg)}
-.form-msg.err{color:var(--bad)}
-.field-error{display:block;color:var(--bad);font-size:12px;min-height:0;margin:-4px 0 5px}
-.cmp-thumb{display:block;width:64px;height:42px;object-fit:cover;border-radius:8px;margin-bottom:5px}
-.report-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--scrim);z-index:100;align-items:center;justify-content:center;padding:20px}
-.report-box{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;max-width:360px;width:100%}
-.report-box h3{font-size:16px;letter-spacing:0;text-transform:none;color:var(--ink);margin:0 0 12px}
-.report-box label{display:block;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line);cursor:pointer}
-.report-box label input{margin-right:8px}
-.report-actions{display:flex;gap:8px;margin-top:16px}
-.report-actions button{flex:1;padding:11px;border-radius:10px;background:var(--brand);color:var(--brand-ink);font-size:14px;font-weight:600}
-.report-actions button.cancel{background:var(--tile);color:var(--ink)}
-.cmp{padding:8px 0 0}
-.cmp h2{font-size:22px;font-weight:600;padding:0 20px}.cmp .hint{padding:2px 20px 12px;color:var(--muted);font-size:12px}
-.cmpw{overflow-x:auto;padding:0 0 4px;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;scroll-padding-left:92px}
-.cmpw table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%;table-layout:fixed}
-.cmpw th,.cmpw td{padding:11px 12px;border-top:1px solid var(--line);text-align:left;vertical-align:top;width:calc((min(100vw,520px) - 92px) / 2);min-width:calc((min(100vw,520px) - 92px) / 2)}
-.cmpw td,.cmpw thead th+th{scroll-snap-align:start}
-.cmpw thead th{border-top:0;font-weight:600;font-size:13px;color:var(--ink)}
-.cmpw thead th small{display:block;font-weight:400;color:var(--muted);font-size:11px}
-.cmpw tbody th,.cmpw thead th:first-child{position:sticky;left:0;background:var(--bg);width:92px;min-width:92px;max-width:92px;z-index:2;border-right:1px solid var(--line);scroll-snap-align:none}
-.cmpw tbody th{color:var(--muted);font-weight:400;padding-right:6px}
-.foot{padding:28px 20px 24px;text-align:center;color:var(--muted);font-size:12px}
-.foot b{color:var(--ink)}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom));z-index:5}
-.bar .who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.av{width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex:none}
-.bar .who div{font-size:13px;line-height:1.25;font-weight:600}.bar .who small{color:var(--muted);display:block;font-size:11px;font-weight:400}
-.bar .row{display:flex;gap:10px}
-.cta{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px;font-weight:600;font-size:15px}
-.cta.p{background:var(--brand);color:var(--brand-ink);flex:1.4}
-.cta.s{background:var(--tile);color:var(--ink)}
-.error-wrap{padding:60px 24px;text-align:center}
-.error-wrap .big{color:var(--muted);margin-bottom:12px}.error-wrap .big .ic{width:48px;height:48px}
-.error-wrap h1{font-size:18px;margin:0 0 8px}
-.error-wrap p{color:var(--muted);font-size:14px}
-"""
-
+SCHEME_JS = """(function(){try{var m=window.matchMedia('(prefers-color-scheme: light)');var r=document.documentElement;
+function s(e){r.setAttribute('data-scheme',e.matches?'light':'dark');}
+s(m);if(m.addEventListener){m.addEventListener('change',s);}else if(m.addListener){m.addListener(s);}}catch(e){}})();"""
 
 PAGE_JS = """
-var shareToken=document.querySelector('.wrap').dataset.token;
+var app=document.querySelector('.rt-app');
+var shareToken=app.dataset.token;
 var sharePath='/s/'+encodeURIComponent(shareToken);
-/* Convenience only: the server remains the authority for Vietnam today. */
-(function(){
-  try{
-    var now=new Date(), parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now), vals={};
-    parts.forEach(function(p){if(p.type!=='literal'){vals[p.type]=p.value;}});
-    var min=vals.year+'-'+vals.month+'-'+vals.day;
-    document.querySelectorAll('input[name="date"]').forEach(function(input){input.min=min;});
-  }catch(_err){}
-})();
-function toggleForm(i){
-  var f=document.getElementById('form-'+i);
-  f.classList.toggle('open');
-  if(f.classList.contains('open')){f.querySelector('input').focus();}
+function msg(key){return app.getAttribute('data-m-'+key)||'';}
+function done(p){
+  return p.then(function(r){return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:{}};});});
 }
-function submitBooking(e,i,listingId){
-  e.preventDefault();
-  var f=e.target, msg=document.getElementById('msg-'+i);
-  var fd=new FormData(f);
+function postBook(body){
+  return done(fetch(sharePath + '/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+}
+function postReport(body){
+  return done(fetch(sharePath + '/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+}
+function setState(form,which){
+  var fields=form.querySelector('[data-fields]');
+  var sent=form.querySelector('[data-state="sent"]');
+  var err=form.querySelector('[data-state="error"]');
+  if(fields){fields.hidden=which!=='fields';}
+  if(sent){sent.hidden=which!=='sent';}
+  if(err){err.hidden=which!=='error';}
+}
+function failText(r){return (r.j&&(r.j.message||r.j.error_vi))||msg('failed');}
+function pickDay(form,day){
+  form.querySelectorAll('[data-day]:not([data-band])').forEach(function(c){
+    var on=c.dataset.day===day;c.setAttribute('aria-pressed',on?'true':'false');c.classList.toggle('chip--sel',on);
+  });
+  form.querySelectorAll('[data-slots-for]').forEach(function(g){g.hidden=g.dataset.slotsFor!==day;});
+  form.querySelectorAll('[data-band]').forEach(function(b){b.setAttribute('aria-pressed','false');});
+}
+function pickBand(form,btn){
+  form.querySelectorAll('[data-band]').forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
+}
+function submitBooking(form){
+  var out=form.querySelector('.form-msg');
+  var fd=new FormData(form);
   var phone=(fd.get('phone')||'').replace(/[^0-9+]/g,'');
-  f.querySelectorAll('.field-error').forEach(function(x){x.textContent='';});
-  if(!(fd.get('name')||'').trim()){var ne=f.querySelector('[data-error="name"]');ne.textContent='Vui lòng nhập họ tên.';return false;}
-  if(phone.replace(/[^0-9]/g,'').length<8){var pe=f.querySelector('[data-error="phone"]');pe.textContent='Số điện thoại chưa đúng.';return false;}
-  msg.className='form-msg';msg.textContent='Đang gửi...';
-  fetch(sharePath+'/book',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({listing_id:listingId,name:fd.get('name'),phone:fd.get('phone'),preferred_date:fd.get('date'),note:fd.get('note'),lang:document.documentElement.lang})})
-  .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
-  .then(function(r){
-    if(r.s===200){msg.className='form-msg ok';msg.textContent='✅ Đã gửi! Môi giới sẽ liên hệ lại sớm.';f.querySelector('button').disabled=true;}
-    else{var fe=r.j.field&&f.querySelector('[data-error="'+r.j.field+'"]');if(fe){fe.textContent=r.j.message||r.j.error_vi||'';}msg.className='form-msg err';msg.textContent=fe?'':'⚠️ '+(r.j.message||r.j.error_vi||'Gửi thất bại, thử lại sau.');}
-  }).catch(function(){msg.className='form-msg err';msg.textContent='⚠️ Lỗi mạng, thử lại sau.';});
-  return false;
+  form.querySelectorAll('.field-error').forEach(function(x){x.textContent='';});
+  out.className='form-msg';out.textContent='';
+  if(!(fd.get('name')||'').trim()){form.querySelector('[data-error="name"]').textContent=msg('name');return;}
+  if(phone.replace(/[^0-9]/g,'').length<8){form.querySelector('[data-error="phone"]').textContent=msg('phone');return;}
+  var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),lang:document.documentElement.lang};
+  var band=form.querySelector('[data-band][aria-pressed="true"]');
+  if(band){body.preferred_date=band.dataset.day;body.band=band.dataset.band;}
+  out.textContent=msg('sending');
+  postBook(body).then(function(r){
+    if(r.s===200){
+      var d=form.querySelector('[data-slot="day"]'),b=form.querySelector('[data-slot="band"]');
+      if(band){
+        var chip=form.querySelector('[data-day="'+band.dataset.day+'"]:not([data-band])');
+        d.textContent=chip?chip.textContent:band.dataset.day;
+        b.textContent=band.dataset.label+(band.dataset.from?' '+band.dataset.from:'');
+      }else{d.textContent='';b.textContent='';}
+      setState(form,'sent');
+    }else if(r.s>=500){setState(form,'error');}
+    else{
+      var fe=r.j&&r.j.field&&form.querySelector('[data-error="'+r.j.field+'"]');
+      if(fe){fe.textContent=failText(r);}else{out.className='form-msg err';out.textContent=failText(r);}
+    }
+  },function(){setState(form,'error');});
 }
-function openReport(i,listingId){
-  document.getElementById('report-'+i).style.display='flex';
-}
-function closeReport(i){
-  document.getElementById('report-'+i).style.display='none';
-}
-function submitReport(e,i,listingId){
-  e.preventDefault();
-  var sel=document.querySelector('input[name="rr-'+i+'"]:checked');
-  var msg=document.getElementById('rmsg-'+i);
-  if(!sel){msg.className='form-msg err';msg.textContent='Vui lòng chọn lý do.';return false;}
-  msg.className='form-msg';msg.textContent='Đang gửi...';
-  fetch(sharePath+'/report',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({listing_id:listingId,reason:sel.value,lang:document.documentElement.lang})})
-  .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
-  .then(function(r){
-    if(r.s===200){msg.className='form-msg ok';msg.textContent='✅ Cảm ơn! Chúng tôi sẽ kiểm tra lại tin này.';closeReport(i);}
-    else{msg.className='form-msg err';msg.textContent='⚠️ '+(r.j.error_vi||'Gửi thất bại.');}
-  }).catch(function(){msg.className='form-msg err';msg.textContent='⚠️ Lỗi mạng, thử lại sau.';});
-  return false;
+function submitReport(form){
+  var out=form.querySelector('.form-msg');
+  var sel=form.querySelector('input[type="radio"]:checked');
+  out.className='form-msg';
+  if(!sel){out.className='form-msg err';out.textContent=msg('choose');return;}
+  out.textContent=msg('sending');
+  postReport({listing_id:form.dataset.listing,reason:sel.value,lang:document.documentElement.lang}).then(function(r){
+    if(r.s===200){setState(form,'sent');}
+    else if(r.s>=500){setState(form,'error');}
+    else{out.className='form-msg err';out.textContent=failText(r);}
+  },function(){setState(form,'error');});
 }
 /* Views inside one page: list, one detail per listing, comparison. */
 (function(){
@@ -1001,10 +953,6 @@ function submitReport(e,i,listingId){
     var id=viewFor(location.hash);
     if(current){saved[current]=window.pageYOffset;}
     views.forEach(function(v){v.hidden=v.id!==id;});
-    var active=document.getElementById(id);
-    if(active){active.querySelectorAll('img[data-src]').forEach(function(img){
-      if(img.src.indexOf('data:image/gif')===0){img.src=img.dataset.src;}
-    });}
     window.scrollTo(0,id===current?window.pageYOffset:(saved[id]||0));
     current=id;
     fitDesc();
@@ -1015,36 +963,53 @@ function submitReport(e,i,listingId){
     show();
   }
   document.addEventListener('click',function(e){
-    var a=e.target.closest('[data-go]');
-    if(!a||single&&a.dataset.go==='list'){return;}
-    e.preventDefault();
-    var h=a.dataset.go;
-    if(h==='list'){
-      var st=history.state;
-      if(st&&st.tn&&st.from==='v-list'){history.back();}else{go('');}
+    var t=e.target;
+    var link=t.closest('[data-go]');
+    if(link&&!(single&&link.dataset.go==='list')){
+      e.preventDefault();
+      var h=link.dataset.go;
+      if(h==='list'){
+        var st=history.state;
+        if(st&&st.tn&&st.from==='v-list'){history.back();}else{go('');}
+      }else{go(h);}
       return;
     }
-    go(h);
+    var day=t.closest('[data-day]:not([data-band])');
+    if(day&&!day.disabled){pickDay(day.closest('form'),day.dataset.day);return;}
+    var band=t.closest('[data-band]');
+    if(band&&!band.disabled){pickBand(band.closest('form'),band);return;}
+    var act=t.closest('[data-action]');
+    if(act&&act.dataset.action==='book'){
+      var box=document.querySelector('.view:not([hidden]) [data-form="book"]');
+      if(box){box.scrollIntoView({behavior:'smooth',block:'start'});}
+      return;
+    }
+    if(act&&act.dataset.action==='retry'){setState(act.closest('form'),'fields');return;}
+    var rep=t.closest('[data-report-open]');
+    if(rep){
+      var panel=document.getElementById('report-'+rep.dataset.reportOpen);
+      if(panel){panel.hidden=!panel.hidden;if(!panel.hidden){panel.scrollIntoView({behavior:'smooth',block:'nearest'});}}
+      return;
+    }
+    var more=t.closest('.more');
+    if(more){
+      var p=more.previousElementSibling, o=p.classList.toggle('open');
+      more.textContent=o?msg('less'):msg('more');
+    }
+  });
+  document.addEventListener('submit',function(e){
+    var form=e.target.closest('form[data-form]');
+    if(!form){return;}
+    e.preventDefault();
+    if(form.dataset.form==='book'){submitBooking(form);}else{submitReport(form);}
   });
   window.addEventListener('popstate',show);
-  document.querySelectorAll('.more').forEach(function(m){
-    m.addEventListener('click',function(){
-      var p=m.previousElementSibling, o=p.classList.toggle('open');
-      m.textContent=o?'Thu gọn':'Xem thêm';
-    });
-  });
   document.querySelectorAll('.gal').forEach(function(g){
     var c=g.parentElement.querySelector('.cnt');
     g.addEventListener('scroll',function(){
       c.textContent=(Math.round(g.scrollLeft/g.clientWidth)+1)+'/'+g.children.length;
     },{passive:true});
   });
-  function pad(){
-    var b=document.getElementById('bar');
-    if(b){document.body.style.paddingBottom=b.offsetHeight+'px';}
-  }
-  window.addEventListener('resize',pad);
-  pad();
   show();
 })();
 """
@@ -1056,20 +1021,16 @@ def render_share_page(token, requested_lang=None):
     lang = share_db.page_language(page, requested_lang) if page else "vi"
     if not page:
         old = share_db.get_share_page_any(token)
-        if old and old.get("cancelled_at"):
-            return _error_page(
-                "Liên kết không còn hiệu lực",
-                "Hãy liên hệ môi giới để nhận link mới."
-            ), 410
-        return _error_page(
-            "Không tìm thấy trang này",
-            "Liên kết có thể đã hết hạn hoặc không đúng. Hãy liên hệ môi giới để nhận link mới."
-        ), 404
+        if old:
+            # cancelled by the broker or past its 30-day TTL: same screen, both 410 (Q12)
+            return _error_page("expired", share_db.page_language(old, requested_lang)), 410
+        return _error_page("not_found", share_db.page_language(None, requested_lang)), 404
 
     broker = db.get_broker(page["broker_id"]) or {}
     bname = broker.get("display_name") or broker.get("name") or "Môi giới TrueNest"
     bphone = broker.get("phone") or ""
     bzalo = broker.get("zalo") or ""
+    contact = (bname, bphone, bzalo)
 
     facts = []
     for lid in page["listing_ids"] or []:
@@ -1084,29 +1045,27 @@ def render_share_page(token, requested_lang=None):
         localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1, lang))
     if not facts:
-        return _error_page(
-            "Các tin trong trang này đã gỡ",
-            "Môi giới đã cập nhật danh sách. Hãy liên hệ trực tiếp để nhận gợi ý mới."
-        ), 410
+        return _error_page("empty", lang), 410
 
     title = page["title"] or _DEFAULT_TITLE
     n = len(facts)
     _add_distinguishing_lines(facts, lang)
     views = []
     switches = "".join(
-        (f'<span aria-current="true">{_esc(name)}</span>' if code == lang else
-         f'<a href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>')
+        (f'<span class="lang" aria-current="true">{_esc(name)}</span>' if code == lang else
+         f'<a class="lang" href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>')
         for code, name in NATIVE.items()
     )
-    top = ('<header class="top"><b>TrueNest</b>'
-           '<span>Thuê nhà Đà Nẵng tin cậy</span></header>'
-           f'<nav class="langs">{switches}</nav>')
+    top = (f'<header class="rt-top"><div class="rt-brand">TrueNest<small>Thuê nhà Đà Nẵng tin cậy</small></div></header>'
+           f'<div class="rt-langrow"><nav class="langsw" aria-label="Language">{switches}</nav></div>')
+    has_bar = False
     if n == 1:
         if facts[0]["rented"]:
             # A rented single-link page is a status card, not a booking form.
-            views.append(f'<div class="view" id="v-can-1">{top}<div class="cards">{_compact_card(facts[0], lang)}</div></div>')
+            views.append(f'<div class="view" id="v-can-1">{top}{_rented_card(facts[0], contact, lang)}</div>')
         else:
-            views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1, lang)}</div>')
+            has_bar = True
+            views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1, lang, contact)}</div>')
     else:
         pronoun = share_db.page_client_pronoun(page)
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
@@ -1116,27 +1075,33 @@ def render_share_page(token, requested_lang=None):
         sub = (tap_detail if title == _DEFAULT_TITLE
                else f"{selected} · {tap_detail}")
         views.append(
-            f'<div class="view" id="v-list">{top}<div class="intro"><h1>{_esc(heading)}</h1>'
+            f'<div class="view" id="v-list">{top}<div class="rt-hd"><h1>{_esc(heading)}</h1>'
             f'<p>{_esc(sub)}</p></div>'
-            f'<div class="cards">{"".join(_compact_card(f, lang) for f in facts)}</div>'
+            f'{_broker_card(contact, lang, "r_broker_picked")}'
+            f'<div class="card-b list">{"".join(_compact_card(f, lang) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
             f' So sánh {n} căn</button></div>')
+        back = _esc(share_text.text(lang, "back"))
         for f in facts:
+            has_bar = has_bar or not f["rented"]
             views.append(
-                f'<div class="view" id="v-can-{f["n"]}" hidden>'
-                f'<div class="backbar"><button type="button" data-go="list">‹ Danh sách</button>'
-                f'<span>Căn {f["n"]}/{n}</span></div>{_detail(f, n, lang)}</div>')
+                f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
+                f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
+                f'<span>Căn {f["n"]}/{n}</span></div>{_detail(f, n, lang, contact)}</div>')
         views.append(
-            f'<div class="view" id="v-so-sanh" hidden>'
-            f'<div class="backbar"><button type="button" data-go="list">‹ Danh sách</button></div>'
+            f'<div class="view" id="v-so-sanh" hidden>{top}'
+            f'<div class="backbar"><button type="button" data-go="list">{back}</button></div>'
             f'{_compare_table(facts, lang)}</div>')
-    contact = _contact_bar(bname, bphone, bzalo, lang) if any(not f["rented"] for f in facts) else ""
+    tl = lambda key: _esc(share_text.text(lang, key))
+    msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in (
+        ("sending", "js_sending"), ("name", "err_name"), ("phone", "js_bad_phone"),
+        ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less")))
     body = f"""{_SPRITE}
-    <div class="wrap" data-token="{_esc(token)}">
+    <div class="wrap" data-token="{_esc(token)}"></div>
+    <div class="rt-app{" has-bar" if has_bar else ""}" data-token="{_esc(token)}" {msgs}>
       <main>{"".join(views)}</main>
-      <div class="foot"><b>TrueNest</b><br>Nền tảng thuê nhà tin cậy tại Đà Nẵng</div>
-    </div>
-    {contact}"""
+      <div class="rt-foot"><b>TrueNest</b><br>Nền tảng thuê nhà tin cậy tại Đà Nẵng</div>
+    </div>"""
     dynamic = [bname]
     for f in facts:
         dynamic.extend([f.get("building"), f.get("description"), f.get("area_label")])
@@ -1155,17 +1120,37 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
     return f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<script data-role="scheme">{SCHEME_JS}</script>
 <title>{_esc(_translate_fixed(title, lang, protected))} · TrueNest</title>
-<style>{PAGE_CSS}</style></head>
+<link rel="stylesheet" href="/static/v2/tokens.css">
+<link rel="stylesheet" href="/static/v2/renter.css"></head>
 <body>{_translate_fixed(body, lang, protected)}<script>{_translate_fixed(PAGE_JS, lang)}</script></body></html>"""
 
 
-def _error_page(heading, sub):
+_STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}
+_STATE_KEYS = {"expired": ("r_state_exp_title", "r_state_exp_body"),
+               "not_found": ("r_state_nf_title", "r_state_nf_body"),
+               "empty": ("r_state_empty_title", "r_state_empty_body")}
+
+
+def _error_page(kind, lang="vi"):
+    """Page-level state screen: expired (cancelled or past TTL), not_found, empty (all listings removed)."""
+    head_key, body_key = _STATE_KEYS[kind]
+    heading = share_text.text(lang, head_key)
+    sub = share_text.text(lang, body_key)
     return _page(heading, f"""{_SPRITE}
-    <div class="wrap"><header class="top"><b>TrueNest</b></header>
-      <div class="error-wrap"><div class="big">{_ic("link")}</div>
-        <h1>{_esc(heading)}</h1><p>{_esc(sub)}</p></div>
-      <div class="foot"><b>TrueNest</b></div></div>""")
+    <div class="rt-app"><header class="rt-top"><div class="rt-brand">TrueNest</div></header>
+      <div class="card-b"><div class="st" data-page-state="{kind}"><div class="st__ic">{_ic(_STATE_ICON[kind])}</div>
+        <h1>{_esc(heading)}</h1><p>{_esc(sub)}</p></div></div>
+      <div class="rt-foot"><b>TrueNest</b></div></div>""", lang)
+
+
+_BAND_ERROR_VI = {
+    viewing_bands.ERR_INVALID_BAND: share_text.TEXT["vi"]["r_err_band"],
+    viewing_bands.ERR_INVALID_DATE: share_text.TEXT["vi"]["r_err_band"],
+    viewing_bands.ERR_OUT_OF_RANGE: share_text.TEXT["vi"]["r_err_range"],
+    viewing_bands.ERR_TOO_SOON: share_text.TEXT["vi"]["r_err_soon"],
+}
 
 
 def _handle_booking_raw(token, data, client_ip=None):
@@ -1197,7 +1182,15 @@ def _handle_booking_raw(token, data, client_ip=None):
     preferred_date = preferred_date[:20]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", preferred_date):
         preferred_date = ""
-    if preferred_date:
+    band_in = data.get("band")
+    band = preferred_from = None
+    if band_in not in (None, ""):
+        # one shared domain rule with the CB3 mini app (db.viewing_bands); the handler only maps codes
+        ok, first_hour, code = viewing_bands.check_band(preferred_date, band_in)
+        if not ok:
+            return invalid({"error": code, "field": "band", "error_vi": _BAND_ERROR_VI[code]})
+        band, preferred_from = band_in, first_hour
+    elif preferred_date:
         import datetime
         try:
             requested_day = datetime.date.fromisoformat(preferred_date)
@@ -1221,9 +1214,12 @@ def _handle_booking_raw(token, data, client_ip=None):
     if not isinstance(note, str):
         note = ""
     note = note[:300]
+    if band is None and preferred_date:
+        band = viewing_bands.ALL_DAY  # old page: a date without a part of the day (Q11)
     created = share_db.create_share_booking_with_pending(
         page, token, name, phone, listing_id=listing_id,
         preferred_date=preferred_date, note=note,
+        preferred_band=band, preferred_from=preferred_from,
     )
     if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True}, 200
@@ -1241,6 +1237,7 @@ def _handle_booking_raw(token, data, client_ip=None):
             {"broker_id": page["broker_id"], "booking_id": bid,
              "name": name, "phone": phone, "listing_id": listing_id,
              "preferred_date": preferred_date,
+             "preferred_band": band, "preferred_from": preferred_from,
               "display_date": _share_date_text(preferred_date), "note": note,
               "listing_label": listing_label,
               "client_id": page.get("client_id"),

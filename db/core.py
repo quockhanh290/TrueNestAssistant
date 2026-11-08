@@ -1115,6 +1115,12 @@ def _migrate_share_pages(conn):
         "CREATE INDEX IF NOT EXISTS idx_sharebookings_broker"
         " ON share_bookings(broker_id)"
     )
+    # RENTERUI1: day + part of day chosen on /s/ (broker still picks the exact hour)
+    booking_cols = {r[1] for r in conn.execute("PRAGMA table_info(share_bookings)")}
+    if "preferred_band" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN preferred_band TEXT")
+    if "preferred_from" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN preferred_from TEXT")
 
 
 def _now():

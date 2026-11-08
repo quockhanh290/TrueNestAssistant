@@ -178,6 +178,92 @@ for _lang, (_name, _phone, _date) in _VALIDATION_TEXT.items():
     TEXT[_lang]["err_phone"] = _phone
     TEXT[_lang]["err_date"] = _date
 
+# RENTERUI1 (B look, bands, states). Keys start with "r_": the fixed-string translator skips them because
+# they are already written per language (R13: public client text only from this table).
+_R_TEXT = {
+    "r_pick_time": ("Chọn giờ xem", "Pick a time", "방문 시간 선택", "选择看房时间", "Выберите время просмотра"),
+    "r_vn_time": ("Giờ Việt Nam", "Vietnam time", "베트남 시간", "越南时间", "Время Вьетнама"),
+    "r_band_morning": ("Sáng", "Morning", "오전", "上午", "Утро"),
+    "r_band_afternoon": ("Chiều", "Afternoon", "오후", "下午", "День"),
+    "r_band_evening": ("Tối", "Evening", "저녁", "晚上", "Вечер"),
+    "r_band_from": ("từ {hour}", "from {hour}", "{hour}부터", "{hour}起", "с {hour}"),
+    "r_band_hint": ("Môi giới sẽ chốt giờ cụ thể trong buổi bạn chọn.",
+                    "The broker will confirm the exact time within the part of day you choose.",
+                    "중개인이 선택하신 시간대 안에서 정확한 시간을 확정합니다.",
+                    "经纪人会在您选择的时段内确认具体时间。",
+                    "Агент подтвердит точное время в выбранной части дня."),
+    "r_your_details": ("Thông tin của bạn", "Your details", "내 정보", "您的信息", "Ваши данные"),
+    "r_sent_title": ("Đã gửi yêu cầu", "Request sent", "요청을 보냈습니다", "请求已发送", "Запрос отправлен"),
+    "r_sent_body": ("Môi giới sẽ liên hệ để chốt giờ cụ thể. Chưa có lịch nào được giữ cho tới lúc đó.",
+                    "The broker will contact you to confirm the exact time. Nothing is booked until then.",
+                    "중개인이 연락하여 정확한 시간을 확정합니다. 그때까지 예약은 확정되지 않습니다.",
+                    "经纪人会联系您确认具体时间，在此之前不会保留任何预约。",
+                    "Агент свяжется с вами, чтобы подтвердить время. До тех пор ничего не забронировано."),
+    "r_net_title": ("Chưa gửi được", "Not sent", "전송하지 못했습니다", "未能发送", "Не отправлено"),
+    "r_net_body": ("Kiểm tra kết nối rồi thử lại. Thông tin của bạn vẫn còn.",
+                   "Check your connection and try again. Your details are kept.",
+                   "연결을 확인하고 다시 시도해 주세요. 입력한 정보는 그대로 남아 있습니다.",
+                   "请检查网络后重试，您填写的信息仍然保留。",
+                   "Проверьте соединение и повторите. Ваши данные сохранены."),
+    "r_retry": ("Thử lại", "Try again", "다시 시도", "重试", "Повторить"),
+    "r_broker_picked": ("chọn những căn này cho bạn", "picked these homes for you", "회원님을 위해 이 집들을 골랐습니다",
+                        "为您挑选了这些房源", "подобрал эти варианты для вас"),
+    "r_report_sub": ("Báo cho chúng tôi, sẽ kiểm tra lại", "Tell us and we will check it",
+                     "알려 주시면 확인하겠습니다", "告诉我们，我们会核实", "Сообщите нам, мы проверим"),
+    "r_report_pick": ("Chọn một lý do", "Choose one reason", "이유를 하나 선택하세요", "请选择一个原因", "Выберите одну причину"),
+    "r_state_exp_title": ("Liên kết không còn hiệu lực", "This link is no longer valid", "이 링크는 더 이상 유효하지 않습니다",
+                          "此链接已失效", "Ссылка больше не действует"),
+    "r_state_exp_body": ("Hãy liên hệ môi giới để nhận link mới.", "Ask the broker who sent it for a new link.",
+                         "새 링크가 필요하면 중개인에게 문의하세요.", "请联系经纪人获取新链接。",
+                         "Попросите агента прислать новую ссылку."),
+    "r_state_nf_title": ("Không tìm thấy trang này", "We cannot find this page", "이 페이지를 찾을 수 없습니다",
+                         "找不到此页面", "Страница не найдена"),
+    "r_state_nf_body": ("Liên kết có thể đã hết hạn hoặc không đúng. Hãy liên hệ môi giới để nhận link mới.",
+                        "The link may have expired or be mistyped. Ask the broker who sent it for a new link.",
+                        "링크가 만료되었거나 잘못되었을 수 있습니다. 새 링크가 필요하면 중개인에게 문의하세요.",
+                        "链接可能已过期或有误，请联系经纪人获取新链接。",
+                        "Ссылка могла устареть или содержит ошибку. Попросите агента прислать новую."),
+    "r_state_empty_title": ("Các tin trong trang này đã gỡ", "These homes were withdrawn", "이 매물들은 내려졌습니다",
+                            "这些房源已下架", "Эти объекты сняты"),
+    "r_state_empty_body": ("Môi giới đã cập nhật danh sách. Hãy liên hệ trực tiếp để nhận gợi ý mới.",
+                           "The broker updated the list. Contact the broker directly for new suggestions.",
+                           "중개인이 목록을 업데이트했습니다. 새 추천은 중개인에게 직접 문의하세요.",
+                           "经纪人已更新列表，请直接联系经纪人获取新推荐。",
+                           "Агент обновил список. Свяжитесь с ним напрямую, чтобы получить новые варианты."),
+    "r_rented_title": ("Căn này đã được thuê", "This home has been rented", "이 집은 임대되었습니다",
+                       "这套房源已出租", "Это жильё уже сдано"),
+    "r_err_band": ("Buổi hẹn không hợp lệ. Vui lòng chọn lại.", "That part of the day is not valid. Please choose again.",
+                   "선택한 시간대가 올바르지 않습니다. 다시 선택해 주세요.", "所选时段无效，请重新选择。",
+                   "Выбранная часть дня недоступна. Выберите снова."),
+    "r_err_range": ("Chỉ đặt được trong 7 ngày tới.", "You can only book within the next 7 days.",
+                    "앞으로 7일 이내만 예약할 수 있습니다.", "只能预约未来 7 天内的时间。",
+                    "Бронирование доступно только на ближайшие 7 дней."),
+    "r_err_soon": ("Buổi này quá gần, cần đặt trước ít nhất 4 giờ. Vui lòng chọn buổi khác.",
+                   "That is too soon: please book at least 4 hours ahead and choose another time.",
+                   "너무 임박했습니다. 최소 4시간 전에 예약해 주세요. 다른 시간을 선택해 주세요.",
+                   "时间太近，请至少提前 4 小时预约，并选择其他时段。",
+                   "Слишком скоро: бронируйте минимум за 4 часа и выберите другое время."),
+    "r_zalo": ("Zalo", "Zalo", "Zalo", "Zalo", "Zalo"),
+    "r_gallery": ("Ảnh", "Photos", "사진", "照片", "Фото"),
+}
+for _key, _values in _R_TEXT.items():
+    for _lang, _value in zip(LANGS, _values):
+        TEXT[_lang][_key] = _value
+
+WEEKDAY_SHORT = {
+    "vi": ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"),
+    "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+    "ko": ("월", "화", "수", "목", "금", "토", "일"),
+    "zh": ("周一", "周二", "周三", "周四", "周五", "周六", "周日"),
+    "ru": ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"),
+}
+
+
+def weekday_short(lang, index):
+    """Short weekday name (Monday = 0) in the page language."""
+    return WEEKDAY_SHORT.get(lang, WEEKDAY_SHORT["vi"])[index % 7]
+
+
 def text(lang, key, **values):
     value = TEXT.get(lang, TEXT["vi"]).get(key, TEXT["vi"].get(key, key))
     return value.format(**values)

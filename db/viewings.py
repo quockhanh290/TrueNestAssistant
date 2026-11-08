@@ -196,10 +196,13 @@ def format_share_booking_lines(booking):
     phone = html.escape(str(booking.get("phone") or ""))
     preferred_date = booking.get("display_date") or _share_date_text(
         booking.get("preferred_date"))
+    from .viewing_bands import band_line_vi
+    band_line = band_line_vi(booking.get("preferred_band"), booking.get("preferred_from"))
+    wanted = html.escape(str(preferred_date)) + (f" · {html.escape(band_line)}" if band_line else "")
     lines = [
         "📅 <b>Khách vừa đặt lịch xem!</b>", "", f"👤 {name}",
         f"📱 {phone}", f"🏠 {label}",
-        f"📅 Muốn xem: {html.escape(str(preferred_date))}",
+        f"📅 Muốn xem: {wanted}",
     ]
     status = _SHARE_STATUS_TEXT.get(booking.get("listing_status"))
     if status:

@@ -17,6 +17,7 @@ Guard tests (green on main on purpose): test_langbar_links_switch_language,
 test_rented_status_still_shown, test_detail_gallery_counter_kept, test_card_still_shows_first_photo,
 test_meta_keeps_availability_info.
 """
+import mimetypes
 import os
 import pathlib
 import re
@@ -93,8 +94,25 @@ def browser():
 def open_page(browser, html, scheme="light"):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
     page = ctx.new_page()
-    page.route("**/*", lambda r: r.abort())  # no network, fonts fall back
-    page.set_content(html)
+    base = "http://share.test/"
+
+    def handle(route):
+        url = route.request.url
+        if url == base:
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
+            return
+        path = url[len("http://share.test"):] if url.startswith("http://share.test/") else ""
+        path = path.split("?", 1)[0].split("#", 1)[0]
+        if path.startswith("/static/"):
+            f = (ROOT / "webapp" / path.lstrip("/")).resolve()
+            if f.is_file() and (ROOT / "webapp" / "static").resolve() in f.parents:
+                route.fulfill(status=200, body=f.read_bytes(),
+                              content_type=mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+                return
+        route.abort()  # no other network, fonts fall back
+
+    page.route("**/*", handle)
+    page.goto(base)
     return ctx, page
 
 

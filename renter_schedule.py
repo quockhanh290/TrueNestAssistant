@@ -14,8 +14,7 @@ import renter_text
 import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
-HOURS = (9, 10, 11, 13, 14, 15, 16, 18, 19)
-MIN_NOTICE = 4 * 3600
+from db.viewing_bands import VIEW_HOURS as HOURS, MIN_NOTICE_S as MIN_NOTICE  # one shared rule with /s/
 
 
 def _stamp(now):

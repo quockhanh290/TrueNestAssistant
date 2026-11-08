@@ -18,9 +18,9 @@ from rui_harness import (BAND_HOURS, BAND_START, earliest_open_hour, hour_ts, BR
                          set_vn_clock, setup_broker, share_page, view)
 import db  # noqa: E402
 
-pytestmark = pytest.mark.xfail(strict=True, reason="RENTERUI1")
+
 BANDS = ("morning", "afternoon", "evening")
-VI_MARK = re.compile(r"[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]", re.I)
+VI_MARK = re.compile("[Ạ-ỹăâđêôơưĂÂĐÊÔƠƯàáãèéìíòóùúýÀÁÃÈÉÌÍÒÓÙÚÝĩũĨŨ]")
 RENTER_CSS = STATIC / "v2" / "renter.css"
 
 
@@ -61,8 +61,9 @@ def test_q1_no_hex_in_page_and_renter_css_only_tokens(h):
     used = set(re.findall(r"var\(\s*(--[\w-]+)", renter))
     assert used and not (used - defined) - {u for u in used if u.startswith("--tg-")}, sorted(used - defined)
     # Q1: no outside URL except the signed Google map (none here: no key) and the zalo.me link.
-    for url in re.findall(r"https?://[^\s\"'()<>]+", html):
-        assert url.startswith("https://zalo.me/") or url.startswith("https://maps.googleapis.com/"), url
+    outside = [u for u in re.findall(r"https?://[^\s\"'()<>]+", html)
+               if not (u.startswith("https://zalo.me/") or u.startswith("https://maps.googleapis.com/"))]
+    assert outside == [], outside
     for script in root.find_all(lambda n: n.tag == "script"):
         assert "http" not in " ".join(script.texts) and not script.get("src"), "script loads/calls outside URL"
 

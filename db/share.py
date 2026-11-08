@@ -221,7 +221,8 @@ def purge_expired_share_bookings(now=None, path=None):
 
 
 def create_share_booking(token, broker_id, name, phone, listing_id=None,
-                         preferred_date="", note="", path=None, booking_id=None):
+                         preferred_date="", note="", path=None, booking_id=None,
+                         preferred_band=None, preferred_from=None):
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
@@ -235,10 +236,12 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
         bid = booking_id or "sb:" + uuid.uuid4().hex[:12]
         conn.execute(
             "INSERT INTO share_bookings (id, token, broker_id, listing_id,"
-            " name, phone, preferred_date, note, status, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)",
+            " name, phone, preferred_date, note, status, created_at,"
+            " preferred_band, preferred_from)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?)",
             (bid, token, broker_id, listing_id, name or "", phone or "",
-             preferred_date or "", note or "", _now()),
+             preferred_date or "", note or "", _now(),
+             preferred_band or None, preferred_from or None),
         )
         conn.commit()
         return bid
@@ -294,7 +297,8 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
 
 
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
-                                      preferred_date="", note="", path=None):
+                                      preferred_date="", note="", path=None,
+                                      preferred_band=None, preferred_from=None):
     """Persist a public booking and its pending viewing as one operation."""
     booking_id = "sb:" + uuid.uuid4().hex[:12]
     pending = booking_pending_viewing(
@@ -306,7 +310,8 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
         bid = create_share_booking(
             token, page["broker_id"], name, phone, listing_id=listing_id,
             preferred_date=preferred_date, note=note, path=path,
-            booking_id=booking_id)
+            booking_id=booking_id, preferred_band=preferred_band,
+            preferred_from=preferred_from)
     except Exception:
         from . import viewings
         viewings.delete_viewing(pending["viewing_id"], path=path)
