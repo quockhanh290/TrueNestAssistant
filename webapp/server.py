@@ -907,9 +907,44 @@ class Handler(BaseHTTPRequestHandler):
         full, inside = self._resolve("v2/" + rest.lstrip("/"))
         if not inside:
             return self._json(404, {"error": "not_found"})
-        if os.path.isfile(full):
+        if os.path.isfile(full) and os.path.basename(full) != "index.html":
             return self._static("v2/" + rest.lstrip("/"))
-        return self._static("v2/index.html")
+        index, inside = self._resolve("v2/index.html")
+        if not inside or not os.path.isfile(index):
+            return self._json(404, {"error": "not_found"})
+        with open(index, "r", encoding="utf-8") as f:
+            page = f.read()
+
+        import re
+
+        def version(match):
+            url = match.group("url")
+            asset, asset_inside = self._resolve(url[len("/static/"):])
+            if not asset_inside or not os.path.isfile(asset):
+                return match.group(0)
+            return match.group("prefix") + url + "?v=" + self._file_version(asset)[:12] + match.group("quote")
+
+        page = re.sub(
+            r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/v2/[^"\'?]+)(?P<quote>["\'])',
+            version, page)
+        return self._send(200, page.encode("utf-8"), MIME[".html"],
+                          {"Cache-Control": "no-cache"})
+
+    @staticmethod
+    def _file_version(full):
+        """Return a content digest, reading again only after mtime changes."""
+        cache = getattr(Handler._file_version, "_cache", None)
+        if cache is None:
+            cache = {}
+            Handler._file_version._cache = cache
+        mtime = os.stat(full).st_mtime_ns
+        cached = cache.get(full)
+        if cached and cached[0] == mtime:
+            return cached[1]
+        with open(full, "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        cache[full] = (mtime, digest)
+        return digest
 
     def _static(self, name):
         full, inside = self._resolve(name)
@@ -919,8 +954,21 @@ class Handler(BaseHTTPRequestHandler):
         headers = None
         if name.replace("\\", "/").startswith("v2/fonts/") and ext == ".woff2":
             headers = {"Cache-Control": FONT_CACHE_CONTROL}
+        elif ext in (".js", ".css"):
+            versioned = any(key == "v" for key, _ in
+                            parse_qsl(urlparse(self.path).query,
+                                      keep_blank_values=True))
+            if versioned:
+                headers = {"Cache-Control": "public, max-age=31536000, immutable"}
+            else:
+                etag = '"' + self._file_version(full) + '"'
+                headers = {"Cache-Control": "no-cache", "ETag": etag}
+                if self.headers.get("If-None-Match") == etag:
+                    return self._send(304, b"", MIME.get(ext, "application/octet-stream"), headers)
+        elif ext == ".html":
+            headers = {"Cache-Control": "no-cache"}
         with open(full, "rb") as f:
-            self._send(200, f.read(), MIME.get(ext, "application/octet-stream"), headers)
+            return self._send(200, f.read(), MIME.get(ext, "application/octet-stream"), headers)
 
     def _media(self, name):
         """Serve a generated local photo without allowing path traversal."""

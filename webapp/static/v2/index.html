@@ -19,6 +19,26 @@
 <link rel="stylesheet" href="/static/v2/debrief.css">
 <link rel="stylesheet" href="/static/v2/kho.css">
 <link rel="stylesheet" href="/static/v2/me.css">
+<link rel="preload" as="script" href="/static/v2/platform.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/api2.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/ui2.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/router.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/forms.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-static.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-forms.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-hub.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-me.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-listings.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-lists.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-more.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-tools.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-request.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-offers.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-schedule.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-contacts.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-kept.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-debrief.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/pages-kho.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 </head>
 <body>
 <main class="app" id="app"><section class="tn-form" role="status" data-load-pending>Đang tải TrueNest…</section></main>
@@ -56,13 +76,36 @@
     app.querySelector('[data-load-retry]').addEventListener('click', function () { window.history.go(0); });
   }
 
-  function requestSource(source) {
+  function executeSource(source, attempt) {
     return new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = source;
+      script.src = source + (attempt ? '&load_retry=' + attempt : '');
       script.onload = function () { resolve(true); };
       script.onerror = function () { resolve(false); };
       document.body.appendChild(script);
+    });
+  }
+
+  function takePreload(source) {
+    var links = document.querySelectorAll('link[rel="preload"][as="script"]');
+    for (var index = 0; index < links.length; index += 1) {
+      var link = links[index];
+      if (link.getAttribute('href') !== source || link.hasAttribute('data-load-consumed')) continue;
+      link.setAttribute('data-load-consumed', '');
+      if (link.dataset.loadState) return Promise.resolve(link.dataset.loadState === 'loaded');
+      return new Promise(function (resolve) {
+        link.addEventListener('load', function () { resolve(true); }, { once: true });
+        link.addEventListener('error', function () { resolve(false); }, { once: true });
+      });
+    }
+    return null;
+  }
+
+  function requestSource(source, attempt) {
+    var preload = attempt === 0 ? takePreload(source) : null;
+    if (!preload) return executeSource(source, attempt);
+    return preload.then(function (loaded) {
+      return loaded ? executeSource(source, attempt) : false;
     });
   }
 
@@ -74,7 +117,7 @@
     for (var index = 0; index < sources.length; index += 1) {
       var loaded = false;
       for (var attempt = 0; attempt <= delays.length; attempt += 1) {
-        loaded = await requestSource(sources[index]);
+        loaded = await requestSource(sources[index], attempt);
         if (loaded) break;
         if (attempt < delays.length) await wait(delays[attempt]);
       }

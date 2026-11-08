@@ -105,7 +105,8 @@ class TestMiniAppFont(HTTPCase):
         self.assertEqual(headers["Cache-Control"], FONT_CACHE)
         status, headers, _ = self._get("/static/v2/app2.css")
         self.assertEqual(status, 200)
-        self.assertNotIn("Cache-Control", headers)
+        # FASTLOAD 07/11: unversioned CSS is revalidated (no-cache + ETag), never immutable.
+        self.assertNotIn("immutable", headers.get("Cache-Control", ""))
 
     def test_share_page_has_be_vietnam_pro_font_family(self):
         self.assertIn('font-family:"Be Vietnam Pro"', share._page("Font", ""))
