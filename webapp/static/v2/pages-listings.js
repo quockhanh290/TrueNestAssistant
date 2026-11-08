@@ -449,7 +449,8 @@
         '<a class="tn-r" href="/v2/listings/' + id + '/edit" data-go="/listings/' + id + '/edit">' + I.pencil(22) + '<span class="tn-r__t"><b>Sửa thông tin</b></span>' + lack + I.chevron(16) + '</a>' +
         (d.photos_deep_link && Number(d.photo_count) === 0 ? '<a class="tn-photo-link" href="#" data-photo-link="' + esc(d.photos_deep_link) + '">Thêm ảnh qua bot</a>' : '') +
         '<a class="tn-r" href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>Bài đăng</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a></div>';
-      h += UI.sec('Hoạt động').replace('tn-sec', 'tn-sec tn-sec--gap') + activityBlock(d.activity) + '<div data-bookings hidden><div data-bk></div></div>';
+      var actBlock = activityBlock(d.activity);
+      h += UI.sec('Hoạt động').replace('<div class="tn-sec"', '<div data-act-sec' + (actBlock ? '' : ' hidden') + ' class="tn-sec"').replace('tn-sec', 'tn-sec tn-sec--gap') + actBlock + '<div data-bookings hidden><div data-bk></div></div>';
     }
     if (d.map) {
       var mapRoad = String(d.address || '').replace(/^\s*\d+[A-Za-z]?[-/]?\d*\s+/, '');
@@ -638,6 +639,7 @@
           var items = (r.items || []).filter(function (b) { return b.listing_id === d.id; });
           if (!items.length) return;
           bookingBlock.hidden = false;
+          var actSec = body.querySelector('[data-act-sec]'); if (actSec) actSec.hidden = false;
           bk.innerHTML = UI.sec('Khách đặt xem qua link', '<span class="tn-sec__n">' + items.length + ' lượt</span>') + bookingRows({ items: items });
         }, function () { bookingBlock.hidden = true; });
       } });

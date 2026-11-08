@@ -171,13 +171,15 @@ def test_detail_has_no_blank_band_before_hoat_dong(h, mini):
     gap = m.page.evaluate("""() => {
       const v = document.querySelector('%s');
       const work = v.querySelector('.tn-detail-work');
-      const head = Array.from(v.querySelectorAll('.tn-sec')).find(e => /Hoạt động/.test(e.textContent));
+      // ACTHEAD 08/11: 'Hoạt động' hides when the listing has no activity; measure to the first VISIBLE heading after the group.
+      const vis = e => { const r = e.getBoundingClientRect(); return !e.closest('[hidden]') && r.height > 2 && getComputedStyle(e).display !== 'none'; };
+      const head = Array.from(v.querySelectorAll('.tn-sec')).find(e => vis(e) && (work.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
       if (!work || !head) return null;
       const text = head.querySelector('h2, h3, b, span') || head;
       return text.getBoundingClientRect().top - work.getBoundingClientRect().bottom;
     }""" % VIEW)
-    assert gap is not None, "detail: no work group or no 'Hoạt động' heading"
-    assert 0 <= gap <= 48, f"detail: {gap:.0f} px between the work group and 'Hoạt động' (want <= 48)"
+    assert gap is not None, "detail: no work group or no visible heading after it"
+    assert 0 <= gap <= 48, f"detail: {gap:.0f} px between the work group and the next heading (want <= 48)"
 
 
 def test_edit_suggestion_chips_line_up(h, mini):
