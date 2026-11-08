@@ -1365,7 +1365,7 @@ _HUB_TRANSLATIONS = {
     },
     "vi": {
         "btn_hub": "Trang chính", "hub_title": "Trang thuê nhà", "hub_today": "Hôm nay",
-        "hub_pick_title": "Yêu cầu của bạn", "hub_pick_count": "{n} đang mở",
+        "hub_pick_title": "Chọn yêu cầu", "hub_pick_count": "{n} đang mở",
         "hub_row_offers": "Đề xuất", "hub_row_schedule": "Lịch xem", "hub_row_request": "Yêu cầu của [[you]]",
         "hub_row_kho": "Kho TrueNest", "hub_row_privacy": "Riêng tư & hồ sơ",
         "hub_row_offers_sub": "Căn môi giới gửi cho [[you]]", "hub_row_schedule_sub": "Giờ hẹn và lịch đã chốt",
@@ -1454,7 +1454,7 @@ _HUB_TRANSLATIONS = {
         "offer_home_booked": "此房源已有已确认的看房安排，因此无法跳过。", "offer_best_first": "最佳匹配优先",
     },
     "ko": {
-        "btn_hub": "홈", "hub_title": "내 임대", "hub_today": "오늘", "hub_pick_title": "내 요청",
+        "btn_hub": "홈", "hub_title": "내 임대", "hub_today": "오늘", "hub_pick_title": "요청 선택",
         "hub_pick_count": "{n}개 진행 중", "hub_row_offers": "추천",
         "hub_row_schedule": "방문 일정", "hub_row_request": "내 요청", "hub_row_kho": "TrueNest 매물함",
         "hub_row_privacy": "개인정보 및 프로필", "hub_row_offers_sub": "중개인이 보낸 매물",

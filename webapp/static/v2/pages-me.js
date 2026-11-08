@@ -9,7 +9,7 @@
     });
   }
   function stateBlock(kind, text, retry, openBot, title) {
-    return '<div class="me-state" role="status">' + (title ? '<h2 class="me-state__title">' + UI.esc(title) + '</h2>' : '') +
+    return '<div class="me-state' + (kind === 'empty' ? ' me-state--flow' : '') + '" role="status">' + (title ? '<h2 class="me-state__title">' + UI.esc(title) + '</h2>' : '') +
       '<p>' + UI.esc(text || '') + '</p>' +
       (retry ? '<button type="button" data-retry>' + UI.esc(retry) + '</button>' : '') +
       (openBot ? '<button type="button" data-open-bot>' + UI.esc(openBot) + '</button>' : '') + '</div>';
@@ -39,7 +39,7 @@
           kind === 'error' ? t.hub_retry : '', kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '', kind === 'empty' ? t.hub_empty_title : '');
       if (kind === 'empty') body += '<div class="me-group">' +
         '<button type="button" class="me-row" data-me-row="request" data-open-bot><span class="me-row__text"><strong>' +
-        UI.esc(t.hub_row_request || '') + '</strong><small>' + UI.esc(t.hub_empty_title || '') + '</small></span></button>' +
+        UI.esc(t.hub_row_request || '') + '</strong></span></button>' +
         '<button type="button" class="me-row" data-me-row="privacy" data-go="/me/privacy"><span class="me-row__text"><strong>' +
         UI.esc(t.hub_row_privacy || '') + '</strong></span><span class="me-chevron" aria-hidden="true">›</span></button></div>';
       ctx.el.innerHTML = '<main class="me-page" data-me-page data-me-state="' + kind + '">' + body + '</main>';

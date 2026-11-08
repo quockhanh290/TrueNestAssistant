@@ -10,6 +10,7 @@
 .me-count { display:flex; align-items:center; gap:var(--s-1); color:var(--c-text-3); font:var(--t-meta); }.me-count i { width:7px; height:7px; border-radius:50%; background:var(--c-primary); }
 .me-chevron { color:var(--c-chevron); font:var(--t-title); }
 .me-state { min-height:55vh; display:grid; place-content:center; justify-items:center; gap:var(--s-3); text-align:center; color:var(--c-text-3); }
+.me-state--flow { min-height:0; place-content:start center; padding:var(--s-4) 0 var(--s-3); }
 .me-page h2.me-state__title { margin:0; color:var(--c-text); font:var(--t-title); }
 .me-state button { min-height:var(--tap); padding:0 var(--s-4); border:0; border-radius:var(--r-field); background:var(--c-primary); color:var(--c-on-primary); font:var(--t-chip); }
 .me-skeleton { height:62px; margin-bottom:var(--s-2); border-radius:var(--r-card); background:var(--c-surface); }
