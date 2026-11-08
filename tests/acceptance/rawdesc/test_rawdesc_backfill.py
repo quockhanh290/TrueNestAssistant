@@ -7,7 +7,7 @@ import importlib.util
 import sqlite3
 from contextlib import closing
 
-from rawdesc_harness import BROKER, GOOD, RAW_SHORT, ROOT, need, world  # noqa: F401
+from rawdesc_harness import BROKER, GOOD, GOOD_FEATURES, RAW_SHORT, ROOT, need, world  # noqa: F401
 
 
 def script():
@@ -98,7 +98,7 @@ def test_ai_failure_leaves_listing_empty_and_run_continues(world):
 
     def reply(body):
         seen.append(1)
-        return http_error(500) if len(seen) == 1 else list(GOOD)
+        return http_error(500) if len(seen) == 1 else [dict(f) for f in GOOD_FEATURES]
     world.ai.reply = reply
     assert mod.main(["--db", world.path]) == 0
     filled = [x for x in (a, b) if GOOD[0] in world.desc(x)]

@@ -54,8 +54,14 @@ PARSED_FULL = {
     "pet_policy": "not_allowed",
 }
 
-GOOD = ["Ban công rộng nhìn thẳng ra sông, có bồn tắm riêng.",
-        "Đường yên tĩnh, ít xe qua lại."]
+# RAWDESC3 (owner 08/11, .coord/rawdesc3/spec.md): the AI answers {"features": [{vi, quote}]}; every quote
+# below is verbatim in RAW_EN, so the machine check keeps both.  GOOD = the vi phrases the composed Mô tả
+# must contain (the machine builds the sentence; tests check the phrases, not the template).
+GOOD_FEATURES = [
+    {"vi": "ban công rộng nhìn ra sông", "quote": "big balcony facing the river"},
+    {"vi": "bồn tắm riêng", "quote": "a private bathtub"},
+]
+GOOD = [f["vi"] for f in GOOD_FEATURES]
 
 
 def need(module, attr=None):
@@ -86,11 +92,11 @@ class _Resp:
 
 
 class FakeAnthropic:
-    """Stands in for api.anthropic.com.  ``reply`` is a list of sentences, a raw string (model text),
-    an Exception instance to raise, or a callable(body) returning one of those."""
+    """Stands in for api.anthropic.com.  ``reply`` is a list of feature dicts (sent as {"features": [...]}),
+    a raw string (model text), an Exception instance to raise, or a callable(body) returning one of those."""
 
     def __init__(self):
-        self.reply = list(GOOD)
+        self.reply = [dict(f) for f in GOOD_FEATURES]
         self.calls = []          # parsed JSON request bodies
         self.headers = []
 
@@ -103,7 +109,7 @@ class FakeAnthropic:
         reply = self.reply(body) if callable(self.reply) else self.reply
         if isinstance(reply, Exception):
             raise reply
-        text = reply if isinstance(reply, str) else json.dumps({"sentences": reply}, ensure_ascii=False)
+        text = reply if isinstance(reply, str) else json.dumps({"features": reply}, ensure_ascii=False)
         return _Resp({"content": [{"type": "text", "text": text}],
                       "usage": {"input_tokens": 1500, "output_tokens": 90}})
 

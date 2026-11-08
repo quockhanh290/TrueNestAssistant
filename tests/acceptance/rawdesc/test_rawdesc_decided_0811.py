@@ -12,7 +12,10 @@ from rawdesc_harness import BROKER, GOOD, need, world  # noqa: F401
 
 NEW_RAW = ("Tin mới: căn vừa sơn lại toàn bộ, thêm máy rửa chén và rèm cản sáng ở phòng ngủ, "
            "sân thượng có chỗ phơi đồ riêng.")
-NEW_GOOD = ["Căn vừa sơn lại, có máy rửa chén.", "Phòng ngủ có rèm cản sáng."]
+# RAWDESC3: features with verbatim quotes from NEW_RAW; NEW_GOOD = the vi phrases the Mô tả must carry.
+NEW_FEATURES = [{"vi": "máy rửa chén", "quote": "thêm máy rửa chén"},
+                {"vi": "rèm cản sáng ở phòng ngủ", "quote": "rèm cản sáng ở phòng ngủ"}]
+NEW_GOOD = [f["vi"] for f in NEW_FEATURES]
 
 
 def submit(lid):
@@ -39,7 +42,7 @@ def test_q2_ai_description_is_rewritten_from_the_new_post(world):
     lid = world.draft()
     submit(lid)
     assert GOOD[0] in world.desc(lid)
-    world.ai.reply = list(NEW_GOOD)
+    world.ai.reply = [dict(f) for f in NEW_FEATURES]
     res = dup_update(lid, NEW_RAW)
     assert res["ok"], res
     d = world.desc(lid)
@@ -55,7 +58,7 @@ def test_q2_broker_description_stays_and_no_ai_call(world):
     submit(lid)
     assert listing_rules.edit_listing_field(BROKER, lid, "description", "Chữ môi giới.", source="bot")["ok"]
     n = len(world.ai.calls)
-    world.ai.reply = list(NEW_GOOD)
+    world.ai.reply = [dict(f) for f in NEW_FEATURES]
     dup_update(lid, NEW_RAW)
     assert world.desc(lid) == "Chữ môi giới." and len(world.ai.calls) == n
 

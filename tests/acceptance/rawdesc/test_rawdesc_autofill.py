@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from rawdesc_harness import (BROKER, FAKE_KEY, GOOD, PARSED_FULL, RAW_EN, RAW_SHORT, has_vi_mark,
+from rawdesc_harness import (BROKER, FAKE_KEY, GOOD, GOOD_FEATURES, PARSED_FULL, RAW_EN, RAW_SHORT, has_vi_mark,
                              http_error, need, world)  # noqa: F401
 
 
@@ -95,18 +95,24 @@ def test_ai_failure_saves_nothing_and_never_blocks_save(world, failure):
 
 
 def test_contact_sentence_from_ai_is_cut_other_sentences_kept(world):
+    """RAWDESC3: a feature whose vi OR quote carries contact is dropped; the other features stay."""
     world.inline_spawn()
-    world.ai.reply = [GOOD[0], "Nhắn Zalo 0796 795 542 để xem nhà.", GOOD[1]]
+    world.ai.reply = [GOOD_FEATURES[0],
+                      {"vi": "nhắn Zalo 0796 795 542 để xem nhà", "quote": "Zalo / WhatsApp / Telegram"},
+                      {"vi": "hẹn lịch xem nhà", "quote": "message PT to arrange a viewing"},
+                      GOOD_FEATURES[1]]
     lid = world.draft()
     submit(world, lid)
     d = world.desc(lid)
     assert GOOD[0] in d and GOOD[1] in d, d
     assert "zalo" not in d.lower() and len(re.sub(r"\D", "", d)) < 8, d
+    assert "xem nhà" not in d, d          # clean vi, but its quote is the contact invitation
 
 
 def test_all_sentences_leak_means_nothing_saved(world):
     world.inline_spawn()
-    world.ai.reply = ["Liên hệ Mr Nhan qua Zalo.", "Message PT to arrange a viewing."]
+    world.ai.reply = [{"vi": "liên hệ Mr Nhan qua Zalo", "quote": "Zalo / WhatsApp / Telegram"},
+                      {"vi": "nhắn PT để hẹn xem nhà", "quote": "message PT to arrange a viewing"}]
     lid = world.draft()
     submit(world, lid)
     assert world.desc(lid) == ""
@@ -115,22 +121,28 @@ def test_all_sentences_leak_means_nothing_saved(world):
 def test_english_answer_is_not_saved(world):
     """Owner 07/11 22:25: the description is written in Vietnamese for every listing."""
     world.inline_spawn()
-    world.ai.reply = ["Big balcony facing the river.", "Quiet street with little traffic."]
+    world.ai.reply = [{"vi": "big balcony facing the river", "quote": "big balcony facing the river"},
+                      {"vi": "quiet street", "quote": "Quiet street"}]
     lid = world.draft()
     submit(world, lid)
     assert world.desc(lid) == ""
 
 
 def test_at_most_three_sentences(world):
+    """RAWDESC3: many features still give at most 3 sentences (one per group), ending with '.'."""
     world.inline_spawn()
-    world.ai.reply = ["Ban công rộng.", "Có bồn tắm.", "Đường yên tĩnh.", "Gần chợ Hàn.", "Có sân thượng."]
+    world.ai.reply = GOOD_FEATURES + [
+        {"vi": "đường yên tĩnh", "quote": "Quiet street"},
+        {"vi": "cho phép xe điện", "quote": "Electric vehicles welcome"},
+        {"vi": "nội thất đầy đủ", "quote": "fully furnished"},
+    ]
     lid = world.draft()
     submit(world, lid)
     d = world.desc(lid)
-    assert d, d
-    kept = [s for s in world.ai.reply if s in d]
-    assert 1 <= len(kept) <= 3, (kept, d)
-    assert "Có sân thượng." not in d
+    assert d and GOOD[0] in d, d
+    sents = [x for x in re.split(r"(?<=[.!?])(?:\s+|$)", d.strip()) if x.strip()]
+    assert 1 <= len(sents) <= 3, (sents, d)
+    assert d.rstrip().endswith("."), d
 
 
 def test_empty_sentence_list_saves_nothing(world):
@@ -195,7 +207,7 @@ def test_broker_edit_during_ai_call_wins(world):
 
     def reply(body):
         listing_rules.edit_listing_field(BROKER, holder["lid"], "description", "Chữ môi giới gõ.", source="bot")
-        return list(GOOD)
+        return [dict(f) for f in GOOD_FEATURES]
     world.ai.reply = reply
     holder["lid"] = lid = world.draft()
     submit(world, lid)
