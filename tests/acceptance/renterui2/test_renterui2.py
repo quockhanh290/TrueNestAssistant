@@ -9,12 +9,14 @@ at 390x844. Every test runs the real JS in headless Chromium against the real we
 The answered questions Q1-Q5 (08/11: detail bottom button, broker name, hub greeting, hub offers card, renter.css
 scope) are tested in test_renterui2_decisions.py.
 """
+import re
+
 import pytest
 
 from rui2_harness import (BAR, BAR_BTN, FIT, ME_STATE, MOCK_ONLY, ROW_ORDER, V2, HEX, FUNC, accent_backgrounds,
                           back_visible, bar_top, booked, css, go, home_detail, me_ok, page_bg, page_of, rect, text_of)
 from rui2_harness import app, phone, rw  # noqa: F401  (fixtures)
-from rui2_harness import MAIN
+from rui2_harness import MAIN, RENTER_TG
 
 pytestmark = pytest.mark.xfail(strict=True, reason="RENTERUI2")
 GUTTER = 16
@@ -112,6 +114,23 @@ def test_b13_hub_four_states_in_b_frame(app, rw, phone, state):
     assert p.count(BAR) == 0
 
 
+@pytest.mark.parametrize("with_today", [True, False])
+def test_p2_hub_has_exactly_one_main_answer_with_and_without_today(app, rw, phone, with_today):
+    """Spec section 5: data-q="main" on [data-today] when Today has rows, otherwise on [data-me-nav]; never two."""
+    from compare_harness import SON_TRA
+    if with_today:
+        booked(app, rw)
+    else:
+        rw.request({"areas": SON_TRA, "district": "Sơn Trà"})
+    api = me_ok(app)
+    assert bool(api["today"]) is with_today, ("control: Today rows", api["today"])
+    p = phone()
+    go(p, "/v2/me", ME_STATE.format("ready"))
+    assert p.count("[data-me-page] [data-q='main']") == 1, "one main answer on the hub"
+    owner = "[data-today][data-q='main']" if with_today else "[data-me-nav][data-q='main']"
+    assert p.count(owner) == 1, ("spec section 5: the main answer sits on", owner)
+
+
 # ---------------------------------------------------------------- Offers /v2/offers/<rid> (P1, P3, P5)
 
 def test_p3_offer_cards_follow_b_and_keep_every_home(app, rw, phone):
@@ -169,29 +188,45 @@ def test_p3_shortlist_and_skip_in_the_card_row_keep_main_behaviour(app, rw, phon
     p.wait("[data-view='list']")
     p.tap(f"[data-offer-card='{keep}'] [data-offer-actions] [data-select-home='{keep}']")
     p.wait(f"[data-offer-card='{keep}'] [data-select-home='{keep}'][aria-pressed='true']")
-    assert "1" in p.text(MAIN), "pages-offers.js:345 btn_schedule_n with n = 1"
+    want = page_of(app, rid)["texts"]["btn_schedule_n"].replace("{n}", "1")
+    assert p.text(MAIN).strip() == want, ("pages-offers.js:345 btn_schedule_n with n = 1", p.text(MAIN), want)
     p.tap(f"[data-offer-card='{drop}'] [data-offer-actions] [data-skip-home='{drop}']")
     p.wait(f"[data-offer-card='{drop}']", state="detached")
     assert [h for h in page_of(app, rid)["homes"] if h["key"] == drop][0]["skipped"] is True, "saved on the server"
     p.wait("[data-undo]")
 
 
-@pytest.mark.parametrize("state", ["network", "session", "empty"])
+@pytest.mark.parametrize("state", ["loading", "network", "session", "empty", "missing"])
 def test_b13_offers_states_in_b_frame(app, rw, phone, state):
     from rui2_harness import BROKER_TOKEN
     if state == "empty":
         rid = rw.request({"areas": [{"name": "Sơn Trà", "district": "Sơn Trà", "ward": None}], "district": "Sơn Trà"})
+    elif state == "missing":
+        rw.scene()
+        rid = "rq_not_a_request_404"
+        assert app.call("GET", "/api/renter/offers/" + rid, uid=RENTER_TG)[0] == 404, "control: unknown request = 404"
     else:
         rid, _, _ = rw.scene()
     kw = {}
+    if state == "loading":                     # held: the offers answer never comes
+        kw["hook"] = lambda r: "/api/renter/offers/" in r.request.url and "/home/" not in r.request.url
     if state == "network":
         kw["hook"] = lambda r: "/api/renter/offers/" in r.request.url and (r.abort() or True)
     if state == "session":
         kw["token"] = BROKER_TOKEN
     p = phone(**kw)
     p.open(rid, wait=False)
-    block = f"[data-offers-state='{state}'] [data-state-block]"
+    if state == "loading":
+        p.wait("[data-offers-state='loading']", state="attached")
+        assert p.count("[data-offers-state='loading'] [data-skeleton]") >= 2, "B13 loading: skeleton blocks"
+        assert p.visible(BAR_BTN) == [], "no bottom button while loading"
+        return
+    # spec section 6: a 404 request is drawn as the empty state (state name missing or empty, no retry)
+    names = ("missing", "empty") if state == "missing" else (state,)
+    block = ", ".join(f"[data-offers-state='{n}'] [data-state-block]" for n in names)
     p.wait(block)
+    if state in ("empty", "missing"):
+        assert p.count("[data-retry]") == 0, "spec section 6: empty and 404 have no retry"
     assert p.count(block + " svg") >= 1 and p.text(block + " h2").strip(), "mock B state: icon + title"
     if state == "network":
         assert p.visible(block + " [data-retry]")
@@ -206,8 +241,8 @@ def _detail(app, rw, phone, **extra):
     from rui2_harness import L, prod
     code = sorted(prod("listing_codes").codes("amenities"))[0]
     rid, _, lid = rw.one_home_request(L, building_name="Monarchy", amenities=[code], area_m2=68, bedrooms=2,
-                                      bathrooms=2, floor_number=12, furnishing="full", pet_policy="allowed",
-                                      deposit_months=2, **extra)
+                                      bathrooms=3, floor_number=37, furnishing="full", pet_policy="allowed",
+                                      deposit_months=1, **extra)
     key = page_of(app, rid)["homes"][0]["key"]
     home = home_detail(app, rid, key)
     p = phone()
@@ -233,18 +268,26 @@ def test_p4_detail_price_is_the_main_answer_in_the_first_frame(app, rw, phone):
 
 def test_p4_detail_spec_grid_chips_and_every_main_fact(app, rw, phone):
     p, home = _detail(app, rw, phone)
-    assert home["amenities"] and home["floor_text"] == "12", "control: amenity and floor reach the API"
+    assert home["amenities"] and home["floor_text"] == "37", "control: amenity and floor reach the API"
     specs = "[data-home-page] [data-specs] [data-spec]"
     assert p.count(specs) >= 4, "mock s7b: icon spec grid with 4 or more"
     for i in range(p.count(specs)):
         assert p.page.locator(specs).nth(i).locator("svg").count() == 1, "each spec has its icon"
+    tiles = p.page.eval_on_selector_all(specs, "els => els.map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
+
+    def in_tile(number):                       # a whole number inside one tile (37 is not 3 + 7, 3 is not 13)
+        return any(re.search(r"(?<![\d.,])" + str(number) + r"(?![\d.,])", t) for t in tiles)
+    assert any(home["floor_text"] in t for t in tiles), ("floor 37 sits in a spec tile", tiles)
+    assert in_tile(68), ("area 68 m2 sits in a spec tile", home["area_text"], tiles)
+    # rooms: the API rooms_text in one tile, or bedrooms (2) and baths (3) as separate tiles - both are mock B
+    assert any(home["rooms_text"] in t for t in tiles) or (in_tile(2) and in_tile(3)), ("rooms 2 / baths 3", tiles)
     chips = p.page.eval_on_selector_all("[data-home-page] [data-chip]", "els => els.map(e => e.innerText.trim())")
     for label in home["amenities"]:
         assert label in chips, ("amenity as a chip", label, chips)
     body = text_of(p, "[data-home-page]")
     # pages-offers.js:372-383 (main): every fact the server sends stays on the page.
-    for field in ("title", "price_text", "area_label", "area_text", "rooms_text", "deposit_text", "furnishing_text",
-                  "pet_text", "available_text", "floor_text", "fit_text", "direction_text", "fee_text",
+    for field in ("title", "price_text", "area_label", "deposit_text", "furnishing_text",
+                  "pet_text", "available_text", "fit_text", "direction_text", "fee_text",
                   "electric_text", "water_text", "fit_reason_text"):
         value = home.get(field)
         if value and value != "—":
@@ -261,18 +304,25 @@ def test_p4_detail_contact_card_says_contact_is_hidden_and_has_no_link(app, rw, 
     assert p.count("a[href^='tel:'], a[href*='zalo'], a[href*='t.me']") == 0, "no contact before CB3 releases it"
 
 
-@pytest.mark.parametrize("state", ["network", "session", "missing"])
+@pytest.mark.parametrize("state", ["loading", "network", "session", "missing"])
 def test_b13_detail_states_in_b_frame(app, rw, phone, state):
     from rui2_harness import BROKER_TOKEN
     rid, _, _ = rw.scene()
     key = page_of(app, rid)["homes"][0]["key"]
     kw = {}
+    if state == "loading":                     # held: the home answer never comes
+        kw["hook"] = lambda r: "/home/" in r.request.url and "/api/" in r.request.url
     if state == "network":
         kw["hook"] = lambda r: "/home/" in r.request.url and "/api/" in r.request.url and (r.abort() or True)
     if state == "session":
         kw["token"] = BROKER_TOKEN
     p = phone(**kw)
     p.open(rid, tail="/home/" + (key if state != "missing" else "hx_not_a_home"), wait=False)
+    if state == "loading":
+        p.wait("[data-offers-state='loading']", state="attached")
+        assert p.count("[data-offers-state='loading'] [data-skeleton]") >= 2, "B13 loading: skeleton blocks"
+        assert p.visible(BAR_BTN) == [], "no bottom button while loading"
+        return
     block = f"[data-offers-state='{state}'] [data-state-block]"
     p.wait(block)
     assert p.count(block + " svg") >= 1 and p.text(block + " h2").strip(), "mock s7b state: icon + title"
@@ -280,6 +330,7 @@ def test_b13_detail_states_in_b_frame(app, rw, phone, state):
         assert p.visible(block + " [data-retry]")
     if state == "session":
         assert p.count("[data-retry]") == 0 and p.visible(block + " [data-open-bot]")
+    assert p.visible(BAR_BTN) == [], "spec item 8: no Choose button on a state screen"
 
 
 # ---------------------------------------------------------------- files (P1, A1, A15)

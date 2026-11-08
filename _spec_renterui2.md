@@ -1,8 +1,8 @@
 # RENTERUI2 spec - renter mini app hub, Offers list and home detail on mock B
 
 Round 0 by Opus, 08/11/2026, worktree TrueNestRUI2 (branch renterui2, base 8903e45 = main 91ef1b2 + RENTERUI1 round 0).
-Acceptance: tests/acceptance/renterui2/test_renterui2.py (19 tests, strict xfail "RENTERUI2"), guards
-test_renterui2_guards.py (5 tests, NOT xfail, green today), harness rui2_harness.py, mutations MUTATIONS.md, picture
+Acceptance: tests/acceptance/renterui2/test_renterui2.py and test_renterui2_decisions.py (strict xfail "RENTERUI2"),
+guards test_renterui2_guards.py (NOT xfail, green today; counts in section 8b), harness rui2_harness.py, mutations MUTATIONS.md, picture
 gate shots_check.py (closing round only). Codex reads D:\TrueNest\codex_rules.md first.
 
 ORDER: RENTERUI2 is coded only AFTER RENTERUI1 is on main. It reuses RENTERUI1's shared frame file
@@ -56,7 +56,14 @@ Mock: UI/mock-renter-2026-11-08/b/s6-hub-B.html, b/s7-offers-B.html, b/s7b-home.
    (pending or in_shortlist) the button has aria-pressed="true" and the text offer_shortlisted (not ticked: aria-pressed="false" and
    offer_pick_home); tapping it only goes
    back, it never unticks (unticking stays in the list and the sheet's [data-home-unselect]). Read-only request (offers
-   locked): no bottom button. Tests (test_renterui2_decisions.py): test_q1_choose_this_home_text_exists_in_five_languages,
+   locked): no bottom button. Round 0b rule: the Choose button shows ONLY when the home is selectable (API
+   selectable true: not gone, not booked) AND the request is open; never on the loading, network, session or missing
+   screens. An untick in the list removes the home from pending[rid] (detail then shows aria-pressed="false").
+   Tests (test_renterui2_decisions.py): test_q1_choose_this_home_text_exists_in_five_languages,
+   test_q1_untick_in_the_list_then_the_detail_is_not_chosen, test_q1_carried_pick_lives_in_memory_only_and_is_gone_after_reload,
+   test_q1_a_gone_home_has_no_choose_button, guards::test_q1_offers_page_keeps_web_storage_for_the_text_cache_only
+   (main's only web storage is the TEXT_STORE text cache, pages-offers.js:12-17), test_b13_detail_states_in_b_frame (no
+   bottom button on any state screen),
    test_q1_detail_has_exactly_one_bottom_button_choose_this_home,
    test_q1_choose_returns_to_offers_with_the_home_ticked_and_saves_nothing_yet,
    test_q1_a_ticked_home_shows_the_chosen_state_and_tapping_keeps_the_tick.
@@ -70,22 +77,37 @@ Mock: UI/mock-renter-2026-11-08/b/s6-hub-B.html, b/s7-offers-B.html, b/s7b-home.
    renter_rules.submit_draft). initDataUnsafe is never read for this. Route change: server.py:306 passes
    first_name=r.auth_user.get("first_name") to api_renter.get_me, which passes it to renter_hub.hub_state; hub_state
    returns "renter_name" (trimmed, at most 40 characters, phone numbers removed with renter_rules.redact_phones) or
-   null. No name -> no greeting element at all (no "Hi there"). The page shows [data-greeting] with the name and a
+   null. A name that is empty after trimming and removing phones (e.g. only "0905 777 888") is null, never "".
+   No name -> no greeting element at all (no "Hi there"). The page shows [data-greeting] with the name and a
    [data-avatar] holding its first letter. Tests: test_q3_hub_api_name_comes_only_from_the_signed_init_data,
-   test_q3_hub_greets_by_the_server_name_and_ignores_init_data_unsafe, test_q3_no_name_means_no_greeting.
+   test_q3_hub_greets_by_the_server_name_and_ignores_init_data_unsafe, test_q3_no_name_means_no_greeting,
+   test_q3_a_name_that_is_only_a_phone_is_null.
 11. Q4 hub offers card (owner 08/11). hub_state returns "offers_card": null unless the request has live offers
    (offers open and offer_stats count > 0); else {path "/offers/<rid>", count = offer_stats count (live, unskipped,
    same as the Offers row), price_min_vnd and price_max_vnd over those homes, price_text = renter_text.money(min) + " - "
    + renter_text.money(max) (short=True, one value when equal; R15 existing helper), thumb = the thumb of the first
    home in offers order}. Computed in the domain (R24), never in JS. The page draws [data-offers-card] with an img of
    thumb, price_text and count, data-go = path; one tap opens Offers. Place: under Today, above the rows. Tests:
-   test_q4_hub_api_offers_card_is_built_from_the_live_offers (also follows Skip), test_q4_no_offers_means_no_card,
+   offers_card is also null when there is no request at all and when the request is closed / its offers are locked
+   (read-only). Tests: test_q4_hub_api_offers_card_is_built_from_the_live_offers (also follows Skip), test_q4_no_offers_means_no_card,
+   test_q4_closed_request_and_no_request_mean_no_card, test_q4_one_price_and_all_skipped,
    test_q4_hub_draws_the_offers_card_and_opens_offers_in_one_tap.
 12. Q5 renter.css scope (coordinator 08/11). Every renter.css rule is written under [data-renter]; the renter screen
-   roots (hub, Offers, detail; and /s/ if lane 1 links renter.css there) carry data-renter; broker screens never do.
-   If RENTERUI1 shipped it unscoped, lane 2 scopes it and re-runs lane 1 tests. Tests:
-   test_q5_every_renter_css_rule_is_scoped_and_matches_nothing_on_the_broker_hub,
-   test_q5_renter_screens_sit_inside_the_marker[me, offers, home].
+   roots (hub, Offers, detail, and /s/) carry data-renter; broker screens never do.
+   Measured on main b027c47: RENTERUI1 shipped renter.css UNSCOPED (global rules on *, html, body, img, a, h1-h3, p,
+   ul, button, [hidden]) and /s/ links it (webapp/share.py _page, line 1126); the /s/ roots are .rt-app with no
+   data-renter (share.py:1101 list/detail page, share.py:1142 _error_page for expired / not_found / empty).
+   Coordinator decision 08/11 (round 0b): webapp/share.py ENTERS lane 2's file list for ONE change only: put
+   data-renter on <html> in _page (covers every /s/ page and the state screens), or on the root element of BOTH the
+   normal page and _error_page. Nothing else on /s/ may change (markup, texts, classes, order, scripts). Lane 2 then
+   rewrites every renter.css selector under [data-renter] (html[data-renter] / [data-renter] body / [data-renter] *).
+   R26 mandatory after this change (each run with a fresh BOT_DB_PATH):
+   python -m pytest -q -p no:cacheprovider tests/acceptance/renterui1   (must stay all green)
+   python -m pytest -q -p no:cacheprovider tests/test_share*.py          (the share tests, must stay green).
+   Tests: test_q5_every_renter_css_rule_is_scoped_and_matches_nothing_on_the_broker_hub,
+   test_q5_renter_screens_sit_inside_the_marker[me, offers, home],
+   test_q5_share_page_sits_inside_the_marker_and_keeps_its_page_colour[page, expired] (every /s/ block under
+   [data-renter], body background still equals var(--c-bg)).
 13. Q6 keep main: the Kho row only when the stock has a matching home (4 or 5 rows); test_p2_hub_rows... follows the
    API rows. Q7 keep main: a card tap opens the sheet, its button opens the detail; old compare sheet tests and the
    Q1 tests walk that path.
@@ -104,7 +126,9 @@ Touched:
 4. renter_offers.py home_page only (Q2 broker_name); renter_hub.py hub_state only (Q3 renter_name, Q4 offers_card);
    renter_text.py offer_pick_home in five languages (Q1); webapp/api_renter.py get_me (passes first_name through);
    webapp/server.py line 306 only (the /api/renter/me route passes r.auth_user first_name). webapp/api.py is NOT
-   touched. webapp/static/v2/renter.css (Q5 scope, only if lane 1 left it unscoped).
+   touched. webapp/static/v2/renter.css (Q5 scope: lane 1 left it unscoped, so lane 2 scopes it).
+   webapp/share.py: ONLY the data-renter marker of item 12 (on <html> in _page, or on both page roots); no other line.
+   renter_text.py: only ADDED lines (guards::test_renter_text_only_gains_lines_on_this_branch).
 4. webapp/static/v2/renter.css (from RENTERUI1) - add missing shared components only (card, price strip, spec grid,
    chip, state block, skeleton) if lane 1 lacks them; keep lane 1 names and /s/ output unchanged (run
    tests/acceptance/renterui1 and the share tests after the change, R26).
@@ -164,11 +188,13 @@ data-request-id; [data-today-row][data-kind][data-go]; [data-me-row=kind][data-g
 with the message in a p element (tests/acceptance/compare/test_compare_round4.py:118,133).
 New (RENTERUI2): [data-today] (Today card, carries data-q="main" when Today has rows; otherwise data-q="main" sits on
 [data-me-nav]); [data-me-nav] (the card holding every [data-me-row]); [data-row-icon] (icon tile with an svg);
-[data-skeleton] (each loading skeleton block, at least 2); [data-state-block] (one per non-loading state: svg icon,
+[data-skeleton] (each loading skeleton block, at least 2; on Offers and the detail they sit inside
+[data-offers-state='loading']); [data-state-block] (one per non-loading state: svg icon,
 h2 title, p message, its buttons; it carries role="status" and data-q="main"); [data-offer-card=key] (B card per active
 home, in API order; the first one carries data-q="main"); [data-photo-empty]; [data-price] (price strip; on list cards
 and on the detail; accent colour on every card that is not gone, a gone card may use the muted surface); [data-offer-actions] (Shortlist + Skip row); detail [data-q="main"] wrapping [data-gallery] and
 [data-price]; [data-specs] > [data-spec]; [data-chip]; [data-contact] (with svg or [data-avatar], and broker_name);
+exactly ONE [data-q="main"] inside [data-me-page] on the hub, with or without Today (test_p2_hub_has_exactly_one_main_answer...);
 [data-greeting] > [data-avatar] (hub, item 10); [data-offers-card][data-go] with an img, [data-offers-range] and [data-offers-count] (hub, item 11); [data-renter] on
 the renter screen roots (item 12); detail bottom button = the main button with aria-pressed (item 8).
 
@@ -176,9 +202,13 @@ the renter screen roots (item 12); detail bottom button = the main button with a
 
 Hub: loading = skeleton blocks [data-skeleton] (mock s6 loading); empty (no request) = state block + [data-open-bot]
 + the two rows of main (request opens the bot, privacy); error = state block + [data-retry]; expired (401) = state block
-+ [data-open-bot]. Offers: loading, empty (no brokers) without bottom button, network = [data-retry], session (401) =
-[data-open-bot] and no retry, missing (404) as empty. Detail: loading, network = [data-retry], session = [data-open-bot]
-and no retry, missing (404 home) = "home not found". Each non-loading state: svg icon + h2 + p, texts from the
++ [data-open-bot]. Offers: loading = [data-offers-state='loading'] with at least 2 [data-skeleton] and no bottom
+button, empty (no brokers) without bottom button and without retry, network = [data-retry], session (401) =
+[data-open-bot] and no retry, missing (404 request) drawn as empty: data-offers-state "missing" (or "empty"), a
+[data-state-block], no retry, no bottom button. Detail: loading = [data-offers-state='loading'] with at least 2
+[data-skeleton], network = [data-retry], session = [data-open-bot] and no retry, missing (404 home) = "home not found";
+no bottom button on any of them (item 8). Tests: test_b13_offers_states_in_b_frame[loading, network, session, empty,
+missing], test_b13_detail_states_in_b_frame[loading, network, session, missing]. Each non-loading state: svg icon + h2 + p, texts from the
 existing server text keys (offer_* / hub_*); a new title key, if needed, is added to renter_text.py in 5 languages -
 NOT allowed in this lane (Python), so the h2 reuses the existing message key and the p may repeat a shorter existing key.
 Ask if that reads badly (no test depends on the words).
@@ -223,6 +253,16 @@ mock B (16:9 photo inside a tall card) contradicts it. Proposed: retire it at RE
 "superseded by RENTERUI2 P1, owner 08/11"), test_p3_offer_cards_follow_b_and_keep_every_home replaces it. Its other
 checks (area on the card, nothing runs past the right edge, no sideways scroll) are covered by _framed and picture
 gate C6 except "area on the card" - test_p3 checks price; the area line stays in the card body by section 4.
+
+## 8b. Round 0b (08/11, after the G11 test review)
+
+Guards added (NOT xfail, green on today's code, each proven red by a mutation G5-G8 in MUTATIONS.md):
+test_claude_md_layers_screen_files_never_call_fetch_telegram_or_location[pages-me.js, pages-offers.js] (CLAUDE.md B8:
+no fetch(, window.Telegram, location. in the screen files), test_q1_offers_page_keeps_web_storage_for_the_text_cache_only,
+test_renter_text_only_gains_lines_on_this_branch (git diff -U0 merge-base..working tree: no '-' line).
+Tightened: detail spec test uses floor 37, 2 bedrooms, 3 baths, deposit 1 month (the request filter refuses 4 bedrooms) and reads the values inside [data-spec] tiles (rooms as
+rooms_text in one tile OR bedrooms and baths in separate tiles); Book N compared with btn_schedule_n from the API
+texts; the contact card is checked for a run of 9+ digits (spaces, dots, dashes allowed between digits).
 
 ## 9. Open questions
 

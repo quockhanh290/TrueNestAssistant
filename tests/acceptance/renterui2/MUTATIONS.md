@@ -1,4 +1,4 @@
-# RENTERUI2 fixed mutation list (Opus round 0, 08/11/2026). R21: do not edit.
+# RENTERUI2 fixed mutation list (Opus round 0, 08/11/2026; A48-A64 and G5-G8 added in round 0b). R21: do not edit.
 
 Gate rule G7: run each mutation only against the file named in "turns red". Acceptance mutations (A*) apply to the
 code Codex writes, so the gate runs them from round 1 on. Guard mutations (G*) were run in round 0 on today's code
@@ -53,6 +53,23 @@ code Codex writes, so the gate runs them from round 1 on. Guard mutations (G*) w
 | A45 | pages-offers.js detail | button state read from pending only (ignore in_shortlist) | test_q1_a_home_saved_on_the_server_opens_in_the_chosen_state |
 | A46 | pages-offers.js detail | show the button on a closed request | test_q1_read_only_request_has_no_bottom_button |
 | A47 | pages-me.js empty hub | drop the privacy row | test_b13_hub_four_states_in_b_frame[empty] |
+| A48 | pages-me.js /me paint | data-q="main" on both [data-today] and [data-me-nav] (or on neither when Today is empty) | test_p2_hub_has_exactly_one_main_answer_with_and_without_today[True/False] |
+| A49 | pages-offers.js state('loading') | plain text, no [data-skeleton] blocks | test_b13_offers_states_in_b_frame[loading] |
+| A50 | pages-offers.js state('missing') | show the retry button (404 drawn as network) | test_b13_offers_states_in_b_frame[missing] |
+| A51 | pages-offers.js detailState('loading') | plain text, no [data-skeleton] blocks | test_b13_detail_states_in_b_frame[loading] |
+| A52 | pages-offers.js detail buttons() | return the Choose button on every detail state (network/session/missing) | test_b13_detail_states_in_b_frame[network/session/missing] |
+| A53 | pages-offers.js detail paint | floor_text only in a plain info row, not in a [data-spec] tile | test_p4_detail_spec_grid_chips_and_every_main_fact |
+| A54 | pages-offers.js detail paint | spec grid shows the bedrooms tile only (no rooms_text, no baths tile) | test_p4_detail_spec_grid_chips_and_every_main_fact |
+| A55 | pages-offers.js list untick | an untick in the list leaves the key in pending[rid] | test_q1_untick_in_the_list_then_the_detail_is_not_chosen |
+| A56 | pages-offers.js pending | keep pending[rid] in sessionStorage (key with the home key) | test_q1_carried_pick_lives_in_memory_only_and_is_gone_after_reload and guards::test_q1_offers_page_keeps_web_storage_for_the_text_cache_only |
+| A57 | pages-offers.js detail buttons() | show Choose when home.selectable is false (gone) | test_q1_a_gone_home_has_no_choose_button |
+| A58 | renter_hub offers_card | ignore read_only / closed request (card from offer_stats only) | test_q4_closed_request_and_no_request_mean_no_card |
+| A59 | renter_hub hub_state | renter_name = "" when the name is only a phone | test_q3_a_name_that_is_only_a_phone_is_null |
+| A60 | webapp/share.py _page | no data-renter on html / page roots | test_q5_share_page_sits_inside_the_marker_and_keeps_its_page_colour[page/expired] |
+| A61 | webapp/share.py _error_page | data-renter only on the normal page root (.rt-app of the list), not on the expired screen | test_q5_share_page_sits_inside_the_marker_and_keeps_its_page_colour[expired] |
+| A62 | renter.css | [data-renter] body background var(--c-surface) instead of var(--c-bg) | test_q5_share_page_sits_inside_the_marker_and_keeps_its_page_colour[page] |
+| A63 | pages-offers.js list button | Book N text with n = picks + 1 | test_q1_choose_returns_to_offers_with_the_home_ticked_and_saves_nothing_yet and test_p3_shortlist_and_skip_in_the_card_row_keep_main_behaviour |
+| A64 | pages-offers.js contact card | broker phone written as "0911 222 333" (spaced digits) | test_q2_detail_contact_card_shows_the_broker_name_and_no_link |
 
 Guards (run in round 0, all red as stated, then restored):
 
@@ -62,3 +79,7 @@ Guards (run in round 0, all red as stated, then restored):
 | G2 | pages-me.js /me/privacy privacyRow | data-privacy-row value prefixed with x | guards::test_r25_privacy_and_history_pages_are_identical_to_main[/v2/me/privacy] ("/v2/me/privacy changed") |
 | G3 | pages-offers.js detail paint | " 17M median" appended to the price line | guards::test_p5_no_mock_only_data_on_the_three_screens ("17M") |
 | G4 | app2.css | one comment line appended | guards::test_p6_and_other_lanes_files_untouched (['webapp/static/v2/app2.css']) |
+| G5 | pages-me.js | line "// fetch('/x')" appended | guards::test_claude_md_layers_screen_files_never_call_fetch_telegram_or_location[pages-me.js] ("fetch(") |
+| G6 | pages-offers.js | line "// var x = location.search;" appended | guards::test_claude_md_layers_screen_files_never_call_fetch_telegram_or_location[pages-offers.js] ("location.") |
+| G7 | pages-offers.js savedTexts | root.sessionStorage.setItem(pendingStore, "{}") added | guards::test_q1_offers_page_keeps_web_storage_for_the_text_cache_only (key pendingStore) |
+| G8 | renter_text.py | " # edited" written into an existing line | guards::test_renter_text_only_gains_lines_on_this_branch (lines removed or changed); control: a line appended at the end stays green |

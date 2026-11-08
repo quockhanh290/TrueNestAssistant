@@ -73,3 +73,44 @@ def test_p5_no_mock_only_data_on_the_three_screens(app, rw, phone):
             assert word not in body, (path, word)
         for hit in FIT.findall(body):
             assert any(hit.replace(" ", "") in f.replace(" ", "") for f in fits), (path, hit)
+
+
+def _lane_js(name):
+    from rui2_harness import V2
+    return (V2 / name).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["pages-me.js", "pages-offers.js"])
+def test_claude_md_layers_screen_files_never_call_fetch_telegram_or_location(name):
+    """CLAUDE.md B8 / A5: only the platform wrapper reads window.Telegram and location; only api2.js calls fetch."""
+    import re
+    text = _lane_js(name)
+    for pattern, what in ((r"\bfetch\s*\(", "fetch("), (r"\bwindow\.Telegram\b", "window.Telegram"),
+                          (r"(?<![\w.])location\s*\.", "location.")):
+        assert not re.search(pattern, text), (name, what)
+
+
+def test_q1_offers_page_keeps_web_storage_for_the_text_cache_only():
+    """Spec item 8: carried picks live in memory only. Main uses sessionStorage only for TEXT_STORE (the text
+    cache); no other key, no localStorage, no Telegram CloudStorage / DeviceStorage."""
+    import re
+    text = _lane_js("pages-offers.js")
+    for word in ("localStorage", "CloudStorage", "DeviceStorage", "indexedDB"):
+        assert word not in text, ("pages-offers.js must not store picks", word)
+    calls = re.findall(r"sessionStorage\s*\.\s*(\w+)\s*\(\s*([^,)]*)", text)
+    assert calls, "control: main's text cache is still read through sessionStorage"
+    assert {arg.strip() for _, arg in calls} == {"TEXT_STORE"}, ("only the text cache key", calls)
+    assert len(re.findall(r"sessionStorage", text)) == len(calls), "no other sessionStorage use (aliases, [] access)"
+
+
+def test_renter_text_only_gains_lines_on_this_branch():
+    """Spec section 2: renter_text.py is also edited by the s9b branch; lane 2 only ADDS keys, never edits a line."""
+    import subprocess
+    from rui2_harness import MAIN_REF, ROOT
+    base = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=str(ROOT), capture_output=True, text=True)
+    ref = base.stdout.strip() or MAIN_REF
+    out = subprocess.run(["git", "diff", "-U0", ref, "--", "renter_text.py"], cwd=str(ROOT), capture_output=True,
+                         text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr
+    removed = [line for line in out.stdout.splitlines() if line.startswith("-") and not line.startswith("---")]
+    assert removed == [], ("renter_text.py: lines removed or changed", removed[:5])

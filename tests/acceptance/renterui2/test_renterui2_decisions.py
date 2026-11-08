@@ -108,7 +108,8 @@ def test_q1_choose_returns_to_offers_with_the_home_ticked_and_saves_nothing_yet(
     assert "/home/" not in p.page.url, "Q1: back on the Offers list"
     for key in (first, second):
         assert p.count(f"[data-select-home='{key}'][aria-pressed='true']") == 1, ("Q1: ticked after return", key)
-    assert "2" in p.text(MAIN), "the list's Book N counts both picks"
+    want = page_of(app, rid)["texts"]["btn_schedule_n"].replace("{n}", "2")
+    assert p.text(MAIN).strip() == want, ("the list's Book N counts both picks", p.text(MAIN), want)
     assert p.posts == [] and rw.shortlist(rid) == [], "Q1: nothing is saved before the renter sends"
     p.tap(MAIN)                                                                # send as today (main behaviour)
     p.page.wait_for_function("() => !location.pathname.includes('/offers/')", timeout=4000)
@@ -162,7 +163,7 @@ def test_q2_detail_contact_card_shows_the_broker_name_and_no_link(app, rw, phone
     p.wait("[data-home-page] [data-contact]")
     card = text_of(p, "[data-home-page] [data-contact]")
     assert name in card, ("Q2: name on the contact card", card)
-    assert not re.search(r"\d{7}", re.sub(r"\D", "", card)), card
+    assert not re.search(r"\d(?:[\s.\-]?\d){8}", card), ("no run of 9 or more digits (a phone) on the card", card)
     assert p.count("a[href^='tel:'], a[href*='zalo'], a[href*='t.me']") == 0
 
 
@@ -278,6 +279,25 @@ def test_q4_one_price_and_all_skipped(app, rw):
     assert "offers_card" in me and me["offers_card"] is None, "Q4: every home skipped -> no card"
 
 
+def test_q4_closed_request_and_no_request_mean_no_card(app, rw):
+    """Spec item 11: offers_card is null unless the request has live offers AND its offers are open."""
+    status, body = app.call("GET", ME, uid=RENTER_TG)
+    assert status == 200 and not body.get("request"), ("control: no request yet", status, str(body)[:200])
+    assert "offers_card" in body and body["offers_card"] is None, "Q4: no request -> card null"
+    rid, _, _ = rw.scene()
+    assert me_ok(app).get("offers_card"), "control: live offers -> a card"
+    end_closed(rw, rid)
+    me = me_ok(app)
+    assert "offers_card" in me and me["offers_card"] is None, "Q4: closed request (offers locked) -> card null"
+
+
+def test_q3_a_name_that_is_only_a_phone_is_null(app, rw):
+    rw.scene()
+    status, body = app.call("GET", ME, init=_init({"id": RENTER_TG, "first_name": "0905 777 888"}))
+    assert status == 200 and "renter_name" in body, (status, str(body)[:200])
+    assert body["renter_name"] is None, ("Q3: nothing left after removing the phone -> null, not ''", body["renter_name"])
+
+
 def test_q1_a_home_saved_on_the_server_opens_in_the_chosen_state(app, rw, phone):
     rid, _, _ = rw.scene()
     key = page_of(app, rid)["homes"][0]["key"]
@@ -306,11 +326,68 @@ def test_q1_detail_opened_by_url_then_choose_ticks_it_in_the_list(app, rw, phone
     p = phone()
     p.open(rid, tail="/home/" + key, wait=False)
     p.wait("[data-home-page]")
+    assert len(p.visible(BAR_BTN)) == 1, "Q1: the Choose button is there"
     assert p.page.get_attribute(MAIN, "aria-pressed") == "false"
     p.tap(MAIN)
     p.wait("[data-offers-page][data-offers-state='ready'] [data-view='list']")
     assert p.count(f"[data-select-home='{key}'][aria-pressed='true']") == 1, "Q1: ticked after a direct open"
     assert p.posts == [] and rw.shortlist(rid) == []
+
+
+def test_q1_untick_in_the_list_then_the_detail_is_not_chosen(app, rw, phone):
+    """Spec item 8: every tick or untick in the list updates the carried picks; an untick leaves nothing pending."""
+    rid, _, _ = rw.scene()
+    key = page_of(app, rid)["homes"][0]["key"]
+    texts = _home_api(app, rid, key)["texts"]
+    p = phone()
+    p.open(rid)
+    p.wait("[data-view='list']")
+    p.tap(f"[data-select-home='{key}']")
+    p.wait(f"[data-select-home='{key}'][aria-pressed='true']")
+    p.tap(f"[data-select-home='{key}']")
+    p.wait(f"[data-select-home='{key}'][aria-pressed='false']")
+    _open_detail_from_list(p, key)
+    assert len(p.visible(BAR_BTN)) == 1, "Q1: the Choose button is there"
+    assert p.page.get_attribute(MAIN, "aria-pressed") == "false", "Q1: unticked in the list = not chosen"
+    assert texts["offer_pick_home"] in p.text(MAIN)
+
+
+def test_q1_carried_pick_lives_in_memory_only_and_is_gone_after_reload(app, rw, phone):
+    """Spec item 8: pending picks are a module-level map, no sessionStorage/localStorage/CloudStorage; reload = main."""
+    rid, _, _ = rw.scene()
+    key = page_of(app, rid)["homes"][1]["key"]
+    p = phone()
+    p.open(rid, tail="/home/" + key, wait=False)
+    p.wait("[data-home-page]")
+    p.tap(MAIN)
+    p.wait(f"[data-select-home='{key}'][aria-pressed='true']")                 # control: the pick was carried
+    stored = p.page.evaluate("""() => { const out = [];
+        for (const s of [window.sessionStorage, window.localStorage]) {
+          for (let i = 0; i < s.length; i++) out.push(s.key(i) + '=' + s.getItem(s.key(i))); }
+        return out; }""")
+    assert not [item for item in stored if key in item], ("Q1: the pick is not written to web storage", stored)
+    p.page.reload(wait_until="domcontentloaded")
+    p.wait("[data-offers-page][data-offers-state='ready'] [data-view='list']")
+    assert p.count(f"[data-select-home='{key}'][aria-pressed='true']") == 0, "Q1: gone after reload, like main"
+    assert p.posts == [] and rw.shortlist(rid) == []
+
+
+def test_q1_a_gone_home_has_no_choose_button(app, rw, phone):
+    """Spec item 8: the Choose button shows only when the home is selectable and the request is open."""
+    rid, _, ids = rw.scene()
+    rw.set_status(ids["c"], "rented")
+    home = [h for h in page_of(app, rid)["homes"] if h["gone"]]
+    assert len(home) == 1 and home[0]["selectable"] is False, "control: one gone home, not selectable"
+    key = home[0]["key"]
+    assert _home_api(app, rid, key)["home"]["gone"] is True, "control: the detail API still answers for it"
+    live = [h for h in page_of(app, rid)["homes"] if h["selectable"]][0]["key"]
+    p = phone()
+    p.open(rid, tail="/home/" + live, wait=False)
+    p.wait("[data-home-page]")
+    assert len(p.visible(BAR_BTN)) == 1, "control: a selectable home has the Choose button"
+    p.page.goto(p.base + "/v2/offers/" + rid + "/home/" + key, wait_until="domcontentloaded")
+    p.wait("[data-home-page] [data-price]")
+    assert p.visible(BAR_BTN) == [], "Q1: a gone home has no Choose button"
 
 
 # ---------------------------------------------------------------- Q5 renter.css scope
@@ -371,3 +448,32 @@ def test_q5_renter_screens_sit_inside_the_marker(app, rw, phone, path, ready):
     p.wait(ready)
     inside = p.page.evaluate("s => !!document.querySelector(s).closest('[data-renter]')", ready)
     assert inside, ("Q5: the renter screen root is under [data-renter]", path)
+
+
+@pytest.mark.parametrize("kind", ["page", "expired"])
+def test_q5_share_page_sits_inside_the_marker_and_keeps_its_page_colour(app, rw, phone, kind):
+    """Spec item 12 (coordinator 08/11): /s/ links renter.css (webapp/share.py _page), so its roots carry
+    data-renter: every block of the public page and of its expired screen sits under [data-renter], and the page
+    behind the cards keeps the --c-bg token. Nothing else on /s/ changes (tests/acceptance/renterui1 stays green)."""
+    from db import share as share_db
+    _, _, lid = rw.one_home_request(L, price=11_000_000)
+    token = rw.db.create_share_page(L, [lid], lang="vi")
+    if kind == "expired":
+        share_db.cancel_share_page(token, L)
+    p = phone()
+    resp = p.page.goto(p.base + "/s/" + token, wait_until="domcontentloaded")
+    assert resp.status == (200 if kind == "page" else 410), ("control: the /s/ route", resp.status)
+    if kind == "expired":
+        p.wait("[data-page-state='expired']")
+    p.page.wait_for_load_state("load")
+    linked = p.page.evaluate("() => [...document.styleSheets].some(s => (s.href || '').endsWith('/renter.css'))")
+    assert linked, "control: /s/ uses renter.css"
+    outside = p.page.evaluate("""() => [...document.body.children]
+        .filter(e => !['SCRIPT', 'svg', 'SVG', 'STYLE', 'TEMPLATE'].includes(e.tagName))
+        .filter(e => !e.closest('[data-renter]')).map(e => e.tagName + '.' + e.className)""")
+    assert outside == [], ("Q5: /s/ blocks outside [data-renter]", outside)
+    bg = p.page.evaluate("() => getComputedStyle(document.body).backgroundColor")
+    want = p.page.evaluate("""() => { const d = document.createElement('div');
+        d.style.backgroundColor = 'var(--c-bg)'; document.body.appendChild(d);
+        const v = getComputedStyle(d).backgroundColor; d.remove(); return v; }""")
+    assert want not in ("", "rgba(0, 0, 0, 0)") and bg == want, ("Q5: /s/ page colour stays --c-bg", bg, want)
