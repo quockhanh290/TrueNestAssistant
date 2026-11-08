@@ -1182,15 +1182,10 @@ def _handle_booking_raw(token, data, client_ip=None):
     preferred_date = preferred_date[:20]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", preferred_date):
         preferred_date = ""
-    band_in = data.get("band")
-    band = preferred_from = None
-    if band_in not in (None, ""):
-        # one shared domain rule with the CB3 mini app (db.viewing_bands); the handler only maps codes
-        ok, first_hour, code = viewing_bands.check_band(preferred_date, band_in)
-        if not ok:
-            return invalid({"error": code, "field": "band", "error_vi": _BAND_ERROR_VI[code]})
-        band, preferred_from = band_in, first_hour
-    elif preferred_date:
+    band, preferred_from, code = viewing_bands.resolve_booking_band(preferred_date, data.get("band"))
+    if code:
+        return invalid({"error": code, "field": "band", "error_vi": _BAND_ERROR_VI[code]})
+    if preferred_date and data.get("band") in (None, ""):
         import datetime
         try:
             requested_day = datetime.date.fromisoformat(preferred_date)
@@ -1214,8 +1209,6 @@ def _handle_booking_raw(token, data, client_ip=None):
     if not isinstance(note, str):
         note = ""
     note = note[:300]
-    if band is None and preferred_date:
-        band = viewing_bands.ALL_DAY  # old page: a date without a part of the day (Q11)
     created = share_db.create_share_booking_with_pending(
         page, token, name, phone, listing_id=listing_id,
         preferred_date=preferred_date, note=note,

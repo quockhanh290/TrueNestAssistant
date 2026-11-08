@@ -97,6 +97,22 @@ def check_band(date_text, band, now=None):
     return True, first_hour, None
 
 
+def resolve_booking_band(date_text, band_in, now=None):
+    """(band, first_hour 'HH:MM' or None, error_code or None) for a booking request.
+
+    A named band is checked by check_band; a date without a band is stored as ALL_DAY (Q11);
+    no band and no date means no band at all.
+    """
+    if band_in not in (None, ""):
+        ok, first_hour, code = check_band(date_text, band_in, now)
+        if not ok:
+            return None, None, code
+        return band_in, first_hour, None
+    if date_text:
+        return ALL_DAY, None, None
+    return None, None, None
+
+
 def band_line_vi(preferred_band, preferred_from):
     """Broker notice suffix: 'buổi tối (từ 18:00)'; empty for a whole-day or missing band."""
     word = BAND_WORD_VI.get(preferred_band or "")
