@@ -132,6 +132,10 @@ class World:
         monkeypatch.delenv("ANTHROPIC_WORKSPACE_ID", raising=False)
         monkeypatch.setenv("LISTING_AI", "0")
         monkeypatch.setenv("TRANSLATION_ENABLED", "0")
+        # RAWDESC4 (08/11): English posts now take the machine road. These tests check the AI road with an
+        # English test post, so the road is forced to AI here; the road choice itself is tested in rawdesc4/.
+        import db.rawdesc as _rawdesc
+        monkeypatch.setattr(_rawdesc, "is_vietnamese", lambda source: True, raising=False)
         self.ai = FakeAnthropic()
         monkeypatch.setattr(urllib.request, "urlopen", self.ai)
 
