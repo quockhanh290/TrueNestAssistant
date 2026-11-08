@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 from urllib.parse import quote, urlencode
 
 import locations
@@ -13,6 +14,8 @@ LEVEL_RADIUS_M = {"building": 200, "street": 300, "ward": 1000}
 COORD_DECIMALS = 3
 # MAPFIX1 (owner 08/11): ways of one street name further apart than this get no street ring.
 STREET_SPREAD_MAX_M = 1000
+# MAPFIX2 (owner 08/11): nearest street cluster must lie within this of the ward/district point.
+CLUSTER_PICK_MAX_M = 6000
 _CATALOG = None
 _SPREAD = None
 
@@ -98,45 +101,119 @@ def _entry_keys(entry, street=False):
     return {clean(v) for v in [entry.get("name")] + list(entry.get("aliases") or []) if clean(v)}
 
 
-def _pick_street(parsed, catalog):
-    chosen = None
+_TONES = {"̀", "́", "̃", "̉", "̣"}
+
+
+def _accent_token(token):
+    """Lower-case NFC syllable with the tone mark moved after the letters (Tuý == Túy; Doãn != Doàn != Đoàn)."""
+    nfd = unicodedata.normalize("NFD", token.lower())
+    tone = "".join(c for c in nfd if c in _TONES)
+    return unicodedata.normalize("NFC", "".join(c for c in nfd if c not in _TONES)) + tone
+
+
+def _accent_key(value):
+    tokens = str(value or "").strip().split()
+    while tokens and any(ch.isdigit() for ch in tokens[0]):
+        tokens.pop(0)
+    if len(tokens) > 1 and locations._norm(tokens[0]) in ("duong", "street", "st"):
+        tokens.pop(0)
+    return " ".join(_accent_token(t) for t in tokens)
+
+
+def _has_accents(value):
+    return any(ord(ch) > 127 for ch in unicodedata.normalize("NFC", str(value or "")))
+
+
+def _entry_accent_keys(entry):
+    return {k for k in (_accent_key(v) for v in [entry.get("name")] + list(entry.get("aliases") or [])) if k}
+
+
+def _area_refs(parsed, catalog):
+    """Reference points of the listing ward, or of every ward of its district; [] when unknown."""
+    ward_key = locations._norm(parsed.get("ward"))
+    if ward_key:
+        return [_point(u) for u in catalog.get("admin_units", [])
+                if u.get("type") == "ward" and locations._norm(u.get("name")) == ward_key and _point(u)]
+    if parsed.get("district"):
+        district_key = locations._norm(parsed.get("district"))
+        ward_names = [name for name, districts in catalog.get("ward_districts", {}).items()
+                      if any(locations._norm(d) == district_key for d in districts)]
+        ward_keys = {locations._norm(n) for n in ward_names}
+        return [_point(u) for u in catalog.get("admin_units", [])
+                if u.get("type") == "ward" and locations._norm(u.get("name")) in ward_keys and _point(u)]
+    return []
+
+
+def _street_match(parsed, catalog):
+    """(chosen entry or None, ambiguous). Ambiguous = differently accented streets share the typed name."""
     street_key = _street_key(parsed.get("street"))
-    if street_key:
+    if not street_key:
+        return None, False
+    candidates = []
+    typed = _accent_key(parsed.get("street"))
+    if _has_accents(typed):
+        candidates = [e for e in catalog.get("streets", []) if _point(e) and typed in _entry_accent_keys(e)]
+    if not candidates:
         candidates = [e for e in catalog.get("streets", [])
                       if _point(e) and street_key in _entry_keys(e, street=True)]
-        # A canonical road-name match outranks alley aliases which happen to
-        # contain that road after their leading K-number is stripped.
-        canonical = [e for e in candidates if _street_key(e.get("name")) == street_key]
-        if canonical:
-            candidates = canonical
-        non_alley = [e for e in candidates
-                     if not any(ch.isdigit() for ch in str(e.get("name") or "").split()[0])]
-        if non_alley:
-            candidates = non_alley
-        chosen = None
-        if len(candidates) == 1:
-            chosen = candidates[0]
-        elif candidates:
-            refs = []
-            ward_key = locations._norm(parsed.get("ward"))
-            if ward_key:
-                refs = [_point(u) for u in catalog.get("admin_units", [])
-                        if u.get("type") == "ward" and locations._norm(u.get("name")) == ward_key and _point(u)]
-            elif parsed.get("district"):
-                district_key = locations._norm(parsed.get("district"))
-                ward_names = [name for name, districts in catalog.get("ward_districts", {}).items()
-                              if any(locations._norm(d) == district_key for d in districts)]
-                ward_keys = {locations._norm(n) for n in ward_names}
-                refs = [_point(u) for u in catalog.get("admin_units", [])
-                        if u.get("type") == "ward" and locations._norm(u.get("name")) in ward_keys and _point(u)]
-            if refs:
-                ranked = sorted((min(_distance(_point(e), r) for r in refs), e) for e in candidates)
-                if ranked[0][0] <= 6000:
-                    chosen = ranked[0][1]
-            elif all(_distance(_point(candidates[0]), _point(e)) <= 3000 for e in candidates[1:]):
-                chosen = candidates[0]
-        return chosen
-    return None
+    # A canonical road-name match outranks alley aliases which happen to
+    # contain that road after their leading K-number is stripped.
+    canonical = [e for e in candidates if _street_key(e.get("name")) == street_key]
+    if canonical:
+        candidates = canonical
+    non_alley = [e for e in candidates
+                 if not any(ch.isdigit() for ch in str(e.get("name") or "").split()[0])]
+    if non_alley:
+        candidates = non_alley
+    if len(candidates) == 1:
+        return candidates[0], False
+    if not candidates:
+        return None, False
+    refs = _area_refs(parsed, catalog)
+    if refs:
+        ranked = sorted((min(_distance(_point(e), r) for r in refs), i, e) for i, e in enumerate(candidates))
+        return (ranked[0][2], False) if ranked[0][0] <= 6000 else (None, False)
+    accent_names = {_accent_key(e.get("name")) for e in candidates}
+    if len(accent_names) > 1:
+        return None, True
+    if all(_distance(_point(candidates[0]), _point(e)) <= 3000 for e in candidates[1:]):
+        return candidates[0], False
+    return None, False
+
+
+def _pick_street(parsed, catalog):
+    return _street_match(parsed, catalog)[0]
+
+
+def _cluster_target(parsed, catalog, chosen, spread):
+    """MAPFIX2: ring the street cluster (or its way) nearest the listing ward/district; None = MAPFIX1 rule."""
+    rec = (spread or {}).get(chosen.get("name"))
+    if not isinstance(rec, dict) or not rec.get("clusters"):
+        return None
+    if (rec.get("found") or 0) < (rec.get("ways") or 0):
+        return None
+    refs = _area_refs(parsed, catalog)
+    if not refs:
+        return None
+    way_points = rec.get("points") or {}
+    best = None
+    for cluster in rec["clusters"]:
+        pts = []
+        for osm_id in cluster.get("osm_ids") or []:
+            raw = way_points.get(osm_id)
+            if raw and len(raw) == 2:
+                pts.append((float(raw[0]), float(raw[1])))
+        if not pts:
+            pts = [(float(cluster["lat"]), float(cluster["lon"]))]
+        dist, near_way = min((_distance(p, r), p) for p in pts for r in refs)
+        if best is None or dist < best[0]:
+            best = (dist, cluster, near_way)
+    if best is None or best[0] > CLUSTER_PICK_MAX_M:
+        return None
+    _, cluster, near_way = best
+    if float(cluster.get("span_m") or 0) <= STREET_SPREAD_MAX_M:
+        return _target("street", (float(cluster["lat"]), float(cluster["lon"])))
+    return _target("street", near_way)
 
 
 def resolve_map_target(parsed, *, catalog=None):
@@ -156,9 +233,13 @@ def resolve_map_target(parsed, *, catalog=None):
             return _target("building", _point(candidates[0]))
 
     chosen = _pick_street(parsed, catalog)
-    if chosen and not _is_spread(chosen, catalog["street_spread"] if "street_spread" in catalog
-                                 else load_street_spread()):
-        return _target("street", _point(chosen))
+    if chosen:
+        spread = catalog["street_spread"] if "street_spread" in catalog else load_street_spread()
+        if not _is_spread(chosen, spread):
+            return _target("street", _point(chosen))
+        target = _cluster_target(parsed, catalog, chosen, spread)
+        if target:
+            return target
 
     ward_key = locations._norm(parsed.get("ward"))
     if ward_key:
@@ -223,9 +304,9 @@ def map_hint(parsed, *, catalog=None, quality_rows=None):
         kind, noun = "add_street", "đường"
     if not empty:
         catalog = catalog or load_catalog()
-        chosen = _pick_street(parsed, catalog)
-        if chosen and not locations._norm(parsed.get("ward")) and _is_spread(
-                chosen, catalog["street_spread"] if "street_spread" in catalog else load_street_spread()):
+        chosen, ambiguous = _street_match(parsed, catalog)
+        if not locations._norm(parsed.get("ward")) and (ambiguous or (chosen and _is_spread(
+                chosen, catalog["street_spread"] if "street_spread" in catalog else load_street_spread()))):
             points = max([r.get("max", 0) for r in (quality_rows or []) if r.get("field") == "ward"] or [0])
             text = "Thêm phường để có vị trí gần đúng"
             if points:

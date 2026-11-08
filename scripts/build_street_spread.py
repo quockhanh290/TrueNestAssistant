@@ -1,6 +1,7 @@
 """Measure how far apart the OSM ways of each multi-way street name lie (MAPFIX1).
 
-Writes data/street_spread.json: {"generated_at", "source", "entries": {name: {spread_m, ways, found}}}.
+Writes data/street_spread.json: {"generated_at", "source", "entries": {name: {spread_m, ways, found,
+points, clusters}}} (MAPFIX2 adds the way points and the single-linkage clusters, link CLUSTER_LINK_M).
 Nominatim policy: one request per second, identifying User-Agent (no personal e-mail).
 Run: python scripts/build_street_spread.py   (about 150 lookups, a few minutes)
 """
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 USER_AGENT = "TrueNest-street-spread/1.0 (rental listing map accuracy check)"
 LOOKUP_URL = "https://nominatim.openstreetmap.org/lookup"
 SOURCE = "Nominatim /lookup of OSM way points"
+CLUSTER_LINK_M = 1000
 _PREFIX = {"way": "W", "node": "N", "relation": "R"}
 
 
@@ -31,6 +33,35 @@ def _lookup_id(osm_id):
     if kind != "way" or not num.isdigit():
         return None
     return "W" + num
+
+
+def _clusters(ordered):
+    """Single-linkage groups of (way_key, (lat, lon)) pairs; deterministic order (first member's position)."""
+    n = len(ordered)
+    parent = list(range(n))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            if _haversine(ordered[i][1], ordered[j][1]) <= CLUSTER_LINK_M:
+                parent[find(j)] = find(i)
+    groups = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+    out = []
+    for members in sorted(groups.values(), key=lambda m: m[0]):
+        pts = [ordered[k][1] for k in members]
+        span = max((_haversine(a, b) for a, b in itertools.combinations(pts, 2)), default=0.0)
+        out.append({"lat": round(sum(p[0] for p in pts) / len(pts), 6),
+                    "lon": round(sum(p[1] for p in pts) / len(pts), 6),
+                    "span_m": round(span, 1),
+                    "osm_ids": [ordered[k][0] for k in members]})
+    return out
 
 
 def nominatim_fetch(ids):
@@ -69,6 +100,10 @@ def build(streets, *, fetch, sleep=time.sleep, batch_size=50, pause_s=1.0, now=N
         if len(pts) >= 2:
             spread = round(max(_haversine(a, b) for a, b in itertools.combinations(pts, 2)), 1)
         entries[name] = {"spread_m": spread, "ways": ways, "found": len(pts)}
+        ordered = [("way/" + i[1:], points[i]) for i in ids if i in points]
+        if ordered:
+            entries[name]["points"] = {k: [p[0], p[1]] for k, p in ordered}
+            entries[name]["clusters"] = _clusters(ordered)
     stamp = now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"generated_at": stamp, "source": SOURCE, "entries": entries}
 

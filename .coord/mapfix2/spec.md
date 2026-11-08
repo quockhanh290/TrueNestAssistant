@@ -132,3 +132,9 @@ Mỗi bản ghi giữ `spread_m`, `ways`, `found` (MAPFIX1) và THÊM:
   (B) vẫn chọn mục đầu như cũ (có thể sai đường 2 km).
 - **Q5 — va chạm dấu ở trình đọc bài (`locations.find_street_in_text`, ô chọn đường `search_streets`): (A) lượt
   riêng sau MAPFIX2**, kèm cập nhật băm multicity1 có lý do. (B) gộp vào MAPFIX2 — phải đổi băm vàng multicity1.
+
+## 7. Quyết định Khanh 08/11/2026
+Khanh chọn đúng các mặc định in đậm: Q1 nối cụm 1 km (A); Q2 cụm gần nhất cách điểm phường <= 6 km (A);
+Q3 cụm dài > 1 km thì vòng 300 m ở way gần điểm phường nhất (B); Q4 gõ không dấu trùng nhiều đường, không
+phường/quận thì không vẽ và gợi ý thêm phường (A); Q5 va chạm dấu ở trình đọc bài / ô chọn đường để lượt riêng
+sau MAPFIX2 (A) — lượt này KHÔNG sửa `locations.py`, parser, `feat_intake`.
