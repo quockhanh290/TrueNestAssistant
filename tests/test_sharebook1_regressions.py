@@ -1,6 +1,7 @@
 """SHAREBOOK1 round-two regressions."""
 import datetime as dt
 import asyncio
+import re
 import sqlite3
 import time
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 import webapp.share as share
+import share_html_helpers as H
 from db import viewings, vntime
 
 
@@ -346,6 +348,14 @@ def test_manual_notify_merge_handles_new_and_legacy_payloads(monkeypatch):
 
 
 def test_page_date_picker_uses_vietnam_today_and_survives_intl_failure():
-    assert "timeZone:'Asia/Ho_Chi_Minh'" in share.PAGE_JS
-    assert "input.min=min" in share.PAGE_JS
-    assert "try{" in share.PAGE_JS and "catch(_err){}" in share.PAGE_JS
+    # Q6 (RENTERUI1): the date input is replaced by 7 days x 3 slots, so the old checks on the
+    # PAGE_JS date code (timeZone / input.min / try-catch) moved to acceptance RENTERUI1.  What
+    # stays here: a live listing still offers the booking form fields.
+    import db
+    db.get_or_create_broker(7, "sharebook1-form", "Sharebook1")
+    lid = db.create_listing(7, status="submitted", parsed={"building_name": "Hiyori"})
+    token = db.create_share_page(7, [lid])
+    html, status = share.render_share_page(token)
+    assert status == 200
+    for tag, field in (("input", "name"), ("input", "phone"), ("textarea", "note")):
+        assert re.search(rf'<{tag}[ ][^>]*name="{field}"', html), field

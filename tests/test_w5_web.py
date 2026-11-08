@@ -101,7 +101,7 @@ def test_r6_rented_single_page_is_a_visible_status_card(monkeypatch, tmp_path):
     page, status = share.render_share_page(token)
     assert status == 200  # webapp/share.py:1044-1069 — rented listings remain public.
     assert "Đã cho thuê" in page  # webapp/share.py:_status_pill and _compact_card
-    assert 'id="form-1"' not in page
+    assert 'name="phone"' not in page  # no booking form on a rented listing
 
 
 def test_r10_public_three_listing_page_uses_thumbnails_and_lazy_loading(monkeypatch, tmp_path):

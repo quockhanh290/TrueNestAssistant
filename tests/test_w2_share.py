@@ -1,14 +1,22 @@
 """W2-SHARE: duplicate-card identity and prepared Telegram shares."""
 import json
+import re
 
 import pytest
 
 import config
 import db
 from webapp import api, share
+import share_html_helpers as H
 
 
 BROKER = 992602
+
+
+def _dist_cards(html, label):
+    """Cards that carry the distinguishing floor line (label + a number)."""
+    return [t for t in H.card_texts(html)
+            if re.search(re.escape(label) + r"\W{0,3}\d+", t)]
 
 
 def _setup(monkeypatch, tmp_path):
@@ -33,12 +41,19 @@ def test_r2_duplicate_cards_have_one_translated_distinguishing_line(monkeypatch,
     for lang, label in (("vi", "Tầng"), ("en", "Floor"), ("ko", "층"), ("zh", "楼层"), ("ru", "Этаж")):
         html, status = share.render_share_page(token, requested_lang=lang)
         assert status == 200
-        assert html.count('class="dist"') == 3  # webapp/share.py:_compact_card
+        assert len(H.card_texts(html)) == 3
+        assert len(_dist_cards(html, label)) == 3  # each card says its own floor
+        floors = [re.search(re.escape(label) + r"\W{0,3}(\d+)", t).group(1) for t in H.card_texts(html)]
+        assert floors == ["3", "8", "12"]
         assert html.count(label) >= 3  # webapp/share_text.py:dist_floor
-    one = db.create_share_page(BROKER, [ids[0]])
-    html, status = share.render_share_page(one)
+    other = db.create_listing(BROKER, status="submitted", parsed={
+        "building_name": "Other Tower", "district": "Hải Châu", "bedrooms": 1,
+        "price_vnd": 9000000, "area_m2": 40, "floor_number": 5})
+    mixed = db.create_share_page(BROKER, [ids[0], other])
+    html, status = share.render_share_page(mixed)
     assert status == 200
-    assert 'class="dist"' not in html  # R2: unique cards keep their existing layout.
+    assert len(H.card_texts(html)) == 2
+    assert _dist_cards(html, "Tầng") == []  # R2: unique cards keep their existing layout.
 
 
 def test_prepare_share_uses_owner_and_returns_prepared_id(monkeypatch, tmp_path):
@@ -78,5 +93,5 @@ def test_r2_contract_detects_product_mutation(monkeypatch, tmp_path):
     html, status = share.render_share_page(token)
     assert status == 200
     with pytest.raises(AssertionError):
-        assert html.count('class="dist"') == 3
+        assert len(_dist_cards(html, "Tầng")) == 3
     monkeypatch.setattr(share, "_add_distinguishing_lines", original)

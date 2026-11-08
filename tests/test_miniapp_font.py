@@ -8,6 +8,7 @@ from unittest.mock import patch
 from test_backend_hardening import HTTPCase
 import server
 from webapp import share
+import share_html_helpers as H
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,8 +34,12 @@ class TestMiniAppFont(HTTPCase):
         tokens = (V2 / "tokens.css").read_text(encoding="utf-8")
         urls = _font_urls(tokens)
         self.assertEqual(len(urls), 13)
-        self.assertEqual(len(_font_urls(share.PAGE_CSS)), 11)
-        for url in urls + _font_urls(share.PAGE_CSS):
+        page_css = H.css_bundle(share._page("Font", ""))
+        page_urls = H.font_urls(page_css)
+        self.assertTrue(page_urls)
+        for url in page_urls:
+            self.assertTrue(url.startswith("/static/v2/fonts/"), url)
+        for url in urls + page_urls:
             self.assertTrue((FONTS / url.rsplit("/", 1)[-1]).is_file(), url)
         self.assertTrue((FONTS / "OFL.txt").is_file())
         self.assertNotRegex(tokens, r"fonts\\.(?:googleapis|gstatic)\\.com")
@@ -109,7 +114,9 @@ class TestMiniAppFont(HTTPCase):
         self.assertNotIn("immutable", headers.get("Cache-Control", ""))
 
     def test_share_page_has_be_vietnam_pro_font_family(self):
-        self.assertIn('font-family:"Be Vietnam Pro"', share._page("Font", ""))
+        families = {fam for fam, _ in H.font_faces(H.css_bundle(share._page("Font", "")))}
+        # the 3-family set (adds JetBrains Mono) is checked by acceptance RENTERUI1
+        self.assertIn("Be Vietnam Pro", families)
 
     def test_cache_header_test_turns_red_when_font_cache_is_dropped(self):
         with patch.object(server, "FONT_CACHE_CONTROL", ""):

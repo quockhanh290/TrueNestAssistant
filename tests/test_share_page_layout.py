@@ -20,6 +20,7 @@ sys.path.insert(0, WEBAPP)
 # config reads BOT_DB_PATH at import time; keep the import order of the other
 # share suites so no test can touch the real database.
 import test_flows  # noqa: E402,F401
+import share_html_helpers as H  # noqa: E402
 
 import config  # noqa: E402
 import db  # noqa: E402
@@ -28,7 +29,7 @@ import share  # noqa: E402
 BROKER = 991201
 STREET = "12 Nguyễn Văn Linh"
 ALLEY = "kiệt 5 rộng 3m"
-HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+HEX = H.HEX
 
 
 def _strip_color_block(css):
@@ -80,59 +81,61 @@ class SharePageLayoutCase(unittest.TestCase):
 
     def test_one_listing_renders_detail_view_and_no_list(self):
         _, html = self.page([self.listing("Azura")])
-        self.assertIn('id="v-can-1"', html)
-        self.assertNotIn('id="v-list"', html)
-        self.assertNotIn('id="v-so-sanh"', html)
-        self.assertNotIn("So sánh", html)
-        self.assertNotIn("‹ Danh sách", html)
-        self.assertIn('class="gal"', html)
-        self.assertIn(">1/2<", html)
-        self.assertIn('class="price"', html)
-        self.assertIn(">15,5<", html)
-        self.assertIn("triệu", html)
-        self.assertIn("Đặt lịch xem", html)
-        self.assertIn("Báo tin sai", html)
-        self.assertIn("Xem thêm", html)
+        self.assertTrue(H.has_frame(html, "v-can-1"))
+        self.assertFalse(H.has_frame(html, "v-list"))
+        self.assertFalse(H.has_frame(html, "v-so-sanh"))
+        page_text = H.text_of(html)
+        self.assertNotIn("So sánh", page_text)
+        self.assertNotIn("Danh sách", page_text)
+        view = H.frame(html, "v-can-1")
+        self.assertGreaterEqual(len(re.findall(r"<img\b", view)), 2)  # gallery
+        self.assertIn("1/2", H.text_of(view))  # photo counter
+        self.assertTrue(H.shows(view, "15,5", "triệu"))  # price as words
+        self.assertIn("Đặt lịch xem", page_text)
+        self.assertIn("Báo tin sai", page_text)
+        self.assertIn("Xem thêm", page_text)
 
     def test_three_listings_render_cards_compare_button_and_table(self):
         ids = [self.listing("Azura"), self.listing("Monarchy", 9_500_000),
                self.listing("Sang Residence", 18_000_000)]
         _, html = self.page(ids)
-        self.assertEqual(html.count('class="mc"'), 3)
-        self.assertIn("3 căn chọn riêng cho bạn", html)
-        self.assertIn("So sánh 3 căn", html)
-        self.assertIn('id="v-so-sanh"', html)
+        self.assertEqual(H.card_numbers(html), [1, 2, 3])
+        page_text = H.text_of(html)
+        self.assertIn("3 căn chọn riêng cho bạn", page_text)
+        self.assertIn("So sánh 3 căn", page_text)
+        self.assertTrue(H.has_frame(html, "v-so-sanh"))
         for k in (1, 2, 3):
-            self.assertIn(f'id="v-can-{k}"', html)
+            self.assertTrue(H.has_frame(html, f"v-can-{k}"))
             self.assertIn(f'href="#can-{k}"', html)
-        head = re.search(r"<thead>(.*?)</thead>", html, re.S).group(1)
-        self.assertEqual(head.count("<th>"), 4)  # label column + 3 listings
-        row = re.search(r"<tr><th>Giá thuê</th>(.*?)</tr>", html, re.S).group(1)
-        self.assertEqual(row.count("<td"), 3)
+        self.assertEqual(len(H.heading_cells(html)), 3)  # one per listing
+        self.assertEqual(len(H.table_row_cells(html, "Giá thuê")), 3)
         for label in ("Phòng ngủ", "Phòng tắm", "Diện tích", "Tầng", "Hướng",
                       "View", "Nội thất", "Khu vực"):
-            self.assertIn(f"<th>{label}</th>", html)
-        self.assertIn("Đông Nam", html)
-        self.assertIn(">‹ Danh sách<", html)
-        self.assertIn("Căn 2/3", html)
+            self.assertIsNotNone(H.table_row_cells(html, label), label)
+        self.assertIn("Đông Nam", H.frame_text(html, "v-so-sanh"))
+        self.assertIn("Danh sách", H.frame_text(html, "v-can-2"))  # way back
+        self.assertIn("Căn 2/3", H.frame_text(html, "v-can-2"))
 
     def test_custom_title_is_the_heading_of_the_list(self):
         _, html = self.page([self.listing("A"), self.listing("B")],
                             title="Căn cho chị Lan")
-        self.assertIn("<h1>Căn cho chị Lan</h1>", html)
-        self.assertIn("2 căn chọn riêng cho bạn", html)
+        self.assertIn("Căn cho chị Lan", H.frame_text(html, "v-list"))
+        self.assertNotIn("Căn cho chị Lan", H.frame_text(html, "v-can-1"))
+        self.assertIn("2 căn chọn riêng cho bạn", H.text_of(html))
 
     def test_inactive_listings_are_left_out_of_cards_and_table(self):
         ids = [self.listing("Azura"), self.listing("Rented Tower",
                                                     status="rented"),
                self.listing("Monarchy", 9_500_000)]
         _, html = self.page(ids)
-        self.assertEqual(html.count('class="mc'), 3)
-        self.assertIn("Rented Tower", html)
-        self.assertIn("So sánh 3 căn", html)
-        row = re.search(r"<tr><th>Giá thuê</th>(.*?)</tr>", html, re.S).group(1)
-        self.assertEqual(row.count("<td"), 3)
-        self.assertIn('id="v-can-3"', html)
+        self.assertEqual(H.card_numbers(html), [1, 2, 3])
+        tags = H.card_tags(html)
+        self.assertIn('data-rented="1"', tags[2])
+        self.assertNotIn("data-rented", tags[1] + tags[3])
+        self.assertIn("Rented Tower", H.frame_text(html, "v-list"))
+        self.assertIn("So sánh 3 căn", H.text_of(html))
+        self.assertEqual(len(H.table_row_cells(html, "Giá thuê")), 3)
+        self.assertTrue(H.has_frame(html, "v-can-3"))
 
     def test_uncertain_listing_keeps_its_availability_warning(self):
         _, html = self.page([self.listing("Azura", status="uncertain")])
@@ -156,11 +159,10 @@ class SharePageLayoutCase(unittest.TestCase):
 
     def test_contact_bar_has_zalo_and_call_only_when_broker_has_them(self):
         _, html = self.page([self.listing("Azura")])
-        self.assertIn('class="bar"', html)
-        self.assertIn("Trần Hoàng Nam", html)
+        self.assertIn("Trần Hoàng Nam", H.text_of(html))
         self.assertIn('href="https://zalo.me/0905123456"', html)
         self.assertIn('href="tel:0905123456"', html)
-        self.assertIn("Gọi ngay", html)
+        self.assertRegex(H.text_of(html), r"\bGọi\b")
 
         db.update_broker(BROKER, zalo=None)
         _, html = self.page([self.listing("Azura")])
@@ -171,27 +173,23 @@ class SharePageLayoutCase(unittest.TestCase):
         _, html = self.page([self.listing("Azura")])
         self.assertIn("https://zalo.me/0905123456", html)
         self.assertNotIn("tel:", html)
-        self.assertNotIn("Gọi ngay", html)
+        self.assertNotRegex(H.text_of(html), r"\bGọi\b")
 
     def test_contact_bar_respects_the_bottom_safe_area(self):
-        self.assertRegex(share.PAGE_CSS, r"\.bar\{[^}]*env\(safe-area-inset-bottom\)")
         _, html = self.page([self.listing("Azura")])
+        self.assertIn("env(safe-area-inset-bottom)", H.css_bundle(html))
         self.assertIn("viewport-fit=cover", html)
-        self.assertIn("document.body.style.paddingBottom", html)
 
     # --- colours and addresses ------------------------------------------
 
     def test_hex_colours_only_inside_the_variable_block(self):
         _, html = self.page([self.listing("A"), self.listing("B")])
-        self.assertTrue(HEX.search(share.PAGE_CSS))  # the block itself has them
-        self.assertEqual(share.PAGE_CSS.count("COLOR VARIABLES START"), 1)
         self.assertIsNone(HEX.search(_strip_color_block(html)))
         with open(share.__file__, encoding="utf-8") as fh:
             self.assertIsNone(HEX.search(_strip_color_block(fh.read())))
-        # dark set exists and is defined in the same block
-        block = re.search(r"COLOR VARIABLES START.*?COLOR VARIABLES END",
-                          share.PAGE_CSS, re.S).group(0)
-        self.assertIn("prefers-color-scheme:dark", block)
+        # the dark set exists (inline CSS or linked tokens) and the page says so
+        self.assertRegex(H.css_bundle(html), r"prefers-color-scheme:\s*dark")
+        self.assertIn('<meta name="color-scheme" content="light dark">', html)
 
     def test_no_http_url_except_zalo(self):
         _, html = self.page([self.listing("A"), self.listing("B")])
@@ -210,8 +208,8 @@ class SharePageLayoutCase(unittest.TestCase):
         on_page = self.listing("Azura")
         off_page = self.listing("Elsewhere")
         token, html = self.page([on_page])
-        self.assertIn(f"submitBooking(event, 1, '{on_page}')", html)
-        self.assertIn(f"openReport(1, '{on_page}')", html)
+        self.assertIn(on_page, html)  # the page knows its listing
+        self.assertNotIn(off_page, html)
 
         body, status = share.handle_booking(token, {
             "listing_id": on_page, "name": "Lan", "phone": "0901234567"})

@@ -30,7 +30,7 @@ def test_rented_listing_stays_public_without_booking_form(monkeypatch, tmp_path)
     page, status = share.render_share_page(token)
     assert status == 200  # Decision 26/10: an all-rented page is not 410.
     assert "Đã cho thuê" in page  # webapp/share.py:_status_pill
-    assert 'id="form-1"' not in page  # webapp/share.py:_detail hides booking for rented.
+    assert 'name="phone"' not in page  # no booking form on a rented listing.
 
 
 def test_english_rented_copy_and_booking_error_use_page_language(monkeypatch, tmp_path):

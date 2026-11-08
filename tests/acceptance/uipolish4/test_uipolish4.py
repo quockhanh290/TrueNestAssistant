@@ -38,11 +38,13 @@ def _find_root():
 ROOT = _find_root()
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "webapp"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 import config  # noqa: E402
 import db  # noqa: E402
 import share  # noqa: E402
 import share_text  # noqa: E402
+import share_html_helpers as H  # noqa: E402
 
 pytest.importorskip("playwright.sync_api")
 from playwright.sync_api import sync_playwright  # noqa: E402
@@ -177,7 +179,7 @@ def test_langbar_links_switch_language(env):
     token, html = render(two_listings(), "en")
     for code in share_text.LANGS:
         if code != "en":
-            assert f"/s/{token}?lang={code}" in html
+            assert re.search(r'<a\b[^>]*href="/s/' + re.escape(token) + "[?]lang=" + code + '"', html)
 
 
 def test_langbar_present_on_single_listing_page(env, browser):
@@ -197,8 +199,15 @@ def test_langbar_present_on_single_listing_page(env, browser):
 
 # Reads what the user sees: is any of the text hidden (horizontally or vertically), is there an ellipsis
 # or a line clamp, and how many lines does it take (distinct line tops of the text itself).
-META_CUT = """() => [...document.querySelectorAll('.mc')].map(c => {
-  const m = c.querySelector('.m');
+
+SUB_JS = """(c) => {
+  const has = (e) => /72\\s*m/.test(e.textContent) && /\\d\\s*(PN|BR|bed)/i.test(e.textContent);
+  const hits = [...c.querySelectorAll('*')].filter(e => has(e) && ![...e.children].some(has));
+  return hits[0] || null;
+}"""
+FIRST_SUB = "() => (" + SUB_JS + """)(document.querySelector('#v-list a[href^="#can-"]')).textContent"""
+META_CUT = """() => [...document.querySelectorAll('#v-list a[href^="#can-"]')].map(c => {
+  const m = (""" + SUB_JS + """)(c);
   if (!m) return {none: true};
   const cs = getComputedStyle(m);
   const rng = document.createRange(); rng.selectNodeContents(m);
@@ -240,7 +249,7 @@ def test_meta_keeps_availability_info(env, browser):
     _, html = render(two_listings(ward="An Hải Bắc", district="Sơn Trà"), "vi")
     ctx, page = open_page(browser, html)
     try:
-        txt = page.evaluate("document.querySelector('.mc .m').textContent")
+        txt = page.evaluate(FIRST_SUB)
         assert "72" in txt and "Sơn Trà" in txt
         assert re.search(r"2\s*PN", txt)
         assert re.search(r"(?i)tr[oố]ng", txt)
@@ -251,11 +260,14 @@ def test_meta_keeps_availability_info(env, browser):
 # ---------------------------------------------------------------- 3. rented block
 
 RENTED = """() => {
-  const c = document.querySelector('.mc[data-rented="1"]');
+  const c = document.querySelector('#v-list a[data-rented="1"]');
   if (!c) return null;
   const filled = [];
   c.querySelectorAll('*').forEach(e => {
-    if (e.closest('.th') || e.closest('.pill')) return;
+    // the thumbnail (anything holding an image, or an empty box without text) and the small status pill (the element that is
+    // exactly the rented-status word) may carry a fill
+    if (e.tagName === 'IMG' || e.querySelector('img') || e.closest('picture') || !e.textContent.trim()) return;
+    if (e.children.length === 0 && /^(Đã cho thuê|Rented|임대 완료|已出租|Сдано)/i.test(e.textContent.trim())) return;
     const bg = getComputedStyle(e).backgroundColor;
     const m = bg.match(/rgba?\\(([^)]+)\\)/);
     if (!m) return;
@@ -305,7 +317,7 @@ def test_photo_count_not_on_client_card(env, browser, lang):
     _, html = render([listing("Azura", photos=3), listing("Monarchy", photos=1)], lang)
     ctx, page = open_page(browser, html)
     try:
-        heads = page.evaluate("[...document.querySelectorAll('.mc .nn')].map(e => e.textContent)")
+        heads = page.evaluate(CARD_TEXTS)
         assert len(heads) == 2
         for h in heads:
             assert not re.search(r"\d+\s*(ảnh|photo|image|사진|照片|图|фото)", h, re.I), h
@@ -313,8 +325,8 @@ def test_photo_count_not_on_client_card(env, browser, lang):
         ctx.close()
 
 
-CARD_TEXTS = """() => [...document.querySelectorAll('.mc')].map(c => {
-  const t = c.cloneNode(true); t.querySelectorAll('.th').forEach(e => e.remove());
+CARD_TEXTS = """() => [...document.querySelectorAll('#v-list a[href^="#can-"]')].map(c => {
+  const t = c.cloneNode(true); t.querySelectorAll('img, picture').forEach(e => e.remove());
   return t.textContent.replace(/\\s+/g, ' ').trim(); })"""
 
 
@@ -346,7 +358,7 @@ def test_card_still_shows_first_photo(env, browser):
 def test_detail_gallery_counter_kept(env):
     """Guard: the swipe counter 1/N inside the detail gallery is for the client and stays."""
     _, html = render([listing("Azura", photos=3)], "vi")
-    assert ">1/3<" in html
+    assert "1/3" in H.frame_text(html, "v-can-1")
 
 
 # ---------------------------------------------------------------- owner answers (30/10): Q1 A, Q2 A, Q3 A
@@ -384,10 +396,12 @@ def test_rented_keeps_contact_hint_transparent_and_card_dimmed(env, browser, sch
     _, html = render(ids, "en")
     ctx, page = open_page(browser, html, scheme)
     try:
-        r = page.evaluate("""() => { const c = document.querySelector('.mc[data-rented="1"]');
-          const note = c.querySelector('.rented-note');
+        r = page.evaluate("""(hint) => { const c = document.querySelector('#v-list a[data-rented="1"]');
+          const norm = (e) => e.textContent.replace(/\\s+/g, ' ');
+          const hits = [...c.querySelectorAll('*')].filter(e => norm(e).includes(hint) && ![...e.children].some(ch => norm(ch).includes(hint)));
+          const note = hits[0] || null;
           return {hasNote: !!note, text: note ? note.textContent : '', bg: note ? getComputedStyle(note).backgroundColor : '',
-                  op: parseFloat(getComputedStyle(c).opacity)}; }""")
+                  op: parseFloat(getComputedStyle(c).opacity)}; }""", share_text.text("en", "rented_contact"))
         assert r["hasNote"]
         assert r["bg"] in ("rgba(0, 0, 0, 0)", "transparent"), r
         assert "another" in r["text"].lower() or share_text.text("en", "rented_contact") in r["text"], r

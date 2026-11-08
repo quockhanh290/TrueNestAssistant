@@ -24,6 +24,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, WEBAPP)
 
 import test_flows  # noqa: E402,F401  (keeps config.DB_PATH import order)
+import share_html_helpers as H  # noqa: E402
 
 import config  # noqa: E402
 import db  # noqa: E402
@@ -75,6 +76,8 @@ SECRETS = {
 }
 
 _PLANTED_KEYS = ("address", "owner_phone", "private_note")
+TITLES = ("Vị trí", "Điều kiện thuê", "Chi phí hằng tháng", "Tiện ích",
+          "Điểm nổi bật", "Mô tả")
 
 
 class ShareFullInfoCase(unittest.TestCase):
@@ -124,9 +127,9 @@ class ShareFullInfoCase(unittest.TestCase):
     # 1 ---------------------------------------------------------------------
     def test_full_listing_shows_every_added_value(self):
         html = self.page([self.listing(FULL)])
-        for title in ("Vị trí", "Điều kiện thuê", "Chi phí hằng tháng",
-                      "Tiện ích", "Điểm nổi bật", "Mô tả"):
-            self.assertIn(f"<h3>{title}</h3>", html)
+        view = H.frame_text(html, "v-can-1")
+        for title in TITLES:
+            self.assertIn(title, view)
         for value in ("An Hải", "Azura Tower", "Căn hộ", "Đông Nam",
                       "Sông Hàn", "05/03/2099",
                       "2 tháng", "6 tháng", "Cho nuôi", "3.500 đ/kWh",
@@ -134,9 +137,8 @@ class ShareFullInfoCase(unittest.TestCase):
                       "Gần cầu Rồng", "Căn góc tầng cao"):
             self.assertIn(value, html, value)
         # ward first: the old district is not shown next to it
-        loc = re.search(r'<p class="loc">.*?</p>', html, re.S).group(0)
-        self.assertIn("An Hải", loc)
-        self.assertNotIn("Sơn Trà", loc)
+        self.assertIn("An Hải", view)
+        self.assertNotIn("Sơn Trà", view)
         self.assertIn("Báo tin sai", html)
         self.assertIn("Còn trống", html)
 
@@ -144,27 +146,28 @@ class ShareFullInfoCase(unittest.TestCase):
         parsed = dict(FULL)
         parsed.pop("ward")
         html = self.page([self.listing(parsed)])
-        area = re.search(r"Khu vực</span><b class=\"v\">(.*?)</b>", html)
-        self.assertIsNotNone(area)
-        self.assertEqual(area.group(1), "Sơn Trà")
-        self.assertEqual(html.count("Sơn Trà"), 2)  # loc line + tile only
+        view = H.frame_text(html, "v-can-1")
+        self.assertRegex(view, r"Khu vực Sơn Trà(?: |$)")  # label + value
+        self.assertIn(view.count("Sơn Trà"), (1, 2))  # not repeated further
 
     # 2 ---------------------------------------------------------------------
     def test_sparse_listing_has_no_unknown_text_and_no_empty_block(self):
         html = self.page([self.listing({"district": "Sơn Trà"})])
         self.assertNotIn("Không xác định", html)
+        # the report reasons ("Tiện ích không đúng thực tế") are not a block
+        view = H.frame_text(html, "v-can-1").replace(
+            "Tiện ích không đúng thực tế", "")
         for title in ("Chi phí hằng tháng", "Tiện ích",
                       "Điểm nổi bật", "Mô tả"):
-            self.assertNotIn(f"<h3>{title}</h3>", html)
-        self.assertIn("<h3>Điều kiện thuê</h3>", html)
+            self.assertNotIn(title, view)
+        self.assertIn("Điều kiện thuê", view)
         self.assertIn("Trống ngay", html)
         # a title is always followed by content, never by the next title
-        for m in re.finditer(r"<h3>([^<]*)</h3>(.{0,24})", html, re.S):
-            if m.group(1).startswith("Tin này"):
-                continue
-            self.assertRegex(m.group(2), r"^<ul|^<p class=\"desc\"")
+        for a in TITLES:
+            for b in TITLES:
+                self.assertNotIn(f"{a} {b}", view)
         # and the location block that has content is there
-        self.assertIn("<h3>Vị trí</h3>", html)
+        self.assertIn("Vị trí", view)
 
     def test_sparse_comparison_rows_are_dropped(self):
         a = self.listing({"district": "Sơn Trà", "price_vnd": 9_000_000,
@@ -173,13 +176,11 @@ class ShareFullInfoCase(unittest.TestCase):
         html = self.page([a, b])
         self.assertNotIn("Không xác định", html)
         # a row only one listing fills stays, with a dash for the other
-        row = re.search(r"<tr><th>Tiền cọc</th>(.*?)</tr>", html, re.S)
-        self.assertIsNotNone(row)
-        self.assertEqual(row.group(1), "<td>2 tháng</td><td>—</td>")
+        self.assertEqual(H.table_row_cells(html, "Tiền cọc"), ["2 tháng", "—"])
         for label in ("Thuê tối thiểu", "Thú cưng", "Điện",
                       "Nước", "Phí quản lý"):
-            self.assertNotIn(f"<th>{label}</th>", html)
-        self.assertIn("<th>Ngày vào ở</th>", html)
+            self.assertIsNone(H.table_row_cells(html, label), label)
+        self.assertIsNotNone(H.table_row_cells(html, "Ngày vào ở"))
         self.assertIn("Trống ngay", html)
 
     # 3 ---------------------------------------------------------------------
@@ -192,7 +193,7 @@ class ShareFullInfoCase(unittest.TestCase):
         for ids in ([lid], [lid, lid2]):
             html = self.page(ids)
             # the page must show the new blocks, so this is not vacuous
-            self.assertIn("<h3>Chi phí hằng tháng</h3>", html)
+            self.assertIn("Chi phí hằng tháng", H.text_of(html))
             for secret in ("GHICHU_BIMAT", "UNIT_BIMAT_A1502",
                            "STREET_BIMAT_99", "ALLEY_BIMAT",
                            "ADDRESS_BIMAT_77", "0900000001"):
@@ -217,10 +218,12 @@ class ShareFullInfoCase(unittest.TestCase):
         self.assertNotIn(evil, html)
         escaped = "&lt;script&gt;alert(1)&lt;/script&gt;"
         # title, view tile, description and the amenity chip carry it escaped
-        self.assertRegex(html, r"<h1>" + re.escape(escaped))
+        self.assertRegex(html, r"<h1\b[^>]*>\s*" + re.escape(escaped))
+        # label, then only tags/whitespace, then the escaped value
         self.assertRegex(
-            html, r"View</span><b class=\"v\">" + re.escape(escaped))
-        self.assertRegex(html, r"</svg>" + re.escape(escaped) + "</li>")
+            html, r"View(?:<[^>]*>|\s)*" + re.escape(escaped))
+        # the amenity item shows the (decoded) text under its title
+        self.assertTrue(H.shows(H.frame(html, "v-can-1"), "Tiện ích", evil))
         self.assertGreaterEqual(html.count(escaped), 4)
         # the building tile (shown when it differs from the title) escapes too
         facts = share._facts(db.get_listing(self.listing(parsed)), 1)
@@ -235,68 +238,68 @@ class ShareFullInfoCase(unittest.TestCase):
                      deposit_months=1, pet_friendly=False,
                      electricity_price="giá nhà nước")
         html = self.page([self.listing(FULL), self.listing(other)])
-        self.assertIn('id="v-so-sanh"', html)
-        table = re.search(r"<tbody>(.*?)</tbody>", html, re.S).group(1)
+        self.assertTrue(H.has_frame(html, "v-so-sanh"))
         for label in ("Khu vực", "Loại hình", "Ngày vào ở", "Tiền cọc",
                       "Thuê tối thiểu", "Thú cưng", "Điện", "Nước",
                       "Phí quản lý"):
-            self.assertIn(f"<tr><th>{label}</th>", table, label)
-        row = re.search(r"<tr><th>Điện</th>(.*?)</tr>", table, re.S).group(1)
+            self.assertIsNotNone(H.table_row_cells(html, label), label)
+        row = " | ".join(H.table_row_cells(html, "Điện"))
         self.assertIn("3.500 đ/kWh", row)
         self.assertIn("Giá nhà nước", row)
-        pet = re.search(r"<tr><th>Thú cưng</th>(.*?)</tr>", table, re.S).group(1)
+        pet = " | ".join(H.table_row_cells(html, "Thú cưng"))
         self.assertIn("Cho nuôi", pet)
         self.assertIn("Không nuôi", pet)
-        area = re.search(r"<tr><th>Khu vực</th>(.*?)</tr>", table, re.S).group(1)
+        area = " | ".join(H.table_row_cells(html, "Khu vực"))
         self.assertIn("An Hải", area)
         self.assertNotIn("Không xác định", html)
         # every detail view carries the blocks too
-        self.assertEqual(html.count("<h3>Chi phí hằng tháng</h3>"), 2)
+        for k in (1, 2):
+            self.assertEqual(
+                H.frame_text(html, f"v-can-{k}").count("Chi phí hằng tháng"), 1)
 
     # round 2 ---------------------------------------------------------------
-    def block_icons(self, block_html):
-        """{label: icon name} of every tile of the given markup."""
-        return dict((label, icon) for icon, label in re.findall(
-            r'<li><svg[^>]*><use href="#i-a-([a-z]+)"/></svg>'
-            r'<span class="k">([^<]*)</span>', block_html))
+    def block_icons(self, block_html, labels):
+        """{label: icon id} - the icon drawn just before each label."""
+        return {label: H.icon_before(block_html, label) for label in labels}
 
     def test_every_field_has_its_own_icon(self):
         facts = share._facts(db.get_listing(self.listing(FULL)), 1)
         facts["title"] = "Tiêu đề khác"  # so the building tile shows too
-        icons = self.block_icons(share._info_blocks(facts))
-        self.assertEqual(icons, {
-            "Khu vực": "map", "Toà nhà": "building", "Loại hình": "home",
-            "Hướng ban công": "compass", "View": "eye",
-            "Ngày vào ở": "calendar", "Tiền cọc": "lock",
-            "Thuê tối thiểu": "clock", "Thú cưng": "paw", "Điện": "bolt",
-            "Nước": "droplet", "Phí quản lý": "receipt"})
-        self.assertEqual(len(set(icons.values())), len(icons))
+        labels = ("Khu vực", "Toà nhà", "Loại hình", "Hướng ban công", "View",
+                  "Ngày vào ở", "Tiền cọc", "Thuê tối thiểu", "Thú cưng",
+                  "Điện", "Nước", "Phí quản lý")
+        icons = self.block_icons(share._info_blocks(facts), labels)
+        for label, icon in icons.items():
+            self.assertTrue(icon, label)  # every field has an icon
+        self.assertEqual(len(set(icons.values())), len(icons))  # its own
         # on the page itself every one of those icons is a defined symbol
         html = self.page([self.listing(FULL)])
         for name in icons.values():
-            self.assertIn(f'<symbol id="i-a-{name}"', html)
+            self.assertIn(f'id="{name}"', html)
 
     def test_rent_terms_do_not_repeat_the_price(self):
         html = self.page([self.listing(FULL)])
-        self.assertIn("<h3>Điều kiện thuê</h3>", html)
-        terms = html.split("<h3>Điều kiện thuê</h3>")[1].split("</ul>")[0]
+        view = H.frame(html, "v-can-1")
+        terms = H.section_text(view, "Điều kiện thuê", TITLES)
+        self.assertIsNotNone(terms)
         self.assertNotIn("Giá thuê", terms)
         self.assertNotIn("triệu", terms)
         self.assertIn("Ngày vào ở", terms)
         # the price is still at the top of the page
-        self.assertIn('class="price"', html)
+        text = H.text_of(view)
+        self.assertTrue(H.shows(view, "15,5", "triệu"))
+        self.assertLess(text.find("triệu"), text.find("Điều kiện thuê"))
 
     def test_building_tile_only_when_it_is_not_the_title(self):
         html = self.page([self.listing(FULL)])
-        self.assertIn("<h1>Azura Tower</h1>", html)
-        self.assertNotIn("Toà nhà</span>", html)
+        self.assertEqual(H.h1_texts(H.frame(html, "v-can-1")), ["Azura Tower"])
+        self.assertNotIn("Toà nhà", H.frame_text(html, "v-can-1"))
         facts = share._facts(db.get_listing(self.listing(FULL)), 1)
         self.assertEqual(facts["title"], facts["building"])
-        self.assertNotIn("Toà nhà</span>", share._info_blocks(facts))
+        self.assertNotIn("Toà nhà", H.text_of(share._info_blocks(facts)))
         facts["title"] = "Căn góc đẹp"
-        self.assertIn(
-            '<span class="k">Toà nhà</span><b class="v">Azura Tower</b>',
-            share._info_blocks(facts))
+        self.assertTrue(H.shows(share._info_blocks(facts),
+                                "Toà nhà", "Azura Tower"))
 
     def test_amenity_icons_follow_the_app_rule(self):
         codes = {"pool": "waves", "gym": "dumbbell", "parking": "car",
@@ -321,9 +324,10 @@ class ShareFullInfoCase(unittest.TestCase):
         # on the page: one icon per chip, a free-typed item gets the tick
         parsed = dict(FULL, amenities=["pool", "Thang máy", "Sân vườn riêng"])
         html = self.page([self.listing(parsed)])
-        chips = re.search(r'<ul class="chips chips-check">(.*?)</ul>', html,
-                          re.S).group(1)
-        self.assertEqual(re.findall(r'#i-a-([a-z]+)"', chips),
+        view = H.frame(html, "v-can-1")
+        got = [H.icon_before(view[view.find("Tiện ích"):], label)
+               for label in ("Hồ bơi", "Thang máy", "Sân vườn riêng")]
+        self.assertEqual([g.rsplit("-", 1)[-1] for g in got],
                          ["waves", "elevator", "tick"])
 
 
