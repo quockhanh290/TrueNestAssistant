@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
   var doc = root.document, PF = root.TrueNestPlatform;
-  var routes = [], stack = [], host = null, swipePreview = null;
+  var routes = [], stack = [], host = null, swipePreview = null, swapNow = false;
   var RENTER_PAGES = ['/me', '/offers/', '/schedule/', '/contacts/', '/request/', '/debrief/', '/kept/', '/kho/', '/history/'];
   function isRenterPath(path) { return RENTER_PAGES.some(function (prefix) { return path === prefix || path.indexOf(prefix) === 0; }); }
   function isHubPath(path) { return path === '/' || path === '/me'; }
@@ -204,7 +204,10 @@
   }
 
   function goBack() {
-    if (stack.length > 1) { PF.historyBack(); return; }
+    if (stack.length > 1) {
+      if (swapNow) { leave(); drop(stack.pop()); show(); }
+      PF.historyBack(); return;
+    }
     if (isHubPath(top().path)) return;
     var target = isRenterPath(top().path) ? '/me' : '/';
     leave();
@@ -224,7 +227,19 @@
     return false;
   }
   function installEdgeSwipe() {
-    var start = null, active = false;
+    var start = null, active = false, dimNow = .2;
+    /* One animation only (the slide): the dim is stepped by hand so it reaches 0
+       in the same 160 ms, with no second CSS animation running. */
+    function fadeDim(el, from) {
+      var t0 = null, ms = 160;
+      function step(now) {
+        if (t0 === null) t0 = now;
+        var k = Math.min(1, (now - t0) / ms);
+        el.style.setProperty('--swipe-dim', String(from * (1 - k)));
+        if (k < 1 && swipePreview && swipePreview.el === el) root.requestAnimationFrame(step);
+      }
+      if (root.requestAnimationFrame) root.requestAnimationFrame(step); else el.style.setProperty('--swipe-dim', '0');
+    }
     function showPrevious(entry) {
       var i = stack.indexOf(entry), previous = i > 0 ? stack[i - 1] : null;
       if (!previous) return;
@@ -250,7 +265,7 @@
         if (!active) showPrevious(start.entry);
         active = true;
         toggleClass(start.entry.el, 'view--swiping', true);
-        if (swipePreview) swipePreview.el.style.setProperty('--swipe-dim', String(Math.max(.04, .20 - Math.min(dx, 120) / 750)));
+        if (swipePreview) swipePreview.el.style.setProperty('--swipe-dim', String(dimNow = Math.max(.04, .20 - Math.min(dx, 120) / 750)));
         start.entry.el.style.transform = 'translateX(' + Math.min(dx, 120) + 'px)';
         start.entry.el.style.transition = 'none';
       }
@@ -261,13 +276,41 @@
       var entry = start.entry, commit = active && dx >= 60;
       start = null;
       entry.el.style.transition = 'transform var(--motion) ease-out';
+      var settled = false;
+      function settle(fn) {
+        if (settled) return; settled = true;
+        if (entry.el.removeEventListener) entry.el.removeEventListener('transitionend', onEnd);
+        if (root.clearTimeout) root.clearTimeout(timer);
+        fn();
+      }
+      function onEnd(ev2) { if (ev2.target === entry.el && ev2.propertyName === 'transform') settle(after); }
+      var timer;
+      if (entry.el.addEventListener) entry.el.addEventListener('transitionend', onEnd);
+      timer = root.setTimeout(function () { settle(after); }, 220);
       if (commit) {
+        /* The dim fades to 0 over the same duration as the slide, so the page
+           swap below is invisible (SWIPEFIX 2.1). */
+        if (swipePreview) {
+          fadeDim(swipePreview.el, dimNow);
+        }
         entry.el.style.transform = 'translateX(100%)';
         PF.haptic.select();
-        root.setTimeout(function () { toggleClass(entry.el, 'view--swiping', false); App.back(); entry.el.style.transition = ''; }, 180);
       } else {
         entry.el.style.transform = '';
-        root.setTimeout(function () { toggleClass(entry.el, 'view--swiping', false); restoreSwipePreview(); entry.el.style.transition = ''; }, 180);
+      }
+      function after() {
+        if (commit) {
+          toggleClass(entry.el, 'view--swiping', false);
+          entry.el.style.transition = '';
+          /* Swap pages now, in the same frame the slide ends.  popstate comes
+             later and finds the stack already in sync, so it draws nothing. */
+          swapNow = true;
+          try { App.back(); } finally { swapNow = false; }
+        } else {
+          toggleClass(entry.el, 'view--swiping', false);
+          restoreSwipePreview();
+          entry.el.style.transition = '';
+        }
       }
     }
     host.addEventListener('touchend', finish, { passive: true });

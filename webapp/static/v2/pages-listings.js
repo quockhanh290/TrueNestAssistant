@@ -253,6 +253,7 @@
       renderChips();
       if (!items.length) {
         var filtered = !!state.ids || activeChips().length > 0 || state.q.trim();
+        listEl.__tnHtml = null;
         listEl.innerHTML = filtered
           ? UI.emptyState('search', 'Không có căn nào khớp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.')
           : UI.emptyState('building', 'Chưa có căn nào', 'Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot.',
@@ -268,9 +269,9 @@
           var meta = sendMeta[String(l.id)] || {};
           return UI.listingRow(l, { pick: checked, disabled: bad, left3: meta.same_building_label ? esc(meta.same_building_label) : undefined });
         }).join('');
-        listEl.innerHTML = (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' : '') + '<div class="tn-grp">' + cards + '</div>' +
-          (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : '');
-        UI.scheduleListingAmenities(listEl);
+        var changed = UI.setHtml(listEl, (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' : '') + '<div class="tn-grp">' + cards + '</div>' +
+          (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : ''));
+        if (changed) UI.scheduleListingAmenities(listEl);
       }
       setCount();
     }
@@ -284,7 +285,7 @@
     function reload(quiet) {
       var my = ++seq;
       var oldCount = items.length, scrollY = window.pageYOffset || 0;
-      if (!quiet) { renderChips(); items = []; total = 0; setCount(); listEl.innerHTML = UI.rowSkeleton(6); }
+      if (!quiet) { renderChips(); items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.rowSkeleton(6); }
       loading = true;
       function fetchPage(offset, all, first) {
         return API.listings(params(offset)).then(function (data) {
@@ -303,7 +304,7 @@
         if (my !== seq) return;
         loading = false;
         if (quiet) { UI.toast(UI.errorText(e)); throw e; }
-        items = []; total = 0; setCount(); listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
+        items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
       });
     }
     function loadMore() {

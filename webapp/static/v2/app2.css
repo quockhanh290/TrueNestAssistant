@@ -852,3 +852,6 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 .cx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .cx-gcell{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--c-surface-thumb)}
 .cx-gimg{width:100%;height:100%;object-fit:cover;display:block}
+
+/* SWIPEFIX: no horizontal overflow while a page slides; dim fades with the slide. */
+.app { overflow-x: clip; }

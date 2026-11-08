@@ -383,6 +383,13 @@
     if (page) (page.__tnLoaders || (page.__tnLoaders = [])).push(entry);
     return entry;
   }
+  /** SWIPEFIX 2.3: set el.innerHTML only when it differs from the last html set
+   *  through here; returns true when the DOM was touched. */
+  function setHtml(el, html) {
+    if (el.__tnHtml === html) return false;
+    el.innerHTML = html; el.__tnHtml = html;
+    return true;
+  }
   function reloadStale(page) {
     (page && page.__tnLoaders || []).forEach(function (entry) { entry.reloadIfStale(); });
   }
@@ -391,21 +398,27 @@
    *  opts: { what, skeletonN, skeletonH, empty (html), onData(data) }. Bấm [data-retry] trong el thì tải lại. */
   function load(el, loader, render, opts) {
     opts = opts || {};
-    var seq = 0;
+    var seq = 0, lastHtml = null;
     function run(quiet) {
       var my = ++seq;
       var scrollY = root.pageYOffset || 0;
-      if (!quiet) el.innerHTML = opts.skeleton || skeleton(opts.skeletonN || 3, opts.skeletonH);
+      if (!quiet) { el.innerHTML = opts.skeleton || skeleton(opts.skeletonN || 3, opts.skeletonH); lastHtml = null; }
       return loader().then(function (data) {
         if (my !== seq) return;
         var html = render(data);
-        el.innerHTML = html || opts.empty || '';
+        var next = html || opts.empty || '';
+        /* SWIPEFIX 2.3: a quiet reload whose HTML is identical to the last
+           paint leaves the DOM alone (no img re-creation, no flash). */
+        if (quiet && lastHtml === next) { if (opts.onData) opts.onData(data); return; }
+        el.innerHTML = next;
+        lastHtml = next;
         if (quiet) root.scrollTo(0, scrollY);
         if (opts.onData) opts.onData(data);
       }, function (e) {
         if (my !== seq) return;
         if (quiet) { toast(errorText(e)); throw e; }
         el.innerHTML = opts.errorHtml ? opts.errorHtml(e) : errorState(e, opts.what, opts.notFound);
+        lastHtml = null;
         if (opts.onError) opts.onError(e);
         throw e;
       });
@@ -937,7 +950,7 @@
     setAddress: setAddress, address: address, addressText: addressText,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,
     ICON: ICON, haptic: haptic, toast: toast, sheet: sheet, callPhone: callPhone, bindCalls: bindCalls,
-    skeleton: skeleton, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
+    skeleton: skeleton, setHtml: setHtml, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
     cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingRow: listingRow, fitListingAmenities: fitListingAmenities, scheduleListingAmenities: scheduleListingAmenities, cardMissing: cardMissing,
