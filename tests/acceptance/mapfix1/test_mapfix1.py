@@ -10,7 +10,9 @@ Maps link only sends that point, so Google shows a dot in a paddy field instead 
 Interface fixed here (the lane must provide exactly these names):
   cities.catalog_path("street_spread")  -> .../data/street_spread.json
   map_geo.STREET_SPREAD_MAX_M            -> metres; a street whose ways lie further apart gets no street ring
-  map_geo.load_catalog()["street_spread"] -> {catalog street name: {"spread_m": float|None, "ways": int, "found": int}}
+  map_geo.load_street_spread()          -> {catalog street name: {"spread_m": float|None, "ways": int, "found": int}}
+      cached in map_geo._SPREAD; NOT a key of load_catalog() (multicity1 golden digests that dict).
+      resolve_map_target uses catalog["street_spread"] when the passed catalog has that key, else load_street_spread().
   map_geo.maps_search_url(parsed, target, *, city=None) -> str   (the "Mở Google Maps" link)
   map_service payload "maps_url" == maps_search_url(row["parsed"], target, city=parsed city)
   scripts/build_street_spread.py:
@@ -104,7 +106,7 @@ def cat_with(spread):
     """Real catalog (streets, wards, buildings) with a small fake spread table instead of the real file."""
     g = need("map_geo")
     cat = dict(g.load_catalog())
-    cat["street_spread"] = spread
+    cat["street_spread"] = spread                      # explicit table wins over load_street_spread()
     return cat
 
 
@@ -226,17 +228,20 @@ def test_a8_catalog_loads_the_spread_file_through_cities(monkeypatch, tmp_path):
 
     monkeypatch.setattr(cities, "catalog_path", patched)
     monkeypatch.setattr(g, "_CATALOG", None)
-    cat = g.load_catalog()
-    assert cat["street_spread"][ADV]["spread_m"] == 17729.0
+    monkeypatch.setattr(g, "_SPREAD", None)
+    assert "street_spread" not in g.load_catalog(), "keep load_catalog() unchanged (multicity1 golden digest)"
+    assert g.load_street_spread()[ADV]["spread_m"] == 17729.0
     t = g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})
     assert t["level"] == "ward" and ll(t) == NHS_WARD
+    # the file is really used: a measured compact multi-way street keeps its ring with the default catalog
+    assert g.resolve_map_target({"street": "12 Lê Quang Đạo"})["level"] == "street"
 
     # file missing: no crash; multi-way streets count as unmeasured (spread), single-way keep the street ring
     fake.unlink()
-    monkeypatch.setattr(g, "_CATALOG", None)
-    assert g.load_catalog()["street_spread"] == {}
+    monkeypatch.setattr(g, "_SPREAD", None)
+    assert g.load_street_spread() == {}
     assert g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})["level"] == "ward"
-    monkeypatch.setattr(g, "_CATALOG", None)
+    monkeypatch.setattr(g, "_SPREAD", None)
 
 
 # ============================================================ B. the "Mở Google Maps" link searches by name
@@ -427,9 +432,10 @@ def test_c4_rerun_is_identical_and_the_file_round_trips_into_map_geo(tmp_path, m
     real = cities.catalog_path
     monkeypatch.setattr(cities, "catalog_path",
                         lambda name, city=cities.DEFAULT_CITY: str(out) if name == "street_spread" else real(name, city))
-    monkeypatch.setattr(g, "_CATALOG", None)
+    monkeypatch.setattr(g, "_SPREAD", None)
+    assert g.load_street_spread()[ADV]["found"] == 3
     assert g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})["level"] == "ward"
-    monkeypatch.setattr(g, "_CATALOG", None)
+    monkeypatch.setattr(g, "_SPREAD", None)
 
 
 def test_c5_default_fetch_calls_nominatim_lookup_with_a_shared_user_agent(monkeypatch):
@@ -477,3 +483,5 @@ def test_d2_real_data_the_reported_listing_no_longer_rings_hoi_an():
     t = g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})
     assert t and t["level"] == "ward" and ll(t) == NHS_WARD
     assert g.resolve_map_target({"street": "45 An Dương Vương", "district": "Ngũ Hành Sơn"}) is None
+    t2 = g.resolve_map_target({"street": "12 Lê Quang Đạo"})                # 3 ways, 610 m: measured compact
+    assert t2 and t2["level"] == "street", t2

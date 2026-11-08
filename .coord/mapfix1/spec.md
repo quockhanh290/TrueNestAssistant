@@ -36,10 +36,13 @@ Test chấp nhận: `tests/acceptance/mapfix1/test_mapfix1.py` (Opus viết, R21
    - Chạy lại được; mỗi lần chạy ghi mốc `generated_at` mới.
    - Lane PHẢI chạy script thật và commit `data/street_spread.json` (test D1 kiểm). 149 lô, vài phút.
 3. `map_geo`:
-   - `STREET_SPREAD_MAX_M = 1000` (xem Q1). `load_catalog()["street_spread"]` = `entries` của tệp; tệp thiếu → `{}`.
+   - `STREET_SPREAD_MAX_M = 1000` (xem Q1). `load_street_spread()` (đệm `_SPREAD`) = `entries` của tệp; tệp
+     thiếu → `{}`. KHÔNG thêm khoá vào `load_catalog()`: test multicity1 `test_every_catalogue_reads_the_same`
+     băm dict đó (đo trên bản tham chiếu: thêm khoá làm test này đỏ). `resolve_map_target` dùng
+     `catalog["street_spread"]` nếu catalog truyền vào có khoá đó, không thì `load_street_spread()`.
    - Đường được chọn (sau logic chọn ứng viên hiện có, giữ nguyên) là "tản" khi: có ≥ 2 osm_ids VÀ
      (không có bản ghi, hoặc `spread_m` null [Q2], hoặc `spread_m > STREET_SPREAD_MAX_M`). Đúng bằng ngưỡng = gọn.
-     Đường 0–1 way luôn gọn (không cần đo). Catalog truyền vào không có khoá `street_spread` → coi là `{}`.
+     Đường 0–1 way luôn gọn (không cần đo).
    - Đường tản → không trả mức street; rơi xuống mức phường như luật cũ (có phường + phường có toạ độ → vòng
      1000 m ở điểm phường); không có phường → `None`.
    - Mức toà nhà không đổi.
@@ -91,6 +94,8 @@ Test chấp nhận: `tests/acceptance/mapfix1/test_mapfix1.py` (Opus viết, R21
   Nguyễn Văn Linh 80,5 km, Võ Nguyên Giáp 82,3 km. Căn trên các đường này: có phường → vòng phường 1 km;
   không phường → không bản đồ + gợi ý thêm phường. Lượt 2 trả lại vòng đường cho chúng.
 - Kết quả test: mapfix1 27/27 + b12map + gmap = 74/74 xanh trên bản tham chiếu có dữ liệu thật.
+- multicity1 trên main dc25b5d đã đỏ sẵn 2 test (`test_text_readers_unchanged_on_frozen_inputs`,
+  `test_rentindanang_posts_read_the_same`) — không thuộc lượt này. Lane không được làm đỏ thêm test nào.
 
 ## Không làm ở lượt này
 - Lượt 2: điểm từng way + chọn way gần phường/quận; sửa va chạm bỏ dấu (Doãn/Đoàn Khuê).
