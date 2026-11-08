@@ -301,6 +301,123 @@ def compose_description(kept):
     return text
 
 
+# ----------------------------------------------------------------------------- RAWDESC4: machine road (non-Vietnamese)
+
+VI_SHARE = 0.4
+
+
+def is_vietnamese(source):
+    """True when at least VI_SHARE of the words carry a Vietnamese-only letter (NFKC first)."""
+    from . import post_lang
+    text = unicodedata.normalize("NFKC", source or "")
+    words = post_lang._LETTER_WORD.findall(text)
+    if not words:
+        return False
+    return post_lang.vietnamese_word_count(text) / len(words) >= VI_SHARE
+
+
+# (group, code, sub-pattern the matched text must satisfy or None, label); the order is the rank.
+_MACHINE_AMENITIES = (
+    (1, "pool", None, "hồ bơi"),
+    (1, "gym", None, "gym"),
+    (1, "spa_sauna", r"sauna|xong hoi|steam", "xông hơi"),
+    (1, "spa_sauna", r"jacuzzi", "jacuzzi"),
+    (1, "spa_sauna", r"\bspa\b", "spa"),
+    (1, "elevator", None, "thang máy"),
+    (1, "parking", None, "chỗ đậu xe"),
+    (1, "bbq", None, "khu BBQ"),
+    (1, "rooftop_terrace", r"roof|san thuong", "sân thượng"),
+    (1, "garden", r"garden|san vuon", "sân vườn"),
+    (1, "garden", r"yard|san truoc", "sân"),
+    (1, "security", r"camera|cctv", "camera an ninh"),
+    (1, "security", r"guard|bao ve", "bảo vệ"),
+    (1, "security", r"security|an ninh", "an ninh"),
+    (2, "balcony", None, "ban công"),
+    (2, "bathtub", None, "bồn tắm"),
+    (2, "washing_machine", None, "máy giặt"),
+    (2, "dryer", None, "máy sấy"),
+)
+_MACHINE_VIEWS = (("sea", "view biển"), ("river", "view sông"), ("city", "view thành phố"),
+                  ("mountain", "view núi"), ("bridge", "view cầu"), ("park_garden", "view công viên/cây xanh"),
+                  ("pool", "view hồ bơi"), ("lake", "view hồ"), ("street", "view đường phố"),
+                  ("panorama", "view toàn cảnh"))
+_CLAUSE_END = "\n.;|,•!?"
+_NEG_BEFORE = re.compile(r"(?<![a-z0-9])(?:no|not|without|khong(?: co)?|chua co)\s*$|[❌✖✗]\s*$")
+_NEG_AFTER = re.compile(r"^\s*:\s*(?:no|none|khong(?: co)?)\s*$")
+_NEAR_BEFORE = re.compile(r"(?<![a-z0-9])(?:near(?:by)?|close to|next to|walk(?:ing)?|minutes?|mins?|gan|cach)(?![a-z0-9])")
+_NEAR_AFTER = re.compile(r"^\s*nearby")
+_NOT_AMENITY_AFTER = re.compile(r"^\s*(?:tables?|fees?|charges?)(?![a-z0-9])")
+_ROOF_HOST = re.compile(r"^\s*(?:swimming\s+)?(?:pools?|bar|gym|cafe|restaurant)(?![a-z0-9])")
+_MACHINE_RX = {}
+
+
+def _machine_regex(code):
+    rx = _MACHINE_RX.get(code)
+    if rx is None:
+        import listing_codes
+        rx = _MACHINE_RX[code] = [re.compile(r"(?<![a-z0-9])(?:" + p + r")(?![a-z0-9])")
+                                  for p in listing_codes.ALIASES["amenities"][code]]
+    return rx
+
+
+def _machine_hit_ok(folded, start, end, code):
+    cs = max([folded.rfind(c, 0, start) for c in _CLAUSE_END] + [-1]) + 1
+    ends = [i for i in (folded.find(c, end) for c in _CLAUSE_END) if i >= 0]
+    ce = min(ends) if ends else len(folded)
+    before, after = folded[cs:start], folded[end:ce]
+    if _NEG_BEFORE.search(before[-14:]) or _NEG_AFTER.match(after):
+        return False
+    if _NEAR_BEFORE.search(before[-25:]) or _NEAR_AFTER.match(after):
+        return False
+    if _NOT_AMENITY_AFTER.match(folded[end:end + 12]):
+        return False
+    if code == "rooftop_terrace" and _ROOF_HOST.match(folded[end:end + 20]):
+        return False
+    return True
+
+
+def machine_features(source):
+    """Fixed-label features read by the shared alias table. No AI, no translation, no free text."""
+    import listing_codes
+    text = unicodedata.normalize("NFKC", source or "")
+    folded = listing_codes._fold(text)
+    found = {}
+    for rank, (group, code, sub, label) in enumerate(_MACHINE_AMENITIES, 1):
+        for rx in _machine_regex(code):
+            for m in rx.finditer(folded):
+                if sub and not re.search(sub, m.group(0)):
+                    continue
+                if _machine_hit_ok(folded, m.start(), m.end(), code):
+                    found[rank] = (group, label, m.start())
+                    break
+            if rank in found:
+                break
+    rank = len(_MACHINE_AMENITIES)
+    furn = {h["code"]: h["span"][0] for h in listing_codes.match_field("furnishing", text)}
+    if ("full" in furn) != ("basic" in furn):
+        if "full" in furn:
+            found[rank + 1] = (2, "nội thất đầy đủ", furn["full"])
+        else:
+            found[rank + 2] = (2, "nội thất cơ bản", furn["basic"])
+    rank += 2
+    views = {h["code"]: h["span"][0] for h in listing_codes.match_field("view", text)}
+    for i, (code, label) in enumerate(_MACHINE_VIEWS, 1):
+        if code in views:
+            found[rank + i] = (3, label, views[code])
+    rank += len(_MACHINE_VIEWS)
+    pets = {h["code"]: h["span"][0] for h in listing_codes.match_field("pet_policy", text)}
+    if "allowed" in pets and not ({"not_allowed", "small_only"} & set(pets)):
+        found[rank + 1] = (3, "cho nuôi thú cưng", pets["allowed"])
+    for off, (code, label) in enumerate((("cleaning", "dọn phòng"), ("laundry_service", "dịch vụ giặt")), 2):
+        for rx in _machine_regex(code):
+            hit = next((m for m in rx.finditer(folded) if _machine_hit_ok(folded, m.start(), m.end(), code)), None)
+            if hit:
+                found[rank + off] = (3, label, hit.start())
+                break
+    return [{"vi": label, "group": group, "rank": r, "pos": pos, "code": label}
+            for r, (group, label, pos) in sorted(found.items())]
+
+
 # ----------------------------------------------------------------------------- source text
 
 def source_text(raw_text):
@@ -406,15 +523,21 @@ def draft_from_source(listing, *, door, path=None):
     try:
         if not _enabled(path):
             return {"ok": False, "kind": "off", "text": ""}
-        if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
-            return {"ok": False, "kind": "no_key", "text": ""}
         if not has_source(listing):
             return {"ok": False, "kind": "no_source", "text": ""}
+        raw = listing.get("raw_text") or ""
+        source = source_text(raw)
+        if not is_vietnamese(source):
+            text = compose_description(machine_features(source))
+            if text:
+                return {"ok": True, "kind": "ok", "text": text, "route": "machine"}
+            return {"ok": False, "kind": "empty", "text": "", "route": "machine"}
+        if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+            return {"ok": False, "kind": "no_key", "text": ""}
         if _today_calls(path) >= _cap(path):
             return {"ok": False, "kind": "cap", "text": ""}
         import desc_ai
-        raw = listing.get("raw_text") or ""
-        source, known = source_text(raw), _known(listing)
+        known = _known(listing)
         features = desc_ai.call_model(source, known)
         if features is None:
             _record_call(listing.get("id"), False, desc_ai.last_cost_usd(), _source_hash(raw), door, path)
@@ -424,8 +547,8 @@ def draft_from_source(listing, *, door, path=None):
         _record_call(listing.get("id"), True, desc_ai.last_cost_usd(), _source_hash(raw), door, path,
                      len(features), len(kept) if text else 0, drops)
         if not text:
-            return {"ok": False, "kind": "empty", "text": ""}
-        return {"ok": True, "kind": "ok", "text": text}
+            return {"ok": False, "kind": "empty", "text": "", "route": "ai"}
+        return {"ok": True, "kind": "ok", "text": text, "route": "ai"}
     except Exception as exc:
         log.warning("rawdesc draft failed error=%s", type(exc).__name__)
         return {"ok": False, "kind": "ai_failed", "text": ""}

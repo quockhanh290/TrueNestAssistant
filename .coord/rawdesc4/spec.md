@@ -152,8 +152,8 @@ nhãn có đúng với tin gốc không (bắt ca "Garden Villa", "pool with roo
   ($0,000205/cuộc, theo hằng số giá trong `desc_ai.py`, chưa đối chiếu hoá đơn).
 
 ## 9. Điểm cần Khanh quyết (đặc tả đã chọn phương án đầu; đổi thì cổng sửa test)
-- Q1 Ngưỡng tiếng Việt: (a) 40% từ có dấu [chọn] — 4 tin Anh dưới tiêu đề Việt đi máy, tin song ngữ #49 đi máy;
+- Q1 Ngưỡng tiếng Việt: (a) 40% từ có dấu [chọn; Khanh 08/11] — 4 tin Anh dưới tiêu đề Việt đi máy, tin song ngữ #49 đi máy;
   (b) 20% như `post_lang` — 4/48 tin Anh holdout-3 lại đi AI dịch.
-- Q2 Điều hoà / wifi / bếp: (a) không ghi vào Mô tả [chọn]; (b) ghi vào nhóm Trong căn.
-- Q3 Thêm "furry friend", "hot tub" vào `data/listing_aliases.json`: (a) để lượt sau, kèm test hồi quy parser [chọn]
+- Q2 Điều hoà / wifi / bếp: (a) không ghi vào Mô tả [chọn; Khanh 08/11]; (b) ghi vào nhóm Trong căn.
+- Q3 Thêm "furry friend", "hot tub" vào `data/listing_aliases.json`: (a) để lượt sau, kèm test hồi quy parser [chọn; Khanh 08/11]
   — bảng dùng chung, đổi là đổi luôn ô Thú cưng/Tiện ích; (b) làm trong lượt này.
