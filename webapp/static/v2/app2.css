@@ -708,6 +708,8 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-av--btn { flex: 1; background: none; border: 0; padding: 0 12px 0 0; min-width: 0; min-height: 44px; font-family: inherit; cursor: pointer; user-select: none; }
 .tn-av--btn svg:last-child { color: var(--c-muted); }
 .tn-fr__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.tn-fr__btns > [data-tag-input] { flex: 1; min-width: 0; }
+.tn-fr__btns > .tn-btn { flex: none; margin-top: 0 !important; }
 .tn-btn--toggle[aria-pressed="true"] { background: var(--c-primary); color: var(--c-on-primary); }
 .tn-pk__warn { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-soon); }
 .tn-plan__bank { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--c-border); }
@@ -740,6 +742,8 @@ button.tn-tb{padding:0 8px}
 button.tn-pill{height:28px;padding:0 10px;background:var(--st-open-bg);color:var(--st-open-fg);gap:6px;font:500 13px/18px var(--f-body)}
 button.tn-pill::before{content:"";width:7px;height:7px;border-radius:var(--r-pill);background:currentColor}
 button.tn-pill--soon{background:var(--st-soon-bg);color:var(--st-soon-fg)}
+.tn-st--photo{color:var(--st-attn-fg)}
+.tn-st--photo::before{display:none}
 button.tn-ai-pill{padding:6px 10px;background:var(--c-surface-badge)}
 button.tn-r{-webkit-appearance:none;appearance:none;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
 button.tn-r .tn-r__t{color:var(--c-muted)}

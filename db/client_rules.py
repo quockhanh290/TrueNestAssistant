@@ -338,7 +338,7 @@ def client_area_label(client_or_area):
     area = client_or_area or {}
     district, ward = area.get("district"), area.get("ward")
     if not district and not ward:
-        return ", ".join(area.get("accepted_areas") or [])
+        return ", ".join(clients._json_list(area.get("accepted_areas")))
     if ward:
         prefix = "X." if locations.client_unit_type(ward) == "commune" else "P."
         ward_text = f"{prefix} {ward}"

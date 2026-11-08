@@ -728,7 +728,8 @@
     specs.push('<span class="tn-sp' + (l.bathrooms != null && l.bathrooms !== '' ? '' : ' tn-sp--none') + '">' + ICON.bath(14) + (l.bathrooms != null && l.bathrooms !== '' ? esc(l.bathrooms) + 'WC' : '?') + '</span>');
     specs.push('<span class="tn-sp' + (l.area_m2 != null && l.area_m2 !== '' ? '' : ' tn-sp--none') + '">' + ICON.area(14) + (l.area_m2 != null && l.area_m2 !== '' ? esc(l.area_m2) + ' m²' : '?') + '</span>');
     var statusClass = st.key === 'rented' ? ' tn-st--rented' : (st.key === 'soon' || st.key === 'urgent' ? ' tn-st--soon' : '');
-    var status = opts.noStatus ? '' : '<span class="tn-st' + statusClass + '">' + esc(st.key === 'open' && l.availability && l.availability.label ? l.availability.label : st.label) + '</span>';
+    var statusLabel = l.photo_badge || (st.key === 'open' && l.availability && l.availability.label ? l.availability.label : st.label);
+    var status = opts.noStatus ? '' : '<span class="tn-st' + (l.photo_badge ? ' tn-st--photo' : statusClass) + '">' + esc(statusLabel) + '</span>';
     var where = [cleanLabel(l.street), areaLabel(l)].filter(Boolean).join(', ') || 'Chưa có địa chỉ';
     var missing = cardMissing(l);
     var left3 = opts.left3 !== undefined ? opts.left3 : esc(where);
@@ -768,9 +769,9 @@
     return out;
   }
   function missingChip(l, id, field) {
-    var attrs = field.name === 'photos' && l.photos_deep_link
-      ? ' data-photo-link="' + esc(l.photos_deep_link) + '"'
-      : ' data-edit-field="' + esc(field.name) + '" data-edit-path="/listings/' + esc(id) + '/edit"';
+    var attrs = field.name !== 'photos' || !l.photos_deep_link
+      ? ' data-edit-field="' + esc(field.name) + '" data-edit-path="/listings/' + esc(id) + '/edit"'
+      : ' data-photo-link="' + esc(l.photos_deep_link) + '"';
     var short = { price_vnd: 'giá', bedrooms: 'PN', bathrooms: 'WC', area_m2: 'm²', amenities: 'tiện ích', available_from: 'ngày trống', photos: 'ảnh' };
     return '<button type="button" class="tn-lc__gap"' + attrs + ' aria-label="Bổ sung ' + esc(field.label) + '">+ ' + esc(short[field.name] || field.label) + '<i class="tn-lc__gap-hit" aria-hidden="true"></i></button>';
   }

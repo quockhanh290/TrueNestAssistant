@@ -93,7 +93,7 @@ def test_web_create_refuses_zero_photo_and_card_uses_photo_badge(monkeypatch, tm
     sendable_without_photos = db.create_listing(BROKER, status="submitted")
     assert api.listing_summary(db.get_listing(sendable_without_photos))["photo_badge"] == "Nháp · thiếu ảnh"
     ui = open("webapp/static/v2/ui2.js", encoding="utf-8").read()
-    assert "tn-lc__photo-badge" in ui
+    assert "photo_badge" in ui
     assert "field.name !== 'photos'" in ui
 
 

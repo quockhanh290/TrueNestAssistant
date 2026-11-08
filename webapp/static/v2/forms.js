@@ -217,7 +217,7 @@
         inner = '<div class="tn-tag-list" data-tag-list="' + f.name + '"><div class="tn-fr__chosen" data-tag-items="' + f.name + '">' + tags.map(function (item) {
           var shown = Object.prototype.hasOwnProperty.call(tagText, item) ? tagText[item] : item;
           return UI.chip(shown, { on: true, x: true, attrs: 'data-tag-remove="' + esc(item) + '" data-field="' + f.name + '" aria-label="Bỏ ' + esc(shown) + '"' });
-        }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="Thêm mục…" aria-label="Thêm ' + esc(f.label) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '">Thêm</button></div>' +
+        }).join('') + '</div><div class="tn-fr__btns"><input type="text" data-tag-input="' + f.name + '" maxlength="40" placeholder="Thêm mục…" aria-label="Thêm ' + esc(f.label) + '"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-tag-add="' + f.name + '" hidden>Thêm</button></div>' +
           (offeredSuggestions.length ? '<div class="tn-fr__hint">Gợi ý: ' + offeredSuggestions.map(function (item) { var code = Array.isArray(item) ? item[0] : item, text = Array.isArray(item) ? item[1] : item; return '<button type="button" class="tn-btn tn-btn--quiet tn-btn--sm" data-tag-add="' + f.name + '" data-tag-value="' + esc(code) + '">' + esc(text) + '</button>'; }).join('') + '</div>' : '') + '</div>';
         break;
       case 'select':
@@ -590,7 +590,17 @@
       tags.push(value); values[name] = tags;
       clearOne(name); PF.haptic.select(); paint(); updateDirty();
     }
-    el.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input,textarea')) onValue(e.target); });
+    el.addEventListener('input', function (e) {
+      if (e.target.matches && e.target.matches('[data-tag-input]')) {
+        var add = e.target.parentNode && e.target.parentNode.querySelector('[data-tag-add]');
+        if (add) add.hidden = !String(e.target.value || '').trim();
+      }
+      if (e.target.matches && e.target.matches('input,textarea')) onValue(e.target);
+    });
+    el.addEventListener('pointerdown', function (e) {
+      var add = e.target.closest && e.target.closest('[data-tag-add]:not([data-tag-value])');
+      if (add) e.preventDefault();
+    });
     el.addEventListener('change', function (e) {
       if (e.target.matches && e.target.matches('select,input')) {
         if (e.target.name && fields[e.target.name] && fields[e.target.name].type === 'money') moneyCommit(e.target);
