@@ -415,6 +415,35 @@
     return { newUrls: newUrls, pending: pending, bind: function (host, api) { apiRef = api; render(host); }, changed: function () { return JSON.stringify(items.map(function (x) { return x.id || x.url; })) !== JSON.stringify(baseline.map(function (x) { return x.id; })); } };
   }
 
+  function bindPostDescriptionButton(body, formApi, listingId, available) {
+    var row = body.querySelector('[data-row="description"]');
+    if (!row || !available) return;
+    row.insertAdjacentHTML('beforeend', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-post-description>Lấy từ bài đăng</button>');
+    var button = row.querySelector('[data-post-description]');
+    function loadDescription() {
+      button.disabled = true;
+      API.previewPostDescription(listingId).then(function (preview) {
+        var textarea = row.querySelector('textarea[name="description"]');
+        if (!textarea) return;
+        textarea.value = preview.description || '';
+        formApi.set('description', textarea.value);
+        PF.haptic.success();
+      }, function (e) {
+        PF.haptic.error();
+        if (e && e.status === 401) formApi.setSessionError(e);
+        else UI.toast(UI.errorText(e));
+      }).then(function () { if (button && button.isConnected) button.disabled = false; });
+    }
+    button.addEventListener('click', function () {
+      if (button.disabled) return;
+      PF.haptic.tap();
+      var textarea = row.querySelector('textarea[name="description"]');
+      if (textarea && textarea.value.trim()) {
+        PF.confirm('Thay nội dung mô tả hiện tại bằng nội dung từ bài đăng?', function (yes) { if (yes) loadDescription(); });
+      } else loadDescription();
+    });
+  }
+
   App.route('/listings/new', 'Thêm căn', function (ctx) {
     var pre = F.take('/listings/new');
     var picker = photoPicker([], function () {});
@@ -494,16 +523,29 @@
   });
 
   App.route('/listings/:id/edit', 'Sửa căn', function (ctx) {
-    var id = ctx.params.id, original = null;
+    var id = ctx.params.id, original = null, canUsePostDescription = false;
     var picker = photoPicker([], function () {});
     return F.create(ctx, {
       title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', notFound: 'listings', requireChange: true, showChanged: true,
       sections: [{ title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }].concat(listingEditSections()), clientField: false,
       mainDisabled: function () { return picker.pending(); },
       extraChanged: function () { return picker.changed(); },
-      afterPaint: function (body, formApi) { picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi); },
+      afterPaint: function (body, formApi) {
+        picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi);
+        bindPostDescriptionButton(body, formApi, id, canUsePostDescription);
+      },
       load: function () {
-        return loadListingCodes().then(function () { return API.listing(id); }).then(function (d) {
+        return loadListingCodes().then(function () {
+          return Promise.all([API.listing(id), API.previewPostDescription(id).then(function (r) {
+            return r;
+          }, function (e) {
+            if (e && e.status === 401) throw e;
+            if (e && e.status === 0) UI.toast(UI.errorText(e));
+            return null;
+          })]);
+        }).then(function (parts) {
+          var d = parts[0];
+          canUsePostDescription = !!(parts[1] && parts[1].description);
           original = d;
           var missing = d.missing_fields || [];
           picker = photoPicker(d.photos || [], function () {}, function (entryId) { return API.deleteListingPhoto(id, entryId); });
