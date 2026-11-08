@@ -44,7 +44,8 @@ def test_broker_typed_description_is_confirmed(world, source):
 
 
 def test_saving_the_same_text_again_confirms_it(world):
-    """Spec D4 (default): saving the unchanged text is a confirmation too."""
+    """Spec L3(a), kept after Khanh 08/11 D4: saving the unchanged text is a confirmation too.
+    The web no longer needs a one-character edit: the "Cho khách thấy" button is L9 (test_descsrc_confirm.py)."""
     from db import listing_rules
     lid = legacy(world)
     assert listing_rules.edit_listing_field(BROKER, lid, "description", LEGACY, source="bot")["ok"]

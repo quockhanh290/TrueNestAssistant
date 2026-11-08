@@ -13,6 +13,15 @@ Test chấp nhận: `tests/acceptance/descsrc/` (người làm KHÔNG sửa/skip
   Tắt hẳn tự điền lúc tạo căn và lúc cập nhật căn. Cờ `DESC_AI` giữ để bật/tắt nút AI.
   Đường máy cho tin không phải tiếng Việt (RAWDESC4) vẫn dùng cho nút.
 
+### 0.1 Quyết định Khanh 08/11 (popup, lần 2: các điểm D ở mục 5)
+
+- **D1** để nguyên 11 căn cũ, khách không thấy, không chạy script. (= mặc định)
+- **D2** chi tiết căn hiện chữ kèm dòng "khách chưa thấy". (= mặc định)
+- **D3** bot bấm "Dùng" là lưu luôn. (= mặc định)
+- **D4 KHÁC mặc định:** có **nút "Cho khách thấy"** cạnh ô Mô tả, để xác nhận mô tả đang có mà không phải sửa chữ. Luật: **L9** (mục 2).
+- **D5** bài đăng đã lưu không tự làm lại. (= mặc định)
+- **D6** nháp bot hết hạn sau 24 giờ. (= mặc định)
+
 ## 1. Hiện trạng (đo 08/11, DB thật chỉ đọc `mode=ro`)
 
 | Số đo | Giá trị |
@@ -97,6 +106,33 @@ Test chấp nhận: `tests/acceptance/descsrc/` (người làm KHÔNG sửa/skip
   Mô tả có chữ nhưng chưa xác nhận → ghi rõ "khách chưa thấy" (điểm D2).
 - **L7. Bản dịch.** `translations.public_source_text` trả mô tả công khai theo L2. Mô tả chưa xác nhận không được gửi đi dịch.
   `translate.listing_for_public_render` bỏ mô tả chưa xác nhận cho **mọi** ngôn ngữ, kể cả `vi`, và không dùng nhãn dự phòng khi không có mô tả công khai.
+- **L9. Nút "Cho khách thấy" (Khanh 08/11, D4).** Xác nhận đúng chữ đang lưu, không sửa chữ.
+  - **Khi nào hiện:** ô Mô tả có chữ VÀ chưa xác nhận (L1). Ô trống hoặc đã xác nhận → không có nút.
+  - **Kiểm tra lạc quan:** máy chủ chỉ gắn cờ khi chữ đang lưu khớp chữ màn hình đã tải.
+    So bằng `descsrc.text_hash(text)` (chuẩn hoá CRLF thành LF, bỏ khoảng trắng đầu/cuối, sha256, 12 ký tự hex đầu).
+    Lệch (chữ đã đổi ở nơi khác, hoặc giờ đã trống) → không ghi gì, web trả **409**, bot báo "mô tả vừa đổi".
+  - **Hàm dùng chung** `descsrc.confirm_description(broker_id, listing_id, expected_hash, *, source) -> dict`:
+    - không có căn / căn của môi giới khác / căn đã xoá → `{"ok": False, "kind": "not_found"}`;
+    - chữ lệch hoặc trống → `{"ok": False, "kind": "conflict", "description": <chữ đang lưu>}`;
+    - khớp → gọi `rawdesc.mark_broker(listing_id)` (L3 thêm đường thứ ba), ghi `tg_events` (`edit:description:confirm`),
+      trả `{"ok": True, "kind": "confirmed" | "already", "description_view": ...}`. Không đổi chữ, không gọi AI.
+    - Bài đăng đã lưu **không** tự làm lại (D5). Bài tạo sau đó và `/s/` đọc `public_description` nên hiện mô tả.
+  - **Web API:** `POST /api/listing/<id>/description/confirm` thân `{"text": <chữ form đã tải>}`.
+    API tính `text_hash` rồi gọi hàm chung. 200 `{ok, description_view}`; 404 (không phải căn của mình); 409 `{error:"conflict", description}`; 401 như mọi API.
+  - **Web màn Sửa căn** (`pages-forms.js`, cạnh ô `textarea[name="description"]`):
+    dòng `[data-desc-unconfirmed]` "Khách chưa thấy mô tả này" + nút `[data-desc-confirm]` chữ **"Cho khách thấy"**.
+    - Môi giới đã gõ sửa ô mà chưa Lưu → **ẩn nút; "Lưu thay đổi" là xác nhận** (L3a). Trả chữ về y như lúc tải thì nút hiện lại.
+    - Bốn trạng thái của nút: **đang gửi** (nút khoá, `aria-busy="true"`, không gửi hai lần);
+      **lỗi mạng** (nút mở lại, câu báo lỗi, chữ trong ô giữ nguyên);
+      **401** → form chuyển trạng thái hết phiên như mọi lỗi 401 của form;
+      **409** → hiện `[data-desc-conflict]` "Mô tả vừa đổi ở nơi khác", nạp chữ mới của máy chủ vào ô; nút hiện lại theo chữ mới.
+    - Thành công → dòng `[data-desc-unconfirmed]` và nút mất; rung `notificationOccurred('success')`; **không** gửi PUT.
+    - Màn chi tiết căn **không** có nút (mỗi màn một hành động chính); dòng "khách chưa thấy" ở đó đổi câu thành
+      "mở Sửa, bấm Cho khách thấy".
+  - **Bot (bot = web, mặc định có):** màn sửa Mô tả (`feat_listings._prompt_edit_field`, chỗ duy nhất bot hiện chữ mô tả;
+    màn chi tiết bot `_detail_content` không in mô tả nên không đặt nút ở đó) thêm nút "Cho khách thấy",
+    `callback_data = "descok:<listing_id>:<text_hash>"`, handler `feat_listings.on_description_confirm(update, ctx)`,
+    `bot.py` chuyển tiền tố `descok:` tới handler đó. Cùng điều kiện hiện, cùng hàm chung, lệch thì báo và không ghi.
 - **L8. Bot = web.** Luật nằm trong hàm dùng chung (mục 3). Màn bot và API web chỉ gọi hàm đó. Test đối chiếu cả hai.
 
 ## 3. Nơi đọc và ghi cờ
@@ -108,8 +144,10 @@ Mô-đun mới **`db/descsrc.py`** (tên do đặc tả chọn; test chấp nh�
 | `is_confirmed(listing) -> bool` | `description_source == 'broker'` và mô tả khác rỗng |
 | `public_description(listing) -> str` | L2 |
 | `description_view(listing) -> {"kind", "text", "confirmed"}` | L6, chỉ đọc (bài đăng lấy bằng `db.get_saved_post(id, "vi")`) |
+| `text_hash(text) -> str` | L9, dấu của chữ để kiểm tra lạc quan (bot nhét vào callback, web để API tính) |
+| `confirm_description(broker_id, listing_id, expected_hash, *, source) -> dict` | L9, ghi cờ cho đúng chữ đang lưu |
 
-Ghi cờ: chỉ qua `rawdesc.mark_broker` (đã có), gọi ở L3(a) và L3(b). Không chỗ nào khác ghi `'broker'`. Sau DESCSRC không chỗ nào ghi `'ai'`.
+Ghi cờ: chỉ qua `rawdesc.mark_broker` (đã có), gọi ở L3(a), L3(b) và L9 (`confirm_description`). Không chỗ nào khác ghi `'broker'`. Sau DESCSRC không chỗ nào ghi `'ai'`.
 
 Đọc cờ (mọi nơi tới khách đều qua `public_description`):
 - `db/post_build.py:build_post_for_listing`: truyền cho `build_post` một bản `parsed` có `description = public_description(listing)`. `post_template.py` không đổi.
@@ -131,16 +169,19 @@ Nếu RENTERUI thêm một đường đọc mô tả mới trong `share.py` khô
 - `db/post_build.py`, `db/translations.py`, `translate.py`: đọc `public_description`
 - `webapp/api.py`: `listing_detail` thêm `description_view`
 - `feat_write.py`: `postdesc` = xem trước + nút Dùng/Huỷ; `postdescok` = lưu nháp
-- `feat_listings.py`: câu "khách chưa thấy" ở `_edit_current_text`. Nhãn nút giữ "Viết lại từ tin gốc"; đổi thành "Lấy từ tin gốc" thì phải sửa cả test cũ ghim nhãn (`rawdesc/test_rawdesc_bot.py`, `test_rawdesc_web_ui.py`). Test DESCSRC không ghim nhãn.
+- `feat_listings.py`: câu "khách chưa thấy" ở `_edit_current_text`; nút `descok:` + `on_description_confirm` (L9).
+- `bot.py`: chuyển `descok:` tới `feat_listings.on_description_confirm` (L9).
+- `webapp/api.py` + `webapp/server.py` (route): `POST /api/listing/<id>/description/confirm` (L9). `api2.js`: hàm gọi API này. Nhãn nút giữ "Viết lại từ tin gốc"; đổi thành "Lấy từ tin gốc" thì phải sửa cả test cũ ghim nhãn (`rawdesc/test_rawdesc_bot.py`, `test_rawdesc_web_ui.py`). Test DESCSRC không ghim nhãn.
 - `webapp/static/v2/pages-forms.js` (**LOCFORM đang sửa song song**: chỉ đụng `bindPostDescriptionButton`):
-  bấm nút → hiện khối nháp `[data-desc-draft]` + nút `[data-desc-use]` "Dùng"; ô chưa đổi tới khi bấm Dùng
+  bấm nút → hiện khối nháp `[data-desc-draft]` + nút `[data-desc-use]` "Dùng"; ô chưa đổi tới khi bấm Dùng;
+  thêm dòng `[data-desc-unconfirmed]` + nút `[data-desc-confirm]` cạnh ô Mô tả (L9)
 - `webapp/static/v2/pages-listings.js`: khối Mô tả đọc `description_view`; `data-desc-kind="post|description|none"`; `data-desc-unconfirmed` khi chưa xác nhận
 - `scripts/rawdesc_backfill.py`: xoá
 - Test cũ đã nới (mục 6)
 
-Không sửa: `webapp/share.py`, `post_template.py`, `parser.py`, `listing_ai.py`, `webapp/server.py`.
+Không sửa: `webapp/share.py`, `post_template.py`, `parser.py`, `listing_ai.py`. (`webapp/server.py` chỉ thêm route L9.)
 
-## 5. Điểm cần Khanh quyết (mặc định in đậm; test chấp nhận viết theo mặc định)
+## 5. Điểm cần Khanh quyết — ĐÃ QUYẾT 08/11 (xem 0.1; D4 khác mặc định, luật ở L9)
 
 - **D1. 11 căn cũ có mô tả chưa xác nhận.** Mặc định: **không chạy script; để cờ NULL, khách không thấy mô tả của 11 căn này.**
   Lý do: đã đo 11/11 là dữ liệu thử (10 căn gieo `seed_test` + 1 tin mẫu), 0 căn của môi giới thật.
@@ -149,8 +190,10 @@ Không sửa: `webapp/share.py`, `post_template.py`, `parser.py`, `listing_ai.py
   Cách khác: coi như trống và hiện bài đăng (Q2).
 - **D3. Bot không có nút Lưu.** Mặc định: **bấm "Dùng" trên bot = lưu luôn (xác nhận).** Đây là cách mọi ô khác đang sửa trên bot.
   Cách khác: "Dùng" đưa bản nháp về màn sửa, môi giới gõ "ok" hoặc bấm thêm nút "Lưu".
-- **D4. Lưu lại đúng chữ cũ có tính là xác nhận không** (bot gõ lại y chữ cũ; web PUT gửi lại `description` không đổi)? Mặc định: **có.**
-  Web form hiện chỉ gửi trường đã đổi, nên trên web môi giới phải sửa ít nhất một ký tự. Muốn có nút "Xác nhận mô tả" riêng thì là lượt khác.
+- **D4. ĐÃ QUYẾT (khác mặc định cũ):** có nút **"Cho khách thấy"** (L9), môi giới không phải sửa ký tự nào.
+  Lưu lại đúng chữ cũ qua `edit_listing_field` vẫn là xác nhận (L3a giữ nguyên). Câu cũ "trên web phải sửa ít nhất một ký tự" bỏ.
+  Mặc định phụ do Opus chọn: bot có nút tương đương (ở màn sửa Mô tả); đã gõ sửa ô mà chưa Lưu thì ẩn nút, Lưu là xác nhận;
+  màn chi tiết web không có nút; 409 nạp lại chữ máy chủ vào ô.
 - **D5. Bài đăng đã lưu trước DESCSRC còn chứa mô tả chưa xác nhận** (đo: 1 bài, căn tin mẫu). Mặc định: **không tự làm lại bài cũ.**
   Bài mới và bài "Tạo lại" theo luật mới.
 - **D6. Bảng nháp bot hết hạn sau 24 giờ.** Mặc định: **24 giờ.**

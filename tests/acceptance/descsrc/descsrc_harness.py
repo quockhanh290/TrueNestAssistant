@@ -89,6 +89,16 @@ def get(w, lid):
     return w.db.get_listing(lid)
 
 
+def set_desc_raw(w, lid, text):
+    """Change parsed.description behind everyone's back (another device saved meanwhile); flag untouched."""
+    with closing(sqlite3.connect(w.path)) as conn:
+        row = conn.execute("SELECT parsed FROM tg_listings WHERE id=?", (lid,)).fetchone()
+        parsed = json.loads(row[0] or "{}")
+        parsed["description"] = text
+        conn.execute("UPDATE tg_listings SET parsed=? WHERE id=?", (json.dumps(parsed, ensure_ascii=False), lid))
+        conn.commit()
+
+
 # --- bot ------------------------------------------------------------------------------------------------
 def bot_prompt(lid, uid=BROKER):
     import feat_listings
@@ -105,6 +115,15 @@ def bot_press(data, uid=BROKER, ctx=None):
     handler = (feat_write.on_post_use_as_description_confirm if data.startswith("postdescok:")
                else feat_write.on_post_use_as_description)
     asyncio.run(handler(SimpleNamespace(callback_query=q, effective_user=q.from_user), ctx))
+    return q
+
+
+def bot_confirm(data, uid=BROKER):
+    """descok:<id>:<hash> = the bot 'Cho khách thấy' button (spec L9).  Same handler bot.py routes to."""
+    import feat_listings
+    q = Query(uid, data)
+    asyncio.run(feat_listings.on_description_confirm(
+        SimpleNamespace(callback_query=q, effective_user=q.from_user), SimpleNamespace(user_data={})))
     return q
 
 
