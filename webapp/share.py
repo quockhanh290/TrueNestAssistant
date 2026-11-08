@@ -1159,8 +1159,10 @@ def _handle_booking_raw(token, data, client_ip=None):
     if not page:
         return {"error": "invalid_token",
                 "error_vi": "Trang này đã hết hạn."}, 404
-    name = (data.get("name") or "").strip()[:80]
-    phone = (data.get("phone") or "").strip()[:20]
+    name_value = data.get("name")
+    phone_value = data.get("phone")
+    name = name_value.strip()[:80] if isinstance(name_value, str) else ""
+    phone = phone_value.strip()[:20] if isinstance(phone_value, str) else ""
     digits = re.sub(r"[^0-9]", "", phone)
     def invalid(payload):
         if _invalid_rate_limited("booking", token, client_ip):

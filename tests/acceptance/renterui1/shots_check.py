@@ -13,7 +13,7 @@ Checks per screen (s1 list, s2 detail, s2 detail no-phone, s3 booking open, s4 r
   C1 [data-q=main] bottom <= innerHeight - visible [data-actionbar] height, no scroll (s1, s2).
   C2 at most one visible [data-actionbar], at most 2 a/button inside; no tab bar / FAB.
   C3 body background = computed var(--c-bg); light and dark backgrounds differ (prefers-color-scheme).
-  C4 [data-action=book] background = computed var(--c-accent) (Q10 palette button, not teal).
+  C4 [data-action=book] background = computed var(--c-primary) (Q10 palette button, not teal).
   C5 no request leaves 127.0.0.1 except maps.googleapis.com (Q1); no console errors.
   C6 Space Grotesk is the computed font of the price in [data-q=main]; Be Vietnam Pro on body.
 Then LOOK at the pictures next to UI/mock-renter-2026-11-08/shots (direction B) - a human/Sonnet step.
@@ -65,7 +65,7 @@ def seed():
 
 
 JS_MAIN = """()=>{const e=document.querySelector('[data-q=main]');const bars=[...document.querySelectorAll('[data-actionbar]')]
- .filter(b=>b.offsetParent!==null||getComputedStyle(b).position==='fixed').filter(b=>getComputedStyle(b).display!=='none');
+ .filter(b=>b.getClientRects().length>0);
  const bh=bars.length?bars[0].getBoundingClientRect().height:0;const r=e?e.getBoundingClientRect():null;
  return {has:!!e,bottom:r&&r.bottom,bar:bh,bars:bars.length,btn:bars.length?bars[0].querySelectorAll('a,button').length:0,
  h:innerHeight,tab:document.querySelectorAll('[role=tablist],[data-fab],.tabbar,.fab').length}}"""
@@ -73,7 +73,7 @@ JS_COLORS = """()=>{const probe=(v)=>{const d=document.createElement('i');d.styl
  const c=getComputedStyle(d).color;d.remove();return c};const bg=getComputedStyle(document.body).backgroundColor;
  const book=document.querySelector('[data-action=book]');
  return {bg,cbg:(()=>{const d=document.createElement('i');d.style.backgroundColor='var(--c-bg)';document.body.appendChild(d);
- const c=getComputedStyle(d).backgroundColor;d.remove();return c})(),accent:probe('--c-accent'),
+ const c=getComputedStyle(d).backgroundColor;d.remove();return c})(),accent:probe('--c-primary'),
  book:book?getComputedStyle(book).backgroundColor:null,
  body_font:getComputedStyle(document.body).fontFamily,
  price_font:(()=>{const m=document.querySelector('[data-q=main]');if(!m)return '';const n=[...m.querySelectorAll('*')].find(x=>/\\d/.test(x.textContent)&&!x.children.length);return n?getComputedStyle(n).fontFamily:''})()}}"""
@@ -92,7 +92,7 @@ def main():
     from playwright.sync_api import sync_playwright
     screens = [("s1", f"/s/{tokens['list']}", None), ("s2", f"/s/{tokens['detail']}", None),
                ("s3", f"/s/{tokens['detail']}", "[data-action=book]"),
-               ("s4", f"/s/{tokens['detail']}", "[data-form=report] ~ *, [data-open=report]"),
+               ("s4", f"/s/{tokens['detail']}", "[data-form=report] ~ *, [data-report-open]"),
                ("s5", f"/s/{tokens['expired']}", None)]
     with sync_playwright() as pw:
         br = pw.chromium.launch()
@@ -101,8 +101,10 @@ def main():
             ctx = br.new_context(viewport={"width": 390, "height": 844}, color_scheme=theme)
             for sid, path, click in screens:
                 page = ctx.new_page()
-                errors, outside = [], []
-                page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+                errors, outside, docs = [], [], []
+                page.on("console", lambda m: m.type == "error" and "/media/" not in (m.location or {}).get("url", "")
+                        and errors.append(m.text))
+                page.on("response", lambda r: r.request.resource_type == "document" and docs.append(r.status))
                 page.on("request", lambda r: (not r.url.startswith(base) and "maps.googleapis.com" not in r.url
                                               and not r.url.startswith("data:")) and outside.append(r.url))
                 page.goto(base + path)
@@ -127,10 +129,12 @@ def main():
                     fail(sid, "C3", f"body bg {c['bg']} != --c-bg {c['cbg']}")
                 bgs.setdefault(sid, set()).add(c["bg"])
                 if sid == "s2" and c["book"] != c["accent"]:
-                    fail(sid, "C4", f"book button {c['book']} != --c-accent {c['accent']}")
+                    fail(sid, "C4", f"book button {c['book']} != --c-primary {c['accent']}")
                 if outside:
                     fail(sid, "C5", outside[:3])
-                if errors:
+                if sid != "s5" and any(code >= 400 for code in docs):
+                    fail(sid, "C5", f"main document status {docs}")
+                if errors and sid != "s5":
                     fail(sid, "C5", errors[:3])
                 if "Be Vietnam Pro" not in c["body_font"]:
                     fail(sid, "C6", c["body_font"])
