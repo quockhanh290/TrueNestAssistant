@@ -30,7 +30,7 @@ V2 = Path(__file__).resolve().parents[1] / "webapp" / "static" / "v2"
 # in DRIVER_JS (they only talk to Telegram and to location/history).
 PAGE_FILES = ["api2.js", "ui2.js", "forms.js", "pages-static.js", "pages-forms.js",
               "pages-hub.js", "pages-listings.js", "pages-lists.js", "pages-more.js",
-              "pages-tools.js"]
+              "pages-admin.js", "pages-tools.js"]
 
 DOM_JS = r''''use strict';
 /* Small hand-written DOM for running the real mini app files in node. */

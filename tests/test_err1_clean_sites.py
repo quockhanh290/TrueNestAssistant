@@ -57,6 +57,10 @@ S = {
 # PROFILE below gives none, so every sentence uses the unchosen word "bạn" (owner 23/10).
 S = {k: v.replace("Anh/chị", "Bạn").replace("anh/chị", "bạn") for k, v in S.items()}
 
+ADMIN_SETTINGS = {"groups": [{"id": "money", "label_vi": "Tiền & gói", "items": [
+    {"key": "PILOT_MODE", "type": "bool", "value": False, "default": False, "source": "default", "label_vi": "Chế độ dùng thử",
+     "help_vi": "", "unit_vi": "", "money": True, "scale": 1}]}], "audit": [], "cache_seconds": 2}
+
 PROFILE = {"name": "Kevin", "phone": "0905123456", "zalo": "", "facebook": "", "pronoun": "anh"}
 LISTING = {"id": "L1", "title": "Căn 1PN Sơn Trà", "price_vnd": 8000000, "status": "submitted", "refresh_days": 20,
            "district": "Sơn Trà", "bedrooms": 1, "updated_at": NOW, "last_confirmed_at": NOW}
@@ -386,15 +390,16 @@ return h.toast();""", "zz_raw_list", exact=S["server_error"]),
           "PUT /api/post/L1": [400, {"error": "bad_field", "field": "text", "reason": "bad_text"}]},
          "h.mount('/listings/L1/post'); await h.settle(); h.main(); await h.settle(); h.click('.sheet [data-ok]'); await h.settle(); return h.text('.sheet [data-err]');",
          "bad_field", exact=S["bad_text"]),
-    case("pmore_399_test_tier_error", "pages-more.js:399", "not_admin",
-         {"GET /api/profile": [200, dict(PROFILE, is_admin=True, tier="free")], "PUT /api/admin/test-tier": [403, {"error": "not_admin"}]},
-         "h.mount('/settings'); await h.settle(); h.click('[data-test-tier]'); await h.settle(); h.click('[data-tier=\"premium\"]'); await h.settle(); return h.toast();",
+    # ADMINCFG 07/11: test tier and pilot mode moved from /settings to the admin pages (pages-admin.js)
+    case("padmin_test_tier_error", "pages-admin.js:openTestTier", "not_admin",
+         {"GET /api/admin/settings": [200, ADMIN_SETTINGS], "GET /api/profile": [200, dict(PROFILE, is_admin=True, tier="free")],
+          "PUT /api/admin/test-tier": [403, {"error": "not_admin"}]},
+         "h.mount('/admin/money'); await h.settle(); h.click('[data-test-tier]'); await h.settle(); h.click('[data-tier=\"premium\"]'); await h.settle(); return h.toast();",
          "not_admin", exact=S["not_admin"]),
-    # /settings admin block: the pilot mode sheet (pages-more.js setPilotMode error toast)
-    case("pmore_383_pilot_mode_error", "pages-more.js:383", "server_error",
-         {"GET /api/profile": [200, dict(PROFILE, is_admin=True, tier="free", pilot_mode_enabled=False)],
-          "PUT /api/admin/pilot-mode": [500, {"error": "zz_raw_pilot"}]},
-         "h.mount('/settings'); await h.settle(); h.click('[data-pilot-mode]'); await h.settle(); h.click('[data-pilot=\"true\"]'); await h.settle(); return h.toast();",
+    case("padmin_pilot_mode_error", "pages-admin.js:openEditor", "server_error",
+         {"GET /api/admin/settings": [200, ADMIN_SETTINGS], "GET /api/profile": [200, dict(PROFILE, is_admin=True, tier="free")],
+          "PUT /api/admin/settings": [500, {"error": "zz_raw_pilot"}]},
+         "h.mount('/admin/money'); await h.settle(); h.click('[data-akey=\"PILOT_MODE\"]'); await h.settle(); h.click('[data-bool=\"true\"]'); h.click('[data-save]'); await h.settle(); return h.text('.sheet [data-err]');",
          "zz_raw_pilot", exact=S["server_error"]),
     # /settings/post: a visibility switch that fails to save (pages-more.js setPostSettings error toast)
     case("pmore_425_post_setting_error", "pages-more.js:425", "server_error",

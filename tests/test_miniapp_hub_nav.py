@@ -47,7 +47,11 @@ def test_management_groups_and_settings_ownership():
     assert "/profile/notifications" not in profile and "/profile/upgrade" not in profile and "data-test-tier" not in profile
     settings = more[more.index("App.route('/settings'"):more.index("App.route('/profile/notifications'")]
     assert "/profile/notifications" in settings and "/profile/upgrade" in settings
-    assert "p.is_admin" in settings and "Quản trị" in settings and "Gói test" in settings
+    # ADMINCFG 07/11: Settings has only the admin-only "Quan tri" row; test tier / pilot mode live on /admin pages.
+    assert "p.is_admin" in settings and "Quản trị" in settings and "to: '/admin'" in settings
+    assert "Gói test" not in settings and "data-test-tier" not in settings and "data-pilot-mode" not in settings
+    admin = source("pages-admin.js")
+    assert "Gói test" in admin and "data-test-tier" in admin and "PILOT_MODE" in admin
     assert "App.go('/settings')" in router
     assert "dboard: '/dashboard'" in router and "settings: '/settings'" in router
 

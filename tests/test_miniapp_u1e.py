@@ -88,30 +88,34 @@ def test_propose_renders_upfront_refusal_instead_of_form():
 
 
 def test_pilot_web_confirmation_controls_api_call_in_real_page_handler():
-    page = read("webapp/static/v2/pages-more.js")
-    script = r'''
+    # ADMINCFG 07/11: pilot mode is a row on the admin money page; saving asks first (PF.confirm), cancel makes no call.
+    script = r"""
 const fs = require('fs'), vm = require('vm');
-let route, click, bodyClick, answer, calls = 0;
-const el = { innerHTML: '', querySelector: () => ({ }), addEventListener: (_n, fn) => { click = fn; } };
-const UI = { ICON: {}, esc: s => s, tnPage: () => '', sec: () => '', rows: () => '', row: () => '',
-  load: (_el, _get, done) => { done({is_admin: true, tier: 'free', pilot_mode_enabled: true}); return {reload(){}}; },
-  skWrap: () => '', skRows: () => '', blockError: '',
-  sheet: (_title, build) => { const body = {innerHTML:'', addEventListener: (_n, fn) => {bodyClick=fn;}}; build(body, {close(){}}); },
-  toast: () => {}, stripLeadingEmoji: s => s };
-const API = { profile: () => Promise.resolve({is_admin:true, tier:'free', pilot_mode_enabled:true}),
-  setPilotMode: () => { calls++; return Promise.resolve({enabled:false}); } };
-const PF = {haptic:{tap(){},success(){},error(){}}, confirm: (_text, cb) => answer = cb};
-global.window = {TrueNestUI:UI, TrueNestAPI:API, TrueNestApp:{route: (_p,_t,fn) => {if (_p === '/settings') route=fn;}}, TrueNestPlatform:PF, navigator:{}};
+let route, click, bodyClick, answer, calls = 0, asked = 0;
+const el = { innerHTML: '', querySelector: () => ({ addEventListener: (_n, fn) => { click = fn; } }) };
+const item = {key:'PILOT_MODE', type:'bool', value:true, default:false, source:'db', label_vi:'Chế độ dùng thử', help_vi:'', unit_vi:'', money:true, scale:1};
+const data = {groups:[{id:'money', label_vi:'Tiền & gói', items:[item]}], audit:[]};
+const UI = { ICON: new Proxy({}, {get: () => () => ''}), esc: s => s, tnPage: () => '', sec: () => '', rows: () => '', row: () => '',
+  load: (_el, _get, done) => { done(data); return {reload(){}, reloadQuietly(){ return Promise.resolve(); }}; },
+  skWrap: () => '', skRows: () => '', blockError: '', address: () => '', fmtDate: () => '', fmtDateTime: () => '',
+  sheet: (_title, build) => { const body = {innerHTML:'', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (_n, fn) => {bodyClick=fn;}}; build(body, {close(){}}); },
+  toast: () => {}, errorText: () => '' };
+const API = { profile: () => Promise.resolve({is_admin:true, tier:'free'}), adminSettings: () => Promise.resolve(data),
+  putAdminSetting: () => { calls++; return Promise.resolve({changed:true}); } };
+const PF = {haptic:{tap(){},success(){},error(){},select(){}}, confirm: (_text, cb) => { asked++; answer = cb; }};
+global.window = {TrueNestUI:UI, TrueNestAPI:API, TrueNestApp:{route: (_p,_t,fn) => {if (_p === '/admin/:group') route=fn;}}, TrueNestPlatform:PF, navigator:{}};
 vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
-route({el});
-click({target:{closest: sel => sel === '[data-pilot-mode]' ? {} : null}});
-const choice = {disabled:false, getAttribute: () => 'false'};
-bodyClick({target:{closest: sel => sel === '[data-pilot]' ? choice : null}});
+route({el, params:{group:'money'}, setTitle(){}});
+click({target:{closest: sel => sel === '[data-akey]' ? {getAttribute: () => 'PILOT_MODE'} : null}});
+const choice = {getAttribute: () => 'false'};
+bodyClick({target:{closest: sel => sel === '[data-bool]' ? choice : null}});
+bodyClick({target:{closest: sel => sel === '[data-save]' ? {} : null}});
+if (asked !== 1) throw new Error('no confirmation asked');
 answer(false); if (calls !== 0) throw new Error('cancel called API');
-bodyClick({target:{closest: sel => sel === '[data-pilot]' ? choice : null}});
+bodyClick({target:{closest: sel => sel === '[data-save]' ? {} : null}});
 answer(true); setImmediate(() => { if (calls !== 1) throw new Error('confirm did not call API'); });
 setTimeout(() => console.log('ok'), 5);
-'''
-    result = subprocess.run(["node", "-e", script, str(ROOT / "webapp/static/v2/pages-more.js")],
+"""
+    result = subprocess.run(["node", "-e", script, str(ROOT / "webapp/static/v2/pages-admin.js")],
                             check=True, capture_output=True, text=True, encoding="utf-8")
     assert result.stdout.strip() == "ok"

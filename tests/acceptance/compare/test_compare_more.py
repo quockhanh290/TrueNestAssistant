@@ -360,7 +360,9 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         # BF2 (2/11, spec task 1) must change _check_parsed_fields to refuse or drop unknown parsed keys.
         # DUPUPDATE (2dcc068, 5/11) must change find_potential_duplicates to also compare rented homes (coordinator 06/11).
         allowed_later = {"db/listings.py": {"create_listing", "update_listing", "update_listing_field",
-                                            "_check_parsed_fields", "find_potential_duplicates"}}
+                                            "_check_parsed_fields", "find_potential_duplicates"},
+                         # ADMINCFG 07/11: BROADCAST_* đọc từ settings (spec ADMINCFG), so can_broadcast changes.
+                         "db/match.py": {"can_broadcast"}}
         changed = [k for k, v in old_fns.items()
                    if new_fns.get(k) != v and not (k in allowed_later.get(name, set()) and k in new_fns)]
         # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice

@@ -87,11 +87,15 @@ def test_start_script_and_ignore_admin_id_file():
 
 
 def test_miniapp_uses_the_admin_profile_flag_and_shared_api_call():
+    # ADMINCFG 07/11: Settings keeps one "Quan tri" row (admin only, from /api/profile is_admin);
+    # the test-tier switch lives on the admin money page and still goes through the shared API call.
     root = os.path.dirname(os.path.dirname(__file__))
     lists = open(os.path.join(root, "webapp", "static", "v2", "pages-lists.js"), encoding="utf-8").read()
     more = open(os.path.join(root, "webapp", "static", "v2", "pages-more.js"), encoding="utf-8").read()
+    admin = open(os.path.join(root, "webapp", "static", "v2", "pages-admin.js"), encoding="utf-8").read()
     api = open(os.path.join(root, "webapp", "static", "v2", "api2.js"), encoding="utf-8").read()
-    assert "p.is_admin" in more and "Quản trị" in more and "Gói test" in more
+    assert "p.is_admin" in more and "Quản trị" in more
+    assert "data-test-tier" not in more and "Gói test" not in more   # the old Settings block is gone
     assert "data-test-tier" not in lists
-    assert "API.setTestTier" in more and "PF.haptic.success()" in more
+    assert "Gói test" in admin and "API.setTestTier" in admin and "PF.haptic.success()" in admin
     assert "/api/admin/test-tier" in api
