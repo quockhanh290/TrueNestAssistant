@@ -651,7 +651,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-fr .seg button { min-height: 34px; background: var(--c-icon-btn-bg); font-size: 14px; }
 .tn-fr .seg button[aria-pressed="true"] { background: var(--c-chip-bg); }
 .tn-fr__hint { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
-.tn-tag-list > .tn-fr__hint { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tn-tag-list > .tn-fr__hint { margin-top: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .tn-tag-list > .tn-fr__hint .tn-btn { margin: 0 !important; }
 .tn-fr__err { margin-top: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: var(--c-bad); font-size: 13px; line-height: 18px; }
 .tn-fr__err b { font-weight: 600; }
@@ -707,9 +707,9 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 /* U1b: nút trạng thái ở chân thẻ căn, nút bật/tắt "Không gắn căn", cảnh báo chưa xác nhận, khối chuyển khoản của gói */
 .tn-av--btn { flex: 1; background: none; border: 0; padding: 0 12px 0 0; min-width: 0; min-height: 44px; font-family: inherit; cursor: pointer; user-select: none; }
 .tn-av--btn svg:last-child { color: var(--c-muted); }
-.tn-fr__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.tn-fr__btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .tn-fr__btns > [data-tag-input] { flex: 1; min-width: 0; }
-.tn-fr__btns > .tn-btn { flex: none; margin-top: 0 !important; }
+.tn-fr__btns > .tn-btn { flex: none; margin-top: 0 !important; padding: 0 12px; }
 .tn-btn--toggle[aria-pressed="true"] { background: var(--c-primary); color: var(--c-on-primary); }
 .tn-pk__warn { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--st-soon); }
 .tn-plan__bank { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--c-border); }
