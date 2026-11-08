@@ -27,7 +27,7 @@ Function names follow _spec_renterui1.md section 3 (layers). Each mutation is ap
 | M20 | webapp/share.py render_share_page | TTL-expired page back to 404 / data-page-state=not_found | test_q12_naturally_expired_link_is_410_expired_not_404 |
 | M21 | webapp/static/v2/tokens.css | change one variable in the @media light copy only | test_q14_tokens_light_palette_twice_identical |
 | M22 | webapp/share.py list broker card | drop the tel: link (or show name only) | test_q15_list_broker_card_full_phone_and_zalo |
-| M24 | webapp/static/v2/tokens.css | change the value of an existing variable (e.g. --c-bg) | test_q2_main_tokens_unchanged_and_app2_identical |
+| M24 | webapp/static/v2/tokens.css | change the value of an existing variable (e.g. --c-bg) | gate diff check (no longer a test) |
 | M25 | webapp/share.py broker card | always print the Zalo link, even with an empty zalo | test_q9_no_zalo_means_no_zalo_link_and_list_card_unmasked |
 | M26 | PAGE_JS scheme script | set data-scheme once, no change listener | test_q2_scheme_follows_os_preference |
 | M23 | db/viewings.py format_share_booking_lines | omit preferred_from hour | test_q6_broker_notice_has_day_and_band |

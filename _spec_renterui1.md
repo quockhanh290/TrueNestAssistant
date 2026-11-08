@@ -158,7 +158,7 @@ NOT touched: webapp/static/v2/app2.css (other lane), pages-schedule.js (CB3 lane
    viewing created by booking_pending_viewing, pending_viewing_time / pending_viewing_no_time_note, and the flow where
    the broker picks the exact time. RENTERUI1 only adds preferred_band / preferred_from to the stored booking, the
    outbox payload and the notice line. Every existing tokens.css variable keeps its value and app2.css is untouched
-   (test_q2_main_tokens_unchanged_and_app2_identical).
+   (test_q2_new_tokens_present). Lane must not change app2.css or the value of an existing token: checked by the gate on the lane diff.
 
 1. A hex colour anywhere in the /s/ HTML, in webapp/share.py, or in renter.css (only tokens.css holds hex).
 2. A masked phone (bullets, xx) or a hidden broker number on /s/.
