@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Renter mock - base example</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<main class="app">
+
+<!-- state: ok -->
+<section data-state="ok">
+  <div class="hero" id="hero">
+    <img id="hero-img" src="img/l1-1.jpg" alt="">
+    <span class="hero__badge chip chip--open" id="hero-badge"><span data-en>Available</span><span data-vi>Còn trống</span></span>
+    <span class="hero__count">1/10</span>
+  </div>
+  <div class="price-block" data-q="main">
+    <div><span class="price" id="price">12,500,000</span><span class="price__per">VND / <span data-en>month</span><span data-vi>tháng</span></span></div>
+    <div class="price-block__sub" id="price-sub"></div>
+    <h1 class="title" id="title" style="margin-top:8px"></h1>
+    <div class="meta" id="where"></div>
+  </div>
+  <div class="sec"><div class="spec-grid" id="specs"></div></div>
+  <div class="sec"><div class="chips" id="chips"></div></div>
+  <div class="mapcard" style="margin-top:16px">
+    <img class="map-light" src="img/map-light.png" alt=""><img class="map-dark" src="img/map-dark.png" alt="">
+    <span class="mapcard__chip chip"><svg class="ic"><use href="#i-map"/></svg><span data-en>Approximate area</span><span data-vi>Khu vực gần đúng</span></span>
+  </div>
+  <div class="list list--round" id="list"></div>
+  <div class="group">
+    <div class="group__t"><span data-en>More</span><span data-vi>Thêm</span></div>
+    <button class="grow"><span class="grow__ic"><svg class="ic"><use href="#i-calendar"/></svg></span><span class="grow__b"><span class="grow__t"><span data-en>Book a viewing</span><span data-vi>Đặt lịch xem</span></span><br><span class="grow__s">3 slots</span></span><span class="grow__r"><svg class="ic"><use href="#i-chevron"/></svg></span></button>
+    <button class="grow"><span class="grow__ic"><svg class="ic"><use href="#i-flag"/></svg></span><span class="grow__b"><span class="grow__t"><span data-en>Report wrong info</span><span data-vi>Báo tin sai</span></span></span><span class="grow__r"><svg class="ic"><use href="#i-chevron"/></svg></span></button>
+  </div>
+  <div class="callout callout--info"><span data-en>Phone shows after the broker confirms a time.</span><span data-vi>Số điện thoại hiện sau khi môi giới chốt giờ.</span></div>
+  <div class="sec"><div class="slots"><button class="slot" aria-pressed="true">10:00</button><button class="slot">14:00</button><button class="slot" disabled>16:00</button></div></div>
+  <div class="sec" style="display:flex;gap:10px;align-items:center"><span class="avatar">KD</span><span class="avatar avatar--orange">AN</span><span class="avatar avatar--purple">LT</span></div>
+  <div class="actionbar"><button class="btn btn--sub"><span data-en>Save</span><span data-vi>Lưu</span></button><button class="btn"><span data-en>Book viewing</span><span data-vi>Đặt lịch xem</span></button></div>
+</section>
+
+<section data-state="loading" class="st-loading">
+  <div class="sk sk--hero"></div><div class="sk sk--l" style="width:50%"></div><div class="sk sk--s"></div>
+  <div class="sk sk--row"></div><div class="sk sk--row"></div>
+</section>
+
+<section data-state="empty" class="st st-empty" data-q="main">
+  <div class="st__ic"><svg class="ic"><use href="#i-home"/></svg></div>
+  <h2><span data-en>No homes here yet</span><span data-vi>Chưa có căn nào</span></h2>
+  <p><span data-en>Your broker will add homes soon.</span><span data-vi>Môi giới sẽ thêm căn sớm.</span></p>
+</section>
+
+<section data-state="error" class="st st-error" data-q="main">
+  <div class="st__ic"><svg class="ic"><use href="#i-alert"/></svg></div>
+  <h2><span data-en>Can't connect</span><span data-vi>Không kết nối được</span></h2>
+  <p><span data-en>Check your network and try again.</span><span data-vi>Kiểm tra mạng rồi thử lại.</span></p>
+  <button class="btn"><span data-en>Try again</span><span data-vi>Thử lại</span></button>
+</section>
+
+<section data-state="expired" class="st st-expired" data-q="main">
+  <div class="st__ic"><svg class="ic"><use href="#i-clock"/></svg></div>
+  <h2><span data-en>This link has expired</span><span data-vi>Link đã hết hạn</span></h2>
+  <p><span data-en>Ask your broker for a new link.</span><span data-vi>Hãy xin môi giới link mới.</span></p>
+</section>
+
+</main>
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="mock.js"></script>
+<script>
+(function(){
+  var M=window.MOCK, F=MockUI.fmt, l=M.listings[0], h=MockUI.icon;
+  document.getElementById('price').textContent=F.vnd(l.price_vnd);
+  document.getElementById('title').innerHTML=MockUI.bi(l.title_en,l.title_vi);
+  document.getElementById('where').textContent=[l.street,l.district,'Da Nang'].filter(Boolean).join(', ');
+  document.getElementById('price-sub').textContent='Deposit '+l.deposit_months+' month, min lease '+l.min_lease_months+' months';
+  document.getElementById('specs').innerHTML=
+   [['bed',l.bedrooms,'Bedrooms'],['bath',l.bathrooms,'Baths'],['area',l.area_m2+' m²','Area'],['paw',l.pet_policy==='allowed'?'Yes':'No','Pets']]
+   .map(function(s){return '<div class="spec">'+h(s[0])+'<span class="spec__v">'+s[1]+'</span><span class="spec__l">'+s[2]+'</span></div>';}).join('');
+  document.getElementById('chips').innerHTML=(l.amenities.length?l.amenities:['Wifi','Furnished','Elevator']).slice(0,3).map(function(a){return '<span class="chip chip--blue">'+a+'</span>';}).join('')+'<span class="chip chip--green">'+h('sea')+'Sea view</span>';
+  document.getElementById('list').innerHTML=M.listings.slice(1,4).map(function(x,i){
+    return '<button class="lrow"><span class="lrow__img"><img src="'+x.photos[0]+'" alt=""></span><span class="lrow__body"><span class="lrow__l1">'+x.title_en+'</span><span class="lrow__l2">'+x.bedrooms+' BR · '+(x.area_m2||'-')+' m²</span><span class="lrow__l3">'+x.broker.name+'</span></span><span class="lrow__side"><span class="price price--m">'+F.mil(x.price_vnd)+'</span><span class="chip chip--open">Open</span></span></button>';}).join('');
+})();
+</script>
+</body>
+</html>

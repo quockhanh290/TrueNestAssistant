@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>s12 who has your number</title>
+<link rel="stylesheet" href="../_base/tokens.css"><link rel="stylesheet" href="../_base/fonts.css">
+<link rel="stylesheet" href="../_base/base.css"><link rel="stylesheet" href="group.css"></head>
+<body><main class="app bx">
+
+<section data-state="ok">
+  <div data-q="main">
+  <div class="pagehead"><h1><span data-en>Who has your number</span><span data-vi>Ai có số của bạn</span></h1><p><span data-en>Brokers who got your number when a viewing time was confirmed.</span><span data-vi>Môi giới nhận số khi giờ xem được chốt.</span></p></div>
+  <div class="numcard"><span class="avatar">AK</span><div><div class="numcard__n">+84 90 123 4567</div><div class="numcard__s"><span data-en>Your number · shown in full, only to you</span><span data-vi>Số của bạn · hiện đủ, chỉ bạn thấy</span></div></div></div>
+  <div class="list list--round">
+    <div class="lrow"><span class="avatar">KD</span><div class="lrow__body"><div class="lrow__l1">Kevin Do</div><div class="lrow__l2"><span data-en>Number shared · 2 homes</span><span data-vi>Đã mở số · 2 căn</span></div><div class="lrow__l3 thumbs"><img src="../_base/img/l1-1.jpg" alt=""><img src="../_base/img/l2-1.jpg" alt=""><span><span data-en>Viewing Sun 08/11</span><span data-vi>Xem Chủ nhật 08/11</span></span></div></div><div class="lrow__side"><span class="chip chip--open"><span data-en>Has your number</span><span data-vi>Đang có số</span></span><span class="lrow__time">06/11 17:02</span></div></div>
+    <div class="lrow"><span class="avatar avatar--orange">MT</span><div class="lrow__body"><div class="lrow__l1">Mai Tran</div><div class="lrow__l2"><span data-en>Waiting for a new time · reopened 1x</span><span data-vi>Chờ chốt giờ mới · mở lại 1 lần</span></div><div class="lrow__l3 thumbs"><img src="../_base/img/l3-1.jpg" alt=""><span><span data-en>Still has your number</span><span data-vi>Vẫn giữ số</span></span></div></div><div class="lrow__side"><span class="chip chip--attn"><span data-en>Waiting</span><span data-vi>Chờ giờ</span></span><span class="lrow__time">05/11 09:40</span></div></div>
+    <div class="lrow"><span class="avatar avatar--purple">LP</span><div class="lrow__body"><div class="lrow__l1">Long Pham</div><div class="lrow__l2"><span data-en>Viewing cancelled by broker</span><span data-vi>Môi giới huỷ lịch</span></div><div class="lrow__l3 thumbs"><img src="../_base/img/l4-1.jpg" alt=""><img src="../_base/img/l5-1.jpg" alt=""><span><span data-en>Still has your number</span><span data-vi>Vẫn giữ số</span></span></div></div><div class="lrow__side"><span class="chip chip--rented"><span data-en>Cancelled</span><span data-vi>Đã huỷ</span></span><span class="lrow__time">03/11 14:15</span></div></div>
+    <div class="lrow"><span class="avatar avatar--green">HN</span><div class="lrow__body"><div class="lrow__l1">Hoa Nguyen</div><div class="lrow__l2"><span data-en>Viewed Tue 04/11 · you liked 1 home</span><span data-vi>Đã xem Thứ ba 04/11 · bạn ưng 1 căn</span></div><div class="lrow__l3 thumbs"><img src="../_base/img/l6-1.jpg" alt=""><span><span data-en>Closed request · read only</span><span data-vi>Yêu cầu đã đóng · chỉ đọc</span></span></div></div><div class="lrow__side"><span class="chip chip--open"><span data-en>Has your number</span><span data-vi>Đang có số</span></span><span class="lrow__time">01/11 11:20</span></div></div>
+  </div>
+  </div>
+  <div class="callout callout--info"><span data-en>A number already shared cannot be taken back. Brokers get it only when a time is confirmed, never before.</span><span data-vi>Số đã mở không thu hồi được. Môi giới chỉ nhận số khi giờ xem được chốt, không sớm hơn.</span></div>
+  <div class="note"><svg class="ic"><use href="#i-lock"/></svg><span data-en>Names shown are what brokers called themselves in TrueNest.</span><span data-vi>Tên hiển thị là tên môi giới đặt trong TrueNest.</span></div>
+  <div class="actionbar"><button class="btn"><span data-en>View my schedule</span><span data-vi>Xem lịch của tôi</span></button></div>
+</section>
+<section data-state="loading" class="st-loading">
+  <div class="sk sk--l" style="width:55%;height:24px"></div><div class="sk sk--s"></div>
+  <div class="sk sk--row"></div><div class="sk sk--row"></div><div class="sk sk--row"></div>
+</section>
+<section data-state="empty" class="st st-empty" data-q="main">
+  <div class="st__ic"><svg class="ic"><use href="#i-lock"/></svg></div><h2><span data-en>Nobody has your number</span><span data-vi>Chưa ai có số của bạn</span></h2><p><span data-en>Your number stays private until you confirm a viewing time.</span><span data-vi>Số của bạn được giữ kín cho tới khi bạn chốt giờ xem.</span></p>
+</section>
+<section data-state="error" class="st st-error" data-q="main">
+  <div class="st__ic"><svg class="ic"><use href="#i-alert"/></svg></div><h2><span data-en>Can't connect</span><span data-vi>Không kết nối được</span></h2><p><span data-en>Check your network and try again.</span><span data-vi>Kiểm tra mạng rồi thử lại.</span></p>
+  <button class="btn"><span data-en>Try again</span><span data-vi>Thử lại</span></button>
+</section>
+<section data-state="expired" class="st st-expired" data-q="main">
+  <div class="st__ic"><svg class="ic"><use href="#i-clock"/></svg></div><h2><span data-en>Session ended</span><span data-vi>Phiên đã hết</span></h2><p><span data-en>Open this page again from the TrueNest bot.</span><span data-vi>Hãy mở lại trang này từ bot TrueNest.</span></p>
+</section>
+</main>
+<script src="../_base/icons.js"></script><script src="../_base/data.js"></script><script src="../_base/mock.js"></script></body></html>

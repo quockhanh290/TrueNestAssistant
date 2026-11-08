@@ -1,0 +1,753 @@
+{
+  "version": 1,
+  "viewport": [
+    390,
+    844
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "state_meaning": {
+    "ok": "normal data",
+    "loading": "skeleton",
+    "empty": "nothing yet / not found",
+    "error": "network error",
+    "expired": "mini app: 401 session ended; /s/: link expired (same label for both)"
+  },
+  "groups": {
+    "a": "/s/ public pages: s1..s5",
+    "b": "hub + offers + in-app home detail: s6, s7, s7b",
+    "c": "compare: s8",
+    "d": "scheduling: s9, s10, s11",
+    "e": "contact log + kept + profile: s12, s13, s14"
+  },
+  "screens": [
+    {
+      "id": "s1-list",
+      "group": "a",
+      "title": "Shared list of homes",
+      "route": "/s/<token>",
+      "two_directions": true,
+      "files": [
+        "a/s1-list-A.html",
+        "a/s1-list-B.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": false,
+      "q": {
+        "en": "Which homes did my broker send, and what do they cost?",
+        "vi": "Môi giới gửi những căn nào, giá bao nhiêu?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".lrow__img img",
+          "min": 3
+        },
+        {
+          "sel": ".price",
+          "min": 3
+        },
+        {
+          "sel": ".chip",
+          "min": 3
+        },
+        {
+          "sel": ".avatar",
+          "min": 1
+        },
+        {
+          "sel": "[data-lang-switch]",
+          "min": 1
+        }
+      ],
+      "note": "expired = link expired (410/404); empty = all listings withdrawn"
+    },
+    {
+      "id": "s2-detail",
+      "group": "a",
+      "title": "Home detail (public)",
+      "route": "/s/<token>#can-N",
+      "two_directions": true,
+      "files": [
+        "a/s2-detail-A.html",
+        "a/s2-detail-B.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "What is the price and how do I contact / book?",
+        "vi": "Giá bao nhiêu, liên hệ / đặt lịch thế nào?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".hero img",
+          "min": 1
+        },
+        {
+          "sel": ".price",
+          "min": 1
+        },
+        {
+          "sel": ".spec-grid .spec",
+          "min": 4
+        },
+        {
+          "sel": ".chips .chip",
+          "min": 3
+        },
+        {
+          "sel": ".mapcard img",
+          "min": 1
+        },
+        {
+          "sel": ".actionbar .btn",
+          "min": 1
+        },
+        {
+          "sel": "[data-desc]",
+          "min": 1
+        },
+        {
+          "sel": ".avatar",
+          "min": 1
+        }
+      ],
+      "note": "photo gallery, map (Google static look), contact bar"
+    },
+    {
+      "id": "s3-book",
+      "group": "a",
+      "title": "Book a viewing (public) + sent",
+      "route": "POST /s/<token>/book",
+      "two_directions": false,
+      "files": [
+        "a/s3-book.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [
+        "sent"
+      ],
+      "has_bar": true,
+      "q": {
+        "en": "Which time do I pick and who gets my details?",
+        "vi": "Chọn giờ nào, ai nhận thông tin của tôi?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".slot",
+          "min": 3
+        },
+        {
+          "sel": "input,textarea",
+          "min": 2
+        },
+        {
+          "sel": ".lrow",
+          "min": 1
+        },
+        {
+          "sel": ".actionbar .btn",
+          "min": 1
+        },
+        {
+          "sel": ".callout",
+          "min": 1
+        }
+      ],
+      "note": "view=sent shows the request-sent confirmation"
+    },
+    {
+      "id": "s4-report",
+      "group": "a",
+      "title": "Report wrong info (public) + sent",
+      "route": "POST /s/<token>/report",
+      "two_directions": false,
+      "files": [
+        "a/s4-report.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [
+        "sent"
+      ],
+      "has_bar": true,
+      "q": {
+        "en": "What is wrong with this listing?",
+        "vi": "Tin này sai chỗ nào?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": "[data-reason]",
+          "min": 3
+        },
+        {
+          "sel": ".lrow",
+          "min": 1
+        },
+        {
+          "sel": ".actionbar .btn",
+          "min": 1
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "s5-status",
+      "group": "a",
+      "title": "Page status: rented / expired / not found / network",
+      "route": "/s/<token> (410, 404, rented)",
+      "two_directions": false,
+      "files": [
+        "a/s5-status.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": false,
+      "q": {
+        "en": "Why can I not see the home, and what do I do next?",
+        "vi": "Vì sao không xem được căn, tôi làm gì tiếp?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".st__ic",
+          "min": 1
+        },
+        {
+          "sel": "h2",
+          "min": 1
+        },
+        {
+          "sel": "p",
+          "min": 1
+        }
+      ],
+      "note": "ok = rented card (single listing status card); empty = not found; expired = link expired; error = network; loading = skeleton"
+    },
+    {
+      "id": "s6-hub",
+      "group": "b",
+      "title": "Renter hub /v2/me",
+      "route": "/v2/me",
+      "two_directions": true,
+      "files": [
+        "b/s6-hub-A.html",
+        "b/s6-hub-B.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": false,
+      "q": {
+        "en": "What needs my attention today and where do I go?",
+        "vi": "Hôm nay tôi cần làm gì, đi đâu tiếp?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": "[data-today] .grow",
+          "min": 1
+        },
+        {
+          "sel": ".group",
+          "min": 2
+        },
+        {
+          "sel": ".grow",
+          "min": 5
+        },
+        {
+          "sel": ".chip",
+          "min": 1
+        },
+        {
+          "sel": ".avatar",
+          "min": 1
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "s7-offers",
+      "group": "b",
+      "title": "Offers (up to 5 homes) with filter",
+      "route": "/v2/offers/:id",
+      "two_directions": true,
+      "files": [
+        "b/s7-offers-A.html",
+        "b/s7-offers-B.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "Which 5 homes fit me best, shortlist or skip?",
+        "vi": "5 căn hợp nhất là căn nào, giữ lại hay bỏ qua?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".lrow__img img",
+          "min": 3
+        },
+        {
+          "sel": ".price",
+          "min": 3
+        },
+        {
+          "sel": ".chip",
+          "min": 3
+        },
+        {
+          "sel": "[data-act=shortlist]",
+          "min": 3
+        },
+        {
+          "sel": "[data-act=skip]",
+          "min": 3
+        },
+        {
+          "sel": ".avatar",
+          "min": 1
+        }
+      ],
+      "note": "Shortlist/Skip row under each home is the approved exception (06/11); at most 2 bottom buttons"
+    },
+    {
+      "id": "s7b-home",
+      "group": "b",
+      "title": "Home detail inside the mini app",
+      "route": "/v2/offers/:id/home/:key",
+      "two_directions": false,
+      "files": [
+        "b/s7b-home.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "Price, contact and the one next action for this home",
+        "vi": "Giá, liên hệ và hành động chính cho căn này",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".hero img",
+          "min": 1
+        },
+        {
+          "sel": ".price",
+          "min": 1
+        },
+        {
+          "sel": ".spec-grid .spec",
+          "min": 4
+        },
+        {
+          "sel": ".chips .chip",
+          "min": 3
+        },
+        {
+          "sel": ".mapcard img",
+          "min": 1
+        },
+        {
+          "sel": ".actionbar .btn",
+          "min": 1
+        },
+        {
+          "sel": ".avatar",
+          "min": 1
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "s8-compare",
+      "group": "c",
+      "title": "Compare homes",
+      "route": "/v2/offers/:id (view=compare)",
+      "two_directions": true,
+      "files": [
+        "c/s8-compare-A.html",
+        "c/s8-compare-B.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "Which home is cheaper / better on the facts that matter?",
+        "vi": "Căn nào rẻ hơn / tốt hơn theo tiêu chí chính?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": "[data-col]",
+          "min": 2
+        },
+        {
+          "sel": ".price",
+          "min": 2
+        },
+        {
+          "sel": "[data-row]",
+          "min": 6
+        },
+        {
+          "sel": ".chip",
+          "min": 2
+        },
+        {
+          "sel": ".hero img, .lrow__img img",
+          "min": 2
+        }
+      ],
+      "note": "compare is a view inside /v2/offers, not a separate route"
+    },
+    {
+      "id": "s9-schedule",
+      "group": "d",
+      "title": "Book viewings of shortlisted homes (free times)",
+      "route": "/v2/schedule/:id",
+      "two_directions": true,
+      "files": [
+        "d/s9-schedule-A.html",
+        "d/s9-schedule-B.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "Which free times do I send and who will get my number?",
+        "vi": "Gửi giờ rảnh nào, ai sẽ nhận số của tôi?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".slot",
+          "min": 6
+        },
+        {
+          "sel": "[data-day]",
+          "min": 2
+        },
+        {
+          "sel": ".lrow",
+          "min": 2
+        },
+        {
+          "sel": ".chip",
+          "min": 2
+        },
+        {
+          "sel": ".callout",
+          "min": 1
+        },
+        {
+          "sel": ".actionbar .btn",
+          "min": 1
+        }
+      ],
+      "note": "contact-sharing notice sits right above the send button (03/11)"
+    },
+    {
+      "id": "s10-booked",
+      "group": "d",
+      "title": "Booked viewings + pre-viewing pack",
+      "route": "(no route yet; bot messages only; entry via hub Schedule row)",
+      "two_directions": true,
+      "files": [
+        "d/s10-booked-A.html",
+        "d/s10-booked-B.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "When and where is my viewing, what should I ask?",
+        "vi": "Khi nào, ở đâu xem nhà, nên hỏi gì?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": "[data-booking]",
+          "min": 1
+        },
+        {
+          "sel": ".lrow",
+          "min": 1
+        },
+        {
+          "sel": ".chip",
+          "min": 1
+        },
+        {
+          "sel": ".avatar",
+          "min": 1
+        },
+        {
+          "sel": "[data-pack] .grow",
+          "min": 3
+        },
+        {
+          "sel": ".mapcard",
+          "min": 1
+        }
+      ],
+      "note": "S8 pack: evening-before question list + 30-minute anti-scam checklist"
+    },
+    {
+      "id": "s11-debrief",
+      "group": "d",
+      "title": "After-viewing question (1 tap + optional)",
+      "route": "/v2/debrief/:id",
+      "two_directions": false,
+      "files": [
+        "d/s11-debrief.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [
+        "optional",
+        "done",
+        "t1",
+        "t2",
+        "missed"
+      ],
+      "has_bar": true,
+      "q": {
+        "en": "Did you like this home?",
+        "vi": "Bạn thấy căn này thế nào?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": "[data-verdict]",
+          "min": 4
+        },
+        {
+          "sel": ".lrow__img img",
+          "min": 1
+        },
+        {
+          "sel": ".price",
+          "min": 1
+        },
+        {
+          "sel": ".chip",
+          "min": 3
+        }
+      ],
+      "note": "S9ONE: 1 tap, then optional tags + note + Next/Done"
+    },
+    {
+      "id": "s12-contacts",
+      "group": "e",
+      "title": "Who has your number",
+      "route": "/v2/contacts/:id",
+      "two_directions": false,
+      "files": [
+        "e/s12-contacts.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "Which brokers have my number and since when?",
+        "vi": "Những môi giới nào đang có số của tôi, từ khi nào?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".lrow",
+          "min": 3
+        },
+        {
+          "sel": ".avatar",
+          "min": 3
+        },
+        {
+          "sel": ".chip",
+          "min": 2
+        },
+        {
+          "sel": ".callout",
+          "min": 1
+        },
+        {
+          "sel": ".btn",
+          "min": 1
+        }
+      ],
+      "note": "title en \"Who has your number\" / vi \"Ai có số của bạn\" (CTNAME)"
+    },
+    {
+      "id": "s13-kept",
+      "group": "e",
+      "title": "Private and kept (/kept)",
+      "route": "/v2/kept/:id",
+      "two_directions": false,
+      "files": [
+        "e/s13-kept.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "Which homes have I kept and what stays private?",
+        "vi": "Tôi đã giữ căn nào, thông tin nào riêng tư?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".group",
+          "min": 2
+        },
+        {
+          "sel": ".grow",
+          "min": 4
+        },
+        {
+          "sel": ".lrow",
+          "min": 1
+        }
+      ],
+      "note": "entry lives under Private & profile on the hub"
+    },
+    {
+      "id": "s14-profile",
+      "group": "e",
+      "title": "Renter profile (read-only, long retention)",
+      "route": "(no route yet)",
+      "two_directions": false,
+      "files": [
+        "e/s14-profile.html"
+      ],
+      "states": [
+        "ok",
+        "loading",
+        "empty",
+        "error",
+        "expired"
+      ],
+      "views": [],
+      "has_bar": true,
+      "q": {
+        "en": "What do we keep about me and how do I delete it?",
+        "vi": "TrueNest lưu gì về tôi, xoá thế nào?",
+        "selector": "[data-q=main]"
+      },
+      "required": [
+        {
+          "sel": ".spec-grid .spec",
+          "min": 3
+        },
+        {
+          "sel": ".avatar",
+          "min": 1
+        },
+        {
+          "sel": ".chips .chip",
+          "min": 3
+        },
+        {
+          "sel": ".group .grow",
+          "min": 3
+        },
+        {
+          "sel": "[data-act=delete]",
+          "min": 1
+        }
+      ],
+      "note": "4C, D11: read-only, kept long, renter can delete"
+    }
+  ]
+}
