@@ -125,20 +125,180 @@ def _has_vi_marks(sentence):
     return False
 
 
-def clean_ai_sentences(sentences, raw_text):
-    """AI answer -> the text to store: first 3 Vietnamese sentences, contacts removed, at most MAX_CHARS."""
-    picked = []
-    for item in list(sentences or [])[:MAX_SENTENCES]:
-        if isinstance(item, str) and item.strip() and _has_vi_marks(item):
-            picked.append(item.strip())
-    clean = _split_sentences(scrub_contacts(" ".join(picked), raw_text))[:MAX_SENTENCES]
-    out = ""
-    for sentence in clean:
-        candidate = (out + " " + sentence).strip()
-        if len(candidate) > MAX_CHARS:
-            break
-        out = candidate
+# ----------------------------------------------------------------------------- RAWDESC3: check and compose
+
+MAX_FEATURES_IN = 12
+MAX_FEATURES = 10
+MAX_VI_CHARS = 60
+MAX_VI_WORDS = 10
+MIN_QUOTE_WORDS = 2
+MIN_QUOTE_LETTERS = 8
+
+# Concept table (spec 3.1): (group, vi regex, words that must be in the quote). Order = rank.
+_CONCEPTS = (
+    (1, r"hồ bơi|bể bơi", r"pool|hồ bơi|bể bơi"),
+    (1, r"gym|phòng tập|thể hình", r"gym|fitness|phòng tập|thể hình"),
+    (1, r"xông hơi|sauna", r"sauna|steam|xông hơi"),
+    (1, r"jacuzzi|bồn sục", r"jacuzzi|hot tub|whirlpool|bồn sục"),
+    (1, r"thang máy", r"elevator|lift|thang máy"),
+    (1, r"đậu xe|đỗ xe|đậu ô tô|bãi xe|hầm xe|để xe|hầm đậu",
+     r"parking|garage|car park|hầm|đậu xe|đỗ xe|đậu ô tô|bãi xe|để xe"),
+    (1, r"bbq|nướng", r"bbq|barbecue|grill|nướng"),
+    (1, r"sân thượng", r"rooftop|roof|sân thượng"),
+    (1, r"sân vườn|vườn", r"garden|yard|vườn"),
+    (1, r"bảo vệ|an ninh", r"security|guard|bảo vệ|an ninh"),
+    (2, r"ban công", r"balcon|ban công"),
+    (2, r"bồn tắm", r"bathtub|tub|bồn tắm"),
+    (2, r"máy giặt", r"washing|washer|laundry|máy giặt"),
+    (3, r"biển", r"sea(?![a-z])|seaview|seaside|seafront|beach|ocean|biển"),
+    (3, r"sông", r"river|sông"),
+)
+_CONCEPTS = tuple((g, re.compile(v, re.I), re.compile(r"(?<!\w)(?:" + q + ")", re.I)) for g, v, q in _CONCEPTS)
+_LABELS = {1: "Tiện ích", 2: "Trong căn", 3: "Ngoài ra"}
+_ITEM_SPLIT = re.compile(r"[,;/|&+•·]")
+_PRICE_VI = re.compile(
+    r"(?<!\w)giá(?!\w)|\$\s*\d"
+    r"|\d[\d.,]*\s*(?:tr|triệu|trieu|million|k|nghìn|nghin|vnd|đ|đồng|usd|pn|phòng ngủ|wc|phòng tắm|m2|m²)(?!\w)",
+    re.I)
+
+
+def _norm(text):
+    """Quote/post comparison form: NFC, casefold, every run of non-letter/digit -> one space."""
+    text = unicodedata.normalize("NFC", text or "").casefold()
+    return re.sub(r"[\W_]+", " ", text).strip()
+
+
+def _fold(text):
+    text = unicodedata.normalize("NFD", (text or "")).replace("đ", "d").replace("Đ", "d")
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+    return _norm(text)
+
+
+def _whole_items(source):
+    items = set()
+    for line in (source or "").splitlines():
+        items.add(_norm(line))
+        for part in _ITEM_SPLIT.split(line):
+            items.add(_norm(part))
+    items.discard("")
+    return items
+
+
+def _quote_status(quote, source):
+    """'ok', 'quote_not_found' or 'quote_too_short'."""
+    q, s = _norm(quote), _norm(source)
+    if not q or (" " + q + " ") not in (" " + s + " "):
+        return "quote_not_found"
+    if len(q.split()) >= MIN_QUOTE_WORDS and sum(1 for ch in q if ch.isalpha()) >= MIN_QUOTE_LETTERS:
+        return "ok"
+    return "ok" if q in _whole_items(source) else "quote_too_short"
+
+
+def quote_in_source(quote, source):
+    """True when ``quote`` is really in ``source`` (whole words, case/space/punctuation ignored) and not too vague."""
+    return _quote_status(quote, source) == "ok"
+
+
+def _concept_rank(vi):
+    text = unicodedata.normalize("NFC", vi or "")
+    for index, (group, vi_rx, _src) in enumerate(_CONCEPTS):
+        if vi_rx.search(text):
+            return group, index
+    return 3, len(_CONCEPTS)
+
+
+def _vi_supported(vi, quote):
+    text, q = unicodedata.normalize("NFC", vi or ""), unicodedata.normalize("NFC", quote or "")
+    return all(src.search(q) for _g, vi_rx, src in _CONCEPTS if vi_rx.search(text))
+
+
+def _known_places(known):
+    out = []
+    for key in ("street", "ward", "district", "building_name"):
+        value = _fold(str((known or {}).get(key) or ""))
+        if value:
+            out.append(value)
     return out
+
+
+def check_features(features, *, source, raw_text, known):
+    """AI feature list -> (kept, drops). kept = [{"vi", "quote", "group", "rank", "pos"}] in text order."""
+    names = contact_names(raw_text)
+    places = _known_places(known)
+    nsource = " " + _norm(source) + " "
+    kept, drops, seen = [], {}, set()
+
+    def drop(reason):
+        drops[reason] = drops.get(reason, 0) + 1
+
+    for item in list(features or [])[:MAX_FEATURES_IN]:
+        if not (isinstance(item, dict) and isinstance(item.get("vi"), str) and isinstance(item.get("quote"), str)):
+            drop("malformed")
+            continue
+        vi, quote = item["vi"].strip(), item["quote"]
+        vi = re.sub(r"[\s.!?,;:…]+$", "", vi)
+        if (not vi or len(vi) > MAX_VI_CHARS or len(vi.split()) > MAX_VI_WORDS
+                or re.search(r"[.!?]\s", vi)):
+            drop("shape")
+            continue
+        status = _quote_status(quote, source)
+        if status != "ok":
+            drop(status)
+            continue
+        if _leaks(vi, names) or _leaks(quote, names):
+            drop("contact")
+            continue
+        folded = " " + _fold(vi) + " "
+        if any((" " + place + " ") in folded for place in places):
+            drop("known_place")
+            continue
+        if _PRICE_VI.search(vi):
+            drop("known_price")
+            continue
+        if not _vi_supported(vi, quote):
+            drop("vi_unsupported")
+            continue
+        group, rank = _concept_rank(vi)
+        if not _has_vi_marks(vi) and rank == len(_CONCEPTS):
+            drop("not_vietnamese")
+            continue
+        key = _norm(vi)
+        if key in seen:
+            drop("duplicate")
+            continue
+        seen.add(key)
+        pos = nsource.find(" " + _norm(quote) + " ")
+        kept.append({"vi": vi, "quote": quote, "group": group, "rank": rank, "pos": pos})
+    kept.sort(key=lambda f: (f["group"], f["rank"], f["pos"]))
+    if len(kept) > MAX_FEATURES:
+        drops["over_limit"] = len(kept) - MAX_FEATURES
+        kept = kept[:MAX_FEATURES]
+    return kept, drops
+
+
+def _lower_first(vi):
+    if len(vi) > 1 and vi[0].isupper() and vi[1].islower():
+        return vi[0].lower() + vi[1:]
+    return vi
+
+
+def _compose(kept):
+    sentences = []
+    for group in (1, 2, 3):
+        parts = [_lower_first(f["vi"]) for f in kept if f["group"] == group]
+        if parts:
+            sentences.append(_LABELS[group] + ": " + ", ".join(parts) + ".")
+    return " ".join(sentences)
+
+
+def compose_description(kept):
+    """Deterministic text from the checked features: one labelled sentence per group, at most MAX_CHARS."""
+    kept = sorted(kept or [], key=lambda f: (f["group"], f["rank"], f["pos"]))
+    text = _compose(kept)
+    while text and len(text) > MAX_CHARS:
+        kept = kept[:-1]
+        text = _compose(kept)
+    return text
 
 
 # ----------------------------------------------------------------------------- source text
@@ -192,12 +352,13 @@ def _today_calls(path=None):
     return int(row[0])
 
 
-def _record_call(listing_id, ok, cost, source_hash, door, path=None):
+def _record_call(listing_id, ok, cost, source_hash, door, path=None, n_features=None, n_kept=None, drops=None):
     with closing(core.connect(path)) as conn:
         _ensure(conn)
-        conn.execute("INSERT INTO desc_ai_calls (listing_id, called_at, ok, cost_usd, source_hash, door) "
-                     "VALUES (?, ?, ?, ?, ?, ?)",
-                     (listing_id, core._now(), 1 if ok else 0, float(cost or 0.0), source_hash, door))
+        conn.execute("INSERT INTO desc_ai_calls (listing_id, called_at, ok, cost_usd, source_hash, door, "
+                     "n_features, n_kept, drop_reasons) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (listing_id, core._now(), 1 if ok else 0, float(cost or 0.0), source_hash, door,
+                      n_features, n_kept, json.dumps(drops, sort_keys=True) if drops is not None else None))
         conn.commit()
 
 
@@ -253,12 +414,15 @@ def draft_from_source(listing, *, door, path=None):
             return {"ok": False, "kind": "cap", "text": ""}
         import desc_ai
         raw = listing.get("raw_text") or ""
-        sentences = desc_ai.call_model(source_text(raw), _known(listing))
-        _record_call(listing.get("id"), sentences is not None, desc_ai.last_cost_usd(),
-                     _source_hash(raw), door, path)
-        if sentences is None:
+        source, known = source_text(raw), _known(listing)
+        features = desc_ai.call_model(source, known)
+        if features is None:
+            _record_call(listing.get("id"), False, desc_ai.last_cost_usd(), _source_hash(raw), door, path)
             return {"ok": False, "kind": "ai_failed", "text": ""}
-        text = clean_ai_sentences(sentences, raw)
+        kept, drops = check_features(features, source=source, raw_text=raw, known=known)
+        text = compose_description(kept)
+        _record_call(listing.get("id"), True, desc_ai.last_cost_usd(), _source_hash(raw), door, path,
+                     len(features), len(kept) if text else 0, drops)
         if not text:
             return {"ok": False, "kind": "empty", "text": ""}
         return {"ok": True, "kind": "ok", "text": text}

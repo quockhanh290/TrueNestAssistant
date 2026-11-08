@@ -952,6 +952,10 @@ def _migrate_desc_ai_calls(conn):
         "id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id TEXT, called_at REAL, "
         "ok INTEGER, cost_usd REAL, source_hash TEXT, door TEXT)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_desc_ai_calls_listing ON desc_ai_calls(listing_id, source_hash)")
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(desc_ai_calls)")}
+    for name, kind in (("n_features", "INTEGER"), ("n_kept", "INTEGER"), ("drop_reasons", "TEXT")):
+        if name not in cols:
+            conn.execute(f"ALTER TABLE desc_ai_calls ADD COLUMN {name} {kind}")
 
 
 def _migrate_listings_content_hash(conn):

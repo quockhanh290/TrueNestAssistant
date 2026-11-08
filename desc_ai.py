@@ -1,4 +1,4 @@
-"""RAWDESC: ask Claude for 1-3 Vietnamese sentences about what a forwarded post says beyond the bot lines.
+"""RAWDESC3: ask Claude for a list of features ({"vi", "quote"}) found in a forwarded post; the machine checks them.
 
 Same shape as reply_ai.py (a fourth copy of the urllib call on purpose: merging the clients is its own lane).
 Never logs the API key, the post text or the answer.
@@ -16,7 +16,7 @@ from pathlib import Path
 MODEL = "claude-haiku-5-5"
 URL = "https://api.anthropic.com/v1/messages"
 VERSION = "2023-06-01"
-MAX_TOKENS = 300
+MAX_TOKENS = 700
 TIMEOUT = 12
 _LAST_COST_USD = 0.0
 
@@ -25,20 +25,21 @@ def last_cost_usd():
     return _LAST_COST_USD
 
 
-def _sentences(raw):
-    """Pull ``{"sentences": [str, ...]}`` out of the model text; None when the shape is wrong."""
+def _features(raw):
+    """Pull the ``features`` list out of ``{"features": [...]}``; None when the shape is wrong.
+    Elements are returned as they are: a broken element is dropped later, it does not spoil the answer."""
     start, end = raw.find("{"), raw.rfind("}")
     if start < 0 or end < start:
         return None
     value = json.loads(raw[start:end + 1])
-    items = value.get("sentences") if isinstance(value, dict) else None
-    if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+    items = value.get("features") if isinstance(value, dict) else None
+    if not isinstance(items, list):
         return None
     return items
 
 
 def call_model(source, known, *, timeout=TIMEOUT):
-    """Return the model's sentences (possibly an empty list), or None on any failure."""
+    """Return the model's raw feature list (possibly empty), or None on any failure."""
     global _LAST_COST_USD
     _LAST_COST_USD = 0.0
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
@@ -72,7 +73,7 @@ def call_model(source, known, *, timeout=TIMEOUT):
         output_tokens = int((usage or {}).get("output_tokens") or 0)
         # Haiku 5.5 list price, $0.10 in / $0.50 out per million (same figure as reply_ai.py).
         _LAST_COST_USD = (input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000
-        result = _sentences(raw) if isinstance(raw, str) else None
+        result = _features(raw) if isinstance(raw, str) else None
         logging.getLogger(__name__).info(
             "desc_ai latency=%.3f input_tokens=%s output_tokens=%s cost_usd=%.6f valid=%s",
             time.monotonic() - started, input_tokens, output_tokens, _LAST_COST_USD,
