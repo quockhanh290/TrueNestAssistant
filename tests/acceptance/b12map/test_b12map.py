@@ -284,16 +284,18 @@ def test_a14_building_from_the_real_catalog():
 
 
 def test_a14_single_street_from_the_real_catalog():
-    t = need("map_geo").resolve_map_target({"street": "45 Nguyễn Văn Thoại", "district": "Sơn Trà"})
-    assert t["level"] == "street" and ll(t) == (16.055, 108.242)             # data: 16.0548, 108.242
+    # MAPFIX1 08/11: Nguyễn Văn Thoại (ways 1 083 m apart) lost its street ring; Lê Quang Đạo (610 m) keeps one
+    t = need("map_geo").resolve_map_target({"street": "45 Lê Quang Đạo", "district": "Ngũ Hành Sơn"})
+    assert t["level"] == "street" and ll(t) == (16.049, 108.246)             # data: 16.0494679, 108.2457452
 
 
 def test_a14_duplicate_street_name_uses_the_ward_in_the_real_catalog():
     g = need("map_geo")
-    t = g.resolve_map_target({"street": "7 Lê Duẩn", "ward": "Hòa Cường"})   # entries 25 km apart
-    assert t["level"] == "street" and ll(t) == (16.051, 108.229)
-    t2 = g.resolve_map_target({"street": "7 Lê Duẩn", "district": "Hải Châu"})
-    assert t2["level"] == "street" and ll(t2) == (16.051, 108.229)
+    # MAPFIX1 08/11: the Lê Duẩn ways lie 62 km apart (same name in other towns), so no street ring until
+    # lượt 2 picks the way near the ward; the ward ring is the fallback, district alone gives nothing.
+    t = g.resolve_map_target({"street": "7 Lê Duẩn", "ward": "Hòa Cường"})
+    assert t["level"] == "ward" and ll(t) == (16.042, 108.218)
+    assert g.resolve_map_target({"street": "7 Lê Duẩn", "district": "Hải Châu"}) is None
     assert g.resolve_map_target({"street": "7 Lê Duẩn"}) is None
 
 

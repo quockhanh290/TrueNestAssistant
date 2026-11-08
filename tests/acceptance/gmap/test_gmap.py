@@ -23,7 +23,7 @@ import math
 import pathlib
 import re
 import sys
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, quote, urlsplit
 
 import pytest
 
@@ -45,7 +45,9 @@ import db  # noqa: E402
 KEY = "AIzaTEST-key-not-real"
 SECRET = base64.urlsafe_b64encode(b"gmap-acceptance-secret-0123456789").decode()
 STATIC = "https://maps.googleapis.com/maps/api/staticmap?"
-STREET = "45 Nguyễn Văn Thoại"            # resolves to street level 16.055,108.242 in the real catalog (b12map c1)
+# MAPFIX1 08/11: Nguyễn Văn Thoại has ways 1 083 m apart, so it no longer gets a street ring (owner rule
+# "ways > 1 km apart -> no street ring"); Lê Quang Đạo (3 ways, 610 m) keeps one at 16.049,108.246.
+STREET = "45 Lê Quang Đạo"
 ZOOM = {"building": 17, "street": 16, "ward": 14}
 RADIUS = {"building": 200, "street": 300, "ward": 1000}
 
@@ -204,7 +206,9 @@ def test_b1_broker_payload_and_api(h, keys):
     assert p["url"].startswith(STATIC) and p["url_dark"].startswith(STATIC) and p["url"] != p["url_dark"]
     assert p["level"] == "street" and "gần đúng" in p["label"].lower()
     assert q1(p["url"], "language") == "vi"
-    assert p["maps_url"] == "https://www.google.com/maps/search/?api=1&query=16.055,108.242"
+    # MAPFIX1 08/11: the link searches the street by name (no house number), not the rounded point
+    assert p["maps_url"] == ("https://www.google.com/maps/search/?api=1&query="
+                             + quote("Đường Lê Quang Đạo, Ngũ Hành Sơn, Đà Nẵng", safe=""))
     code, body = h.web("GET", "/api/listing/" + lid, None, me)
     assert code == 200, body
     assert body["map"] == p and body["map_hint"] is None
