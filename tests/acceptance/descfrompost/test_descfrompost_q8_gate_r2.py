@@ -40,6 +40,7 @@ def _save_edited(h, uid, edit, *extra_lines):
     return lid, text
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_an_edited_price_line_is_dropped(h):
     uid = h.broker(56101)
     lid, text = _save_edited(
@@ -49,6 +50,7 @@ def test_an_edited_price_line_is_dropped(h):
     assert h.description(lid) == f"{DESC}\n\n{EXTRA}"
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_an_edited_phone_line_and_title_are_dropped(h):
     uid = h.broker(56102)
 
@@ -65,6 +67,7 @@ def test_an_edited_phone_line_and_title_are_dropped(h):
     assert PHONE_SHOWN not in desc
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_a_broker_line_starting_with_a_template_icon_is_dropped_with_or_without_fe0f(h):
     uid = h.broker(56103)
     lid, _ = _save_edited_extra(h, uid, "📍 Đi bộ 3 phút ra biển", "🛏 Giường 1m8 mới", EXTRA)
@@ -81,6 +84,7 @@ def _save_edited_extra(h, uid, *extra_lines):
     return lid, text
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_other_emoji_and_mid_line_icons_stay_free_text(h):
     """Q8 acts on the edited price line while the 🔥 line and the mid-line icon stay (R17)."""
     uid = h.broker(56104)
@@ -96,6 +100,7 @@ def test_other_emoji_and_mid_line_icons_stay_free_text(h):
     assert h.description(lid) == f"{DESC}\n\n{promo}\n{mid}\n{EXTRA}"
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_must_stay_without_any_edit_other_emoji_and_mid_line_icon_are_kept(h):
     """Must-stay probe (R17), not xfail: green today, must stay green after Q8."""
     uid = h.broker(56105)

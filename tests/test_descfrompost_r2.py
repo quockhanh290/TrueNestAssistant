@@ -57,6 +57,7 @@ def test_outdated_english_post_still_opens_without_stopiteration(h):
     assert not any(USE_LABEL in text for text, _data, _width in h.buttons(view))
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_bot_view_keeps_main_actions_and_uses_shared_flag(h):
     uid = h.broker(58102)
     lid = h.listing(uid)
@@ -80,6 +81,7 @@ def test_bot_view_keeps_main_actions_and_uses_shared_flag(h):
         monkeypatch.undo()
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_error_vi_sentences_are_real_vietnamese_and_exact(h):
     uid = h.broker(58103)
     lid = h.listing(uid, description=None, highlights=None)
@@ -98,6 +100,7 @@ def test_error_vi_sentences_are_real_vietnamese_and_exact(h):
     assert status == 400 and body["error_vi"] == "Bài đăng không có nội dung riêng để làm mô tả."
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_legacy_post_without_meta_previews_description_and_broker_lines_and_shows_control(h):
     uid = h.broker(58104)
     source_lid = h.listing(uid)
@@ -117,6 +120,7 @@ def test_legacy_post_without_meta_previews_description_and_broker_lines_and_show
     assert any(USE_LABEL in text for text, _data, _width in h.buttons(edit))
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_legacy_post_with_none_hash_previews_description_and_empty_legacy_post_refuses(h):
     uid = h.broker(58106)
     source_lid = h.listing(uid)
@@ -142,6 +146,7 @@ def test_legacy_post_with_none_hash_previews_description_and_empty_legacy_post_r
     assert status == 400 and body["error"] == "no_free_text"
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_confirm_text_names_whole_description_replacement_and_icon_line_is_lost(h):
     uid = h.broker(58107)
     lid = h.listing(uid)
@@ -156,6 +161,7 @@ def test_confirm_text_names_whole_description_replacement_and_icon_line_is_lost(
     assert db.get_listing(lid)["parsed"]["description"] == f"{FULL['description']}\n\n{extra}"
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_preview_is_read_only_and_returns_cuttable_description(h):
     uid = h.broker(58105)
     lid = h.listing(uid)

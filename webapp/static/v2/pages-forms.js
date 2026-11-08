@@ -418,7 +418,7 @@
   function bindPostDescriptionButton(body, formApi, listingId, available) {
     var row = body.querySelector('[data-row="description"]');
     if (!row || !available) return;
-    row.insertAdjacentHTML('beforeend', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-post-description>Lấy từ bài đăng</button>');
+    row.insertAdjacentHTML('beforeend', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-post-description>Viết lại từ tin gốc</button>');
     var button = row.querySelector('[data-post-description]');
     function loadDescription() {
       button.disabled = true;
@@ -439,7 +439,7 @@
       PF.haptic.tap();
       var textarea = row.querySelector('textarea[name="description"]');
       if (textarea && textarea.value.trim()) {
-        PF.confirm('Thay nội dung mô tả hiện tại bằng nội dung từ bài đăng?', function (yes) { if (yes) loadDescription(); });
+        PF.confirm('Thay mô tả hiện tại bằng bản viết lại từ tin gốc?', function (yes) { if (yes) loadDescription(); });
       } else loadDescription();
     });
   }
@@ -536,16 +536,9 @@
       },
       load: function () {
         return loadListingCodes().then(function () {
-          return Promise.all([API.listing(id), API.previewPostDescription(id).then(function (r) {
-            return r;
-          }, function (e) {
-            if (e && e.status === 401) throw e;
-            if (e && e.status === 0) UI.toast(UI.errorText(e));
-            return null;
-          })]);
-        }).then(function (parts) {
-          var d = parts[0];
-          canUsePostDescription = !!(parts[1] && parts[1].description);
+          return API.listing(id);
+        }).then(function (d) {
+          canUsePostDescription = d.can_rewrite_description === true;
           original = d;
           var missing = d.missing_fields || [];
           picker = photoPicker(d.photos || [], function () {}, function (entryId) { return API.deleteListingPhoto(id, entryId); });

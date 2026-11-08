@@ -1019,8 +1019,7 @@ def _edit_current_text(l, field):
             return "Hiện tại: không nuôi pet."
         return "Hiện chưa ghi chính sách pet."
     if field == "description":
-        raw = ((l.get("parsed") or {}).get("description")
-               or l.get("raw_text") or "").strip()
+        raw = ((l.get("parsed") or {}).get("description") or "").strip()
         short = raw[:120] + ("…" if len(raw) > 120 else "")
         return f"Mô tả hiện tại: {short}" if raw else "Hiện chưa có mô tả."
     return ""
@@ -1090,10 +1089,11 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
         ) for item in options(field)]
         for index in range(0, len(chips), 2):
             kb.append(chips[index:index + 2])
-    if field == "description" and listing_rules.can_use_post_as_description(
-            q.from_user.id, listing_id, "vi"):
-        kb.append([InlineKeyboardButton(
-            "Lấy từ bài đăng", callback_data=f"postdesc:{listing_id}")])
+    if field == "description":
+        from db import rawdesc
+        if rawdesc.can_rewrite(q.from_user.id, listing_id):
+            kb.append([InlineKeyboardButton(
+                "Viết lại từ tin gốc", callback_data=f"postdesc:{listing_id}")])
     kb.extend(_edit_cancel_keyboard(listing_id, page, filt))
     text = (_edit_current_text(l, field) + "\n" +
             _EDIT_QUESTION[field].format(

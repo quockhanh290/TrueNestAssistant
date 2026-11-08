@@ -38,6 +38,7 @@ def _uses(res, lid):
 
 
 @pytest.mark.parametrize("answer", [False, True])
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_the_control_asks_first_and_only_yes_writes(h, answer):
     uid = h.broker(57001 + answer)
     lid = _setup(h, uid)

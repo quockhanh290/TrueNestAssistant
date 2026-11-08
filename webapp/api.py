@@ -480,6 +480,8 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
     result = listing_detail(row, photo_token=photo_token,
                             viewer_id=broker_id)
     result["activity"] = listing_rules.listing_activity(broker_id, listing_id)
+    from db import rawdesc
+    result["can_rewrite_description"] = rawdesc.can_rewrite(broker_id, listing_id)
     return result, 200
 
 
@@ -841,10 +843,11 @@ def get_post(broker_id, listing_id, lang="vi"):
 
 
 def preview_post_description(broker_id, listing_id, lang="vi"):
-    """GET /api/post/<id>/description-preview?lang=vi."""
-    result = listing_rules.preview_post_description(broker_id, listing_id, lang)
+    """GET /api/post/<id>/description-preview — RAWDESC: the AI rewrite from the source post, not saved."""
+    from db import rawdesc
+    result = rawdesc.preview_rewrite(broker_id, listing_id)
     if result["ok"]:
-        return {"description": result["description"]}, 200
+        return {"description": result["text"]}, 200
     if result["kind"] == "not_found":
         return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
     return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
@@ -896,17 +899,9 @@ def regenerate_post(broker_id, listing_id, body):
 
 
 def use_post_as_description(broker_id, listing_id, body):
-    """POST /api/post/<id>/use-as-description."""
-    if not isinstance(body, dict):
-        return {"error": "bad_body", "error_vi": "Nội dung gửi lên phải là một đối tượng."}, 400
-    result = listing_rules.use_post_as_description(
-        broker_id, listing_id, body.get("lang"), source="webapp")
-    if result["ok"]:
-        return {"description": result["description"],
-                "post_sync": result.get("post_sync")}, 200
-    if result["kind"] == "not_found":
-        return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
-    return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
+    """POST /api/post/<id>/use-as-description — removed by RAWDESC (08/11)."""
+    return {"error": "removed",
+            "error_vi": "Nút này đã bỏ. Dùng nút Viết lại từ tin gốc ở ô Mô tả."}, 400
 
 
 # ---------------------------------------------------------------- trials

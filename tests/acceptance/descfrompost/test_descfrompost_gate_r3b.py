@@ -51,6 +51,7 @@ def _writes(res, lid):
 
 
 # ---------------------------------------------------------------- item 2 (X1b)
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_control_follows_the_real_rule_hidden_without_free_text_shown_with_it(h):
     """Mutation X1b (can_use_post_as_description true for any vi post) turns it red.
     No function is patched: the shared rule decides on both bot and mini app."""
@@ -78,6 +79,7 @@ def _setup(h, uid, extra=EXTRA):
     return lid, body["description"]
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_mini_app_confirm_names_the_whole_replacement_and_shows_the_new_text(h):
     """Mutation JX2 (confirm without the preview) turns it red."""
     uid = h.broker(57202)
@@ -95,6 +97,7 @@ def test_mini_app_confirm_names_the_whole_replacement_and_shows_the_new_text(h):
     assert h.description(lid) == DESC
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_mini_app_confirm_cuts_a_long_preview_at_200_code_points(h):
     """Mutation JX3 (cut at 2000 instead of 200) and JX2 turn it red."""
     uid = h.broker(57203)
@@ -111,6 +114,7 @@ def test_mini_app_confirm_cuts_a_long_preview_at_200_code_points(h):
     assert _writes(res, lid) == [], res["requests"]
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_mini_app_no_free_text_at_tap_time_shows_the_server_sentence_and_no_confirm(h, monkeypatch):
     """The control was shown, then the post lost its free text before the tap
     (another tab or the bot). Setup only: the flag is forced true so the page
@@ -129,6 +133,7 @@ def test_mini_app_no_free_text_at_tap_time_shows_the_server_sentence_and_no_conf
 
 
 # ---------------------------------------------------------------- item 5 (M2)
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_a_template_line_without_icon_from_the_older_build_is_removed(h):
     """The furnishing-only specs line has no icon, so Q8 does not drop it; only
     the snapshot build (spec A1) does. Mutation M2 (only the current build) turns it red."""

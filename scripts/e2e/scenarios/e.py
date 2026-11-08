@@ -347,27 +347,18 @@ def E8(sim):
     lid, lid2 = post_listing(sim, hand_edit=False), post_listing(sim, hand_edit=False)
     for x in (lid, lid2):
         db.update_listing_field(x, "description", "Mô tả cũ khác", changed_by="e2e")
+    # RAWDESC 08/11: "Dùng làm mô tả căn" is gone; the app route answers 400 "removed"; the AI button needs
+    # DESC_AI (off in the simulator) so the preview is refused and no description is ever written here.
     sim.bot.tap(uid, f"writeedit:{lid}:vi"); n = len(sim.bot.outbox)
-    sim.bot.tap_label(uid, "Dùng làm mô tả căn", start=0)
-    boxes = button_labels(sim, n).count("✅ Thay mô tả")
-    check(boxes == 1, "E8 đúng một bước xác nhận", repr(button_labels(sim, n)))
-    check(parsed_of(lid)["description"] == "Mô tả cũ khác", "E8 chưa ghi trước xác nhận", parsed_of(lid)["description"])
-    sim.bot.tap_label(uid, "✅ Thay mô tả", start=n)
-    desc = parsed_of(lid)["description"]
-    check(desc == "Gần biển, yên tĩnh", "E8 bot chỉ chữ tự do", repr(desc))
+    check("Dùng làm mô tả căn" not in button_labels(sim, n), "E8 bot không còn nút cũ", repr(button_labels(sim, n)))
     status, preview = api(sim, "GET", f"/api/post/{lid2}/description-preview?lang=vi")
-    check(status == 200 and preview.get("description") == "Gần biển, yên tĩnh", "E8 app xem trước", f"HTTP {status}: {preview}")
-    check(parsed_of(lid2)["description"] == "Mô tả cũ khác", "E8 app xem trước không ghi", "đã ghi")
+    check(status == 400 and preview.get("error_vi"), "E8 app xem trước bị từ chối khi AI tắt", f"HTTP {status}: {preview}")
     status, body = api(sim, "POST", f"/api/post/{lid2}/use-as-description", {"lang": "vi"})
-    check(status == 200, "E8 app POST", f"HTTP {status}: {body}")
-    desc2 = parsed_of(lid2)["description"]
-    check(desc2 == "Gần biển, yên tĩnh" and "tr" not in desc2 and "Hải Châu" not in desc2, "E8 app chỉ chữ tự do", repr(desc2))
-    db.update_listing_field(lid2, "description", "Mô tả cũ khác", changed_by="e2e")
-    status, body = api(sim, "POST", f"/api/post/{lid2}/use-as-description", {"lang": "en"})
-    check(status == 400 and parsed_of(lid2)["description"] == "Mô tả cũ khác", "E8 tiếng Anh bị từ chối", f"HTTP {status}: {body}")
-    check(not listing_rules.can_use_post_as_description(uid, lid2, "en"), "E8 en không có nút", "can_use True")
+    check(status == 400 and body.get("error") == "removed", "E8 app POST đã bỏ", f"HTTP {status}: {body}")
+    check(parsed_of(lid)["description"] == "Mô tả cũ khác" and parsed_of(lid2)["description"] == "Mô tả cũ khác",
+          "E8 không ghi mô tả", "đã ghi")
     finish(gaps)
-    return result("E8", ["xác nhận", "chữ tự do", "tiếng Anh"], sim, start)
+    return result("E8", ["nút cũ đã bỏ", "route đã bỏ", "không ghi"], sim, start)
 
 
 def E9(sim):

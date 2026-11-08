@@ -866,7 +866,13 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source):
                 if lang not in metas:
                     db.save_post_meta(listing_id, lang,
                                       post_meta(current.get("parsed"), settings))
+    previous_description = (((listing.get("parsed") or {}).get("description") or "")
+                            if field == "description" else None)
     db.update_listing_field(listing_id, field, value, changed_by=source)
+    if field == "description" and (value or "") != previous_description:
+        # RAWDESC: a description the broker saved (even an empty one) is never written over by the AI.
+        from . import rawdesc
+        rawdesc.mark_broker(listing_id)
     # Keep the legacy filter field in the same state as a newly parsed listing.
     if field == "pet_policy":
         db.update_listing_field(listing_id, "pet_friendly",
@@ -1005,8 +1011,8 @@ def read_post(broker_id, listing_id, lang):
     return {"ok": True, "kind": "read", "text": db.get_saved_post(listing_id, lang),
             "langs": db.get_saved_post_langs(listing_id), "outdated": outdated,
             "vi_edit_pending": bool(meta and meta.get("vi_edit_pending")),
-            "can_use_as_description": can_use_post_as_description(
-                broker_id, listing_id, lang)}
+            # RAWDESC 08/11: the "use the post as description" button is gone.
+            "can_use_as_description": False}
 
 
 def posts_need_regeneration(broker_id, listing_id):

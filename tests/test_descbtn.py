@@ -47,6 +47,7 @@ def _url(w, listing):
     return f"{w.base}/v2/listings/{listing}/edit?demo=1&broker_id={w.broker}"
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_button_is_shown_only_when_preview_has_broker_free_text(world):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -58,6 +59,7 @@ def test_button_is_shown_only_when_preview_has_broker_free_text(world):
         browser.close()
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_tap_fills_without_save_and_enables_normal_save_button(world):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -74,6 +76,7 @@ def test_tap_fills_without_save_and_enables_normal_save_button(world):
         browser.close()
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_existing_description_requires_confirmation_before_overwrite(world):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -105,6 +108,7 @@ def _buttons(markup):
     return [(b.text, b.callback_data) for row in markup.inline_keyboard for b in row]
 
 
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_bot_prompt_button_follows_rule_and_reuses_preview_flow(world):
     import feat_listings
     import feat_write

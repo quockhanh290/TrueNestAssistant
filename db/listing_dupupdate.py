@@ -194,6 +194,12 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
     if raw_text and raw_text.strip() and raw_text.strip() not in (fresh.get("raw_text") or ""):
         db.update_listing(old_id, raw_text=(
             (fresh.get("raw_text") or "") + "\n" + raw_text.strip()).strip())
+        try:  # RAWDESC Q2: an AI-written description is rewritten from the longer post
+            from . import rawdesc
+            if rawdesc._enabled():
+                rawdesc._spawn(rawdesc.refresh_if_ai, old_id)
+        except Exception:
+            pass
 
     reactivated = False
     fresh = db.get_listing(old_id)

@@ -26,6 +26,15 @@ def _critical_missing(listing):
     return listing_rules.critical_missing_fields(listing)
 
 
+def _schedule_description(listing_id):
+    """RAWDESC: hand the empty Mô tả box to the background writer; never changes the save result."""
+    try:
+        from db import rawdesc
+        rawdesc.schedule_autofill(listing_id)
+    except Exception as exc:
+        log.warning("rawdesc schedule failed error=%s", type(exc).__name__)
+
+
 def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
                    parsed=None, missing_fields=None, content_hash=None,
                    changed_by=None, source="bot", duplicate_action="ask", duplicate_of=None,
@@ -84,6 +93,7 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
                         "listing_id": listing_id, "duplicate_of": duplicate_of,
                         "missing_fields": missing, "submitted": False,
                         "enqueue_referral_check": False}
+            _schedule_description(listing_id)
             return {"ok": True, "kind": "pending_info", "listing_id": listing_id,
                     "missing_fields": missing, "submitted": False,
                     "enqueue_referral_check": False}
@@ -135,6 +145,7 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
     db.queue_notification("referral_check", payload={"broker_id": broker_id})
     db.queue_notification("listing_match", payload={"broker_id": broker_id,
                                                      "listing_id": listing_id})
+    _schedule_description(listing_id)
     return {"ok": True, "kind": "submitted", "listing_id": listing_id,
             "submitted": True, "post_saved": post_saved,
             "enqueue_referral_check": True}

@@ -552,6 +552,8 @@ def init_db(path=None):
         _migrate_clients(conn)
         _migrate_deals_received_at(conn)
         _migrate_listings_private_note(conn)
+        _migrate_listings_description_source(conn)
+        _migrate_desc_ai_calls(conn)
         _migrate_viewings(conn)
         _migrate_match_requests(conn)
         _migrate_match_responses(conn)
@@ -932,6 +934,22 @@ def _migrate_listings_private_note(conn):
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(tg_listings)")}
     if "private_note" not in cols:
         conn.execute("ALTER TABLE tg_listings ADD COLUMN private_note TEXT NOT NULL DEFAULT ''")
+
+
+def _migrate_listings_description_source(conn):
+    """RAWDESC: who wrote parsed.description. NULL = old listing, 'ai' or 'broker'."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "description_source" not in cols:
+        conn.execute("ALTER TABLE tg_listings ADD COLUMN description_source TEXT")
+
+
+def _migrate_desc_ai_calls(conn):
+    """RAWDESC: one row per AI call that writes a description (no listing text is stored)."""
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS desc_ai_calls ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id TEXT, called_at REAL, "
+        "ok INTEGER, cost_usd REAL, source_hash TEXT, door TEXT)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_desc_ai_calls_listing ON desc_ai_calls(listing_id, source_hash)")
 
 
 def _migrate_listings_content_hash(conn):
