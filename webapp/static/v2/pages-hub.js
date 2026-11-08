@@ -67,7 +67,7 @@
     var ms = d.month_summary || {};
     return '<div class="tn-tiles">' + UI.statTile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: Number(c.viewings_upcoming) || 0, hint: 'sắp tới' }) + UI.statTile({ to: '/listings', icon: 'refresh', acc: 'teal', label: 'Tin cũ', value: Number(stale.count) || 0, hint: 'cần làm mới' }) + UI.statTile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Theo dõi', value: fu.length, hint: 'khách' }) + '</div>' + UI.sec('Hoa hồng tháng này') + UI.rows([UI.row({ to: '/deals', icon: 'card', label: 'Hoa hồng', val: UI.fmtMoney(ms.total_commission_vnd || 0), sub: 'mọi giao dịch ghi nhận' })]);
   }
-  App.route('/', '', function (ctx) {
+  App.route('/', 'TrueNest', function (ctx) {
     var el = ctx.el;
     el.innerHTML = '<div class="tn-page tn-page--hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-nav></div></div>';
     var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), nav = el.querySelector('[data-nav]');

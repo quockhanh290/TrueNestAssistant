@@ -52,14 +52,14 @@
   function mount(path, query) {
     var m = match(path) || { route: routes.notFound, params: {} };
     var el = doc.createElement('section');
-    el.className = 'view' + (path === '/' ? ' view--no-header' : '');
+    el.className = 'view';
     el.setAttribute('data-path', path);
     host.appendChild(el);
     var entry = { path: path, el: el, page: null, scrollY: 0, title: m.route.title || '' };
     entry.page = m.route.factory({ el: el, path: path, params: m.params,
                                    query: query || PF.query(), App: App,
                                    setTitle: function (data) { setTitle(entry, data); } }) || {};
-    if (path !== '/') el.insertAdjacentHTML('afterbegin', root.TrueNestUI.pageHeader(titleFor(entry, null)));
+    el.insertAdjacentHTML('afterbegin', root.TrueNestUI.pageHeader(titleFor(entry, null)));
     return entry;
   }
 
