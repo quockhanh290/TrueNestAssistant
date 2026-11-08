@@ -42,25 +42,18 @@ def test_registered_routes_declare_title_and_router_builds_header():
 
 def test_headerless_home_uses_the_same_safe_top_band_and_all_routes_are_covered():
     router, css = source("router.js"), source("app2.css")
-    rule = css[css.index(".view--no-header"):css.index(".tn-page-header")]
     header = css[css.index(".tn-page-header"):css.index(".tn-page-header__title")]
-    assert "path === '/' ? ' view--no-header'" in router
+    # UIROW Khanh 08/11: the hub has the same header as every route; no headerless exception left.
+    assert "view--no-header" not in router and "view--no-header" not in css
     for token in ("env(safe-area-inset-top, 0px)", "var(--tg-safe-area-inset-top, 0px)", "var(--tg-content-safe-area-inset-top, 0px)"):
-        assert token in rule and token in header
+        assert token in header
     pages = "\n".join(source(p.name) for p in V2.glob("pages-*.js"))
     patterns = [line.split("App.route(", 1)[1].split(",", 1)[0] for line in pages.splitlines() if "App.route(" in line]
     assert "'/'" in patterns
-    # Router inserts a header for every route except this sole, classed hub.
-    assert "if (path !== '/') el.insertAdjacentHTML" in router
+    # Router inserts a header for every route, the hub included.
+    assert "if (path !== '/') el.insertAdjacentHTML" not in router
+    assert "el.insertAdjacentHTML('afterbegin', root.TrueNestUI.pageHeader(titleFor(entry, null)))" in router
     assert len([p for p in patterns if p == "'/'"]) == 1
-    # Mutation proof: removing the content-safe inset from the in-memory CSS
-    # makes the home safe-band contract red without writing a file.
-    try:
-        assert "var(--tg-content-safe-area-inset-top, 0px)" in rule.replace("var(--tg-content-safe-area-inset-top, 0px)", "", 1)
-    except AssertionError:
-        pass
-    else:
-        raise AssertionError("mutation must make the safe-top assertion red")
 
 
 def test_listing_and_client_titles_update_when_loaded_and_headings_are_not_duplicated():

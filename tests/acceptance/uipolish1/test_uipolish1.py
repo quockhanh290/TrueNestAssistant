@@ -302,8 +302,9 @@ PINS_JS = """() => {
   return {title: top(t), page: top(page), first: top(first), y: window.pageYOffset};
 }"""
 PINS = {
-    ("/", 0): {"title": None, "page": 44, "first": 44},
-    ("/", SAFE): {"title": None, "page": 47, "first": 47},
+    # UIROW Khanh 08/11: the hub now has the "TrueNest" header like every other screen (was title None).
+    ("/", 0): {"title": 10, "page": 44, "first": 44},
+    ("/", SAFE): {"title": 35, "page": 47, "first": 47},
     ("/dashboard", 0): {"title": 10, "page": 44, "first": 76},
     ("/dashboard", SAFE): {"title": 35, "page": 47, "first": 79},
     ("/listings/{lid}/edit", 0): {"title": 10, "page": 44, "first": 92},
