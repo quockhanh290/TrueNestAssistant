@@ -108,6 +108,62 @@ def expire_duplicate_holds(now=None, max_age=DUPLICATE_HOLD_TTL):
         return cur.rowcount
 
 
+def list_open_duplicate_holds(broker_id, now=None, max_age=DUPLICATE_HOLD_TTL):
+    """Open duplicate questions younger than 3 days, newest first (CANXEM)."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        rows = conn.execute(
+            "SELECT * FROM listing_duplicate_holds WHERE broker_id=? AND status='open' "
+            "AND created_at > ? ORDER BY created_at DESC", (broker_id, now - max_age)
+        ).fetchall()
+    return [_hold_row(row) for row in rows]
+
+
+def claim_duplicate_hold(broker_id, token, status="answered"):
+    """Close an open question in one conditional UPDATE; True for the one winner."""
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        cur = conn.execute(
+            "UPDATE listing_duplicate_holds SET status=?, updated_at=? "
+            "WHERE broker_id=? AND token=? AND status='open'",
+            (status, time.time(), broker_id, token))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def reopen_duplicate_hold(broker_id, token):
+    """Undo a claim whose effect failed."""
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        conn.execute(
+            "UPDATE listing_duplicate_holds SET status='open', updated_at=? "
+            "WHERE broker_id=? AND token=? AND status='answered'",
+            (time.time(), broker_id, token))
+        conn.commit()
+
+
+def expire_duplicate_holds_listed(now=None, max_age=DUPLICATE_HOLD_TTL):
+    """Same closing rule as expire_duplicate_holds, but returns each closed hold once."""
+    now = time.time() if now is None else now
+    out = []
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        rows = conn.execute(
+            "SELECT * FROM listing_duplicate_holds WHERE status='open' AND (created_at < ? OR ("
+            " NOT EXISTS (SELECT 1 FROM tg_listings l WHERE l.id = draft_id)"
+            " AND NOT EXISTS (SELECT 1 FROM paste_drafts p WHERE p.id = draft_id)))",
+            (now - max_age,)).fetchall()
+        for row in rows:
+            cur = conn.execute(
+                "UPDATE listing_duplicate_holds SET status='expired', updated_at=? "
+                "WHERE token=? AND status='open'", (now, row["token"]))
+            if cur.rowcount == 1:
+                out.append(_hold_row(row))
+        conn.commit()
+    return out
+
+
 def _missing(value):
     return value is None or value == "" or value == [] or value == {}
 

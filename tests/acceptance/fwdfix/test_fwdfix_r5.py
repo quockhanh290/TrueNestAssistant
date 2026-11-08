@@ -490,7 +490,11 @@ class TestN5_StrayQuestion(R5Case):
         self.assertFalse([g for g in groups if "s3" in g and "s1" in g], self.shape(uid))
 
     async def test_failure_on_the_old_buffer_keeps_the_new_question_and_tells_the_broker(self):
-        """Review: an error on the old buffer loses the question's photos with no reply."""
+        """Review: an error on the old buffer loses the question's photos with no reply.
+
+        CANXEM Q4 8/11: [Tin moi] no longer opens a 5 s buffer (the photos become a kept post that
+        waits for text), so there is no old buffer to fail; what stays true is that the photos
+        survive a failing buffer path and the broker gets an answer to the tap."""
         uid = self.broker()
         a, b = await self.two_questions(uid)
         await self.cb(uid, f"stray:new:{a}")
@@ -503,25 +507,22 @@ class TestN5_StrayQuestion(R5Case):
                 patch.object(feat_intake, "_keep_and_tell", fail):
             await self.cb(uid, f"stray:new:{b}")
             await self.drain()
-        self.assertTrue(self.replies(mark), "broker not told")
+        self.assertTrue([m for m in self.outbox[mark:] if m.get("text")], "broker not told")
         await self.fire_flush(uid)
         await self.drain()
         self.assertIn("s3", self.all_photos(uid), self.shape(uid))
 
     async def test_photo_arriving_while_the_old_buffer_is_processed_is_not_lost(self):
-        """Review: the new buffer is assigned after the await and overwrites a photo sent meanwhile."""
+        """Review: the new buffer is assigned after the await and overwrites a photo sent meanwhile.
+
+        CANXEM Q4 8/11: no 5 s buffer after [Tin moi] any more; the same intent is a photo sent
+        right after the tap, which must not overwrite or lose the photos kept by it."""
         uid = self.broker()
         a, b = await self.two_questions(uid)
         await self.cb(uid, f"stray:new:{a}")
-        keep = feat_intake._keep_and_tell
-
-        async def slow(*args, **kwargs):
-            await self.photo(uid, "late")
-            return await keep(*args, **kwargs)
-
-        with patch.object(feat_intake, "_keep_and_tell", slow):
-            await self.cb(uid, f"stray:new:{b}")
-            await self.drain()
+        await self.cb(uid, f"stray:new:{b}")
+        await self.photo(uid, "late")
+        await self.drain()
         await self.fire_flush(uid)
         await self.drain()
         got = self.all_photos(uid)

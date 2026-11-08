@@ -560,6 +560,8 @@ def init_db(path=None):
         _migrate_listings_duplicate_of(conn)
         from .paste_drafts import _migrate_paste_drafts
         _migrate_paste_drafts(conn)
+        from .paste_drafts import _migrate_photo_holds
+        _migrate_photo_holds(conn)
         from .listing_dupupdate import _migrate_duplicate_holds
         _migrate_duplicate_holds(conn)
         from .album_links import _migrate_album_listing_links

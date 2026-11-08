@@ -110,6 +110,19 @@ def forward_text_action(state, *, source, origin_ts, now=None, sent_at=None):
     return "keep_text"
 
 
+def _migrate_photo_holds(conn):
+    """CANXEM 08/11: a photo hold also carries the bot's 'is this photo for
+    listing X?' question (suggested listing, chat, caption) and the time the
+    broker was told it expired."""
+    cols = {row["name"] for row in conn.execute(
+        "PRAGMA table_info(paste_photo_holds)")}
+    for name, ddl in (("suggested_listing_id", "TEXT"), ("chat_id", "INTEGER"),
+                      ("caption", "TEXT"), ("told_at", "REAL")):
+        if name not in cols:
+            conn.execute(
+                f"ALTER TABLE paste_photo_holds ADD COLUMN {name} {ddl}")
+
+
 def _row(row):
     if row is None:
         return None
@@ -733,3 +746,192 @@ def mark_expiry_told(broker_id, draft_ids):
             [(broker_id, draft_id) for draft_id in ids])
         conn.commit()
         return cur.rowcount
+
+
+# ---------------------------------------------------------------- CANXEM 08/11
+# Claim = one conditional DELETE and a rowcount check: whoever deletes the row
+# owns the effect, the other surface (bot button or mini app) sees "gone".
+
+def claim_paste_draft(broker_id, draft_id, now=None):
+    """Delete an unexpired owned kept post and return it, or None."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT * FROM paste_drafts WHERE id = ? AND broker_id = ? "
+            "AND expires_at > ?", (draft_id, broker_id, now)).fetchone()
+        if row is None:
+            return None
+        cur = conn.execute(
+            "DELETE FROM paste_drafts WHERE id = ? AND broker_id = ? "
+            "AND expires_at > ?", (draft_id, broker_id, now))
+        conn.commit()
+        if cur.rowcount != 1:
+            return None
+    return _row(row)
+
+
+def restore_paste_draft(row):
+    """Put back a claimed kept post whose effect failed (same id and times)."""
+    if not row:
+        return
+    with closing(connect()) as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO paste_drafts "
+            "(id, broker_id, chat_id, raw_text, photo_file_ids, source, "
+            "forward_source, forward_origin_key, reply_to_message_id, "
+            "duplicate_of, created_at, expires_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (row["id"], row["broker_id"], row["chat_id"], row.get("raw_text") or "",
+             json.dumps(list(row.get("photo_file_ids") or []), ensure_ascii=False),
+             row.get("source") or "text", row.get("forward_source"),
+             row.get("forward_origin_key"), row.get("reply_to_message_id"),
+             row.get("duplicate_of"), row["created_at"], row["expires_at"]))
+        conn.commit()
+
+
+def _photo_hold_row(row):
+    if row is None:
+        return None
+    item = dict(row)
+    try:
+        item["photo_file_ids"] = json.loads(item.get("photo_file_ids") or "[]")
+    except (TypeError, ValueError):
+        item["photo_file_ids"] = []
+    return item
+
+
+def list_photo_holds(broker_id, now=None):
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE broker_id = ? "
+            "AND expires_at > ? ORDER BY created_at DESC, id ASC",
+            (broker_id, now)).fetchall()
+    return [_photo_hold_row(row) for row in rows]
+
+
+def get_photo_hold(broker_id, hold_id, now=None):
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE id = ? AND broker_id = ? "
+            "AND expires_at > ?", (hold_id, broker_id, now)).fetchone()
+    return _photo_hold_row(row)
+
+
+def claim_photo_hold(broker_id, hold_id, now=None):
+    """Delete an unexpired owned photo hold and return it, or None."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE id = ? AND broker_id = ? "
+            "AND expires_at > ?", (hold_id, broker_id, now)).fetchone()
+        if row is None:
+            return None
+        cur = conn.execute(
+            "DELETE FROM paste_photo_holds WHERE id = ? AND broker_id = ? "
+            "AND expires_at > ?", (hold_id, broker_id, now))
+        conn.commit()
+        if cur.rowcount != 1:
+            return None
+    return _photo_hold_row(row)
+
+
+def restore_photo_hold(row, photo_file_ids=None):
+    """Put back a claimed photo hold (optionally with only the photos left)."""
+    if not row:
+        return
+    photos = row.get("photo_file_ids") if photo_file_ids is None else photo_file_ids
+    with closing(connect()) as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO paste_photo_holds "
+            "(id, broker_id, photo_file_ids, created_at, expires_at, "
+            "suggested_listing_id, chat_id, caption, told_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (row["id"], row["broker_id"],
+             json.dumps(list(photos or []), ensure_ascii=False),
+             row["created_at"], row["expires_at"], row.get("suggested_listing_id"),
+             row.get("chat_id"), row.get("caption"), row.get("told_at")))
+        conn.commit()
+
+
+def stray_hold_for_listing(broker_id, listing_id, now=None):
+    """The open 'is this photo for listing X?' hold of this broker, or None."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE broker_id = ? "
+            "AND suggested_listing_id = ? AND expires_at > ? "
+            "ORDER BY created_at DESC LIMIT 1",
+            (broker_id, listing_id, now)).fetchone()
+    return _photo_hold_row(row)
+
+
+def latest_stray_hold(broker_id, now=None):
+    """The newest open stray question (callbacks without a listing id)."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE broker_id = ? "
+            "AND suggested_listing_id IS NOT NULL AND expires_at > ? "
+            "ORDER BY created_at DESC LIMIT 1", (broker_id, now)).fetchone()
+    return _photo_hold_row(row)
+
+
+def store_stray_photos(broker_id, listing_id, photo_file_ids, *, caption="",
+                       chat_id=None, now=None):
+    """Append to this listing's open question or open a new one.
+
+    Returns ``(hold_row, created)``. The hold lives 3 days like every kept item.
+    """
+    now = time.time() if now is None else now
+    photo_file_ids = list(photo_file_ids or [])
+    existing = stray_hold_for_listing(broker_id, listing_id, now=now)
+    if existing:
+        photos = list(existing["photo_file_ids"]) + photo_file_ids
+        merged = existing.get("caption") or ""
+        if caption:
+            merged = f"{merged}\n{caption}" if merged else caption
+        with closing(connect()) as conn:
+            conn.execute(
+                "UPDATE paste_photo_holds SET photo_file_ids = ?, caption = ? "
+                "WHERE id = ? AND broker_id = ?",
+                (json.dumps(photos, ensure_ascii=False), merged,
+                 existing["id"], broker_id))
+            conn.commit()
+        return get_photo_hold(broker_id, existing["id"], now=now), False
+    hold_id = "ph:" + uuid.uuid4().hex[:16]
+    with closing(connect()) as conn:
+        conn.execute(
+            "INSERT INTO paste_photo_holds (id, broker_id, photo_file_ids, "
+            "created_at, expires_at, suggested_listing_id, chat_id, caption) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (hold_id, broker_id, json.dumps(photo_file_ids, ensure_ascii=False),
+             now, now + PASTE_DRAFT_TTL, listing_id, chat_id, caption or ""))
+        conn.commit()
+    return get_photo_hold(broker_id, hold_id, now=now), True
+
+
+def add_photos_to_stray(broker_id, listing_id, photo_file_ids, now=None):
+    """Late album members for a stray question; None when it is gone."""
+    hold = stray_hold_for_listing(broker_id, listing_id, now=now)
+    if not hold:
+        return None
+    return add_photos_to_hold(broker_id, hold["id"], photo_file_ids, now=now)
+
+
+def expire_photo_holds(now=None):
+    """Delete expired photo holds once and return them (the broker is told)."""
+    now = time.time() if now is None else now
+    out = []
+    with closing(connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM paste_photo_holds WHERE expires_at <= ?", (now,)).fetchall()
+        for row in rows:
+            cur = conn.execute(
+                "DELETE FROM paste_photo_holds WHERE id = ? AND expires_at <= ?",
+                (row["id"], now))
+            if cur.rowcount == 1:
+                out.append(_photo_hold_row(row))
+        conn.commit()
+    return out

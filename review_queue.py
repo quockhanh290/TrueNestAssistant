@@ -1,0 +1,639 @@
+"""CANXEM 08/11/2026: the one place that lists and settles what the bot is holding.
+
+Everything the bot keeps for a broker (a post waiting for photos, photos waiting for text,
+photos that need a home, a duplicate question, an unsaved draft) is shown on the "Cần xem"
+screen. The bot buttons and the mini app buttons call the SAME function here, and whoever
+gets there first wins: every action claims its record with one conditional SQL statement and
+the second caller gets ``reason == "gone"``. No Telegram and no HTTP in this module (rule R24).
+
+Every action returns ``{"ok": True, ...}`` or ``{"ok": False, "reason": ..., "text_vi": ...}``
+with reason one of: gone, not_found, bad_target, empty_text, rate_limited, photo_cap,
+not_rental, field_error.
+"""
+import logging
+import time
+
+import db
+import db.listing_dupupdate as dupupdate
+import db.listing_rules as listing_rules
+import db.paste_drafts as paste_drafts
+import listing_photos
+import parser as listing_parser
+import photo_rules
+
+log = logging.getLogger("linh")
+
+DAY = 86400.0
+HOLD_TTL = paste_drafts.PASTE_DRAFT_TTL          # 3 days, kept posts and photo holds
+DUP_TTL = dupupdate.DUPLICATE_HOLD_TTL           # 3 days, duplicate questions
+SOON = DAY                                       # "Còn 1 ngày" from day 2
+DRAFT_STATUSES = ("draft", "pending_info")
+KINDS = ("hold", "photohold", "stray", "dup", "draft")
+# Fields compared on the duplicate screen (names only, the page words them).
+DIFF_FIELDS = ("price_vnd", "bedrooms", "bathrooms", "district", "property_type",
+               "furnishing", "available_from", "min_lease_months", "deposit_months",
+               "pet_policy")
+
+_TEXTS = {
+    "gone": "Mục này đã được xử lý hoặc đã hết hạn rồi ạ.",
+    "not_found": "Em không tìm thấy mục này.",
+    "bad_target": "Chỗ chọn để ghép không dùng được.",
+    "empty_text": "Cần dán chữ mô tả của căn trước ạ.",
+    "photo_cap": "Tin chưa có ảnh hoặc đã đủ giới hạn ảnh.",
+    "rate_limited": "Đã gửi quá nhiều tin trong giờ này, nghỉ một chút rồi thử lại ạ.",
+    "not_rental": "Chữ này chưa giống tin cho thuê.",
+    "field_error": "Có thông tin chưa hợp lệ.",
+}
+
+
+def _fail(reason, text_vi=None, **extra):
+    out = {"ok": False, "reason": reason, "text_vi": text_vi or _TEXTS.get(reason, "")}
+    out.update(extra)
+    return out
+
+
+def _now(now):
+    return time.time() if now is None else now
+
+
+def _label(target):
+    try:
+        return paste_drafts.photo_target_label(target)
+    except Exception:  # a label must never break the list
+        log.debug("canxem label failed", exc_info=True)
+        return ""
+
+
+# ------------------------------------------------------------------ list
+def _item(kind, raw_id, received_at, expires_at, now, *, photo_count, title, sub,
+          source=None, **extra):
+    soon = expires_at is not None and (expires_at - now) <= SOON
+    out = {"kind": kind, "id": raw_id, "received_at": received_at,
+           "expires_at": expires_at, "expiring_soon": bool(soon),
+           "photo_count": photo_count, "source": source or None,
+           "title": title or "", "sub": sub or ""}
+    out.update(extra)
+    return out
+
+
+def _photos_word(n):
+    return f"{n} ảnh"
+
+
+def _dup_post(hold, broker_id, now):
+    """The record behind an open duplicate question, or None when it is gone."""
+    if hold.get("held_kind") == "paste_draft":
+        return paste_drafts.get_paste_draft(hold["draft_id"], broker_id=broker_id, now=now)
+    row = db.get_listing(hold["draft_id"])
+    if not row or row.get("broker_id") != broker_id or row.get("status") == "deleted":
+        return None
+    return row
+
+
+def list_items(broker_id, now=None):
+    """Every held item of this broker, newest first (spec section 2)."""
+    now = _now(now)
+    items = []
+    held_listings = set()
+    for hold in dupupdate.list_open_duplicate_holds(broker_id, now=now):
+        post = _dup_post(hold, broker_id, now)
+        if post is None:
+            continue
+        if hold.get("held_kind") != "paste_draft":
+            held_listings.add(hold["draft_id"])
+        if hold.get("held_kind") == "paste_draft":
+            photos = len(post.get("photo_file_ids") or [])
+        else:
+            photos = listing_photos.photo_count(listing_photos.list_entries(post))
+        old = _old_record(broker_id, (hold.get("old_ids") or [None])[0], now)
+        items.append(_item(
+            "dup", hold["token"], hold["created_at"], hold["created_at"] + DUP_TTL, now,
+            photo_count=photos, title=_label(post),
+            sub=("giống " + _label(old)) if old else "tin trùng",
+            source=post.get("forward_source")))
+    for row in paste_drafts.list_paste_drafts(broker_id, now=now):
+        if row.get("source") == "duplicate_hold":
+            continue
+        photos = len(row.get("photo_file_ids") or [])
+        text = (row.get("raw_text") or "").strip()
+        if text:
+            label = _label(row)
+            items.append(_item(
+                "hold", row["id"], row["created_at"], row["expires_at"], now,
+                photo_count=photos, title=label or "Bài chờ ảnh",
+                sub=(_photos_word(photos) if photos else "chưa có ảnh"),
+                source=row.get("forward_source")))
+        elif photos:
+            items.append(_item(
+                "photohold", row["id"], row["created_at"], row["expires_at"], now,
+                photo_count=photos, title="Ảnh chờ chữ mô tả", sub=_photos_word(photos),
+                source=row.get("forward_source")))
+    for hold in paste_drafts.list_photo_holds(broker_id, now=now):
+        photos = len(hold.get("photo_file_ids") or [])
+        suggested = hold.get("suggested_listing_id")
+        listing = db.get_listing(suggested) if suggested else None
+        if listing and listing.get("broker_id") != broker_id:
+            listing = None
+        title = ("Ảnh cho " + _label(listing) + "?") if listing else "Ảnh chờ chọn bài"
+        items.append(_item(
+            "stray", hold["id"], hold["created_at"], hold["expires_at"], now,
+            photo_count=photos, title=title, sub=_photos_word(photos)))
+    for row in db.list_broker_listings(broker_id, limit=1000, statuses=list(DRAFT_STATUSES)):
+        if row["id"] in held_listings:
+            continue
+        missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
+        items.append(_item(
+            "draft", row["id"], row.get("created_at") or 0, None, now,
+            photo_count=listing_photos.photo_count(listing_photos.list_entries(row)),
+            title=_label(row) or "Căn nháp",
+            sub=(f"thiếu {len(missing)} mục" if missing else "chưa lưu"),
+            source=None, missing_count=len(missing)))
+    items.sort(key=lambda item: (item["received_at"] or 0, str(item["id"])), reverse=True)
+    return items
+
+
+def count_items(broker_id, now=None):
+    return len(list_items(broker_id, now=now))
+
+
+# ------------------------------------------------------------------ detail
+def _old_record(broker_id, old_id, now):
+    if not old_id:
+        return None
+    if str(old_id).startswith("pd:"):
+        return paste_drafts.get_paste_draft(old_id, broker_id=broker_id, now=now)
+    row = db.get_listing(old_id)
+    if row and row.get("broker_id") == broker_id and row.get("status") != "deleted":
+        return row
+    return None
+
+
+def _parsed_of(record):
+    if not record:
+        return {}
+    if record.get("parsed") is not None:
+        return record.get("parsed") or {}
+    return listing_parser.parse_listing(record.get("raw_text") or "").get("fields") or {}
+
+
+def _readable(parsed):
+    keys = ("price_vnd", "district", "bedrooms", "bathrooms", "property_type",
+            "furnishing", "available_from", "pet_policy")
+    return {key: parsed.get(key) for key in keys if parsed.get(key) not in (None, "", [])}
+
+
+def stray_candidates(broker_id, hold, now=None, limit=3):
+    """Where a loose photo could go: the bot's guess first, at most three."""
+    now = _now(now)
+    suggested = hold.get("suggested_listing_id")
+    out, seen = [], set()
+
+    def add(kind, raw_id, label):
+        if (kind, raw_id) not in seen and len(out) < limit:
+            seen.add((kind, raw_id))
+            out.append({"kind": kind, "id": raw_id, "label": label})
+
+    guess = db.get_listing(suggested) if suggested else None
+    if guess and guess.get("broker_id") == broker_id and guess.get("status") != "deleted":
+        add("listing", guess["id"], _label(guess))
+    listings = [row for row in db.list_broker_listings(
+        broker_id, limit=3, statuses=["submitted", "draft", "pending_info"])]
+    kept = [row for row in paste_drafts.list_paste_drafts(broker_id, now=now)
+            if (row.get("raw_text") or "").strip() and row.get("source") != "duplicate_hold"]
+    kept.sort(key=lambda row: row.get("created_at") or 0, reverse=True)
+    groups = ([("hold", kept), ("listing", listings)] if not suggested
+              else [("listing", listings), ("hold", kept)])
+    for kind, rows in groups:
+        for row in rows:
+            add(kind, row["id"], _label(row))
+    return out
+
+
+def get_item(broker_id, kind, raw_id, now=None):
+    """The list entry plus what the detail screen needs (spec section 5)."""
+    now = _now(now)
+    found = [item for item in list_items(broker_id, now=now)
+             if item["kind"] == kind and str(item["id"]) == str(raw_id)]
+    if not found:
+        return _fail("not_found")
+    item = dict(found[0])
+    item["ok"] = True
+    item["labels"] = {key: listing_rules.listing_field_label(key) for key in DIFF_FIELDS}
+    item["labels"].update({key: listing_rules.listing_field_label(key)
+                           for key in ("bedrooms", "bathrooms", "property_type", "furnishing",
+                                       "available_from", "pet_policy", "district", "price_vnd")})
+    if kind == "hold":
+        row = paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now) or {}
+        item["raw_text"] = row.get("raw_text") or ""
+        item["fields"] = _readable(_parsed_of(row))
+    elif kind == "stray":
+        hold = paste_drafts.get_photo_hold(broker_id, raw_id, now=now) or {}
+        item["candidates"] = stray_candidates(broker_id, hold, now=now)
+        item["suggested_listing_id"] = hold.get("suggested_listing_id")
+        item["caption"] = hold.get("caption") or ""
+    elif kind == "dup":
+        hold = dupupdate.get_duplicate_hold(broker_id, raw_id) or {}
+        post = _dup_post(hold, broker_id, now) if hold else None
+        old_id = (hold.get("old_ids") or [None])[0]
+        old = _old_record(broker_id, old_id, now)
+        new_parsed, old_parsed = _parsed_of(post), _parsed_of(old)
+        item["new"] = {"title": _label(post), "fields": _readable(new_parsed),
+                       "photo_count": item["photo_count"]}
+        item["old"] = ({"id": old_id, "title": _label(old), "fields": _readable(old_parsed),
+                        "kind": "hold" if str(old_id).startswith("pd:") else "listing"}
+                       if old else {"id": old_id, "title": "", "fields": {}})
+        item["old_ids"] = list(hold.get("old_ids") or [])
+        item["diff"] = [key for key in DIFF_FIELDS
+                        if new_parsed.get(key) not in (None, "", [])
+                        and old_parsed.get(key) not in (None, "", [])
+                        and new_parsed.get(key) != old_parsed.get(key)]
+    elif kind == "draft":
+        row = db.get_listing(raw_id) or {}
+        missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
+        item["missing"] = [{"field": m["field"], "label": m.get("label", "")} for m in missing]
+        field = f"?field={missing[0]['field']}" if missing else ""
+        item["form"] = f"/listings/{raw_id}/edit{field}"
+    return item
+
+
+# ------------------------------------------------------------------ the shared create core
+def read_intake(raw, photo_count):
+    """Parse one post. Synchronous: the bot runs it in a thread, the web calls it directly."""
+    import listing_ai
+    if not db.settings.get("LISTING_AI"):
+        return listing_parser.parse_listing(raw, photo_count=photo_count)
+    return listing_ai.read_listing(raw, photo_count=photo_count)
+
+
+def create_draft_listing(uid, texts, photos, result, *, paste_draft_id=None,
+                         duplicate_of=None):
+    """Everything between 'the post is read' and 'the draft row exists'.
+
+    The one place that turns text + photos into an unsaved listing; ``bot.py`` reaches it
+    through ``feat_intake._process_buffer`` and the mini app through the functions below.
+    ``result`` is the parser/AI answer (``fields``, ``missing``, ``confidence``).
+    """
+    from db.listings import _check_parsed_value
+    from utils import content_hash_for_listing
+    texts = [t for t in (texts or [])]
+    raw = "\n".join(texts)
+    photos = list(photos or [])
+    fields = dict(result.get("fields") or {})
+    missing = list(result.get("missing") or [])
+    result["fields"], result["missing"] = fields, missing
+    broker_phone = db.get_broker_phone(uid)
+    phone_autofilled = False
+    if broker_phone and not fields.get("primary_phone"):
+        fields["primary_phone"] = broker_phone
+        result["missing"] = missing = [m for m in missing if m != "primary_phone"]
+        phone_autofilled = True
+    # List fields are strict on every create path: do this before the lenient parser write
+    # (lenient=True would otherwise drop the field and leave a silently incomplete draft).
+    for field in ("amenities", "highlights"):
+        if field in fields:
+            try:
+                _check_parsed_value(field, fields[field])
+            except db.FieldError as exc:
+                return _fail("field_error", error=exc, value=fields[field])
+    chash = content_hash_for_listing(texts, photos)
+    source_fields, area_notice = listing_rules.listing_area_notice(dict(fields), uid)
+    guessed = [field for field in listing_rules.guessed_area_fields(result.get("confidence"))
+               if source_fields.get(field)]
+    if guessed:
+        source_fields["guessed_fields"] = guessed
+    else:
+        source_fields.pop("guessed_fields", None)
+    result["fields"] = source_fields
+    entries = []
+    for file_id in photos:
+        entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
+    listing_id, dropped = db.create_listing(
+        uid, raw_text=raw, photos=entries, parsed=source_fields, missing_fields=missing,
+        status="draft", content_hash=chash, lenient=True)
+    if duplicate_of:
+        db.update_listing(listing_id, duplicate_of=duplicate_of)
+    if paste_draft_id:
+        db.finish_kept(uid, paste_draft_id)
+    return {"ok": True, "listing_id": listing_id, "dropped": dropped,
+            "source_fields": source_fields, "area_notice": area_notice,
+            "phone_autofilled": phone_autofilled, "entries": entries, "result": result,
+            "raw": raw}
+
+
+def _make_listing_from(uid, raw_text, photo_ids, *, duplicate_of=None):
+    """Read + create for the actions below (photo cap, then the core). The caller has already
+    passed the hourly listing limit before it claimed anything."""
+    accepted, _refused = photo_rules.can_add(0, len(photo_ids))
+    photos = list(photo_ids)[:accepted]
+    ok, _reason = photo_rules.can_save(photos)
+    if not ok:
+        return _fail("photo_cap")
+    result = read_intake(raw_text, len(photos))
+    made = create_draft_listing(uid, [raw_text], photos, result, duplicate_of=duplicate_of)
+    if not made.get("ok"):
+        return made
+    made["open"] = f"/listings/{made['listing_id']}"
+    return made
+
+
+def _exists_for_other(kind_table, raw_id, broker_id):
+    """True when the record exists but belongs to someone else (answer 404, not 409)."""
+    from contextlib import closing
+    table, col = kind_table
+    with closing(db.connect()) as conn:
+        row = conn.execute(f"SELECT broker_id FROM {table} WHERE {col} = ?",
+                           (raw_id,)).fetchone()
+    return bool(row) and row["broker_id"] != broker_id
+
+
+def _gone_or_foreign(kind_table, raw_id, broker_id):
+    return _fail("not_found" if _exists_for_other(kind_table, raw_id, broker_id) else "gone")
+
+
+_DRAFT_TABLE = ("paste_drafts", "id")
+_HOLD_TABLE = ("paste_photo_holds", "id")
+_DUP_TABLE = ("listing_duplicate_holds", "token")
+
+
+# ------------------------------------------------------------------ actions
+def cancel(broker_id, kind, raw_id, *, source, now=None):
+    """Throw a kept post / kept photos / a loose-photo question away."""
+    if kind in ("hold", "photohold"):
+        if paste_drafts.claim_paste_draft(broker_id, raw_id, now=now) is None:
+            return _gone_or_foreign(_DRAFT_TABLE, raw_id, broker_id)
+        return {"ok": True}
+    if kind == "stray":
+        if paste_drafts.claim_photo_hold(broker_id, raw_id, now=now) is None:
+            return _gone_or_foreign(_HOLD_TABLE, raw_id, broker_id)
+        return {"ok": True}
+    return _fail("bad_target")
+
+
+def merge(broker_id, raw_id, *, source, now=None):
+    """Kept post with photos -> one unsaved listing."""
+    row = paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now)
+    if row is None:
+        return _gone_or_foreign(_DRAFT_TABLE, raw_id, broker_id)
+    if not (row.get("raw_text") or "").strip():
+        return _fail("bad_target")
+    if not row.get("photo_file_ids"):
+        return _fail("photo_cap")
+    return _create_from_kept(broker_id, raw_id, row["raw_text"], None, source=source, now=now)
+
+
+def add_text(broker_id, raw_id, text, *, source, now=None):
+    """Kept photos + the description -> one unsaved listing."""
+    text = (text or "").strip()
+    if not text:
+        return _fail("empty_text")
+    row = paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now)
+    if row is None:
+        return _gone_or_foreign(_DRAFT_TABLE, raw_id, broker_id)
+    if not row.get("photo_file_ids"):
+        return _fail("photo_cap")
+    if (row.get("raw_text") or "").strip():
+        return _fail("bad_target")
+    verdict, reason = listing_parser.intake_verdict(text, photo_context=True)
+    if verdict != "listing":
+        return _fail("not_rental", f"Tin này em thấy {reason}, nên chưa nhận được ạ.")
+    return _create_from_kept(broker_id, raw_id, text, None, source=source, now=now)
+
+
+def _create_from_kept(broker_id, raw_id, text, extra_photos, *, source, now=None):
+    """Claim the kept post, build the listing, put the post back if building fails."""
+    refusal = listing_rules.listing_rate_limit_attempt(
+        broker_id, source=source, album_key=raw_id, subject="Ảnh")
+    if refusal:
+        return _fail("rate_limited", refusal.get("text_vi"))
+    row = paste_drafts.claim_paste_draft(broker_id, raw_id, now=now)
+    if row is None:
+        return _gone_or_foreign(_DRAFT_TABLE, raw_id, broker_id)
+    photos = list(row.get("photo_file_ids") or []) + list(extra_photos or [])
+    try:
+        made = _make_listing_from(broker_id, text, photos,
+                                  duplicate_of=row.get("duplicate_of"))
+    except Exception:
+        paste_drafts.restore_paste_draft(row)
+        raise
+    if not made.get("ok"):
+        paste_drafts.restore_paste_draft(row)
+    return made
+
+
+def attach(broker_id, raw_id, target_kind, target_id, *, source, now=None):
+    """Put the photos of a loose-photo question into a listing or a kept post."""
+    if target_kind not in ("listing", "hold") or not target_id:
+        return _fail("bad_target")
+    hold = paste_drafts.get_photo_hold(broker_id, raw_id, now=now)
+    if hold is None:
+        return _gone_or_foreign(_HOLD_TABLE, raw_id, broker_id)
+    pending = list(hold.get("photo_file_ids") or [])
+    if target_kind == "listing":
+        listing = db.get_listing(target_id)
+        if (not listing or listing.get("broker_id") != broker_id
+                or listing.get("status") == "deleted"):
+            return _fail("bad_target")
+        accepted, refused = photo_rules.can_add(photo_rules.photo_count(listing), len(pending))
+        if not accepted:
+            return _fail("photo_cap", photo_rules.REASON_MESSAGES.get(refused))
+        if paste_drafts.claim_photo_hold(broker_id, raw_id, now=now) is None:
+            return _gone_or_foreign(_HOLD_TABLE, raw_id, broker_id)
+        entries = listing_photos.list_entries(listing)
+        for file_id in pending[:accepted]:
+            entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
+        db.update_listing(target_id, photos=entries)
+        return {"ok": True, "listing_id": target_id, "added": accepted,
+                "left": len(pending) - accepted, "total": len(entries),
+                "entry_ids": [e["id"] for e in entries[-accepted:]],
+                "text_vi": photo_rules.REASON_MESSAGES.get(refused, "") if refused else "",
+                "open": f"/listings/{target_id}"}
+    target = paste_drafts.get_paste_draft(target_id, broker_id=broker_id, now=now)
+    if (target is None or not (target.get("raw_text") or "").strip()
+            or target.get("source") == "duplicate_hold"):
+        return _fail("bad_target")
+    claimed = paste_drafts.claim_photo_hold(broker_id, raw_id, now=now)
+    if claimed is None:
+        return _gone_or_foreign(_HOLD_TABLE, raw_id, broker_id)
+    made = _create_from_kept(broker_id, target_id, target["raw_text"], pending,
+                             source=source, now=now)
+    if not made.get("ok"):
+        paste_drafts.restore_photo_hold(claimed)
+    return made
+
+
+def make_new(broker_id, raw_id, *, source, chat_id=None, now=None):
+    """Loose photos are not for any listing: keep them as a post waiting for its text."""
+    hold = paste_drafts.claim_photo_hold(broker_id, raw_id, now=now)
+    if hold is None:
+        return _gone_or_foreign(_HOLD_TABLE, raw_id, broker_id)
+    caption = (hold.get("caption") or "").strip()
+    try:
+        row, dropped = paste_drafts.create_paste_draft(
+            broker_id, chat_id or hold.get("chat_id") or broker_id, raw_text=caption,
+            photo_file_ids=list(hold.get("photo_file_ids") or []),
+            source="text" if caption else "photo", return_dropped_row=True)
+    except Exception:
+        paste_drafts.restore_photo_hold(hold)
+        raise
+    return {"ok": True, "draft_id": row["id"], "row": row, "dropped": dropped,
+            "kind": "hold" if caption else "photohold"}
+
+
+def take_stray(broker_id, raw_id, *, now=None):
+    """Claim a loose-photo question and hand its content to the caller (bot with a caption)."""
+    hold = paste_drafts.claim_photo_hold(broker_id, raw_id, now=now)
+    if hold is None:
+        return _gone_or_foreign(_HOLD_TABLE, raw_id, broker_id)
+    return {"ok": True, "hold": hold}
+
+
+def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=None):
+    """'Cập nhật căn cũ': add the new photos and fill what the old home lacks."""
+    hold = dupupdate.get_duplicate_hold(broker_id, token)
+    if hold is None:
+        return _gone_or_foreign(_DUP_TABLE, token, broker_id)
+    if hold.get("status") != "open":
+        return _fail("gone")
+    old_ids = list(hold.get("old_ids") or [])
+    old_id = old_id or (old_ids[0] if old_ids else None)
+    if not old_id or (old_ids and old_id not in old_ids):
+        return _fail("bad_target")
+    post = _dup_post(hold, broker_id, _now(now))
+    if post is None:
+        return _fail("gone")
+    if not dupupdate.claim_duplicate_hold(broker_id, token):
+        return _fail("gone")
+    if hold.get("held_kind") == "paste_draft":
+        raw_text = post.get("raw_text") or ""
+        file_ids = list(post.get("photo_file_ids") or [])
+        import listing_ai
+        parsed = listing_ai.read_listing(raw_text, photo_count=len(file_ids)).get("fields") or {}
+        photos, source_listing_id, paste_draft_id = file_ids, None, hold["draft_id"]
+    else:
+        raw_text = post.get("raw_text") or ""
+        file_ids = list(post.get("photo_file_ids") or [])
+        parsed = post.get("parsed") or {}
+        photos, source_listing_id, paste_draft_id = (post.get("photos") or []), hold["draft_id"], None
+    try:
+        result = db.update_listing_from_duplicate(
+            broker_id, old_id, parsed=parsed, raw_text=raw_text, photos=photos,
+            photo_hashes=photo_hashes or {}, source=source,
+            source_listing_id=source_listing_id, paste_draft_id=paste_draft_id)
+    except Exception:
+        dupupdate.reopen_duplicate_hold(broker_id, token)
+        raise
+    if not result.get("ok"):
+        dupupdate.reopen_duplicate_hold(broker_id, token)
+        return _fail("bad_target", "Tin cũ không còn nữa.")
+    return {"ok": True, "listing_id": old_id, "result": result, "file_ids": file_ids,
+            "paste_draft_id": paste_draft_id, "open": f"/listings/{old_id}"}
+
+
+def dup_new(broker_id, token, *, source, now=None):
+    """'Vẫn tạo tin mới': the held post becomes its own unsaved listing; the question is
+    always closed (spec section 1: it used to stay open after a bot restart)."""
+    hold = dupupdate.get_duplicate_hold(broker_id, token)
+    if hold is None:
+        return _gone_or_foreign(_DUP_TABLE, token, broker_id)
+    if hold.get("status") != "open":
+        return _fail("gone")
+    post = _dup_post(hold, broker_id, _now(now))
+    if post is None:
+        dupupdate.claim_duplicate_hold(broker_id, token)
+        return _fail("gone")
+    if hold.get("held_kind") == "paste_draft":
+        photos = list(post.get("photo_file_ids") or [])
+        if photos:
+            refusal = listing_rules.listing_rate_limit_attempt(
+                broker_id, source=source, album_key=post["id"], subject="Ảnh")
+            if refusal:
+                return _fail("rate_limited", refusal.get("text_vi"))
+    if not dupupdate.claim_duplicate_hold(broker_id, token):
+        return _fail("gone")
+    if hold.get("held_kind") != "paste_draft":
+        return {"ok": True, "listing_id": hold["draft_id"], "kept": False,
+                "open": f"/listings/{hold['draft_id']}"}
+    if not photos:
+        # Nothing to build a listing from yet: the post goes back to waiting for photos.
+        paste_drafts.set_paste_draft_duplicate_of(broker_id, hold["draft_id"], None)
+        return {"ok": True, "listing_id": None, "kept": True, "draft_id": hold["draft_id"]}
+    row = paste_drafts.claim_paste_draft(broker_id, hold["draft_id"], now=now)
+    if row is None:
+        dupupdate.reopen_duplicate_hold(broker_id, token)
+        return _fail("gone")
+    try:
+        made = _make_listing_from(broker_id, row.get("raw_text") or "", photos)
+    except Exception:
+        paste_drafts.restore_paste_draft(row)
+        dupupdate.reopen_duplicate_hold(broker_id, token)
+        raise
+    if not made.get("ok"):
+        paste_drafts.restore_paste_draft(row)
+        dupupdate.reopen_duplicate_hold(broker_id, token)
+        return made
+    made["kept"] = False
+    made["paste_draft_id"] = row["id"]
+    return made
+
+
+def delete_draft(broker_id, listing_id, *, source):
+    """Throw an unsaved draft away; a published listing is refused."""
+    listing = db.get_listing(listing_id)
+    if not listing or listing.get("broker_id") != broker_id or listing.get("status") == "deleted":
+        return _fail("not_found" if listing and listing.get("broker_id") != broker_id else "gone")
+    if listing.get("status") not in DRAFT_STATUSES:
+        return _fail("bad_target", "Căn này đã đăng, không xoá ở đây được ạ.")
+    done = listing_rules.change_listing_status(broker_id, listing_id, "deleted", source=source)
+    if not done.get("ok"):
+        return _fail("gone")
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ expiry
+def expire_due(now=None):
+    """Close what passed 3 days; every item is returned exactly once (the bot tells the broker).
+
+    Kept posts are closed by the older digest path (``expired_for_digest``), drafts never expire.
+    """
+    now = _now(now)
+    told = []
+    for hold in paste_drafts.expire_photo_holds(now=now):
+        told.append({"broker_id": hold["broker_id"], "kind": "stray", "id": hold["id"]})
+    for hold in dupupdate.expire_duplicate_holds_listed(now=now):
+        told.append({"broker_id": hold["broker_id"], "kind": "dup", "id": hold["token"]})
+    return told
+
+
+def expiry_notice(count):
+    return f"{count} tin chờ đã quá 3 ngày, em đã bỏ rồi ạ."
+
+
+# ------------------------------------------------------------------ restart migration
+def migrate_legacy_strays(user_data_by_user, now=None):
+    """Loose-photo questions that only lived in the bot's memory (older versions) get a row.
+
+    Entries made by this version carry ``hold_id`` and are skipped, so a question the broker
+    settled on the web is never brought back by a restart. Time of creation = time of moving.
+    """
+    moved = 0
+    now = _now(now)
+    for uid, data in (user_data_by_user or {}).items():
+        entries = (data or {}).get("stray_photos")
+        if not isinstance(entries, dict):
+            continue
+        for listing_id, entry in entries.items():
+            if not isinstance(entry, dict) or entry.get("hold_id"):
+                continue
+            ids = list(entry.get("file_ids") or ([entry["file_id"]] if entry.get("file_id") else []))
+            if not ids:
+                continue
+            try:
+                hold, _created = paste_drafts.store_stray_photos(
+                    uid, listing_id, ids, caption=entry.get("caption") or "",
+                    chat_id=entry.get("chat_id"), now=now)
+            except Exception:
+                log.warning("stray migration failed", exc_info=True)
+                continue
+            entry["hold_id"] = hold["id"]
+            moved += 1
+    return moved

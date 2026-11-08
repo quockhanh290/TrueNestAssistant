@@ -206,6 +206,10 @@ def _listing_title(listing):
 def today_items(broker_id, now=None):
     """At most three hub items, in the exact order shown on the v2 home.
 
+    CANXEM 08/11: when the bot is holding something for the broker, one "canxem" line
+    comes first and the same rule below runs with two slots, so the lowest-priority line
+    (follow-up, then a viewing) drops, never a reserved stale / missing-info line.
+
     The returned values are presentation-ready but remain plain data so both
     chat and Mini App can render one shared Today decision: open viewings
     first, then stale listings, then only the first follow-up. A stale row
@@ -218,6 +222,25 @@ def today_items(broker_id, now=None):
     else:
         now_vn = now.astimezone(vntime.VN_TZ) if now.tzinfo else now.replace(tzinfo=vntime.VN_TZ)
     now_ts = vntime.to_ts(now_vn)
+    held = _held_count(broker_id)
+    if held:
+        return [{"kind": "canxem", "label": f"{held} tin chờ bạn xem",
+                 "sub": "Bot đang giữ, bạn chọn cách xử lý",
+                 "target": "/canxem", "count": held}] + _today_slots(
+                     broker_id, now_vn, now_ts, 2)
+    return _today_slots(broker_id, now_vn, now_ts, 3)
+
+
+def _held_count(broker_id):
+    """Items on the Cần xem screen; a broken queue must never blank the home."""
+    try:
+        import review_queue
+        return review_queue.count_items(broker_id)
+    except Exception:
+        return 0
+
+
+def _today_slots(broker_id, now_vn, now_ts, slots):
     start_dt = dt.datetime(now_vn.year, now_vn.month, now_vn.day)
     start = vntime.to_ts(start_dt)
     end = vntime.to_ts(start_dt + dt.timedelta(days=1))
@@ -231,7 +254,7 @@ def today_items(broker_id, now=None):
             viewing["state"] = state
             viewings.append(viewing)
     reserved_slots = int(bool(stale)) + int(bool(incomplete))
-    max_viewings = max(0, 3 - reserved_slots)
+    max_viewings = max(0, slots - reserved_slots)
     items = []
     for viewing in viewings[:max_viewings]:
         client_id = viewing.get("client_id")
@@ -263,14 +286,14 @@ def today_items(broker_id, now=None):
         items.append({"kind": "stale", "label": "Tin cần làm mới",
                       "sub": f"{len(stale)} căn quá {REFRESH_AFTER_DAYS} ngày",
                       "target": "/listings"})
-    if incomplete and len(items) < 3:
+    if incomplete and len(items) < slots:
         row, missing = incomplete[0]
         items.append({"kind": "missing_info",
                       "label": f"{len(incomplete)} căn thiếu thông tin",
                       "sub": "",
                       "target": f"/listings/{row['id']}/edit?field={missing[0]['field']}",
                       "listing_id": row["id"], "field": missing[0]["field"]})
-    if len(items) == 3:
+    if len(items) >= slots:
         return items
 
     followups = followup_clients_for(broker_id, now=now_ts)

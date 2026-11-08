@@ -348,7 +348,11 @@
     cancelRenterBooking: function (id, key) { return request('POST', '/api/renter/schedule/' + seg(id) + '/cancel', null, { key: key }); },
     renterViewing: function (id) { return request('GET', '/api/renter-viewing/' + seg(id)); },
     confirmRenterViewing: function (id, slot) { return request('POST', '/api/renter-viewing/' + seg(id) + '/confirm', null, { slot_at: slot }); },
-    declineRenterViewing: function (id) { return request('POST', '/api/renter-viewing/' + seg(id) + '/decline', null, {}); }
+    declineRenterViewing: function (id) { return request('POST', '/api/renter-viewing/' + seg(id) + '/decline', null, {}); },
+    /** CANXEM 08/11: GET /api/canxem -> {items, count}; GET /api/canxem/<kind>/<id>; POST .../<action>. Same functions as the bot buttons. */
+    canxem: function () { return request('GET', '/api/canxem'); },
+    canxemItem: function (kind, id) { return request('GET', '/api/canxem/' + seg(kind) + '/' + seg(id)); },
+    canxemAct: function (kind, id, action, body) { return request('POST', '/api/canxem/' + seg(kind) + '/' + seg(id) + '/' + seg(action), null, body || {}); }
   };
 
   root.TrueNestAPI = API;

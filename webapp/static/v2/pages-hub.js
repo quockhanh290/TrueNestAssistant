@@ -24,7 +24,7 @@
     return '<div class="tn-greet">' + UI.avatar(p.name || 'TrueNest', 46) + '<div class="tn-greet__t"><b>' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</b><div class="tn-hint">' + esc(sub || ' ') + '</div></div></div>';
   }
   function todayRows(d) {
-    var icons = { viewing: 'calendar', stale: 'refresh', followup: 'users', missing_info: 'alert' };
+    var icons = { viewing: 'calendar', stale: 'refresh', followup: 'users', missing_info: 'alert', canxem: 'clipboard' };
     var rows = visibleToday(d).slice(0, 3).map(function (item) { // display-only
       var time = item.kind === 'viewing' && item.time ? { t: item.time, s: '' } : null;
       return UI.row({ to: item.target || '/dashboard', time: time, icon: time ? '' : (icons[item.kind] || 'calendar'), label: item.label || '', sub: item.sub || '' });

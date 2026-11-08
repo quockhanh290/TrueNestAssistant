@@ -1,0 +1,86 @@
+"""HTTP face of the "Cần xem" screen (CANXEM 08/11/2026).
+
+Parses the request and calls ``review_queue``, the same functions the bot buttons call (R24).
+Codes: 200 ok; 400 bad input; 404 not found or not yours; 409 already settled or expired.
+"""
+import review_queue
+
+KINDS = review_queue.KINDS
+# kind -> actions the screen may call on it (a wrong pair is a 404, never a guess)
+ACTIONS = {
+    "hold": ("cancel", "merge"),
+    "photohold": ("cancel", "text"),
+    "stray": ("cancel", "attach", "new"),
+    "dup": ("update", "new"),
+    "draft": ("delete",),
+}
+_STATUS = {"not_found": 404, "gone": 409, "bad_target": 400, "empty_text": 400,
+           "not_rental": 400, "photo_cap": 409, "rate_limited": 429, "field_error": 400}
+
+
+def _error(result):
+    reason = result.get("reason") or "gone"
+    body = {"ok": False, "error": reason, "error_vi": result.get("text_vi") or ""}
+    return body, _STATUS.get(reason, 409)
+
+
+def list_api(broker_id):
+    items = review_queue.list_items(broker_id)
+    return {"items": items, "count": len(items)}, 200
+
+
+def get_api(broker_id, kind, raw_id):
+    if kind not in KINDS:
+        return {"ok": False, "error": "not_found", "error_vi": ""}, 404
+    result = review_queue.get_item(broker_id, kind, raw_id)
+    if not result.get("ok"):
+        return _error(result)
+    return result, 200
+
+
+def act_api(broker_id, kind, raw_id, action, body):
+    if kind not in ACTIONS or action not in ACTIONS[kind]:
+        return {"ok": False, "error": "not_found", "error_vi": ""}, 404
+    body = body if isinstance(body, dict) else {}
+    source = "webapp"
+    if action == "cancel":
+        result = review_queue.cancel(broker_id, kind, raw_id, source=source)
+    elif action == "merge":
+        result = review_queue.merge(broker_id, raw_id, source=source)
+    elif action == "text":
+        text = body.get("text")
+        if text is not None and not isinstance(text, str):
+            return {"ok": False, "error": "empty_text", "error_vi": ""}, 400
+        result = review_queue.add_text(broker_id, raw_id, text or "", source=source)
+    elif action == "attach":
+        target_kind, target_id = body.get("target_kind"), body.get("target_id")
+        if not isinstance(target_kind, str) or not isinstance(target_id, str) or not target_id:
+            return {"ok": False, "error": "bad_target",
+                    "error_vi": "Chọn căn hoặc bài để ghép trước ạ."}, 400
+        result = review_queue.attach(broker_id, raw_id, target_kind, target_id, source=source)
+    elif action == "new" and kind == "stray":
+        result = review_queue.make_new(broker_id, raw_id, source=source)
+    elif action == "new":
+        result = review_queue.dup_new(broker_id, raw_id, source=source)
+    elif action == "update":
+        old_id = body.get("old_id")
+        if old_id is not None and not isinstance(old_id, str):
+            return {"ok": False, "error": "bad_target", "error_vi": ""}, 400
+        result = review_queue.dup_update(broker_id, raw_id, old_id, source=source)
+    else:  # delete
+        result = review_queue.delete_draft(broker_id, raw_id, source=source)
+    if not result.get("ok"):
+        return _error(result)
+    return _public(result), 200
+
+
+def _public(result):
+    """Only what the page needs: no rows, no internal ids of consumed records."""
+    keep = ("ok", "listing_id", "open", "added", "left", "total", "kept", "draft_id", "kind",
+            "text_vi")
+    out = {key: result[key] for key in keep if key in result}
+    detail = result.get("result")
+    if isinstance(detail, dict) and "conflicts" in detail:
+        out["conflicts"] = len(detail.get("conflicts") or [])
+    out.setdefault("ok", True)
+    return out

@@ -811,3 +811,29 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 .tn-lr .tn-ln4>[hidden]{display:none}
 .tn-lr .tn-ln4__empty{color:var(--c-muted);opacity:.55}
 .tn-activity{margin:0 16px 8px;padding:12px 14px;font:400 13px/18px var(--f-body);color:var(--c-muted);font-variant-numeric:tabular-nums}
+
+/* ===== CANXEM 08/11/2026: man "Can xem" (mau UI/mock-canxem-2026-11-07). Mau chi qua token. ===== */
+.cx-page { padding-bottom: 24px; }
+.cx-sum { padding: 4px 30px 8px; }
+.cx-th { color: var(--c-accent); }
+.cx-age { font: 500 13px/18px var(--f-body); color: var(--c-muted); }
+.cx-age.is-late { color: var(--st-attn-fg); }
+.cx-pills { display: flex; align-items: center; gap: 8px; padding: 4px 16px 0; }
+.cx-card { margin: 12px 16px 0; padding: 12px 14px; }
+.cx-card h3 { font: 600 15px/20px var(--f-body); margin-bottom: 4px; }
+.cx-quote { font: 400 14px/21px var(--f-body); color: var(--c-text); white-space: pre-line; padding: 10px 12px; background: var(--c-field); border-radius: 10px; }
+.cx-ask { font: 600 17px/22px var(--f-body); padding: 14px 16px 0; }
+.cx-kv, .cx-detail > .tn-rows { margin: 12px 16px 0; }
+.cx-text { width: 100%; min-height: 120px; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--c-field); color: var(--c-text); font: 400 14px/21px var(--f-body); resize: vertical; }
+.cx-cand { cursor: pointer; }
+.cx-radio { flex: none; width: 24px; height: 24px; border-radius: var(--r-pill); border: 2px solid var(--c-chevron); display: grid; place-items: center; color: var(--c-on-primary); }
+.cx-radio svg { opacity: 0; }
+.cx-radio.is-on { background: var(--c-primary); border-color: var(--c-primary); }
+.cx-radio.is-on svg { opacity: 1; }
+.cx-cmp { display: grid; grid-template-columns: 104px 1fr 1fr; margin: 12px 16px 0; background: var(--c-surface); border-radius: 12px; overflow: hidden; }
+.cx-cmp > div { padding: 9px 10px; font: 400 14px/19px var(--f-body); border-top: 1px solid var(--c-border); min-width: 0; overflow-wrap: anywhere; }
+.cx-cmp > div:nth-child(-n+3) { border-top: 0; }
+.cx-cmp__h { font: 600 13px/18px var(--f-body); color: var(--c-muted); }
+.cx-cmp__k { color: var(--c-muted); font-size: 13px; }
+.cx-cmp .is-diff { color: var(--st-attn-fg); font-weight: 600; background: var(--st-attn-bg); }
+.cx-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; color: var(--c-accent-text); font: 500 15px/20px var(--f-body); }

@@ -39,6 +39,7 @@ from msg_shape import describe
 
 # Feature modules
 import feat_intake
+import review_queue
 import feat_listings
 import feat_write
 import feat_clients
@@ -114,9 +115,21 @@ async def _outbox_poller(ctx):
 
 async def _expire_duplicate_holds_job(ctx):
     try:
-        n = db.expire_duplicate_holds()
-        if n:
-            log.info("expired %s duplicate questions", n)
+        # CANXEM 08/11: loose-photo and duplicate questions close after 3 days; each broker is
+        # told once, in one message (the rows are deleted/closed here, so no second message).
+        told = await asyncio.to_thread(review_queue.expire_due)
+        per_broker = {}
+        for item in told:
+            per_broker[item["broker_id"]] = per_broker.get(item["broker_id"], 0) + 1
+        for broker_id, count in per_broker.items():
+            try:
+                await ctx.bot.send_message(
+                    broker_id, f"{get_pronoun(broker_id).capitalize()} ơi, "
+                    + review_queue.expiry_notice(count))
+            except Exception:
+                log.debug("expiry notice failed", exc_info=True)
+        if told:
+            log.info("expired %s waiting items", len(told))
     except Exception as e:
         log.warning("expire duplicate holds failed: %s", e)
 
@@ -1921,6 +1934,12 @@ async def _post_init(application):
     """Menu registration, then ALBUMRESTART: re-feed albums cut off by the last stop."""
     await feat_menu.post_init(application)
     db.purge_intake_events()
+    try:
+        moved = review_queue.migrate_legacy_strays(application.user_data)
+        if moved:
+            log.info("moved %s loose-photo questions to the database", moved)
+    except Exception:
+        log.exception("stray migration failed")
     try:
         from telegram.ext import CallbackContext
 

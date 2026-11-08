@@ -625,8 +625,12 @@ class TestForwardHandling(LinhFlowTest):
         self.listing(uid)
         await self.photo(uid, "stray2")
         await self.cb(uid, "stray:new")
-        self.assertIn(uid, _buffers)
-        self.assertEqual(_buffers[uid]["photos"], ["stray2"])
+        # CANXEM Q4 8/11 (owner): [Tin moi] keeps the loose photo as a photo-first kept post that
+        # waits for its text, like the mini app; there is no 5-second basket any more.
+        self.assertNotIn("stray2", (_buffers.get(uid) or {}).get("photos", []))
+        kept = [r for r in db.list_paste_drafts(uid)
+                if r.get("photo_file_ids") == ["stray2"] and not (r.get("raw_text") or "").strip()]
+        self.assertEqual(len(kept), 1)
 
 
 class TestGuidedIntake(LinhFlowTest):

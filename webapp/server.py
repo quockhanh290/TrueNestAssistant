@@ -61,6 +61,7 @@ import api_admin  # noqa: E402
 import api_templates  # noqa: E402
 import api_posts  # noqa: E402
 import api_renter  # noqa: E402
+import api_canxem  # noqa: E402
 import share  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
@@ -539,6 +540,19 @@ ROUTES = [
     Route("POST", "/api/premium/trial",
           lambda r: api2.start_personal_trial_api(r.broker), idempotent=True),
 ]
+
+# CANXEM 08/11: the "Cần xem" screen. The item id rides in the existing {entry} slot so the
+# ownership matrix keeps its two lists; review_queue checks the owner itself.
+ROUTES.append(Route("GET", "/api/canxem", lambda r: api_canxem.list_api(r.broker)))
+for _kind, _actions in api_canxem.ACTIONS.items():
+    ROUTES.append(Route(
+        "GET", f"/api/canxem/{_kind}/{{entry}}",
+        lambda r, _k=_kind: api_canxem.get_api(r.broker, _k, r.p["entry"])))
+    for _action in _actions:
+        ROUTES.append(Route(
+            "POST", f"/api/canxem/{_kind}/{{entry}}/{_action}",
+            lambda r, _k=_kind, _a=_action: api_canxem.act_api(
+                r.broker, _k, r.p["entry"], _a, r.body)))
 
 
 class Handler(BaseHTTPRequestHandler):

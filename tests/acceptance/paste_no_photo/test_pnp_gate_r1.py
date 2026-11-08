@@ -305,7 +305,9 @@ def test_post_expiring_after_the_morning_brief_is_told_next_morning(h):
                 to_a, to_c = await tick(day, hour, minute)
                 assert len(to_a) == len(to_c), "guard: separate message to the broker"
                 for text_a, text_c in zip(to_a, to_c):
-                    extra = [l for l in _lines(text_a) if l not in _lines(text_c)]
+                    # CANXEM 8/11 (owner): the brief keeps the "N tin chờ bạn xem" line while a post is held.
+                    extra = [l for l in _lines(text_a) if l not in _lines(text_c)
+                             and "chờ bạn xem" not in l]
                     if extra:
                         extra_lines.append(((day, hour, minute), extra))
         assert len(extra_lines) == 1, \

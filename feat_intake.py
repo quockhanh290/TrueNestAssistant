@@ -31,6 +31,7 @@ import listing_ai
 import photo_rules
 import listing_photos
 import photo_store
+import review_queue
 from amenities import AMENITY_LABELS
 from normalize import normalize_phone
 from msg_shape import describe
@@ -218,10 +219,7 @@ async def _append_to_album_target(entry, file_ids, ctx, update=None):
         photos = db.add_photos_to_hold(uid, entry.get("hold_id"), file_ids)
         return file_ids if photos is not None else []
     if kind == "stray":
-        stray = _stray_for_listing(ctx, entry.get("listing_id"))
-        if stray:
-            stray.setdefault("file_ids", [stray.get("file_id")])
-            stray["file_ids"].extend(file_ids)
+        if _extend_stray(ctx, uid, entry.get("listing_id"), file_ids):
             return file_ids
         return []
     if kind == "listing":
@@ -552,27 +550,56 @@ def _stray_for_listing(ctx, listing_id):
     return None
 
 
-def _store_stray(ctx, listing_id, file_ids, *, caption, chat_id):
-    """Append to one listing's question, or create a new latest question."""
+def _store_stray(ctx, listing_id, file_ids, *, caption, chat_id, uid=None):
+    """Append to one listing's question, or create a new latest question.
+
+    CANXEM 08/11: the question also lives in ``paste_photo_holds`` (3 days, shown on the
+    Cần xem screen, survives a restart). That row decides whether the question is new; the
+    copy in ``ctx.user_data`` is kept for the in-chat flow.
+    """
     entries = _stray_entries(ctx)
     existing = _stray_for_listing(ctx, listing_id)
-    if existing:
+    hold, db_created = None, None
+    if uid is not None:
+        hold, db_created = paste_drafts.store_stray_photos(
+            uid, listing_id, list(file_ids), caption=caption or "", chat_id=chat_id)
+    created_now = (not existing) if db_created is None else db_created
+    if existing and not created_now:
         existing.setdefault("file_ids", [existing.get("file_id")])
         existing["file_ids"].extend(file_ids)
         if caption:
             previous = existing.get("caption") or ""
             existing["caption"] = (f"{previous}\n{caption}"
                                    if previous else caption)
+        if hold:
+            existing["hold_id"] = hold["id"]
         return existing, False
+    if existing:
+        entries.pop(next(k for k, v in entries.items() if v is existing), None)
     file_ids = list(file_ids)
     entry = {
         "file_id": file_ids[0], "file_ids": file_ids, "caption": caption,
         "listing_id": listing_id, "chat_id": chat_id,
     }
+    if hold:
+        entry["hold_id"] = hold["id"]
+        if not created_now:   # the question was already asked; this chat just lost its copy
+            entry["file_ids"] = list(hold["photo_file_ids"])
     entries[listing_id] = entry
     ctx.user_data["stray_photos"] = entries
     ctx.user_data["stray_photo"] = entry
-    return entry, True
+    return entry, created_now
+
+
+def _extend_stray(ctx, uid, listing_id, file_ids):
+    """Add late photos to a loose-photo question (row first, then the chat copy)."""
+    file_ids = list(file_ids)
+    stray = _stray_for_listing(ctx, listing_id)
+    on_row = paste_drafts.add_photos_to_stray(uid, listing_id, file_ids) is not None
+    if stray:
+        stray.setdefault("file_ids", [stray.get("file_id")])
+        stray["file_ids"].extend(file_ids)
+    return bool(stray) or on_row
 
 
 def _take_stray(ctx, listing_id=None):
@@ -642,40 +669,33 @@ async def kept_paste_callback(update, ctx):
         listing_id, marker, hold_tail = payload.partition(":ph:")
         hold_id = "ph:" + hold_tail if marker else ""
         listing = db.get_listing(listing_id)
-        pending = db.peek_held_photos(uid, hold_id) if hold_id else None
-        if (not listing or listing.get("broker_id") != uid or not pending):
-            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+        done = (review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
+                if hold_id else {"ok": False, "reason": "gone"})
+        if not done.get("ok"):
+            await q.edit_message_text(
+                done.get("text_vi") if done.get("reason") == "photo_cap" and done.get("text_vi")
+                else "Bài này đã hết hạn hoặc đã được xử lý.")
             return
-        accepted, refused = photo_rules.can_add(
-            photo_rules.photo_count(listing), len(pending))
-        if not accepted:
-            await q.edit_message_text(photo_rules.REASON_MESSAGES[refused])
-            return
-        db.take_held_photos(uid, hold_id)
-        photos = listing_photos.list_entries(listing)
-        for file_id in pending[:accepted]:
-            photos = listing_photos.add_entry(photos, telegram_file_id=file_id)
-        db.update_listing(listing_id, photos=photos)
-        _start_photo_store(
-            listing_id, [entry["id"] for entry in photos[-accepted:]])
+        _start_photo_store(listing_id, done["entry_ids"])
         await q.edit_message_text(
-            f"Đã thêm {accepted} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
+            f"Đã thêm {done['added']} ảnh vào {paste_drafts.photo_target_label(listing)} ✓")
         return
     if action == "notthis":
         await _undo_recent_attach(q, ctx, uid, payload)
         return
     if action == "cancel":
-        draft_id = payload
-        db.delete_paste_draft(draft_id, broker_id=uid)
-        await q.edit_message_text("Đã huỷ bài này rồi nhé.")
+        done = review_queue.cancel(uid, "hold", payload, source="bot")
+        await q.edit_message_text(
+            "Đã huỷ bài này rồi nhé." if done.get("ok")
+            else "Bài này đã hết hạn hoặc đã được xử lý.")
         return
     if action == "new":
-        hold_id = payload
-        pending = db.take_held_photos(uid, hold_id)
-        if not pending:
+        made = review_queue.make_new(
+            uid, payload, source="bot", chat_id=q.message.chat_id)
+        if not made.get("ok"):
             await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
             return
-        row, _ = db.keep_buffer(uid, q.message.chat_id, [], pending)
+        row = made["row"]
         await q.edit_message_text(_kept_notice(row, broker_id=uid),
                                   reply_markup=_kept_markup(row))
         return
@@ -1321,7 +1341,7 @@ def _remaining_photo_choice_markup(uid, listing_id, hold_id):
 async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
     entry, created = _store_stray(
         ctx, listing["id"], file_ids, caption="",
-        chat_id=update.message.chat.id)
+        chat_id=update.message.chat.id, uid=uid)
     if not created:
         _forward_state(ctx, update.message, "stray", listing_id=listing["id"])
         return
@@ -1412,10 +1432,7 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
             return
         action = "route"
     if action == "extend_stray":
-        stray = _stray_for_listing(ctx, state.get("listing_id"))
-        if stray:
-            stray.setdefault("file_ids", [stray.get("file_id")])
-            stray["file_ids"].extend(file_ids)
+        if _extend_stray(ctx, uid, state.get("listing_id"), file_ids):
             _forward_state(ctx, msg, "stray", listing_id=state["listing_id"])
             return
         action = "route"
@@ -1721,38 +1738,39 @@ async def buf_confirm_more(update, ctx):
     asyncio.create_task(_flush_after(uid, ctx, buf))
 
 
+def _stray_hold_for_callback(uid, listing_id):
+    """The open loose-photo question a stray:* button points at (row, not chat memory)."""
+    if listing_id:
+        return paste_drafts.stray_hold_for_listing(uid, listing_id)
+    return paste_drafts.latest_stray_hold(uid)
+
+
 async def stray_confirm_yes(update, ctx, listing_id=None):
     """Stray photo belongs to the suggested recent listing — attach it."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    sp = _take_stray(ctx, listing_id)
-    if not sp:
+    hold = _stray_hold_for_callback(uid, listing_id)
+    _take_stray(ctx, listing_id)              # the chat copy goes either way
+    if not hold:
         await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
-    listing_id = sp["listing_id"]
-    file_ids = list(sp.get("file_ids") or [sp["file_id"]])
-    listing = db.get_listing(listing_id)
-    if not listing or listing.get("broker_id") != uid:
-        await q.edit_message_text("Tin này không còn nữa 😅")
+    listing_id = hold["suggested_listing_id"]
+    done = review_queue.attach(uid, hold["id"], "listing", listing_id, source="bot")
+    if not done.get("ok"):
+        if done.get("reason") == "bad_target":
+            await q.edit_message_text("Tin này không còn nữa 😅")
+        elif done.get("reason") == "photo_cap" and done.get("text_vi"):
+            await q.edit_message_text(done["text_vi"])
+        else:
+            await q.edit_message_text(
+                f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
-    accepted, refused = photo_rules.can_add(photo_rules.photo_count(listing),
-                                            len(file_ids))
-    if not accepted:
-        await q.edit_message_text(photo_rules.REASON_MESSAGES[refused])
-        return
-    entries = listing_photos.list_entries(listing)
-    for file_id in file_ids[:accepted]:
-        entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
-    db.update_listing(listing_id, photos=entries)
-    _start_photo_store(
-        listing_id, [entry["id"] for entry in entries[-accepted:]])
-    photos = entries
-    cap_note = (f"\n{photo_rules.REASON_MESSAGES[refused]}"
-                if refused else "")
+    _start_photo_store(listing_id, done["entry_ids"])
+    cap_note = f"\n{done['text_vi']}" if done.get("text_vi") else ""
     await q.edit_message_text(
         f"Đã thêm ảnh vào tin rồi {get_pronoun(uid)} ✓ 📸 "
-        f"(tổng {len(photos)} ảnh){cap_note}")
+        f"(tổng {done['total']} ảnh){cap_note}")
 
 
 async def start_photos_for_listing(update, ctx, uid, listing_id):
@@ -1810,16 +1828,35 @@ async def stray_confirm_new(update, ctx, listing_id=None):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    sp = _take_stray(ctx, listing_id)
-    if not sp:
+    hold = _stray_hold_for_callback(uid, listing_id)
+    _take_stray(ctx, listing_id)              # the chat copy goes either way
+    if not hold:
         await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
+    if not (hold.get("caption") or "").strip():
+        # Owner 8/11 (Q4): photos with no text wait for their text like any photo-first post
+        # (same as the mini app's "Tạo tin mới"); no 5-second basket.
+        made = review_queue.make_new(
+            uid, hold["id"], source="bot", chat_id=q.message.chat_id)
+        if not made.get("ok"):
+            await q.edit_message_text(
+                f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
+            return
+        await q.edit_message_text(
+            _kept_notice(made["row"], dropped=made["dropped"], broker_id=uid),
+            reply_markup=_kept_markup(made["row"]))
+        return
+    taken = review_queue.take_stray(uid, hold["id"])
+    if not taken.get("ok"):
+        await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
+        return
+    sp = taken["hold"]
     from utils import _buffers, COLLECT_WINDOW
     old_buf = _buffers.pop(uid, None)
     buf = {"texts": [sp["caption"]] if sp.get("caption") else [],
-           "photos": list(sp.get("file_ids") or [sp["file_id"]]),
+           "photos": list(sp.get("photo_file_ids") or []),
            "deadline": time.time() + COLLECT_WINDOW,
-           "chat_id": sp["chat_id"],
+           "chat_id": sp.get("chat_id") or q.message.chat_id,
            "check_rental_relevance": bool(sp.get("caption"))}
     _buffers[uid] = buf
     await q.edit_message_text(
@@ -2059,62 +2096,29 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         result["fields"].update({k: v for k, v in field_overrides.items()
                                  if v is not None})
 
-    # auto-fill broker's saved phone when the text has none (per-listing
-    # override: if the text itself contains a phone, it wins for this listing)
-    broker_phone = db.get_broker_phone(uid)
-    phone_autofilled = False
-    if broker_phone and not result["fields"].get("primary_phone"):
-        result["fields"]["primary_phone"] = broker_phone
-        result["missing"] = [m for m in result["missing"]
-                             if m != "primary_phone"]
-        phone_autofilled = True
-
     if not buf.get("photo_ack_sent"):
         await _best_effort(
             "listing hint", maybe_send_hint_to_chat, ctx, chat_id)
     await _best_effort(
         "typing indicator", ctx.bot.send_chat_action, chat_id, "typing")
 
-    # List fields are strict on every create path.  Do this before the
-    # bot-only lenient parser write, otherwise lenient=True would drop the
-    # invalid field and leave the broker with a silently incomplete draft.
-    from db.listings import _check_parsed_value
-    for field in ("amenities", "highlights"):
-        if field in result["fields"]:
-            try:
-                _check_parsed_value(field, result["fields"][field])
-            except db.FieldError as exc:
-                await ctx.bot.send_message(
-                    chat_id, bot_field_error_message(exc, result["fields"][field],
-                                                     broker_id=uid))
-                return
-
-    # create as DRAFT — the broker must confirm the full summary first
-    chash = content_hash_for_listing(buf["texts"], photos)
-    source_fields = dict(result["fields"])
-    source_fields, area_notice = listing_rules.listing_area_notice(source_fields, uid)
-    guessed = [field for field in listing_rules.guessed_area_fields(result.get("confidence"))
-               if source_fields.get(field)]
-    if guessed:
-        source_fields["guessed_fields"] = guessed
-    else:
-        source_fields.pop("guessed_fields", None)
-    result["fields"] = source_fields
-    entries = []
-    for file_id in photos:
-        entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
-    listing_id, dropped = db.create_listing(
-        uid, raw_text=raw, photos=entries,
-        parsed=result["fields"], missing_fields=result["missing"],
-        status="draft", content_hash=chash,
-        lenient=True,
-    )
+    # CANXEM 08/11: phone autofill, strict list fields, area notice, the draft row and the end
+    # of the kept post are one shared core (review_queue), also used by the mini app.
+    # The broker confirms the full summary below before anything is saved.
+    made = review_queue.create_draft_listing(
+        uid, buf["texts"], photos, result,
+        paste_draft_id=buf.get("paste_draft_id"),
+        duplicate_of=buf.get("duplicate_of"))
+    if not made.get("ok"):
+        await ctx.bot.send_message(
+            chat_id, bot_field_error_message(made["error"], made["value"],
+                                             broker_id=uid))
+        return
+    listing_id, dropped = made["listing_id"], made["dropped"]
+    source_fields, area_notice = made["source_fields"], made["area_notice"]
+    phone_autofilled, entries = made["phone_autofilled"], made["entries"]
     buf["listing_id"] = listing_id
     _start_photo_store(listing_id, [entry["id"] for entry in entries])
-    if buf.get("duplicate_of"):
-        db.update_listing(listing_id, duplicate_of=buf["duplicate_of"])
-    if buf.get("paste_draft_id"):
-        db.finish_kept(uid, buf["paste_draft_id"])
     pn = get_pronoun(uid)
     phone_note = f" (SĐT của {pn})" if phone_autofilled else ""
     fwd_source = buf.get("forward_source") or ""
@@ -3029,92 +3033,58 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅",
                                   reply_markup=menu_button_keyboard())
         return
+    if not token:
+        held = db.get_duplicate_hold(uid, None)
+        token = (held or {}).get("token")
     if act == "update" and old_id:
-        held_kind = dc.get("held_kind", "listing")
-        if held_kind == "paste_draft":
-            source_row = db.get_paste_draft(draft_id, broker_id=uid)
-            source_listing_id = None
-            paste_draft_id = draft_id
-            if source_row:
-                raw_text = source_row.get("raw_text") or ""
-                file_ids = list(source_row.get("photo_file_ids") or [])
-                parsed = listing_ai.read_listing(
-                    raw_text, photo_count=len(file_ids)).get("fields") or {}
-                source_photos = file_ids
-            else:
-                raw_text, file_ids, parsed, source_photos = "", [], {}, []
-        else:
-            source_row = db.get_listing(draft_id)
-            source_listing_id = draft_id
-            paste_draft_id = None
-            raw_text = (source_row or {}).get("raw_text") or ""
-            file_ids = list((source_row or {}).get("photo_file_ids") or [])
-            parsed = (source_row or {}).get("parsed") or {}
-            source_photos = (source_row or {}).get("photos") or []
-        if not source_row or source_row.get("broker_id") != uid:
-            await q.edit_message_text("Tin này không còn nữa.",
-                                      reply_markup=menu_button_keyboard())
-            return
+        source_row = (db.get_paste_draft(draft_id, broker_id=uid)
+                      if dc.get("held_kind") == "paste_draft" else db.get_listing(draft_id))
+        file_ids = list((source_row or {}).get("photo_file_ids") or [])
         photo_hashes = await _duplicate_photo_hashes(file_ids)
-        if paste_draft_id:
-            _retarget_materialized_album(uid, paste_draft_id, old_id)
-        result = db.update_listing_from_duplicate(
-            uid, old_id, parsed=parsed, raw_text=raw_text,
-            photos=source_photos, photo_hashes=photo_hashes, source="bot",
-            source_listing_id=source_listing_id, paste_draft_id=paste_draft_id)
-        if not result.get("ok"):
-            await q.edit_message_text("Tin cũ không còn nữa 😅",
-                                      reply_markup=menu_button_keyboard())
+        done = await asyncio.to_thread(
+            review_queue.dup_update, uid, token, old_id,
+            source="bot", photo_hashes=photo_hashes)
+        if not done.get("ok"):
+            gone = done.get("reason") == "gone"
+            await q.edit_message_text(
+                "Câu hỏi này đã được trả lời rồi ạ ✓" if gone else "Tin cũ không còn nữa 😅",
+                reply_markup=menu_button_keyboard())
             return
+        if done.get("paste_draft_id"):
+            _retarget_materialized_album(uid, done["paste_draft_id"], old_id)
         _finish_duplicate_decision(ctx, dc)
-        if dc.get("token"):
-            db.mark_duplicate_hold(uid, dc["token"], status="answered")
         await q.edit_message_text("Em đã nhận lựa chọn cập nhật căn cũ ✓")
         await _send_duplicate_update_result(
-            ctx, uid, q.message.chat_id, result)
+            ctx, uid, q.message.chat_id, {**done["result"], "listing_id": old_id})
         return
 
-    duplicate_of = None
-    draft_id = await _materialize_duplicate_held(
-        ctx, uid, dc, duplicate_of=duplicate_of)
-    if not draft_id:
-        _finish_duplicate_decision(ctx, dc)
-        await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=menu_button_keyboard())
+    if act != "save":
+        await q.answer(f"{get_pronoun(uid).capitalize()} chọn giúp em nhé 👆")
         return
-    if dc.get("held_kind") == "paste_draft":
-        row = db.get_paste_draft(draft_id, broker_id=uid)
-        if not row:
-            _finish_duplicate_decision(ctx, dc)
-            await q.edit_message_text("Tin này không còn nữa.",
-                                      reply_markup=menu_button_keyboard())
-            return
-        if act == "save":
-            (ctx.user_data.get("paste_duplicate_links") or {}).pop(draft_id, None)
-        _finish_duplicate_decision(ctx, dc)
-        if dc.get("token"):
-            db.mark_duplicate_hold(uid, dc["token"], status="answered")
+    # "Vẫn tạo tin mới": one shared function for bot and mini app; the question is always
+    # closed (it used to stay open after a restart).
+    done = await asyncio.to_thread(review_queue.dup_new, uid, token, source="bot")
+    _finish_duplicate_decision(ctx, dc)
+    if not done.get("ok"):
+        await q.edit_message_text(
+            "Câu hỏi này đã được trả lời rồi ạ ✓" if done.get("reason") == "gone"
+            else (done.get("text_vi") or "Tin này không còn nữa."),
+            reply_markup=menu_button_keyboard())
+        return
+    (ctx.user_data.get("paste_duplicate_links") or {}).pop(draft_id, None)
+    if done.get("kept"):
         await q.edit_message_text(
             f"Em đã giữ bài của {pn} để chờ ít nhất 1 ảnh; khi ảnh tới em sẽ lưu tin ngay.",
             reply_markup=menu_button_keyboard())
         return
-    l = db.get_listing(draft_id)
-    if not l or l["broker_id"] != uid:
-        _finish_duplicate_decision(ctx, dc)
-        if dc.get("token"):
-            db.mark_duplicate_hold(uid, dc["token"], status="answered")
-        await q.edit_message_text("Tin này không còn nữa.",
-                                  reply_markup=menu_button_keyboard())
-        return
-
-    if act == "save":
-        # broker confirms it's a genuinely new listing — proceed
-        _finish_duplicate_decision(ctx, dc)
-        ctx.user_data["dup_confirmed"] = True
-        await _finalize_after_confirm(q, ctx, uid, draft_id,
-                                      q.message.chat_id, via_callback=True)
-    else:
-        await q.answer(f"{get_pronoun(uid).capitalize()} chọn giúp em nhé 👆")
+    listing_id = done["listing_id"]
+    if done.get("paste_draft_id"):
+        _retarget_materialized_album(uid, done["paste_draft_id"], listing_id)
+        _start_photo_store(listing_id, [e["id"] for e in listing_photos.list_entries(
+            db.get_listing(listing_id))])
+    ctx.user_data["dup_confirmed"] = True
+    await _finalize_after_confirm(q, ctx, uid, listing_id,
+                                  q.message.chat_id, via_callback=True)
 
 
 async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
@@ -4989,7 +4959,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                 label = listing_rules.listing_display_name(p)
                 entry, created = _store_stray(
                     ctx, lst["id"], [file_id], caption=caption,
-                    chat_id=msg.chat.id)
+                    chat_id=msg.chat.id, uid=uid)
                 if not created and not caption:
                     return
                 from telegram import InlineKeyboardButton, InlineKeyboardMarkup

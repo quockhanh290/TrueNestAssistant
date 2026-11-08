@@ -533,3 +533,16 @@ Mã `startapp`: `me` mở `/v2/me`, `mp` mở `/v2/me/privacy`. Trang khách m�
 ai giữ số 2; căn đã giữ 2; lịch sử 2; sửa yêu cầu 1; kho 1. Không hành động thường dùng nào vượt quá hai chạm.
 
 Chọn yêu cầu (ME-MULTI, 07/11/2026): khách có từ 2 yêu cầu thuê đang mở thì đầu `/v2/me` có một dòng chọn yêu cầu (thay dòng tóm tắt), mặc định là yêu cầu mới nhất; chọn yêu cầu khác thì cả trang đổi theo. Đây là thao tác trong màn trang chính, 0 chạm điều hướng, nên số chạm ở trên giữ nguyên (tính theo yêu cầu đang hiện). Lựa chọn nhớ trên máy (tuỳ chọn giao diện); `/v2/me?request=<rid>` cũng được, id không phải của khách thì hiện hub mặc định. Có 1 yêu cầu mở hoặc chỉ yêu cầu đã đóng thì không có dòng chọn.
+
+## 13. Cần xem (CANXEM, 08/11/2026)
+
+```text
+/v2 (trang chính, dòng Hôm nay "N tin chờ bạn xem")
+└─ /v2/canxem
+   └─ /v2/canxem/<loại>/<id>   (loại: hold | photohold | stray | dup | draft)
+```
+
+Mã `startapp`: `cx` mở `/v2/canxem`. Số chạm từ trang chính tới màn bắt đầu hành động: danh sách 1 (dòng Hôm nay),
+chi tiết một mục 2 (dòng Hôm nay, dòng mục). Hành động (Huỷ, Ghép thành căn, Cập nhật căn cũ, Tạo tin mới, Xoá nháp)
+nằm ở nút đáy của màn chi tiết, không tính vào số chạm điều hướng. Danh sách không có nút đáy. Dòng Hôm nay "Cần xem"
+chiếm một trong ba chỗ khi có mục đang giữ (các dòng nhắc căn cũ và thiếu thông tin vẫn giữ chỗ riêng).
