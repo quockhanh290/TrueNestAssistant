@@ -1,0 +1,64 @@
+# RENTERUI2 fixed mutation list (Opus round 0, 08/11/2026). R21: do not edit.
+
+Gate rule G7: run each mutation only against the file named in "turns red". Acceptance mutations (A*) apply to the
+code Codex writes, so the gate runs them from round 1 on. Guard mutations (G*) were run in round 0 on today's code
+(each was applied, the guard went red with an AssertionError, the file was restored with git checkout).
+
+| id | product function / file | how it is broken | turns red |
+|---|---|---|---|
+| A1 | pages-me.js /me paint (nav rows) | drop the privacy row from the rendered rows | test_renterui2.py::test_p2_hub_rows_are_the_api_rows_in_one_b_card_and_open_their_page |
+| A2 | pages-me.js /me paint | add a sixth row data-me-row="contacts" (Who has your number) to the nav card | same test (row count) |
+| A3 | pages-me.js /me paint | sort rows by label instead of API order | same test (order) |
+| A4 | me.css (or renter.css) hub group | margin 0 / border-radius 0 (edge-to-edge list, not a B card) | same test (_framed) and test_p2_hub_today_is_the_main_question_with_no_bar_and_no_back |
+| A5 | pages-me.js /me route | remove noBack: true (Back shows on the hub) | test_p2_hub_today_is_the_main_question_with_no_bar_and_no_back |
+| A6 | pages-me.js /me route | buttons() returns { main: ... } on the hub | test_p2_hub_today_is_the_main_question_with_no_bar_and_no_back |
+| A7 | pages-me.js paintState('error') | drop the [data-retry] button | test_b13_hub_four_states_in_b_frame[error] |
+| A8 | pages-offers.js listView | render activeHomes() reversed | test_p3_offer_cards_follow_b_and_keep_every_home |
+| A9 | pages-offers.js selectControl (card action row) | drop the Skip button | test_p3_offer_cards_follow_b_and_keep_every_home and test_p3_shortlist_and_skip_in_the_card_row_keep_main_behaviour |
+| A10 | offers.css price strip | background var(--c-surface) instead of an accent token | test_p3_offer_cards_follow_b_and_keep_every_home |
+| A11 | pages-offers.js list header | put a tall block (summary + hint) of 700px above the first card | test_p3_first_card_answers_the_main_question_in_the_first_frame |
+| A12 | pages-offers.js state('session') | add the retry button to the session state | test_b13_offers_states_in_b_frame[session] |
+| A13 | pages-offers.js /offers/:id/home/:key paint | move [data-price] after the spec grid and description | test_p4_detail_price_is_the_main_answer_in_the_first_frame |
+| A14 | pages-offers.js detail paint | drop floor_text from the page | test_p4_detail_spec_grid_chips_and_every_main_fact |
+| A15 | pages-offers.js detail paint | render amenities as one joined line, not chips | test_p4_detail_spec_grid_chips_and_every_main_fact |
+| A16 | pages-offers.js detail paint | add a tel: link with a digit string in the contact card | test_p4_detail_contact_card_says_contact_is_hidden_and_has_no_link |
+| A17 | pages-offers.js detailState('network') | drop the retry button | test_b13_detail_states_in_b_frame[network] |
+| A18 | webapp/static/v2/index.html | link renter.css before tokens.css (or not at all) | test_p1_index_links_shared_renter_css_after_tokens_and_no_hex_in_lane_files |
+| A19 | offers.css | add color: #ffffff to a rule | test_p1_index_links_shared_renter_css_after_tokens_and_no_hex_in_lane_files |
+| A20 | pages-offers.js detail paint | add a "Price check" group with "17M" median | test_p4_detail_spec_grid_chips_and_every_main_fact and guards::test_p5_no_mock_only_data_on_the_three_screens |
+| A21 | pages-offers.js detail bar | show two buttons (Choose + Book) | test_q1_detail_has_exactly_one_bottom_button_choose_this_home |
+| A22 | pages-offers.js detail Choose | POST /shortlist with the one key before going back | test_q1_choose_returns_to_offers_with_the_home_ticked_and_saves_nothing_yet (posts == []) |
+| A23 | pages-offers.js list load | reset the picks to in_shortlist only (main line 325), dropping the carried pick | test_q1_choose_returns_to_offers_with_the_home_ticked_and_saves_nothing_yet |
+| A24 | pages-offers.js detail Choose | toggle: a ticked home's button unticks it | test_q1_a_ticked_home_shows_the_chosen_state_and_tapping_keeps_the_tick |
+| A25 | renter_text.py | offer_pick_home only in en and vi (others fall back) | test_q1_choose_this_home_text_exists_in_five_languages |
+| A26 | renter_offers.home_page | broker_name = raw display_name (no public_broker_name) | test_q2_detail_api_sends_the_broker_name_and_no_number |
+| A27 | renter_offers.home_page | add the broker phone next to the name | test_q2_detail_api_sends_the_broker_name_and_no_number |
+| A28 | pages-offers.js contact card | drop the broker name, keep the note | test_q2_detail_contact_card_shows_the_broker_name_and_no_link |
+| A29 | platform.js / pages-me.js | greet with initDataUnsafe.user.first_name | test_q3_hub_greets_by_the_server_name_and_ignores_init_data_unsafe ("Mallory") |
+| A30 | renter_hub.hub_state | renter_name = "" or a fallback word when no first_name | test_q3_hub_api_name_comes_only_from_the_signed_init_data, test_q3_no_name_means_no_greeting |
+| A31 | pages-me.js | greeting block drawn with an empty name | test_q3_no_name_means_no_greeting |
+| A32 | renter_hub offers_card | count / range over every offer, skipped homes included | test_q4_hub_api_offers_card_is_built_from_the_live_offers |
+| A33 | renter_hub offers_card | price_text built with an own format, not renter_text.money | test_q4_hub_api_offers_card_is_built_from_the_live_offers |
+| A34 | renter_hub offers_card | sent as {} / count 0 when there are no offers | test_q4_no_offers_means_no_card |
+| A35 | pages-me.js offers card | data-go to /me or no tap handler | test_q4_hub_draws_the_offers_card_and_opens_offers_in_one_tap |
+| A36 | renter.css | one rule without the [data-renter] prefix (e.g. .row-card) | test_q5_every_renter_css_rule_is_scoped_and_matches_nothing_on_the_broker_hub |
+| A37 | index.html or pages-hub.js | data-renter on body for every page, broker hub included | test_q5_every_renter_css_rule_is_scoped_and_matches_nothing_on_the_broker_hub |
+| A38 | pages-offers.js detail | detail root outside [data-renter] | test_q5_renter_screens_sit_inside_the_marker[home] |
+| A39 | offers.css or me.css | add border: 1px solid #fff to a rule | test_p1_index_links_shared_renter_css_after_tokens_and_no_hex_in_lane_files |
+| A40 | pages-offers.js detail paint | drop water_text (or fee_text, direction_text) | test_p4_detail_spec_grid_chips_and_every_main_fact |
+| A41 | pages-me.js offers card | put the card above Today | test_q4_hub_draws_the_offers_card_and_opens_offers_in_one_tap |
+| A42 | renter_hub hub_state | renter_name = raw first_name (no phone strip, no 40 cut) | test_q3_hub_api_name_comes_only_from_the_signed_init_data |
+| A43 | renter_hub offers_card | thumb of the cheapest home, not the first | test_q4_hub_api_offers_card_is_built_from_the_live_offers |
+| A44 | renter_hub offers_card | price_text "11 tr - 11 tr" when min = max | test_q4_one_price_and_all_skipped |
+| A45 | pages-offers.js detail | button state read from pending only (ignore in_shortlist) | test_q1_a_home_saved_on_the_server_opens_in_the_chosen_state |
+| A46 | pages-offers.js detail | show the button on a closed request | test_q1_read_only_request_has_no_bottom_button |
+| A47 | pages-me.js empty hub | drop the privacy row | test_b13_hub_four_states_in_b_frame[empty] |
+
+Guards (run in round 0, all red as stated, then restored):
+
+| id | file | how it was broken | red test, AssertionError seen |
+|---|---|---|---|
+| G1 | pages-offers.js compareView | class offer-best-legend renamed | guards::test_r25_compare_view_is_byte_identical_to_main ("the compare view changed") |
+| G2 | pages-me.js /me/privacy privacyRow | data-privacy-row value prefixed with x | guards::test_r25_privacy_and_history_pages_are_identical_to_main[/v2/me/privacy] ("/v2/me/privacy changed") |
+| G3 | pages-offers.js detail paint | " 17M median" appended to the price line | guards::test_p5_no_mock_only_data_on_the_three_screens ("17M") |
+| G4 | app2.css | one comment line appended | guards::test_p6_and_other_lanes_files_untouched (['webapp/static/v2/app2.css']) |

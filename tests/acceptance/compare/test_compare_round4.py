@@ -45,12 +45,12 @@ def test_a_retry_that_saves_removes_the_error_strip(app, rw, phone):
     p.tick(first)
     p.tap(MAIN)
     p.page.wait_for_timeout(300)
-    assert p.count(".offers-save-error") == 1, "the first save really failed, the strip is the precondition"
+    assert p.count("[data-offers-page] [role='alert']") == 1, "the first save really failed, the strip is the precondition"
     assert rw.shortlist(rid) == []
-    p.tap(".offers-save-error [data-retry]")
+    p.tap("[data-offers-page] [role='alert'] [data-retry]")  # RENTERUI2 rewrite by meaning: role=alert, pages-offers.js:177
     p.wait("[data-schedule-page]")
     assert len(rw.shortlist(rid)) == 1, "exactly one shortlist row after the retry"
-    assert p.visible(".offers-save-error") == [], "saved, so no error strip may be on screen"
+    assert p.visible("[data-offers-page] [role='alert']") == [], "saved, so no error strip may be on screen"
 
 
 # ---- 2. broker display name -------------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ def test_main_screen_with_no_network_has_words_and_a_labelled_button(app, rw, ph
     p.wait('[data-offers-state="network"]', state="attached")
     p.page.wait_for_timeout(200)
     # the message alone: the retry button's label must not count as the words of the screen
-    assert p.text('[data-offers-state="network"] .offers-state p').strip(), "the failed screen has no words"
+    assert p.text('[data-offers-state="network"] [role="status"] p').strip(), "the failed screen has no words"
     buttons = p.visible('[data-offers-state="network"] [data-retry]')
     assert buttons, "a retry button must be shown"
     assert p.page.locator('[data-offers-state="network"] [data-retry]').nth(buttons[0]).inner_text().strip(), \
@@ -130,7 +130,7 @@ def test_detail_screen_with_no_network_has_words_and_a_labelled_button(app, rw, 
     p.wait('[data-offers-state="network"]', state="attached")
     p.page.wait_for_timeout(200)
     # the message alone: the retry button's label must not count as the words of the screen
-    assert p.text('[data-offers-state="network"] .offers-state p').strip(), "the failed screen has no words"
+    assert p.text('[data-offers-state="network"] [role="status"] p').strip(), "the failed screen has no words"
     buttons = p.visible('[data-offers-state="network"] [data-retry]')
     assert buttons, "a retry button must be shown"
     assert p.page.locator('[data-offers-state="network"] [data-retry]').nth(buttons[0]).inner_text().strip(), \
@@ -203,6 +203,7 @@ def _cards(p, rid_page):
     return out
 
 
+@pytest.mark.xfail(strict=True, reason="superseded by RENTERUI2 P1 (B look approved 08/11)")
 @pytest.mark.parametrize("lang", ["vi", "ru"])
 def test_cards_are_one_horizontal_row_per_home_like_sample_d(app, rw, phone, lang):
     rid, _, _ = rw.scene(lang=lang)
