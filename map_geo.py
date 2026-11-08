@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+from urllib.parse import quote, urlencode
 
 import locations
 import cities
@@ -10,7 +11,31 @@ import cities
 
 LEVEL_RADIUS_M = {"building": 200, "street": 300, "ward": 1000}
 COORD_DECIMALS = 3
+# MAPFIX1 (owner 08/11): ways of one street name further apart than this get no street ring.
+STREET_SPREAD_MAX_M = 1000
 _CATALOG = None
+_SPREAD = None
+
+
+def load_street_spread():
+    """Measured spread per multi-way street name (data/street_spread.json); {} if the file is missing."""
+    global _SPREAD
+    if _SPREAD is not None:
+        return _SPREAD
+    try:
+        with open(cities.catalog_path("street_spread"), encoding="utf-8") as f:
+            _SPREAD = (json.load(f) or {}).get("entries") or {}
+    except (OSError, ValueError):
+        _SPREAD = {}
+    return _SPREAD
+
+
+def _is_spread(entry, spread):
+    if len(entry.get("osm_ids") or []) < 2:
+        return False
+    rec = (spread or {}).get(entry.get("name"))
+    value = rec.get("spread_m") if isinstance(rec, dict) else None
+    return value is None or value > STREET_SPREAD_MAX_M
 
 
 def load_catalog():
@@ -73,22 +98,8 @@ def _entry_keys(entry, street=False):
     return {clean(v) for v in [entry.get("name")] + list(entry.get("aliases") or []) if clean(v)}
 
 
-def resolve_map_target(parsed, *, catalog=None):
-    parsed = parsed or {}
-    guessed = set(parsed.get("guessed_fields") or [])
-    if guessed & {"district", "ward"}:
-        return None
-    catalog = catalog or load_catalog()
-
-    building_key = locations._norm(parsed.get("building_name"))
-    if building_key:
-        candidates = [e for e in catalog.get("projects_buildings", [])
-                      if _point(e) and not locations._is_junk_name(e.get("name"))
-                      and building_key in _entry_keys(e)]
-        if len(candidates) == 1 or (candidates and all(
-                _distance(_point(candidates[0]), _point(e)) <= 300 for e in candidates[1:])):
-            return _target("building", _point(candidates[0]))
-
+def _pick_street(parsed, catalog):
+    chosen = None
     street_key = _street_key(parsed.get("street"))
     if street_key:
         candidates = [e for e in catalog.get("streets", [])
@@ -124,8 +135,30 @@ def resolve_map_target(parsed, *, catalog=None):
                     chosen = ranked[0][1]
             elif all(_distance(_point(candidates[0]), _point(e)) <= 3000 for e in candidates[1:]):
                 chosen = candidates[0]
-        if chosen:
-            return _target("street", _point(chosen))
+        return chosen
+    return None
+
+
+def resolve_map_target(parsed, *, catalog=None):
+    parsed = parsed or {}
+    guessed = set(parsed.get("guessed_fields") or [])
+    if guessed & {"district", "ward"}:
+        return None
+    catalog = catalog or load_catalog()
+
+    building_key = locations._norm(parsed.get("building_name"))
+    if building_key:
+        candidates = [e for e in catalog.get("projects_buildings", [])
+                      if _point(e) and not locations._is_junk_name(e.get("name"))
+                      and building_key in _entry_keys(e)]
+        if len(candidates) == 1 or (candidates and all(
+                _distance(_point(candidates[0]), _point(e)) <= 300 for e in candidates[1:])):
+            return _target("building", _point(candidates[0]))
+
+    chosen = _pick_street(parsed, catalog)
+    if chosen and not _is_spread(chosen, catalog["street_spread"] if "street_spread" in catalog
+                                 else load_street_spread()):
+        return _target("street", _point(chosen))
 
     ward_key = locations._norm(parsed.get("ward"))
     if ward_key:
@@ -147,6 +180,33 @@ def google_maps_url(target):
     return f"https://www.google.com/maps/search/?api=1&query={lat},{lon}"
 
 
+def _city_name(parsed, city):
+    info = cities.city_info(cities.clean_city(city or (parsed or {}).get("city")))
+    return info["name_vi"]
+
+
+def maps_search_url(parsed, target, *, city=None):
+    """Google Maps search by name (never house number / alley); coordinates only when no name exists."""
+    parsed = parsed or {}
+    city_name = _city_name(parsed, city)
+    parts = []
+    if target.get("level") == "building" and str(parsed.get("building_name") or "").strip():
+        parts = [str(parsed["building_name"]).strip()]
+    else:
+        chosen = _pick_street(parsed, load_catalog()) if _street_key(parsed.get("street")) else None
+        name = chosen.get("name") if chosen else _street_key(parsed.get("street"))
+        if name:
+            parts = [name] + [str(parsed.get(k) or "").strip() for k in ("ward", "district")]
+    if not parts:
+        return google_maps_url(target)
+    seen, out = set(), []
+    for part in parts + [city_name]:
+        if part and part.lower() not in seen:
+            seen.add(part.lower())
+            out.append(part)
+    return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": ", ".join(out)}, quote_via=quote)
+
+
 def map_hint(parsed, *, catalog=None, quality_rows=None):
     parsed = parsed or {}
     if resolve_map_target(parsed, catalog=catalog) is not None:
@@ -162,6 +222,15 @@ def map_hint(parsed, *, catalog=None, quality_rows=None):
         empty = not _street_key(parsed.get(field))
         kind, noun = "add_street", "đường"
     if not empty:
+        catalog = catalog or load_catalog()
+        chosen = _pick_street(parsed, catalog)
+        if chosen and not locations._norm(parsed.get("ward")) and _is_spread(
+                chosen, catalog["street_spread"] if "street_spread" in catalog else load_street_spread()):
+            points = max([r.get("max", 0) for r in (quality_rows or []) if r.get("field") == "ward"] or [0])
+            text = "Thêm phường để có vị trí gần đúng"
+            if points:
+                text += f" và hoàn thiện mục này ({points} điểm)"
+            return {"kind": "add_ward", "field": "ward", "points": points, "text": text + "."}
         return None
     points = max([r.get("max", 0) for r in (quality_rows or []) if r.get("field") == field] or [0])
     text = f"Thêm tên {noun} để có vị trí gần đúng"

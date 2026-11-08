@@ -32,6 +32,7 @@ CITIES = {
             "street_district_learned": "street_district_learned.json",
             "street_ward_learned": "street_ward_learned.json",
             "street_district_counts": "street_district_counts.json",
+            "street_spread": "street_spread.json",
             "building_catalog": "building_catalog.json",
             "buildings": "buildings.json",
             "client_landmarks": "client_landmarks.json",

@@ -111,3 +111,6 @@ Test chấp nhận: `tests/acceptance/mapfix1/test_mapfix1.py` (Opus viết, R21
   không mất gì, còn (B) có thể vẽ lại đúng lỗi Hội An khi tệp hỏng.
 - **Q3 — ưu tiên lượt 2.** Lượt 1 làm mất vòng mức đường của hầu hết đường lớn (Lê Duẩn, Trần Phú, Bạch Đằng,
   Nguyễn Văn Linh, Võ Nguyên Giáp). (A) làm lượt 2 ngay sau MAPFIX1; (B) để sau, chấp nhận vòng phường 1 km.
+
+## Quyết định Khanh 08/11/2026 (chốt)
+- Q1: ngưỡng tản 1 km (A). Q2: đường nhiều way chưa đo được coi là tản (A). Q3: làm lượt 2 ngay sau MAPFIX1 (lượt khác).

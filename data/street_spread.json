@@ -1,0 +1,6201 @@
+{
+ "generated_at": "2026-11-08T16:25:31Z",
+ "source": "Nominatim /lookup of OSM way points",
+ "entries": {
+  "2 Tháng 9": {
+   "spread_m": 1044.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Ấp Bắc": {
+   "spread_m": 228.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Bà Huyện Thanh Quan": {
+   "spread_m": 43708.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Bà Nà - Suối Mơ": {
+   "spread_m": 3166.4,
+   "ways": 6,
+   "found": 6
+  },
+  "Bạch Đằng": {
+   "spread_m": 39245.6,
+   "ways": 8,
+   "found": 8
+  },
+  "Bình Trung-Bình Sa": {
+   "spread_m": 3633.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Bùi Chát": {
+   "spread_m": 69645.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Cao Bá Quát": {
+   "spread_m": 21780.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cao Hồng Lãnh": {
+   "spread_m": 55604.1,
+   "ways": 8,
+   "found": 8
+  },
+  "Cao Sơn 1": {
+   "spread_m": 24.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cao Sơn Pháo": {
+   "spread_m": 44148.2,
+   "ways": 8,
+   "found": 8
+  },
+  "Cao Thắng": {
+   "spread_m": 40121.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Cartier": {
+   "spread_m": 214.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu": {
+   "spread_m": 22216.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu A Grồng": {
+   "spread_m": 8.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Ái Mỹ - VD 02A": {
+   "spread_m": 59.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Cầu An Hội": {
+   "spread_m": 49.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Cầu An Sơn": {
+   "spread_m": 10.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Ba Tức - ORB 21": {
+   "spread_m": 18.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Bắc Hầm Mũi Trâu": {
+   "spread_m": 35.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Bàu Tây - VD07": {
+   "spread_m": 18.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Biện": {
+   "spread_m": 21.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu CB 05": {
+   "spread_m": 18.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu CB 09": {
+   "spread_m": 17.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu CB 11": {
+   "spread_m": 17.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu CB 12": {
+   "spread_m": 17.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu CB 13": {
+   "spread_m": 17.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Chiêm Sơn": {
+   "spread_m": 17.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Cổ Cò": {
+   "spread_m": 662.1,
+   "ways": 5,
+   "found": 3
+  },
+  "Cầu Cửa Đại": {
+   "spread_m": 9.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Dac Rinh": {
+   "spread_m": 80.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Gia Tròn": {
+   "spread_m": 13.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Hòa Xuân": {
+   "spread_m": 5.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Kênh Ông Già - ORB23": {
+   "spread_m": 17.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Khánh Thọ - OP17C": {
+   "spread_m": 23.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Khôi Sanh - VD 03A": {
+   "spread_m": 16.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu kính Bắc Trà My": {
+   "spread_m": 42.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM50 +700": {
+   "spread_m": 22.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM880+879.48": {
+   "spread_m": 16.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM881+557.85": {
+   "spread_m": 15.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM883+548.89": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM884+983,51": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM885+768.33": {
+   "spread_m": 16.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM886+107.91": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM886+950.15": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM888+141.00": {
+   "spread_m": 16.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM889+484.92": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM898+777.05": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM899+225.31": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM900+1294.79": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM900+411.58": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM901+345.27": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM901+863.21": {
+   "spread_m": 15.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM903+120.70": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM905+985.90": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM907+16.53": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM908+206.40": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM909+804.63": {
+   "spread_m": 16.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM909+83.90": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM911+418": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu KM911+492": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Kỳ Lam": {
+   "spread_m": 18.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu La Ngà - LRB11": {
+   "spread_m": 19.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Liên Chiểu": {
+   "spread_m": 11.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB 04": {
+   "spread_m": 17.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB 05": {
+   "spread_m": 18.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB 05A": {
+   "spread_m": 17.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB 06": {
+   "spread_m": 18.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB 09": {
+   "spread_m": 19.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB01": {
+   "spread_m": 16.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB02": {
+   "spread_m": 17.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu LRB10": {
+   "spread_m": 22.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Ly Ly - LRB08": {
+   "spread_m": 21.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu My Hạ": {
+   "spread_m": 13.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Mỹ Yên - LRB 05B": {
+   "spread_m": 17.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Nam Ô": {
+   "spread_m": 13.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Nguyễn Duy Hiệu": {
+   "spread_m": 10.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Nguyễn Tri Phương": {
+   "spread_m": 12.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu NT Đức Phú - CB23": {
+   "spread_m": 19.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu OB17A": {
+   "spread_m": 17.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Ông Bộ": {
+   "spread_m": 11.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu OP 00B": {
+   "spread_m": 17.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu OP 01": {
+   "spread_m": 24.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu OP 06": {
+   "spread_m": 47.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu OP 09A": {
+   "spread_m": 26.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Cầu OP 10": {
+   "spread_m": 25.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Cầu OP 11A": {
+   "spread_m": 20.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu OP16": {
+   "spread_m": 17.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu OP17": {
+   "spread_m": 18.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 00B": {
+   "spread_m": 17.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 05": {
+   "spread_m": 19.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 07": {
+   "spread_m": 16.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 08": {
+   "spread_m": 19.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 09A": {
+   "spread_m": 18.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 11": {
+   "spread_m": 17.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 12": {
+   "spread_m": 17.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB 13": {
+   "spread_m": 18.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu ORB15": {
+   "spread_m": 17.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Papi": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Phong Thử - DP 03": {
+   "spread_m": 36.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Cầu Rồng": {
+   "spread_m": 379.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Cầu số 1": {
+   "spread_m": 45.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu số 2": {
+   "spread_m": 37.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu số 3": {
+   "spread_m": 32.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu số 4": {
+   "spread_m": 35.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu số 5": {
+   "spread_m": 27.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu số 6": {
+   "spread_m": 23.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu số 7": {
+   "spread_m": 29.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Sông Hàn": {
+   "spread_m": 495.4,
+   "ways": 6,
+   "found": 6
+  },
+  "Cầu Sông Ông Già - LRB 12A": {
+   "spread_m": 19.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Suối Chợ": {
+   "spread_m": 23.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Cầu Tà Lang - Giàn Bí": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Tam Kỳ": {
+   "spread_m": 777.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Tam Kỳ - LRB12": {
+   "spread_m": 26.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Thái Xuân - ORB 22": {
+   "spread_m": 17.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Thuận Phước": {
+   "spread_m": 2070.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Cầu Tiên Sơn": {
+   "spread_m": 11.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Trung": {
+   "spread_m": 16.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Trường Giang": {
+   "spread_m": 19312.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Văn Hà - ORB14": {
+   "spread_m": 17.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu VD 02": {
+   "spread_m": 17.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu VD 03": {
+   "spread_m": 17.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu VD 04": {
+   "spread_m": 17.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu VD 05": {
+   "spread_m": 17.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu VD 06": {
+   "spread_m": 18.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Vũng Giang - ORB 14": {
+   "spread_m": 28.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Cầu vượt cao tốc": {
+   "spread_m": 28.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu vượt Chu Lai": {
+   "spread_m": 555.5,
+   "ways": 8,
+   "found": 8
+  },
+  "Cầu vượt Hòa Cầm": {
+   "spread_m": 13.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu vượt Hoàng Văn Thái": {
+   "spread_m": 36.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu vượt Ngã ba Huế": {
+   "spread_m": 862.8,
+   "ways": 35,
+   "found": 35
+  },
+  "Cầu vượt Nguyễn Tất Thành": {
+   "spread_m": 70837.9,
+   "ways": 6,
+   "found": 6
+  },
+  "Cầu vượt nút giao Chu Lai": {
+   "spread_m": 200.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Cầu vượt nút giao Hòa Liên": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu vượt TL.601": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu vượt ĐT.617 - OP 19": {
+   "spread_m": 16.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu vượt ĐT602": {
+   "spread_m": 16.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu vượt Đường 2 Tháng 9": {
+   "spread_m": 510.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Cầu Xuân Phước - OP 09": {
+   "spread_m": 19.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Cầu Đập Lào - ORB 06": {
+   "spread_m": 19.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Đế Võng": {
+   "spread_m": 9.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Đỏ": {
+   "spread_m": 10.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Đỏ - Túy Loan": {
+   "spread_m": 2136.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Cầu Đồng Dân - ORB 25A": {
+   "spread_m": 17.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Đông Hoà - CB02": {
+   "spread_m": 18.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Đồng Ông Già - LRB 12B": {
+   "spread_m": 17.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Đồng Sâu - CB 25": {
+   "spread_m": 17.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Cầu Đồng Tình - ORB16": {
+   "spread_m": 17.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Châu Thượng Văn": {
+   "spread_m": 36527.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Chế Lan Viên": {
+   "spread_m": 38539.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Chu Văn An": {
+   "spread_m": 39073.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Cintoo": {
+   "spread_m": 38.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Công Nữ Ngọc Hoa": {
+   "spread_m": 36747.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Cửa Đại": {
+   "spread_m": 3534.8,
+   "ways": 7,
+   "found": 7
+  },
+  "Duy Tân": {
+   "spread_m": 44351.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Ga đi Quốc tế T2": {
+   "spread_m": 295.2,
+   "ways": 6,
+   "found": 6
+  },
+  "Hà Huy Tập": {
+   "spread_m": 1934.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Hai Bà Trưng": {
+   "spread_m": 4076.4,
+   "ways": 10,
+   "found": 10
+  },
+  "Hải Thượng Lãn Ông": {
+   "spread_m": 479.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Hầm chui đầu cầu Trần Thị Lý": {
+   "spread_m": 798.8,
+   "ways": 6,
+   "found": 6
+  },
+  "Hầm chui Điện Biên Phủ": {
+   "spread_m": 283.4,
+   "ways": 6,
+   "found": 6
+  },
+  "Hầm Hải Vân": {
+   "spread_m": 39.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Hầm Mũi Trâu": {
+   "spread_m": 38.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Hầm Núi Eo": {
+   "spread_m": 49.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Hennessy": {
+   "spread_m": 115.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Hồ Tùng Mậu": {
+   "spread_m": 65403.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Hồ Xuân Hương": {
+   "spread_m": 22925.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Hoàng Bình Chính": {
+   "spread_m": 407.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Hoàng Diệu": {
+   "spread_m": 76423.5,
+   "ways": 6,
+   "found": 6
+  },
+  "Hoàng Hữu Nam": {
+   "spread_m": 40994.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Hoàng Văn Thái": {
+   "spread_m": 64100.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Hùng Vương": {
+   "spread_m": 42551.4,
+   "ways": 26,
+   "found": 26
+  },
+  "Hưởng Phước": {
+   "spread_m": 1990.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Huyen Tran Cong Chua": {
+   "spread_m": 16614.8,
+   "ways": 5,
+   "found": 5
+  },
+  "Huỳnh Ngọc Huệ": {
+   "spread_m": 43148.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Huỳnh Thị Lựu": {
+   "spread_m": 741.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Huỳnh Thúc Kháng": {
+   "spread_m": 93267.8,
+   "ways": 12,
+   "found": 12
+  },
+  "Internal Road 1": {
+   "spread_m": 301.5,
+   "ways": 2,
+   "found": 2
+  },
+  "KDC Tân Mỹ Kiệt Số 2": {
+   "spread_m": 124.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Kim Đồng": {
+   "spread_m": 53098.4,
+   "ways": 2,
+   "found": 2
+  },
+  "L’Oréal": {
+   "spread_m": 196.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Lạc Long Quân": {
+   "spread_m": 348.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Làn xe máy": {
+   "spread_m": 33.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Làn xe máy và xe đạp": {
+   "spread_m": 92.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Lê Cơ": {
+   "spread_m": 25800.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Lê Duẩn": {
+   "spread_m": 12068.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Lê Hồng Phong": {
+   "spread_m": 883.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Lê Lợi": {
+   "spread_m": 64051.8,
+   "ways": 10,
+   "found": 10
+  },
+  "Lê Quý Đôn": {
+   "spread_m": 158.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Lê Thành Phương": {
+   "spread_m": 214.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Lê Thánh Tông": {
+   "spread_m": 61584.9,
+   "ways": 12,
+   "found": 12
+  },
+  "Lê Văn Hiến": {
+   "spread_m": 75843.9,
+   "ways": 7,
+   "found": 7
+  },
+  "Lê Văn Hưu": {
+   "spread_m": 41285.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Lê Đình Dương": {
+   "spread_m": 42110.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Lê Đình Thám": {
+   "spread_m": 37366.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Liên Thôn": {
+   "spread_m": 510.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Lối ra sân bay": {
+   "spread_m": 215.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Lối vào Ga đi": {
+   "spread_m": 392.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Lối vào sân bay": {
+   "spread_m": 179.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Lương Như Bích": {
+   "spread_m": 37633.8,
+   "ways": 10,
+   "found": 10
+  },
+  "Lương Thế Vinh": {
+   "spread_m": 58895.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Lưu Quang Vũ": {
+   "spread_m": 1271.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Lưu Quý Kỳ": {
+   "spread_m": 40413.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Lưu Trọng Lư": {
+   "spread_m": 38524.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Lý Thái Tổ": {
+   "spread_m": 76109.7,
+   "ways": 6,
+   "found": 6
+  },
+  "Lý Thường Kiệt": {
+   "spread_m": 76509.1,
+   "ways": 5,
+   "found": 5
+  },
+  "Lý Đạo Thành": {
+   "spread_m": 61864.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Mạc Đĩnh Chi": {
+   "spread_m": 39240.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Mai Hắc Đế": {
+   "spread_m": 102.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Mai Đăng Chơn": {
+   "spread_m": 53393.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Mê Linh": {
+   "spread_m": 1765.9,
+   "ways": 6,
+   "found": 6
+  },
+  "Minh Mạng": {
+   "spread_m": 17.7,
+   "ways": 2,
+   "found": 2
+  },
+  "N14": {
+   "spread_m": 210.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Nam Kỳ Khởi Nghĩa": {
+   "spread_m": 569.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Ngô Quyền": {
+   "spread_m": 64635.2,
+   "ways": 27,
+   "found": 27
+  },
+  "Ngô Sĩ Liên": {
+   "spread_m": 64386.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Ngô Thì Nhậm": {
+   "spread_m": 20677.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Ngô Văn Sở": {
+   "spread_m": 88489.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Ngũ Hành Sơn": {
+   "spread_m": 272.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Nguyễn Bá Ngọc": {
+   "spread_m": 52727.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyên Bá Phát": {
+   "spread_m": 21536.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Bỉnh Khiêm": {
+   "spread_m": 21757.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Chí Thanh": {
+   "spread_m": 92816.5,
+   "ways": 7,
+   "found": 7
+  },
+  "Nguyễn Công Trứ": {
+   "spread_m": 37101.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Du": {
+   "spread_m": 39379.5,
+   "ways": 6,
+   "found": 6
+  },
+  "Nguyễn Dục": {
+   "spread_m": 61303.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Nguyễn Duy Hiệu": {
+   "spread_m": 92012.4,
+   "ways": 7,
+   "found": 7
+  },
+  "Nguyễn Hàng Chi": {
+   "spread_m": 174.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Hiền": {
+   "spread_m": 38465.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Nguyễn Hoàng": {
+   "spread_m": 40697.9,
+   "ways": 23,
+   "found": 23
+  },
+  "Nguyễn Hữu Thọ": {
+   "spread_m": 15.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Khoa": {
+   "spread_m": 244.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Nghiễm": {
+   "spread_m": 336.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Phúc Chu": {
+   "spread_m": 36424.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Tất Thành": {
+   "spread_m": 72030.1,
+   "ways": 19,
+   "found": 19
+  },
+  "Nguyễn Thái Bình": {
+   "spread_m": 334.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Nguyễn Thái Học": {
+   "spread_m": 37864.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Thị Minh Khai": {
+   "spread_m": 38293.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Nguyễn Thiếp": {
+   "spread_m": 61822.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Thuật": {
+   "spread_m": 65140.4,
+   "ways": 8,
+   "found": 8
+  },
+  "Nguyễn Trãi": {
+   "spread_m": 564.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Nguyễn Tri Phương": {
+   "spread_m": 445.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Trung Trực": {
+   "spread_m": 36345.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Trường Tộ": {
+   "spread_m": 38338.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Nguyễn Tuân": {
+   "spread_m": 38418.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Văn Cừ": {
+   "spread_m": 33269.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Nguyễn Văn Linh": {
+   "spread_m": 92788.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Nguyễn Văn Trỗi": {
+   "spread_m": 76191.2,
+   "ways": 8,
+   "found": 8
+  },
+  "Nguyễn Đình Chiểu": {
+   "spread_m": 38905.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Nguyễn Đức Cảnh": {
+   "spread_m": 40131.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Non Nước": {
+   "spread_m": 416.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Nút giao Chu Lai": {
+   "spread_m": 11.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Ocean Boulevard": {
+   "spread_m": 455.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Ocean Drive": {
+   "spread_m": 510.6,
+   "ways": 22,
+   "found": 22
+  },
+  "Ocean View Street": {
+   "spread_m": 484.6,
+   "ways": 22,
+   "found": 22
+  },
+  "Old Runway 03/21": {
+   "spread_m": 828.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Ông Ích Đường": {
+   "spread_m": 25997.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Peugeot": {
+   "spread_m": 78.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Phạm Hồng Thái": {
+   "spread_m": 292.1,
+   "ways": 5,
+   "found": 5
+  },
+  "Phạm Khôi": {
+   "spread_m": 46516.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Phạm Ngọc Thạch": {
+   "spread_m": 40590.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Phạm Ngũ Lão": {
+   "spread_m": 24683.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Phạm Nhữ Tăng": {
+   "spread_m": 63336.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Phạm Phú Thứ": {
+   "spread_m": 65835.5,
+   "ways": 8,
+   "found": 8
+  },
+  "Phạm Văn Ngôn": {
+   "spread_m": 145.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Phạm Văn Đồng": {
+   "spread_m": 94692.6,
+   "ways": 19,
+   "found": 19
+  },
+  "Phan Bá Phiến": {
+   "spread_m": 85145.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Phan Bội Châu": {
+   "spread_m": 59762.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Phan Châu Trinh": {
+   "spread_m": 92501.2,
+   "ways": 21,
+   "found": 21
+  },
+  "Phan Huy Chú": {
+   "spread_m": 236.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Phan Ngọc Nhân": {
+   "spread_m": 100.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Phan Thanh": {
+   "spread_m": 91891.3,
+   "ways": 6,
+   "found": 6
+  },
+  "Phan Thành Tái": {
+   "spread_m": 67048.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Phan Tình": {
+   "spread_m": 18375.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Phan Tứ": {
+   "spread_m": 54031.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Phan Đăng Lưu": {
+   "spread_m": 40187.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Phan Đình Phùng": {
+   "spread_m": 90638.1,
+   "ways": 5,
+   "found": 5
+  },
+  "Phong Nam": {
+   "spread_m": 720.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Phù Đổng Thiên Vương": {
+   "spread_m": 845.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Phước Tường 11": {
+   "spread_m": 216.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Quang Trung": {
+   "spread_m": 92384.4,
+   "ways": 9,
+   "found": 9
+  },
+  "Quốc lộ 1": {
+   "spread_m": 108589.3,
+   "ways": 147,
+   "found": 147
+  },
+  "Quốc lộ 1 - Đường tránh Tam Kỳ": {
+   "spread_m": 471.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Quốc lộ 14": {
+   "spread_m": 47785.0,
+   "ways": 61,
+   "found": 61
+  },
+  "Quốc lộ 14 - Đường Hồ Chí Minh": {
+   "spread_m": 50502.4,
+   "ways": 91,
+   "found": 91
+  },
+  "Quốc lộ 14B": {
+   "spread_m": 37201.2,
+   "ways": 31,
+   "found": 31
+  },
+  "Quốc lộ 14B mở rộng": {
+   "spread_m": 4258.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Quốc lộ 14D": {
+   "spread_m": 40253.9,
+   "ways": 15,
+   "found": 15
+  },
+  "Quốc lộ 14E": {
+   "spread_m": 72195.9,
+   "ways": 40,
+   "found": 40
+  },
+  "Quốc lộ 14G": {
+   "spread_m": 52824.3,
+   "ways": 58,
+   "found": 58
+  },
+  "Quốc lộ 14H": {
+   "spread_m": 50436.3,
+   "ways": 58,
+   "found": 58
+  },
+  "Quốc lộ 24C": {
+   "spread_m": 8081.1,
+   "ways": 12,
+   "found": 12
+  },
+  "Quốc lộ 40B": {
+   "spread_m": 85756.1,
+   "ways": 143,
+   "found": 143
+  },
+  "Sơn Phô": {
+   "spread_m": 166.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Suối Lương": {
+   "spread_m": 189.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Tạ Quang Bửu": {
+   "spread_m": 909.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Thái Phiên": {
+   "spread_m": 40528.6,
+   "ways": 6,
+   "found": 6
+  },
+  "Thanh Hóa": {
+   "spread_m": 388.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Thanh Niên": {
+   "spread_m": 63393.8,
+   "ways": 6,
+   "found": 6
+  },
+  "The Ocean Estates": {
+   "spread_m": 405.8,
+   "ways": 5,
+   "found": 5
+  },
+  "Thích Quảng Đức": {
+   "spread_m": 25706.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Thoại Ngọc Hầu": {
+   "spread_m": 39347.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Thôn Thanh Nhì": {
+   "spread_m": 353.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Tiểu La": {
+   "spread_m": 20284.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Tôn Đản": {
+   "spread_m": 136.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Tôn Đức Thắng": {
+   "spread_m": 42326.8,
+   "ways": 6,
+   "found": 6
+  },
+  "Trạm dừng nghỉ Km 96+100": {
+   "spread_m": 134.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Trạm dừng nghỉ Km36": {
+   "spread_m": 140.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Trạm dừng nghỉ Km67+100": {
+   "spread_m": 192.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Trần Cao Vân": {
+   "spread_m": 61096.3,
+   "ways": 10,
+   "found": 10
+  },
+  "Trần Hưng Đạo": {
+   "spread_m": 60342.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Trần Khánh Dư": {
+   "spread_m": 51.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Trần Ngọc Sương": {
+   "spread_m": 186.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Trần Nhân Tông": {
+   "spread_m": 47077.6,
+   "ways": 12,
+   "found": 12
+  },
+  "Trần Nhật Duật": {
+   "spread_m": 35961.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Trần Phú": {
+   "spread_m": 38694.4,
+   "ways": 8,
+   "found": 8
+  },
+  "Trần Quang Khải": {
+   "spread_m": 418.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Trần Quốc Toản": {
+   "spread_m": 77316.1,
+   "ways": 7,
+   "found": 7
+  },
+  "Trần Quý Cáp": {
+   "spread_m": 67399.8,
+   "ways": 7,
+   "found": 7
+  },
+  "Trần Thị Lý": {
+   "spread_m": 41806.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Trần Thủ Độ": {
+   "spread_m": 600.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Trần Trung Tri": {
+   "spread_m": 36341.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Trần Văn Dư": {
+   "spread_m": 61512.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Trần Văn Dũng": {
+   "spread_m": 352.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Trần Đại Nghĩa": {
+   "spread_m": 52083.7,
+   "ways": 13,
+   "found": 13
+  },
+  "Trưng Nữ Vương": {
+   "spread_m": 60217.1,
+   "ways": 16,
+   "found": 16
+  },
+  "Trung Tâm": {
+   "spread_m": 998.7,
+   "ways": 8,
+   "found": 8
+  },
+  "Trường Chinh": {
+   "spread_m": 40989.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Trương Minh Hùng": {
+   "spread_m": 271.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Trương Minh Lượng": {
+   "spread_m": 83.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Trường Thi 2": {
+   "spread_m": 196.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Tú Nghĩa": {
+   "spread_m": 2133.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Tuệ Tĩnh": {
+   "spread_m": 43314.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Tuyến tránh Tiên Kỳ": {
+   "spread_m": 1658.1,
+   "ways": 6,
+   "found": 6
+  },
+  "Vạn Tường": {
+   "spread_m": 105.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Vành đai phía tây Đà Nẵng": {
+   "spread_m": 21.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Ven sông Cẩm Nam": {
+   "spread_m": 387.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Võ Chí Công": {
+   "spread_m": 83538.7,
+   "ways": 46,
+   "found": 46
+  },
+  "Võ Nguyên Giáp": {
+   "spread_m": 54005.6,
+   "ways": 15,
+   "found": 15
+  },
+  "Võ Văn Kiệt": {
+   "spread_m": 333.0,
+   "ways": 5,
+   "found": 5
+  },
+  "Vòng Xoay Cầu Bàn Thạch": {
+   "spread_m": 21.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Vòng xoay Cầu Thuận Phước": {
+   "spread_m": 49.6,
+   "ways": 6,
+   "found": 6
+  },
+  "Vòng xoay Chu Lai tầng 1": {
+   "spread_m": 56.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Vòng Xoay Hoàng Văn Thái": {
+   "spread_m": 121.8,
+   "ways": 6,
+   "found": 6
+  },
+  "Vũ Huy Tấn": {
+   "spread_m": 8.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Vũ Lăng": {
+   "spread_m": 941.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Vũ Trọng Hoàng": {
+   "spread_m": 33123.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Vùng Trung 9": {
+   "spread_m": 147.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Xô Viết Nghệ Tĩnh": {
+   "spread_m": 2420.5,
+   "ways": 39,
+   "found": 39
+  },
+  "Xuân Diệu": {
+   "spread_m": 61691.7,
+   "ways": 6,
+   "found": 6
+  },
+  "Đa Mặn": {
+   "spread_m": 102.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đà Sơn 2": {
+   "spread_m": 398.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đại lộ Hoa Hồng": {
+   "spread_m": 17.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đặng Dung": {
+   "spread_m": 65351.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đào Duy Từ": {
+   "spread_m": 61193.3,
+   "ways": 6,
+   "found": 6
+  },
+  "Đào Duy Tùng": {
+   "spread_m": 17.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đèo Hải Vân": {
+   "spread_m": 3087.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đèo Lò Xo": {
+   "spread_m": 11115.0,
+   "ways": 13,
+   "found": 13
+  },
+  "Đèo Mũi Trâu": {
+   "spread_m": 1198.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đi Quảng Ngãi": {
+   "spread_m": 23377.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đi Quốc lộ 14E": {
+   "spread_m": 568.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đi Tam Kỳ": {
+   "spread_m": 404.4,
+   "ways": 5,
+   "found": 5
+  },
+  "Đi Đà Nẵng": {
+   "spread_m": 23407.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Điện Biên Phủ": {
+   "spread_m": 64038.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Điện Nam Đông": {
+   "spread_m": 801.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đinh Liệt": {
+   "spread_m": 60495.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đinh Núp": {
+   "spread_m": 73662.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đinh Tiên Hoàng": {
+   "spread_m": 75495.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đỗ Quang": {
+   "spread_m": 29218.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đỗ Đăng Tuyển": {
+   "spread_m": 76836.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đoàn Kết": {
+   "spread_m": 38536.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đoàn Thị Điểm": {
+   "spread_m": 37464.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đồng Khởi": {
+   "spread_m": 1785.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đông Sơn": {
+   "spread_m": 525.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đồng Trí 3": {
+   "spread_m": 135.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường 10 tháng 3": {
+   "spread_m": 765.4,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường 10B": {
+   "spread_m": 1713.0,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường 18 Tháng 8": {
+   "spread_m": 288.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường 2 Tháng 9": {
+   "spread_m": 3783.4,
+   "ways": 34,
+   "found": 34
+  },
+  "Đường 28 tháng 3": {
+   "spread_m": 804.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường 29 Tháng 3": {
+   "spread_m": 2614.1,
+   "ways": 16,
+   "found": 16
+  },
+  "Đường 3 Tháng 2": {
+   "spread_m": 42034.7,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường 30 Tháng 4": {
+   "spread_m": 1218.1,
+   "ways": 12,
+   "found": 12
+  },
+  "Đường A-06": {
+   "spread_m": 251.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường A-12": {
+   "spread_m": 227.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường A7": {
+   "spread_m": 158.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường AC-03": {
+   "spread_m": 381.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường AC-05": {
+   "spread_m": 237.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường AC-10": {
+   "spread_m": 354.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường AC-14": {
+   "spread_m": 182.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường An Dương Vương": {
+   "spread_m": 17729.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường An Hải 15": {
+   "spread_m": 241.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Hòa 4": {
+   "spread_m": 165.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Ngãi": {
+   "spread_m": 1531.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường An Ngãi Tây 1": {
+   "spread_m": 429.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Ngãi Tây 2": {
+   "spread_m": 429.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Nhơn 15": {
+   "spread_m": 113.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Nhơn 7": {
+   "spread_m": 317.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường An Nhơn 9": {
+   "spread_m": 88.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Thượng 11": {
+   "spread_m": 85.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Thượng 14": {
+   "spread_m": 133.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Thượng 18": {
+   "spread_m": 97.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Thượng 22": {
+   "spread_m": 44.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường An Thượng 23": {
+   "spread_m": 170.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường An Thượng 29": {
+   "spread_m": 208.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Thượng 34": {
+   "spread_m": 211.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Thượng 35": {
+   "spread_m": 99.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Thượng 6": {
+   "spread_m": 137.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Trung 1": {
+   "spread_m": 54.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Trung 11": {
+   "spread_m": 58.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Trung 14": {
+   "spread_m": 91.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường An Vĩnh": {
+   "spread_m": 68.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Anh Thơ": {
+   "spread_m": 394.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Âu Cơ": {
+   "spread_m": 3850.6,
+   "ways": 16,
+   "found": 16
+  },
+  "Đường Âu Dương Lân": {
+   "spread_m": 697.2,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Bà Huyện Thanh Quan": {
+   "spread_m": 791.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Bắc Sơn": {
+   "spread_m": 888.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bắc Đẩu": {
+   "spread_m": 372.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bạch Đằng": {
+   "spread_m": 29171.7,
+   "ways": 22,
+   "found": 22
+  },
+  "Đường Bằng Lăng 2": {
+   "spread_m": 109.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Cầu 14": {
+   "spread_m": 73.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Gia Thượng 2": {
+   "spread_m": 118.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Gia Thượng 4": {
+   "spread_m": 65.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bàu Làng": {
+   "spread_m": 139.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Làng 3": {
+   "spread_m": 38.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Mạc 4": {
+   "spread_m": 194.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Năng 11": {
+   "spread_m": 257.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bàu Năng 12": {
+   "spread_m": 90.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Tràm 1": {
+   "spread_m": 19063.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Tràm 2": {
+   "spread_m": 19033.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Tràm 3": {
+   "spread_m": 19072.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Trảng 1": {
+   "spread_m": 33.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Trảng 3": {
+   "spread_m": 230.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bàu Trảng 7": {
+   "spread_m": 514.0,
+   "ways": 4,
+   "found": 4
+  },
+  "đường bê tông": {
+   "spread_m": 212.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bế Văn Đàn": {
+   "spread_m": 621.9,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Bình Hòa 12": {
+   "spread_m": 28.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bình Hoà 4": {
+   "spread_m": 11.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bình Kỳ": {
+   "spread_m": 66.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bình Minh 10": {
+   "spread_m": 74.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bình Minh 6": {
+   "spread_m": 183.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Bình Minh 8": {
+   "spread_m": 79.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bình Thái 1": {
+   "spread_m": 359.3,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Bình Thái 4": {
+   "spread_m": 537.2,
+   "ways": 14,
+   "found": 14
+  },
+  "Đường Bình Than": {
+   "spread_m": 23699.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bờ Đằm 10": {
+   "spread_m": 35.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Cẩm Hồ": {
+   "spread_m": 53354.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bùi Chát": {
+   "spread_m": 27255.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Dương Lịch": {
+   "spread_m": 768.0,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Bùi Giáng": {
+   "spread_m": 24094.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bùi Hiển": {
+   "spread_m": 313.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Huy Đáp": {
+   "spread_m": 237.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Quốc Hưng": {
+   "spread_m": 264.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bùi Quốc Khái": {
+   "spread_m": 658.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Tá Hán": {
+   "spread_m": 536.4,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Bùi Tấn Diên": {
+   "spread_m": 25889.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Bùi Thế Mỹ": {
+   "spread_m": 51483.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Thị Xuân": {
+   "spread_m": 61680.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Thiện Ngộ": {
+   "spread_m": 483.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Bùi Xương Trạch": {
+   "spread_m": 208.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cách Mạng Tháng 8": {
+   "spread_m": 282.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cách Mạng Tháng Tám": {
+   "spread_m": 2948.9,
+   "ways": 37,
+   "found": 37
+  },
+  "Đường Cầm Bá Thước": {
+   "spread_m": 62606.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cẩm Bắc 11": {
+   "spread_m": 152.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Cẩm Nam 6": {
+   "spread_m": 266.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cần Giuộc": {
+   "spread_m": 424.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cao Bá Đạt": {
+   "spread_m": 208.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cao Hồng Lãnh": {
+   "spread_m": 3944.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cao Lỗ": {
+   "spread_m": 27933.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cao Sơn Pháo": {
+   "spread_m": 510.3,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Cao Thắng": {
+   "spread_m": 21004.4,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường cao tốc Hòa Liên - Túy Loan": {
+   "spread_m": 11642.1,
+   "ways": 24,
+   "found": 24
+  },
+  "Đường cao tốc La Sơn - Hoà Liên": {
+   "spread_m": 25168.3,
+   "ways": 54,
+   "found": 54
+  },
+  "Đường cao tốc La Sơn - Túy Loan": {
+   "spread_m": 1492.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường cao tốc Đà Nẵng - Quảng Ngãi": {
+   "spread_m": 90262.0,
+   "ways": 145,
+   "found": 145
+  },
+  "Đường Cao Xuân Dục": {
+   "spread_m": 224.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Châu Thị Vĩnh Tế": {
+   "spread_m": 628.0,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Châu Thượng Văn": {
+   "spread_m": 183.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Châu Văn Liêm": {
+   "spread_m": 198.0,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Chế Lan Viên": {
+   "spread_m": 24782.4,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Chính Hữu": {
+   "spread_m": 1385.6,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Chơn Tâm 10": {
+   "spread_m": 121.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Chơn Tâm 2": {
+   "spread_m": 312.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Chơn Tâm 8": {
+   "spread_m": 204.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Chơn Tâm 9": {
+   "spread_m": 85.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Chu Cẩm Phong": {
+   "spread_m": 15648.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Chu Huy Mân": {
+   "spread_m": 85204.1,
+   "ways": 21,
+   "found": 21
+  },
+  "Đường Chu Văn An": {
+   "spread_m": 25215.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Cổ Mân 8": {
+   "spread_m": 18.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Cù Chính Lan": {
+   "spread_m": 22663.3,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường D1": {
+   "spread_m": 153.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường D2": {
+   "spread_m": 376.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường D3": {
+   "spread_m": 67.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường D4": {
+   "spread_m": 113.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường dẫn cao tốc": {
+   "spread_m": 23017.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường dẫn cầu Máng Tam Tiến": {
+   "spread_m": 2459.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường dẫn Vinhomes Làng Vân": {
+   "spread_m": 18.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Diên Hồng": {
+   "spread_m": 19.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Doãn Kế Thiện": {
+   "spread_m": 276.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Doãn Khuê": {
+   "spread_m": 690.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Doãn Uẩn": {
+   "spread_m": 189.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Doãn Địch": {
+   "spread_m": 273.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Dune Court": {
+   "spread_m": 51.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Dũng Sĩ Thanh Khê": {
+   "spread_m": 1553.2,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Dũng Sĩ Điện Ngọc": {
+   "spread_m": 3525.3,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Dương Lâm 1": {
+   "spread_m": 182.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Dương Lâm 2": {
+   "spread_m": 31.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Dương Lâm 3": {
+   "spread_m": 267.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Dương Loan": {
+   "spread_m": 646.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Dương Thị Xuân Quý": {
+   "spread_m": 18979.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Dương Thường": {
+   "spread_m": 85.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Dương Tử Giang": {
+   "spread_m": 179.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Dương Văn An": {
+   "spread_m": 369.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Dương Vân Nga": {
+   "spread_m": 625.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Dương Đình Nghệ": {
+   "spread_m": 25271.2,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Duy Tân": {
+   "spread_m": 1866.5,
+   "ways": 25,
+   "found": 25
+  },
+  "Đường Ecocham": {
+   "spread_m": 559.5,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Giáng Hương 2": {
+   "spread_m": 805.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Giang Văn Minh": {
+   "spread_m": 76.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Giáp Hải": {
+   "spread_m": 159.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường gom cao tốc": {
+   "spread_m": 9316.4,
+   "ways": 16,
+   "found": 16
+  },
+  "Đường Hà Bổng": {
+   "spread_m": 6929.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hà Duy Phiên": {
+   "spread_m": 672.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hà Hồi": {
+   "spread_m": 554.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hà Huy Tập": {
+   "spread_m": 1738.6,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường Hà Khê": {
+   "spread_m": 220.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hà Kỳ Ngộ": {
+   "spread_m": 300.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hà Văn Trí": {
+   "spread_m": 195.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hà Xuân 1": {
+   "spread_m": 64.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hải Hồ": {
+   "spread_m": 196.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hải Phòng": {
+   "spread_m": 1977.2,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Hải Sơn": {
+   "spread_m": 293.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Hải Thượng Lãn Ông": {
+   "spread_m": 60968.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hàm Nghi": {
+   "spread_m": 688.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Hàn Mặc Tử": {
+   "spread_m": 28426.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Hàn Thuyên": {
+   "spread_m": 493.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hằng Phương Nữ Sĩ": {
+   "spread_m": 139.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hồ Bá Ôn": {
+   "spread_m": 225.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hồ Hán Thương": {
+   "spread_m": 957.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hồ Nghinh": {
+   "spread_m": 43851.4,
+   "ways": 19,
+   "found": 19
+  },
+  "Đường Hồ Nguyên Trừng": {
+   "spread_m": 757.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Hồ Quý Ly": {
+   "spread_m": 425.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hồ Sĩ Phấn": {
+   "spread_m": 162.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hồ Thấu": {
+   "spread_m": 23184.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hồ Truyền": {
+   "spread_m": 21167.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hồ Tùng Mậu": {
+   "spread_m": 1053.9,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Hồ Xuân Hương": {
+   "spread_m": 24373.7,
+   "ways": 20,
+   "found": 20
+  },
+  "Đường Hòa An 12": {
+   "spread_m": 54.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoà An 26": {
+   "spread_m": 96.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hòa An 6": {
+   "spread_m": 60.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hòa Khê 1": {
+   "spread_m": 93.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hòa Khương": {
+   "spread_m": 4578.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Hòa Liên": {
+   "spread_m": 677.4,
+   "ways": 25,
+   "found": 25
+  },
+  "Đường Hòa Liên 5": {
+   "spread_m": 145.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoa Lư": {
+   "spread_m": 489.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hòa Minh 18": {
+   "spread_m": 142.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hòa Minh 6": {
+   "spread_m": 863.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hòa Nam 5": {
+   "spread_m": 214.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoà Phú 10": {
+   "spread_m": 138.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoà Phú 9": {
+   "spread_m": 272.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hóa Quê Trung 2": {
+   "spread_m": 67.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hòa Quý": {
+   "spread_m": 1752.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hóa Sơn 2": {
+   "spread_m": 5377.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hóa Sơn 3": {
+   "spread_m": 5285.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hóa Sơn 9": {
+   "spread_m": 228.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoài Thanh": {
+   "spread_m": 1211.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Hoàng Bật Đạt": {
+   "spread_m": 137.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoàng Châu Ký": {
+   "spread_m": 16562.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hoàng Diệu": {
+   "spread_m": 24670.3,
+   "ways": 19,
+   "found": 19
+  },
+  "Đường Hoằng Hóa": {
+   "spread_m": 904.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoàng Hoa Thám": {
+   "spread_m": 64853.9,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Hoàng Kế Viêm": {
+   "spread_m": 418.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoàng Minh Thắng": {
+   "spread_m": 499.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Hoàng Minh Thảo": {
+   "spread_m": 664.6,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Hoàng Ngọc Phách": {
+   "spread_m": 122.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hoàng Quốc Việt": {
+   "spread_m": 22770.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Hoàng Sa": {
+   "spread_m": 69996.4,
+   "ways": 19,
+   "found": 19
+  },
+  "Đường Hoàng Thị Loan": {
+   "spread_m": 2038.5,
+   "ways": 29,
+   "found": 29
+  },
+  "Đường Hoàng Thúc Trâm": {
+   "spread_m": 181.4,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Hoàng Văn Lai": {
+   "spread_m": 16831.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hoàng Văn Thái": {
+   "spread_m": 3701.7,
+   "ways": 42,
+   "found": 42
+  },
+  "Đường Hoàng Đạo Thúy": {
+   "spread_m": 333.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Hoàng Đức Lương": {
+   "spread_m": 197.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hưng Hóa 7": {
+   "spread_m": 31.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Hùng Vương": {
+   "spread_m": 81539.7,
+   "ways": 45,
+   "found": 45
+  },
+  "Đường Hưởng Phước": {
+   "spread_m": 195.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường huyện 5": {
+   "spread_m": 3256.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Huyền Trân Công Chúa": {
+   "spread_m": 51596.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Huỳnh Dạng": {
+   "spread_m": 15.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Huỳnh Lắm": {
+   "spread_m": 11994.0,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Huỳnh Lý": {
+   "spread_m": 214.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Huỳnh Ngọc Huệ": {
+   "spread_m": 1105.8,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Huỳnh Tấn Phát": {
+   "spread_m": 485.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Huỳnh Thị Bảo Hoà": {
+   "spread_m": 157.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Huỳnh Thúc Kháng": {
+   "spread_m": 78449.2,
+   "ways": 20,
+   "found": 20
+  },
+  "Đường Huỳnh Tịnh Của": {
+   "spread_m": 669.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Huỳnh Văn Nghệ": {
+   "spread_m": 302.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Huỳnh Xuân Nhị": {
+   "spread_m": 562.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Kha Vạng Cân": {
+   "spread_m": 666.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Khách sạn Mỹ Khê II": {
+   "spread_m": 28.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Khánh An 5": {
+   "spread_m": 1296.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Khánh Sơn": {
+   "spread_m": 676.5,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Khu A2": {
+   "spread_m": 229.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Khu A3": {
+   "spread_m": 396.1,
+   "ways": 16,
+   "found": 16
+  },
+  "Đường Khu A4": {
+   "spread_m": 292.0,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Khu B": {
+   "spread_m": 165.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Khu Đô Thi Dragon": {
+   "spread_m": 63.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Khúc Hạo": {
+   "spread_m": 24274.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Khúc Thừa Dụ": {
+   "spread_m": 24358.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Khuê Mỹ Đông 7": {
+   "spread_m": 131.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Khương Hữu Dụng": {
+   "spread_m": 17361.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Kim Liên 2": {
+   "spread_m": 237.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Kim Đồng": {
+   "spread_m": 1479.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Kinh Dương Vương": {
+   "spread_m": 1680.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Kua A5": {
+   "spread_m": 182.0,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Kua A6": {
+   "spread_m": 294.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Kỳ Đồng": {
+   "spread_m": 276.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường La Hối": {
+   "spread_m": 18115.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lã Xuân Oai": {
+   "spread_m": 227.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lạc Long Quân": {
+   "spread_m": 24336.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Lâm Nhĩ": {
+   "spread_m": 257.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lam Sơn": {
+   "spread_m": 103.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Anh Xuân": {
+   "spread_m": 8545.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Bôi": {
+   "spread_m": 480.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Cao Lãng": {
+   "spread_m": 204.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Chân": {
+   "spread_m": 299.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Cơ": {
+   "spread_m": 62245.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lê Công Kiều": {
+   "spread_m": 204.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Duẩn": {
+   "spread_m": 62704.1,
+   "ways": 25,
+   "found": 25
+  },
+  "Đường Lê Duy Đình": {
+   "spread_m": 327.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Hiến Mai": {
+   "spread_m": 1102.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lê Hồng Phong": {
+   "spread_m": 65121.4,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Lê Hữu Trác": {
+   "spread_m": 18762.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Khắc Cần": {
+   "spread_m": 83.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Kim Lăng": {
+   "spread_m": 531.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Lợi": {
+   "spread_m": 27478.8,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Lê Minh Trung": {
+   "spread_m": 6509.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Phụ Trần": {
+   "spread_m": 305.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Phụng Hiếu": {
+   "spread_m": 26882.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Quảng Ba": {
+   "spread_m": 210.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Quang Sung": {
+   "spread_m": 63515.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Quang Đạo": {
+   "spread_m": 610.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lê Quý Đôn": {
+   "spread_m": 58360.3,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Lê Sao": {
+   "spread_m": 482.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lê Tân Toán": {
+   "spread_m": 22482.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Tân Trung": {
+   "spread_m": 774.7,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Lê Tấn Viên": {
+   "spread_m": 96.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lê Thạch": {
+   "spread_m": 886.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Thanh Nghị": {
+   "spread_m": 2204.9,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường Lê Thành Phương": {
+   "spread_m": 83.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Thị Tính": {
+   "spread_m": 206.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Thị Xuyến": {
+   "spread_m": 23983.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Thiện Trị": {
+   "spread_m": 16479.0,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Trí Viễn": {
+   "spread_m": 56358.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Trọng Tấn": {
+   "spread_m": 22246.5,
+   "ways": 19,
+   "found": 19
+  },
+  "Đường Lê Trực": {
+   "spread_m": 401.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Văn Duyệt": {
+   "spread_m": 775.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Văn Hiến": {
+   "spread_m": 4581.5,
+   "ways": 41,
+   "found": 41
+  },
+  "Đường Lê Văn Hưu": {
+   "spread_m": 245.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Văn Linh": {
+   "spread_m": 285.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lê Văn Long": {
+   "spread_m": 62485.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Văn Lương": {
+   "spread_m": 795.2,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Lê Văn Quý": {
+   "spread_m": 443.0,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Lê Văn Tâm": {
+   "spread_m": 57891.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Văn Thứ": {
+   "spread_m": 5974.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Văn Đức": {
+   "spread_m": 20751.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Vĩnh Huy": {
+   "spread_m": 62471.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Vĩnh Khanh": {
+   "spread_m": 63693.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Đại Hành": {
+   "spread_m": 24252.8,
+   "ways": 17,
+   "found": 17
+  },
+  "Đường Lê Đỉnh": {
+   "spread_m": 5640.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Đình Dương": {
+   "spread_m": 409.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Đình Kỵ": {
+   "spread_m": 336.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lê Đình Lý": {
+   "spread_m": 1008.5,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Lê Đình Thâm": {
+   "spread_m": 58345.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lê Độ": {
+   "spread_m": 22526.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lê Đức Thọ": {
+   "spread_m": 16282.3,
+   "ways": 29,
+   "found": 29
+  },
+  "Đường Liêm Lạc 20": {
+   "spread_m": 137.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lối vào Ga đến": {
+   "spread_m": 649.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lối vào Ga đi": {
+   "spread_m": 557.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Loseby": {
+   "spread_m": 289.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lương Khắc Ninh": {
+   "spread_m": 10948.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lương Nhữ Hộc": {
+   "spread_m": 710.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lương Thúc Kỳ": {
+   "spread_m": 16313.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lương Trúc Đàm": {
+   "spread_m": 342.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lưu Hữu Phước": {
+   "spread_m": 265.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lưu Quang Thuận": {
+   "spread_m": 212.6,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Lưu Quang Vũ": {
+   "spread_m": 4115.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Lý Chính Thắng": {
+   "spread_m": 68.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lý Nam Đế": {
+   "spread_m": 198.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lý Nhật Quang": {
+   "spread_m": 489.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lý Thái Tổ": {
+   "spread_m": 18687.4,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Lý Thái Tông": {
+   "spread_m": 30531.6,
+   "ways": 13,
+   "found": 13
+  },
+  "Đường Lý Thánh Tông": {
+   "spread_m": 25209.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lý Thường Kiệt": {
+   "spread_m": 85417.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Lý Triện": {
+   "spread_m": 501.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Lý Tự Trọng": {
+   "spread_m": 27308.3,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Lý Đạo Thành": {
+   "spread_m": 26357.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mạc Cửu": {
+   "spread_m": 310.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mạc Thiên Tích": {
+   "spread_m": 325.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mai Chí Thọ": {
+   "spread_m": 1369.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mai Hắc Đế": {
+   "spread_m": 301.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mai Thúc Lân": {
+   "spread_m": 324.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mai Thúc Loan": {
+   "spread_m": 319.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mai Xuân Thưởng": {
+   "spread_m": 13723.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mai Đăng Chơn": {
+   "spread_m": 4084.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Mê Linh": {
+   "spread_m": 1554.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Mẹ Nhu": {
+   "spread_m": 349.5,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Mẹ Suốt": {
+   "spread_m": 540.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mẹ Thứ": {
+   "spread_m": 58096.6,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Minh Mạng": {
+   "spread_m": 1965.9,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường minor unclassified": {
+   "spread_m": 73.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mộc Sơn 3": {
+   "spread_m": 114.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Morrison": {
+   "spread_m": 375.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mỹ An 2": {
+   "spread_m": 1287.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mỹ An 3": {
+   "spread_m": 57.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mỹ Khê 3": {
+   "spread_m": 168.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mỹ Khê 5": {
+   "spread_m": 577.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Mỹ Khê 7": {
+   "spread_m": 252.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mỹ Khê 8": {
+   "spread_m": 225.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mỹ Đa Tây 9": {
+   "spread_m": 76.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mỹ Đa Đông 1": {
+   "spread_m": 85.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mỹ Đa Đông 11": {
+   "spread_m": 48.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Mỹ Đa Đông 12": {
+   "spread_m": 229.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Mỹ Đa Đông 9": {
+   "spread_m": 72.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nại Nam": {
+   "spread_m": 772.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nại Nam 2": {
+   "spread_m": 200.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nại Nam 4": {
+   "spread_m": 144.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nại Thịnh 1": {
+   "spread_m": 110.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nại Tú 1": {
+   "spread_m": 186.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nam Cao": {
+   "spread_m": 32103.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nam Hải Vân-Túy Loan": {
+   "spread_m": 12414.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nam Kỳ Khởi Nghĩa": {
+   "spread_m": 5489.4,
+   "ways": 12,
+   "found": 12
+  },
+  "Đường Nam Sơn 4": {
+   "spread_m": 59.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nam Trân": {
+   "spread_m": 30660.9,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Ngô Cao Lãng": {
+   "spread_m": 17.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Chân Lưu": {
+   "spread_m": 287.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Ngô Chi Lan": {
+   "spread_m": 101.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Ngô Gia Khảm": {
+   "spread_m": 412.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Gia Tự": {
+   "spread_m": 366.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Mây": {
+   "spread_m": 7274.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Quyền": {
+   "spread_m": 5418.1,
+   "ways": 63,
+   "found": 63
+  },
+  "Đường Ngô Sĩ Liên": {
+   "spread_m": 548.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Ngô Tất Tố": {
+   "spread_m": 11432.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Ngô Thế Vinh": {
+   "spread_m": 117.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Thì Hiệu": {
+   "spread_m": 323.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Thì Nhậm": {
+   "spread_m": 88737.3,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường Ngô Trí Hòa": {
+   "spread_m": 258.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Văn Sở": {
+   "spread_m": 98.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngô Xuân Thu": {
+   "spread_m": 2809.2,
+   "ways": 14,
+   "found": 14
+  },
+  "Đường Ngô Đức Kế": {
+   "spread_m": 62469.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Ngọc Hồi": {
+   "spread_m": 604.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ngũ Hành Sơn": {
+   "spread_m": 1740.8,
+   "ways": 30,
+   "found": 30
+  },
+  "Đường Nguyễn Ân": {
+   "spread_m": 4354.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn An Ninh": {
+   "spread_m": 15.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Bá Lân": {
+   "spread_m": 156.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Bá Phát": {
+   "spread_m": 23706.2,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Nguyễn Bá Tùng": {
+   "spread_m": 3878.6,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Nguyễn Bảo": {
+   "spread_m": 381.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Biểu": {
+   "spread_m": 115.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Bình": {
+   "spread_m": 7302.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Bỉnh Khiêm": {
+   "spread_m": 934.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Cảnh Dị": {
+   "spread_m": 142.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Chánh": {
+   "spread_m": 1161.3,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường Nguyễn Chí Thanh": {
+   "spread_m": 82826.9,
+   "ways": 24,
+   "found": 24
+  },
+  "Đường Nguyễn Chu Sĩ": {
+   "spread_m": 249.7,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Nguyễn Công Hãng": {
+   "spread_m": 231.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Công Hoan": {
+   "spread_m": 864.4,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Nguyễn Công Trứ": {
+   "spread_m": 20167.0,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Nguyễn Du": {
+   "spread_m": 65642.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nguyễn Duy Hiệu": {
+   "spread_m": 370.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Gia Thiều": {
+   "spread_m": 59081.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Hàng": {
+   "spread_m": 172.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Hanh": {
+   "spread_m": 1331.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Hiền": {
+   "spread_m": 349.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Hiến Lê": {
+   "spread_m": 1127.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Hoàng": {
+   "spread_m": 24046.0,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Nguyễn Hồng Ánh": {
+   "spread_m": 785.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Huệ": {
+   "spread_m": 279.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Hữu Cảnh": {
+   "spread_m": 82.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Hữu Thọ": {
+   "spread_m": 4137.0,
+   "ways": 46,
+   "found": 46
+  },
+  "Đường Nguyễn Hữu Tiến": {
+   "spread_m": 557.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Huy Chương": {
+   "spread_m": 14854.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nguyễn Huy Tự": {
+   "spread_m": 263.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Huy Tưởng": {
+   "spread_m": 524.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Khắc Nhu": {
+   "spread_m": 237.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Khắc Viện": {
+   "spread_m": 807.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Khoa Chiêm": {
+   "spread_m": 270.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Khoái": {
+   "spread_m": 194.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Khuyến": {
+   "spread_m": 204.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Lương Bằng": {
+   "spread_m": 5883.1,
+   "ways": 41,
+   "found": 41
+  },
+  "Đường Nguyễn Minh Châu": {
+   "spread_m": 312.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Mỹ": {
+   "spread_m": 17319.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Nhàn": {
+   "spread_m": 730.6,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Nguyễn Nho Túy": {
+   "spread_m": 24555.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Như Hạnh": {
+   "spread_m": 181.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Phan Vinh": {
+   "spread_m": 66208.7,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường Nguyễn Phong Sắc": {
+   "spread_m": 335.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Phước Chu": {
+   "spread_m": 862.8,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường Nguyễn Phước Lan": {
+   "spread_m": 709.1,
+   "ways": 5,
+   "found": 4
+  },
+  "Đường Nguyễn Phước Nguyên": {
+   "spread_m": 1529.7,
+   "ways": 25,
+   "found": 25
+  },
+  "Đường Nguyễn Phước Tấn": {
+   "spread_m": 371.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Phước Thái": {
+   "spread_m": 78.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Quý Đức": {
+   "spread_m": 328.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Sáng": {
+   "spread_m": 209.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Sĩ Cố": {
+   "spread_m": 203.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Sinh Sắc": {
+   "spread_m": 15496.3,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường Nguyễn Sơn Hà": {
+   "spread_m": 53.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Tất Thành": {
+   "spread_m": 68831.4,
+   "ways": 98,
+   "found": 98
+  },
+  "Đường Nguyễn Thái Học": {
+   "spread_m": 398.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Thành Hân": {
+   "spread_m": 212.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Thành Long": {
+   "spread_m": 829.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Thành Ý": {
+   "spread_m": 19783.0,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nguyễn Thế Lộc": {
+   "spread_m": 176.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Thị Bảy": {
+   "spread_m": 135.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Thị Hồng": {
+   "spread_m": 138.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Thị Minh Khai": {
+   "spread_m": 88847.9,
+   "ways": 14,
+   "found": 14
+  },
+  "Đường Nguyễn Thị Thập": {
+   "spread_m": 719.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Thị Định": {
+   "spread_m": 60502.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Thích": {
+   "spread_m": 195.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Thiện Kế": {
+   "spread_m": 290.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Thông": {
+   "spread_m": 166.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Thượng Hiền": {
+   "spread_m": 181.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Thúy": {
+   "spread_m": 411.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Trác": {
+   "spread_m": 61966.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Trãi": {
+   "spread_m": 16018.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Tri Phương": {
+   "spread_m": 26295.4,
+   "ways": 20,
+   "found": 20
+  },
+  "Đường Nguyễn Trực": {
+   "spread_m": 353.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Trung Ngạn": {
+   "spread_m": 683.1,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nguyễn Trung Trực": {
+   "spread_m": 791.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Tử Giản": {
+   "spread_m": 314.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Tường Phổ": {
+   "spread_m": 474.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Văn Bổng": {
+   "spread_m": 24297.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Văn Cừ": {
+   "spread_m": 2317.9,
+   "ways": 49,
+   "found": 49
+  },
+  "Đường Nguyễn Văn Linh": {
+   "spread_m": 80548.2,
+   "ways": 50,
+   "found": 50
+  },
+  "Đường Nguyễn Văn Ngọc": {
+   "spread_m": 430.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Văn Nguyễn": {
+   "spread_m": 17.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Văn Tạo": {
+   "spread_m": 266.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Văn Thái 2": {
+   "spread_m": 37.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Văn Thoại": {
+   "spread_m": 1083.5,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Nguyễn Văn Thông": {
+   "spread_m": 468.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Văn Trỗi": {
+   "spread_m": 60670.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nguyễn Văn Xuân": {
+   "spread_m": 16999.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Xí": {
+   "spread_m": 702.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Xiển": {
+   "spread_m": 589.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Xuân Hữu": {
+   "spread_m": 59614.2,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Nguyễn Xuân Yêm": {
+   "spread_m": 672.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Đăng": {
+   "spread_m": 254.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Đăng Đạo": {
+   "spread_m": 211.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Đình": {
+   "spread_m": 292.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nguyễn Đình Chiểu": {
+   "spread_m": 40976.4,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Nguyễn Đình Hoàn": {
+   "spread_m": 565.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Đình Tứ": {
+   "spread_m": 1338.7,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Nguyễn Đình Tựu": {
+   "spread_m": 64680.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Đỗ Cung": {
+   "spread_m": 268.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Đỗ Mục": {
+   "spread_m": 96.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nguyễn Đức Thiệu": {
+   "spread_m": 215.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nguyễn Đức Thuận": {
+   "spread_m": 780.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nguyễn Đức Trung": {
+   "spread_m": 626.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Nhơn Hòa 10": {
+   "spread_m": 232.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nhơn Hòa 17": {
+   "spread_m": 323.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nhơn Hòa 2": {
+   "spread_m": 398.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Nhơn Hòa 5": {
+   "spread_m": 75.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Nhơn Hòa 6": {
+   "spread_m": 157.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Nhơn Hòa 9": {
+   "spread_m": 62.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Như Nguyệt": {
+   "spread_m": 25521.0,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường nối cảng Liên Chiểu": {
+   "spread_m": 2241.7,
+   "ways": 13,
+   "found": 13
+  },
+  "Đường Núi Thành": {
+   "spread_m": 2858.1,
+   "ways": 32,
+   "found": 32
+  },
+  "Đường Ông Ích Khiêm": {
+   "spread_m": 66581.3,
+   "ways": 19,
+   "found": 19
+  },
+  "Đường Ông Ích Đường": {
+   "spread_m": 723.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Phạm Bằng": {
+   "spread_m": 296.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Cự Lượng": {
+   "spread_m": 1044.7,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Phạm Hồng Thái": {
+   "spread_m": 64106.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phạm Hùng": {
+   "spread_m": 2328.3,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Phạm Hữu Kính": {
+   "spread_m": 199.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phạm Hữu Nghi": {
+   "spread_m": 538.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phạm Huy Thông": {
+   "spread_m": 15726.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phạm Khiêm Ích": {
+   "spread_m": 156.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Ngọc Mậu": {
+   "spread_m": 402.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Phạm Ngọc Thạch": {
+   "spread_m": 83426.7,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Phạm Nhữ Tăng": {
+   "spread_m": 49.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Như Xương": {
+   "spread_m": 28776.4,
+   "ways": 56,
+   "found": 56
+  },
+  "Đường Phạm Phú Thứ": {
+   "spread_m": 75470.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phạm Thị Lam Anh": {
+   "spread_m": 427.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Phạm Trọng Tuệ": {
+   "spread_m": 378.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Tu": {
+   "spread_m": 6551.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Tuấn Tài": {
+   "spread_m": 205.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Vấn": {
+   "spread_m": 502.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Văn Nghị": {
+   "spread_m": 353.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Phạm Văn Xảo": {
+   "spread_m": 806.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phạm Văn Đồng": {
+   "spread_m": 1084.0,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Phạm Viết Chánh": {
+   "spread_m": 149.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phan Bá Phiến": {
+   "spread_m": 366.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phan Bôi": {
+   "spread_m": 302.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Phan Bội Châu": {
+   "spread_m": 84832.8,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Phan Châu Trinh": {
+   "spread_m": 81169.6,
+   "ways": 24,
+   "found": 24
+  },
+  "Đường Phan Hành Sơn": {
+   "spread_m": 356.6,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Phan Hoan": {
+   "spread_m": 53879.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phan Huy Ích": {
+   "spread_m": 9794.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phan Kế Bính": {
+   "spread_m": 275.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Phan Khoang": {
+   "spread_m": 449.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phan Khôi": {
+   "spread_m": 51689.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phần Lăng 7": {
+   "spread_m": 58.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phan Phú Tiên": {
+   "spread_m": 227.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phan Thanh": {
+   "spread_m": 268.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phan Thành Tài": {
+   "spread_m": 159.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Phan Thêm": {
+   "spread_m": 581.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phan Thúc Duyện": {
+   "spread_m": 18009.2,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Phan Tốn": {
+   "spread_m": 7601.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Phan Tứ": {
+   "spread_m": 19508.1,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Phan Văn Đáng": {
+   "spread_m": 963.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Phan Văn Định": {
+   "spread_m": 28337.4,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Phan Đăng Lưu": {
+   "spread_m": 2331.5,
+   "ways": 14,
+   "found": 14
+  },
+  "Đường Phan Đình Giót": {
+   "spread_m": 29566.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phan Đình Phùng": {
+   "spread_m": 246.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phó Đức Chính": {
+   "spread_m": 636.3,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Phong Bắc 11": {
+   "spread_m": 15.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phong Bắc 20": {
+   "spread_m": 97.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phú Lộc 19": {
+   "spread_m": 56.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phú Thạnh 1": {
+   "spread_m": 40.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phú Thạnh 7": {
+   "spread_m": 162.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phú Xuân 6": {
+   "spread_m": 92.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phú Xuân 9": {
+   "spread_m": 135.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phù Đổng": {
+   "spread_m": 756.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phùng Hưng": {
+   "spread_m": 26658.0,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Phước Hòa 2": {
+   "spread_m": 50.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phước Trường 1": {
+   "spread_m": 92.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phước Trường 12": {
+   "spread_m": 131.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phước Tường 1": {
+   "spread_m": 65.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Phước Tường 16": {
+   "spread_m": 188.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phước Tướng 5": {
+   "spread_m": 313.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Phương Huê Trung": {
+   "spread_m": 116.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Quán Khái 11": {
+   "spread_m": 69.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Quang Dũng": {
+   "spread_m": 109.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Quảng Nam": {
+   "spread_m": 2678.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Quang Trung": {
+   "spread_m": 84787.6,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Quảng Xương": {
+   "spread_m": 620.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Quy Mỹ": {
+   "spread_m": 734.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Rừng Dừa Bảy Mẫu": {
+   "spread_m": 2238.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Số 04 Thôn Châu Lâu": {
+   "spread_m": 177.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Số 1": {
+   "spread_m": 129032.1,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường Số 1 Thôn Cẩm Phú 1": {
+   "spread_m": 166.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Số 1 Thôn Đa Hòa Nam": {
+   "spread_m": 806.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Số 10": {
+   "spread_m": 23121.1,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Số 10 Thôn Tuy Hòa": {
+   "spread_m": 151.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường số 11": {
+   "spread_m": 22649.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Số 11A": {
+   "spread_m": 130.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Sồ 12": {
+   "spread_m": 6972.9,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Số 12 Thôn La Huân": {
+   "spread_m": 276.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Số 12 Thôn Đông Hòa": {
+   "spread_m": 164.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Số 15": {
+   "spread_m": 21592.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Số 17 - Thôn Đông Đức": {
+   "spread_m": 49.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Số 19": {
+   "spread_m": 853.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Số 2": {
+   "spread_m": 82393.9,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường số 21A": {
+   "spread_m": 542.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Số 3": {
+   "spread_m": 25388.8,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Số 4": {
+   "spread_m": 82837.4,
+   "ways": 15,
+   "found": 15
+  },
+  "Đường Số 5": {
+   "spread_m": 82744.4,
+   "ways": 13,
+   "found": 13
+  },
+  "Đường Số 6": {
+   "spread_m": 22190.3,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Số 7": {
+   "spread_m": 27783.9,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Số 7 Thôn Hà An": {
+   "spread_m": 151.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Số 8": {
+   "spread_m": 83266.4,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường số 9": {
+   "spread_m": 83339.5,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Sơn Thủy 10": {
+   "spread_m": 83.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Sơn Thủy 8": {
+   "spread_m": 225.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Song Hào": {
+   "spread_m": 599.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Sư Vạn Hạnh": {
+   "spread_m": 18258.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Suối Lương": {
+   "spread_m": 1296.6,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Tạ Mỹ Duật": {
+   "spread_m": 209.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tân Thuận": {
+   "spread_m": 56.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tản Đà": {
+   "spread_m": 25926.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thạch Lam": {
+   "spread_m": 19619.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thạch Sơn 10": {
+   "spread_m": 130.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thạch Sơn 6": {
+   "spread_m": 136.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thái Phiên": {
+   "spread_m": 400.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thái Thị Bôi": {
+   "spread_m": 24419.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Thâm Tâm": {
+   "spread_m": 440.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Thân Cảnh Phúc": {
+   "spread_m": 228.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thân Công Tài": {
+   "spread_m": 341.1,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Thăng Long": {
+   "spread_m": 9223.4,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Thanh Hóa": {
+   "spread_m": 784.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thanh Huy 2": {
+   "spread_m": 16.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thanh Nghị": {
+   "spread_m": 491.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thanh Nhứt": {
+   "spread_m": 657.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thanh Sơn 2": {
+   "spread_m": 45.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thanh Tân": {
+   "spread_m": 230.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thành Thái": {
+   "spread_m": 508.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thanh Tịnh": {
+   "spread_m": 321.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thành Vinh 1": {
+   "spread_m": 13433.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Thanh Vinh 10": {
+   "spread_m": 419.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thành Vinh 2": {
+   "spread_m": 13628.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thành Vinh 3": {
+   "spread_m": 13686.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Thành Vinh 4": {
+   "spread_m": 13662.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thành Điện Hải": {
+   "spread_m": 89.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thế Lữ": {
+   "spread_m": 26995.9,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Thi Sách": {
+   "spread_m": 27376.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Thổ Sơn 1": {
+   "spread_m": 193.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thu Bồn": {
+   "spread_m": 15404.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thuận Yến": {
+   "spread_m": 19832.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Thủy Sơn 4": {
+   "spread_m": 203.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tiên Sơn 10": {
+   "spread_m": 125.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tiên Sơn 11": {
+   "spread_m": 59.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tiên Sơn 12": {
+   "spread_m": 122.5,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Tiên Sơn 14": {
+   "spread_m": 87.6,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Tiên Sơn 8": {
+   "spread_m": 66.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Tiểu La": {
+   "spread_m": 60510.5,
+   "ways": 17,
+   "found": 17
+  },
+  "Đường tỉnh 601": {
+   "spread_m": 18269.8,
+   "ways": 14,
+   "found": 14
+  },
+  "Đường tỉnh 602": {
+   "spread_m": 5862.2,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường tỉnh 605": {
+   "spread_m": 15663.8,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường tỉnh 605C": {
+   "spread_m": 9970.8,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường tỉnh 606": {
+   "spread_m": 31342.3,
+   "ways": 17,
+   "found": 17
+  },
+  "Đường tỉnh 609": {
+   "spread_m": 53635.2,
+   "ways": 34,
+   "found": 34
+  },
+  "Đường tỉnh 609B": {
+   "spread_m": 6414.7,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường tỉnh 609C": {
+   "spread_m": 10905.8,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường tỉnh 610": {
+   "spread_m": 3235.0,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường tỉnh 610B": {
+   "spread_m": 12383.7,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường tỉnh 611": {
+   "spread_m": 24461.1,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường tỉnh 611B": {
+   "spread_m": 3223.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường tỉnh 612": {
+   "spread_m": 15737.3,
+   "ways": 25,
+   "found": 25
+  },
+  "Đường tỉnh 613": {
+   "spread_m": 6530.9,
+   "ways": 16,
+   "found": 16
+  },
+  "Đường tỉnh 613C": {
+   "spread_m": 3468.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường tỉnh 614": {
+   "spread_m": 13971.1,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường tỉnh 615": {
+   "spread_m": 36891.6,
+   "ways": 63,
+   "found": 63
+  },
+  "Đường tỉnh 616": {
+   "spread_m": 8688.3,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường tỉnh 617": {
+   "spread_m": 2379.3,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường tỉnh 617B": {
+   "spread_m": 4350.8,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường tỉnh 619B": {
+   "spread_m": 13214.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường tỉnh 620": {
+   "spread_m": 2034.0,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Tổ 50": {
+   "spread_m": 83.3,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Tổ 50 II": {
+   "spread_m": 122.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Tổ 50 III": {
+   "spread_m": 33.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tô Hiến Thành": {
+   "spread_m": 23781.8,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Tô Hiệu": {
+   "spread_m": 16985.2,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Tôn Quang Phiệt": {
+   "spread_m": 318.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tôn Thất Tùng": {
+   "spread_m": 58783.8,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Tôn Thất Đạm": {
+   "spread_m": 130.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Tôn Đản": {
+   "spread_m": 5112.9,
+   "ways": 86,
+   "found": 86
+  },
+  "Đường Tôn Đức Thắng": {
+   "spread_m": 68212.1,
+   "ways": 47,
+   "found": 47
+  },
+  "Đường Tống Phước Phổ": {
+   "spread_m": 25600.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Tốt Động": {
+   "spread_m": 1269.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Trà Khê 6": {
+   "spread_m": 161.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trà Na 3": {
+   "spread_m": 29.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Bạch Đằng": {
+   "spread_m": 665.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Bình Trọng": {
+   "spread_m": 62278.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Can": {
+   "spread_m": 65587.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Cao Vân": {
+   "spread_m": 28086.4,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Trần Cừ": {
+   "spread_m": 242.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Duy Chiến": {
+   "spread_m": 568.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Hoành": {
+   "spread_m": 347.1,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Trần Huấn": {
+   "spread_m": 60188.1,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Trần Hưng Đạo": {
+   "spread_m": 29562.0,
+   "ways": 38,
+   "found": 38
+  },
+  "Đường Trần Hữu Duẩn": {
+   "spread_m": 381.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Hữu Độ": {
+   "spread_m": 175.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Huy Liệu": {
+   "spread_m": 109.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Kế Xương": {
+   "spread_m": 40.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Khánh Dư": {
+   "spread_m": 249.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Trần Khát Chân": {
+   "spread_m": 25472.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Kim Bảng": {
+   "spread_m": 29.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Nam Trung": {
+   "spread_m": 2236.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Ngọc Sương": {
+   "spread_m": 58427.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Trần Nguyên Hãn": {
+   "spread_m": 64008.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Nguyên Đán": {
+   "spread_m": 492.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Nhân Tông": {
+   "spread_m": 25359.4,
+   "ways": 20,
+   "found": 20
+  },
+  "Đường Trần Phú": {
+   "spread_m": 62879.4,
+   "ways": 19,
+   "found": 19
+  },
+  "Đường Trần Phước Thành": {
+   "spread_m": 275.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Quang Diệu": {
+   "spread_m": 62159.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Quang Khải": {
+   "spread_m": 66017.0,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường Trần Quốc Hoàn": {
+   "spread_m": 441.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Quốc Tảng": {
+   "spread_m": 1037.7,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Trần Quốc Thảo": {
+   "spread_m": 469.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Quốc Toản": {
+   "spread_m": 387.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Trần Quốc Vượng": {
+   "spread_m": 977.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Quý Cáp": {
+   "spread_m": 66692.5,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Trần Quý Hai": {
+   "spread_m": 442.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Quý Khoách": {
+   "spread_m": 310.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Tấn Mới": {
+   "spread_m": 20588.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Thái Tông": {
+   "spread_m": 58380.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Thánh Tông": {
+   "spread_m": 61505.0,
+   "ways": 13,
+   "found": 13
+  },
+  "Đường Trần Thị Lý": {
+   "spread_m": 89151.2,
+   "ways": 17,
+   "found": 17
+  },
+  "Đường Trần Thủ Độ": {
+   "spread_m": 16239.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Trần Thuyết": {
+   "spread_m": 65853.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Triệu Luật": {
+   "spread_m": 467.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Văn Dư": {
+   "spread_m": 78655.3,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Trần Văn Giảng": {
+   "spread_m": 291.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Văn Kỷ": {
+   "spread_m": 302.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Văn Ơn": {
+   "spread_m": 268.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Trần Văn Thành": {
+   "spread_m": 96.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Văn Trứ": {
+   "spread_m": 498.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trần Văn Đán": {
+   "spread_m": 527.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Văn Đang": {
+   "spread_m": 96.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Xuân Hòa": {
+   "spread_m": 314.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Xuân Lê": {
+   "spread_m": 690.2,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Trần Đại Nghĩa": {
+   "spread_m": 1287.0,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Trần Đình Nam": {
+   "spread_m": 279.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trần Đình Tri": {
+   "spread_m": 27368.5,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Trần Đức": {
+   "spread_m": 1278.6,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Trần Đức Thông": {
+   "spread_m": 273.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tránh Nam Hải Vân-Túy Loan": {
+   "spread_m": 14870.5,
+   "ways": 21,
+   "found": 21
+  },
+  "Đường tránh Tam Kỳ (mở rộng)": {
+   "spread_m": 738.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Triệu Quang Phục": {
+   "spread_m": 222.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Triệu Quốc Đạt": {
+   "spread_m": 20132.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trịnh Công Sơn": {
+   "spread_m": 336.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trịnh Quang Xuân": {
+   "spread_m": 257.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trịnh Đình Thảo": {
+   "spread_m": 561.1,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường trục chính KCN Chu Lai": {
+   "spread_m": 18.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trung Hòa 1": {
+   "spread_m": 143.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trung Lập 4": {
+   "spread_m": 287.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trung Nghĩa 4": {
+   "spread_m": 127.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trung Nghĩa 7": {
+   "spread_m": 112.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trưng Nữ Vương": {
+   "spread_m": 24969.6,
+   "ways": 13,
+   "found": 13
+  },
+  "Đường Trương Chí Cương": {
+   "spread_m": 22999.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trường Chinh": {
+   "spread_m": 23492.7,
+   "ways": 49,
+   "found": 49
+  },
+  "Đường Trương Công Huấn": {
+   "spread_m": 425.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trương Hoàn": {
+   "spread_m": 609.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Trương Quang Giao": {
+   "spread_m": 662.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Trường Sa": {
+   "spread_m": 59076.4,
+   "ways": 34,
+   "found": 34
+  },
+  "Đường Trường Sơn": {
+   "spread_m": 10964.2,
+   "ways": 28,
+   "found": 28
+  },
+  "Đường Trường Sơn Đông": {
+   "spread_m": 85507.5,
+   "ways": 103,
+   "found": 103
+  },
+  "Đường Trường Thi 7": {
+   "spread_m": 148.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Trương Định": {
+   "spread_m": 370.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tú Mỡ": {
+   "spread_m": 600.3,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Tú Quỳ": {
+   "spread_m": 346.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Tự Đức": {
+   "spread_m": 770.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tung Đoàn": {
+   "spread_m": 486.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Tuy Nhạc": {
+   "spread_m": 757.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Ung Văn Khiêm": {
+   "spread_m": 205.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Văn Cao": {
+   "spread_m": 38.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Văn Thị Thừa": {
+   "spread_m": 38995.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Văn Tiến Dũng": {
+   "spread_m": 15363.1,
+   "ways": 7,
+   "found": 7
+  },
+  "Đường Vạn Xuân": {
+   "spread_m": 8.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Vân Đồn": {
+   "spread_m": 2097.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường vành đai phía Tây 2": {
+   "spread_m": 3673.2,
+   "ways": 16,
+   "found": 16
+  },
+  "Đường Vành đai phía tây Đà Nẵng": {
+   "spread_m": 19441.8,
+   "ways": 52,
+   "found": 52
+  },
+  "Đường Ven Biển 129 (Võ Chí Công)": {
+   "spread_m": 13.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Võ An Ninh": {
+   "spread_m": 1502.3,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Võ Chí Công": {
+   "spread_m": 67061.8,
+   "ways": 57,
+   "found": 57
+  },
+  "Đường Võ Chí Công mở rộng": {
+   "spread_m": 18809.5,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Võ Duy Dương": {
+   "spread_m": 698.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Võ Nguyên Giáp": {
+   "spread_m": 82318.2,
+   "ways": 56,
+   "found": 56
+  },
+  "Đường Võ Như Hưng": {
+   "spread_m": 19670.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Võ Quý Huân": {
+   "spread_m": 13.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Võ Thành Vỹ": {
+   "spread_m": 645.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Võ Thị Sáu": {
+   "spread_m": 27585.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Võ Văn Kiệt": {
+   "spread_m": 833.8,
+   "ways": 18,
+   "found": 18
+  },
+  "Đường Võ Văn Ngân": {
+   "spread_m": 613.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Vũ Duy Thanh": {
+   "spread_m": 500.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Vũ Lập": {
+   "spread_m": 198.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Vũ Miên": {
+   "spread_m": 543.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Vũ Mộng Nguyên": {
+   "spread_m": 285.3,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Vũ Phạm Hàm": {
+   "spread_m": 393.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Vũ Quỳnh": {
+   "spread_m": 1238.7,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Vũ Thành Năm": {
+   "spread_m": 56085.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Vũ Trọng Hoàng": {
+   "spread_m": 309.0,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Vũ Trọng Phụng": {
+   "spread_m": 201.0,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Vũ Đình Liên": {
+   "spread_m": 537.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Vương Thừa Vũ": {
+   "spread_m": 757.9,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Xô Viết Nghệ Tĩnh": {
+   "spread_m": 13.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Xóm Đồng": {
+   "spread_m": 187.6,
+   "ways": 9,
+   "found": 9
+  },
+  "Đường Xuân Diệu": {
+   "spread_m": 595.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Xuân Hòa 1": {
+   "spread_m": 54.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Xuân Quỳnh": {
+   "spread_m": 285.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Xuân Thiều 1": {
+   "spread_m": 86.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Xuân Thiều 27": {
+   "spread_m": 74.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Xuân Thiều 34": {
+   "spread_m": 17.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Xuân Thủy": {
+   "spread_m": 988.7,
+   "ways": 13,
+   "found": 13
+  },
+  "Đường Xuân Đán 3": {
+   "spread_m": 67.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Ỷ Lan Nguyên Phi": {
+   "spread_m": 686.0,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Yên Bái": {
+   "spread_m": 603.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Yên Khê 1": {
+   "spread_m": 753.9,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Yên Khê 2": {
+   "spread_m": 698.1,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Yết Kiêu": {
+   "spread_m": 30715.7,
+   "ways": 19,
+   "found": 19
+  },
+  "Đường Đa Mặn 8": {
+   "spread_m": 46.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đa Mặn Đông 4": {
+   "spread_m": 202.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đà Nẵng": {
+   "spread_m": 4552.0,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Đà Sơn": {
+   "spread_m": 1494.8,
+   "ways": 17,
+   "found": 17
+  },
+  "Đường Đà Sơn 4": {
+   "spread_m": 88.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đàm Quang Trung": {
+   "spread_m": 576.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đầm Rong 1": {
+   "spread_m": 91.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đầm Rong 2": {
+   "spread_m": 98.5,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Đàm Văn Lễ": {
+   "spread_m": 209.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đặng Chất": {
+   "spread_m": 736.0,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Đặng Hòa": {
+   "spread_m": 502.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đặng Huy Trứ": {
+   "spread_m": 595.2,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Đặng Thai Mai": {
+   "spread_m": 141.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đặng Thái Thân": {
+   "spread_m": 156.9,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đặng Thùy Trâm": {
+   "spread_m": 62889.2,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Đặng Tử Kính": {
+   "spread_m": 97.6,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Đặng Văn Ngữ": {
+   "spread_m": 19004.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đặng Đình Vân": {
+   "spread_m": 106.9,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đào Công Chính": {
+   "spread_m": 72.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đào Duy Kỳ": {
+   "spread_m": 244.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đào Sư Tích": {
+   "spread_m": 521.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đảo Xanh 1": {
+   "spread_m": 523.9,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Đảo Xanh 3": {
+   "spread_m": 222.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đảo Xanh 4": {
+   "spread_m": 102.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đảo Xanh 6": {
+   "spread_m": 132.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đảo Xanh 7": {
+   "spread_m": 11.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Điện Biên Phủ": {
+   "spread_m": 28403.9,
+   "ways": 67,
+   "found": 67
+  },
+  "Đường Đinh Châu": {
+   "spread_m": 295.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đinh Công Tráng": {
+   "spread_m": 66826.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đinh Gia Trinh": {
+   "spread_m": 286.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đinh Lễ": {
+   "spread_m": 60994.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đinh Liệt": {
+   "spread_m": 1469.7,
+   "ways": 8,
+   "found": 8
+  },
+  "Đường Đinh Nhật Thận": {
+   "spread_m": 60.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đinh Thị Hòa": {
+   "spread_m": 370.8,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đinh Tiên Hoàng": {
+   "spread_m": 79.1,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đinh Văn Chất": {
+   "spread_m": 399.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đinh Đạt": {
+   "spread_m": 39707.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đinh Đức Thiện": {
+   "spread_m": 417.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Anh Hàn": {
+   "spread_m": 362.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Bá": {
+   "spread_m": 826.9,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Đỗ Năng Tế": {
+   "spread_m": 146.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Ngọc Du": {
+   "spread_m": 567.3,
+   "ways": 5,
+   "found": 5
+  },
+  "Đường Đỗ Nhuận": {
+   "spread_m": 30679.7,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đỗ Pháp Thuận": {
+   "spread_m": 658.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Quang": {
+   "spread_m": 396.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Thế Chấp": {
+   "spread_m": 63938.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Thúc Tịnh": {
+   "spread_m": 563.6,
+   "ways": 6,
+   "found": 6
+  },
+  "Đường Đỗ Tự": {
+   "spread_m": 191.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đỗ Xuân Cát": {
+   "spread_m": 92.6,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Xuân Hợp": {
+   "spread_m": 118.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đỗ Đăng Tuyển": {
+   "spread_m": 214.3,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đô Đốc Lân": {
+   "spread_m": 1162.1,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đoàn Hữu Trưng": {
+   "spread_m": 364.5,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đoàn Kết": {
+   "spread_m": 8403.0,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đoàn Nhữ Hài": {
+   "spread_m": 60836.4,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đoàn Phú Tứ": {
+   "spread_m": 94.6,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đoàn Quý Phi": {
+   "spread_m": 22837.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đồng Giá": {
+   "spread_m": 347.8,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đồng Kè": {
+   "spread_m": 458.4,
+   "ways": 11,
+   "found": 11
+  },
+  "Đường Đồng Khởi": {
+   "spread_m": 28664.8,
+   "ways": 4,
+   "found": 4
+  },
+  "Đường Đông Kinh Nghĩa Thục": {
+   "spread_m": 127.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đông Lợi 3": {
+   "spread_m": 82.2,
+   "ways": 3,
+   "found": 3
+  },
+  "Đường Đồng Nà 1": {
+   "spread_m": 1128.7,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đồng Trí 2": {
+   "spread_m": 110.4,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đồng Trí 7": {
+   "spread_m": 306.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đống Đa": {
+   "spread_m": 24984.9,
+   "ways": 10,
+   "found": 10
+  },
+  "Đường Đức Lợi 1": {
+   "spread_m": 56.2,
+   "ways": 2,
+   "found": 2
+  },
+  "Đường Đức Lợi 2": {
+   "spread_m": 21.3,
+   "ways": 2,
+   "found": 2
+  },
+  "ĐX17": {
+   "spread_m": 396.5,
+   "ways": 2,
+   "found": 2
+  }
+ }
+}

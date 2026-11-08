@@ -21,7 +21,7 @@ def _payload(row, lang, catalog=None):
         return None
     return {"url": url, "url_dark": url_dark, "level": target["level"],
             "label": _LABELS.get(lang, _LABELS["en"]),
-            "maps_url": map_geo.google_maps_url(target)}
+            "maps_url": map_geo.maps_search_url(parsed, target, city=parsed.get("city"))}
 
 
 def broker_map_payload(row, *, catalog=None):
