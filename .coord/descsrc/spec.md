@@ -182,4 +182,8 @@ thêm `rawdesc.mark_broker(lid)` ngay sau khi tạo, ghi chú "DESCSRC Khanh 08/
 - `tests/test_share_page_full_info.py`
 - `tests/test_w5_web.py`
 
+Ngoài ra có 2 test truyền thẳng dict listing (`postlang2/test_postlang2.py::test_listing_path_used_by_bot_and_web_applies_rules`, `tests/test_regen_post_languages.py::test_generate_post_uses_highlight_translation_not_description_translation`). Hai test này được thêm `"description_source": "broker"`.
+Sau khi sửa: các tệp đó + rawdesc/rawdesc3/rawdesc4 cho 453 đạt, 52 bỏ qua trên main; với bản thử chặn thì 0 đỏ.
+**Chưa đo được toàn bộ bộ test** với bản thử chặn: lần chạy `-n 8` chết worker xdist ở 68%, và 15 tệp lỗi thu thập có sẵn trên main. Lúc chốt, người làm phải chạy toàn bộ bộ test. Test nào còn đỏ vì dữ liệu mẫu dạng "chưa xác nhận" thì sửa theo cùng cách, kèm ghi chú.
+
 `mark_broker` đã có trên main, nên các test này vẫn xanh trên code hiện tại. Người làm DESCSRC phải giữ `rawdesc.mark_broker(listing_id, path=None)`.
