@@ -32,3 +32,17 @@ A price question at any step; an UPDATE or DELETE on renter_home_states; a rente
 fee; T4 before the viewing closed, after +3 days, or for a home not negotiating/thinking; T5 for an unsure or dropped
 home; two progress questions about the same home on the same Vietnam day; an S9B message inside the quiet hours; a press
 on an old message that writes a row.
+
+## Added after the owner answers (popup 08/11)
+
+| id | product function | how it is broken | must turn red |
+|----|------------------|------------------|---------------|
+| M23 | renter_notify.outbox_batch / _still_due (deal_check, Q1) | send a waiting deal_check even when the latest progress is deposited or dropped | test_s9b_dealcheck.py::test_deal_check_is_dropped_when_t1_said_deposited, ::test_deal_check_is_dropped_when_t4_said_dropped |
+| M24 | renter_notify (deal_check, Q1) | drop every deferred deal_check (also when negotiating) | test_s9b_dealcheck.py::test_deal_check_waits_when_t1_was_asked_the_same_day, ::test_a_deal_check_not_renting_answer_stops_t4 |
+| M25 | feat_renter rb:dc branch / renter_followup (Q1) | record the deal_check answer only in renter_deal_checks, no state row | test_s9b_dealcheck.py::test_the_deal_check_answer_is_kept_and_s9b_rows_are_untouched, ::test_a_deal_check_not_renting_answer_stops_t4 |
+| M26 | renter_followup.plan_followups (T4, Q4) | skip may_close homes that have no progress row | test_s9b_followup.py::test_skipping_t1_with_done_counts_as_thinking_and_gets_t4 |
+| M27 | renter_followup.move_in_date (Q3) | allow the date to equal the answer day | test_s9b_dates.py (answered3, answered6, answered7) |
+| M28 | renter_followup.plan_followups (T5, Q3) | next_try_at = 07:00 of the date instead of 09:00 | test_s9b_followup.py::test_t5_goes_at_nine_not_earlier |
+| M29 | renter_debrief._close / renter_notify (Q5) | still send notice:debrief_done for a request closed by T3 yes | test_s9b_chain.py::test_t3_yes_closes_the_request_through_s12_once_and_the_broker_summary_still_goes |
+| M30 | renter_followup.plan_followups (T5, Q6) | no second T5 after "Chưa" | test_s9b_followup.py::test_t5_not_yet_asks_once_more_after_three_days_then_never |
+| M31 | renter_followup.plan_followups (T5, Q6) | ask again after every "Chưa" (no cap) | test_s9b_followup.py::test_t5_not_yet_asks_once_more_after_three_days_then_never |

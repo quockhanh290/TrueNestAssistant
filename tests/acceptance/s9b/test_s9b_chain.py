@@ -100,6 +100,9 @@ def test_t3_yes_closes_the_request_through_s12_once_and_the_broker_summary_still
     sess.press(DONE)
     sess.at(rw.clock.t + 300).run()
     assert len(sess.broker_summaries()) == 1, "the S9 broker summary still leaves once after the request closed"
+    assert not sess.ends(), "Q5 (owner 08/11): no viewing-end message for the renter, only the S12 question"
+    sess.at(rw.clock.t + 3 * 3600).run()
+    assert not sess.ends() and len(sess.broker_summaries()) == 1, "still nothing later"
     assert _kinds(states(rw, sess.s.rid))[-1] == ("close", "yes", "t3")
 
 

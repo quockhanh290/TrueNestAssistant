@@ -201,3 +201,45 @@ def test_unsure_and_dropped_never_get_t5(app, rw):
     press_words(sess, *W_DROP)                               # the this-week home is dropped before Sunday
     assert not t5_calls(_sweep(sess, c + DAY + HOUR, vn_ts(28, 12), step=12 * HOUR)), \
         "no date (unsure) and a dropped home never get T5"
+
+
+# ---- owner answers 08/11 (popup Q3, Q4, Q6) ------------------------------------------------------------------------
+
+def test_t5_goes_at_nine_not_earlier(app, rw):
+    """Q3: T5 at 09:00 VN on the move-in date."""
+    sess = start_one(app, rw)
+    chain(sess, W_DEPOSIT, W_THIS_WEEK, W_CLOSE_NO)        # Sun 8/11
+    assert not t5_calls(_sweep(sess, vn_ts(5, 7, 5), vn_ts(5, 8, 55), step=10 * 60)), "not before 09:00"
+    assert len(t5_calls(tick_at(sess, vn_ts(5, 9, 5)), sess.title)) == 1
+
+
+def test_skipping_t1_with_done_counts_as_thinking_and_gets_t4(app, rw):
+    """Q4 (owner CHANGE 08/11): Có thể chốt + Xong without a T1 answer = còn nghĩ: T4 at +24 h and +3 days."""
+    sess = start_one(app, rw)
+    t1(sess)
+    sess.press(DONE)
+    c = closed_at(rw, sess.s.viewing_id)
+    assert len(t4_calls(tick_at(sess, c + DAY + 60), sess.title)) == 1, "+24 h"
+    assert len(t4_calls(tick_at(sess, c + 3 * DAY + 60), sess.title)) == 1, "+3 days"
+    assert not t4_calls(_sweep(sess, c + 3 * DAY + HOUR, c + 6 * DAY, step=6 * HOUR))
+
+
+def test_t5_not_yet_asks_once_more_after_three_days_then_never(app, rw):
+    """Q6: T5 'Chưa' -> one more T5 three days later at 09:00, then silence."""
+    sess = start_one(app, rw)
+    chain(sess, W_DEPOSIT, W_THIS_WEEK, W_CLOSE_NO)        # Sun 8/11
+    first = t5_calls(tick_at(sess, vn_ts(5, 9, 5)), sess.title)
+    assert len(first) == 1
+    on_screen(sess, first[0])
+    old = data_of(sess, *W_MOVED)
+    press_words(sess, *W_NOT_YET)
+    assert states(rw, sess.s.rid)[-1]["value"] == "not_yet"
+    assert not t5_calls(_sweep(sess, vn_ts(5, 12), vn_ts(8, 8, 55), step=3 * HOUR)), "nothing before Wed 11/11 09:00"
+    second = t5_calls(_sweep(sess, vn_ts(8, 9, 5), vn_ts(8, 12), step=30 * 60), sess.title)
+    assert len(second) == 1, "one more T5 three days after 'Chưa'"
+    n = len(states(rw, sess.s.rid))
+    sess.tapper.tap(old)
+    assert len(states(rw, sess.s.rid)) == n, "the first T5 is an old message now"
+    on_screen(sess, second[0])
+    press_words(sess, *W_NOT_YET)
+    assert not t5_calls(_sweep(sess, vn_ts(8, 13), vn_ts(16, 12), step=6 * HOUR)), "after the second T5: silence"

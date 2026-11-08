@@ -62,7 +62,8 @@ move_in_date TEXT, source TEXT NOT NULL CHECK(source IN ('t1','t2','t3','t4','t5
   [Gõ thêm ghi chú] + [Xong] (căn cuối) hoặc [Căn tiếp ›]. Không có nút tag trên T1.
 - Ưng / Không ưng / Không xem được: giữ nguyên S9 / S9ONE (vẫn có tag).
 - [Xong] / [Căn tiếp ›] trên T1, T2, T3 chạy y như trên bước tag (S9ONE 2.2, 2.3a). Bỏ qua T1 bằng [Xong] là được;
-  căn đó không có dòng progress (xem câu hỏi Q4).
+  căn "Có thể chốt" không có dòng progress **được tính là "còn nghĩ"** và nhận T4 (+24 giờ, +3 ngày) (chủ dự án Q4,
+  08/11, đổi so với bản đầu). Bài kiểm: test_s9b_followup.py::test_skipping_t1_with_done_counts_as_thinking_and_gets_t4.
 - **Mốc 2 phút và 2 giờ của S9ONE**: "lần chạm cuối" của một buổi = max(`MAX(renter_debrief.updated_at)`,
   `MAX(renter_home_states.created_at)` các dòng có viewing_id của buổi). Chạm T1/T2/T3 dời mốc.
   Bài kiểm: test_s9b_chain.py::test_t1_and_t2_taps_move_the_two_minute_mark.
@@ -83,17 +84,19 @@ move_in_date TEXT, source TEXT NOT NULL CHECK(source IN ('t1','t2','t3','t4','t5
   - Sau T3 → màn kết căn.
   - Yêu cầu đóng bằng T3 khi buổi xem chưa đóng: buổi xem vẫn phải đóng theo S9ONE ([Xong] hoặc 120 giây) và tin tóm
     tắt cho môi giới vẫn đi đúng một lần. Vì vậy `renter_debrief.close_due` phải chạy cả cho yêu cầu đã đóng có buổi
-    xem chưa đóng (đổi nhánh `continue` ở renter_notify.py:110–125). Tin kết của khách (`notice:debrief_done`) cho yêu
-    cầu đã đóng: xem câu hỏi Q5.
+    xem chưa đóng (đổi nhánh `continue` ở renter_notify.py:110–125). Khách **không** nhận tin kết buổi xem
+    (`notice:debrief_done`), chỉ nhận câu hỏi S12 (chủ dự án Q5, 08/11); tin tóm tắt cho môi giới vẫn đi đúng một lần.
   - Bài kiểm: test_s9b_chain.py::test_t3_yes_closes_the_request_through_s12_once_and_the_broker_summary_still_goes.
 - T4 trả lời deposited/negotiating cũng đi tiếp T2 (rồi T3 nếu deposited) **trên chính tin T4**, cùng luật; màn kết căn
   ở đây chỉ là `deal_check_thanks`, không có [Xong]/[Căn tiếp ›] (không còn buổi chấm).
 
 ## 6. T2 → ngày gần đúng
 Hàm miền thuần `renter_followup.move_in_date(choice, answered_at) -> datetime.date | None`, ngày VN, tuần Thứ Hai–Chủ Nhật:
-- this_week → Chủ Nhật của tuần chứa ngày trả lời (trả lời Chủ Nhật thì là chính ngày đó);
+- this_week → Chủ Nhật của tuần chứa ngày trả lời;
 - next_week → Chủ Nhật tuần sau;
 - this_month → ngày cuối tháng của ngày trả lời;
+- ngày luôn **sau** ngày trả lời (chủ dự án Q3, 08/11): ngày tính ra trùng ngày trả lời thì lùi sang hôm sau (chọn
+  "Tuần này" hôm Chủ Nhật → Thứ Hai; "Trong tháng" ngày cuối tháng → ngày 1 tháng sau);
 - unsure → None (không có T5);
 - giá trị khác → ValueError.
 Bài kiểm: test_s9b_dates.py (có ca giờ máy UTC khác ngày VN, R12).
@@ -101,7 +104,8 @@ Bài kiểm: test_s9b_dates.py (có ca giờ máy UTC khác ngày VN, R12).
 ## 7. T4 nhắc +24 giờ và +3 ngày
 - Mốc gốc = `renter_debrief_closed.closed_at` của buổi xem chứa căn (Đ5: chỉ sau khi buổi xem đã đóng). Không tính từ
   lúc trả lời. Bài kiểm: test_s9b_followup.py::test_t4_counts_from_the_close_not_from_the_answer.
-- Điều kiện mỗi mốc: progress mới nhất của căn là negotiating hoặc thinking, và yêu cầu còn mở (Q2). Căn Ưng / Không ưng
+- Điều kiện mỗi mốc: progress mới nhất của căn là negotiating hoặc thinking (căn "Có thể chốt" chưa có dòng progress
+  tính là thinking, Q4), và yêu cầu còn mở (chủ dự án Q2, 08/11: đóng hoặc hết hạn thì dừng). Căn Ưng / Không ưng
   / Không xem được / deposited / dropped: không nhắc.
 - Hai mốc: `closed_at + 86400` (step "24h") và `closed_at + 3*86400` (step "3d"). Mỗi (căn, step) đúng một lần:
   `renter_notify._add(conn, request, "notice:followup_remind", f"{listing_id}:{step}", {"listing_id", "viewing_id",
@@ -115,13 +119,17 @@ Bài kiểm: test_s9b_dates.py (có ca giờ máy UTC khác ngày VN, R12).
 - Căn có dòng move_in với `move_in_date` khác NULL và progress mới nhất là deposited hoặc negotiating; dòng move_in mới
   nhất quyết định ngày. Một lần mỗi căn: `_add(conn, request, "notice:followup_movein", listing_id, {"listing_id"},
   now, next_try_at=quiet_until(giờ cố định))`.
-- Giờ cố định: `FOLLOWUP_T5_HOUR = 9` (09:00 VN của `move_in_date`, Q3), rồi qua `quiet_until` (giờ yên lặng của
+- Giờ cố định: `FOLLOWUP_T5_HOUR = 9` (09:00 VN của `move_in_date`, chủ dự án Q3 08/11), rồi qua `quiet_until` (giờ yên lặng của
   db/settings; RENTER_QUIET_END muộn hơn 09:00 thì chờ tới giờ đó).
 - Đ6: gửi cả khi yêu cầu đã đóng hoặc hết hạn → `plan` phải lập T5 cho yêu cầu closed/expired, và
   `"notice:followup_movein"` vào `ENDED_KINDS`; `NOTICE_PRIORITY` = 0.
 - Không gửi nếu căn đã ở trạng thái cuối (dropped, moved_*).
 - Tin: `followup_moved_ask` {home} + [Rồi, đã vào ở] [Chưa] [Không thành]. Trả lời ghi dòng moved (source t5), sửa tin
-  thành `deal_check_thanks`. "Chưa" không hỏi lại trong lượt này (Q6).
+  thành `deal_check_thanks`.
+- "Chưa" (chủ dự án Q6, 08/11): hỏi T5 **thêm một lần** lúc 09:00 VN ngày (ngày trả lời "Chưa" + 3), ref
+  `{listing_id}:again`, vẫn theo luật một câu hỏi mỗi căn mỗi ngày và giờ yên lặng; sau lần thứ hai thì im, dù trả lời
+  gì. Bài kiểm: test_s9b_followup.py::test_t5_not_yet_asks_once_more_after_three_days_then_never,
+  ::test_t5_goes_at_nine_not_earlier.
 - Bài kiểm: test_s9b_followup.py::test_t5_on_the_move_in_date_once, …after_the_request_was_closed,
   …waits_for_a_late_quiet_end, …unsure_and_dropped_never_get_t5.
 
@@ -133,11 +141,14 @@ Bài kiểm: test_s9b_dates.py (có ca giờ máy UTC khác ngày VN, R12).
 2. Lúc `outbox_batch` sắp gửi một tin trong bốn loại trên mà `asked_today` đúng → không gửi, dời `next_try_at` sang
    `quiet_until(07:00 ngày VN kế tiếp)` (ngày mới, cùng mọi luật cũ: giờ yên lặng, 3 giờ của deal_check). T1 không bị
    chặn (khách đang chấm, tin là bản sửa ngay lúc chạm).
-3. Câu trả lời deal_check vẫn ghi `renter_deal_checks` như DEAL30 (không đổi deal, không đổi phí). Dòng S9B cũ không bị
-   sửa. Có ghi thêm dòng progress source deal_check hay không: câu hỏi Q1.
+3. Câu trả lời deal_check vẫn ghi `renter_deal_checks` như DEAL30 (không đổi deal, không đổi phí), **và thêm một dòng**
+   `renter_home_states` kind progress, source deal_check: deposited→deposited, negotiating→negotiating,
+   not_renting→dropped; T4/T5 đọc dòng này như mọi dòng khác (chủ dự án Q1, 08/11). Dòng S9B cũ không bị sửa.
+3b. deal_check đang chờ (kể cả bị dời theo 9.2) lúc tới hạn: progress mới nhất của căn là deposited hoặc dropped →
+   **bỏ hẳn** (failed_at, không gửi); ngược lại vẫn gửi (hôm sau nếu bị dời) (chủ dự án Q1, 08/11).
 4. Không đổi luật "hỏi một lần" của DEAL30: deal_check vẫn tối đa một lần cho mỗi (yêu cầu, căn).
-- Bài kiểm: test_s9b_dealcheck.py (cả ba chiều T1→deal_check, deal_check→T4, deal_check→T5; chỉ kiểm "không trong
-  cùng ngày", không kiểm ngày hôm sau vì Q1).
+- Bài kiểm: test_s9b_dealcheck.py (ba chiều T1→deal_check, deal_check→T4, deal_check→T5; bỏ khi deposited/dropped;
+  gửi hôm sau khi negotiating; câu trả lời thêm dòng và dừng T4).
 
 ## 10. Câu chữ, 5 ngôn ngữ
 - Khoá mới (thêm vào `renter_text.KINDS` qua một bộ `FOLLOWUP_KINDS`, đủ 5 bảng en, vi, ru, zh, ko):
@@ -194,15 +205,12 @@ Bài kiểm: test_s9b_dates.py (có ca giờ máy UTC khác ngày VN, R12).
   `tests/acceptance/deal30/test_deal30_renter_check.py` (không có dòng S9B nào trong thế giới của nó nên luật 9 không
   chặn). Lệnh soát: `grep -rn -E "Có thể chốt|may_close|rb:dv|_debrief_optional|ENDED_KINDS|NOTICE_PRIORITY" tests`.
 
-## 16. Câu hỏi cho chủ dự án (chưa quyết; bài kiểm không phụ thuộc các câu này)
-- Q1. deal_check bị dời (luật 9.2) sang ngày hôm sau: (A) vẫn gửi hôm sau; (B) bỏ hẳn nếu khách đã trả lời T1/T4 cho căn
-  đó; (C) bỏ nếu câu trả lời là trạng thái cuối, còn lại gửi hôm sau. Kèm: câu trả lời deal_check có ghi thêm dòng
-  progress (deposited→deposited, negotiating→negotiating, not_renting→dropped) để T4/T5 dừng/chạy theo không?
-- Q2. T4 có dừng khi yêu cầu đã đóng/hết hạn không (đặc tả đang để dừng; Đ6 chỉ nói T5 gửi cả khi đã đóng)?
-- Q3. Giờ cố định của T5: 09:00 VN? Và khi `move_in_date` là chính ngày khách trả lời (chọn "Tuần này" hôm Chủ Nhật),
-  T5 hỏi ngay hôm đó hay hôm sau?
-- Q4. Căn "Có thể chốt" mà khách bấm [Xong] bỏ qua T1: có nhắc T4 như "còn nghĩ" không (đặc tả đang để không nhắc)?
-- Q5. Khách bấm [Ừ, mình xong rồi] khi buổi xem còn mở: tin kết của khách (tóm tắt + [Xem thêm căn khác] [Dừng ở đây])
-  còn gửi không, hay chỉ còn câu hỏi giữ căn của S12?
-- Q6. T5 "Chưa": hỏi lại sau mấy ngày, hay dừng?
-- Q7. Hai căn cùng tới T4 một lúc: một tin mỗi căn (đặc tả) hay gộp một tin?
+## 16. Chủ dự án trả lời (popup 08/11)
+- Q1: deal_check bỏ khi trạng thái mới nhất là cuối (Đã đặt cọc/ký hoặc Bỏ căn này), còn lại vẫn gửi; câu trả lời
+  deal_check thêm dòng trạng thái (mục 9.3, 9.3b).
+- Q2: T4 dừng khi yêu cầu đóng hoặc hết hạn (giữ, mục 7).
+- Q3: T5 lúc 09:00 VN; ngày vào ở luôn sau ngày trả lời (mục 6, 8).
+- Q4: ĐỔI: căn "Có thể chốt" bỏ qua T1 bằng [Xong] tính là "còn nghĩ", có T4 (mục 4, 7).
+- Q5: [Ừ, mình xong rồi] khi buổi xem còn mở: khách không nhận tin kết, chỉ câu hỏi S12; tin môi giới vẫn một lần (mục 5).
+- Q6: T5 "Chưa" → hỏi thêm một lần sau 3 ngày rồi im (mục 8).
+- Q7: mỗi căn một tin T4 (giữ, mục 7).
