@@ -139,7 +139,7 @@ def map_src_key(target):
     if not target:
         return None
     lat, lon = round_center(target["lat"], target["lon"])
-    return f'{target["level"]}:{lat}:{lon}:{target["radius_m"]}'
+    return f'v2:{target["level"]}:{lat}:{lon}:{target["radius_m"]}'
 
 
 def google_maps_url(target):

@@ -6,7 +6,7 @@ import os
 import time
 import urllib.request
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 import photos
 
@@ -15,7 +15,7 @@ OSM_ATTRIBUTION = "© OpenStreetMap contributors"
 USER_AGENT = "TrueNestAssistant/1.0 (listing map; contact via the TrueNest bot)"
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 ZOOM = {"building": 17, "street": 16, "ward": 14}
-IMAGE_SIZE = (640, 400)
+IMAGE_SIZE = (1280, 640)
 TILE_DELAY_S = 0.3
 TILE_MAX_AGE_S = 7 * 86400
 
@@ -66,13 +66,19 @@ def _world_pixel(lat, lon, zoom):
 
 def render_map_image(target):
     try:
-        zoom = ZOOM[target["level"]]
+        zoom = ZOOM[target["level"]] + 1
         gx, gy = _world_pixel(target["lat"], target["lon"], zoom)
-        tx, ty = int(gx // 256), int(gy // 256)
-        canvas = Image.new("RGB", (768, 768))
+        left = int(round(gx - IMAGE_SIZE[0] / 2))
+        top = int(round(gy - IMAGE_SIZE[1] / 2))
+        right, bottom = left + IMAGE_SIZE[0], top + IMAGE_SIZE[1]
+        tile_left, tile_top = left // 256, top // 256
+        tile_right, tile_bottom = (right - 1) // 256, (bottom - 1) // 256
+        cols = tile_right - tile_left + 1
+        rows = tile_bottom - tile_top + 1
+        canvas = Image.new("RGB", (cols * 256, rows * 256))
         requested = 0
-        for row, y in enumerate(range(ty - 1, ty + 2)):
-            for col, x in enumerate(range(tx - 1, tx + 2)):
+        for row, y in enumerate(range(tile_top, tile_bottom + 1)):
+            for col, x in enumerate(range(tile_left, tile_right + 1)):
                 if requested:
                     _sleep(TILE_DELAY_S)
                 data = fetch_tile(zoom, x % (2 ** zoom), y)
@@ -83,28 +89,10 @@ def render_map_image(target):
                 if tile.size != (256, 256):
                     tile = tile.resize((256, 256))
                 canvas.paste(tile, (col * 256, row * 256))
-        cx = 256 + (gx - tx * 256)
-        cy = 256 + (gy - ty * 256)
-        left, top = int(round(cx - IMAGE_SIZE[0] / 2)), int(round(cy - IMAGE_SIZE[1] / 2))
-        right, bottom = left + IMAGE_SIZE[0], top + IMAGE_SIZE[1]
-        image = Image.new("RGB", IMAGE_SIZE, canvas.getpixel((0, 0)))
-        source = (max(0, left), max(0, top), min(768, right), min(768, bottom))
-        piece = canvas.crop(source)
-        image.paste(piece, (source[0] - left, source[1] - top))
-
-        draw = ImageDraw.Draw(image)
-        mpp = 156543.03392 * math.cos(math.radians(float(target["lat"]))) / (2 ** zoom)
-        radius = float(target["radius_m"]) / mpp
-        center = (IMAGE_SIZE[0] / 2, IMAGE_SIZE[1] / 2)
-        box = (center[0] - radius, center[1] - radius,
-               center[0] + radius, center[1] + radius)
-        draw.ellipse(box, outline=(220, 40, 55), width=4)
-        font = ImageFont.load_default()
-        text_box = draw.textbbox((0, 0), OSM_ATTRIBUTION, font=font)
-        tw, th = text_box[2] - text_box[0], text_box[3] - text_box[1]
-        x, y = IMAGE_SIZE[0] - tw - 8, IMAGE_SIZE[1] - th - 6
-        draw.rectangle((x - 4, y - 3, IMAGE_SIZE[0], IMAGE_SIZE[1]), fill=(255, 255, 255))
-        draw.text((x, y), OSM_ATTRIBUTION, fill=(30, 30, 30), font=font)
+        crop_left = left - tile_left * 256
+        crop_top = top - tile_top * 256
+        image = canvas.crop((crop_left, crop_top,
+                             crop_left + IMAGE_SIZE[0], crop_top + IMAGE_SIZE[1]))
         out = io.BytesIO()
         image.save(out, format="PNG")
         return out.getvalue()

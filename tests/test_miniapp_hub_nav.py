@@ -28,9 +28,10 @@ def test_home_has_exact_five_navigation_rows_in_order_and_three_row_cap():
     assert [nav.index(label) for label in labels] == sorted(nav.index(label) for label in labels)
     for path in ["/dashboard", "/listings", "/clients", "/profile", "/settings"]:
         assert "to: '" + path + "'" in nav
-    # Quyết định thanh điều hướng đáy: mục Hôm nay dùng today_items đã hợp nhất,
-    # và luôn cắt ở ba hàng trước liên kết Dashboard.
-    assert "(d.today_items || []).slice(0, 3)" in text and "UI.secLink('/dashboard'" in home
+    # HUBMAP 07/11: lọc khách đã có trong nhóm Khách cần căn trước khi cắt ba hàng;
+    # chỉ hiện liên kết Dashboard khi danh sách sau lọc thực sự còn mục bị ẩn.
+    assert "visibleToday(d).slice(0, 3)" in text
+    assert "todayList.length > 3 ? UI.secLink('/dashboard'" in home
     assert "UI.statTile" not in home and "UI.donut" not in home and "UI.shortcut" not in home
     dashboard = text[text.index("App.route('/dashboard'"):]
     assert "stats(d)" in dashboard and "overview(d)" in dashboard and "UI.weekBars" in dashboard

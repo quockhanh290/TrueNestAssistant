@@ -4,6 +4,20 @@
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, esc = UI.esc;
   var TIER = { free: 'Miễn phí', premium: 'Premium' };
 
+  function compactDay(iso) {
+    var day = UI.fmtDay(iso);
+    return day.replace(/^Chủ nhật/, 'CN').replace(/^Thứ Hai/, 'T2').replace(/^Thứ Ba/, 'T3')
+      .replace(/^Thứ Tư/, 'T4').replace(/^Thứ Năm/, 'T5').replace(/^Thứ Sáu/, 'T6').replace(/^Thứ Bảy/, 'T7');
+  }
+  function visibleToday(d) {
+    var open = {};
+    (d.open_clients || []).forEach(function (c) { open[String(c.id)] = true; });
+    return (d.today_items || []).filter(function (item) {
+      var match = /^\/clients\/([^/?]+)/.exec(String(item.target || ''));
+      return !(match && open[decodeURIComponent(match[1])]);
+    });
+  }
+
   function greeting(p, today) {
     var words = String(p.name || '').trim().split(/\s+/), first = words[words.length - 1] || '';
     var sub = [today.date ? UI.fmtDay(today.date) : '', p.tier ? 'Gói ' + (TIER[p.tier] || p.tier) : ''].filter(Boolean).join(' · ');
@@ -11,7 +25,7 @@
   }
   function todayRows(d) {
     var icons = { viewing: 'calendar', stale: 'refresh', followup: 'users', missing_info: 'alert' };
-    var rows = (d.today_items || []).slice(0, 3).map(function (item) {
+    var rows = visibleToday(d).slice(0, 3).map(function (item) { // display-only
       var time = item.kind === 'viewing' && item.time ? { t: item.time, s: '' } : null;
       return UI.row({ to: item.target || '/dashboard', time: time, icon: time ? '' : (icons[item.kind] || 'calendar'), label: item.label || '', sub: item.sub || '' });
     });
@@ -23,7 +37,7 @@
   function clientRows(d) {
     return '<div class="tn-grp">' + (d.open_clients || []).slice(0, 3).map(function (c) { // display-only
       var days = Number(c.days_since_update) || 0, to = '/clients/' + String(c.id) + '/matches';
-      return '<a class="tn-cr" style="--sep:70px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(c.name || 'Khách', 44) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span class="' + (c.needs_callback ? 'tn-late' : '') + '">' + days + ' ngày</span></span><span class="tn-ln tn-ln2"><span>' + esc(c.summary || '') + '</span>' + (Number(c.match_count) > 0 ? '<span class="tn-bd">' + Number(c.match_count) + ' căn hợp</span>' : '') + '</span></span></a>';
+      return '<a class="tn-cr" style="--sep:70px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(c.name || 'Khách', 40) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span class="' + (c.needs_callback ? 'tn-late' : '') + '">' + days + ' ngày</span></span><span class="tn-ln tn-ln2"><span>' + esc(c.summary || '') + '</span>' + (Number(c.match_count) > 0 ? '<span class="tn-bd">' + Number(c.match_count) + ' căn hợp</span>' : '') + '</span></span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></a>';
     }).join('') + '</div>';
   }
   function navRows(d, p) {
@@ -33,7 +47,7 @@
       UI.navRow({ to: '/listings', icon: 'building', label: 'Quản lý căn', val: positive(c.listings) }),
       UI.navRow({ to: '/clients', icon: 'users', label: 'Quản lý khách', val: positive(c.clients) }),
       UI.navRow({ to: '/profile', icon: 'user', label: 'Hồ sơ', val: p && p.tier ? (TIER[p.tier] || p.tier) : '' }),
-      UI.navRow({ to: '/settings', icon: 'settings', label: 'Cài đặt' })
+      UI.navRow({ to: '/settings', icon: 'settingsHub', label: 'Cài đặt' })
     ]);
   }
   function dashboardToday(d) {
@@ -66,10 +80,10 @@
         greet.innerHTML = '<div class="tn-card tn-empty" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để bắt đầu tài khoản môi giới.</p><button type="button" class="tn-btn" data-open-bot="' + esc(r[1].bot_link || '') + '">Mở chat bot</button></div>';
         today.innerHTML = ''; nav.innerHTML = ''; return;
       }
-      var d = r[1], hasToday = (d.today_items || []).length > 0;
-      today.innerHTML = UI.sec('Hôm nay', [d.date ? '<span>' + esc(UI.fmtDay(d.date)) + '</span>' : '', hasToday ? UI.secLink('/dashboard', 'Xem tất cả') : ''].filter(Boolean).join('')) + todayRows(d);
-      clients.innerHTML = (d.open_clients || []).length ? UI.sec('Khách cần căn · ' + (Number(d.open_clients_total) || 0), UI.secLink('/clients', 'Xem tất cả')) + clientRows(d) : '';
-      nav.innerHTML = navRows(d, r[0]);
+      var d = r[1], todayList = visibleToday(d), clientTotal = Number(d.open_clients_total) || 0;
+      today.innerHTML = UI.sec('Hôm nay' + (d.date ? ' · ' + compactDay(d.date) : ''), todayList.length > 3 ? UI.secLink('/dashboard', 'Xem tất cả') : '') + todayRows(d);
+      clients.innerHTML = (d.open_clients || []).length ? UI.sec('Khách cần căn · ' + clientTotal, clientTotal > 3 ? UI.secLink('/clients', 'Xem tất cả') : '') + clientRows(d) : '';
+      nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0]);
     }, function (e) { today.innerHTML = UI.sec('Hôm nay') + UI.blockError(e); clients.innerHTML = ''; nav.innerHTML = navRows({ counts: {} }, {}); });
     return { buttons: function () { return {}; } };
   });

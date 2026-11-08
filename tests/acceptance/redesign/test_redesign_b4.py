@@ -37,7 +37,7 @@ pytest.importorskip("playwright.sync_api")
 ROW = ".tn-cr"
 SIX = ["pool", "gym", "parking", "security", "wifi", "elevator"]          # 6 amenities: some must fold into +N
 TWO = ["ac", "washing_machine"]
-HUB_ROW_H, HUB_MINH, HUB_PAD, WHO_ROW_H = 64, "64px", "5px 14px", 72  # measured on main f66b985
+HUB_ROW_H, HUB_MINH, HUB_PAD, WHO_ROW_H = 52, "52px", "6px 7px", 72  # HUBMAP owner 07/11; tn-who stays unchanged
 
 
 @pytest.fixture
@@ -201,9 +201,8 @@ _NONLIST_JS = """(sel) => Array.from(document.querySelectorAll(sel)).map(r => {
 
 
 def test_b4_row_rules_leave_other_rows_alone(h, mini):
-    """Guard (coordinator 07/11, after round 2 dropped the B4 scope): .tn-cr is also the hub's 'Khách cần căn'
-    client row and the client header row (tn-who) on Căn hợp. B4 must not touch them: values measured on
-    main f66b985 (hub client row 64 px, min-height 64px, padding 5px 14px; tn-who 72 px, min-height 64px)."""
+    """Guard after HUBMAP 07/11: the hub client row follows the approved 52 px hub rhythm, while the
+    client header row (tn-who) on Căn hợp remains outside hub scope and keeps its original geometry."""
     me = h.broker(9805)
     listing(me, "B4HUB", SIX)
     cid = h.client(me, name="Lan")
@@ -217,4 +216,4 @@ def test_b4_row_rules_leave_other_rows_alone(h, mini):
     m.open(f"/clients/{cid}/matches")
     m.wait(f"{ROW}.tn-who", "client header row")
     who = m.page.evaluate(_NONLIST_JS, f"{VIEW} {ROW}.tn-who")
-    assert who and who[0]["h"] <= WHO_ROW_H + 2 and who[0]["minh"] == HUB_MINH, f"client header row changed: {who}"
+    assert who and who[0]["h"] <= WHO_ROW_H + 2 and who[0]["minh"] == "64px", f"client header row changed: {who}"

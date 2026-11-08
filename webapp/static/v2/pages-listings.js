@@ -451,7 +451,11 @@
         '<a class="tn-r" href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>Bài đăng</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a></div>';
       h += UI.sec('Hoạt động').replace('tn-sec', 'tn-sec tn-sec--gap') + activityBlock(d.activity) + '<div data-bookings hidden><div data-bk></div></div>';
     }
-    if (d.map) h += '<section class="tn-card tn-map" data-map-level="' + esc(d.map.level) + '" style="display:grid;gap:6px;margin-top:14px;padding-bottom:12px"><img src="' + esc(d.map.url) + '" alt="' + esc(d.map.label) + '" loading="lazy" style="display:block;width:100%;height:auto" onerror="this.parentNode.remove()"><b style="padding:0 12px">' + esc(d.map.label) + '</b><small style="padding:0 12px">' + esc(d.map.attribution) + '</small><a style="padding:0 12px" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer">Mở Google Maps</a></section>';
+    if (d.map) {
+      var mapRoad = String(d.address || '').replace(/^\s*\d+[A-Za-z]?[-/]?\d*\s+/, '');
+      var mapLabel = d.map.label + (mapRoad ? ' · ' + mapRoad : '');
+      h += '<section class="tn-card tn-map" data-map-level="' + esc(d.map.level) + '"><div class="tn-map__media"><img src="' + esc(d.map.url) + '" alt="' + esc(d.map.label) + '" loading="lazy" onerror="this.closest(\'.tn-map\').remove()"><span class="tn-map__ring" data-map-ring aria-hidden="true"></span><span class="tn-map__chip">' + UI.ICON.pin(16) + esc(mapLabel) + '</span><small class="tn-map__credit">' + esc(d.map.attribution) + '</small></div><a class="tn-map__link" href="' + esc(d.map.maps_url) + '" target="_blank" rel="noopener noreferrer">' + UI.ICON.pin(22) + '<b>Mở Google Maps</b><span class="tn-map__chev">' + UI.ICON.chevron(16) + '</span></a></section>';
+    }
     if ((d.amenities || []).length) h += UI.sec('Tiện ích') + '<div class="tn-card tn-tagbox tn-tagbox--amenities">' + d.amenities.map(function (x) { return '<span class="tn-am">' + UI.amenityIcon(x) + esc(x) + '</span>'; }).join('') + '</div>';
     if ((d.highlights || []).length) h += UI.sec('Điểm nổi bật') + '<div class="tn-card tn-tagbox tn-tagbox--highlights">' + d.highlights.map(function (x) { return '<span class="tn-tg tn-tg--hl">' + esc(x) + '</span>'; }).join('') + '</div>';
     function r(icon, label, field, value) {

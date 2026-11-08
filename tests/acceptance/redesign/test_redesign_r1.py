@@ -279,8 +279,8 @@ def _today(me):
 
 
 def test_hub_client_group_caps_at_three_links_differ_and_page_fits_one_screen(h, mini):
-    """Khách cần căn shows at most 3 rows; its header link goes to /clients, the Hôm nay one to /dashboard;
-    the whole hub fits 390x844 without scrolling (CLAUDE.md: vừa một màn hình)."""
+    """Khách cần căn shows at most 3 rows and links to /clients. HUBMAP 07/11 filters those same clients
+    out of Hôm nay, so its /dashboard link is absent when no non-client Today item is hidden. The whole hub fits."""
     me = h.broker(9313)
     h.listing(me, "HUBC")
     for name in ("Lan", "Minh", "Hoa", "Tuan", "Nga"):
@@ -294,9 +294,9 @@ def test_hub_client_group_caps_at_three_links_differ_and_page_fits_one_screen(h,
     order = m.page.eval_on_selector_all(
         VIEW + ' .tn-sec [data-go="/dashboard"], ' + VIEW + ' .tn-sec [data-go="/clients"], ' + VIEW + f' a{ROW}[data-go$="/matches"]',
         "els => els.map(e => e.getAttribute('data-go'))")
-    assert order.count("/dashboard") == 1 and order.count("/clients") == 1, order
-    # header link of Hôm nay first, then the Khách cần căn header link right above its rows
-    assert order.index("/dashboard") < order.index("/clients") < next(i for i, g in enumerate(order) if g.endswith("/matches")), order
+    assert order.count("/dashboard") == 0 and order.count("/clients") == 1, order
+    # The client header link remains immediately before the capped client rows.
+    assert order.index("/clients") < next(i for i, g in enumerate(order) if g.endswith("/matches")), order
     fit = m.page.evaluate("""s => { const last = document.querySelector(s);
         return [document.scrollingElement.scrollHeight, window.innerHeight, last ? last.getBoundingClientRect().bottom : 1e9]; }""",
         VIEW + ' [data-go="/settings"]')

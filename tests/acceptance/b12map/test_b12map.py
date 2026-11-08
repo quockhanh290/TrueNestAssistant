@@ -338,7 +338,8 @@ def net(monkeypatch, tmp_path):
 STREET_T = {"level": "street", "lat": 16.055, "lon": 108.241, "radius_m": 300}
 
 
-@pytest.mark.parametrize("level,radius,zoom", [("building", 200, "17"), ("street", 300, "16"), ("ward", 1000, "14")])
+# Owner 07/11 (HUBMAP): tiles one zoom deeper so the 2:1 image is rendered at 1280 px, not upscaled.
+@pytest.mark.parametrize("level,radius,zoom", [("building", 200, "18"), ("street", 300, "17"), ("ward", 1000, "15")])
 def test_b1_tiles_come_from_osm_with_our_own_user_agent(net, level, radius, zoom):
     mr = need("map_render")
     assert mr.render_map_image(dict(STREET_T, level=level, radius_m=radius))
@@ -346,17 +347,18 @@ def test_b1_tiles_come_from_osm_with_our_own_user_agent(net, level, radius, zoom
     for call in net.calls:
         m = re.fullmatch(r"https://tile\.openstreetmap\.org/(\d+)/(\d+)/(\d+)\.png", call["url"])
         assert m, call["url"]
-        assert m.group(1) == zoom                       # spec ZOOM per level
+        assert m.group(1) == zoom                       # spec ZOOM per level + 1 (owner 07/11)
         ua = call["headers"].get("User-Agent", "")
         assert "TrueNest" in ua and "python" not in ua.lower() and "urllib" not in ua.lower()
     assert "TrueNest" in mr.USER_AGENT
 
 
 def test_b2_at_most_nine_tiles_and_a_second_render_hits_the_cache(net):
+    # Owner 07/11 (HUBMAP): a 1280x640 image needs at most 6x4 tiles (was 3x3 for 640x400).
     mr = need("map_render")
     assert mr.render_map_image(STREET_T)
     first = len(net.calls)
-    assert 1 <= first <= 9
+    assert 1 <= first <= 24
     assert mr.render_map_image(STREET_T)
     assert len(net.calls) == first                      # tiles kept on disk (OSM asks for >= 7 days)
 
@@ -384,34 +386,18 @@ def test_b2b_tiles_older_than_seven_days_are_fetched_again(net):
 BASE = (200, 220, 200)                                 # colour of every fake tile (see _png)
 
 
-@pytest.mark.parametrize("level,radius,zoom", [("building", 200, 17), ("street", 300, 16), ("ward", 1000, 14)])
-def test_b3_image_has_ring_of_the_right_size_and_the_osm_credit_drawn_in_it(net, level, radius, zoom):
-    import math
+@pytest.mark.parametrize("level,radius,zoom", [("building", 200, 18), ("street", 300, 17), ("ward", 1000, 15)])
+def test_b3_image_is_sharp_2_to_1_and_carries_no_ring_or_credit(net, level, radius, zoom):
+    """Owner 07/11 (HUBMAP, replaces 'ring and OSM credit drawn in the image' of 29/10): the ring and the credit
+    are overlays in the mini app and on /s/, so the image itself is the bare map, 1280 px wide at 2:1."""
     from PIL import Image
     mr = need("map_render")
     assert mr.OSM_ATTRIBUTION == OSM
     t = dict(STREET_T, level=level, radius_m=radius)
     img = Image.open(io.BytesIO(mr.render_map_image(t))).convert("RGB")
     w, h = img.size
-    assert (w, h) == (640, 400)
-    assert {img.getpixel((x, y)) for x in range(0, 40) for y in range(0, 40)} == {BASE}   # nothing drawn there
-    # ring crosses the middle row at radius_m / (metres per pixel) from the center
-    mpp = 156543.03392 * math.cos(math.radians(t["lat"])) / 2 ** zoom
-    expected = radius / mpp
-    left = next((x for x in range(0, w // 2) if img.getpixel((x, h // 2)) != BASE), None)
-    assert left is not None
-    assert abs((w / 2 - left) - expected) <= 6, (left, expected)
-    run = 0
-    for x in range(left, w // 2):                       # outline at least 3 px thick
-        if img.getpixel((x, h // 2)) == BASE:
-            break
-        run += 1
-    assert run >= 3
-    ring = img.getpixel((left + 1, h // 2))
-    assert sum(abs(a - b) for a, b in zip(ring, BASE)) >= 120      # colour distinct from the map
-    assert any(img.getpixel((x, h // 2)) != BASE for x in range(w // 2 + 1, w))   # right side too
-    corner = [img.getpixel((x, y)) for x in range(w - 220, w) for y in range(h - 24, h)]
-    assert len(set(corner)) >= 2 and sum(1 for p in corner if p != BASE) > 40      # credit box + text
+    assert w >= 1280 and abs(w / h - 2) < 0.02, (w, h)
+    assert set(img.getdata()) == {BASE}                 # nothing drawn into the map
 
 
 @pytest.mark.parametrize("mode", ["raise", "429", "garbage"])
@@ -491,7 +477,7 @@ def test_c1_drawn_map_reaches_the_mini_app_payload_and_the_media_route(h, svc, n
     lid = h.listing(street="45 Nguyễn Văn Thoại")
     res = svc.refresh_listing_map(lid)
     assert res["status"] == "drawn"
-    assert 1 <= len(net.calls) <= 9
+    assert 1 <= len(net.calls) <= 24                   # owner 07/11 (HUBMAP): 1280x640 needs <= 6x4 tiles
     stored = _parsed(lid)["map"]
     assert {"url", "level", "lat", "lon", "radius_m", "built_at", "src_key"} <= set(stored)
     m = _detail(h, lid)["map"]
@@ -623,7 +609,7 @@ def test_c8_batch_respects_the_cap_and_skips_deleted_listings(h, svc, net):
     gone = h.listing(district=None, ward="Hòa Khánh Bắc", status="deleted")
     first = svc.run_map_batch(3)
     assert first["drawn"] == 3
-    assert len(net.calls) <= 9 * 3
+    assert len(net.calls) <= 24 * 3                     # owner 07/11 (HUBMAP): <= 24 tiles per map
     second = svc.run_map_batch(3)
     assert second["drawn"] == 2
     third = svc.run_map_batch(3)

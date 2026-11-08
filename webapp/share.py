@@ -601,10 +601,12 @@ def _detail(f, total, lang="vi"):
     map_block = ""
     if public_map:
         map_block = (
-            f'<section class="map-block"><img class="map" src="{_esc(public_map["url"])}" '
-            f'data-map-level="{_esc(public_map["level"])}" loading="lazy" '
-            'onerror="this.parentNode.remove()">'
-            f'<b>{_esc(public_map["label"])}</b><small>{_esc(public_map["attribution"])}</small>'
+            f'<section class="map-block map-level-{_esc(public_map["level"])}" data-map-level="{_esc(public_map["level"])}"><div class="map-media">'
+            f'<img class="map" src="{_esc(public_map["url"])}" loading="lazy" '
+            'onerror="this.closest(\'.map-block\').remove()">'
+            '<span class="map-ring" data-map-ring aria-hidden="true"></span>'
+            f'<b class="map-chip">{_esc(public_map["label"])}</b>'
+            f'<small class="map-credit">{_esc(public_map["attribution"])}</small></div>'
             f'<a href="{_esc(public_map["maps_url"])}" target="_blank" rel="noopener noreferrer">'
             f'{_esc(share_text.text(lang, "open_maps"))}</a></section>')
 
@@ -736,7 +738,7 @@ def _contact_bar(bname, bphone, bzalo, lang="vi"):
 
 
 PAGE_CSS = """
-.map-block{display:grid;gap:6px;margin-top:14px}.map-block img{display:block;width:100%;height:auto;border-radius:12px}.map-block small{display:block}.map-block a{font-weight:600}
+.map-block{display:grid;margin-top:14px;overflow:hidden;border-radius:12px;background:var(--tile)}.map-media{position:relative;aspect-ratio:2/1;overflow:hidden}.map-block img{display:block;width:100%;height:100%;object-fit:cover}.map-ring{position:absolute;left:50%;top:50%;width:40.841%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid var(--acc-blue);border-radius:999px;background:color-mix(in srgb,var(--acc-blue) 14%,transparent)}.map-level-building .map-ring{width:54.455%}.map-level-ward .map-ring{width:34.034%}.map-chip{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);padding:5px 8px;border-radius:999px;background:color-mix(in srgb,var(--tile) 88%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-credit{position:absolute;right:6px;bottom:5px;padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--tile) 82%,transparent);color:var(--muted);font-size:9px}.map-block>a{min-height:44px;display:flex;align-items:center;padding:0 12px;color:var(--acc-blue);font-weight:600}
 /* vietnamese */
 @font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
 /* latin-ext */
@@ -763,6 +765,7 @@ PAGE_CSS = """
 /* COLOR VARIABLES START: the only place with hex colours.
    Each value is copied from webapp/static/v2/tokens.css (light = data-scheme light, dark = default). */
 :root{
+  --acc-blue:var(--soon-fg);
   --bg:#ffffff;            /* --fb-bg */
   --tile:#efeff4;          /* --fb-secondary */
   --ink:#000000;           /* --fb-text */
@@ -801,7 +804,7 @@ PAGE_CSS = """
   --check:#35ad56;         /* --acc-green */
   --scrim:rgba(0,0,0,.6);  /* --c-scrim */
   --on-scrim:#ffffff;      /* --fb-button-text */
-}}
+}.map-media>img{filter:brightness(.8)}}
 /* COLOR VARIABLES END */
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;color-scheme:light dark}
