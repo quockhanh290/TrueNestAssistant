@@ -1,19 +1,25 @@
 """OSM tile rendering and local storage for approximate listing maps."""
 import hashlib
 import io
+import logging
 import math
 import os
 import time
+import urllib.parse
 import urllib.request
 
 from PIL import Image
 
 import photos
 
+logger = logging.getLogger(__name__)
+
 
 OSM_ATTRIBUTION = "© OpenStreetMap contributors"
 USER_AGENT = "TrueNestAssistant/1.0 (listing map; contact via the TrueNest bot)"
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+# Primary first, then the fallback (same OSM data and z/x/y scheme; same attribution).
+TILE_URLS = (TILE_URL, "https://tile.openstreetmap.de/{z}/{x}/{y}.png")
 ZOOM = {"building": 17, "street": 16, "ward": 14}
 IMAGE_SIZE = (1280, 640)
 TILE_DELAY_S = 0.3
@@ -40,20 +46,27 @@ def fetch_tile(z, x, y):
             return open(path, "rb").read()
     except OSError:
         pass
-    try:
-        data = http_get(TILE_URL.format(z=z, x=x, y=y),
-                        headers={"User-Agent": USER_AGENT}, timeout=15)
-        Image.open(io.BytesIO(data)).verify()
-        os.makedirs(folder, exist_ok=True)
-        with open(path, "wb") as f:
-            f.write(data)
-        return data
-    except Exception:
+    for template in TILE_URLS:
+        url = template.format(z=z, x=x, y=y)
         try:
-            os.unlink(path)
-        except OSError:
-            pass
-        return None
+            data = http_get(url, headers={"User-Agent": USER_AGENT}, timeout=15)
+            Image.open(io.BytesIO(data)).verify()
+        except Exception as exc:
+            logger.warning("map tile %s/%s/%s from %s failed: %s: %s", z, x, y,
+                           urllib.parse.urlsplit(url).hostname, type(exc).__name__, exc)
+            continue
+        try:
+            os.makedirs(folder, exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(data)
+        except OSError as exc:
+            logger.warning("map tile %s/%s/%s cache write failed: %s", z, x, y, exc)
+        return data
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+    return None
 
 
 def _world_pixel(lat, lon, zoom):
