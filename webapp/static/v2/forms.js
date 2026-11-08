@@ -587,7 +587,6 @@
           return '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-suggest-pick="' + esc(name) + '" data-value="' + esc(it.value) + '">' + esc(it.name) + '</button>';
         }).join(' '));
       }), done(function (e) {
-        if (e && e.status === 401) { setSessionError(e); return; }
         suggestPaint(name, '<span>Không tải được gợi ý. Chữ đã gõ vẫn lưu được.</span>');
       }));
     }

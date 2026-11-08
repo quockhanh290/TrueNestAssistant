@@ -58,6 +58,8 @@ def _street_match(text):
 
 
 def canonical_street(text):
+    if text is not None and not isinstance(text, str):
+        return text
     clean = _clean(text)
     if not clean:
         return None
@@ -76,6 +78,8 @@ def _building_match(text):
 
 
 def canonical_building(text):
+    if text is not None and not isinstance(text, str):
+        return text   # non-string values are kept as they came (multicity1)
     clean = _clean(text)
     if not clean:
         return None
