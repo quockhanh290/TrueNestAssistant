@@ -53,6 +53,8 @@ def main(environ=None, base_dir=None):
     feat_renter = importlib.import_module("feat_renter")
     _configure_logging(environ, base_dir)
     lock = _single_instance_lock(environ)
+    import tg_safe
+    tg_safe.install()  # STALEQ: late button presses must not drop the action
     try:
         feat_renter.build_application(token).run_polling()
     finally:

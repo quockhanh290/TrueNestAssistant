@@ -1861,6 +1861,8 @@ def main():
     if add_persistence:
         import state_persistence
         builder = add_persistence(state_persistence.IntakeStatePersistence())
+    import tg_safe
+    tg_safe.install()  # STALEQ: late button presses must not drop the action
     app = builder.build()
     app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
     app.add_handler(MessageHandler(filters.COMMAND,
