@@ -543,11 +543,13 @@ ROUTES = [
 
 # CANXEM 08/11: the "Cần xem" screen. The item id rides in the existing {entry} slot so the
 # ownership matrix keeps its two lists; review_queue checks the owner itself.
-ROUTES.append(Route("GET", "/api/canxem", lambda r: api_canxem.list_api(r.broker)))
+ROUTES.append(Route("GET", "/api/canxem", lambda r: api_canxem.list_api(
+        r.broker, photo_token=BOT_TOKEN)))
 for _kind, _actions in api_canxem.ACTIONS.items():
     ROUTES.append(Route(
         "GET", f"/api/canxem/{_kind}/{{entry}}",
-        lambda r, _k=_kind: api_canxem.get_api(r.broker, _k, r.p["entry"])))
+        lambda r, _k=_kind: api_canxem.get_api(
+            r.broker, _k, r.p["entry"], photo_token=BOT_TOKEN)))
     for _action in _actions:
         ROUTES.append(Route(
             "POST", f"/api/canxem/{_kind}/{{entry}}/{_action}",
@@ -673,7 +675,10 @@ class Handler(BaseHTTPRequestHandler):
         if reason:
             return self._json(410 if reason == "expired" else 404,
                               {"error": reason})
-        file_id = photo_store.broker_photo_file(payload)
+        if "k" in payload:
+            file_id = photo_store.held_photo_file(payload, time.time())
+        else:
+            file_id = photo_store.broker_photo_file(payload)
         if not file_id:
             return self._json(404, {"error": "not_found"})
         file_path = photos._get_file_path(file_id, BOT_TOKEN)

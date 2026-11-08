@@ -52,11 +52,47 @@
   }
   function itemPath(item) { return '/canxem/' + encodeURIComponent(item.kind) + '/' + encodeURIComponent(item.id); }
 
+  /* CXTHUMB 08/11: real photo thumbnails (signed temporary URLs from the server); a photo that fails to load
+     falls back to the kind icon tile. One capture listener per screen catches every <img> error. */
+  function iconTile(kind) {
+    var meta = KIND[kind] || KIND.draft;
+    return '<span class="tn-th tn-th--none cx-th" aria-hidden="true">' + UI.ICON[meta.icon](26) + '</span>';
+  }
+  function watchImages(el) {
+    el.addEventListener('error', function (ev) {
+      var img = ev.target;
+      if (!img || img.tagName !== 'IMG' || !img.classList.contains('cx-img')) return;
+      var box = img.parentNode;
+      if (img.classList.contains('cx-gimg')) {
+        var grid = box.parentNode, card = grid && grid.parentNode;
+        box.parentNode.removeChild(box);
+        if (grid && !grid.children.length && card && card.parentNode) card.parentNode.removeChild(card);
+        return;
+      }
+      var row = img.closest('[data-cx-row]');
+      var holder = document.createElement('span');
+      holder.innerHTML = iconTile(row ? row.getAttribute('data-kind') : 'draft');
+      var badge = box.querySelector('.cx-tbadge');
+      if (badge) box.removeChild(badge);
+      box.replaceChild(holder.firstChild, img);
+    }, true);
+  }
+  function photoGrid(d, title) {
+    var list = d.thumbs || [];
+    if (!list.length) return '';
+    return '<div class="tn-card cx-card" data-cx-photos><h3>' + esc(title + ' · ' + list.length) + '</h3><div class="cx-grid">' +
+      list.map(function (url) {
+        return '<span class="cx-gcell"><img class="cx-img cx-gimg" src="' + esc(url) + '" alt="" loading="lazy"></span>';
+      }).join('') + '</div></div>';
+  }
+
   /* ---------------------------------------------------------------- list */
   function listRow(item) {
     var meta = KIND[item.kind] || KIND.draft;
     var late = item.expiring_soon;
-    var thumb = '<span class="tn-th tn-th--none cx-th" aria-hidden="true">' + UI.ICON[meta.icon](26) + '</span>';
+    var thumb = item.thumb
+      ? '<span class="cx-thw"><img class="tn-th cx-img" src="' + esc(item.thumb) + '" alt="" loading="lazy"><i class="cx-tbadge" aria-hidden="true">' + UI.ICON[meta.icon](13) + '</i></span>'
+      : iconTile(item.kind);
     var photos = item.photo_count ? UI.ICON.camera(14) + item.photo_count : '';
     return '<a class="tn-cr cx-row" data-cx-row data-kind="' + esc(item.kind) + '" href="/v2' + itemPath(item) + '" data-go="' + esc(itemPath(item)) + '">' + thumb +
       '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(item.title) + '</span><span class="cx-age' + (late ? ' is-late' : '') + '">' + esc(ageText(item.received_at)) + '</span></span>' +
@@ -66,6 +102,7 @@
   }
 
   App.route('/canxem', 'Cần xem', function (ctx) {
+    watchImages(ctx.el);
     ctx.el.innerHTML = '<main class="cx-page" data-canxem-list><div data-cx-body></div></main>';
     var body = ctx.el.querySelector('[data-cx-body]');
     UI.load(body, function () { return API.canxem(); }, function (data) {
@@ -103,6 +140,7 @@
   App.route('/canxem/:kind/:id', 'Chi tiết', function (ctx) {
     var kind = ctx.params.kind, id = ctx.params.id;
     var data = null, picked = '', busy = false, text = '', alive = true;
+    watchImages(ctx.el);
     ctx.el.innerHTML = '<main class="cx-page" data-canxem-detail data-kind="' + esc(kind) + '"><div data-cx-body></div></main>';
     var body = ctx.el.querySelector('[data-cx-body]');
     var loader;
@@ -142,14 +180,14 @@
       var inner = '';
       if (kind === 'hold') {
         inner = '<div class="tn-card cx-card"><h3>Bài đã dán</h3><p class="cx-quote">' + esc(d.raw_text || '') + '</p></div>' +
-          fieldRows(d.fields, d.labels) +
+          photoGrid(d, 'Ảnh đang giữ') + fieldRows(d.fields, d.labels) +
           '<p class="tn-hint cx-sum">' + (d.photo_count ? d.photo_count + ' ảnh đang chờ cùng bài này.' : 'Chưa có ảnh. Gửi ảnh vào bot để ghép thành căn.') + '</p>';
       } else if (kind === 'photohold') {
-        inner = '<p class="cx-ask">' + esc(d.photo_count + ' ảnh đang chờ chữ mô tả') + '</p>' +
+        inner = '<p class="cx-ask">' + esc(d.photo_count + ' ảnh đang chờ chữ mô tả') + '</p>' + photoGrid(d, 'Ảnh đang giữ') +
           '<div class="tn-card cx-card"><textarea class="cx-text" data-cx-text maxlength="4000" placeholder="Dán chữ mô tả căn vào đây">' + esc(text) + '</textarea></div>';
       } else if (kind === 'stray') {
         var cands = d.candidates || [];
-        inner = '<p class="cx-ask">' + esc(d.title) + '</p><p class="tn-hint cx-sum">' + esc(d.photo_count + ' ảnh bot chưa biết cho căn nào.') + '</p>' +
+        inner = '<p class="cx-ask">' + esc(d.title) + '</p><p class="tn-hint cx-sum">' + esc(d.photo_count + ' ảnh bot chưa biết cho căn nào.') + '</p>' + photoGrid(d, 'Ảnh đang giữ') +
           (cands.length ? '<div class="tn-rows" data-cx-cands>' + cands.map(function (c) {
             var key = c.kind + ':' + c.id, on = picked === key;
             return '<button type="button" class="tn-row cx-cand' + (on ? ' is-on' : '') + '" data-cand="' + esc(key) + '" role="radio" aria-checked="' + on + '">' +
@@ -158,11 +196,11 @@
           }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép. Chọn Tạo tin mới để giữ ảnh chờ chữ.</p>');
       } else if (kind === 'dup') {
         var oldId = d.old && d.old.id, oldKind = d.old && d.old.kind;
-        inner = '<p class="cx-ask">Tin này giống một tin đã có</p>' + compare(d) +
+        inner = '<p class="cx-ask">Tin này giống một tin đã có</p>' + photoGrid(d, 'Ảnh tin mới') + compare(d) +
           (oldId && oldKind === 'listing' ? '<a class="cx-link" href="/v2/listings/' + esc(oldId) + '" data-go="/listings/' + esc(oldId) + '">Xem tin cũ ›</a>' : '');
       } else {
         var miss = d.missing || [];
-        inner = '<div class="tn-card cx-card"><h3>' + esc(d.title) + '</h3><p>' + (miss.length ? 'Còn thiếu ' + miss.length + ' mục trước khi lưu.' : 'Đủ thông tin, mở form để xác nhận.') + '</p></div>' +
+        inner = '<div class="tn-card cx-card"><h3>' + esc(d.title) + '</h3><p>' + (miss.length ? 'Còn thiếu ' + miss.length + ' mục trước khi lưu.' : 'Đủ thông tin, mở form để xác nhận.') + '</p></div>' + photoGrid(d, 'Ảnh của căn') +
           (miss.length ? '<div class="tn-rows">' + miss.map(function (m) { return UI.row({ icon: 'alert', label: m.label || m.field, plain: false }); }).join('') + '</div>' : '');
       }
       return '<div class="cx-detail">' + pills + inner + '</div>';

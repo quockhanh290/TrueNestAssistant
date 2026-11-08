@@ -24,15 +24,15 @@ def _error(result):
     return body, _STATUS.get(reason, 409)
 
 
-def list_api(broker_id):
-    items = review_queue.list_items(broker_id)
+def list_api(broker_id, photo_token=None):
+    items = review_queue.list_items(broker_id, photo_token=photo_token)
     return {"items": items, "count": len(items)}, 200
 
 
-def get_api(broker_id, kind, raw_id):
+def get_api(broker_id, kind, raw_id, photo_token=None):
     if kind not in KINDS:
         return {"ok": False, "error": "not_found", "error_vi": ""}, 404
-    result = review_queue.get_item(broker_id, kind, raw_id)
+    result = review_queue.get_item(broker_id, kind, raw_id, photo_token=photo_token)
     if not result.get("ok"):
         return _error(result)
     return result, 200

@@ -844,3 +844,11 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 .tn-fr.is-missing{position:relative;border-left:3px solid var(--st-attn-bd);padding-left:10px;border-radius:8px;background:var(--st-attn-bg)}
 .tn-fr.is-missing>label,.tn-fr.is-missing .tn-fr__l{color:var(--st-attn-fg)}
 .tn-fr__miss{display:block;margin:0 0 2px;font:500 11px/14px var(--f-body);color:var(--st-attn-fg)}
+
+/* CXTHUMB 08/11: Cần xem photo thumbnails. Tokens only. */
+.cx-thw{position:relative;flex:none;width:64px;height:64px}
+.cx-tbadge{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--c-field);color:var(--c-accent);border:2px solid var(--c-surface)}
+.cx-tbadge svg{width:13px;height:13px}
+.cx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.cx-gcell{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--c-surface-thumb)}
+.cx-gimg{width:100%;height:100%;object-fit:cover;display:block}

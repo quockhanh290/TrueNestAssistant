@@ -65,13 +65,42 @@ def _label(target):
 
 
 # ------------------------------------------------------------------ list
+def _held_thumbs(kind, raw_id, count, broker_id, token):
+    """Signed temporary URLs for the photos of a held record (no token: none)."""
+    if not token:
+        return []
+    import photo_store
+    return [photo_store.held_photo_url(kind, raw_id, i, broker_id, token)
+            for i in range(count)]
+
+
+def _listing_thumbs(row, broker_id, token):
+    """Same rule as listing_summary_fields: stored photo thumbnail, else a signed URL."""
+    if not token:
+        return []
+    import photo_store
+    import photos
+    out = []
+    for entry in listing_photos.list_entries(row):
+        url = listing_photos.web_url(entry)
+        if url:
+            out.append(photos.thumb_url(url))
+        elif entry.get("telegram_file_id"):
+            out.append(photo_store.broker_photo_url(row["id"], entry["id"], broker_id, token))
+        else:
+            out.append(None)
+    return out
+
+
 def _item(kind, raw_id, received_at, expires_at, now, *, photo_count, title, sub,
-          source=None, **extra):
+          source=None, thumbs=None, **extra):
     soon = expires_at is not None and (expires_at - now) <= SOON
     out = {"kind": kind, "id": raw_id, "received_at": received_at,
            "expires_at": expires_at, "expiring_soon": bool(soon),
            "photo_count": photo_count, "source": source or None,
-           "title": title or "", "sub": sub or ""}
+           "title": title or "", "sub": sub or "",
+           "_thumbs": [u for u in (thumbs or []) if u]}
+    out["thumb"] = out["_thumbs"][0] if out["_thumbs"] else None
     out.update(extra)
     return out
 
@@ -90,9 +119,16 @@ def _dup_post(hold, broker_id, now):
     return row
 
 
-def list_items(broker_id, now=None):
+def list_items(broker_id, now=None, photo_token=None):
     """Every held item of this broker, newest first (spec section 2)."""
-    now = _now(now)
+    items = _collect(broker_id, _now(now), photo_token)
+    for item in items:
+        item.pop("_thumbs", None)
+    return items
+
+
+def _collect(broker_id, now, photo_token):
+    token = photo_token
     items = []
     held_listings = set()
     for hold in dupupdate.list_open_duplicate_holds(broker_id, now=now):
@@ -110,7 +146,10 @@ def list_items(broker_id, now=None):
             "dup", hold["token"], hold["created_at"], hold["created_at"] + DUP_TTL, now,
             photo_count=photos, title=_label(post),
             sub=("giống " + _label(old)) if old else "tin trùng",
-            source=post.get("forward_source")))
+            source=post.get("forward_source"),
+            thumbs=(_held_thumbs("dup", hold["token"], photos, broker_id, token)
+                    if hold.get("held_kind") == "paste_draft"
+                    else _listing_thumbs(post, broker_id, token))))
     for row in paste_drafts.list_paste_drafts(broker_id, now=now):
         if row.get("source") == "duplicate_hold":
             continue
@@ -122,12 +161,14 @@ def list_items(broker_id, now=None):
                 "hold", row["id"], row["created_at"], row["expires_at"], now,
                 photo_count=photos, title=label or "Bài chờ ảnh",
                 sub=(_photos_word(photos) if photos else "chưa có ảnh"),
-                source=row.get("forward_source")))
+                source=row.get("forward_source"),
+                thumbs=_held_thumbs("hold", row["id"], photos, broker_id, token)))
         elif photos:
             items.append(_item(
                 "photohold", row["id"], row["created_at"], row["expires_at"], now,
                 photo_count=photos, title="Ảnh chờ chữ mô tả", sub=_photos_word(photos),
-                source=row.get("forward_source")))
+                source=row.get("forward_source"),
+                thumbs=_held_thumbs("photohold", row["id"], photos, broker_id, token)))
     for hold in paste_drafts.list_photo_holds(broker_id, now=now):
         photos = len(hold.get("photo_file_ids") or [])
         suggested = hold.get("suggested_listing_id")
@@ -137,7 +178,8 @@ def list_items(broker_id, now=None):
         title = ("Ảnh cho " + _label(listing) + "?") if listing else "Ảnh chờ chọn bài"
         items.append(_item(
             "stray", hold["id"], hold["created_at"], hold["expires_at"], now,
-            photo_count=photos, title=title, sub=_photos_word(photos)))
+            photo_count=photos, title=title, sub=_photos_word(photos),
+            thumbs=_held_thumbs("stray", hold["id"], photos, broker_id, token)))
     for row in db.list_broker_listings(broker_id, limit=1000, statuses=list(DRAFT_STATUSES)):
         if row["id"] in held_listings:
             continue
@@ -147,7 +189,8 @@ def list_items(broker_id, now=None):
             photo_count=listing_photos.photo_count(listing_photos.list_entries(row)),
             title=_label(row) or "Căn nháp",
             sub=(f"thiếu {len(missing)} mục" if missing else "chưa lưu"),
-            source=None, missing_count=len(missing)))
+            source=None, missing_count=len(missing),
+            thumbs=_listing_thumbs(row, broker_id, token)))
     items.sort(key=lambda item: (item["received_at"] or 0, str(item["id"])), reverse=True)
     return items
 
@@ -209,14 +252,15 @@ def stray_candidates(broker_id, hold, now=None, limit=3):
     return out
 
 
-def get_item(broker_id, kind, raw_id, now=None):
+def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
     """The list entry plus what the detail screen needs (spec section 5)."""
     now = _now(now)
-    found = [item for item in list_items(broker_id, now=now)
+    found = [item for item in _collect(broker_id, now, photo_token)
              if item["kind"] == kind and str(item["id"]) == str(raw_id)]
     if not found:
         return _fail("not_found")
     item = dict(found[0])
+    item["thumbs"] = item.pop("_thumbs", [])
     item["ok"] = True
     item["labels"] = {key: listing_rules.listing_field_label(key) for key in DIFF_FIELDS}
     item["labels"].update({key: listing_rules.listing_field_label(key)

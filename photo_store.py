@@ -13,6 +13,7 @@ import photos
 
 
 BROKER_PHOTO_TTL = 3600
+HELD_KINDS = ("hold", "photohold", "stray", "dup")
 STORE_PARALLEL = 4
 _attempts = {}
 _inflight = {}
@@ -187,6 +188,22 @@ def broker_photo_url(listing_id, entry_id, broker_id, bot_token, now=None):
     return "/api/tgphoto/" + body + "." + signature
 
 
+def held_photo_url(kind, raw_id, index, broker_id, bot_token, now=None):
+    """One-hour signed URL for photo ``index`` of a held item (CXTHUMB).
+
+    The payload carries the held record id and the position, never the Telegram file id.
+    """
+    if not bot_token or kind not in HELD_KINDS:
+        return None
+    payload = {"k": kind, "i": str(raw_id), "n": int(index), "u": int(broker_id),
+               "x": int(time.time() if now is None else now) + BROKER_PHOTO_TTL}
+    raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
+    body = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    signature = hmac.new(_signing_key(bot_token), body.encode(),
+                         hashlib.sha256).hexdigest()
+    return "/api/tgphoto/" + body + "." + signature
+
+
 def verify_broker_photo_token(value, bot_token, now=None):
     """Verify signature and expiry before any database or Telegram access."""
     if not bot_token or not isinstance(value, str):
@@ -199,7 +216,14 @@ def verify_broker_photo_token(value, bot_token, now=None):
             return None, "invalid"
         raw = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
         payload = json.loads(raw.decode())
-        if not all(payload.get(key) for key in ("l", "e", "u", "x")):
+        if "k" in payload:  # held photo (CXTHUMB): kind, record id, index, owner, expiry
+            index = payload.get("n")
+            if (payload["k"] not in HELD_KINDS or not payload.get("i")
+                    or not payload.get("u") or not payload.get("x")
+                    or isinstance(index, bool) or not isinstance(index, int)
+                    or index < 0):
+                return None, "invalid"
+        elif not all(payload.get(key) for key in ("l", "e", "u", "x")):
             return None, "invalid"
         payload["u"] = int(payload["u"])
         payload["x"] = int(payload["x"])
@@ -219,3 +243,31 @@ def broker_photo_file(payload):
     entry = next((item for item in listing_photos.list_entries(listing)
                   if item["id"] == payload.get("e")), None)
     return entry.get("telegram_file_id") if entry else None
+
+
+def held_photo_file(payload, now=None):
+    """Re-read the held record NOW (owner, unexpired, index still there); return the file id."""
+    import db.listing_dupupdate as dupupdate
+    import db.paste_drafts as paste_drafts
+    now = time.time() if now is None else now
+    kind, raw_id, broker = payload.get("k"), payload.get("i"), payload.get("u")
+    index = payload.get("n")
+    if kind in ("hold", "photohold"):
+        row = paste_drafts.get_paste_draft(raw_id, broker_id=broker, now=now)
+        ids = (row or {}).get("photo_file_ids") or []
+    elif kind == "stray":
+        row = paste_drafts.get_photo_hold(broker, raw_id, now=now)
+        ids = (row or {}).get("photo_file_ids") or []
+    elif kind == "dup":
+        hold = dupupdate.get_duplicate_hold(broker, raw_id)
+        if (not hold or hold.get("broker_id") != broker or hold.get("status") != "open"
+                or hold.get("held_kind") != "paste_draft"
+                or hold["created_at"] + dupupdate.DUPLICATE_HOLD_TTL <= now):
+            return None
+        row = paste_drafts.get_paste_draft(hold["draft_id"], broker_id=broker, now=now)
+        ids = (row or {}).get("photo_file_ids") or []
+    else:
+        return None
+    if not isinstance(index, int) or not 0 <= index < len(ids):
+        return None
+    return ids[index] or None
