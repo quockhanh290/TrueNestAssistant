@@ -63,6 +63,8 @@ def _setup(tmp_path, monkeypatch, description="Mô tả hiện tại"):
                         "price_vnd": 12_000_000, "district": "Sơn Trà",
                         "property_type": "apartment"},
         photo_file_ids=["p1"], status="submitted", path=path)
+    from db import rawdesc
+    rawdesc.mark_broker(lid, path)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
     return path, lid
 
 
@@ -109,6 +111,8 @@ def test_bot_and_web_generate_use_the_same_stored_translation(tmp_path, monkeypa
     web_lid = db.create_listing(
         BROKER, parsed=db.get_listing(bot_lid, path=path)["parsed"],
         photo_file_ids=["p1"], status="submitted", path=path)
+    from db import rawdesc
+    rawdesc.mark_broker(web_lid, path)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
     for lid in (bot_lid, web_lid):
         source = translations.public_source_text(db.get_listing(lid, path=path))
         assert translations.save_translation(lid, "en", source, "Stored English",
@@ -131,6 +135,8 @@ def test_failed_translation_posts_have_current_vietnamese_and_no_label(tmp_path,
     web_lid = db.create_listing(
         BROKER, parsed=db.get_listing(bot_lid, path=path)["parsed"],
         photo_file_ids=["p1"], status="submitted", path=path)
+    from db import rawdesc
+    rawdesc.mark_broker(web_lid, path)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
     monkeypatch.setattr(translate.urllib.request, "urlopen", _down)
     outbox = asyncio.run(bot_call(feat_write.on_write_gen_lang, BROKER,
                                   callback=f"writegenlang:{bot_lid}:en"))

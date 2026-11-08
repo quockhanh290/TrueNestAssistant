@@ -206,7 +206,8 @@ def test_listing_path_used_by_bot_and_web_applies_rules(monkeypatch, tmp_path):
     monkeypatch.setattr(translate, "translate",
                         lambda text, lang, source_lang="vi", force=False: "Near Rồng")
     out = build_post_for_listing(
-        {"id": None, "broker_id": None, "parsed": desc_post()}, "en", {})
+        {"id": None, "broker_id": None, "parsed": desc_post(),
+         "description_source": "broker"}, "en", {})  # DESCSRC Khanh 08/11: broker-confirmed description
     assert "Rong" in out and "Rồng" not in out
 
 
@@ -221,6 +222,8 @@ def _saved_en_post(tmp_path, monkeypatch):
     db.get_or_create_broker(77, "p2", "P2", path=path)
     lid = db.create_listing(77, parsed={"description": "Mô tả cũ", "price_vnd": 12000000},
                             path=path)
+    from db import rawdesc
+    rawdesc.mark_broker(lid, path)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
     db.save_post(lid, "Gần cầu Rồng", "vi", path=path)
     listing = db.get_listing(lid, path=path)
     settings = db.get_post_settings(listing["broker_id"], path=path)

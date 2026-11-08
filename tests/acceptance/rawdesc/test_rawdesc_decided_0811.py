@@ -5,6 +5,7 @@ Q2: updating an old listing with a new post (DUPUPDATE, db/listing_dupupdate.upd
 Q3: auto-fill AND back-fill rebuild the saved vi post unless it was edited by hand; a hand-edited post stays.
 Q5: one cap of 300/day shared by every door (auto-fill, rewrite button, back-fill); cap 0 = no AI call.
 Off: DESC_AI off -> schedule_autofill starts nothing, calls no AI, writes no row."""
+import pytest
 import sqlite3
 from contextlib import closing
 
@@ -37,6 +38,7 @@ def dup_update(lid, raw):
 
 
 # ---------------------------------------------------------------- Q2
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: no AI rewrite on duplicate update (Q3)")
 def test_q2_ai_description_is_rewritten_from_the_new_post(world):
     world.inline_spawn()
     lid = world.draft()
@@ -51,6 +53,7 @@ def test_q2_ai_description_is_rewritten_from_the_new_post(world):
     assert "máy rửa chén" in world.ai.sent_text(), "the new post must reach the AI"
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: Q2 refresh removed; descsrc test_update_from_duplicate_does_not_rewrite_description")
 def test_q2_broker_description_stays_and_no_ai_call(world):
     world.inline_spawn()
     from db import listing_rules
@@ -63,6 +66,7 @@ def test_q2_broker_description_stays_and_no_ai_call(world):
     assert world.desc(lid) == "Chữ môi giới." and len(world.ai.calls) == n
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: Q2 refresh removed; descsrc test_update_from_duplicate_does_not_rewrite_description")
 def test_q2_broker_cleared_description_stays_empty(world):
     world.inline_spawn()
     from db import listing_rules
@@ -74,6 +78,7 @@ def test_q2_broker_cleared_description_stays_empty(world):
     assert world.desc(lid) == "" and len(world.ai.calls) == n
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: Q2 refresh removed (Q3)")
 def test_q2_ai_failure_keeps_old_ai_text(world):
     from rawdesc_harness import http_error
     world.inline_spawn()
@@ -104,6 +109,7 @@ def _backfill_script():
     return mod
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: back-fill removed (Q1+Q3)")
 def test_q3_backfill_rebuilds_vi_post_not_hand_edited(world):
     lid, before = _with_post(world, hand_edit=False)
     assert GOOD[0] not in before
@@ -112,6 +118,7 @@ def test_q3_backfill_rebuilds_vi_post_not_hand_edited(world):
     assert GOOD[0] in (world.db.get_saved_post(lid, "vi") or "")
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: back-fill removed (Q1+Q3)")
 def test_q3_backfill_keeps_hand_edited_post(world):
     lid, before = _with_post(world, hand_edit=True)
     assert _backfill_script().main(["--db", world.path]) == 0
@@ -119,6 +126,7 @@ def test_q3_backfill_keeps_hand_edited_post(world):
     assert world.db.get_saved_post(lid, "vi") == before
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: auto-fill removed (Q3)")
 def test_q3_autofill_keeps_hand_edited_post(world):
     world.inline_spawn()
     lid, before = _with_post(world, hand_edit=True)
@@ -127,6 +135,7 @@ def test_q3_autofill_keeps_hand_edited_post(world):
     assert world.db.get_saved_post(lid, "vi") == before
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: auto-fill removed (Q3)")
 def test_q3_autofill_rebuilds_post_not_hand_edited(world):
     world.inline_spawn()
     lid, _ = _with_post(world, hand_edit=False)
@@ -135,6 +144,7 @@ def test_q3_autofill_rebuilds_post_not_hand_edited(world):
 
 
 # ---------------------------------------------------------------- Q5
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: auto-fill removed; only the button spends the cap")
 def test_q5_cap_shared_autofill_then_rewrite_button(world, monkeypatch):
     world.inline_spawn()
     monkeypatch.setenv("DESC_AI_DAILY_CAP", "1")
@@ -149,6 +159,7 @@ def test_q5_cap_shared_autofill_then_rewrite_button(world, monkeypatch):
     assert len(world.ai.calls) == 1
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: auto-fill removed; rewrite_from_source saved without preview")
 def test_q5_cap_shared_rewrite_then_autofill(world, monkeypatch):
     world.inline_spawn()
     monkeypatch.setenv("DESC_AI_DAILY_CAP", "1")
@@ -160,6 +171,7 @@ def test_q5_cap_shared_rewrite_then_autofill(world, monkeypatch):
     assert len(world.ai.calls) == 1 and world.desc(a) == ""
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: uses auto-fill and rewrite_from_source (saved without preview)")
 def test_q5_cap_zero_means_no_ai_anywhere(world, monkeypatch):
     world.inline_spawn()
     monkeypatch.setenv("DESC_AI_DAILY_CAP", "0")
@@ -178,6 +190,7 @@ def test_q5_default_cap_is_300(world, monkeypatch):
 
 
 # ---------------------------------------------------------------- switch off
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: schedule_autofill removed (Q3)")
 def test_flag_off_schedule_starts_nothing_and_writes_nothing(world, monkeypatch):
     rawdesc = need("db.rawdesc")
     started = []

@@ -51,6 +51,8 @@ def _listing(tmp_path, monkeypatch, description="Căn hộ sáng gần biển 09
                 "building_name": "Mường Thanh", "primary_phone": "0905123456",
                 "price_vnd": 12_000_000, "district": "Sơn Trà"},
         path=path)
+    from db import rawdesc
+    rawdesc.mark_broker(lid, path)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
     return path, lid
 
 

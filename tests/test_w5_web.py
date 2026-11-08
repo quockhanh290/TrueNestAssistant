@@ -22,12 +22,15 @@ def _fresh(monkeypatch, tmp_path):
 def _listing(status="submitted", name="Tower", description="Mô tả tiếng Việt", with_url=False):
     photos = ([{"id": "photo", "web_url": "/media/" + ("a" * 31) + str(len(name or "")) + ".jpg"}]
               if with_url else None)
-    return db.create_listing(BROKER, status=status,
-                             photo_file_ids=None if with_url else ["photo"],
-                             photos=photos, parsed={
+    lid = db.create_listing(BROKER, status=status,
+                            photo_file_ids=None if with_url else ["photo"],
+                            photos=photos, parsed={
         "building_name": name, "district": "Sơn Trà", "bedrooms": 2,
         "price_vnd": 12_000_000, "description": description,
     })
+    from db import rawdesc
+    rawdesc.mark_broker(lid)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
+    return lid
 
 
 def test_s10b_api_orders_latest_sent_listing_and_keeps_other_broker_private(monkeypatch, tmp_path):

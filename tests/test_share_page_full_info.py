@@ -104,6 +104,8 @@ class ShareFullInfoCase(unittest.TestCase):
         planted = {k: parsed.pop(k) for k in _PLANTED_KEYS if k in parsed}
         lid = db.create_listing(BROKER, raw_text="x", status=status,
                                 parsed=parsed)
+        from db import rawdesc
+        rawdesc.mark_broker(lid)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
         if planted:
             import json
             from contextlib import closing

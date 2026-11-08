@@ -6,6 +6,7 @@
 * Ask before replacing text that is there.  "Mô tả hiện tại" reads only parsed.description
   (no fallback to raw_text, feat_listings.py:1016-1020 on main).
 * The "Dùng làm mô tả căn" button on the post edit screen is gone."""
+import pytest
 import asyncio
 from types import SimpleNamespace
 
@@ -65,6 +66,7 @@ def test_current_description_reads_only_description(world):
     assert "Mô tả riêng của môi giới." in prompt(world, lid2).text
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: tap now shows a draft (one AI call), Dùng saves (Q3, spec L5)")
 def test_press_with_existing_text_asks_first_and_changes_nothing(world):
     need("db.rawdesc")
     lid = world.listing(description="Mô tả cũ.")
@@ -74,6 +76,7 @@ def test_press_with_existing_text_asks_first_and_changes_nothing(world):
     assert world.ai.calls == [], "asking must not spend an AI call"
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: postdescok saves the previewed draft only (spec L5); descsrc test_bot_use_*")
 def test_confirm_replaces_with_rewrite(world):
     need("db.rawdesc")
     lid = world.listing(description="Mô tả cũ.")
@@ -84,6 +87,7 @@ def test_confirm_replaces_with_rewrite(world):
     assert len(world.ai.calls) == 1
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: tap never writes, it shows a draft (Q3)")
 def test_press_on_empty_description_writes_without_asking(world):
     need("db.rawdesc")
     lid = world.listing(description="")
@@ -98,6 +102,7 @@ def test_another_brokers_button_changes_nothing(world):
     assert world.desc(lid) == "Mô tả cũ." and world.ai.calls == []
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: postdescok without a draft writes nothing (spec L5)")
 def test_ai_failure_on_rewrite_keeps_old_text_and_says_so(world):
     from rawdesc_harness import http_error
     need("db.rawdesc")
@@ -108,6 +113,7 @@ def test_ai_failure_on_rewrite_keeps_old_text_and_says_so(world):
     assert q.text and GOOD[0] not in q.text, q.text   # an error text, never a fake success
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: postdescok without a draft writes nothing (spec L5)")
 def test_tap_confirm_twice_never_duplicates_text(world):
     need("db.rawdesc")
     lid = world.listing(description="Mô tả cũ.")

@@ -45,6 +45,8 @@ def _share_listing(tmp_path, monkeypatch):
     db.get_or_create_broker(1, "b", "B")
     lid = db.create_listing(1, raw_text="x", status="submitted",
                             parsed={"description": "Căn hộ sáng gần biển"})
+    from db import rawdesc
+    rawdesc.mark_broker(lid)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
     translate._failed_until.clear()
     monkeypatch.setattr(translate.config, "TRANSLATION_ENABLED", True)
     for name in ("_mymemory", "_lingva"):

@@ -68,6 +68,8 @@ def test_generate_post_uses_highlight_translation_not_description_translation(tm
     listing_id = db.create_listing(broker_id, path=db_path, parsed={
         "description": "Căn góc thoáng sáng", "highlights": ["Gần biển hai trăm mét"],
     })
+    from db import rawdesc
+    rawdesc.mark_broker(listing_id, db_path)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
     listing = db.get_listing(listing_id, path=db_path)
     source = translations.public_source_text(listing)
     assert translations.save_translation(listing_id, "en", source, "Stored bright home", path=db_path)
@@ -79,7 +81,8 @@ def test_generate_post_uses_highlight_translation_not_description_translation(tm
     monkeypatch.setattr(feat_write.translate, "translate",
                         lambda text, lang, source_lang=None:
                         calls.append((text, lang, source_lang)) or "Near the beach")
-    text = feat_write.generate_post({"id": listing_id, "broker_id": broker_id, "parsed": listing["parsed"]}, "en")
+    text = feat_write.generate_post({"id": listing_id, "broker_id": broker_id, "parsed": listing["parsed"],
+                                    "description_source": "broker"}, "en")  # DESCSRC Khanh 08/11: broker-confirmed description
     assert "⭐ Highlights: Near the beach" in text
     assert "Stored bright home" in text
     assert "⭐ Highlights: Stored bright home" not in text

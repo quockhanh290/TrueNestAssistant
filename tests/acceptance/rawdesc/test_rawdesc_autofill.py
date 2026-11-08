@@ -7,6 +7,8 @@ import re
 
 import pytest
 
+pytestmark = pytest.mark.skip(reason="DESCSRC Khanh 08/11: no auto-fill when a listing is created (Q3); the button draft keeps the safety checks (rawdesc3, descsrc)")
+
 from rawdesc_harness import (BROKER, FAKE_KEY, GOOD, GOOD_FEATURES, PARSED_FULL, RAW_EN, RAW_SHORT, has_vi_mark,
                              http_error, need, world)  # noqa: F401
 

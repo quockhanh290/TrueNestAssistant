@@ -45,6 +45,7 @@ def test_button_shown_from_payload_and_load_spends_no_ai(site):
         b.close()
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: tap shows a draft, Dùng fills the box (Q3); descsrc test_form_button_*")
 def test_tap_fills_box_without_saving(site):
     need("db.rawdesc")
     lid = site.listing(description="")
@@ -63,6 +64,7 @@ def test_tap_fills_box_without_saving(site):
         b.close()
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: tap shows a draft, nothing is replaced before Dùng (Q3)")
 def test_existing_text_asks_and_cancel_keeps_it(site):
     need("db.rawdesc")
     lid = site.listing(description="Mô tả cũ.")

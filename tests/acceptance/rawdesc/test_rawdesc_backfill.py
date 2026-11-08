@@ -3,6 +3,9 @@
 scripts/rawdesc_backfill.py main(argv) -> exit code.  Fills ONLY listings whose description is empty,
 that the broker never cleared/edited by hand, whose source has enough text; --dry-run writes nothing;
 a real run copies the DB first; the flag DESC_AI must be on."""
+import pytest
+
+pytestmark = pytest.mark.skip(reason="DESCSRC Khanh 08/11: back-fill writes unconfirmed AI text; removed (Q1+Q3)")
 import importlib.util
 import sqlite3
 from contextlib import closing

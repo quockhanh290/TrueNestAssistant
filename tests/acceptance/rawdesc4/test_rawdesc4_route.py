@@ -75,6 +75,7 @@ def test_switch_off_still_stops_both_roads(world, monkeypatch):
     assert world.ai.calls == []
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: auto-fill removed (Q3); machine road still tested via draft_from_source")
 def test_english_autofill_writes_the_machine_text(world):
     rawdesc = need("db.rawdesc")
     listing = world.listing(raw=RAW_EN)

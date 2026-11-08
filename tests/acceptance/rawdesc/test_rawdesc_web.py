@@ -113,6 +113,7 @@ def test_post_screen_never_offers_use_as_description(app):
     assert status == 200 and data.get("can_use_as_description") is False, data
 
 
+@pytest.mark.skip(reason="DESCSRC Khanh 08/11: bot saves only a previewed draft; descsrc test_bot_and_web_drafts_are_the_same_text")
 def test_bot_and_web_give_the_same_text(app):
     """Bot = web (feedback-bot-web-parity): one shared function writes the candidate."""
     import asyncio

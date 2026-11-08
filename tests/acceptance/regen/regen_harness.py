@@ -335,9 +335,12 @@ class Harness:
         parsed = dict(FULL if base is None else base)
         parsed.update(over)
         parsed = {k: v for k, v in parsed.items() if v is not None}
-        return db.create_listing(uid, parsed=parsed,
-                                 photo_file_ids=["regen-photo-1"],
-                                 status="submitted")
+        lid = db.create_listing(uid, parsed=parsed,
+                                photo_file_ids=["regen-photo-1"],
+                                status="submitted")
+        from db import rawdesc
+        rawdesc.mark_broker(lid)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
+        return lid
 
     def legacy_post(self, lid, posts):
         """A saved post exactly as the code before REGEN stored it."""
