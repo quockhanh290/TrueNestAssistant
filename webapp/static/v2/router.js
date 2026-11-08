@@ -244,9 +244,13 @@
       var i = stack.indexOf(entry), previous = i > 0 ? stack[i - 1] : null;
       if (!previous) return;
       swipePreview = { el: previous.el, hidden: previous.el.hidden, style: previous.el.style.cssText };
+      /* Same box as in flow: the page sits inside .app (max-width, centred, safe-area padding),
+         so copy left/width from the page on top instead of stretching to the viewport. */
+      var box = entry.el.getBoundingClientRect ? entry.el.getBoundingClientRect() : null;
+      var boxCss = box && box.width ? 'left:' + box.left + 'px;width:' + box.width + 'px;' : 'left:0;right:0;';
       /* Fixed positioning puts the saved page behind the moving one without
          adding it back into document flow or sharing the current scroll. */
-      previous.el.style.cssText = swipePreview.style + ';position:fixed;left:0;right:0;top:' + -(previous.scrollY || 0) + 'px;z-index:1;pointer-events:none;';
+      previous.el.style.cssText = swipePreview.style + ';position:fixed;' + boxCss + 'top:' + -(previous.scrollY || 0) + 'px;z-index:1;pointer-events:none;';
       toggleClass(previous.el, 'view--swipe-preview', true);
       previous.el.hidden = false;
     }
