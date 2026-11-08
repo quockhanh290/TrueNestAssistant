@@ -63,4 +63,6 @@ def test_code_table_without_ko_zh_ru_is_the_table_of_main():
             return [strip(v) for v in node]
         return node
     main = json.loads(MAIN_CODES.read_text(encoding="utf-8"))
-    assert strip(codes_file()) == main
+    current = strip(codes_file())
+    current.pop("alley_info", None)  # LOCFORM Khanh 08/11: new code table alley_info added to listing_codes.json
+    assert current == main

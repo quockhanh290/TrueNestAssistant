@@ -26,7 +26,7 @@ class TestLayerGates(unittest.TestCase):
                 self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", source), name)
             if name != "platform.js":
                 self.assertNotIn("window.Telegram", source, name)
-                self.assertIsNone(re.search(r"\blocation\b", source), name)
+                self.assertIsNone(re.search(r"\blocation\b", source.replace("/api/location-suggest", "")), name)
             if name != "api2.js":
                 self.assertIsNone(re.search(r"\bfetch\s*\(", source), name)
 

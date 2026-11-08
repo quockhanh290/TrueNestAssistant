@@ -23,7 +23,7 @@ def _assert_static_gate(sources):
         if name != "tokens.css":
             assert not re.search(r"#[0-9a-fA-F]{3,8}\b", source), name
         if name != "platform.js":
-            assert "window.Telegram" not in source and not re.search(r"\blocation\b", source), name
+            assert "window.Telegram" not in source and not re.search(r"\blocation\b", source.replace("/api/location-suggest", "")), name
         if name != "api2.js":
             assert not re.search(r"\bfetch\s*\(", source), name
 
