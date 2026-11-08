@@ -13,6 +13,7 @@ RUN.mkdir(parents=True)
 os.environ["BOT_DB_PATH"] = str(RUN / "admin.db")
 os.environ["PYTHONUTF8"] = "1"
 os.environ["LISTING_AI"] = "0"
+sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "admincfg"))
 sys.path.insert(0, str(ROOT))
 
@@ -76,13 +77,46 @@ def main():
                 page.screenshot(path=str(SHOTS / f"{name}_{scheme}.png"))
             log[name] = page.evaluate("() => ({w: document.documentElement.scrollWidth, text: document.body.innerText.slice(0, 160)})")
 
+        def measure(page, name, selector):
+            log[name]["layout"] = page.locator(selector).evaluate_all("""els => els.filter(el => {
+              const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+              return r.width && r.height && s.display !== 'none' && s.visibility !== 'hidden';
+            }).map(el => {
+              const r = el.getBoundingClientRect();
+              return {tag: el.tagName.toLowerCase(), cls: el.className || '', text: (el.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 44),
+                left: Math.round(r.left), right: Math.round(innerWidth - r.right), height: Math.round(r.height)};
+            })""")
+
+        def measure_legacy_group(page, name):
+            page.evaluate("""() => {
+              const style = document.createElement('style');
+              style.textContent = '.adm-row-value{max-width:55%;text-align:right;overflow:hidden;text-overflow:ellipsis}' +
+                '.adm-row--single .tn-row__lb{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}' +
+                '.adm-chg{display:block;font:var(--t-badge);font-weight:500;color:var(--c-accent-text)}';
+              document.head.appendChild(style);
+              document.querySelectorAll('[data-akey] .adm-row-value').forEach(v => {
+                if (!v.textContent.endsWith(' · đã đổi')) return;
+                v.textContent = v.textContent.slice(0, -10);
+                const mark = document.createElement('small'); mark.className = 'adm-chg'; mark.textContent = 'đã đổi'; v.appendChild(mark);
+              });
+            }""")
+            log["before_" + name] = page.locator(".tn-row").evaluate_all("els => els.map(el => Math.round(el.getBoundingClientRect().height))")
+
         p = phone(h.ADMIN)
         p.goto(base + "/v2/admin", wait_until="domcontentloaded")
         snap(p, "admin_home", ".adm-sum")
+        measure(p, "admin_home", ".adm-sum, .tn-sec, .tn-rows, .tn-row, .adm-note")
+        for gid in ("broker", "renter", "money", "system"):
+            name = "admin_group_" + gid
+            p.goto(base + "/v2/admin/" + gid, wait_until="domcontentloaded")
+            snap(p, name, "[data-akey]")
+            measure(p, name, ".tn-sec, .tn-rows, .tn-row, .adm-note")
+            measure_legacy_group(p, name)
         p.goto(base + "/v2/admin/money", wait_until="domcontentloaded")
-        snap(p, "admin_group_money", "[data-akey='PREMIUM_PRICE_VND']")
+        p.wait_for_selector("[data-akey='TRUENEST_FEE_RATE']")
         p.click("[data-akey='TRUENEST_FEE_RATE']")
         snap(p, "admin_editor_fee", ".sheet [data-input]")
+        measure(p, "admin_editor_fee", ".sheet, .sheet__head, .sheet__body, .adm-help, .adm-input, .adm-meta, .adm-save, .adm-reset")
         # save through the confirm stub (auto-yes) and read the result
         p.fill(".sheet [data-input]", "40")
         p.click("[data-save]")
@@ -92,12 +126,14 @@ def main():
         p.wait_for_timeout(500)
         log["fee_after"] = settings.get("TRUENEST_FEE_RATE", path=world.path)
         p.goto(base + "/v2/admin/log", wait_until="domcontentloaded")
-        snap(p, "admin_log", ".adm-log")
+        snap(p, "admin_log", "[data-admin-log] .tn-rows")
+        measure(p, "admin_log", ".tn-sec, .tn-rows, .tn-row")
         p.close()
 
         p = phone(h.ADMIN, hook=lambda route: None)   # never answered: stays on the skeleton
         p.goto(base + "/v2/admin", wait_until="domcontentloaded")
         snap(p, "state_loading", "[aria-label='Đang tải']")
+        measure(p, "state_loading", ".tn-sk, [aria-label='Đang tải']")
         p.close()
 
         def fulfil(status, payload):
@@ -106,24 +142,29 @@ def main():
         p = phone(h.ADMIN, hook=lambda route: route.abort())
         p.goto(base + "/v2/admin", wait_until="domcontentloaded")
         snap(p, "state_error", "[data-retry]")
+        measure(p, "state_error", ".msg")
         p.close()
         p = phone(h.ADMIN, hook=fulfil(401, {"error": "unauthorized"}))
         p.goto(base + "/v2/admin", wait_until="domcontentloaded")
         snap(p, "state_expired", ".msg")
+        measure(p, "state_expired", ".msg")
         p.close()
         p = phone(h.OTHER)
         p.goto(base + "/v2/admin", wait_until="domcontentloaded")
         snap(p, "state_forbidden", ".msg")
+        measure(p, "state_forbidden", ".msg")
         p.close()
         empty = {"groups": [{"id": g, "label_vi": g, "items": []} for g in ("broker", "renter", "money", "system")], "audit": []}
         p = phone(h.ADMIN, hook=fulfil(200, empty))
         p.goto(base + "/v2/admin", wait_until="domcontentloaded")
         snap(p, "state_empty", ".msg")
+        measure(p, "state_empty", ".msg")
         p.close()
         # Settings page: admin sees one "Quản trị" row, a non-admin sees none
         p = phone(h.ADMIN)
         p.goto(base + "/v2/settings", wait_until="domcontentloaded")
         snap(p, "settings_admin", "a[data-go='/admin']")
+        measure(p, "settings_admin", ".tn-sec, .tn-rows, .tn-row")
         p.close()
         p = phone(h.OTHER)
         p.goto(base + "/v2/settings", wait_until="domcontentloaded")

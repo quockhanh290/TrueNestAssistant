@@ -1,45 +1,812 @@
 {
  "admin_home": {
   "w": 390,
-  "text": "Quản trị\nQuản trị\nĐổi lần cuối 08/11 11:08\nGiờ yên lặng bắt đầu · 22:00 → 23:00\nCấu hình\nMôi giới\nGửi nhóm, tin đăng, nhắc việc\n1 đã đổi\nKhách thuê\nGiờ yên lặng"
+  "text": "Quản trị\nQuản trị\nTổng quan\nĐổi lần cuối 08/11 14:29\nGiờ yên lặng bắt đầu · 22:00 → 23:00\nCấu hình\nMôi giới\nGửi nhóm, tin đăng, nhắc việc\n1 đã đổi\nKhách thuê\nGi",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Tổng quan",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "adm-sum",
+    "text": "Đổi lần cuối 08/11 14:29 Giờ yên lặng bắt đầ",
+    "left": 16,
+    "right": 16,
+    "height": 64
+   },
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Cấu hình",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Môi giới Gửi nhóm, tin đăng, nhắc việc 1 đã ",
+    "left": 16,
+    "right": 16,
+    "height": 232
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Môi giới Gửi nhóm, tin đăng, nhắc việc 1 đã ",
+    "left": 16,
+    "right": 16,
+    "height": 50
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Khách thuê Giờ yên lặng, hạn yêu cầu, ưu tiê",
+    "left": 16,
+    "right": 16,
+    "height": 66
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Tiền & gói Phí, giá Premium, dùng thử, gói t",
+    "left": 16,
+    "right": 16,
+    "height": 66
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Hệ thống Dịch AI, AI đọc bài, hạn mức AI",
+    "left": 16,
+    "right": 16,
+    "height": 50
+   },
+   {
+    "tag": "p",
+    "cls": "adm-note",
+    "text": "Bot và mini app dùng giá trị mới trong vài g",
+    "left": 16,
+    "right": 16,
+    "height": 62
+   },
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Nhật ký",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Nhật ký thay đổi Ai đổi gì, khi nào",
+    "left": 16,
+    "right": 16,
+    "height": 50
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Nhật ký thay đổi Ai đổi gì, khi nào",
+    "left": 16,
+    "right": 16,
+    "height": 50
+   }
+  ]
  },
+ "admin_group_broker": {
+  "w": 390,
+  "text": "Cấu hình\nCấu hình\nMôi giới\nGửi nhóm môi giới mỗi ngày\n5 lần/ngày · đã đổi\nGửi nhóm môi giới mỗi tuần\n10 lần/tuần\nNghỉ giữa hai lần gửi nhóm\n6 giờ\nTin đăng mỗi g",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Môi giới",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Gửi nhóm môi giới mỗi ngày 5 lần/ngày · đã đ",
+    "left": 16,
+    "right": 16,
+    "height": 328
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Gửi nhóm môi giới mỗi ngày 5 lần/ngày · đã đ",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Gửi nhóm môi giới mỗi tuần 10 lần/tuần",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Nghỉ giữa hai lần gửi nhóm 6 giờ",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Tin đăng mỗi giờ · Miễn phí 10 tin/giờ",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Tin đăng mỗi giờ · Premium 30 tin/giờ",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Căn tối đa mỗi lần gửi khách 5 căn",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Nhắc việc tối đa mỗi ngày 3 tin/ngày",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "p",
+    "cls": "adm-note",
+    "text": "Chạm một dòng để sửa. Bot dùng giá trị mới t",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   }
+  ]
+ },
+ "before_admin_group_broker": [
+  48,
+  54,
+  44,
+  44,
+  44,
+  44,
+  44
+ ],
+ "admin_group_renter": {
+  "w": 390,
+  "text": "Cấu hình\nCấu hình\nKhách thuê\nGiờ yên lặng bắt đầu\n23:00 · đã đổi\nGiờ yên lặng kết thúc\n07:00\nTin đầu tiên sau khi gửi yêu cầu\n15 phút\nKhoảng cách giữa hai tin\n1",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Khách thuê",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Giờ yên lặng bắt đầu 23:00 · đã đổi Giờ yên ",
+    "left": 16,
+    "right": 16,
+    "height": 484
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Giờ yên lặng bắt đầu 23:00 · đã đổi",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Giờ yên lặng kết thúc 07:00",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Tin đầu tiên sau khi gửi yêu cầu 15 phút",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Khoảng cách giữa hai tin 180 phút",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Mời xem kho khi chưa có căn 120 phút",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Hạn một yêu cầu 7 ngày",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Yêu cầu mỗi tuần 3 yêu cầu",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Số lần sửa yêu cầu 3 lần",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Môi giới mời mỗi vòng 5 môi giới",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Điểm tin tối thiểu được ưu tiên 50 điểm",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Thời gian ưu tiên 30 phút",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "p",
+    "cls": "adm-note",
+    "text": "Chạm một dòng để sửa. Bot dùng giá trị mới t",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   }
+  ]
+ },
+ "before_admin_group_renter": [
+  48,
+  44,
+  44,
+  44,
+  44,
+  44,
+  44,
+  44,
+  44,
+  44,
+  44
+ ],
  "admin_group_money": {
   "w": 390,
-  "text": "Cấu hình\nCấu hình\nTiền & gói\nThu phí khách TrueNest\nĐang bật\nđã đổi\nPhí khách TrueNest\n25%\nđã đổi\nThời hạn tính phí khách TrueNest\n90 ngày\nNgân hàng nhận phí\nVi"
+  "text": "Cấu hình\nCấu hình\nTiền & gói\nThu phí khách TrueNest\nĐang bật · đã đổi\nPhí khách TrueNest\n25% · đã đổi\nThời hạn tính phí khách TrueNest\n90 ngày\nNgân hàng nhận ph",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Tiền & gói",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Thu phí khách TrueNest Đang bật · đã đổi Phí",
+    "left": 16,
+    "right": 16,
+    "height": 470
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Thu phí khách TrueNest Đang bật · đã đổi",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Phí khách TrueNest 25% · đã đổi",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Thời hạn tính phí khách TrueNest 90 ngày",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Ngân hàng nhận phí Vietcombank 0123456789 TR",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "MoMo nhận phí Chưa đặt",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Chế độ dùng thử Đang tắt",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Giá Premium 149.000 ₫/tháng",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Ngày dùng thử Premium 14 ngày",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Lượt gửi gói Miễn phí 10 lượt/tháng",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Gói test Miễn phí",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "p",
+    "cls": "adm-note",
+    "text": "Chạm một dòng để sửa. Bot dùng giá trị mới t",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   }
+  ]
  },
+ "before_admin_group_money": [
+  48,
+  48,
+  54,
+  54,
+  44,
+  44,
+  44,
+  44,
+  44,
+  44
+ ],
+ "admin_group_system": {
+  "w": 390,
+  "text": "Cấu hình\nCấu hình\nHệ thống\nDịch AI bài đăng\nĐang bật\nAI đọc bài môi giới dán\nĐang bật\nAI hiểu câu trả lời ngắn\nĐang tắt\nLượt AI mỗi môi giới mỗi ngày\n30 lượt/ng",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Hệ thống",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Dịch AI bài đăng Đang bật AI đọc bài môi giớ",
+    "left": 16,
+    "right": 16,
+    "height": 240
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Dịch AI bài đăng Đang bật",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "AI đọc bài môi giới dán Đang bật",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "AI hiểu câu trả lời ngắn Đang tắt",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Lượt AI mỗi môi giới mỗi ngày 30 lượt/ngày",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "button",
+    "cls": "tn-row tn-row--icon adm-row--single",
+    "text": "Lượt AI toàn hệ thống mỗi ngày 1.500 lượt/ng",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "p",
+    "cls": "adm-note",
+    "text": "Chạm một dòng để sửa. Bot dùng giá trị mới t",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   }
+  ]
+ },
+ "before_admin_group_system": [
+  44,
+  44,
+  44,
+  54,
+  54
+ ],
  "admin_editor_fee": {
   "w": 390,
-  "text": "Cấu hình\nCấu hình\nTiền & gói\nThu phí khách TrueNest\nĐang bật\nđã đổi\nPhí khách TrueNest\n25%\nđã đổi\nThời hạn tính phí khách TrueNest\n90 ngày\nNgân hàng nhận phí\nVi"
+  "text": "Cấu hình\nCấu hình\nTiền & gói\nThu phí khách TrueNest\nĐang bật · đã đổi\nPhí khách TrueNest\n25% · đã đổi\nThời hạn tính phí khách TrueNest\n90 ngày\nNgân hàng nhận ph",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "sheet",
+    "text": "Phí khách TrueNest Phần trăm hoa hồng TrueNe",
+    "left": 0,
+    "right": 0,
+    "height": 332
+   },
+   {
+    "tag": "div",
+    "cls": "sheet__head",
+    "text": "Phí khách TrueNest",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "div",
+    "cls": "sheet__body",
+    "text": "Phần trăm hoa hồng TrueNest thu khi deal đến",
+    "left": 16,
+    "right": 16,
+    "height": 244
+   },
+   {
+    "tag": "p",
+    "cls": "tn-hint adm-help",
+    "text": "Phần trăm hoa hồng TrueNest thu khi deal đến",
+    "left": 16,
+    "right": 16,
+    "height": 32
+   },
+   {
+    "tag": "div",
+    "cls": "adm-input",
+    "text": "%",
+    "left": 16,
+    "right": 16,
+    "height": 52
+   },
+   {
+    "tag": "div",
+    "cls": "adm-meta",
+    "text": "Từ 0 đến 50% Mặc định: 30%",
+    "left": 18,
+    "right": 18,
+    "height": 18
+   },
+   {
+    "tag": "button",
+    "cls": "btn btn--primary adm-save",
+    "text": "Lưu",
+    "left": 16,
+    "right": 16,
+    "height": 46
+   },
+   {
+    "tag": "button",
+    "cls": "adm-reset",
+    "text": "Về mặc định",
+    "left": 16,
+    "right": 16,
+    "height": 46
+   }
+  ]
  },
  "confirm_text": "Đổi Phí khách TrueNest từ 25% thành 40%? Áp dụng cho deal ghi từ bây giờ.",
  "fee_after": 0.4,
  "admin_log": {
   "w": 390,
-  "text": "Nhật ký thay đổi\nNhật ký thay đổi\n20 thay đổi gần nhất\nPhí khách TrueNest\n08/11 11:08\n25% → 40%\nGiờ yên lặng bắt đầu\n08/11 11:08\n22:00 → 23:00\nNgân hàng nhận ph"
+  "text": "Nhật ký thay đổi\nNhật ký thay đổi\n20 thay đổi gần nhất\nPhí khách TrueNest\n08/11 14:29\n25% → 40%\nGiờ yên lặng bắt đầu\n08/11 14:29\n22:00 → 23:00\nNgân hàng nhận ph",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "20 thay đổi gần nhất",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Phí khách TrueNest 08/11 14:29 25% → 40% Giờ",
+    "left": 16,
+    "right": 16,
+    "height": 344
+   },
+   {
+    "tag": "div",
+    "cls": "tn-row tn-row--icon adm-log-row",
+    "text": "Phí khách TrueNest 08/11 14:29 25% → 40%",
+    "left": 16,
+    "right": 16,
+    "height": 50
+   },
+   {
+    "tag": "div",
+    "cls": "tn-row tn-row--icon adm-log-row",
+    "text": "Giờ yên lặng bắt đầu 08/11 14:29 22:00 → 23:",
+    "left": 16,
+    "right": 16,
+    "height": 50
+   },
+   {
+    "tag": "div",
+    "cls": "tn-row tn-row--icon adm-log-row",
+    "text": "Ngân hàng nhận phí 08/11 14:29 Chưa đặt → Vi",
+    "left": 16,
+    "right": 16,
+    "height": 54
+   },
+   {
+    "tag": "div",
+    "cls": "tn-row tn-row--icon adm-log-row",
+    "text": "Gửi nhóm môi giới mỗi ngày 08/11 14:29 3 lần",
+    "left": 16,
+    "right": 16,
+    "height": 70
+   },
+   {
+    "tag": "div",
+    "cls": "tn-row tn-row--icon adm-log-row",
+    "text": "Phí khách TrueNest 08/11 14:29 30% → 25%",
+    "left": 16,
+    "right": 16,
+    "height": 50
+   },
+   {
+    "tag": "div",
+    "cls": "tn-row tn-row--icon adm-log-row",
+    "text": "Thu phí khách TrueNest 08/11 14:29 Đang tắt ",
+    "left": 16,
+    "right": 16,
+    "height": 70
+   }
+  ]
  },
  "state_loading": {
   "w": 390,
-  "text": "Quản trị\nQuản trị"
+  "text": "Quản trị\nQuản trị",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "",
+    "text": "",
+    "left": 16,
+    "right": 16,
+    "height": 230
+   }
+  ]
  },
  "state_error": {
   "w": 390,
-  "text": "Quản trị\nQuản trị\nKhông tải được cấu hình\n\nKhông kết nối được máy chủ, bạn kiểm tra mạng rồi thử lại giúp em nhé.\n\nThử lại"
+  "text": "Quản trị\nQuản trị\nKhông tải được cấu hình\n\nKhông kết nối được máy chủ, bạn kiểm tra mạng rồi thử lại giúp em nhé.\n\nThử lại",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "msg",
+    "text": "Không tải được cấu hình Không kết nối được m",
+    "left": 16,
+    "right": 16,
+    "height": 302
+   }
+  ]
  },
  "state_expired": {
   "w": 390,
-  "text": "Quản trị\nQuản trị\nPhiên đã hết hạn\n\nPhiên đã hết hạn, bạn đóng ứng dụng rồi mở lại từ bot @truenest_bot."
+  "text": "Quản trị\nQuản trị\nPhiên đã hết hạn\n\nPhiên đã hết hạn, bạn đóng ứng dụng rồi mở lại từ bot @truenest_bot.",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "msg",
+    "text": "Phiên đã hết hạn Phiên đã hết hạn, bạn đóng ",
+    "left": 16,
+    "right": 16,
+    "height": 240
+   }
+  ]
  },
  "state_forbidden": {
   "w": 390,
-  "text": "Quản trị\nQuản trị\nTrang này chỉ dành cho quản trị\n\nTài khoản của bạn không có quyền xem cấu hình hệ thống."
+  "text": "Quản trị\nQuản trị\nTrang này chỉ dành cho quản trị\n\nTài khoản này không có quyền xem cấu hình hệ thống.",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "msg",
+    "text": "Trang này chỉ dành cho quản trị Tài khoản nà",
+    "left": 16,
+    "right": 16,
+    "height": 240
+   }
+  ]
  },
  "state_empty": {
   "w": 390,
-  "text": "Quản trị\nQuản trị\nChưa có cài đặt nào được đăng ký\n\nMáy chủ chưa đăng ký khoá cấu hình nào."
+  "text": "Quản trị\nQuản trị\nChưa có cài đặt nào được đăng ký\n\nMáy chủ chưa đăng ký khoá cấu hình nào.",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "msg",
+    "text": "Chưa có cài đặt nào được đăng ký Máy chủ chư",
+    "left": 16,
+    "right": 16,
+    "height": 220
+   }
+  ]
  },
  "settings_admin": {
   "w": 390,
-  "text": "Cài đặt\nCài đặt\nCài đặt\nCài đặt thông báo\nBài đăng hiện gì\nNâng cấp gói\nQuản trị\nQuản trị"
+  "text": "Cài đặt\nCài đặt\nCài đặt\nCài đặt thông báo\nBài đăng hiện gì\nNâng cấp gói\nQuản trị\nQuản trị",
+  "layout": [
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Cài đặt",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Cài đặt thông báo Bài đăng hiện gì Nâng cấp ",
+    "left": 16,
+    "right": 16,
+    "height": 132
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Cài đặt thông báo",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Bài đăng hiện gì",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Nâng cấp gói",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "div",
+    "cls": "tn-sec",
+    "text": "Quản trị",
+    "left": 26,
+    "right": 26,
+    "height": 22
+   },
+   {
+    "tag": "div",
+    "cls": "tn-rows",
+    "text": "Quản trị",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   },
+   {
+    "tag": "a",
+    "cls": "tn-row tn-row--icon",
+    "text": "Quản trị",
+    "left": 16,
+    "right": 16,
+    "height": 44
+   }
+  ]
  },
  "settings_other_has_admin_row": 0
 }

@@ -15,14 +15,14 @@
     system: 'Dịch AI, AI đọc bài, hạn mức AI'
   };
   var ROW_ICON = {
-    BROADCAST_DAILY_LIMIT: 'share', BROADCAST_WEEKLY_LIMIT: 'share', BROADCAST_COOLDOWN_HOURS: 'clock',
-    LISTING_RATE_FREE_PER_HOUR: 'doc', LISTING_RATE_PREMIUM_PER_HOUR: 'doc', SEND_MAX_LISTINGS: 'users', REMIND_DAILY_CAP: 'bell',
-    RENTER_QUIET_START: 'clock', RENTER_QUIET_END: 'clock', RENTER_FIRST_NOTICE_MINUTES: 'bell', RENTER_NOTICE_GAP_MINUTES: 'bell',
-    RENTER_NO_OFFER_INVITE_MINUTES: 'clock', RENTER_REQUEST_DAYS: 'calendar', RENTER_REQUESTS_PER_WEEK: 'doc', RENTER_EDITS_MAX: 'pencil',
-    LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'chart', LEAD_PRIORITY_WINDOW_MINUTES: 'clock',
-    TRUENEST_FEE_ENABLED: 'card', TRUENEST_FEE_RATE: 'card', TRUENEST_FEE_WINDOW_DAYS: 'calendar', PAYMENT_BANK: 'card', PAYMENT_MOMO: 'phone',
-    PILOT_MODE: 'tag', PREMIUM_PRICE_VND: 'tag', PERSONAL_TRIAL_DAYS: 'calendar', FREE_SENDS_PER_MONTH: 'share',
-    TRANSLATION_ENABLED: 'nodes', LISTING_AI: 'settings', REPLY_AI: 'settings', REPLY_AI_DAILY_CAP: 'chart', REPLY_AI_GLOBAL_DAILY_CAP: 'chart'
+    BROADCAST_DAILY_LIMIT: 'share', BROADCAST_WEEKLY_LIMIT: 'share', BROADCAST_COOLDOWN_HOURS: 'timer',
+    LISTING_RATE_FREE_PER_HOUR: 'doc', LISTING_RATE_PREMIUM_PER_HOUR: 'doc', SEND_MAX_LISTINGS: 'listPlus', REMIND_DAILY_CAP: 'bell',
+    RENTER_QUIET_START: 'moon', RENTER_QUIET_END: 'moon', RENTER_FIRST_NOTICE_MINUTES: 'bell', RENTER_NOTICE_GAP_MINUTES: 'bell',
+    RENTER_NO_OFFER_INVITE_MINUTES: 'mailPlus', RENTER_REQUEST_DAYS: 'calendar', RENTER_REQUESTS_PER_WEEK: 'clipboard', RENTER_EDITS_MAX: 'pencil',
+    LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'target', LEAD_PRIORITY_WINDOW_MINUTES: 'timer',
+    TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
+    PILOT_MODE: 'flask', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus', FREE_SENDS_PER_MONTH: 'send',
+    TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe'
   };
   var APPLY_NOTE = {
     TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
@@ -51,14 +51,12 @@
     (data.groups || []).forEach(function (g) { g.items.forEach(function (it) { out[it.key] = it; }); });
     return out;
   }
-  function valRow(it, extraAttrs) {
-    var cls = 'tn-row__val adm-val', changed = it.source === 'db' && it.key !== 'PILOT_MODE';
-    if (it.type === 'bool' && it.value) cls += ' is-on';
-    if (it.type === 'text' && it.value === '') cls += ' is-unset';
-    return '<button type="button" class="tn-row tn-row--icon" data-akey="' + esc(it.key) + '"' + (extraAttrs || '') + '>' +
+  function valRow(it) {
+    var changed = it.source === 'db' && it.key !== 'PILOT_MODE';
+    return '<button type="button" class="tn-row tn-row--icon adm-row--single" data-akey="' + esc(it.key) + '">' +
       '<span class="tn-row__icon" aria-hidden="true">' + ic(ROW_ICON[it.key] || 'settings') + '</span>' +
       '<span class="tn-row__lb">' + esc(it.label_vi) + '</span>' +
-      '<span class="' + cls + '">' + esc(fmtVal(it, it.value)) + (changed ? '<small class="adm-chg">đã đổi</small>' : '') + '</span>' +
+      '<span class="tn-row__val adm-row-value">' + esc(fmtVal(it, it.value) + (changed ? ' · đã đổi' : '')) + '</span>' +
       '<span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></button>';
   }
   function whenText(at) {
@@ -199,7 +197,7 @@
         var n = g.items.filter(function (i) { return i.source === 'db' && i.key !== 'PILOT_MODE'; }).length;
         return UI.row({ to: '/admin/' + g.id, icon: GROUP_ICON[g.id] || 'settings', label: g.label_vi, sub: GROUP_SUB[g.id] || '', val: n ? n + ' đã đổi' : '' });
       });
-      return sum + UI.sec('Cấu hình') + UI.rows(groupRows) +
+      return UI.sec('Tổng quan') + sum + UI.sec('Cấu hình') + UI.rows(groupRows) +
         '<p class="adm-note">Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.</p>' +
         UI.sec('Nhật ký') + UI.rows([UI.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: 'Ai đổi gì, khi nào' })]);
     }, { what: 'cấu hình', skeleton: skeleton(), errorHtml: errorHtml });
@@ -213,12 +211,13 @@
     UI.load(box, function () { return API.adminSettings(); }, function (data) {
       var items = flat(data), audit = data.audit || [];
       if (!audit.length) return blockMsg('clock', 'Chưa có thay đổi nào', 'Mỗi lần đổi cấu hình sẽ được ghi ở đây.', false);
-      return UI.sec('20 thay đổi gần nhất') + '<div class="tn-rows adm-log">' + audit.map(function (a) {
+      return UI.sec('20 thay đổi gần nhất') + UI.rows(audit.map(function (a) {
         var l = auditLine(a, items);
-        return '<div class="tn-row tn-row--icon"><span class="tn-row__icon" aria-hidden="true">' + ic('clock') + '</span>' +
-          '<span class="tn-row__lb">' + esc(l.label) + '<span class="tn-row__sub">' + esc(l.when + (l.source === 'bot' ? ' · lệnh bot' : '')) + '</span></span>' +
-          '<span class="tn-row__val adm-logval">' + esc(l.change) + '</span></div>';
-      }).join('') + '</div>';
+        return '<div class="tn-row tn-row--icon adm-log-row"><span class="tn-row__icon" aria-hidden="true">' + ic('clock') + '</span>' +
+          '<span class="tn-row__lb"><span class="adm-row-title">' + esc(l.label) + '</span><span class="tn-row__sub">' +
+          esc(l.when + (l.source === 'bot' ? ' · lệnh bot' : '')) + '</span></span>' +
+          '<span class="tn-row__val adm-row-value">' + esc(l.change) + '</span></div>';
+      }));
     }, { what: 'nhật ký', skeleton: skeleton(), errorHtml: errorHtml });
     return { buttons: function () { return {}; } };
   });
@@ -243,8 +242,8 @@
       if (!g.items.length) return EMPTY();
       var rowsHtml = g.items.map(function (it) { return valRow(it); });
       if (gid === 'money' && tier) {
-        rowsHtml.push('<button type="button" class="tn-row tn-row--icon" data-test-tier><span class="tn-row__icon" aria-hidden="true">' + ic('tag') + '</span>' +
-          '<span class="tn-row__lb">Gói test</span><span class="tn-row__val adm-val">' + esc(TIERS[tier] || tier) + '</span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></button>');
+        rowsHtml.push('<button type="button" class="tn-row tn-row--icon adm-row--single" data-test-tier><span class="tn-row__icon" aria-hidden="true">' + ic('userCheck') + '</span>' +
+          '<span class="tn-row__lb">Gói test</span><span class="tn-row__val adm-row-value">' + esc(TIERS[tier] || tier) + '</span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></button>');
       }
       return UI.sec(g.label_vi) + UI.rows(rowsHtml) +
         '<p class="adm-note">Chạm một dòng để sửa. Bot dùng giá trị mới trong vài giây.</p>';
