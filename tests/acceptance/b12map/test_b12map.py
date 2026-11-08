@@ -291,11 +291,11 @@ def test_a14_single_street_from_the_real_catalog():
 
 def test_a14_duplicate_street_name_uses_the_ward_in_the_real_catalog():
     g = need("map_geo")
-    # MAPFIX1 08/11: the Lê Duẩn ways lie 62 km apart (same name in other towns), so no street ring until
-    # lượt 2 picks the way near the ward; the ward ring is the fallback, district alone gives nothing.
-    t = g.resolve_map_target({"street": "7 Lê Duẩn", "ward": "Hòa Cường"})
-    assert t["level"] == "ward" and ll(t) == (16.042, 108.218)
-    assert g.resolve_map_target({"street": "7 Lê Duẩn", "district": "Hải Châu"}) is None
+    # MAPFIX1 08/11: the Lê Duẩn ways lie 62 km apart (same name in other towns).  MAPFIX2 08/11 picks the
+    # Đà Nẵng part near the ward/district (exact point: tests/acceptance/mapfix2 test_e5); no area -> no map.
+    for area in ({"ward": "Hòa Cường"}, {"district": "Hải Châu"}):
+        t = g.resolve_map_target({"street": "7 Lê Duẩn", **area})
+        assert t and t["level"] in ("street", "ward") and 16.03 < t["lat"] < 16.09 and 108.18 < t["lon"] < 108.24, t
     assert g.resolve_map_target({"street": "7 Lê Duẩn"}) is None
 
 

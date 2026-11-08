@@ -434,7 +434,10 @@ def test_c4_rerun_is_identical_and_the_file_round_trips_into_map_geo(tmp_path, m
                         lambda name, city=cities.DEFAULT_CITY: str(out) if name == "street_spread" else real(name, city))
     monkeypatch.setattr(g, "_SPREAD", None)
     assert g.load_street_spread()[ADV]["found"] == 3
-    assert g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})["level"] == "ward"
+    # MAPFIX2 08/11: build() now also writes per-way points + clusters, so the ward picks the Đà Nẵng cluster
+    # (tests/acceptance/mapfix2 owns that rule); here only "never the Hội An mean" is kept.
+    t = g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})
+    assert t and t["level"] in ("ward", "street") and ll(t) != ADV_WRONG_MEAN, t
     monkeypatch.setattr(g, "_SPREAD", None)
 
 
@@ -480,8 +483,10 @@ def test_d1_real_spread_file_exists_and_covers_the_multi_way_streets():
 
 def test_d2_real_data_the_reported_listing_no_longer_rings_hoi_an():
     g = need("map_geo")
+    # MAPFIX2 08/11: with a ward or district the Đà Nẵng part of the street now gets the street ring
+    # (tests/acceptance/mapfix2 test_e2); what stays from MAPFIX1: never the Hội An mean, no area -> no map.
     t = g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})
-    assert t and t["level"] == "ward" and ll(t) == NHS_WARD
-    assert g.resolve_map_target({"street": "45 An Dương Vương", "district": "Ngũ Hành Sơn"}) is None
+    assert t and ll(t) != ADV_WRONG_MEAN, t
+    assert g.resolve_map_target({"street": "45 An Dương Vương"}) is None
     t2 = g.resolve_map_target({"street": "12 Lê Quang Đạo"})                # 3 ways, 610 m: measured compact
     assert t2 and t2["level"] == "street", t2
