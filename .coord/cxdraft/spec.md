@@ -50,7 +50,7 @@ là căn thử "[CĂN THỬ từ RentInDanang]" ở Hải Phòng/Thanh Khê; nh�
 |---|---|
 | `draft_match(broker_id, row)` | Áp mục 1, trả `None` hoặc `{"old_ids": [≤3], "match_by", "into_draft": bool}`. Chỗ duy nhất `_collect`, `get_item`, `draft_update`, `draft_keep` dùng. |
 | `draft_update(broker_id, listing_id, old_id=None, *, source, now=None)` | Nháp phải là nháp của broker (`not_found`/`gone`); chạy lại `draft_match` lúc bấm (hết trùng → `gone`); `old_id` ngoài danh sách → `bad_target`. Tạo hold `create_duplicate_hold(broker_id, listing_id, "listing", old_ids)` rồi gọi **`dup_update` có sẵn** (không chép thân hàm), truyền `photo_hashes` (dưới). Kết quả giữ y DUPUPDATE: thêm ảnh mới (trùng hash bỏ qua), trường đã có giá trị khác → `listing_supplement_conflicts` (Đổi/Giữ), **không ghi đè giá**, nháp → `deleted` + `duplicate_of=old_id` (`db/listing_dupupdate.py:258-261`), hold `answered`. Trả `open="/listings/<old>"`. |
-| ↳ khi `into_draft` ("Gộp vào nháp kia") | Như trên vào nháp B, **nhưng B không bao giờ được đăng**: thêm tham số `publish=True` cho `dup_update` và `update_listing_from_duplicate`; `publish=False` thì (a) bỏ bước mở lại `status → submitted` (dòng 252-256 hiện đổi cả `draft`/`pending_info` sang đăng), (b) điền trường còn trống **không** qua đường tự đăng: `listing_rules.edit_listing_field` tự đăng nháp `pending_info` khi đủ trường (`db/listing_rules.py:895-905`) → cần lối điền giữ nguyên trạng thái (vẫn kiểm giá trị như `edit_listing_field`). Trả `open` = form xác nhận của B (`/listings/<B>/edit…`, như `item.form` của B). |
+| ↳ khi `into_draft` ("Gộp vào nháp kia") | Như trên vào nháp B, **nhưng B không bao giờ được đăng**: thêm tham số `publish=True` cho `update_listing_from_duplicate`; `dup_update` tự truyền `publish=False` khi căn đích đang là `draft`/`pending_info` (cùng luật cho nút bot `dup:update`, §10); `publish=False` thì (a) bỏ bước mở lại `status → submitted` (dòng 252-256 hiện đổi cả `draft`/`pending_info` sang đăng), (b) điền trường còn trống **không** qua đường tự đăng: `listing_rules.edit_listing_field` tự đăng nháp `pending_info` khi đủ trường (`db/listing_rules.py:895-905`) → cần lối điền giữ nguyên trạng thái (vẫn kiểm giá trị như `edit_listing_field`). Trả `open` = form xác nhận của B (`/listings/<B>/edit…`, như `item.form` của B). |
 | `draft_keep(broker_id, listing_id, *, source, now=None)` | "Giữ làm căn mới" / "Giữ riêng": ghi hold đã đóng `status='kept'` (bảng `listing_duplicate_holds`, không thêm cột); nháp giữ trạng thái; trả `{"ok", "listing_id", "open": form của nháp}`. Gọi hai lần vẫn ok. |
 
 `photo_hashes` cho `draft_update`: với mỗi entry ảnh của nháp, tìm hash đã lưu theo `web_url`, rồi
@@ -114,3 +114,69 @@ Hiệu năng: mỗi lần mở danh sách / Hôm nay chạy so trùng tối đa 
 - `tests/acceptance/dupupdate` cần `.coord/fwdfix/sim/corpus.json` (không track); đã chép vào cây này từ
   `D:\TrueNest\TrueNestAssistant\.coord\fwdfix\sim\`.
 - Test trang chỉ kiểm chữ nút + action `keep` trong tệp; hành vi màn kiểm bằng ảnh 390px ở vòng chốt.
+
+## 10. Phần bot (Khanh 08/11: "nhận tin ngay, phát hiện trùng thì báo sau")
+
+Test: `tests/acceptance/cxdraft/test_cxdraft_bot.py`. Đo trên main `dc25b5d` (điều phối đọc, em đọc lại):
+- (a) `write_core.submit_listing`: nhánh `if missing:` trả `pending_info` trước `find_duplicate_listing`
+  (`write_core.py` ~85-103 so với 109) → nháp thiếu trường không bao giờ được so trùng.
+- (b) `feat_intake._upload_photos_and_check_dups` (`~3090`) chỉ chạy sau khi căn đã đăng (`~2526`, `~4268`), bỏ
+  căn cũ `draft`, câu hỏi chỉ nằm trong `ctx.user_data["imgdup_check"]` (mất khi bot khởi động lại), không ghi hold.
+- (c) Đó là LUẬT THỨ HAI: gọi `db.find_photos_by_hash` (hamming ≤5) thay `find_duplicate_listing` → mất chốt
+  06/11 `_fields_contradict` (1 ảnh chung + giá/khu khác không phải trùng). Test đỏ: báo trùng ca An Cư 5/An Thượng 38.
+- (d) Hash tính nền lúc nhận ảnh (`photo_store.store_new_photos`); không có sự kiện nào kiểm trùng khi hash về.
+  Chưa ai đo trễ hash thật.
+
+### 10.1 Luật
+1. Lưu nháp / đăng **không bao giờ chờ** kiểm trùng; kiểm trùng lỗi/ném ngoại lệ → bỏ qua, tin vẫn lưu
+   (`test_control_failing_duplicate_check_never_blocks_saving`, xanh trên main, phải giữ xanh).
+2. Một hàm: `review_queue.notice_duplicate(broker_id, listing_id)` (đồng bộ, không import telegram) = luật chọn
+   mục 1 (`draft_match`: ưu tiên căn đã đăng, nháp↔nháp mới gộp vào cũ) áp cho căn mới **mọi trạng thái**
+   (`draft`/`pending_info`/`submitted`). Không ai gọi `db.find_photos_by_hash` để hỏi trùng nữa (xoá khối
+   `seen_old` ở `feat_intake.py ~3205-3230`; test kiểm chuỗi `find_photos_by_hash(` không còn trong `feat_intake.py`).
+   Cặp (đã đăng, nháp) luôn hỏi trên nháp, căn cũ = căn đã đăng, dù nháp cũ hơn.
+3. Ghi bền: câu hỏi = một hàng `listing_duplicate_holds` (`held_kind='listing'`, `draft_id`=căn mới, `old_ids`),
+   tạo bởi `notice_duplicate`. **Mỗi căn mới chỉ một hàng** (đã có hàng nào cho `draft_id` này, kể cả
+   `answered`/`kept`/`expired`, thì trả `None` → bot không hỏi lại). Cần xem đọc chính bảng này: hàng `open` →
+   mục `dup` (có sẵn); `answered`/`kept` → không hỏi; `expired` → Cần xem hỏi lại (§1), bot thì không.
+4. Hai lúc kiểm:
+   - **Lúc lưu**: `write_core.submit_listing` gọi `notice_duplicate` cả ở nhánh `pending_info` (bọc try) và trả
+     `result["duplicate_notice"] = hold` (hoặc không có khoá). Nơi gọi trong bot gửi tin báo nếu có khoá. Nhánh
+     căn đủ trường + `duplicate_action="ask"` giữ y như nay (đã tạo hold → `notice_duplicate` không hỏi trùng).
+   - **Khi hash về** (theo sự kiện, không hẹn giờ): cuối `photo_store.store_new_photos` (cả nhánh seam
+     `photos.upload_listing_photos` lẫn nhánh từng ảnh) gọi `notice_duplicate`; có hold mới thì gọi notifier
+     đăng ký qua `review_queue.set_duplicate_notifier(async fn(broker_id, hold))` (bot đăng ký lúc khởi động;
+     `None` = tắt). `_upload_photos_and_check_dups` giữ chữ ký, thay khối luật thứ hai bằng
+     `notice_duplicate` + gửi tin.
+5. Tin báo bot (`feat_intake.send_duplicate_notice(bot, broker_id, hold)`): hai nút bền, mang token, chạy được sau
+   khi bot khởi động lại: `dup:update:<token>:<old_id>` ("Cập nhật căn cũ", hoặc "Gộp vào nháp kia" khi căn cũ
+   là nháp) và `dup:save:<token>` ("Vẫn giữ tin mới" / "Giữ riêng"). `dup_action_cb` phải đọc token từ
+   `dup:save:<token>` (hiện chỉ đọc cho `update`). Nút `imgdup:*` cũ: giữ handler cho tin đã gửi, không gửi mới.
+6. "Cập nhật căn cũ" khi căn mới đã đăng: qua `dup_update` → `update_listing_from_duplicate` (đúng sẵn; căn mới →
+   `deleted` + `duplicate_of`). Căn cũ là nháp: `publish=False` (§2). Không bấm gì: hàng `open` hiện trong
+   Cần xem tới khi hết hạn 3 ngày (luật CANXEM), sau đó Cần xem hỏi lại qua `draft_match` nếu căn mới là nháp.
+
+### 10.2 Tệp coder được sửa thêm
+`write_core.py` (chỉ nhánh `pending_info` + khoá `duplicate_notice`), `feat_intake.py` (`_upload_photos_and_check_dups`,
+`send_duplicate_notice`, `dup_action_cb` đọc token `save`, nơi gọi `submit_listing` gửi tin báo), `photo_store.py`
+(gọi hook cuối `store_new_photos`), `bot.py` (đăng ký notifier lúc khởi động).
+
+### 10.3 Test cũ có thể đổi (chạy lại sau khi sửa)
+`tests/acceptance/photoinv/test_photoinv_dupnotice.py`, `tests/acceptance/dupupdate/`, `tests/acceptance/compare/test_compare_cheaper.py`,
+`tests/acceptance/intake2/test_intake_r7_extra.py`, `tests/test_addphoto_upload.py`, `tests/test_listing_create_parity.py`,
+`tests/test_photosync_bot_parity.py`, `tests/test_photos_batch.py`, `tests/test_photos_deeplink.py` (đều nhắc `imgdup` /
+`find_photos_by_hash` / `_upload_photos_and_check_dups`). Kết quả bản thử: xem 10.4.
+Bản thử chạy cả 9 tệp + canxem + cxthumb: 146 xanh, 6 đỏ:
+- `photoinv/test_photoinv_dupnotice.py` (2): ghim luật cũ "nháp không báo, báo sau khi Lưu". Luật mới báo ngay
+  khi hash về (kể cả nháp), nên lúc Lưu không báo lần hai → **trái quyết định Khanh 08/11, phải sửa test** (gác
+  cổng duyệt: đổi thành "báo đúng một lần, lúc hash về hoặc lúc lưu, cái nào trước").
+- `test_addphoto_upload`, `test_photos_batch`, `test_photos_deeplink` (3): đọc `ctx.user_data["imgdup_check"]` →
+  đổi sang đọc hàng `listing_duplicate_holds` / nút `dup:*`.
+- `test_listing_create_parity::TestPhotoStoreWithoutUpload::test_failed_upload_keeps_hash_not_url` (1): xanh trên
+  main, đỏ ở bản thử (PIL `UnidentifiedImageError` sau khi thêm hook cuối `store_new_photos`) — **chưa rõ nguyên
+  nhân**; coder phải giữ xanh, không sửa test này.
+
+### 10.4 Đã thử (vòng 0)
+- Trên `dc25b5d`: 7 đỏ đúng lý do (a: không có hold lúc lưu; b: câu hỏi chỉ ở RAM, nút `imgdup`; c: báo trùng 1 ảnh
+  chung, không gọi hàm chung; d: thiếu `set_duplicate_notifier`), 2 xanh (`test_control_*`).
+- Bản thử nhanh (cây vứt đi) theo 10.1: 9/9 xanh + 21/21 phần Cần xem. Đột biến "bỏ chặn một-lần" bị bắt.
