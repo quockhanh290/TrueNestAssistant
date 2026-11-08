@@ -2292,6 +2292,20 @@ async def handle_web_draft_saved(ctx, payload):
     listing_id = payload.get("listing_id")
     if not broker_id or not listing_id:
         return
+    if config.INTAKE_EVENTS:
+        event_id = db.record_intake_event(
+            broker_id=broker_id,
+            chat_id=payload.get("chat_id") or broker_id,
+            update_id=payload.get("update_id"),
+            message_id=payload.get("message_id"),
+            kind="web",
+            text=payload.get("text"),
+            door="web_target",
+            status="immediate",
+            meta={"listing_id": listing_id},
+        )
+        if event_id is None:
+            return
     state = None
     app = getattr(ctx, "application", None)
     if app is not None:
@@ -4316,6 +4330,39 @@ def _take_album_video_caption(uid, mg_id):
     return ""
 
 
+def _event_timestamp(value):
+    if value is None:
+        return None
+    try:
+        return float(value.timestamp())
+    except AttributeError:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+
+def _photo_intake_door(ctx, uid, caption, mg_id, forward_source, refusal):
+    if db.photo_belongs_to_refusal(
+            _intake_refused_at.get(uid), db._now(), caption):
+        return "rejected_window"
+    if refusal and refusal.get("kind") == "rate_limited":
+        return "rate_limited"
+    if forward_source:
+        return "forward_album" if mg_id else "basket"
+    if ctx.user_data.get("web_photo_target"):
+        return "web_target"
+    if ctx.user_data.get("adding_photos"):
+        return "adding_photos"
+    if (ctx.user_data.get("awaiting") or {}).get("field") == "photos":
+        return "awaiting"
+    if ctx.user_data.get("guided"):
+        return "guided"
+    if ctx.user_data.get("confirming"):
+        return "card_photo"
+    return "album" if mg_id else "basket"
+
+
 async def on_album_video(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Video inside an album: keep its caption for the album, drop the video.
     Returns False for anything else so the caller keeps its old reply."""
@@ -4359,15 +4406,41 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"{get_pronoun(uid).capitalize()} trả lời tin nhắn trên giúp em trước nhé? 😊")
         return
-    await drop_stale_confirming(ctx, msg.chat.id, uid)
     file_id = msg.photo[-1].file_id  # largest size
+    file_unique_id = getattr(msg.photo[-1], "file_unique_id", None)
     caption = (msg.caption or "").strip()
     mg_id = msg.media_group_id
     if mg_id and not caption:
         caption = _take_album_video_caption(uid, mg_id)
     fwd_src = get_forward_source(msg)
+    if config.INTAKE_EVENTS:
+        replied = getattr(msg, "reply_to_message", None)
+        replied_user = getattr(replied, "from_user", None)
+        event_id = db.record_intake_event(
+            broker_id=uid,
+            chat_id=getattr(msg.chat, "id", None),
+            update_id=getattr(update, "update_id", None),
+            message_id=getattr(msg, "message_id", None),
+            kind="photo",
+            tg_date=_event_timestamp(getattr(msg, "date", None)),
+            media_group_id=mg_id,
+            file_id=file_id,
+            file_unique_id=file_unique_id,
+            caption=caption or None,
+            forward_source=fwd_src,
+            forward_origin_ts=forward_origin_ts(msg),
+            reply_to_message_id=getattr(replied, "message_id", None),
+            reply_to_is_bot=bool(replied_user and (
+                getattr(replied_user, "is_bot", False)
+                or getattr(replied_user, "id", None) == 0)),
+            door=_photo_intake_door(
+                ctx, uid, caption, mg_id, fwd_src, refusal),
+        )
+        if event_id is None:
+            return
+    await drop_stale_confirming(ctx, msg.chat.id, uid)
     if (not fwd_src and not mg_id and db.photo_belongs_to_refusal(
-            _intake_refused_at.get(uid), time.time(), caption)):
+            _intake_refused_at.get(uid), db._now(), caption)):
         return
     if mg_id:
         album_key = f"{uid}:{mg_id}"

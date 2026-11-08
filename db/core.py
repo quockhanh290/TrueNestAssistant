@@ -77,6 +77,59 @@ CREATE TABLE IF NOT EXISTS tg_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_listing ON tg_events(listing_id);
 
+CREATE TABLE IF NOT EXISTS intake_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    broker_id INTEGER NOT NULL,
+    chat_id INTEGER,
+    update_id INTEGER,
+    message_id INTEGER,
+    kind TEXT NOT NULL,
+    received_at REAL NOT NULL,
+    tg_date REAL,
+    media_group_id TEXT,
+    file_id TEXT,
+    file_unique_id TEXT,
+    caption TEXT,
+    text TEXT,
+    callback_data TEXT,
+    forward_source TEXT,
+    forward_origin_ts REAL,
+    forward_origin_key TEXT,
+    reply_to_message_id INTEGER,
+    reply_to_is_bot INTEGER,
+    door TEXT,
+    batch_id TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    meta TEXT NOT NULL DEFAULT '{}',
+    purge_after REAL NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_intake_events_update
+    ON intake_events(update_id) WHERE update_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_intake_events_message
+    ON intake_events(chat_id, message_id, kind)
+    WHERE update_id IS NULL AND kind IN ('text', 'photo');
+CREATE INDEX IF NOT EXISTS idx_intake_events_broker_status_received
+    ON intake_events(broker_id, status, received_at);
+CREATE INDEX IF NOT EXISTS idx_intake_events_batch ON intake_events(batch_id);
+CREATE INDEX IF NOT EXISTS idx_intake_events_purge ON intake_events(purge_after);
+
+CREATE TABLE IF NOT EXISTS intake_batches (
+    id TEXT PRIMARY KEY,
+    broker_id INTEGER NOT NULL,
+    opened_at REAL NOT NULL,
+    closed_at REAL,
+    snapshot TEXT,
+    legacy_effects TEXT,
+    shadow_decision TEXT,
+    verdict TEXT,
+    diff_class TEXT,
+    purge_after REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_intake_batches_broker_closed
+    ON intake_batches(broker_id, closed_at);
+CREATE INDEX IF NOT EXISTS idx_intake_batches_verdict ON intake_batches(verdict);
+CREATE INDEX IF NOT EXISTS idx_intake_batches_purge ON intake_batches(purge_after);
+
 CREATE TABLE IF NOT EXISTS paste_drafts (
     id                    TEXT PRIMARY KEY,
     broker_id             INTEGER NOT NULL REFERENCES brokers(user_id),

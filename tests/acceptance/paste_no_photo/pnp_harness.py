@@ -58,7 +58,9 @@ OLD_PROMISE = "không có ảnh cũng được"
 STRAY_QUESTION = "phải không anh"
 
 # Tables that hold a listing or its history. A kept post must live elsewhere.
-LISTING_TABLE_PREFIXES = ("tg_listings", "tg_events")
+# intake_events / intake_batches: C1a event log, keeps content 7 days by owner
+# decision 5/11 (c1-spec 2.4); like tg_events it is a log, not a kept copy.
+LISTING_TABLE_PREFIXES = ("tg_listings", "tg_events", "intake_events", "intake_batches")
 
 
 def fake_post(marker):

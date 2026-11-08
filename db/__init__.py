@@ -34,6 +34,7 @@ from .core import (
     get_metrics_summary,
     init_db,
 )
+from .intake_events import purge_intake_events, record_intake_event
 
 from .remindlog import (
     active_broker_ids, claim, claim_many, exists, mark_failed, mark_sent,
@@ -367,6 +368,8 @@ from .referral import (
 )
 
 __all__ = [
+    "purge_intake_events",
+    "record_intake_event",
     "SCHEMA",
     "_migrate_broker_notify_prefs",
     "_migrate_brokers",

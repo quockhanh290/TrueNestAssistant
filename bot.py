@@ -72,7 +72,7 @@ from utils import (
     _buffers, COLLECT_WINDOW,
     natural_delay, react_heart, maybe_send_hint,
     fmt_price, listing_line, _confirm_summary,
-    get_forward_source, strip_forward_noise, album_collecting,
+    get_forward_source, forward_origin_ts, strip_forward_noise, album_collecting,
     _intake_refused_at,
 )
 from db.brokers import broker_pronoun_choice
@@ -122,6 +122,10 @@ async def _expire_duplicate_holds_job(ctx):
         log.warning("expire duplicate holds failed: %s", e)
 
 
+async def _purge_intake_events_job(ctx):
+    db.purge_intake_events()
+
+
 def register_jobs(app):
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
@@ -145,6 +149,9 @@ def register_jobs(app):
     app.job_queue.run_daily(feat_maps.map_nightly_job,
                             time=datetime.time(3, 30, tzinfo=vntime.VN_TZ),
                             name="map_nightly")
+    app.job_queue.run_daily(_purge_intake_events_job,
+                            time=datetime.time(3, 40, tzinfo=vntime.VN_TZ),
+                            name="purge_intake_events")
 
 HELP_TEXT = (
     "📖 <b>HƯỚNG DẪN</b>\n\n"
@@ -669,6 +676,78 @@ async def _handle_contact_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
 # ---------------------------------------------------------------- intake
 
+def _intake_timestamp(value):
+    if value is None:
+        return None
+    try:
+        return float(value.timestamp())
+    except AttributeError:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+
+def _text_intake_door(ctx, uid, msg, forward_source):
+    if forward_source:
+        return "forward_text"
+    replied = getattr(msg, "reply_to_message", None)
+    chat_id = getattr(getattr(msg, "chat", None), "id", None)
+    if replied and db.get_summary_card_link(uid, chat_id, getattr(replied, "message_id", None)):
+        return "supplement"
+    if ctx.user_data.get("confirming"):
+        return "card_correction"
+    if ctx.user_data.get("awaiting"):
+        return "awaiting"
+    if ctx.user_data.get("guided"):
+        return "guided"
+    if any(ctx.user_data.get(key) for key in (
+            "editing_post", "editing", "adding_client", "adding_note",
+            "editing_client", "editing_deal", "adding_deal", "refresh_discount",
+            "adding_template", "relaying", "client_extra_req", "viewing_feedback",
+            "send2client", "adding_photos", "photo_delete")):
+        return "other_flow"
+    return "basket"
+
+
+def _record_text_intake(update, ctx, uid, text, forward_source):
+    msg = update.message
+    replied = getattr(msg, "reply_to_message", None)
+    replied_user = getattr(replied, "from_user", None)
+    return db.record_intake_event(
+        broker_id=uid,
+        chat_id=getattr(getattr(msg, "chat", None), "id", None),
+        update_id=getattr(update, "update_id", None),
+        message_id=getattr(msg, "message_id", None),
+        kind="text",
+        tg_date=_intake_timestamp(getattr(msg, "date", None)),
+        text=text,
+        forward_source=forward_source,
+        forward_origin_ts=forward_origin_ts(msg),
+        reply_to_message_id=getattr(replied, "message_id", None),
+        reply_to_is_bot=bool(replied_user and (
+            getattr(replied_user, "is_bot", False)
+            or getattr(replied_user, "id", None) == 0)),
+        door=_text_intake_door(ctx, uid, msg, forward_source),
+    )
+
+
+_INTAKE_CALLBACK_PREFIXES = (
+    "paste:", "dup:", "imgdup:", "cfm:save:", "cfm:edit:",
+    "cfm:area:", "cfm:add_hl:", "cfm:hl_done:",
+)
+_INTAKE_CALLBACK_EXACT = {
+    "buf:done", "buf:more", "stray:yes", "stray:new",
+    "batch:done", "batch:more", "drafts:resume",
+}
+
+
+def _is_intake_callback(data):
+    return (data in _INTAKE_CALLBACK_EXACT
+            or data.startswith(_INTAKE_CALLBACK_PREFIXES)
+            or data.startswith("stray:yes:")
+            or data.startswith("stray:new:"))
+
 async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                   text_override=None):
     await react_heart(update.message)
@@ -705,13 +784,18 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         await _handle_contact_edit(update, ctx, ec, text)
         return
 
+    fwd_here = get_forward_source(update.message)
+    if config.INTAKE_EVENTS:
+        event_id = _record_text_intake(update, ctx, uid, text, fwd_here)
+        if event_id is None:
+            return
+
     # A summary card whose draft was deleted must not swallow this text.
     await feat_intake.drop_stale_confirming(
         ctx, update.effective_chat.id, uid)
 
     # 0b2. Forwarded text has its own durable pairing route and bypasses
     # unrelated typed-answer states (confirming/awaiting/guided).
-    fwd_here = get_forward_source(update.message)
     if fwd_here:
         await feat_intake.handle_forward_text(
             update, ctx, uid, text, fwd_here)
@@ -1236,6 +1320,22 @@ async def _stale_callback(update, ctx):
 
 async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     data = update.callback_query.data
+    if config.INTAKE_EVENTS and _is_intake_callback(data):
+        q = update.callback_query
+        msg = q.message
+        event_id = db.record_intake_event(
+            broker_id=q.from_user.id,
+            chat_id=getattr(getattr(msg, "chat", None), "id", None),
+            update_id=getattr(update, "update_id", None),
+            message_id=getattr(msg, "message_id", None),
+            kind="callback",
+            tg_date=_intake_timestamp(getattr(msg, "date", None)),
+            callback_data=data,
+            door="other_flow",
+            status="immediate",
+        )
+        if event_id is None:
+            return
     if data.startswith("paste:"):
         await feat_intake.kept_paste_callback(update, ctx)
         return
@@ -1817,6 +1917,7 @@ def _single_instance_lock():
 async def _post_init(application):
     """Menu registration, then ALBUMRESTART: re-feed albums cut off by the last stop."""
     await feat_menu.post_init(application)
+    db.purge_intake_events()
     try:
         from telegram.ext import CallbackContext
 
