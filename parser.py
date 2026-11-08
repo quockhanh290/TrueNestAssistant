@@ -92,11 +92,53 @@ def parse_price(text):
     # intake asks again instead of silently storing the wrong unit.
     # Weekly cleaning is common in monthly rentals; reject only when there
     # is no monthly rent evidence in the post.
-    if (re.search(r"(?:/|per\s+)(?:night|day|week)|\b(?:nightly|daily|weekly)\b",
-                  t)
-            and not re.search(r"(?:/|per\s+)(?:month|mo)|\bmonthly\b|\btháng\b|\bthang\b",
+    rate_amount = (r"(?:\$|usd\s*)?\d[\d.,]*\s*"
+                   r"(?:vnd|vnđ|đ|dong|triệu|trieu|tr|million|mil|mlm|m|t|k)?(?:[a-z]{1,2})?")
+    has_short_rate = (
+        re.search(rate_amount + r"\s*(?:/\s*|per\s+|a\s+)(?:night|day|week)\b", t)
+        or re.search(r"\b(?:nightly|daily|weekly)(?:\s+rate)?\s*[:=-]?\s*" + rate_amount, t)
+        or re.search(r"\brate\s*[:=-]\s*" + rate_amount, t)
+    )
+    if (has_short_rate
+            and not re.search(r"(?:/\s*|per\s+)(?:month|mo)\b|\bmonthly\b|\btháng\b|\bthang\b",
                               t)):
         return None, None
+
+    # Imported feeds prepend a metadata badge such as ``₫5,500,000 - 55``.
+    # It must not compete with a rent elsewhere in the post.  If it is the
+    # only amount, retain it unless it is the known 9,999,999 filler.
+    badge_values = []
+    badge_re = re.compile(
+        r"(?:₫|đ|vnd)\s*(\d[\d.,]*)\s*[-–—]\s*\d[\d.,]*(?![\d.,])"
+        r"(?!\s*(?:million|mil|tri[eệ]u|tr|m)\b)", re.I)
+
+    def _strip_badge(match):
+        badge_values.append(float(match.group(1).replace(",", "").replace(".", "")))
+        return " "
+
+    t = badge_re.sub(_strip_badge, t)
+
+    # When a USD quote and the broker's written VND conversion share a line,
+    # the written VND is authoritative.  Requiring an explicit VND marker and
+    # at least 1.5M keeps deposits and service fees from taking over.
+    for line in t.splitlines():
+        if not re.search(r"\$|\busd\b", line, re.I):
+            continue
+        written_vnd = re.search(
+            r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:(?:million|mil|tri[eệ]u|tr|m)\b)?"
+            r"(?:\s*[-–—~]\s*\d+(?:[.,]\d+)?)?"
+            r"\s*(?:million|mil|tri[eệ]u|tr|m)\s*(?:vnd|vnđ|đ|dong)\b", line, re.I)
+        if written_vnd:
+            value = _parse_number(written_vnd.group(1)) * 1_000_000
+            if value >= 1_500_000:
+                return value, "high"
+        written_plain_vnd = re.search(
+            r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+)\s*(?:vnd|vnđ|đ|dong)\b",
+            line, re.I)
+        if written_plain_vnd:
+            value = float(written_plain_vnd.group(1).replace(",", "").replace(".", ""))
+            if value >= 1_500_000:
+                return value, "high"
     # Collect candidates before choosing.  The previous first-match rule let
     # ``ngang 14m`` or an area/distance number beat ``Giá thuê 40 triệu``.
     candidates = []
@@ -107,35 +149,75 @@ def parse_price(text):
         r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)"
         r"\s*[:=.-]?\s*(?:[^\n]{0,8}?)(\d+(?:[.,]\d+)?)\s*[-–—~]\s*"
         r"\d+(?:[.,]\d+)?\s*(million|mil|tri[eệ]u|tr|m)\b", t, re.I)
-    if labeled_range:
+    vehicle_word = r"\b(?:motorbikes?|scooters?|bike|parking|xe\s*máy|xe\s*may)\b"
+    # Posts pasted as one long line have no newline, so a vehicle word only
+    # marks a fee/parking note when it sits in the same segment (same emoji
+    # bullet, '|' or '•' field) as the amount.
+    seg_break = re.compile(r"[\n|•·;]|\s[–—-]\s|[\U00010000-\U0010ffff]|[☀-➿]")
+
+    def _seg_start(position):
+        start = 0
+        for brk in seg_break.finditer(t, 0, position):
+            start = brk.end()
+        return start
+
+    def _range_is_noise(found):
+        line_start = t.rfind("\n", 0, found.start()) + 1
+        line_end = t.find("\n", found.end())
+        if "₽" in t[line_start:(line_end if line_end >= 0 else len(t))]:
+            return True
+        return bool(re.search(vehicle_word, t[_seg_start(found.start()):found.end()], re.I))
+
+    if labeled_range and not _range_is_noise(labeled_range):
         return _parse_number(labeled_range.group(1)) * 1_000_000, "high"
     labeled_plain_range = re.search(
         r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?|từ|tu)"
         r"[^\n]{0,18}?\b(\d{1,3}(?:[.,]\d{3})+)\s*[-–—~]\s*"
         r"\d{1,3}(?:[.,]\d{3})+\s*(?:vnd|vnđ|đ|dong)?\b", t, re.I)
-    if labeled_plain_range:
+    if labeled_plain_range and not _range_is_noise(labeled_plain_range):
         return float(labeled_plain_range.group(1).replace(",", "").replace(".", "")), "high"
-    # Ignore imported currency-range badges before scoring real rent quotes.
-    t = re.sub(r"(?:\\u20ab|đ|vnd)\\s*\\d[\\d.,]*\\s*[-–—]\\s*\\d[\\d.,]*", " ", t, flags=re.I)
 
-    explicit = re.search(r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)\s*[:=.]?\s*(?:[^\n]{0,8}?)(\d+(?:[.,]\d+)?)\s*(million|mlm|mil|trieu|tr|m|t|k)\b", t, re.I)
+    utility_or_fee = r"\b(?:điện|dien|nước|nuoc|wifi|internet|phí|phi|fee|electricity|water|quản\s*lý|quan\s*ly)\b"
+    def _vehicle_before_on_line(position):
+        return re.search(vehicle_word, t[_seg_start(position):position], re.I)
+
+    explicit = None
+    for match in re.finditer(
+            r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)"
+            r"\s*[:=.]?\s*([^\n]{0,8}?)(\d+(?:[.,]\d+)?)\s*"
+            r"(million|mlm|mil|trieu|tr|m|t|k)\b", t, re.I):
+        if (not re.search(utility_or_fee, match.group(1), re.I)
+                and not _vehicle_before_on_line(match.start())):
+            explicit = match
+            break
     if explicit:
-        n = _parse_number(explicit.group(1))
-        return n * (1_000 if explicit.group(2).lower() == "k" else 1_000_000), "high"
+        n = _parse_number(explicit.group(2))
+        value = n * (1_000 if explicit.group(3).lower() == "k" else 1_000_000)
+        if value > 0:
+            return value, "high"
 
     # Prefer an explicitly labeled VND amount over an unrelated USD amount
     # in the same price line.
-    labeled_vnd = re.search(
+    labeled_vnd = None
+    for match in re.finditer(
         r"(?:price|rent(?:al)?\s*price|gia(?:\s+thue)?|giá(?:\s+thuê)?)"
-        r"[^\n]{0,80}?\b(\d{1,3}(?:[.,]\d{3})+)\s*(?:vnd|vnđ|đ|dong)\b",
-        t, re.I)
+        r"([^\n]{0,80}?)\b(\d{1,3}(?:[.,]\d{3})+)\s*(?:vnd|vnđ|đ|dong)\b",
+        t, re.I):
+        if (not re.search(utility_or_fee, match.group(1), re.I)
+                and not _vehicle_before_on_line(match.start())):
+            labeled_vnd = match
+            break
     if labeled_vnd:
-        return float(labeled_vnd.group(1).replace(",", "").replace(".", "")), "high"
+        value = float(labeled_vnd.group(2).replace(",", "").replace(".", ""))
+        if value > 0:
+            return value, "high"
 
     symbol_price = re.search(r"(?:💰|💵|💸)\s*(\d+(?:[.,]\d+)?)\s*(million|mil|trieu|tr|m|t|k)\b", t, re.I)
     if symbol_price:
         n = _parse_number(symbol_price.group(1))
-        return n * (1_000 if symbol_price.group(2).lower() == "k" else 1_000_000), "high"
+        value = n * (1_000 if symbol_price.group(2).lower() == "k" else 1_000_000)
+        if value > 0:
+            return value, "high"
 
     def add(match, value, confidence, score, kind):
         if value is None or value <= 0:
@@ -147,6 +229,8 @@ def parse_price(text):
         start, end = match.span()
         before = t[max(0, start - 42):start]
         after = t[end:end + 18]
+        if _vehicle_before_on_line(start):
+            return
         if re.search(r"(?:giá|gia)\s+bán|for\s+sale", before):
             return
         if kind == "bare_m" and re.search(
@@ -162,6 +246,14 @@ def parse_price(text):
             if not re.search(r"(?:for\s+rent|rental|monthly|bedroom|\bpn\b|apartment|villa|house|căn\s+hộ|can\s+ho|phòng|phong)", t):
                 return
         if kind == "bare_m" and re.search(r"\b(?:cách|cach|gần|gan|near)\b", before):
+            return
+        if kind == "bare_m" and (
+                re.search(r"[<>≤≥~≈]\s*$|\d[-–—]$|\b(?:under|below|up\s*to|max|dưới|duoi|tối\s*đa)\s*$", before, re.I)
+                or re.search(r"[x×]\s*$", before, re.I)
+                or re.search(r"(?:frontage|width|length|height|size|mặt\s*tiền|mat\s*tien|ngang|rộng|dài|cao|lề|vỉa\s*hè|hẻm|kiệt"
+                             r"|kích\s*thước)\W{0,4}$", before, re.I)
+                or re.match(r"\s*(?:[x×]|(?:[\w-]+\s+){0,2}beds?\b|wide\b|frontage|high\b|tall\b|long\b|deep\b|ceiling)",
+                            after, re.I)):
             return
         if kind == "bare_m" and re.search(r"(?:-\s*wide|\bwide\b|road|sidewalk)", after):
             return
@@ -195,10 +287,14 @@ def parse_price(text):
             value = _parse_number(m.group(1)) * 1_000_000
             add(m, value, "high", 115, "unit")
 
-    unit_re = (r"(\d+(?:[.,]\d+)?)\s*"
+    unit_re = (r"(\d+(?:[.,]\d+)?)[ \t]*"
                r"(tỷ|ty|triệu|trieu|trieuj|million|mil|củ|cu|tr(?![^\W\d_])|m\b)"
                r"(?:(\d{1,3})(?!\d|[^\W\d_])|\s+(\d{1,3})(?=$|[^\w\s]|\r?\n))?")
     for m in re.finditer(unit_re, t, re.I):
+        # a number glued to a digit group (+84 982 448 527 M, 744 407 Trieu)
+        # is part of a phone number, not a rent quote.
+        if re.search(r"\d{3,4}[ .\-]$", t[max(0, m.start() - 5):m.start()]):
+            continue
         unit = m.group(2).lower()
         multiplier = 1_000_000_000 if unit in {"tỷ", "ty"} else 1_000_000
         value = _parse_number(m.group(1)) * multiplier
@@ -215,7 +311,7 @@ def parse_price(text):
     for m in re.finditer(r"(?:₫|đ|đồng|dong|vnd|vnđ)\s*"
                          r"(\d{1,3}(?:[.,]\d{3})+|\d+)|"
                          r"(\d{1,3}(?:[.,]\d{3})+|\d+)\s*"
-                         r"(?:₫|đ|đồng|dong|vnd|vnđ)", t, re.I):
+                         r"(?:₫|đ|đồng|dong|vnd|vnđ)(?![^\W\d_])", t, re.I):
         value = _parse_number(m.group(1) or m.group(2))
         # Bare ``₫16``/``₫1,300,000`` headers are feed metadata; when the
         # post contains a real monthly quote, its million/VND candidate wins.
@@ -232,6 +328,9 @@ def parse_price(text):
         add(m, float(m.group(1).replace(",", "").replace(".", "")), "medium", 35, "plain")
 
     if not candidates:
+        for value in badge_values:
+            if value >= 500_000 and value != 9_999_999:
+                return value, "medium"
         return None, None
     _, _, value, confidence = max(candidates)
     return value, confidence
@@ -407,7 +506,7 @@ def parse_area(text):
     if re.search(r"(?:toa\s+can\s+ho|toa\s+khach\s+san|hotel|can\s+ho\s+dich\s+vu|\d+\s+can\s+ho|\d+\s+phong\s+studio)", folded_all):
         if re.search(r"(?:dien\s+tich\s+dat|land\s+(?:area|size)|\bdt\b)\s*[:\-]?\s*\d", folded_all):
             t = re.sub(r"(?:dien\s+tich\s+dat|land\s+(?:area|size)|\bdt\b)\s*[:\-]?\s*\d[\d.,]*\s*(?:m2|m\s*2|sqm)?", " ", folded_all)
-    if re.search(r"\d[\d.,]*\s*(?:đ|vnd|vnđ|đồng)\s*/\s*(?:kwh|kw|số|số|kí|ký|người|person|m3|khối)", t):
+    if re.search(r"\d[\d.,]*\s*(?:đ|vnd|vnđ|đồng)\s*/\s*(?:kwh|kw|số|số|kí|ký|người|person|m3|khối)\b", t):
         return None, None
     folded = _strip_accents(t)
 
@@ -513,7 +612,19 @@ def _numbered_street_groups(street_by_norm):
     return cached
 
 
-def _stable_catalog_street(text):
+def _area_name_is_written_as_street(folded, start, end):
+    """Require road syntax immediately around a ward/district street name."""
+    before = folded[max(0, start - 36):start]
+    after = folded[end:end + 24]
+    if re.match(r"[ \t]*(?:district|area|quan|phuong)\b", after):
+        return False
+    return bool(
+        re.search(r"(?:\b(?:street|road|duong)[ \t]*:?|\d+)[ \t]*$", before)
+        or re.match(r"[ \t]*(?:street|road|duong)\b", after)
+    )
+
+
+def _stable_catalog_street(text, *, allow_bare_area=False):
     """Catalog lookup with deterministic address-context ranking."""
     try:
         import locations as _loc
@@ -593,8 +704,10 @@ def _stable_catalog_street(text):
                     marked = True
                 if re.search(r"\d\s*$", before):
                     score += 25
-                if area_name and not marked:
-                    score -= 100
+                if (area_name and not allow_bare_area
+                        and not _area_name_is_written_as_street(
+                            folded, occurrence.start(), occurrence.end())):
+                    continue
                 ranked.append((score, -pos, -len(key), key))
         if ranked:
             ranked.sort(reverse=True)
@@ -659,9 +772,25 @@ def parse_street(text):
             r"([^\n|;,]{3,100})", str(text or ""), re.I)
         for match in explicit:
             fragment = match.group(1)
-            hit = _stable_catalog_street(fragment)
+            hit = _stable_catalog_street(fragment, allow_bare_area=True)
             if hit:
                 folded_hit = _strip_accents(_norm(hit)).strip()
+                try:
+                    import locations as _loc
+                    data = _loc._load()
+                    hit_key = _loc._strip_road_prefix(_loc._norm(hit))
+                    area_name = (hit_key in data.get("ward_by_norm", {})
+                                 or hit_key in data.get("legacy_by_norm", {}))
+                    if area_name:
+                        folded_text = _strip_accents(_norm(text))
+                        occurrences = re.finditer(
+                            r"(?<![a-z0-9])" + re.escape(folded_hit) + r"(?![a-z0-9])",
+                            folded_text)
+                        if not any(_area_name_is_written_as_street(
+                                folded_text, item.start(), item.end()) for item in occurrences):
+                            continue
+                except Exception:
+                    continue
                 if folded_hit not in {"da nang", "duong da nang", "cau", "trung tam"}:
                     return hit, "high"
     except Exception:
