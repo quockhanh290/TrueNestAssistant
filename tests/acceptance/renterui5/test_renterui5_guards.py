@@ -13,7 +13,7 @@ import pytest
 from rui5_harness import ROOT, V2, booked
 from rui5_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-BASE = "c6e81c8"
+BASE = "a1c3859"
 LANE5_SCHEDULE = {"contacts_page", "_contact_home_titles"}
 OTHER_LANES = ["webapp/static/v2/pages-offers.js", "webapp/static/v2/pages-schedule.js", "webapp/static/v2/schedule.css",
                "webapp/static/v2/tokens.css", "webapp/static/v2/app2.css", "webapp/static/v2/pages-kho.js",
