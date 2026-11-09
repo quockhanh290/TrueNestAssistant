@@ -126,9 +126,11 @@ def test_privacy_follows_the_choice(app, rw, phone):
     contacts = "[data-privacy-row='contacts']"
     p.wait(contacts)
     assert p.page.get_attribute(contacts, "data-disabled") is None, "A's contacts are open"
-    p.tap("[data-privacy-row='kept']")
-    p.wait("[data-kept-page]")
-    assert "/kept/" + s.rid in p.page.url.replace("%3A", ":")
+    # RENTERUI5 round 0 (09/11): the 'kept' row became a group shown only after the request ends (D2/C5); the chosen
+    # request still drives the privacy rows: History opens A's history.
+    p.tap("[data-privacy-row='history']")
+    p.wait("[data-history-page]")
+    assert "/history/" + s.rid in p.page.url.replace("%3A", ":")
 
 
 # ---- the remembered request is gone or not yours -------------------------------------------------------------------

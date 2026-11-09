@@ -4,7 +4,7 @@ DOM CONTRACT (spec section 2 and 5; fixed so UI and tests agree):
 - /v2/me: [data-me-page] with data-me-state = loading | ready | empty | error | expired.
   Today rows [data-today-row][data-kind="<kind>"] (at most 3); hub rows [data-me-row="offers|schedule|request|kho|privacy"]
   (tap opens the page); empty state has [data-open-bot]; error state has [data-retry].
-- /v2/me/privacy: [data-privacy-page]; rows [data-privacy-row="contacts|kept|history"]; note [data-privacy-note].
+- /v2/me/privacy: [data-privacy-page]; rows [data-privacy-row="contacts|history|..."] (RENTERUI5: kept is a group after close); note [data-privacy-note].
 - /v2/history/<rid>: [data-history-page].
 - /v2/offers/<rid>: default view [data-view="list"] (flat), each card [data-home="<key>"] with [data-home-broker];
   Shortlist [data-select-home="<key>"] and Skip [data-skip-home="<key>"] on the card; Undo [data-undo];
@@ -110,7 +110,9 @@ def test_back_from_a_page_opened_by_the_bot_goes_to_me(app, rw, phone, page):
 
 # ---- Privacy & profile -------------------------------------------------------------------------------------------
 
-def test_kept_opens_from_me_in_two_taps(app, rw, phone):
+def test_privacy_opens_from_me_in_one_tap_with_contacts_and_history(app, rw, phone):
+    # RENTERUI5 round 0 (09/11): was test_kept_opens_from_me_in_two_taps. The 'kept' row became a group inside privacy
+    # shown only after the request ends (D2/C5); the kept list stays reachable from its Today row and /kept/<rid>.
     s = booked(app, rw)
     p = phone()
     _open(p, "/v2/me", ME_STATE.format("ready"))
@@ -119,9 +121,9 @@ def test_kept_opens_from_me_in_two_taps(app, rw, phone):
     note = p.text("[data-privacy-note]")
     assert "không thu hồi" not in note, note
     assert p.visible("[data-privacy-row='contacts']") and p.visible("[data-privacy-row='history']")
-    p.tap("[data-privacy-row='kept']")                      # tap 2
-    p.wait("[data-kept-page]")
-    assert "/kept/" + s.rid in p.page.url.replace("%3A", ":")
+    p.tap("[data-privacy-row='history']")                   # tap 2
+    p.wait("[data-history-page]")
+    assert "/history/" + s.rid in p.page.url.replace("%3A", ":")
 
 
 @pytest.mark.parametrize("path,selector", [("/v2/me", "[data-me-page]"), ("/v2/kho/", "[data-kho-page]")])
