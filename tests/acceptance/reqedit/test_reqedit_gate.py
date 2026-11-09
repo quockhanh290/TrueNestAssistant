@@ -44,7 +44,9 @@ def test_public_words_need_no_signature_and_carry_only_the_loading_words(app):
     # The compare screen adds exactly its own six loading words; nothing else may join them.
     assert set(body["texts"]) == BOOTSTRAP | {
         "offer_title", "offer_loading", "offer_empty", "offer_error_network",
-        "offer_retry", "offer_session_expired"}
+        "offer_retry", "offer_session_expired",
+        # RENTERUI2 gate r1 (09/11): generic state/grid labels, no request data
+        "renter_reopen_bot", "hub_open_bot", "offer_row_bedrooms", "offer_row_bathrooms"}
 
 
 @pytest.mark.parametrize("lang", LANGS)
