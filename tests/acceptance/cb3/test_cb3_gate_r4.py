@@ -733,11 +733,8 @@ def test_the_schedule_answer_lists_only_the_hours_booked_now(app, rw):
 
 # RENTERUI4 (owner 08/11/2026): a fixed viewing lives on its own screen "Booked viewings" (/v2/booked/<rid>); the
 # schedule screen only picks free hours. Same meaning (the renter cancels one booking after a showConfirm), new screen.
-RENTERUI4_MOVED = pytest.mark.xfail(strict=True, raises=AssertionError,
-                                    reason="RENTERUI4: bookings moved from /v2/schedule to /v2/booked (owner 08/11)")
 
 
-@RENTERUI4_MOVED
 def test_the_renter_cancels_one_booking_on_the_schedule_page(app, rw, phone):
     s = booked(app, rw)
     key = broker_key(page_of(app, s.rid), NAMES[L])
@@ -754,7 +751,6 @@ def test_the_renter_cancels_one_booking_on_the_schedule_page(app, rw, phone):
     assert len(rw.asks(L, kind="renter_viewing_cancelled")) == 1
 
 
-@RENTERUI4_MOVED
 def test_saying_no_to_the_question_keeps_the_booking(app, rw, phone):
     s = booked(app, rw)
     key = broker_key(page_of(app, s.rid), NAMES[L])

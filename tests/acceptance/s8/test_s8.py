@@ -158,8 +158,6 @@ def test_english_thirty_minute_message(app, rw):
 
 # ---- the schedule card --------------------------------------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="RENTERUI4: the S8 lists moved to the booking card on /v2/booked (owner 08/11)")
 def test_schedule_card_opens_the_tips(app, rw, phone):
     """RENTERUI4 (owner 08/11/2026): the two S8 lists sit open on the booking card of "Booked viewings"
     (/v2/booked/<rid>); the 7 questions show 3 first and a "see all 7" control. Same content as before."""

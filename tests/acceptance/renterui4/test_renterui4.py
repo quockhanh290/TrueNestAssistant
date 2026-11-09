@@ -27,8 +27,6 @@ from rui4_harness import (BAR_BTN, BOOKED_API, BOOKED_PAGE, BOOKED_STATE, BROKER
                           rt, shown_texts, stage, two_bookings, vn_ts)
 from rui4_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-XFAIL = pytest.mark.xfail(strict=True, raises=AssertionError, reason="RENTERUI4")
-pytestmark = XFAIL
 
 
 def offers_home(page, key):

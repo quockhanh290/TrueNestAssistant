@@ -23,8 +23,6 @@ def titles_of(rw, uid):
     return [safe(json.loads(r[0] or "{}"), "vi") for r in rows]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="RENTERUI4: bookings moved from /v2/schedule to /v2/booked (owner 08/11)")
 def test_booking_row_has_the_day_and_a_home_title(app, rw, phone):
     """RENTERUI4 (owner 08/11/2026): the booking card lives on "Booked viewings" /v2/booked/<rid>; same meaning."""
     s = booked(app, rw)
