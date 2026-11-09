@@ -630,7 +630,7 @@
    *   POST /api/propose/<id>/release         -> nhả chỗ đã giữ khi không có căn nào để gửi
    * Luật giữ từ v1: tối đa d.max_listings căn; chọn sẵn các căn đã gửi; bị khoá đến ngày X; hết hạn / chưa giữ chỗ thì không gửi.
    * ===================================================================== */
-  App.route('/xbroker/:id', function (d) { return String((d && d.request && d.request.summary) || 'Đề xuất căn').slice(0, 60); }, function (ctx) {
+  App.route('/xbroker/:id', 'TrueNest', function (ctx) {
     var id = ctx.params.id, releasing = false, sending = false, handle = null;
     var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '', refusal = null;
     ctx.el.innerHTML = UI.tnPage('Đề xuất căn', '<div data-body style="padding-top:12px"></div>');
@@ -704,7 +704,7 @@
       else if (!d.has_slot && !d.hold_on_submit && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
       if (cd > now) pills += UI.pill('Tạm khoá đến ' + UI.fmtDate(cd), 'urgent', 'lock');
       var tags = needTags(rr), nSent = Object.keys(sent).length, ls = d.listings || [];
-      ctx.setTitle(d);
+      ctx.setTitle('TrueNest');
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t">' +
         '<div class="tn-id__pills">' + pills + '</div></div></div>' + (tags.length ? tagsHtml(tags) : '') +
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +

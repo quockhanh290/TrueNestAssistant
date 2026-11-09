@@ -56,19 +56,18 @@ def test_headerless_home_uses_the_same_safe_top_band_and_all_routes_are_covered(
     assert len([p for p in patterns if p == "'/'"]) == 1
 
 
-def test_listing_and_client_titles_update_when_loaded_and_headings_are_not_duplicated():
-    listings, clients = source("pages-listings.js"), source("pages-lists.js")
-    assert "ctx.setTitle(d)" in listings and "ctx.setTitle(c)" in clients
-    detail = listings[listings.index("function renderDetail"):listings.index("App.route('/listings/:id',")]
+def test_dynamic_title_screens_show_the_app_name_and_the_name_once_in_content():
+    """Khanh 08/11 (LISTINGHEAD): the Telegram header was cutting long listing titles;
+    screens whose title came from data (listing, client, cross-broker request) now show
+    the app name, and the name/address is shown once inside the page content."""
+    listings, clients, more = source("pages-listings.js"), source("pages-lists.js"), source("pages-more.js")
+    for src, route in ((listings, "/listings/:id"), (clients, "/clients/:id"), (more, "/xbroker/:id")):
+        assert "App.route('" + route + "', 'TrueNest'," in src, route
+    assert "ctx.setTitle(d)" not in listings and "ctx.setTitle(c)" not in clients and "ctx.setTitle(d)" not in more
     client = clients[clients.index("App.route('/clients/:id'"):clients.index("App.route('/viewings'")]
-    assert "<h1>" not in detail and "<h1>" not in client
-    # Mutation trong bộ nhớ: bỏ cập nhật title thì quy tắc đỏ.
-    try:
-        assert "ctx.setTitle(d)" in listings.replace("ctx.setTitle(d)", "")
-    except AssertionError:
-        pass
-    else:
-        raise AssertionError("mutation phải làm test đỏ")
+    assert client.count("<h1>") == 1          # the client name, once, in the card
+    detail = listings[listings.index("function renderDetail"):listings.index("App.route('/listings/:id',")]
+    assert detail.count("<h1") == 1           # one address line, no separate title + address
 
 
 def test_edge_swipe_threshold_and_guards():

@@ -76,10 +76,17 @@
     return null;
   }
   function clientSkeleton() {
-    return UI.skWrap('<div class="tn-card tn-id">' + '<div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('75%', 14, 'margin-top:8px') + '</div></div>' +
-      UI.sb('40%', 30, 'margin-top:14px') + UI.sb('100%', 40, 'margin-top:12px') + '</div>' + gap(UI.skTiles(3)) + gap(UI.skRows(2, 'time')));
+    var need = '<div class="tn-client-needs tn-client-needs--sk">' + [1,2,3,4,5,6,7,8].map(function () {
+      return '<div class="tn-client-need">' + UI.sb('20px', 20, 'border-radius:5px;flex:none') + '<div style="flex:1;min-width:0">' + UI.sb('72%', 15) + UI.sb('58%', 12, 'margin-top:4px') + '</div></div>';
+    }).join('') + '</div>';
+    var note = '<div class="tn-sec tn-client-note-title">' + UI.sb('56px', 14) + '</div><div class="tn-card tn-text tn-client-note">' + UI.sb('100%', 40) + '</div>';
+    var stats = '<div class="tn-card tn-client-stats tn-client-stats--sk">' + [1,2,3].map(function () {
+      return '<div>' + UI.sb('20px', 20) + UI.sb('28px', 24, 'margin-top:4px') + UI.sb('70%', 12, 'margin-top:2px') + '</div>';
+    }).join('') + '</div>';
+    return UI.skWrap('<div class="tn-card tn-id tn-id--client">' + '<div class="tn-id__top">' + UI.sb('56px', 56, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div>' +
+      '<div class="tn-id__tel">' + UI.sb('45%', 18) + UI.sb('64px', 36) + '</div>' + need + '</div>' + note + gap(stats) + gap(UI.skRows(2, 'time')));
   }
-  App.route('/clients/:id', function (c) { return String((c && c.name) || 'Khách').slice(0, 60); }, function (ctx) {
+  App.route('/clients/:id', 'TrueNest', function (ctx) {
     var id = ctx.params.id;
     var loaded = false, cname = '', fresh = null, cancelKey = API.newKey(), cancelling = false, closed = false, reopenKey = API.newKey(), reopening = false;
     ctx.el.innerHTML = UI.tnPage('Khách', '<div data-body style="padding-top:12px"></div>');
@@ -87,39 +94,39 @@
     UI.bindCalls(body);
     var handle = UI.load(body, function () { if (fresh) { var c0 = fresh; fresh = null; return Promise.resolve(c0); } return API.client(id); }, function (c) {
       var bud = budgetText(c), vs = c.viewings || [], dist = clean(c.area_label || c.district);
-      cname = c.name || ''; ctx.setTitle(c);
+      cname = c.name || ''; ctx.setTitle('TrueNest');
       closed = c.closed === true || c.status === 'cancelled';   // máy chủ trả closed; khách đã huỷ không đặt lịch, không ghi deal, không gửi căn
       var sent = Array.isArray(c.sent_listings) ? c.sent_listings.length : 0, seen = Array.isArray(c.viewed_listings) ? c.viewed_listings.length : 0;
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t">' +
-        '<div class="tn-id__pills">' + clientStatusPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
-      h += '<div class="tn-id__bud"><div><div class="tn-hint">Ngân sách thuê / tháng</div>' +
-        (bud ? '<div class="tn-price tn-id__big">' + esc(bud.v) + ' <small>' + bud.u + '</small></div>' : '<div class="tn-price tn-price--none">Chưa rõ ngân sách</div>') + '</div>' +
-        (dist ? '<span class="tn-tg tn-tg--hl">' + I.pin(12) + esc(dist) + '</span>' : '') + '</div>';
+      var lang = c.language ? ({vi:'Tiếng Việt',en:'English',ko:'한국어',zh:'中文',ru:'Русский'}[c.language] || c.language) : '';
+      var needs = [
+        ['wallet', 'Ngân sách / tháng', bud ? bud.v + ' ' + bud.u : ''],
+        ['bed', 'Phòng ngủ', c.bedroom_label || bedLabel(c.bedrooms)],
+        ['building', 'Loại nhà', PTYPE[c.property_type] || clean(c.property_type)],
+        ['pin', 'Khu vực', dist],
+        ['calendar', 'Dọn vào', clean(c.move_in_text) || clean(c.move_in_date)],
+        ['paw', 'Thú cưng', c.pets === true ? 'Có' : c.pets === false ? 'Không' : clean(c.pets)],
+        ['clock', 'Hợp đồng', c.lease_months ? c.lease_months + ' tháng' : ''],
+        ['globe', 'Ngôn ngữ', lang]
+      ].filter(function (x) { return x[2]; });
+      var h = '<div class="tn-card tn-id tn-id--client"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t">' +
+        '<h1>' + esc(c.name || 'Khách') + '</h1><div class="tn-id__pills">' + clientStatusPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
       h += c.phone
         ? '<div class="tn-id__tel"><span>' + I.phone(16) + '<span class="tn-id__num">' + esc(c.phone) + '</span></span><button type="button" class="tn-btn tn-btn--soft" data-call="' + esc(c.phone) + '">' + I.phone(16) + 'Gọi</button></div>'
         : '<div class="tn-id__tel tn-id__tel--none">' + I.phone(16) + '<span>Chưa có số điện thoại</span></div>';
+      if (needs.length) h += '<div class="tn-client-needs">' + needs.map(function (x) {
+        return '<div class="tn-client-need">' + I[x[0]](20) + '<div class="tn-client-need__body' + (x[0] === 'globe' ? '' : ' tn-num') + '"><span>' + esc(x[1]) + '</span><b>' + esc(String(x[2])) + '</b></div></div>';
+      }).join('') + '</div>';
       h += '</div>';
-      if (c.language) h += '<div class="tn-hint">Ngôn ngữ: ' + esc({vi:'Tiếng Việt',en:'English',ko:'한국어',zh:'中文',ru:'Русский'}[c.language] || c.language) + '</div>';
 
       if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
-      h += '<div class="tn-tiles" style="margin-top:12px">' +
-        UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: vs.length, hint: vs.length ? 'đã đặt cho khách' : 'chưa có lịch' }) +
-        UI.statTile({ icon: 'share', acc: 'teal', label: 'Căn đã gửi', value: sent, hint: sent ? 'qua trang chia sẻ' : 'chưa gửi căn nào' }) +
-        UI.statTile({ icon: 'eye', acc: 'orange', label: 'Căn đã xem', value: seen, hint: seen ? 'khách đã đi xem' : 'chưa đi xem' }) + '</div>';
-
-      var needs = [
-        ['bed', 'blue', 'Phòng ngủ', c.bedroom_label || bedLabel(c.bedrooms)],
-        ['pin', 'orange', 'Khu vực', dist],
-        ['building', 'purple', 'Loại nhà', PTYPE[c.property_type] || clean(c.property_type)],
-        ['calendar', 'green', 'Dọn vào', clean(c.move_in_text) || clean(c.move_in_date)],
-        ['tag', 'red', 'Thú cưng', c.pets === true ? 'Có' : c.pets === false ? 'Không' : clean(c.pets)],
-        ['clock', 'teal', 'Hợp đồng', c.lease_months ? c.lease_months + ' tháng' : '']
-      ].filter(function (x) { return x[3]; }).map(function (x) { return { icon: x[0], acc: x[1], label: x[2], value: String(x[3]) }; });
-      if (needs.length) h += UI.sec('Nhu cầu') + UI.specGrid(needs);
       var req = clean(c.req_summary) || clean(c.requirements_raw);
       if (req || clean(c.notes)) {
-        h += UI.sec('Yêu cầu và ghi chú') + '<div class="tn-card tn-text">' + (req ? '<p>' + esc(req) + '</p>' : '') + (clean(c.notes) ? '<p class="tn-text__n">' + esc(c.notes) + '</p>' : '') + '</div>';
+        h += '<div class="tn-sec tn-client-note-title"><span>Ghi chú</span></div><div class="tn-card tn-text tn-client-note">' + (req ? '<p>' + esc(req) + '</p>' : '') + (clean(c.notes) ? '<p class="tn-text__n">' + esc(c.notes) + '</p>' : '') + '</div>';
       }
+      h += '<div class="tn-card tn-client-stats">' +
+        '<div>' + I.calendar(20) + '<b class="tn-num">' + vs.length + '</b><span>Lịch xem</span></div>' +
+        '<div>' + I.share(20) + '<b class="tn-num">' + sent + '</b><span>Căn đã gửi</span></div>' +
+        '<div>' + I.eye(20) + '<b class="tn-num">' + seen + '</b><span>Căn đã xem</span></div></div>';
       h += UI.sec('Lịch xem', '<span class="tn-sec__n">' + vs.length + '</span>');
       if (!vs.length) h += '<div class="tn-card">' + UI.note('calendar', 'Chưa có lịch xem nào với khách này.') + '</div>';
       else h += UI.rows(vs.map(function (v) {

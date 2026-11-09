@@ -538,6 +538,29 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-id__stats div { display: flex; flex-direction: column; min-width: 0; }
 .tn-id__stats b { font-size: 20px; line-height: 24px; }
 .tn-id__stats span { font-size: 12px; line-height: 16px; color: var(--c-muted); }
+.tn-id--client { padding: 0; overflow: hidden; }
+.tn-id--client .tn-id__top { padding: 14px 14px 0; }
+.tn-id--client .tn-id__t { gap: 5px; align-items: flex-start; }
+.tn-id--client .tn-id__pills { justify-content: flex-start; }
+.tn-id--client .tn-id__tel { margin: 12px 14px 0; padding: 8px 0 12px; }
+.tn-id--client .tn-id__tel--none { min-height: 36px; }
+.tn-client-needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--c-border); }
+.tn-client-need { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 8px 14px; }
+.tn-client-need:nth-child(even) { border-left: 1px solid var(--c-border); }
+.tn-client-need:nth-child(n+3) { border-top: 1px solid var(--c-border); }
+.tn-client-need > svg { flex: none; color: var(--c-accent); }
+.tn-client-need > div { display: flex; flex-direction: column; min-width: 0; }
+.tn-client-need b { order: -1; display: block; font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+.tn-client-need span { display: block; font-family: var(--f-body); font-size: 12px; line-height: 16px; font-weight: 400; color: var(--c-muted); white-space: nowrap; }
+.tn-client-note-title { margin-top: 12px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--c-muted); }
+.tn-text.tn-client-note { padding: 10px 14px; }
+.tn-client-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; padding: 10px 0; }
+.tn-client-stats > div { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.tn-client-stats > div + div { border-left: 1px solid var(--c-border); }
+.tn-client-stats svg { margin-bottom: 3px; color: var(--c-accent); }
+.tn-client-stats b { font-size: 20px; line-height: 24px; font-weight: 700; white-space: nowrap; }
+.tn-client-stats span { font-size: 12px; line-height: 16px; color: var(--c-muted); white-space: nowrap; }
+.tn-client-stats--sk > div { padding: 0 10px; }
 .tn-text { padding: 12px 14px; font-size: 14px; line-height: 20px; }
 .tn-text p { margin: 0; overflow-wrap: anywhere; }
 .tn-text .tn-text__n { margin-top: 8px; color: var(--c-text-3); }
