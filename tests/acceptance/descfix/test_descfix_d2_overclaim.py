@@ -15,7 +15,6 @@ import pytest
 
 from descfix_harness import TODO, need
 
-xfail = pytest.mark.xfail(strict=True, reason=TODO)
 
 
 def check(features, source, known=None):
@@ -43,7 +42,6 @@ TRUE_58 = {"vi": "ban công lớn", "quote": "Big Balcony"}
 
 
 # --- tầng cao ----------------------------------------------------------------------------------------------------
-@xfail
 @pytest.mark.parametrize("bad", [
     {"vi": "tầng cao", "quote": "6th floor"},
     {"vi": "tầng cao, có view đẹp", "quote": "Nice view"},          # #12 runs B and C
@@ -68,7 +66,6 @@ def test_control_high_floor_kept_when_the_post_says_it(feature, source):
 
 
 # --- partial sea view --------------------------------------------------------------------------------------------
-@xfail
 @pytest.mark.parametrize("bad", [
     {"vi": "tầng cao có view biển", "quote": "Sea view from the high floor"},   # #57 run C (bản B)
     {"vi": "view biển", "quote": "with a partial sea view"},
@@ -80,7 +77,6 @@ def test_partial_sea_view_never_plain_sea_view(bad):
     assert "khu dân cư yên tĩnh" in kept, kept
 
 
-@xfail
 def test_partial_sea_view_vietnamese_post():
     src = "Căn hộ 1 phòng ngủ tầng 15, view một phần biển, ban công rộng\n"
     kept, drops = check([{"vi": "view biển", "quote": "view một phần biển"},
@@ -100,7 +96,6 @@ def test_control_full_sea_view_is_kept():
 
 
 # --- by bike -----------------------------------------------------------------------------------------------------
-@xfail
 @pytest.mark.parametrize("bad", [
     {"vi": "gần biển, khoảng 10 phút đi xe đạp", "quote": "10 mins by bike to the beach"},   # #48 A, B, C
     {"vi": "10 phút đi xe đạp ra biển", "quote": "10 mins by bike to the beach"},
@@ -122,7 +117,6 @@ def test_control_bicycle_kept_when_the_post_says_bicycle(feature, source):
 
 
 # --- features the post does not have ------------------------------------------------------------------------------
-@xfail
 def test_corner_unit_needs_corner_in_the_post():
     bad = {"vi": "tầng 1, căn góc tầng trệt", "quote": "1st Floor (Ground Floor Unit)"}   # #17 run A
     kept, drops = check([bad, TRUE_17], SRC_17)
@@ -130,7 +124,6 @@ def test_corner_unit_needs_corner_in_the_post():
     assert "nội thất đầy đủ" in kept, kept
 
 
-@xfail
 def test_bed_needs_bed_in_the_post():
     bad = {"vi": "giường rộng rãi, sạch sẽ", "quote": "super clean, modern, bright, and airy"}   # #58 run A
     kept, drops = check([bad, TRUE_58], SRC_58)

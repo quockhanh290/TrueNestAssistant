@@ -220,6 +220,33 @@ def _known_places(known):
     return out
 
 
+_HIGH_SAID = re.compile(r"high[\s-]*floor|higher floor|tang cao|tang thuong cao")
+_FLOOR_NUM = re.compile(r"(\d{1,2})\s*(?:st|nd|rd|th)?\s*floor|floor\s*(\d{1,2})|\b(?:tang|lau)\s*(\d{1,2})")
+_PARTIAL_SEA = re.compile(r"partial\w*\s+(?:sea|ocean|beach)|partial\w*\s+\w+\s+view|mot phan")
+_BIKE_OK = re.compile(r"bicycl|xe dap|cycl")
+_CORNER_OK = re.compile(r"corner|\bgoc\b")
+_BED_OK = re.compile(r"\bbeds?\b|giuong|\bking\b|\bqueen\b|\bbunk")
+
+
+def _overclaim(vi, source):
+    """DESCFIX D2: a reason when the feature says more than the post, else None."""
+    fv, fs = _fold(vi), _fold(source)
+    if "tang cao" in fv and not _HIGH_SAID.search(fs):
+        nums = [int(g) for m in _FLOOR_NUM.finditer(fs) for g in m.groups() if g]
+        if not any(n >= 10 for n in nums):
+            return "overclaim_high_floor"
+    if ("bien" in fv and re.search(r"\bview\b|tam nhin|huong", fv) and "mot phan" not in fv
+            and "partial" not in fv and _PARTIAL_SEA.search(fs)):
+        return "overclaim_partial_view"
+    if "xe dap" in fv and not _BIKE_OK.search(fs):
+        return "overclaim_bike"
+    if re.search(r"\bgoc\b", fv) and not _CORNER_OK.search(fs):
+        return "overclaim_corner"
+    if "giuong" in fv and not _BED_OK.search(fs):
+        return "overclaim_bed"
+    return None
+
+
 def check_features(features, *, source, raw_text, known):
     """AI feature list -> (kept, drops). kept = [{"vi", "quote", "group", "rank", "pos"}] in text order."""
     names = contact_names(raw_text)
@@ -256,6 +283,10 @@ def check_features(features, *, source, raw_text, known):
             continue
         if not _vi_supported(vi, quote):
             drop("vi_unsupported")
+            continue
+        reason = _overclaim(vi, source)
+        if reason:
+            drop(reason)
             continue
         group, rank = _concept_rank(vi)
         if not _has_vi_marks(vi) and rank == len(_CONCEPTS):
@@ -433,11 +464,62 @@ def _letters(text):
     return sum(1 for ch in text if ch.isalpha())
 
 
+_SEG_SEP = re.compile(
+    r"(\n+|(?<=[.!?…])(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMiss\.)\s+"
+    r"|\s[-–—]\s|\s*[|–—]\s*|,(?!\d)\s*"
+    r"|[\u2190-\u21ff\u2300-\u23ff\u2460-\u27bf\u2b00-\u2bff\ufe0f\u200d•·\U0001F000-\U0001FAFF]+\s*)", re.I)
+
+
+def _first_leak(segment, names):
+    """Start offset of the first contact piece in ``segment`` (None when it has none)."""
+    starts = []
+    for rx in (_CONTACT, _INVITE, _PHONE_RUN):
+        m = rx.search(segment)
+        if m:
+            starts.append(m.start())
+    for rx in (_TITLE_EN, _TITLE_VI):
+        for m in rx.finditer(segment):
+            if _upper_first(m.group(1)):
+                starts.append(m.start())
+                break
+    for name in names:
+        flags = 0 if len(name) <= 3 else re.I
+        m = re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", segment, flags)
+        if m:
+            starts.append(m.start())
+    return min(starts) if starts else None
+
+
+def _clean_segment(segment, names):
+    """The words before the first contact piece, repeated until nothing leaks."""
+    for _ in range(8):
+        pos = _first_leak(segment, names)
+        if pos is None:
+            return segment
+        segment = segment[:pos].rstrip(" \t:;-–—(/")
+    return ""
+
+
+def filtered_source(raw_text):
+    """DESCFIX D1: the post with every contact piece cut out, by sentence/segment (not by whole line)."""
+    text = source_text(raw_text)
+    names = contact_names(raw_text)
+    parts = _SEG_SEP.split(text)
+    out = []
+    for i in range(0, len(parts), 2):
+        seg = _clean_segment(parts[i], names)
+        if not _letters(seg):
+            continue
+        out.append(seg)
+        if i + 1 < len(parts):
+            out.append(parts[i + 1])
+    lines = "".join(out).split("\n")
+    return "\n".join(ln.strip().rstrip(" ,|-–—") for ln in lines if ln.strip(" ,|-–—")).strip()
+
+
 def has_source(listing):
-    """True when the post has enough words once the contact-only lines are left out."""
-    text = source_text((listing or {}).get("raw_text") or "")
-    lines = [ln for ln in text.splitlines() if not _CONTACT.search(ln) and not _INVITE.search(ln)]
-    return _letters("\n".join(lines)) >= MIN_SOURCE_LETTERS
+    """True when the post has enough words once the contact pieces are cut out."""
+    return _letters(filtered_source((listing or {}).get("raw_text") or "")) >= MIN_SOURCE_LETTERS
 
 
 _KNOWN_FIELDS = (
@@ -551,6 +633,7 @@ def draft_from_source(listing, *, door, path=None):
             return {"ok": False, "kind": "cap", "text": ""}
         import desc_ai
         known = _known(listing)
+        source = filtered_source(raw)
         features = desc_ai.call_model(source, known)
         if features is None:
             _record_call(listing.get("id"), False, desc_ai.last_cost_usd(), _source_hash(raw), door, path)

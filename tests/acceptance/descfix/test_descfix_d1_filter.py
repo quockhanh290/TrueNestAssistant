@@ -11,7 +11,6 @@ from descfix_harness import (EMPTY_24, NO_SOURCE_ON_MAIN, PARSED, RAW_EN, EXPECT
                              leaks, letters, load_items, need, vn_phones, world)  # noqa: F401
 
 ITEMS = load_items()
-xfail = pytest.mark.xfail(strict=True, reason=TODO)
 
 
 def filtered(raw):
@@ -48,7 +47,6 @@ def test_main_measurement_still_holds_before_the_fix():
 
 
 # --- D1(a) the 24 empty posts get a source ---------------------------------------------------------------------
-@xfail
 @pytest.mark.parametrize("n", EMPTY_24)
 def test_a_empty_post_now_has_a_source(n):
     raw = ITEMS[n]["raw_text"]
@@ -57,7 +55,6 @@ def test_a_empty_post_now_has_a_source(n):
     assert has_source(raw) is True, f"#{n}: has_source still False; filtered = {text[:200]!r}"
 
 
-@xfail
 @pytest.mark.parametrize("n,words", [
     (2, ["nội thất", "gần biển"]),
     (3, ["ban công", "máy giặt", "thang máy"]),
@@ -73,7 +70,6 @@ def test_a_describing_words_survive(n, words):
     assert not missing, f"#{n}: lost {missing}; filtered = {text[:300]!r}"
 
 
-@xfail
 def test_a_has_source_measures_the_filtered_text():
     rawdesc = need("db.rawdesc")
     wrong = [n for n, r in ITEMS.items()
@@ -88,7 +84,6 @@ def test_a_control_posts_with_a_source_keep_it():
 
 
 # --- D1(b) nothing of the contact reaches the model, on all 60 posts ---------------------------------------------
-@xfail
 @pytest.mark.parametrize("n", sorted(ITEMS))
 def test_b_filtered_source_has_no_contact(n):
     raw = ITEMS[n]["raw_text"]
@@ -118,7 +113,6 @@ CASES = [
 ]
 
 
-@xfail
 @pytest.mark.parametrize("name,raw,keep", CASES, ids=[c[0] for c in CASES])
 def test_c_one_line_keeps_description_drops_contact(name, raw, keep):
     text = filtered(raw)
@@ -144,7 +138,6 @@ def test_d_contact_only_post_has_no_source(raw):
     assert has_source(raw) is False
 
 
-@xfail
 @pytest.mark.parametrize("raw", CONTACT_ONLY)
 def test_d_contact_only_filters_to_almost_nothing(raw):
     rawdesc = need("db.rawdesc")
@@ -153,7 +146,6 @@ def test_d_contact_only_filters_to_almost_nothing(raw):
 
 
 # --- wiring: the model receives exactly the filtered source --------------------------------------------------------
-@xfail
 def test_ai_road_sends_the_filtered_source(world):
     out = world.draft(RAW_VI_ONE_LINE, reply=[{"vi": "hồ bơi vô cực", "quote": "hồ bơi vô cực trên tầng thượng"}])
     assert len(world.calls) == 1, out
@@ -164,7 +156,6 @@ def test_ai_road_sends_the_filtered_source(world):
     assert out["ok"] is True and out["route"] == "ai" and "hồ bơi" in out["text"], out
 
 
-@xfail
 def test_holdout4_one_line_vietnamese_post_gets_a_draft(world):
     """#3 (one line, Vietnamese, 'Liên hệ/Zalo/WhatsApp' at the end) was no_source; now the AI road runs."""
     raw = ITEMS[3]["raw_text"]
