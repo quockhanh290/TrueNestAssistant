@@ -1,9 +1,10 @@
 """COPYLINK acceptance (spec .coord/copylink/spec.md, owner 08/11).
 
 "Sao chép link" on the mini-app listing detail: POST /api/listing/<id>/link returns the public
-/s/<token> link of ONE listing, reusing the newest live no-client Vietnamese page of that listing
-(>= 7 days left) instead of creating a page on every tap.  A new page counts as one Free send
-(owner rule 30/10: one send = one new share page); a reused page counts nothing.
+/s/<token> link of ONE listing, reusing the newest live no-client page of that listing, any
+language (>= 7 days left; /s/ has its own language bar), instead of creating a page on every tap.
+New pages are 'vi'.  Owner 08/11: copying a link never counts as a send and is never refused
+for quota (Free send limit is being removed in FREESEND).
 
 Server tests go through the real webapp/server.py Handler (parity_helpers.web_call, demo auth)
 on the temporary test DB from conftest; UI tests read the static files only.
@@ -138,7 +139,7 @@ def test_newest_matching_page_is_the_one_reused():
 
 
 @pytest.mark.parametrize("kind", ["client", "two_listings", "cancelled", "expired",
-                                  "under_7_days", "english", "other_broker"])
+                                  "under_7_days", "other_broker"])
 def test_pages_that_must_not_be_reused(kind):
     lid = listing()
     lid2 = listing()
@@ -157,8 +158,6 @@ def test_pages_that_must_not_be_reused(kind):
     elif kind == "under_7_days":
         bad = other_page(A, lid)
         sql("UPDATE share_pages SET expires_at = ? WHERE token = ?", (time.time() + 6 * 86400, bad))
-    elif kind == "english":
-        bad = other_page(A, lid, lang="en")
     else:                                    # B's page can never carry A's listing link
         bad = share_db.create_share_page(B, [lid_b])
     before = page_count(A)
@@ -185,40 +184,38 @@ def test_copy_link_does_not_touch_any_client_record():
     assert after == before
 
 
-# ----------------------------------------------------------------------------- (b) Free quota
-def test_free_new_page_counts_as_one_send_and_reuse_counts_nothing():
-    tier(A, "free")
+def test_page_in_another_language_is_reused_and_keeps_its_language():
     lid = listing()
-    for _ in range(8):
-        share_db.create_share_page(A, [listing()], client_id=None)
-    assert link(lid)[0] == 200                       # 9th page
-    assert link(lid)[0] == 200                       # reused, still 9
-    assert page_count() == 9
-    assert link(listing())[0] == 200                 # 10th page
-    code, body = link(listing())                     # 11th would be a new page
-    assert code == 402 and body.get("error") == "send_quota_exhausted", (code, body)
-    assert page_count() == 10
-
-
-def test_free_with_quota_used_up_still_gets_an_existing_link():
-    tier(A, "free")
-    lid = listing()
-    token = other_page(A, lid)
-    for _ in range(9):
-        share_db.create_share_page(A, [listing()])
+    token = other_page(A, lid, lang="en")
     code, body = link(lid)
     assert code == 200 and body.get("token") == token and body.get("reused") is True, (code, body)
-    assert page_count() == 10
+    assert body.get("lang") == "en"
+    assert page_count() == 1
 
 
-def test_free_with_quota_used_up_and_no_link_is_refused_with_the_quota_text():
+# ----------------------------------------------------------------------------- (b) never counted
+def test_free_with_ten_pages_this_month_still_gets_a_new_link():
     tier(A, "free")
     for _ in range(10):
         share_db.create_share_page(A, [listing()])
     code, body = link(listing())
-    assert code == 402 and body.get("error") == "send_quota_exhausted", (code, body)
-    assert "10" in (body.get("error_vi") or "")
-    assert page_count() == 10
+    assert code == 200 and body.get("reused") is False, (code, body)
+    assert body.get("url", "").startswith(BASE + "/s/")
+    assert page_count() == 11
+
+
+def test_free_over_the_old_limit_reuses_and_never_gets_402():
+    tier(A, "free")
+    lid = listing()
+    token = other_page(A, lid)
+    for _ in range(12):
+        share_db.create_share_page(A, [listing()])
+    for _ in range(3):
+        code, body = link(lid)
+        assert code == 200 and body.get("token") == token, (code, body)
+    code, body = link(listing())
+    assert code != 402 and body.get("error") != "send_quota_exhausted", (code, body)
+    assert code == 200
 
 
 def test_premium_is_not_limited():
