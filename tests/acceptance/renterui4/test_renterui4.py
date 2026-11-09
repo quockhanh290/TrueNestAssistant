@@ -456,3 +456,75 @@ def test_static_router_maps_bk_and_marks_booked_as_a_renter_page():
 def test_static_page_map_lists_the_booked_screen():
     text = (ROOT / "docs" / "design" / "navigation-2026-10-17.md").read_text("utf-8")
     assert "/booked/" in text and "bk_" in text
+
+
+# ================================================================ computed-style guards: [data-renter] button reset must not flatten the screen buttons
+
+_STYLE_JS = """(sel) => { const el = document.querySelector(sel); if (!el) return null; const c = getComputedStyle(el);
+    return {borderTopWidth: parseFloat(c.borderTopWidth), borderTopStyle: c.borderTopStyle, color: c.color,
+            backgroundColor: c.backgroundColor, opacity: parseFloat(c.opacity), textDecorationLine: c.textDecorationLine}; }"""
+_VAR_COLOR_JS = """(name) => { const p = document.createElement('span'); p.style.color = 'var(' + name + ')';
+    document.body.appendChild(p); const v = getComputedStyle(p).color; p.remove(); return v; }"""
+
+
+def style_of(p, sel):
+    got = p.page.evaluate(_STYLE_JS, sel)
+    assert got is not None, f"{sel} not found"
+    return got
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_b2_cancel_is_a_real_button_not_plain_text(app, rw, phone, scheme):
+    s = two_bookings(app, rw)
+    p = phone()
+    if scheme == "dark":
+        p.page.add_init_script(DARK)
+    wait_ready(p, s.rid)
+    st = style_of(p, "[data-cancel-booking]")
+    assert st["borderTopWidth"] >= 1, st
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_b2_see_all_link_uses_the_accent_text_colour(app, rw, phone, scheme):
+    s = two_bookings(app, rw)
+    p = phone()
+    if scheme == "dark":
+        p.page.add_init_script(DARK)
+    wait_ready(p, s.rid)
+    st = style_of(p, "[data-pack-more]")
+    assert st["color"] == p.page.evaluate(_VAR_COLOR_JS, "--c-accent-text"), st
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_s3_free_unselected_hour_has_a_border(app, rw, phone, scheme):
+    rid, _, _ = rw.scene()
+    pick_homes(app, rid, L, T)
+    p = phone()
+    if scheme == "dark":
+        p.page.add_init_script(DARK)
+    p.schedule(rid, SCHED_READY)
+    st = style_of(p, '[data-slot]:not(:disabled)[aria-pressed="false"]')
+    assert st["borderTopWidth"] >= 1, st
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_s3_taken_hour_looks_dimmed_or_struck_through(app, rw, phone, scheme):
+    s = booked(app, rw)
+    p = phone()
+    if scheme == "dark":
+        p.page.add_init_script(DARK)
+    p.schedule(s.rid, SCHED_READY)
+    st = style_of(p, "[data-slot]:disabled")
+    assert st["opacity"] < 1 or "line-through" in st["textDecorationLine"], st
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_s3_contact_channel_buttons_have_a_border(app, rw, phone, scheme):
+    rid, _, _ = rw.scene()
+    pick_homes(app, rid, L, T)
+    p = phone()
+    if scheme == "dark":
+        p.page.add_init_script(DARK)
+    p.schedule(rid, SCHED_READY)
+    st = style_of(p, "[data-channel]:not(.is-on)")
+    assert st["borderTopWidth"] >= 1, st
