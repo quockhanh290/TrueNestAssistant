@@ -112,6 +112,9 @@
         '<div class="tn-grp" style="--sep:90px">' + items.map(listRow).join('') + '</div>';
     }, {
       what: 'danh sách Cần xem',
+      /* Same shape as listRow: hint line, then 64px-thumb rows with three lines (Khanh 08/11). */
+      skeleton: UI.skWrap('<div class="tn-hint cx-sum" style="margin:1em 0">' + UI.sb('55%', 12, 'margin:3px 0') + '</div><div class="tn-grp" style="--sep:90px">' +
+        [0, 1, 2, 3].map(function () { return '<div class="tn-cr cx-row tn-cr--sk"><div class="tn-th tn-skb"></div><span class="tn-cr__b">' + UI.sb('62%', 16) + UI.sb('48%', 12) + UI.sb('80%', 12) + '</span></div>'; }).join('') + '</div>'),
       empty: UI.emptyState('clipboard', 'Không có gì cần xem', 'Bot không đang giữ bài, ảnh hay câu hỏi nào của anh/chị.')
     });
     return { buttons: function () { return {}; } };
