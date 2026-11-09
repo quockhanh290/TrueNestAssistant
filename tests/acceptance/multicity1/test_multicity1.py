@@ -167,9 +167,23 @@ def test_every_catalogue_reads_the_same():
     assert not changed, changed
 
 
+def _own_hang_limit(seconds):
+    """This test reads 9,960 posts x 4 readers: 242 s measured on 9/11 (idle machine), over the
+    suite-wide 180 s hang guard in tests/conftest.py, which then killed the whole pytest run with
+    exit 1 and no output. Re-arm the guard for this test only; it is still a hang guard."""
+    import faulthandler
+    import tempfile
+    faulthandler.cancel_dump_traceback_later()
+    dump = open(os.path.join(tempfile.gettempdir(), "truenest_hang_dump.txt"), "a", encoding="utf-8")
+    dump.write(f"HANG > {seconds}s in test_rentindanang_posts_read_the_same\n")
+    dump.flush()
+    faulthandler.dump_traceback_later(seconds, exit=True, file=dump)
+
+
 def test_rentindanang_posts_read_the_same():
     """9,960 real posts, read-only. A missing corpus fails: it must not pass silently."""
     assert os.path.exists(gc.RID_DB), "corpus missing: " + gc.RID_DB
+    _own_hang_limit(1200)
     rows = gc.rid_rows()
     assert len(rows) == GOLDEN["counts"]["rid_posts"]
     drifted, wrong = [], []
