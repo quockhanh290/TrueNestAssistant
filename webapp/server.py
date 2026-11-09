@@ -305,7 +305,9 @@ ROUTES = [
     Route("GET", "/api/area-options", lambda r: api.get_client_area_options()),
     Route("GET", "/api/location-suggest", lambda r: api.location_suggest(
         r.q.get("kind", ""), r.q.get("q", ""))),
-    Route("GET", "/api/renter/me", lambda r: api_renter.get_me(r.broker, request_id=r.q.get("request")), role="renter"),
+    Route("GET", "/api/renter/me", lambda r: api_renter.get_me(
+        r.broker, request_id=r.q.get("request"), first_name=r.auth_user.get("first_name"),
+        photo_token=BOT_TOKEN), role="renter"),
     Route("GET", "/api/renter/history/{request}",
           lambda r: api_renter.get_history(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"]), role="renter"),

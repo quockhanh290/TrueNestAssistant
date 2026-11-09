@@ -531,23 +531,24 @@ def _tiles(rows):
     return "".join(tiles)
 
 
-def _block(title, rows):
+def _block(title, rows, nested=False):
     """A titled card of detail rows; no row at all means no card either."""
     tiles = _tiles(rows)
-    return (f'<section class="card-b card-pad--rows"><h3 class="group__t">{title}</h3>{tiles}</section>'
+    cls = "detail-segment" if nested else "card-b card-pad--rows"
+    return (f'<section class="{cls}"><h3 class="group__t">{title}</h3>{tiles}</section>'
             if tiles else "")
 
 
-def _spec_tiles(f):
+def _spec_tiles(f, nested=False):
     items = [("bed", "Phòng ngủ", f["bedrooms"]),
              ("bath", "Phòng tắm", f["bathrooms"]),
              ("area", "Diện tích", f'{f["area"]} m²' if f["area"] else ""),
-             ("floor", f["floor_label"], f["floor"]),
-             ("sofa", "Nội thất", f["furnishing"])]
+             ("floor", f["floor_label"], f["floor"])]
     tiles = "".join(f'<div class="spec">{_ic(icon)}<span class="spec__v">{_esc(value)}</span>'
                     f'<span class="spec__l">{_esc(label)}</span></div>'
                     for icon, label, value in items if value)
-    return (f'<section class="card-b card-pad"><div class="spec-grid" data-specs>{tiles}</div></section>'
+    cls = "detail-specs" if nested else "card-b card-pad"
+    return (f'<section class="{cls}"><div class="spec-grid" data-specs>{tiles}</div></section>'
             if tiles else "")
 
 
@@ -560,34 +561,45 @@ def _info_blocks(f):
     building = f["building"]
     if building.casefold() == f["title"].casefold():
         building = ""
-    return (
+    blocks = (
         _block("Vị trí", [
             ("a:map", "Khu vực", f["area_label"]),
             ("a:building", "Toà nhà", building),
             ("a:home", "Loại hình", f["type_text"]),
             ("a:compass", "Hướng ban công", f["direction"]),
             ("a:eye", "View", f["view"]),
-        ])
+        ], nested=True)
         + _block("Điều kiện thuê", [
+            ("a:sofa", "Nội thất", f["furnishing"]),
             ("a:calendar", "Ngày vào ở", f["available"]),
             ("a:lock", "Tiền cọc", f["deposit"]),
             ("a:clock", "Thuê tối thiểu", f["min_lease"]),
             ("a:paw", "Thú cưng", f["pet"]),
-        ])
+        ], nested=True)
         + _block("Chi phí hằng tháng", [
             ("a:bolt", "Điện", f["electricity"]),
             ("a:droplet", "Nước", f["water"]),
             ("a:receipt", "Phí quản lý", f["mgmt_fee"]),
-        ]))
+        ], nested=True))
+    extras = _chips("Tiện ích", f["amenities"], "check", amenity_icon, nested=True)
+    extras += _chips("Điểm nổi bật", f["highlights"], "star", nested=True)
+    if f.get("insight") and not f["insight"].get("insufficient_data"):
+        extras += f'<section class="detail-segment card-pad">{_insight_badge(f["insight"])}</section>'
+    if f["description"]:
+        extras += (f'<section class="detail-segment card-pad"><h3 class="sec__h">Mô tả</h3>'
+                   f'<p class="desc">{_esc(f["description"])}</p>'
+                   '<button class="more" type="button">Xem thêm</button></section>')
+    return f'<section class="card-b detail-info">{blocks}{extras}</section>' if blocks or extras else ""
 
 
-def _chips(title, items, icon, per_item=None):
+def _chips(title, items, icon, per_item=None, nested=False):
     if not items:
         return ""
     chips = "".join(
         f'<li class="chip">{_ica(per_item(x)) if per_item else _ic(icon)}{_esc(x)}</li>'
         for x in items)
-    return (f'<section class="card-b card-pad"><h3 class="sec__h">{title}</h3>'
+    cls = "detail-segment card-pad" if nested else "card-b card-pad"
+    return (f'<section class="{cls}"><h3 class="sec__h">{title}</h3>'
             f'<ul class="chips chips-{icon}">{chips}</ul></section>')
 
 
@@ -617,7 +629,7 @@ def _day_label(day, lang):
     return f"{share_text.weekday_short(lang, d.weekday())} {d.day:02d}/{d.month:02d}"
 
 
-def _booking_form(f, lang="vi"):
+def _booking_form(f, lang="vi", nested=False):
     """Seven day chips x three parts of the day, from the shared domain rule (db.viewing_bands)."""
     from db import viewing_bands
     k, lid = f["n"], _esc(f["id"])
@@ -646,7 +658,8 @@ def _booking_form(f, lang="vi"):
         hide = "" if picked else " hidden"
         groups.append(f'<div class="slots" data-slots-for="{c["date"]}"{hide}>{"".join(slots)}</div>')
     t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
-    return f'''<section class="card-b card-pad" id="book-{k}">
+    cls = "detail-segment card-pad" if nested else "card-b card-pad"
+    return f'''<section class="{cls}" id="book-{k}">
       <div class="sec__h"><span>{t("book")}</span><small>{t("r_vn_time")}</small></div>
       <form data-form="book" data-listing="{lid}" novalidate>
         <div data-fields>
@@ -675,18 +688,19 @@ def _booking_form(f, lang="vi"):
     </section>'''
 
 
-def _report_form(f, lang="vi"):
+def _report_form(f, lang="vi", nested=False):
     k, lid = f["n"], _esc(f["id"])
     t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
     radios = "".join(
         f'<label class="grow"><span class="grow__b"><span class="grow__t">{t(reason)}</span></span>'
         f'<input type="radio" name="rr-{k}" value="{reason}"></label>'
         for reason in share_db.REPORT_REASONS)
-    return f'''<section class="card-b card-pad--rows"><button type="button" class="grow" data-report-open="{k}">
+    cls = "detail-segment" if nested else "card-b card-pad--rows"
+    return f'''<section class="{cls}"><button type="button" class="grow" data-report-open="{k}">
         <span class="grow__ic">{_ic("flag")}</span>
         <span class="grow__b"><span class="grow__t">{t("report")}</span><span class="grow__s">{t("r_report_sub")}</span></span>
         <span class="grow__r">{_ic("chevron")}</span></button></section>
-      <section class="card-b card-pad--rows" id="report-{k}" hidden>
+      <section class="{cls}" id="report-{k}" hidden>
         <form data-form="report" data-listing="{lid}" novalidate>
           <h3 class="group__t">{t("report_title")}</h3>
           <div data-fields>{radios}
@@ -759,37 +773,25 @@ def _detail(f, total, lang="vi", broker=("", "", "")):
             f'<a href="{_esc(public_map["maps_url"])}" target="_blank" rel="noopener noreferrer">'
             f'{_esc(share_text.text(lang, "open_maps"))}</a></section>')
 
-    desc = ""
-    if f["description"]:
-        desc = (f'<section class="card-b card-pad"><h3 class="sec__h">Mô tả</h3>'
-                f'<p class="desc">{_esc(f["description"])}</p>'
-                '<button class="more" type="button">Xem thêm</button></section>')
-
-    insight = ""
-    if f.get("insight") and not f["insight"].get("insufficient_data"):
-        insight = f'<section class="card-b card-pad">{_insight_badge(f["insight"])}</section>'
-
     head = (f'<article class="card-b" data-card>{gallery}'
             f'<div class="pstrip" data-q="main">{price}{_status_chip(f, lang)}</div>'
-            f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}</div></article>')
+            f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}</div>'
+            f'{_spec_tiles(f, nested=True)}</article>')
     if f["rented"]:
-        tail = (f'<section class="card-b card-pad"><p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
-                f'{_report_form(f, lang)}')
+        tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
+                f'<p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
+                f'{_report_form(f, lang, nested=True)}</section>')
         bar = ""
     else:
-        tail = f'{_booking_form(f, lang)}{_report_form(f, lang)}'
+        tail = (f'<section class="card-b detail-actions">{_booking_form(f, lang, nested=True)}'
+                f'{_report_form(f, lang, nested=True)}</section>')
         bar = _action_bar(broker, lang)
     return f"""
     <section class="detail" id="detail-{k}">
       {head}
       {_broker_card(broker, lang)}
-      {_spec_tiles(f)}
       {map_block}
-      {insight}
       {_info_blocks(f)}
-      {_chips("Tiện ích", f["amenities"], "check", amenity_icon)}
-      {_chips("Điểm nổi bật", f["highlights"], "star")}
-      {desc}
       {tail}
     </section>
     {bar}"""
@@ -1117,7 +1119,7 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
     body = body.replace(
         "Họ tên của bạn *",
         share_text.text(lang, "name", client_pronoun=client_pronoun))
-    return f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8">
+    return f"""<!DOCTYPE html><html lang="{lang}" data-renter><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script data-role="scheme">{SCHEME_JS}</script>

@@ -132,9 +132,10 @@ def _viewing_items(conn, request, now, texts):
             "sub": texts["hub_today_viewing_sub"].format(n=len(same), time=times)}, len(rows)
 
 
-def hub_state(tg_id, now=None, request_id=None):
+def hub_state(tg_id, now=None, request_id=None, first_name=None, photo_token=None):
     """Complete JSON-ready contract for GET /api/renter/me."""
     stamp = _stamp(_now() if now is None else now)
+    renter_name = renter_rules.redact_phones(str(first_name or "").strip())[:40].strip() or None
     choices = live_requests(tg_id)
     request, found = chosen_request(tg_id, request_id, stamp)
     if not found:
@@ -146,11 +147,26 @@ def hub_state(tg_id, now=None, request_id=None):
                 for item in choices]
     if not request:
         return {"lang": lang, "texts": texts, "request": None, "requests": requests,
-                "today": [], "rows": [], "privacy": None}
+                "today": [], "rows": [], "privacy": None, "renter_name": renter_name,
+                "offers_card": None}
     gate = doors(request, stamp)
     rid = request["id"]
     ended = request.get("status") in ("closed", "expired")
     offer_stats = renter_offers.offer_stats(request, stamp)
+    offers_card = None
+    if not ended and gate["offers"] and offer_stats["count"]:
+        offer_page = renter_offers.offers_page(request, stamp, photo_token)
+        live_offers = [home for home in offer_page["homes"]
+                       if not home["gone"] and not home["skipped"]]
+        if live_offers:
+            prices = [home["price_vnd"] for home in live_offers if home["price_vnd"] is not None]
+            price_min, price_max = min(prices), max(prices)
+            price_text = renter_text.money(price_min / 1_000_000, lang, short=True)
+            if price_max != price_min:
+                price_text += " - " + renter_text.money(price_max / 1_000_000, lang, short=True)
+            offers_card = {"path": "/offers/" + request["id"], "count": len(live_offers),
+                           "price_min_vnd": price_min, "price_max_vnd": price_max,
+                           "price_text": price_text, "thumb": live_offers[0]["thumb"]}
     with closing(connect()) as conn:
         viewing, schedule_count = _viewing_items(conn, request, stamp, texts)
         keep_due = renter_kept.ask_due(conn, request)
@@ -197,7 +213,8 @@ def hub_state(tg_id, now=None, request_id=None):
         "history": {"path": "/history/" + rid, "count": len(viewed["homes"])},
         "note": renter_text.get("contacts_hint", lang),
     }
-    return {"lang": lang, "texts": texts,
+    return {"lang": lang, "texts": texts, "renter_name": renter_name,
+            "offers_card": offers_card,
             "request": {"id": rid, "status": request.get("status"), "ended": ended,
                         "summary": renter_stock._summary(request, lang)},
             "requests": requests, "today": today[:3], "rows": rows, "privacy": privacy}

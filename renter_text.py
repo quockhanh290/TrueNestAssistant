@@ -1544,3 +1544,12 @@ for _lang, _translations in _DEAL_CHECK_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERUI2 Q1 (owner 08/11/2026): detail action, appended for the shared text contract.
+OFFER_KINDS = OFFER_KINDS + ("offer_pick_home",)
+KINDS = KINDS + ("offer_pick_home",)
+_EN["offer_pick_home"] = "Choose this home"
+_VI["offer_pick_home"] = "Chọn căn này"
+_RU["offer_pick_home"] = "Выбрать этот дом"
+_ZH["offer_pick_home"] = "选择此房源"
+_KO["offer_pick_home"] = "이 매물 선택"

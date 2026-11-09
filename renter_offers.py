@@ -667,6 +667,10 @@ def unskip_home(row, key, now):
 def home_page(row, key, now, photo_token=None):
     brokers, lang = _broker_rows(row, now, photo_token)
     _add_price_positions(row, brokers, lang)
+    reason, _reason_text, _days = _read_only(row, now, lang)
+    with closing(connect()) as conn:
+        shortlisted = {item[0] for item in conn.execute(
+            "SELECT listing_id FROM renter_shortlist WHERE request_id=?", (row["id"],))}
     for broker in brokers:
         if broker["banned"]:
             continue
@@ -689,6 +693,9 @@ def home_page(row, key, now, photo_token=None):
                 "electric_text": _utility_text(parsed.get("electricity_price"), "VND/kWh"),
                 "water_text": _utility_text(parsed.get("water_price"), "VND/m³"),
                 "contact_note": renter_text.get("offer_contact_hidden", lang),
+                "broker_name": broker["name"],
+                "selectable": not home["gone"] and reason is None,
+                "in_shortlist": listing["id"] in shortlisted and not home["gone"],
             })
             return {"home": detail, "texts": _page_texts(lang, home["cheaper_by_vnd"] is not None)}
     return None

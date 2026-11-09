@@ -8,6 +8,7 @@
     offer_title: 'TrueNest', offer_loading: '…', offer_empty: '—',
     offer_error_network: '⚠', offer_session_expired: '⌛', offer_retry: '↻'
   };
+  var pending = {}, offerLists = {};
 
   function savedTexts() {
     try { return JSON.parse(root.sessionStorage.getItem(TEXT_STORE) || '{}') || {}; } catch (_) { return {}; }
@@ -34,6 +35,7 @@
 
   App.route('/offers/:id', '', function (ctx) {
     var data = null, publicTexts = savedTexts(), selected = {}, view = 'list', alive = true;
+    var carried = pending[ctx.params.id] || (pending[ctx.params.id] = {});
     var sending = false, saveError = null, screenState = 'loading', lastSkipped = null, showSkipped = false;
     var filters = { area: null, price_max: null }, draftFilters = { area: null, price_max: null };
 
@@ -50,17 +52,24 @@
       screenState = kind;
       var labels = { loading: 'offer_loading', empty: 'offer_empty', network: 'offer_error_network',
         session: 'offer_session_expired', missing: 'offer_empty' };
-      ctx.el.innerHTML = '<main class="offers-page"' + (kind === 'loading' ? '' : ' data-offers-page') + ' data-offers-state="' + UI.esc(kind) + '">' +
-        '<div class="offers-state" role="status"><p>' + UI.esc(text(labels[kind])) + '</p>' +
+      var message = text(labels[kind]);
+      var body = kind === 'loading' ? '<p class="renter-loading-copy" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
+        '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
+        UI.ICON[{ session: 'lock', network: 'alert', empty: 'home', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' +
+        UI.esc(message) + '</h2><p>' + UI.esc(message) + '</p>' +
         (retry ? '<button type="button" class="btn offers-retry" data-retry>' + UI.esc(text('offer_retry')) + '</button>' : '') +
-        '</div></main>';
+        (kind === 'session' ? '<button type="button" class="btn" data-open-bot>' + UI.esc(text('hub_open_bot')) + '</button>' : '') + '</section>';
+      ctx.el.innerHTML = '<main class="offers-page" data-renter' + (kind === 'loading' ? '' : ' data-offers-page') +
+        ' data-offers-state="' + UI.esc(kind) + '">' + body + '</main>';
       var button = ctx.el.querySelector('[data-retry]');
       if (button) button.addEventListener('click', load);
+      var open = ctx.el.querySelector('[data-open-bot]');
+      if (open) open.addEventListener('click', function () { PF.close(); });
       App.refreshChrome();
     }
     function selectControl(home) {
       if (!home.selectable) return '';
-      return '<div class="offer-home__actions"><button type="button" class="offers-card-action" data-select-home="' + UI.esc(home.key) +
+      return '<div class="offer-home__actions" data-offer-actions><button type="button" class="offers-card-action" data-select-home="' + UI.esc(home.key) +
         '" aria-pressed="' + (selected[home.key] ? 'true' : 'false') + '">' +
         UI.esc(text(selected[home.key] ? 'offer_shortlisted' : 'offer_shortlist')) + '</button>' +
         '<button type="button" class="offers-card-action" data-skip-home="' + UI.esc(home.key) + '">' +
@@ -71,23 +80,26 @@
         '<span class="' + className + ' offer-photo--empty" role="img" aria-label="' + UI.esc(text('offer_no_photo')) + '">' +
         UI.esc(text('offer_no_photo')) + '</span>';
     }
+    function cardPicture(home) {
+      return home.thumb ? '<img class="offer-card__photo" src="' + UI.esc(home.thumb) + '" alt="' + UI.esc(home.title) + '">' :
+        '<div class="offer-card__photo offer-photo--empty" data-photo-empty role="img" aria-label="' + UI.esc(text('offer_no_photo')) + '">' +
+        UI.ICON.image(30) + '<span>' + UI.esc(text('offer_no_photo')) + '</span></div>';
+    }
     function fitLabel(home) {
       return home.fit_text + (home.fit_reason_text ? ' \u00b7 ' + home.fit_reason_text : '');
     }
-    function homeCard(home) {
-      return '<div class="offer-home-wrap"><button type="button" data-home="' + UI.esc(home.key) + '" class="offer-home' +
-        (home.gone ? ' is-gone' : '') + '"' + (home.gone ? ' data-gone' : '') + '>' +
-        picture(home, 'offer-home__photo') + '<span class="offer-home__body">' +
-        '<span class="offer-home__title">' + UI.esc(home.title) + '</span>' +
-        '<span class="offer-home__line"><strong>' + UI.esc(home.price_text) + '</strong> \u00b7 ' +
-        UI.esc(home.rooms_text) + ' \u00b7 ' + UI.esc(home.area_text) +
-        (home.available_text ? '<span class="offer-home__availability">' + UI.esc(home.available_text) + '</span>' : '') + '</span>' +
-        '<span class="offer-home__meta"><span data-home-broker>' + UI.esc(home.broker_name) + '</span> · ' +
-        UI.esc(home.area_label) + '<strong>' + UI.esc(fitLabel(home)) + '</strong></span>' + positionLine(home, false) +
-        (home.cheaper_text ? '<span class="offer-home__cheaper" data-cheaper>' + UI.esc(home.cheaper_text) + '</span>' : '') +
-        (home.gone && home.status_text ? '<span class="offer-home__gone" data-home-status>' + UI.esc(home.status_text) + '</span>' : '') +
-        (home.viewing_state ? '<span class="offer-home__gone" data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</span>' : '') +
-        '</span><span class="offer-home__chev" aria-hidden="true">›</span></button>' + selectControl(home) + '</div>';
+    function homeCard(home, main) {
+      return '<article class="offer-card' + (home.gone ? ' is-gone' : '') + '" data-offer-card="' + UI.esc(home.key) + '"' +
+        (main ? ' data-q="main"' : '') + (home.gone ? ' data-gone' : '') + '><button type="button" data-home="' + UI.esc(home.key) + '"' +
+        (home.gone ? ' data-gone' : '') + ' class="offer-card__open">' +
+        cardPicture(home) + '<span class="offer-card__price" data-price><strong>' + UI.esc(home.price_text) + '</strong><small>' +
+        UI.esc(home.available_text || '') + '</small></span><span class="offer-card__body"><strong class="offer-card__title">' + UI.esc(home.title) + '</strong>' +
+        '<span>' + UI.esc(home.rooms_text) + ' \u00b7 ' + UI.esc(home.area_text) + ' \u00b7 ' + UI.esc(home.area_label) + '</span>' +
+        '<span class="offer-card__meta"><span data-home-broker>' + UI.esc(home.broker_name) + '</span><b>' + UI.esc(fitLabel(home)) + '</b></span>' +
+        positionLine(home, false) + (home.cheaper_text ? '<span data-cheaper>' + UI.esc(home.cheaper_text) + '</span>' : '') +
+        (home.gone && home.status_text ? '<span data-home-status>' + UI.esc(home.status_text) + '</span>' : '') +
+        (home.viewing_state ? '<span data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</span>' : '') +
+        '</span></button>' + selectControl(home) + '</article>';
     }
     function listView() {
       var skipped = skippedHomes();
@@ -98,8 +110,8 @@
           return '<div class="offers-skipped-home"><span>' + UI.esc(home.title) + '</span><button type="button" data-unskip-home="' +
             UI.esc(home.key) + '">' + UI.esc(text('offer_unskip')) + '</button></div>';
         }).join('') + '</div>' : '') : '';
-      return '<section data-view="list">' + activeHomes().map(function (home) {
-        var html = homeCard(home), marker = seenBrokers[home.broker_key] ? '' : ' data-broker="' + UI.esc(home.broker_key) + '"';
+      return '<section data-view="list">' + activeHomes().map(function (home, index) {
+        var html = homeCard(home, index === 0), marker = seenBrokers[home.broker_key] ? '' : ' data-broker="' + UI.esc(home.broker_key) + '"';
         seenBrokers[home.broker_key] = true;
         return '<div' + marker + '>' + html + '</div>';
       }).join('') + hidden + '</section>';
@@ -163,7 +175,7 @@
       screenState = 'ready';
       ctx.setTitle(text('offer_title'));
       var summary = data.summary;
-      ctx.el.innerHTML = '<main class="offers-page" data-offers-page data-offers-state="ready">' +
+      ctx.el.innerHTML = '<main class="offers-page" data-renter data-offers-page data-offers-state="ready">' +
         (data.request.read_only ? '<div class="offers-read-only" data-read-only>' + UI.esc(data.request.reason_text) + '</div>' : '') +
         '<div class="offers-summary"><span>' + UI.esc(text('offer_pill_brokers')) + ' ' + summary.brokers + '</span>' +
         '<span>' + UI.esc(text('offer_pill_homes')) + ' ' + summary.homes + '</span><span>' +
@@ -192,6 +204,7 @@
       if (!item || !item.selectable) return;
       saveError = null;
       selected[key] = !selected[key];
+      if (selected[key]) carried[key] = true; else delete carried[key];
       paint();
     }
     function fetchWith(next, closeSheet) {
@@ -205,7 +218,7 @@
     }
     function skipHome(key) {
       API.renterSkip(ctx.params.id, key).then(function () {
-        if (!alive) return; lastSkipped = key; selected[key] = false;
+        if (!alive) return; lastSkipped = key; selected[key] = false; delete carried[key];
         API.renterOffers(ctx.params.id, filters).then(function (result) { if (alive) { data = result; paint(); } });
       }, function (error) {
         if (error.status === 401) { state('session', false); return; }
@@ -237,7 +250,7 @@
           api.close(); App.go('/offers/' + ctx.params.id + '/home/' + home.key);
         });
         var unselect = body.querySelector('[data-home-unselect]');
-        if (unselect) unselect.addEventListener('click', function () { selected[home.key] = false; api.close(); paint(); });
+        if (unselect) unselect.addEventListener('click', function () { selected[home.key] = false; delete carried[home.key]; api.close(); paint(); });
       });
     }
     function confirmContact() {
@@ -322,7 +335,9 @@
       state('loading', false);
       API.renterOffers(ctx.params.id, filters).then(function (result) {
         if (!alive) return;
-        data = result; selected = {}; (data.homes || []).forEach(function (home) { if (home.in_shortlist) selected[home.key] = true; }); paint();
+        data = result; selected = {}; (data.homes || []).forEach(function (home) {
+          if (home.in_shortlist || carried[home.key]) selected[home.key] = true;
+        }); paint();
       }, function (error) {
         if (!alive) return;
         if (error.status === 401) state('session', false);
@@ -338,50 +353,83 @@
       if (publicTexts.offer_title) ctx.setTitle(publicTexts.offer_title);
       load();
     }, load);
+    var listHandle = offerLists[ctx.params.id] = { choose: function (key) {
+      selected[key] = true; carried[key] = true; paint();
+    } };
     return {
       buttons: function () {
         var count = schedulableKeys().length;
         return screenState === 'ready' && count && data && !data.request.read_only ?
           { main: { text: fill(text('btn_schedule_n'), { n: count }), loading: sending, onClick: confirmContact } } : {};
       },
-      destroy: function () { alive = false; }
+      destroy: function () { alive = false; if (offerLists[ctx.params.id] === listHandle) delete offerLists[ctx.params.id]; }
     };
   });
 
   App.route('/offers/:id/home/:key', '', function (ctx) {
-    var alive = true, texts = savedTexts();
+    var alive = true, texts = savedTexts(), detailResult = null, detailReady = false;
+    var carried = pending[ctx.params.id] || (pending[ctx.params.id] = {});
     function detailText(key) { return texts[key] || FALLBACK_TEXTS[key] || ''; }
     function detailState(kind, retry) {
+      detailReady = false; detailResult = null;
       var labels = { loading: 'offer_loading', network: 'offer_error_network', session: 'offer_session_expired', missing: 'offer_empty' };
-      ctx.el.innerHTML = '<main class="offers-page" data-offers-state="' + UI.esc(kind) + '"><div class="offers-state" role="status"><p>' +
-        UI.esc(detailText(labels[kind])) + '</p>' + (retry ? '<button type="button" class="btn" data-retry>' +
-        UI.esc(detailText('offer_retry')) + '</button>' : '') + '</div></main>';
+      var message = detailText(labels[kind]);
+      var body = kind === 'loading' ? '<p class="renter-loading-copy" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
+        '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
+        UI.ICON[{ session: 'lock', network: 'alert', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' + UI.esc(message) +
+        '</h2><p>' + UI.esc(message) + '</p>' + (retry ? '<button type="button" class="btn" data-retry>' +
+        UI.esc(detailText('offer_retry')) + '</button>' : '') + (kind === 'session' ? '<button type="button" class="btn" data-open-bot>' +
+        UI.esc(detailText('hub_open_bot')) + '</button>' : '') + '</section>';
+      ctx.el.innerHTML = '<main class="offers-page" data-renter data-offers-state="' + UI.esc(kind) + '">' + body + '</main>';
       var retryButton = ctx.el.querySelector('[data-retry]');
       if (retryButton) retryButton.addEventListener('click', loadDetail);
+      var open = ctx.el.querySelector('[data-open-bot]');
+      if (open) open.addEventListener('click', function () { PF.close(); });
       App.refreshChrome();
     }
-    function fact(label, value) {
-      return '<dt>' + UI.esc(label) + '</dt><dd>' + UI.esc(value || '\u2014') + '</dd>';
+    function spec(label, value, icon) {
+      if (!value || value === '\u2014') return '';
+      return '<div class="offer-spec" data-spec>' + UI.ICON[icon](20) + '<strong>' + UI.esc(value) + '</strong><small>' + UI.esc(label) + '</small></div>';
+    }
+    function info(label, value) {
+      return !value || value === '\u2014' ? '' : '<div class="offer-info"><span>' + UI.esc(label) + '</span><strong>' + UI.esc(value) + '</strong></div>';
     }
     function paint(result) {
       var home = result.home; texts = result.texts || texts;
+      detailResult = result; detailReady = true;
       ctx.setTitle(home.title);
       var photos = (home.photos || []).length ? home.photos.map(function (url) {
         return '<img src="' + UI.esc(url) + '" alt="' + UI.esc(home.title) + '">';
-      }).join('') : '<div class="offer-detail__photo-empty">' + UI.esc(detailText('offer_no_photo')) + '</div>';
-      ctx.el.innerHTML = '<main class="offers-page offer-detail" data-home-page><div class="offer-detail__photos">' + photos + '</div><h1>' + UI.esc(home.title) + '</h1>' +
-        '<div class="offer-detail__price">' + UI.esc(home.price_text) + '</div>' + positionLine(home, true) + '<p>' +
-        UI.esc(home.fit_text + (home.fit_reason_text ? ' \u00b7 ' + home.fit_reason_text : '')) + '</p>' +
-        (home.cheaper_text ? '<p data-cheaper>' + UI.esc(home.cheaper_text) + '</p>' : '') +
-        '<dl>' + fact(detailText('offer_row_area'), home.area_label) + fact(detailText('offer_row_size'), home.area_text) +
-        fact(detailText('offer_row_rooms'), home.rooms_text) + fact(detailText('offer_row_deposit'), home.deposit_text) +
-        fact(detailText('offer_row_furnishing'), home.furnishing_text) + fact(detailText('offer_row_pets'), home.pet_text) +
-        fact(detailText('offer_row_available'), home.available_text) + fact(detailText('offer_row_amenities'), (home.amenities || []).join(' \u00b7 ')) +
-        fact(detailText('offer_row_floor'), home.floor_text) + fact(detailText('offer_row_direction'), home.direction_text) +
-        fact(detailText('offer_row_fee'), home.fee_text) + fact(detailText('offer_row_electric'), home.electric_text) +
-        fact(detailText('offer_row_water'), home.water_text) + '</dl>' +
-        '<p class="offers-read-only">' + UI.esc(home.contact_note) + '</p></main>';
+      }).join('') : '<div class="offer-detail__photo-empty" data-photo-empty>' + UI.esc(detailText('offer_no_photo')) + '</div>';
+      var chosen = !!(home.in_shortlist || carried[home.key]);
+      var brokerInitial = (home.broker_name || '').slice(0, 1).toUpperCase(); // display-only
+      var specs = spec(detailText('offer_row_rooms'), home.rooms_text, 'bed') +
+        spec(detailText('offer_row_rooms'), home.baths_text, 'bath') +
+        spec(detailText('offer_row_size'), home.area_text, 'ruler') +
+        spec(detailText('offer_row_floor'), home.floor_text, 'stairs');
+      ctx.el.innerHTML = '<main class="offers-page offer-detail" data-renter data-home-page><section class="offer-detail__main" data-q="main">' +
+        '<div class="offer-detail__gallery" data-gallery><div class="offer-detail__photos">' + photos + '</div><span>' +
+        UI.esc((home.photos || []).length ? '1/' + home.photos.length : '0/0') + '</span>' +
+        (home.gone && home.status_text ? '<b data-home-status>' + UI.esc(home.status_text) + '</b>' : '') + '</div>' +
+        '<div class="offer-detail__price" data-price><strong>' + UI.esc(home.price_text) + '</strong>' + positionLine(home, true) +
+        (home.cheaper_text ? '<small data-cheaper>' + UI.esc(home.cheaper_text) + '</small>' : '') + '</div>' +
+        '<div class="offer-detail__heading"><h1>' + UI.esc(home.title) + '</h1><p>' + UI.esc(home.area_label) + '</p></div>' +
+        '<div class="offer-specs" data-specs>' + specs + '</div></section>' +
+        '<section class="offer-contact" data-contact><span data-avatar>' + UI.esc(brokerInitial) +
+        '</span><div><strong>' + UI.esc(home.broker_name || '') + '</strong><p>' + UI.esc(home.contact_note) + '</p></div></section>' +
+        '<section class="offer-info-list">' + ((home.amenities || []).length ? '<div class="offer-chips">' + home.amenities.map(function (label) {
+          return '<span data-chip>' + UI.esc(label) + '</span>'; }).join('') + '</div>' : '') +
+        info(detailText('offer_row_furnishing'), home.furnishing_text) + info(detailText('offer_row_pets'), home.pet_text) +
+        info(detailText('offer_row_deposit'), home.deposit_text) + info(detailText('offer_row_direction'), home.direction_text) +
+        info(detailText('offer_row_available'), home.available_text) +
+        info(detailText('offer_row_fit'), home.fit_text + (home.fit_reason_text ? ' \u00b7 ' + home.fit_reason_text : '')) +
+        info(detailText('offer_row_fee'), home.fee_text) + info(detailText('offer_row_electric'), home.electric_text) +
+        info(detailText('offer_row_water'), home.water_text) + '</section></main>';
       App.refreshChrome();
+      var chromeBar = root.document.querySelector('.actionbar[data-chrome]');
+      if (chromeBar) chromeBar.setAttribute('data-renter', '');
+      var main = ctx.el.querySelector('.actionbar__btn--main');
+      if (main) main.setAttribute('aria-pressed', chosen ? 'true' : 'false');
     }
     function loadDetail() {
       detailState('loading', false);
@@ -396,6 +444,14 @@
     API.renterTexts().then(function (result) {
       if (alive) { texts = result && result.texts || {}; rememberTexts(texts); loadDetail(); }
     }, loadDetail);
-    return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
+    return { buttons: function () {
+      if (!detailReady || !detailResult || !detailResult.home.selectable) return {};
+      var home = detailResult.home, chosen = !!(home.in_shortlist || carried[home.key]);
+      return { main: { text: detailText(chosen ? 'offer_shortlisted' : 'offer_pick_home'), onClick: function () {
+        carried[home.key] = true;
+        if (offerLists[ctx.params.id]) { offerLists[ctx.params.id].choose(home.key); App.back(); }
+        else App.replace('/offers/' + ctx.params.id);
+      } } };
+    }, destroy: function () { alive = false; } };
   });
 })(window);

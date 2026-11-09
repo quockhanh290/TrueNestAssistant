@@ -50,8 +50,8 @@
   --r-photo:14px; --r-sheet:20px; --r-chip:9999px;
   --t-price-xl:700 34px/38px var(--f-num); --t-price-l:700 24px/28px var(--f-num); --t-price-m:700 18px/22px var(--f-num);
   --t-h1:600 22px/28px var(--f-body); --t-h2:600 17px/24px var(--f-body);
-  --sh-card:0 1px 2px color-mix(in srgb,var(--c-text) 10%,transparent),0 6px 18px color-mix(in srgb,var(--c-text) 8%,transparent);
-  --sh-bar:0 -6px 20px color-mix(in srgb,var(--c-text) 10%,transparent);
+  --sh-card:none;
+  --sh-bar:none;
   --c-photo-fallback:color-mix(in srgb,var(--c-text) 12%,var(--c-surface));
   --c-overlay:color-mix(in srgb,var(--c-bg) 78%,transparent);
   --acc-blue-soft:color-mix(in srgb,var(--acc-blue) 16%,transparent); --acc-orange-soft:color-mix(in srgb,var(--acc-orange) 16%,transparent);

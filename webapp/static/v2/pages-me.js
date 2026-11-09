@@ -2,6 +2,11 @@
 (function (root) {
   'use strict';
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
+  if (root.document && root.document.head && root.document.querySelector && !root.document.querySelector('link[href="/static/v2/renter.css"]')) {
+    var renterStyle = root.document.createElement('link');
+    renterStyle.rel = 'stylesheet'; renterStyle.href = '/static/v2/renter.css';
+    root.document.head.appendChild(renterStyle);
+  }
 
   function goRows(ctx) {
     ctx.el.querySelectorAll('[data-go]').forEach(function (row) {
@@ -20,9 +25,15 @@
   }
   function row(kind, title, sub, path, number, fresh, attrs) {
     return '<button type="button" class="me-row" data-me-row="' + UI.esc(kind) + '" data-go="' + UI.esc(path) + '" ' + (attrs || '') +
-      '><span class="me-icon" aria-hidden="true">' + (UI.ICON[{ offers: 'home', schedule: 'calendar', request: 'doc', kho: 'building', privacy: 'lock' }[kind]] || UI.ICON.chevron)(20) +
+      '><span class="me-icon me-icon--' + UI.esc(kind) + '" data-row-icon aria-hidden="true">' + (UI.ICON[{ offers: 'home', schedule: 'calendar', request: 'doc', kho: 'building', privacy: 'lock' }[kind]] || UI.ICON.chevron)(20) +
       '</span><span class="me-row__text"><strong>' + UI.esc(title) + '</strong><small>' + UI.esc(sub || '') +
       '</small></span>' + count(number, fresh) + '<span class="me-chevron" aria-hidden="true">›</span></button>';
+  }
+  function hubStateBlock(kind, message, action, actionKind, title) {
+    return '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
+      UI.ICON[{ empty: 'home', error: 'alert', expired: 'lock' }[kind] || 'home'](28) + '</span><h2>' +
+      UI.esc(title || message || '') + '</h2><p>' + UI.esc(message || '') + '</p>' + (action ? '<button type="button" ' +
+      (actionKind === 'retry' ? 'data-retry' : 'data-open-bot') + '>' + UI.esc(action) + '</button>' : '') + '</section>';
   }
 
   var PICK_KEY = 'tn.me.request';   /* UI preference only: the id of the chosen request, never its data */
@@ -33,22 +44,22 @@
     var alive = true, data = { texts: {} }, wanted = String((ctx.query || {}).request || '') || remembered(), pickOpen = false;
     function paintState(kind) {
       var t = data && data.texts || {};
-      var body = kind === 'loading' ? '<div class="me-skeleton"></div><div class="me-skeleton"></div><div class="me-skeleton"></div>' :
-        stateBlock(kind,
-          kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body,
-          kind === 'error' ? t.hub_retry : '', kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '', kind === 'empty' ? t.hub_empty_title : '');
-      if (kind === 'empty') body += '<div class="me-group">' +
+      var message = kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body;
+      var body = kind === 'loading' ? '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton renter-skeleton--short" data-skeleton></div>' :
+        hubStateBlock(kind, message, kind === 'error' ? t.hub_retry : kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '',
+          kind === 'error' ? 'retry' : 'open', kind === 'empty' ? t.hub_empty_title : message);
+      if (kind === 'empty') body += '<div class="me-group" data-me-nav>' +
         '<button type="button" class="me-row" data-me-row="request" data-open-bot><span class="me-row__text"><strong>' +
         UI.esc(t.hub_row_request || '') + '</strong></span></button>' +
         '<button type="button" class="me-row" data-me-row="privacy" data-go="/me/privacy"><span class="me-row__text"><strong>' +
         UI.esc(t.hub_row_privacy || '') + '</strong></span><span class="me-chevron" aria-hidden="true">›</span></button></div>';
-      ctx.el.innerHTML = '<main class="me-page" data-me-page data-me-state="' + kind + '">' + body + '</main>';
+      ctx.el.innerHTML = '<main class="me-page" data-renter data-me-page data-me-state="' + kind + '">' + body + '</main>';
       bind(); goRows(ctx); App.refreshChrome();
     }
     function paint() {
       var t = data.texts || {}; ctx.setTitle(t.hub_title || '');
       if (!data.request) { paintState('empty'); return; }
-      var today = data.today.length ? '<h2>' + UI.esc(t.hub_today) + '</h2><div class="me-group me-today">' + data.today.map(function (item) {
+      var today = data.today.length ? '<h2>' + UI.esc(t.hub_today) + '</h2><div class="me-group me-today" data-today data-q="main">' + data.today.map(function (item) {
         return '<button type="button" class="me-row" data-today-row data-kind="' + UI.esc(item.kind) + '" data-go="' + UI.esc(item.path) +
           '"><span class="me-row__text"><strong>' + UI.esc(item.title) + '</strong><small>' + UI.esc(item.sub) +
           '</small></span><span class="me-chevron" aria-hidden="true">›</span></button>';
@@ -68,8 +79,14 @@
               '</strong></span>' + (on ? '<span class="me-check" aria-hidden="true">' + UI.ICON.check(18) + '</span>' : '') + '</button>';
           }).join('') + '</div></div>';
       } else head = '<p class="me-summary">' + UI.esc(data.request.summary) + '</p>';
-      ctx.el.innerHTML = '<main class="me-page" data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
-        head + today + '<div class="me-group">' +
+      var renterInitial = data.renter_name ? data.renter_name.slice(0, 1).toUpperCase() : ''; // display-only
+      var greeting = data.renter_name ? '<header class="me-greeting" data-greeting><span data-avatar>' + UI.esc(renterInitial) +
+        '</span><strong>' + UI.esc(data.renter_name) + '</strong></header>' : '';
+      var offerCard = data.offers_card ? '<button type="button" class="me-offers-card" data-offers-card data-go="' + UI.esc(data.offers_card.path) + '">' +
+        '<img src="' + UI.esc(data.offers_card.thumb) + '" alt=""><span><strong data-offers-range>' + UI.esc(data.offers_card.price_text) +
+        '</strong><small data-offers-count>' + UI.esc(data.offers_card.count) + ' ' + UI.esc(t.hub_row_offers || '') + '</small></span><b aria-hidden="true">›</b></button>' : '';
+      ctx.el.innerHTML = '<main class="me-page" data-renter data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
+        greeting + head + today + offerCard + '<div class="me-group" data-me-nav' + (data.today.length ? '' : ' data-q="main"') + '>' +
         data.rows.map(function (item) { return row(item.kind, labels[item.kind], item.sub, item.path, item.count,
           item.new > 0); }).join('') + '</div></main>';
       goRows(ctx); bindPicker(); App.refreshChrome();
