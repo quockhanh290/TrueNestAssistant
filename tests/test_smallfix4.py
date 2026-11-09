@@ -90,6 +90,19 @@ def test_en_full_message_has_no_duong():
     assert "An Duong Vuong" in msg, msg
 
 
+@pytest.mark.parametrize("vnd,want", [(12_000_000.0, "VND 12M/month"),
+                                      (12_500_000.0, "VND 12.5M/month"),
+                                      (800_000.0, "VND 800k/month")])
+def test_en_listing_price_matches_tplen_form(vnd, want):
+    """Chủ dự án 09/11: giá tin Gửi khách bản en theo dạng TPLEN 'VND 12M/month'
+    (hiện '12M ₫/month').  Cùng làm tròn money.format_vnd như TPLEN mục 2."""
+    listing = {"id": 3, "parsed": dict(LISTING["parsed"], price_vnd=vnd)}
+    out = _brief(listing, "en")
+    assert want in out and "₫" not in out, out
+    import templates_core
+    assert templates_core._english_price(vnd) + "/month" == want, "one English price rule"
+
+
 def test_vi_listing_line_unchanged():
     """Chốt hồi quy (xanh): bản vi giữ nguyên tên đường có dấu như đã lưu."""
     out = _brief(LISTING, "vi")
@@ -160,15 +173,31 @@ def test_catalog_words_have_no_broken_case():
 def test_catalog_names_start_capital_and_no_trailing_period():
     """Lỗi: 'hẻm 36 lê thánh tông', 'hẻm Trần Phú', 'cầu Đảo Xanh' (chữ đầu thường);
     tên rác 'đường bê tông', 'đường đến cà phê bao long', 'Đường minor unclass.',
-    'Cầu Bản Btct.' — bỏ hay đổi là việc chủ dự án quyết (spec mục 4), test chỉ đòi
-    không còn nguyên dạng lỗi."""
+    'Cầu Bản Btct.' (xoá hẳn, chủ dự án 09/11)."""
     bad = _bad(lambda n: n[:1].islower() or n.rstrip().endswith("."))
     assert not bad, bad
 
 
+JUNK = ("đường bê tông", "đường đến cà phê bao long", "Đường minor unclass.", "Cầu Bản Btct.")
+JUNK_WAYS = ("way/559948608", "way/559948757", "way/559949652", "way/1444672168",
+             "way/596649587", "way/471879748")
+
+
+def test_catalog_junk_names_deleted():
+    """Chủ dự án quyết 09/11: bốn tên rác XOÁ HẲN (cả mục, cả way, cả khoá street_spread)."""
+    data, names = _catalog_names()
+    left = sorted({n for _s, _k, n, _e in names if n in JUNK})
+    ways = sorted({w for sec in ("streets", "alleys") for e in data[sec]
+                   for w in (e.get("osm_ids") or []) if w in JUNK_WAYS})
+    spread = json.loads((ROOT / "data" / "street_spread.json").read_text(encoding="utf-8"))
+    keys = sorted(k for k in spread.get("entries", {}) if k in JUNK)
+    assert not left and not ways and not keys, (left, ways, keys)
+
+
 def test_catalog_street_names_stay_unique():
-    """Danh mục hiện không có hai đường cùng tên (gộp nhiều way vào osm_ids).  Sửa
-    'ĐườngNguyễn  Gia Thiều' phải gộp vào 'Đường Nguyễn Gia Thiều', không tạo bản trùng."""
+    """Danh mục hiện không có hai đường cùng tên (gộp nhiều way vào osm_ids).  Ngoại lệ đã
+    đo (spec mục 4, 09/11): 'Đường Nguyễn Gia Thiều' ở Hội An và ở Điện Bàn Đông cách ~16 km
+    là hai đường khác nhau, được giữ hai mục.  Không tên nào khác được trùng."""
     data, _ = _catalog_names()
     seen, dup = set(), []
     for e in data["streets"]:
@@ -176,7 +205,21 @@ def test_catalog_street_names_stay_unique():
             continue
         key = re.sub(r"\s+", " ", e["name"]).strip()
         (dup.append(key) if key in seen else seen.add(key))
-    assert not dup, dup
+    assert not [d for d in dup if d != "Đường Nguyễn Gia Thiều"], dup
+    assert dup.count("Đường Nguyễn Gia Thiều") <= 1, dup
+
+
+def test_nguyen_gia_thieu_kept_as_two_places():
+    """Đo 09/11: mục cũ (15.823, 108.339) gần phường Hội An; mục lỗi (15.962, 108.259) gần
+    Điện Bàn Đông, cách ~16 km -> khác nơi, chỉ sửa chữ, giữ riêng toạ độ và way."""
+    data, _ = _catalog_names()
+    rows = [e for e in data["streets"] if e.get("name") == "Đường Nguyễn Gia Thiều"]
+    by_way = {w: e for e in rows for w in e.get("osm_ids") or []}
+    assert {"way/118575973", "way/585686709", "way/373366639"} <= set(by_way), \
+        [(e["name"], e.get("osm_ids")) for e in rows]
+    old, fixed = by_way["way/118575973"], by_way["way/373366639"]
+    assert old is not fixed, "different places must stay two entries"
+    assert abs(fixed["lat"] - 15.9618052) < 1e-6 and abs(old["lat"] - 15.8229579) < 1e-6
 
 
 FIXED = {  # osm way -> name it must belong to after the fix (spec mục 4, bảng sửa)
@@ -243,6 +286,35 @@ def mini(h):
         m.close()
 
 
+def test_en_send_bot_equals_web_street_and_price(h):
+    """Bot = web (chủ dự án 09/11): cùng căn có street 'Đường An Dương Vương', tin en của bot
+    (Gửi khách -> Sao chép) và của web (POST /api/share) có cùng dòng căn: không 'Đường',
+    bỏ dấu, giá 'VND 12M/month'."""
+    import db as _db
+    me = h.broker(9406)
+    lid = _db.create_listing(
+        me, status="submitted", photo_file_ids=["ph-sf4en"],
+        raw_text="Cho thue can ho, lien he 0905123456",
+        parsed={"street": "Đường An Dương Vương", "district": "Ngũ Hành Sơn", "bedrooms": 2.0,
+                "property_type": "apartment", "price_vnd": 12_000_000.0, "area_m2": 60.0,
+                "primary_phone": "0905123456"}, missing_fields=[])
+    cid = h.client(me)
+    h.compose(me, cid, [lid], "en")
+    bot_msg, _ = h.copy(me)
+    status, body = h.web_send(me, cid, [lid], lang="en")
+    assert status == 200 and bot_msg, (status, body, bot_msg)
+    web_msg = body.get("message") or ""
+
+    def line(msg):
+        rows = [r.strip() for r in re.sub(r"<[^>]+>", "", msg).splitlines() if r.strip().startswith("1.")]
+        assert rows, msg
+        return rows[0]
+    assert line(bot_msg) == line(web_msg), (line(bot_msg), line(web_msg))
+    got = line(web_msg)
+    assert "An Duong Vuong" in got and "VND 12M/month" in got, got
+    assert not re.search(r"(?i)\bđường\b", got) and not _vietnamese_marked(got), got
+
+
 def _open_detail(m, lid):
     m.open(f"/listings/{lid}")
     m.wait("[data-copy-link]", "copy-link row on listing detail")
@@ -269,6 +341,10 @@ REFUSALS = [  # (case, listing kwargs, status) — every COPYLINK refusal a brok
 ]
 
 
+APPROVED = {"no_price": "Căn chưa có giá, điền giá để chép link.",
+            "no_photo": "Căn chưa có ảnh, thêm ảnh để chép link."}
+
+
 @pytest.mark.parametrize("case,kw,status", REFUSALS, ids=[r[0] for r in REFUSALS])
 def test_copylink_refusal_toast_fits_two_lines_at_390(h, mini, case, kw, status):
     """Lỗi tái hiện: toast lý do (thiếu giá/nháp...) xuống 3 dòng ở 390 px.  Gốc: .toast
@@ -284,6 +360,12 @@ def test_copylink_refusal_toast_fits_two_lines_at_390(h, mini, case, kw, status)
     t = _toast_box(m)
     assert t["text"].strip(), t
     assert t["lines"] <= 2, t
+    # Chủ dự án 09/11: câu ngắn.  Hai câu duyệt nguyên văn; các lý do khác cùng kiểu
+    # (đề xuất trong spec mục 2): ngắn, nói việc chép link.
+    if case in APPROVED:
+        assert t["text"].strip() == APPROVED[case], t
+    else:
+        assert len(t["text"].strip()) <= 50 and "chép link" in t["text"], t
     assert t["left"] >= 0 and t["right"] <= t["vw"], t
 
 

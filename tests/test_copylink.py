@@ -350,8 +350,11 @@ def test_ui_fallback_shows_a_selectable_readonly_link():
     src = _src("pages-listings.js")
     h = _copy_handler(src)
     assert "UI.sheet(" in h
-    assert re.search(r"<input[^>]*readonly[^>]*data-copy-link-url|<input[^>]*data-copy-link-url[^>]*readonly", src), \
-        "fallback sheet needs <input readonly data-copy-link-url>"
+    # SMALLFIX4 (owner 09/11): the field became a read-only multi-line <textarea> so the
+    # whole link shows; same intent (full link inside a read-only, selectable field).
+    assert re.search(r"<(?:input|textarea)[^>]*readonly[^>]*data-copy-link-url|"
+                     r"<(?:input|textarea)[^>]*data-copy-link-url[^>]*readonly", src), \
+        "fallback sheet needs a read-only <input|textarea data-copy-link-url>"
     assert "Nhấn giữ" in src
 
 
