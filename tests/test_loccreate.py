@@ -255,8 +255,21 @@ ALLEY_POSITIVE = [
     ("Nhà 3PN đường Phan Tứ, oto vào tận nơi, giá 15tr", "car_alley"),
     ("Cho thuê nhà kiệt xe máy Lê Đình Lý, 2PN, giá 6tr", "moto_alley"),
     ("House for rent, car alley off Tieu La street, 3 bedrooms, 20 million", "car_alley"),
-    ("Frontage house on Ho Xuan Huong street, 4 bedrooms, 30 million/month", "frontage"),
-    ("Small house in a motorbike alley near Han market, 2 bedrooms, 7 million", "moto_alley"),
+    ("House for rent, frontage house on Ho Xuan Huong street, 4 bedrooms, 30 million/month", "frontage"),
+    ("House for rent in a motorbike alley near Han market, 2 bedrooms, 7 million", "moto_alley"),
+    ("Villa mặt tiền đường Võ Nguyên Giáp, 4PN, hồ bơi, giá 50tr", "frontage"),
+    ("Cho thuê biệt thự kiệt ô tô Hồ Xuân Hương, 4PN, giá 35tr", "car_alley"),
+]
+# Owner 08/11: alley_info only for house / villa (the types for which pages-forms.js:280 shows the
+# field). Clear alley words on other or unknown types are not written. Types measured on a7eb968.
+ALLEY_WRONG_TYPE = [
+    ("Cho thuê căn hộ mặt tiền đường Võ Nguyên Giáp, 2PN, giá 15tr", "apartment"),
+    ("Căn hộ 1PN view mặt tiền biển Mỹ Khê, giá 12 triệu", "apartment"),
+    ("Chung cư Monarchy mặt tiền Trần Hưng Đạo, 2PN, giá 14tr", "apartment"),
+    ("Studio mặt tiền đường Lê Duẩn, full nội thất, giá 6tr", "studio"),
+    ("Cho thuê phòng trọ kiệt ô tô Nguyễn Văn Linh, giá 3tr", "room"),
+    ("Frontage house on Ho Xuan Huong street, 4 bedrooms, 30 million/month", None),
+    ("Small house in a motorbike alley near Han market, 2 bedrooms, 7 million", None),
 ]
 ALLEY_NEGATIVE = [
     "Cho thuê nhà gần mặt tiền Lê Duẩn, 2PN, giá 8tr",            # near, not on
@@ -276,9 +289,22 @@ ALLEY_NEGATIVE = [
 
 @pytest.mark.parametrize("text, want", ALLEY_POSITIVE)
 def test_parser_reads_clear_alley(fresh, text, want):
-    """Rule 3. RED: parse_listing never sets alley_info on a7eb968."""
+    """Rule 3. RED: parse_listing never sets alley_info on a7eb968. Every text reads as house/villa."""
     import parser
-    assert parser.parse_listing(text)["fields"].get("alley_info") == want
+    fields = parser.parse_listing(text)["fields"]
+    assert fields.get("property_type") in ("house", "villa")
+    assert fields.get("alley_info") == want
+
+
+@pytest.mark.parametrize("text, ptype", ALLEY_WRONG_TYPE)
+def test_parser_no_alley_outside_house_villa(fresh, text, ptype):
+    """Rule 3 + owner 08/11 (house/villa only). GUARD now (parser never sets alley_info); after the
+    fix it pins that clear alley words on an apartment / studio / room / unknown type stay empty.
+    The first assert pins the parser's type reading so the case keeps testing the type rule."""
+    import parser
+    fields = parser.parse_listing(text)["fields"]
+    assert fields.get("property_type") == ptype
+    assert fields.get("alley_info") is None
 
 
 @pytest.mark.parametrize("text", ALLEY_NEGATIVE)
@@ -378,9 +404,20 @@ def test_bot_equals_web_on_create(fresh, case):
     assert bot_loc == PARITY_WANT[case]
 
 
-def test_bot_paste_drops_ward_outside_district(fresh):
-    """Rule 2 on the real paste path. RED: the mismatching ward is stored."""
-    parsed = _bot_create({"district": "Sơn Trà", "ward": "Hải Châu", "street": "Hải Phòng"})
+def test_bot_and_web_on_ward_outside_district(fresh):
+    """Rule 2 + owner 08/11: the two paths differ on purpose. Bot / lenient paste drops the ward and
+    keeps the district (RED: the ward is stored); the web form keeps its 400 ward_not_in_district so
+    the broker can fix the field at once, and saves nothing (GUARD part, green now)."""
+    from parity_helpers import web_call
+    loc = {"district": "Sơn Trà", "ward": "Hải Châu", "street": "Hải Phòng"}
+    fields = dict(BASE)
+    fields.update(loc)
+    fields["photo_add_urls"] = [PHOTO_URL]
+    status, body = web_call("POST", "/api/listings", {"fields": fields}, WEB_BROKER)
+    assert status == 400, (status, body)
+    assert (body.get("field"), body.get("reason")) == ("ward", "ward_not_in_district"), body
+    assert db.count_broker_listings(WEB_BROKER) == 0
+    parsed = _bot_create(loc)
     assert parsed.get("district") == "Sơn Trà"
     assert not parsed.get("ward")
     assert parsed.get("street") == "Đường Hải Phòng"

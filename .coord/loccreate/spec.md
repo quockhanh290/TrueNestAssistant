@@ -70,6 +70,10 @@ Sau `_check_parsed_fields` (cả `lenient=True` lẫn mặc định), trên dict
    ngoài phạm vi). Chốt không đổi `missing_fields` (phường không phải trường bắt buộc).
 - `webapp/api.py` POST `/api/listings`: giữ nguyên (đã `normalize_edit` + `check_area` → 400
   `ward_not_in_district` khi phường lệch). Gọi chuẩn hoá hai lần là vô hại (hàm luỹ đẳng).
+- **Bot và web khác nhau có lý do ở ca phường lệch quận** (chủ dự án quyết 08/11): web giữ lỗi 400
+  vì người gõ form sửa ô phường được ngay; bot/lenient (bài dán, forward, AI, hỏi-từng-bước) bỏ phường,
+  giữ quận, ghi nhật ký, vì không có ai để hỏi lại trong lúc tạo. Test bot=web cho ca này chốt đúng
+  hai hành vi đó; mọi trường vị trí khác phải giống nhau giữa hai đường.
 
 ### 2.4 Parser đọc hẻm (`parser.py`)
 Hàm mới `parse_alley(text) -> (code | None, confidence)`, gọi trong `_parse_listing_uncached`
@@ -94,7 +98,11 @@ Hàm mới `parse_alley(text) -> (code | None, confidence)`, gọi trong `_parse
   - phủ định: `không|ko|chẳng|not|no` trong ≤ 2 từ trước, hoặc `không vào được|ko vào được|can't`
     sau ("ô tô không vào được");
   - tìm thấy **hai mã khác nhau** trong một tin → `None` (mâu thuẫn).
-- Không phụ thuộc loại nhà (xem câu hỏi mở 2). Bot hỏi-từng-bước không thêm bước: nếu chữ tổng hợp
+- **Chỉ nhà nguyên căn / villa** (chủ dự án quyết 08/11): ghi `alley_info` chỉ khi `property_type`
+  mà parser đọc được của chính tin đó là `house` hoặc `villa` — đúng danh sách `propertyTypes: ['house',
+  'villa']` mà form dùng để hiện ô hẻm (`webapp/static/v2/pages-forms.js:280`). Căn hộ / chung cư /
+  studio / phòng, hoặc loại không đọc được (`None`) → không ghi dù chữ rõ ('căn hộ mặt tiền đường',
+  'mặt tiền biển', 'Frontage house on…' mà parser không ra loại). Bot hỏi-từng-bước không thêm bước: nếu chữ tổng hợp
   (`_guided_to_raw`, "đường <đường gõ>") chứa cụm rõ thì cùng luật áp dụng — không có nhánh riêng.
 
 ## 3. Tệp
@@ -122,34 +130,28 @@ Hàm mới `parse_alley(text) -> (code | None, confidence)`, gọi trong `_parse
 | `test_listing_ai_keeps_its_cases`, `test_edit_path_unchanged` | 2.2 / 2.1 giữ ca cũ | xanh (chốt) |
 | `test_create_drops_ward_outside_district` (3 cặp × 2) | 2.3.2 | đỏ 6 |
 | `test_create_keeps_fitting_ward`, `test_ward_outside_catalog_as_today` | 2.3.2 / quyết định 4 | xanh (chốt) |
-| `test_parser_reads_clear_alley` (9 câu dương vi + en) | 2.4 | đỏ 9 |
+| `test_parser_reads_clear_alley` (11 câu dương vi + en, đều đọc ra house/villa) | 2.4 | đỏ 11 |
+| `test_parser_no_alley_outside_house_villa` (7 câu: căn hộ ×3, studio, phòng, loại không rõ ×2) | 2.4 chỉ nhà/villa | xanh (chốt) |
 | `test_parser_leaves_unclear_alley_empty` (12 bẫy), `test_parser_alley_does_not_disturb_price` | 2.4 | xanh (chốt) |
 | `test_bot_equals_web_on_create` (2 ca) | 2.3 bot = web: `_process_buffer` (đầu ra parser cố định) vs POST `/api/listings` thật | đỏ 2 |
-| `test_bot_paste_drops_ward_outside_district` | 2.3.2 trên đường bài dán | đỏ |
+| `test_bot_and_web_on_ward_outside_district` | 2.3.2: web 400 + không lưu; bot bỏ phường giữ quận | đỏ (phần bot; phần web đã xanh) |
 | `test_rid_street_building_unchanged` (8 tin RID50) | chống hồi quy parser | xanh (chốt) |
 | `test_rid_alley` (8 tin) | 2.4 trên tin thật | đỏ 1 (RID-3d1ac9176c "car alley off Tieu La"), xanh 7 |
 
 
-## 5. Câu hỏi mở (luật trên chưa phủ)
-1. **Web và phường lệch quận:** POST `/api/listings` hiện từ chối 400 `ward_not_in_district`
-   (LOCFORM), còn quyết định 2 nói lúc tạo thì bỏ phường không báo lỗi. Đặc tả giữ web từ chối (form
-   có ô phường phụ thuộc quận nên người dùng thấy lỗi ngay) → bot và web khác nhau ở riêng ca này.
-   Cần chủ dự án xác nhận hay đổi web cũng bỏ phường.
-2. **Hẻm với căn hộ:** form chỉ hiện ô hẻm cho nhà/villa, nhưng parser theo luật chữ sẽ ghi
-   `frontage` cho "căn hộ mặt tiền đường Võ Nguyên Giáp" hay "mặt tiền biển". Đặc tả không lọc theo
-   loại nhà; nếu chủ dự án muốn chỉ ghi cho nhà/villa/phòng thì thêm một điều kiện.
-3. Dữ liệu cũ: 1 căn thử có `alley_info='Hẻm'` và 1 street 'Hải Phòng' — lượt này không chạy sửa dữ
-   liệu cũ (chỉ áp lúc tạo).
-4. Parser ra tên rác ngoài phạm vi lượt này (thấy khi đo RID50): street 'King Bedrooms' (RID-cbecea0cd5),
-   building 'Nhà 2'/'Nhà 3' (RID-622e2e1461, RID-1608b219da, RID-11f024a4a4). Chốt giữ nguyên chữ
-   ngoài danh mục nên không sửa được; ghi vào danh sách sau.
+## 5. Đã chốt (chủ dự án 08/11) và để sau
+1. Phường lệch quận: web giữ 400, bot/lenient bỏ phường (mục 2.3). Đã chốt.
+2. Hẻm chỉ ghi cho house/villa (mục 2.4). Đã chốt.
+3. Dữ liệu cũ (1 căn 'Hẻm', 1 street 'Hải Phòng') không sửa trong lượt này.
+4. Để danh sách sau: parser ra tên rác — street 'King Bedrooms' (RID-cbecea0cd5), building 'Nhà 2'/'Nhà 3' (RID-622e2e1461, RID-1608b219da, RID-11f024a4a4).
 
 ## 6. Kết quả vòng 0 (đo 08/11 trên `a7eb968`)
-- `python -m pytest -q tests/test_loccreate.py` (cwd = cây LCR): **94 test, 52 đỏ / 42 xanh**. Mọi đỏ
+- `python -m pytest -q tests/test_loccreate.py` (cwd = cây LCR): **103 test, 54 đỏ / 49 xanh** (vòng 0 lần 2, sau hai quyết định 08/11; lần 1: 94 test, 52/42). Mọi đỏ
   đúng lý do ghi trong docstring (chưa chuẩn hoá lúc tạo, chưa có `street_match`/y-i/2-9 trong
   `location_fields`, `listing_ai` còn hàm riêng, chưa bỏ phường lệch, parser chưa đọc hẻm). 42 xanh là
   chốt giữ hành vi (tên lạ, chữ hẻm cũ, phường hợp lệ, 'Hội An', 12 bẫy hẻm, giá 'mặt tiền 5m',
-  ca AI cũ, normalize_edit, RID50 street/building).
+  ca AI cũ, normalize_edit, RID50 street/building, 7 câu hẻm rõ trên loại không phải nhà/villa, phần web
+  của ca phường lệch).
 - Test hiện có liên quan, cùng `a7eb968`: `tests/acceptance/locform`, `addrfix`, `hoian`,
   `test_area_levels`, `test_dup_street_rule`, `test_listing_ai`, `test_listing_ai_numbered_street`,
   `test_parser_misreads`, `test_parser_price_street_number`, `test_parser_studio_negation`,
