@@ -556,7 +556,6 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-client-need > div { display: flex; flex-direction: column; min-width: 0; }
 .tn-client-need b { order: -1; display: block; font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; }
 .tn-client-need span { display: block; font-family: var(--f-body); font-size: 12px; line-height: 16px; font-weight: 400; color: var(--c-muted); white-space: nowrap; }
-.tn-client-note-title { margin-top: 12px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--c-muted); }
 .tn-text.tn-client-note { padding: 10px 14px; }
 .tn-client-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; padding: 10px 0; }
 .tn-client-stats > div { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }

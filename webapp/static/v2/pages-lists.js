@@ -79,7 +79,7 @@
     var need = '<div class="tn-client-needs tn-client-needs--sk">' + [1,2,3,4,5,6,7,8].map(function () {
       return '<div class="tn-client-need">' + UI.sb('20px', 20, 'border-radius:5px;flex:none') + '<div style="flex:1;min-width:0">' + UI.sb('72%', 15) + UI.sb('58%', 12, 'margin-top:4px') + '</div></div>';
     }).join('') + '</div>';
-    var note = '<div class="tn-sec tn-client-note-title">' + UI.sb('56px', 14) + '</div><div class="tn-card tn-text tn-client-note">' + UI.sb('100%', 40) + '</div>';
+    var note = '<div class="tn-sec">' + UI.sb('56px', 14) + '</div><div class="tn-card tn-text tn-client-note">' + UI.sb('100%', 40) + '</div>';
     var stats = '<div class="tn-card tn-client-stats tn-client-stats--sk">' + [1,2,3].map(function () {
       return '<div>' + UI.sb('20px', 20) + UI.sb('28px', 24, 'margin-top:4px') + UI.sb('70%', 12, 'margin-top:2px') + '</div>';
     }).join('') + '</div>';
@@ -121,7 +121,7 @@
       if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       var req = clean(c.req_summary) || clean(c.requirements_raw);
       if (req || clean(c.notes)) {
-        h += '<div class="tn-sec tn-client-note-title"><span>Ghi chú</span></div><div class="tn-card tn-text tn-client-note">' + (req ? '<p>' + esc(req) + '</p>' : '') + (clean(c.notes) ? '<p class="tn-text__n">' + esc(c.notes) + '</p>' : '') + '</div>';
+        h += '<div class="tn-sec"><span>Ghi chú</span></div><div class="tn-card tn-text tn-client-note">' + (req ? '<p>' + esc(req) + '</p>' : '') + (clean(c.notes) ? '<p class="tn-text__n">' + esc(c.notes) + '</p>' : '') + '</div>';
       }
       h += '<div class="tn-card tn-client-stats">' +
         '<div>' + I.calendar(20) + '<b class="tn-num">' + vs.length + '</b><span>Lịch xem</span></div>' +
