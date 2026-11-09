@@ -39,26 +39,28 @@ def _street_key(text):
 
 def _street_lookup(text):
     """Catalog street name for a whole phrase, or None."""
-    key = _street_key(text)
-    if not key:
+    if not _street_key(text):
         return None
-    return locations._load()["street_by_norm"].get(key)
+    # DOANFIX: written accents pick the road; a folded key shared by differently accented roads
+    # that the text does not settle answers None (never one of them silently).
+    return locations.resolve_street(text)[0]
 
 
 def _street_yi_lookup(text):
     key = _street_key(text).replace("y", "i")
     if not key:
         return None
+    ambiguous = locations._load().get("street_ambiguous", {})
     matches = {display for catalog_key, display
                in locations._load()["street_by_norm"].items()
-               if catalog_key.replace("y", "i") == key}
+               if catalog_key.replace("y", "i") == key and catalog_key not in ambiguous}
     return next(iter(matches)) if len(matches) == 1 else None
 
 
 def _street_numeric_lookup(text):
     aliases = {"2/9": "2 thang 9", "02/09": "2 thang 9"}
     key = aliases.get(_street_key(text))
-    return locations._load()["street_by_norm"].get(key) if key else None
+    return locations.resolve_street(key)[0] if key else None
 
 
 def street_match(text):

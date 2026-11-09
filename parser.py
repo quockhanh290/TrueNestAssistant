@@ -640,8 +640,12 @@ def _area_name_is_written_as_street(folded, start, end):
     )
 
 
-def _stable_catalog_street(text, *, allow_bare_area=False):
-    """Catalog lookup with deterministic address-context ranking."""
+def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
+    """Catalog lookup with deterministic address-context ranking.
+
+    A road name shared by differently accented roads that the text does not settle is not
+    answered (DOANFIX R2); ``ambiguous_out`` (a list) receives (names, phrase as written).
+    """
     try:
         import locations as _loc
         d = _loc._load()
@@ -727,7 +731,16 @@ def _stable_catalog_street(text, *, allow_bare_area=False):
                 ranked.append((score, -pos, -len(key), key))
         if ranked:
             ranked.sort(reverse=True)
-            return d["street_by_norm"][ranked[0][3]]
+            top = ranked[0][3]
+            if top in d.get("street_ambiguous", {}):
+                phrase = candidates[top][1]
+                name, names = _loc.resolve_street(phrase)
+                if name:
+                    return name
+                if ambiguous_out is not None:
+                    ambiguous_out.append((names, phrase))
+                return None
+            return d["street_by_norm"][top]
     except Exception:
         pass
     return None
@@ -773,6 +786,36 @@ def _stable_area(text):
     return {"district": None, "ward": None}
 
 
+def _pick_ambiguous_street(text, ambiguous):
+    """DOANFIX R2: a road name shared by differently accented roads. The listing's own ward (or the
+    wards of its district) picks the nearest one within 6 km; otherwise the words as written, low."""
+    names, phrase = ambiguous[0]
+    try:
+        import map_geo
+        levels = _stable_area(text)
+        catalog = map_geo.load_catalog()
+        district = levels.get("district")
+        # A district guessed from the road's own words (Phan Thanh -> Thanh Khe) is no evidence:
+        # use it only when the post names it.
+        if district and not re.search(r"(?<![a-z0-9])" + re.escape(_strip_accents(_norm(district))) + r"(?![a-z0-9])",
+                                      _strip_accents(_norm(text))):
+            district = None
+        refs = map_geo._area_refs({"ward": levels.get("ward"), "district": district}, catalog)
+        if refs:
+            best = None
+            for entry in catalog.get("streets", []):
+                if entry.get("name") not in names or not map_geo._point(entry):
+                    continue
+                dist = min(map_geo._distance(map_geo._point(entry), r) for r in refs)
+                if best is None or (dist, entry["name"]) < best:
+                    best = (dist, entry["name"])
+            if best is not None and best[0] <= map_geo.CLUSTER_PICK_MAX_M:
+                return best[1], "medium"
+    except Exception:
+        pass
+    return " ".join(str(phrase).split()).title(), "low"
+
+
 def parse_street(text):
     """Extract street name from English/Vietnamese listings.
 
@@ -782,13 +825,14 @@ def parse_street(text):
     """
     # 1. Prefer a street explicitly introduced by an address/location label.
     # Looking up the whole post lets unrelated catalog names win.
+    ambiguous = []
     try:
         explicit = re.finditer(
             r"(?:location|address|street|road|đường|duong|địa chỉ|dia chi)\s*[:\-]?\s*"
             r"([^\n|;,]{3,100})", str(text or ""), re.I)
         for match in explicit:
             fragment = match.group(1)
-            hit = _stable_catalog_street(fragment, allow_bare_area=True)
+            hit = _stable_catalog_street(fragment, allow_bare_area=True, ambiguous_out=ambiguous)
             if hit:
                 folded_hit = _strip_accents(_norm(hit)).strip()
                 try:
@@ -811,6 +855,8 @@ def parse_street(text):
                     return hit, "high"
     except Exception:
         pass
+    if ambiguous:
+        return _pick_ambiguous_street(text, ambiguous)
     # Some real posts use a short road name that is not in the catalog.  Keep
     # this fallback tied to an address cue; a bare ``near X`` is only a
     # landmark and must not become the property's street.
@@ -830,7 +876,9 @@ def parse_street(text):
     # phrases such as ``Bath House`` into a street.
     try:
         import locations as _loc
-        hit = _stable_catalog_street(text)
+        hit = _stable_catalog_street(text, ambiguous_out=ambiguous)
+        if not hit and ambiguous:
+            return _pick_ambiguous_street(text, ambiguous)
         if hit:
             folded_hit = _strip_accents(_norm(hit)).strip()
             core = _strip_accents(_norm(_loc._strip_road_prefix(hit))).strip()

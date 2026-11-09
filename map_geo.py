@@ -101,23 +101,8 @@ def _entry_keys(entry, street=False):
     return {clean(v) for v in [entry.get("name")] + list(entry.get("aliases") or []) if clean(v)}
 
 
-_TONES = {"̀", "́", "̃", "̉", "̣"}
-
-
-def _accent_token(token):
-    """Lower-case NFC syllable with the tone mark moved after the letters (Tuý == Túy; Doãn != Doàn != Đoàn)."""
-    nfd = unicodedata.normalize("NFD", token.lower())
-    tone = "".join(c for c in nfd if c in _TONES)
-    return unicodedata.normalize("NFC", "".join(c for c in nfd if c not in _TONES)) + tone
-
-
 def _accent_key(value):
-    tokens = str(value or "").strip().split()
-    while tokens and any(ch.isdigit() for ch in tokens[0]):
-        tokens.pop(0)
-    if len(tokens) > 1 and locations._norm(tokens[0]) in ("duong", "street", "st"):
-        tokens.pop(0)
-    return " ".join(_accent_token(t) for t in tokens)
+    return locations.accent_key(value)
 
 
 def _has_accents(value):

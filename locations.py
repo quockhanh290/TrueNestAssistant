@@ -33,6 +33,33 @@ def _norm(s):
     return stripped.replace("đ", "d").replace("Đ", "D").lower()
 
 
+_TONES = {"̀", "́", "̃", "̉", "̣"}
+# DOANFIX R3: one road written two ways that no general rule can merge (OSM lost the accents).
+# folded key -> display name that wins.
+SAME_ROAD = {"huyen tran cong chua": "Đường Huyền Trân Công Chúa"}
+
+
+def accent_token(token):
+    """Lower-case NFC syllable with the tone mark moved after the letters (Tuy == Tuy; Doan != Doan)."""
+    nfd = unicodedata.normalize("NFD", token.lower())
+    tone = "".join(c for c in nfd if c in _TONES)
+    return unicodedata.normalize("NFC", "".join(c for c in nfd if c not in _TONES)) + tone
+
+
+def accent_key(value, strip_house=True):
+    """Accent-aware key of a street name: road prefix (and leading house number) dropped."""
+    tokens = str(value or "").strip().split()
+    while strip_house and tokens and any(ch.isdigit() for ch in tokens[0]):
+        tokens.pop(0)
+    if len(tokens) > 1 and _norm(tokens[0]) in ("duong", "street", "st"):
+        tokens.pop(0)
+    return " ".join(accent_token(t) for t in tokens)
+
+
+def has_accents(value):
+    return any(ord(ch) > 127 for ch in unicodedata.normalize("NFC", str(value or "")))
+
+
 def normalize_location_name(value):
     """Return the accent-insensitive key used by the location catalog."""
     return _norm(value)
@@ -153,6 +180,8 @@ def _load(city=cities.DEFAULT_CITY):
     # streets: keep name + norm keys for search
     streets = []
     street_by_norm = {}
+    street_groups = {}      # folded key -> {accent key: display name} (DOANFIX)
+    street_by_accent = {}
     for s in raw.get("streets", []):
         name = s.get("name", "").strip()
         if not name:
@@ -160,9 +189,17 @@ def _load(city=cities.DEFAULT_CITY):
         key = _strip_road_prefix(_norm(name))
         entry = {"name": name, "_key": key}
         streets.append(entry)
+        if key:
+            display = SAME_ROAD.get(key, name)
+            akey = accent_key(display, strip_house=False)
+            street_groups.setdefault(key, {}).setdefault(akey, display)
+            street_by_accent.setdefault(akey, display)
         # first wins on key collision (prefer shorter/cleaner names)
         if key and key not in street_by_norm:
-            street_by_norm[key] = name
+            street_by_norm[key] = SAME_ROAD.get(key, name)
+    # folded keys shared by differently accented roads: never answered by one of them silently
+    street_ambiguous = {k: list(v.values()) for k, v in street_groups.items() if len(v) > 1}
+    street_search = [(k, ak, disp) for k, v in street_groups.items() for ak, disp in v.items()]
 
     # buildings: filter junk, keep name + norm key
     buildings = []
@@ -204,6 +241,9 @@ def _load(city=cities.DEFAULT_CITY):
         "split_old_districts": split_old_districts,
         "streets": streets,
         "street_by_norm": street_by_norm,
+        "street_by_accent": street_by_accent,
+        "street_ambiguous": street_ambiguous,
+        "street_search": street_search,
         "buildings": buildings,
         "neighborhoods": neighborhoods,
         "alleys": alleys,
@@ -714,18 +754,44 @@ def _score_key(key, q):
     return -1
 
 
+def resolve_street(phrase, city=cities.DEFAULT_CITY):
+    """(catalog name, []) for a phrase naming one road; (None, names) when differently accented
+    roads share its folded key and the phrase does not match one of them by accents; (None, [])
+    when it is not a catalog street. DOANFIX R1/R2: shared by every reader."""
+    d = _load(city)
+    key = _strip_road_prefix(_norm(phrase).strip())
+    name = d["street_by_norm"].get(key)
+    if name is None:
+        return None, []
+    names = d.get("street_ambiguous", {}).get(key)
+    if not names:
+        return name, []
+    core = re.sub(r"^(đường|duong|street|st)\s+", "", str(phrase).strip().lower())
+    if has_accents(core):
+        hit = d["street_by_accent"].get(accent_key(phrase, strip_house=False))
+        if hit in names:
+            return hit, []
+    return None, list(names)
+
+
 def search_streets(query, limit=5):
-    """Top-N street matches for a partial query (accent-insensitive)."""
+    """Top-N street matches for a partial query (accent-insensitive; exact accents first)."""
     q = _strip_road_prefix(_norm(query).strip())
     if len(q) < 2:
         return []
+    d = _load()
+    typed = accent_key(query, strip_house=False) if has_accents(query) else None
     scored = []
-    seen = set()
-    for s in _load()["streets"]:
-        sc = _score_key(s["_key"], q)
-        if sc >= 0 and s["_key"] not in seen:
-            seen.add(s["_key"])
-            scored.append((sc, s["name"]))
+    for key, akey, name in d["street_search"]:
+        sc = _score_key(key, q)
+        if sc < 0:
+            continue
+        if key in d["street_ambiguous"]:
+            if key == q:
+                sc += 1
+            if typed and akey == typed:
+                sc += 2
+        scored.append((sc, name))
     scored.sort(key=lambda x: (-x[0], x[1]))
     return [name for _, name in scored[:limit]]
 
@@ -734,7 +800,8 @@ def find_street_in_text(text, *, city=cities.DEFAULT_CITY):
     """Find a real catalog street name mentioned in free text.
 
     Extracts candidate phrases (1-4 capitalized words) and checks them
-    against the street index. Returns the display name or None.
+    against the street index. Returns the display name or None (also None
+    when the text names a road shared by differently accented roads).
     """
     t = text or ""
     if not t:
@@ -748,11 +815,11 @@ def find_street_in_text(text, *, city=cities.DEFAULT_CITY):
             phrase = " ".join(words[i:i + n])
             if len(phrase) >= 2:
                 candidate = _strip_road_prefix(_norm(phrase))
-                cands.setdefault(candidate, i)
+                cands.setdefault(candidate, (i, phrase))
     # Longest first for the most-specific match; textual order breaks ties.
-    for c in sorted(cands, key=lambda candidate: (-len(candidate), cands[candidate])):
+    for c in sorted(cands, key=lambda candidate: (-len(candidate), cands[candidate][0])):
         if c in d["street_by_norm"]:
-            return d["street_by_norm"][c]
+            return resolve_street(cands[c][1], city)[0]   # None when the road is ambiguous
     return None
 
 
