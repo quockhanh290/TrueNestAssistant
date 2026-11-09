@@ -19,6 +19,8 @@ btn_unselect offer_gone_label offer_locked_closed offer_locked_expired offer_ava
 offer_avail_unknown offer_deposit_months offer_rooms offer_studio offer_broker_fallback offer_cheaper
 offer_cheaper_short""".split()
 PUBLIC_NEW = ("offer_title", "offer_loading", "offer_empty", "offer_error_network", "offer_session_expired", "offer_retry")
+# RENTERUI2 gate r1 (09/11): generic labels the Offers/detail state screens and spec grid need before login.
+RUI2_PUBLIC = ("renter_reopen_bot", "hub_open_bot", "offer_row_bedrooms", "offer_row_bathrooms")
 OLD_PUBLIC = ("edit_loading", "edit_error_network", "edit_session_expired", "edit_empty", "edit_retry", "edit_title")
 V2 = pathlib.Path(ROOT) / "webapp" / "static" / "v2"
 VI_LETTERS = re.compile("[ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]")
@@ -116,7 +118,7 @@ def test_public_bootstrap_stays_free_of_any_request_data(app, rw):
     rid, _, _ = rw.scene()
     assert page_of(app, rid)
     keys = set(app.call("GET", "/api/renter/texts/vi")[1]["texts"])
-    assert keys == set(OLD_PUBLIC) | set(PUBLIC_NEW), "only generic screen texts may be public"
+    assert keys == set(OLD_PUBLIC) | set(PUBLIC_NEW) | set(RUI2_PUBLIC), "only generic screen texts may be public"
 
 
 # ---- sale bot buttons ------------------------------------------------------------------------------------------

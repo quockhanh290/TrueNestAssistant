@@ -6,7 +6,8 @@
   /* Language-neutral last resort; normal copy always comes from renter_text.py. */
   var FALLBACK_TEXTS = {
     offer_title: 'TrueNest', offer_loading: '…', offer_empty: '—',
-    offer_error_network: '⚠', offer_session_expired: '⌛', offer_retry: '↻'
+    offer_error_network: '⚠', offer_session_expired: '⌛', offer_retry: '↻',
+    renter_reopen_bot: '↗', hub_open_bot: '↗'
   };
   var pending = {}, offerLists = {};
 
@@ -53,10 +54,11 @@
       var labels = { loading: 'offer_loading', empty: 'offer_empty', network: 'offer_error_network',
         session: 'offer_session_expired', missing: 'offer_empty' };
       var message = text(labels[kind]);
+      var help = kind === 'session' || kind === 'network' ? text('renter_reopen_bot') : '';
       var body = kind === 'loading' ? '<p class="renter-loading-copy" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
         '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
         UI.ICON[{ session: 'lock', network: 'alert', empty: 'home', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' +
-        UI.esc(message) + '</h2><p>' + UI.esc(message) + '</p>' +
+        UI.esc(message) + '</h2>' + (help ? '<p>' + UI.esc(help) + '</p>' : '') +
         (retry ? '<button type="button" class="btn offers-retry" data-retry>' + UI.esc(text('offer_retry')) + '</button>' : '') +
         (kind === 'session' ? '<button type="button" class="btn" data-open-bot>' + UI.esc(text('hub_open_bot')) + '</button>' : '') + '</section>';
       ctx.el.innerHTML = '<main class="offers-page" data-renter' + (kind === 'loading' ? '' : ' data-offers-page') +
@@ -374,10 +376,11 @@
       detailReady = false; detailResult = null;
       var labels = { loading: 'offer_loading', network: 'offer_error_network', session: 'offer_session_expired', missing: 'offer_empty' };
       var message = detailText(labels[kind]);
+      var help = kind === 'session' || kind === 'network' ? detailText('renter_reopen_bot') : '';
       var body = kind === 'loading' ? '<p class="renter-loading-copy" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
         '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
         UI.ICON[{ session: 'lock', network: 'alert', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' + UI.esc(message) +
-        '</h2><p>' + UI.esc(message) + '</p>' + (retry ? '<button type="button" class="btn" data-retry>' +
+        '</h2>' + (help ? '<p>' + UI.esc(help) + '</p>' : '') + (retry ? '<button type="button" class="btn" data-retry>' +
         UI.esc(detailText('offer_retry')) + '</button>' : '') + (kind === 'session' ? '<button type="button" class="btn" data-open-bot>' +
         UI.esc(detailText('hub_open_bot')) + '</button>' : '') + '</section>';
       ctx.el.innerHTML = '<main class="offers-page" data-renter data-offers-state="' + UI.esc(kind) + '">' + body + '</main>';
@@ -403,8 +406,9 @@
       }).join('') : '<div class="offer-detail__photo-empty" data-photo-empty>' + UI.esc(detailText('offer_no_photo')) + '</div>';
       var chosen = !!(home.in_shortlist || carried[home.key]);
       var brokerInitial = (home.broker_name || '').slice(0, 1).toUpperCase(); // display-only
-      var specs = spec(detailText('offer_row_rooms'), home.rooms_text, 'bed') +
-        spec(detailText('offer_row_rooms'), home.baths_text, 'bath') +
+      var bedroomMatch = String(home.rooms_text || '').match(/\d+(?:[.,]\d+)?/);
+      var specs = spec(detailText('offer_row_bedrooms'), bedroomMatch ? bedroomMatch[0] : home.rooms_text, 'bed') +
+        spec(detailText('offer_row_bathrooms'), home.baths_text, 'bath') +
         spec(detailText('offer_row_size'), home.area_text, 'ruler') +
         spec(detailText('offer_row_floor'), home.floor_text, 'stairs');
       ctx.el.innerHTML = '<main class="offers-page offer-detail" data-renter data-home-page><section class="offer-detail__main" data-q="main">' +

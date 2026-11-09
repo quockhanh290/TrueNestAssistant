@@ -221,7 +221,7 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .renter-state__icon{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--acc-blue-soft);color:var(--acc-blue)}
 [data-renter] .renter-state h2{font:var(--t-h2);color:var(--c-text)}
 [data-renter] .renter-state p{max-width:300px;font:var(--t-body);color:var(--c-muted)}
-[data-renter] .renter-state button{min-height:var(--tap);padding:0 18px;border-radius:var(--r-btn);background:var(--c-primary);color:var(--c-on-primary);font:600 15px/1 var(--f-body)}
+[data-renter] .renter-state button{flex:0 0 auto;min-height:var(--tap);padding:0 18px;border-radius:var(--r-btn);background:var(--c-primary);color:var(--c-on-primary);font:600 15px/1 var(--f-body)}
 [data-renter] [data-view="list"]{display:grid;gap:12px}
 [data-renter] .offer-card{min-width:0}
 [data-renter] .offer-card__open{display:block;width:100%;text-align:left}

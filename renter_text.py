@@ -961,6 +961,8 @@ def public_miniapp_texts(lang):
         return kho_texts(language if language in ("vi", "en", "ru", "zh", "ko") else "en")
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
     target = {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[language]
+    if "PUBLIC_MINIAPP_EXTRA_TEXT_KINDS" in globals():
+        return {key: target[key] for key in PUBLIC_MINIAPP_TEXT_KINDS + PUBLIC_MINIAPP_EXTRA_TEXT_KINDS}
     return {key: target[key] for key in PUBLIC_MINIAPP_TEXT_KINDS}
 
 
@@ -1553,3 +1555,26 @@ _VI["offer_pick_home"] = "Chọn căn này"
 _RU["offer_pick_home"] = "Выбрать этот дом"
 _ZH["offer_pick_home"] = "选择此房源"
 _KO["offer_pick_home"] = "이 매물 선택"
+
+# RENTERUI2 final gate (owner 09/11/2026): append-only state copy and separate detail spec labels.
+_RENTERUI2_GATE_KINDS = ("renter_reopen_bot", "offer_row_bedrooms", "offer_row_bathrooms")
+OFFER_KINDS = OFFER_KINDS + _RENTERUI2_GATE_KINDS + ("hub_open_bot",)
+HUB_KINDS = HUB_KINDS + ("renter_reopen_bot",)
+KINDS = KINDS + _RENTERUI2_GATE_KINDS
+PUBLIC_MINIAPP_EXTRA_TEXT_KINDS = _RENTERUI2_GATE_KINDS + ("hub_open_bot",)
+_RENTERUI2_GATE_TRANSLATIONS = {
+    "en": {"renter_reopen_bot": "Reopen this page from the renter bot.",
+           "offer_row_bedrooms": "Bedrooms", "offer_row_bathrooms": "Bathrooms"},
+    "vi": {"renter_reopen_bot": "Hãy mở lại trang này từ bot khách thuê.",
+           "offer_row_bedrooms": "Phòng ngủ", "offer_row_bathrooms": "Phòng tắm"},
+    "ru": {"renter_reopen_bot": "Снова откройте эту страницу из бота для арендаторов.",
+           "offer_row_bedrooms": "Спальни", "offer_row_bathrooms": "Ванные"},
+    "zh": {"renter_reopen_bot": "请从租客机器人重新打开此页面。",
+           "offer_row_bedrooms": "卧室", "offer_row_bathrooms": "卫生间"},
+    "ko": {"renter_reopen_bot": "임차인 봇에서 이 페이지를 다시 열어 주세요.",
+           "offer_row_bedrooms": "침실", "offer_row_bathrooms": "욕실"},
+}
+for _lang, _translations in _RENTERUI2_GATE_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

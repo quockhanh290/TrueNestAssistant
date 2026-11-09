@@ -25,7 +25,7 @@ from rui2_harness import app, phone, rw  # noqa: F401  (fixtures)
 from compare_harness import L, SALE_TOKEN, SON_TRA
 from c2_harness import end_closed
 
-pytestmark = pytest.mark.xfail(strict=True, reason="RENTERUI2")
+pytestmark = []  # RENTERUI2 landed 09/11: xfail removed
 LANGS = ("en", "vi", "ru", "zh", "ko")
 
 

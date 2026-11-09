@@ -18,7 +18,7 @@ from rui2_harness import (BAR, BAR_BTN, FIT, ME_STATE, MOCK_ONLY, ROW_ORDER, V2,
 from rui2_harness import app, phone, rw  # noqa: F401  (fixtures)
 from rui2_harness import MAIN, RENTER_TG
 
-pytestmark = pytest.mark.xfail(strict=True, reason="RENTERUI2")
+pytestmark = []  # RENTERUI2 landed 09/11: xfail removed
 GUTTER = 16
 
 

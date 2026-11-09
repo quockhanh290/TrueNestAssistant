@@ -24,7 +24,7 @@ import pytest
 from rui2_harness import BAR, L, ME_STATE, RENTER_TG, booked, go, home_detail, page_of, prod
 from rui2_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-XFAIL = pytest.mark.xfail(strict=True, reason="RENTERUI2 P7")
+XFAIL = lambda f: f  # RENTERUI2 landed 09/11: xfail removed
 SCHEMES = ("light", "dark")
 BROKER_PHONE = "0905111222"
 FIRST_FRAME = 844

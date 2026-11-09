@@ -16,7 +16,7 @@ import pytest
 from rui2_harness import BROKER_TOKEN, L, home_detail, page_of
 from rui2_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-XFAIL = pytest.mark.xfail(strict=True, reason="RENTERUI2")
+XFAIL = lambda f: f  # RENTERUI2 landed 09/11: xfail removed
 LANGS = ("en", "vi", "ru", "zh", "ko")
 BEDS, BATHS = 2, 3
 MAX_BUTTON_H = 56

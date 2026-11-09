@@ -45,8 +45,9 @@
     function paintState(kind) {
       var t = data && data.texts || {};
       var message = kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body;
+      var stateBody = kind === 'expired' ? t.renter_reopen_bot : message;
       var body = kind === 'loading' ? '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton renter-skeleton--short" data-skeleton></div>' :
-        hubStateBlock(kind, message, kind === 'error' ? t.hub_retry : kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '',
+        hubStateBlock(kind, stateBody, kind === 'error' ? t.hub_retry : kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '',
           kind === 'error' ? 'retry' : 'open', kind === 'empty' ? t.hub_empty_title : message);
       if (kind === 'empty') body += '<div class="me-group" data-me-nav>' +
         '<button type="button" class="me-row" data-me-row="request" data-open-bot><span class="me-row__text"><strong>' +
