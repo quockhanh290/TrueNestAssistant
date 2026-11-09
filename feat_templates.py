@@ -114,19 +114,25 @@ async def tpl_use(update, ctx):
     await q.answer()
     uid = q.from_user.id
     _, payload = _parse_tpl_cb(q.data)
-    key, _, client_id = payload.partition("@")
+    key, _, client_payload = payload.partition("@")
+    client_id, separator, lang = client_payload.partition("~")
     client_id = client_id or "-"
-    broker = db.get_broker(uid) or {}
-    client, listing, _ = templates_core.resolve_context(
-        uid, None if client_id == "-" else client_id)
-    template = templates_core.find(uid, key)
-    if not template:
+    result = templates_core.fill(
+        uid, key, client_id=None if client_id == "-" else client_id,
+        lang=lang if separator else None)
+    if not result:
         await q.edit_message_text("Mẫu này không còn nữa.", reply_markup=menu_button_keyboard())
         return
-    label, content = template["name"], template["content"]
+    template = result["template"]
+    label = template["name"]
     can_delete = not template["builtin"]
-    filled = templates_core.render(content, broker, client, listing)
+    filled = result["filled"]
     kb = []
+    if len(result["langs"]) > 1:
+        next_lang = "vi" if result["lang"] == "en" else "en"
+        switch_label = "🇻🇳 Tiếng Việt" if next_lang == "vi" else "🇬🇧 English"
+        kb.append([InlineKeyboardButton(
+            switch_label, callback_data=f"tpl:use:{key}@{client_id}~{next_lang}")])
     if can_delete:
         kb.append([InlineKeyboardButton(
             "🗑 Xóa mẫu này", callback_data=f"tpl:del:{key}")])

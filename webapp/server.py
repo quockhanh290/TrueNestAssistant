@@ -527,7 +527,7 @@ ROUTES = [
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
     Route("GET", "/api/templates", lambda r: api_templates.list_templates_api(
-          r.broker, r.q.get("client_id"), r.q.get("listing_id"))),
+          r.broker, r.q.get("client_id"), r.q.get("listing_id"), r.q.get("lang"))),
     Route("POST", "/api/templates", lambda r: api_templates.create_template_api(
           r.broker, r.body), idempotent=True),
     Route("PUT", "/api/template/{template}", lambda r: api_templates.update_template_api(

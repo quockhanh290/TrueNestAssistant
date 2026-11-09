@@ -42,8 +42,12 @@ def _item(template, broker, client=None, listing=None):
         "name": template["name"],
         "title": template["title"],
         "content": content,
-        "filled": templates_core.render(content, broker, client, listing),
-        "blanks": templates_core.blanks(templates_core.render(content, broker, client, listing)),
+        "lang": template["lang"],
+        "langs": template["langs"],
+        "filled": templates_core.render(
+            content, broker, client, listing, lang=template["lang"]),
+        "blanks": templates_core.blanks(templates_core.render(
+            content, broker, client, listing, lang=template["lang"])),
         "unknown": templates_core.unknown_placeholders(content),
         **({"updated_at": template["updated_at"]}
            if template["updated_at"] is not None else {}),
@@ -84,14 +88,30 @@ def _clean_value(data, key):
     return value.strip(), None
 
 
-def list_templates_api(broker_id, client_id=None, listing_id=None):
+def list_templates_api(broker_id, client_id=None, listing_id=None, lang=None):
     """T1: visible templates, filled only by the shared core rules."""
-    broker = db.get_broker(broker_id) or {}
     client, listing, source = templates_core.resolve_context(
         broker_id, client_id=client_id, listing_id=listing_id)
     keys = list(templates_core.BUILTINS) + [row["id"] for row in db.list_templates(broker_id)]
-    items = [_item(template, broker, client, listing)
-             for key in keys if (template := templates_core.find(broker_id, key))]
+    results = [templates_core.fill(
+        broker_id, key, client_id=client_id, listing_id=listing_id, lang=lang)
+        for key in keys]
+    items = [{
+        "key": result["template"]["key"],
+        "id": (None if result["template"]["builtin"]
+               else result["template"]["key"]),
+        "builtin": result["template"]["builtin"],
+        "name": result["template"]["name"],
+        "title": result["template"]["title"],
+        "content": result["template"]["content"],
+        "lang": result["lang"],
+        "langs": result["langs"],
+        "filled": result["filled"],
+        "blanks": result["blanks"],
+        "unknown": templates_core.unknown_placeholders(result["template"]["content"]),
+        **({"updated_at": result["template"]["updated_at"]}
+           if result["template"]["updated_at"] is not None else {}),
+    } for result in results if result]
     return {
         "items": items,
         "context": {
