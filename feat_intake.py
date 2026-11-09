@@ -2999,18 +2999,19 @@ def _duplicate_hold_is_expired(uid, token):
     return bool(token and (db.get_duplicate_hold(uid, token) or {}).get("status") == "expired")
 
 
-async def _close_tapped_expired(ctx, q, uid, token):
+async def _close_tapped_expired(ctx, q, uid, token, note=None):
     """Owner 09/11 (2): a tap on an overdue question also closes the tapped message (and any
-    sibling message of the same question)."""
+    sibling message of the same question). ``note`` defaults to the expiry line."""
+    note = note or DUP_EXPIRED_NOTE
     try:
         hold = db.get_duplicate_hold(uid, token) or {}
         msgs = hold.get("messages") or []
         tapped = (q.message.chat_id, q.message.message_id)
         mine = next((m for m in msgs if (m.get("chat_id"), m.get("message_id")) == tapped), None)
         base = (mine or {}).get("text") or getattr(q.message, "text_html", None) or getattr(q.message, "text", None) or ""
-        await q.edit_message_text(base + "\n\n" + html.escape(DUP_EXPIRED_NOTE),
+        await q.edit_message_text(base + "\n\n" + html.escape(note),
                                   parse_mode="HTML", reply_markup=None)
-        await close_duplicate_messages(ctx.bot, msgs, DUP_EXPIRED_NOTE, skip=tapped)
+        await close_duplicate_messages(ctx.bot, msgs, note, skip=tapped)
     except Exception:
         log.debug("could not close the tapped overdue question", exc_info=True)
 
@@ -3364,8 +3365,62 @@ async def _ask_image_dup_confirm(ctx, chat_id, uid, pn, new_id, old):
         [InlineKeyboardButton("🔄 Cập nhật căn cũ",
                               callback_data="imgdup:update")],
     ])
-    await ctx.bot.send_message(chat_id, text, parse_mode="HTML",
-                               reply_markup=kb)
+    sent = await ctx.bot.send_message(chat_id, text, parse_mode="HTML",
+                                      reply_markup=kb)
+    # PARSER4 (B): remember the message on the question's hold so it can be closed later.
+    hold = _imgdup_hold(uid, new_id)
+    if hold:
+        _record_dup_message(uid, hold["token"], getattr(sent, "message_id", None), text,
+                            chat_id=chat_id)
+
+
+def _imgdup_hold(uid, new_id):
+    """The durable duplicate question behind an imgdup:* message (newest one for this listing)."""
+    try:
+        import db.listing_dupupdate as _dupupdate
+        holds = _dupupdate.list_holds_for_draft(uid, new_id) if new_id else []
+        return holds[-1] if holds else None
+    except Exception:
+        log.debug("could not find the duplicate hold for %s", new_id, exc_info=True)
+        return None
+
+
+IMGDUP_ANSWERED_NOTE = "Câu hỏi này đã được xử lý rồi"
+IMGDUP_CHOSEN = {"keep": "✅ Vẫn giữ tin mới", "update": "🔄 Cập nhật căn cũ",
+                 "merge": "🔄 Cập nhật căn cũ"}
+
+
+async def _imgdup_closed(ctx, q, uid, new_id):
+    """PARSER4 (B2/B3): a tap on a question that was closed or expired elsewhere does nothing but
+    take the buttons off the tapped message (and its siblings) and add one line. True if closed."""
+    hold = _imgdup_hold(uid, new_id)
+    if not hold:
+        return False
+    import db.listing_dupupdate as _dupupdate
+    if hold.get("status") == "open":
+        _dupupdate.expire_duplicate_holds_listed(broker_id=uid, token=hold["token"])
+        hold = db.get_duplicate_hold(uid, hold["token"]) or hold
+    if hold.get("status") == "open":
+        return False
+    expired = hold.get("status") == "expired"
+    await q.answer(_duplicate_expired_text(uid) if expired else IMGDUP_ANSWERED_NOTE + " ạ ✓",
+                   show_alert=True)
+    await _close_tapped_expired(ctx, q, uid, hold["token"],
+                                note=DUP_EXPIRED_NOTE if expired else IMGDUP_ANSWERED_NOTE)
+    return True
+
+
+async def _imgdup_answered(q, uid, new_id, act):
+    """PARSER4 (B1): the answered question keeps its text, loses its buttons, and gains one line
+    that says what was chosen (the button's own words). Its hold is closed too."""
+    hold = _imgdup_hold(uid, new_id)
+    if hold and hold.get("status") == "open":
+        import db.listing_dupupdate as _dupupdate
+        _dupupdate.claim_duplicate_hold(uid, hold["token"])
+    base = getattr(q.message, "text_html", None) or getattr(q.message, "text", None) or ""
+    note = "Đã chọn: " + IMGDUP_CHOSEN.get(act, IMGDUP_CHOSEN["keep"])
+    await q.edit_message_text(base + "\n\n" + html.escape(note), parse_mode="HTML",
+                              reply_markup=None)
 
 
 async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -3378,6 +3433,9 @@ async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     dc = ctx.user_data.get("imgdup_check") or {}
     new_id = dc.get("new_id")
     old_id = dc.get("old_id")
+
+    if act in ("view", "back", "keep", "merge", "update") and await _imgdup_closed(ctx, q, uid, new_id):
+        return
 
     if act == "view" and old_id:
         from feat_listings import _detail_content
@@ -3412,13 +3470,11 @@ async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             raw_text=fresh.get("raw_text") or "", photos=fresh.get("photos") or [],
             photo_hashes=await _duplicate_photo_hashes(file_ids), source="bot",
             source_listing_id=new_id)
-        await q.edit_message_text("Em đã cập nhật căn cũ rồi nhé ✓",
-                                  reply_markup=menu_button_keyboard())
+        await _imgdup_answered(q, uid, new_id, "update")
         await _send_duplicate_update_result(ctx, uid, q.message.chat_id, result)
     else:
         # keep (or anything else) — listing stays as submitted.
-        await q.edit_message_text("Vâng, em giữ tin mới như cũ nhé ✅",
-                                  reply_markup=menu_button_keyboard())
+        await _imgdup_answered(q, uid, new_id, "keep")
 
 
 _CONFIRM_WORDS = {"đúng rồi", "dung roi", "đúng", "dung", "ok", "oke",

@@ -628,6 +628,13 @@ def _numbered_street_groups(street_by_norm):
     return cached
 
 
+def _is_area_key(data, key):
+    """PARSER4: a ward/district name, current or former (the merged-away wards such as An Hải Bắc
+    or Hòa Quý live in old_unit_by_norm), is area noise unless written with a road word."""
+    return (key in data.get("ward_by_norm", {}) or key in data.get("legacy_by_norm", {})
+            or key in data.get("old_unit_by_norm", {}))
+
+
 def _area_name_is_written_as_street(folded, start, end):
     """Require road syntax immediately around a ward/district street name."""
     before = folded[max(0, start - 36):start]
@@ -635,7 +642,7 @@ def _area_name_is_written_as_street(folded, start, end):
     if re.match(r"[ \t]*(?:district|area|quan|phuong)\b", after):
         return False
     return bool(
-        re.search(r"(?:\b(?:street|road|duong)[ \t]*:?|\d+)[ \t]*$", before)
+        re.search(r"(?:\b(?:street|road|duong)[ \t]*:?|(?<![a-z])d\.|\d+)[ \t]*$", before)
         or re.match(r"[ \t]*(?:street|road|duong)\b", after)
     )
 
@@ -704,7 +711,7 @@ def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
             norm_key = _strip_accents(key)
             # Ward/district names are valid streets only when explicitly
             # introduced as a road; otherwise they are area noise.
-            area_name = key in d.get("ward_by_norm", {}) or key in d.get("legacy_by_norm", {})
+            area_name = _is_area_key(d, key)
             for occurrence in re.finditer(re.escape(norm_key), folded):
                 pos = occurrence.start()
                 before = folded[max(0, pos - 36):pos]
