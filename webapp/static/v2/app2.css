@@ -881,3 +881,13 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 
 /* SWIPEFIX: no horizontal overflow while a page slides; dim fades with the slide. */
 .app { overflow-x: clip; }
+
+/* TPLEN2: thanh "Ngôn ngữ tin" VI | EN trên thẻ câu tin (mẫu B duyệt 09/11) */
+.tn-langbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--c-border); font-size: 13px; line-height: 18px; font-weight: 500; color: var(--c-muted); }
+.tn-langchips { display: inline-flex; gap: 6px; }
+.tn-langchips button { height: 36px; min-width: 52px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--c-field); color: var(--c-text-3); font: 600 14px/18px var(--f-body); user-select: none; -webkit-user-select: none; }
+.tn-langchips button[aria-pressed="true"] { background: var(--c-chip-bg); color: var(--c-accent-text); box-shadow: inset 0 0 0 1px var(--c-chip-border); }
+.tn-langchips button:disabled { opacity: .6; }
+.tn-langnote { margin: 8px 20px 0; font-size: 13px; line-height: 18px; color: var(--c-muted); }
+.tn-langnote.is-manual { color: var(--c-text-3); }
+.tn-langnote button { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--c-accent-text); font: 500 13px/18px var(--f-body); user-select: none; -webkit-user-select: none; }

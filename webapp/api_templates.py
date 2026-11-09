@@ -5,6 +5,7 @@ the bot always produce the same text.
 """
 import db
 import templates_core
+from db.send_rules import send_language
 
 
 LIMITS = {"name_max": 60, "content_max": 2000, "custom_max": 50}
@@ -115,8 +116,11 @@ def list_templates_api(broker_id, client_id=None, listing_id=None, lang=None):
     return {
         "items": items,
         "context": {
-            "client": ({"id": client["id"], "name": client.get("name") or ""}
+            "client": ({"id": client["id"], "name": client.get("name") or "",
+                        "language": send_language(client)}
                        if client else None),
+            "default_lang": templates_core.default_lang(client),
+            "lang_requested": lang if lang in ("vi", "en") else None,
             "listing": ({"id": listing["id"], "label": _listing_label(listing)}
                         if listing else None),
             "listing_source": "explicit" if source == "provided" else source,

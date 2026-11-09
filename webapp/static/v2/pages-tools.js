@@ -438,6 +438,7 @@
     var pre = F.take(ctx.path);
     var st = { client_id: pre.client_id || '', listing_id: pre.listing_id || '' };
     var item = null, data = null, ta = null, edited = false, loader;
+    var picked = null, switching = false;   /* lựa chọn tay: chỉ nhớ trong màn đang mở */
     ctx.el.innerHTML = UI.tnPage('Chi tiết mẫu', '<div data-body style="padding-top:12px"></div>');
 
     function missing() { return UI.notFoundState('templates'); }
@@ -453,6 +454,30 @@
         ? UI.pill('Còn ' + b.length + ' chỗ cần điền', 'urgent', 'alert') + '<span style="margin-left:8px;font-size:13px;line-height:18px">' + b.map(function (x) { return '<mark style="' + MARK + ';padding:0 3px">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint" style="margin-top:6px">Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.</div>'
         : UI.pill('Sẵn sàng gửi', 'open', 'check') + '<span class="tn-hint" style="margin-left:8px">Không còn chỗ cần điền.</span>';
     }
+    var LNAME = { vi: 'Tiếng Việt', en: 'English', ko: 'tiếng Hàn', zh: 'tiếng Trung', ru: 'tiếng Nga' };
+    function hasSwitch() { var l = item.langs || []; return l.indexOf('vi') >= 0 && l.indexOf('en') >= 0; }
+    function langNote(d) {
+      var c = d.context || {}, cl = c.client ? c.client.language : null;
+      if (c.lang_requested) {
+        if (item.lang === c.default_lang) return { html: 'Đã chọn tay', manual: true };
+        return { html: 'Đã chọn tay' + (cl ? ' · khách dùng ' + esc(LNAME[cl] || cl) : '') + ' · <button type="button" data-lang-reset>Đặt lại theo khách</button>', manual: true };
+      }
+      if (!c.client) return { html: 'Chưa chọn khách, mặc định tiếng Việt' };
+      if (!cl) return { html: 'Khách chưa có ngôn ngữ, mặc định tiếng Việt' };
+      if (cl === 'vi' || cl === 'en') return { html: 'Theo ngôn ngữ của khách (' + LNAME[cl] + ')' };
+      return { html: 'Theo ngôn ngữ của khách (' + LNAME[cl] + ' → English)' };
+    }
+    function langBar() {
+      if (!hasSwitch()) return '';
+      return '<div class="tn-langbar"><span>Ngôn ngữ tin</span><span class="tn-langchips" role="group" aria-label="Ngôn ngữ tin nhắn">' +
+        ['vi', 'en'].map(function (l) { return '<button type="button" data-lang="' + l + '" aria-pressed="' + (item.lang === l) + '">' + l.toUpperCase() + '</button>'; }).join('') +
+        '</span></div>';
+    }
+    function langNoteHtml(d) {
+      if (!hasSwitch()) return '';
+      var n = langNote(d);
+      return '<p class="tn-langnote' + (n.manual ? ' is-manual' : '') + '" data-lang-note>' + n.html + '</p>';
+    }
     function render(d) {
       data = d;
       item = (d.items || []).filter(function (x) { return x.key === key; })[0] || null;
@@ -462,10 +487,10 @@
       var h = '<div class="tn-template-head"><h1>' + esc(item.title || item.name) + '</h1>' +
         UI.pill(item.builtin ? 'Có sẵn' : `Mẫu của ${UI.address()}`, item.builtin ? 'soon' : 'open') + '</div>';
       h += '<div style="margin-top:12px">' + UI.rows([ctxRow(d.context, st)]) + '</div>';
-      h += '<div class="tn-card" style="margin-top:12px"><div style="position:relative">' +
+      h += '<div class="tn-card" style="margin-top:12px">' + langBar() + '<div style="position:relative">' +
         '<div data-bd aria-hidden="true" style="' + AREA + ';position:absolute;top:0;left:0;right:0;bottom:0;color:transparent;pointer-events:none"></div>' +
         '<textarea data-text aria-label="Nội dung tin nhắn đã điền" spellcheck="false" style="' + AREA + ';position:relative;display:block;min-height:72px;resize:none;overflow:hidden;background:transparent;color:var(--c-text);outline:none">' + esc(item.filled) + '</textarea></div>' +
-        '<div data-blanks style="padding:10px 14px 12px;border-top:1px solid var(--c-border);display:flex;flex-wrap:wrap;align-items:center"></div></div>';
+        '<div data-blanks style="padding:10px 14px 12px;border-top:1px solid var(--c-border);display:flex;flex-wrap:wrap;align-items:center"></div></div>' + langNoteHtml(d);
       h += '<details style="margin-top:12px" class="tn-card"><summary style="padding:12px 14px;font-size:14px;line-height:20px;color:var(--c-accent);cursor:pointer;user-select:none">Nội dung gốc</summary>' +
         '<div style="padding:0 14px 12px;font-size:13px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--c-text-3)">' +
         esc(item.content).replace(/\{[^{}]+\}/g, function (m) { return '<mark style="background:var(--c-accent-soft);color:var(--c-accent-text);border-radius:4px;padding:0 3px">' + m + '</mark>'; }) +
@@ -483,7 +508,7 @@
       ta.addEventListener('input', function () { edited = true; fit(); backdrop(); blankInfo(); });
       fit(); backdrop(); blankInfo();
     }
-    loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(st.client_id, st.listing_id); }, render, {
+    loader = UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(st.client_id, st.listing_id, picked); }, render, {
       what: 'mẫu',
       skeleton: UI.skWrap(UI.skCard(40) + '<div style="height:12px"></div>' + UI.skRows(1, 'av') + '<div style="height:12px"></div>' + UI.skCard(150)),
       onData: function () { bind(); App.refreshChrome(); },
@@ -495,6 +520,38 @@
       }
     });
 
+    function failToast(e) { PF.haptic.error(); UI.toast(UI.errorText(e)); }
+    /** Đổi ngôn ngữ tin: to = 'vi' | 'en' | null (đặt lại theo khách). Lỗi thì giữ nguyên câu cũ. */
+    function switchLang(to) {
+      if (switching || !item) return;
+      if (to !== null && to === item.lang) return;
+      function lock(on) {
+        Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-lang],[data-lang-reset]'), function (b) { b.disabled = on; });
+        var body = ctx.el.querySelector('[data-body]');
+        if (body) { if (on) body.setAttribute('aria-busy', 'true'); else body.removeAttribute('aria-busy'); }
+      }
+      function go() {
+        PF.haptic.select();
+        switching = true; lock(true);
+        API.templates(st.client_id, st.listing_id, to).then(function (d) {
+          switching = false; picked = to; lock(false);
+          var body = ctx.el.querySelector('[data-body]');
+          if (body) body.innerHTML = render(d);
+          bind(); App.refreshChrome();
+        }, function (e) {
+          switching = false; lock(false);
+          if (e && e.status === 401) {
+            item = null; ta = null;
+            var body = ctx.el.querySelector('[data-body]');
+            if (body) body.innerHTML = UI.errorState(e, 'mẫu');
+            App.refreshChrome(); return;
+          }
+          failToast(e);
+        });
+      }
+      if (!edited) { go(); return; }
+      PF.confirm(`Đổi ngôn ngữ sẽ bỏ phần ${UI.address()} đã sửa trong ô. Tiếp tục?`, function (ok) { if (ok) go(); });
+    }
     function copyNow() {
       if (!ta) return;
       PF.haptic.tap();
@@ -512,21 +569,24 @@
         function gone() { PF.haptic.success(); UI.toast('Đã xoá mẫu'); App.back(); }
         API.deleteTemplate(item.key).then(gone, function (e) {
           if (e && e.status === 404) { gone(); return; }   // đã mất ở máy khác: coi như đã xoá
-          PF.haptic.error();
-          UI.toast(UI.errorText(e));
+          failToast(e);
         });
       });
     }
     ctx.el.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-delete]')) { removeNow(); return; }
+      var lb = ev.target.closest('[data-lang]');
+      if (lb) { switchLang(lb.getAttribute('data-lang')); return; }
+      if (ev.target.closest('[data-lang-reset]')) { switchLang(null); return; }
       if (ev.target.closest('[data-ctx]')) {
         PF.haptic.tap();
-        var prev = { client_id: st.client_id, listing_id: st.listing_id };
+        var prev = { client_id: st.client_id, listing_id: st.listing_id }, prevPicked = picked;
         pickContext(st, function () {
           if (sameCtx(prev, st)) return;
+          if (prev.client_id !== st.client_id) picked = null;   /* lựa chọn tay gắn với khách; đổi căn thì giữ */
           if (!edited) { loader.reload(); return; }
           PF.confirm(`Điền lại sẽ bỏ phần ${UI.address()} đã sửa trong ô. Tiếp tục?`, function (ok) {
-            if (ok) loader.reload(); else { st.client_id = prev.client_id; st.listing_id = prev.listing_id; }
+            if (ok) loader.reload(); else { st.client_id = prev.client_id; st.listing_id = prev.listing_id; picked = prevPicked; }
           });
         });
       }

@@ -129,3 +129,9 @@ Không đụng: `webapp/share.py`, `/s/`, `pages-me|offers|schedule|debrief|cont
 - `tests/acceptance/tplen2/test_tplen2_ui.py`: 16 đỏ, 3 xanh (mẫu tự viết không có nút, danh sách
   không đổi + chép theo mặc định, không mã hex/`fetch(`). Đỏ vì màn chi tiết chưa có `[data-lang]` /
   `[data-lang-note]`. Chạy ~4 phút (Chromium).
+
+## Quyết định chủ dự án 09/11 (mục 5)
+
+1. Lựa chọn tay chỉ nhớ trong màn đang mở; mở lại về ngôn ngữ của khách (cách a).
+2. Khách lưu ko/zh/ru: dòng lý do `Theo ngôn ngữ của khách (tiếng Hàn → English)` (tiếng Trung / tiếng Nga tương tự).
+3. Chưa chọn khách: `Chưa chọn khách, mặc định tiếng Việt`.

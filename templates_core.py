@@ -203,12 +203,17 @@ def render(content, broker, client=None, listing=None, lang="vi"):
     return re.sub(r"(?<=[.!?]\s)(anh|chị|anh/chị)\b", lambda m: m.group(1).capitalize(), text)
 
 
+def default_lang(client):
+    """The one default-language rule for bot, API and fill(): en/ko/zh/ru -> en, else vi."""
+    return "en" if send_language(client) in ("en", "ko", "zh", "ru") else "vi"
+
+
 def fill(broker_id, key, client_id=None, listing_id=None, lang=None):
     """Resolve context, language and rendering once for bot and HTTP callers."""
     client, listing, _ = resolve_context(broker_id, client_id, listing_id)
     requested = lang if lang in ("vi", "en") else None
     if requested is None:
-        requested = "en" if send_language(client) in ("en", "ko", "zh", "ru") else "vi"
+        requested = default_lang(client)
     template = find(broker_id, key, requested)
     if not template:
         return None

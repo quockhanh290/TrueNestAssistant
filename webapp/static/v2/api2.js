@@ -302,7 +302,7 @@
     /** GET /api/templates?client_id=&listing_id= -> { items:[{key,id,builtin,name,title,content,filled,blanks[],unknown[],updated_at?}],
      *  context:{client:{id,name}|null, listing:{id,label}|null, listing_source:'explicit'|'last_viewed'|null}, limits:{name_max,content_max,custom_max,custom_count} }.
      *  Chỉ đọc. Mã khách/căn lạ bị bỏ qua (context ghi null), không trả 404. */
-    templates: function (clientId, listingId) { return request('GET', '/api/templates', { client_id: clientId, listing_id: listingId }); },
+    templates: function (clientId, listingId, lang) { return request('GET', '/api/templates', { client_id: clientId, listing_id: listingId, lang: lang || undefined }); },
     /** POST /api/templates { name, content } -> 201 { item }. Lỗi: 400 bad_field(+fields[], values[] khi unknown_placeholder), 409 limit_reached. */
     createTemplate: function (body, key) { return request('POST', '/api/templates', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** PUT /api/template/<id> { name?, content? } -> 200 { item }. Mẫu có sẵn hoặc của người khác: 404. */
