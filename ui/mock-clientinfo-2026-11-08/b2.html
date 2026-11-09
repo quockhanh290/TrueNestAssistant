@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi" data-scheme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chi tiết khách - phương án B</title>
+<link rel="stylesheet" href="../../webapp/static/v2/tokens.css">
+<link rel="stylesheet" href="../mock-redesign-2026-11-05/mock.css">
+<style>
+.ci__nb{padding:10px 14px;font:400 14px/20px var(--f-body)}
+.ci__pill{align-self:flex-start}
+.sec{padding-top:12px}
+.ci{margin-top:6px}
+.ci__top{display:flex;align-items:center;gap:12px;padding:14px 14px 0}
+.ci__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.ci__name{font-size:19px;line-height:24px;font-weight:600;height:auto}
+.ci__pill{margin-left:0;height:24px}
+.ci__bud{padding:12px 14px 0}
+.ci__big{font-size:28px;line-height:34px}.ci__big .num{font-family:var(--f-num);font-weight:700;font-size:28px}.ci__big small{font:400 14px/20px var(--f-body);color:var(--c-muted)}
+.ci__tel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 14px 0;padding:8px 0 12px;border-top:1px solid var(--c-border)}
+.ci__telin{display:flex;align-items:center;gap:8px;color:var(--c-muted)}.ci__telin .mono{color:var(--c-text);font-size:15px}
+.ci__call{height:36px;padding:0 14px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;background:var(--c-accent-soft);color:var(--c-accent-text);font:600 14px/18px var(--f-body)}
+.ci__call .ic{width:16px;height:16px}
+.nds{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--c-border)}
+.nd{display:flex;align-items:center;gap:10px;padding:8px 14px;min-width:0;min-height:48px}
+.nd:nth-child(even){border-left:1px solid var(--c-border)}
+.nd:nth-child(n+3){border-top:1px solid var(--c-border)}
+.nd .ic{color:var(--c-accent);width:20px;height:20px}
+.nd b{display:block;font:600 15px/20px var(--f-body);white-space:nowrap}
+.nd b.num{font-family:var(--f-num);font-weight:700;font-variant-numeric:tabular-nums}
+.nd small{white-space:nowrap}
+.nd small{display:block;font:400 12px/16px var(--f-body);color:var(--c-muted)}
+.ci__note{display:flex;gap:10px;align-items:flex-start;padding:10px 14px 12px;border-top:1px solid var(--c-border);font:400 14px/20px var(--f-body)}
+.ci__note .ic{width:18px;height:18px;margin-top:1px;color:var(--c-accent)}
+.ci__rows{border-top:1px solid var(--c-border)}
+.ci__rows .r{min-height:44px;padding:6px 14px;--sep:46px}
+.r__v{font-variant-numeric:tabular-nums}
+.kv .r__v{font-family:var(--f-num);font-weight:600;font-size:15px}
+.r--note{align-items:flex-start;padding-top:9px!important;padding-bottom:10px!important}.r--note>.ic{margin-top:1px}
+.ci__nt{display:block;margin-top:2px;font:400 14px/20px var(--f-body);color:var(--c-text)}
+.facts--3{grid-template-columns:repeat(3,1fr);margin-top:12px}
+.facts--3 .fact b{font-size:20px;line-height:24px;font-family:var(--f-num);font-weight:700}
+</style>
+<script>var m=location.search.match(/scheme=(light|dark)/);if(m)document.documentElement.setAttribute('data-scheme',m[1]);</script>
+</head><body class="has-bar">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol><symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/></symbol><symbol id="i-building" viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h18M15 10h4a1 1 0 0 1 1 1v10M9 7h2M9 11h2M9 15h2"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-calplus" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></symbol><symbol id="i-paw" viewBox="0 0 24 24"><path d="M12 14c-2.5 0-4.5 2-4.5 3.5S9 20 12 20s4.5-1 4.5-2.5S14.5 14 12 14zM6 10.5h.01M10 7h.01M14 7h.01M18 10.5h.01"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12h6M9 16h6M14 3v5h5"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h11v3M4 7v10a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-2zM16 13.5h.01"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol></defs></svg>
+<div class="hdr">Marco Rossi</div>
+<div class="grp ci"><div class="ci__top"><div class="av av--l av-blue">M</div><div class="ci__t"><div class="ln1 ci__name">Marco Rossi</div><span class="pill pill--soon ci__pill">Đã gửi tin</span></div></div>
+<div class="ci__tel"><span class="ci__telin"><svg class="ic "><use href="#i-phone"/></svg><span class="mono">0912 345 678</span></span><button class="ci__call" type="button"><svg class="ic "><use href="#i-phone"/></svg>Gọi</button></div><div class="ci__rows"><div class="r kv"><svg class="ic "><use href="#i-wallet"/></svg><div class="r__t"><b>Ngân sách / tháng</b></div><div class="r__v">10 – 15 tr</div></div><div class="r kv"><svg class="ic "><use href="#i-bed"/></svg><div class="r__t"><b>Phòng ngủ</b></div><div class="r__v">2PN</div></div><div class="r kv"><svg class="ic "><use href="#i-building"/></svg><div class="r__t"><b>Loại nhà</b></div><div class="r__v">Căn hộ</div></div><div class="r kv"><svg class="ic "><use href="#i-pin"/></svg><div class="r__t"><b>Khu vực</b></div><div class="r__v">Mỹ Khê</div></div><div class="r kv"><svg class="ic "><use href="#i-cal"/></svg><div class="r__t"><b>Dọn vào</b></div><div class="r__v">01/11/2026</div></div><div class="r kv"><svg class="ic "><use href="#i-paw"/></svg><div class="r__t"><b>Thú cưng</b></div><div class="r__v">1 chó</div></div><div class="r kv"><svg class="ic "><use href="#i-clock"/></svg><div class="r__t"><b>Hợp đồng</b></div><div class="r__v">12 tháng</div></div><div class="r kv"><svg class="ic "><use href="#i-globe"/></svg><div class="r__t"><b>Ngôn ngữ</b></div><div class="r__v">English</div></div></div></div><div class="sec">Ghi chú</div><div class="grp ci__nb">2PN 10tr-15tr apartment. Khách muốn gần biển, cần chỗ để xe.</div><div class="facts facts--3"><div class="fact"><svg class="ic "><use href="#i-cal"/></svg><b class="num">1</b><small>Lịch xem</small></div><div class="fact"><svg class="ic "><use href="#i-share"/></svg><b class="num">6</b><small>Căn đã gửi</small></div><div class="fact"><svg class="ic "><use href="#i-eye"/></svg><b class="num">6</b><small>Căn đã xem</small></div></div>
+<div class="sec">Lịch xem<span>1</span></div>
+<div class="grp"><div class="r" style="--sep:48px"><svg class="ic "><use href="#i-cal"/></svg><div class="r__t"><b>Mỹ Khê Beach 2PN</b><small>Chờ xác nhận</small></div><div class="r__v">Mai 10:00</div></div></div>
+<div class="bar"><button class="btn btn--t" type="button"><svg class="ic "><use href="#i-calplus"/></svg>Đặt lịch xem</button><button class="btn btn--p" type="button"><svg class="ic "><use href="#i-share"/></svg>Gửi căn</button></div>
+</body></html>
