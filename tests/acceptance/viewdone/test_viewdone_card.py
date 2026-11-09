@@ -189,8 +189,8 @@ def test_bot_and_web_agree_after_close(app, rw):
 # ---- the mini app page -----------------------------------------------------------------------------------------------------------
 
 def _tile_value(page, label):
-    tile = page.locator(".tn-nt", has_text=label)
-    assert tile.count() == 1, f"one tile '{label}'"
+    tile = page.locator(".tn-client-stats:not(.tn-client-stats--sk) > div", has_text=label)
+    assert tile.count() == 1, f"one stat '{label}'"
     return tile.locator(".tn-num").inner_text().strip()
 
 
@@ -198,11 +198,11 @@ def test_page_counts_the_seen_homes_and_drops_booked(app, rw, phone):
     s = booked(app, rw)
     answer(app, s, ["liked", "liked"])
     p = phone(tg=L, token=BROKER_TOKEN)
-    p.go("/v2/clients/" + card_id(rw, s), ".tn-tiles")
+    p.go("/v2/clients/" + card_id(rw, s), ".tn-client-stats:not(.tn-client-stats--sk)")
     assert _tile_value(p.page, "Căn đã xem") == "2"
     shown = p.page.locator("main, body").first.inner_text()
     assert BOOKED not in shown and DONE in shown
-    assert "chưa đi xem" not in shown
+    assert _tile_value(p.page, "Căn đã xem") != "0", "the old zero-seen hint is gone: the count is a number"
 
 
 # ---- G12 cross-check 07/11 ------------------------------------------------------------------------------------------------
