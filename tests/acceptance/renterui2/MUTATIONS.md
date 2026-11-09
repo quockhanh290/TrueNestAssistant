@@ -83,3 +83,28 @@ Guards (run in round 0, all red as stated, then restored):
 | G6 | pages-offers.js | line "// var x = location.search;" appended | guards::test_claude_md_layers_screen_files_never_call_fetch_telegram_or_location[pages-offers.js] ("location.") |
 | G7 | pages-offers.js savedTexts | root.sessionStorage.setItem(pendingStore, "{}") added | guards::test_q1_offers_page_keeps_web_storage_for_the_text_cache_only (key pendingStore) |
 | G8 | renter_text.py | " # edited" written into an existing line | guards::test_renter_text_only_gains_lines_on_this_branch (lines removed or changed); control: a line appended at the end stays green |
+
+P7 flat /s/ and renter screens (owner 08/11, round 0 of P7). File: test_renterui2_flat.py (F:: below).
+
+| id | product function / file | how it is broken | turns red |
+|---|---|---|---|
+| A65 | tokens.css --sh-card (or renter.css .card-b) | box-shadow: 0 1px 2px var(--c-border) on .card-b again | F::test_p7_share_pages_have_no_shadow[*] and F::test_p7_renter_screens_have_no_shadow[*] |
+| A66 | renter.css (dark only) | under [data-scheme=dark] give .me-group / .offer-card a 0 0 12px glow | F::test_p7_renter_screens_have_no_shadow[*-dark] only (light stays green) |
+| A67 | renter.css .actionbar | border-top removed (no line) | F::test_p7_share_bottom_bar_is_flat_with_a_thin_top_line and F::test_p7_renter_detail_bottom_bar_is_flat_with_a_thin_top_line |
+| A68 | renter.css .actionbar | box-shadow var(--sh-bar) back on the bar | same two bar tests |
+| A69 | share.py _detail | render the amenities chips as a card of their own again | F::test_p7_share_detail_has_at_most_four_flat_cards_in_the_owner_order |
+| A70 | share.py _detail | broker card moved after the details card | same test (broker index <= 1) and the first-frame guard if it leaves 390x844 |
+| A71 | share.py _detail / _report_form | report button in its own card after booking | same test (booking + report share the last card) |
+| A72 | renter.css spec cells | background var(--c-surface-2) + border-radius 12px on the cells | F::test_p7_share_detail_has_no_card_inside_a_card and F::test_p7_share_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_boxes |
+| A73 | renter.css merged sections | each section inside the details card keeps background + radius 12px | F::test_p7_share_detail_has_no_card_inside_a_card |
+| A74 | share.py _spec_tiles | furnishing cell kept as the 5th cell | F::test_p7_share_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_boxes and F::test_p7_share_furnishing_and_other_facts_stay_in_the_details_card |
+| A75 | share.py _spec_tiles | order area, bedrooms, bathrooms, floor | F::test_p7_share_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_boxes |
+| A76 | share.py _info_blocks | furnishing dropped from the details (removed from the grid but not added below) | F::test_p7_share_furnishing_and_other_facts_stay_in_the_details_card |
+| A77 | renter.css .spec-grid | grid-template-columns repeat(2, 1fr) (two rows) | F::test_p7_share_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_boxes |
+
+Guard (green in round 0; NOT run in round 0 because share.py holds uncommitted round-2 code that may not be touched -
+the gate runs it on a copy, then restores):
+
+| id | file | how to break it | red test |
+|---|---|---|---|
+| G9 | share.py _detail | put {_broker_card(broker, lang)} after {tail} (below the booking card) | F::test_p7_guard_share_price_and_broker_number_in_the_first_frame[*] ("broker number in the first frame") |

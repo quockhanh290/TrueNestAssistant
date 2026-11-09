@@ -264,6 +264,43 @@ Tightened: detail spec test uses floor 37, 2 bedrooms, 3 baths, deposit 1 month 
 rooms_text in one tile OR bedrooms and baths in separate tiles); Book N compared with btn_schedule_n from the API
 texts; the contact card is checked for a run of 9+ digits (spaces, dots, dashes allowed between digits).
 
+## 8c. P7 /s/ phẳng (owner 08/11)
+
+Owner decision 08/11/2026 (approved images: sflat compare-light.png / compare-dark.png; the trial flat-override.css/.js
+is a reference only, not the spec). Applies to the public page /s/<token> and to every renter screen that uses
+renter.css (hub /v2/me, Offers /v2/offers/<rid>, home detail /v2/offers/<rid>/home/<key>).
+
+1. No shadow anywhere: no element (nor its ::before/::after) has a computed box-shadow other than 'none', light and
+   dark. Root cause today: --sh-card / --sh-bar are built from --c-text, so in dark they become a white halo. Cards are
+   flat: the card surface (--c-surface) differs from the page colour (--c-bg). The bottom bar (/s/ [data-actionbar],
+   mini app .actionbar[data-chrome]) has no shadow, only a thin line on top (border-top 0.5-2 px, a token colour).
+2. /s/ one-home detail: at most 4 cards (5 when the public map block is shown); no card inside a card. "Card" = a
+   rendered element with a non-transparent background and rounded corners. Allowed inside a card: photos (and the
+   frame of the gallery), avatars, chips/pills, buttons, links, inputs, icons, and the accent price strip
+   [data-q=main] (kept by the approved images and by renterui1 Q5). Order: (a) photo + price + title first; the broker
+   card (name, full number, Zalo) right under the price (first or second card) - price and number inside the first
+   390x844 frame, above the bar; (b) every detail (location, terms, monthly costs, furnishing, amenities, highlights,
+   description, price check) in ONE card with hairlines between its parts; (c) booking + "report wrong info" in one
+   card, the last one.
+3. /s/ spec grid [data-specs]: exactly 4 cells, bedrooms, bathrooms, area, floor, in that order, one row. Furnishing and
+   every other fact move to the details card (still on the page when the home has the data). Spec cells have no frame,
+   fill or shadow of their own (icon + value + label only).
+
+Files P7 may touch in addition to section 2: webapp/share.py (_detail layout, _spec_tiles, _info_blocks: furnishing
+row in the details), webapp/static/v2/renter.css (flat cards, spec cells, bar line, merged sections). tokens.css only to
+set --sh-card / --sh-bar to none or remove them once nothing uses them - no other token change. pages-me.js and
+pages-offers.js need no change for P7 (the shadows come from renter.css).
+Not in P7: rules 2 and 3 for the in-app home detail (pages-offers.js keeps its own spec grid, test_p4_detail_spec_grid...).
+Coordinator to confirm if the owner wants 4 cells / <=4 cards there too.
+
+Tests: tests/acceptance/renterui2/test_renterui2_flat.py - 21 strict xfail (red today with AssertionError) + 2 guards
+(price and broker number in the first frame; green today, mutation G9 in MUTATIONS.md, to be run by the gate because
+share.py holds uncommitted round-2 code in round 0). Old tests checked (no direct conflict, none rewritten):
+renterui1 test_q5_price_strip_is_main_question_and_spec_grid asserts >= 4 spec cells with an icon (4 is fine);
+tests/test_share_page_layout.py:113 reads "Nội thất" in the COMPARE table (not the detail grid);
+tests/test_share_page_full_info.py test_every_field_has_its_own_icon calls share._info_blocks(facts) but reads only
+its 12 labels, so a furnishing row there does not break it; furn_ui reads the broker app grid, not /s/.
+
 ## 9. Open questions
 
 None. Q1-Q7 answered by the owner and the coordinator 08/11/2026: section 1 items 8-13.
