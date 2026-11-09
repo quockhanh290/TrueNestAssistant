@@ -282,3 +282,90 @@ def test_c7_no_scroll_hint_line_and_the_legend_under_the_cards(app, rw, phone):
     assert top >= last - 1, ("legend under the cards", top, last)
     for word in MOCK_ONLY:
         assert word not in body, word
+
+
+# ---------------------------------------------------------------- Q-B fewer than 2 homes (owner 09/11)
+
+def _compare_texts(page):
+    keys = ("offer_compare_empty_title", "offer_compare_empty_body", "offer_compare_back")
+    missing = [k for k in keys if not page["texts"].get(k)]
+    assert not missing, ("the Q-B texts come with the API texts", missing)
+    return [page["texts"][k] for k in keys]
+
+
+def _two_homes(rw):
+    from compare_harness import L, SON_TRA
+    ids = [rw.home(L, 11_000_000 + i * 500_000, building_name="Monarchy") for i in range(2)]
+    rid = rw.request({"areas": SON_TRA, "district": "Sơn Trà"})
+    rw.offer(L, rw.mr_of(rid), ids)
+    return rid
+
+
+def _empty_compare(p):
+    view = p.page.locator(COMPARE)
+    assert view.count() == 1, "the compare view is shown"
+    block = p.page.locator(f"{COMPARE} [data-compare-empty]")
+    assert block.count() == 1 and block.first.is_visible(), "the 'needs at least 2 homes' state"
+    assert block.first.evaluate("el => el.matches('[data-q=\"main\"]') && !!el.querySelector('svg')"), \
+        "the state block is the main answer, with its icon"
+    assert p.count(f"{COMPARE} [data-compare-col]") == 0 and p.count(f"{COMPARE} [data-compare-table]") == 0, "no table"
+    assert p.count(f"{COMPARE} [data-glance]") == 0, "no glance"
+    assert p.visible(BAR_BTN) == [], "no bottom button 'Book viewings for 1 home' (owner Q-B)"
+    return block.first.inner_text()
+
+
+@XFAIL
+def test_qb_one_home_compare_says_it_needs_two_and_goes_back_to_the_list(app, rw, phone):
+    rid, _, _ = rw.one_home_request(building_name="Monarchy")
+    page = page_of(app, rid)
+    title, body, back = _compare_texts(page)
+    key = page["homes"][0]["key"]
+    p = phone()
+    p.open(rid)
+    p.wait("[data-view='list']")
+    p.tick(key)
+    assert len(p.visible(BAR_BTN)) == 1, "control: in the list one pick shows Book 1"
+    p.to_view("compare")
+    p.wait(COMPARE)
+    shown = _empty_compare(p)
+    assert title in shown and body in shown and back in shown, shown
+    p.tap(f"{COMPARE} [data-compare-back]")
+    p.wait("[data-view='list']")
+    assert p.page.locator(f"[data-view='list'] [data-select-home='{key}']").get_attribute("aria-pressed") == "true", \
+        "going back keeps the pick"
+    assert len(p.visible(BAR_BTN)) == 1, "the list's Book 1 is back"
+
+
+@XFAIL
+def test_qb_skipping_down_to_one_home_shows_the_state_two_homes_show_the_cards(app, rw, phone):
+    from rui3_harness import skip
+    rid = _two_homes(rw)
+    page = page_of(app, rid)
+    _compare_texts(page)
+    p = phone()
+    p.open(rid)
+    p.wait("[data-view='list']")
+    p.to_view("compare")
+    p.wait(COMPARE)
+    assert len(cols(p)) == 2 and p.count(f"{COMPARE} [data-compare-empty]") == 0, "two homes: the cards"
+    skip(app, rid, page["homes"][1]["key"])
+    assert page_of(app, rid)["summary"]["shown"] == 1, "control: one home left after Skip"
+    p.page.reload(wait_until="domcontentloaded")
+    p.wait("[data-view='list']")
+    p.to_view("compare")
+    p.wait(COMPARE)
+    _empty_compare(p)
+
+
+@XFAIL
+def test_qb_texts_exist_in_five_languages():
+    assert _say("offer_compare_empty_title", "en") == "Nothing to compare yet"
+    assert _say("offer_compare_empty_title", "vi") == "Chưa có gì để so sánh"
+    rt = prod("renter_text")
+    for key in ("offer_compare_empty_title", "offer_compare_empty_body", "offer_compare_back"):
+        values = {lang: _say(key, lang) for lang in ("en", "vi", "ru", "zh", "ko")}
+        assert all(v and v != key for v in values.values()), values
+        assert len(set(values.values())) == 5, ("each language has its own words", values)
+        assert key in rt.OFFER_KINDS, "sent to the page with the other offer texts"
+    for lang in ("en", "vi", "ru", "zh", "ko"):
+        assert "2" in _say("offer_compare_empty_body", lang), ("the body says at least 2 homes", lang)

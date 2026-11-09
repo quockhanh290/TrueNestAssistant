@@ -60,7 +60,7 @@ No server or API change: every value the view shows already comes from GET /api/
    value keeps [data-cheaper]; the negotiate row keeps data-row-negotiate). The broker row and the area row of main
    move to the card head (item 2). Best: [data-best] on the ROW element where the API "best" lists the home
    (price -> best.price, fit -> best.fit, size -> best.area), tinted var(--st-open-bg) with a tick svg; nowhere else
-   (owner question Q-A). Count of [data-best] = sum of the API best lists (old test_best_cells... keeps this).
+   (owner 09/11, Q-A: only these three). Count of [data-best] = sum of the API best lists (old test_best_cells... keeps this).
 4. Glance (mock .glance) = the main answer: [data-glance][data-q="main"] above the cards with two tiles
    [data-glance-item="price"] (label offer_glance_cheapest, price_text and title of the FIRST key of best.price) and
    [data-glance-item="fit"] (label offer_glance_best_fit, fit_text and title of the FIRST key of best.fit). A tile is
@@ -118,17 +118,27 @@ bottom button alone/full width, [data-compare-end], no sideways page scroll), te
 far tick via [data-compare-col] [data-select-home]), test_compare_cheaper.py ([data-row-negotiate] 0 / present),
 cb3/test_cb3_ui.py, cb3/test_cb3_gate_r4.py (viewing status in compare), c2/test_c2_ui.py (switch stays).
 
-## 8. Questions for the owner (NOT decided here; tests follow main until answered)
+## 8. Owner answers 09/11 (were Q-A, Q-B)
 
-Q-A. Best marks on more rows. The mock tints the best cell also for bed/bath, deposit, pets and available. The API
-   marks only price (lowest), fit (highest) and size (largest). More marks need new server rules (more rooms better?
-   lower deposit better? pets "allowed" best only when the renter has a pet? earliest date?). Default now: only the
-   three API marks (test_c3). If yes: renter_offers best gets the new kinds (server, R24) and test_c3 + BEST_OF change.
-Q-B. Fewer than 2 homes. The mock's empty state says "Nothing to compare yet - comparing needs at least 2 homes" with
-   "Back to homes". Main draws a one-card compare view. A new rule plus new texts in 5 languages. Default now: keep
-   main (one card). If yes: hide the switch or show that state when fewer than 2 active homes; new tests.
+Q-A (owner 09/11): keep the three API best marks of main (price, fit, size); no new rule. Section 3.3 and test_c3
+stand as written.
+Q-B (owner 09/11): DO as the mock. When the Offers answer has fewer than 2 comparable homes - API summary.shown < 2
+(not gone, not skipped, after the filter; read from the API, never counted in JS, R24) - the compare view draws no
+glance, no cards, no table, only a state block [data-compare-empty][data-q="main"] inside [data-view=compare]: svg
+icon, h2 offer_compare_empty_title, p offer_compare_empty_body, button [data-compare-back] offer_compare_back that
+switches back to the list view (picks kept, nothing saved). No bottom button while this state is shown, even with a
+pick ("Book viewings for 1 home" is not offered on Compare). The view switch stays visible.
+New texts, ADDED lines only (OFFER_KINDS = OFFER_KINDS + (...)), 5 languages, each different:
+offer_compare_empty_title en "Nothing to compare yet", vi "Chưa có gì để so sánh" (mock words);
+offer_compare_empty_body en "Comparing needs at least 2 homes.", vi "So sánh cần ít nhất 2 căn." (the digit 2 in every
+language; the mock's "your brokers have sent only 1" is left out because a filter or Skip can also leave one home);
+offer_compare_back en "Back to homes", vi "Về danh sách căn".
+Tests: test_qb_one_home_compare_says_it_needs_two_and_goes_back_to_the_list,
+test_qb_skipping_down_to_one_home_shows_the_state_two_homes_show_the_cards, test_qb_texts_exist_in_five_languages.
+Old tests: none pins a one-card compare (every old compare-view test uses 2+ homes; gate_new count=2 keeps the
+cards), so none rewritten for Q-B.
 
 ## 9. Test counts (round 0)
 
-test_renterui3.py: 17 strict xfail (red today with AssertionError under --runxfail). test_renterui3_guards.py: 7
+test_renterui3.py: 20 strict xfail (17 + 3 Q-B) (red today with AssertionError under --runxfail). test_renterui3_guards.py: 7
 green. Rewritten old tests: 4 (section 7).

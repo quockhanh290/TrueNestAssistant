@@ -39,3 +39,7 @@ go red with an AssertionError, then revert. Guards (G*) are green today; xfail t
 | A15 | best row border-radius + a filled wrapper div around the rows | test_c6_... (card in card) |
 | A16 | keep drawing offer_scroll_hint | test_c7_no_scroll_hint_line... |
 | A17 | [data-home] on the pick button | test_c5_tapping_a_card_head... (the home gets ticked) |
+| A18 | Q-B state never drawn (always draw the cards) | test_qb_one_home_compare..., test_qb_skipping_down... |
+| A19 | keep the Book N bar while the Q-B state is shown | test_qb_one_home_compare... |
+| A20 | [data-compare-back] reloads the page (picks lost) | test_qb_one_home_compare... |
+| A21 | drop offer_compare_back from OFFER_KINDS | test_qb_texts_exist..., test_qb_one_home_compare... |
