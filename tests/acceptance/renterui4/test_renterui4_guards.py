@@ -1,0 +1,51 @@
+"""RENTERUI4 guards (Opus round 0, 08/11/2026). NOT xfail: green on today's code and must stay green. R21: do not edit.
+
+G1 the broker's /pick screen is out of scope: its route block in pages-schedule.js stays byte-identical to the branch
+   base (owner scope 08/11: "phan /pick cua moi gioi giu nguyen").
+G2 GET /api/renter/schedule keeps "bookings" (gate r4 + SALEFIX B9 API tests read it); the booked screen is additive.
+G3 renter_text only gains lines on this branch (no key removed or reworded: S8/CB3/CONTACTLOG tests read them).
+Each guard was proven red by a mutation in MUTATIONS.md (G1-G3).
+"""
+import subprocess
+
+from rui4_harness import L, NAMES, PHONES, ROOT, V2, booked, get_times
+from rui4_harness import app, phone, rw  # noqa: F401  (fixtures)
+
+
+def base_ref():
+    out = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=str(ROOT), capture_output=True, text=True)
+    ref = out.stdout.strip()
+    assert ref, "no merge-base with main"
+    return ref
+
+
+def pick_block(text):
+    start = text.find("App.route('/pick/:id'")
+    assert start >= 0, "the /pick route is gone"
+    end = text.find("\n  });", start)
+    assert end > start
+    return text[start:end]
+
+
+def test_g1_the_broker_pick_screen_is_untouched():
+    old = subprocess.run(["git", "show", base_ref() + ":webapp/static/v2/pages-schedule.js"], cwd=str(ROOT),
+                         capture_output=True, check=True).stdout.decode("utf-8")
+    now = (V2 / "pages-schedule.js").read_text("utf-8")
+    assert pick_block(now) == pick_block(old)
+
+
+def test_g2_the_schedule_answer_still_lists_the_booking(app, rw):
+    s = booked(app, rw)
+    status, body = get_times(app, s.rid)
+    assert status == 200
+    items = body.get("bookings") or []
+    assert [(b.get("broker_name"), b.get("broker_phone"), b.get("slot_at")) for b in items] == [
+        (NAMES[L], PHONES[L], s.slot)]
+    assert items[0].get("titles")
+
+
+def test_g3_renter_text_only_gains_lines():
+    out = subprocess.run(["git", "diff", "-U0", base_ref(), "--", "renter_text.py"], cwd=str(ROOT),
+                         capture_output=True, check=True).stdout.decode("utf-8")
+    removed = [line for line in out.splitlines() if line.startswith("-") and not line.startswith("---")]
+    assert removed == [], removed[:5]

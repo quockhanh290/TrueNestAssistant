@@ -5,6 +5,8 @@ import pathlib
 import re
 import sys
 
+import pytest
+
 _HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE.parent / "s9"))
 
@@ -156,13 +158,17 @@ def test_english_thirty_minute_message(app, rw):
 
 # ---- the schedule card --------------------------------------------------------------------------------------------
 
+@pytest.mark.xfail(strict=True, raises=AssertionError,
+                   reason="RENTERUI4: the S8 lists moved to the booking card on /v2/booked (owner 08/11)")
 def test_schedule_card_opens_the_tips(app, rw, phone):
+    """RENTERUI4 (owner 08/11/2026): the two S8 lists sit open on the booking card of "Booked viewings"
+    (/v2/booked/<rid>); the 7 questions show 3 first and a "see all 7" control. Same content as before."""
     s = booked_at(app, rw)
     p = phone()
-    p.go("/v2/schedule/" + s.rid, "[data-schedule-page]")
-    p.wait("[data-viewing-tips]", timeout=8000)
-    assert "Câu nên hỏi" in p.page.inner_text("[data-viewing-tips]")
-    p.tap("[data-viewing-tips]")
-    p.wait("[data-viewing-tips-panel]", timeout=8000)
-    panel = p.page.inner_text("[data-viewing-tips-panel]")
+    p.go("/v2/booked/" + s.rid, "[data-booked-page]")
+    p.wait("[data-booking] [data-pack]", timeout=8000)
+    assert "nên hỏi" in p.page.inner_text("[data-pack]")
+    assert p.page.inner_text("[data-pack]").count("✅") == 4, "the 30-minute checks are open"
+    p.tap("[data-pack-more]")
+    panel = p.page.inner_text("[data-pack]")
     assert "EVN" in panel and panel.count("✅") == 4 and numbered(panel) == [1, 2, 3, 4, 5, 6, 7]

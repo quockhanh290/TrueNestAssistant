@@ -9,6 +9,8 @@ import json
 import sqlite3
 from contextlib import closing
 
+import pytest
+
 from salefix_harness import *  # noqa: F401,F403
 from cb3_harness import VN
 from salefix_harness import L, app, booked, phone, prod, rw  # noqa: F401
@@ -21,10 +23,13 @@ def titles_of(rw, uid):
     return [safe(json.loads(r[0] or "{}"), "vi") for r in rows]
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError,
+                   reason="RENTERUI4: bookings moved from /v2/schedule to /v2/booked (owner 08/11)")
 def test_booking_row_has_the_day_and_a_home_title(app, rw, phone):
+    """RENTERUI4 (owner 08/11/2026): the booking card lives on "Booked viewings" /v2/booked/<rid>; same meaning."""
     s = booked(app, rw)
     p = phone()
-    p.schedule(s.rid, '[data-schedule-state="ready"]')
+    p.go("/v2/booked/" + s.rid, "[data-booked-page]")
     p.wait("[data-booking]")
     row = p.page.locator("[data-booking]").first.inner_text()
     day = dt.datetime.fromtimestamp(s.slot, VN)
