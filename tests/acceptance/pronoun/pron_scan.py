@@ -127,6 +127,9 @@ RENTER_SITES = {
 }
 RENTER_FILES = {
     "webapp/share.py": "renter /s/ page, addresses the renter",
+    # Refreshed 09/11 (RENTERUI1, 6186e29): the /s/ page strings moved into webapp/share_text.py
+    # (the _R_TEXT table "bạn" = the renter, "Thông tin của bạn"): same renter page, out of scope
+    "webapp/share_text.py": "renter /s/ page texts, addresses the renter",
     "templates_core.py": "message templates the broker sends to the renter",
     "renter_text.py": "sale-bot messages and templates sent to the renter",
 }
