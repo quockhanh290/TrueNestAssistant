@@ -23,6 +23,7 @@
   function mapImageUrl(map) {
     return document.documentElement.getAttribute('data-scheme') === 'dark' ? map.url_dark : map.url;
   }
+
   function syncMapImages() {
     var dark = document.documentElement.getAttribute('data-scheme') === 'dark';
     document.querySelectorAll('.tn-map img[data-map-url-light]').forEach(function (img) {
@@ -479,7 +480,8 @@
       h += '<div class="tn-grp tn-detail-work"><a class="tn-r" href="/v2/listings/' + id + '/clients" data-go="/listings/' + id + '/clients">' + I.users(22) + '<span class="tn-r__t"><b>Khách hợp với căn này</b><small data-match-names></small></span><span class="tn-r__v" data-match-count>…</span>' + I.chevron(16) + '</a>' +
         '<a class="tn-r" href="/v2/listings/' + id + '/edit" data-go="/listings/' + id + '/edit">' + I.pencil(22) + '<span class="tn-r__t"><b>Sửa thông tin</b></span>' + lack + I.chevron(16) + '</a>' +
         (d.photos_deep_link && Number(d.photo_count) === 0 ? '<a class="tn-photo-link" href="#" data-photo-link="' + esc(d.photos_deep_link) + '">Thêm ảnh qua bot</a>' : '') +
-        '<a class="tn-r" href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>Bài đăng</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a></div>';
+        '<a class="tn-r" href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>Bài đăng</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a>' +
+        '<button type="button" class="tn-r" data-copy-link>' + I.link(22) + '<span class="tn-r__t"><b>Sao chép link</b><small>Dán vào Zalo, WhatsApp</small></span></button></div>';
       var actBlock = activityBlock(d.activity);
       h += UI.sec('Hoạt động').replace('<div class="tn-sec"', '<div data-act-sec' + (actBlock ? '' : ' hidden') + ' class="tn-sec"').replace('tn-sec', 'tn-sec tn-sec--gap') + actBlock + '<div data-bookings hidden><div data-bk></div></div>';
     }
@@ -525,7 +527,7 @@
   }
 
   App.route('/listings/:id', 'TrueNest', function (ctx) {
-    var id = ctx.params.id, el = ctx.el, listing = null, busy = false, viewer = null;
+    var id = ctx.params.id, el = ctx.el, listing = null, busy = false, copyBusy = false, viewer = null;
     el.innerHTML = '<div class="tn-page"><div id="d-body" style="padding-top:12px"></div></div>';
     var body = el.querySelector('#d-body');
     UI.bindCalls(body);
@@ -595,6 +597,24 @@
     if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', onTipKey);
     body.addEventListener('click', function (e) {
       if (activeTip && !activeTip.contains(e.target) && !e.target.closest('[data-tip]')) closeTip();
+      var copy = e.target.closest('[data-copy-link]');
+      if (copy) {
+        if (copyBusy) return;
+        copyBusy = true; PF.haptic.tap();
+        API.listingLink(id).then(function (r) {
+          return PF.copyText(r.url).then(function (ok) {
+            copyBusy = false;
+            if (ok) { PF.haptic.success(); UI.toast('Đã chép link'); return; }
+            PF.haptic.error();
+            UI.sheet('Link của căn', function (box) {
+              box.innerHTML = '<input class="tn-input" readonly data-copy-link-url value="' + esc(r.url) + '"><p class="tn-hint">Nhấn giữ để sao chép</p>';
+              var input = box.querySelector('[data-copy-link-url]');
+              input.addEventListener('focus', function () { input.select(); }); input.focus(); input.select();
+            });
+          });
+        }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
+        return;
+      }
       var edit = e.target.closest('[data-edit-field]');
       if (edit) {
         e.preventDefault(); e.stopPropagation(); PF.haptic.select();

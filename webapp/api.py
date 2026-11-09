@@ -475,6 +475,19 @@ def get_listing(broker_id, listing_id, *, photo_token=None):
     return result, 200
 
 
+def listing_link(broker_id, listing_id):
+    """POST /api/listing/<id>/link -- thin HTTP adapter for COPYLINK."""
+    from db import copylink
+    result = copylink.listing_link(broker_id, listing_id)
+    if not result.get("ok"):
+        refusal = result["refusal"]
+        status = {"not_found": 404, "no_public_url": 503}.get(
+            refusal.get("kind"), 400)
+        return {"error": refusal["kind"],
+                "error_vi": refusal["text_vi"]}, status
+    return {key: result[key] for key in ("token", "url", "reused", "lang")}, 200
+
+
 # One edit contract shared with the bot.  Location is accepted through its
 # individual web form fields and becomes the bot's friendly ``location`` edit.
 EDITABLE_FIELDS = set(listing_rules.EDITABLE_LISTING_FIELDS)

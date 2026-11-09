@@ -164,7 +164,7 @@ OUT_BASE = {"tn-lr": {"mh": "120px", "pt": "14px", "pb": "14px"},
             "fact": {"mh": "44px", "pt": "7px", "pb": "7px"}}
 # Heights in DOM order per screen, measured on b34f516 with this seed; identical in all 8 configurations.
 OUT_HEIGHTS = {("/canxem", "cx-row"): [84], ("/listings", "tn-lr"): [120, 120, 120, 120],
-               ("/listings/<id>", "tn-r"): [52, 56, 52, 52, 52], ("/clients/<id>", "tn-row--time"): [56],
+               ("/listings/<id>", "tn-r"): [52, 56, 52, 52, 52, 56], ("/clients/<id>", "tn-row--time"): [56],
                ("/clients/<id>/matches", "tn-who"): [72], ("/listings/<id>", "fact"): [44] * 11}
 
 

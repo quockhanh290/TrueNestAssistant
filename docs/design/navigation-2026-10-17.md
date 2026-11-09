@@ -148,6 +148,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   ├─ Sửa                         /v2/listings/<id>/edit (nút cạnh giá ở khung đầu)
 │   │   └─ Bài đăng                   /v2/listings/<id>/post
 │   │   └─ Khách hợp với căn này       /v2/listings/<id>/clients
+│   │   └─ Sao chép link công khai     (dòng hành động trong chi tiết; không điều hướng)
 │   ├─ Thêm căn                       /v2/listings/new         new_l   (nút cạnh số đếm; khi rỗng là nút trong trạng thái rỗng)
 │   └─ (Bộ lọc = sheet trong trang)
 ├─ Khách                              /v2/clients              c
@@ -242,6 +243,7 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 39 | **Mở bài đăng của một căn từ danh sách Bài đăng sẵn** (U1b phần 2; từ U1c 18/10/2026 về 2 chạm, cùng quyết định) | Trang chính, dòng "Bài đăng sẵn", thẻ căn | 2 |
 | 40 | Mở Trang đã chia sẻ từ Căn hộ | Trang chính, Quản lý căn, nửa "Trang đã chia sẻ" của hàng lối tắt | 2 |
 | 41 | Mở Bài đăng sẵn từ Căn hộ | Trang chính, Quản lý căn, nửa "Bài đăng sẵn" của hàng lối tắt | 2 |
+| 42 | Sao chép link công khai của một căn | Trang chính, Quản lý căn, dòng căn; dòng "Sao chép link" trong chi tiết | 2 tới màn bắt đầu hành động |
 
 Ít dùng, 3 chạm: sửa căn (hàng 15; nút "Sửa" ở khung đầu chi tiết), sửa khách (hàng 16), thêm ghi chú (hàng 19), huỷ khách (hàng 27, đã duyệt), mở lại khách (hàng 30, đã duyệt), gửi yêu cầu nâng cấp (hàng 32, đã duyệt), mở bài đăng của căn từ chi tiết căn. Bốn form ghi (Thêm căn, Thêm khách, Đặt lịch xem, Ghi nhận hoa hồng) vào được trong 1 chạm (ba lối tắt) hoặc 2 chạm (Hoa hồng, rồi nút). Chọn nhiều căn rồi gửi: 1 chạm vào Căn hộ + chạm chọn từng căn + 1 chạm MainButton.
 

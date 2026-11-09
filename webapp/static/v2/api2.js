@@ -132,6 +132,7 @@
     sendPreview: function (body) { return request('POST', '/api/send/preview', null, body); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },
+    listingLink: function (id, key) { return request('POST', '/api/listing/' + encodeURIComponent(id).replace(/%3A/gi, ':') + '/link', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** One cached code table for every listing form and display surface. */
     listingCodes: function () {
       if (listingCodesCache) return Promise.resolve(listingCodesCache);
