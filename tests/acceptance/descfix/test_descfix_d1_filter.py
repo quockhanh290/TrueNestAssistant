@@ -165,6 +165,7 @@ def test_holdout4_one_line_vietnamese_post_gets_a_draft(world):
     assert out["ok"] is True and "ban công" in out["text"], out
 
 
+@pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_control_machine_road_unchanged(world):
     """Control (green now, must stay green): the English post still goes the machine road, same text, no AI call."""
     out = world.draft(RAW_EN, parsed=dict(PARSED, district="Ngũ Hành Sơn"))

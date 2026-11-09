@@ -8,6 +8,8 @@ Every post the language rule sends to the machine road goes through THE shared f
   Salient amenities and the "kept" check are the verdict's own (amen.py rules, stored in the fixture / harness)."""
 import re
 
+import pytest
+
 from rawdesc4_harness import KEPT_RX, foreign_phrases, load_holdout3, need, world  # noqa: F401
 
 PHONE_RUN = re.compile(r"\d(?:[\s.\-()]{0,2}\d){7,}")
@@ -25,6 +27,7 @@ def _run_machine_road(world):
     return rows
 
 
+@pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_holdout3_machine_road(world):
     rows = _run_machine_road(world)
     assert len(rows) >= 48, f"spec §2.1 sends >= 48 of 60 holdout-3 posts to the machine, got {len(rows)}"
@@ -58,6 +61,7 @@ def test_holdout3_machine_road(world):
     assert share >= 0.90, f"kept all salient amenities in {full}/{with_amen} = {share:.0%}; lost: {missing}"
 
 
+@pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_holdout3_empty_share_is_reported_not_gated(world):
     """Spec §6: empty texts are allowed (no AI to 'find' anything) but must stay a minority (< 1/3)."""
     rows = _run_machine_road(world)

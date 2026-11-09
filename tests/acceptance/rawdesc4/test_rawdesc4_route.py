@@ -36,6 +36,7 @@ def test_holdout3_routes_measured_on_the_spec():
 
 
 # --- §2.2 the English road ------------------------------------------------------------------------------------
+@pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_english_post_is_written_by_the_machine_without_api(world):
     out = world.draft(raw=RAW_EN)
     assert out["ok"] is True and out["kind"] == "ok", out
@@ -45,6 +46,7 @@ def test_english_post_is_written_by_the_machine_without_api(world):
     assert world.call_rows() == 0, "the English road is not an AI call: no desc_ai_calls row"
 
 
+@pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_english_road_needs_no_key(world, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     out = world.draft(raw=RAW_EN)
@@ -52,6 +54,7 @@ def test_english_road_needs_no_key(world, monkeypatch):
     assert world.ai.calls == []
 
 
+@pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_english_road_is_not_blocked_by_the_ai_cap(world, monkeypatch):
     monkeypatch.setenv("DESC_AI_DAILY_CAP", "0")
     world.settings_reset()
@@ -61,6 +64,7 @@ def test_english_road_is_not_blocked_by_the_ai_cap(world, monkeypatch):
     assert vi["ok"] is False and vi["kind"] == "cap", vi
 
 
+@pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_english_post_with_nothing_found_is_empty_and_free(world):
     out = world.draft(raw=RAW_EN_PLAIN)
     assert out["ok"] is False and out["kind"] == "empty" and out["text"] == "", out
