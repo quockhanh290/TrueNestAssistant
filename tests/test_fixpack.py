@@ -384,3 +384,93 @@ def test_rid_other_posts_unchanged(h, case):
     .coord/tgtrial/rid50/cases.jsonl with LISTING_AI=0)."""
     fields = _parse(case["text"], case["photo_count"])
     assert (fields.get("street"), fields.get("building_name")) == (case["street"], case["building_name"])
+
+
+# =============================================================== owner decisions 09/11 (spec "Quyết định")
+def _ask_and_remind(h, bot):
+    """The first question plus the bot's own 10-minute reminder (feat_intake._dup_check_timeout)."""
+    import feat_intake
+    ctx = _ctx(bot)
+    old = h.listing()
+    draft = h.listing(status="draft", price_vnd=12_500_000)
+    token, first = _ask(h, ctx, old, draft)
+    dc = ctx.user_data["dup_check"]
+    asyncio.run(feat_intake._dup_check_timeout(OWNER, draft, OWNER, ctx, delay=0, decision=dc))
+    reminder = bot.sent[-1]
+    assert reminder["message_id"] != first["message_id"] and _buttons(reminder["markup"]), \
+        "the reminder is a new message with the same buttons"
+    return token, old, first, reminder
+
+
+def test_decision1_web_answer_closes_question_and_reminder(h):
+    """RED on 355b811. Owner 09/11 (1): buttons are removed from BOTH the first question and the
+    10-minute reminder; the reminder's message id is stored too."""
+    bot = EditBot()
+    token, _old, first, reminder = _ask_and_remind(h, bot)
+    status, out = h.act("dup", token, "new")
+    assert status == 200 and out.get("ok") is True, (status, out)
+    import feat_match
+    asyncio.run(feat_match.process_outbox_notifications(_ctx(bot), _release_expired=False))
+    for sent in (first, reminder):
+        key = (sent["chat_id"], sent["message_id"])
+        assert [e for e in bot.edits if (e["chat_id"], e["message_id"]) == key], (key, bot.edits)
+        final = bot.state[key]
+        assert _buttons(final["markup"]) == [], (key, final["markup"])
+        assert "tao tin moi" in fold(final["text"]), (key, final["text"])
+
+
+def test_decision1_expiry_closes_question_and_reminder(h):
+    """RED on 355b811. Owner 09/11 (1): the 3-day expiry edits the reminder as well."""
+    import bot as bot_mod
+    bot = EditBot()
+    token, _old, first, reminder = _ask_and_remind(h, bot)
+    h.sql("UPDATE listing_duplicate_holds SET created_at=? WHERE token=?",
+          (time.time() - 4 * DAY, token))
+    asyncio.run(bot_mod._expire_duplicate_holds_job(_ctx(bot)))
+    assert _status(token) == "expired"
+    for sent in (first, reminder):
+        final = bot.state[(sent["chat_id"], sent["message_id"])]
+        assert _buttons(final["markup"]) == [], (sent["message_id"], final["markup"])
+        assert "het han" in fold(final["text"]), (sent["message_id"], final["text"])
+
+
+def test_decision2_tap_on_overdue_question_edits_that_message(h):
+    """RED on 355b811: a tap on a question older than 3 days only shows an alert and leaves the
+    buttons. Owner 09/11 (2): also edit that message: no buttons + the same 'Câu hỏi đã hết hạn'."""
+    bot = EditBot()
+    old = h.listing()
+    token, _ = _ask(h, _ctx(bot), old, h.listing(status="draft", price_vnd=12_500_000))
+    h.sql("UPDATE listing_duplicate_holds SET created_at=? WHERE token=?",
+          (time.time() - 4 * DAY, token))
+    out = h.tap(OWNER, f"dup:save:{token}")
+    assert _status(token) == "expired"
+    edits = [e for e in out if e["kind"] == "edit"]
+    assert edits, ("the tapped message must be edited", out)
+    assert _buttons(edits[-1]["markup"]) == [], edits[-1]
+    assert "het han" in fold(edits[-1]["text"]), edits[-1]
+
+
+def _notice_on_draft(h):
+    import feat_intake
+    bot = EditBot()
+    old = h.listing(status="draft")
+    new = h.listing(price_vnd=12_500_000)
+    hold = db.create_duplicate_hold(OWNER, new, "listing", [old])
+    asyncio.run(feat_intake.send_duplicate_notice(bot, OWNER, hold))
+    assert bot.sent, "the notice must be sent"
+    labels = fold(" ".join(b.text for b in _buttons(bot.sent[-1]["markup"])))
+    assert "gop vao nhap kia" in labels and "giu rieng" in labels, labels
+    return bot, hold["token"], old, bot.sent[-1]
+
+
+@pytest.mark.parametrize("action,needle", [("update", "gop vao nhap kia"), ("new", "giu rieng")])
+def test_decision3_notice_line_uses_the_chosen_button_words(h, action, needle):
+    """RED on 355b811 (no edit at all). Owner 09/11 (3): the after-save notice whose old listing
+    is a draft gets 'Đã xử lý trên app: <words of the button chosen>' ('Gộp vào nháp kia' /
+    'Giữ riêng'); ordinary duplicate questions keep 'Cập nhật căn cũ' / 'Tạo tin mới'."""
+    bot, token, old, sent = _notice_on_draft(h)
+    status, out = h.act("dup", token, action, {"old_id": old} if action == "update" else {})
+    assert status == 200 and out.get("ok") is True, (status, out)
+    import feat_match
+    asyncio.run(feat_match.process_outbox_notifications(_ctx(bot), _release_expired=False))
+    _assert_closed_message(bot, sent, "app", needle)

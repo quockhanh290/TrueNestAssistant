@@ -61,14 +61,16 @@ Ngoài phạm vi (để sau, không tự mở rộng):
 db/today.py · webapp/static/v2/pages-canxem.js · feat_intake.py · db/listing_dupupdate.py · review_queue.py
 (hoặc webapp/api_canxem.py, chỗ xếp outbox) · feat_match.py · bot.py · parser.py.
 
-## Cần chủ dự án quyết
+## Quyết định của chủ dự án 09/11 (thay mục "Cần chủ dự án quyết" cũ)
 
-1. Tin nhắc sau 10 phút (`_dup_check_timeout`) gửi một tin MỚI mang cùng bộ nút. Có gỡ nút cả tin nhắc
-   không? (Cần lưu nhiều id cho một câu hỏi.) Test hiện chỉ đòi tin hỏi đầu.
-2. Bấm nút trên tin đã quá 3 ngày (bot đóng câu hỏi ngay trong callback, chỉ hiện cảnh báo): có gỡ nút +
-   ghi "Câu hỏi đã hết hạn" lên tin đó luôn không?
-3. Câu báo sau lưu với căn cũ là nháp có nút "Gộp vào nháp kia" / "Giữ riêng": dòng ghi dùng chữ của nút đó
-   hay hai chữ cố định "Cập nhật căn cũ" / "Tạo tin mới"? Test chưa kiểm chữ cho loại này.
-4. Ảnh lạc (mục ngoài phạm vi) có xếp lượt riêng không.
-5. Parser còn ghi tên phường làm đường: RID-622e2e1461 street 'An Hải Bắc', RID-1608b219da 'Đường Hòa Quý'.
-   Ngoài phạm vi FIXPACK (test giữ nguyên giá trị cũ không kiểm hai trường này ở 4 tin đích); có mở lượt không.
+1. Gỡ nút CẢ tin hỏi đầu lẫn tin nhắc 10 phút (`_dup_check_timeout`): lưu cả message_id tin nhắc
+   (một câu hỏi có thể có nhiều tin; cách lưu do coder chọn, ví dụ bảng/cột JSON). Áp cho hết hạn và mini app.
+2. Bấm nút trên tin đã quá 3 ngày: ngoài cảnh báo, sửa luôn tin vừa bấm: gỡ nút + ghi "Câu hỏi đã hết hạn"
+   (cùng chữ với hết hạn tự động).
+3. Câu báo sau lưu (`send_duplicate_notice`): dòng ghi dùng chữ của nút đã chọn, ví dụ
+   "Đã xử lý trên app: Gộp vào nháp kia" / "…: Giữ riêng" (căn cũ là nháp); căn cũ đã đăng thì theo chữ nút
+   của nó. Câu hỏi trùng thường vẫn "Cập nhật căn cũ" / "Tạo tin mới".
+4. Câu hỏi ảnh lạc kiểu cũ (`_ask_image_dup_confirm`) và ảnh lạc "Ảnh này cho tin X?": lượt riêng sau.
+5. Parser ghi tên phường thành tên đường ('An Hải Bắc', 'Đường Hòa Quý'): lượt riêng sau.
+
+Test: `test_decision1_*` (2), `test_decision2_*` (1), `test_decision3_*` (2) trong `tests/test_fixpack.py`.
