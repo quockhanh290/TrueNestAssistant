@@ -14,13 +14,13 @@ def _refusal(kind, text_vi):
 
 def _status_refusal(status):
     if status in ("draft", "pending_info"):
-        text = "Căn đang ở trạng thái nháp. Điền đủ thông tin trước khi sao chép link."
+        text = "Căn còn nháp, điền đủ thông tin để chép link."
     elif status == "rented":
-        text = "Căn đã cho thuê nên chưa thể sao chép link."
+        text = "Căn đã cho thuê, chưa chép link được."
     elif status in ("deposited", "negotiating"):
-        text = "Căn đã đặt cọc hoặc đang chốt thuê nên chưa thể sao chép link."
+        text = "Căn đã cọc hoặc đang chốt, chưa chép link được."
     elif status == "expired":
-        text = "Căn đã hết hạn nên chưa thể sao chép link."
+        text = "Căn đã hết hạn, chưa chép link được."
     else:
         text = "Trạng thái căn hiện tại chưa thể gửi cho khách."
     return _refusal("not_sendable", text)
@@ -37,8 +37,8 @@ def listing_link(broker_id, listing_id, *, path=None):
         if status not in matching.SENDABLE_STATUSES:
             return _status_refusal(status)
         if not (listing.get("parsed") or {}).get("price_vnd"):
-            return _refusal("no_price", "Căn chưa có giá. Điền giá trước khi sao chép link.")
-        return _refusal("no_photo", photo_rules.REASON_MESSAGES["no_photo"])
+            return _refusal("no_price", "Căn chưa có giá, điền giá để chép link.")
+        return _refusal("no_photo", "Căn chưa có ảnh, thêm ảnh để chép link.")
 
     base = send_rules.public_base_url()
     if not base:

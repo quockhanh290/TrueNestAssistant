@@ -195,7 +195,8 @@ def _fmt_price_lang(v, lang):
     if not v:
         return "?"
     if lang == "en":
-        return f"{v / 1_000_000:g}M ₫/month"
+        from .money import english_price
+        return english_price(v) + "/month"
     if lang == "ko":
         return f"월 {v / 10_000:.0f}만 VND"
     if lang == "zh":
@@ -219,7 +220,14 @@ def _listing_brief(l, lang="vi"):
     """One listing as a numbered message block for the client."""
     p = l.get("parsed") or {}
     br_s = _br_label(p.get("bedrooms"), lang)
-    addr_bits = [b for b in (p.get("building_name"), p.get("street"), p.get("district")) if b]
+    bld, street, district = p.get("building_name"), p.get("street"), p.get("district")
+    if lang != "vi":
+        # Post-language rule (30/10): fold place names, drop the "Duong" prefix.
+        from .post_lang import fold_place_name
+        bld = fold_place_name(bld)
+        street = fold_place_name(street, street=True)
+        district = fold_place_name(district)
+    addr_bits = [b for b in (bld, street, district) if b]
     price_s = _fmt_price_lang(p.get("price_vnd"), lang)
     if lang == "vi":
         lines = [f"🏠 {br_s} {', '.join(addr_bits)}, {price_s}".strip(" ,")]

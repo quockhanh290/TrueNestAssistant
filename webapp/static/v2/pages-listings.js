@@ -607,9 +607,9 @@
             if (ok) { PF.haptic.success(); UI.toast('Đã chép link'); return; }
             PF.haptic.error();
             UI.sheet('Link của căn', function (box) {
-              box.innerHTML = '<input class="tn-input" readonly data-copy-link-url value="' + esc(r.url) + '"><p class="tn-hint">Nhấn giữ để sao chép</p>';
+              box.innerHTML = '<textarea class="tn-input tn-input--link" readonly rows="2" data-copy-link-url>' + esc(r.url) + '</textarea><p class="tn-hint">Nhấn giữ để sao chép</p>';
               var input = box.querySelector('[data-copy-link-url]');
-              input.addEventListener('focus', function () { input.select(); }); input.focus(); input.select();
+              input.addEventListener('focus', function () { input.select(); }); input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; input.focus(); input.select();
             });
           });
         }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });

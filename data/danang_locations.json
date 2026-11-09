@@ -2327,22 +2327,6 @@
       "lon": 107.7491547
     },
     {
-      "name": "Cầu Bản Btct.",
-      "type": "street",
-      "aliases": [
-        "Cầu Bản Btct."
-      ],
-      "osm_ids": [
-        "way/471879748"
-      ],
-      "osm_feature_types": [
-        "residential"
-      ],
-      "source": "OpenStreetMap contributors, ODbL",
-      "lat": 16.1143952,
-      "lon": 108.2555703
-    },
-    {
       "name": "Cầu Bàn Cờ",
       "type": "street",
       "aliases": [
@@ -5728,10 +5712,10 @@
       "lon": 108.2998006
     },
     {
-      "name": "cầu Đảo Xanh",
+      "name": "Cầu Đảo Xanh",
       "type": "street",
       "aliases": [
-        "cầu Đảo Xanh"
+        "Cầu Đảo Xanh"
       ],
       "osm_ids": [
         "way/642417282"
@@ -17266,10 +17250,10 @@
       "lon": 108.2423947
     },
     {
-      "name": "ĐƯỜNG AN HẢl 9",
+      "name": "Đường An Hải 9",
       "type": "street",
       "aliases": [
-        "ĐƯỜNG AN HẢl 9"
+        "Đường An Hải 9"
       ],
       "osm_ids": [
         "way/829050571"
@@ -19257,7 +19241,7 @@
       "lon": 108.2000822
     },
     {
-      "name": "Đường  B1",
+      "name": "Đường B1",
       "type": "street",
       "aliases": [
         "Đường B1"
@@ -19289,7 +19273,7 @@
       "lon": 108.1210939
     },
     {
-      "name": "Đường  B2",
+      "name": "Đường B2",
       "type": "street",
       "aliases": [
         "Đường B2"
@@ -21550,25 +21534,6 @@
       "source": "OpenStreetMap contributors, ODbL",
       "lat": 16.0800961,
       "lon": 108.1443237
-    },
-    {
-      "name": "đường bê tông",
-      "type": "street",
-      "aliases": [
-        "đường bê tông"
-      ],
-      "osm_ids": [
-        "way/559948608",
-        "way/559948757",
-        "way/559949652"
-      ],
-      "osm_feature_types": [
-        "living_street",
-        "residential"
-      ],
-      "source": "OpenStreetMap contributors, ODbL",
-      "lat": 15.5406443,
-      "lon": 108.4862205
     },
     {
       "name": "Đường Bế Văn Đàn",
@@ -37955,22 +37920,6 @@
       "source": "OpenStreetMap contributors, ODbL",
       "lat": 16.0116012,
       "lon": 108.2465252
-    },
-    {
-      "name": "Đường minor unclass.",
-      "type": "street",
-      "aliases": [
-        "Đường minor unclass."
-      ],
-      "osm_ids": [
-        "way/596649587"
-      ],
-      "osm_feature_types": [
-        "track"
-      ],
-      "source": "OpenStreetMap contributors, ODbL",
-      "lat": 16.0073117,
-      "lon": 108.0917663
     },
     {
       "name": "Đường minor unclassified",
@@ -64495,22 +64444,6 @@
       "lon": 108.2275231
     },
     {
-      "name": "đường đến cà phê bao long",
-      "type": "street",
-      "aliases": [
-        "đường đến cà phê bao long"
-      ],
-      "osm_ids": [
-        "way/1444672168"
-      ],
-      "osm_feature_types": [
-        "footway"
-      ],
-      "source": "OpenStreetMap contributors, ODbL",
-      "lat": 16.0683517,
-      "lon": 108.2095824
-    },
-    {
       "name": "Đường ĐH12ĐB Thôn Xuân Diệm",
       "type": "street",
       "aliases": [
@@ -66853,10 +66786,10 @@
       "lon": 108.1525226
     },
     {
-      "name": "ĐườngNguyễn  Gia Thiều",
+      "name": "Đường Nguyễn Gia Thiều",
       "type": "street",
       "aliases": [
-        "ĐườngNguyễn Gia Thiều"
+        "Đường Nguyễn Gia Thiều"
       ],
       "osm_ids": [
         "way/373366639"
@@ -67197,10 +67130,10 @@
       "lon": 108.1735274
     },
     {
-      "name": "HẺM 141 HÙNG VƯƠNG",
+      "name": "Hẻm 141 Hùng Vương",
       "type": "alley",
       "aliases": [
-        "HẺM 141 HÙNG VƯƠNG"
+        "Hẻm 141 Hùng Vương"
       ],
       "osm_ids": [
         "way/594131265"
@@ -67848,10 +67781,10 @@
       "lon": 108.173378
     },
     {
-      "name": "hẻm 36 lê thánh tông",
+      "name": "Hẻm 36 Lê Thánh Tông",
       "type": "alley",
       "aliases": [
-        "hẻm 36 lê thánh tông"
+        "Hẻm 36 Lê Thánh Tông"
       ],
       "osm_ids": [
         "way/830580315"
@@ -68535,10 +68468,10 @@
       "lon": 108.2564187
     },
     {
-      "name": "hẻm Trần Phú",
+      "name": "Hẻm Trần Phú",
       "type": "alley",
       "aliases": [
-        "hẻm Trần Phú"
+        "Hẻm Trần Phú"
       ],
       "osm_ids": [
         "way/199241736"
@@ -84863,10 +84796,10 @@
       "lon": 108.2343863
     },
     {
-      "name": "KIệt 93 Nguyễn Duy Hiệu",
+      "name": "Kiệt 93 Nguyễn Duy Hiệu",
       "type": "alley",
       "aliases": [
-        "KIệt 93 Nguyễn Duy Hiệu"
+        "Kiệt 93 Nguyễn Duy Hiệu"
       ],
       "osm_ids": [
         "way/206842155"

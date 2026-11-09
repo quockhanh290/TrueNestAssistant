@@ -49,6 +49,17 @@ def format_vnd(vnd):
     return f"{round(amount / 1_000):.0f}k"
 
 
+def english_price(value):
+    """English price form shared by TPLEN templates and the client message:
+    'VND 12M', 'VND 12.5M', 'VND 800k' ('[price]' when missing)."""
+    compact = format_vnd(value)
+    if not compact:
+        return "[price]"
+    if compact.endswith("tr"):
+        compact = compact[:-2] + "M"
+    return "VND " + compact.replace(",", ".")
+
+
 def parse_price_answer(text):
     """Read one listing price answer, including decimal millions."""
     if text is None:

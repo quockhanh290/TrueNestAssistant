@@ -221,9 +221,11 @@ a.row:active { background: var(--c-icon-btn-bg); }
 
 .btn[disabled] { opacity: 0.5; }
 
+.tn-input--link { display: block; box-sizing: border-box; width: 100%; resize: none; overflow: hidden; padding: 10px var(--s-3); border: 0; border-radius: var(--r-field); background: var(--c-field); color: var(--c-text); font: 13px/18px var(--f-mono, var(--f-body)); word-break: break-all; user-select: all; }
+
 .form-error { margin: 0 0 var(--s-3); color: var(--c-bad); font: var(--t-body); }
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); z-index: var(--z-toast);
+  position: fixed; left: var(--s-4); right: var(--s-4); margin: 0 auto; width: fit-content; z-index: var(--z-toast);
   bottom: calc(var(--safe-bottom) + 80px); max-width: calc(100% - 32px);
   padding: 10px var(--s-4); border-radius: var(--r-field); background: var(--c-text); color: var(--c-bg);
   font: var(--t-chip); text-align: center;

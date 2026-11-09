@@ -138,12 +138,8 @@ def resolve_context(broker_id, client_id=None, listing_id=None):
 
 
 def _english_price(value):
-    compact = format_vnd(value)
-    if not compact:
-        return "[price]"
-    if compact.endswith("tr"):
-        compact = compact[:-2] + "M"
-    return "VND " + compact.replace(",", ".")
+    from db.money import english_price
+    return english_price(value)
 
 
 def _english_listing_values(parsed):
