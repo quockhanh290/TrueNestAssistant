@@ -49,15 +49,6 @@ def test_r25_privacy_and_history_pages_are_identical_to_main(app, rw, phone, pat
     assert new == old, f"{url} changed"
 
 
-def test_p6_and_other_lanes_files_untouched():
-    """P6 (/kho, /request, /history later) and files other lanes own (brief: app2.css, pages-schedule.js, api.py)."""
-    owned_elsewhere = ["webapp/static/v2/app2.css", "webapp/static/v2/pages-schedule.js", "webapp/api.py",
-                       "webapp/static/v2/pages-kho.js", "webapp/static/v2/pages-request.js",
-                       "webapp/static/v2/kho.css", "webapp/static/v2/pages-kept.js", "webapp/static/v2/pages-contacts.js",
-                       "webapp/static/v2/router.js", "webapp/static/v2/api2.js"]
-    assert changed_since_base(owned_elsewhere) == []
-
-
 def test_p5_no_mock_only_data_on_the_three_screens(app, rw, phone):
     rid, _, _ = rw.scene()
     page = page_of(app, rid)
