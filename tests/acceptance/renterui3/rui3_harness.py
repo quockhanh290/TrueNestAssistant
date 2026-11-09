@@ -25,7 +25,7 @@ from rui2_harness import *  # noqa: E402,F401,F403
 from rui2_harness import (BAR, BAR_BTN, FIT, MOCK_ONLY, ROOT, accent_backgrounds, app, page_bg, page_of,  # noqa: E402,F401
                           phone, prod, rect, rw, text_of, token)
 
-RUI2_REF = "c6e81c8"
+RUI2_REF = "a1c3859"
 COMPARE = "[data-view='compare']"
 # Row kinds of a column, in order (spec section 4). "negotiate" only when the API sends offer_row_negotiate.
 ROWS = ("price", "fit", "size", "rooms", "deposit", "furnishing", "pets", "available")
