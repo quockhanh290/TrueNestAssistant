@@ -22,7 +22,7 @@ import market  # noqa: E402
 import locations  # noqa: E402
 import schema as master_schema  # noqa: E402
 from listing_address import format_listing_address  # noqa: E402
-from listing_labels import fields as listing_labels  # noqa: E402
+from listing_labels import fields as listing_labels, value as listing_label  # noqa: E402
 from listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
 from db import vntime  # noqa: E402
@@ -57,27 +57,6 @@ def _localized_reply(payload, lang):
         key = "err_past"
     return dict(payload, message=share_text.text(lang, key))
 
-
-def _translate_fixed(value, lang, protected=()):
-    """Translate only fixed table strings; protected values are user data."""
-    if lang == "vi":
-        return value
-    held = []
-    for item in sorted({str(x) for x in protected if x}, key=len, reverse=True):
-        marker = "\x00%s\x00" % len(held)
-        value = value.replace(item, marker)
-        held.append((marker, item))
-    for key, vi in sorted(share_text.TEXT["vi"].items(), key=lambda pair: len(pair[1]), reverse=True):
-        if key.startswith("r_"):  # RENTERUI1 keys are already written per language
-            continue
-        target = share_text.TEXT.get(lang, share_text.TEXT["vi"]).get(key, vi)
-        if vi:
-            value = value.replace(vi, target)
-    for marker, item in held:
-        value = value.replace(marker, item)
-    value = re.sub(r"So sánh (\d+) căn", r"Compare \1 homes", value)
-    value = value.replace("r.j.error_vi", "r.j.message")
-    return value
 
 _RATE_WINDOW = 10 * 60
 _RATE_MAX = 3
@@ -154,7 +133,7 @@ def _num_text(v):
     return f"{f:.1f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _price_parts(vnd):
+def _price_parts(vnd, lang="vi"):
     """('15,5', 'triệu') for 15_500_000; ('', '') when there is no price."""
     try:
         tr = float(vnd) / 1_000_000
@@ -163,34 +142,36 @@ def _price_parts(vnd):
     if tr <= 0:
         return "", ""
     s = f"{tr:.2f}".rstrip("0").rstrip(".")
-    return s.replace(".", ","), "triệu"
+    return s.replace(".", ","), share_text.text(lang, "million")
 
 
-def _price_text(vnd):
-    num, unit = _price_parts(vnd)
-    return f"{num} {unit} / tháng" if num else "Liên hệ để biết giá"
+def _price_text(vnd, lang="vi"):
+    num, unit = _price_parts(vnd, lang)
+    return (f"{num} {unit} {share_text.text(lang, 'unit_month')}" if num
+            else share_text.text(lang, "contact_price"))
 
 
-def _money_text(v, suffix=""):
+def _money_text(v, suffix="", lang="vi"):
     try:
         n = float(v)
     except (TypeError, ValueError):
         return ""
     if n <= 0:
         return ""
-    return f"{int(round(n)):,}".replace(",", ".") + " đ" + suffix
+    return (f"{int(round(n)):,}".replace(",", ".") + " "
+            + share_text.text(lang, "currency_sign") + suffix)
 
 
-def _utility_text(v, suffix):
+def _utility_text(v, suffix, lang="vi"):
     """Electricity / water: a number per unit, or the state price."""
     if isinstance(v, str) and v.strip().lower() == "giá nhà nước":
-        return "Giá nhà nước"
-    return _money_text(v, suffix)
+        return share_text.text(lang, "state_electricity")
+    return _money_text(v, suffix, lang)
 
 
-def _months_text(v):
+def _months_text(v, lang="vi"):
     n = _num_text(v)
-    return f"{n} tháng" if n else ""
+    return f"{n} {share_text.text(lang, 'month_word')}" if n else ""
 
 
 def _date_text(v):
@@ -239,21 +220,23 @@ def _facts(lst, number, lang="vi"):
     building name and the district only, until they choose the broker.
     """
     p = master_schema.normalize_parsed(lst.get("parsed") or {})
-    labels = listing_labels(p, lst.get("status"))
+    labels = listing_labels(p, lst.get("status"), lang)
     ptype = str(p.get("property_type") or "").lower().strip()
     br = ""
     if ptype == "studio":
-        br = "Studio"
+        br = ("Studio" if lang == "vi"
+              else listing_label("property_type", "studio", lang))
     elif p.get("bedrooms") not in (None, ""):
         br = _int_text(p.get("bedrooms"))
     district = str(p.get("district") or "").strip()
     building = str(p.get("building_name") or "").strip()
-    type_label = _TYPE_LABEL.get(ptype, "Căn hộ")
+    type_label = (_TYPE_LABEL.get(ptype, "Căn hộ") if lang == "vi"
+                  else listing_label("property_type", ptype, lang))
     kicker_type = type_label
-    if br and br != "Studio":
-        kicker_type = f"{type_label} {br} phòng ngủ"
+    if br and ptype != "studio":
+        kicker_type = f"{type_label} {br} {share_text.text(lang, 'bedroom_unit')}"
     title = building or (f"{type_label} {district}".strip() if district
-                         else "Căn hộ cho thuê")
+                         else share_text.text(lang, "home_rental"))
     floor = _int_text(p.get("floor_number")) or _int_text(p.get("house_floors"))
     direction = str(p.get("balcony_direction") or "").strip()
     desc = str(p.get("description") or "").strip()
@@ -266,28 +249,31 @@ def _facts(lst, number, lang="vi"):
     area_label = format_listing_address(
         levels, ("ward", "district"), include_ward_written=False,
         first_only=True) or district
-    price_num, price_unit = _price_parts(p.get("price_vnd"))
+    price_num, price_unit = _price_parts(p.get("price_vnd"), lang)
     return {
         "n": number, "id": lst["id"], "p": p, "title": title,
         "kicker_type": kicker_type, "district": district,
         "area_label": area_label, "building": building,
-        "type_text": _TYPE_LABEL.get(ptype, ""),
+        "type_text": (_TYPE_LABEL.get(ptype, "") if lang == "vi"
+                      else listing_label("property_type", ptype, lang)),
         "available": _availability_text(p, lst.get("status"), lang),
-        "deposit": _months_text(p.get("deposit_months")),
-        "min_lease": _months_text(p.get("min_lease_months")),
+        "deposit": _months_text(p.get("deposit_months"), lang),
+        "min_lease": _months_text(p.get("min_lease_months"), lang),
         "pet": labels["pet_policy"],
-        "electricity": _utility_text(p.get("electricity_price"), "/kWh"),
-        "water": _utility_text(p.get("water_price"), "/m³"),
-        "mgmt_fee": _money_text(p.get("management_fee"), "/tháng"),
+        "electricity": _utility_text(p.get("electricity_price"), "/kWh", lang),
+        "water": _utility_text(p.get("water_price"), "/m³", lang),
+        "mgmt_fee": _money_text(p.get("management_fee"),
+                                 "/" + share_text.text(lang, "month_word"), lang),
         "price_num": price_num, "price_unit": price_unit,
-        "price_text": _price_text(p.get("price_vnd")),
-        "bedrooms": br,
+        "price_text": _price_text(p.get("price_vnd"), lang),
+        "bedrooms": br, "studio": ptype == "studio",
         "bathrooms": _int_text(p.get("bathrooms")),
         "area": _num_text(p.get("area_m2")),
         "floor": floor,
-        "floor_label": "Tầng" if p.get("floor_number") not in (None, "")
-        else "Số tầng",
-        "direction": _DIRECTION_VI.get(direction.lower(), direction),
+        "floor_label": share_text.text(
+            lang, "floor" if p.get("floor_number") not in (None, "") else "floors"),
+        "direction": (_DIRECTION_VI.get(direction.lower(), direction) if lang == "vi"
+                      else listing_label("balcony_direction", direction, lang)),
         "view": ", ".join(labels["view"]),
         "furnishing": labels["furnishing"],
         "amenities": labels["amenities"],
@@ -297,7 +283,7 @@ def _facts(lst, number, lang="vi"):
         "photo_thumbs": [photos_module_thumb_url(url) for url in photos],
         "rented": lst.get("status") == "rented",
         "uncertain": lst.get("status") == "uncertain",
-        "insight": market.get_market_insight(p, exclude_id=lst.get("id")),
+        "insight": market.get_market_insight(p, exclude_id=lst.get("id"), lang=lang),
         "map": map_service.public_map_payload(lst, lang),
     }
 
@@ -446,18 +432,19 @@ def _ica(name):
     return f'<svg {_ICON_ATTRS}><use href="#i-a-{name}"/></svg>'
 
 
-def _insight_badge(insight):
+def _insight_badge(insight, lang="vi"):
     if insight.get("insufficient_data"):
         return ('<div class="insight insight-na">'
-                'Chưa đủ dữ liệu thị trường để so sánh</div>')
+                f'{_esc(share_text.text(lang, "market_insufficient"))}</div>')
     label = insight["label"]
-    cls = ("good" if label in ("Rất tốt", "Tốt")
-           else "fair" if label == "Hợp lý" else "high")
-    text = market.insight_badge_text(insight)
+    pct = insight.get("vs_median_pct", 0)
+    cls = "good" if pct < -5 else "fair" if pct <= 5 else "high"
+    text = market.insight_badge_text(insight, lang)
     count = insight["count"]
-    return (f'<div class="insight insight-{cls}"><b>Giá {_esc(label.lower())}</b>'
+    price_label = share_text.text(lang, "market_price", label=label.lower())
+    return (f'<div class="insight insight-{cls}"><b>{_esc(price_label)}</b>'
             f' — {_esc(text or "")}'
-            f'<small>Dựa trên {_esc(count)} tin cùng khu vực · TrueNest phân tích</small></div>')
+            f'<small>{_esc(share_text.text(lang, "market_based_on", n=count))}</small></div>')
 
 
 def _status_attr(f):
@@ -492,8 +479,8 @@ def _compact_card(f, lang="vi"):
         thumb = _ic("home")
     meta_bits = []
     if f["bedrooms"]:
-        meta_bits.append("Studio" if f["bedrooms"] == "Studio"
-                         else f'{f["bedrooms"]} PN')
+        meta_bits.append(f["bedrooms"] if f.get("studio")
+                         else f'{f["bedrooms"]} {share_text.text(lang, "bedroom_short")}')
     if f["area"]:
         meta_bits.append(f'{f["area"]} m²')
     if f["area_label"]:
@@ -539,10 +526,10 @@ def _block(title, rows, nested=False):
             if tiles else "")
 
 
-def _spec_tiles(f, nested=False):
-    items = [("bed", "Phòng ngủ", f["bedrooms"]),
-             ("bath", "Phòng tắm", f["bathrooms"]),
-             ("area", "Diện tích", f'{f["area"]} m²' if f["area"] else ""),
+def _spec_tiles(f, nested=False, lang="vi"):
+    items = [("bed", share_text.text(lang, "bedrooms"), f["bedrooms"]),
+             ("bath", share_text.text(lang, "bathrooms"), f["bathrooms"]),
+             ("area", share_text.text(lang, "size"), f'{f["area"]} m²' if f["area"] else ""),
              ("floor", f["floor_label"], f["floor"])]
     tiles = "".join(f'<div class="spec">{_ic(icon)}<span class="spec__v">{_esc(value)}</span>'
                     f'<span class="spec__l">{_esc(label)}</span></div>'
@@ -552,7 +539,7 @@ def _spec_tiles(f, nested=False):
             if tiles else "")
 
 
-def _info_blocks(f):
+def _info_blocks(f, lang="vi"):
     """Location, rent terms and monthly costs (client-safe fields only).
 
     The price is already at the top of the page, so it is not repeated here;
@@ -562,33 +549,38 @@ def _info_blocks(f):
     if building.casefold() == f["title"].casefold():
         building = ""
     blocks = (
-        _block("Vị trí", [
-            ("a:map", "Khu vực", f["area_label"]),
-            ("a:building", "Toà nhà", building),
-            ("a:home", "Loại hình", f["type_text"]),
-            ("a:compass", "Hướng ban công", f["direction"]),
-            ("a:eye", "View", f["view"]),
+        _block(share_text.text(lang, "location"), [
+            ("a:map", share_text.text(lang, "area"), f["area_label"]),
+            ("a:building", share_text.text(lang, "building"), building),
+            ("a:home", share_text.text(lang, "type"), f["type_text"]),
+            ("a:compass", share_text.text(lang, "direction"), f["direction"]),
+            ("a:eye", share_text.text(lang, "view"), f["view"]),
         ], nested=True)
-        + _block("Điều kiện thuê", [
-            ("a:sofa", "Nội thất", f["furnishing"]),
-            ("a:calendar", "Ngày vào ở", f["available"]),
-            ("a:lock", "Tiền cọc", f["deposit"]),
-            ("a:clock", "Thuê tối thiểu", f["min_lease"]),
-            ("a:paw", "Thú cưng", f["pet"]),
+        + _block(share_text.text(lang, "conditions"), [
+            ("a:sofa", share_text.text(lang, "furnishing"), f["furnishing"]),
+            ("a:calendar", share_text.text(lang, "move_in"), f["available"]),
+            ("a:lock", share_text.text(lang, "deposit"), f["deposit"]),
+            ("a:clock", share_text.text(lang, "min_lease"), f["min_lease"]),
+            ("a:paw", share_text.text(lang, "pets"), f["pet"]),
         ], nested=True)
-        + _block("Chi phí hằng tháng", [
-            ("a:bolt", "Điện", f["electricity"]),
-            ("a:droplet", "Nước", f["water"]),
-            ("a:receipt", "Phí quản lý", f["mgmt_fee"]),
+        + _block(share_text.text(lang, "monthly"), [
+            ("a:bolt", share_text.text(lang, "electricity"), f["electricity"]),
+            ("a:droplet", share_text.text(lang, "water"), f["water"]),
+            ("a:receipt", share_text.text(lang, "management"), f["mgmt_fee"]),
         ], nested=True))
-    extras = _chips("Tiện ích", f["amenities"], "check", amenity_icon, nested=True)
-    extras += _chips("Điểm nổi bật", f["highlights"], "star", nested=True)
+    extras = _chips(share_text.text(lang, "amenities"), f["amenities"], "check",
+                    amenity_icon, nested=True)
+    extras += _chips(share_text.text(lang, "highlights"), f["highlights"], "star",
+                     nested=True)
     if f.get("insight") and not f["insight"].get("insufficient_data"):
-        extras += f'<section class="detail-segment card-pad">{_insight_badge(f["insight"])}</section>'
+        extras += (f'<section class="detail-segment card-pad">'
+                   f'{_insight_badge(f["insight"], lang)}</section>')
     if f["description"]:
-        extras += (f'<section class="detail-segment card-pad"><h3 class="sec__h">Mô tả</h3>'
+        extras += (f'<section class="detail-segment card-pad"><h3 class="sec__h">'
+                   f'{_esc(share_text.text(lang, "description"))}</h3>'
                    f'<p class="desc">{_esc(f["description"])}</p>'
-                   '<button class="more" type="button">Xem thêm</button></section>')
+                   f'<button class="more" type="button">'
+                   f'{_esc(share_text.text(lang, "more"))}</button></section>')
     return f'<section class="card-b detail-info">{blocks}{extras}</section>' if blocks or extras else ""
 
 
@@ -629,7 +621,7 @@ def _day_label(day, lang):
     return f"{share_text.weekday_short(lang, d.weekday())} {d.day:02d}/{d.month:02d}"
 
 
-def _booking_form(f, lang="vi", nested=False):
+def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
     """Seven day chips x three parts of the day, from the shared domain rule (db.viewing_bands)."""
     from db import viewing_bands
     k, lid = f["n"], _esc(f["id"])
@@ -667,7 +659,7 @@ def _booking_form(f, lang="vi", nested=False):
           {"".join(groups)}
           <p class="meta" style="margin-top:8px">{t("r_band_hint")}</p>
           <div class="sec__h" style="margin-top:16px"><span>{t("r_your_details")}</span></div>
-          <label class="field"><input name="name" placeholder="Họ tên của bạn *" required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
+          <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}" required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
           <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="20" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
           <label class="field"><textarea name="note" placeholder="{t("note")}" rows="2" maxlength="300"></textarea></label>
           <button type="submit" class="btn btn--block">{t("send")}</button>
@@ -725,7 +717,7 @@ def _action_bar(broker, lang="vi"):
             f'{_ic("cal")} {_esc(share_text.text(lang, "book"))}</button>{call}</div>')
 
 
-def _gallery(f, total):
+def _gallery(f, total, lang="vi"):
     photos = f["photos"]
     if not photos:
         return f'<div class="hero hero--card" data-gallery><div class="gal-ph">{_ic("home")}</div></div>'
@@ -734,29 +726,31 @@ def _gallery(f, total):
         first_only = i == 1 and total == 1
         src = u if first_only else f["photo_thumbs"][i - 1]
         lazy = "" if first_only else ' loading="lazy"'
+        alt = share_text.text(lang, "image", i=i, title=f["title"])
         imgs.append(f'<img src="{_esc(src)}" data-full="{_esc(u)}"'
-                    f' alt="Ảnh {i} của {_esc(f["title"])}"{lazy} {_IMG_FALLBACK}>')
+                    f' alt="{_esc(alt)}"{lazy} {_IMG_FALLBACK}>')
     return (f'<div class="hero hero--card" data-gallery><div class="gal">{"".join(imgs)}</div>'
             f'<span class="cnt hero__count">1/{len(photos)}</span></div>')
 
 
-def _detail(f, total, lang="vi", broker=("", "", "")):
+def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
     k = f["n"]
-    gallery = _gallery(f, total)
+    gallery = _gallery(f, total, lang)
 
     warning = ""
     if f["uncertain"]:
-        from db.matching import UNCERTAIN_WARNING_LABEL
-        warning = f'<div class="avail-warn">{_esc(UNCERTAIN_WARNING_LABEL)}</div>'
+        warning = (f'<div class="avail-warn">'
+                   f'{_esc(share_text.text(lang, "uncertain_warning"))}</div>')
 
     if f["price_num"]:
         price = (f'<span class="price"><span class="num">{_esc(f["price_num"])}</span>'
                  f'<span class="u">{_esc(f["price_unit"])}</span>'
-                 f'<span class="price__per">/ tháng</span></span>')
+                 f'<span class="price__per">{_esc(share_text.text(lang, "unit_month"))}</span></span>')
     else:
         price = f'<span class="noprice">{_esc(share_text.text(lang, "contact_price"))}</span>'
 
-    loc = (f'<div class="meta">{_esc(f["area_label"])}, Đà Nẵng</div>'
+    loc = (f'<div class="meta">{_esc(f["area_label"])}, '
+           f'{_esc(share_text.text(lang, "city"))}</div>'
            if f["area_label"] else "")
 
     public_map = f.get("map")
@@ -776,14 +770,15 @@ def _detail(f, total, lang="vi", broker=("", "", "")):
     head = (f'<article class="card-b" data-card>{gallery}'
             f'<div class="pstrip" data-q="main">{price}{_status_chip(f, lang)}</div>'
             f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}</div>'
-            f'{_spec_tiles(f, nested=True)}</article>')
+            f'{_spec_tiles(f, nested=True, lang=lang)}</article>')
     if f["rented"]:
         tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
                 f'<p class="meta">{_esc(share_text.text(lang, "rented_note"))}</p></section>'
                 f'{_report_form(f, lang, nested=True)}</section>')
         bar = ""
     else:
-        tail = (f'<section class="card-b detail-actions">{_booking_form(f, lang, nested=True)}'
+        tail = (f'<section class="card-b detail-actions">'
+                f'{_booking_form(f, lang, nested=True, client_pronoun=client_pronoun)}'
                 f'{_report_form(f, lang, nested=True)}</section>')
         bar = _action_bar(broker, lang)
     return f"""
@@ -791,7 +786,7 @@ def _detail(f, total, lang="vi", broker=("", "", "")):
       {head}
       {_broker_card(broker, lang)}
       {map_block}
-      {_info_blocks(f)}
+      {_info_blocks(f, lang)}
       {tail}
     </section>
     {bar}"""
@@ -882,7 +877,7 @@ function setState(form,which){
   if(sent){sent.hidden=which!=='sent';}
   if(err){err.hidden=which!=='error';}
 }
-function failText(r){return (r.j&&(r.j.message||r.j.error_vi))||msg('failed');}
+function failText(r){return (r.j&&r.j.message)||msg('failed');}
 function pickDay(form,day){
   form.querySelectorAll('[data-day]:not([data-band])').forEach(function(c){
     var on=c.dataset.day===day;c.setAttribute('aria-pressed',on?'true':'false');c.classList.toggle('chip--sel',on);
@@ -1029,7 +1024,8 @@ def render_share_page(token, requested_lang=None):
         return _error_page("not_found", share_db.page_language(None, requested_lang)), 404
 
     broker = db.get_broker(page["broker_id"]) or {}
-    bname = broker.get("display_name") or broker.get("name") or "Môi giới TrueNest"
+    bname = (broker.get("display_name") or broker.get("name")
+             or share_text.text(lang, "broker_default"))
     bphone = broker.get("phone") or ""
     bzalo = broker.get("zalo") or ""
     contact = (bname, bphone, bzalo)
@@ -1049,7 +1045,13 @@ def render_share_page(token, requested_lang=None):
     if not facts:
         return _error_page("empty", lang), 410
 
-    title = page["title"] or _DEFAULT_TITLE
+    default_title = not page["title"] or page["title"] == _DEFAULT_TITLE
+    title = (share_text.text(lang, "default_title") if default_title else page["title"])
+    if page.get("client_id"):
+        client = db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}
+        client_name = str(client.get("name") or "").strip()
+        if client_name and page["title"] == f"Căn cho {client_name}":
+            title = share_text.text(lang, "homes_for", name=client_name)
     n = len(facts)
     _add_distinguishing_lines(facts, lang)
     views = []
@@ -1058,8 +1060,13 @@ def render_share_page(token, requested_lang=None):
          f'<a class="lang" href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>')
         for code, name in NATIVE.items()
     )
-    top = (f'<header class="rt-top"><div class="rt-brand">TrueNest<small>Thuê nhà Đà Nẵng tin cậy</small></div></header>'
-           f'<div class="rt-langrow"><nav class="langsw" aria-label="Language">{switches}</nav></div>')
+    language_aria = ("Language" if lang == "vi"
+                     else share_text.text(lang, "language_aria"))
+    top = (f'<header class="rt-top"><div class="rt-brand">TrueNest<small>'
+           f'{_esc(share_text.text(lang, "top"))}</small></div></header>'
+           f'<div class="rt-langrow"><nav class="langsw" '
+           f'aria-label="{_esc(language_aria)}">{switches}</nav></div>')
+    pronoun = share_db.page_client_pronoun(page)
     has_bar = False
     if n == 1:
         if facts[0]["rented"]:
@@ -1067,14 +1074,14 @@ def render_share_page(token, requested_lang=None):
             views.append(f'<div class="view" id="v-can-1">{top}{_rented_card(facts[0], contact, lang)}</div>')
         else:
             has_bar = True
-            views.append(f'<div class="view" id="v-can-1">{top}{_detail(facts[0], 1, lang, contact)}</div>')
+            views.append(f'<div class="view" id="v-can-1">{top}'
+                         f'{_detail(facts[0], 1, lang, contact, pronoun)}</div>')
     else:
-        pronoun = share_db.page_client_pronoun(page)
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
         tap_detail = share_text.text(lang, "tap_detail")
-        heading = (selected if title == _DEFAULT_TITLE
+        heading = (selected if default_title
                    else title)
-        sub = (tap_detail if title == _DEFAULT_TITLE
+        sub = (tap_detail if default_title
                else f"{selected} · {tap_detail}")
         views.append(
             f'<div class="view" id="v-list">{top}<div class="rt-hd"><h1>{_esc(heading)}</h1>'
@@ -1082,14 +1089,15 @@ def render_share_page(token, requested_lang=None):
             f'{_broker_card(contact, lang, "r_broker_picked")}'
             f'<div class="card-b list">{"".join(_compact_card(f, lang) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
-            f' So sánh {n} căn</button></div>')
+            f' {_esc(share_text.text(lang, "compare_n", n=n))}</button></div>')
         back = _esc(share_text.text(lang, "back"))
         for f in facts:
             has_bar = has_bar or not f["rented"]
             views.append(
                 f'<div class="view" id="v-can-{f["n"]}" hidden>{top}'
                 f'<div class="backbar"><button type="button" data-go="list">{back}</button>'
-                f'<span>Căn {f["n"]}/{n}</span></div>{_detail(f, n, lang, contact)}</div>')
+                f'<span>{_esc(share_text.text(lang, "listing", n=f["n"]))}/{n}</span></div>'
+                f'{_detail(f, n, lang, contact, pronoun)}</div>')
         views.append(
             f'<div class="view" id="v-so-sanh" hidden>{top}'
             f'<div class="backbar"><button type="button" data-go="list">{back}</button></div>'
@@ -1102,31 +1110,20 @@ def render_share_page(token, requested_lang=None):
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app{" has-bar" if has_bar else ""}" data-token="{_esc(token)}" {msgs}>
       <main>{"".join(views)}</main>
-      <div class="rt-foot"><b>TrueNest</b><br>Nền tảng thuê nhà tin cậy tại Đà Nẵng</div>
+      <div class="rt-foot"><b>TrueNest</b><br>{tl("foot")}</div>
     </div>"""
-    dynamic = [bname]
-    for f in facts:
-        dynamic.extend([f.get("building"), f.get("description"), f.get("area_label")])
-        dynamic.extend(f.get("highlights") or [])
-        dynamic.extend(f.get("amenities") or [])
-    return _page(title, body, lang, dynamic,
-                 share_db.page_client_pronoun(page)), 200
+    return _page(title, body, lang, client_pronoun=pronoun), 200
 
 
 def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
-    # The table owns the tenant-facing form label; fill its slot before the
-    # fixed-string translator runs so no replacement is performed over data.
-    body = body.replace(
-        "Họ tên của bạn *",
-        share_text.text(lang, "name", client_pronoun=client_pronoun))
     return f"""<!DOCTYPE html><html lang="{lang}" data-renter><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script data-role="scheme">{SCHEME_JS}</script>
-<title>{_esc(_translate_fixed(title, lang, protected))} · TrueNest</title>
+<title>{_esc(title)} · TrueNest</title>
 <link rel="stylesheet" href="/static/v2/tokens.css">
 <link rel="stylesheet" href="/static/v2/renter.css"></head>
-<body>{_translate_fixed(body, lang, protected)}<script>{_translate_fixed(PAGE_JS, lang)}</script></body></html>"""
+<body>{body}<script>{PAGE_JS}</script></body></html>"""
 
 
 _STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}

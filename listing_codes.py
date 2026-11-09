@@ -8,6 +8,20 @@ from pathlib import Path
 CODE_TABLE = json.loads((Path(__file__).with_name("data") / "listing_codes.json").read_text(encoding="utf-8"))
 ALIASES = json.loads((Path(__file__).with_name("data") / "listing_aliases.json").read_text(encoding="utf-8"))
 
+# Older catalogue data contains only the four cardinal balcony directions.
+# Public pages also store these four diagonal codes, so keep them in the same
+# language-keyed table instead of making each renderer maintain its own labels.
+CODE_TABLE.setdefault("balcony_direction", {}).update({
+    "northeast": {"vi": "Đông Bắc", "en": "Northeast", "ko": "북동쪽",
+                  "zh": "东北", "ru": "северо-восток"},
+    "southeast": {"vi": "Đông Nam", "en": "Southeast", "ko": "남동쪽",
+                  "zh": "东南", "ru": "юго-восток"},
+    "southwest": {"vi": "Tây Nam", "en": "Southwest", "ko": "남서쪽",
+                  "zh": "西南", "ru": "юго-запад"},
+    "northwest": {"vi": "Tây Bắc", "en": "Northwest", "ko": "북서쪽",
+                  "zh": "西北", "ru": "северо-запад"},
+})
+
 _PUBLIC_TEXT = {
     "market_very_good": ("Rất tốt", "Excellent", "매우 좋음", "非常划算", "Очень выгодно"),
     "market_good": ("Tốt", "Good", "좋음", "划算", "Выгодно"),

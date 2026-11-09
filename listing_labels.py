@@ -5,7 +5,7 @@ Readers use this module for legacy shapes; label text usually comes from
 broker furnishing table is the one label set that does not come from that
 file.
 """
-from listing_codes import availability, label, pet_policy
+from listing_codes import CODE_TABLE, availability, label, pet_policy
 
 _LEGACY_AMENITY_VIEWS = {"seaview": "sea", "cityview": "city"}
 FURNISHING_SHORT_VI = {"full": "Đầy đủ", "basic": "Cơ bản", "empty": "Trống"}
@@ -22,7 +22,17 @@ def furnishing_short(raw, lang="vi"):
 def value(field, raw, lang="vi"):
     if field == "pet_policy":
         raw = pet_policy(raw)
-    return label(field, raw, lang)
+    localized = label(field, raw, lang)
+    if lang == "vi" or localized != raw or not isinstance(raw, str):
+        return localized
+    # Some legacy rows stored the old Vietnamese display label instead of its
+    # code.  Resolve that label through the catalogue before rendering another
+    # language; unknown broker-authored values remain untouched.
+    wanted = raw.strip().casefold()
+    for code, entry in CODE_TABLE.get(field, {}).items():
+        if any(str(text).strip().casefold() == wanted for text in entry.values()):
+            return label(field, code, lang)
+    return localized
 
 
 def amenities(parsed, lang="vi"):
