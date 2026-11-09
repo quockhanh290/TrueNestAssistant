@@ -491,7 +491,7 @@ class TestOwnershipMatrix(HTTPCase):
             "/api/renter/offers/{request}", "/api/renter/offers/{request}/home/{offer}",
             "/api/renter/offers/{request}/shortlist", "/api/renter/offers/{request}/more",
             "/api/renter/stock/{request}", "/api/renter/stock/{request}/ask",
-            "/api/renter/schedule/{request}", "/api/renter/contacts/{request}",
+            "/api/renter/schedule/{request}", "/api/renter/booked/{request}", "/api/renter/contacts/{request}",
             "/api/renter/debrief/{request}", "/api/renter/kept/{request}",
             "/api/renter/history/{request}", "/api/renter/offers/{request}/skip",
             "/api/renter/offers/{request}/unskip",
