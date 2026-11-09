@@ -1294,7 +1294,7 @@ _LEAVE_STEP_PREFIXES = (
     "menu:", "cms:", "editcancel:", "tpl:list:",
     "clients:list:", "vw:fbcancel:", "writeview:",
     "postregen:", "postregenok:",
-    "postdesc:", "postdescok:",
+    "postdesc:", "postdescok:", "descok:",
 )
 
 
@@ -1396,6 +1396,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_write.on_post_use_as_description_confirm(update, ctx)
     elif data.startswith("postdesc:"):
         await feat_write.on_post_use_as_description(update, ctx)
+    elif data.startswith("descok:"):
+        await feat_listings.on_description_confirm(update, ctx)
     elif data == "postset:open":
         await feat_write.on_post_settings(update, ctx, "main")
     elif data.startswith("postset:sw:") or data.startswith("postset:lvl:") or data in ("postset:levels", "postset:main"):

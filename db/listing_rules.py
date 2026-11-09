@@ -902,10 +902,8 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
                 if lang not in metas:
                     db.save_post_meta(listing_id, lang,
                                       post_meta(current.get("parsed"), settings))
-    previous_description = (((listing.get("parsed") or {}).get("description") or "")
-                            if field == "description" else None)
     db.update_listing_field(listing_id, field, value, changed_by=source)
-    if field == "description" and (value or "") != previous_description:
+    if field == "description":
         # RAWDESC: a description the broker saved (even an empty one) is never written over by the AI.
         from . import rawdesc
         rawdesc.mark_broker(listing_id)

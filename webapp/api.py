@@ -172,9 +172,11 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         row, allow_legacy_pet_friendly=True)
     detail_broker_id = viewer_id if viewer_id is not None else row.get("broker_id")
     own_phone = listing_rules.phone_is_own(detail_broker_id, p)
+    from db import descsrc
     d.update({
         "raw_text": row.get("raw_text", ""),
         "description": p.get("description", ""),
+        "description_view": descsrc.description_view(row),
         "address": p.get("street"),
         "building_name": p.get("building_name"),
         "furnishing": p.get("furnishing"),
@@ -618,7 +620,7 @@ def update_listing(broker_id, listing_id, fields, expected=None):
                 return {"error": "missing_info", "field": name, "reason": "required",
                         "error_vi": listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
             old = parsed.get(name)
-            if old == value:
+            if old == value and name != "description":
                 continue
             result = listing_rules.edit_listing_field(broker_id, listing_id, field,
                                                       edit_value, source="webapp")
@@ -855,6 +857,19 @@ def preview_post_description(broker_id, listing_id, lang="vi"):
     if result["kind"] == "not_found":
         return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
     return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
+
+
+def confirm_listing_description(broker_id, listing_id, body):
+    """POST confirmation adapter; all ownership and optimistic rules live in db.descsrc."""
+    from db import descsrc
+    text = (body or {}).get("text", "")
+    result = descsrc.confirm_description(
+        broker_id, listing_id, descsrc.text_hash(text), source="webapp")
+    if result.get("ok"):
+        return {"ok": True, "description_view": result["description_view"]}, 200
+    if result.get("kind") == "not_found":
+        return {"error": "not_found"}, 404
+    return {"error": "conflict", "description": result.get("description", "")}, 409
 
 def get_post_settings(broker_id):
     return {"settings": db.get_post_settings(broker_id)}, 200

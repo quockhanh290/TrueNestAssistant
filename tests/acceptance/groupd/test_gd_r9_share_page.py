@@ -41,8 +41,9 @@ def h(monkeypatch, tmp_path):
     harness = Harness(monkeypatch, tmp_path)
     harness.lid = harness.listing(building_name=BUILDING, description=VI_DESC)
     harness.lid2 = harness.listing(building_name="Toa Hai", description=VI_DESC, price_vnd=11_000_000)
-    from db import translations
+    from db import translations, rawdesc
     for lid in (harness.lid, harness.lid2):
+        rawdesc.mark_broker(lid)  # DESCSRC Khanh 08/11: this fixture text stands for a broker-typed description (confirmed)
         row = db.get_listing(lid)
         translations.save_translation(lid, "en", translations.public_source_text(row), EN_DESC)
     harness.cid = make_client(name="John Smith")

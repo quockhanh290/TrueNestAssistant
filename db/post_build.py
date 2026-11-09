@@ -65,5 +65,8 @@ def build_post_for_listing(listing, lang, settings=None, *, use_translation=True
         import translate
         return translate.translate(text, target_lang, source_lang=source_lang)
 
-    return build_post(listing.get("parsed") or {}, lang, settings,
+    from db.descsrc import public_description
+    public_fields = dict(listing.get("parsed") or {})
+    public_fields["description"] = public_description(listing)
+    return build_post(public_fields, lang, settings,
                       translator if use_translation else None)

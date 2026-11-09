@@ -378,6 +378,9 @@ ROUTES = [
           lambda r: api.update_listing(r.broker, r.p["listing"],
                                        _obj(r.body, "fields"),
                                        _expected(r.body))),
+    Route("POST", "/api/listing/{listing}/description/confirm",
+          lambda r: api.confirm_listing_description(
+              r.broker, r.p["listing"], r.body), idempotent=True),
     Route("DELETE", "/api/listing/{listing}/photo/{entry}",
           lambda r: api.delete_listing_photo(r.broker, r.p["listing"],
                                              r.p["entry"])),

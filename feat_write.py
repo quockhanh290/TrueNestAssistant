@@ -521,7 +521,7 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
 
 
 async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """RAWDESC: "Viết lại từ tin gốc" (callback kept as postdesc:<id>). Ask first when a description is there."""
+    """Show a source-derived draft without changing the saved description."""
     q = update.callback_query
     await q.answer()
     listing_id = q.data.split(":", 1)[1]
@@ -529,15 +529,18 @@ async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_T
     if not l or l["broker_id"] != q.from_user.id or l.get("status") == "deleted":
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
-    if ((l.get("parsed") or {}).get("description") or "").strip():
-        await q.edit_message_text(
-            "Mô tả hiện tại sẽ được thay bằng bản AI viết lại từ tin gốc.",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("✅ Viết lại", callback_data=f"postdescok:{listing_id}"),
-                InlineKeyboardButton("❌ Hủy", callback_data=f"editfield:{listing_id}:description:0:s:a"),
-            ]]))
+    from db import rawdesc
+    result = await asyncio.to_thread(rawdesc.preview_rewrite, q.from_user.id, listing_id)
+    back = InlineKeyboardMarkup([[
+        InlineKeyboardButton("✅ Dùng", callback_data=f"postdescok:{listing_id}"),
+        InlineKeyboardButton("❌ Hủy", callback_data=f"editfield:{listing_id}:description:0:s:a"),
+    ]])
+    if not result["ok"]:
+        await q.edit_message_text(result["error_vi"] or "Chưa viết được bản nháp.",
+                                  reply_markup=menu_button_keyboard())
         return
-    await on_post_use_as_description_confirm(update, ctx)
+    await asyncio.to_thread(rawdesc.save_draft, q.from_user.id, listing_id, result["text"])
+    await q.edit_message_text("Xem trước mô tả:\n\n" + result["text"], reply_markup=back)
 
 
 async def on_post_use_as_description_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -546,14 +549,14 @@ async def on_post_use_as_description_confirm(update: Update, ctx: ContextTypes.D
     listing_id = q.data.split(":", 1)[1]
     from db import rawdesc
     result = await asyncio.to_thread(
-        rawdesc.rewrite_from_source, q.from_user.id, listing_id, source="bot", confirm=True)
+        rawdesc.use_draft, q.from_user.id, listing_id, source="bot")
     back = InlineKeyboardMarkup([[InlineKeyboardButton(
         "↩️ Về màn sửa", callback_data=f"editfield:{listing_id}:description:0:s:a")]])
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"] or "Chưa viết lại được mô tả.",
                                   reply_markup=back if result["kind"] != "not_found" else menu_button_keyboard())
         return
-    await q.edit_message_text("Đã viết lại mô tả:\n\n" + result["text"], reply_markup=back)
+    await q.edit_message_text("Đã dùng mô tả:\n\n" + result["text"], reply_markup=back)
 
 
 async def on_post_regenerate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

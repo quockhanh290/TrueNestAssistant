@@ -424,17 +424,71 @@
 
   function bindPostDescriptionButton(body, formApi, listingId, available) {
     var row = body.querySelector('[data-row="description"]');
-    if (!row || !available) return;
-    row.insertAdjacentHTML('beforeend', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-post-description>Viết lại từ tin gốc</button>');
+    if (!row) return;
+    var options = available && typeof available === 'object' ? available : { rewrite: available };
+    var view = options.view || {};
+    var textarea = row.querySelector('textarea[name="description"]');
+    var loadedText = textarea ? textarea.value : '';
+    var confirmed = view.confirmed !== false;
+    if (!confirmed && loadedText.trim()) {
+      row.insertAdjacentHTML('beforeend', '<div class="tn-hint" data-desc-unconfirmed>Khách chưa thấy mô tả này <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-desc-confirm>Cho khách thấy</button><span data-desc-conflict hidden></span><span data-desc-confirm-error hidden></span></div>');
+      var confirmButton = row.querySelector('[data-desc-confirm]');
+      var unconfirmedLine = row.querySelector('[data-desc-unconfirmed]');
+      var conflict = row.querySelector('[data-desc-conflict]');
+      var confirmError = row.querySelector('[data-desc-confirm-error]');
+      function syncConfirmVisibility() {
+        if (unconfirmedLine) unconfirmedLine.hidden = confirmed || !textarea || textarea.value !== loadedText || !textarea.value.trim();
+      }
+      textarea.addEventListener('input', syncConfirmVisibility);
+      confirmButton.addEventListener('click', function () {
+        if (confirmButton.disabled || !textarea) return;
+        confirmButton.disabled = true;
+        confirmButton.setAttribute('aria-busy', 'true');
+        if (conflict) conflict.hidden = true;
+        if (confirmError) confirmError.hidden = true;
+        API.confirmListingDescription(listingId, loadedText).then(function () {
+          confirmed = true;
+          syncConfirmVisibility();
+          PF.haptic.success();
+        }, function (e) {
+          if (e && e.status === 401) formApi.setSessionError(e);
+          else if (e && e.status === 409) {
+            loadedText = String((e.data && e.data.description) || '');
+            textarea.value = loadedText;
+            formApi.set('description', loadedText);
+            if (conflict) { conflict.textContent = 'Mô tả vừa đổi ở nơi khác'; conflict.hidden = false; }
+          } else if (confirmError) {
+            confirmError.textContent = 'Không kết nối được. Thử lại nhé.';
+            confirmError.hidden = false;
+          }
+          syncConfirmVisibility();
+        }).then(function () {
+          if (confirmButton && confirmButton.isConnected) {
+            confirmButton.disabled = false;
+            confirmButton.removeAttribute('aria-busy');
+          }
+        });
+      });
+    }
+    if (!options.rewrite) return;
+    row.insertAdjacentHTML('beforeend', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-post-description>Viết lại từ tin gốc</button><div class="tn-card" data-desc-draft hidden></div>');
     var button = row.querySelector('[data-post-description]');
+    var draft = row.querySelector('[data-desc-draft]');
     function loadDescription() {
       button.disabled = true;
       API.previewPostDescription(listingId).then(function (preview) {
-        var textarea = row.querySelector('textarea[name="description"]');
-        if (!textarea) return;
-        textarea.value = preview.description || '';
-        formApi.set('description', textarea.value);
-        PF.haptic.success();
+        if (!draft) return;
+        draft.textContent = preview.description || '';
+        draft.insertAdjacentHTML('beforeend', '<div><button type="button" class="tn-btn tn-btn--primary tn-btn--sm" data-desc-use>Dùng</button></div>');
+        draft.hidden = false;
+        draft.querySelector('[data-desc-use]').addEventListener('click', function () {
+          if (!textarea) return;
+          textarea.value = preview.description || '';
+          formApi.set('description', textarea.value);
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+          draft.hidden = true;
+          PF.haptic.success();
+        });
       }, function (e) {
         PF.haptic.error();
         if (e && e.status === 401) formApi.setSessionError(e);
@@ -444,10 +498,7 @@
     button.addEventListener('click', function () {
       if (button.disabled) return;
       PF.haptic.tap();
-      var textarea = row.querySelector('textarea[name="description"]');
-      if (textarea && textarea.value.trim()) {
-        PF.confirm('Thay mô tả hiện tại bằng bản viết lại từ tin gốc?', function (yes) { if (yes) loadDescription(); });
-      } else loadDescription();
+      loadDescription();
     });
   }
 
@@ -539,7 +590,7 @@
       extraChanged: function () { return picker.changed(); },
       afterPaint: function (body, formApi) {
         picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi);
-        bindPostDescriptionButton(body, formApi, id, canUsePostDescription);
+        bindPostDescriptionButton(body, formApi, id, { rewrite: canUsePostDescription, view: original && original.description_view });
       },
       load: function () {
         return Promise.all([loadListingCodes(), loadAreaOptionsForForm()]).then(function () {

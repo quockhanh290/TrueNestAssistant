@@ -389,21 +389,25 @@ def merge_stored_translation(public_fields, lang, stored_translation):
 
 def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
     """Return a DB-only localized listing for a public renderer."""
-    if not listing or lang == "vi":
+    if not listing:
         return listing
-    from db import translations
+    from db import descsrc, translations
+    public = descsrc.public_description(listing)
+    localized = dict(listing)
+    localized["parsed"] = dict(listing.get("parsed") or {})
+    localized["parsed"]["description"] = public
+    if lang == "vi" or not public:
+        return localized
     row = translations.get_translation(listing["id"], lang, path=path)
     free_saved = (row and not row["stale"] and not row["hand_edited"] and
                   row.get("provider") in ("mymemory", "lingva"))
     stored = row["text"] if row and not row["stale"] and not free_saved else None
     if not stored:
-        description = str((listing.get("parsed") or {}).get("description") or "").strip()
-        stored = (description + "\n" +
+        stored = (public + "\n" +
                   translations.FALLBACK_LABELS.get(lang, translations.FALLBACK_LABEL)).strip()
     if schedule_missing and (not row or row["stale"] or free_saved):
         schedule_listing_translation(listing["id"], lang, path=path)
-    localized = dict(listing)
-    localized["parsed"] = merge_stored_translation(listing.get("parsed"), lang, stored)
+    localized["parsed"] = merge_stored_translation(localized["parsed"], lang, stored)
     return localized
 
 

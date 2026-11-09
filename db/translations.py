@@ -32,9 +32,8 @@ def _ensure(path=None):
 
 def public_source_text(listing):
     """Return only the translatable public description."""
-    parsed = listing.get("parsed") or {}
-    value = parsed.get("description")
-    return value.strip() if isinstance(value, str) else ""
+    from .descsrc import public_description
+    return public_description(listing)
 
 
 def _hash(source):

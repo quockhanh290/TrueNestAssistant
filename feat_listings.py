@@ -1021,6 +1021,8 @@ def _edit_current_text(l, field):
     if field == "description":
         raw = ((l.get("parsed") or {}).get("description") or "").strip()
         short = raw[:120] + ("…" if len(raw) > 120 else "")
+        if raw and l.get("description_source") != "broker":
+            return f"Mô tả hiện tại: {short}\nKhách chưa thấy mô tả này."
         return f"Mô tả hiện tại: {short}" if raw else "Hiện chưa có mô tả."
     return ""
 
@@ -1090,7 +1092,11 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
         for index in range(0, len(chips), 2):
             kb.append(chips[index:index + 2])
     if field == "description":
-        from db import rawdesc
+        from db import descsrc, rawdesc
+        if ((l.get("parsed") or {}).get("description") or "").strip() and not descsrc.is_confirmed(l):
+            kb.append([InlineKeyboardButton(
+                "Cho khách thấy",
+                callback_data=f"descok:{listing_id}:{descsrc.text_hash((l.get('parsed') or {}).get('description'))}")])
         if rawdesc.can_rewrite(q.from_user.id, listing_id):
             kb.append([InlineKeyboardButton(
                 "Viết lại từ tin gốc", callback_data=f"postdesc:{listing_id}")])
@@ -1099,6 +1105,27 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
             _EDIT_QUESTION[field].format(
                 pn=get_pronoun(q.from_user.id).capitalize()))
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(kb))
+
+
+async def on_description_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Confirm the exact saved description represented by a bot callback."""
+    q = update.callback_query
+    await q.answer()
+    try:
+        listing_id, expected_hash = q.data.split(":", 1)[1].rsplit(":", 1)
+    except ValueError:
+        await q.edit_message_text("Mô tả vừa đổi, mở lại màn sửa giúp em nhé.")
+        return
+    from db import descsrc
+    result = await asyncio.to_thread(
+        descsrc.confirm_description, q.from_user.id, listing_id,
+        expected_hash, source="bot")
+    if result.get("ok"):
+        await q.edit_message_text("Đã cho khách thấy mô tả này.")
+    elif result.get("kind") == "conflict":
+        await q.edit_message_text("Mô tả vừa đổi, mở lại màn sửa giúp em nhé.")
+    else:
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
 
 
 def _edit_cancel_keyboard(listing_id, page, filt):

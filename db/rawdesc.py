@@ -1,8 +1,7 @@
-"""RAWDESC: the Mô tả box written from the forwarded post (code-spec .coord/rawdesc/code-spec.md).
+"""Source-post description drafts, contact scrubbing, and broker ownership flags.
 
-One shared function (``draft_from_source``) makes the text for every door: auto-fill when a listing is created,
-the "Viết lại từ tin gốc" button in the bot and in the mini app, and the one-time back-fill.  After the AI a hard
-rule removes any sentence that carries a contact.  Nothing here imports telegram or webapp code (R24).
+``draft_from_source`` only produces a preview.  DESCSRC never writes that preview
+until the broker explicitly chooses it.  Nothing here imports Telegram or web code.
 """
 from __future__ import annotations
 
@@ -458,6 +457,11 @@ def _known(listing):
 def _ensure(conn):
     core._migrate_listings_description_source(conn)
     core._migrate_desc_ai_calls(conn)
+    conn.execute("""CREATE TABLE IF NOT EXISTS desc_drafts (
+        listing_id TEXT NOT NULL, broker_id INTEGER NOT NULL, text TEXT NOT NULL,
+        source_hash TEXT NOT NULL, created_at REAL NOT NULL,
+        PRIMARY KEY (listing_id, broker_id))""")
+    conn.commit()
 
 
 def _today_calls(path=None):
@@ -494,12 +498,21 @@ def description_source(listing_id, path=None):
     return row[0] if row else None
 
 
-def mark_broker(listing_id, path=None):
-    """The broker saved a different description (even an empty one): the AI never touches it again."""
+def mark_broker(listing_id, path=None, *, expected_text=None):
+    """Mark broker ownership, optionally only while the saved text matches."""
     with closing(core.connect(path)) as conn:
         _ensure(conn)
+        if expected_text is not None:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT parsed FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
+            parsed = json.loads(row["parsed"] or "{}") if row else {}
+            current = parsed.get("description") if isinstance(parsed.get("description"), str) else ""
+            if current.strip() != str(expected_text).strip():
+                conn.rollback()
+                return False
         conn.execute("UPDATE tg_listings SET description_source='broker' WHERE id=?", (listing_id,))
         conn.commit()
+    return True
 
 
 def _source_hash(raw_text):
@@ -554,73 +567,15 @@ def draft_from_source(listing, *, door, path=None):
         return {"ok": False, "kind": "ai_failed", "text": ""}
 
 
-def _commit(listing_id, text, previous, path=None):
-    """One matched write. ``previous`` is the description we expect to replace ('' for auto-fill).
-    Written only if the description is still ``previous`` and the broker has not claimed it."""
-    from . import listings
-    with closing(core.connect(path)) as conn:
-        _ensure(conn)
-        conn.execute("BEGIN IMMEDIATE")
-        try:
-            row = conn.execute("SELECT parsed, missing_fields, description_source FROM tg_listings WHERE id=?",
-                               (listing_id,)).fetchone()
-            if not row:
-                conn.rollback()
-                return False
-            parsed = json.loads(row["parsed"] or "{}")
-            current = parsed.get("description") or ""
-            src = row["description_source"]
-            if src == "broker" or current != previous or (previous and src != "ai"):
-                conn.rollback()
-                return False
-            missing = json.loads(row["missing_fields"] or "[]")
-            if "description" in missing:
-                missing.remove("description")
-            listings._log_field_edit(conn, listing_id, "description", current, text, "ai_desc", core._now())
-            parsed["description"] = text
-            conn.execute("UPDATE tg_listings SET parsed=?, missing_fields=?, description_source='ai' WHERE id=?",
-                         (json.dumps(parsed, ensure_ascii=False), json.dumps(missing), listing_id))
-            conn.commit()
-            return True
-        except Exception:
-            conn.rollback()
-            raise
-
-
-def _rebuild_posts(listing):
-    """Rebuild the saved posts that carry the description, unless the broker edited them by hand (Q3, 08/11)."""
-    try:
-        from . import listing_rules
-        listing_rules.regenerate_posts(listing["broker_id"], listing["id"], confirm=False)
-    except Exception as exc:
-        log.warning("rawdesc post rebuild failed error=%s", type(exc).__name__)
-
-
 def autofill_if_empty(listing_id, *, door="autofill", path=None, _refresh=False):
-    """Write an AI description when the listing has none. ``_refresh`` (Q2) lets an 'ai' description be rewritten."""
-    from . import listings
-    listing = listings.get_listing(listing_id, path)
-    if not listing or listing.get("status") in ("draft", "deleted"):
-        return {"written": False, "kind": "skipped"}
-    previous = ((listing.get("parsed") or {}).get("description") or "")
-    src = listing.get("description_source")
-    if src == "broker" or (previous and not (_refresh and src == "ai")):
-        return {"written": False, "kind": "skipped"}
-    if not _refresh and _already_called(listing_id, _source_hash(listing.get("raw_text") or ""), path):
-        return {"written": False, "kind": "skipped"}
-    draft = draft_from_source(listing, door=door, path=path)
-    if not draft.get("ok"):
-        return {"written": False, "kind": draft.get("kind", "ai_failed")}
-    if not _commit(listing_id, draft["text"], previous, path):
-        return {"written": False, "kind": "skipped"}
-    _rebuild_posts(listing)
-    return {"written": True, "kind": "ok"}
+    """Retained compatibility entry point; DESCSRC forbids automatic writes."""
+    return {"written": False, "kind": "skipped"}
 
 
 def refresh_if_ai(listing_id, *, path=None):
     """Q2 (08/11): the broker updated the listing with a new post. An 'ai' description is written again from the
     new source; a 'broker' one stays. Call after raw_text changed."""
-    return autofill_if_empty(listing_id, door="autofill", path=path, _refresh=True)
+    return {"written": False, "kind": "skipped"}
 
 
 def _spawn(fn, *args, **kwargs):
@@ -629,12 +584,7 @@ def _spawn(fn, *args, **kwargs):
 
 
 def schedule_autofill(listing_id):
-    try:
-        if not _enabled():
-            return          # switch off (the default): no thread, no database work
-        _spawn(autofill_if_empty, listing_id)
-    except Exception as exc:
-        log.warning("rawdesc schedule failed error=%s", type(exc).__name__)
+    return None
 
 
 # ----------------------------------------------------------------------------- rewrite button
@@ -669,58 +619,47 @@ def preview_rewrite(broker_id, listing_id):
             "error_vi": _ERROR_VI.get(draft["kind"], _ERROR_VI["ai_failed"])}
 
 
-def rewrite_from_source(broker_id, listing_id, *, source, confirm):
-    """Replace the description with a fresh AI text (the broker asked for it). Asks first when text is there."""
+def save_draft(broker_id, listing_id, text, *, path=None):
+    """Persist one preview so the bot can later save exactly what it showed."""
+    from . import gate
+    listing = gate.usable_listing(broker_id, listing_id, path=path)
+    if not listing or not str(text or "").strip():
+        return False
+    with closing(core.connect(path)) as conn:
+        _ensure(conn)
+        conn.execute("""INSERT INTO desc_drafts
+            (listing_id,broker_id,text,source_hash,created_at) VALUES (?,?,?,?,?)
+            ON CONFLICT(listing_id,broker_id) DO UPDATE SET text=excluded.text,
+            source_hash=excluded.source_hash,created_at=excluded.created_at""",
+            (listing_id, broker_id, str(text).strip(),
+             _source_hash(listing.get("raw_text") or ""), core._now()))
+        conn.commit()
+    return True
+
+
+def use_draft(broker_id, listing_id, *, source, path=None):
+    """Save a current, unexpired bot preview through the shared broker edit path."""
     from . import gate, listing_rules
-    listing = gate.usable_listing(broker_id, listing_id)
+    listing = gate.usable_listing(broker_id, listing_id, path=path)
     if not listing:
-        return {"ok": False, "kind": "not_found", "text": "", "error_vi": _ERROR_VI["not_found"]}
-    if ((listing.get("parsed") or {}).get("description") or "").strip() and not confirm:
-        return {"ok": False, "kind": "needs_confirm", "text": "", "error_vi": ""}
-    preview = preview_rewrite(broker_id, listing_id)
-    if not preview["ok"]:
-        return preview
-    edited = listing_rules.edit_listing_field(broker_id, listing_id, "description", preview["text"], source=source)
+        return {"ok": False, "kind": "not_found", "error_vi": _ERROR_VI["not_found"]}
+    with closing(core.connect(path)) as conn:
+        _ensure(conn)
+        row = conn.execute("SELECT text,source_hash,created_at FROM desc_drafts "
+                           "WHERE listing_id=? AND broker_id=?",
+                           (listing_id, broker_id)).fetchone()
+    if (not row or core._now() - float(row["created_at"]) > 24 * 60 * 60
+            or row["source_hash"] != _source_hash(listing.get("raw_text") or "")):
+        return {"ok": False, "kind": "stale", "text": "",
+                "error_vi": "Bản nháp đã cũ, bấm lại Lấy từ tin gốc nhé."}
+    edited = listing_rules.edit_listing_field(
+        broker_id, listing_id, "description", row["text"], source=source)
     if not edited.get("ok"):
         return {"ok": False, "kind": edited.get("kind", "write_failed"), "text": "",
                 "error_vi": edited.get("error_vi", "Không lưu được mô tả.")}
-    return {"ok": True, "kind": "ok", "text": preview["text"], "error_vi": "",
+    return {"ok": True, "kind": "ok", "text": row["text"], "error_vi": "",
             "post_sync": edited.get("post_sync")}
 
 
-# ----------------------------------------------------------------------------- one-time back-fill
-
-def _eligible_ids(path=None):
-    from . import listings
-    with closing(core.connect(path)) as conn:
-        _ensure(conn)
-        rows = conn.execute("SELECT id FROM tg_listings WHERE status NOT IN ('draft','deleted') ORDER BY id").fetchall()
-    out = []
-    for row in rows:
-        listing = listings.get_listing(row[0], path)
-        if not listing or listing.get("description_source") == "broker":
-            continue
-        if (listing.get("parsed") or {}).get("description"):
-            continue
-        if has_source(listing):
-            out.append(row[0])
-    return out
-
-
 def backfill(*, path=None, dry_run=False):
-    ids = _eligible_ids(path)
-    result = {"eligible": len(ids), "written": 0, "failed": 0, "skipped": 0}
-    if dry_run:
-        return result
-    for index, listing_id in enumerate(ids):
-        outcome = autofill_if_empty(listing_id, door="backfill", path=path)
-        if outcome["written"]:
-            result["written"] += 1
-        elif outcome["kind"] == "ai_failed":
-            result["failed"] += 1
-        elif outcome["kind"] == "cap":
-            result["skipped"] += len(ids) - index
-            break
-        else:
-            result["skipped"] += 1
-    return result
+    return {"eligible": 0, "written": 0, "failed": 0, "skipped": 0}
