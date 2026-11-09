@@ -2961,6 +2961,15 @@ def dupupdate_is_notice(uid, token):
     return _dupupdate.is_notice_hold(db.get_duplicate_hold(uid, token)) if token else False
 
 
+def _duplicate_expired_text(uid):
+    return (f"Câu hỏi này đã hết hạn sau 3 ngày ạ. {get_pronoun(uid).capitalize()}"
+            " gửi lại tin nếu vẫn cần nhé.")
+
+
+def _duplicate_hold_is_expired(uid, token):
+    return bool(token and (db.get_duplicate_hold(uid, token) or {}).get("status") == "expired")
+
+
 async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Handle dup:* callbacks from the duplicate-confirm prompt."""
     q = update.callback_query
@@ -2983,13 +2992,18 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             dc = {**hold, "token": hold["token"],
                   "old_id": selected_old_id or (hold.get("old_ids") or [None])[0],
                   "answered": hold.get("status") != "open"}
+    if token:
+        import db.listing_dupupdate as _dupupdate
+        _dupupdate.expire_duplicate_holds_listed(broker_id=uid, token=token)
+        if _duplicate_hold_is_expired(uid, token):
+            if dc:
+                _finish_duplicate_decision(ctx, dc)
+            await q.answer(_duplicate_expired_text(uid), show_alert=True)
+            return
     if dc.get("answered"):
-        expired = (dc.get("status") == "expired" or (
-            token and (db.get_duplicate_hold(uid, token) or {}).get("status") == "expired"))
         await q.answer(
-            f"Câu hỏi này đã hết hạn sau 3 ngày ạ. {get_pronoun(uid).capitalize()}"
-            " gửi lại tin nếu vẫn cần nhé."
-            if expired else "Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
+            _duplicate_expired_text(uid) if dc.get("status") == "expired"
+            else "Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
         return
     await q.answer()
     draft_id = dc.get("draft_id")
@@ -3062,7 +3076,10 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if not done.get("ok"):
             gone = done.get("reason") == "gone"
             await q.edit_message_text(
-                "Câu hỏi này đã được trả lời rồi ạ ✓" if gone else "Tin cũ không còn nữa 😅",
+                (_duplicate_expired_text(uid)
+                 if gone and _duplicate_hold_is_expired(uid, token)
+                 else "Câu hỏi này đã được trả lời rồi ạ ✓")
+                if gone else "Tin cũ không còn nữa 😅",
                 reply_markup=menu_button_keyboard())
             return
         if done.get("paste_draft_id"):
@@ -3088,7 +3105,10 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _finish_duplicate_decision(ctx, dc)
     if not done.get("ok"):
         await q.edit_message_text(
-            "Câu hỏi này đã được trả lời rồi ạ ✓" if done.get("reason") == "gone"
+            (_duplicate_expired_text(uid)
+             if _duplicate_hold_is_expired(uid, token)
+             else "Câu hỏi này đã được trả lời rồi ạ ✓")
+            if done.get("reason") == "gone"
             else (done.get("text_vi") or "Tin này không còn nữa."),
             reply_markup=menu_button_keyboard())
         return

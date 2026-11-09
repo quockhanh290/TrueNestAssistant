@@ -202,17 +202,32 @@ def reopen_duplicate_hold(broker_id, token):
         conn.commit()
 
 
-def expire_duplicate_holds_listed(now=None, max_age=DUPLICATE_HOLD_TTL):
-    """Same closing rule as expire_duplicate_holds, but returns each closed hold once."""
+def expire_duplicate_holds_listed(now=None, max_age=DUPLICATE_HOLD_TTL, *,
+                                  broker_id=None, token=None):
+    """Same closing rule as expire_duplicate_holds, but returns each closed hold once.
+
+    ``broker_id`` and ``token`` let an answer button close its own overdue
+    question immediately.  The expiry job omits them and keeps its global
+    behaviour.
+    """
     now = time.time() if now is None else now
     out = []
     with closing(connect()) as conn:
         _migrate_duplicate_holds(conn)
+        filters = []
+        values = [now - max_age]
+        if broker_id is not None:
+            filters.append("broker_id=?")
+            values.append(broker_id)
+        if token is not None:
+            filters.append("token=?")
+            values.append(token)
+        narrowed = "".join(f" AND {item}" for item in filters)
         rows = conn.execute(
             "SELECT * FROM listing_duplicate_holds WHERE status='open' AND (created_at < ? OR ("
             " NOT EXISTS (SELECT 1 FROM tg_listings l WHERE l.id = draft_id)"
-            " AND NOT EXISTS (SELECT 1 FROM paste_drafts p WHERE p.id = draft_id)))",
-            (now - max_age,)).fetchall()
+            " AND NOT EXISTS (SELECT 1 FROM paste_drafts p WHERE p.id = draft_id)))" + narrowed,
+            values).fetchall()
         for row in rows:
             cur = conn.execute(
                 "UPDATE listing_duplicate_holds SET status='expired', updated_at=? "

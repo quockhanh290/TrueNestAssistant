@@ -320,10 +320,6 @@ class WaitingQuestionExpiry(_Base):
         self.assertEqual(db.get_duplicate_hold(uid, hold["token"])["status"], "expired")
         self.assertEqual(len(db.list_broker_listings(uid, limit=10)), before)
 
-    @pytest.mark.xfail(strict=True, reason=(
-        "Lệch: với dup_check còn trong bot_user_state, câu hỏi đã hết hạn bị từ chối "
-        "nhưng báo 'Câu hỏi này đã được trả lời rồi ạ' (feat_intake.py:3091, "
-        "review_queue.dup_new trả 'gone'), không phải 'đã hết hạn sau 3 ngày'."))
     async def test_over_three_days_with_state_kept_says_expired(self):
         uid, hold = await self._open_question()
         self._age(hold["token"], 3 * DAY + 60)
@@ -331,9 +327,6 @@ class WaitingQuestionExpiry(_Base):
         q, blob = await self._tap_save(uid, hold["token"])
         self.assertIn("hết hạn", " ".join(t or "" for t in q.answered) + blob)
 
-    @pytest.mark.xfail(strict=True, reason=(
-        "Lệch: nút tự nó không xét tuổi câu hỏi (feat_intake.py:2986 chỉ xét status); "
-        "câu hỏi quá 3 ngày vẫn nhận nếu job hết hạn mỗi giờ (bot.py:157) chưa chạy."))
     async def test_over_three_days_before_the_hourly_job_is_refused(self):
         uid, hold = await self._open_question()
         self._age(hold["token"], 3 * DAY + 60)
