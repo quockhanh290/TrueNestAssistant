@@ -106,3 +106,11 @@ Test không gọi `street_match` (chưa có trên e7a5240); kiểm qua `canonica
   đoạn đường khác nhau. Gộp TÊN là đúng; chọn điểm bản đồ để luật tản rộng MAPFIX2 lo — đồng ý?
 - **Q-E** Căn đã lưu sai (gõ Đoàn Khuê mà lưu Doãn Khuê): không phân biệt được với căn đúng Doãn Khuê
   từ dữ liệu → (đề xuất) không sửa ngược; nếu cần thì đếm căn có tin gốc chứa "Đoàn Khuê" trước.
+
+## Chủ dự án duyệt 08/11 (popup)
+- R1, R2, R3 duyệt nguyên.
+- Câu A: tin không dấu, không phường, khoá trùng → giữ chữ như viết, độ tin thấp, không vẽ vòng bản đồ.
+- Câu B/E: căn cũ đã lưu (Doãn nhầm, Huyen Tran thiếu dấu) để nguyên, không sửa ngược.
+- Câu C (điều phối áp): lượt code không đụng golden multicity1; sau đó so và dựng lại đúng các mục chứa 14 khoá trong commit riêng.
+- Câu D (điều phối áp): gộp tên Tuý/Túy, điểm bản đồ để luật đường trải rộng MAPFIX2.
+- Lượt code chỉ bắt đầu sau khi LOCCREATE vào main (cùng parser.py + location_fields.py).
