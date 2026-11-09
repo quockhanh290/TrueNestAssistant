@@ -179,56 +179,74 @@ def test_vi_page_words_unchanged(world, state):
     assert missing == [], missing
 
 
-# ---------------------------------------------------------------- D2: AI translation at link creation
-PIECES = [S.DESC_A, S.DESC_B] + S.HL_A + S.HL_B
+# ---------------------------------------------------------------- D2: AI translation started at send
+# Owner 08/11 (round 0b): the send returns without waiting for the AI; translation is STARTED in the
+# background at send time; custom (non-catalogue) amenities go with the highlights in the same call.
+PIECES = [S.DESC_A, S.DESC_B] + S.HL_A + S.HL_B + [S.CUSTOM_AMENITY]
+SLOW_AI = 2.0           # seconds per fake AI call
+SEND_BUDGET = 1.0       # the send must return within this, whatever the AI does
 
 
 def _two(h):
-    a = S.listing("Azura Gold", price=12_500_000, **S.FULL)
+    a = S.listing("Azura Gold", price=12_500_000,
+                  **dict(S.FULL, amenities=S.FULL["amenities"] + [S.CUSTOM_AMENITY]))
     b = S.listing("Monarchy Sky", desc=S.DESC_B, highlights=S.HL_B, price=14_000_000, **S.FULL)
     return a, b
 
 
 def _send(ids, lang, **kw):
+    """Send through the shared bot/web path. Returns (token, seconds, threads started by the send)."""
+    import threading
+    import time as _t
     from db import send_rules
+    before = set(threading.enumerate())
+    t0 = _t.perf_counter()
     res = send_rules.prepare_send(S.BROKER, list(ids), None, lang=lang, **kw)
+    took = _t.perf_counter() - t0
     assert res.get("ok") and res.get("token"), res
-    return res["token"]
+    return res["token"], took, [t for t in threading.enumerate() if t not in before]
+
+
+def _drain(threads=()):
+    """Run the background queue to the end: threads started by the send plus any listing refresh."""
+    import threading
+    pending = list(threads) + [t for t in threading.enumerate()
+                               if t.name == "listing-translation" and t is not threading.current_thread()]
+    for t in pending:
+        t.join(timeout=30)
+        assert not t.is_alive(), f"background thread {t.name} did not finish"
 
 
 def _render_quiet(monkeypatch, token, lang=None):
     """Render without starting the on-open background refresh (it would call the fake later,
-    from another thread, and blur the per-link call count)."""
+    from another thread, and blur the per-send call count)."""
     import translate
     with monkeypatch.context() as m:
         m.setattr(translate, "schedule_listing_translation", lambda *a, **k: False)
         return S.get(token, lang)
 
 
-def _drain():
-    import threading
-    for t in threading.enumerate():
-        if t is not threading.current_thread() and t.name == "listing-translation":
-            t.join(timeout=10)
-
-
-def _fake(monkeypatch, fail=False):
+def _fake(monkeypatch, fail=False, delay=0.0):
     import translate
-    fake = FakeAI(fail=fail)
+    fake = FakeAI(fail=fail, delay=delay)
     monkeypatch.setattr(translate, "_anthropic", fake)
     return fake
 
 
 @pytest.mark.parametrize("lang", S.FOREIGN)
 @SLANG
-def test_d2_send_translates_each_piece_once_and_page_shows_it(h, monkeypatch, lang):
+def test_d2_send_returns_now_and_starts_translation(h, monkeypatch, lang):
     a, b = _two(h)
-    fake = _fake(monkeypatch)
-    token = _send([a, b], lang)
+    fake = _fake(monkeypatch, delay=SLOW_AI)
+    token, took, started = _send([a, b], lang)
+    assert took < SEND_BUDGET, f"send waited for the AI: {took:.2f}s"
+    _drain(started)                               # queue run to the end BEFORE the first open
     counts = {p: fake.count(p, lang) for p in PIECES}
-    assert counts == {p: 1 for p in PIECES}, f"AI calls per piece at link creation: {counts}"
+    assert counts == {p: 1 for p in PIECES}, f"AI calls per piece started at send: {counts}"
     assert {lg for _, lg in fake.calls} == {lang}
-    _, html = S.get(token, None)                  # the link's own language
+    assert any(S.HL_A[0] in t and S.CUSTOM_AMENITY in t for t, _ in fake.calls), \
+        "custom amenity not translated in the same AI call as the highlights (owner 08/11)"
+    _, html = _render_quiet(monkeypatch, token)   # first open, the link's own language
     text = " | ".join(s for _, s in S.tenant_strings(html))
     for p in PIECES:
         assert FakeAI.expect(p, lang) in text, f"stored translation of {p!r} not shown"
@@ -237,15 +255,36 @@ def test_d2_send_translates_each_piece_once_and_page_shows_it(h, monkeypatch, la
 
 
 @SLANG
+def test_d2_open_before_translation_done_shows_original_with_note(h, monkeypatch):
+    """Owner 08/11: a tenant who opens before the AI finishes sees Vietnamese + the note; after the
+    queue finishes, opening again shows the translation."""
+    from db import translations
+    a, b = _two(h)
+    fake = _fake(monkeypatch, delay=SLOW_AI)
+    token, took, started = _send([a, b], "ko")
+    assert took < SEND_BUDGET
+    _, early = _render_quiet(monkeypatch, token)
+    early_text = " | ".join(s for _, s in S.tenant_strings(early))
+    assert S.DESC_A in early_text and translations.FALLBACK_LABELS["ko"] in early_text
+    _drain(started)
+    _, late = _render_quiet(monkeypatch, token)
+    late_text = " | ".join(s for _, s in S.tenant_strings(late))
+    assert FakeAI.expect(S.DESC_A, "ko") in late_text and S.DESC_A not in late_text
+    assert fake.count(S.DESC_A, "ko") == 1
+
+
+@SLANG
 def test_d2_next_link_reuses_storage_not_ai(h, monkeypatch):
     import translate
     a, b = _two(h)
     fake = _fake(monkeypatch)
-    _send([a, b], "ko")
+    _, _, started = _send([a, b], "ko")
+    _drain(started)
     first = len(fake.calls)
-    assert first >= 1, "no AI call when the ko link was made"
+    assert first >= 1, "no AI call started when the ko link was sent"
     translate.clear_cache()                        # as after a restart: only stored rows remain
-    token = _send([a, b], "ko")
+    token, _, started = _send([a, b], "ko")
+    _drain(started)
     S.get(token, None)                             # opening the link must not translate again
     _drain()
     assert len(fake.calls) == first, fake.calls[first:]
@@ -257,39 +296,46 @@ def test_d2_failed_translation_is_not_stored(h, monkeypatch):
     from db import translations
     a, b = _two(h)
     fake = _fake(monkeypatch, fail=True)
-    token = _send([a, b], "ko")
+    token, _, started = _send([a, b], "ko")
+    _drain(started)
     assert translations.get_translation(a, "ko") is None
     _, html = _render_quiet(monkeypatch, token)
     text = " | ".join(s for _, s in S.tenant_strings(html))
     assert S.DESC_A in text and translations.FALLBACK_LABELS["ko"] in text  # original + note (30/10)
-    assert S.HL_A[0] in text
+    assert S.HL_A[0] in text and S.CUSTOM_AMENITY in text
     fake.fail = False
     before = len(fake.calls)
     translate.clear_cache()                        # the 30/10 one-hour retry pause lives in memory
-    _send([a, b], "ko")
+    _, _, started = _send([a, b], "ko")
+    _drain(started)
     retry = FakeAI()
     retry.calls = fake.calls[before:]
     assert {p: retry.count(p, "ko") for p in PIECES} == {p: 1 for p in PIECES}, \
-        "nothing was stored after the failure, so the next link must translate again"
+        "nothing was stored after the failure, so the next send must translate again"
 
 
 @SLANG
 def test_d2_resend_old_link_in_new_language_translates(h, monkeypatch):
     a, b = _two(h)
     fake = _fake(monkeypatch)
-    token = _send([a, b], "vi")
+    token, _, started = _send([a, b], "vi")
+    _drain(started)
     assert fake.calls == []
-    again = _send([a, b], "ru", existing_token=token)
+    again, took, started = _send([a, b], "ru", existing_token=token)
     assert again == token, "precondition: the same page is reused"
+    assert took < SEND_BUDGET
+    _drain(started)
     assert {p: fake.count(p, "ru") for p in PIECES} == {p: 1 for p in PIECES}
 
 
 def test_d2_vi_link_never_calls_ai(h, monkeypatch):
     a, b = _two(h)
     fake = _fake(monkeypatch)
-    token = _send([a, b], "vi")
+    token, _, started = _send([a, b], "vi")
+    _drain(started)
     S.get(token, None)
     S.get(token, "vi")
+    _drain()
     assert fake.calls == []
 
 
@@ -298,7 +344,9 @@ def test_d2_unconfirmed_description_never_reaches_ai(h, monkeypatch):
     secret = "Mô tả chưa xác nhận, đừng gửi."
     c = S.listing("Hidden Desc", desc=secret, highlights=[], confirmed=False)
     fake = _fake(monkeypatch)
-    token = _send([c], "en")
+    token, _, started = _send([c], "en")
+    _drain(started)
     _, html = S.get(token, None)
+    _drain()
     assert not any(secret in t for t, _ in fake.calls)
     assert secret not in html

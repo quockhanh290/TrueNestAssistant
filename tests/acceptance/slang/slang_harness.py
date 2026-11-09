@@ -47,6 +47,7 @@ DESC_A = "Căn hộ sáng, gần biển."
 DESC_B = "Phòng khách rộng, nhiều nắng."
 HL_A = ["Gần biển", "Nội thất mới"]
 HL_B = ["Yên tĩnh"]
+CUSTOM_AMENITY = "Sân vườn riêng"     # broker-typed, not in the amenity catalogue (owner 08/11)
 
 FULL = dict(furnishing="full", balcony_direction="southeast", deposit_months=2, min_lease_months=6,
             electricity_price=3500, water_price=15000, management_fee=500000, pet_policy="allowed",
@@ -88,12 +89,16 @@ class FakeAI:
     Vietnamese. Records every call (text, lang)."""
     PREFIX = {"en": "tx", "ko": "번역", "zh": "译", "ru": "пер"}
 
-    def __init__(self, fail=False):
+    def __init__(self, fail=False, delay=0.0):
         self.calls = []
         self.fail = fail
+        self.delay = delay
 
     def __call__(self, text, target_lang, source_lang="vi"):
         self.calls.append((text, target_lang))
+        if self.delay:
+            import time as _t
+            _t.sleep(self.delay)
         if self.fail:
             return None
         return self.expect(text, target_lang)
@@ -199,7 +204,7 @@ def leak_reason(lang, s, extra=()):
 def broker_text_allowed(lang):
     """Group D strings (broker data) and the existing 'no automatic translation' note."""
     from db.translations import FALLBACK_LABELS
-    return tuple([DESC_A, DESC_B] + HL_A + HL_B + [FALLBACK_LABELS.get(lang, "")])
+    return tuple([DESC_A, DESC_B] + HL_A + HL_B + [CUSTOM_AMENITY, FALLBACK_LABELS.get(lang, "")])
 
 
 def leaks(lang, html, allow_broker_text=True):

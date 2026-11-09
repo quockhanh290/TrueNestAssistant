@@ -47,12 +47,20 @@ trong bảng nhưng bị ghép với chữ khác (ví dụ "Chưa xác nhận" +
 7. **Bản vi giữ nguyên chữ như main.** Ngoại lệ duy nhất cho phép: aria-label "Language" của trang
    vi (test không ghim; nếu đổi thành "Ngôn ngữ" phải ghi lý do trong commit).
 
-### D2 — mô tả + điểm nổi bật dịch AI một lần lúc tạo link
+### D2 — mô tả + điểm nổi bật + tiện ích tự gõ: GỬI NGAY, DỊCH NỀN bắt đầu lúc gửi (chủ dự án quyết 08/11, vòng 0b)
 1. Điểm cắm: `db/send_rules.prepare_send` (bot `feat_sendclient.py` và mini app `webapp/api.py`
-   cùng gọi hàm này → bot = web). Khi `lang` hiệu lực ≠ vi, **trước khi hàm trả về**, với từng căn
-   trong link: dịch mô tả công khai và các điểm nổi bật còn thiếu bản dịch (hoặc bản dịch đã cũ theo
-   hash nguồn), lưu lại. Cũng áp dụng khi dùng lại trang cũ với ngôn ngữ mới (`existing_token` +
-   `set_share_page_lang`).
+   cùng gọi hàm này → bot = web). Khi `lang` hiệu lực ≠ vi, hàm **không chờ AI**: xếp lịch dịch nền
+   ngay lúc gửi (không đợi khách mở) cho từng căn còn thiếu bản dịch (hoặc bản dịch cũ theo hash
+   nguồn), rồi trả về. Test: AI giả chậm 2 giây mỗi lượt → gửi vẫn trả về < 1 giây; chạy hết các
+   luồng nền mà lần gửi khởi động thì bản dịch đã lưu trước lần mở đầu tiên. Khách mở trước khi dịch
+   xong thấy bản Việt + ghi chú như hiện tại; mở lại sau khi xong thấy bản dịch. Cũng áp dụng khi
+   dùng lại trang cũ với ngôn ngữ mới (`existing_token` + `set_share_page_lang`). Luồng nền dùng
+   `threading` (như `schedule_listing_translation`) để test chờ được bằng join.
+1b. **Tiện ích môi giới tự gõ** (ngoài danh mục `listing_codes`, ví dụ "Sân vườn riêng"): dịch CÙNG
+   điểm nổi bật trong cùng một lượt gọi AI, lưu lại; trang hiện bản đã lưu. Sau khi dịch xong trang
+   không còn chữ Việt ngoài tên riêng (test quét lọt không miễn chữ môi giới).
+1c. **Số đo ở cổng (không phải test):** thời gian từ lúc gửi tới khi bản dịch đã lưu trong DB, AI
+   thật, link 1 căn và 5 căn; ghi vào báo cáo cổng.
 2. Dùng lại hàm có sẵn trên main (descsrc đã lên main, a7eb968), không viết đường dịch mới:
    - mô tả: `translate.translate_listing(listing_id, lang)` — nguồn luôn là
      `db/translations.public_source_text` = `db/descsrc.public_description` (chỉ mô tả môi giới đã
@@ -72,13 +80,9 @@ trong bảng nhưng bị ghép với chữ khác (ví dụ "Chưa xác nhận" +
 6. Điểm cắm cụ thể đã chốt theo main a7eb968 (descsrc đã lên main): test giả lập ở mức
    `translate._anthropic`; không ghim tên hàm nội bộ mới nào.
 
-### Chưa ai đo / cần chủ dự án biết
-- **Độ trễ gửi:** dịch đồng bộ lúc gửi làm nút Gửi chờ AI: tối đa 5 căn × (mô tả + điểm nổi bật),
-  mỗi lượt gọi timeout 20 s, có thử lại 2 lần. Chưa đo. Đề xuất: gom một lượt/căn và gọi song song
-  các căn; cổng nên đo thời gian prepare_send với AI giả chậm 2 s.
-- **Tiện ích tự nhập** (không phải mã, ví dụ "Sân vườn riêng"): là chữ môi giới (nhóm D) nhưng
-  không nằm trong quyết định 2 (chỉ mô tả + điểm nổi bật). Test hiện không đưa tiện ích tự nhập vào
-  dữ liệu. Cần chủ dự án quyết: dịch cùng điểm nổi bật hay để nguyên.
+### Ghi chú
+- Đã quyết 08/11 (vòng 0b): gửi không chờ AI (thay bản 0 "dịch xong trước khi trả về"); tiện ích tự
+  gõ dịch cùng điểm nổi bật.
 - Trường `error_vi` trong JSON POST là trường tương thích tiếng Việt, khách không thấy (trang dùng
   `message`); test ghim rằng script trang ngoại ngữ không đọc `error_vi`.
 
@@ -117,4 +121,4 @@ CSS, bot message templates.
 - Đối chứng vi: danh sách chữ vi đo trên main (hướng, tiện ích, nhãn giá, câu so giá, "đ/kWh",
   "triệu", "Căn 1/4", "So sánh 4 căn", cảnh báo…) phải còn nguyên.
 - AI giả: thay `translate._anthropic`, đếm số lượt gọi chứa từng đoạn nguồn; không mạng.
-- Đỏ hiện tại: 33 test xfail strict "SLANG" (AssertionError); xanh sẵn 40 test canh giữ.
+- Đỏ hiện tại: 34 test xfail strict "SLANG" (AssertionError); xanh sẵn 40 test canh giữ.
