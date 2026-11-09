@@ -54,7 +54,7 @@ class SharePageLayoutCase(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def listing(self, name, price=15_500_000, status="submitted", photos=2,
-                **extra):
+                confirm_description=False, **extra):
         parsed = {"bedrooms": 2, "bathrooms": 2, "area_m2": 72,
                   "district": "Sơn Trà", "building_name": name,
                   "price_vnd": price, "property_type": "apartment",
@@ -69,6 +69,12 @@ class SharePageLayoutCase(unittest.TestCase):
         if photos:
             db.update_listing(lid, photo_urls=[
                 f"/media/{lid}-{i}.jpg" for i in range(photos)])
+        if confirm_description:  # DESCSRC: renters see it only once confirmed
+            from db import descsrc
+            text = parsed["description"]
+            result = descsrc.confirm_description(
+                BROKER, lid, descsrc.text_hash(text), source="webapp")
+            self.assertTrue(result.get("ok"), result)
         return lid
 
     def page(self, ids, title=""):
@@ -80,7 +86,7 @@ class SharePageLayoutCase(unittest.TestCase):
     # --- views -----------------------------------------------------------
 
     def test_one_listing_renders_detail_view_and_no_list(self):
-        _, html = self.page([self.listing("Azura")])
+        _, html = self.page([self.listing("Azura", confirm_description=True)])
         self.assertTrue(H.has_frame(html, "v-can-1"))
         self.assertFalse(H.has_frame(html, "v-list"))
         self.assertFalse(H.has_frame(html, "v-so-sanh"))
@@ -94,6 +100,12 @@ class SharePageLayoutCase(unittest.TestCase):
         self.assertIn("Đặt lịch xem", page_text)
         self.assertIn("Báo tin sai", page_text)
         self.assertIn("Xem thêm", page_text)
+
+    def test_unconfirmed_description_shows_no_more_button(self):
+        _, html = self.page([self.listing("Azura")])
+        page_text = H.text_of(html)
+        self.assertNotIn("Xem thêm", page_text)
+        self.assertNotIn("Căn góc tầng cao", page_text)
 
     def test_three_listings_render_cards_compare_button_and_table(self):
         ids = [self.listing("Azura"), self.listing("Monarchy", 9_500_000),
@@ -146,10 +158,12 @@ class SharePageLayoutCase(unittest.TestCase):
     def test_street_address_never_appears(self):
         lid = self.listing("Nhà phố", property_type="house", street=STREET,
                            alley_info=ALLEY,
-                           description=f"Nhà đẹp tại {STREET}, gần chợ.")
+                           description=f"Nhà đẹp tại {STREET}, gần chợ.",
+                           confirm_description=True)
         lid2 = self.listing("Azura")
         for ids in ([lid], [lid, lid2]):
             _, html = self.page(ids)
+            self.assertIn("gần chợ", H.text_of(html))  # description rendered
             self.assertNotIn(STREET, html)
             self.assertNotIn("Nguyễn Văn Linh", html)
             self.assertNotIn(ALLEY, html)
