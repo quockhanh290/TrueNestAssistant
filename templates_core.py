@@ -8,23 +8,46 @@ from utils import fmt_price
 BUILTINS = {
     "chao": {
         "label": "👋 Chào khách mới", "title": "Chào khách mới",
-        "content": ("Chào {client_name}! Em là {broker_name}, môi giới cho thuê ở Đà Nẵng. "
-                    "{client_name} đang tìm nhà như thế nào ạ? "
-                    "(mấy phòng ngủ, ngân sách khoảng bao nhiêu ạ?)"),
+        "content": ("Chào {client_name}! Em là {broker_name}, môi giới nhà cho thuê ở Đà Nẵng. "
+                    "{client_name} đang tìm căn như thế nào ạ? Cho em xin số phòng ngủ, khu vực "
+                    "và ngân sách khoảng bao nhiêu để em lọc căn hợp nhé."),
     },
     "baogia": {
         "label": "💰 Báo giá", "title": "Báo giá",
-        "content": ("Dạ căn này {bedrooms} ở {district}, giá {price}/tháng ạ. "
-                    "{client_name} muốn xem nhà lúc nào để em sắp xếp ạ?"),
+        "content": ("Dạ căn {bedrooms} ở {district} giá {price}/tháng ạ. "
+                    "{client_name} muốn đi xem lúc nào để em hẹn chủ nhà ạ?"),
     },
     "hen": {
         "label": "📅 Hẹn xem nhà", "title": "Hẹn xem nhà",
-        "content": "Dạ em có thể dẫn {client_name} xem nhà vào {time} ngày {date} được không ạ?",
+        "content": ("Dạ em dẫn {client_name} đi xem căn ở {district} vào {time} ngày {date} được không ạ? "
+                    "Nếu giờ này chưa tiện, {client_name} cho em xin giờ khác nhé."),
     },
     "thuongluong": {
         "label": "🤝 Thương lượng", "title": "Thương lượng",
-        "content": ("Dạ giá chủ đưa ra là {price}/tháng, nhưng em sẽ thương lượng "
-                    "giúp {client_name} hết sức ạ."),
+        "content": ("Dạ giá chủ nhà đang đưa ra là {price}/tháng ạ. Em sẽ trao đổi lại với chủ để "
+                    "xin mức tốt hơn cho {client_name}, có kết quả em báo ngay nhé."),
+    },
+    "sauxem": {
+        "label": "🔎 Hỏi sau khi xem", "title": "Hỏi sau khi xem",
+        "content": ("Dạ {client_name} thấy căn {bedrooms} ở {district} hôm trước thế nào ạ? "
+                    "Nếu chưa ưng điểm nào, {client_name} nói em biết để em tìm căn sát hơn nhé."),
+    },
+    "chot": {
+        "label": "🔐 Chốt / giữ chỗ", "title": "Chốt / giữ chỗ",
+        "content": ("Dạ để giữ căn {bedrooms} ở {district} giá {price}/tháng, {client_name} đặt cọc "
+                    "[tiền cọc] và cho em xin ngày dọn vào dự kiến ạ. Hôm ký hợp đồng {client_name} "
+                    "mang theo CCCD/hộ chiếu giúp em nhé."),
+    },
+    "dathue": {
+        "label": "🏠 Căn đã có người thuê", "title": "Căn đã có người thuê",
+        "content": ("Dạ căn {bedrooms} ở {district} vừa có người thuê rồi ạ, em xin lỗi {client_name}. "
+                    "Em đang có vài căn tương tự, em gửi {client_name} xem thử nhé?"),
+    },
+    "imlang": {
+        "label": "🔔 Nhắn lại khách im lặng", "title": "Nhắn lại khách im lặng",
+        "content": ("Dạ em chào {client_name}, {client_name} còn đang tìm căn không ạ? Nếu nhu cầu "
+                    "có thay đổi (khu vực, ngân sách, ngày dọn vào), {client_name} nhắn em để em lọc "
+                    "lại căn mới nhé."),
     },
 }
 
@@ -85,15 +108,19 @@ def render(content, broker, client=None, listing=None):
     """Fill known placeholders in one regex pass; output remains raw text."""
     parsed = (listing or {}).get("parsed") or {}
     bedrooms = parsed.get("bedrooms")
+    broker_name = (broker or {}).get("display_name") or (broker or {}).get("username") or ""
     values = {
-        "broker_name": (broker or {}).get("display_name") or (broker or {}).get("username") or "em",
+        "broker_name": broker_name,
         "client_name": (client or {}).get("name") or __import__("db.send_message", fromlist=["client_pronoun"]).client_pronoun(client),
         "time": "[giờ]", "date": "[ngày]",
         "bedrooms": "studio" if bedrooms == 0.0 else (f"{int(bedrooms)}PN" if bedrooms else "[số phòng]"),
         "district": parsed.get("district") or "[khu vực]",
         "price": fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else "[giá]",
     }
-    text = _RENDER_RE.sub(lambda match: str(values[match.group(1)]), str(content or ""))
+    source = str(content or "")
+    if not broker_name:
+        source = source.replace("Em là {broker_name}, ", "Em là ")
+    text = _RENDER_RE.sub(lambda match: str(values[match.group(1)]), source)
     # The default Vietnamese pronoun begins a new sentence in the built-ins.
     return re.sub(r"(?<=[.!?]\s)(anh|chị|anh/chị)\b", lambda m: m.group(1).capitalize(), text)
 

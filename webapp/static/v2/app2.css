@@ -538,6 +538,8 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-id__stats div { display: flex; flex-direction: column; min-width: 0; }
 .tn-id__stats b { font-size: 20px; line-height: 24px; }
 .tn-id__stats span { font-size: 12px; line-height: 16px; color: var(--c-muted); }
+.tn-template-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 2px 2px 0; }
+.tn-template-head h1 { flex: 1; min-width: 180px; margin: 0; color: var(--c-text); font-size: 22px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
 .tn-id--client { padding: 0; overflow: hidden; }
 .tn-id--client .tn-id__top { padding: 14px 14px 0; }
 .tn-id--client .tn-id__t { gap: 5px; align-items: flex-start; }

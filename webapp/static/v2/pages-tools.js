@@ -5,7 +5,7 @@
  *   /tools/templates/new            Thêm mẫu (MainButton "Lưu mẫu")                                           POST /api/templates
  *   /tools/templates/:key           Chi tiết mẫu: ô chữ lớn đã điền (sửa tay không lưu), MainButton "Sao chép tin"
  *   /tools/templates/:id/edit       Sửa mẫu riêng                                                            PUT /api/template/<id>; xoá: POST /api/template/<id>/delete
- * Luật điền chỗ trống nằm hoàn toàn ở máy chủ (templates_core.py); trang này chỉ vẽ lại kết quả `filled` và tô các [chỗ trống].
+ * Luật điền chỗ cần điền nằm hoàn toàn ở máy chủ (templates_core.py); trang này chỉ vẽ lại kết quả `filled` và tô các [chỗ cần điền].
  * Đăng ký "new" TRƯỚC ":key" để /tools/templates/new không bị hiểu là một khoá mẫu.
  * Không gọi fetch, không đọc đối tượng nền tảng hay địa chỉ trang: API qua api2.js, nút gốc/rung/sao chép qua platform.js.
  */
@@ -24,10 +24,11 @@
     found.forEach(function (b) { if (out.indexOf(b) < 0) out.push(b); });
     return out;
   }
-  /** Thoát HTML rồi tô nền các [chỗ trống] (dấu ngoặc vuông không bị thoát nên khớp được sau esc). */
+  /** Thoát HTML rồi tô nền các [chỗ cần điền] (dấu ngoặc vuông không bị thoát nên khớp được sau esc). */
   function hl(text) { return esc(text).replace(BLANK_RE, function (m) { return '<mark style="' + MARK + '">' + m + '</mark>'; }); }
   var LOOK = {
-    chao: ['userPlus', 'blue'], baogia: ['wallet', 'green'], hen: ['calendar', 'purple'], thuongluong: ['users', 'teal']
+    chao: ['userPlus', 'blue'], baogia: ['wallet', 'green'], hen: ['calendar', 'purple'], thuongluong: ['users', 'teal'],
+    sauxem: ['eye', 'purple'], chot: ['lock', 'green'], dathue: ['building', 'orange'], imlang: ['clock', 'blue']
   };
   function look(it) { return LOOK[it.key] || ['doc', it.builtin ? 'orange' : UI.accOf(it.key)]; }
   function detailPath(key) { return '/tools/templates/' + encodeURIComponent(key); }
@@ -66,7 +67,7 @@
     } else if (st.client_id) {
       o.icon = 'alert'; o.acc = 'red';
       o.label = 'Không tìm thấy khách này';
-      o.sub = 'Chỗ trống sẽ để [ ]. Bấm để chọn lại.';
+      o.sub = 'Chỗ cần điền sẽ để [ ]. Bấm để chọn lại.';
     } else {
       o.icon = 'user'; o.acc = 'blue';
       o.label = 'Chưa chọn khách';
@@ -235,6 +236,7 @@
    * ===================================================================== */
   function listRow(it) {
     var lk = look(it), prev = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:18px;margin-top:2px';
+    // Khanh 08/11: giữ nút Sao chép trên từng dòng như một ngoại lệ đã duyệt.
     return '<div class="tn-rowx">' +
       '<a class="tn-row" href="/v2' + detailPath(it.key) + '" data-open="' + esc(it.key) + '">' + UI.tile(lk[0], lk[1], 36, 20) +
       '<span class="tn-row__lb"><b style="font-weight:600">' + esc(it.title || it.name) + '</b><span class="tn-row__sub" style="' + prev + '">' + hl(it.filled) + '</span>' +
@@ -267,7 +269,7 @@
       onData: function (d) { data = d; },
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'danh sách mẫu');
-        return UI.rows([ctxRow(null, st)]) + UI.errorState(e, 'danh sách mẫu');
+        return UI.errorState(e, 'danh sách mẫu');
       }
     });
     ctx.el.addEventListener('click', function (ev) {
@@ -305,7 +307,7 @@
   PLACEHOLDERS.forEach(function (p) { LABEL_OF[p[1]] = p[0]; });
   var NAME_MAX = 60, CONTENT_MAX = 2000;
 
-  /** Xem trước: chỉ tô màu chỗ trống ({client_name} -> "Tên khách"), không điền thật (luật điền chỉ có ở máy chủ). */
+  /** Xem trước: chỉ tô màu chỗ cần điền ({client_name} -> "Tên khách"), không điền thật (luật điền chỉ có ở máy chủ). */
   function previewHtml(text) {
     if (!String(text || '').trim()) return '<span class="tn-hint">Nội dung mẫu sẽ hiện ở đây.</span>';
     var bad = [];
@@ -315,22 +317,22 @@
       return '<mark style="background:var(--c-bad-soft);color:var(--c-bad);border-radius:4px;padding:0 3px">' + m + '</mark>';
     });
     return '<div style="white-space:pre-wrap;overflow-wrap:anywhere">' + html + '</div>' +
-      (bad.length ? '<p style="margin:8px 0 0;color:var(--c-bad);font-size:13px;line-height:18px">Chỗ trống lạ: ' + esc(bad.join(', ')) + '. Mẫu có chỗ trống lạ sẽ không lưu được.</p>' : '');
+      (bad.length ? '<p style="margin:8px 0 0;color:var(--c-bad);font-size:13px;line-height:18px">Chỗ cần điền lạ: ' + esc(bad.join(', ')) + '. Mẫu có chỗ cần điền lạ sẽ không lưu được.</p>' : '');
   }
   function counter(len, max) { return len.toLocaleString('vi-VN') + '/' + max.toLocaleString('vi-VN'); }
 
   function formSections() {
     return [{ fields: [
       { name: 'name', label: 'Tên mẫu', type: 'text', required: true, maxlength: NAME_MAX, placeholder: 'Ví dụ: Nhắc lịch xem nhà' },
-      { name: 'content', label: 'Nội dung', type: 'textarea', required: true, rows: 7, placeholder: `Viết câu ${UI.address()} hay gửi. Bấm nhãn bên dưới để chèn chỗ trống như tên khách, giá, giờ hẹn.` }
+      { name: 'content', label: 'Nội dung', type: 'textarea', required: true, rows: 7, placeholder: `Viết câu ${UI.address()} hay gửi. Bấm nhãn bên dưới để chèn chỗ cần điền như tên khách, giá, giờ hẹn.` }
     ] }];
   }
   function formFooter() {
-    return UI.sec('Chèn chỗ trống') + '<div class="tn-card" style="padding:12px"><div style="display:flex;flex-wrap:wrap;gap:8px" data-ins-list>' +
+    return UI.sec('Chèn chỗ cần điền') + '<div class="tn-card" style="padding:12px"><div style="display:flex;flex-wrap:wrap;gap:8px" data-ins-list>' +
       PLACEHOLDERS.map(function (p) { return UI.chip(p[0], { attrs: 'data-ins="' + p[1] + '" aria-label="Chèn ' + p[0] + '" style="background:var(--c-chip-bg);color:var(--c-accent)"' }); }).join('') +
       '</div><p class="tn-hint" style="margin:10px 0 0">Bấm nhãn để chèn vào vị trí con trỏ. Khi dùng, nhãn được thay bằng thông tin thật của khách và căn.</p></div>' +
       UI.sec('Xem trước') + '<div class="tn-card tn-text" data-preview></div>' +
-      '<p class="tn-hint" style="margin:8px 4px 0">Chỉ tô màu các chỗ trống. Câu điền thật xem ở trang chi tiết sau khi lưu.</p>';
+      '<p class="tn-hint" style="margin:8px 4px 0">Chỉ tô màu các chỗ cần điền. Câu điền thật xem ở trang chi tiết sau khi lưu.</p>';
   }
   function formAfterPaint(root) {
     var ta = root.querySelector('textarea[name="content"]'), nm = root.querySelector('input[name="name"]');
@@ -377,7 +379,7 @@
       if (!row || !box) return;
       var text = it.reason === 'required' ? 'Bắt buộc nhập'
         : it.reason === 'too_long' ? (it.field === 'name' ? 'Tối đa ' + NAME_MAX + ' ký tự' : 'Tối đa 2.000 ký tự')
-        : it.reason === 'unknown_placeholder' ? 'Chỗ trống lạ: ' + ((d.values || []).join(', ') || 'không nhận ra') + '. Dùng nhãn bên dưới để chèn chỗ trống.'
+        : it.reason === 'unknown_placeholder' ? 'Chỗ cần điền lạ: ' + ((d.values || []).join(', ') || 'không nhận ra') + '. Dùng nhãn bên dưới để chèn chỗ cần điền.'
         : UI.errorText(e);
       row.classList.add('is-bad'); box.innerHTML = '<span>' + esc(text) + '</span>'; box.hidden = false; shown++;
     });
@@ -431,7 +433,7 @@
    * Chi tiết mẫu
    * ===================================================================== */
   var AREA = 'box-sizing:border-box;margin:0;padding:12px 14px;font:var(--t-input);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;border:0;width:100%';
-  App.route('/tools/templates/:key', function (item) { return String((item && (item.title || item.name)) || 'Chi tiết mẫu').slice(0, 60); }, function (ctx) {
+  App.route('/tools/templates/:key', 'TrueNest', function (ctx) {
     var key = ctx.params.key;
     var pre = F.take(ctx.path);
     var st = { client_id: pre.client_id || '', listing_id: pre.listing_id || '' };
@@ -439,7 +441,7 @@
     ctx.el.innerHTML = UI.tnPage('Chi tiết mẫu', '<div data-body style="padding-top:12px"></div>');
 
     function missing() { return UI.notFoundState('templates'); }
-    function fit() { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 120) + 'px'; }
+    function fit() { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 72) + 'px'; }
     function backdrop() {
       var bd = ctx.el.querySelector('[data-bd]'); if (!bd || !ta) return;
       bd.innerHTML = hl(ta.value) + (/\n$/.test(ta.value) ? ' ' : '');
@@ -448,22 +450,21 @@
       var box = ctx.el.querySelector('[data-blanks]'); if (!box || !ta) return;
       var b = blanksOf(ta.value);
       box.innerHTML = b.length
-        ? UI.pill('Còn ' + b.length + ' chỗ trống', 'urgent', 'alert') + '<span style="margin-left:8px;font-size:13px;line-height:18px">' + b.map(function (x) { return '<mark style="' + MARK + ';padding:0 3px">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint" style="margin-top:6px">Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.</div>'
-        : UI.pill('Sẵn sàng gửi', 'open', 'check') + '<span class="tn-hint" style="margin-left:8px">Không còn chỗ trống.</span>';
+        ? UI.pill('Còn ' + b.length + ' chỗ cần điền', 'urgent', 'alert') + '<span style="margin-left:8px;font-size:13px;line-height:18px">' + b.map(function (x) { return '<mark style="' + MARK + ';padding:0 3px">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint" style="margin-top:6px">Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.</div>'
+        : UI.pill('Sẵn sàng gửi', 'open', 'check') + '<span class="tn-hint" style="margin-left:8px">Không còn chỗ cần điền.</span>';
     }
     function render(d) {
       data = d;
       item = (d.items || []).filter(function (x) { return x.key === key; })[0] || null;
       if (!item) return missing();
       edited = false;
-      var lk = look(item);
-      ctx.setTitle(item);
-      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile(lk[0], lk[1], 56, 28) + '<div class="tn-id__t"><div class="tn-id__pills">' +
-        UI.pill(item.builtin ? 'Có sẵn' : `Mẫu của ${UI.address()}`, item.builtin ? 'soon' : 'open') + '</div></div></div></div>';
+      ctx.setTitle('TrueNest');
+      var h = '<div class="tn-template-head"><h1>' + esc(item.title || item.name) + '</h1>' +
+        UI.pill(item.builtin ? 'Có sẵn' : `Mẫu của ${UI.address()}`, item.builtin ? 'soon' : 'open') + '</div>';
       h += '<div style="margin-top:12px">' + UI.rows([ctxRow(d.context, st)]) + '</div>';
       h += '<div class="tn-card" style="margin-top:12px"><div style="position:relative">' +
         '<div data-bd aria-hidden="true" style="' + AREA + ';position:absolute;top:0;left:0;right:0;bottom:0;color:transparent;pointer-events:none"></div>' +
-        '<textarea data-text aria-label="Nội dung tin nhắn đã điền" spellcheck="false" style="' + AREA + ';position:relative;display:block;min-height:120px;resize:none;overflow:hidden;background:transparent;color:var(--c-text);outline:none">' + esc(item.filled) + '</textarea></div>' +
+        '<textarea data-text aria-label="Nội dung tin nhắn đã điền" spellcheck="false" style="' + AREA + ';position:relative;display:block;min-height:72px;resize:none;overflow:hidden;background:transparent;color:var(--c-text);outline:none">' + esc(item.filled) + '</textarea></div>' +
         '<div data-blanks style="padding:10px 14px 12px;border-top:1px solid var(--c-border);display:flex;flex-wrap:wrap;align-items:center"></div></div>';
       h += '<details style="margin-top:12px" class="tn-card"><summary style="padding:12px 14px;font-size:14px;line-height:20px;color:var(--c-accent);cursor:pointer;user-select:none">Nội dung gốc</summary>' +
         '<div style="padding:0 14px 12px;font-size:13px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--c-text-3)">' +

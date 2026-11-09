@@ -6,8 +6,6 @@ import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
-from keyboard_policy import cap_rows
-from utils import webapp_url
 from telegram.ext import ContextTypes
 
 import config
@@ -34,6 +32,7 @@ log = logging.getLogger("linh")
 
 TPL_BUILTINS = {key: (item["label"], item["content"])
                 for key, item in templates_core.BUILTINS.items()}
+_TPL_PAGE_SIZE = 3
 
 
 def _fill_tpl(content, broker, client=None, listing=None):
@@ -45,24 +44,36 @@ async def cmd_templates(update, ctx):
                          "-", edit=False)
 
 
-async def _tpl_list_send(msg_or_q, uid, client_id, edit):
+async def _tpl_list_send(msg_or_q, uid, client_id, edit, page=0):
     customs = db.list_templates(uid)
-    kb = []
+    choices = []
     for key, (label, _) in TPL_BUILTINS.items():
-        kb.append([InlineKeyboardButton(
-            label, callback_data=f"tpl:use:{key}@{client_id}")])
+        choices.append(InlineKeyboardButton(
+            label, callback_data=f"tpl:use:{key}@{client_id}"))
     for t in customs:
-        kb.append([InlineKeyboardButton(
-            f"📝 {t['name']}", callback_data=f"tpl:use:{t['id']}@{client_id}")])
-    kb.append([InlineKeyboardButton("➕ Thêm mẫu mới",
-                                    callback_data="tpl:new")])
+        choices.append(InlineKeyboardButton(
+            f"📝 {t['name']}", callback_data=f"tpl:use:{t['id']}@{client_id}"))
+    last_page = max(0, (len(choices) - 1) // _TPL_PAGE_SIZE)
+    page = max(0, min(int(page or 0), last_page))
+    start = page * _TPL_PAGE_SIZE
+    kb = [[button] for button in choices[start:start + _TPL_PAGE_SIZE]]
+    nav = []
+    if page:
+        nav.append(InlineKeyboardButton(
+            "⬅️ Trước", callback_data=f"tpl:list:{client_id}|{page - 1}"))
+    if page < last_page:
+        nav.append(InlineKeyboardButton(
+            "Sau ➡️", callback_data=f"tpl:list:{client_id}|{page + 1}"))
+    if nav:
+        kb.append(nav)
+    if page == last_page:
+        kb.append([InlineKeyboardButton("➕ Thêm mẫu mới",
+                                        callback_data="tpl:new")])
     if client_id != "-":
         kb.append([InlineKeyboardButton(
             "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     else:
         kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
-    if sum(len(row) for row in kb) > 6:
-        kb = cap_rows(kb, more_url=webapp_url("/tools/templates"), keep_tail=2)
     markup = InlineKeyboardMarkup(kb)
     text = "💬 <b>Mẫu tin nhắn:</b>\nChọn mẫu để điền thông tin và copy nhé."
     if edit:
@@ -76,14 +87,25 @@ async def tpl_list_cb(update, ctx):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    _, client_id = _parse_tpl_cb(q.data)
-    await _tpl_list_send(q, uid, client_id or "-", edit=True)
+    _, payload = _parse_tpl_cb(q.data)
+    client_id, page = _parse_tpl_list_payload(payload)
+    await _tpl_list_send(q, uid, client_id, edit=True, page=page)
 
 
 def _parse_tpl_cb(data):
     rest = data[len("tpl:"):]
     act, _, payload = rest.partition(":")
     return act, payload
+
+
+def _parse_tpl_list_payload(payload):
+    client_id, sep, page = str(payload or "-").rpartition("|")
+    if not sep:
+        return payload or "-", 0
+    try:
+        return client_id or "-", max(0, int(page))
+    except ValueError:
+        return payload or "-", 0
 
 
 async def tpl_use(update, ctx):
