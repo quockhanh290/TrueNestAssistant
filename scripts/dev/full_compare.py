@@ -62,12 +62,13 @@ def _case_node(case):
     classname = case.attrib.get("classname", "")
     name = case.attrib.get("name", "")
     if not filename:
-        parts = classname.split(".")
-        class_at = next((i for i, part in enumerate(parts) if part.startswith("Test")), len(parts))
-        module, classes = parts[:class_at], parts[class_at:]
-        filename = "/".join(module) + (".py" if module else "")
-    else:
-        classes = [part for part in classname.split(".") if part.startswith("Test")]
+        return None
+    filename = filename.replace("\\", "/")
+    module = filename[:-3] if filename.endswith(".py") else filename
+    module_name = module.replace("/", ".")
+    classes = classname.removeprefix(module_name + ".").split(".")
+    if classes == [classname] or classes == [module_name]:
+        classes = []
     return "::".join(part for part in (filename, *classes, name) if part)
 
 
@@ -98,9 +99,17 @@ def failure_diff(base_xml, lane_xml, base_rerun_xml=None, lane_rerun_xml=None):
     def verified(initial, rerun_xml):
         if not rerun_xml or not Path(rerun_xml).is_file():
             return set(initial), set()
-        _counts, rerun_failures = junit_result(rerun_xml)
-        persistent = set(initial) & set(rerun_failures)
-        return persistent, set(initial) - persistent
+        try:
+            root = ET.parse(rerun_xml).getroot()
+        except (OSError, ET.ParseError):
+            return set(initial), set()
+        passed = {
+            _case_id(case) for case in root.iter("testcase")
+            if case.find("failure") is None and case.find("error") is None
+            and case.find("skipped") is None
+        }
+        flaky = set(initial) & passed
+        return set(initial) - flaky, flaky
 
     base_failed, base_flaky = verified(base_initial, base_rerun_xml)
     lane_failed, lane_flaky = verified(lane_initial, lane_rerun_xml)
@@ -137,7 +146,7 @@ def _stop_process(process):
 
 def pytest_run(root, xml, log, workers, timeout, progress_file, label, targets=(".",)):
     command = [sys.executable, "-m", "pytest", *targets, "-q", "-p", "no:cacheprovider", "--tb=line", "-rf",
-               f"--junitxml={xml}"]
+               "-o", "junit_family=xunit1", f"--junitxml={xml}"]
     if workers:
         command[3:3] = ["-n", str(workers)]
     env = os.environ.copy()
@@ -166,9 +175,59 @@ def pytest_run(root, xml, log, workers, timeout, progress_file, label, targets=(
 def rerun_failures(root, initial_xml, rerun_xml, rerun_log, timeout, progress_file, label):
     _counts, failures = junit_result(initial_xml)
     if not failures:
-        return
-    pytest_run(root, rerun_xml, rerun_log, 0, timeout, progress_file, f"{label} rerun",
-               tuple(failures.values()))
+        return None
+    expected = len(failures)
+    nodes = [node for node in failures.values() if node]
+    cases = []
+    logs = []
+    broken_exit = False
+
+    def batches(items, max_items=80, max_chars=12000):
+        batch, size = [], 0
+        for item in items:
+            if batch and (len(batch) >= max_items or size + len(item) + 1 > max_chars):
+                yield batch
+                batch, size = [], 0
+            batch.append(item)
+            size += len(item) + 1
+        if batch:
+            yield batch
+
+    with tempfile.TemporaryDirectory(prefix="full_compare_rerun_") as temp_dir:
+        temp = Path(temp_dir)
+        sequence = 0
+
+        def run_batch(batch):
+            nonlocal sequence, broken_exit
+            sequence += 1
+            xml = temp / f"batch_{sequence}.xml"
+            log = temp / f"batch_{sequence}.log"
+            rc = pytest_run(root, xml, log, 0, timeout, progress_file,
+                            f"{label} rerun", tuple(batch))
+            text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+            try:
+                found = list(ET.parse(xml).getroot().iter("testcase"))
+            except (OSError, ET.ParseError):
+                found = []
+            if (rc not in (0, 1) or not found) and len(batch) > 1:
+                for node in batch:
+                    run_batch([node])
+                return
+            broken_exit |= rc not in (0, 1)
+            cases.extend(found)
+            logs.append(text)
+
+        for batch in batches(nodes):
+            run_batch(batch)
+
+    suite = ET.Element("testsuite", {"tests": str(len(cases))})
+    suite.extend(cases)
+    ET.ElementTree(suite).write(rerun_xml, encoding="utf-8", xml_declaration=True)
+    Path(rerun_log).write_text("\n".join(logs), encoding="utf-8")
+    ran = len(cases)
+    if broken_exit or ran < expected:
+        return f"RERUN BROKEN: ran {ran} of {expected}"
+    return None
 
 
 def prepare_base_worktree(lane, sha, path, reusable):
@@ -189,25 +248,38 @@ def prepare_base_worktree(lane, sha, path, reusable):
         raise RuntimeError(f"base worktree HEAD {head} does not equal {sha}")
 
 
-def write_summary(out, sha, base_xml, lane_xml, base_rerun, lane_rerun):
+def write_summary(out, sha, base_xml, lane_xml, base_rerun, lane_rerun, rerun_status=None):
     base_counts, _ = junit_result(base_xml)
     lane_counts, _ = junit_result(lane_xml)
     diff = failure_diff(base_xml, lane_xml, base_rerun, lane_rerun)
+    rerun_status = rerun_status or {}
     lines = ["# Full-suite comparison", "", f"- base: {sha}",
              "- base counts: " + " ".join(f"{key}={value}" for key, value in base_counts.items()),
              "- lane counts: " + " ".join(f"{key}={value}" for key, value in lane_counts.items()),
-             "", "## NEW failures in lane"]
-    lines.extend(f"- {item}" for item in diff["new"])
+             f"- NEW failures in lane: {len(diff['new'])}",
+             f"- Fixed failures: {len(diff['fixed'])}",
+             f"- Flaky (passed on serial rerun): {len(diff['flaky'])}"]
+    for side in ("base", "lane"):
+        if rerun_status.get(side):
+            lines.append(f"- {side} {rerun_status[side]}")
+    lines.extend(["", "## NEW failures in lane"])
+    lines.extend(f"- {item}" for item in diff["new"][:6])
     if not diff["new"]:
         lines.append("- none")
+    elif len(diff["new"]) > 6:
+        lines.append(f"- +{len(diff['new']) - 6} more")
     lines.extend(["", "## Fixed failures"])
-    lines.extend(f"- {item}" for item in diff["fixed"])
+    lines.extend(f"- {item}" for item in diff["fixed"][:6])
     if not diff["fixed"]:
         lines.append("- none")
+    elif len(diff["fixed"]) > 6:
+        lines.append(f"- +{len(diff['fixed']) - 6} more")
     lines.extend(["", "## Flaky (passed on serial rerun)"])
-    lines.extend(f"- {item}" for item in diff["flaky"])
+    lines.extend(f"- {item}" for item in diff["flaky"][:6])
     if not diff["flaky"]:
         lines.append("- none")
+    elif len(diff["flaky"]) > 6:
+        lines.append(f"- +{len(diff['flaky']) - 6} more")
     if len(lines) > 40:
         lines = lines[:39] + ["- … truncated; see JUnit files"]
     (out / "SUMMARY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -248,12 +320,15 @@ def main(argv=None):
         raise RuntimeError("base worktree HEAD verification failed")
     if not reusable:
         pytest_run(base_tree, base_xml, out / "base.log", args.workers, args.timeout, progress, "base")
-        rerun_failures(base_tree, base_xml, base_rerun, out / "base_rerun.log", args.timeout, progress, "base")
+        base_rerun_status = rerun_failures(base_tree, base_xml, base_rerun, out / "base_rerun.log", args.timeout, progress, "base")
+    else:
+        base_rerun_status = None
     pytest_run(lane, lane_xml, out / "lane.log", args.workers, args.timeout, progress, "lane")
-    rerun_failures(lane, lane_xml, lane_rerun, out / "lane_rerun.log", args.timeout, progress, "lane")
+    lane_rerun_status = rerun_failures(lane, lane_xml, lane_rerun, out / "lane_rerun.log", args.timeout, progress, "lane")
     write_summary(out, sha, base_xml, lane_xml,
                   base_rerun if base_rerun.exists() else None,
-                  lane_rerun if lane_rerun.exists() else None)
+                  lane_rerun if lane_rerun.exists() else None,
+                  {"base": base_rerun_status, "lane": lane_rerun_status})
     return 0
 
 

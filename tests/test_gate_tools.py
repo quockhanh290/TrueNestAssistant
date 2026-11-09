@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -82,3 +83,117 @@ def test_full_compare_reports_only_lane_only_failures_as_new(tmp_path):
     assert diff["new"] == ["tests.test_api::test_new"]  # Brief: NEW means failing only on lane.
     assert diff["fixed"] == ["tests.test_api::test_fixed"]
     assert diff["flaky"] == []
+
+
+def _junit(path, cases):
+    suite = ET.Element("testsuite")
+    for attrs, outcome in cases:
+        case = ET.SubElement(suite, "testcase", attrs)
+        if outcome:
+            ET.SubElement(case, outcome).text = outcome
+    ET.ElementTree(suite).write(path, encoding="utf-8")
+
+
+def test_xunit1_file_rebuilds_collectable_nodes_with_dotted_paths_and_params(tmp_path):
+    project = tmp_path / "project"
+    dotted = project / "tests.acceptance" / "renterui2"
+    dotted.mkdir(parents=True)
+    test_file = dotted / "test_x.py"
+    test_file.write_text(
+        "import pytest\n"
+        "class TestY:\n"
+        "    @pytest.mark.parametrize('value', [1], ids=['id with spaces [brackets]'])\n"
+        "    def test_param(self, value): pass\n",
+        encoding="utf-8",
+    )
+    report = tmp_path / "report.xml"
+    attrs = {"classname": "tests.acceptance.renterui2.test_x.TestY",
+             "name": "test_param[id with spaces [brackets]]",
+             "file": "tests.acceptance/renterui2/test_x.py"}
+    _junit(report, [(attrs, "failure")])
+
+    full_node = full_compare.junit_result(report)[1][
+        "tests.acceptance.renterui2.test_x.TestY::test_param[id with spaces [brackets]]"]
+    gate_node = gate_prep.junit_failed_nodes(report)[0]
+    for node in (full_node, gate_node):
+        result = subprocess.run(
+            ["python", "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", node],
+            cwd=project, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        assert result.returncode == 0, result.stdout
+        assert "1 test collected" in result.stdout
+
+
+@pytest.mark.parametrize("rerun_kind", ["missing", "empty", "zero"])
+def test_lane_only_failure_stays_new_when_rerun_did_not_pass_it(tmp_path, rerun_kind):
+    base = tmp_path / "base.xml"
+    lane = tmp_path / "lane.xml"
+    rerun = tmp_path / "rerun.xml"
+    _junit(base, [])
+    _junit(lane, [({"classname": "tests.test_api", "name": "test_new",
+                    "file": "tests/test_api.py"}, "failure")])
+    if rerun_kind == "empty":
+        rerun.write_text("<testsuite/>", encoding="utf-8")
+    elif rerun_kind == "zero":
+        rerun.write_text("<testsuite tests='0' errors='1'/>", encoding="utf-8")
+
+    diff = full_compare.failure_diff(base, lane, None, rerun)
+
+    assert diff["new"] == ["tests.test_api::test_new"]
+    assert diff["flaky"] == []
+
+
+def test_lane_failure_is_flaky_only_when_its_rerun_passed(tmp_path):
+    base = tmp_path / "base.xml"
+    lane = tmp_path / "lane.xml"
+    rerun = tmp_path / "rerun.xml"
+    attrs = {"classname": "tests.test_api", "name": "test_new", "file": "tests/test_api.py"}
+    _junit(base, [])
+    _junit(lane, [(attrs, "failure")])
+    _junit(rerun, [(attrs, None)])
+
+    diff = full_compare.failure_diff(base, lane, None, rerun)
+
+    assert diff["new"] == []
+    assert diff["flaky"] == ["tests.test_api::test_new"]
+
+
+def test_bad_node_does_not_block_good_rerun_and_missing_case_stays_failing(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "test_good.py").write_text("def test_good(): pass\n", encoding="utf-8")
+    base = tmp_path / "base.xml"
+    lane = tmp_path / "lane.xml"
+    rerun = tmp_path / "rerun.xml"
+    _junit(base, [])
+    _junit(lane, [
+        ({"classname": "test_good", "name": "test_good", "file": "test_good.py"}, "failure"),
+        ({"classname": "missing", "name": "test_missing", "file": "missing.py"}, "failure"),
+    ])
+
+    status = full_compare.rerun_failures(
+        project, lane, rerun, tmp_path / "rerun.log", 120,
+        tmp_path / "progress.txt", "lane",
+    )
+    diff = full_compare.failure_diff(base, lane, None, rerun)
+
+    assert status == "RERUN BROKEN: ran 1 of 2"
+    assert diff["new"] == ["missing::test_missing"]
+    assert diff["flaky"] == ["test_good::test_good"]
+
+
+def test_summary_keeps_counts_and_marks_broken_rerun_before_truncated_lists(tmp_path):
+    base = tmp_path / "base.xml"
+    lane = tmp_path / "lane.xml"
+    _junit(base, [])
+    _junit(lane, [({"classname": "tests.test_api", "name": f"test_new_{i}",
+                    "file": "tests/test_api.py"}, "failure") for i in range(26)])
+
+    full_compare.write_summary(tmp_path, "base-sha", base, lane, None, None,
+                               {"lane": "RERUN BROKEN: ran 0 of 26"})
+    summary = (tmp_path / "SUMMARY.md").read_text(encoding="utf-8")
+
+    assert "- NEW failures in lane: 26" in summary
+    assert "- lane RERUN BROKEN: ran 0 of 26" in summary
+    assert "- +20 more" in summary
+    assert len(summary.splitlines()) <= 40

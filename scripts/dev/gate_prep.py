@@ -210,12 +210,22 @@ def junit_failed_nodes(xml):
             continue
         classname = case.attrib.get("classname", "")
         test_name = case.attrib.get("name", "")
-        parts = classname.split(".") if classname else []
-        class_index = next((i for i, part in enumerate(parts) if part.startswith("Test")), len(parts))
-        module_parts, class_parts = parts[:class_index], parts[class_index:]
-        filename = case.attrib.get("file") or "/".join(module_parts)
-        if filename and not filename.endswith(".py"):
-            filename += ".py"
+        filename = case.attrib.get("file")
+        if not filename:
+            parts = classname.split(".") if classname else []
+            class_index = next((i for i, part in enumerate(parts)
+                                if part.startswith("Test")), len(parts))
+            module_parts, class_parts = parts[:class_index], parts[class_index:]
+            filename = "/".join(module_parts)
+            if filename and not filename.endswith(".py"):
+                filename += ".py"
+        else:
+            filename = filename.replace("\\", "/")
+            module = filename[:-3] if filename.endswith(".py") else filename
+            module_name = module.replace("/", ".")
+            class_parts = classname.removeprefix(module_name + ".").split(".")
+            if class_parts == [classname] or class_parts == [module_name]:
+                class_parts = []
         node_parts = [filename, *class_parts, test_name]
         node = "::".join(part for part in node_parts if part)
         if node:
@@ -253,7 +263,7 @@ def pytest_run(root, target, outlog, runxfail=False, timeout=1200, plugin=None, 
     xml = Path(outlog).with_suffix(".xml")
     xml.unlink(missing_ok=True)
     targets = target if isinstance(target, (list, tuple)) else [target]
-    cmd = [sys.executable, "-m", "pytest", *[str(x) for x in targets], "-q", "-p", "no:cacheprovider", "--tb=line", "-rf", f"--junitxml={xml}"]
+    cmd = [sys.executable, "-m", "pytest", *[str(x) for x in targets], "-q", "-p", "no:cacheprovider", "--tb=line", "-rf", "-o", "junit_family=xunit1", f"--junitxml={xml}"]
     if workers:
         cmd[3:3] = ["-n", str(workers)]
     if runxfail: cmd.append("--runxfail")
