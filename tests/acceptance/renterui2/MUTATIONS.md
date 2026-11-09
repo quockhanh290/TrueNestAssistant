@@ -108,3 +108,18 @@ the gate runs it on a copy, then restores):
 | id | file | how to break it | red test |
 |---|---|---|---|
 | G9 | share.py _detail | put {_broker_card(broker, lang)} after {tail} (below the booking card) | F::test_p7_guard_share_price_and_broker_number_in_the_first_frame[*] ("broker number in the first frame") |
+
+P7b in-app home detail (owner 08/11):
+
+| id | product function / file | how it is broken | turns red |
+|---|---|---|---|
+| A78 | pages-offers.js detail paint | furnishing cell kept in [data-specs] (5 cells) | F::test_p7b_app_detail_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_boxes, F::test_p7b_app_detail_furnishing_and_the_old_grid_facts_stay_in_the_details_card, test_renterui2.py::test_p4_detail_spec_grid_chips_and_every_main_fact |
+| A79 | pages-offers.js detail paint | cells in order area, bedrooms, bathrooms, floor | same spec test and test_p4_detail_spec_grid_chips_and_every_main_fact |
+| A80 | pages-offers.js detail paint | pets/deposit dropped from the page (removed from the grid, not added to the details) | F::test_p7b_app_detail_furnishing_and_the_old_grid_facts_stay_in_the_details_card and test_p4 (every field in the page text) |
+| A81 | pages-offers.js detail paint | amenity chips in a card of their own after the details card | F::test_p7b_app_detail_has_at_most_four_flat_cards_in_the_owner_order |
+| A82 | pages-offers.js detail paint | [data-contact] card moved after the details card | same card test (contact index <= 1) |
+| A83 | renter.css .offer-spec | background var(--c-surface) + radius 12px back on the cells | F::test_p7b_app_detail_spec_grid_... (no fill) |
+
+| id | file | how to break it (gate, on a copy) | red test |
+|---|---|---|---|
+| G10 | renter.css | inside the details card give one section background var(--c-surface-2) + border-radius 12px | F::test_p7b_guard_app_detail_has_no_card_inside_a_card ("no filled rounded block inside a card") |

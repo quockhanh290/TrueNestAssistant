@@ -70,7 +70,7 @@ CARDS_JS = """() => {
   const all = [scope, ...scope.querySelectorAll('*')].filter(box);
   const cardOf = el => { let p = el.parentElement; while (p) { if (box(p)) return p; p = p.parentElement; } return null; };
   const cards = all.filter(el => !cardOf(el));
-  const nested = all.filter(el => cardOf(el)).map(el => name(el) + ' in ' + name(cardOf(el)));
+  const nested = all.filter(el => cardOf(el) && !el.closest('[data-gallery]')).map(el => name(el) + ' in ' + name(cardOf(el)));
   const has = (c, s) => !!c.querySelector(s) || c.matches(s);
   const pageBg = (() => { let el = scope; while (el) { const c = getComputedStyle(el).backgroundColor;
     if (!clear(c)) return c; el = el.parentElement; } return getComputedStyle(document.body).backgroundColor; })();
@@ -85,6 +85,15 @@ CARDS_JS = """() => {
       specs: has(c, '[data-specs]'), map: has(c, '[data-map-level]') })),
   };
 }"""
+
+# The same probe for the in-app home detail (P7b): scope [data-home-page], price strip [data-price], contact card
+# [data-contact]; the gallery may be the head card itself, a gallery inside a card is a photo (allowed).
+APP_CARDS_JS = (CARDS_JS
+                .replace("""['[data-gallery]', '[data-form="book"]', '[data-report-open]']""", "['[data-home-page]']")
+                .replace('[data-q="main"], [data-gallery]', '[data-price]')
+                .replace("""price: has(c, '[data-q="main"]')""", "price: has(c, '[data-price]')")
+                .replace("broker: has(c, '[data-broker-card]')", "broker: has(c, '[data-contact]')"))
+assert APP_CARDS_JS.count("[data-home-page]") == 1 and "[data-contact]" in APP_CARDS_JS
 
 SPECS_JS = """() => {
   const grid = document.querySelector('[data-gallery]') && [...document.querySelectorAll('[data-specs]')]
@@ -341,3 +350,75 @@ def test_p7_guard_share_price_and_broker_number_in_the_first_frame(app, rw, phon
     number = tel.first.evaluate("el => el.getBoundingClientRect().bottom")
     assert 0 < number <= min(limit, FIRST_FRAME), ("broker number in the first frame, above the bar", number, limit)
     assert BROKER_PHONE in re.sub(r"\D", "", p.text("[data-broker-card]")), "the full number is written"
+
+
+# ---------------------------------------------------------------- P7b in-app home detail follows the /s/ rules (owner 08/11)
+
+def _app_detail(app, rw, phone, scheme="light"):
+    p = _renter_screen(app, rw, phone, "detail", scheme)
+    got = p.page.evaluate(APP_CARDS_JS)
+    assert "error" not in got, got
+    return p, got
+
+
+@XFAIL
+@pytest.mark.parametrize("scheme", SCHEMES)
+def test_p7b_app_detail_has_at_most_four_flat_cards_in_the_owner_order(app, rw, phone, scheme):
+    p, got = _app_detail(app, rw, phone, scheme)
+    cards = got["cards"]
+    names = [c["name"] for c in cards]
+    assert 1 <= len(cards) <= 4, ("P7b: at most 4 cards on the in-app home detail", len(cards), names)
+    assert cards[0]["gallery"] and cards[0]["price"], ("P7b (a): photo + price + title in the first card", names)
+    contact = _index(cards, "broker")
+    assert contact is not None and contact <= 1, ("P7b (a): the contact card right under the price", names)
+    rest = [c for i, c in enumerate(cards) if i not in (0, contact)]
+    assert len(rest) <= 1, ("P7b (b): every detail in one card", [c["name"] for c in rest])
+    for c in cards:
+        assert c["bg"] != got["pageBg"], ("P7.1: flat card on the page colour", c["name"])
+    limit = p.page.locator(BAR).first.evaluate("el => el.getBoundingClientRect().top") if p.visible(BAR) else FIRST_FRAME
+    for sel in ("[data-home-page] [data-price]", "[data-home-page] [data-contact]"):
+        bottom = p.page.locator(sel).first.evaluate("el => el.getBoundingClientRect().bottom")
+        assert 0 < bottom <= min(limit, FIRST_FRAME), ("P7b: price and contact in the first 390x844 frame", sel, bottom)
+
+
+def test_p7b_guard_app_detail_has_no_card_inside_a_card(app, rw, phone):
+    """Guard (not xfail): true today (the spec tiles are separate cards, counted by the card test); merging cards in
+    P7b must not leave a filled rounded block inside a card. Mutation G10."""
+    _, got = _app_detail(app, rw, phone)
+    assert got["cards"], "control: the detail has cards"
+    assert got["nested"] == [], ("P7b: no filled rounded block inside a card", got["nested"][:12])
+
+
+@XFAIL
+def test_p7b_app_detail_spec_grid_is_bedrooms_bathrooms_area_floor_in_one_row_without_boxes(app, rw, phone):
+    p, _ = _app_detail(app, rw, phone)
+    got = p.page.evaluate(SPECS_JS)
+    assert got, "control: the spec grid [data-specs] is on the detail"
+    tiles = got["tiles"]
+    texts = [t["text"] for t in tiles]
+    assert len(tiles) == 4, ("P7b: exactly 4 spec cells", texts)
+    for value, i in ((2, 0), (3, 1), (68, 2), (37, 3)):
+        assert _whole(value, texts[i]), ("P7b: order bedrooms, bathrooms, area, floor", value, i, texts)
+    assert max(t["top"] for t in tiles) - min(t["top"] for t in tiles) <= 2, ("P7b: one row", texts)
+    for t in tiles:
+        assert t["svg"] == 1, ("each cell keeps its icon", t)
+        assert t["bg"] == "" and t["shadow"] == "none" and t["border"] == 0, ("P7b: no frame/fill/shadow", t)
+
+
+@XFAIL
+def test_p7b_app_detail_furnishing_and_the_old_grid_facts_stay_in_the_details_card(app, rw, phone):
+    p, got = _app_detail(app, rw, phone)
+    rid = p.page.url.split("/offers/")[1].split("/home/")[0].replace("%3A", ":")
+    key = p.page.url.split("/home/")[1].split("?")[0]
+    home = home_detail(app, rid, key)
+    grid = p.page.evaluate("() => [...document.querySelectorAll('[data-home-page] [data-specs]')].map(g => g.innerText).join(' ')")
+    cards = got["cards"]
+    contact = _index(cards, "broker")
+    details = " ".join(c["text"] for i, c in enumerate(cards) if i not in (0, contact))
+    old_grid = ("furnishing_text", "pet_text", "deposit_text", "direction_text")   # the 8-cell grid of round 0
+    shown = [f for f in old_grid if home.get(f) and home[f] != "—"]
+    assert "furnishing_text" in shown and "pet_text" in shown, ("control: the API sends furnishing and pets", home)
+    for field in shown:
+        assert home[field] not in grid, ("P7b: only the 4 main cells stay in the grid", field, home[field])
+        assert home[field] in details, ("P7b: the fact is shown in the details card", field, home[field])
+

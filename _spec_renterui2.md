@@ -290,10 +290,17 @@ Files P7 may touch in addition to section 2: webapp/share.py (_detail layout, _s
 row in the details), webapp/static/v2/renter.css (flat cards, spec cells, bar line, merged sections). tokens.css only to
 set --sh-card / --sh-bar to none or remove them once nothing uses them - no other token change. pages-me.js and
 pages-offers.js need no change for P7 (the shadows come from renter.css).
-Not in P7: rules 2 and 3 for the in-app home detail (pages-offers.js keeps its own spec grid, test_p4_detail_spec_grid...).
-Coordinator to confirm if the owner wants 4 cells / <=4 cards there too.
+P7b (owner 08/11, later the same day): the in-app home detail /v2/offers/<rid>/home/<key> follows the same rules:
+exactly 4 main cells [data-specs] > [data-spec] bedrooms, bathrooms, area, floor (one row, no box of their own);
+<= 4 cards, no card inside a card; first card = photo + price ([data-price]) + title, the contact card [data-contact]
+(broker name, no number) right under it; every other fact - furnishing, pets, deposit, direction and the rest of the
+old 8-cell grid, plus available, fees, fit text - stays on the page in ONE details card. Price and contact inside
+the first 390x844 frame, above the bottom bar. pages-offers.js (detail paint) and renter.css are touched for P7b.
+test_renterui2.py::test_p4_detail_spec_grid_chips_and_every_main_fact rewritten to this meaning (was >= 4 cells of
+the 8-cell grid): == 4 cells in order 2/3/68/37 read inside the tiles, furnishing/pets/deposit/direction not in the
+grid, every field still in the page text, amenities as chips.
 
-Tests: tests/acceptance/renterui2/test_renterui2_flat.py - 21 strict xfail (red today with AssertionError) + 2 guards
+Tests: tests/acceptance/renterui2/test_renterui2_flat.py - 25 strict xfail (red today with AssertionError) + 3 guards (P7b no-nesting guard G10)
 (price and broker number in the first frame; green today, mutation G9 in MUTATIONS.md, to be run by the gate because
 share.py holds uncommitted round-2 code in round 0). Old tests checked (no direct conflict, none rewritten):
 renterui1 test_q5_price_strip_is_main_question_and_spec_grid asserts >= 4 spec cells with an icon (4 is fine);

@@ -270,7 +270,9 @@ def test_p4_detail_spec_grid_chips_and_every_main_fact(app, rw, phone):
     p, home = _detail(app, rw, phone)
     assert home["amenities"] and home["floor_text"] == "37", "control: amenity and floor reach the API"
     specs = "[data-home-page] [data-specs] [data-spec]"
-    assert p.count(specs) >= 4, "mock s7b: icon spec grid with 4 or more"
+    # P7b (owner 08/11, replaces the 8-cell grid of mock s7b): exactly 4 main cells bedrooms, bathrooms, area, floor;
+    # every other fact (furnishing, pets, deposit, direction...) stays on the page in the details, checked below.
+    assert p.count(specs) == 4, "P7b: the spec grid holds the 4 main cells only"
     for i in range(p.count(specs)):
         assert p.page.locator(specs).nth(i).locator("svg").count() == 1, "each spec has its icon"
     tiles = p.page.eval_on_selector_all(specs, "els => els.map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
@@ -279,8 +281,14 @@ def test_p4_detail_spec_grid_chips_and_every_main_fact(app, rw, phone):
         return any(re.search(r"(?<![\d.,])" + str(number) + r"(?![\d.,])", t) for t in tiles)
     assert any(home["floor_text"] in t for t in tiles), ("floor 37 sits in a spec tile", tiles)
     assert in_tile(68), ("area 68 m2 sits in a spec tile", home["area_text"], tiles)
-    # rooms: the API rooms_text in one tile, or bedrooms (2) and baths (3) as separate tiles - both are mock B
-    assert any(home["rooms_text"] in t for t in tiles) or (in_tile(2) and in_tile(3)), ("rooms 2 / baths 3", tiles)
+    # P7b order: bedrooms (2), bathrooms (3), area (68), floor (37), one value per cell
+    for number, i in ((2, 0), (3, 1), (68, 2), (37, 3)):
+        assert re.search(r"(?<![\d.,])" + str(number) + r"(?![\d.,])", tiles[i]), ("P7b cell order", number, i, tiles)
+    grid = " ".join(tiles)
+    for field in ("furnishing_text", "pet_text", "deposit_text", "direction_text"):
+        value = home.get(field)
+        if value and value != "—":
+            assert value not in grid, ("P7b: left the grid for the details", field, value)
     chips = p.page.eval_on_selector_all("[data-home-page] [data-chip]", "els => els.map(e => e.innerText.trim())")
     for label in home["amenities"]:
         assert label in chips, ("amenity as a chip", label, chips)
