@@ -794,6 +794,7 @@ button.tn-pill--soon{background:var(--st-soon-bg);color:var(--st-soon-fg)}
 button.tn-ai-pill{padding:6px 10px;background:var(--c-surface-badge)}
 button.tn-r{-webkit-appearance:none;appearance:none;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
 button.tn-r .tn-r__t{color:var(--c-muted)}
+button.tn-r--act .tn-r__t{color:inherit}
 button.tn-r:active{background:var(--c-icon-btn-bg)}
 .tn-sec>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-sec>button,.tn-sec>a{flex:none}
 

@@ -481,7 +481,7 @@
         '<a class="tn-r" href="/v2/listings/' + id + '/edit" data-go="/listings/' + id + '/edit">' + I.pencil(22) + '<span class="tn-r__t"><b>Sửa thông tin</b></span>' + lack + I.chevron(16) + '</a>' +
         (d.photos_deep_link && Number(d.photo_count) === 0 ? '<a class="tn-photo-link" href="#" data-photo-link="' + esc(d.photos_deep_link) + '">Thêm ảnh qua bot</a>' : '') +
         '<a class="tn-r" href="/v2/listings/' + id + '/post" data-go="/listings/' + id + '/post">' + I.doc(22) + '<span class="tn-r__t"><b>Bài đăng</b></span>' + ((d.post_langs || []).length ? '<span class="tn-r__v">' + esc(d.post_langs.map(function (x) { return langs[x] || x; }).join(', ')) + '</span>' : '') + I.chevron(16) + '</a>' +
-        '<button type="button" class="tn-r" data-copy-link>' + I.link(22) + '<span class="tn-r__t"><b>Sao chép link</b><small>Dán vào Zalo, WhatsApp</small></span></button></div>';
+        '<button type="button" class="tn-r tn-r--act" data-copy-link>' + I.link(22) + '<span class="tn-r__t"><b>Sao chép link</b><small>Dán vào Zalo, WhatsApp</small></span></button></div>';
       var actBlock = activityBlock(d.activity);
       h += UI.sec('Hoạt động').replace('<div class="tn-sec"', '<div data-act-sec' + (actBlock ? '' : ' hidden') + ' class="tn-sec"').replace('tn-sec', 'tn-sec tn-sec--gap') + actBlock + '<div data-bookings hidden><div data-bk></div></div>';
     }
