@@ -123,13 +123,25 @@ def stop_sampler(m):
     return m.page.evaluate("() => { window.__samp.on = false; return window.__samp.seen; }")
 
 
+def _keyboard(m, opened):
+    """KBBAR (7306aa7): the bar hides only when a text field has focus AND the visual
+    viewport shrank by more than 120 px, so simulate the on-screen keyboard."""
+    vp = m.page.viewport_size or {"width": 390, "height": 844}
+    full = getattr(m, "_kb_full_height", None) or vp["height"]
+    m._kb_full_height = full
+    m.page.set_viewport_size({"width": vp["width"], "height": full - 380 if opened else full})
+
+
 def blur_active(m):
     m.page.evaluate("() => document.activeElement && document.activeElement.blur()")
+    _keyboard(m, False)
     m.settle(250)
 
 
 def focus(m, loc):
     loc.focus()
+    # keyboard opens only for text-entry controls; select/checkbox/radio keep the bar anyway
+    _keyboard(m, True)
     m.settle(250)
 
 
@@ -511,6 +523,7 @@ def test_save_works_after_keyboard_closed(h, mini):
     m.wait(".actionbar__btn--main", "Lưu button")
     name = text_inputs(m).nth(0)
     name.fill("Moi Gioi UIFIX")
+    _keyboard(m, True)
     m.settle(250)
     assert not bar(m)["visible"]
     blur_active(m)

@@ -335,9 +335,13 @@ def test_web_hold_closed_has_the_bot_refusal_and_expired_slot_releases(xdb):
 def _debt(uid):
     now = time.time()
     with closing(connect()) as conn:
+        # DEAL30 5fa8616: only a deal whose client came from TrueNest and that stored a
+        # positive fee (fee_owed_for_deal) counts as a debt, so the fake deal carries both.
         conn.execute("INSERT INTO deals (id, broker_id, client_name,"
-                     " commission_vnd, paid, closed_at, created_at, updated_at)"
-                     " VALUES (?, ?, 'K', 5000000, 0, ?, ?, ?)",
+                     " commission_vnd, paid, closed_at, created_at, updated_at,"
+                     " source, fee_rate, fee_vnd, fee_reason)"
+                     " VALUES (?, ?, 'K', 5000000, 0, ?, ?, ?,"
+                     " 'truenest', 0.3, 1500000, 'charged')",
                      (f"deal:debt{uid}", uid, now, now, now))
         conn.commit()
 

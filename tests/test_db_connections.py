@@ -15,7 +15,9 @@ from db import listings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # The connection factory intentionally returns an open connection to its caller.
-ALLOW_OPEN = {("db/core.py", "connect")}
+# db/deal_outcome.py outcome_tick (DEAL30 5fa8616) opens via conn_cm = closing(connect()) / __enter__ and
+# closes with conn_cm.__exit__ in a finally (lines ~274-300): closed on exception, but not a `with` the scanner sees.
+ALLOW_OPEN = {("db/core.py", "connect"), ("db/deal_outcome.py", "outcome_tick")}
 
 
 def _connect_call(node):

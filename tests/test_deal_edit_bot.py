@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import bot
@@ -50,6 +51,10 @@ class Update:
         if self.message: self.message.text = text
     @property
     def effective_user(self): return (self.callback_query or self.message).from_user
+    @property
+    def effective_chat(self):  # STALECARD 20d6395: bot reads update.effective_chat.id
+        m = self.callback_query.message if self.callback_query else self.message
+        return SimpleNamespace(id=m.chat_id)
 
 
 class DealEditBotTests(unittest.IsolatedAsyncioTestCase):

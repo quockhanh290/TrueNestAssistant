@@ -93,7 +93,7 @@ def test_index_versions_every_local_asset_and_preserves_script_order(app):
     served = parse_assets(body)
     assert status == 200
     assert headers["Cache-Control"] == "no-cache"
-    assert len(served.scripts) == len(expected.scripts) == 21
+    assert len(served.scripts) == len(expected.scripts) == 22
     assert len(served.styles) == len(expected.styles) == 8
     assert [assert_versioned(url)[0] for url in served.scripts] == expected.scripts
     assert [assert_versioned(url)[0] for url in served.styles] == expected.styles
@@ -126,7 +126,7 @@ def test_all_script_preloads_precede_the_execution_loader(app):
     assert served.preloads == served.scripts
     loader_index = served.events.index(("loader", None))
     preload_indexes = [i for i, event in enumerate(served.events) if event[0] == "preload"]
-    assert len(preload_indexes) == len(served.scripts) == 21
+    assert len(preload_indexes) == len(served.scripts) == 22
     assert max(preload_indexes) < loader_index
     # HTML parsing starts every preload request before reaching the module loader;
     # therefore no script execution can complete before all 20 requests have begun.

@@ -23,6 +23,8 @@ class _Message:
     def __init__(self, chat_type="private"):
         self.calls = []
         self.chat = SimpleNamespace(type=chat_type)
+        self.media_group_id = None  # REALCHAN d42e8a8: feat_intake reads msg.media_group_id
+        self.caption = None  # LONEVIDEO 8d97d0c: lone video branch reads msg.caption
 
     async def reply_text(self, text, **kwargs):
         self.calls.append((text, kwargs))
@@ -79,7 +81,8 @@ def test_z9_unsupported_media_is_one_menu_message_private_and_silent_group():
         assert len(private.calls) == 1
         text, kwargs = private.calls[0]
         # bot.py:357-359 defines the acknowledgement and its menu markup.
-        assert "chữ" in text and "ảnh" in text
+        # A lone video has its own note since LONEVIDEO 8d97d0c (owner popup 07/11): asks for photos.
+        assert ("ảnh" in text) and (field == "video" or "chữ" in text)
         assert _buttons(kwargs["reply_markup"])
 
         group = _Message("group")

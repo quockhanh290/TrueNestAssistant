@@ -192,7 +192,11 @@ class TestClientScreens(unittest.TestCase):
 
     def test_no_mutation_observer_left_in_v2(self):
         sources = self._v2_js()
+        # GMAP (6f525b8) uses one observer in pages-listings.js (map follows data-scheme);
+        # every other file stays observer-free (the old tpl-client row observer must not return).
         for name, text in sources.items():
+            if name == "pages-listings.js":
+                continue
             self.assertNotIn("MutationObserver", text, name)
         self.assertNotIn("data-tpl-client", "".join(sources.values()))
         # The template row is a normal row in the client detail (pages-lists.js).
@@ -205,6 +209,8 @@ class TestClientScreens(unittest.TestCase):
         broken["pages-more.js"] += "\nnew window.MutationObserver(function () {});\n"
         with self.assertRaises(AssertionError):
             for name, text in broken.items():
+                if name == "pages-listings.js":
+                    continue
                 self.assertNotIn("MutationObserver", text, name)
 
     def test_client_cancel_goes_through_api2_with_idempotency_key(self):

@@ -150,8 +150,9 @@ def test_hub_headings_are_small_grey_section_labels(h, mini):
     assert today and clients and nav, f"hub headings: want Hôm nay, Khách cần căn, Quản lý; got {texts}"
     assert today["box"]["top"] < clients["box"]["top"] < nav["box"]["top"], texts
     for x in (today, clients, nav):
-        assert x["size"] <= 14, f"heading {x['text']!r}: {x['size']} px, want a small label (<= 14)"
-        assert x["color"] == data["muted"] and x["color"] != data["text"], f"heading {x['text']!r} colour {x['color']}"
+        # UIROW c4bc4a4 (owner-approved): one section-title style, 16 px / weight 600
+        assert x["size"] == 16, f"heading {x['text']!r}: {x['size']} px, want the shared section-title size (16)"
+        assert x["color"] == data["text"], f"heading {x['text']!r} colour {x['color']}"
     assert any(ch.isdigit() for ch in today["text"]), f"Hôm nay heading carries the date: {today['text']!r}"
 
 

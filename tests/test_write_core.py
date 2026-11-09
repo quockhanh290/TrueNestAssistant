@@ -864,7 +864,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(os.path.join(root, rel), target)
             fake = pathlib.Path(copied, ".coord", "fake.py")
-            fake.parent.mkdir(parents=True)
+            fake.parent.mkdir(parents=True, exist_ok=True)  # .coord may already be copied
             fake.write_text("db.queue_notification('fake_untracked_kind')\n", encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=copied, check=True)
             subprocess.run(["git", "add", "."], cwd=copied, check=True,

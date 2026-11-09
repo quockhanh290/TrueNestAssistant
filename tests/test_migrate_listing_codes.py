@@ -27,7 +27,8 @@ def _db(path, parsed):
 
 def _run(*args):
     return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)],
-                          cwd=ROOT, text=True, encoding="utf-8", capture_output=True)
+                          cwd=ROOT, text=True, encoding="utf-8", capture_output=True,
+                          env={**os.environ, "PYTHONIOENCODING": "utf-8"})  # child prints Vietnamese; Windows default is cp1252
 
 
 def _parsed(path, listing_id):
