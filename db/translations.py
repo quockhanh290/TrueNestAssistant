@@ -1,5 +1,6 @@
 """Lazy storage for per-listing public translations."""
 import hashlib
+import json
 from contextlib import closing
 
 from .core import connect
@@ -27,6 +28,12 @@ def _ensure(path=None):
             conn.execute("ALTER TABLE listing_translations ADD COLUMN provider TEXT NOT NULL DEFAULT 'unknown'")
         if "failed_at" not in columns:
             conn.execute("ALTER TABLE listing_translations ADD COLUMN failed_at REAL")
+        if "content_source_hash" not in columns:
+            conn.execute("ALTER TABLE listing_translations ADD COLUMN content_source_hash TEXT")
+        if "highlights_json" not in columns:
+            conn.execute("ALTER TABLE listing_translations ADD COLUMN highlights_json TEXT")
+        if "custom_amenities_json" not in columns:
+            conn.execute("ALTER TABLE listing_translations ADD COLUMN custom_amenities_json TEXT")
         conn.commit()
 
 
@@ -38,6 +45,34 @@ def public_source_text(listing):
 
 def _hash(source):
     return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def _clean_strings(values):
+    if not isinstance(values, list):
+        return []
+    return [value.strip() for value in values
+            if isinstance(value, str) and value.strip()]
+
+
+def public_source_content(listing):
+    """Return all broker-authored public text translated in one AI call."""
+    from listing_codes import CODE_TABLE
+    parsed = (listing or {}).get("parsed") or {}
+    known_amenities = CODE_TABLE.get("amenities", {})
+    amenities = _clean_strings(parsed.get("amenities"))
+    custom = [value for value in amenities
+              if value.lower() not in known_amenities]
+    return {
+        "description": public_source_text(listing),
+        "highlights": _clean_strings(parsed.get("highlights")),
+        "custom_amenities": custom,
+    }
+
+
+def _content_hash(content):
+    packed = json.dumps(content, ensure_ascii=False, sort_keys=True,
+                        separators=(",", ":"))
+    return _hash(packed)
 
 
 def get_translation(listing_id, lang, path=None):
@@ -58,6 +93,27 @@ def get_translation(listing_id, lang, path=None):
     result["stale"] = result["source_hash"] != source_hash
     result["hand_edited"] = bool(result["hand_edited"])
     return result
+
+
+def get_content_translation(listing_id, lang, path=None):
+    """Return a row plus staleness for description, highlights and custom amenities."""
+    row = get_translation(listing_id, lang, path=path)
+    if not row:
+        return None
+    from db.listings import get_listing
+    listing = get_listing(listing_id, path=path)
+    content = public_source_content(listing)
+    has_extras = bool(content["highlights"] or content["custom_amenities"])
+    row["content_stale"] = (
+        row.get("content_source_hash") != _content_hash(content)
+        if row.get("content_source_hash") or has_extras else row["stale"])
+    for key in ("highlights", "custom_amenities"):
+        raw = row.get(key + "_json")
+        try:
+            row[key] = _clean_strings(json.loads(raw)) if raw else []
+        except (TypeError, ValueError):
+            row[key] = []
+    return row
 
 
 def get_translation_readonly(listing_id, lang, path=None):
@@ -99,6 +155,35 @@ def save_translation(listing_id, lang, source, text, path=None, hand_edited=Fals
             failed_at=excluded.failed_at,updated_at=excluded.updated_at""",
             (listing_id, lang, _hash(source), text.strip(), int(hand_edited),
              provider, failed_at, _now()))
+        conn.commit()
+    return True
+
+
+def save_content_translation(listing_id, lang, source_content, translated_content,
+                             path=None, provider="ai"):
+    """Atomically store one successful combined public-content translation."""
+    description = (translated_content.get("description") or "").strip()
+    source_description = (source_content.get("description") or "").strip()
+    if lang not in LANGUAGES or not any(source_content.values()):
+        return False
+    highlights = _clean_strings(translated_content.get("highlights"))
+    amenities = _clean_strings(translated_content.get("custom_amenities"))
+    _ensure(path)
+    from .core import _now
+    with closing(connect(path)) as conn:
+        conn.execute("""INSERT INTO listing_translations
+            (listing_id,lang,source_hash,text,hand_edited,provider,failed_at,updated_at,
+             content_source_hash,highlights_json,custom_amenities_json)
+            VALUES (?,?,?,?,0,?,NULL,?,?,?,?) ON CONFLICT(listing_id,lang) DO UPDATE SET
+            source_hash=excluded.source_hash,text=excluded.text,hand_edited=0,
+            provider=excluded.provider,failed_at=NULL,updated_at=excluded.updated_at,
+            content_source_hash=excluded.content_source_hash,
+            highlights_json=excluded.highlights_json,
+            custom_amenities_json=excluded.custom_amenities_json""",
+            (listing_id, lang, _hash(source_description), description, provider, _now(),
+             _content_hash(source_content),
+             json.dumps(highlights, ensure_ascii=False),
+             json.dumps(amenities, ensure_ascii=False)))
         conn.commit()
     return True
 

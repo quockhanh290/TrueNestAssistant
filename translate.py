@@ -293,22 +293,38 @@ def translate_post(text, target_lang):
 
 
 def translate_listing(listing_id, target_lang, path=None, force=False,
-                      include_fallback_label=True):
+                      include_fallback_label=True, include_extras=False):
     """Get or refresh a stored public listing translation."""
     from db import translations
     listing = db.get_listing(listing_id, path=path)
     if not listing:
         return None
-    source = translations.public_source_text(listing)
-    if not source:
+    source_content = translations.public_source_content(listing)
+    if not include_extras:
+        source_content = {"description": source_content["description"],
+                          "highlights": [], "custom_amenities": []}
+    source = source_content["description"]
+    pieces = []
+    layout = []
+    for field in ("description", "highlights", "custom_amenities"):
+        values = ([source_content[field]] if field == "description"
+                  else source_content[field])
+        for index, value in enumerate(values):
+            lines = value.splitlines() or [value]
+            layout.append((field, index, len(lines)))
+            pieces.extend(lines)
+    if not any(piece.strip() for piece in pieces):
         return None
     if target_lang == "vi":
         return source
-    saved = translations.get_translation(listing_id, target_lang, path=path)
-    free_saved = (saved and not saved["stale"] and not saved["hand_edited"] and
+    saved = (translations.get_content_translation(listing_id, target_lang, path=path)
+             if include_extras else
+             translations.get_translation(listing_id, target_lang, path=path))
+    stale_key = "content_stale" if include_extras else "stale"
+    free_saved = (saved and not saved[stale_key] and not saved["hand_edited"] and
                   saved.get("provider") in ("mymemory", "lingva") and not force)
     if not _translation_enabled(path):
-        return (saved["text"] if saved and not saved["stale"] and not free_saved
+        return (saved["text"] if saved and not saved[stale_key] and not free_saved
                 else source)
     failure_key = (str(path or os.environ.get("BOT_DB_PATH") or ""), listing_id, target_lang)
     if (_failed_until.get(failure_key, 0) > time() and not force and
@@ -317,18 +333,36 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
                 if include_fallback_label else source)
     if saved and saved["hand_edited"] and not force:
         return saved["text"]
-    if (saved and saved.get("failed_at") and not saved["stale"] and not force and
+    if (saved and saved.get("failed_at") and not saved[stale_key] and not force and
             not free_saved and
             time() - saved["failed_at"] < 3600):
         return saved["text"]
-    if saved and not saved["stale"] and saved.get("provider") == "ai" and not force:
+    if saved and not saved[stale_key] and saved.get("provider") == "ai" and not force:
         return saved["text"]
-    result = _call_provider(_anthropic, source, target_lang)
+    result = _call_provider(_anthropic, "\n".join(pieces), target_lang)
     if result:
-        _failed_until.pop(failure_key, None)
-        translations.save_translation(listing_id, target_lang, source, result,
-                                      path=path, hand_edited=False, provider="ai")
-        return result
+        translated_lines = result.splitlines()
+        if len(translated_lines) == len(pieces):
+            translated = {"description": "", "highlights": [],
+                          "custom_amenities": []}
+            offset = 0
+            for field, _index, count in layout:
+                value = "\n".join(translated_lines[offset:offset + count]).strip()
+                offset += count
+                if field == "description":
+                    translated[field] = value
+                else:
+                    translated[field].append(value)
+            if include_extras:
+                translations.save_content_translation(
+                    listing_id, target_lang, source_content, translated,
+                    path=path, provider="ai")
+            else:
+                translations.save_translation(
+                    listing_id, target_lang, source, translated["description"],
+                    path=path, hand_edited=False, provider="ai")
+            _failed_until.pop(failure_key, None)
+            return translated["description"]
     if not free_saved:
         _failed_until[failure_key] = time() + 3600
     fallback = source
@@ -343,12 +377,15 @@ def schedule_listing_translation(listing_id, target_lang, path=None):
             target_lang not in SUPPORTED_TRANSLATION_LANGS):
         return False
     from db import translations
-    saved = translations.get_translation(listing_id, target_lang, path=path)
+    listing = db.get_listing(listing_id, path=path)
+    if not listing or not any(translations.public_source_content(listing).values()):
+        return False
+    saved = translations.get_content_translation(listing_id, target_lang, path=path)
     if saved and saved["hand_edited"]:
         return False
-    if saved and not saved["stale"] and saved.get("provider") == "ai":
+    if saved and not saved["content_stale"] and saved.get("provider") == "ai":
         return False
-    free_saved = (saved and not saved["stale"] and
+    free_saved = (saved and not saved["content_stale"] and
                   saved.get("provider") in ("mymemory", "lingva"))
     if (saved and saved.get("failed_at") and not free_saved and
             time() - saved["failed_at"] < 3600):
@@ -361,7 +398,8 @@ def schedule_listing_translation(listing_id, target_lang, path=None):
 
     def run():
         try:
-            translate_listing(listing_id, target_lang, path=path)
+            translate_listing(listing_id, target_lang, path=path,
+                              include_extras=True)
         except Exception:
             log.warning("background translation failed for %s/%s",
                         listing_id, target_lang)
@@ -396,18 +434,28 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
     localized = dict(listing)
     localized["parsed"] = dict(listing.get("parsed") or {})
     localized["parsed"]["description"] = public
-    if lang == "vi" or not public:
+    if lang == "vi":
         return localized
-    row = translations.get_translation(listing["id"], lang, path=path)
-    free_saved = (row and not row["stale"] and not row["hand_edited"] and
+    row = translations.get_content_translation(listing["id"], lang, path=path)
+    free_saved = (row and not row["content_stale"] and not row["hand_edited"] and
                   row.get("provider") in ("mymemory", "lingva"))
-    stored = row["text"] if row and not row["stale"] and not free_saved else None
-    if not stored:
+    stored = row["text"] if row and not row["content_stale"] and not free_saved else None
+    if not stored and public:
         stored = (public + "\n" +
                   translations.FALLBACK_LABELS.get(lang, translations.FALLBACK_LABEL)).strip()
-    if schedule_missing and (not row or row["stale"] or free_saved):
+    if row and not row["content_stale"] and not free_saved:
+        localized["parsed"]["highlights"] = list(row["highlights"])
+        source_custom = translations.public_source_content(listing)["custom_amenities"]
+        translated_custom = list(row["custom_amenities"])
+        replacements = {source: translated for source, translated
+                        in zip(source_custom, translated_custom)}
+        localized["parsed"]["amenities"] = [
+            replacements.get(value, value)
+            for value in (localized["parsed"].get("amenities") or [])]
+    if schedule_missing and (not row or row["content_stale"] or free_saved):
         schedule_listing_translation(listing["id"], lang, path=path)
-    localized["parsed"] = merge_stored_translation(localized["parsed"], lang, stored)
+    if stored:
+        localized["parsed"] = merge_stored_translation(localized["parsed"], lang, stored)
     return localized
 
 

@@ -8,6 +8,33 @@ from pathlib import Path
 CODE_TABLE = json.loads((Path(__file__).with_name("data") / "listing_codes.json").read_text(encoding="utf-8"))
 ALIASES = json.loads((Path(__file__).with_name("data") / "listing_aliases.json").read_text(encoding="utf-8"))
 
+_PUBLIC_TEXT = {
+    "market_very_good": ("Rất tốt", "Excellent", "매우 좋음", "非常划算", "Очень выгодно"),
+    "market_good": ("Tốt", "Good", "좋음", "划算", "Выгодно"),
+    "market_fair": ("Hợp lý", "Fair", "적정", "合理", "Разумно"),
+    "market_high": ("Cao", "High", "높음", "偏高", "Высоко"),
+    "market_very_high": ("Rất cao", "Very high", "매우 높음", "很高", "Очень высоко"),
+    "market_lower": ("thấp hơn {pct}% so với trung bình khu vực", "{pct}% below the local average",
+                     "지역 평균보다 {pct}% 낮음", "比当地平均价低 {pct}%", "на {pct}% ниже среднего по району"),
+    "market_higher": ("cao hơn {pct}% so với trung bình khu vực", "{pct}% above the local average",
+                      "지역 평균보다 {pct}% 높음", "比当地平均价高 {pct}%", "на {pct}% выше среднего по району"),
+    "market_equal": ("ngang giá trung bình khu vực", "in line with the local average", "지역 평균 수준",
+                     "与当地平均价相当", "на уровне среднего по району"),
+    "uncertain_warning": ("⚠️ Chưa xác nhận còn trống.", "⚠️ Availability has not been confirmed.",
+                          "⚠️ 공실 여부가 확인되지 않았습니다.", "⚠️ 尚未确认是否有空房。",
+                          "⚠️ Наличие свободного жилья не подтверждено."),
+}
+_PUBLIC_LANG_INDEX = {"vi": 0, "en": 1, "ko": 2, "zh": 3, "ru": 4}
+
+
+def public_text(key, lang="vi", **values):
+    """Small domain-owned text set shared by non-UI localization adapters."""
+    options = _PUBLIC_TEXT.get(key)
+    if not options:
+        return key
+    value = options[_PUBLIC_LANG_INDEX.get(lang, 0)]
+    return value.format(**values)
+
 _UTILITY_TRIGGERS = {
     "electricity_unit": r"(?<!xe )(?<!toan )\bdien(?! (tich|thoai|bien|ban|vien|mao|hinh|may|thoai|ngoc|nam|hong|tu))\b|electricity|electric\b(?! (vehicle|bike|car|scooter|motor|kettle|appliance|stove|and gasoline))|\bpower\b",
     "water_unit": r"(?<!non )\bnuoc\b(?! (ngoai|nong|uong|hoa|mat|mia|ep|suoi|non|bien|beach|man|market|area))|\bnc\b|\bn\.(?=\s*\d)|(?<!hot )(?<!salt )\bwater\b(?! (heater|heating|view|park|front|purifier|filter|filtration|system|sports|pu))",

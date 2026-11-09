@@ -11,10 +11,12 @@ _LEGACY_AMENITY_VIEWS = {"seaview": "sea", "cityview": "city"}
 FURNISHING_SHORT_VI = {"full": "Đầy đủ", "basic": "Cơ bản", "empty": "Trống"}
 
 
-def furnishing_short(raw):
+def furnishing_short(raw, lang="vi"):
     """Return the shared short broker label for a stored furnishing code."""
     text = str(raw or "").strip()
-    return FURNISHING_SHORT_VI.get(text.lower(), text)
+    if lang == "vi":
+        return FURNISHING_SHORT_VI.get(text.lower(), text)
+    return label("furnishing", text, lang)
 
 
 def value(field, raw, lang="vi"):
@@ -60,7 +62,7 @@ def fields(parsed, status=None, lang="vi"):
         "area_landmark") if parsed.get(field) not in (None, "")})
     out["pet_policy"] = value("pet_policy", parsed.get("pet_policy",
                                       parsed.get("pet_friendly")), lang)
-    out["furnishing"] = furnishing_short(parsed.get("furnishing"))
+    out["furnishing"] = furnishing_short(parsed.get("furnishing"), lang)
     shown_amenities, _ = amenities(parsed, lang)
     out["amenities"] = shown_amenities
     out["view"] = view_values(parsed, lang)

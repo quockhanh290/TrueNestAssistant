@@ -140,6 +140,103 @@ for _key, (_vi, _en) in _EXTRA.items():
     for _lang in ("ko", "zh", "ru"):
         TEXT[_lang].setdefault(_key, _en)
 
+# Copy used by the share renderer outside its main block.  Keep these values
+# here so every tenant-facing fragment has one language-keyed source.
+_EXTRA_FOREIGN = {
+    "ko": {
+        "listing_prefix": "집", "listing_for": "고객을 위한 집", "bedroom_unit": "침실",
+        "bedroom_short": "침실", "month_word": "개월", "million": "백만",
+        "photo_word": "사진", "compare_data": "시장 비교 데이터가 충분하지 않습니다",
+        "from_word": "시작일", "furnished_full": "가구 완비", "pets_allowed": "반려동물 허용",
+        "city": "다낭", "rent": "임대료", "home_rental": "임대 아파트",
+        "send_failed_plain": "전송하지 못했습니다. 다시 시도해 주세요.",
+        "report_failed_plain": "전송하지 못했습니다.",
+    },
+    "zh": {
+        "listing_prefix": "房源", "listing_for": "为客户推荐的房源", "bedroom_unit": "间卧室",
+        "bedroom_short": "卧室", "month_word": "个月", "million": "百万",
+        "photo_word": "张照片", "compare_data": "市场比较数据不足",
+        "from_word": "起始", "furnished_full": "家具齐全", "pets_allowed": "允许宠物",
+        "city": "岘港", "rent": "租金", "home_rental": "公寓出租",
+        "send_failed_plain": "发送失败，请稍后重试。", "report_failed_plain": "发送失败。",
+    },
+    "ru": {
+        "listing_prefix": "Жильё", "listing_for": "Жильё для клиента", "bedroom_unit": "спальни",
+        "bedroom_short": "сп.", "month_word": "месяц", "million": "млн",
+        "photo_word": "фото", "compare_data": "Недостаточно данных рынка для сравнения",
+        "from_word": "С", "furnished_full": "Полностью меблировано",
+        "pets_allowed": "Можно с животными", "city": "Дананг", "rent": "Арендная плата",
+        "home_rental": "Квартира в аренду",
+        "send_failed_plain": "Не удалось отправить. Попробуйте позже.",
+        "report_failed_plain": "Не удалось отправить.",
+    },
+}
+for _lang, _values in _EXTRA_FOREIGN.items():
+    TEXT[_lang].update(_values)
+
+_SLANG_TEXT = {
+    "vi": {
+        "state_electricity": "Giá nhà nước", "currency_sign": "đ",
+        "market_very_good": "Rất tốt", "market_good": "Tốt", "market_fair": "Hợp lý",
+        "market_high": "Cao", "market_very_high": "Rất cao",
+        "market_lower": "thấp hơn {pct}% so với trung bình khu vực",
+        "market_higher": "cao hơn {pct}% so với trung bình khu vực",
+        "market_equal": "ngang giá trung bình khu vực",
+        "market_based_on": "Dựa trên {n} tin cùng khu vực · TrueNest phân tích",
+        "market_insufficient": "Chưa đủ dữ liệu thị trường", "language_aria": "Ngôn ngữ",
+        "uncertain_warning": "⚠️ Chưa xác nhận còn trống.",
+        "homes_for": "Căn cho {name}",
+    },
+    "en": {
+        "state_electricity": "Government rate", "currency_sign": "VND",
+        "market_very_good": "Excellent", "market_good": "Good", "market_fair": "Fair",
+        "market_high": "High", "market_very_high": "Very high",
+        "market_lower": "{pct}% below the local average",
+        "market_higher": "{pct}% above the local average",
+        "market_equal": "in line with the local average",
+        "market_based_on": "Based on {n} nearby listings · Analyzed by TrueNest",
+        "market_insufficient": "Not enough market data", "language_aria": "Language",
+        "uncertain_warning": "⚠️ Availability has not been confirmed.",
+        "homes_for": "Homes for {name}",
+    },
+    "ko": {
+        "state_electricity": "정부 고시 요금", "currency_sign": "₫",
+        "market_very_good": "매우 좋음", "market_good": "좋음", "market_fair": "적정",
+        "market_high": "높음", "market_very_high": "매우 높음",
+        "market_lower": "지역 평균보다 {pct}% 낮음", "market_higher": "지역 평균보다 {pct}% 높음",
+        "market_equal": "지역 평균 수준", "market_based_on": "인근 매물 {n}개 기준 · TrueNest 분석",
+        "market_insufficient": "시장 데이터가 충분하지 않습니다", "language_aria": "언어",
+        "uncertain_warning": "⚠️ 공실 여부가 확인되지 않았습니다.", "homes_for": "{name}님을 위한 집",
+    },
+    "zh": {
+        "state_electricity": "政府定价", "currency_sign": "₫",
+        "market_very_good": "非常划算", "market_good": "划算", "market_fair": "合理",
+        "market_high": "偏高", "market_very_high": "很高",
+        "market_lower": "比当地平均价低 {pct}%", "market_higher": "比当地平均价高 {pct}%",
+        "market_equal": "与当地平均价相当", "market_based_on": "基于附近 {n} 套房源 · TrueNest 分析",
+        "market_insufficient": "市场数据不足", "language_aria": "语言",
+        "uncertain_warning": "⚠️ 尚未确认是否有空房。", "homes_for": "为{name}推荐的房源",
+    },
+    "ru": {
+        "state_electricity": "Государственный тариф", "currency_sign": "₫",
+        "market_very_good": "Очень выгодно", "market_good": "Выгодно", "market_fair": "Разумно",
+        "market_high": "Высоко", "market_very_high": "Очень высоко",
+        "market_lower": "на {pct}% ниже среднего по району",
+        "market_higher": "на {pct}% выше среднего по району",
+        "market_equal": "на уровне среднего по району",
+        "market_based_on": "На основе {n} объявлений поблизости · Анализ TrueNest",
+        "market_insufficient": "Недостаточно рыночных данных", "language_aria": "Язык",
+        "uncertain_warning": "⚠️ Наличие свободного жилья не подтверждено.",
+        "homes_for": "Жильё для {name}",
+    },
+}
+for _lang, _values in _SLANG_TEXT.items():
+    TEXT[_lang].update(_values)
+
+# Chinese and Russian sentences do not interpolate Vietnamese renter pronouns.
+TEXT["zh"]["selected"] = "精选的 {n} 套房源"
+TEXT["ru"]["selected"] = "Выбрано объектов: {n}"
+
 # Public-share decisions use the same language table as the existing page.
 _SHARE_STATUS = {
     "vi": ("Đã cho thuê", "Môi giới có thể giới thiệu căn khác phù hợp cho " + _CLIENT_WORD + "."),

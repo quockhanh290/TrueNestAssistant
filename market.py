@@ -8,6 +8,7 @@ import json
 
 import db
 import schema as master_schema
+from listing_codes import public_text
 
 MIN_COMPARABLES = 5
 ACTIVE_STATUSES = ("submitted", "uncertain")
@@ -25,7 +26,7 @@ def _pct(sorted_vals, q):
     return float(sorted_vals[f] + (sorted_vals[c] - sorted_vals[f]) * (k - f))
 
 
-def get_market_insight(parsed, exclude_id=None, path=None):
+def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
     """Price positioning vs comparable listings.
 
     Returns {"median","p25","p75","count","vs_median_pct","label"} or
@@ -84,15 +85,15 @@ def get_market_insight(parsed, exclude_id=None, path=None):
     vs_pct = (price - median) / median * 100
 
     if vs_pct < -15:
-        label = "Rất tốt"
+        label = public_text("market_very_good", lang)
     elif vs_pct < -5:
-        label = "Tốt"
+        label = public_text("market_good", lang)
     elif vs_pct <= 5:
-        label = "Hợp lý"
+        label = public_text("market_fair", lang)
     elif vs_pct <= 15:
-        label = "Cao"
+        label = public_text("market_high", lang)
     else:
-        label = "Rất cao"
+        label = public_text("market_very_high", lang)
 
     return {
         "median": median,
@@ -104,26 +105,26 @@ def get_market_insight(parsed, exclude_id=None, path=None):
     }
 
 
-def insight_badge_text(insight):
+def insight_badge_text(insight, lang="vi"):
     """Short Vietnamese line for the share-page badge, e.g.
     'thấp hơn 12% so với trung bình khu vực'."""
     if insight.get("insufficient_data"):
         return None
     pct = abs(insight["vs_median_pct"])
-    direction = "thấp hơn" if insight["vs_median_pct"] < 0 else "cao hơn"
     if pct < 0.5:
-        return "ngang giá trung bình khu vực"
-    return f"{direction} {pct:.0f}% so với trung bình khu vực"
+        return public_text("market_equal", lang)
+    key = "market_lower" if insight["vs_median_pct"] < 0 else "market_higher"
+    return public_text(key, lang, pct=f"{pct:.0f}")
 
 
-def listing_market_summary(listing):
+def listing_market_summary(listing, lang="vi"):
     """Market line for the broker's listing detail, or None without data.
 
     Same call as the share page (webapp/share.py), so both agree.
     """
-    insight = get_market_insight(listing["parsed"], exclude_id=listing["id"])
+    insight = get_market_insight(listing["parsed"], exclude_id=listing["id"], lang=lang)
     if insight.get("insufficient_data"):
         return None
     return {"vs_median_pct": insight["vs_median_pct"], "count": insight["count"],
-            "label_vi": insight_badge_text(insight), "source": "truenest",
+            "label_vi": insight_badge_text(insight, lang), "source": "truenest",
             "source_label_vi": "so với căn trên TrueNest"}

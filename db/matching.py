@@ -379,10 +379,13 @@ def is_sendable(listing):
     return status_ok and has_price and photo_count(listing) > 0
 
 
-def warning_label(listing):
+def warning_label(listing, lang="vi"):
     """Availability warning shown for a sendable-but-uncertain listing."""
     if (listing or {}).get("status") == UNCERTAIN_STATUS:
-        return UNCERTAIN_WARNING_LABEL
+        if lang == "vi":
+            return UNCERTAIN_WARNING_LABEL
+        from listing_codes import public_text
+        return public_text("uncertain_warning", lang)
     return None
 
 
