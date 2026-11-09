@@ -33,27 +33,48 @@ def _split_prefix(text):
     return " ".join(tokens[:cut]), " ".join(tokens[cut:])
 
 
+def _street_key(text):
+    return locations._strip_road_prefix(locations._norm(text).strip())
+
+
 def _street_lookup(text):
     """Catalog street name for a whole phrase, or None."""
-    key = locations._strip_road_prefix(locations._norm(text).strip())
+    key = _street_key(text)
     if not key:
         return None
     return locations._load()["street_by_norm"].get(key)
 
 
-def _street_match(text):
-    """Canonical street string when it matches the catalog (prefix kept), else None."""
+def _street_yi_lookup(text):
+    key = _street_key(text).replace("y", "i")
+    if not key:
+        return None
+    matches = {display for catalog_key, display
+               in locations._load()["street_by_norm"].items()
+               if catalog_key.replace("y", "i") == key}
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
+def _street_numeric_lookup(text):
+    aliases = {"2/9": "2 thang 9", "02/09": "2 thang 9"}
+    key = aliases.get(_street_key(text))
+    return locations._load()["street_by_norm"].get(key) if key else None
+
+
+def street_match(text):
+    """Canonical catalog street when matched, preserving a typed house prefix."""
     clean = _clean(text)
     if not clean:
         return None
-    whole = _street_lookup(clean)
-    if whole:
-        return whole
     prefix, rest = _split_prefix(clean)
+    phrases = [(clean, "")]
     if prefix and rest:
-        name = _street_lookup(rest)
-        if name:
-            return prefix + " " + name
+        phrases.append((rest, prefix))
+    for lookup in (_street_lookup, _street_yi_lookup, _street_numeric_lookup):
+        for phrase, kept_prefix in phrases:
+            name = lookup(phrase)
+            if name:
+                return (kept_prefix + " " + name) if kept_prefix else name
     return None
 
 
@@ -63,7 +84,7 @@ def canonical_street(text):
     clean = _clean(text)
     if not clean:
         return None
-    return _street_match(clean) or clean
+    return street_match(clean) or clean
 
 
 def _building_match(text):
@@ -91,7 +112,7 @@ def in_catalog(field, value):
     if not _clean(value):
         return False
     if field == "street":
-        return _street_match(value) is not None
+        return street_match(value) is not None
     if field == "building_name":
         return _building_match(value) is not None
     return False

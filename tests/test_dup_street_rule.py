@@ -45,7 +45,7 @@ def test_same_building_matches_even_if_streets_differ(tmp_path):
     path = str(tmp_path / "d.sqlite")
     db.init_db(path)
     _home(path, 7, street="Võ Nguyên Giáp", building_name="Monarchy")
-    assert len(_found(path, 7, street="Trần Hưng Đạo", building_name="Monarchy")) == 1
+    assert len(_found(path, 7, street="Trần Hưng Đạo", building_name="The Monarchy")) == 1
 
 
 def test_old_home_that_lost_its_street_uses_the_street_in_its_text(tmp_path):

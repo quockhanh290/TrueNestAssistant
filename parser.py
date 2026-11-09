@@ -6,6 +6,7 @@ Returns: {field: value} plus per-field confidence and missing critical fields.
 import re
 import unicodedata
 
+import listing_codes
 from listing_codes import codes, match_field, pet_friendly_from_policy
 
 # ---------------------------------------------------------------- constants
@@ -1006,6 +1007,67 @@ def parse_property_type(text, skip_negated_studio=False, listing=False):
     return None, None
 
 
+def parse_alley(text):
+    """Read an explicit frontage or alley class, rejecting ambiguous evidence."""
+    folded = _strip_accents(_norm(text)).lower()
+    table = listing_codes.CODE_TABLE.get("alley_info", {})
+    found = set()
+
+    def add(code, match):
+        if code not in table:
+            return
+        before = folded[max(0, match.start() - 40):match.start()]
+        after = folded[match.end():match.end() + 32]
+        negated_before = re.search(
+            r"\b(?:khong|ko|chang|not|no)(?:\s+\w+){0,2}\s*$", before)
+        negated_after = re.match(
+            r"\W*(?:(?:khong|ko)\s+vao\s+duoc|can(?:no|')?t\b|cannot\b)", after)
+        if not negated_before and not negated_after:
+            found.add(code)
+
+    proximity = r"\b(?:gan|cach|sat|near|close\s+to)(?:\s+\w+){0,2}\s*$"
+    frontage_measure = (
+        r"\bmat\s+tien(?:\s+(?:rong|ngang))?\s+\d+(?:[.,]\d+)?\s*m\b|"
+        r"\bngang\s+mat\s+tien\b[^\n,;.]{0,24}\d+(?:[.,]\d+)?\s*m\b|"
+        r"\b\d+(?:[.,]\d+)?\s*m\s+frontage\b")
+    measurement_spans = [m.span() for m in re.finditer(frontage_measure, folded)]
+    frontage_patterns = (
+        r"\bmat\s+(?:tien|duong)\b",
+        r"\bfrontage\s+house\b",
+        r"\bfrontage(?:\s+\w+){0,5}\s+street\b",
+        r"\bstreet\s+front\b",
+    )
+    for pattern in frontage_patterns:
+        for match in re.finditer(pattern, folded):
+            if any(start <= match.start() and match.end() <= end
+                   for start, end in measurement_spans):
+                continue
+            before = folded[max(0, match.start() - 35):match.start()]
+            if re.search(proximity, before):
+                continue
+            add("frontage", match)
+
+    car_patterns = (
+        r"\b(?:kiet|hem|ngo)\b(?:\W+\w+){0,2}?\W+(?:o\s*to|oto|xe\s+hoi)\b",
+        r"\b(?:o\s*to|oto|xe\s+hoi)\s+(?:vao\s+tan\s+(?:noi|nha)|do\s+cua|dau\s+cua|vao\s+duoc)\b",
+        r"\bcar(?:-|\s+)accessible\s+alley\b",
+        r"\bcar\s+alley\b",
+    )
+    moto_patterns = (
+        r"\b(?:kiet|hem|ngo)\b(?:\W+\w+){0,2}?\W+xe\s+may\b",
+        r"\b(?:motorbike|scooter)\s+alley\b",
+    )
+    for code, patterns in (("car_alley", car_patterns),
+                           ("moto_alley", moto_patterns)):
+        for pattern in patterns:
+            for match in re.finditer(pattern, folded):
+                add(code, match)
+
+    if len(found) != 1:
+        return None, None
+    return next(iter(found)), "high"
+
+
 def parse_furnishing(text):
     t = _norm(_ascii_digits(text))
     folded = _strip_accents(t)
@@ -1770,6 +1832,9 @@ def _parse_listing_uncached(text, photo_count=0):
 
     ptype, c = parse_property_type(text, skip_negated_studio=True, listing=True)
     set_field("property_type", ptype, c)
+    if ptype in {"house", "villa"}:
+        alley, c = parse_alley(text)
+        set_field("alley_info", alley, c)
 
     furn, c = parse_furnishing(text)
     set_field("furnishing", furn, c)

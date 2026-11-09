@@ -104,6 +104,7 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
     else:
         parsed = _check_parsed_fields(parsed or {})
         dropped = []
+    parsed, dropped_ward = _canonicalize_create_location(parsed)
     canonical_photos = (list_entries({"photos": photos}) if photos is not None
                         else list_entries({"photo_file_ids": photo_file_ids or [], "photo_urls": []}))
     legacy_file_ids, legacy_urls = legacy_columns(canonical_photos)
@@ -135,6 +136,9 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
             " VALUES (?, NULL, ?, ?, ?)",
             (listing_id, status, changed_by, now),
         )
+        if dropped_ward is not None:
+            _log_field_edit(conn, listing_id, "ward", dropped_ward, None,
+                            changed_by, now)
         if status == "submitted":
             # created directly as submitted (no missing fields) — count it,
             # since set_listing_status's draft/pending_info→submitted path won't fire
@@ -145,6 +149,35 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
         conn.commit()
         conn.close()
         return (listing_id, dropped) if lenient else listing_id
+
+
+def _canonicalize_create_location(parsed):
+    """Apply the shared location gate to a validated create payload."""
+    import location_fields
+
+    out = dict(parsed)
+    for field, canonicalize in (
+            ("street", location_fields.canonical_street),
+            ("building_name", location_fields.canonical_building),
+            ("alley_info", location_fields.canonical_alley)):
+        if field in out and out[field] is not None:
+            out[field] = canonicalize(out[field])
+    if isinstance(out.get("location"), dict):
+        location = dict(out["location"])
+        if "street" in location and location["street"] is not None:
+            location["street"] = location_fields.canonical_street(location["street"])
+        if "building_name" in location and location["building_name"] is not None:
+            location["building_name"] = location_fields.canonical_building(
+                location["building_name"])
+        out["location"] = location
+
+    dropped_ward = None
+    if (out.get("district") and out.get("ward")
+            and not location_fields.ward_fits(out["district"], out["ward"])):
+        dropped_ward = out["ward"]
+        out["ward"] = None
+        out.pop("ward_written", None)
+    return out, dropped_ward
 
 
 def discard_unsubmitted_draft(listing_id, broker_id, path=None):

@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 
 import locations
+import location_fields
 from listing_address import ward_written_for_storage
 import cities
 import parser
@@ -128,26 +129,14 @@ def _near_marker(value, text, marker):
                            re.search(re.escape(needle) + r".{0,70}(?:" + marker + r")", folded, re.I)))
 
 
-def _canonical_street(value):
-    key = re.sub(r"^(duong|street|st)\s+", "", _fold(value)).strip()
-    streets = locations._load()["street_by_norm"]
-    direct = streets.get(key)
-    if direct:
-        return direct
-    for catalog_key, display in streets.items():
-        if catalog_key.replace("y", "i") == key.replace("y", "i"):
-            return display
-    numeric_aliases = {"2/9": "2 thang 9", "02/09": "2 thang 9"}
-    return streets.get(numeric_aliases.get(key, ""))
-
-
 def _complete_numbered_street(value, rule_street):
     """AI often drops the number of a numbered street ("An Thượng" for
     "An Thượng 4"); keep the parser's catalog street when it is the AI value
     plus a trailing number."""
-    if not isinstance(value, str) or not rule_street or _canonical_street(value):
+    if (not isinstance(value, str) or not rule_street
+            or location_fields.street_match(value)):
         return value
-    canonical_rule = _canonical_street(rule_street)
+    canonical_rule = location_fields.street_match(rule_street)
     if not canonical_rule:
         return value
     strip = lambda v: re.sub(r"^(duong|street|st)\s+", "", _fold(v)).strip()
@@ -355,7 +344,7 @@ def _legacy_valid(field, value, text):
     if field == "street":
         return isinstance(value, str) and _in_text(value, text) and (
             _near_marker(value, text, r"duong|street|st\.?|vi tri|location|dia chi") or
-            _canonical_street(value) is not None)
+            location_fields.street_match(value) is not None)
     if field == "furnishing":
         words = {"full": r"full|đầy đủ|đủ nội thất|furnished",
                  "basic": r"cơ bản|basic|semi[- ]?furnished",
@@ -398,7 +387,7 @@ def _valid(field, value, text):
     if field == "street":
         if not isinstance(value, str):
             return False
-        canonical = _canonical_street(value)
+        canonical = location_fields.street_match(value)
         if canonical:
             return _street_in_text(value, canonical, text)
         if re.fullmatch(r"[\d\s/.-]+", value):
@@ -504,7 +493,7 @@ def read_listing(text, photo_count=0):
                 confidence.pop(field, None)
             continue
         if field == "street":
-            value = _canonical_street(value) or value
+            value = location_fields.canonical_street(value)
         elif field == "bedrooms":
             value = int(value)
         elif field == "ward":
