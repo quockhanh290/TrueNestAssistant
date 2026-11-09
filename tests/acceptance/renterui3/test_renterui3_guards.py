@@ -1,0 +1,98 @@
+"""RENTERUI3 guards (Opus round 0, 09/11/2026). Rule R21: Codex must not edit this file.
+
+NOT xfail: these hold on today's code (RENTERUI2 pre-gate, RUI2_REF) and must stay green after RENTERUI3. Each one is
+proven able to fail by a mutation in MUTATIONS.md (G1, R5), not by a red run today.
+"""
+import re
+
+from rui3_harness import (BAR_BTN, COMPARE, FIT, MOCK_ONLY, ROOT, RUI2_REF, active, changed_since, fill, open_compare,
+                          ref_source, serve_ref, text_of)
+from rui3_harness import app, phone, rw  # noqa: F401  (fixtures)
+
+# Lane 3 may change only these files (spec section 2). Tests and the spec are round-0 files.
+LANE3 = {"webapp/static/v2/pages-offers.js", "webapp/static/v2/offers.css", "webapp/static/v2/renter.css",
+         "webapp/static/v2/ui2.js", "renter_text.py", "_spec_renterui3.md"}
+
+
+def test_owner_compare_keeps_one_bottom_button_book_n_that_sends_the_picks(app, rw, phone):
+    """Owner 09/11: ONE bottom button 'Book viewings for N homes' on Compare (no Shortlist / Contact pair of the mock).
+    Tap: POST /shortlist with the picked keys only, then the schedule page (main pages-offers.js confirmContact)."""
+    rid, page, p = open_compare(app, rw, phone)
+    texts = page["texts"]
+    keys = [h["key"] for h in active(page) if h["selectable"]][:2]
+    assert len(keys) == 2, "control: two selectable homes"
+    assert p.visible(BAR_BTN) == [], "no bottom button before a pick"
+    for key in keys:
+        p.tap(f"{COMPARE} [data-select-home='{key}']")
+    shown = p.visible(BAR_BTN)
+    assert len(shown) == 1, ("exactly one bottom button", len(shown))
+    label = p.page.locator(BAR_BTN).nth(shown[0]).inner_text().strip()
+    assert label == fill(texts["btn_schedule_n"], n=2), label
+    for other in ("offer_shortlist", "offer_shortlisted", "offer_confirm_send"):
+        assert texts.get(other, "\0") not in label, other
+    p.page.locator(BAR_BTN).nth(shown[0]).click()
+    p.page.wait_for_url(re.compile(r".*/schedule/.*"), timeout=4000)
+    assert p.posts and sorted(p.posts[-1]["keys"]) == sorted(keys) and set(p.posts[-1]) == {"keys"}, p.posts
+
+
+def _grab(p, rid, selector, tail=""):
+    p.open(rid, tail=tail, wait=False)
+    p.wait(selector)
+    p.page.wait_for_load_state("networkidle")
+    return p.page.locator(selector).first.evaluate("el => el.outerHTML")
+
+
+def test_r25_offers_list_view_and_home_detail_are_identical_to_renterui2(app, rw, phone):
+    """Lane 3 owns the compare view only: the list view and the in-app detail keep RENTERUI2's markup."""
+    rid, _, _ = rw.scene()
+    from rui3_harness import page_of
+    key = page_of(app, rid)["homes"][0]["key"]
+    hook = serve_ref(RUI2_REF, "pages-offers.js")
+    p = phone(hook=hook)
+    old_list = _grab(p, rid, "[data-view='list']")
+    old_home = _grab(p, rid, "[data-home-page]", tail="/home/" + key)
+    hook.state["on"] = False
+    new_list = _grab(p, rid, "[data-view='list']")
+    new_home = _grab(p, rid, "[data-home-page]", tail="/home/" + key)
+    assert "data-offer-card" in old_list and "data-price" in old_home, "control: RENTERUI2 drew the B list and detail"
+    assert new_list == old_list, "the Offers list view changed"
+    assert new_home == old_home, "the home detail changed"
+
+
+def test_p5_compare_shows_no_mock_only_data(app, rw, phone):
+    rid, page, p = open_compare(app, rw, phone)
+    body = text_of(p, COMPARE)
+    fits = [h["fit_text"] for h in page["homes"]]
+    for word in MOCK_ONLY + ("Shortlist 2", "Contact 2", "Liên hệ 2", "Free 7 Nov", "Trống 7/11"):
+        assert word not in body, word
+    for hit in FIT.findall(body):
+        assert any(hit.replace(" ", "") in f.replace(" ", "") for f in fits), hit
+
+
+def test_lane3_touches_only_its_files():
+    changed = [f for f in changed_since(RUI2_REF) if not f.startswith("tests/")]
+    assert [f for f in changed if f not in LANE3] == [], changed
+
+
+def test_renter_text_only_gains_lines_since_renterui2():
+    import subprocess
+    out = subprocess.run(["git", "diff", "-U0", RUI2_REF, "--", "renter_text.py"], cwd=str(ROOT), capture_output=True,
+                         text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr
+    removed = [line for line in out.stdout.splitlines() if line.startswith("-") and not line.startswith("---")]
+    assert removed == [], ("renter_text.py: lines removed or changed", removed[:5])
+
+
+def test_compare_files_have_no_hex_or_rgba_colours():
+    """CLAUDE.md A1: colours only through tokens (pages-offers.js and offers.css hold the compare view)."""
+    from rui3_harness import V2
+    hexes = re.compile(r"""(?<![\w&/#])(?<!href=["'])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])(?!\s*[{.\[>])""")
+    for name in ("pages-offers.js", "offers.css"):
+        text = (V2 / name).read_text(encoding="utf-8")
+        assert not hexes.search(text), (name, hexes.search(text).group(0))
+        assert not re.search(r"\b(?:rgba?|hsla?)\(", text), name
+
+
+def test_control_ref_is_the_renterui2_code():
+    """The base RUI2_REF must exist and carry the RENTERUI2 B list (else the identity guard compares nothing)."""
+    assert "data-offer-card" in ref_source(RUI2_REF, "webapp/static/v2/pages-offers.js")

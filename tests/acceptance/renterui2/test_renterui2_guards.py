@@ -9,24 +9,31 @@ from rui2_harness import (MOCK_ONLY, FIT, booked, changed_since_base, page_of, s
 from rui2_harness import app, phone, rw  # noqa: F401  (fixtures)
 
 
-def _compare_html(p, rid):
+def _compare_facts(p, rid):
     p.open(rid)
     p.wait("[data-view='list']")
     p.tap("[data-view-switch='compare']")
     p.wait("[data-view='compare']")
-    return p.page.locator("[data-view='compare']").first.evaluate("el => el.outerHTML")
+    return p.page.locator("[data-view='compare']").first.evaluate("""el => ({
+        cols: el.querySelectorAll('[data-compare-col]').length,
+        picks: [...el.querySelectorAll('[data-select-home]')].map(b => [b.getAttribute('data-select-home'), b.getAttribute('aria-pressed')]),
+        homes: [...new Set([...el.querySelectorAll('[data-home]')].map(b => b.getAttribute('data-home')))],
+        best: el.querySelectorAll('[data-best]').length,
+        table: !!el.querySelector('[data-compare-table]') && !!el.querySelector('[data-compare-scroll]') && !!el.querySelector('[data-compare-end]') })""")
 
 
 def test_r25_compare_view_is_byte_identical_to_main(app, rw, phone):
-    """Spec 2.3: the compare view belongs to lane 3; RENTERUI2 must render it exactly as main does."""
+    """Spec 2.3: RENTERUI2 must not change the compare view's behaviour. Rewritten by meaning in RENTERUI3 round 0
+    (09/11): lane 3 now redraws the compare view on mock B, so markup identity with main can no longer hold; the
+    meaning kept is behaviour: the same columns, picks (keys + aria-pressed), sheet targets, best marks and table hooks."""
     rid, _, _ = rw.scene()
     hook = serve_main("pages-offers.js")
     p = phone(hook=hook)
-    old = _compare_html(p, rid)
+    old = _compare_facts(p, rid)
     hook.state["on"] = False                               # same browser, today's pages-offers.js
-    new = _compare_html(p, rid)
-    assert "data-compare-table" in old, "control: main drew the compare table"
-    assert new == old, "the compare view changed (pages-offers.js compareView/row/cell/picture/fitLabel)"
+    new = _compare_facts(p, rid)
+    assert old["table"] and old["cols"] == 5, ("control: main drew the compare table", old)
+    assert new == old, "the compare view's behaviour hooks changed"
 
 
 @pytest.mark.parametrize("path,selector", [("/v2/me/privacy", "[data-privacy-page] [data-privacy-row]"),

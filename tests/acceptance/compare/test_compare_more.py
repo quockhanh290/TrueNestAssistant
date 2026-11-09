@@ -408,16 +408,22 @@ def test_the_header_shows_three_pills_and_the_hint(app, rw, phone):
 
 
 def test_the_table_has_a_row_for_each_criterion(app, rw, phone):
+    """Rewritten by meaning in RENTERUI3 round 0 (09/11): mock B moves the area (district) and the broker from rows into
+    each card's head. Meaning kept: every criterion is on the compare view - a labelled row for price, fit, size,
+    rooms, deposit, furnishing, pets, available, and each home's area label and broker name."""
     rid, _, _ = rw.scene()
+    page = page_of(app, rid)
     p = phone()
     p.open(rid)
     p.to_view("compare")
     p.wait("[data-compare-table]")
     table = p.text("[data-compare-table]")
-    for kind in ("offer_row_price", "offer_row_fit", "offer_row_area", "offer_row_size", "offer_row_rooms",
+    for kind in ("offer_row_price", "offer_row_fit", "offer_row_size", "offer_row_rooms",
                  "offer_row_deposit", "offer_row_furnishing", "offer_row_pets", "offer_row_available"):
         assert prod("renter_text").get(kind, "vi") in table, kind
-    assert p.count("[data-row-label]") >= 9
+    for home in page["homes"]:
+        assert home["area_label"] in table and home["broker_name"] in table, home["key"]
+    assert p.count("[data-row-label]") >= 8
 
 
 def test_the_detail_page_has_no_bottom_button(app, rw, phone):

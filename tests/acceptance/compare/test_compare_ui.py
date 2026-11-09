@@ -215,6 +215,9 @@ def test_no_sideways_scroll_of_the_page(app, rw, phone, view):
 
 
 def test_the_table_scrolls_inside_its_own_box_with_the_label_column_pinned(app, rw, phone):
+    """Rewritten by meaning in RENTERUI3 round 0 (09/11): was 'the first [data-row-label] stays at the left edge'
+    (main's pinned label column). Meaning kept: five homes do not fit 390 px, they scroll inside their own box, and
+    after a sideways scroll the values on screen still carry a visible label (B: a label on every row of every card)."""
     rid, _, _ = rw.scene()
     p = phone()
     p.open(rid)
@@ -222,11 +225,13 @@ def test_the_table_scrolls_inside_its_own_box_with_the_label_column_pinned(app, 
     p.wait("[data-compare-scroll]")
     box = p.page.locator("[data-compare-scroll]")
     assert box.evaluate("el => el.scrollWidth > el.clientWidth"), "five columns do not fit 390 px"
-    before = box.evaluate("el => el.querySelector('[data-row-label]').getBoundingClientRect().left")
     box.evaluate("el => { el.scrollLeft = 200; }")
     p.page.wait_for_timeout(100)
-    after = box.evaluate("el => el.querySelector('[data-row-label]').getBoundingClientRect().left")
-    assert abs(after - before) <= 4, "the label column stays at the left edge of the box"
+    seen = box.evaluate("""el => { const b = el.getBoundingClientRect();
+        return [...el.querySelectorAll('[data-row-label]')].filter(l => { const r = l.getBoundingClientRect();
+          return r.width > 0 && r.left >= b.left - 1 && r.right <= b.right + 1; }).map(l => l.innerText.trim()); }""")
+    price = prod("renter_text").get("offer_row_price", "vi")
+    assert price in seen, ("after scrolling, a price value on screen still has its label in view", seen[:6])
 
 
 def test_best_cells_are_marked_only_where_the_server_said(app, rw, phone):

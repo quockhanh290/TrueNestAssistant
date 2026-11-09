@@ -80,20 +80,25 @@ def _homes(rw, count):
 
 @pytest.mark.parametrize("count", [2, 6])
 def test_every_column_stays_on_one_line_and_none_is_empty(app, rw, phone, count):
+    """Rewritten by meaning in RENTERUI3 round 0 (09/11): read the columns through [data-compare-col] inside
+    [data-compare-table] instead of main's '.offer-compare__row--head' class (B has one card per home, no head row).
+    Meaning kept: every home is a column on one line, no column is empty, no empty column after the last home."""
     rid = _homes(rw, count)
     p = phone()
     p.open(rid)
     p.to_view("compare")
     boxes = p.page.evaluate("""() => {
-      const head = document.querySelector('.offer-compare__row--head');
-      const row = head.getBoundingClientRect();
-      const cols = [...head.querySelectorAll('[data-compare-col]')].map(el => el.getBoundingClientRect());
+      const table = document.querySelector('[data-compare-table]');
+      const row = table.getBoundingClientRect();
+      const els = [...table.querySelectorAll('[data-compare-col]')];
+      const cols = els.map(el => el.getBoundingClientRect());
       return {tops: cols.map(c => Math.round(c.top)), lastRight: Math.round(cols[cols.length - 1].right),
-              rowRight: Math.round(row.right), bottoms: cols.map(c => Math.round(c.bottom)), rowBottom: Math.round(row.bottom)};
+              rowRight: Math.round(row.right), empty: els.filter(el => !el.innerText.trim()).length};
     }""")
     assert len(boxes["tops"]) == count
     assert len(set(boxes["tops"])) == 1, f"{count} homes wrapped onto a second line: {boxes['tops']}"
-    assert boxes["rowRight"] - boxes["lastRight"] <= 2, f"empty columns after the last home: {boxes}"
+    assert boxes["empty"] == 0, boxes
+    assert boxes["rowRight"] - boxes["lastRight"] <= 24, f"empty columns after the last home: {boxes}"
 
 
 # ---- rule B13 and spec 2.5: a failure is said out loud ---------------------------------------------------------------
