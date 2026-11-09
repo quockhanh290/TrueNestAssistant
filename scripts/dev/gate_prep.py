@@ -251,6 +251,7 @@ def merge_junit_results(final_xml, rerun_xml):
 
 def pytest_run(root, target, outlog, runxfail=False, timeout=1200, plugin=None, mutation=None, workers=0):
     xml = Path(outlog).with_suffix(".xml")
+    xml.unlink(missing_ok=True)
     targets = target if isinstance(target, (list, tuple)) else [target]
     cmd = [sys.executable, "-m", "pytest", *[str(x) for x in targets], "-q", "-p", "no:cacheprovider", "--tb=line", "-rf", f"--junitxml={xml}"]
     if workers:
@@ -267,9 +268,14 @@ def pytest_run(root, target, outlog, runxfail=False, timeout=1200, plugin=None, 
         Path(outlog).write_text(p.stdout, encoding="utf-8")
         return p.returncode, *parse_pytest(p.stdout, xml)
     except subprocess.TimeoutExpired as exc:
-        text = (exc.stdout or "") if isinstance(exc.stdout, str) else "TIMEOUT\n"
+        text = exc.stdout or ""
+        if isinstance(text, bytes):
+            text = text.decode("utf-8", errors="replace")
         Path(outlog).write_text(text + "\nTIMEOUT\n", encoding="utf-8")
-        return 124, {"passed": 0, "failed": 0, "xfailed": 0, "xpassed": 0, "errors": 1, "skipped": 0}, [], "TIMEOUT"
+        counts, _fails = parse_pytest(text, xml)
+        counts["errors"] = max(1, counts["errors"])
+        progress = max((int(value) for value in re.findall(r"\[\s*(\d+)%\]", text)), default=0)
+        return 124, counts, [f"TIMEOUT after {timeout} s at {progress}%"]
 
 
 def full_suite_run(root, label, logs, workers, timeout):
@@ -279,6 +285,8 @@ def full_suite_run(root, label, logs, workers, timeout):
     result = pytest_run(root, ".", log, False, timeout, workers=workers)
     rerun = 0
     flaky = []
+    if result[0] == 124:
+        return result, time.monotonic() - started, rerun, flaky
     if workers > 0:
         failed_ids = junit_failed_ids(log.with_suffix(".xml"))
         failed_nodes = junit_failed_nodes(log.with_suffix(".xml"))
@@ -391,7 +399,7 @@ def mutation_result(root, mutation_file, name, targets, logdir, timeout):
     copied = Path(root) / "_gate_mutations.py"
     shutil.copyfile(mutation_file, copied)
     try:
-        rc, counts, fails, extra = pytest_run(root, targets, logdir / f"mutation_{name}.log", plugin=plugin, mutation=name, timeout=timeout)
+        rc, counts, fails = pytest_run(root, targets, logdir / f"mutation_{name}.log", plugin=plugin, mutation=name, timeout=timeout)
         text = (logdir / f"mutation_{name}.log").read_text(encoding="utf-8", errors="replace")
         assertion = "AssertionError" in text or "assert " in text
         status = "killed" if counts["failed"] and assertion else ("error" if counts["errors"] or rc == 124 else "survived")
@@ -405,7 +413,8 @@ def summary_line(step, counts, fails, log_file=None):
     lines = [f"- {step}: {c}"]
     shown = fails[:10]
     if shown:
-        lines.extend(f"  failing: {item}"[:200] for item in shown)
+        lines.extend((f"  {item}" if item.startswith("TIMEOUT after ") else f"  failing: {item}")[:200]
+                     for item in shown)
     elif not fails:
         lines.append("  failing: none")
     if len(fails) > len(shown):
@@ -462,6 +471,11 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=12, help="full-suite xdist workers (0 = serial)")
     ap.add_argument("--step-timeout", type=int, default=1200); ap.add_argument("--full-timeout", type=int, default=2400)
     a = ap.parse_args(argv); started = time.monotonic(); out = None
+    lane_arg = Path(a.lane)
+    if not lane_arg.is_dir():
+        ap.error(f"--lane must be an existing directory: {a.lane}")
+    if a.mutations and (Path(a.mutations).suffix.lower() != ".py" or not Path(a.mutations).is_file()):
+        ap.error(f"--mutations must be an existing .py file: {a.mutations}")
     try:
         lane, main_repo = Path(a.lane).resolve(), Path(a.repo).resolve()
         main_sha = a.main if a.main != "HEAD" else (git(main_repo, "rev-parse", "HEAD").stdout.strip())
