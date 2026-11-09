@@ -40,7 +40,7 @@ Test chấp nhận: `tests/test_tplen.py` (Opus viết, Codex không sửa). Lu�
 | `{bedrooms}` | `N-bedroom` (1 → "1-bedroom") | `[bedrooms]` |
 | `{property}` | theo `parsed.property_type` (mã trong `data/listing_codes.json`): apartment→apartment, house→house, villa→villa, studio→studio, room→room; mã khác (commercial) hoặc không có → `place` | `place` |
 | `{district}` | `db.post_lang.fold_place_name(district)` (luật bài đăng ngoại ngữ 30/10: "Sơn Trà"→"Son Tra") | `[area]` |
-| `{price}` | `12M VND` — lấy số từ `money.format_vnd` (cùng làm tròn 1 chữ số), đổi "tr"→"M", "," → ".", thêm " VND": 12.000.000→"12M VND", 12.500.000→"12.5M VND", 800.000→"800k VND" | `[price]` |
+| `{price}` | `VND 12M` (chủ dự án 08/11) — lấy số từ `money.format_vnd` (cùng làm tròn 1 chữ số), đổi "tr"→"M", "," → ".", đặt "VND " phía trước: 12.000.000→"VND 12M", 12.500.000→"VND 12.5M", 800.000→"VND 800k"; ra "VND 12M/month" | `[price]` |
 | `{time}` / `{date}` | (không có nguồn) | `[time]` / `[date]` |
 
 - Studio: `bedrooms == 0` hoặc `property_type == "studio"` → cụm là "studio" (không "0-bedroom",
@@ -65,27 +65,35 @@ Test chấp nhận: `tests/test_tplen.py` (Opus viết, Codex không sửa). Lu�
   mặc định mục 4. Màn mẫu builtin có nút đổi: đang en → nút callback `...~vi`
   ("🇻🇳 Tiếng Việt"); đang vi → `...~en` ("🇬🇧 English"). Mẫu tự viết không có nút này.
   Danh sách mẫu (`_tpl_list_send`) giữ callback cũ (không `~`).
-- Mini app: chi tiết mẫu builtin có nút đổi VI/EN (gọi lại API với `lang`); chọn ngôn ngữ chỉ là
-  tuỳ chọn giao diện, không lưu dữ liệu nghiệp vụ. Ảnh mẫu nút đổi cần duyệt trước khi code UI.
+- Mini app: chi tiết mẫu builtin có nút đổi VI/EN (gọi lại API với `lang`); không lưu dữ liệu
+  nghiệp vụ. Cần mẫu duyệt trước khi code giao diện (lượt (ii), mục 6).
 - Đường cũ không `lang` giữ nguyên chuỗi (test_tplfix xanh).
 
-## 4. CHỜ DUYỆT — ngôn ngữ mặc định khi mở mẫu (chưa có test)
+## 4. Ngôn ngữ mặc định — ĐÃ DUYỆT (chủ dự án 08/11, phương án A)
 
-- **A (đề xuất).** Mở mẫu từ một khách: mặc định theo ngôn ngữ đã lưu của khách
-  (`send_rules.send_language(client)`, luật dùng chung với Gửi khách): en → en; ko/zh/ru → en
-  (chỉ có vi/en); chưa lưu / không có khách → vi. Kèm nút đổi VI/EN. Lý do: khách chủ yếu
-  nước ngoài (quyết 04/11), đỡ 1 chạm, cùng luật với Gửi khách nên bot = web sẵn.
-- **B.** Luôn mở vi, chỉ có nút đổi VI/EN. Đơn giản, nhưng khách nước ngoài luôn tốn thêm 1 chạm.
-- **C.** Nhớ ngôn ngữ lần đổi cuối của môi giới (tuỳ chọn giao diện), kèm nút đổi. Hay sai khi
-  môi giới xen khách Việt và khách ngoại.
-- Câu phụ (nếu A): khách ko/zh/ru mở bằng en hay vi? Đề xuất en.
-- Test chờ viết sau khi duyệt: (A) khách `language="en"` mở không `lang` → en ở cả bot và API;
-  khách ko → en; khách không lưu → vi; `lang` tường minh luôn thắng.
+- `lang` tường minh (vi/en) luôn thắng.
+- Không có `lang`: mở từ một khách → `send_rules.send_language(client)` (luật dùng chung với
+  Gửi khách): en/ko/zh/ru → en; vi, chưa lưu, hoặc không có khách → vi. `lang` lạ xử như không có.
+- Luôn có nút đổi VI/EN ở mẫu dựng sẵn (bot và mini app); mẫu tự viết luôn vi, không nút.
+- Luật này nằm trong `templates_core.fill`; bot (callback không `~lang`) và API (không `?lang=`)
+  không tự chọn.
+- Test: `test_default_language_follows_saved_client_language` (en/ko/zh/ru/vi/chưa lưu, bot + API
+  + fill), `test_explicit_language_beats_saved_language`, `test_no_client_opens_vietnamese_with_switch`.
 
-## 5. Ghi chú để chủ dự án biết (đã chọn trong đặc tả, đổi được)
-- Giá en dạng gọn "12M VND/month" (giống "12tr/tháng" bản vi); bài đăng en dùng
-  "12,000,000 VND/month", tin Gửi khách en dùng "12M ₫/month".
-- Mã `commercial` → "place".
+## 5. Chỗ khác so với approved-en.md và các điểm đã giữ
+- **Chỗ đổi duy nhất so với approved-en.md: dạng giá.** Chữ duyệt giữ `{price}/month`; giá trị
+  điền là "VND 12M" (chủ dự án gõ "Vnd 12m/month", chuẩn hoá thành "VND 12M/month").
+  approved-en.md không sửa.
+- Giữ (chủ dự án 08/11): `commercial` → "place"; chữ chung chung ("suitable apartments",
+  "a place", "similar ones") giữ nguyên; tên người giữ nguyên văn, có dấu.
+
+## 6. Chia lượt code
+- (i) Ngay: máy chủ + bot + API — `templates_core` (dữ liệu, `find`/`render`/`fill`),
+  `feat_templates` (callback `~lang`, nút đổi), `webapp/api_templates` + route `?lang=`.
+  Cổng: test_tplen + test_tplfix xanh.
+- (ii) Sau khi chủ dự án duyệt mẫu: nút đổi VI/EN ở chi tiết mẫu trên mini app
+  (`webapp/static/v2/pages-tools.js`, `api2.js` thêm tham số `lang`). Không code giao diện trước
+  khi có mẫu duyệt.
 
 ## Cổng kiểm
 - `pytest tests/test_tplen.py tests/test_tplfix.py` xanh; mọi test nhắc tệp đã sửa (R26).

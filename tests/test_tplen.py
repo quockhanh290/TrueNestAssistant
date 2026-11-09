@@ -1,8 +1,9 @@
 """TPLEN acceptance: English versions of the 8 built-in message templates.
 
 Spec: .coord/tplen/spec.md. Approved English wording: .coord/tplen/approved-en.md
-(owner 08/11). The default-language choice (spec section 4) is pending and is
-deliberately not tested here.
+(owner 08/11). Default language (owner 08/11, option A): the client's saved language via
+send_rules.send_language; en/ko/zh/ru -> en; no client or none saved -> vi;
+an explicit lang always wins; the VI/EN switch is always offered.
 """
 import asyncio
 import html
@@ -24,11 +25,11 @@ KEYS = ["chao", "baogia", "hen", "thuongluong", "sauxem", "chot", "dathue", "iml
 # filled with: broker Khanh, client Minh, 2-bedroom apartment in Son Tra, 12M VND.
 EXPECTED_EN = {
     "chao": "Hi Minh! I'm Khanh, a rental agent in Da Nang. What kind of place are you looking for? Could you tell me the number of bedrooms, the area and your approximate budget so I can shortlist suitable apartments?",
-    "baogia": "The 2-bedroom apartment in Son Tra is 12M VND/month. When would you like to view it, Minh? I'll arrange it with the landlord.",
+    "baogia": "The 2-bedroom apartment in Son Tra is VND 12M/month. When would you like to view it, Minh? I'll arrange it with the landlord.",
     "hen": "Could I show you the apartment in Son Tra at [time] on [date], Minh? If that time isn't convenient, please let me know another time.",
-    "thuongluong": "The landlord's current price is 12M VND/month. I'll talk to the landlord to try for a better rate for you, Minh, and let you know as soon as I hear back.",
+    "thuongluong": "The landlord's current price is VND 12M/month. I'll talk to the landlord to try for a better rate for you, Minh, and let you know as soon as I hear back.",
     "sauxem": "How did you find the 2-bedroom apartment in Son Tra you viewed the other day, Minh? If anything wasn't quite right, let me know and I'll look for something closer to what you want.",
-    "chot": "To hold the 2-bedroom apartment in Son Tra at 12M VND/month, please pay a deposit of [deposit amount] and tell me your expected move-in date, Minh. On the day we sign the contract, please bring your passport.",
+    "chot": "To hold the 2-bedroom apartment in Son Tra at VND 12M/month, please pay a deposit of [deposit amount] and tell me your expected move-in date, Minh. On the day we sign the contract, please bring your passport.",
     "dathue": "I'm sorry Minh, the 2-bedroom apartment in Son Tra has just been rented. I have a few similar ones - shall I send them over for you to look at?",
     "imlang": "Hi Minh, are you still looking for a place? If your needs have changed (area, budget, move-in date), message me and I'll find you new options.",
 }
@@ -217,8 +218,8 @@ def test_room_has_no_bedroom_count():
 
 
 @pytest.mark.parametrize("vnd, shown", [
-    (12_000_000, "12M VND"), (12_500_000, "12.5M VND"), (8_000_000, "8M VND"),
-    (12_345_678, "12.3M VND"), (800_000, "800k VND"),
+    (12_000_000, "VND 12M"), (12_500_000, "VND 12.5M"), (8_000_000, "VND 8M"),
+    (12_345_678, "VND 12.3M"), (800_000, "VND 800k"),
 ])
 def test_english_price_form(vnd, shown):
     listing = {"parsed": {"bedrooms": 2.0, "property_type": "apartment",
@@ -246,12 +247,12 @@ def test_custom_template_keeps_its_one_language():
 
 # ---------- bot = web ----------
 
-def _seed(tmp_path, monkeypatch):
+def _seed(tmp_path, monkeypatch, language=None):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "tplen.db"))
     db.init_db()
     broker_id = 880021
     db.get_or_create_broker(broker_id, "khanh", "Khanh")
-    client_id = db.create_client(broker_id, name="Minh")
+    client_id = db.create_client(broker_id, name="Minh", language=language)
     listing_id = db.create_listing(
         broker_id, raw_text="2PN Sơn Trà 12tr",
         parsed={"bedrooms": 2.0, "district": "Sơn Trà", "price_vnd": 12_000_000,
@@ -331,3 +332,49 @@ def test_shared_fill_is_the_one_rule(tmp_path, monkeypatch):
     assert result["lang"] == "en" and result["langs"] == ["vi", "en"]
     assert result["filled"] == EXPECTED_EN["chot"]
     assert result["blanks"] == ["[deposit amount]"]
+
+
+# ---------- default language (owner 08/11: option A) ----------
+
+@pytest.mark.parametrize("language, expected", [
+    ("en", "en"), ("ko", "en"), ("zh", "en"), ("ru", "en"), ("vi", "vi"), (None, "vi"),
+])
+def test_default_language_follows_saved_client_language(tmp_path, monkeypatch, language, expected):
+    broker_id, client_id, _listing_id, custom_id = _seed(tmp_path, monkeypatch, language)
+    want = (EXPECTED_EN if expected == "en" else EXPECTED_VI)
+    other = "vi" if expected == "en" else "en"
+
+    data, status = api_templates.list_templates_api(broker_id, client_id)
+    assert status == 200
+    items = {item["key"]: item for item in data["items"]}
+    for key in KEYS:
+        assert items[key]["lang"] == expected, (language, key)
+        assert items[key]["filled"] == want[key], (language, key)
+        assert items[key]["langs"] == ["vi", "en"]
+    assert items[custom_id]["lang"] == "vi"
+
+    for key in ("chao", "baogia", "chot"):
+        text, callbacks = _bot_use(broker_id, f"tpl:use:{key}@{client_id}")
+        assert want[key] in text, (language, key)
+        assert f"tpl:use:{key}@{client_id}~{other}" in callbacks, (language, key)
+
+    result = templates_core.fill(broker_id, "baogia", client_id=client_id)
+    assert result["lang"] == expected and result["filled"] == want["baogia"]
+
+
+def test_explicit_language_beats_saved_language(tmp_path, monkeypatch):
+    broker_id, client_id, _listing_id, _custom = _seed(tmp_path, monkeypatch, "en")
+    data, _ = api_templates.list_templates_api(broker_id, client_id, None, lang="vi")
+    assert [i["filled"] for i in data["items"][:8]] == [EXPECTED_VI[k] for k in KEYS]
+    text, callbacks = _bot_use(broker_id, f"tpl:use:hen@{client_id}~vi")
+    assert EXPECTED_VI["hen"] in text
+    assert f"tpl:use:hen@{client_id}~en" in callbacks
+
+
+def test_no_client_opens_vietnamese_with_switch(tmp_path, monkeypatch):
+    broker_id, _client_id, listing_id, _custom = _seed(tmp_path, monkeypatch, "en")
+    data, _ = api_templates.list_templates_api(broker_id, None, listing_id)
+    assert all(item["lang"] == "vi" for item in data["items"])
+    text, callbacks = _bot_use(broker_id, "tpl:use:baogia@-")
+    assert "tpl:use:baogia@-~en" in callbacks
+    assert "Dạ căn" in text
