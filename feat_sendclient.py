@@ -216,9 +216,9 @@ async def s2c_start(update, ctx):
     if not c:
         return
     if refusal := send_rules.send_refusal(uid, [], client_id):
-        if refusal["kind"] in ("tier_required", "client_cancelled", "send_quota_exhausted"):
+        if refusal["kind"] in ("tier_required", "client_cancelled"):
             markup = (feat_premium.premium_gate_kb(client_id)
-                      if refusal["kind"] in ("tier_required", "send_quota_exhausted")
+                      if refusal["kind"] == "tier_required"
                       else menu_button_keyboard())
             await q.edit_message_text(refusal["text_vi"], reply_markup=markup)
             return

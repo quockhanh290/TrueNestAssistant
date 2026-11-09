@@ -166,7 +166,7 @@ def sec_title(html):
 
 
 def exhaust_free_sends(h, uid):
-    """Free broker with this month's 10 sends used (db.gate.send_quota_refusal counts share_pages)."""
+    """Free broker with many past sends (share_pages rows)."""
     now = time.time()
     for i in range(10):
         sql(h, "INSERT INTO share_pages (token, broker_id, client_id, listing_ids, created_at, expires_at)"
@@ -229,14 +229,14 @@ def test_hub_badge_equals_header_and_zero_shows_nothing(h):
 
 
 def test_free_broker_out_of_sends_still_gets_real_match_count(h):
-    """Owner 05/11 (Q6): a Free broker who used the 10 sends still sees the real count (domain and API)."""
+    """Owner 05/11 (Q6): a Free broker with many past sends still sees the real count (domain and API)."""
     count = need("db.matching", "client_match_count")
     me = h.broker(9404, tier="free")
     inventory(h, me)
     lan = client(h, me, "Lan", contact_days_ago=5)
     exhaust_free_sends(h, me)
     refused = send_rules.send_listing_options(me, lan)
-    assert not refused.get("ok") and refused["refusal"]["kind"] == "send_quota_exhausted", refused   # setup check
+    assert refused.get("ok") and not refused.get("refusal"), refused   # setup check: sending is never refused for Free
     assert count(me, get_client(me, lan)) == 4
     body = http_json(h, "/api/today", me)
     fu = {str(c["id"]): c for c in body["followups"]}

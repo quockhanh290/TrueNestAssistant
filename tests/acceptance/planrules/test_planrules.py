@@ -9,11 +9,11 @@ Every test runs on a temporary SQLite file (Harness).  Never touches broker_bot.
 cloudflared or Telegram.  Copy this file to tests/acceptance/planrules/ before round 1.
 
 Sections: A stored tiers and legacy mapping | B Free and Premium by feature (web) | C bot = web parity |
-D Free send quota (10 per month, up to 5 listings each) | E pilot and 14-day personal trial | F M3-M6 |
+D Free sending (no monthly limit, up to 5 listings each) | E pilot and 14-day personal trial | F M3-M6 |
 G leftover Pro/Max words | H admin and requests | I guards that are green on main on purpose.
 Round 0b (owner answers of 30/10 applied): whole 13-row table approved; Free sees the match list on bot and web
 (push notice stays Premium); personal trial starts only by the broker's own Trial button (bot callback
-premium:trial, web POST /api/premium/trial, one shared function); Free and Premium both send up to 5 listings (Free: 10 sends per month).
+premium:trial, web POST /api/premium/trial, one shared function); Free and Premium both send up to 5 listings (Free: no monthly send limit).
 """
 import asyncio
 import os
@@ -441,20 +441,7 @@ def test_c2_premium_only_feature_follows_the_same_answer_in_bot_and_web(h, monke
     assert web_open == bot_open == EXPECT_PREMIUM_NOW[state], (state, code, body, texts(out))
 
 
-# =========================================================================== D. Free send quota
-def test_d1_free_sends_ten_then_the_eleventh_is_refused_on_web(h):
-    lid, cid = setup_sender(h, FREE, "free")
-    prefill_month(h, FREE, lid, 9)
-    code, body = web_share(h, FREE, [lid], cid)                    # the 10th
-    assert code == 200, (code, body)
-    assert share_count(h, FREE) == 10
-    code, body = web_share(h, FREE, [lid], cid)                    # the 11th
-    assert code == 402 and body.get("error") == "send_quota_exhausted", (code, body)
-    assert share_count(h, FREE) == 10                              # nothing was created
-    assert not PRO_MAX.search(body.get("error_vi", "")), body
-    assert "10" in body.get("error_vi", ""), body
-
-
+# =========================================================================== D. Free sending
 def test_d2_free_sends_up_to_five_listings_in_one_send(h):
     stored(h, FREE, "free")
     cid = h.client(uid=FREE)
@@ -475,19 +462,6 @@ def test_d3_free_one_listing_is_not_tier_blocked_any_more(h):
     assert code == 200, (code, body)
 
 
-def test_d4_the_month_is_the_vietnam_calendar_month(h):
-    lid, cid = setup_sender(h, FREE, "free")
-    ms = vn_month_start_ts()
-    for _ in range(10):                                            # ten sends in the LAST second of last month
-        make_share(h, FREE, lid, created_at=ms - 1)
-    code, body = web_share(h, FREE, [lid], cid)
-    assert code == 200, (code, body)                               # last month does not count
-    for _ in range(9):                                             # nine more this month: ten in total now
-        make_share(h, FREE, lid, created_at=ms + 1)
-    code, body = web_share(h, FREE, [lid], cid)
-    assert code == 402 and body.get("error") == "send_quota_exhausted", (code, body)
-
-
 def test_d5_other_brokers_sends_do_not_count(h):
     lid, cid = setup_sender(h, FREE, "free")
     lid2, _ = setup_sender(h, PREM, "free")
@@ -504,23 +478,7 @@ def test_d6_premium_has_no_monthly_limit(h, who):
     assert code == 200, (code, body)
 
 
-def test_d7_bot_start_refuses_the_eleventh_and_does_not_open_the_picker(h):
-    lid, cid = setup_sender(h, FREE, "free")
-    prefill_month(h, FREE, lid, 10)
-    out, exc = tap_safe(h, FREE, f"send2client:start:{cid}")
-    assert exc is None, exc
-    shown = [t for t in texts(out) if t]
-    assert shown, "the bot said nothing"
-    assert not gated_bot(out), shown                                 # a quota answer, not the plan-locked screen
-    assert any(10 in ints_in(t) for t in shown), shown               # the monthly limit, as a number
-    assert not any(PRO_MAX.search(t) for t in shown), shown
-    kb = [b.callback_data for e in out for b in (getattr(e.get("markup"), "inline_keyboard", None) or [[]])[0:0] or []]
-    labels = [getattr(b, "callback_data", "") or "" for e in out
-              for row in (getattr(e.get("markup"), "inline_keyboard", None) or []) for b in row]
-    assert not any(c.startswith("send2client:toggle") for c in labels), labels
-
-
-def test_d8_bot_start_opens_for_free_with_quota_left(h):
+def test_d8_bot_start_opens_for_free_after_many_sends(h):
     lid, cid = setup_sender(h, FREE, "free")
     prefill_month(h, FREE, lid, 3)
     out, exc = tap_safe(h, FREE, f"send2client:start:{cid}")
@@ -531,25 +489,8 @@ def test_d8_bot_start_opens_for_free_with_quota_left(h):
     assert any(c.startswith("send2client:toggle") for c in labels), labels
 
 
-def test_d9_quota_answer_is_the_same_in_bot_and_web_at_every_count(h):
-    lid, cid = setup_sender(h, FREE, "free")
-    for already in (9, 10):
-        sql(h, "DELETE FROM share_pages WHERE broker_id = ?", (FREE,))
-        prefill_month(h, FREE, lid, already)
-        out, exc = tap_safe(h, FREE, f"send2client:start:{cid}")
-        assert exc is None, exc
-        labels = [getattr(b, "callback_data", "") or "" for e in out
-                  for row in (getattr(e.get("markup"), "inline_keyboard", None) or []) for b in row]
-        bot_open = any(c.startswith("send2client:toggle") for c in labels)
-        code, body = web_share(h, FREE, [lid], cid)
-        web_open = code == 200
-        assert bot_open == web_open == (already < 10), (already, bot_open, code, body)
-        if web_open:
-            assert share_count(h, FREE) == already + 1
-
-
 def test_d10_a_reused_session_page_is_not_a_second_send(h):
-    """prepare_send reuses a usable session token (db/send_rules.py:255): re-previewing must not burn quota."""
+    """prepare_send reuses a usable session token (db/send_rules.py:255): re-previewing must not create a second page."""
     lid, cid = setup_sender(h, FREE, "free")
     code, body = web_share(h, FREE, [lid], cid)
     assert code == 200, (code, body)
@@ -613,14 +554,14 @@ def test_e5_trial_does_not_lower_a_paid_account_and_pilot_still_wins_after_trial
     assert gate.effective_tier(FREE) == "premium"
 
 
-def test_e6_after_the_trial_free_keeps_the_monthly_send_quota_not_a_hard_lock(h):
+def test_e6_after_the_trial_free_keeps_sending_not_a_hard_lock(h):
     lid, cid = setup_sender(h, FREE, "free")
     trial_until(h, FREE, time.time() - 86400)
     code, body = web_share(h, FREE, [lid], cid)
     assert code == 200, (code, body)
 
 
-def test_e7_during_the_trial_sending_has_no_monthly_limit(h):
+def test_e7_during_the_trial_sending_works_after_many_sends(h):
     lid, cid = setup_sender(h, FREE, "free")
     trial_until(h, FREE, time.time() + 86400)
     prefill_month(h, FREE, lid, 12)
@@ -964,33 +905,7 @@ def test_j3_free_picker_is_the_premium_picker_and_five_listings_count_once(h):
     assert share_count(h, FREE) == 1                                        # one send, not five
 
 
-def test_j3b_tenth_send_with_five_listings_passes_eleventh_is_blocked_whatever_the_count(h):
-    stored(h, FREE, "free")
-    cid = h.client(uid=FREE)
-    ids = _ids(h, FREE, 5)
-    prefill_month(h, FREE, ids[0], 9)
-    code, body = web_share(h, FREE, ids, cid)                               # the 10th, 5 listings
-    assert code == 200, (code, body)
-    assert share_count(h, FREE) == 10
-    for chosen in (ids[:1], ids):                                           # the 11th, 1 or 5 listings
-        code, body = web_share(h, FREE, chosen, cid)
-        assert code == 402 and body.get("error") == "send_quota_exhausted", (len(chosen), code, body)
-    assert share_count(h, FREE) == 10
-
-
-def test_j3c_quota_bot_equals_web_with_five_listings(h):
-    stored(h, FREE, "free")
-    cid = h.client(uid=FREE)
-    ids = _ids(h, FREE, 5)
-    prefill_month(h, FREE, ids[0], 10)
-    out, exc = tap_safe(h, FREE, f"send2client:start:{cid}")
-    assert exc is None, exc
-    assert not any(c.startswith("send2client:toggle") for c in _toggles(out)), _toggles(out)
-    code, body = web_share(h, FREE, ids, cid)
-    assert code == 402 and body.get("error") == "send_quota_exhausted", (code, body)
-
-
-def test_j4_trial_lifts_the_quota_not_the_five_listing_limit(h):
+def test_j4_trial_does_not_lift_the_five_listing_limit(h):
     stored(h, FREE, "free")
     cid = h.client(uid=FREE)
     ids = _ids(h, FREE, 6)
@@ -1151,20 +1066,6 @@ def test_j13_pilot_end_notice_carries_the_trial_button(h, monkeypatch):
 def _last_token(h, uid):
     return sql(h, "SELECT token FROM share_pages WHERE broker_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
                (uid,))[0]["token"]
-
-
-def test_k1_a_cancelled_share_page_still_counts_as_a_send(h):
-    stored(h, FREE, "free")
-    cid = h.client(uid=FREE)
-    ids = _ids(h, FREE, 5)
-    prefill_month(h, FREE, ids[0], 9)
-    code, body = web_share(h, FREE, ids, cid)                        # the 10th send, 5 listings = 1 send
-    assert code == 200, (code, body)
-    assert share_count(h, FREE) == 10
-    code, body = h.web("POST", f"/api/share/{_last_token(h, FREE)}/cancel", {}, uid=FREE)
-    assert code == 200, (code, body)                                 # cancelling is allowed ...
-    code, body = web_share(h, FREE, ids[:1], cid)                    # ... but it does not give the send back
-    assert code == 402 and body.get("error") == "send_quota_exhausted", (code, body)
 
 
 def test_k2_free_creates_a_deal_and_a_viewing_through_the_bot_and_the_web(h):

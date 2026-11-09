@@ -613,7 +613,7 @@
         h += UI.sec(`Lượt thử của ${UI.address()}`) + UI.rows(tr.map(function (f) {
           var t = st.trials[f], unl = t.remaining === -1;
           var label = FEATURE[f].replace(' không giới hạn', '').replace(': trả lời yêu cầu', '');
-          return UI.row({ icon: f === 'send2client' ? 'share' : 'link', label: label,
+          return UI.row({ icon: 'link', label: label,
             pill: UI.pill(unl ? 'Không giới hạn' : 'còn ' + t.remaining + '/' + t.limit + ' lượt', unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
         }));
       }

@@ -95,9 +95,6 @@ REGISTRY: dict[str, Spec] = {
     "PERSONAL_TRIAL_DAYS": _s("int", 14, "money", "Ngày dùng thử Premium",
                               "Số ngày dùng thử Premium của mỗi môi giới (một lần).", "ngày", 0, 90,
                               legacy=("db.gate", "PERSONAL_TRIAL_DAYS")),
-    "FREE_SENDS_PER_MONTH": _s("int", 10, "money", "Lượt gửi gói Miễn phí",
-                               "Số lượt gửi tin cho khách mỗi tháng của môi giới gói Miễn phí.", "lượt/tháng", 0, 1000,
-                               legacy=("db.gate", "FREE_SENDS_PER_MONTH")),
     # --- Môi giới ---
     "BROADCAST_DAILY_LIMIT": _s("int", 3, "broker", "Gửi nhóm môi giới mỗi ngày",
                                 "Số lần một môi giới được gửi yêu cầu vào nhóm môi giới trong 24 giờ.", "lần/ngày", 0, 100,

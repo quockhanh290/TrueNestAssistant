@@ -1222,7 +1222,7 @@ def _client_detail_kb(c, page, s, u_):
         ])
     rows = [
         [InlineKeyboardButton("🏠 Gợi ý tin", callback_data=f"client:match:{cid}"),
-         InlineKeyboardButton("📤 Gửi tin cho khách 💎", callback_data=f"send2client:start:{cid}")],
+         InlineKeyboardButton("📤 Gửi tin cho khách", callback_data=f"send2client:start:{cid}")],
         [InlineKeyboardButton("📅 Đặt lịch xem", callback_data=f"vw:c:{cid}"),
          InlineKeyboardButton("💬 Mẫu tin nhắn", callback_data=f"tpl:list:{cid}")],
         [InlineKeyboardButton("➕ Thêm thao tác", callback_data=f"client:more:{cid}")],

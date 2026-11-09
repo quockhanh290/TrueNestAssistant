@@ -144,7 +144,6 @@ def test_tier_is_premium_without_paying(path):
     assert gate().effective_tier(ME, path=path) == "premium"
     assert gate().effective_tier(OTHER, path=path) == "free"
     assert gate().tier_allows(ME, "premium", path=path)
-    assert gate().send_quota_refusal(ME, path=path) is None
     assert gate().personal_trial_refusal(ME, path=path) is None or \
         gate().personal_trial_refusal(ME, path=path)["kind"] != "trial_used", "the owner is never told the trial is used up"
 

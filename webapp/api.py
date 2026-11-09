@@ -994,7 +994,7 @@ def send_listings(broker_id, client_id=None):
     result = send_rules.send_listing_options(broker_id, client_id)
     if not result.get("ok"):
         refusal = result["refusal"]
-        code = 402 if refusal.get("kind") in ("tier_required", "send_quota_exhausted") else (404 if refusal.get("kind") == "not_found" else 400)
+        code = 402 if refusal.get("kind") == "tier_required" else (404 if refusal.get("kind") == "not_found" else 400)
         out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}
         if refusal.get("kind") == "tier_required":
             out.update(feature=refusal.get("feature"), required_tier=refusal.get("required_tier"))
@@ -1021,7 +1021,7 @@ def send_clients(broker_id):
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}
-        return out, 402 if refusal.get("kind") in ("tier_required", "send_quota_exhausted") else 400
+        return out, 402 if refusal.get("kind") == "tier_required" else 400
     return result, 200
 
 
@@ -1031,7 +1031,7 @@ def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="gr
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
-        return out, 402 if refusal["kind"] in ("tier_required", "send_quota_exhausted") else 400
+        return out, 402 if refusal["kind"] == "tier_required" else 400
     return {k: result[k] for k in ("text", "lang", "template", "templates",
                                     "max_chars", "text_limit", "listings",
                                     "reminder")}, 200
@@ -1053,7 +1053,7 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
                "listing_ids": result.get("dropped_listing_ids", [])}
         if refusal["kind"] == "tier_required":
             out.update(feature=refusal["feature"], required_tier=refusal["required_tier"])
-        return out, 402 if refusal["kind"] in ("tier_required", "send_quota_exhausted") else 400
+        return out, 402 if refusal["kind"] == "tier_required" else 400
     if client_id:
         send_rules.record_sent_to_client(broker_id, client_id, valid, source="web")
     if not result.get("base_url"):

@@ -139,7 +139,7 @@ def P3(sim):
     make_broker(sim, admin, "pro")
     with patch.object(config, "ADMIN_TELEGRAM_ID", admin):
         status, locked = pro_probe(sim, free, cid)
-        check(status == 200, "P3 Free gửi khách trong quota", f"HTTP {status}: {locked}")
+        check(status == 200, "P3 Free gửi khách không giới hạn", f"HTTP {status}: {locked}")
         status, asked = api(sim, "POST", "/api/premium/request", {"tier": "premium"}, uid=free)
         status2, shown = api(sim, "GET", "/api/premium/status", uid=free)
         check(status == 200 and asked["tier"] == "premium" and shown["pending"]["tier_requested"] == "premium" and shown["tier"] == "free",
@@ -164,7 +164,7 @@ def P3(sim):
         check(status == 200 and after["tier"] == "premium" and after["pending"] is None and after["tier_expires_at"] > ts_at(0, 0) + 29 * 86400,
               "P3 lần mở kế: gói Premium ~30 ngày, không còn yêu cầu chờ", f"HTTP {status}/{status2}: {after.get('tier')} {after.get('pending')} {after.get('tier_expires_at')}")
         status, still = pro_probe(sim, other, other_cid)
-        check(status == 200 and db.get_pending_premium_request(other) is not None and gate.effective_tier(other) == "free", "P3 người chưa được duyệt vẫn Free, gửi trong quota và yêu cầu vẫn chờ", f"HTTP {status} tier {gate.effective_tier(other)}")
+        check(status == 200 and db.get_pending_premium_request(other) is not None and gate.effective_tier(other) == "free", "P3 người chưa được duyệt vẫn Free, gửi không giới hạn và yêu cầu vẫn chờ", f"HTTP {status} tier {gate.effective_tier(other)}")
     finish(gaps)
     return result("P3", ["yêu cầu Premium từ web + bot", "admin duyệt"], sim, start)
 
@@ -186,7 +186,7 @@ def P4(sim):
     with patch.object(config, "ADMIN_TELEGRAM_ID", admin):
         off = snapshot()
         check(off == {"enabled": False, "free_tier": "free", "probe": 200, "status_tier": "free", "fee_free": True, "fee_pro": True, "pro_tier": "premium", "real_tier": "free"},
-              "P4 trước đợt thử: Free gửi trong quota, phí sàn hiện", repr(off))
+              "P4 trước đợt thử: Free gửi không giới hạn, phí sàn hiện", repr(off))
         mark = len(sim.bot.outbox)
         pilot_by_bot(sim, free, "on")
         denied = [i.get("text") or "" for i in sim.bot.outbox[mark:]]
@@ -243,7 +243,7 @@ def P5(sim):
         check(len(to_free) == 1 and "gói Free" in to_free[0]["text"], "P5 MG Free nhận đúng 1 tin báo kết thúc, nêu gói Free", f"{[m['text'][:80] for m in to_free]}")
         check(len(to_pro) == 1 and "gói Premium" in to_pro[0]["text"], "P5 MG Premium (đã dùng app) nhận đúng 1 tin, nêu gói Premium", f"{[m['text'][:80] for m in to_pro]}")
         status, after = pro_probe(sim, free, cid)
-        check(status == 200 and gate.effective_tier(free) == "free" and gate.effective_tier(pro) == "premium", "P5 sau khi tắt: Free vẫn gửi trong quota, Premium giữ nguyên", f"HTTP {status}")
+        check(status == 200 and gate.effective_tier(free) == "free" and gate.effective_tier(pro) == "premium", "P5 sau khi tắt: Free vẫn gửi không giới hạn, Premium giữ nguyên", f"HTTP {status}")
         status, again = api(sim, "PUT", "/api/admin/pilot-mode", {"enabled": False}, uid=admin)
         mark2 = len(sim.bot.outbox)
         poll(sim)
@@ -273,7 +273,7 @@ def P6(sim):
     set_clock(sim, 7, 1, 1)
     status, locked = pro_probe(sim, uid, cid)
     status2, shown = api(sim, "GET", "/api/premium/status", uid=uid)
-    check(status == 200 and shown["tier"] == "free" and gate.effective_tier(uid) == "free", "P6 07:01: hết Premium, Free vẫn gửi trong quota", f"HTTP {status}/{status2}: {locked} {shown.get('tier')}")
+    check(status == 200 and shown["tier"] == "free" and gate.effective_tier(uid) == "free", "P6 07:01: hết Premium, Free vẫn gửi không giới hạn", f"HTTP {status}/{status2}: {locked} {shown.get('tier')}")
     kept = db.get_broker(uid)["tier_expires_at"]
     check(kept == expires, "P6 hạn gói không bị ghi đè khi bị khoá (đọc không ghi)", f"{kept} so với {expires}")
     status, client = api(sim, "GET", f"/api/client/{cid}", uid=uid)

@@ -14,7 +14,6 @@ from . import vntime
 from . import settings
 
 
-FREE_SENDS_PER_MONTH = 10
 PERSONAL_TRIAL_DAYS = 14
 
 
@@ -168,35 +167,6 @@ def start_personal_trial(broker_id, path=None):
         pn = broker_pronoun(broker_id, path=path)
         return {"kind": "trial_used", "text_vi": f"{pn.capitalize()} đã dùng lượt thử cá nhân rồi."}
     return {"kind": "started", "trial_ends_at": end}
-
-
-def send_quota_refusal(broker_id, path=None):
-    """Return the Free monthly-send refusal, counted by Vietnam month."""
-    if tier_allows(broker_id, "premium", path=path):
-        return None
-    month_start = vntime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    try:
-        with closing(connect(path)) as conn:
-            row = conn.execute(
-                "SELECT COUNT(*) AS n FROM share_pages WHERE broker_id = ? AND created_at >= ?",
-                (broker_id, vntime.to_ts(month_start)),
-            ).fetchone()
-    except Exception:
-        return None
-    used = int(row["n"] or 0)
-    free_sends = settings.get("FREE_SENDS_PER_MONTH", path)
-    if used < free_sends:
-        return None
-    pn = broker_pronoun(broker_id, path=path)
-    return {
-        "kind": "send_quota_exhausted",
-        "limit": free_sends,
-        "used": used,
-        "text_vi": (
-            f"{pn.capitalize()} đã dùng hết {free_sends} lượt gửi trong tháng này. "
-            f"Hạn mức sẽ được đặt lại vào tháng sau; {pn} có thể nâng cấp để gửi tiếp."
-        ),
-    }
 
 
 def tier_allows(broker_id, min_tier, path=None):

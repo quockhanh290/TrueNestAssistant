@@ -177,8 +177,6 @@ def send_listing_options(broker_id, client_id=None):
     """Return the complete, owned, sendable inventory in shared bot/web order."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
-    if refusal := gate.send_quota_refusal(broker_id):
-        return {"ok": False, "refusal": refusal}
     client = None
     if client_id is not None:
         client = gate.owned_client(broker_id, client_id)
@@ -234,8 +232,6 @@ def send_client_options(broker_id):
     """Return own clients, with cancelled clients retained but unselectable."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
-    if refusal := gate.send_quota_refusal(broker_id):
-        return {"ok": False, "refusal": refusal}
     rows = clients.list_clients(broker_id, limit=10000)
     rows.sort(key=lambda c: (c.get("status") == "cancelled",
                              -(c.get("last_contact_at") or c.get("updated_at") or 0)))
@@ -264,8 +260,6 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
     reusing_page = bool(existing_token) and share.session_token_usable(
         existing_token, broker_id, client_id, ids, path=path)
     refusal = send_refusal(broker_id, ids, client_id)
-    if reusing_page and refusal and refusal.get("kind") == "send_quota_exhausted":
-        refusal = None
     if refusal:
         return {"ok": False, "refusal": refusal,
                 "dropped_listing_ids": dropped_listing_ids(broker_id, ids, client_id)}
@@ -348,8 +342,6 @@ CLIENT_STATUS_ORDER = client_rules.CLIENT_PIPELINE
 def send_refusal(broker_id, listing_ids, client_id=None):
     refusal = gate.feature_refusal(broker_id, "send2client")
     if refusal:
-        return refusal
-    if refusal := gate.send_quota_refusal(broker_id):
         return refusal
     if client_id:
         client = gate.owned_client(broker_id, client_id)
