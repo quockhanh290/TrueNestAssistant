@@ -130,7 +130,7 @@ def test_c8_contacts_and_kept_never_send_a_temporary_telegram_photo_link(app, rw
 # ---------------------------------------------------------------- D2 kept homes (S12 of main)
 
 def test_d2_kept_rows_have_photo_price_area_and_the_until_date(app, rw):
-    s = booked(app, rw)                              # shortlist: Linh a, d + Tuan c
+    s = booked(app, rw, uids=(L, T))              # shortlist: Linh a, d + Tuan c (viewdone.booked defaults to Linh only)
     url = put_web_photo(rw, s.ids["c"])
     end_closed(rw, s.rid)
     body = kept_ok(app, s.rid)
