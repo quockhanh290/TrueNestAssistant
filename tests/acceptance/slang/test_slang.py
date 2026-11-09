@@ -44,7 +44,7 @@ _GREEN_NOW = {("rented", "en")}       # measured on main a7eb968: nothing leaks 
 
 
 @pytest.mark.parametrize("lang,state", [
-    pytest.param(lang, state, marks=() if (state, lang) in _GREEN_NOW else SLANG, id=f"{lang}-{state}")
+    pytest.param(lang, state, id=f"{lang}-{state}")
     for lang in S.FOREIGN for state in SCAN_STATES])
 def test_d1_no_vietnamese_or_english_left_on_page(world, lang, state):
     """Groups A (hard-coded words), B (ko/zh/ru keys copied from en), C (half-replaced warning)."""
@@ -108,7 +108,6 @@ def test_d1_translation_keeps_every_item(world, lang, state):
 
 
 @pytest.mark.parametrize("lang", S.FOREIGN)
-@SLANG
 def test_d1_coded_values_use_the_shared_code_table(world, lang):
     """Owner D1: amenities, view and pets come from listing_codes in the page language."""
     import listing_codes as lc
@@ -129,7 +128,6 @@ B_KEYS = ("listing_prefix", "listing_for", "bedroom_unit", "bedroom_short", "mon
 
 
 @pytest.mark.parametrize("lang", ("ko", "zh", "ru"))
-@SLANG
 def test_b_sixteen_keys_are_translated(lang):
     from webapp import share_text
     t = share_text.TEXT
@@ -234,7 +232,6 @@ def _fake(monkeypatch, fail=False, delay=0.0):
 
 
 @pytest.mark.parametrize("lang", S.FOREIGN)
-@SLANG
 def test_d2_send_returns_now_and_starts_translation(h, monkeypatch, lang):
     a, b = _two(h)
     fake = _fake(monkeypatch, delay=SLOW_AI)
@@ -254,7 +251,6 @@ def test_d2_send_returns_now_and_starts_translation(h, monkeypatch, lang):
     assert S.leaks(lang, html, allow_broker_text=False) == []
 
 
-@SLANG
 def test_d2_open_before_translation_done_shows_original_with_note(h, monkeypatch):
     """Owner 08/11: a tenant who opens before the AI finishes sees Vietnamese + the note; after the
     queue finishes, opening again shows the translation."""
@@ -273,7 +269,6 @@ def test_d2_open_before_translation_done_shows_original_with_note(h, monkeypatch
     assert fake.count(S.DESC_A, "ko") == 1
 
 
-@SLANG
 def test_d2_next_link_reuses_storage_not_ai(h, monkeypatch):
     import translate
     a, b = _two(h)
@@ -290,7 +285,6 @@ def test_d2_next_link_reuses_storage_not_ai(h, monkeypatch):
     assert len(fake.calls) == first, fake.calls[first:]
 
 
-@SLANG
 def test_d2_failed_translation_is_not_stored(h, monkeypatch):
     import translate
     from db import translations
@@ -314,7 +308,6 @@ def test_d2_failed_translation_is_not_stored(h, monkeypatch):
         "nothing was stored after the failure, so the next send must translate again"
 
 
-@SLANG
 def test_d2_resend_old_link_in_new_language_translates(h, monkeypatch):
     a, b = _two(h)
     fake = _fake(monkeypatch)
