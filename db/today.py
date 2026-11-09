@@ -4,6 +4,7 @@ import datetime as dt
 import json
 
 from .clients import CLOSED_CLIENT_STATUSES
+from .brokers import broker_pronoun
 from .core import _now, connect
 from . import vntime
 from . import listing_rules
@@ -224,8 +225,9 @@ def today_items(broker_id, now=None):
     now_ts = vntime.to_ts(now_vn)
     held = _held_count(broker_id)
     if held:
-        return [{"kind": "canxem", "label": f"{held} tin chờ bạn xem",
-                 "sub": "Bot đang giữ, bạn chọn cách xử lý",
+        who = broker_pronoun(broker_id)
+        return [{"kind": "canxem", "label": f"{held} tin chờ {who} xem",
+                 "sub": f"Bot đang giữ, {who} chọn cách xử lý",
                  "target": "/canxem", "count": held}] + _today_slots(
                      broker_id, now_vn, now_ts, 2)
     return _today_slots(broker_id, now_vn, now_ts, 3)

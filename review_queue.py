@@ -548,6 +548,26 @@ def take_stray(broker_id, raw_id, *, now=None):
     return {"ok": True, "hold": hold}
 
 
+def _queue_dup_closed(hold, broker_id, token, source, action, old_id=None):
+    """FIXPACK (c2): a duplicate question answered off the bot (mini app) tells the bot, through
+    the outbox, to take the buttons off its chat messages. The bot's own answers edit the tapped
+    message themselves, so source 'bot' queues nothing. Never raises."""
+    if source == "bot" or not (hold or {}).get("messages"):
+        return
+    try:
+        notice = dupupdate.is_notice_hold(hold)
+        old = db.get_listing(old_id or (hold.get("old_ids") or [None])[0]) if notice else None
+        old_is_draft = bool(old and old.get("status") in DRAFT_STATUSES)
+        if action == "update":
+            words = "Gộp vào nháp kia" if old_is_draft else "Cập nhật căn cũ"
+        else:
+            words = ("Giữ riêng" if old_is_draft else "Vẫn giữ tin mới") if notice else "Tạo tin mới"
+        db.queue_notification("dup_question_closed", payload={
+            "broker_id": broker_id, "token": token, "note": f"Đã xử lý trên app: {words}"})
+    except Exception:
+        log.debug("could not queue duplicate question close", exc_info=True)
+
+
 def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=None):
     """'Cập nhật căn cũ': add the new photos and fill what the old home lacks."""
     hold = dupupdate.get_duplicate_hold(broker_id, token)
@@ -597,6 +617,7 @@ def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=
         dupupdate.reopen_duplicate_hold(broker_id, token)
         return _fail("bad_target", "Tin cũ không còn nữa.")
     opened = _form_path(db.get_listing(old_id)) if into_draft else f"/listings/{old_id}"
+    _queue_dup_closed(hold, broker_id, token, source, "update", old_id)
     return {"ok": True, "listing_id": old_id, "result": result, "file_ids": file_ids,
             "paste_draft_id": paste_draft_id, "open": opened, "into_draft": into_draft}
 
@@ -623,11 +644,13 @@ def dup_new(broker_id, token, *, source, now=None):
     if not dupupdate.claim_duplicate_hold(broker_id, token):
         return _fail("gone")
     if hold.get("held_kind") != "paste_draft":
+        _queue_dup_closed(hold, broker_id, token, source, "new")
         return {"ok": True, "listing_id": hold["draft_id"], "kept": False,
                 "open": f"/listings/{hold['draft_id']}"}
     if not photos:
         # Nothing to build a listing from yet: the post goes back to waiting for photos.
         paste_drafts.set_paste_draft_duplicate_of(broker_id, hold["draft_id"], None)
+        _queue_dup_closed(hold, broker_id, token, source, "new")
         return {"ok": True, "listing_id": None, "kept": True, "draft_id": hold["draft_id"]}
     row = paste_drafts.claim_paste_draft(broker_id, hold["draft_id"], now=now)
     if row is None:
@@ -645,6 +668,7 @@ def dup_new(broker_id, token, *, source, now=None):
         return made
     made["kept"] = False
     made["paste_draft_id"] = row["id"]
+    _queue_dup_closed(hold, broker_id, token, source, "new")
     return made
 
 
@@ -855,7 +879,8 @@ def expire_due(now=None):
     for hold in paste_drafts.expire_photo_holds(now=now):
         told.append({"broker_id": hold["broker_id"], "kind": "stray", "id": hold["id"]})
     for hold in dupupdate.expire_duplicate_holds_listed(now=now):
-        told.append({"broker_id": hold["broker_id"], "kind": "dup", "id": hold["token"]})
+        told.append({"broker_id": hold["broker_id"], "kind": "dup", "id": hold["token"],
+                     "messages": hold.get("messages") or []})
     return told
 
 

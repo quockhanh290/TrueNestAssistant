@@ -395,7 +395,10 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                 [{"text": "<old-home>", "callback_data": "dup:old", "url": None}
                  if (button.get("callback_data") == "dup:skip"
                      or (button.get("callback_data") or "").startswith("dup:update:"))
-                 else button for button in row]
+                 # FIXPACK (c1): "Vẫn tạo tin mới" now carries the question token.
+                 else ({**button, "callback_data": "dup:save"}
+                       if (button.get("callback_data") or "").startswith("dup:save:") else button)
+                 for button in row]
                 for row in item["buttons"]]
             if isinstance(item.get("text"), str):
                 # LISTNAME G2/G10: compare the listing-name facts while the
@@ -898,6 +901,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             "deal_fee_instructions": {"broker_id": self.uid, "deal_id": deal_id},
             "propose_submitted": {}, "web_draft_saved": {"broker_id": self.uid, "listing_id": "tg:x"},
             "listing_match": {"broker_id": self.uid, "listing_id": "tg:x"},
+            "dup_question_closed": {"broker_id": self.uid, "token": "none", "note": "x"},
         }
         for kind in kinds:
             self.assertIn(kind, payloads, kind)

@@ -23,6 +23,14 @@ def _migrate_duplicate_holds(conn):
         "CREATE INDEX IF NOT EXISTS idx_duplicate_holds_broker_status "
         "ON listing_duplicate_holds(broker_id, status, created_at)"
     )
+    # FIXPACK (c2): the bot messages that carry this question (first question, 10-minute
+    # reminder, after-save notice) so they can lose their buttons when the question closes.
+    # ALTER is guarded, so old databases migrate in place and old rows stay valid (NULL).
+    have = {r[1] for r in conn.execute("PRAGMA table_info(listing_duplicate_holds)").fetchall()}
+    if "message_id" not in have:
+        conn.execute("ALTER TABLE listing_duplicate_holds ADD COLUMN message_id INTEGER")
+    if "msgs" not in have:
+        conn.execute("ALTER TABLE listing_duplicate_holds ADD COLUMN msgs TEXT")
 
 
 def _hold_row(row):
@@ -33,7 +41,42 @@ def _hold_row(row):
         value["old_ids"] = json.loads(value.get("old_ids") or "[]")
     except (TypeError, ValueError):
         value["old_ids"] = []
+    try:
+        msgs = json.loads(value.get("msgs") or "[]")
+    except (TypeError, ValueError):
+        msgs = []
+    value["messages"] = [m for m in msgs if isinstance(m, dict) and m.get("message_id")]
     return value
+
+
+def record_duplicate_message(broker_id, token, message_id, text, chat_id=None):
+    """Remember one bot message that shows this question (text = what was sent, HTML).
+
+    The first one also fills ``message_id``. ``chat_id`` defaults to the hold's chat, else the
+    broker's own chat (the after-save notice is always sent there; its ``chat_id`` column stays
+    NULL on purpose, see ``is_notice_hold``). Same message recorded twice = text replaced.
+    """
+    if not token or message_id is None:
+        return
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        row = conn.execute(
+            "SELECT chat_id, message_id, msgs FROM listing_duplicate_holds "
+            "WHERE broker_id=? AND token=?", (broker_id, token)).fetchone()
+        if row is None:
+            return
+        try:
+            msgs = json.loads(row["msgs"] or "[]")
+        except (TypeError, ValueError):
+            msgs = []
+        chat = int(chat_id if chat_id is not None else (row["chat_id"] if row["chat_id"] is not None else broker_id))
+        msgs = [m for m in msgs if not (m.get("chat_id") == chat and m.get("message_id") == message_id)]
+        msgs.append({"chat_id": chat, "message_id": int(message_id), "text": text or ""})
+        first = row["message_id"] if row["message_id"] is not None else int(message_id)
+        conn.execute(
+            "UPDATE listing_duplicate_holds SET message_id=?, msgs=? WHERE broker_id=? AND token=?",
+            (first, json.dumps(msgs, ensure_ascii=False), broker_id, token))
+        conn.commit()
 
 
 def create_duplicate_hold(broker_id, draft_id, held_kind, old_ids, *, chat_id=None):

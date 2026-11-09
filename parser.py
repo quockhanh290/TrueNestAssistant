@@ -907,16 +907,28 @@ def parse_street(text):
     if m and re.search(r"(?:location|address|địa chỉ|dia chi)\s*:", text, re.I):
         street = m.group(1).strip().rstrip(",")
         # Don't return if it's just a number or too short
-        if len(street) >= 4 and re.search(r"[a-zA-ZÀ-ỹ]", street):
+        if len(street) >= 4 and re.search(r"[a-zA-ZÀ-ỹ]", street) and not _is_room_words(street):
             return street, "medium"
     # "630 Vo Nguyen Giap" pattern: number + capitalized words
     m = re.search(r"\b\d{1,4}\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3})\b", text)
-    if m:
+    if m and not _is_room_words(m.group(1)):
         return m.group(1).strip(), "low"
     return None, None
 
 
+_FLOOR_COUNT_HOUSE = re.compile(r"(?i)\bnh[àa]\s*\d+\s*t[ầa]ng\b")
+_ROOM_WORDS = re.compile(r"(?i)\b(?:(?:bed|bath)rooms?|beds?|br|wc|king|queen)\b")
+
+
+def _is_room_words(candidate):
+    """English room words (4 King Bedrooms, 2 BR...) describe the home, they are not a street."""
+    return bool(_ROOM_WORDS.search(_strip_accents(str(candidate or ""))))
+
+
 def parse_building(text):
+    # FIXPACK (c3): "Nhà 3 tầng" is the house's floor count; the OSM catalog has buildings
+    # named "Nhà 2", "Nhà 3" that must not match it.
+    text = _FLOOR_COUNT_HOUSE.sub(" ", str(text or ""))
     # Preserve explicit all-caps project tokens before catalog fuzzy matching
     # can shorten them to a generic catalog hit such as "Tower".
     m = re.search(r"\b(?:căn|can|toà|toa)\s+([A-Z][A-Z0-9-]{2,})\b", str(text or ""))

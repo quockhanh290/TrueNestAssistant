@@ -15,7 +15,7 @@
   var ERR = {
     gone: 'Mục này đã được xử lý hoặc hết hạn rồi ạ.',
     not_found: 'Mục này không còn nữa ạ.',
-    rate_limited: 'Anh/chị đăng nhanh quá, đợi một lát rồi thử lại nhé.',
+    rate_limited: '__ADDRESS__ đăng nhanh quá, đợi một lát rồi thử lại nhé.',
     empty_text: 'Dán chữ mô tả trước đã ạ.',
     not_rental: 'Đoạn chữ này chưa giống tin cho thuê ạ.',
     bad_target: 'Chọn căn hoặc bài để ghép trước ạ.'
@@ -38,7 +38,7 @@
   function errText(e) {
     var code = e && e.body && e.body.error || e && e.code || '';
     var vi = e && e.body && e.body.error_vi || e && e.error_vi || '';
-    return vi || ERR[code] || 'Chưa làm được, thử lại giúp em nhé.';
+    return UI.addressText(vi || ERR[code] || 'Chưa làm được, thử lại giúp em nhé.');
   }
   var VALUE = {
     furnishing: { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Không nội thất' },
@@ -115,7 +115,7 @@
       /* Same shape as listRow: hint line, then 64px-thumb rows with three lines (Khanh 08/11). */
       skeleton: UI.skWrap('<div class="tn-hint cx-sum" style="margin:1em 0">' + UI.sb('55%', 12, 'margin:3px 0') + '</div><div class="tn-grp" style="--sep:90px">' +
         [0, 1, 2, 3].map(function () { return '<div class="tn-cr cx-row tn-cr--sk"><div class="tn-th tn-skb"></div><span class="tn-cr__b">' + UI.sb('62%', 16) + UI.sb('48%', 12) + UI.sb('80%', 12) + '</span></div>'; }).join('') + '</div>'),
-      empty: UI.emptyState('clipboard', 'Không có gì cần xem', 'Bot không đang giữ bài, ảnh hay câu hỏi nào của anh/chị.')
+      empty: UI.emptyState('clipboard', 'Không có gì cần xem', UI.addressText('Bot không đang giữ bài, ảnh hay câu hỏi nào của __ADDRESS__.'))
     });
     return { buttons: function () { return {}; } };
   });
@@ -244,7 +244,7 @@
           main: { text: intoDraft ? 'Gộp vào nháp kia' : 'Cập nhật căn cũ', loading: busy,
             onClick: function () {
               run('update', { old_id: data.old.id }, '', function (res) {
-                if (res && res.conflicts) UI.toast('Có ' + res.conflicts + ' mục khác nhau, em để anh/chị chọn Đổi hay Giữ.');
+                if (res && res.conflicts) UI.toast('Có ' + res.conflicts + ' mục khác nhau, em để ' + UI.address() + ' chọn Đổi hay Giữ.');
                 openListing(res);
               });
             } }

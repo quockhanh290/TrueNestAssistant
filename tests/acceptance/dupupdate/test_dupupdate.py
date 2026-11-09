@@ -581,8 +581,10 @@ class TestControls(DupCase):
         uid = self.broker(phone="0905123456")
         old_id = await self.saved_original(uid)
         mark = await self.resend(uid, photos=("x1", "x2"), text=POST_13)
-        self.assertIn("dup:save", self.dup_buttons(mark))
-        await self.cb(uid, "dup:save")
+        # FIXPACK (c1): the button carries the question token (dup:save:<token>).
+        save = [b for b in self.dup_buttons(mark) if b.startswith("dup:save")]
+        self.assertTrue(save, self.dup_buttons(mark))
+        await self.cb(uid, save[0])
         await self.drain(12)
         rows = [r for r in self.others(uid, old_id) if "x1" in (r.get("photo_file_ids") or [])]
         self.assertEqual(len(rows), 1, self.shape(uid))

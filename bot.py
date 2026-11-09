@@ -128,6 +128,11 @@ async def _expire_duplicate_holds_job(ctx):
                     + review_queue.expiry_notice(count))
             except Exception:
                 log.debug("expiry notice failed", exc_info=True)
+        for item in told:
+            if item.get("messages"):
+                # FIXPACK (c2): the old question messages lose their buttons (quiet on failure).
+                await feat_intake.close_duplicate_messages(
+                    ctx.bot, item["messages"], feat_intake.DUP_EXPIRED_NOTE)
         if told:
             log.info("expired %s waiting items", len(told))
     except Exception as e:

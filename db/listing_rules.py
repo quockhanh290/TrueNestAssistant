@@ -278,7 +278,12 @@ def price_answer_is_new_post(text):
     fields = (listing_parser.parse_listing(str(text)).get("fields") or {})
     post_fields = {"bedrooms", "area_m2", "primary_phone", "district",
                    "street", "building_name"}
-    return len(post_fields.intersection(fields)) >= 2
+    found = len(post_fields.intersection(fields))
+    # "Nhà N tầng" used to count as a post field only through the junk building "Nhà N"
+    # (FIXPACK c3 removed it); a house with a floor count is still a pasted listing.
+    if listing_parser._FLOOR_COUNT_HOUSE.search(str(text)):
+        found += 1
+    return found >= 2
 
 
 def post_is_full_post(text):

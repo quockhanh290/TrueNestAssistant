@@ -2748,7 +2748,8 @@ def _duplicate_keyboard(dc, old_rows):
     token = dc.get("token", "")
     rows = [
         [InlineKeyboardButton("👀 Xem tin cũ", callback_data="dup:view")],
-        [InlineKeyboardButton("✅ Vẫn tạo tin mới", callback_data="dup:save")],
+        [InlineKeyboardButton("✅ Vẫn tạo tin mới",
+                              callback_data=f"dup:save:{token}" if token else "dup:save")],
     ]
     for old in old_rows[:3]:
         data = f"dup:update:{token}:{old['id']}" if token else "dup:update"
@@ -2811,6 +2812,7 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     if message_id is not None:
         dc["question_message_id"] = message_id
         ctx.user_data.setdefault("dup_questions", {})[str(message_id)] = dc
+        _record_dup_message(uid, dc.get("token"), message_id, text, chat_id)
     if not schedule_timeout:
         return
     loop = asyncio.get_running_loop()
@@ -2840,11 +2842,11 @@ async def _dup_check_timeout(uid, draft_id, chat_id, ctx, delay=60,
             if dc.get("held_kind") == "paste_draft" else db.get_listing(draft_id))
     label = paste_drafts.photo_target_label(held) if held else ""
     named = f" <b>{html.escape(label)}</b>" if label else " này"
-    await ctx.bot.send_message(
-        chat_id,
-        f"⏰ {get_pronoun(uid).capitalize()} chọn giúp em cách xử lý tin trùng{named} nhé.",
-        parse_mode="HTML",
+    reminder = f"⏰ {get_pronoun(uid).capitalize()} chọn giúp em cách xử lý tin trùng{named} nhé."
+    sent = await ctx.bot.send_message(
+        chat_id, reminder, parse_mode="HTML",
         reply_markup=_duplicate_keyboard(dc, old_rows))
+    _record_dup_message(uid, token, getattr(sent, "message_id", None), reminder, chat_id)
 
 
 async def _materialize_duplicate_held(ctx, uid, dc, duplicate_of=None):
@@ -2961,6 +2963,33 @@ def dupupdate_is_notice(uid, token):
     return _dupupdate.is_notice_hold(db.get_duplicate_hold(uid, token)) if token else False
 
 
+def _record_dup_message(uid, token, message_id, text, chat_id=None):
+    """FIXPACK (c2): remember a question message so it can be closed later. Never raises."""
+    try:
+        import db.listing_dupupdate as _dupupdate
+        _dupupdate.record_duplicate_message(uid, token, message_id, text, chat_id)
+    except Exception:
+        log.debug("could not record duplicate question message", exc_info=True)
+
+
+DUP_EXPIRED_NOTE = "Câu hỏi đã hết hạn"
+
+
+async def close_duplicate_messages(bot, messages, note, skip=None):
+    """FIXPACK (c2): take the buttons off every recorded message of a closed question and add
+    one line. A message that cannot be edited (deleted, older than 48 h...) is skipped quietly."""
+    for m in messages or []:
+        key = (m.get("chat_id"), m.get("message_id"))
+        if skip is not None and key == skip:
+            continue
+        try:
+            await bot.edit_message_text(
+                text=(m.get("text") or "") + "\n\n" + html.escape(note),
+                chat_id=key[0], message_id=key[1], parse_mode="HTML", reply_markup=None)
+        except Exception:
+            log.debug("could not close duplicate question message %s", key, exc_info=True)
+
+
 def _duplicate_expired_text(uid):
     return (f"Câu hỏi này đã hết hạn sau 3 ngày ạ. {get_pronoun(uid).capitalize()}"
             " gửi lại tin nếu vẫn cần nhé.")
@@ -2968,6 +2997,22 @@ def _duplicate_expired_text(uid):
 
 def _duplicate_hold_is_expired(uid, token):
     return bool(token and (db.get_duplicate_hold(uid, token) or {}).get("status") == "expired")
+
+
+async def _close_tapped_expired(ctx, q, uid, token):
+    """Owner 09/11 (2): a tap on an overdue question also closes the tapped message (and any
+    sibling message of the same question)."""
+    try:
+        hold = db.get_duplicate_hold(uid, token) or {}
+        msgs = hold.get("messages") or []
+        tapped = (q.message.chat_id, q.message.message_id)
+        mine = next((m for m in msgs if (m.get("chat_id"), m.get("message_id")) == tapped), None)
+        base = (mine or {}).get("text") or getattr(q.message, "text_html", None) or getattr(q.message, "text", None) or ""
+        await q.edit_message_text(base + "\n\n" + html.escape(DUP_EXPIRED_NOTE),
+                                  parse_mode="HTML", reply_markup=None)
+        await close_duplicate_messages(ctx.bot, msgs, DUP_EXPIRED_NOTE, skip=tapped)
+    except Exception:
+        log.debug("could not close the tapped overdue question", exc_info=True)
 
 
 async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -2999,6 +3044,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             if dc:
                 _finish_duplicate_decision(ctx, dc)
             await q.answer(_duplicate_expired_text(uid), show_alert=True)
+            await _close_tapped_expired(ctx, q, uid, token)
             return
     if dc.get("answered"):
         await q.answer(
@@ -3289,8 +3335,9 @@ async def send_duplicate_notice(bot, broker_id, hold):
         rows.append([InlineKeyboardButton(verb, callback_data=f"dup:update:{token}:{old['id']}")])
     rows.append([InlineKeyboardButton("📌 Giữ riêng" if first_is_draft else "✅ Vẫn giữ tin mới",
                                       callback_data=f"dup:save:{token}")])
-    await bot.send_message(broker_id, text, parse_mode="HTML",
-                           reply_markup=InlineKeyboardMarkup(rows))
+    sent = await bot.send_message(broker_id, text, parse_mode="HTML",
+                                  reply_markup=InlineKeyboardMarkup(rows))
+    _record_dup_message(broker_id, token, getattr(sent, "message_id", None), text)
 
 
 async def _ask_image_dup_confirm(ctx, chat_id, uid, pn, new_id, old):

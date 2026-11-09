@@ -937,6 +937,12 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 if payload.get("broker_id"):
                     import feat_notify
                     await feat_notify.send_listing_match_notice(ctx, payload)
+            elif n["ntype"] == "dup_question_closed":
+                # FIXPACK (c2): a duplicate question answered on the mini app.
+                payload = n.get("payload") or {}
+                hold = db.get_duplicate_hold(payload.get("broker_id"), payload.get("token")) or {}
+                await __import__("feat_intake").close_duplicate_messages(
+                    ctx.bot, hold.get("messages"), payload.get("note") or "")
             elif n["ntype"] == "web_draft_saved":
                 await __import__("feat_intake").handle_web_draft_saved(ctx, n.get("payload") or {})
             elif n["ntype"] == "trial_expiring":
