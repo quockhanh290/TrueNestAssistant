@@ -426,7 +426,11 @@ def test_the_detail_page_has_no_bottom_button(app, rw, phone):
     p = phone()
     p.open(rid, tail="/home/" + home, wait=False)
     p.wait("[data-home-page]")
-    assert p.main_button() is None and not p.visible(".actionbar[data-chrome] .actionbar__btn")
+    # Meaning: the detail is a read-only page with no contact/book/compare action at the bottom. The only bottom
+    # control allowed is the single choose-this-home toggle (RENTERUI2 Q1), never a second button.
+    label = p.main_button()  # also asserts at most one main button
+    assert label is None or "Chọn" in label
+    assert len(p.visible(".actionbar[data-chrome] .actionbar__btn")) <= 1
 
 
 def test_the_sheet_names_the_broker_in_unselect_and_shows_the_cheaper_line(app, rw, phone, monkeypatch):
