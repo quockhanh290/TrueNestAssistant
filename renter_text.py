@@ -1578,3 +1578,68 @@ for _lang, _translations in _RENTERUI2_GATE_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERUI4 (owner 08/11/2026): copy for the separate booked-viewings screen.
+_RENTERUI4_KINDS = tuple((
+    "booked_title booked_subtitle booked_waiting_title booked_waiting_line booked_call "
+    "booked_cancel booked_empty_title booked_empty_body booked_go_schedule booked_session_title "
+    "booked_session_body booked_pack_more booked_pack_checks schedule_booked_link schedule_send_count"
+).split())
+SCHEDULE_KINDS = SCHEDULE_KINDS + _RENTERUI4_KINDS
+KINDS = KINDS + _RENTERUI4_KINDS
+_RENTERUI4_TRANSLATIONS = {
+    "en": {
+        "booked_title": "Booked viewings", "booked_subtitle": "Your confirmed viewing times.",
+        "booked_waiting_title": "Waiting for a time", "booked_waiting_line": "{homes} homes · {n} free hours sent",
+        "booked_call": "Call", "booked_cancel": "Can't make it",
+        "booked_empty_title": "No viewing booked yet", "booked_empty_body": "Choose free hours so a broker can fix a time.",
+        "booked_go_schedule": "Choose free hours", "booked_session_title": "Session ended",
+        "booked_session_body": "Please open the mini app again.", "booked_pack_more": "See all 7",
+        "booked_pack_checks": "Before you leave", "schedule_booked_link": "Booked viewings",
+        "schedule_send_count": "Send {n} free hours",
+    },
+    "vi": {
+        "booked_title": "Lịch đã đặt", "booked_subtitle": "Các giờ xem nhà đã được xác nhận.",
+        "booked_waiting_title": "Đang chờ chốt giờ", "booked_waiting_line": "{homes} căn · đã gửi {n} khung rảnh",
+        "booked_call": "Gọi", "booked_cancel": "Mình không đi được",
+        "booked_empty_title": "Chưa có lịch xem", "booked_empty_body": "Chọn giờ rảnh để môi giới chốt một giờ.",
+        "booked_go_schedule": "Chọn giờ rảnh", "booked_session_title": "Phiên đã hết",
+        "booked_session_body": "Vui lòng mở lại mini app.", "booked_pack_more": "Xem cả 7",
+        "booked_pack_checks": "Trước khi đi", "schedule_booked_link": "Lịch đã đặt",
+        "schedule_send_count": "Gửi {n} khung rảnh",
+    },
+    "ru": {
+        "booked_title": "Запланированные просмотры", "booked_subtitle": "Подтверждённое время просмотров.",
+        "booked_waiting_title": "Ожидаем время", "booked_waiting_line": "Объектов: {homes} · отправлено часов: {n}",
+        "booked_call": "Позвонить", "booked_cancel": "Не смогу прийти",
+        "booked_empty_title": "Просмотров пока нет", "booked_empty_body": "Выберите свободное время для подтверждения.",
+        "booked_go_schedule": "Выбрать время", "booked_session_title": "Сеанс завершён",
+        "booked_session_body": "Откройте мини-приложение снова.", "booked_pack_more": "Показать все 7",
+        "booked_pack_checks": "Перед выходом", "schedule_booked_link": "Запланированные просмотры",
+        "schedule_send_count": "Отправить свободные часы: {n}",
+    },
+    "zh": {
+        "booked_title": "已预约看房", "booked_subtitle": "已确认的看房时间。",
+        "booked_waiting_title": "等待确认时间", "booked_waiting_line": "{homes} 套房 · 已发送 {n} 个空闲时段",
+        "booked_call": "致电", "booked_cancel": "无法前往",
+        "booked_empty_title": "尚无看房预约", "booked_empty_body": "请选择空闲时段供经纪人确认。",
+        "booked_go_schedule": "选择空闲时段", "booked_session_title": "会话已结束",
+        "booked_session_body": "请重新打开小程序。", "booked_pack_more": "查看全部 7 条",
+        "booked_pack_checks": "出发前", "schedule_booked_link": "已预约看房",
+        "schedule_send_count": "发送 {n} 个空闲时段",
+    },
+    "ko": {
+        "booked_title": "예약된 방문", "booked_subtitle": "확정된 집 보기 시간입니다.",
+        "booked_waiting_title": "시간 확정 대기", "booked_waiting_line": "매물 {homes}개 · 가능한 시간 {n}개 전송",
+        "booked_call": "전화", "booked_cancel": "갈 수 없어요",
+        "booked_empty_title": "예약된 방문이 없습니다", "booked_empty_body": "중개인이 확정할 수 있도록 가능한 시간을 선택하세요.",
+        "booked_go_schedule": "가능한 시간 선택", "booked_session_title": "세션 종료",
+        "booked_session_body": "미니 앱을 다시 열어 주세요.", "booked_pack_more": "7개 모두 보기",
+        "booked_pack_checks": "출발 전", "schedule_booked_link": "예약된 방문",
+        "schedule_send_count": "가능한 시간 {n}개 보내기",
+    },
+}
+for _lang, _translations in _RENTERUI4_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

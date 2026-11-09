@@ -13,7 +13,7 @@
   'use strict';
   var doc = root.document, PF = root.TrueNestPlatform;
   var routes = [], stack = [], host = null, swipePreview = null, swapNow = false;
-  var RENTER_PAGES = ['/me', '/offers/', '/schedule/', '/contacts/', '/request/', '/debrief/', '/kept/', '/kho/', '/history/'];
+  var RENTER_PAGES = ['/me', '/offers/', '/schedule/', '/booked/', '/contacts/', '/request/', '/debrief/', '/kept/', '/kho/', '/history/'];
   function isRenterPath(path) { return RENTER_PAGES.some(function (prefix) { return path === prefix || path.indexOf(prefix) === 0; }); }
   function isHubPath(path) { return path === '/' || path === '/me'; }
 
@@ -434,6 +434,8 @@
     if (offers) return '/offers/rr:' + offers[1];
     var availability = /^av_([0-9a-f]{12})$/.exec(p);
     if (availability) return '/schedule/rr:' + availability[1];
+    var booked = /^bk_([0-9a-f]{12})$/.exec(p);
+    if (booked) return '/booked/rr:' + booked[1];
     var contacts = /^ct_([0-9a-f]{12})$/.exec(p);
     if (contacts) return '/contacts/rr:' + contacts[1];
     var kept = /^kp_([0-9a-f]{12})$/.exec(p);

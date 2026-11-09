@@ -3,6 +3,7 @@
 ## CB3 — luồng đặt lịch xem
 
 - Khách: `/offers/<request>` → `/schedule/<request>`; startapp `av_<12hex>`.
+- Khách, lịch đã đặt (RENTERUI4, 08/11/2026): `/booked/<request>` (màn riêng, không thanh đáy); startapp `bk_<12hex>`; từ Đặt lịch có liên kết sang `/booked/` (hub → Đặt lịch → Lịch đã đặt = 2 chạm).
 - Môi giới: tin nhắn → `/pick/<request>`; startapp `pk_<12hex>`.
 
 ## KHO — trang kho của khách thuê (05/11/2026)
@@ -522,6 +523,7 @@ shows a kept list read-only for 30 days after the end, with no buttons.
 /v2/me
 ├─ /offers/<request> ── /offers/<request>/home/<home>
 ├─ /schedule/<request>
+├─ /booked/<request>
 ├─ /request/<request>
 ├─ /kho/<request>
 └─ /me/privacy

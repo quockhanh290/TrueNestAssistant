@@ -91,6 +91,110 @@ def _contact_home_titles(conn, request_id, broker_id, lang):
     return homes
 
 
+def _public_shortlist_homes(conn, request_id, lang, broker_id=None, renter_id=None,
+                            photo_token=None, now=None):
+    """Small offer-compatible home rows, in shortlist order."""
+    args = [request_id]
+    broker_filter = ""
+    if broker_id is not None:
+        broker_filter = " AND s.broker_id=?"
+        args.append(broker_id)
+    query = (
+        "SELECT s.broker_id,l.*,b.display_name,b.name,c.code FROM renter_shortlist s"
+        " JOIN tg_listings l ON l.id=s.listing_id"
+        " JOIN brokers b ON b.user_id=s.broker_id"
+        " JOIN renter_offer_codes c ON c.request_id=s.request_id AND c.kind='home'"
+        "  AND c.target=CAST(s.listing_id AS TEXT)"
+        " WHERE s.request_id=?" + broker_filter +
+        " ORDER BY s.created_at,s.listing_id"
+    )
+    homes = []
+    for row in conn.execute(query, args):
+        listing = dict(row)
+        try:
+            parsed = json.loads(row["parsed"] or "{}")
+        except ValueError:
+            parsed = {}
+        urls = renter_offers._photo_urls(
+            listing, request_id, renter_id, photo_token, now)
+        price = parsed.get("price_vnd")
+        homes.append({
+            "key": row["code"],
+            "title": renter_offers.safe_title(parsed, lang),
+            "price_text": renter_text.money(
+                float(price) / 1_000_000 if price is not None else None, lang, short=True),
+            "thumb": (renter_offers.photos.thumb_url(urls[0]) or urls[0]) if urls else None,
+            "broker_name": row["display_name"] or row["name"] or "",
+            "broker_id": row["broker_id"],
+        })
+    order = {}
+    owned = renter_rules.owned_request(renter_id, request_id) if renter_id is not None else None
+    if owned:
+        try:
+            page = renter_offers.offers_page(owned, now if now is not None else _now(), photo_token)
+            order = {home["key"]: i for i, home in enumerate(page["homes"])}
+        except Exception:
+            order = {}
+    homes.sort(key=lambda home: order.get(home["key"], len(order)))  # stable: same order as Offers
+    return homes
+
+
+def booked_page(tg_id, request_id, now=None, path=None, photo_token=None):
+    """Booked and still-waiting viewings for one renter-owned request."""
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        request = conn.execute(
+            "SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?",
+            (request_id, tg_id)).fetchone()
+        if not request:
+            return None
+        lang = renter_rules.preferred_language(request=request, fallback="vi")
+        ended = request["status"] in ("closed", "expired")
+        all_homes = _public_shortlist_homes(
+            conn, request_id, lang, renter_id=tg_id, photo_token=photo_token, now=now)
+        homes_by_broker = {}
+        for home in all_homes:
+            public = {key: home[key] for key in ("key", "title", "price_text", "thumb")}
+            homes_by_broker.setdefault(home["broker_id"], []).append(public)
+        bookings = []
+        for row in conn.execute(
+                "SELECT i.broker_id,i.slot_at,b.display_name,b.name,b.phone,c.code"
+                " FROM renter_contact_intents i"
+                " JOIN brokers b ON b.user_id=i.broker_id"
+                " JOIN renter_offer_codes c ON c.request_id=i.request_id AND c.kind='broker'"
+                "  AND CAST(c.target AS INTEGER)=i.broker_id"
+                " WHERE i.request_id=? AND i.status='booked' AND i.slot_at>=?"
+                " ORDER BY i.slot_at,i.broker_id", (request_id, now)):
+            bookings.append({
+                "key": row["code"], "broker_name": row["display_name"] or row["name"] or "",
+                "broker_phone": row["phone"] or "", "slot_at": row["slot_at"],
+                "homes": homes_by_broker.get(row["broker_id"], []),
+            })
+        waiting = []
+        pending = conn.execute(
+            "SELECT i.broker_id,b.display_name,b.name,c.code FROM renter_contact_intents i"
+            " JOIN brokers b ON b.user_id=i.broker_id"
+            " JOIN renter_offer_codes c ON c.request_id=i.request_id AND c.kind='broker'"
+            "  AND CAST(c.target AS INTEGER)=i.broker_id"
+            " WHERE i.request_id=? AND i.status='pending' ORDER BY i.created_at,i.broker_id",
+            (request_id,)).fetchall()
+        for row in pending:
+            broker = broker_page(row["broker_id"], request_id, now=now, path=path)
+            homes = homes_by_broker.get(row["broker_id"], [])
+            waiting.append({
+                "key": row["code"], "broker_name": row["display_name"] or row["name"] or "",
+                "homes_count": len(homes),
+                "sent_count": sum(1 for slot in (broker or {}).get("slots", []) if slot["state"] == "free"),
+                "thumb": homes[0]["thumb"] if homes else None,
+            })
+        return {
+            "lang": lang, "texts": renter_text.public_schedule_texts(lang),
+            "request": request_id, "ended": ended, "bookings": bookings,
+            "waiting": waiting, "viewing_tips": renter_prep.build_texts(lang, "schedule:tips"),
+        }
+
+
 def contacts_page(tg_id, request_id, now=None, path=None):
     """Read-only per-request log of brokers whose contact was released."""
     renter.migrate(path)
@@ -159,7 +263,7 @@ def contacts_page(tg_id, request_id, now=None, path=None):
                 "items": items}
 
 
-def schedule_page(tg_id, request_id, now=None, path=None, username=None):
+def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_token=None):
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
     with closing(connect(path)) as conn:
@@ -169,6 +273,11 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None):
             return None
         lang = renter_rules.preferred_language(request=request, fallback="vi")
         shortlist = conn.execute("SELECT * FROM renter_shortlist WHERE request_id=?", (request_id,)).fetchall()
+        homes = _public_shortlist_homes(
+            conn, request_id, lang, renter_id=tg_id, photo_token=photo_token, now=now)
+        schedule_homes = [{key: home[key] for key in
+                           ("key", "title", "price_text", "thumb", "broker_name")}
+                          for home in homes]
         booked = {row[0] for row in conn.execute(
             "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))}
         bookings = []
@@ -201,6 +310,7 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None):
             "texts": renter_text.public_schedule_texts(lang),
             "request": request_id,
             "summary": {"homes": len(shortlist), "brokers": len({r["broker_id"] for r in shortlist})},
+            "homes": schedule_homes,
             "slots": slots,
             "contact": _mask(request["phone"]) if request["availability_sent_at"] else None,
             "contact_channel": request["contact_channel"],
@@ -209,6 +319,9 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None):
             "locked": request["status"] if request["status"] in ("closed", "expired") else None,
             "status": request["status"],
             "bookings": bookings,
+            "has_waiting": bool(conn.execute(
+                "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='pending' LIMIT 1",
+                (request_id,)).fetchone()),
             "viewing_tips": renter_prep.build_texts(lang, "schedule:tips"),
             "share_with": share_brokers(request_id, path=path),
         }

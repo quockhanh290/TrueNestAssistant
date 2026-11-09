@@ -333,7 +333,11 @@ ROUTES = [
           lambda r: api_renter.post_shortlist(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/schedule/{request}",
           lambda r: api_renter.get_schedule(
-              r.broker, r.p["request"], username=r.auth_user.get("username")), role="renter"),
+              r.broker, r.p["request"], username=r.auth_user.get("username"),
+              photo_token=BOT_TOKEN), role="renter"),
+    Route("GET", "/api/renter/booked/{request}",
+          lambda r: api_renter.get_booked(
+              r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("GET", "/api/renter/contacts/{request}",
           lambda r: api_renter.get_contacts(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/kept/{request}",
