@@ -226,7 +226,8 @@ class TestT1_UnknownFields(Frame):
         lid = db.create_listing(uid, status="submitted", parsed={**WEB_BASE, **BOT_ONLY_KEYS,
                                                                  "guessed_fields": ["ward"]},
                                 photo_file_ids=["p1"])
-        web.update_listing(uid, lid, {"ward": "Mỹ An"})
+        # LOCFORM: a ward must belong to the row's district (Sơn Trà); Mỹ An is Ngũ Hành Sơn.
+        web.update_listing(uid, lid, {"ward": "Mân Thái"})
         parsed = db.get_listing(lid)["parsed"]
         self.assertEqual({k: parsed.get(k) for k in BOT_ONLY_KEYS}, BOT_ONLY_KEYS)
 

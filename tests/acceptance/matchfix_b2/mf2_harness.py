@@ -326,7 +326,7 @@ Object.keys(args.api).forEach(k=>{api[k]=()=>P(args.api[k]);});
 const noop=()=>{};
 global.window={TrueNestApp:{route:(p,t,f)=>routes[p]=f||t,refreshChrome:noop},
   TrueNestPlatform:{haptic:{tap:noop,select:noop,success:noop,error:noop},openTelegramShare:()=>false},
-  TrueNestAPI:api,navigator:{}};
+  TrueNestAPI:api,navigator:{},setTimeout:noop,clearTimeout:noop};
 let out={};
 try{
   vm.runInThisContext(fs.readFileSync(args.ui,'utf8'));

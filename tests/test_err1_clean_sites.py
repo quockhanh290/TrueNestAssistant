@@ -280,6 +280,24 @@ h.mount('/clients/new'); await h.settle();
 h.type('[data-paste-text]', 'client needs 2 bedrooms');
 h.click('[data-paste-read]'); await h.settle();
 return h.text('[data-paste-message]');""", "zz_raw_paste", exact=S["server_error"] + " Bấm Đọc tin để thử lại."),
+    # DESCBTN (7/11): "Viết lại từ tin gốc" on the listing edit form; a failed preview is a toast sentence.
+    case("pforms_495_description_preview_error", "pages-forms.js:495", "server_error",
+         {"GET /api/listing-codes": [200, {"fields": CODES}], "GET /api/profile": [200, PROFILE],
+          "GET /api/listing/L1": [200, dict(LISTING_DETAIL, can_rewrite_description=True)],
+          "GET /api/post/L1/description-preview": [500, {"error": "zz_raw_preview"}]},
+         """
+h.mount('/listings/L1/edit'); await h.settle();
+h.click('[data-post-description]'); await h.settle();
+return h.toast();""", "zz_raw_preview", exact=S["server_error"]),
+    # COPYLINK (8/11): "Sao chép link" on the listing detail; a failed link request is a toast sentence.
+    case("plistings_615_copy_link_error", "pages-listings.js:615", "server_error",
+         {"GET /api/listing/L1": [200, LISTING_DETAIL], "GET /api/profile": [200, PROFILE],
+          "GET /api/listing/L1/clients": [200, {"items": [], "count": 0}],
+          "POST /api/listing/L1/link": [500, {"error": "zz_raw_link"}]},
+         """
+h.mount('/listings/L1'); await h.settle();
+h.click('[data-copy-link]'); await h.settle();
+return h.toast();""", "zz_raw_link", exact=S["server_error"]),
 
     # ---------------- pages-listings.js ----------------
     # MULTI gate r6: the card "Chia sẻ" button now starts the multi-pick (owner 19/10), so

@@ -6,6 +6,7 @@ from unittest.mock import patch
 import db
 import pytest
 import config
+import templates_core
 
 from parity_helpers import snapshot, web_call
 from test_templates_parity import BROKER_A, BROKER_B, CASES, run_case
@@ -70,8 +71,14 @@ def test_t1_skips_deleted_listing_and_foreign_context():
     status, data = web_call("GET", f"/api/templates?client_id={client}", None, BROKER_A)
     assert status == 200 and data["context"]["listing"] is None
     status, data = web_call("GET", f"/api/templates?client_id={foreign}", None, BROKER_A)
-    assert status == 200 and data["context"] == {
-        "client": None, "listing": None, "listing_source": None}
+    ctx = data["context"]
+    assert status == 200
+    # Foreign client leaks nothing: the original context keys stay empty.
+    assert ctx["client"] is None and ctx["listing"] is None and ctx["listing_source"] is None
+    # TPLEN added language keys: no client -> the default-language rule gives vi,
+    # and no ?lang= was sent so nothing was requested.
+    assert ctx["default_lang"] == templates_core.default_lang(None) == "vi"
+    assert ctx["lang_requested"] is None
 
 
 @pytest.mark.parametrize("body,field,reason,values", [
