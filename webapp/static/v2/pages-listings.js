@@ -111,6 +111,8 @@
     var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
     var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {}, includeStale = true, staleIds = {};
+    /* Trạng thái tập gửi được: 'loading' | 'ready' | 'error' (sendErr giữ lỗi để hiện khối lỗi / hết phiên 401). */
+    var sendLoad = 'loading', sendErr = null;
 
     el.innerHTML =
       '<div class="tn-page">' +
@@ -129,6 +131,7 @@
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
     var selectStart = el.querySelector('[data-select-start]');
     function enterSelect(ids) {
+      if (sendLoad === 'error') loadSendable();
       selectMode = true; selected = ids || []; selectStart.hidden = true; render(); App.refreshChrome();
     }
     function leaveSelect() {
@@ -138,6 +141,7 @@
     el.addEventListener('click', function (e) { if (e.target.closest('[data-select-start]')) enterSelect([]); });
     /* Nạp tập căn gửi được. includeStale = công tắc "Hiện cả căn cũ" (mặc định bật = hành vi cũ: máy chủ trả cả căn cũ). staleIds nhớ mọi căn cũ đã thấy để tắt công tắc thì ẩn ngay tại chỗ. */
     function loadSendable() {
+      if (sendLoad === 'error') { sendLoad = 'loading'; sendErr = null; if (selectMode) render(); }
       return API.sendListings(undefined, includeStale).then(function (d) {
         sendMax = d.max_listings || sendMax; sendableIds = {}; sendMeta = {};
         (d.items || []).forEach(function (x) {
@@ -145,8 +149,14 @@
           sendMeta[String(x.id)] = { same_building_label: x.same_building_label || '', stale: !!x.stale, age_days: x.age_days };
           if (x.stale) staleIds[String(x.id)] = true;
         });
+        sendLoad = 'ready'; sendErr = null;
         if (selectMode) { render(); App.refreshChrome(); }
-      }, function () {});
+      }, function (e) {
+        /* Lỗi lần nạp đầu: khối lỗi (+ Thử lại, trừ 401) và vẫn ở chế độ chọn để còn nút Huỷ. Lỗi khi đổi công tắc: giữ tập cũ, chỉ báo. */
+        if (sendLoad === 'ready') { if (selectMode) UI.toast(UI.errorText(e)); return; }
+        sendLoad = 'error'; sendErr = e;
+        if (selectMode) { render(); App.refreshChrome(); }
+      });
     }
     loadSendable();
 
@@ -271,6 +281,15 @@
           ? UI.emptyState('search', 'Không có căn nào khớp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.')
           : UI.emptyState('building', 'Chưa có căn nào', 'Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot.',
             '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">' + I.plus(16) + 'Thêm căn</a>');
+      } else if (selectMode && sendLoad !== 'ready') {
+        var head0 = '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>0</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>';
+        listEl.__tnHtml = null;
+        listEl.innerHTML = head0 + (sendLoad === 'error' ? UI.errorState(sendErr, 'danh sách căn gửi được') : UI.rowSkeleton(6));
+      } else if (selectMode && !Object.keys(sendableIds || {}).length) {
+        listEl.__tnHtml = null;
+        listEl.innerHTML = '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>0</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' +
+          (Object.keys(staleIds).length ? UI.staleToggle(includeStale, Object.keys(staleIds).length) : '') +
+          UI.emptyState('send', 'Chưa có căn nào gửi được', 'Chỉ căn đang đăng mới gửi được cho khách.');
       } else {
         /* The inventory endpoint is newest-first; picker mode keeps the
          * established creation-order sequence used by multi-send. */
@@ -361,7 +380,7 @@
       togglePick(id, card.querySelector('[data-pick]'));
     }, true);
     listEl.addEventListener('click', function (e) {
-      if (e.target.closest('[data-retry]')) { PF.haptic.tap(); return reload(); }
+      if (e.target.closest('[data-retry]')) { PF.haptic.tap(); return selectMode && sendLoad === 'error' ? loadSendable() : reload(); }
       if (e.target.closest('[data-more]')) return loadMore();
       if (e.target.closest('[data-select-cancel]')) { leaveSelect(); return; }
       var st = e.target.closest('[data-stale]');
@@ -382,7 +401,7 @@
     var fresh = UI.watch(el, reload);
     fresh.reload(false);
     return { buttons: function () {
-      if (!selectMode || !selected.length) return {};
+      if (!selectMode || sendLoad !== 'ready' || !selected.length) return {};
       return { main: { text: 'Tiếp (' + selected.length + ')', onClick: function () {
         App.go('/send/clients', { ids: selected.join(',') });
       } } };
