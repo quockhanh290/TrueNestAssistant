@@ -32,7 +32,6 @@ def test_text_is_vietnamese_at_most_700_chars(world):
 
 # DESCFIX2 (owner 09/11): the cut is now at 700 characters. 17 murals + the pool are > 700 characters, so the cut
 # still happens; with 400 characters and 12 input features (main 9988efe) the pool never got in -> red until coded.
-@pytest.mark.xfail(strict=True, reason="DESCFIX2 chưa code")
 def test_over_length_cut_keeps_priority_items_and_whole_sentences(world):
     ks = range(10, 27)
     extra = "".join(f"🎨 Hallway {k}: hand painted mural of old Hoi An streets\n" for k in ks)

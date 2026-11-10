@@ -27,7 +27,6 @@ def test_keep_lists_quote_the_filtered_source_verbatim():
     assert bad == [], bad
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_true_features_of_english_posts_are_kept_90_percent():
     total = kept = 0
     lost, per_post = [], {}
@@ -41,7 +40,6 @@ def test_true_features_of_english_posts_are_kept_90_percent():
     assert kept >= 0.9 * total, f"kept {kept}/{total}: {per_post}; lost {lost}"
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_a_22_feature_post_is_not_cut_by_the_feature_caps():
     rawdesc = need("db.rawdesc")
     assert rawdesc.MAX_FEATURES_IN >= len(KEEP[55]) and rawdesc.MAX_FEATURES >= len(KEEP[55]), (
@@ -50,17 +48,16 @@ def test_a_22_feature_post_is_not_cut_by_the_feature_caps():
     assert "over_limit" not in drops, drops
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_oven_is_a_feature_not_an_unsupported_bbq():
     got, drops = kept_vi([F("lò nướng", "Oven")], ITEMS[43]["raw_text"], KNOWN[43])
     assert got == ["lò nướng"], drops
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
-def test_utilities_at_state_rates_is_a_rule_not_a_price():
+def test_utilities_rates_have_their_own_line_so_they_are_dropped():
+    """Owner 09/11: electricity/water price has its own line (electricity_price/water_price), not in the text."""
     got, drops = kept_vi([F("điện nước theo giá nhà nước", "Electricity & water at government rates")],
                          ITEMS[43]["raw_text"], KNOWN[43])
-    assert got == ["điện nước theo giá nhà nước"], drops
+    assert got == [], (got, drops)
 
 
 def test_control_real_prices_are_still_dropped():
@@ -70,7 +67,6 @@ def test_control_real_prices_are_still_dropped():
     assert got == [], (got, drops)
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("vi,quote", [
     ("hồ bơi trên sân thượng", "Co ho boi tren san thuong"),
     ("ban công rộng nhìn ra biển", "ban cong rong nhin ra bien"),
@@ -96,25 +92,21 @@ def _pair(n, bad, good):
     assert any(k.startswith("overclaim_") for k in drops), drops
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_52_garden_views_are_not_a_park_view():
     _pair(52, F("view công viên", "Garden views from the bedrooms and balconies"),
           F("view vườn từ phòng ngủ và ban công", "Garden views from the bedrooms and balconies"))
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_52_greenery_is_not_a_park_view():
     _pair(52, F("view công viên, cây xanh", "Dining area with large windows overlooking greenery"),
           F("khu ăn có cửa sổ lớn nhìn ra cây xanh", "Dining area with large windows overlooking greenery"))
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_55_mountain_views_belong_to_the_nearby_beach():
     _pair(55, F("view núi", "Mountain views"),
           F("5 phút đi bộ tới biển", "5-minute walk to the best beach in Da Nang"))
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_55_street_view_belongs_to_one_of_two_priced_rooms():
     _pair(55, F("view phố đi bộ", "Walking Street View Suite"),
           F("tivi thông minh HD", "HD Smart TV with HDMI connection"))
@@ -126,7 +118,6 @@ OWN_LINE_RAW = ("Studio in An Thuong, 8M VND/month. 1-month deposit. Minimum 6-m
 GOOD_SEA = F("ban công lớn view biển", "Big balcony with sea view")
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("vi,quote", [
     ("cọc 1 tháng", "1-month deposit"),
     ("thuê tối thiểu 6 tháng", "Minimum 6-month lease"),
@@ -137,7 +128,6 @@ def test_own_line_fields_are_dropped(vi, quote):
     assert got == [GOOD_SEA["vi"]], (got, drops)
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("n,bad", [
     (42, F("nhận thuê dài hạn 3-6 tháng", "nhận khách 3-6 tháng")),   # grader's soft error: also a lease length
     (42, F("nhận khách thuê 3-6 tháng", "nhận khách 3-6 tháng")),

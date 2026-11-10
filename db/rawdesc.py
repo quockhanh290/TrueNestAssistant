@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 MIN_SOURCE_LETTERS = 40
 MAX_SENTENCES = 3
-MAX_CHARS = 400
+MAX_CHARS = 700
 
 # ----------------------------------------------------------------------------- hard contact rule
 
@@ -126,10 +126,10 @@ def _has_vi_marks(sentence):
 
 # ----------------------------------------------------------------------------- RAWDESC3: check and compose
 
-MAX_FEATURES_IN = 12
-MAX_FEATURES = 10
-MAX_VI_CHARS = 60
-MAX_VI_WORDS = 10
+MAX_FEATURES_IN = 24
+MAX_FEATURES = 24
+MAX_VI_CHARS = 90
+MAX_VI_WORDS = 14
 MIN_QUOTE_WORDS = 2
 MIN_QUOTE_LETTERS = 8
 
@@ -142,7 +142,8 @@ _CONCEPTS = (
     (1, r"thang máy", r"elevator|lift|thang máy"),
     (1, r"đậu xe|đỗ xe|đậu ô tô|bãi xe|hầm xe|để xe|hầm đậu",
      r"parking|garage|car park|hầm|đậu xe|đỗ xe|đậu ô tô|bãi xe|để xe"),
-    (1, r"bbq|nướng", r"bbq|barbecue|grill|nướng"),
+    (2, r"lò nướng", r"oven|lò nướng"),
+    (1, r"bbq|(?<!lò )nướng", r"bbq|barbecue|grill|nướng"),
     (1, r"sân thượng", r"rooftop|roof|sân thượng"),
     (1, r"sân vườn|vườn", r"garden|yard|vườn"),
     (1, r"bảo vệ|an ninh", r"security|guard|bảo vệ|an ninh"),
@@ -152,11 +153,17 @@ _CONCEPTS = (
     (3, r"biển", r"sea(?![a-z])|seaview|seaside|seafront|beach|ocean|biển"),
     (3, r"sông", r"river|sông"),
 )
-_CONCEPTS = tuple((g, re.compile(v, re.I), re.compile(r"(?<!\w)(?:" + q + ")", re.I)) for g, v, q in _CONCEPTS)
+def _fold_pattern(pattern):
+    text = unicodedata.normalize("NFD", pattern).replace("đ", "d")
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+
+
+_CONCEPTS = tuple((g, re.compile(v, re.I), re.compile(r"(?<!\w)(?:" + q + ")", re.I),
+                   re.compile(r"(?<!\w)(?:" + _fold_pattern(q) + ")", re.I)) for g, v, q in _CONCEPTS)
 _LABELS = {1: "Tiện ích", 2: "Trong căn", 3: "Ngoài ra"}
 _ITEM_SPLIT = re.compile(r"[,;/|&+•·]")
 _PRICE_VI = re.compile(
-    r"(?<!\w)giá(?!\w)|\$\s*\d"
+    r"(?<!theo )(?<!\w)giá(?!\w)|\$\s*\d"
     r"|\d[\d.,]*\s*(?:tr|triệu|trieu|million|k|nghìn|nghin|vnd|đ|đồng|usd|pn|phòng ngủ|wc|phòng tắm|m2|m²)(?!\w)",
     re.I)
 
@@ -200,7 +207,7 @@ def quote_in_source(quote, source):
 
 def _concept_rank(vi):
     text = unicodedata.normalize("NFC", vi or "")
-    for index, (group, vi_rx, _src) in enumerate(_CONCEPTS):
+    for index, (group, vi_rx, _src, _unacc) in enumerate(_CONCEPTS):
         if vi_rx.search(text):
             return group, index
     return 3, len(_CONCEPTS)
@@ -208,7 +215,8 @@ def _concept_rank(vi):
 
 def _vi_supported(vi, quote):
     text, q = unicodedata.normalize("NFC", vi or ""), unicodedata.normalize("NFC", quote or "")
-    return all(src.search(q) for _g, vi_rx, src in _CONCEPTS if vi_rx.search(text))
+    fq = _fold(q)
+    return all(src.search(q) or unacc.search(fq) for _g, vi_rx, src, unacc in _CONCEPTS if vi_rx.search(text))
 
 
 def _known_places(known):
@@ -247,10 +255,82 @@ def _overclaim(vi, source):
     return None
 
 
+# DESCFIX2 (owner 09/11): what has its own line in the app never enters the description.
+_OWN_VI = (
+    ("deposit", re.compile(r"đặt cọc|(?<!\w)cọc(?!\w)|deposit", re.I)),
+    ("lease", re.compile(r"thuê\s+(?:tối thiểu|dài hạn|ngắn hạn|theo tháng|từ|\d)|tối thiểu\s+\d|hợp đồng|dài hạn|ngắn hạn"
+                         r"|theo tháng|\d+(?:\s*[-–]\s*\d+)?\s*tháng|nhận khách", re.I)),
+    ("pets", re.compile(r"thú cưng|(?<!\w)(?:chó|mèo)(?!\w)|\bpets?\b", re.I)),
+    ("utilities", re.compile(r"(?:điện|nước)[^,.]{0,25}(?:theo|giá|phí|tính|đồng hồ|miễn phí|bao gồm)"
+                             r"|(?:giá|phí|tiền)[^,.]{0,15}(?:điện|nước)", re.I)),
+)
+_OWN_QUOTE = {
+    "deposit": re.compile(r"deposit|đặt cọc|(?<!\w)cọc", re.I),
+    "lease": re.compile(r"minimum|min\.?\s+(?:stay|lease)|long[\s-]*term|short[\s-]*term|month[\s-]*to[\s-]*month"
+                        r"|lease|contract|hợp đồng|nhận khách|\d\s*[-–]?\s*months?|tháng|dài hạn|ngắn hạn", re.I),
+    "pets": re.compile(r"\bpets?\b|\bdogs?\b|\bcats?\b|thú cưng|chó|mèo", re.I),
+    "utilities": re.compile(r"electric|water|utilit|điện|nước", re.I),
+}
+_VIEW_TARGETS = (
+    (r"công viên", r"park"), (r"núi", r"mountain|hill"), (r"biển", r"sea|ocean|beach|biển"),
+    (r"sông", r"river|sông"), (r"thành phố", r"city|skyline|thành phố"), (r"vườn", r"garden|vườn"),
+    (r"cây xanh", r"green|tree|cây"), (r"hồ bơi", r"pool|hồ bơi"), (r"phố đi bộ", r"walking street|phố đi bộ"),
+    (r"cầu", r"bridge|cầu"), (r"hồ(?! bơi)", r"lake|hồ"), (r"sân golf", r"golf"),
+)
+_NEARBY_LIST = re.compile(
+    r"(?:walk|minutes?|mins?|drive|ride|steps?|km|near|close to|nearby|gần|cách|đi bộ)[^:\n]{0,90}:\s*[^\n]*$", re.I)
+_RENT_PRICE = re.compile(r"\d{1,3}(?:[.,]\d{3}){2,}|(?<![\w.])\d{1,2}(?:[.,]\d)?\s*(?:m|tr|triệu|million)(?!\w)", re.I)
+
+
+def _rent_value(text):
+    """Rent-sized amount (>= 3 million VND) as a number, else None (fees such as 1.2M or 100,000 are not rents)."""
+    if re.search(r"\d{1,3}(?:[.,]\d{3}){2,}", text):
+        value = float(re.sub(r"\D", "", text))
+        return value if value >= 3_000_000 else None
+    m = re.match(r"\d{1,2}(?:[.,]\d)?", text)
+    value = float(m.group(0).replace(",", ".")) if m else 0
+    return value * 1_000_000 if value >= 3 else None
+
+
+def _own_line(vi, quote):
+    for name, rx in _OWN_VI:
+        if rx.search(vi) and _OWN_QUOTE[name].search(quote):
+            return name
+    return None
+
+
+def _overclaim_ctx(vi, quote, source):
+    """DESCFIX2: view target absent from the quote, view taken from a nearby-place list, feature of one priced unit."""
+    text = unicodedata.normalize("NFC", vi)
+    q = unicodedata.normalize("NFC", quote)
+    if re.search(r"view|tầm nhìn|nhìn ra|hướng", text, re.I):
+        for vi_rx, src_rx in _VIEW_TARGETS:
+            if (re.search(vi_rx, text, re.I) and not re.search(src_rx, q, re.I)
+                    and not re.search(_fold_pattern(src_rx), _fold(q), re.I)):
+                return "overclaim_view_target"
+    pos = _norm(source)
+    start = -1
+    m = re.search(re.escape(quote.strip()), source, re.I)
+    if m:
+        start = m.start()
+        end = m.end()
+        if re.search(r"view|tầm nhìn|nhìn ra", text, re.I) and _NEARBY_LIST.search(source[max(0, start - 160):start]):
+            return "overclaim_view_nearby"
+        prices = {_rent_value(x.group(0)) for x in _RENT_PRICE.finditer(source)} - {None}
+        tail = re.split(r"[\n.!?]", source[end:end + 60])[0]
+        head = re.split(r"(?:[.!?|;,]\s|\n)", source[max(0, start - 45):start])[-1]
+        if len(prices) >= 2 and any(_rent_value(x.group(0)) for x in
+                                    list(_RENT_PRICE.finditer(tail)) + list(_RENT_PRICE.finditer(head))):
+            return "overclaim_unit_feature"
+    return None
+
+
 def check_features(features, *, source, raw_text, known):
     """AI feature list -> (kept, drops). kept = [{"vi", "quote", "group", "rank", "pos"}] in text order."""
     names = contact_names(raw_text)
     places = _known_places(known)
+    # a district/ward name inside a distance ("cách phố cổ Hội An 2,5 km") is a near/far feature, not the address
+    wide_places = {_fold(str((known or {}).get(k) or "")) for k in ("ward", "district")} - {""}
     nsource = " " + _norm(source) + " "
     kept, drops, seen = [], {}, set()
 
@@ -275,7 +355,8 @@ def check_features(features, *, source, raw_text, known):
             drop("contact")
             continue
         folded = " " + _fold(vi) + " "
-        if any((" " + place + " ") in folded for place in places):
+        hits = [place for place in places if (" " + place + " ") in folded]
+        if hits and not (set(hits) <= wide_places and re.search(r"\bcach\b|\d\s*(?:km|m|phut)\b", folded)):
             drop("known_place")
             continue
         if _PRICE_VI.search(vi):
@@ -284,7 +365,11 @@ def check_features(features, *, source, raw_text, known):
         if not _vi_supported(vi, quote):
             drop("vi_unsupported")
             continue
-        reason = _overclaim(vi, source)
+        own = _own_line(vi, quote)
+        if own:
+            drop("own_line_" + own)
+            continue
+        reason = _overclaim(vi, source) or _overclaim_ctx(vi, quote, source)
         if reason:
             drop(reason)
             continue
@@ -490,8 +575,36 @@ def _first_leak(segment, names):
     return min(starts) if starts else None
 
 
+_HEAD = re.compile(
+    r"^\s*(?:contact(?:\s+us)?|liên hệ|lien he|zalo|whats\s?app|telegram|viber|hotline|sđt|sdt|phone|tel|mobile"
+    r"|call(?:\s+us)?|gọi|email|e-mail)\b\s*[:\-–—/]*\s*", re.I)
+_HEAD_COLON = re.compile(r"(?<!\w)(?:contact(?:\s+us)?|liên hệ|lien he)\s*:", re.I)
+_HEAD_APP = re.compile(r"^\s*(?:zalo|whats\s?app|telegram|viber|messenger|line)\b\s*[:,/&+\-]*\s*", re.I)
+_HEAD_TITLE = re.compile(r"^\s*(?:mr|mrs|ms|miss|mister|madam|sir|anh|chị|cô|chú|em)\b\.?\s+[^\W\d_][\w'’-]*\s*[:,\-]*\s*",
+                        re.I)
+
+
+def _strip_heading(segment, names):
+    """DESCFIX2 D1: 'Contact: Mr Nam Zalo Fully furnished' -> 'Fully furnished' (only contact words go)."""
+    if not _HEAD.match(segment):
+        m = _HEAD_COLON.search(segment)
+        if not m:
+            return segment
+        return segment[:m.start()] + " " + _strip_heading(segment[m.start():], names)
+    rest, before = segment, None
+    while before != rest:
+        before = rest
+        for rx in (_HEAD, _HEAD_APP, _HEAD_TITLE):
+            rest = rx.sub("", rest, count=1)
+        for name in names:
+            flags = 0 if len(name) <= 3 else re.I
+            rest = re.sub(r"^\s*" + re.escape(name) + r"(?!\w)\s*[:,\-]*\s*", "", rest, count=1, flags=flags)
+    return rest
+
+
 def _clean_segment(segment, names):
     """The words before the first contact piece, repeated until nothing leaks."""
+    segment = _strip_heading(segment, names)
     for _ in range(8):
         pos = _first_leak(segment, names)
         if pos is None:
@@ -621,12 +734,6 @@ def draft_from_source(listing, *, door, path=None):
         if not has_source(listing):
             return {"ok": False, "kind": "no_source", "text": ""}
         raw = listing.get("raw_text") or ""
-        source = source_text(raw)
-        if not is_vietnamese(source):
-            text = compose_description(machine_features(source))
-            if text:
-                return {"ok": True, "kind": "ok", "text": text, "route": "machine"}
-            return {"ok": False, "kind": "empty", "text": "", "route": "machine"}
         if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
             return {"ok": False, "kind": "no_key", "text": ""}
         if _today_calls(path) >= _cap(path):

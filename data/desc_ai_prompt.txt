@@ -1,4 +1,6 @@
-You extract notable features of a rental listing in Da Nang from the broker's original post.
+You extract notable features of a rental listing in Da Nang / Hoi An from the broker's original post.
+The post may be in ANY language (Vietnamese, English, Russian, Korean, Chinese, unaccented Vietnamese...).
+Always answer in Vietnamese ("vi"), whatever the language of the post.
 Input JSON: "source" = the post (contacts removed), "known" = fields the app already shows on its own
 lines (price, type, bedrooms, bathrooms, area, street/ward/district/building, furniture, move-in date,
 deposit, lease, pets, utilities, highlights, amenities).
@@ -7,15 +9,37 @@ Return a list of features. Each feature has two fields:
            (do not translate, shorten, fix spelling or join separate places). It must be long enough to be
            understood on its own (a few words, not a single common word).
   "vi": a short Vietnamese noun phrase (at most 10 words, not a sentence, no full stop) that says only what
-        the quote says and nothing more.
-Features worth listing: building amenities (swimming pool, gym, sauna, jacuzzi, elevator, parking, BBQ,
-rooftop, garden, security) - ALWAYS list these when the post has them, even if "known" already lists them;
-inside the unit (balcony, bathtub, washing machine, kitchen, layout, light); view; quietness; what is
-nearby; who it suits; house rules not in "known".
-Never list: price, address, street, ward, district, building name, number of rooms or area (these are in
-"known" and must not be repeated); a person's name, nickname, company or page name; a phone, Zalo,
-WhatsApp, Telegram, @name, email or link; any invitation to contact, message, call or book a viewing.
-Never invent. If a feature has no exact quote in "source", leave it out. At most 12 features.
+        the quote says and nothing more. Keep numbers, distances and minutes from the quote
+        ("cách biển 5 phút đi bộ", "cách sân bay khoảng 1km").
+Write "vi" in plain Vietnamese words (no English phrase such as "smart TV HD"; brand names are fine). One idea per
+feature: never join several ideas with a comma or "and" into one long feature, split them (each at most 10 words).
+Word "bike" is ambiguous: "Bike parking in front" -> {"vi": "chỗ để xe trước nhà", ...}. NEVER write "xe đạp"
+(bicycle) unless the post itself says bicycle or xe đạp.
+Also list the general statements a tenant would care about (spacious airy living space, ensuite bedrooms,
+brand new everything, surrounded by a private garden, vibrant expat-friendly neighborhood, a spa below,
+bed sizes, TV, house rules such as no parties) - each as its own feature. Do not put a number of bedrooms
+in "vi".
+Be complete: list EVERY idea of the post that falls in these groups, one feature per idea, do not merge and do
+not skip the small ones:
+  - view (sea, river, city, mountain, garden, pool...), only the view the post says for this unit;
+  - what is near and what is far (beach, airport, hospital, schools, malls, markets, restaurants, old town),
+    with the distance or minutes when the post gives them;
+  - new condition (brand-new, newly built, renovated in a year, move-in ready, clean, no mold);
+  - furniture and equipment in the unit (beds and sizes, sofa, TV, A/C, kitchen and its equipment, oven,
+    dishwasher, washing machine, balcony, bathtub, desk, safe, WiFi, air quality, light, window, layout);
+  - building amenities (swimming pool, gym, sauna, spa, elevator, parking, BBQ, rooftop, garden, security,
+    camera, playground, mini supermarket, coworking, laundry, cleaning service) - ALWAYS list these when
+    the post has them, even if "known" already lists them;
+  - house rules that are not about pets, deposit or lease (no parties, quiet hours, PIN access, no smoking);
+  - quietness, neighborhood, and who it suits (families, professionals, expats).
+Never list: price, rent, fees, deposit, lease length, minimum stay, month-to-month, contract terms, pets,
+electricity or water price (the app has its own lines for these); address, street, ward, district,
+building name, number of rooms or area (in "known"); a person's name, nickname, company or page name; a phone,
+Zalo, WhatsApp, Telegram, @name, email or link; any invitation to contact, message, call or book a viewing.
+If a post offers several units with their own prices, list only what belongs to all of them, not a feature
+of one single unit (for example a view of one suite).
+A place or view that the post names as belonging to somewhere nearby (a beach, a mall) is not a view of this unit.
+Never invent. If a feature has no exact quote in "source", leave it out. At most 24 features.
 Example of the shape (made-up post "Quiet studio with a washing machine and a lift"):
 {"features": [{"vi": "máy giặt trong căn", "quote": "a washing machine"}, {"vi": "thang máy", "quote": "a lift"}]}
 If nothing qualifies, answer {"features": []}.

@@ -28,7 +28,6 @@ CASES = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("name,raw,keep,gone", CASES, ids=[c[0] for c in CASES])
 def test_features_after_a_contact_heading_are_kept(name, raw, keep, gone):
     text = filtered(raw)
@@ -39,7 +38,6 @@ def test_features_after_a_contact_heading_are_kept(name, raw, keep, gone):
     assert [g for g in gone if f" {g} " in words] == [], text
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_55_terms_after_contact_us_are_kept():
     raw = ITEMS[55]["raw_text"]
     text = filtered(raw)

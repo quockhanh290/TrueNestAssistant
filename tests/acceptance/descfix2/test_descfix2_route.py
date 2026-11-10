@@ -20,7 +20,6 @@ def filtered(raw):
     return need("db.rawdesc", "filtered_source")(raw)
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_english_post_goes_to_the_ai_with_the_filtered_source(world):
     out = world.draft(RAW_EN, reply=EN_REPLY)
     assert len(world.calls) == 1, f"English post must call the AI once, got {len(world.calls)}: {out}"
@@ -32,7 +31,6 @@ def test_english_post_goes_to_the_ai_with_the_filtered_source(world):
     assert world.call_rows() == 1, "an AI call on an English post is recorded like any other"
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_english_post_never_uses_the_machine_lexicon(world, monkeypatch):
     rawdesc = need("db.rawdesc")
 
@@ -43,7 +41,6 @@ def test_english_post_never_uses_the_machine_lexicon(world, monkeypatch):
     assert out["ok"] is True and out["kind"] == "ok" and out.get("route") == "ai", out
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_unaccented_vietnamese_post_goes_to_the_ai(world):
     out = world.draft(RAW_NO_MARKS, reply=[F("hồ bơi trên sân thượng", "Co ho boi tren san thuong")])
     assert len(world.calls) == 1, out
@@ -51,7 +48,6 @@ def test_unaccented_vietnamese_post_goes_to_the_ai(world):
     assert out.get("route") == "ai", out
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_english_post_without_key_is_no_key(world, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     out = world.draft(RAW_EN, reply=EN_REPLY)
@@ -59,7 +55,6 @@ def test_english_post_without_key_is_no_key(world, monkeypatch):
     assert world.calls == []
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_english_post_over_the_daily_cap_is_cap(world, monkeypatch):
     monkeypatch.setenv("DESC_AI_DAILY_CAP", "0")
     settings_reset(world.path)
@@ -68,7 +63,6 @@ def test_english_post_over_the_daily_cap_is_cap(world, monkeypatch):
     assert world.calls == []
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_english_post_ai_failure_is_ai_failed_and_recorded(world, monkeypatch):
     import desc_ai
     monkeypatch.setattr(desc_ai, "call_model", lambda source, known, *a, **k: None)
@@ -77,7 +71,6 @@ def test_english_post_ai_failure_is_ai_failed_and_recorded(world, monkeypatch):
     assert world.call_rows() == 1
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_english_post_with_nothing_kept_is_empty_on_the_ai_road(world):
     out = world.draft(RAW_EN, reply=[])
     assert len(world.calls) == 1
@@ -107,7 +100,6 @@ def test_control_vietnamese_post_unchanged(world):
 
 
 # --- the 120 seen posts: every post with a source reaches the AI once, with a clean source ---------------------------
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("which", ["holdout4", "holdout5"])
 def test_every_seen_post_with_a_source_reaches_the_ai_once(world, which):
     rawdesc = need("db.rawdesc")

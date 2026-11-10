@@ -139,7 +139,6 @@ KEEP = {
         F("cách bệnh viện Hoàn Mỹ khoảng 650m", "Hoan My Hospital ~650m"),
         F("gần trường học", "Near schools"),
         F("gần Aeon Mall, chợ và siêu thị", "Near Aeon Mall, local markets & supermarkets"),
-        F("điện nước theo giá nhà nước", "Electricity & water at government rates"),
     ],
     52: [
         F("khu vườn riêng bao quanh", "surrounded by a private garden"),

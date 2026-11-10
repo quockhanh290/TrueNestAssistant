@@ -26,14 +26,12 @@ def _prompt():
     return (ROOT / "data" / "desc_ai_prompt.txt").read_text(encoding="utf-8")
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_prompt_takes_any_language_and_answers_in_vietnamese():
     text = _prompt().lower()
     assert re.search(r"any language|whatever language|english|ngôn ngữ nào", text), "prompt must say the post may be in any language"
     assert "vietnamese" in text
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_prompt_names_the_owner_idea_list():
     """Owner 09/11: view, near/far (with the distance or minutes), new condition, house rules, furniture, building
     amenities. Lease terms were in the first list; the second popup (09/11) moved them to "never list"."""
@@ -49,7 +47,6 @@ def test_prompt_names_the_owner_idea_list():
     assert missing == [], missing
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_prompt_feature_count_matches_the_check_cap():
     rawdesc = need("db.rawdesc")
     counts = [int(m) for m in re.findall(r"at most (\d+) features", _prompt(), re.I)]
@@ -57,7 +54,6 @@ def test_prompt_feature_count_matches_the_check_cap():
     assert rawdesc.MAX_FEATURES_IN >= 22, rawdesc.MAX_FEATURES_IN
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_prompt_never_list_names_the_own_line_fields():
     """Owner 09/11: deposit, lease length / minimum stay and pets have their own lines; the "Never list" rule of the
     prompt names them explicitly (today they are only implied through "known")."""
@@ -67,6 +63,6 @@ def test_prompt_never_list_names_the_own_line_fields():
     end = text.find("never invent", start)
     rule = text[start:end if end > start else start + 800]
     missing = [name for name, rx in [("price", r"price"), ("deposit", r"deposit"),
-                                     ("lease length / minimum stay", r"lease|minimum stay"), ("pets", r"pets?")]
+                                     ("lease length / minimum stay", r"lease|minimum stay"), ("pets", r"pets?")]
                if not re.search(rx, rule)]
     assert missing == [], (missing, rule)

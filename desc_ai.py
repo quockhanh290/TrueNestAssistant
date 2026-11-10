@@ -16,8 +16,8 @@ from pathlib import Path
 MODEL = "claude-haiku-5-5"
 URL = "https://api.anthropic.com/v1/messages"
 VERSION = "2023-06-01"
-MAX_TOKENS = 700
-TIMEOUT = 12
+MAX_TOKENS = 1600
+TIMEOUT = 25
 _LAST_COST_USD = 0.0
 
 

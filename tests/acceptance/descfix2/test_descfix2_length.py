@@ -14,12 +14,10 @@ def _lower_first(vi):
     return vi[0].lower() + vi[1:] if len(vi) > 1 and vi[0].isupper() and vi[1].islower() else vi
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 def test_max_chars_is_700():
     assert need("db.rawdesc", "MAX_CHARS") == 700
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("n", [52, 55])
 def test_long_posts_keep_90_percent_in_the_final_text(n):
     rawdesc = need("db.rawdesc")
