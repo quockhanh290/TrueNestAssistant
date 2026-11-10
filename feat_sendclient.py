@@ -178,10 +178,17 @@ def _parse_s2c_cb(data):
     return act, payload
 
 
-def _candidates(uid, client_id):
+def _candidates(uid, client_id, include_stale=True):
     """Use the shared complete candidate list for bot and mini app."""
+    rows, auto, _stale = _options(uid, client_id, include_stale)
+    return rows, auto
+
+
+def _options(uid, client_id, include_stale=True):
+    """(rows, auto, stale_count): same call as the mini app, old-listing switch included."""
     try:
-        result = send_rules.send_listing_options(uid, client_id)
+        result = send_rules.send_listing_options(
+            uid, client_id, include_stale=include_stale)
     except sqlite3.OperationalError:
         # Compatibility for legacy/test databases that predate the client
         # tables.  The established bot picker still has its own safe fallback.
@@ -191,13 +198,14 @@ def _candidates(uid, client_id):
         # blocks the web entry, while the established bot picker remains usable.
         c = db.get_client(client_id)
         rows = send_rules.legacy_sendable_inventory(uid)
-        return rows, bool(c and db.gate.requires_tier(uid, "auto_match"))
-    return list(result["items"]), bool(result.get("suggested_ids"))
+        return rows, bool(c and db.gate.requires_tier(uid, "auto_match")), 0
+    return (list(result["items"]), bool(result.get("suggested_ids")),
+            int(result.get("stale_count") or 0))
 
 
-def _current_candidates(uid, client_id, candidate_ids):
+def _current_candidates(uid, client_id, candidate_ids, include_stale=True):
     """Reload shared send items while preserving the picker's allowed IDs."""
-    rows, auto = _candidates(uid, client_id)
+    rows, auto = _candidates(uid, client_id, include_stale)
     by_id = {str(row["id"]): row for row in rows}
     return [by_id[str(lid)] for lid in candidate_ids if str(lid) in by_id], auto
 
@@ -219,7 +227,7 @@ async def s2c_start(update, ctx):
                       else menu_button_keyboard())
             await q.edit_message_text(refusal["text_vi"], reply_markup=markup)
             return
-    listings, auto = _candidates(uid, client_id)
+    listings, auto, stale_n = _options(uid, client_id)
     if not listings:
         rows = db.list_broker_listings(uid, limit=1_000_000)
         if any(photo_rules.photo_badge(
@@ -235,7 +243,7 @@ async def s2c_start(update, ctx):
     ctx.user_data["send2client"] = {
         "client_id": client_id, "selected": [],
         "cands": [l["id"] for l in listings], "page": 0, "auto": auto,
-        "template": "greet",
+        "template": "greet", "include_stale": True, "stale_count": stale_n,
     }
     await _render_picker(q, ctx, uid, c, listings, auto)
 
@@ -265,9 +273,19 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
         sent_at = next((item.get("sent_at") for item in (c.get("sent_listings") or [])
                         if isinstance(item, dict) and str(item.get("id")) == str(l["id"])), None)
         sent_label = send_rules.sent_label_vi(sent_at)
+        if l.get("stale") and l.get("age_days") is not None:
+            sent_label = f"{sent_label} " if sent_label else ""
+            sent_label += f"Cũ · {l['age_days']} ngày"
         kb.append([InlineKeyboardButton(
             f"{mark} {prefix}{brief[:52]}{(' ' + sent_label) if sent_label else ''}",
             callback_data=f"send2client:toggle:{l['id']}")])
+    stale_n = int(s2c.get("stale_count") or 0)
+    show_old = s2c.get("include_stale", True)
+    if stale_n > 0:
+        kb.append([InlineKeyboardButton(
+            f"Ẩn căn cũ ({stale_n})" if show_old
+            else f"🕰 Hiện cả căn cũ ({stale_n})",
+            callback_data=f"send2client:page:{c['id']}:{'s0' if show_old else 's1'}")])
     kb.append([InlineKeyboardButton("✅ Xong, tạo tin nhắn",
                                     callback_data="send2client:done")])
     kb.append([InlineKeyboardButton(
@@ -294,10 +312,21 @@ async def s2c_page(update, ctx):
     if not c:
         return
     s2c = ctx.user_data.get("send2client") or {}
+    if page_s in ("s0", "s1"):
+        # Old-listing switch: reload under the new setting, keep ticks that are still shown.
+        show_old = page_s == "s1"
+        listings, auto, stale_n = _options(uid, client_id, show_old)
+        shown = [l["id"] for l in listings]
+        s2c.update({"include_stale": show_old, "stale_count": stale_n,
+                    "cands": shown, "page": 0,
+                    "selected": [i for i in s2c.get("selected", []) if i in shown]})
+        ctx.user_data["send2client"] = s2c
+        await _render_picker(q, ctx, uid, c, listings, auto)
+        return
     s2c["page"] = int(page_s)
     ctx.user_data["send2client"] = s2c
     listings, auto = _current_candidates(
-        uid, client_id, s2c.get("cands", []))
+        uid, client_id, s2c.get("cands", []), s2c.get("include_stale", True))
     await _render_picker(q, ctx, uid, c, listings, auto)
 
 
@@ -329,7 +358,8 @@ async def s2c_toggle(update, ctx):
     s2c["selected"] = sel
     ctx.user_data["send2client"] = s2c
     listings, auto = _current_candidates(
-        uid, s2c.get("client_id"), s2c.get("cands", []))
+        uid, s2c.get("client_id"), s2c.get("cands", []),
+        s2c.get("include_stale", True))
     await _render_picker(q, ctx, uid, c, listings, auto)
 
 
