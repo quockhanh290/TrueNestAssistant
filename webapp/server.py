@@ -310,6 +310,10 @@ ROUTES = [
     Route("GET", "/api/renter/me", lambda r: api_renter.get_me(
         r.broker, request_id=r.q.get("request"), first_name=r.auth_user.get("first_name"),
         photo_token=BOT_TOKEN), role="renter"),
+    Route("GET", "/api/renter/profile", lambda r: api_renter.get_profile(
+        r.broker, first_name=r.auth_user.get("first_name")), role="renter"),
+    Route("POST", "/api/renter/profile/delete",
+          lambda r: api_renter.post_profile_delete(r.broker), role="renter"),
     Route("GET", "/api/renter/history/{request}",
           lambda r: api_renter.get_history(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"]), role="renter"),

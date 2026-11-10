@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 from db.core import connect, _now
 from db import clients, renter, deals, refresh
 from db.viewings import viewing_state
+import listing_photos
+import photos
 import renter_rules
 import renter_offers
 import renter_text
@@ -80,14 +82,17 @@ def share_brokers(request_id, path=None):
 def _contact_home_titles(conn, request_id, broker_id, lang):
     homes = []
     for row in conn.execute(
-            "SELECT l.parsed FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
+            "SELECT l.* FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
             " WHERE s.request_id=? AND s.broker_id=? ORDER BY s.created_at,s.listing_id",
             (request_id, broker_id)):
         try:
             parsed = json.loads(row["parsed"] or "{}")
         except ValueError:
             parsed = {}
-        homes.append({"title": renter_offers.safe_title(parsed, lang)})
+        urls = [listing_photos.web_url(entry) for entry in listing_photos.list_entries(dict(row))]
+        urls = [url for url in urls if url]
+        homes.append({"title": renter_offers.safe_title(parsed, lang),
+                      "thumb": (photos.thumb_url(urls[0]) or urls[0]) if urls else None})
     return homes
 
 
@@ -243,10 +248,17 @@ def contacts_page(tg_id, request_id, now=None, path=None):
             else:
                 state = "pending"
             held = state in ("active", "past", "viewed") and not ended
+            verdicts = conn.execute(
+                "SELECT listing_id,verdict FROM renter_debrief WHERE request_id=? AND broker_id=?"
+                " ORDER BY updated_at DESC", (request_id, row["broker_id"])).fetchall()
+            latest = {}
+            for verdict in verdicts:
+                latest.setdefault(str(verdict["listing_id"]), verdict["verdict"])
             items.append({
                 "key": row["code"],
                 "broker_name": row["display_name"] or row["name"] or "",
                 "homes": _contact_home_titles(conn, request_id, row["broker_id"], lang),
+                "liked": sum(1 for value in latest.values() if value in ("liked", "may_close")),
                 "slot_at": row["viewing_slot"] if row["viewing_id"] else row["slot_at"],
                 "released_at": row["contact_released_at"],
                 "channel": request["contact_channel"],

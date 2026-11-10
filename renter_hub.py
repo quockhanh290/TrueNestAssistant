@@ -69,10 +69,31 @@ def doors(request, now=None):
     return {
         "edit": status not in ("chosen", "closed", "expired"),
         "offers": status not in ("closed", "expired"),
-        "contacts": bool(request.get("availability_sent_at")) and status not in ("closed", "expired"),
+        "contacts": bool(request.get("availability_sent_at")),
         "debrief": renter_debrief.has_due(request.get("renter_telegram_id"), request["id"], stamp),
         "home": True,
     }
+
+
+def contact_logs(tg_id, now=None):
+    """Every request whose number-sharing log exists, newest first and without an age cut."""
+    renter.migrate()
+    stamp = _stamp(_now() if now is None else now)
+    out = []
+    with closing(connect()) as conn:
+        rows = conn.execute("SELECT * FROM renter_requests WHERE renter_telegram_id=?"
+                            " ORDER BY created_at DESC,rowid DESC", (tg_id,)).fetchall()
+        for raw in rows:
+            request = renter.get_request(raw["id"])
+            if not doors(request, stamp)["contacts"]:
+                continue
+            lang = renter_rules.preferred_language(request=request, fallback="en")
+            page = renter_schedule.contacts_page(tg_id, request["id"], stamp) or {"items": []}
+            out.append({"request_id": request["id"], "path": "/contacts/" + request["id"],
+                        "ended": request.get("status") in ("closed", "expired"),
+                        "summary": renter_stock._summary(request, lang),
+                        "count": sum(1 for item in page["items"] if item.get("released_at"))})
+    return out
 
 
 def mark_seen(request_id, page, now=None):
@@ -148,7 +169,8 @@ def hub_state(tg_id, now=None, request_id=None, first_name=None, photo_token=Non
     if not request:
         return {"lang": lang, "texts": texts, "request": None, "requests": requests,
                 "today": [], "rows": [], "privacy": None, "renter_name": renter_name,
-                "offers_card": None}
+                "offers_card": None,
+                "profile_path": "/me/profile" if contact_logs(tg_id, stamp) or _has_request(tg_id) else None}
     gate = doors(request, stamp)
     rid = request["id"]
     ended = request.get("status") in ("closed", "expired")
@@ -209,7 +231,10 @@ def hub_state(tg_id, now=None, request_id=None, first_name=None, photo_token=Non
     privacy = {
         "contacts": {"open": gate["contacts"], "path": "/contacts/" + rid if gate["contacts"] else None,
                      "count": sum(1 for item in contacts["items"] if item.get("released_at"))},
-        "kept": {"path": "/kept/" + rid, "count": len(kept["homes"])},
+        "kept": {"path": "/kept/" + rid, "count": len(kept["homes"]),
+                 "shown": ended and bool(kept["homes"]),
+                 "ask": ended and bool(kept["homes"]) and kept.get("choice") is None,
+                 "homes": kept["homes"] if ended else [], "until": kept.get("until") if ended else None},
         "history": {"path": "/history/" + rid, "count": len(viewed["homes"])},
         "note": renter_text.get("contacts_hint", lang),
     }
@@ -217,4 +242,11 @@ def hub_state(tg_id, now=None, request_id=None, first_name=None, photo_token=Non
             "offers_card": offers_card,
             "request": {"id": rid, "status": request.get("status"), "ended": ended,
                         "summary": renter_stock._summary(request, lang)},
-            "requests": requests, "today": today[:3], "rows": rows, "privacy": privacy}
+            "requests": requests, "today": today[:3], "rows": rows, "privacy": privacy,
+            "profile_path": "/me/profile"}
+
+
+def _has_request(tg_id):
+    with closing(connect()) as conn:
+        return conn.execute("SELECT 1 FROM renter_requests WHERE renter_telegram_id=? LIMIT 1",
+                            (tg_id,)).fetchone() is not None

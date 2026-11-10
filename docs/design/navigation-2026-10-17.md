@@ -552,3 +552,8 @@ Mã `startapp`: `cx` mở `/v2/canxem`. Số chạm từ trang chính tới màn
 chi tiết một mục 2 (dòng Hôm nay, dòng mục). Hành động (Huỷ, Ghép thành căn, Cập nhật căn cũ, Tạo tin mới, Xoá nháp)
 nằm ở nút đáy của màn chi tiết, không tính vào số chạm điều hướng. Danh sách không có nút đáy. Dòng Hôm nay "Cần xem"
 chiếm một trong ba chỗ khi có mục đang giữ (các dòng nhắc căn cũ và thiếu thông tin vẫn giữ chỗ riêng).
+# RENTERUI5 renter privacy/profile
+
+- `/v2/me` → `/v2/me/privacy` → `/v2/me/profile` (startapp `mpf`).
+- `/v2/me/privacy` links to `/v2/contacts/<request>` and `/v2/history/<request>`; kept homes are shown in place.
+- `/v2/contacts/<request>` links to `/v2/booked/<request>` while the request remains open.

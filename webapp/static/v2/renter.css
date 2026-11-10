@@ -276,3 +276,17 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .detail-actions>.detail-segment{margin:0}
 [data-renter] .detail-actions>.detail-segment.card-pad{padding:14px}
 [data-renter] .detail-info .insight{margin-top:0;border-radius:0}
+
+/* RENTERUI5 shared contact and kept rows. */
+[data-renter].contacts-page{width:100%;max-width:var(--app-max);margin:0 auto;padding:var(--s-3) var(--gutter) var(--s-5);box-sizing:border-box;background:var(--c-bg);color:var(--c-text)}
+[data-renter] .contacts-list{border-radius:var(--r-sheet);background:var(--c-surface);overflow:hidden}
+[data-renter] .contact-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:72px;padding:10px 12px;border-bottom:1px solid var(--c-border)}
+[data-renter] .contact-row:last-child{border-bottom:0}[data-renter] .contact-row__body{min-width:0;display:grid;gap:3px}[data-renter] .contact-row__body strong{overflow:hidden;text-overflow:ellipsis}
+[data-renter] .contact-row__status{display:grid;justify-items:end;gap:4px;color:var(--c-muted);font:var(--t-badge)}
+[data-renter] .contact-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:var(--acc-blue-soft);color:var(--acc-blue)}
+[data-renter] .contact-thumbs{display:flex;gap:4px}[data-renter] [data-contact-thumb],[data-renter] .kept-thumb{width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r-thumb);overflow:hidden;background:var(--c-photo-fallback);color:var(--c-muted)}
+[data-renter] [data-contact-thumb] img,[data-renter] .kept-thumb img{width:100%;height:100%;object-fit:cover}
+[data-renter] [data-contact-liked]{color:var(--acc-blue);font:var(--t-badge)}[data-renter] [data-contacts-hint]{padding:10px 12px;border-radius:var(--r-card);background:var(--c-surface);color:var(--c-muted);font:var(--t-quiet)}
+[data-renter] [data-contacts-booked]{display:block;padding:12px;color:var(--c-primary);font:var(--t-meta)}
+[data-renter] .kept-home{grid-template-columns:48px minmax(0,1fr) auto}[data-renter] .kept-home .kept-thumb{width:48px;height:48px}[data-renter] .keep-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+[data-renter] .keep-choices button{min-height:var(--tap);border:0;border-radius:var(--r-btn);background:var(--c-primary);color:var(--c-on-primary);font:var(--t-chip)}

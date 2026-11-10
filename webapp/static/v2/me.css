@@ -28,3 +28,13 @@
 .me-check { flex:0 0 auto; display:grid; place-content:center; color:var(--c-primary); }
 .me-pick .me-row__text small { max-width:100%; }
 @media (max-width:390px) { .me-page { overflow-x:hidden; } }
+.profile-page{width:100%;max-width:var(--app-max);margin:0 auto;padding:var(--s-3) var(--gutter) calc(var(--bar-h) + var(--s-5));box-sizing:border-box;color:var(--c-text)}
+.profile-card,.profile-list{border-radius:var(--r-sheet);background:var(--c-surface);overflow:hidden}
+.profile-card header{display:flex;align-items:center;gap:12px;padding:12px 14px}.profile-card [data-avatar]{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--acc-blue-soft);color:var(--acc-blue);font:var(--t-h2)}
+.profile-card h1{margin:0;font:var(--t-h1)}.profile-card p,.profile-delete-note{color:var(--c-muted);font:var(--t-quiet)}
+.profile-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}.profile-chips [data-chip]{padding:5px 9px;border-radius:var(--r-chip);background:var(--acc-blue-soft);color:var(--acc-blue);font:var(--t-badge)}
+.profile-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--c-border)}.profile-cells>div{min-width:0;display:grid;gap:2px;padding:9px;border-right:1px solid var(--c-border);border-bottom:1px solid var(--c-border)}
+.profile-cells small{color:var(--c-muted);font:var(--t-badge)}.profile-cells strong{overflow:hidden;text-overflow:ellipsis;font:var(--t-meta)}
+.profile-list{margin-top:12px}.profile-list h2{padding:10px 14px;margin:0;color:var(--c-muted);font:var(--t-section)}
+.profile-row{width:100%;min-height:54px;display:flex;align-items:center;gap:10px;padding:9px 14px;border:0;border-top:1px solid var(--c-border);background:transparent;color:var(--c-text);text-align:left}.profile-row span{min-width:0;flex:1;display:grid}.profile-row small{color:var(--c-muted);font:var(--t-badge)}.profile-row b{color:var(--c-chevron);font:var(--t-h2)}
+.profile-delete-note{padding:10px 4px}.actionbar__btn.is-destructive{background:var(--c-bad);color:var(--c-on-primary)}

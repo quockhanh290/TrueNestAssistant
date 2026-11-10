@@ -130,7 +130,7 @@
     return { noBack: true, buttons: function () { return {}; }, destroy: function () { alive = false; } };
   });
 
-  App.route('/me/privacy', '', function (ctx) {
+  App.route('/me/privacy-old', '', function (ctx) {
     var alive = true, texts = {};
     function loadData(ignoreChoice) {
       var asked = ignoreChoice === true ? '' : (String((ctx.query || {}).request || '') || remembered());
@@ -164,6 +164,51 @@
     API.renterHubTexts().then(function (result) {
       if (alive) { texts = result.texts || {}; loadData(); }
     }, function () { loadData(); });
+    return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
+  });
+
+  App.route('/me/privacy', '', function (ctx) {
+    var alive = true, texts = {};
+    function r(kind, title, sub, path, disabled, info) {
+      return '<button type="button" class="me-row" data-privacy-row="' + kind + '" ' + (disabled ? 'data-disabled' : path ? 'data-go="' + UI.esc(path) + '"' : '') +
+        '><span class="me-row__text"><strong>' + UI.esc(title) + '</strong><small>' + UI.esc(sub || '') + '</small></span>' +
+        (!disabled && path && !info ? '<span class="me-chevron" aria-hidden="true">›</span>' : '') + '</button>';
+    }
+    function kh(home) {
+      return '<article class="contact-row kept-home" data-kept-home' + (home.gone ? ' data-kept-gone' : '') + '><span class="kept-thumb">' +
+        (home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span data-photo-empty>' + UI.ICON.home(18) + '</span>') + '</span><span><strong>' +
+        UI.esc(home.title) + '</strong><small data-price>' + UI.esc(home.price_text) + '</small><small>' + UI.esc(home.area_label) + '</small></span></article>';
+    }
+    function loadData(ignoreChoice) {
+      var asked = ignoreChoice === true ? '' : (String((ctx.query || {}).request || '') || remembered());
+      ctx.el.innerHTML = '<main class="me-page" data-renter data-privacy-page data-privacy-state="loading">' + stateBlock('loading', '…') + '</main>';
+      API.renterMe(asked).then(function (data) {
+        if (!alive) return;
+        var t = data.texts || texts, p = data.privacy; texts = t; ctx.setTitle(t.privacy_head || '');
+        if (!p && !data.profile_path) { ctx.el.innerHTML = '<main class="me-page" data-renter data-privacy-page data-privacy-state="empty">' + stateBlock('empty', t.hub_empty_body) + '</main>'; App.refreshChrome(); return; }
+        var kept = p && p.kept.shown ? '<section data-privacy-kept><div class="me-group">' + p.kept.homes.map(kh).join('') + '</div>' +
+          (p.kept.ask ? '<div class="keep-choices"><button data-keep-choice="keep">' + UI.esc(t.keep_yes || '') + '</button><button data-keep-choice="drop">' + UI.esc(t.keep_no || '') + '</button></div>' : '') + '</section>' : '';
+        var rows = '';
+        if (p) rows += r('contacts', t.privacy_contacts, p.contacts.open ? t.hub_row_privacy_sub : t.privacy_contacts_closed, p.contacts.path, !p.contacts.open) +
+          r('history', t.privacy_history, t.privacy_history_sub, p.history.path, false);
+        if (data.profile_path) rows += r('profile', t.privacy_profile, t.privacy_profile_sub, data.profile_path, false);
+        rows += r('never', t.privacy_never, t.privacy_never_sub, null, false, true);
+        ctx.el.innerHTML = '<main class="me-page" data-renter data-privacy-page data-privacy-state="ready"><header><h1>' + UI.esc(t.privacy_head) + '</h1><p>' + UI.esc(t.privacy_head_sub) +
+          '</p></header>' + kept + '<section data-privacy-private class="me-group">' + rows + '</section>' + (p ? '<p data-privacy-note>' + UI.esc(p.note) + '</p>' : '') + '</main>';
+        goRows(ctx);
+        ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (button) { button.addEventListener('click', function () {
+          API.saveRenterKept(data.request.id, button.getAttribute('data-keep-choice')).then(function () {
+            ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (choice) { choice.remove(); });
+          });
+        }); });
+        App.refreshChrome();
+      }, function (error) {
+        if (alive && error.status === 404 && asked) { forget(); loadData(true); return; }
+        if (alive) { ctx.el.innerHTML = '<main class="me-page" data-renter data-privacy-page data-privacy-state="' + (error.status === 401 ? 'expired' : 'error') + '">' + stateBlock(
+          error.status === 401 ? 'expired' : 'error', error.status === 401 ? texts.hub_expired : texts.hub_error) + '</main>'; App.refreshChrome(); }
+      });
+    }
+    API.renterHubTexts().then(function (result) { if (alive) { texts = result.texts || {}; loadData(); } }, loadData);
     return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
   });
 

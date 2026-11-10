@@ -1,70 +1,48 @@
 (function (root) {
   'use strict';
-  /* S12: the list of liked homes a renter may keep after her request ended. Data and the keep/drop rule come from
-     GET/POST /api/renter/kept/{id} (renter_kept.py, the same functions the bot buttons call). */
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
-
   App.route('/kept/:id', '', function (ctx) {
-    var alive = true, texts = {}, state = 'loading', data = null, saving = false;
+    var alive = true, texts = {}, saving = false;
     function t(key) { return String(texts[key] || ''); }
-    function shell(next, body) {
-      state = next;
-      ctx.el.innerHTML = '<main class="contacts-page kept-page" data-kept-page data-kept-state="' + next + '">' + body + '</main>';
-      var retry = ctx.el.querySelector('[data-retry]');
-      if (retry) retry.addEventListener('click', load);
+    function shell(state, body) {
+      ctx.el.innerHTML = '<main class="contacts-page kept-page" data-renter data-kept-page data-kept-state="' + state + '">' + body + '</main>';
+      var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load);
       App.refreshChrome();
     }
-    function center(title, retry) {
-      return '<section class="contacts-center"><span class="contacts-center__icon" aria-hidden="true">◎</span>' +
-        '<h1>' + UI.esc(title) + '</h1>' +
-        (retry ? '<button type="button" class="btn btn--primary" data-retry>' + UI.esc(t('schedule_retry')) + '</button>' : '') + '</section>';
+    function block(title, retry) {
+      return '<section class="renter-state" data-state-block><span class="renter-state__icon">' + UI.ICON.home(28) +
+        '</span><h2>' + UI.esc(title) + '</h2><p>' + UI.esc(title) + '</p>' + (retry ? '<button data-retry>' +
+        UI.esc(t('schedule_retry')) + '</button>' : '') + '</section>';
     }
-    function home(item, index) {
-      return '<article class="contact-row kept-home" data-kept-home' + (item.gone ? ' data-kept-gone' : '') + '>' +
-        '<span class="contact-avatar contact-avatar--' + (index % 6) + '" aria-hidden="true">' +
-        UI.esc(String(item.title || '?').charAt(0).toUpperCase()) + '</span>' +
-        '<div class="contact-row__body"><strong>' + UI.esc(item.title) + '</strong></div>' +
-        '<div class="contact-row__status">' + (item.gone
-          ? '<span class="contact-status kept-home__gone">' + UI.esc(t('keep_gone')) + '</span>' : '') + '</div></article>';
+    function home(item) {
+      return '<article class="contact-row kept-home" data-kept-home' + (item.gone ? ' data-kept-gone' : '') + '><span class="kept-thumb">' +
+        (item.thumb ? '<img src="' + UI.esc(item.thumb) + '" alt="">' : '<span data-photo-empty>' + UI.ICON.home(18) + '</span>') +
+        '</span><div class="contact-row__body"><strong>' + UI.esc(item.title) + '</strong><span data-price>' +
+        UI.esc(item.price_text) + '</span><small>' + UI.esc(item.area_label) + '</small></div>' + (item.gone ? '<span>' +
+        UI.esc(t('keep_gone')) + '</span>' : '') + '</article>';
     }
     function paint(body) {
-      data = body;
-      if (!body.homes || !body.homes.length) { shell('empty', center(t('keep_empty'), false)); return; }
-      shell('ready', '<header class="contacts-head"><h1>' + UI.esc(t('keep_title')) + '</h1>' +
-        (body.choice == null ? '<p>' + UI.esc(t('keep_ask')) + '</p>' : '') + '</header>' +
-        '<section class="contacts-list">' + body.homes.map(home).join('') + '</section>');
+      texts = body.texts || texts;
+      if (!body.homes || !body.homes.length) { shell('empty', block(t('keep_empty'), false)); return; }
+      var date = body.until ? new Intl.DateTimeFormat(body.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(body.until * 1000)) : '';
+      shell('ready', '<header><h1>' + UI.esc(t('keep_title')) + '</h1>' + (body.choice == null ? '<p>' + UI.esc(t('keep_ask')) + '</p>' : '') +
+        '</header><section class="contacts-list">' + body.homes.map(home).join('') + '</section>' + (date ? '<p>' +
+        UI.esc(t('keep_until').replace('{date}', date)) + '</p>' : '') + (body.choice == null ? '<div class="keep-choices"><button type="button" data-keep-choice="keep">' +
+        UI.esc(t('keep_yes')) + '</button><button type="button" data-keep-choice="drop">' + UI.esc(t('keep_no')) + '</button></div>' : ''));
+      ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (button) { button.addEventListener('click', function () { choose(button.getAttribute('data-keep-choice')); }); });
     }
     function choose(choice) {
-      if (saving) return;
-      saving = true; PF.haptic.tap(); App.refreshChrome();
-      API.saveRenterKept(ctx.params.id, choice).then(function () {
-        saving = false; PF.haptic.success(); if (alive) load();
-      }, function (error) {
-        saving = false; PF.haptic.error();
-        if (!alive) return;
-        if (error.status === 401) shell('session', center(t('schedule_session'), false));
-        else App.refreshChrome();
-      });
+      if (saving) return; saving = true; PF.haptic.tap();
+      API.saveRenterKept(ctx.params.id, choice).then(function () { saving = false; PF.haptic.success(); if (alive) load(); },
+        function (error) { saving = false; PF.haptic.error(); if (alive && error.status === 401) shell('session', block(t('schedule_session'), false)); });
     }
     function load() {
-      shell('loading', '<div class="contacts-skeleton contacts-skeleton--head"></div><div class="contacts-skeleton"></div><div class="contacts-skeleton"></div>');
-      API.renterKept(ctx.params.id).then(function (body) {
-        if (alive) { texts = body.texts || texts; paint(body); }
-      }, function (error) {
-        if (!alive) return;
-        if (error.status === 401) shell('session', center(t('schedule_session'), false));
-        else shell('error', center(t('schedule_error'), true));
+      shell('loading', '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>');
+      API.renterKept(ctx.params.id).then(function (body) { if (alive) paint(body); }, function (error) {
+        if (!alive) return; shell(error.status === 401 ? 'session' : 'error', block(t(error.status === 401 ? 'schedule_session' : 'schedule_error'), error.status !== 401));
       });
     }
-    shell('loading', '<div class="contacts-skeleton contacts-skeleton--head"></div><div class="contacts-skeleton"></div>');
-    API.renterScheduleTexts().then(function (result) {
-      if (alive) { texts = result.texts || {}; load(); }
-    }, load);
-    return { buttons: function () {
-      if (state !== 'ready' || !data || data.choice != null) return {};
-      return { mainFirst: true,
-        main: { text: t('keep_yes'), loading: saving, onClick: function () { choose('keep'); } },
-        secondary: { text: t('keep_no'), onClick: function () { choose('drop'); } } };
-    }, destroy: function () { alive = false; } };
+    API.renterScheduleTexts().then(function (result) { texts = result.texts || {}; load(); }, load);
+    return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
   });
 })(window);

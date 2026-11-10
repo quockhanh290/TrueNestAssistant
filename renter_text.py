@@ -1671,3 +1671,73 @@ for _lang, _translations in _RENTERUI3_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERUI5: privacy, contact-log and profile copy. Appended so every older source line stays byte-for-byte present.
+DELETED_RENTER_NAME = "Khách đã xoá"
+SLOTS_EXAMPLE.update({"open": "1", "closed": "1", "viewings": "1", "answers": "1", "summary": "x"})
+_RUI5_HUB_KINDS = tuple((
+    "privacy_head privacy_head_sub privacy_group_private privacy_profile privacy_profile_sub privacy_never "
+    "privacy_never_sub profile_title profile_sub profile_active profile_ended profile_pets "
+    "profile_cell_bedrooms profile_cell_budget profile_cell_areas profile_cell_move_in profile_cell_kept "
+    "profile_cell_language profile_kept profile_group profile_requests profile_requests_sub profile_viewings "
+    "profile_viewings_sub profile_contacts_sub profile_keep_until profile_keep_until_sub profile_delete_note "
+    "profile_delete profile_delete_confirm profile_deleted profile_empty_title profile_empty_body my_ended_log"
+).split())
+_RUI5_SCHEDULE_KINDS = tuple((
+    "keep_until contacts_head_sub contacts_own_number contacts_held contacts_homes_n contacts_liked "
+    "contacts_names_note contacts_booked_link"
+).split())
+HUB_KINDS = HUB_KINDS + _RUI5_HUB_KINDS + ("keep_yes", "keep_no")
+SCHEDULE_KINDS = SCHEDULE_KINDS + _RUI5_SCHEDULE_KINDS
+KINDS = KINDS + _RUI5_HUB_KINDS + _RUI5_SCHEDULE_KINDS
+_RUI5_TRANSLATIONS = {
+    "en": {
+        "privacy_head": "Private and kept", "privacy_head_sub": "What stays private and what you kept",
+        "privacy_group_private": "Private", "privacy_profile": "Renter profile",
+        "privacy_profile_sub": "Your rental needs and activity", "privacy_never": "Brokers never see",
+        "privacy_never_sub": "Skipped homes, your kept list, or your number until a time is confirmed",
+        "profile_title": "Renter profile", "profile_sub": "Your rental needs and history",
+        "profile_active": "Active", "profile_ended": "Ended", "profile_pets": "Pets",
+        "profile_cell_bedrooms": "Bedrooms", "profile_cell_budget": "Budget", "profile_cell_areas": "Areas",
+        "profile_cell_move_in": "Move in", "profile_cell_kept": "Kept", "profile_cell_language": "Language",
+        "profile_kept": "Kept homes", "profile_group": "Activity", "profile_requests": "Requests",
+        "profile_requests_sub": "{open} open, {closed} closed", "profile_viewings": "Viewings and answers",
+        "profile_viewings_sub": "{viewings} viewings, {answers} answers", "profile_contacts_sub": "Who had your number",
+        "profile_keep_until": "Kept until you delete it", "profile_keep_until_sub": "You control how long this stays",
+        "profile_delete_note": "Deleting closes open requests and removes your renter-side data. Broker records are anonymised.",
+        "profile_delete": "Delete my profile", "profile_delete_confirm": "Delete your renter profile?",
+        "profile_deleted": "Your renter profile was deleted", "profile_empty_title": "No renter profile",
+        "profile_empty_body": "Create a rental request in the bot to start.",
+        "my_ended_log": "Contacts for {summary}", "keep_until": "Kept until {date}",
+        "contacts_head_sub": "A record of brokers who received your number", "contacts_own_number": "Your number",
+        "contacts_held": "Has your number", "contacts_homes_n": "{n} homes", "contacts_liked": "you liked {n}",
+        "contacts_names_note": "Numbers are removed when a request ends", "contacts_booked_link": "View my viewings",
+    },
+    "vi": {
+        "privacy_head": "Riêng tư và đã giữ", "privacy_head_sub": "Những gì riêng tư và căn [[you]] đã giữ",
+        "privacy_group_private": "Riêng tư", "privacy_profile": "Hồ sơ thuê", "privacy_profile_sub": "Nhu cầu và hoạt động thuê",
+        "privacy_never": "Môi giới không thấy", "privacy_never_sub": "Căn đã bỏ qua, danh sách đã giữ, hay số của [[you]] trước khi chốt giờ",
+        "profile_title": "Hồ sơ thuê", "profile_sub": "Nhu cầu và lịch sử thuê", "profile_active": "Đang mở",
+        "profile_ended": "Đã kết thúc", "profile_pets": "Có thú cưng", "profile_cell_bedrooms": "Phòng ngủ",
+        "profile_cell_budget": "Ngân sách", "profile_cell_areas": "Khu vực", "profile_cell_move_in": "Ngày dọn vào",
+        "profile_cell_kept": "Đã giữ", "profile_cell_language": "Ngôn ngữ", "profile_kept": "Căn đã giữ",
+        "profile_group": "Hoạt động", "profile_requests": "Yêu cầu", "profile_requests_sub": "{open} đang mở, {closed} đã đóng",
+        "profile_viewings": "Lịch xem và phản hồi", "profile_viewings_sub": "{viewings} buổi xem, {answers} phản hồi",
+        "profile_contacts_sub": "Ai từng có số của [[you]]", "profile_keep_until": "Giữ tới khi [[you]] xoá",
+        "profile_keep_until_sub": "[[you]] quyết định thời gian lưu", "profile_delete_note": "Xoá sẽ đóng yêu cầu đang mở và xoá dữ liệu phía người thuê. Hồ sơ môi giới được ẩn danh.",
+        "profile_delete": "Xoá hồ sơ của tôi", "profile_delete_confirm": "Xoá hồ sơ thuê của [[you]]?",
+        "profile_deleted": "Đã xoá hồ sơ thuê", "profile_empty_title": "Chưa có hồ sơ thuê",
+        "profile_empty_body": "Tạo yêu cầu thuê trong bot để bắt đầu.", "my_ended_log": "Liên hệ của {summary}",
+        "keep_until": "Lưu tới {date}", "contacts_head_sub": "Danh sách môi giới từng nhận số của [[you]]",
+        "contacts_own_number": "Số của [[you]]", "contacts_held": "Đang có số", "contacts_homes_n": "{n} căn",
+        "contacts_liked": "[[you]] ưng {n} căn", "contacts_names_note": "Số được gỡ khi yêu cầu kết thúc",
+        "contacts_booked_link": "Xem lịch của tôi",
+    },
+}
+for _lang in ("ru", "zh", "ko"):
+    _RUI5_TRANSLATIONS[_lang] = dict(_RUI5_TRANSLATIONS["en"])
+    _RUI5_TRANSLATIONS[_lang]["profile_title"] = {"ru": "Профиль арендатора", "zh": "租客资料", "ko": "임차인 프로필"}[_lang]
+for _lang, _translations in _RUI5_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

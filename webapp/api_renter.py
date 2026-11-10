@@ -5,6 +5,7 @@ import renter_offers
 import renter_schedule
 import renter_debrief
 import renter_kept
+import renter_profile
 import renter_stock
 import renter_hub
 from market_cells import market_for_request
@@ -70,6 +71,14 @@ def get_me(tg_id, now=None, request_id=None, first_name=None, photo_token=None):
                                   request_id=request_id, first_name=first_name,
                                   photo_token=photo_token)
     return (result, 200) if result is not None else ({"error": "not_found"}, 404)
+
+
+def get_profile(tg_id, first_name=None, now=None):
+    return renter_profile.page(tg_id, first_name, _now() if now is None else now), 200
+
+
+def post_profile_delete(tg_id, now=None):
+    return renter_profile.delete(tg_id, _now() if now is None else now)
 
 
 def get_history(tg_id, request_id, now=None):

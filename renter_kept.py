@@ -9,8 +9,11 @@ from contextlib import closing
 
 from db.core import connect, _now
 from db import renter
+import listing_photos
+import photos
 import renter_offers
 import renter_rules
+import renter_text
 
 ENDED = ("closed", "expired")
 CHOICES = ("keep", "drop")
@@ -32,7 +35,7 @@ def homes(conn, request, lang=None):
     lang = lang or _lang(request)
     out = []
     rows = conn.execute(
-        "SELECT s.listing_id,l.parsed,l.status FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
+        "SELECT s.listing_id,l.* FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
         " WHERE s.request_id=? ORDER BY s.created_at,s.broker_id,s.listing_id", (request["id"],)).fetchall()
     for row in rows:
         verdict = conn.execute(
@@ -45,8 +48,16 @@ def homes(conn, request, lang=None):
             parsed = json.loads(row["parsed"] or "{}")
         except (TypeError, ValueError):
             parsed = {}
+        urls = [listing_photos.web_url(entry) for entry in listing_photos.list_entries(dict(row))]
+        urls = [url for url in urls if url]
+        price = parsed.get("price_vnd")
         out.append({"title": renter_offers.safe_title(parsed, lang), "gone": row["status"] not in FOR_RENT,
-                    "verdict": verdict})
+                    "verdict": verdict,
+                    "thumb": (photos.thumb_url(urls[0]) or urls[0]) if urls else None,
+                    "price_text": renter_text.money(price / 1_000_000 if price is not None else None,
+                                                     lang, short=True),
+                    "area_label": " · ".join(value for value in
+                                                   (parsed.get("ward"), parsed.get("district")) if value) or "—"})
     return out
 
 
@@ -72,7 +83,9 @@ def page(tg_id, request_id, now=None, path=None):
         lang = _lang(request)
         choice = request.get("keep_choice")
         shown = request["status"] in ENDED and choice != "drop"
+        until = (request.get("ended_at") or 0) + MY_DAYS * 86400 if request.get("ended_at") else None
         return {"request": request_id, "status": request["status"], "choice": choice, "lang": lang,
+                "texts": renter_text.public_schedule_texts(lang), "until": until,
                 "homes": homes(conn, request, lang) if shown else []}
 
 

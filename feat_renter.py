@@ -369,6 +369,7 @@ async def on_my(update, context):
         return
     requests = renter.list_active_requests(update.effective_user.id)
     kept = renter_kept.my_blocks(update.effective_user.id, vntime.now().timestamp())  # ui-timer
+    logs = renter_hub.contact_logs(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, request=requests[0] if requests else None)
     sent = None
     if not requests:
@@ -382,6 +383,15 @@ async def on_my(update, context):
         sent = await _reply(update, body, markup)
     for block in kept:
         sent = await _reply(update, kept_block(block))
+    active_ids = {request["id"] for request in requests}
+    for log in logs:
+        if log["request_id"] in active_ids:
+            continue
+        log_lang = _lang(update)
+        markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+            text.get("btn_contacts", log_lang),
+            web_app=WebAppInfo(url=webapp_url(log["path"])))]] )
+        sent = await _reply(update, text.get("my_ended_log", log_lang, summary=log["summary"]), markup)
     return sent
 
 
