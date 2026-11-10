@@ -104,6 +104,9 @@ _GENERIC_WORDS = {
 }
 # Names that are streets, not buildings (owner decision 09/11/2026); OSM also lists them as buildings.
 _NOT_BUILDINGS = {"con dau 18"}
+# Alias keys that are a generic phrase or a street name: they still tell locations the district, but
+# must never fill the Building box.
+_NOT_BUILDING_KEYS = {"ocean view", "an trung", "con dau 18"}
 _STREET_AFTER = re.compile(r"\s*(?:street|st|road)(?![a-z0-9])")
 _STREET_BEFORE = re.compile(r"(?<![a-z0-9])(?:duong|kiet|hem|street)\s*$")
 
@@ -146,8 +149,8 @@ def find_home_building(text):
             continue
         if b.get("source") == "osm" and _is_generic_osm(b.get("name")):
             continue
-        for pat, klen in b.get("_patterns", []):
-            if klen <= best_len:
+        for key, (pat, klen) in zip(b.get("_keys", []), b.get("_patterns", [])):
+            if klen <= best_len or key in _NOT_BUILDING_KEYS:
                 continue
             for m in pat.finditer(t):
                 if is_near_prefix(t[:m.start()]):
