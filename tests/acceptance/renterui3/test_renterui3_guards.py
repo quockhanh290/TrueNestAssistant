@@ -6,6 +6,8 @@ proven able to fail by a mutation in MUTATIONS.md (G1, R5), not by a red run tod
 import re
 import subprocess
 
+import pytest
+
 from rui3_harness import (BAR_BTN, COMPARE, FIT, MOCK_ONLY, ROOT, RUI2_REF, active, changed_since, fill, open_compare,
                           ref_source, serve_ref, text_of)
 from rui3_harness import app, phone, rw  # noqa: F401  (fixtures)
@@ -71,6 +73,10 @@ def test_p5_compare_shows_no_mock_only_data(app, rw, phone):
 
 
 def test_lane3_touches_only_its_files():
+    branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=str(ROOT), capture_output=True,
+                            text=True).stdout.strip()
+    if branch != "renterui3":
+        pytest.skip("lane 3 file guard only applies on the renterui3 branch (landed on main 7e42500)")
     out = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=str(ROOT), capture_output=True, text=True)
     base = out.stdout.strip()
     assert base, "no merge-base with main"
