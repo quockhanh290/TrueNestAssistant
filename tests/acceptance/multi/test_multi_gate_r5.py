@@ -149,7 +149,6 @@ def test_nameless_templates_read_as_whole_sentences(h, key, lang, n):
 
 
 # ---------------------------------------------------------------- R5N3
-@xf("R5N3 Russian viewing template plural for one listing")
 def test_russian_viewing_one_listing_uses_the_singular():
     from db import send_message
     listing = {"id": "1", "parsed": {"price_vnd": 9_000_000, "bedrooms": 2, "district": "Sơn Trà"}}
