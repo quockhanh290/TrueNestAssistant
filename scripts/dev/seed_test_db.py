@@ -91,7 +91,7 @@ def _print_refusals(refused: Counter) -> None:
         print(f"  {reason}: {count}")
 
 
-def _read_with_totals(rows, listing_ai):
+def _read_with_totals(rows, listing_ai, photo_count=None):
     calls = 0
     failures = 0
     lock = threading.Lock()
@@ -110,7 +110,8 @@ def _read_with_totals(rows, listing_ai):
     try:
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(
-                lambda row: (row, listing_ai.read_listing(row[1], photo_count=0)),
+                lambda row: (row, listing_ai.read_listing(
+                    row[1], photo_count=photo_count(row) if photo_count else 0)),
                 rows,
             ))
     finally:
@@ -118,9 +119,10 @@ def _read_with_totals(rows, listing_ai):
     return results, calls, failures
 
 
-def _create_listing(text, result, listing_rules, write_core, content_hash_for_listing):
+def _create_listing(text, result, listing_rules, write_core, content_hash_for_listing,
+                    broker_id=BROKER_ID, changed_by=None):
     fields = dict(result["fields"])
-    fields, _area_notice = listing_rules.listing_area_notice(fields, BROKER_ID)
+    fields, _area_notice = listing_rules.listing_area_notice(fields, broker_id)
     guessed = [
         field for field in listing_rules.guessed_area_fields(result.get("confidence"))
         if fields.get(field)
@@ -130,13 +132,14 @@ def _create_listing(text, result, listing_rules, write_core, content_hash_for_li
     else:
         fields.pop("guessed_fields", None)
     return write_core.submit_listing(
-        BROKER_ID,
+        broker_id,
         raw_text=text,
         photos=[],
         parsed=fields,
         missing_fields=result["missing"],
         content_hash=content_hash_for_listing([text], []),
         source="bot",
+        changed_by=changed_by,
         duplicate_action="new",
         lenient=True,
         check_missing=True,
