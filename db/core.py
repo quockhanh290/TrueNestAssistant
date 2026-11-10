@@ -457,10 +457,27 @@ _POOL_ON = False
 POOL_MAX_PER_THREAD = 4
 
 
-def enable_connection_pool(on=True):
-    """Reuse connections in this process (bot only). Off drains the pool."""
-    global _POOL_ON
+_POOL_SYNC_NORMAL = False
+
+
+def enable_connection_pool(on=True, wal=False):
+    """Reuse connections in this process (bot only). Off drains the pool.
+
+    CONCFIX 10/11: wal=True (bot.main only) switches config.DB_PATH to WAL once
+    (the mode lives in the file) and makes every NEW pooled connection use
+    synchronous=NORMAL. Measured with 100 brokers: loop stall 0.85 s -> 0,
+    one commit 1.9 ms -> 0.014 ms. NORMAL in WAL can lose the last few
+    transactions on power loss / OS crash (never corrupts); a bot crash loses
+    nothing. Tests and the web app do not pass wal, so they stay as before."""
+    global _POOL_ON, _POOL_SYNC_NORMAL
     _POOL_ON = bool(on)
+    _POOL_SYNC_NORMAL = bool(on and wal)
+    if _POOL_SYNC_NORMAL:
+        c = sqlite3.connect(config.DB_PATH)
+        try:
+            c.execute("PRAGMA journal_mode=WAL")
+        finally:
+            c.close()
     if not _POOL_ON:
         for conn in [c for free in getattr(_POOL, "free", {}).values() for c in free]:
             try:
@@ -482,6 +499,9 @@ def _release(path, conn):
         if conn.in_transaction:
             conn.rollback()          # what close() did to uncommitted work
         conn.row_factory = sqlite3.Row
+        # db/match._immediate sets isolation_level=None on the borrowed
+        # connection; give the next borrower the default back.
+        conn.isolation_level = ""
     except sqlite3.Error:
         conn.close()
         return
@@ -542,7 +562,12 @@ def connect(path=None):
     path = path or config.DB_PATH
     if _POOL_ON:
         free = _free_list(path)
-        conn = free.pop() if free else sqlite3.connect(path)
+        if free:
+            conn = free.pop()
+        else:
+            conn = sqlite3.connect(path)
+            if _POOL_SYNC_NORMAL:
+                conn.execute("PRAGMA synchronous=NORMAL")
         conn.row_factory = sqlite3.Row
         return _Lease(conn, path)
     conn = sqlite3.connect(path)

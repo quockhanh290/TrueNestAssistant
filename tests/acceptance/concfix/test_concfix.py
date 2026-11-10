@@ -104,12 +104,10 @@ def test_one_person_in_order_mutation_goes_red(tmp_mod):
 
 
 # ---------- PRAGMA (direction b) ----------
-@pytest.mark.xfail(strict=True, reason="CONCFIX: bot DB not in WAL yet")
 def test_bot_db_runs_wal(order_run):
     assert order_run["journal_mode"] == "wal", order_run["journal_mode"]
 
 
-@pytest.mark.xfail(strict=True, reason="CONCFIX: pooled bot connection still synchronous=FULL")
 def test_bot_pooled_connection_synchronous_normal(order_run):
     assert order_run["synchronous"] == 1, order_run["synchronous"]
 
@@ -140,7 +138,6 @@ def _pool_leak_check(tmp_path, reset_fn=None):
         core.enable_connection_pool(False)
 
 
-@pytest.mark.xfail(strict=True, reason="CONCFIX: _release does not reset isolation_level")
 def test_pooled_connection_keeps_default_transaction_mode(tmp_path):
     """db/match._immediate sets isolation_level=None; the next borrower of the
     pooled connection must get the default ('') back, else its
