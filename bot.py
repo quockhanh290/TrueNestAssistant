@@ -991,6 +991,17 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             ctx.user_data.pop("awaiting", None)
             ctx.user_data.pop("optional_followup", None)
 
+    # 0b2. answering an edit-field prompt? The broker pressed Sửa -> field
+    # AFTER any summary/missing-field question was shown, so the typed value
+    # answers the edit prompt first. Checked before confirming/awaiting but
+    # those states are left untouched (form/draft progress is not lost); a
+    # new pasted post makes _handle_edit_answer return False and falls through.
+    editing = ctx.user_data.get("editing")
+    if editing:
+        handled = await feat_listings._handle_edit_answer(update, ctx, editing, text)
+        if handled is not False:
+            return
+
     # 0c. confirming a draft summary? typed text = correction (or "đúng rồi")
     confirming = ctx.user_data.get("confirming")
     awaiting = ctx.user_data.get("awaiting")
@@ -1006,13 +1017,6 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     if confirming:
         await feat_intake._handle_confirm_correction(update, ctx, confirming, text)
         return
-
-    # 1b. answering an edit-field prompt?
-    editing = ctx.user_data.get("editing")
-    if editing:
-        handled = await feat_listings._handle_edit_answer(update, ctx, editing, text)
-        if handled is not False:
-            return
 
     # 1b2. adding a new client step-by-step?
     addc = ctx.user_data.get("adding_client")
