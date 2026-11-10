@@ -62,7 +62,6 @@ OLD = {
 }
 
 
-@SLANG2
 @pytest.mark.parametrize("lang", T.FOREIGN)
 def test_rent_written_the_local_way_everywhere(world, lang):
     page = T.compact(T.page(world, "multi", lang))
@@ -72,7 +71,6 @@ def test_rent_written_the_local_way_everywhere(world, lang):
             f"{lang} listing {key}: {piece!r} shown {page.count(piece)}x, vi shows its price {want}x")
 
 
-@SLANG2
 @pytest.mark.parametrize("lang", T.FOREIGN)
 def test_old_price_format_gone(world, lang):
     page = T.compact(T.page(world, "multi", lang))
@@ -97,7 +95,6 @@ FEE = {   # electricity 3,500/kWh, water 15,000/m³, management 500,000/month
 VI_FEE = ("3.500đ/kWh", "15.000đ/m³", "500.000đ/")
 
 
-@SLANG2
 @pytest.mark.parametrize("lang", T.FOREIGN)
 def test_fees_use_local_grouping_and_dong_sign(world, lang):
     page = T.compact(T.page(world, "multi", lang))
@@ -127,7 +124,6 @@ def test_vi_place_names_keep_accents(world):
 
 
 # ---------------------------------------------------------------- 2. place names folded
-@SLANG2
 @pytest.mark.parametrize("lang", T.FOREIGN)
 @pytest.mark.parametrize("state", ("multi", "single"))
 def test_place_names_folded_on_foreign_pages(world, lang, state):
@@ -146,7 +142,6 @@ def _ru_after(page, n, word="месяц"):
     return {m.group(1) for m in re.finditer(rf"(?<![\d,./])\b{n}\s+{word}([а-я]*)", page)}
 
 
-@SLANG2
 def test_ru_months_agree_with_number(world):
     page = T.text(T.page(world, "multi", "ru"))
     assert _ru_after(page, 1) == {""}, f"1 -> {_ru_after(page, 1)}"            # 1 месяц
@@ -155,14 +150,12 @@ def test_ru_months_agree_with_number(world):
     assert _ru_after(page, 6) == {"ев"}, f"6 -> {_ru_after(page, 6)}"          # 6 месяцев
 
 
-@SLANG2
 def test_ru_compare_button_counts_five_homes(world):
     page = T.text(T.page(world, "multi", "ru"))
     assert re.search(r"\b5\s+объектов\b", page), "Сравнить 5 объектов expected"
     assert not re.search(r"\b5\s+объекта\b", page), "5 объекта is the 2-4 form"
 
 
-@SLANG2
 def test_en_months_plural_q2(world):
     """Q2 (spec's own choice): English '2 month' is the same bug class; 1 month / 2 months."""
     page = T.text(T.page(world, "multi", "en"))
@@ -192,7 +185,6 @@ def odd_page(h):
     return T.R.share_page([odd])
 
 
-@SLANG2
 @pytest.mark.parametrize("lang", ("ko", "zh"))
 def test_odd_price_rounds_half_up_q3(odd_page, lang):
     vi = T.compact(T.get(odd_page, "vi")[1])
@@ -203,7 +195,6 @@ def test_odd_price_rounds_half_up_q3(odd_page, lang):
     assert HALF_EVEN[lang] not in page, "half-even rounding"
 
 
-@SLANG2
 def test_ru_fractional_deposit_q4(odd_page):
     page = T.text(T.get(odd_page, "ru")[1])
     assert re.search(r"1,5\s+месяца\b", page), "1,5 месяца expected"
