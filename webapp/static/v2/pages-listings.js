@@ -265,7 +265,7 @@
         var visibleItems = selectMode ? items.slice().reverse() : items;
         var cards = visibleItems.map(function (l) {
           if (!selectMode) return UI.listingRow(l);
-          var bad = sendableIds ? !sendableIds[String(l.id)] : ['rented', 'draft', 'pending_info', 'deleted'].indexOf(l.status) >= 0;
+          var bad = sendableIds ? !sendableIds[String(l.id)] : false;
           var checked = selected.indexOf(String(l.id)) >= 0;
           var meta = sendMeta[String(l.id)] || {};
           return UI.listingRow(l, { pick: checked, disabled: bad, left3: meta.same_building_label ? esc(meta.same_building_label) : undefined });

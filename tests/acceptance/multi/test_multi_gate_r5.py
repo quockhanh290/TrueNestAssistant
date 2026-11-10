@@ -188,7 +188,6 @@ def test_client_first_picker_header_tells_the_truth(h, mini):
 
 
 # ---------------------------------------------------------------- R5N6
-@xf("R5N6 client name in the share reply")
 def test_share_reply_carries_the_client_name(h):
     me, ids, cid = _setup(h, 8901)
     s, body = h.web_send(me, cid, ids[:2], "vi")
@@ -214,7 +213,6 @@ def test_nameless_vietnamese_templates_use_the_tenant_pronoun(h, key, pn):
 
 
 # ---------------------------------------------------------------- R5N8
-@xf("R5N8 a map link with /s/ is refused as a share link")
 def test_other_site_link_with_s_path_is_not_a_share_link(h):
     me, ids, cid = _setup(h, 8961)
     s, first = h.web_send(me, cid, ids[:2], "vi")
@@ -225,7 +223,6 @@ def test_other_site_link_with_s_path_is_not_a_share_link(h):
 
 
 # ---------------------------------------------------------------- R5N9
-@xf("R5N9 no success haptic on the no-client row")
 def test_no_client_row_gives_a_success_haptic(h, mini):
     me, ids, _cid = _setup(h, 8971)
     m = mini(me)
@@ -259,7 +256,6 @@ def test_review_chips_show_the_selected_template_and_language(h, mini):
 
 
 # ---------------------------------------------------------------- R5N11
-@xf("R5N11 choose-client rows without avatar and chevron")
 def test_choose_client_rows_use_the_shared_client_row(h, mini):
     me, ids, cid = _setup(h, 8991)
     m = mini(me)
@@ -274,7 +270,6 @@ def test_choose_client_rows_use_the_shared_client_row(h, mini):
 
 
 # ---------------------------------------------------------------- R5N12
-@xf("R5N12 bot dead-page sentence is a literal")
 def test_bot_dead_page_sentence_comes_from_send_rules(h, monkeypatch):
     from db import send_rules
     me, ids, cid = _setup(h, 9001)

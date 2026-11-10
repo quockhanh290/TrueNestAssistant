@@ -191,8 +191,6 @@ def test_zero_choice_does_not_let_a_zero_bedroom_room_through(h):
 # The root cause the UISTATES gate named stays: GET /api/send/listings still
 # gives the client as id, name and room choices only, so a client with only a
 # district and a budget is still called a client without needs.
-@pytest.mark.xfail(strict=True, reason="UISTATES gap kept for after A+B (CLIENTBR-WEB gate r1): "
-                                       "district + budget client called a client without needs")
 def test_client_with_only_district_and_budget_is_not_called_without_needs(h):
     h.listing(property_type="apartment", bedrooms=2, district="Sơn Trà")
     cid = h.client(district="Hải Châu", max_price=9_000_000.0)

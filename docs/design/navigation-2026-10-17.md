@@ -150,6 +150,7 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   │   └─ Bài đăng                   /v2/listings/<id>/post
 │   │   └─ Khách hợp với căn này       /v2/listings/<id>/clients
 │   │   └─ Sao chép link công khai     (dòng hành động trong chi tiết; không điều hướng)
+│   ├─ Gửi căn cho khách (chọn căn để gửi)  /v2/send/clients, /v2/send/review   (không có startapp; vào từ chế độ Chọn để gửi ở Quản lý căn hoặc từ Căn hợp với khách; màn bắt đầu hành động cách trang chính 2 chạm: Quản lý căn → Chọn để gửi; chi tiết đếm chạm ở multi-send-page-map-r1.md)
 │   ├─ Thêm căn                       /v2/listings/new         new_l   (nút cạnh số đếm; khi rỗng là nút trong trạng thái rỗng)
 │   └─ (Bộ lọc = sheet trong trang)
 ├─ Khách                              /v2/clients              c

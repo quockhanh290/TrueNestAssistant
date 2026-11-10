@@ -202,8 +202,7 @@ def _ownership_ok(route, broker_id, params, body):
         for ident in items:
             if not isinstance(ident, str):
                 raise db.FieldError(key, "not_an_id")
-            if route.pattern == "/api/share" and kind == "listing":
-                # send_rules owns the client-facing refusal for deleted listings.
+            if route.own_deleted_listing_ok and kind == "listing":
                 row = db.get_listing(ident)
                 if row and row.get("broker_id") == broker_id:
                     continue
@@ -221,11 +220,14 @@ class Route:
     (path parameter or body key) is checked before fn runs.
     """
 
-    def __init__(self, method, pattern, fn, public=False, html=False, idempotent=False, role="broker"):
+    def __init__(self, method, pattern, fn, public=False, html=False, idempotent=False, role="broker",
+                 own_deleted_listing_ok=False):
         self.method, self.pattern, self.fn = method, pattern, fn
         self.public, self.html = public, html
         self.idempotent = idempotent
         self.role = role
+        # send_rules owns the client-facing refusal for the broker's own deleted listings.
+        self.own_deleted_listing_ok = own_deleted_listing_ok
         self.segs = pattern.strip("/").split("/")
         self.params = [s[1:-1] for s in self.segs if s.startswith("{")]
 
@@ -424,7 +426,7 @@ ROUTES = [
           lambda r: api.use_post_as_description(r.broker, r.p["listing"], r.body),
           idempotent=True),
     # ---- MULTI send picker and review
-    Route("GET", "/api/send/listings", lambda r: api.send_listings(r.broker, r.q.get("client_id"))),
+    Route("GET", "/api/send/listings", lambda r: api.send_listings(r.broker, r.q.get("client_id"), include_stale=r.q.get("include_stale") != "0")),
     Route("GET", "/api/send/clients", lambda r: api.send_clients(r.broker)),
     Route("POST", "/api/send/preview", lambda r: api.send_preview(
         r.broker, r.body.get("listing_ids"), r.body.get("client_id"),
@@ -445,7 +447,8 @@ ROUTES = [
                                       lang=r.body.get("lang"),
                                       session_token=r.body.get("session_token"),
                                       template=r.body.get("template", "greet"),
-                                      text=r.body.get("text")), idempotent=True),
+                                      text=r.body.get("text")), idempotent=True,
+          own_deleted_listing_ok=True),
     Route("POST", "/api/share/prepare",
           lambda r: api.prepare_share(r.broker, r.body.get("listing_ids"),
                                       title=r.body.get("title", ""),

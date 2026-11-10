@@ -16,7 +16,19 @@ def max_listings(path=None):
 
 DEAD_PAGE_NOTICE = "Liên kết cũ đã hết hạn, em đã tạo liên kết mới."
 INVALID_REVIEW_LINK = "Liên kết chia sẻ không thuộc phiên gửi hiện tại hoặc đã hết hạn."
-_SHARE_LINK_RE = re.compile(r"/s/([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])")
+_SHARE_LINK_RE = re.compile(r"(?:(https?://[^\s/]+))?/s/([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])")
+
+
+def _own_share_tokens(text):
+    """Tokens of share links on our own site; a /s/ path on another host is not one."""
+    from urllib.parse import urlsplit
+    own = urlsplit(public_base_url() or "").netloc.lower()
+    out = []
+    for origin, token in _SHARE_LINK_RE.findall(str(text or "")):
+        if origin and own and urlsplit(origin).netloc.lower() != own:
+            continue
+        out.append(token)
+    return out
 
 
 def picker_listing_ids(broker_id, client_id, path=None, *, listings=None,
@@ -109,7 +121,7 @@ def _effective_send_language(client, requested):
 def edited_share_link_refusal(text, broker_id, client_id, listing_ids,
                               session_token, *, path=None):
     """Reject literal share links that are not this review's live page."""
-    tokens = _SHARE_LINK_RE.findall(str(text or ""))
+    tokens = _own_share_tokens(text)
     if not tokens:
         return None
     if not session_token or any(token != session_token for token in tokens):
@@ -173,7 +185,19 @@ def send_item_specs_vi(item):
     return " · ".join(parts)
 
 
-def send_listing_options(broker_id, client_id=None):
+# Need fields the picker header shows next to the client name; a client with only
+# a district and a budget must not read as a client without needs.
+_CLIENT_NEED_FIELDS = ("budget_min", "budget_max", "bedrooms", "district", "ward", "property_type")
+
+
+def _send_client_summary(client):
+    out = {"id": client["id"], "name": client.get("name") or ""}
+    for key in _CLIENT_NEED_FIELDS:
+        out[key] = client.get(key)
+    return out
+
+
+def send_listing_options(broker_id, client_id=None, *, include_stale=True):
     """Return the complete, owned, sendable inventory in shared bot/web order."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
@@ -190,6 +214,9 @@ def send_listing_options(broker_id, client_id=None):
              if row.get("status") != "deleted"}
     rows = [by_id[lid] for lid in picker_listing_ids(broker_id, client_id)
             if lid in by_id and matching.is_sendable(by_id[lid])]
+    if not include_stale:
+        # Old listings stay out of the picker until the broker asks for them.
+        rows = [row for row in rows if not matching.freshness(row)["stale"]]
     match_result = matching.header_matches(broker_id, client) if client else {}
     ranked = match_result.get("items", [])
     ranked_ids = [item["listing"]["id"] for item in ranked]
@@ -224,8 +251,18 @@ def send_listing_options(broker_id, client_id=None):
                              else "Chưa có căn khớp" if empty_state == "no_match" else None),
             "items": items,
             "suggested_ids": [str(x) for x in ranked_ids[:3]] if client else [],
-            "client": {"id": client["id"], "name": client.get("name") or ""} if client else None,
+            "client": _send_client_summary(client) if client else None,
             **({"reason": match_result["reason"]} if match_result.get("reason") else {})}
+
+
+def legacy_sendable_inventory(broker_id):
+    """Sendable own listings with warning labels, for a picker whose plan
+    check refused or whose tables are missing (the bot stays usable)."""
+    rows = [dict(row) for row in matching.list_broker_listings(broker_id, limit=1_000_000)
+            if matching.is_sendable(row)]
+    for row in rows:
+        row["warning_label"] = matching.warning_label(row)
+    return rows
 
 
 def send_client_options(broker_id):
@@ -296,7 +333,7 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
         notice = DEAD_PAGE_NOTICE
     message = build_client_message(client, [gate.usable_listing(broker_id, lid, path=path) for lid in ids], pronoun, lang, base_url=base, token=token, template=template, text=text)
     return {"ok": True, "token": token, "base_url": base, "lang": lang, "message": message,
-            "notice": notice,
+            "notice": notice, "client_name": (client or {}).get("name") or None,
             "reminder": None if base else REMINDER_LINE, "title": (f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"), "listing_ids": ids}
 
 

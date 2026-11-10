@@ -70,10 +70,6 @@ NO_NAME_TEMPLATES = {
         "ru": "Здравствуйте! Вот {count} объекта, которые мы обсуждали:\n\n{listings}\n{link}\n{compare_link}\nСообщите, что и когда посмотреть. 📅",
     },
 }
-for _key in TEMPLATE_KEYS:
-    for _lang in LANGS:
-        TEMPLATES[_key].setdefault(_lang, TEMPLATES[_key]["vi"])
-
 _TEMPLATE_SLOT_RE = re.compile(r"\{([^{}]+)\}")
 _TEMPLATE_SLOTS = frozenset(("client", "listings", "link", "compare_link", "count", "pronoun", "property_word"))
 

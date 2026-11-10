@@ -1002,9 +1002,9 @@ def require_trial(broker_id, feature):
 
 # ---------------------------------------------------------------- share pages
 
-def send_listings(broker_id, client_id=None):
+def send_listings(broker_id, client_id=None, include_stale=True):
     import db.send_rules as send_rules
-    result = send_rules.send_listing_options(broker_id, client_id)
+    result = send_rules.send_listing_options(broker_id, client_id, include_stale=include_stale)
     if not result.get("ok"):
         refusal = result["refusal"]
         code = 402 if refusal.get("kind") == "tier_required" else (404 if refusal.get("kind") == "not_found" else 400)

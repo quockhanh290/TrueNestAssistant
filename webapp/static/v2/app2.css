@@ -892,3 +892,4 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 .tn-langnote { margin: 8px 20px 0; font-size: 13px; line-height: 18px; color: var(--c-muted); }
 .tn-langnote.is-manual { color: var(--c-text-3); }
 .tn-langnote button { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--c-accent-text); font: 500 13px/18px var(--f-body); user-select: none; -webkit-user-select: none; }
+button.tn-cr { width: 100%; border: 0; background: none; text-align: left; font: inherit; --sep: 66px; }

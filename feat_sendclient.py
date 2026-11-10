@@ -190,10 +190,7 @@ def _candidates(uid, client_id):
         # The shared policy owns the inventory order; legacy plan refusal only
         # blocks the web entry, while the established bot picker remains usable.
         c = db.get_client(client_id)
-        rows = [dict(row) for row in matching.list_broker_listings(uid, limit=1_000_000)
-                if matching.is_sendable(row)]
-        for row in rows:
-            row["warning_label"] = matching.warning_label(row)
+        rows = send_rules.legacy_sendable_inventory(uid)
         return rows, bool(c and db.gate.requires_tier(uid, "auto_match"))
     return list(result["items"]), bool(result.get("suggested_ids"))
 
@@ -482,7 +479,7 @@ async def s2c_copy(update, ctx):
         s2c["message"], s2c["token"] = result["message"], result.get("token")
         ctx.user_data["send2client"] = s2c
         await ctx.bot.send_message(q.message.chat_id, s2c["message"])
-        await q.message.reply_text("Liên kết cũ đã hết hạn, em đã tạo liên kết mới.")
+        await q.message.reply_text(send_rules.DEAD_PAGE_NOTICE)
         return
     # plain text (no HTML) — easy to copy or forward to Zalo/Messenger
     await ctx.bot.send_message(q.message.chat_id, msg)
