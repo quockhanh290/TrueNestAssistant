@@ -167,9 +167,14 @@ def test_control_swipe_that_fills_the_missing_price_still_updates_and_shows_it()
 @pytest.fixture(scope="module")
 def parser_mod():
     sys.path.insert(0, ROOT)
-    os.environ.setdefault("LISTING_AI", "0")
+    # Module-scoped: restore LISTING_AI afterwards, otherwise "0" leaks into every
+    # later test on the same xdist worker (test_anthropic_workspace listing_ai ones).
+    mp = pytest.MonkeyPatch()
+    if "LISTING_AI" not in os.environ:
+        mp.setenv("LISTING_AI", "0")
     import parser as listing_parser
-    return listing_parser
+    yield listing_parser
+    mp.undo()
 
 
 OCCUPIED = [

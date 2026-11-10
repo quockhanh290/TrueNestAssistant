@@ -183,6 +183,14 @@ class FakeBot:
     async def send_chat_action(self, *_a, **_k):
         return None
 
+    async def edit_message_text(self, text=None, chat_id=None, message_id=None,
+                                reply_markup=None, **kwargs):
+        self._h.outbox.append({"kind": "edit", "chat_id": chat_id,
+                               "message_id": message_id, "text": text or "",
+                               "markup": reply_markup,
+                               "parse_mode": kwargs.get("parse_mode")})
+        return FakeMessage(self._h, FakeChat(chat_id), FakeUser(0), text=text)
+
 
 class FakeCtx:
     def __init__(self, h):

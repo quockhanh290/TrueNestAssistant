@@ -235,7 +235,7 @@ class Env:
     def share(self, lids, title="", client_id=None, lang="vi", uid=None):
         status, _, body = self.api("POST", "/api/share", {"listing_ids": lids, "title": title,
                                                           "client_id": client_id, "lang": lang}, uid=uid)
-        if status not in (200, 201) or not isinstance(body, dict) or not body.get("token"):
+        if (status != 200 and status != 201) or not isinstance(body, dict) or not body.get("token"):
             raise AssertionError(f"dựng /api/share lỗi: {status} {body}")
         return body["token"]
 
@@ -622,7 +622,7 @@ def R5(sim):
             for needle, label in ((PHONE_MG, "SĐT môi giới"), (ZALO_MG, "Zalo"), ("tel:", "tel:"), ("zalo.me", "zalo.me"),
                                   ("SIM-MG-A", "tên môi giới"), ("SIM-TOA-A", "tên toà"), ("12 triệu", "giá"),
                                   ("/media/", "ảnh"), (l1, "id căn"), ("<img", "thẻ img")):
-                present = (needle in flat) if needle in (PHONE_MG, ZALO_MG) else (needle in raw)
+                present = (needle in flat) if (needle == PHONE_MG or needle == ZALO_MG) else (needle in raw)
                 c.hard(not present, f"trang chết '{name}' lộ {label}")
             c.hard('id="bar"' not in raw, f"trang chết '{name}' có nav#bar")
         c.hard(e.view_count(t_huy) == vc_before[t_huy] and e.view_count(t_het) == vc_before[t_het], "view_count của link chết tăng khi GET")

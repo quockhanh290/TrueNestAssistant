@@ -155,6 +155,24 @@ def _no_connection_pool_leak():
 
 
 @pytest.fixture(autouse=True)
+def _photo_fetch_cache_isolation():
+    """photos._fetch_cache is keyed by file_id and only emptied after a stored upload.
+
+    A test whose upload ends with url=None (e.g. test_photo_storage::test_save_failure_
+    preserves_hashes) left ("file-id" -> png bytes) behind, so a later test using the
+    same file_id on the same xdist worker got a .png key instead of .jpg.
+    """
+    import sys
+    cache = getattr(sys.modules.get("photos"), "_fetch_cache", None)
+    if cache is not None:
+        cache.clear()
+    yield
+    cache = getattr(sys.modules.get("photos"), "_fetch_cache", None)
+    if cache is not None:
+        cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def _real_init_db_marker(request, monkeypatch):
     if request.node.get_closest_marker("real_init_db") is not None:
         monkeypatch.setenv("TESTFAST_OFF", "1")

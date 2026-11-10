@@ -136,7 +136,7 @@ def V2(sim):
         sn, bn = e.api("POST", "/api/viewings", {"client_id": "cli:khong-co", "listing_ids": [], "date": "2026-11-01", "time": "09:00"})[0::2]
         c.hard(sn == 404 and bn.get("error") == "not_found", f"khách không tồn tại: {sn} {bn}")
         sname, bname = e.api("POST", "/api/viewings", {"client_name": "Khach Go Tay SIM", "listing_ids": [], "date": "2026-11-01", "time": "09:00"})[0::2]
-        c.hard(sname == 409 and bname.get("error") in ("client_profile_required", "client_match") and bool(bname.get("error_vi")),
+        c.hard(sname == 409 and (bname.get("error") == "client_profile_required" or bname.get("error") == "client_match") and bool(bname.get("error_vi")),
                f"chỉ gõ tên: {sname} {bname}")
         sforeign, bforeign = mk_viewing(e, cid, ["tg:khong-phai-cua-ban"], "2026-11-01", "09:00")
         c.hard(sforeign == 404, f"căn lạ: {sforeign}")
@@ -340,7 +340,7 @@ def V6(sim):
                    f"hỏi hẹn lại thiếu nút 📅 Hẹn lại (vw:c:<khách>) hoặc Để sau: {lbtn}")
             c.hard(sum("hẹn lại" in m["text"].lower() for m in new) == 1, "hỏi hẹn lại không đúng MỘT lần")
             idx2 = len(sim.bot.outbox)
-            if "Để sau" in lbtn:
+            if lbtn.get("Để sau") is not None:
                 sim.bot.tap(uid, lbtn["Để sau"])
                 c.hard(sim.bot.outbox[idx2:] and "hẹn lại" not in sim.bot.outbox[-1]["text"].lower()
                        and vrow(e, b1["id"]).get("status") == "cancelled", "Để sau phải dừng hỏi, lịch vẫn đã huỷ")

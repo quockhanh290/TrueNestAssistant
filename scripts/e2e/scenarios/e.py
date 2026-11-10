@@ -245,11 +245,11 @@ def E5(sim):
     last = listing_photos.list_entries(db.get_listing(one))
     if last:
         status, body = api(sim, "DELETE", f"/api/listing/{one}/photo/{last[0]['id']}")
-        check(status in (200, 400), "E5 app đường xoá ảnh cuối", f"HTTP {status}: {body}")
+        check(status == 200 or status == 400, "E5 app đường xoá ảnh cuối", f"HTTP {status}: {body}")
     else:
         one2 = mk(sim, photos=1)
         status, body = api(sim, "DELETE", f"/api/listing/{one2}/photo/{listing_photos.list_entries(db.get_listing(one2))[0]['id']}")
-        check(status in (200, 400), "E5 app đường xoá ảnh cuối", f"HTTP {status}: {body}")
+        check(status == 200 or status == 400, "E5 app đường xoá ảnh cuối", f"HTTP {status}: {body}")
     forms = (ROOT / "webapp" / "static" / "v2" / "pages-forms.js").read_text(encoding="utf-8")
     check("Xoá ảnh cuối?" in forms and "PF.confirm" in forms, "E5 app hỏi lại trước xoá ảnh cuối",
           "pages-forms.js không có confirm cho ảnh cuối")
