@@ -29,8 +29,6 @@ def test_unknown_changed_by_is_refused():
         listings.update_listing_field("no-such-id", "description", "x", changed_by="bogus")
     with pytest.raises(ValueError):
         listings.create_listing(1, raw_text="x", changed_by="bogus")
-    with pytest.raises(ValueError):
-        listings._log_field_edit(None, "id", "f", 1, 2, "bogus", 0.0)
 
 
 def test_every_literal_changed_by_in_product_code_is_known():

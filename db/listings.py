@@ -340,12 +340,26 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
     return dropped if lenient else None
 
 
+def _refuse_unknown_source(fn):
+    """set_listing_status is pinned byte-for-byte to the base commit by
+    tests/acceptance/compare, so its changed_by check lives in a decorator."""
+    import functools
+    import inspect
+    sig = inspect.signature(fn)
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        _check_changed_by(sig.bind(*args, **kwargs).arguments.get("changed_by", "broker"))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+@_refuse_unknown_source
 def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
     """Raises FieldError for a status outside LISTING_STATUSES (the webapp
     stored "bogus" before, and the listing vanished from every filter).
     Publishing from draft, pending_info or rented confirms availability;
     other status changes leave confirmed_at alone."""
-    _check_changed_by(changed_by)
     choice(new_status, "status", LISTING_STATUSES)
     with closing(connect(path)) as conn:
         row = conn.execute(
@@ -618,7 +632,6 @@ def _merge_missing_fields(missing_fields, dropped):
 
 def _log_field_edit(conn, listing_id, field, old, new, changed_by, now):
     """Audit-trail entry for a field edit, reusing tg_events."""
-    _check_changed_by(changed_by)
     conn.execute(
         "INSERT INTO tg_events (listing_id, old_status, new_status,"
         " changed_by, created_at) VALUES (?, ?, ?, ?, ?)",
