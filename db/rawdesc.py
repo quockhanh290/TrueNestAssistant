@@ -604,10 +604,10 @@ def _first_leak(segment, names):
 
 
 _HEAD = re.compile(
-    r"^\s*(?:contact(?:\s+us)?|liên hệ|lien he|zalo|whats\s?app|telegram|viber|hotline|sđt|sdt|phone|tel|mobile"
+    r"^\s*(?:contact(?:\s+us)?|liên hệ|lien he|zalo|whats\s{0,1}app|telegram|viber|hotline|sđt|sdt|phone|tel|mobile"
     r"|call(?:\s+us)?|gọi|email|e-mail)\b\s*[:\-–—/]*\s*", re.I)
 _HEAD_COLON = re.compile(r"(?<!\w)(?:contact(?:\s+us)?|liên hệ|lien he)\s*:", re.I)
-_HEAD_APP = re.compile(r"^\s*(?:zalo|whats\s?app|telegram|viber|messenger|line)\b\s*[:,/&+\-]*\s*", re.I)
+_HEAD_APP = re.compile(r"^\s*(?:zalo|whats\s{0,1}app|telegram|viber|messenger|line)\b\s*[:,/&+\-]*\s*", re.I)
 _HEAD_TITLE = re.compile(r"^\s*(?:mr|mrs|ms|miss|mister|madam|sir|anh|chị|cô|chú|em)\b\.?\s+[^\W\d_][\w'’-]*\s*[:,\-]*\s*",
                         re.I)
 
