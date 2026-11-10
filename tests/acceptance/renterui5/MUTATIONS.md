@@ -56,3 +56,15 @@ below in the fixed code must turn the named test red.
 | X16 | `.me-row__text small` back to nowrap + ellipsis | fix::test_small_never_row_wraps_without_ellipsis[vi/ru] |
 | X17 | profile row icon tile without an accent background / delete note transparent / pets chip blue | fix::test_small_profile_icon_tiles_red_delete_note_green_pets[light/dark] |
 | X18 | privacy rows without icon tile or without the "Riêng tư" group header | fix::test_small_privacy_row_icons_and_private_group_header[light/dark] |
+
+## Fix round after gate 2 (Opus, 10/11/2026) - tests/acceptance/renterui5/test_renterui5_fix2.py
+
+All xfail strict "RUI5FIX2" on 960446f. After the fix, each mutation below must turn the named test red.
+
+| # | mutation in the fixed code | test that must go red |
+|---|---|---|
+| Y1 | contacts row prints the channel span when `item.channel` is null (empty pill) | fix2::test_g1_closed_contacts_rows_have_no_empty_badge |
+| Y2 | privacy drop success only removes the buttons again (no reload) | fix2::test_g2_privacy_drop_removes_the_kept_list_and_until_line |
+| Y3 | kept empty body back to `keep_title`, or keep_empty_body missing in one language | fix2::test_g3_kept_empty_body_is_its_own_sentence |
+| Y4 | kept page header margin back to 0, or 'until' line without [data-keep-until] / colour --c-text | fix2::test_g4_kept_page_header_apart_from_list_and_until_line_muted |
+| Y5 | privacy keep/drop non-401 error leaves `button.disabled` true, or shows no toast | fix2::test_g5_privacy_keep_choice_network_error_unlocks_and_tells |

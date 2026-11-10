@@ -199,3 +199,17 @@ Cổng 1 (Opus, 09/11) CHƯA ĐẠT. Mỗi mục là một luật (ý); test: te
   401 thì hiện trạng thái hết phiên; bỏ hẳn route /me/privacy-old; dòng "Môi giới không thấy" xuống dòng, không cắt "…";
   dòng Hồ sơ và Riêng tư có ô icon màu nhấn, Riêng tư có tiêu đề nhóm "Riêng tư", ghi chú xoá là khung màu đỏ nhạt
   (--c-bad-soft), chip thú cưng màu xanh lá (sáng và tối).
+
+## 9b. Vòng sửa cổng 2 (10/11)
+Cổng 2 (Opus, 10/11) CHƯA ĐẠT: F1–F11 đạt, còn 3 chặn + 2 mục cùng vòng. Test: tests/acceptance/renterui5/
+test_renterui5_fix2.py (xfail strict "RUI5FIX2"; Codex không sửa/bỏ đánh dấu, coordinator gỡ khi xanh).
+- G1 Ai có số của nhu cầu đã đóng: máy chủ đã xoá kênh liên hệ, nên dòng môi giới không được có huy hiệu/pill rỗng
+  (chỉ in ô kênh khi có kênh). Không ô nào trong dòng có khung mà không có chữ/ảnh/icon.
+- G2 Riêng tư bấm "Không giữ" thành công: khối căn đã giữ và dòng "Lưu tới" biến mất ngay (tải lại trang như trang
+  Đã giữ), trang vẫn ở trạng thái sẵn sàng.
+- G3 Trang Đã giữ rỗng (khách có nhu cầu đang mở chạm ô "Đã giữ 0"): câu thân là khoá mới keep_empty_body đủ 5 ngôn
+  ngữ (chỉ thêm dòng), khác tiêu đề keep_empty và khác tiêu đề trang keep_title; không mượn câu tiêu đề làm thân.
+- G4 Trang Đã giữ sẵn sàng: đầu trang cách thẻ danh sách ≥ 8 px; dòng "Lưu tới" đánh dấu [data-keep-until] và màu
+  --c-muted, giống khối Đã giữ trên Riêng tư.
+- G5 Riêng tư lưu giữ/thả gặp lỗi mạng (không phải 401): rung lỗi, hai nút còn nguyên và bấm lại được (không nút nào
+  bị khoá), có câu báo lỗi nhìn thấy (toast hoặc [data-keep-error]).
