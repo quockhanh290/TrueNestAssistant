@@ -293,6 +293,18 @@ def post_is_full_post(text):
             or len(clean) >= 120)
 
 
+def price_step_new_post(text):
+    """A text typed at a price question (intake or edit) is a new post only when it is a
+    full post AND the intake verdict is not plain junk (sale posts and renter requests
+    still go the new-post way and get their usual refusal); long junk keeps the
+    re-ask path (BF2 Q5: not_rental from 120 chars while a listing waits is no strike)."""
+    import parser as listing_parser
+    if not post_is_full_post(text):
+        return False
+    kind, reason = listing_parser.intake_verdict(text)
+    return kind != "not_rental" or reason == listing_parser.SALE_REASON
+
+
 def search_step_applies(text, kind):
     """Whether natural-language search owns this text before intake."""
     import parser as listing_parser

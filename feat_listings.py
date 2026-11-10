@@ -1369,7 +1369,7 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
 async def _handle_edit_answer(update, ctx, editing, text):
     listing_id = editing["listing_id"]
     field = editing["field"]
-    if field == "price_vnd" and listing_rules.post_is_full_post(text):
+    if field == "price_vnd" and listing_rules.price_step_new_post(text):
         ctx.user_data.pop("editing", None)
         await update.message.reply_text(
             f"Em tạm gác bước sửa giá nhé, {get_pronoun(update.effective_user.id)} vừa dán bài mới nên em nhận như tin mới ạ.")
