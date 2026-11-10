@@ -206,5 +206,5 @@ def test_odd_price_rounds_half_up_q3(odd_page, lang):
 @SLANG2
 def test_ru_fractional_deposit_q4(odd_page):
     page = T.text(T.get(odd_page, "ru")[1])
-    assert re.search(r"1,5\s+месяца", page), "1,5 месяца expected"
+    assert re.search(r"1,5\s+месяца\b", page), "1,5 месяца expected"
     assert not re.search(r"1,5\s+месяц(?![а-я])", page)
