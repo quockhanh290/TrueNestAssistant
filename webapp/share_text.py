@@ -377,6 +377,16 @@ def text(lang, key, **values):
     return value.format(**values)
 
 
+GLUED_RENT = ("en", "ko", "zh")
+
+
+def rent_cluster(number, unit, lang="vi"):
+    """Rent number + unit: en/ko/zh write them as one cluster ("12.5M ₫"), vi/ru with a space."""
+    if not number:
+        return ""
+    return f"{number}{unit}" if lang in GLUED_RENT else f"{number} {unit}"
+
+
 def money(vnd, lang="vi", kind="fee"):
     """Return the localized number and unit for rent or a smaller VND fee."""
     try:
@@ -404,7 +414,7 @@ def money(vnd, lang="vi", kind="fee"):
         return number, text(lang, "million") + " " + text(lang, "currency_sign")
 
     rounded = value.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    separator = "." if lang == "vi" else (" " if lang == "ru" else ",")
+    separator = "." if lang == "vi" else (" " if lang == "ru" else ",")
     number = f"{rounded:,.0f}".replace(",", separator)
     return number, text(lang, "currency_sign")
 

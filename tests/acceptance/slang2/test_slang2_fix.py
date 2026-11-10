@@ -26,7 +26,6 @@ import pytest
 import slang2_harness as T
 from slang2_harness import Harness, set_vn_clock, setup_broker
 
-FIX = pytest.mark.xfail(strict=True, raises=AssertionError, reason="SLANG2FIX")
 SP = "[ \\u00a0\\u202f]"          # regex: a space, NBSP or narrow NBSP
 
 
@@ -87,7 +86,6 @@ GLUED = {"en": r"(?<![\d.,])12\.5M", "ko": r"(?<![\d.,])1,250만", "zh": r"(?<![
 UNIT = {"en": "M", "ko": "만", "zh": "万"}
 
 
-@FIX
 @pytest.mark.parametrize("lang", ("en", "ko", "zh"))
 def test_rent_number_and_unit_glued(world, lang):
     """List row, compare cell and detail: the number and its unit sit in ONE text node with nothing
@@ -101,7 +99,6 @@ def test_rent_number_and_unit_glued(world, lang):
     assert got == want, f"{lang}: glued rent of listing a shown {got}x, vi shows its rent {want}x"
 
 
-@FIX
 @pytest.mark.parametrize("lang", ("en", "ko", "zh"))
 def test_python_price_string_glued(h, lang):
     """The price string share.py builds for a listing (facts["price_text"])."""
@@ -158,7 +155,6 @@ def _title_checks(title_page, lang):
         f"{[c for c in page if unicodedata.normalize('NFC', c) != c or unicodedata.combining(c)][:8]}")
 
 
-@FIX
 def test_ko_title_label_keeps_nfc(title_page):
     _title_checks(title_page, "ko")
 
@@ -171,7 +167,6 @@ def test_title_label_keeps_nfc_guard(title_page, lang):
 
 
 # ---------------------------------------------------------------- 3. ru fees: no plain space
-@FIX
 def test_ru_fee_groups_never_plain_space(world):
     page = flow(T.page(world, "multi", "ru"))
     vi = flow(T.page(world, "multi", "vi"))

@@ -141,7 +141,7 @@ def _price_parts(vnd, lang="vi"):
 
 def _price_text(vnd, lang="vi"):
     num, unit = _price_parts(vnd, lang)
-    return (f"{num} {unit} {share_text.text(lang, 'unit_month')}" if num
+    return (f"{share_text.rent_cluster(num, unit, lang)} {share_text.text(lang, 'unit_month')}" if num
             else share_text.text(lang, "contact_price"))
 
 
@@ -223,6 +223,9 @@ def _facts(lst, number, lang="vi"):
     kicker_type = type_label
     if br and ptype != "studio":
         kicker_type = f"{type_label} {br} {share_text.text(lang, 'bedroom_unit')}"
+    if lang != "vi":
+        district = fold_place_name(district)
+        building = fold_place_name(building)
     title = building or (f"{type_label} {district}".strip() if district
                          else share_text.text(lang, "home_rental"))
     floor = _int_text(p.get("floor_number")) or _int_text(p.get("house_floors"))
@@ -238,10 +241,7 @@ def _facts(lst, number, lang="vi"):
         levels, ("ward", "district"), include_ward_written=False,
         first_only=True) or district
     if lang != "vi":
-        district = fold_place_name(district)
         area_label = fold_place_name(area_label)
-        building = fold_place_name(building)
-        title = fold_place_name(title)
     price_num, price_unit = _price_parts(p.get("price_vnd"), lang)
     return {
         "n": number, "id": lst["id"], "p": p, "title": title,
@@ -482,8 +482,8 @@ def _compact_card(f, lang="vi"):
         meta_bits.append(f["available"])
     meta = " · ".join(meta_bits)
     if f["price_num"]:
-        price = (f'<span class="price price--m" data-price>{_esc(f["price_num"])}'
-                 f' {_esc(f["price_unit"])}</span>')
+        price = (f'<span class="price price--m" data-price>'
+                 f'{_esc(share_text.rent_cluster(f["price_num"], f["price_unit"], lang))}</span>')
     else:
         price = (f'<span class="noprice" data-price>'
                  f'{_esc(share_text.text(lang, "contact_price"))}</span>')
@@ -736,8 +736,13 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
                    f'{_esc(share_text.text(lang, "uncertain_warning"))}</div>')
 
     if f["price_num"]:
-        price = (f'<span class="price"><span class="num">{_esc(f["price_num"])}</span>'
-                 f'<span class="u">{_esc(f["price_unit"])}</span>'
+        if lang in share_text.GLUED_RENT:
+            money_html = (f'<span class="num">'
+                          f'{_esc(share_text.rent_cluster(f["price_num"], f["price_unit"], lang))}</span>')
+        else:
+            money_html = (f'<span class="num">{_esc(f["price_num"])}</span>'
+                          f'<span class="u">{_esc(f["price_unit"])}</span>')
+        price = (f'<span class="price">{money_html}'
                  f'<span class="price__per">{_esc(share_text.text(lang, "unit_month"))}</span></span>')
     else:
         price = f'<span class="noprice">{_esc(share_text.text(lang, "contact_price"))}</span>'
@@ -821,7 +826,7 @@ def _compare_table(facts, lang="vi"):
                 f'<small>{_esc(f["area_label"])}</small></th>')
     head = "".join(compare_head(f) for f in facts)
     for f in facts:
-        f["price_cell"] = f'{f["price_num"]} {f["price_unit"]}' if f["price_num"] else ""
+        f["price_cell"] = share_text.rent_cluster(f["price_num"], f["price_unit"], lang) if f["price_num"] else ""
         f["area_cell"] = f'{f["area"]} m²' if f["area"] else ""
     labels = {key: share_text.text(lang, key) for key in (
         "rent", "bedrooms", "bathrooms", "size", "floor", "direction_compare", "view",
