@@ -533,7 +533,7 @@ def _street_evidence(city=cities.DEFAULT_CITY):
 def street_table_area(street_key, city=cities.DEFAULT_CITY):
     """HOASON2c: district of a numbered street ("hoa son 8") from the street tables, for listings.
     (a) the exact key passes the usual thresholds; or (b) fall back to the root key ("hoa son")
-    only when every numbered key "root k" in the table has the same top district as the root,
+    only when at least one numbered key "root k" is in the table and every one has the same top district as the root,
     so a numbered street is never assumed to share the district of its root (An Mỹ 2 differs).
     Never falls back to a shorter first word ("hoa")."""
     counts, conflicts, _wards = _street_evidence(city)
@@ -555,11 +555,16 @@ def street_table_area(street_key, city=cities.DEFAULT_CITY):
     root = top(match.group(1)) if match else None
     if not root or root[1] < STREET_MIN_LISTINGS or root[2] < STREET_MIN_SHARE:
         return None
+    numbered = 0
     for other in counts:
         if re.fullmatch(re.escape(match.group(1)) + r"\s+\d+", other):
             seen = top(other)
-            if seen and seen[0] != root[0]:
-                return None
+            if seen:
+                numbered += 1
+                if seen[0] != root[0]:
+                    return None
+    if not numbered:      # no numbered street of this root is in the table: nothing to lean on
+        return None
     return {"district": root[0], "ward": None}
 
 
@@ -573,21 +578,20 @@ def street_catalog_area(marked_norm, min_tokens=1, city=cities.DEFAULT_CITY):
     tokens = marked_norm.split()
     for n in range(min(len(tokens), 6), max(min_tokens, 1) - 1, -1):
         key = " ".join(tokens[:n])
-        entry = counts.get(key)
-        if not isinstance(entry, dict):
+        # HOASON2d: no back-off to a one-word key ("hoa") while more words follow that are not a number.
+        if n == 1 and len(tokens) > 1 and not tokens[1].isdigit():
             continue
-        if key in conflicts:
-            return None
-        total = sum(v for v in entry.values() if isinstance(v, int))
-        district, top = max(entry.items(), key=lambda kv: kv[1])
-        if total < STREET_MIN_LISTINGS or top / total < STREET_MIN_SHARE:
-            return None
+        found = street_table_area(key, city)
+        if found is None:
+            if isinstance(counts.get(key), dict) or key in conflicts:
+                return None
+            continue
         ward = None
         wentry = wards.get(key)
         if (isinstance(wentry, dict) and wentry.get("ratio") == 1.0
                 and wentry.get("count", 0) >= STREET_WARD_MIN_LISTINGS):
             ward = wentry.get("ward")
-        return {"district": district, "ward": ward}
+        return {"district": found["district"], "ward": ward}
     return None
 
 

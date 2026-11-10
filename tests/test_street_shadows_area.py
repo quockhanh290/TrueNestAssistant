@@ -94,3 +94,19 @@ def test_root_district_is_used_only_when_every_numbered_key_agrees():
     for n in (3, 4, 8):
         assert locations.street_table_area(f"an my {n}") is None
         assert area(f"Đường An Mỹ {n}")["district"] is None
+
+
+def test_root_fallback_needs_at_least_one_numbered_key():
+    # "an xuan" has a root (Thanh Khê 4) but no "an xuan k": An Xuân N stays empty.
+    assert locations.street_table_area("an xuan 1") is None
+    assert area("Đường An Xuân 1")["district"] is None
+
+
+def test_client_and_broker_posts_read_the_same_street_district():
+    for text in ("đường Hóa Sơn 8", "đường Hóa Sơn 2"):
+        assert locations.client_street_district(text) == "Hải Châu", text
+        assert area(text)["district"] == "Hải Châu", text
+    # Hòa Khánh 11 has no street key: the client side no longer falls back to the word "hoa".
+    assert locations.client_street_district("đường Hòa Khánh 11") is None
+    assert locations.street_catalog_area("hoa khanh 11") is None
+    assert locations.street_catalog_area("hoa khanh 11", 2) is None
