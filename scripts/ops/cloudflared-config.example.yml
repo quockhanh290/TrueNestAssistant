@@ -1,0 +1,9 @@
+﻿# Mẫu cấu hình cloudflared (đường hầm có tên). Sao thành %USERPROFILE%\.cloudflared\config.yml rồi sửa.
+# Không có bí mật trong tệp này. Tệp <UUID>.json mới là bí mật, không đưa vào repo.
+tunnel: <UUID>
+credentials-file: C:\Users\<tên-người-dùng>\.cloudflared\<UUID>.json
+
+ingress:
+  - hostname: app.<miền>
+    service: http://127.0.0.1:8080
+  - service: http_status:404
