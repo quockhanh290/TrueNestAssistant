@@ -161,7 +161,6 @@ def _progress_questions(calls):
     return len(deal_check_calls(calls)) + len(t4_calls(calls)) + len(t5_calls(calls))
 
 
-@pytest.mark.xfail(strict=True, reason="S9BFIX-1: outbox_batch lets two progress questions of one home out in one batch")
 def test_deal_check_and_t4_due_in_one_batch_send_only_one(app, rw):
     """Spec 9.1/9.2/14: asked_today only sees sent_at, so two questions claimed in the same batch both went (gate probe
     10/11: deal_check=1, t4=1). Only one may go; the other waits for the next Vietnam day."""
@@ -180,7 +179,6 @@ def test_deal_check_and_t4_due_in_one_batch_send_only_one(app, rw):
     assert len(deal_check_calls(sent)) == 1 and len(t4_calls(sent)) == 1, "the other one goes the next day"
 
 
-@pytest.mark.xfail(strict=True, reason="S9BFIX-1: outbox_batch lets two progress questions of one home out in one batch")
 def test_t4_and_t5_held_to_a_late_quiet_end_send_only_one(app, rw):
     """Quiet hours end 13:00: T4 +3 days (Sun ~12:00) and T5 (Sun 09:00) both wait to Sun 13:00 and meet in one batch.
     Only one may go; the other goes the next day."""

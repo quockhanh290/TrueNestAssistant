@@ -392,6 +392,7 @@ def outbox_batch(now, path=None):
             priorities[row["request_id"]] = min(
                 priorities.get(row["request_id"], 3), value)
         due = []
+        progress_sent = set()
         for row in rows:
             if row["request_id"] in ended and row["kind"] not in ENDED_KINDS:
                 conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE id=?", (now, row["id"]))
@@ -423,12 +424,15 @@ def outbox_batch(now, path=None):
             if row["kind"] in ("notice:followup_remind", "notice:followup_movein", DEAL_CHECK_KIND):
                 import renter_followup
                 listing_id = json.loads(row["payload"] or "{}").get("listing_id")
-                if listing_id and renter_followup.asked_today(
-                        conn, row["request_id"], listing_id, now):
+                key = (row["request_id"], str(listing_id))
+                if listing_id and (key in progress_sent or renter_followup.asked_today(
+                        conn, row["request_id"], listing_id, now)):
                     tomorrow = quiet_until(renter_followup.next_vn_day(now), path)
                     conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
                                  (tomorrow, row["id"]))
                     continue
+                if listing_id:
+                    progress_sent.add(key)
             due.append({"row": row, "request": dict(request)})
         conn.commit()
     return due
