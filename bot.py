@@ -988,6 +988,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 photo_first = None
             # A new post may queue behind a summary which is still waiting.
             # Missing-field questions, unlike summaries, are closed by it.
+            if (ctx.user_data.get("awaiting") or {}).get("field") == "price_vnd":
+                await update.message.reply_text(feat_intake.price_step_shelved_text(uid))
             ctx.user_data.pop("awaiting", None)
             ctx.user_data.pop("optional_followup", None)
 

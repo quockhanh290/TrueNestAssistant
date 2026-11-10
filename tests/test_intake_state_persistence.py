@@ -50,7 +50,7 @@ def test_cleared_states_are_cleared_after_restart(tmp_path, monkeypatch):
     _db(tmp_path, monkeypatch)
     p = sp.IntakeStatePersistence()
     _run(p.update_user_data(7, {"confirming": {"listing_id": "tg:a"}}))
-    _run(p.update_user_data(7, {"editing": {"field": "price"}}))
+    _run(p.update_user_data(7, {"editing_post": {"field": "price"}}))
     assert 7 not in _run(sp.IntakeStatePersistence().get_user_data())
 
 

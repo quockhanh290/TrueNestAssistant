@@ -5150,6 +5150,11 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                 uid, _buffers[uid], ctx, msg.chat.id)
 
 
+def price_step_shelved_text(uid):
+    """Notice shown when a freshly pasted post shelves the price question."""
+    return f"Em tạm gác bước nhập giá nhé, {get_pronoun(uid)} vừa dán bài mới nên em nhận như tin mới ạ."
+
+
 async def _handle_answer(update, ctx, awaiting, text):
     uid = update.effective_user.id
     chat_id = update.effective_chat.id
@@ -5211,7 +5216,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         if listing_rules.post_is_full_post(text):
             ctx.user_data.pop("awaiting", None)
             ctx.user_data.pop("optional_followup", None)
-            await reply(f"Em tạm gác bước nhập giá nhé, {get_pronoun(uid)} vừa dán bài mới nên em nhận như tin mới ạ.")
+            await reply(price_step_shelved_text(uid))
             return False
         price = money.parse_price_answer(text)
         if price:

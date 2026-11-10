@@ -301,9 +301,7 @@ def F6(sim):
         r.bot.text(r.uid, POST_NEW)
         r.bot.flush_buffers(r.uid)
         r.bot.drain()
-        # Đặc tả ghi hard, nhưng on_text có bộ định tuyến sớm (bot.py:986-992) nhả bài mới và xoá awaiting
-        # trước khi _handle_answer có dịp nói câu báo; hành vi đúng, chỉ thiếu câu báo => soft, chờ chủ dự án quyết.
-        ck.soft(r.said(NEWPOST, mark), f"F6a bài mới được nhận đúng nhưng không có câu 'vừa dán bài mới' (bộ định tuyến sớm ở bot.on_text nuốt); actual={r.texts(mark)}")
+        ck.hard(r.said(NEWPOST, mark), f"F6a thiếu câu 'vừa dán bài mới'; actual={r.texts(mark)}")
         ck.hard(lid_a is not None and _price_of(lid_a) is None, f"F6a giá căn đang hỏi phải còn None; có {_price_of(lid_a) if lid_a else None}")
         ck.hard((r.bot.ctx(r.uid).user_data.get("awaiting") or {}).get("field") != "price_vnd", "F6a awaiting vẫn trỏ price_vnd")
         ck.hard(_units(r) == n_a + 1, f"F6a đơn vị phải tăng đúng 1; {n_a} -> {_units(r)}")

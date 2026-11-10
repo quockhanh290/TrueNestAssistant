@@ -29,6 +29,7 @@ KEPT_KEYS = (
     "forward_join",
     "paste_duplicate_links",
     "awaiting",
+    "editing",
 )
 
 
