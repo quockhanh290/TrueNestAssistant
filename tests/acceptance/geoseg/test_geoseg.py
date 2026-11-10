@@ -1,0 +1,385 @@
+"""GEOSEG acceptance (owner decisions 10/11/2026). Spec: .coord/geoseg/spec.md.
+
+A street can lie in two or more old districts (Hóa Sơn 2: Hải Châu / Hòa Cường Nam and
+Ngũ Hành Sơn / Hòa Hải). A static table built once from OSM boundaries (ODbL) gives each
+street its segments; at run time the readers only look the table up.
+- street only, >= 2 districts -> district left empty, the bot asks with its existing question;
+- a written ward or building picks the segment; a written district still wins;
+- a one-district street takes the district of the boundaries (Mỹ An 7 -> Ngũ Hành Sơn, although
+  5 Nhà Tốt posts say Sơn Trà);
+- listings (bot), the mini app parse and client requests go through one shared function.
+
+Expected values come from the old OSM boundaries (Overpass, date 2025-05-01), measured on
+10/11 by point-in-polygon on each OSM way's own point (.coord/geoseg/measure-2026-11-10.txt),
+never from the production tables. Tests check meaning (which district, empty or not), not wording.
+
+Red today: the table and the two functions do not exist yet (AttributeError / missing file), and
+the street-only readers still fill Hải Châu for Hóa Sơn 2. Tests marked GUARD are green today and
+must stay green.
+"""
+import json
+import os
+import re
+import unicodedata
+
+import pytest
+
+import cities
+import listing_ai
+import locations
+import parser as post_reader
+
+HC, NHS, ST = "Hải Châu", "Ngũ Hành Sơn", "Sơn Trà"
+
+# Measured truth (old OSM boundaries). Multi-district streets: the table may know MORE districts
+# (if the builder reads full way geometry) but never fewer. Single-district streets: exactly these.
+MULTI_TRUTH = {
+    "hoa son 2": {HC: "Hòa Cường Nam", NHS: "Hòa Hải"},
+    "hoa son 3": {HC: "Hòa Cường Nam", NHS: "Hòa Hải"},
+    "nguyen binh": {HC: "Hòa Cường Nam", "Liên Chiểu": "Hòa Minh"},
+    "thanh vinh 2": {ST: "Thọ Quang", "Liên Chiểu": "Hòa Khánh Bắc"},
+    "vo chi cong": {NHS: "Hòa Quý", "Cẩm Lệ": "Hòa Xuân"},
+}
+SINGLE_TRUTH = {
+    "hoa son 9": HC,
+    "my an 7": NHS,
+    "my an 2": NHS,
+    "my an 5": NHS,
+    "bach dang": HC,     # its Hội An namesake (lat 15.82) is outside the 7 districts and dropped
+}
+
+HS2_ONLY = "Cho thuê nhà nguyên căn đường Hóa Sơn 2, 3PN 2WC, giá 9 triệu/tháng, LH 0905123456"
+HS2_HCN = ("Cho thuê nhà nguyên căn đường Hóa Sơn 2, phường Hòa Cường Nam, 3PN 2WC, "
+           "giá 9 triệu/tháng, LH 0905123456")
+HS2_HH = ("Cho thuê nhà nguyên căn đường Hóa Sơn 2, phường Hòa Hải, 3PN 2WC, "
+          "giá 9 triệu/tháng, LH 0905123456")
+HS2_Q = ("Cho thuê nhà nguyên căn đường Hóa Sơn 2, quận Ngũ Hành Sơn, 3PN 2WC, "
+         "giá 9 triệu/tháng, LH 0905123456")
+HS9_ONLY = "Cho thuê nhà nguyên căn đường Hóa Sơn 9, 3PN 2WC, giá 9 triệu/tháng, LH 0905123456"
+MA7_ONLY = "Cho thuê căn hộ 2PN đường Mỹ An 7, full nội thất, giá 8 triệu/tháng, LH 0905123456"
+VCC_ONLY = "Cho thuê căn hộ 2PN đường Võ Chí Công, full nội thất, giá 9 triệu/tháng, LH 0905123456"
+VCC_FPT = ("Cho thuê căn hộ 2PN FPT Plaza 1, đường Võ Chí Công, full nội thất, "
+           "giá 9 triệu/tháng, LH 0905123456")
+
+
+def _key(name):
+    return locations._strip_road_prefix(locations._norm(name))
+
+
+def _district(fields):
+    value = fields.get("district")
+    return value.get("value") if isinstance(value, dict) else value
+
+
+def _clear_caches():
+    getattr(post_reader, "_PARSE_CACHE", {}).clear()
+    getattr(listing_ai, "_CACHE", {}).clear()
+
+
+def _read_bot(monkeypatch, text, ai=None):
+    """The bot's intake reader (listing_ai.read_listing) with a fixed AI answer."""
+    monkeypatch.setattr(listing_ai, "_call_model", lambda t, **kw: dict(ai or {}))
+    _clear_caches()
+    return listing_ai.read_listing(text)
+
+
+def _read_web(monkeypatch, text, ai=None):
+    from webapp import api_clients_deals as api2
+    monkeypatch.setattr(listing_ai, "_call_model", lambda t, **kw: dict(ai or {}))
+    _clear_caches()
+    body = api2.parse_text_api("listing", text)
+    return body[0] if isinstance(body, tuple) else body
+
+
+def _segments_by_district(key):
+    segs = locations.street_segments(key)
+    assert segs, f"{key}: not in the street segment table"
+    return {s["district"]: set(s.get("wards") or []) for s in segs}
+
+
+# --- 1. the table ---------------------------------------------------------------------------
+
+def _table():
+    path = cities.catalog_path("street_segments")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def test_table_file_is_registered_and_credits_osm():
+    data = _table()
+    source = (data.get("source") or "") + " " + (data.get("license") or "")
+    assert "OpenStreetMap contributors" in source and "ODbL" in source, source
+    assert data.get("generated_at")
+    builder = data.get("builder") or ""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    assert builder.startswith("scripts/geo/") and os.path.exists(os.path.join(root, builder)), builder
+    assert len(data.get("entries") or {}) > 1000, "table too small to be the whole city"
+
+
+def test_table_districts_are_old_district_names_only():
+    allowed = set(locations.OLD_DISTRICTS)
+    for key, entry in _table()["entries"].items():
+        for seg in entry["segments"]:
+            assert seg["district"] in allowed, (key, seg)
+
+
+@pytest.mark.parametrize("key", sorted(MULTI_TRUTH))
+def test_multi_district_street_has_every_measured_segment(key):
+    got = _segments_by_district(key)
+    for district, ward in MULTI_TRUTH[key].items():
+        assert district in got, (key, district, got)
+        assert ward in got[district], (key, district, ward, got)
+
+
+@pytest.mark.parametrize("key", sorted(SINGLE_TRUTH))
+def test_single_district_street_has_exactly_one_district(key):
+    got = _segments_by_district(key)
+    assert set(got) == {SINGLE_TRUTH[key]}, (key, got)
+
+
+def test_hoa_son_2_has_no_segment_from_the_averaged_catalogue_point():
+    # The catalogue point of Hóa Sơn 2 is the mean of its two ways and falls in Hòa Quý; no way is there.
+    got = _segments_by_district("hoa son 2")
+    assert "Hòa Quý" not in got.get(NHS, set()), got
+
+
+def test_generic_numbered_name_is_always_ambiguous():
+    hit = locations.street_segment_area("so 3")
+    assert hit is not None and hit["district"] is None and hit["status"] == "ambiguous", hit
+
+
+def test_unknown_street_is_left_to_the_old_rules():
+    assert locations.street_segments("duong khong co that 99") is None
+    assert locations.street_segment_area("duong khong co that 99") is None
+
+
+# --- 2. listings: segment choice --------------------------------------------------------------
+
+def test_street_only_multi_district_leaves_district_empty():
+    hit = locations.street_segment_area("hoa son 2")
+    assert hit["status"] == "ambiguous" and hit["district"] is None, hit
+    assert set(hit.get("districts") or []) >= {HC, NHS}, hit
+    assert locations.guess_area(HS2_ONLY)["district"] is None
+    assert post_reader._stable_area(HS2_ONLY)["district"] is None
+    assert post_reader.parse_district(HS2_ONLY)[0] is None
+
+
+def test_street_only_multi_district_is_asked_with_the_existing_question():
+    result = post_reader.parse_listing(HS2_ONLY)
+    assert _district(result["fields"]) is None
+    assert "district" in result["missing"]
+    import feat_intake
+    assert feat_intake._question_text("anh").get("district"), "existing district question is gone"
+
+
+def test_ai_guess_does_not_refill_an_ambiguous_street(monkeypatch):
+    result = _read_bot(monkeypatch, HS2_ONLY,
+                       {"street": "Hóa Sơn 2", "district": HC, "price_vnd": 9_000_000, "bedrooms": 3})
+    assert _district(result["fields"]) is None, result["fields"]
+    assert "district" in result["missing"]
+
+
+def test_ai_without_district_does_not_refill_from_street_tables(monkeypatch):
+    # Red today with Hòa Vang: the fill-in step reads "Hóa Sơn" as the old unit Hòa Sơn.
+    result = _read_bot(monkeypatch, HS2_ONLY,
+                       {"street": "Hóa Sơn 2", "district": None, "price_vnd": 9_000_000, "bedrooms": 3})
+    assert _district(result["fields"]) is None, result["fields"]
+
+
+@pytest.mark.parametrize("text, district", [
+    (HS2_HCN, HC),   # GUARD: old ward Hòa Cường Nam is the Hải Châu segment
+    (HS2_HH, NHS),   # GUARD: old ward Hòa Hải is the Ngũ Hành Sơn segment
+    (HS2_Q, NHS),    # GUARD: a written district wins
+])
+def test_written_ward_or_district_picks_the_segment(text, district):
+    assert locations.guess_area(text)["district"] == district
+    assert _district(post_reader.parse_listing(text)["fields"]) == district
+
+
+@pytest.mark.parametrize("text, district", [(HS2_HCN, HC), (HS2_HH, NHS)])
+def test_bot_reader_keeps_the_written_segment_against_a_wrong_ai(monkeypatch, text, district):
+    wrong = NHS if district == HC else HC
+    result = _read_bot(monkeypatch, text,
+                       {"street": "Hóa Sơn 2", "district": wrong, "price_vnd": 9_000_000})
+    assert _district(result["fields"]) == district, result["fields"]
+
+
+def test_building_beats_a_multi_district_street():
+    # GUARD today (Võ Chí Công is already contested in the counts); must stay after GEOSEG.
+    # FPT Plaza 1 (building catalogue: Ngũ Hành Sơn) on Võ Chí Công (Ngũ Hành Sơn + Cẩm Lệ).
+    assert _district(post_reader.parse_listing(VCC_FPT)["fields"]) == NHS
+    assert _district(post_reader.parse_listing(VCC_ONLY)["fields"]) is None
+    assert "district" in post_reader.parse_listing(VCC_ONLY)["missing"]
+
+
+def test_one_district_street_keeps_its_district():
+    # GUARD for the reader (HOASON2 kept): Hóa Sơn 9 is Hải Châu on the boundaries and in the tables.
+    assert locations.guess_area(HS9_ONLY)["district"] == HC
+    assert _district(post_reader.parse_listing(HS9_ONLY)["fields"]) == HC
+    hit = locations.street_segment_area("hoa son 9")
+    assert hit["status"] == "single" and hit["district"] == HC, hit
+
+
+# --- 3. Mỹ An: boundaries beat the Nhà Tốt counts ---------------------------------------------
+
+def test_my_an_7_is_ngu_hanh_son_from_the_boundaries():
+    # Nhà Tốt counts: Sơn Trà 5 / Ngũ Hành Sơn 3 (5 posts labelled wrongly). Boundaries: phường Mỹ An.
+    assert locations.street_table_area("my an 7") == {"district": NHS, "ward": None}
+    assert locations.street_segment_area("my an 7")["district"] == NHS
+
+
+def test_my_an_numbered_street_without_counts_is_not_blocked_by_my_an_7():
+    # Today "my an 7" disagrees with the root "my an", so every Mỹ An N without its own key is empty.
+    assert locations.street_table_area("my an 5") == {"district": NHS, "ward": None}
+
+
+def test_my_an_7_listing_reads_ngu_hanh_son(monkeypatch):
+    assert _district(post_reader.parse_listing(MA7_ONLY)["fields"]) == NHS   # GUARD (old unit name)
+    result = _read_bot(monkeypatch, MA7_ONLY,
+                       {"street": "Mỹ An 7", "district": NHS, "price_vnd": 8_000_000, "bedrooms": 2})
+    assert _district(result["fields"]) == NHS
+
+
+# --- 4. client requests: same rule ------------------------------------------------------------
+
+def test_client_street_only_multi_district_is_empty():
+    text = "Tìm nhà nguyên căn đường Hóa Sơn 2 dưới 10 triệu"
+    assert locations.guess_client_area(text)["district"] is None
+    assert locations.client_street_district(text) is None
+    assert locations.street_catalog_area("hoa son 2") is None
+    assert locations.street_catalog_area("hoa son 2", 2) is None
+
+
+def test_client_ward_picks_the_segment():
+    assert locations.guess_client_area("Tìm nhà đường Hóa Sơn 2 phường Hòa Hải dưới 10 triệu")["district"] == NHS
+    assert locations.guess_client_area("Tìm nhà đường Hóa Sơn 2 phường Hòa Cường Nam dưới 10 triệu")["district"] == HC
+
+
+def test_client_one_district_street_unchanged():
+    # GUARD: HOASON2 / STREETCAT - Hóa Sơn 7 (not in OSM, counts Hải Châu) stays Hải Châu.
+    assert locations.client_street_district("đường Hóa Sơn 7") == HC
+
+
+def test_client_rules_area_follows_the_shared_rule():
+    from db import client_rules
+    area = client_rules.client_area("Tìm nhà nguyên căn đường Hóa Sơn 2 dưới 10 triệu")
+    area = area[0] if isinstance(area, tuple) else area
+    assert (area or {}).get("district") is None, area
+
+
+# --- 5. one shared function: bot = web = client -----------------------------------------------
+
+def test_every_reader_goes_through_street_segments(monkeypatch):
+    """Make Hóa Sơn 9 (one district) two-district in the table only: every reader must follow."""
+    original = locations.street_segments
+
+    def fake(street_key, *args, **kwargs):
+        if street_key == "hoa son 9":
+            return [{"district": HC, "wards": ["Hòa Cường Nam"]},
+                    {"district": NHS, "wards": ["Hòa Hải"]}]
+        return original(street_key, *args, **kwargs)
+
+    monkeypatch.setattr(locations, "street_segments", fake)
+    locations.reload()
+    try:
+        _clear_caches()
+        assert locations.guess_area(HS9_ONLY)["district"] is None, "listing reader"
+        assert _district(post_reader.parse_listing(HS9_ONLY)["fields"]) is None, "parser"
+        assert locations.guess_client_area("Tìm nhà đường Hóa Sơn 9 dưới 10 triệu")["district"] is None, "client"
+        assert locations.client_street_district("đường Hóa Sơn 9") is None, "client street"
+        bot = _read_bot(monkeypatch, HS9_ONLY, {"street": "Hóa Sơn 9", "price_vnd": 9_000_000})
+        assert _district(bot["fields"]) is None, "bot intake"
+        web = _read_web(monkeypatch, HS9_ONLY, {"street": "Hóa Sơn 9", "price_vnd": 9_000_000})
+        assert _district(web["fields"]) is None, "mini app parse"
+    finally:
+        monkeypatch.setattr(locations, "street_segments", original)
+        locations.reload()
+        _clear_caches()
+
+
+@pytest.mark.parametrize("text, ai", [
+    (HS2_ONLY, {"street": "Hóa Sơn 2", "district": HC, "price_vnd": 9_000_000}),
+    (HS2_HCN, {"street": "Hóa Sơn 2", "price_vnd": 9_000_000}),
+    (HS2_HH, {"street": "Hóa Sơn 2", "price_vnd": 9_000_000}),
+    (VCC_ONLY, {"street": "Võ Chí Công", "district": "Cẩm Lệ", "price_vnd": 9_000_000}),
+    (MA7_ONLY, {"street": "Mỹ An 7", "price_vnd": 8_000_000}),
+])
+def test_bot_and_web_read_the_same_district_and_ask_the_same(monkeypatch, text, ai):
+    bot = _read_bot(monkeypatch, text, ai)
+    web = _read_web(monkeypatch, text, ai)
+    assert _district(bot["fields"]) == _district(web["fields"]), (bot["fields"], web["fields"])
+    assert ("district" in bot["missing"]) == ("district" in web["missing"])
+    if text in (HS2_ONLY, VCC_ONLY):
+        assert _district(bot["fields"]) is None and "district" in bot["missing"]
+
+
+# --- 6. independent check against the raw boundaries (skipped when the download is absent) ----
+
+_BOUNDARIES = os.environ.get("GEOSEG_BOUNDARIES", "C:/tmp/geo/old.json")
+
+
+def _fold(s):
+    s = unicodedata.normalize("NFD", (s or "").lower().replace("đ", "d"))
+    return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
+
+def _rings(rel):
+    ways = [[(p["lon"], p["lat"]) for p in m["geometry"]] for m in rel["members"]
+            if m["type"] == "way" and m.get("role") in ("outer", "") and m.get("geometry")]
+    ways = [w for w in ways if len(w) > 1]
+    out = []
+    while ways:
+        ring = ways.pop(0)
+        changed = True
+        while ring[0] != ring[-1] and changed:
+            changed = False
+            for i, w in enumerate(ways):
+                if w[0] == ring[-1]:
+                    ring += w[1:]
+                elif w[-1] == ring[-1]:
+                    ring += w[::-1][1:]
+                elif w[-1] == ring[0]:
+                    ring = w[:-1] + ring
+                elif w[0] == ring[0]:
+                    ring = w[::-1][:-1] + ring
+                else:
+                    continue
+                ways.pop(i)
+                changed = True
+                break
+        out.append(ring)
+    return out
+
+
+def _inside(x, y, ring):
+    c = False
+    for i in range(len(ring) - 1):
+        x1, y1 = ring[i]
+        x2, y2 = ring[i + 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+@pytest.mark.skipif(not os.path.exists(_BOUNDARIES), reason="raw OSM boundaries not downloaded")
+def test_table_agrees_with_raw_boundaries_on_way_points():
+    elements = json.load(open(_BOUNDARIES, encoding="utf-8"))["elements"]
+    quan = {re.sub(r"^(Quận|Huyện)\s+", "", e["tags"]["name"]): _rings(e) for e in elements
+            if e["tags"].get("admin_level") == "6"
+            and (e["tags"]["name"].startswith("Quận") or e["tags"]["name"] == "Huyện Hòa Vang")}
+    assert len(quan) == 7
+    spread = json.load(open(cities.catalog_path("street_spread"), encoding="utf-8"))["entries"]
+    checked = 0
+    for name, rec in sorted(spread.items()):
+        points = list((rec.get("points") or {}).values())
+        found = {q for lat, lon in points for q, rings in quan.items()
+                 if any(_inside(lon, lat, r) for r in rings)}
+        if not found:
+            continue
+        table = locations.street_segments(_key(name))
+        assert table, f"{name}: way points in {found} but not in the table"
+        assert found <= {s["district"] for s in table}, (name, found, table)
+        checked += 1
+        if checked >= 120:
+            break
+    assert checked >= 100
