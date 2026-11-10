@@ -23,7 +23,7 @@
   }
   function fmtMoney(vnd) {
     var n = Number(vnd);
-    if (!isFinite(n) || n === 0) return '0tr';
+    if (!isFinite(n) || n === 0) return '0 ₫';   /* 0tr trong Space Grotesk đọc như chữ O */
     if (n > 0 && n < 1e6) return Math.round(n / 1e3) + 'k';
     var s = (Math.round(n / 1e5) / 10).toString().replace('.', ',');
     return s + 'tr';
@@ -747,7 +747,7 @@
   if (typeof root.addEventListener === 'function') root.addEventListener('resize', function () { scheduleListingAmenities(); });
   if (root.document && root.document.fonts && root.document.fonts.ready) root.document.fonts.ready.then(function () { scheduleListingAmenities(); });
 
-  /** Dòng căn kiểu danh sách chat, bốn hàng (B4): tên + giá, thông số, địa chỉ + trạng thái, tiện ích. opts.left3/right3 thay hàng ba; opts.pick biến thành dòng chọn. */
+  /** Dòng căn kiểu danh sách chat, ba hàng chữ (tên + giá, thông số, địa chỉ + trạng thái), thêm hàng tiện ích chỉ khi căn có tiện ích. opts.left3/right3 thay hàng ba; opts.pick biến thành dòng chọn. */
   function listingRow(l, opts) {
     opts = opts || {};
     var st = listingStatus(l), title = opts.title || listingTitle(l), price = fmtPrice(l.price_vnd);
@@ -759,9 +759,9 @@
       : '<span class="tn-th tn-th--none">' + ICON.camera(22) + '</span>';
     var specs = [];
     var bedroom = cleanLabel(l.bedroom_label);
-    specs.push('<span class="tn-sp' + (bedroom ? '' : ' tn-sp--none') + '">' + ICON.bed(14) + (bedroom ? esc(bedroom) : '?') + '</span>');
-    specs.push('<span class="tn-sp' + (l.bathrooms != null && l.bathrooms !== '' ? '' : ' tn-sp--none') + '">' + ICON.bath(14) + (l.bathrooms != null && l.bathrooms !== '' ? esc(l.bathrooms) + 'WC' : '?') + '</span>');
-    specs.push('<span class="tn-sp' + (l.area_m2 != null && l.area_m2 !== '' ? '' : ' tn-sp--none') + '">' + ICON.area(14) + (l.area_m2 != null && l.area_m2 !== '' ? esc(l.area_m2) + ' m²' : '?') + '</span>');
+    if (bedroom) specs.push('<span class="tn-sp">' + ICON.bed(14) + esc(bedroom) + '</span>');
+    if (l.bathrooms != null && l.bathrooms !== '') specs.push('<span class="tn-sp">' + ICON.bath(14) + esc(l.bathrooms) + 'WC</span>');
+    if (l.area_m2 != null && l.area_m2 !== '') specs.push('<span class="tn-sp">' + ICON.area(14) + esc(l.area_m2) + ' m²</span>');
     var statusClass = st.key === 'rented' ? ' tn-st--rented' : (st.key === 'soon' || st.key === 'urgent' ? ' tn-st--soon' : '');
     var statusLabel = l.photo_badge || (st.key === 'open' && l.availability && l.availability.label ? l.availability.label : st.label);
     var status = opts.noStatus ? '' : '<span class="tn-st' + (l.photo_badge ? ' tn-st--photo' : statusClass) + '">' + esc(statusLabel) + '</span>';
@@ -774,11 +774,11 @@
     var amenities = listingAmenities(l);
     var amenityLine = amenities.length
       ? amenities.map(function (label) { return '<span data-amenity>' + amenityIcon(label, 13) + esc(label) + '</span>'; }).join('') + '<span data-amenity-more hidden></span>'
-      : '<span class="tn-ln4__empty">Chưa có tiện ích</span>';
+      : '';
     var body = thumb + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(title) + '</span><span class="tn-pr' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span></span>' +
       '<span class="tn-ln tn-ln2"><span>' + specs.join('') + '</span>' + shortLack + '</span>' +
       '<span class="tn-ln tn-ln3"><span>' + left3 + '</span>' + (opts.right3 !== undefined ? right3 : status) + '</span>' +
-      '<span class="tn-ln tn-ln4" data-amenities>' + amenityLine + '</span></span>';
+      (amenityLine ? '<span class="tn-ln tn-ln4" data-amenities>' + amenityLine + '</span>' : '') + '</span>';
 
     var base = 'tn-cr tn-lr' + (st.quiet ? ' tn-cr--rented' : '');
     var href = '/listings/' + id;

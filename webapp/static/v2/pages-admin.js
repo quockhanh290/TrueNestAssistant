@@ -70,7 +70,7 @@
   }
   function blockMsg(icon, title, text, retry) {
     return '<div class="msg" role="status">' + UI.ICON[icon](40) + '<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
-      (retry ? '<button type="button" class="btn btn--primary adm-retry" data-retry>Thử lại</button>' : '') + '</div>';
+      (retry ? '<button type="button" class="add add--quiet adm-retry" data-retry>' + UI.ICON.refresh(16) + 'Thử lại</button>' : '') + '</div>';
   }
   /* Lỗi: 403 = không phải admin (không nút sửa); 401 = hết phiên (không Thử lại); còn lại = mạng. */
   function errorHtml(e) {

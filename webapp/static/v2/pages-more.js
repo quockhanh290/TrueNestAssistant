@@ -370,7 +370,7 @@
         UI.statTile({ icon: 'nodes', acc: 'teal', label: 'Ngôn ngữ', value: langs.length + '/' + LANGS.length, hint: 'đã có bài' }) + '</div>' +
         '<div class="tn-fnote">Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</div>';
     }, { what: 'bài đăng', notFound: 'listings', skeleton: UI.skWrap('<div class="tn-card tn-post">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>' + gap(UI.skTiles(3))),
-      onData: function () { App.refreshChrome(); }, onError: function () { text = ''; App.refreshChrome(); } });
+      onData: function () { App.refreshChrome(); }, onError: function () { text = ''; loadedPost = false; langEl.innerHTML = ''; App.refreshChrome(); } });
     /* Tạo bài: POST /api/post/<id>/generate (idempotent: bài đã có thì trả lại bài đó). */
     function generate() {
       if (busy || !loadedPost || text) return;
@@ -463,7 +463,7 @@
   var PREF_UI = {
     notify_match: ['users', 'Khi có khách của broker khác khớp căn của __ADDRESS__', 'blue'],
     notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ', 'orange'],
-    notify_trial: ['tag', 'Nhắc trước khi lượt thử miễn phí hết', 'purple'],
+    notify_trial: ['tag', 'Nhắc khi sắp hết lượt thử ghép liên môi giới, và khi gói Premium hết hạn', 'purple'],
     notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ', 'green'],
     notify_viewing: ['clock', 'Nhắc lịch xem nhà sắp tới', 'red'],
     notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối', 'teal'],
@@ -471,7 +471,7 @@
   };
   var PREF_NAMES = {
     notify_match: 'Khách khớp căn đang có',
-    notify_trial: 'Sắp hết lượt thử miễn phí'
+    notify_trial: 'Lượt thử và hạn gói'
   };
   /* Cài đặt cấp một: các đường dẫn cố định luôn hiện; dòng Quản trị (chỉ admin, theo GET /api/profile) mở /admin. */
   App.route('/settings', 'Cài đặt', function (ctx) {

@@ -896,3 +896,8 @@ button.tn-r:active{background:var(--c-icon-btn-bg)}
 .tn-langnote.is-manual { color: var(--c-text-3); }
 .tn-langnote button { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--c-accent-text); font: 500 13px/18px var(--f-body); user-select: none; -webkit-user-select: none; }
 button.tn-cr { width: 100%; border: 0; background: none; text-align: left; font: inherit; --sep: 66px; }
+.tn-lst-err .tn-sb,.tn-lst-err .tn-chips,.tn-lst-err .tn-cnt{display:none}
+.tn-ln2>.tn-ell{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.tn-ln2>.tn-ell+.tn-bd{flex:none;overflow:visible;text-overflow:clip;white-space:nowrap}
+.tn-clist .tn-row__lb{overflow:hidden;overflow-wrap:normal;white-space:nowrap;text-overflow:ellipsis}.tn-clist .tn-row__sub{overflow:hidden;text-overflow:ellipsis}.tn-clist .tn-row>.tn-pill,.tn-clist .tn-row>[class*="pill"]{flex:none}
+.tn-photo-picker{box-sizing:border-box;max-width:100%;min-width:0}.tn-photo-picker__grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tn-photo-picker__add{box-sizing:border-box;max-width:100%}
+.tn-photo-picker{position:relative}.tn-photo-picker__input{left:0;top:0}

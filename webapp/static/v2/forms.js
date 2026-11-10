@@ -488,7 +488,7 @@
       }, function (e) {
         if (e.status === 401) { sessionErr = e; mode = 'session'; paint(); chrome(); throw e; }
         if (silent && clients.status === 'ok') { UI.toast(UI.errorText(e)); throw e; }   // tải lại ngầm thất bại: giữ danh sách đang có
-        clients.err = e; clients.status = 'error'; paintPickers();
+        clients.err = e; clients.status = 'error'; paintPickers(); chrome();
         throw e;
       });
     }
@@ -786,6 +786,7 @@
       values: function () { return values; },
       set: function (name, value) { values[name] = value; clearOne(name); paintPickers(); paintChosen(); updateDirty(); },
       buttons: function () {
+        if (mode === 'form' && cfg.clientField && clients.status === 'error') return {};
         if (mode === 'form') return { main: { text: busy ? tr('btn_edit_saving', cfg.mainText) : cfg.mainText, onClick: function () { submit(); }, disabled: busy || (cfg.requireChange && !changedNames().length && !(cfg.extraChanged && cfg.extraChanged())) || (cfg.mainDisabled && cfg.mainDisabled()), loading: busy } };
         if (mode === 'done') return cfg.doneButtons ? cfg.doneButtons(result, api) : {};
         return {};

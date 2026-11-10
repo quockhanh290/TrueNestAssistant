@@ -188,12 +188,12 @@
     var prev = p.vi_text ? '<span class="tn-row__sub" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:18px;white-space:normal">' + esc(p.vi_text) + '</span>' : '';
     var act = p.vi_text
       ? '<button type="button" class="tn-btn tn-btn--soft" data-copy="' + esc(p.listing_id) + '">' + I.link(16) + 'Sao chép bài tiếng Việt</button>'
-      : '<a class="tn-btn tn-btn--soft" href="/v2' + path + '/post" data-go="' + path + '/post">' + I.doc(16) + 'Tạo bài đăng</a>';
+      : '';   /* chưa có bài: không hàng nút; chạm cả thẻ mở màn Bài đăng để tạo (luật dòng không hàng nút) */
     return '<article class="tn-card tn-sh tn-pp"><a class="tn-pk__main" href="/v2' + path + '/post" data-go="' + path + '/post">' + photo +
       '<span class="tn-pk__b">' + (price ? '<span class="tn-price">' + esc(price) + ' <small>/tháng</small></span>' : '<span class="tn-price tn-price--none">Chưa có giá</span>') +
       '<span class="tn-pk__t">' + esc(clean(p.title) || 'Căn chưa có tiêu đề') + '</span>' +
       (p.district ? '<span class="tn-pk__f">' + I.pin(12) + esc(p.district) + '</span>' : '') + tags + '</span></a>' + prev +
-      '<div class="tn-sh__act tn-sh__act--1">' + act + '</div></article>';
+      (act ? '<div class="tn-sh__act tn-sh__act--1">' + act + '</div>' : '') + '</article>';
   }
   function postSkeleton() {
     var one = '<div class="tn-card tn-sh tn-pp"><div class="tn-pk__main">' + UI.sb('88px', 88, 'border-radius:10px;flex:none') + '<span class="tn-pk__b">' + UI.sb('40%', 20) + UI.sb('80%', 14) + UI.sb('50%', 12) + '</span></div>' + UI.sb('100%', 36) + '</div>';

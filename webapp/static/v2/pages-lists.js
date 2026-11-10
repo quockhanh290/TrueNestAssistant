@@ -48,14 +48,14 @@
         UI.statTile({ icon: 'alert', acc: 'red', label: 'Khách gấp', value: urgent, hint: urgent ? 'cần liên hệ sớm' : 'không có khách gấp' }) +
         UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Có lịch xem', value: booked, hint: booked ? 'sắp tới' : 'chưa có lịch' }) + '</div>';
       h += UI.countLine('<b>' + cs.length + ' khách</b>', UI.softLink('/clients/new', 'plus', 'Thêm khách'));
-      return h + UI.rows(cs.map(function (c) {
+      return h + '<div class="tn-clist">' + UI.rows(cs.map(function (c) {
         var sub = [clean(c.req_summary) || clean(c.notes)];
         if (Number(c.next_viewing) > nowSec) sub.push('hẹn xem ' + UI.fmtDateTime(c.next_viewing));
         return UI.rowAct({
           to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: sub.filter(Boolean).join(' · '),
           pill: (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent') : '') + clientStatusPill(c)
         }, UI.callBtn(c.phone, c.name));
-      }));
+      })) + '</div>';
     }, {
       what: 'danh sách khách', skeleton: listSkeleton(3, 6, 'av'),
       empty: UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách đầu tiên bằng cách gửi yêu cầu của khách cho bot.',
@@ -487,7 +487,7 @@
           var h = '<div class="tn-card tn-chart"><div class="tn-chart__hd"><b>Hoa hồng mọi deal theo tháng</b><span class="tn-hint">tổng ' + UI.fmtMoney(total) + '</span></div>';
           if (!total) return h + UI.note('wallet', 'Chưa có deal nào trong 6 tháng gần nhất.') + '</div>';
           return h + UI.bars(series.map(function (s) {
-            return { label: s.label, cur: s.cur, value: s.vnd / 1e6, text: UI.fmtMoney(s.vnd).replace('tr', '') };
+            return { label: s.label, cur: s.cur, value: s.vnd / 1e6, text: s.vnd ? UI.fmtMoney(s.vnd).replace('tr', '') : '0' };
           }), 'Hoa hồng mọi deal mỗi tháng, tổng ' + UI.fmtMoney(total)) + '</div>';
         }, { what: 'biểu đồ hoa hồng', skeleton: UI.skWrap(UI.skCard(60)), errorHtml: UI.blockError });
       }

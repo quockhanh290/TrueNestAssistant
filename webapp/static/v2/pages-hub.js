@@ -37,7 +37,7 @@
   function clientRows(d) {
     return '<div class="tn-grp">' + (d.open_clients || []).slice(0, 3).map(function (c) { // display-only
       var days = Number(c.days_since_update) || 0, to = '/clients/' + String(c.id) + '/matches';
-      return '<a class="tn-cr" style="--sep:70px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(c.name || 'Khách', 40) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span class="' + (c.needs_callback ? 'tn-late' : '') + '">' + days + ' ngày</span></span><span class="tn-ln tn-ln2"><span>' + esc(c.summary || '') + '</span>' + (Number(c.match_count) > 0 ? '<span class="tn-bd">' + Number(c.match_count) + ' căn hợp</span>' : '') + '</span></span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></a>';
+      return '<a class="tn-cr" style="--sep:70px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(c.name || 'Khách', 40) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span><span class="' + (c.needs_callback ? 'tn-late' : '') + '">' + days + ' ngày</span></span><span class="tn-ln tn-ln2"><span class="tn-ell">' + esc(c.summary || '') + '</span>' + (Number(c.match_count) > 0 ? '<span class="tn-bd">' + Number(c.match_count) + ' căn hợp</span>' : '') + '</span></span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></a>';
     }).join('') + '</div>';
   }
   function navRows(d, p) {
@@ -88,12 +88,12 @@
     return { buttons: function () { return {}; } };
   });
   App.route('/welcome', 'Chào mừng', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Chào mừng', '<div data-welcome style="padding-top:12px">' + UI.skWrap(UI.skCard(90)) + '</div>');
+    ctx.el.innerHTML = UI.tnPage('Chào mừng', '<div data-welcome style="padding-top:12px">' + UI.skWrap(UI.skRows(3, 'av')) + '</div>');
     var body = ctx.el.querySelector('[data-welcome]');
     UI.load(body, function () { return API.today(); }, function (d) {
       if (d && d.registered === false) return '<div class="tn-card tn-empty" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để đăng ký tài khoản môi giới.</p><button type="button" class="tn-btn" data-open-bot="' + esc(d.bot_link || '') + '">Mở chat bot</button></div>';
       return UI.errorState({ status: 404 }, 'màn chào');
-    }, { what: 'màn chào' });
+    }, { what: 'màn chào', skeleton: UI.skWrap(UI.skRows(3, 'av')) });
     return { buttons: function () { return {}; } };
   });
   App.route('/dashboard', 'Dashboard', function (ctx) {

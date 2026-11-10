@@ -334,7 +334,7 @@
     function reload(quiet) {
       var my = ++seq;
       var oldCount = items.length, scrollY = window.pageYOffset || 0;
-      if (!quiet) { renderChips(); items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.rowSkeleton(6); }
+      if (!quiet) { el.classList.remove('tn-lst-err'); renderChips(); items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.rowSkeleton(6); }
       loading = true;
       function fetchPage(offset, all, first) {
         return API.listings(params(offset)).then(function (data) {
@@ -353,7 +353,7 @@
         if (my !== seq) return;
         loading = false;
         if (quiet) { UI.toast(UI.errorText(e)); throw e; }
-        items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
+        items = []; total = 0; setCount(); el.classList.add('tn-lst-err'); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
       });
     }
     function loadMore() {
@@ -424,6 +424,39 @@
     }, onBack: leaveSelect };
   });
 
+  /* ---------- sửa giá ngay trên chi tiết căn ----------
+   * Một ô + nút Lưu trong bảng. Gửi PUT /api/listing/<id> {fields:{price_vnd}}: cùng đường máy chủ với form Sửa
+   * (listing_rules.edit_listing_field như bot), nhận 13tr / 12.5tr / 12500000. Lỗi tiếng Việt của máy chủ hiện dưới ô. */
+  function priceSheet(l, onDone) {
+    var busy = false;
+    UI.sheet('Giá thuê', function (body, sh) {
+      var cur = fmtFullMoney(l.price_vnd);
+      body.innerHTML = '<div class="field"><label class="field__label" for="price-in">Giá thuê mỗi tháng (đồng)</label>' +
+        '<input id="price-in" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ 13tr hoặc 12,5tr" aria-describedby="price-err" value=""' + '>' +
+        (cur ? '<p class="tn-hint">Đang là ' + esc(cur) + '</p>' : '') + '</div>' +
+        '<p class="form-error" id="price-err" role="alert" data-err hidden></p>' +
+        '<div class="sheet__actions"><button type="button" class="btn btn--primary" data-price-save>Lưu</button></div>';
+      var input = body.querySelector('#price-in'), err = body.querySelector('[data-err]'), btn = body.querySelector('[data-price-save]');
+      function fail(text) { err.textContent = text; err.hidden = false; input.setAttribute('aria-invalid', 'true'); }
+      function save() {
+        if (busy) return;
+        var raw = input.value.trim();
+        err.hidden = true; input.removeAttribute('aria-invalid');
+        if (!raw) { PF.haptic.error(); fail('Nhập giá thuê trước khi lưu.'); return; }
+        busy = true; btn.disabled = true; btn.textContent = 'Đang lưu…';
+        API.updateListing(l.id, { price_vnd: window.TrueNestForms.moneyParse(raw).value }).then(function () {
+          busy = false; PF.haptic.success(); sh.close(); UI.toast('Đã cập nhật giá thuê'); if (onDone) onDone();
+        }, function (e) {
+          busy = false; btn.disabled = false; btn.textContent = 'Lưu'; PF.haptic.error();
+          if (e && e.status === 401) { fail(UI.sessionExpiredText ? UI.sessionExpiredText(e) : 'Phiên đã hết hạn, bạn đóng ứng dụng rồi mở lại.'); return; }
+          fail(UI.errorText(e));
+        });
+      }
+      btn.addEventListener('click', function () { PF.haptic.tap(); save(); });
+      input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); save(); } });
+    });
+  }
+
   /* ---------- chi tiết căn ---------- */
   /** Nhãn đơn vị điện/nước lấy từ bảng mã chung (máy chủ trả sẵn trong d.labels, nguồn data/listing_codes.json). */
   function unitLabel(d, field) { return String(d && d.labels && d.labels[field] || '').trim(); }
@@ -456,7 +489,7 @@
         '<a class="tn-btn tn-btn--soft" href="/v2/listings/' + encodeURIComponent(id) + '/edit" data-go="/listings/' + encodeURIComponent(id) + '/edit">Sửa căn</a>');
       return UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') + UI.rows(items.map(function (c) {
         var notes = [c.fit_note, c.pet_note_text || c.pet_note, c.over_budget_note].filter(Boolean);
-        return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: [c.urgency, c.match_score != null ? 'Khớp ' + c.match_score + '%' : ''].concat(notes).filter(Boolean).join(' · ') });
+        return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: [c.urgency === 'urgent' ? 'Gấp' : '', c.match_score != null ? 'Khớp ' + c.match_score + '%' : ''].concat(notes).filter(Boolean).join(' · ') });
       }));
     }, { what: 'khách phù hợp', notFound: 'listings', skeleton: UI.skWrap(UI.skRows(3, 'av')) });
     return {};
@@ -549,6 +582,8 @@
     function r(icon, label, field, value) {
       var v = detailValue(d, field, value, label); if (!v) return '';
       var add = v.missing && options.mode === 'broker';
+      if (field === 'price_vnd' && !v.missing && options.mode === 'broker')   /* chạm hàng Giá mở bảng nhập giá mới (cùng đường PUT /api/listing/<id> như form Sửa) */
+        return UI.row({ btn:'data-price-edit', icon:icon, label:label, val:v.value, attrs:' data-field="price_vnd" data-icon="' + esc(icon) + '"' });
       return UI.row({ btn:add ? 'data-edit-path="/listings/' + id + '/edit" data-edit-field="' + esc(field) + '"' : '', icon:icon, label:label,
         val:v.missing ? (add ? '+ Chưa có' : 'Chưa có') : v.value, valAttrs:add ? ' data-missing="true"' : '',
         attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' });
@@ -669,6 +704,7 @@
         }, function (err) { copyBusy = false; PF.haptic.error(); UI.toast(UI.errorText(err)); });
         return;
       }
+      if (e.target.closest('[data-price-edit]') && listing) { PF.haptic.tap(); priceSheet(listing, function () { handle.reload(); }); return; }
       var edit = e.target.closest('[data-edit-field]');
       if (edit) {
         e.preventDefault(); e.stopPropagation(); PF.haptic.select();

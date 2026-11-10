@@ -220,6 +220,7 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 13 | Căn hợp với một khách | Khách, rồi thẻ khách, rồi MainButton "Căn hợp với khách" | 3 |
 | 14 | Thêm căn (form web) | Lối tắt "Thêm căn", điền, MainButton "Lưu căn" | 1 chạm tới form |
 | 15 | Sửa một căn | Căn hộ, thẻ căn, nút "Sửa" cạnh giá ở khung đầu của chi tiết | 3 |
+| 15b | Sửa giá một căn (UIFIX5, chủ dự án quyết 10/11/2026) | Quản lý căn, dòng căn, chạm hàng "Giá thuê" mở bảng nhỏ ngay trên chi tiết (một ô + nút Lưu trong bảng, cùng đường lưu với form Sửa) | 2 |
 | 16 | Sửa một khách | Khách, thẻ khách, dòng "Sửa thông tin khách" | 3 |
 | 17 | Đặt lịch xem cho một khách | Khách, thẻ khách, nút phụ "Đặt lịch xem" (hoặc lối tắt ở trang chính, chọn khách trong form) | 1 từ lối tắt; 3 từ thẻ khách |
 | 18 | Ghi nhận hoa hồng | Hoa hồng, nút "Ghi nhận hoa hồng" | 2 |

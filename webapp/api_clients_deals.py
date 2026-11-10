@@ -159,6 +159,16 @@ def list_clients_api(broker_id, status=None, q=None):
             "statuses": _client_statuses()}, 200
 
 
+
+def _deal_client_name(broker_id, d):
+    """Tên khách của deal: ghi tay trên deal, nếu trống thì lấy từ hồ sơ khách gắn (client_id)."""
+    name = (d.get("client_name") or "").strip()
+    if name or not d.get("client_id"):
+        return name
+    c = db.get_client(d["client_id"], broker_id=broker_id)
+    return (c.get("name") or "").strip() if c else ""
+
+
 def get_client_api(broker_id, client_id):
     """GET /api/client/<id> — detail + viewings."""
     c = db.get_client(client_id)
@@ -759,7 +769,7 @@ def list_deals_api(broker_id, month=None, months=None):
         paid = bool(d.get("paid"))
         item = {
             "id": d["id"],
-            "client_name": d.get("client_name") or "",
+            "client_name": _deal_client_name(broker_id, d),
             "listing_id": d.get("listing_id") or "",
             "commission_vnd": amt,
             "paid": paid,
