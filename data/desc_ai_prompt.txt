@@ -41,6 +41,26 @@ of one single unit (for example a view of one suite).
 A place or view that the post names as belonging to somewhere nearby (a beach, a mall) is not a view of this unit.
 Use an adjective (quiet, spacious, airy, luxury, modern, new, clean, private, cozy, fully equipped, dry) in "vi" only when
 the quote itself contains that word. Never write "phù hợp ở lâu dài" / "sống lâu dài" / "ở dài hạn" (that is the lease line).
+Words in a TITLE or first line (LUXURY, PREMIUM, LUXURIOUS, MODERN, BRAND NEW, SPACIOUS) are features too: one
+feature per word. The quote is NEVER the bare word: copy the word together with the words that follow it
+("LUXURIOUS 1 BEDROOM APARTMENT", "BRAND NEW PREMIUM STUDIO", "Premium Studio"), and "vi" has no room count
+("căn hộ sang trọng", "studio cao cấp"). An adjective inside a sentence about the tenant is a second feature next to the
+group: "professionals seeking a luxurious lifestyle" -> "phù hợp người chuyên nghiệp" AND "lối sống sang trọng"
+(same quote). Example: "Spacious 5-bedroom layout" -> {"vi": "bố cục rộng rãi"}.
+Groups of tenants (families, professionals, executives, expats, digital nomads, international tenants, foreigners,
+"chỉ nhận khách Việt", suitable for 2 people, suitable for a cafe) are ALWAYS listed, each group or the whole phrase
+as one feature, EVEN when the same sentence says "long-term": quote only the part that names the group, and "vi" must
+not contain dài hạn / lâu dài / ở lâu.
+Use these Vietnamese words for the groups: professionals -> "chuyên gia" or "người đi làm" (never "người chuyên
+nghiệp"); expats / foreigners -> "người nước ngoài"; "nhận khách Việt" -> "chỉ nhận khách Việt" (the post says who the
+owner accepts, list it even in a line about price); "ngủ được 2 người" -> "phù hợp 2 người". These are tenant groups, not
+the lease line, so they are never dropped for the lease rule.
+Translate the exact words, add nothing: refined -> tinh tế; high-quality -> chất lượng cao; "2-burner" -> bếp hai
+vùng nấu (no gas, no electric); "can be renovated as needed" -> có thể cải tạo theo nhu cầu (not "đã cải tạo");
+"Great view" -> view đẹp (not thoáng). An adjective goes into "vi" only when the quote itself has it; with two
+adjectives, both words must be in the quote.
+Never list the broker's or company's own services or adverts (interior design, construction, consignment, other
+units for sale).
 Never invent. If a feature has no exact quote in "source", leave it out. At most 24 features.
 Example of the shape (made-up post "Quiet studio with a washing machine and a lift"):
 {"features": [{"vi": "máy giặt trong căn", "quote": "a washing machine"}, {"vi": "thang máy", "quote": "a lift"}]}

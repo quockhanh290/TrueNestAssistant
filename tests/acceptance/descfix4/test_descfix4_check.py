@@ -58,7 +58,6 @@ KEEP = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("name,n,feat", KEEP, ids=[k[0] for k in KEEP])
 def test_wrongly_dropped_feature_is_kept(name, n, feat):
     _present(n, feat)
@@ -76,7 +75,6 @@ STRIP = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("name,n,feat,must", STRIP, ids=[s[0] for s in STRIP])
 def test_room_count_is_cut_and_the_rest_kept(name, n, feat, must):
     rawdesc = need("db.rawdesc")
@@ -112,7 +110,6 @@ SOFT = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("name,n,bad,good", SOFT, ids=[s[0] for s in SOFT])
 def test_soft_error_is_dropped(name, n, bad, good):
     _pair(n, bad, good)
@@ -191,7 +188,6 @@ PLACE_KEEP = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("name,n,feat,known", PLACE_KEEP, ids=[p[0] for p in PLACE_KEEP])
 def test_near_far_or_generic_word_is_not_the_address(name, n, feat, known):
     _present(n, feat)

@@ -146,7 +146,7 @@ _CONCEPTS = (
     (1, r"bbq|(?<!lò )nướng", r"bbq|barbecue|grill|nướng"),
     (1, r"sân thượng", r"rooftop|roof|sân thượng"),
     (1, r"sân vườn|vườn", r"garden|yard|vườn"),
-    (1, r"bảo vệ|an ninh", r"security|guard|bảo vệ|an ninh"),
+    (1, r"bảo vệ|an ninh", r"secur\w*|guard|bảo vệ|an ninh"),
     (2, r"ban công", r"balcon|ban công"),
     (2, r"bồn tắm", r"bathtub|tub|bồn tắm"),
     (2, r"máy giặt", r"washing|washer|laundry|máy giặt"),
@@ -161,7 +161,7 @@ def _fold_pattern(pattern):
 _CONCEPTS = tuple((g, re.compile(v, re.I), re.compile(r"(?<!\w)(?:" + q + ")", re.I),
                    re.compile(r"(?<!\w)(?:" + _fold_pattern(q) + ")", re.I)) for g, v, q in _CONCEPTS)
 _LABELS = {1: "Tiện ích", 2: "Trong căn", 3: "Ngoài ra"}
-_ITEM_SPLIT = re.compile(r"[,;/|&+•·]")
+_ITEM_SPLIT = re.compile(r"[,;/|&+•·]|(?:^|\s)[-–—](?:\s|$)")
 _PRICE_VI = re.compile(
     r"(?<!theo )(?<!\w)giá(?!\w)|\$\s*\d"
     r"|\d[\d.,]*\s*(?:tr|triệu|trieu|million|k|nghìn|nghin|vnd|đ|đồng|usd|pn|phòng ngủ|wc|phòng tắm|m2|m²)(?!\w)",
@@ -190,14 +190,20 @@ def _whole_items(source):
     return items
 
 
-def _quote_status(quote, source):
-    """'ok', 'quote_not_found' or 'quote_too_short'."""
+def _quote_status(quote, source, vi=None):
+    """'ok', 'quote_not_found' or 'quote_too_short'. DESCFIX4: a short quote is fine when ``vi`` is a known
+    amenity concept that the quote itself supports (Sauna, ban công, sân vườn)."""
     q, s = _norm(quote), _norm(source)
     if not q or (" " + q + " ") not in (" " + s + " "):
         return "quote_not_found"
     if len(q.split()) >= MIN_QUOTE_WORDS and sum(1 for ch in q if ch.isalpha()) >= MIN_QUOTE_LETTERS:
         return "ok"
-    return "ok" if q in _whole_items(source) else "quote_too_short"
+    if q in _whole_items(source):
+        return "ok"
+    if vi and sum(1 for ch in q if ch.isalpha()) >= 5 and any(vi_rx.search(unicodedata.normalize("NFC", vi)) for _g, vi_rx, _s, _u in _CONCEPTS) \
+            and _vi_supported(vi, quote):
+        return "ok"
+    return "quote_too_short"
 
 
 def quote_in_source(quote, source):
@@ -233,7 +239,7 @@ _FLOOR_NUM = re.compile(r"(\d{1,2})\s*(?:st|nd|rd|th)?\s*floor|floor\s*(\d{1,2})
 _PARTIAL_SEA = re.compile(r"partial\w*\s+(?:sea|ocean|beach)|partial\w*\s+\w+\s+view|mot phan")
 _BIKE_OK = re.compile(r"bicycl|xe dap|cycl")
 _CORNER_OK = re.compile(r"corner|\bgoc\b")
-_BED_OK = re.compile(r"\bbeds?\b|giuong|\bking\b|\bqueen\b|\bbunk")
+_BED_OK = re.compile(r"\bbeds?\b|bedsheets?|bedding|bed linen|\blinen|giuong|\bking\b|\bqueen\b|\bbunk")
 
 
 def _overclaim(vi, source):
@@ -259,7 +265,7 @@ def _overclaim(vi, source):
 _OWN_VI = (
     ("deposit", re.compile(r"đặt cọc|(?<!\w)cọc(?!\w)|deposit", re.I)),
     ("lease", re.compile(r"thuê\s+(?:tối thiểu|dài hạn|ngắn hạn|theo tháng|từ|\d)|tối thiểu\s+\d|hợp đồng|dài hạn|ngắn hạn"
-                         r"|theo tháng|\d+(?:\s*[-–]\s*\d+)?\s*tháng|nhận khách|lâu dài|ở lâu", re.I)),
+                         r"|theo tháng|\d+(?:\s*[-–]\s*\d+)?\s*tháng|lâu dài|ở lâu", re.I)),
     ("pets", re.compile(r"thú cưng|(?<!\w)(?:chó|mèo)(?!\w)|\bpets?\b", re.I)),
     ("utilities", re.compile(r"(?:điện|nước)[^,.]{0,25}(?:theo|giá|phí|tính|đồng hồ|miễn phí|bao gồm)"
                              r"|(?:giá|phí|tiền)[^,.]{0,15}(?:điện|nước)", re.I)),
@@ -267,7 +273,7 @@ _OWN_VI = (
 _OWN_QUOTE = {
     "deposit": re.compile(r"deposit|đặt cọc|(?<!\w)cọc", re.I),
     "lease": re.compile(r"minimum|min\.?\s+(?:stay|lease)|long[\s-]*term|short[\s-]*term|month[\s-]*to[\s-]*month"
-                        r"|long\s+stay|lease|contract|hợp đồng|nhận khách|lâu dài|\d\s*[-–]?\s*months?|tháng|dài hạn|ngắn hạn", re.I),
+                        r"|long\s+stay|lease|contract|hợp đồng|lâu dài|\d\s*[-–]?\s*months?|tháng|dài hạn|ngắn hạn", re.I),
     "pets": re.compile(r"\bpets?\b|\bdogs?\b|\bcats?\b|thú cưng|chó|mèo", re.I),
     "utilities": re.compile(r"electric|water|utilit|điện|nước", re.I),
 }
@@ -279,7 +285,11 @@ _VIEW_TARGETS = (
 )
 _NEARBY_LIST = re.compile(
     r"(?:walk|minutes?|mins?|drive|ride|steps?|km|near|close to|nearby|gần|cách|đi bộ)[^:\n]{0,90}:\s*[^\n]*$", re.I)
-_RENT_PRICE = re.compile(r"\d{1,3}(?:[.,]\d{3}){2,}|(?<![\w.])\d{1,2}(?:[.,]\d)?\s*(?:m|tr|triệu|million)(?!\w)", re.I)
+_RENT_PRICE = re.compile(r"\d{1,3}(?:[.,]\d{3}){2,}|(?<![\w.])\d{1,2}(?:[.,]\d)?\s*(m|tr|triệu|million)(?!\w)", re.I)
+_RANGE_GAP = re.compile(r"^\s*(?:[-–—]|đến|to)\s*$", re.I)
+_M_AFTER = re.compile(r"^\s*(?:/|per\b|a month|month|tháng|vnd|đ|₫)", re.I)
+_M_BEFORE_OK = re.compile(r"(?:giá|price|rent|thuê)[^\n]{0,15}$", re.I)
+_M_BEFORE_NO = re.compile(r"(?:ngang|rộng|dài|mặt tiền|wide|width|\bx)\s*$", re.I)
 
 
 def _rent_value(text):
@@ -295,15 +305,15 @@ def _rent_value(text):
 # DESCFIX3: an evaluative adjective in "vi" needs its word in the quote itself (not elsewhere in the post).
 _ADJECTIVES = (
     (r"yên tĩnh|yên bình|thanh bình|tĩnh lặng", r"quiet|peaceful|calm|tranquil|serene|silent|yên|tĩnh|thanh bình"),
-    (r"rộng", r"spacious|large|big|wide|generous|roomy|expansive|huge|ample|rộng"),
+    (r"rộng(?!\s*\d)", r"spacious|large|big|wide|panoram|generous|roomy|expansive|huge|ample|rộng"),
     (r"thoáng", r"airy|breezy|bright|open|ventilat|light|thoáng|sáng"),
-    (r"sang trọng|cao cấp", r"luxur|premium|high[\s-]*end|elegant|upscale|deluxe|sang trọng|cao cấp"),
+    (r"sang trọng|cao cấp", r"luxur|premium|high[\s-]*end|high[\s-]*(?:quality|class|grade)|elegant|upscale|deluxe|sang trọng|cao cấp"),
     (r"hiện đại", r"modern|contemporary|hiện đại"),
     (r"mới", r"new|renovat|refurb|remodel|fresh|recent|mới"),
     (r"sạch", r"clean|tidy|hygien|sạch"),
-    (r"riêng", r"private|own|separate|dedicated|personal|ensuite|en-suite|individual|exclusive|independent|riêng"),
+    (r"riêng", r"private|own|separate|dedicated|personal|ensuite|en-suite|individual|exclusive|independent|privac|riêng"),
     (r"ấm cúng", r"co[sz]y|warm|snug|ấm cúng|ấm áp"),
-    (r"đầy đủ", r"fully|full|equipped|complete|furnished|furnishings|stocked|everything|đầy đủ|đủ"),
+    (r"đầy đủ", r"fully|full|\ball\b|equipped|complete|furnished|furnishings|stocked|everything|đầy đủ|đủ"),
     (r"khô", r"dry|khô"),
 )
 _ADJECTIVES = tuple((re.compile(r"(?<!\w)(?:" + v + r")(?!\w)", re.I), re.compile(q, re.I),
@@ -320,11 +330,59 @@ def _adjective_overclaim(vi, quote):
     return None
 
 
+_FUEL_VI = (
+    (re.compile(r"\bgas\b|\bbep ga\b|\blpg\b"), re.compile(r"\bgas\b|\bga\b|\blpg\b")),
+    (re.compile(r"dien tu|induction"), re.compile(r"induction|dien tu")),
+    (re.compile(r"hong ngoai|infrared"), re.compile(r"infrared|hong ngoai")),
+)
+_DONE_VI = re.compile(r"\b(?:da|moi)\s+(?:cai tao|sua|nang cap)")
+_DONE_Q = re.compile(r"renovated|refurbished|remodelled|remodeled|upgraded|\bda\b|\bmoi\b")
+_HEDGE_Q = re.compile(r"co the|can be|theo nhu cau|on request|\btuy\b")
+_AD_START = re.compile(r"^(?:nhan|chuyen|cung cap|we (?:also )?offer|we provide)\b")
+_AD_WORD = re.compile(r"thiet ke|thi cong|sua chua|ky gui|mua ban|dich vu|design|construction")
+_NATURE_VI = re.compile(r"cay xanh|cay coi|nhieu cay")
+_NATURE_Q = re.compile(r"green|\btrees?\b|\bplants?\b|garden|\bpark|\bcay\b|vuon")
+
+
+def _overclaim_new(vi, quote):
+    """DESCFIX4: invented fuel type, 'already renovated' from 'can be renovated', a broker's service advert, trees."""
+    fv, fq = _fold(vi), _fold(quote)
+    for vi_rx, q_rx in _FUEL_VI:
+        if vi_rx.search(fv) and not q_rx.search(fq):
+            return "overclaim_fuel"
+    if _DONE_VI.search(fv) and (not _DONE_Q.search(fq) or _HEDGE_Q.search(fq)):
+        return "overclaim_done"
+    if _AD_START.search(fq) and _AD_WORD.search(fq):
+        return "overclaim_service_ad"
+    if _NATURE_VI.search(fv) and not _NATURE_Q.search(fq):
+        return "overclaim_nature"
+    return None
+
+
 def _own_line(vi, quote):
     for name, rx in _OWN_VI:
         if rx.search(vi) and _OWN_QUOTE[name].search(quote):
             return name
     return None
+
+
+def _rent_matches(source):
+    """[(start, end, value)] of rent-sized amounts: a range 'A - B' is one price, 'NNm' is millions only with money context."""
+    out, last_end = [], None
+    for m in _RENT_PRICE.finditer(source):
+        if (m.group(1) or "").lower() == "m":
+            before, after = source[max(0, m.start() - 20):m.start()], source[m.end():m.end() + 14]
+            if _M_BEFORE_NO.search(before) or not (_M_AFTER.search(after) or _M_BEFORE_OK.search(before)):
+                continue
+        value = _rent_value(m.group(0))
+        if value is None:
+            continue
+        if last_end is not None and _RANGE_GAP.match(source[last_end:m.start()]):
+            last_end = m.end()
+            continue
+        last_end = m.end()
+        out.append((m.start(), m.end(), value))
+    return out
 
 
 def _overclaim_ctx(vi, quote, source):
@@ -344,13 +402,43 @@ def _overclaim_ctx(vi, quote, source):
         end = m.end()
         if re.search(r"view|tầm nhìn|nhìn ra", text, re.I) and _NEARBY_LIST.search(source[max(0, start - 160):start]):
             return "overclaim_view_nearby"
-        prices = {_rent_value(x.group(0)) for x in _RENT_PRICE.finditer(source)} - {None}
+        found = _rent_matches(source)
+        prices = {v for _s, _e, v in found}
         tail = re.split(r"[\n.!?]", source[end:end + 60])[0]
         head = re.split(r"(?:[.!?|;,]\s|\n)", source[max(0, start - 45):start])[-1]
-        if len(prices) >= 2 and any(_rent_value(x.group(0)) for x in
-                                    list(_RENT_PRICE.finditer(tail)) + list(_RENT_PRICE.finditer(head))):
+        head_from = start - len(head)
+        if len(prices) >= 2 and any((end <= s0 < end + len(tail)) or (head_from <= s0 < start) for s0, _e, _v in found):
             return "overclaim_unit_feature"
     return None
+
+
+_GENERIC_PLACE = {_fold(w) for w in ("nhà hàng", "quán ăn", "homestay", "villa", "café", "cafe", "khách sạn",
+                                     "căn hộ", "chung cư")}
+_NEAR_VI = re.compile(r"^ ?(?:gan|cach|di bo|ke ben|canh|sat|toi)\b")
+_NEAR_Q = re.compile(r"\bnear\b|next to|\bwalk|close to|\bminutes?\b")
+_COUNT_RX = re.compile(r"\d+\s*(?=(?:phòng ngủ|pn|wc|phòng tắm)(?!\w))|\d+(?:[.,]\d+)?\s*(?:m2|m²)(?!\w)", re.I)
+_TYPE_WORDS = {"can", "ho", "nha", "phong", "ngu", "tam", "wc", "pn", "studio", "villa", "biet", "thu", "penthouse",
+               "bo", "cuc", "voi", "co", "va"}
+_LOANWORDS = ("smart tv", "wi fi", "wifi", "internet", "tivi", "netflix", "sofa", "bbq", "spa", "tv")
+
+
+def _cut_counts(vi):
+    """DESCFIX4 C8: drop the room/area number from vi; None when what is left is a price or only a house type."""
+    cut = re.sub(r"\s{2,}", " ", _COUNT_RX.sub(" ", vi))
+    cut = re.sub(r"\s+,", ",", cut).strip(" ,;")
+    if not cut or _PRICE_VI.search(cut):
+        return None
+    words = _fold(cut).split()
+    if all(w in _TYPE_WORDS for w in words):
+        return None
+    return cut
+
+
+def _only_loanwords(vi):
+    rest = _fold(vi)
+    for w in _LOANWORDS:
+        rest = re.sub(r"(?<![a-z0-9])" + w + r"(?![a-z0-9])", " ", rest)
+    return not rest.strip(" 0123456789") and rest != _fold(vi)
 
 
 def check_features(features, *, source, raw_text, known):
@@ -375,7 +463,7 @@ def check_features(features, *, source, raw_text, known):
                 or re.search(r"[.!?]\s", vi)):
             drop("shape")
             continue
-        status = _quote_status(quote, source)
+        status = _quote_status(quote, source, vi)
         if status != "ok":
             drop(status)
             continue
@@ -383,13 +471,18 @@ def check_features(features, *, source, raw_text, known):
             drop("contact")
             continue
         folded = " " + _fold(vi) + " "
-        hits = [place for place in places if (" " + place + " ") in folded]
+        hits = [place for place in places if (" " + place + " ") in folded and place not in _GENERIC_PLACE]
+        if _NEAR_VI.search(folded) or _NEAR_Q.search(_fold(quote)):
+            street = _fold(str((known or {}).get("street") or ""))
+            hits = [place for place in hits if place == street]  # near/far is never a ward, district or building
         if hits and not (set(hits) <= wide_places and re.search(r"\bcach\b|\d\s*(?:km|m|phut)\b", folded)):
             drop("known_place")
             continue
         if _PRICE_VI.search(vi):
-            drop("known_price")
-            continue
+            vi = _cut_counts(vi)
+            if vi is None:
+                drop("known_price")
+                continue
         if not _vi_supported(vi, quote):
             drop("vi_unsupported")
             continue
@@ -397,12 +490,13 @@ def check_features(features, *, source, raw_text, known):
         if own:
             drop("own_line_" + own)
             continue
-        reason = _overclaim(vi, source) or _overclaim_ctx(vi, quote, source) or _adjective_overclaim(vi, quote)
+        reason = _overclaim(vi, source) or _overclaim_ctx(vi, quote, source) or _adjective_overclaim(vi, quote) \
+            or _overclaim_new(vi, quote)
         if reason:
             drop(reason)
             continue
         group, rank = _concept_rank(vi)
-        if not _has_vi_marks(vi) and rank == len(_CONCEPTS):
+        if not _has_vi_marks(vi) and rank == len(_CONCEPTS) and not _only_loanwords(vi):
             drop("not_vietnamese")
             continue
         key = _norm(vi)
