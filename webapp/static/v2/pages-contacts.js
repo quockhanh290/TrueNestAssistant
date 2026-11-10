@@ -36,6 +36,7 @@
     }
     function row(item, index) {
       var held = item.held === true, homes = item.homes || [];
+      var stateText = t('contacts_' + item.state) || (held ? t('contacts_held') : '');
       var visit = viewingTime(item.slot_at, language);
       var homeNames = homes.map(function (home) { return home.title; }).filter(Boolean).join(' · ') || '—';
       var slot = t('contacts_viewing', { homes: homeNames, when: visit.when, time: visit.time });
@@ -50,7 +51,7 @@
         (Number(item.liked) > 0 ? '<span data-contact-liked>' + UI.esc(t('contacts_liked', { n: item.liked })) + '</span>' : '') +
         '<span data-contact-received>' + UI.esc(item.released_at == null ? '—' : t('contacts_received', { at: receivedTime(item.released_at, language) })) + '</span></div>' +
         '<div class="contact-row__status">' + (item.channel && t('channel_' + item.channel) ? '<span data-contact-channel class="contact-channel">' + UI.esc(t('channel_' + item.channel)) + '</span>' : '') + '<span data-contact-chip class="contact-status">' +
-        UI.esc(held ? t('contacts_held') : t('contacts_' + item.state)) + '</span>' + (Number(item.reopen_count) > 0 ? '<span data-contact-reopen>' + UI.esc(t('contacts_reopened', { n: item.reopen_count })) + '</span>' : '') + '</div></article>';
+        UI.esc(stateText) + '</span>' + (Number(item.reopen_count) > 0 ? '<span data-contact-reopen>' + UI.esc(t('contacts_reopened', { n: item.reopen_count })) + '</span>' : '') + '</div></article>';
     }
     function paint(data) {
       texts = data.texts || texts;
