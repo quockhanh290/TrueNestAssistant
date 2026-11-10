@@ -40,7 +40,6 @@ def _expected_rows(page):
 
 # ---------------------------------------------------------------- C1 one flat column card per home
 
-@XFAIL
 @pytest.mark.parametrize("scheme", SCHEMES)
 def test_c1_each_home_is_one_column_card_with_photo_price_strip_title_broker_and_area(app, rw, phone, scheme):
     """Mock B .b-card: photo inside the card, accent price strip, title, broker name, area - in API order."""
@@ -63,7 +62,6 @@ def test_c1_each_home_is_one_column_card_with_photo_price_strip_title_broker_and
             assert part in col["text"], ("title, broker and area are in the card head", part)
 
 
-@XFAIL
 def test_c1_columns_scroll_sideways_in_their_own_box_and_the_next_one_peeks(app, rw, phone):
     """Mock B .b-scroll: 16 px gutter, cards side by side on one line, the second card cut by the screen edge."""
     rid, page, p = open_compare(app, rw, phone)
@@ -81,7 +79,6 @@ def test_c1_columns_scroll_sideways_in_their_own_box_and_the_next_one_peeks(app,
 
 # ---------------------------------------------------------------- C2 rows inside every card
 
-@XFAIL
 def test_c2_every_card_has_the_rows_in_order_each_with_its_own_label_and_the_api_value(app, rw, phone):
     """B shows a label on every value (no pinned label column); broker and area moved to the card head."""
     rid, page, p = open_compare(app, rw, phone)
@@ -99,7 +96,6 @@ def test_c2_every_card_has_the_rows_in_order_each_with_its_own_label_and_the_api
             assert r["svg"] >= 1, ("each row has its icon (mock .b-ic)", r)
 
 
-@XFAIL
 def test_c2_the_negotiate_row_shows_only_when_the_api_sends_it(app, rw, phone):
     """Main keeps the cheaper row out when no home has cheaper_by_vnd (renter_offers._page_texts); B does the same."""
     rid, page, p = open_compare(app, rw, phone)
@@ -111,7 +107,6 @@ def test_c2_the_negotiate_row_shows_only_when_the_api_sends_it(app, rw, phone):
 
 # ---------------------------------------------------------------- C3 best marks only where the server said
 
-@XFAIL
 @pytest.mark.parametrize("scheme", SCHEMES)
 def test_c3_best_rows_follow_the_api_and_are_tinted_with_a_tick(app, rw, phone, scheme):
     rid, page, p = open_compare(app, rw, phone, scheme)
@@ -136,7 +131,6 @@ def test_c3_best_rows_follow_the_api_and_are_tinted_with_a_tick(app, rw, phone, 
 
 # ---------------------------------------------------------------- C4 the main question in the first frame
 
-@XFAIL
 def test_c4_glance_says_the_cheapest_and_the_best_fit_from_the_api(app, rw, phone):
     """Mock B .glance: 'Cheapest' and 'Best fit' tiles; values = the first key of API best.price / best.fit."""
     rid, page, p = open_compare(app, rw, phone)
@@ -152,7 +146,6 @@ def test_c4_glance_says_the_cheapest_and_the_best_fit_from_the_api(app, rw, phon
     assert texts["offer_glance_best_fit"] in tile and fit["fit_text"] in tile and fit["title"] in tile, tile
 
 
-@XFAIL
 def test_c4_glance_and_the_first_price_are_in_the_first_frame_above_the_bar(app, rw, phone):
     rid, page, p = open_compare(app, rw, phone)
     first = active(page)[0]["key"]
@@ -165,7 +158,6 @@ def test_c4_glance_and_the_first_price_are_in_the_first_frame_above_the_bar(app,
     assert price <= min(bar, FRAME), ("the first card's price inside the first frame above the bar", price, bar)
 
 
-@XFAIL
 def test_c4_glance_labels_exist_in_five_languages():
     rt = prod("renter_text")
     assert _say("offer_glance_cheapest", "en") == "Cheapest" and _say("offer_glance_best_fit", "en") == "Best fit"
@@ -177,7 +169,6 @@ def test_c4_glance_labels_exist_in_five_languages():
         assert key in rt.OFFER_KINDS, "sent to the page with the other offer texts"
 
 
-@XFAIL
 def test_c4_a_russian_compare_shows_russian_labels_and_no_vietnamese(app, rw, phone):
     rid, page, p = open_compare(app, rw, phone, lang="ru")
     body = text_of(p, COMPARE)
@@ -188,7 +179,6 @@ def test_c4_a_russian_compare_shows_russian_labels_and_no_vietnamese(app, rw, ph
 
 # ---------------------------------------------------------------- C5 pick on the photo, one bottom button
 
-@XFAIL
 def test_c5_the_pick_sits_on_the_photo_and_ticks_into_book_n(app, rw, phone):
     rid, page, p = open_compare(app, rw, phone)
     texts = page["texts"]
@@ -208,7 +198,6 @@ def test_c5_the_pick_sits_on_the_photo_and_ticks_into_book_n(app, rw, phone):
         assert p.page.locator(BAR_BTN).nth(shown[0]).inner_text().strip() == fill(texts["btn_schedule_n"], n=n)
 
 
-@XFAIL
 def test_c5_a_gone_home_keeps_its_card_with_its_status_and_no_pick(app, rw, phone):
     rid, page, p = open_compare(app, rw, phone, before=lambda w, ids: w.set_status(ids["e"], "rented"))
     gone = [h for h in active(page) if h["gone"]]
@@ -220,7 +209,6 @@ def test_c5_a_gone_home_keeps_its_card_with_its_status_and_no_pick(app, rw, phon
     assert not any(r["best"] for r in col[0]["rows"])
 
 
-@XFAIL
 def test_c5_tapping_a_card_head_opens_the_home_sheet(app, rw, phone):
     rid, page, p = open_compare(app, rw, phone)
     home = active(page)[1]
@@ -255,7 +243,6 @@ NEST_JS = """() => {
 }"""
 
 
-@XFAIL
 @pytest.mark.parametrize("scheme", SCHEMES)
 def test_c6_compare_is_flat_cards_without_shadow_or_card_in_card(app, rw, phone, scheme):
     rid, page, p = open_compare(app, rw, phone, scheme)
@@ -269,7 +256,6 @@ def test_c6_compare_is_flat_cards_without_shadow_or_card_in_card(app, rw, phone,
 
 # ---------------------------------------------------------------- C7 no mock-only words, no pinned label column
 
-@XFAIL
 def test_c7_no_scroll_hint_line_and_the_legend_under_the_cards(app, rw, phone):
     """Spec 4: the peeking card replaces main's 'swipe sideways' line; the best legend stays, under the cards."""
     rid, page, p = open_compare(app, rw, phone)
@@ -314,7 +300,6 @@ def _empty_compare(p):
     return block.first.inner_text()
 
 
-@XFAIL
 def test_qb_one_home_compare_says_it_needs_two_and_goes_back_to_the_list(app, rw, phone):
     rid, _, _ = rw.one_home_request(building_name="Monarchy")
     page = page_of(app, rid)
@@ -336,7 +321,6 @@ def test_qb_one_home_compare_says_it_needs_two_and_goes_back_to_the_list(app, rw
     assert len(p.visible(BAR_BTN)) == 1, "the list's Book 1 is back"
 
 
-@XFAIL
 def test_qb_skipping_down_to_one_home_shows_the_state_two_homes_show_the_cards(app, rw, phone):
     from rui3_harness import skip
     rid = _two_homes(rw)
@@ -357,7 +341,6 @@ def test_qb_skipping_down_to_one_home_shows_the_state_two_homes_show_the_cards(a
     _empty_compare(p)
 
 
-@XFAIL
 def test_qb_texts_exist_in_five_languages():
     assert _say("offer_compare_empty_title", "en") == "Nothing to compare yet"
     assert _say("offer_compare_empty_title", "vi") == "Chưa có gì để so sánh"
