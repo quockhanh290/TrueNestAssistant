@@ -511,9 +511,7 @@ def _strip_street_places(original, t):
         if marker.group(1) == "duong" and marker.group(1) != marker.group(1).lower():
             continue
         marked = _norm(marker.group(2)).strip()
-        street_keys = set(d["ward_by_norm"]) | set(d["legacy_by_norm"]) | set(
-            d["old_unit_by_norm"]) | set(d["alias_by_norm"])
-        for key in sorted(street_keys, key=len, reverse=True):
+        for key in sorted(d["ward_by_norm"], key=len, reverse=True):
             if re.match(r"^" + re.escape(key) + r"(?:\b|\s)", marked):
                 t = re.sub(r"\b(?:duong|street)\s+" + re.escape(key) + r"\b", " ", t)
                 break
@@ -521,10 +519,9 @@ def _strip_street_places(original, t):
 
 
 def client_area_scrub(text):
-    """Folded client text without non-area places: "P. X" is a ward, a Bà Nà
-    view is a sight, and a name after "đường" is a street."""
-    original, t = _client_prescrub(text)
-    return _strip_street_places(original, t)
+    """Folded client text without non-area places: "P. X" is a ward and a
+    Bà Nà view is a sight."""
+    return _client_prescrub(text)[1]
 
 
 def guess_client_area(text):
