@@ -90,6 +90,74 @@ def find_building(text):
                 best, best_len = b, klen
     return best
 
+# ---- PARSER5: building the home is IN (not a place it is near, a generic word or a street) ----
+_PROX = (r"(?:gan(?:\s+voi)?|canh|ke\s+ben|sat(?:\s+ben)?|doi\s+dien|cach|near(?:by)?|next\s+to|"
+         r"close\s+to|opposite|walk(?:ing)?(?:\s+distance)?\s+to|"
+         r"\d+\s*(?:mins?|minutes?|phut)(?:\s+(?:to|toi|den))?)")
+_PROX_TAIL = re.compile(r"(?<![a-z0-9])" + _PROX + r"(?:\s+[^\s]+){0,2}\s*$")
+_CLAUSE_END = re.compile(r"[.,;:!?|\u2022\n\r]")
+_GENERIC_WORDS = {
+    "benh vien", "ngan hang", "bank", "bach hoa", "mart", "mall", "market", "sieu thi", "cho", "ga",
+    "truong", "dai hoc", "vien", "trung tam", "chi nhanh", "chi cuc", "cong ty", "cty", "ubnd",
+    "karaoke", "nha hang", "quan", "cafe", "coffee", "restaurant", "khach san", "hotel", "homestay",
+    "spa", "nha tho", "chua", "office", "vincom", "lotte", "aeon", "coopmart", "winmart",
+}
+# Names that are streets, not buildings (owner decision 09/11/2026); OSM also lists them as buildings.
+_NOT_BUILDINGS = {"con dau 18"}
+_STREET_AFTER = re.compile(r"\s*(?:street|st|road)(?![a-z0-9])")
+_STREET_BEFORE = re.compile(r"(?<![a-z0-9])(?:duong|kiet|hem|street)\s*$")
+
+
+def is_near_prefix(prefix):
+    """True when the text just before a place name says the home is only NEAR it."""
+    p = _norm(prefix)
+    ends = list(_CLAUSE_END.finditer(p))
+    seg = p[ends[-1].end():] if ends else p
+    return bool(_PROX_TAIL.search(seg))
+
+
+def _is_generic_osm(name):
+    n = str(name or "")
+    f = _norm(n)
+    words = f.split()
+    if not words:
+        return True
+    if n == n.lower() or len(words) == 1:
+        return True
+    if re.fullmatch(r"nha \S{1,2}", f):
+        return True
+    for g in _GENERIC_WORDS:
+        gw = g.split()
+        for i in range(len(words) - len(gw) + 1):
+            if words[i:i + len(gw)] == gw:
+                return True
+    return False
+
+
+def find_home_building(text):
+    """Like find_building, but skips mentions that are not the building the home is in:
+    a place the post says it is near, a generic OSM name, a street name. Longest key wins."""
+    t = _norm(text)
+    if not t:
+        return None
+    best, best_len = None, 0
+    for b in load_catalog():
+        if _norm(b.get("name")) in _NOT_BUILDINGS:
+            continue
+        if b.get("source") == "osm" and _is_generic_osm(b.get("name")):
+            continue
+        for pat, klen in b.get("_patterns", []):
+            if klen <= best_len:
+                continue
+            for m in pat.finditer(t):
+                if is_near_prefix(t[:m.start()]):
+                    continue
+                if _STREET_AFTER.match(t, m.end()) or _STREET_BEFORE.search(t[:m.start()]):
+                    continue
+                best, best_len = b, klen
+                break
+    return best
+
 
 def search_buildings(query, limit=5):
     """Fuzzy search: top-N entries matching a partial query.

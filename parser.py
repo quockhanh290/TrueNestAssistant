@@ -944,7 +944,7 @@ def parse_building(text):
     # catalog first: names + aliases, accent-insensitive (Khanh's curated list)
     try:
         import buildings as _bld
-        entry = _bld.find_building(text)
+        entry = _bld.find_home_building(text)
         if entry:
             return entry["name"], "high"
     except Exception:
@@ -952,11 +952,19 @@ def parse_building(text):
     # fallback: legacy hardcoded list
     t = _norm(text)
     for b in BUILDINGS:
-        if b.lower() in t:
-            # canonicalise Muong Thanh spelling
-            if b.lower() in ("muong thanh",):
-                return "Mường Thanh", "high"
-            return b, "high"
+        bl = b.lower()
+        pos = t.find(bl)
+        while pos >= 0:
+            try:
+                near = _bld.is_near_prefix(t[:pos])
+            except Exception:
+                near = False
+            if not near:
+                # canonicalise Muong Thanh spelling
+                if bl in ("muong thanh",):
+                    return "Mường Thanh", "high"
+                return b, "high"
+            pos = t.find(bl, pos + 1)
     # Imported posts often use an all-caps project name not present in the
     # catalog (for example ``căn SIM-TOWER-E2E``).  Keep this narrow so
     # ordinary "căn hộ" does not become a building.
@@ -970,9 +978,31 @@ def parse_building_entry(text):
     """Catalog entry for a building mention (for location auto-fill)."""
     try:
         import buildings as _bld
-        return _bld.find_building(text)
+        return _bld.find_home_building(text)
     except Exception:
         return None
+
+
+_UNIT_MONEY_AFTER = re.compile(
+    r"\s*(?:đ|d|vnd|vnđ|usd|\$|k|tr|triệu|trieu|mil|mln|million|m|m²|m2|km|/kwh|kwh|/số|/khối|/m3|"
+    r"/tháng|tháng|/month|months?|/người)(?![a-zà-ỹ0-9])")
+_UNIT_PRICE_BEFORE = re.compile(
+    r"(?<![a-zà-ỹ0-9])(?:giá|gia|price|rent|from|từ|cọc|coc|deposit|điện|dien|nước|nuoc|phí|zalo|lh|hđ|"
+    r"lease|term|budget)(?![a-zà-ỹ0-9])|\+84")
+
+
+def _unit_candidate_bad(low, start, end):
+    """PARSER5: True when text[start:end] (lower-cased `low`) is not a unit number."""
+    after = low[end:]
+    if re.match(r"\d|[.,\-–]\d", after):
+        return True  # piece of a longer number (4.800.000, 32-992-1914, 13,5-14,5)
+    if re.search(r"\d[.,\-–]$", low[max(0, start - 2):start]):
+        return True  # tail of a longer number
+    if _UNIT_MONEY_AFTER.match(after):
+        return True
+    before = low[max(0, start - 15):start]
+    before = re.sub(r"for\s+rent", " ", before)
+    return bool(_UNIT_PRICE_BEFORE.search(before))
 
 
 def parse_floor_unit(text):
@@ -982,16 +1012,31 @@ def parse_floor_unit(text):
     if m:
         floor = int(m.group(1))
     # unit codes like B12.04, P308, 401, A-12-05
-    m = re.search(r"(?<![./])\b([A-Z]?\d{1,2}[.\-]\d{2,4})\b", text.upper())
-    if m:
+    # PARSER5: take the first candidate that is not a piece of a longer number, money, phone or
+    # a room-count / price token after "căn/phòng".
+    low = text.lower()
+    iso_hit = False
+    for m in re.finditer(r"(?<![./])\b([A-Z]?\d{1,2}[.\-]\d{2,4})\b", text.upper()):
+        if _unit_candidate_bad(low, m.start(1), m.end(1)):
+            continue
         # The tail of an ISO availability date also looks like a unit.
         iso = re.search(r"\b\d{4}-\d{2}-\d{2}\b", text)
-        if not iso or not (iso.start() <= m.start() and m.end() <= iso.end()):
-            unit = m.group(1)
-    else:
-        m = re.search(r"(?:căn|can|phòng|phong)\s+([A-Z0-9.\-]{2,8})", text, re.I)
-        if m and re.search(r"\d", m.group(1)):
-            unit = m.group(1).upper()
+        if iso and iso.start() <= m.start() and m.end() <= iso.end():
+            iso_hit = True
+            continue
+        unit = m.group(1)
+        break
+    if unit is None and not iso_hit:
+        for m in re.finditer(r"(?:căn|can|phòng|phong)\s+([A-Z0-9.\-]{2,8})", text, re.I):
+            v = m.group(1)
+            if not re.search(r"\d", v):
+                continue
+            if re.fullmatch(r"(?i)\d+(?:PN|PH|PHONG|TR|WC|BR|K|M2)", v):
+                continue
+            if _unit_candidate_bad(low, m.start(1), m.end(1)):
+                continue
+            unit = v.upper()
+            break
     return floor, unit
 
 

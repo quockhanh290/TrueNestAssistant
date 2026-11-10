@@ -46,8 +46,7 @@
     {
       "name": "Son Tra Ocean View",
       "aliases": [
-        "son tra ocean view",
-        "ocean view"
+        "son tra ocean view"
       ],
       "street": "Ngô Quyền",
       "ward": "Thọ Quang",
@@ -257,16 +256,6 @@
       "district": "Thanh Khê"
     },
     {
-      "name": "Con Dau 18",
-      "aliases": [
-        "con dau 18",
-        "can ho con dau 18"
-      ],
-      "street": "Cồn Dầu 18",
-      "ward": "Hòa Xuân",
-      "district": "Cẩm Lệ"
-    },
-    {
       "name": "Indochina Riverside Towers",
       "aliases": [
         "indochina riverside towers",
@@ -451,8 +440,7 @@
       "name": "An Trung 2",
       "aliases": [
         "chung cu an trung 2",
-        "an trung 2",
-        "an trung"
+        "an trung 2"
       ],
       "street": "Ngô Quyền",
       "ward": "An Hải Tây",

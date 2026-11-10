@@ -16,7 +16,6 @@ import parser as P
 
 DATA = json.loads((pathlib.Path(__file__).parent / "data" / "parser5_cases.json")
                   .read_text(encoding="utf-8"))
-PRE = pytest.mark.xfail(strict=True, reason="PARSER5 pre-code")
 
 
 def _fold(s):
@@ -40,7 +39,6 @@ NEAR_CASES = {
 }
 
 
-@PRE
 @pytest.mark.parametrize("case", sorted(NEAR_CASES))
 def test_a1_nearby_place_is_not_the_building(case):
     f = _fields(DATA["building"][case]["text"])
@@ -57,7 +55,6 @@ GENERIC_CASES = {
 }
 
 
-@PRE
 @pytest.mark.parametrize("case", sorted(GENERIC_CASES))
 def test_a2_generic_word_is_not_the_building(case):
     f = _fields(DATA["building"][case]["text"])
@@ -65,7 +62,6 @@ def test_a2_generic_word_is_not_the_building(case):
 
 
 # A3: short synthetic must-stay-empty probes (R17), one per POI family in the OSM catalog.
-@PRE
 @pytest.mark.parametrize("text", [
     "Cho thuê nhà 3PN gần Lotte Mart, giá 12 triệu/tháng",
     "Cho thuê phòng trọ cạnh Bách Hóa Xanh, 3tr5/tháng",
@@ -86,7 +82,6 @@ def test_a3_poi_and_generic_probes_stay_empty(text):
 # A3b: curated-catalog aliases that are a generic phrase or a street name (spec 2.1 rule
 # "alias").  "ocean view" is an alias of Son Tra Ocean View (76/79 RID hits are the phrase);
 # "an trung" is an alias of An Trung 2 and also the street An Trung Đông.
-@PRE
 @pytest.mark.parametrize("text, wrong", [
     ("Penthouse with an ocean view, rare top-floor, 30 million/month", "ocean view"),
     ("Address: An Trung Đông 7 St, Sơn Trà, 2BR 12 mil", "an trung"),
@@ -97,7 +92,6 @@ def test_a3b_generic_or_street_alias_is_not_the_building(text, wrong):
 
 # A4: the home's real building must still win when the post ALSO names a nearby place whose
 # catalog key is longer (today the longest key wins, so the nearby place takes the box).
-@PRE
 @pytest.mark.parametrize("text, building", [
     ("Cho thuê căn hộ Azura 2PN, cách Vincom Plaza 5 phút, giá 18 triệu", "azura"),
     ("Căn hộ Hiyori 1PN full nội thất, gần Lotte Mart, 11tr/tháng", "hiyori"),
@@ -109,7 +103,6 @@ def test_a4_home_building_beats_longer_nearby_place(text, building):
 # A4b: the catalog auto-fill (street/ward/district) must come from the SAME entry that filled
 # building_name (parser.py parse_listing calls parse_building_entry separately).  Azura's
 # catalog street is Trần Hưng Đạo (data/building_catalog.json).
-@PRE
 def test_a4b_autofill_comes_from_the_chosen_building():
     f = _fields("Cho thuê căn hộ Azura 2PN, cách Vincom Plaza 5 phút, giá 18 triệu")
     assert "tran hung dao" in _fold(f.get("street"))
@@ -136,7 +129,6 @@ def test_a5_lock_real_building_kept(text, building):
 # ---------------------------------------------------------------- B. unit_number
 # B1: every real post where today's unit box is a slice of a money amount
 # ("4.800.000 đồng" -> "4.800", "Điện 4.000/kwh" -> "4.000").  Spec 2.2.
-@PRE
 @pytest.mark.parametrize("case", sorted(DATA["unit_money"]))
 def test_b1_money_is_not_a_unit_number(case):
     item = DATA["unit_money"][case]
@@ -147,7 +139,6 @@ def test_b1_money_is_not_a_unit_number(case):
 
 
 # B2: must-stay-empty probes (R17).
-@PRE
 @pytest.mark.parametrize("text", [
     "Cho thuê căn hộ 2PN, giá 12.500.000đ/tháng",
     "Studio 30m2, Price: 9.000.000 VND/month",
@@ -206,3 +197,9 @@ def test_c1_lock_address_shows_the_name_once():
     out = listing_address.format_listing_address(
         {"ward": "Ngũ Hành Sơn", "district": "Ngũ Hành Sơn"}, ("ward", "district"))
     assert _fold(out).count("ngu hanh son") == 1
+
+
+# A6 (owner decision 09/11/2026): "Con Dau 18" is a street (Cồn Dầu 18, Hòa Xuân), not a building.
+def test_a6_con_dau_18_is_a_street_not_a_building():
+    f = _fields("Cho thuê nhà 3PN Cồn Dầu 18, Hòa Xuân, 10 triệu")
+    assert "con dau" not in _fold(f.get("building_name")), f.get("building_name")
