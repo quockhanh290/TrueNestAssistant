@@ -14,14 +14,11 @@ from db import renter
 from mc_harness import (UID, BotSession, client, fold, fresh_db, listing,  # noqa: F401
                         ranked_items, web_call, web_match_ids)
 
-PRE = pytest.mark.xfail(strict=True, reason="MATCHCODE pre-code")
-
 
 def _note(item):
     return fold(item.get("pet_note_text") or "")
 
 
-@PRE
 def test_small_only_matches_with_small_pet_note(fresh_db):
     small = listing(photos=3, pet_policy="small_only")
     cid = client(pets="1 mèo")
@@ -65,7 +62,6 @@ def test_renter_request_with_pets_drops_banned_keeps_small_and_unknown(fresh_db)
 
 
 # ---------------------------------------------------------- fit note surfaces
-@PRE
 def test_bot_and_web_show_the_same_order_and_the_fit_note(fresh_db):
     plain = listing(photos=4, price_vnd=10_000_000)
     pool = listing(photos=3, price_vnd=11_000_000, amenities=["pool"], view=["sea"])
@@ -85,7 +81,6 @@ def test_bot_and_web_show_the_same_order_and_the_fit_note(fresh_db):
     assert "ho boi" in fold(block) and "bien" in fold(block)
 
 
-@PRE
 def test_fit_note_text_vi_and_en():
     fit_note_text = getattr(matching, "fit_note_text", None)   # spec 4.1
     assert fit_note_text is not None
@@ -96,7 +91,6 @@ def test_fit_note_text_vi_and_en():
     assert fit_note_text([], "vi") in (None, "")
 
 
-@PRE
 def test_listing_to_clients_direction_uses_the_same_soft_points(fresh_db):
     lid = listing(photos=3, amenities=["pool"], foreigner_ok="yes")
     plain = client()

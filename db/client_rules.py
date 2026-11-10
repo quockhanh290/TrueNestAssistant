@@ -233,6 +233,9 @@ def _client_error_text_base(field, reason):
         "budget_min": "Ngân sách", "budget_max": "Ngân sách", "bedrooms": "Số phòng ngủ",
         "district": "Khu vực", "ward": "Phường/xã", "phone": "SĐT", "move_in_date": "Ngày dọn vào",
         "pets": "Thông tin thú cưng", "lease_months": "Thời hạn thuê",
+        "want_amenities": "Tiện ích cần có", "want_views": "View cần có",
+        "want_lease_type": "Loại thuê", "needs_foreigner_ok": "Nhận khách nước ngoài",
+        "needs_ev": "Xe điện",
     }
     label = "Ngôn ngữ" if field == "language" else labels.get(field, "Thông tin này")
     if reason == "required":
@@ -245,6 +248,8 @@ def _client_error_text_base(field, reason):
         return "Ngân sách tối thiểu đang lớn hơn ngân sách tối đa. {Pn} nhập lại giúp em nhé."
     if reason == "price_maybe_millions":
         return "Ý {pn} là số tiền tính theo triệu phải không ạ?"
+    if reason == "not_allowed":
+        return f"{label} có giá trị chưa có trong danh mục, {{pn}} chọn lại giúp em nhé."
     if reason == "not_in_catalog" and field in ("district", "ward"):
         return f"{label} chưa có trong danh mục khu vực, {{pn}} nhập lại giúp em nhé."
     return f"{label} chưa đúng định dạng, {{pn}} nhập lại giúp em nhé."
@@ -393,6 +398,107 @@ def move_in_text(value):
         return "(chưa rõ)"
 
 
+def _fold_text(text):
+    import unicodedata
+    text = unicodedata.normalize("NFD", str(text or "").lower())
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    return text.replace("đ", "d")
+
+
+_MOVE_IN_ISO = re.compile(
+    r"(?:don\s+vao|vao\s+o|chuyen\s+vao|move\s*-?\s*in|nhan\s+phong)\s*"
+    r"(?:ngay\s+|date\s*[:=]?\s*|from\s+|on\s+)?(20\d{2})-(\d{2})-(\d{2})\b")
+
+
+def _read_iso_move_in(text):
+    """"dọn vào 2026-12-01" is an explicit date (the free-text reader has none)."""
+    found = _MOVE_IN_ISO.search(_fold_text(text))
+    if not found:
+        return None
+    try:
+        return date(int(found.group(1)), int(found.group(2)), int(found.group(3))).isoformat()
+    except ValueError:
+        return None
+
+
+_NEGATION_BEFORE = re.compile(
+    r"(?:\b(?:khong\s+can|khong\s+co|khong|ko|without|don'?t\s+need|do\s+not\s+need)\b[^,.;]{0,12}"
+    r"|\bno\s+)$")
+_NEGATION_AFTER = re.compile(r"^\W*(?:not\s+(?:needed|required)|khong\s+can)\b")
+
+
+def _negated(text, start, end):
+    before = _fold_text(text[:start])[-18:]
+    after = _fold_text(text[end:end + 24])
+    return bool(_NEGATION_BEFORE.search(before) or _NEGATION_AFTER.match(after))
+
+
+_LEASE_TYPE_WORDS = (
+    ("short_term", re.compile(r"\bngan\s+han\b|\bshort[- ]?term\b")),
+    ("long_term", re.compile(r"\bdai\s+han\b|\blong[- ]?term\b")),
+    ("flexible", re.compile(r"\blinh\s+hoat\b|\bflexible\b")),
+)
+_FOREIGNER_WORDS = re.compile(
+    r"\b(?:nguoi|khach)\s+(?:nuoc\s+ngoai|tay|ngoai\s+quoc)\b|\bforeigners?\b|\bexpats?\b")
+_EV_WORDS = re.compile(
+    r"\bxe\s+dien\b|\bsac\s+xe\b|\bev\b"
+    r"|\belectric\s+(?:car|vehicle|scooter|bike|motorbike)\b|\bcharging\b")
+
+
+def _word_hits(pattern, text):
+    """(start, end) of each match in ``text`` (matches run on the folded copy;
+    folding keeps one character per character for precomposed Vietnamese)."""
+    return [(m.start(), m.end()) for m in pattern.finditer(_fold_text(text))]
+
+
+def read_client_wants(text):
+    """MATCHCODE: the coded wants typed in a client request (bot = web).
+
+    Returns only keys that have a value: want_amenities, want_views
+    (codes), want_lease_type (only from explicit words), needs_foreigner_ok,
+    needs_ev (True).  A negated mention ("không cần hồ bơi") is not a want."""
+    import listing_codes
+    text = str(text or "")
+    out = {}
+    for key, field in (("want_amenities", "amenities"), ("want_views", "view")):
+        codes_found = []
+        for hit in listing_codes.match_field(field, text):
+            start, end = hit["span"]
+            if hit["code"] not in codes_found and not _negated(text, start, end):
+                codes_found.append(hit["code"])
+        if codes_found:
+            out[key] = codes_found
+    folded = _fold_text(text)
+    for code, pattern in _LEASE_TYPE_WORDS:
+        if pattern.search(folded):
+            out["want_lease_type"] = code
+            break
+    if any(not _negated(text, a, b) for a, b in _word_hits(_FOREIGNER_WORDS, text)):
+        out["needs_foreigner_ok"] = True
+    if any(not _negated(text, a, b) for a, b in _word_hits(_EV_WORDS, text)):
+        out["needs_ev"] = True
+    return out
+
+
+def client_wants_labels(client, lang="vi"):
+    """Display labels of the coded wants, e.g. ["Hồ bơi", "View biển", ...]."""
+    import listing_codes
+    client = client or {}
+    labels = [listing_codes.label("amenities", code, lang)
+              for code in client.get("want_amenities") or []]
+    views = ("View {}" if lang == "vi" else "{} view")
+    labels += [views.format(listing_codes.label("view", code, lang).lower()
+                            if lang == "vi" else listing_codes.label("view", code, lang))
+               for code in client.get("want_views") or []]
+    if client.get("needs_foreigner_ok"):
+        labels.append("Nhận khách nước ngoài" if lang == "vi" else "Foreigners welcome")
+    if client.get("needs_ev"):
+        labels.append("Có xe điện" if lang == "vi" else "Has an EV")
+    if client.get("want_lease_type"):
+        labels.append(listing_codes.label("lease_type", client["want_lease_type"], lang))
+    return labels
+
+
 def read_client_requirements(text):
     """Parse typed client needs once, including both area levels."""
     import parser as listing_parser
@@ -418,6 +524,10 @@ def read_client_requirements(text):
     move_in = read_move_in(text)
     if move_in:
         parsed["move_in_date"] = move_in
+    iso_move_in = _read_iso_move_in(text)
+    if iso_move_in:
+        parsed["move_in_date"] = iso_move_in
+    parsed.update(read_client_wants(text))
     extras = parse_client_extras(text)
     if extras.get("pets"):
         parsed["pets"] = extras["pets"]
@@ -629,6 +739,11 @@ def merge_requirements(broker_id, client_id, text):
         merged["accepted_areas"] = parsed["accepted_areas"]
     if "move_in_date" in parsed:
         merged["move_in_date"] = parsed["move_in_date"]
+    for key in ("want_amenities", "want_views"):
+        merged[key] = list(dict.fromkeys(list(client.get(key) or []) + list(parsed.get(key) or [])))
+    merged["want_lease_type"] = parsed.get("want_lease_type") or client.get("want_lease_type")
+    for key in ("needs_foreigner_ok", "needs_ev"):
+        merged[key] = bool(parsed.get(key) or client.get(key))
     if "accepted_bedrooms" in parsed:
         merged["accepted_bedrooms"] = parsed["accepted_bedrooms"]
     if (listing_parser.studio_negated(text)

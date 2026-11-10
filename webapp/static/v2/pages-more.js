@@ -251,7 +251,7 @@
         if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
         if (hasMatch) h += UI.sec(count, closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
         function rowOptions(l) {
-          var notes = [l.pet_note, l.over_budget_note].filter(Boolean);
+          var notes = [l.fit_note, l.pet_note, l.over_budget_note].filter(Boolean);
           var warning = [l.warning_label].concat(notes).filter(Boolean);
           var left = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
           left += (left && l.stale ? ' ' : '') + UI.staleBadge(l);

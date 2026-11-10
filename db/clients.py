@@ -39,8 +39,13 @@ def create_client(broker_id, name="", phone="", requirements_raw="",
     accepted_areas = _json_list(r.get("accepted_areas"))
     excluded_areas = _json_list(r.get("excluded_areas"))
     def insert(conn):
-        columns = ["id", "broker_id", "name", "phone", "budget_min", "budget_max", "bedrooms", "district", "ward", "property_type", "accepted_bedrooms", "accepted_areas", "excluded_areas", "requirements_raw", "status", "urgency", "notes", "move_in_date", "pets", "lease_months", "budget_approx", "gender", "viewed_listings", "created_at", "updated_at", "last_contact_at"]
-        values = [client_id, broker_id, name, phone, r.get("min_price"), r.get("max_price"), r.get("bedrooms"), r.get("district"), r.get("ward"), r.get("property_type"), json.dumps(accepted_bedrooms, ensure_ascii=False), json.dumps(accepted_areas, ensure_ascii=False), json.dumps(excluded_areas, ensure_ascii=False), requirements_raw, status, urgency, "", r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), 1 if r.get("budget_approx") else 0, gender, "[]", now, now, now]
+        columns = ["id", "broker_id", "name", "phone", "budget_min", "budget_max", "bedrooms", "district", "ward", "property_type", "accepted_bedrooms", "accepted_areas", "excluded_areas", "requirements_raw", "status", "urgency", "notes", "move_in_date", "pets", "lease_months", "budget_approx", "gender", "viewed_listings", "created_at", "updated_at", "last_contact_at",
+                   "want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev"]
+        values = [client_id, broker_id, name, phone, r.get("min_price"), r.get("max_price"), r.get("bedrooms"), r.get("district"), r.get("ward"), r.get("property_type"), json.dumps(accepted_bedrooms, ensure_ascii=False), json.dumps(accepted_areas, ensure_ascii=False), json.dumps(excluded_areas, ensure_ascii=False), requirements_raw, status, urgency, "", r.get("move_in_date"), r.get("pets", ""), r.get("lease_months"), 1 if r.get("budget_approx") else 0, gender, "[]", now, now, now,
+                  json.dumps(r.get("want_amenities") or [], ensure_ascii=False),
+                  json.dumps(r.get("want_views") or [], ensure_ascii=False),
+                  r.get("want_lease_type") or None, 1 if r.get("needs_foreigner_ok") else 0,
+                  1 if r.get("needs_ev") else 0]
         if "language" in {row[1] for row in conn.execute("PRAGMA table_info(clients)")}:
             columns.insert(22, "language")
             values.insert(22, language)
@@ -98,6 +103,52 @@ def bedroom_or_more(value):
         except (TypeError, ValueError):
             return None
     return None
+
+
+WANT_LIST_FIELDS = {"want_amenities": "amenities", "want_views": "view"}
+WANT_FLAG_FIELDS = ("needs_foreigner_ok", "needs_ev")
+WANT_FIELDS = ("want_amenities", "want_views", "want_lease_type",
+               "needs_foreigner_ok", "needs_ev")
+
+
+def _validated_wants(fields):
+    """MATCHCODE: canonical values for the five coded wants, FieldError list.
+
+    Lists hold only codes from data/listing_codes.json (deduplicated, order
+    kept); anything else is ``not_allowed``."""
+    import listing_codes
+    out, errors = {}, []
+    for key, code_field in WANT_LIST_FIELDS.items():
+        if key not in fields:
+            continue
+        value = fields[key]
+        if value is None:
+            out[key] = []
+        elif not isinstance(value, (list, tuple)):
+            errors.append(FieldError(key, "not_allowed"))
+        else:
+            valid = set(listing_codes.codes(code_field))
+            if all(isinstance(item, str) and item in valid for item in value):
+                out[key] = list(dict.fromkeys(value))
+            else:
+                errors.append(FieldError(key, "not_allowed"))
+    if "want_lease_type" in fields:
+        value = fields["want_lease_type"]
+        if value in (None, ""):
+            out["want_lease_type"] = None
+        elif isinstance(value, str) and value in listing_codes.codes("lease_type"):
+            out["want_lease_type"] = value
+        else:
+            errors.append(FieldError("want_lease_type", "not_allowed"))
+    for key in WANT_FLAG_FIELDS:
+        if key not in fields:
+            continue
+        value = fields[key]
+        if value is None or value in (True, False, 0, 1) and not isinstance(value, str):
+            out[key] = 1 if value else 0
+        else:
+            errors.append(FieldError(key, "not_allowed"))
+    return out, errors
 
 
 def _validated_choice_lists(fields):
@@ -176,6 +227,11 @@ def _decode_client(row):
     for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
         d[key] = _json_list(d.get(key))
     d["budget_approx"] = bool(d.get("budget_approx"))
+    for key in ("want_amenities", "want_views"):
+        d[key] = _json_list(d.get(key))
+    d["want_lease_type"] = d.get("want_lease_type") or None
+    for key in WANT_FLAG_FIELDS:
+        d[key] = bool(d.get(key))
     return d
 
 
@@ -245,6 +301,9 @@ def _typed_requirements(r):
             r["move_in_date"] = iso_date(r["move_in_date"], "move_in_date")
         except FieldError as e:
             errors.append(e)
+    wants, want_errors = _validated_wants(r)
+    r.update(wants)
+    errors.extend(want_errors)
     if "pets" in r and (not isinstance(r["pets"], str) or len(r["pets"]) > 100):
         errors.append(FieldError("pets", "bad_text"))
     if "lease_months" in r:
@@ -397,7 +456,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
                "district", "ward", "property_type", "requirements_raw", "status",
                "urgency", "notes", "move_in_date", "pets", "lease_months",
                "accepted_bedrooms", "accepted_areas", "excluded_areas", "budget_approx", "noshow_at",
-               "gender", "language"}
+               "gender", "language", *WANT_FIELDS}
     sets, vals = [], []
     requirements_update = "requirements" in fields
     requirements_input = fields.get("requirements") if requirements_update else None
@@ -416,6 +475,9 @@ def update_client(client_id, path=None, broker_id=None, **fields):
                 fields[key] = r[key]
         if "gender" in r:
             fields["gender"] = r["gender"]
+        for key in WANT_FIELDS:
+            if key in r:
+                fields[key] = r[key]
     _drop_outside_area(fields)
     if ("budget_min" in fields or "budget_max" in fields) and "budget_approx" not in fields:
         fields["budget_approx"] = False
@@ -501,6 +563,9 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         fields.update(_validated_choice_lists(fields))
     except FieldError as e:
         errors.append(e)
+    wants, want_errors = _validated_wants(fields)
+    fields.update(wants)
+    errors.extend(want_errors)
     if "pets" in fields and fields["pets"] not in (None, "") and (not isinstance(fields["pets"], str) or len(fields["pets"]) > 100):
         errors.append(FieldError("pets", "bad_text"))
     if "pets" in fields and fields["pets"] in (None, ""):
@@ -528,7 +593,8 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         if fields.get("district") != current.get("district"):
             fields["accepted_areas"] = (
                 [fields["district"]] if fields.get("district") else [])
-    for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
+    for key in ("accepted_bedrooms", "accepted_areas", "excluded_areas",
+                "want_amenities", "want_views"):
         if key in fields:
             fields[key] = json.dumps(fields[key], ensure_ascii=False)
     if "district" in fields or "ward" in fields:

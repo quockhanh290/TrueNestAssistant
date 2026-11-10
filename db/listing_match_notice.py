@@ -47,6 +47,8 @@ def new_listing_match_notice(broker_id, listing_id, now_ts):
         client = item.get("client") or {}
         lines.append(f"{index}. {html.escape(str(client.get('name') or 'Khách'))} — "
                      f"{html.escape(_client_summary(client))}")
+        if item.get("fit_note_text"):
+            lines.append(f"   ✅ {html.escape(str(item['fit_note_text']))}")
         if item.get("pet_note_text"):
             lines.append(f"   ⚠️ {html.escape(str(item['pet_note_text']))}")
         if item.get("over_budget_note"):

@@ -24,14 +24,12 @@ FULL_WANTS = {"want_amenities": ["pool"], "want_views": ["sea"], "want_lease_typ
               "needs_foreigner_ok": True, "needs_ev": True}
 
 
-@PRE
 @pytest.mark.parametrize("text", [VI_FULL, EN_FULL], ids=["vi", "en"])
 def test_shared_reader_reads_all_four_wants(text):
     # codes: data/listing_codes.json amenities.pool, view.sea
     assert wants_of(client_rules.read_client_requirements(text)) == FULL_WANTS
 
 
-@PRE
 @pytest.mark.parametrize("text", [VI_FULL, EN_FULL], ids=["vi", "en"])
 def test_bot_paste_and_web_parse_read_the_same_wants(text, fresh_db):
     stored = bot_paste(UID, text)
@@ -40,7 +38,6 @@ def test_bot_paste_and_web_parse_read_the_same_wants(text, fresh_db):
     assert wants_of(parsed) == wants_of(stored)
 
 
-@PRE
 def test_many_amenities_are_all_kept():
     req = client_rules.read_client_requirements(
         "Anh Nam cần 2PN Hải Châu 12tr có gym, thang máy, ban công, chỗ đậu xe")
@@ -48,7 +45,6 @@ def test_many_amenities_are_all_kept():
     assert not req.get("want_views")
 
 
-@PRE
 @pytest.mark.parametrize("text, code", [
     ("Chị Mai cần 1PN Sơn Trà 8tr, thuê ngắn hạn", "short_term"),
     ("Need a 1 bedroom in Son Tra, short-term rental", "short_term"),
@@ -87,7 +83,6 @@ def test_months_only_keeps_lease_months():
     assert req.get("lease_months") == 12
 
 
-@PRE
 def test_text_edit_adds_wants_and_keeps_old_ones(fresh_db):
     stored = bot_paste(UID, "Chị Lan 0905123456 cần thuê 2PN Sơn Trà dưới 15tr, cần hồ bơi")
     db.update_client(stored["id"], broker_id=UID, want_amenities=["pool"])
@@ -139,7 +134,6 @@ def test_web_rejects_unknown_codes_with_field_reason(field, value, fresh_db):
     assert body.get("error_vi")
 
 
-@PRE
 def test_old_client_reads_empty_new_fields(fresh_db):
     # a client saved without the new fields: lists empty, flags false, keys present
     status, created = web_call("POST", "/api/clients",
@@ -150,7 +144,6 @@ def test_old_client_reads_empty_new_fields(fresh_db):
     assert wants_of(body) == wants_of({})
 
 
-@PRE
 def test_migration_adds_columns_and_is_idempotent(fresh_db):
     import sqlite3
     import config

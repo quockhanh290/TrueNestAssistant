@@ -106,6 +106,7 @@
         ['calendar', 'Dọn vào', clean(c.move_in_text) || clean(c.move_in_date)],
         ['paw', 'Thú cưng', c.pets === true ? 'Có' : c.pets === false ? 'Không' : clean(c.pets)],
         ['clock', 'Hợp đồng', c.lease_months ? c.lease_months + ' tháng' : ''],
+        ['target', 'Cần thêm', (c.wants_labels || []).join(' · ')],
         ['globe', 'Ngôn ngữ', lang]
       ].filter(function (x) { return x[2]; });
       var h = '<div class="tn-card tn-id tn-id--client"><div class="tn-id__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="tn-id__t">' +

@@ -182,6 +182,12 @@ def get_client_api(broker_id, client_id):
                            if c.get("move_in_date") else "")
     out["pets"] = c.get("pets") or None
     out["lease_months"] = c.get("lease_months")
+    out["want_amenities"] = c.get("want_amenities") or []
+    out["want_views"] = c.get("want_views") or []
+    out["want_lease_type"] = c.get("want_lease_type") or None
+    out["needs_foreigner_ok"] = bool(c.get("needs_foreigner_ok"))
+    out["needs_ev"] = bool(c.get("needs_ev"))
+    out["wants_labels"] = client_rules.client_wants_labels(c)
     out["gender"] = c.get("gender") or None
     out["language"] = c.get("language") or None
     out["sent_listings"] = c.get("sent_listings") or []
@@ -259,7 +265,8 @@ def _create_client(broker_id, data):
     name = data["name"].strip()
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type",
-                "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language", "duplicate_action"}
+                "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language", "duplicate_action",
+                *db.clients.WANT_FIELDS}
     unknown = set(data) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -295,7 +302,7 @@ def _create_client(broker_id, data):
         req["property_type"] = data["property_type"].strip()
     if data.get("budget_approx"):
         req["budget_approx"] = True
-    for key in ("move_in_date", "pets", "lease_months"):
+    for key in ("move_in_date", "pets", "lease_months", *db.clients.WANT_FIELDS):
         if key in data:
             req[key] = data[key]
     raw = (data.get("requirements_raw") or "").strip()
@@ -358,7 +365,8 @@ def _update_client(broker_id, client_id, fields):
     allowed = {"name", "phone", "requirements_raw", "status",
                "urgency", "budget_min", "budget_max",
                "bedrooms", "accepted_bedrooms", "district", "ward", "property_type", "move_in_date",
-                "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language"}
+                "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language",
+               *db.clients.WANT_FIELDS}
     unknown = set(fields or {}) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]

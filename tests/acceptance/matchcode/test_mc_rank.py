@@ -14,11 +14,8 @@ import db.matching as matching
 from mc_harness import (UID, client, fresh_db, iso, listing, ranked_ids,  # noqa: F401
                         ranked_items)
 
-PRE = pytest.mark.xfail(strict=True, reason="MATCHCODE pre-code")
-
 
 # ---------------------------------------------------------------- A: codes
-@PRE
 def test_single_amenity_match_ranks_first_missing_equals_other(fresh_db):
     gym = listing(photos=5, amenities=["gym"])
     none = listing(photos=4)
@@ -28,7 +25,6 @@ def test_single_amenity_match_ranks_first_missing_equals_other(fresh_db):
     assert ranked_ids(cid) == [pool, gym, none]
 
 
-@PRE
 def test_more_wanted_amenities_rank_higher(fresh_db):
     one = listing(photos=5, amenities=["pool"])
     two = listing(photos=4, amenities=["pool", "gym"])
@@ -37,7 +33,6 @@ def test_more_wanted_amenities_rank_higher(fresh_db):
     assert ranked_ids(cid) == [three, two, one]
 
 
-@PRE
 def test_view_match_ranks_first(fresh_db):
     city = listing(photos=4, view=["city"])
     sea = listing(photos=3, view=["sea", "city"])
@@ -45,7 +40,6 @@ def test_view_match_ranks_first(fresh_db):
     assert ranked_ids(cid) == [sea, city]
 
 
-@PRE
 def test_foreigner_yes_then_unknown_then_no(fresh_db):
     no = listing(photos=5, foreigner_ok="no")
     unknown = listing(photos=4)
@@ -55,7 +49,6 @@ def test_foreigner_yes_then_unknown_then_no(fresh_db):
     assert ranked_ids(cid) == [yes, unknown, no]
 
 
-@PRE
 def test_ev_allowed_then_unknown_then_not_allowed(fresh_db):
     banned = listing(photos=5, ev_policy="not_allowed")
     unknown = listing(photos=4)
@@ -64,7 +57,6 @@ def test_ev_allowed_then_unknown_then_not_allowed(fresh_db):
     assert ranked_ids(cid) == [allowed, unknown, banned]
 
 
-@PRE
 def test_wanted_lease_type_short(fresh_db):
     long_ = listing(photos=4, lease_type="long_term")
     flexible = listing(photos=3, lease_type="flexible")
@@ -73,7 +65,6 @@ def test_wanted_lease_type_short(fresh_db):
 
 
 # ---------------------------------------------------------------- B: dates
-@PRE
 def test_move_in_available_in_time_ranks_above_late(fresh_db):
     late = listing(photos=5, available_from=iso(40))
     dated_ok = listing(photos=4, available_from=iso(5))
@@ -82,7 +73,6 @@ def test_move_in_available_in_time_ranks_above_late(fresh_db):
     assert ranked_ids(cid) == [dated_ok, now, late]
 
 
-@PRE
 def test_lease_months_against_minimum_term(fresh_db):
     min12 = listing(photos=5, min_lease_months=12)
     unknown = listing(photos=4)
@@ -91,7 +81,6 @@ def test_lease_months_against_minimum_term(fresh_db):
     assert ranked_ids(cid) == [min6, unknown, min12]
 
 
-@PRE
 def test_short_stay_client_prefers_short_or_flexible(fresh_db):
     long_ = listing(photos=4, lease_type="long_term")
     flexible = listing(photos=3, lease_type="flexible")
@@ -99,7 +88,6 @@ def test_short_stay_client_prefers_short_or_flexible(fresh_db):
     assert ranked_ids(cid) == [flexible, long_]
 
 
-@PRE
 def test_move_in_weighs_more_than_view(fresh_db):
     # spec 3.2 weights: move-in 3 > view 1
     view_late = listing(photos=4, view=["sea"], available_from=iso(40))
@@ -108,7 +96,6 @@ def test_move_in_weighs_more_than_view(fresh_db):
     assert ranked_ids(cid) == [plain_now, view_late]
 
 
-@PRE
 def test_fit_points_capped_and_reported(fresh_db):
     full = listing(photos=3, amenities=["pool"], view=["sea"], foreigner_ok="yes",
                    ev_policy="allowed", min_lease_months=6)

@@ -109,6 +109,8 @@
       put('phone', f.phone); put('budget_min', r.min_price); put('budget_max', r.max_price);
       put('accepted_bedrooms', r.accepted_bedrooms); put('district', r.district); put('ward', r.ward); put('property_type', r.property_type);
       put('move_in_date', r.move_in_date); put('pets', r.pets); put('lease_months', r.lease_months);
+      put('want_amenities', r.want_amenities); put('want_views', r.want_views); put('want_lease_type', r.want_lease_type);
+      put('needs_foreigner_ok', r.needs_foreigner_ok ? true : null); put('needs_ev', r.needs_ev ? true : null);
       if (any) { put('name', f.name); put('requirements_raw', f.requirements_raw); put('urgency', f.urgency); put('gender', r.gender); }
       meta.accepted = r.accepted_areas || []; meta.approx = !!r.budget_approx; meta.max = r.max_price;
       if (meta.accepted.length) message.textContent = 'Khu đọc được: ' + meta.accepted.join(', ') + '. Chọn quận ở ô Khu vực để thay.';
@@ -644,6 +646,11 @@
       { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date' },
       { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: 'Ví dụ: 1 mèo, không nuôi' },
       { name: 'lease_months', label: 'Thuê bao lâu (tháng)', type: 'number', placeholder: 'Ví dụ 12' },
+      { name: 'want_lease_type', label: 'Loại thuê', type: 'chips', optional: true, options: function () { return codeOptions('lease_type'); } },
+      { name: 'want_amenities', label: 'Tiện ích cần có', type: 'chips', multi: true, optional: true, options: function () { return codeOptions('amenities'); } },
+      { name: 'want_views', label: 'View cần có', type: 'chips', multi: true, optional: true, options: function () { return codeOptions('view'); } },
+      { name: 'needs_foreigner_ok', label: 'Khách nước ngoài', type: 'chips', optional: true, options: [[true, 'Có'], [false, 'Không']] },
+      { name: 'needs_ev', label: 'Có xe điện', type: 'chips', optional: true, options: [[true, 'Có'], [false, 'Không']] },
       { name: 'requirements_raw', label: 'Yêu cầu khác', type: 'textarea', optional: true, rows: 3, placeholder: 'Ví dụ: gần biển, có chỗ đậu ô tô.' }
     ];
     var secs = [
@@ -660,16 +667,19 @@
     return secs;
   }
   var CLIENT_NUMS = { bedrooms: 1, lease_months: 1 };
+  var CLIENT_WANT_LISTS = { want_amenities: 1, want_views: 1 }, CLIENT_WANT_FLAGS = { needs_foreigner_ok: 1, needs_ev: 1 };
   function clientBody(values, changed, edit) {
     var out = {}, names = edit ? changed : Object.keys(values);
     names.forEach(function (n) {
       var v = values[n], empty = v === '' || v == null;
-      if (empty) { if (n === 'accepted_bedrooms') out.accepted_bedrooms = []; else if (edit && n !== 'lease_months' && n !== 'name' && n !== 'urgency' && n !== 'status') out[n] = ''; return; }
+      if (empty || (Array.isArray(v) && !v.length && CLIENT_WANT_LISTS[n])) { if (n === 'accepted_bedrooms') out.accepted_bedrooms = []; else if (CLIENT_WANT_LISTS[n]) out[n] = []; else if (CLIENT_WANT_FLAGS[n]) out[n] = false; else if (n === 'want_lease_type') out[n] = null; else if (edit && n !== 'lease_months' && n !== 'name' && n !== 'urgency' && n !== 'status') out[n] = ''; return; }
       if (n === 'budget_min' || n === 'budget_max') out[n] = money(v);
       else if (n === 'accepted_bedrooms') {
         out.accepted_bedrooms = v.slice().map(function (x) { return typeof x === 'string' && /^\d+$/.test(x) ? Number(x) : x; }).sort(function (a, b) { function key(x) { var i = CLIENT_BEDS.map(function (o) { return String(o[0]); }).indexOf(String(x)); return i < 0 ? 99 : i; } return key(a) - key(b); });
       }
       else if (CLIENT_NUMS[n]) out[n] = num(v);
+      else if (CLIENT_WANT_FLAGS[n]) out[n] = v === true || v === 'true';
+      else if (CLIENT_WANT_LISTS[n]) out[n] = v.slice();
       else out[n] = typeof v === 'string' ? v.trim() : v;
     });
     return out;
@@ -756,7 +766,7 @@
           statusField.placeholder = c.closed ? 'Đã huỷ. Dùng Mở lại khách ở trang khách' : 'Chọn…';
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { sub: c.name, values: {
-            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), urgency: s(c.urgency) || 'normal',
+            name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), want_amenities: c.want_amenities || [], want_views: c.want_views || [], want_lease_type: s(c.want_lease_type), needs_foreigner_ok: !!c.needs_foreigner_ok, needs_ev: !!c.needs_ev, urgency: s(c.urgency) || 'normal',
              requirements_raw: s(c.requirements_raw), gender: s(c.gender), status: s(c.status) } };
         });
       },

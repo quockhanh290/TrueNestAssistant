@@ -452,7 +452,7 @@
       if (!items.length) return UI.emptyState('users', 'Chưa có khách phù hợp', 'Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách hơn.',
         '<a class="tn-btn tn-btn--soft" href="/v2/listings/' + encodeURIComponent(id) + '/edit" data-go="/listings/' + encodeURIComponent(id) + '/edit">Sửa căn</a>');
       return UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') + UI.rows(items.map(function (c) {
-        var notes = [c.pet_note_text || c.pet_note, c.over_budget_note].filter(Boolean);
+        var notes = [c.fit_note, c.pet_note_text || c.pet_note, c.over_budget_note].filter(Boolean);
         return UI.row({ to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: [c.urgency, c.match_score != null ? 'Khớp ' + c.match_score + '%' : ''].concat(notes).filter(Boolean).join(' · ') });
       }));
     }, { what: 'khách phù hợp', notFound: 'listings', skeleton: UI.skWrap(UI.skRows(3, 'av')) });

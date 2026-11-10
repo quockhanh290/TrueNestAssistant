@@ -75,7 +75,8 @@ def client_criteria(client):
         "id", "broker_id", "budget_min", "budget_max", "bedrooms",
         "district", "ward", "property_type", "accepted_bedrooms",
         "accepted_areas", "excluded_areas", "budget_approx", "pets",
-        "status", "city")}
+        "status", "city", "move_in_date", "lease_months", "want_amenities",
+        "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev")}
 
 
 def same_city(listing, client):
@@ -91,6 +92,17 @@ PET_NO_VALUES = frozenset((
     "no", "khong", "khong co", "ko", "khong nuoi", "khong nuoi thu cung",
     "none", "0"))
 PET_RANK_THRESHOLD = 5.0
+PET_SMALL_ONLY_REASON = "pet_small_only"
+PET_SMALL_ONLY_NOTE = "Chủ nhà chỉ nhận thú cưng nhỏ"
+PET_SMALL_ONLY_NOTE_EN = "Small pets only"
+
+# MATCHCODE (owner 09/11): coded wants and move-in / lease length rank softly.
+# The cap stays below the smallest hard-score step (10: photos >= 3), and the
+# points join raw_score BEFORE the completeness and freshness multipliers, so a
+# soft want never reverses a price / area / bedroom / photo difference.
+SOFT_FIT_MAX = 9
+SOFT_WEIGHTS = {"move_in": 3, "lease": 2, "foreigner_ok": 2, "amenity": 2,
+                "view": 1, "ev": 1}
 
 
 def client_is_matchable(client):
@@ -208,7 +220,7 @@ PET_NOT_ALLOWED_REASON = "pet_not_allowed"
 
 
 def _pet_note(listing, client):
-    """Return a negotiation reason only for a pet-owning client and a ban."""
+    """Return a pet reason for a pet-owning client: a ban or small-only."""
     pets = (client or {}).get("pets")
     normalized = _fold(pets)
     if not normalized or normalized in PET_NO_VALUES:
@@ -217,11 +229,25 @@ def _pet_note(listing, client):
     policy = _fold(parsed.get("pet_policy"))
     if policy == "not_allowed" or parsed.get("pet_friendly") is False:
         return PET_NOT_ALLOWED_REASON
+    if policy == "small_only":
+        return PET_SMALL_ONLY_REASON
     return None
 
 
 def _pet_banned(listing, client):
-    return bool(_pet_note(listing, client))
+    """Only a real ban (not small-only) lowers rank / drops renter requests."""
+    return _pet_note(listing, client) == PET_NOT_ALLOWED_REASON
+
+
+def _pet_note_fields(item, listing, client, lang="vi"):
+    reason = _pet_note(listing, client)
+    if reason == PET_NOT_ALLOWED_REASON:
+        item["pet_note"] = PET_NOT_ALLOWED_REASON
+        item["pet_note_text"] = PET_NOT_ALLOWED_NOTE
+    elif reason == PET_SMALL_ONLY_REASON:
+        item["pet_note"] = PET_SMALL_ONLY_REASON
+        item["pet_note_text"] = (PET_SMALL_ONLY_NOTE_EN if lang == "en"
+                                 else PET_SMALL_ONLY_NOTE)
 
 
 def _compare_rank_items(left, right):
@@ -345,7 +371,9 @@ def _above_budget_floor(listing, client):
 
 
 def pet_note_text(listing, client):
-    return PET_NOT_ALLOWED_NOTE if _pet_note(listing, client) else None
+    item = {}
+    _pet_note_fields(item, listing, client)
+    return item.get("pet_note_text")
 
 
 def over_budget_note(listing, client):
@@ -403,6 +431,140 @@ def freshness(listing, now=None):
             "multiplier": mult, "stale": age > STALE_AFTER_DAYS}
 
 
+def _iso_day(value):
+    from datetime import date
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def _wanted_codes(client, key):
+    value = client.get(key)
+    return [c for c in value if isinstance(c, str)] if isinstance(value, (list, tuple)) else []
+
+
+def _fit_move_in(listing, client):
+    wanted = _iso_day(client.get("move_in_date"))
+    if wanted is None:
+        return None
+    import listing_codes
+    from . import vntime
+    today = vntime.today()
+    wanted = max(wanted, today)
+    state = listing_codes.availability(
+        listing.get("parsed") or {}, listing.get("status"), today=today)
+    if state["state"] == "now":
+        return 1.0
+    if state["state"] == "dated":
+        available = _iso_day((listing.get("parsed") or {}).get("available_from"))
+        if available is not None:
+            return 1.0 if available <= wanted else 0.0
+    return 0.5
+
+
+def _fit_lease(listing, client):
+    parsed = listing.get("parsed") or {}
+    months = _number(client.get("lease_months"))
+    wanted_type = client.get("want_lease_type") or None
+    if months is None and not wanted_type:
+        return None
+    minimum = _number(parsed.get("min_lease_months"))
+    lease_type = parsed.get("lease_type") or None
+    if months is not None:
+        if minimum is not None:
+            return 1.0 if minimum <= months else 0.0
+        if lease_type is None:
+            return 0.5
+        if months >= 3:
+            return {"long_term": 1.0, "flexible": 1.0, "short_term": 0.5}.get(lease_type, 0.5)
+        return {"short_term": 1.0, "flexible": 1.0, "long_term": 0.0}.get(lease_type, 0.5)
+    if lease_type is None and minimum is not None:
+        lease_type = "short_term" if minimum <= 2 else "long_term"
+    if lease_type is None:
+        return 0.5
+    if lease_type == wanted_type or lease_type == "flexible" or wanted_type == "flexible":
+        return 1.0
+    return 0.0 if wanted_type == "short_term" else 0.5
+
+
+def _fit_listed(listing, client, want_key, parsed_key):
+    wanted = _wanted_codes(client, want_key)
+    if not wanted:
+        return None
+    have = (listing.get("parsed") or {}).get(parsed_key)
+    have = set(have) if isinstance(have, (list, tuple)) else set()
+    return [(code, 1.0 if code in have else 0.0) for code in wanted]
+
+
+def soft_fit(listing, client):
+    """MATCHCODE soft criteria: ({key: (weight, fit)}, soft points).
+
+    Points = SOFT_FIT_MAX x sum(w*fit) / sum(w) over the criteria the client
+    set; a client with none gets 0, so its score and order equal main.
+    Per-code entries (``amenity:pool``) have weight 0: they only report."""
+    parsed = listing.get("parsed") or {}
+    parts = {}
+    fit = _fit_move_in(listing, client)
+    if fit is not None:
+        parts["move_in"] = (SOFT_WEIGHTS["move_in"], fit)
+    fit = _fit_lease(listing, client)
+    if fit is not None:
+        parts["lease"] = (SOFT_WEIGHTS["lease"], fit)
+    if client.get("needs_foreigner_ok"):
+        value = _fold(parsed.get("foreigner_ok"))
+        parts["foreigner_ok"] = (SOFT_WEIGHTS["foreigner_ok"],
+                                 1.0 if value == "yes" else 0.0 if value == "no" else 0.5)
+    for kind, want_key, parsed_key in (("amenity", "want_amenities", "amenities"),
+                                       ("view", "want_views", "view")):
+        listed = _fit_listed(listing, client, want_key, parsed_key)
+        if listed:
+            parts[kind] = (SOFT_WEIGHTS[kind], sum(f for _c, f in listed) / len(listed))
+            for code, f in listed:
+                parts[f"{kind}:{code}"] = (0, f)
+    if client.get("needs_ev"):
+        value = _fold(parsed.get("ev_policy"))
+        parts["ev"] = (SOFT_WEIGHTS["ev"],
+                       1.0 if value == "allowed" else 0.0 if value == "not_allowed" else 0.5)
+    total = sum(w for w, _f in parts.values())
+    if not total:
+        return parts, 0.0
+    return parts, SOFT_FIT_MAX * sum(w * f for w, f in parts.values()) / total
+
+
+def fit_matched(listing, client):
+    """Keys of the soft criteria this listing meets fully, e.g. amenity:pool."""
+    parts, _points = soft_fit(listing, client)
+    return [key for key, (_w, f) in parts.items()
+            if f == 1.0 and key not in ("amenity", "view")]
+
+
+_FIT_NOTE_LABELS = {
+    "vi": {"prefix": "Khớp: ", "foreigner_ok": "nhận khách nước ngoài",
+           "ev": "cho xe điện", "lease": "hợp thời hạn thuê", "view": "view {}"},
+    "en": {"prefix": "Matches: ", "foreigner_ok": "foreigners welcome",
+           "ev": "EV allowed", "lease": "fits lease length", "view": "{} view"},
+}
+
+
+def fit_note_text(matched, lang="vi"):
+    """One shared "Khớp: ..." line for bot and mini app (None when empty)."""
+    import listing_codes
+    lang = lang if lang in _FIT_NOTE_LABELS else "en"
+    words = _FIT_NOTE_LABELS[lang]
+
+    def lower(text):
+        text = str(text)
+        return text[:1].lower() + text[1:]
+    matched = list(matched or ())
+    parts = [lower(listing_codes.label("amenities", k.split(":", 1)[1], lang))
+             for k in matched if k.startswith("amenity:")]
+    parts += [words["view"].format(lower(listing_codes.label("view", k.split(":", 1)[1], lang)))
+              for k in matched if k.startswith("view:")]
+    parts += [words[k] for k in ("foreigner_ok", "ev", "lease") if k in matched]
+    return words["prefix"] + ", ".join(parts) if parts else None
+
+
 def raw_score(listing, client, *, now=None):
     """Uncapped fit score: the rank key.  ``score`` is this capped at 100."""
     value = 0.0
@@ -440,6 +602,7 @@ def raw_score(listing, client, *, now=None):
         value += 20
     if listing_rules.listing_photo_count(listing) >= 3:
         value += 10
+    value += soft_fit(listing, client)[1]
 
     # Completeness is a ranking incentive (complete data ranks higher).
     from utils import completeness_score
@@ -475,6 +638,14 @@ def _empty(reason=None):
     return out
 
 
+def _fit_fields(item, listing, client):
+    matched = fit_matched(listing, client)
+    item["fit_matched"] = matched
+    note = fit_note_text([k for k in matched if k != "move_in"], "vi")
+    if note:
+        item["fit_note_text"] = note
+
+
 def _rank(listings, client, limit, include_stale, keywords=(), now=None):
     now = time.time() if now is None else now
     keywords = [k for k in (_fold(k) for k in keywords or ()) if k]
@@ -504,10 +675,8 @@ def _rank(listings, client, limit, include_stale, keywords=(), now=None):
                            "_pet_banned": _pet_banned(listing, client),
                            "photo_count": listing_rules.listing_photo_count(listing),
                            "id": listing["id"]}
-        pet_note = _pet_note(listing, client)
-        if pet_note:
-            item["pet_note"] = PET_NOT_ALLOWED_REASON
-            item["pet_note_text"] = PET_NOT_ALLOWED_NOTE
+        _pet_note_fields(item, listing, client)
+        _fit_fields(item, listing, client)
         over_note = over_budget_note(listing, client)
         if over_note:
             item["over_budget_note"] = over_note
@@ -602,10 +771,8 @@ def listing_clients(broker_id, listing, limit=20, *, now=None):
                       "_pet_banned": _pet_banned(row, client),
                       "_kw": 0, "photo_count": listing_rules.listing_photo_count(row),
                       "id": client["id"], "listing": row}
-        pet_note = _pet_note(row, client)
-        if pet_note:
-            item["pet_note"] = PET_NOT_ALLOWED_REASON
-            item["pet_note_text"] = PET_NOT_ALLOWED_NOTE
+        _pet_note_fields(item, row, client)
+        _fit_fields(item, row, client)
         over_note = over_budget_note(row, client)
         if over_note:
             item["over_budget_note"] = over_note

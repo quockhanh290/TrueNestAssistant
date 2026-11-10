@@ -396,6 +396,9 @@ def get_client_matches(broker_id, client_id, include_stale=False, limit=30):
                          sent_by_id.get(str(row["id"])))})
         if candidate.get("pet_note_text"):
             item["pet_note"] = candidate["pet_note_text"]
+        item["fit_matched"] = candidate.get("fit_matched") or []
+        if candidate.get("fit_note_text"):
+            item["fit_note"] = candidate["fit_note_text"]
         if candidate.get("over_budget_note"):
             item["over_budget_note"] = candidate["over_budget_note"]
         items.append(item)
@@ -453,6 +456,8 @@ def get_listing_clients(broker_id, listing_id, limit=20):
               "match_score": candidate["score"],
               "warning_label": candidate["warning_label"],
               "pet_note": candidate.get("pet_note_text"),
+              "fit_matched": candidate.get("fit_matched") or [],
+              "fit_note": candidate.get("fit_note_text"),
               "over_budget_note": candidate.get("over_budget_note")}
              for candidate in result["items"]]
     return {"count": result["total"], "total": result["total"],

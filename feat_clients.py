@@ -364,6 +364,9 @@ def _paste_confirm_text(parsed, pronoun=None):
         lines.append(f"🐾 Thú cưng: <b>{client_html(req['pets'])}</b>")
     if req.get("lease_months") is not None:
         lines.append(f"📆 Thuê: <b>{int(req['lease_months'])} tháng</b>")
+    wants = client_rules.client_wants_labels(req)
+    if wants:
+        lines.append(f"✨ Cần thêm: <b>{client_html(' · '.join(wants))}</b>")
     if parsed.get("area_outside"):
         lines.append(client_html(client_rules.area_outside_text(
             parsed["area_outside"], pronoun)))
@@ -1786,6 +1789,8 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
         old = (f" ⛔ {item['freshness']['age_days']} ngày chưa xác nhận"
                if item["freshness"]["stale"] else "")
         lines.append(f"{i}. {client_html(listing_line(l))}{star}{old}")
+        if item.get("fit_note_text"):
+            lines.append(f"   ✅ {client_html(item['fit_note_text'])}")
         if item.get("pet_note_text"):
             lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
         if item.get("over_budget_note"):
@@ -2128,6 +2133,8 @@ def _listing_clients_content(uid, listing_id, page=0):
         lines.append(f"{i}. <b>{client_html(c.get('name'))}</b> — "
                      f"{client_html(_client_req_summary(c))} "
                      f"(Match {int(item['score'])}%)")
+        if item.get("fit_note_text"):
+            lines.append(f"   ✅ {client_html(item['fit_note_text'])}")
         if item.get("pet_note_text"):
             lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
         if item.get("over_budget_note"):
