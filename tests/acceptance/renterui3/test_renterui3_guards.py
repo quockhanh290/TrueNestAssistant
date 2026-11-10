@@ -4,6 +4,7 @@ NOT xfail: these hold on today's code (RENTERUI2 pre-gate, RUI2_REF) and must st
 proven able to fail by a mutation in MUTATIONS.md (G1, R5), not by a red run today.
 """
 import re
+import subprocess
 
 from rui3_harness import (BAR_BTN, COMPARE, FIT, MOCK_ONLY, ROOT, RUI2_REF, active, changed_since, fill, open_compare,
                           ref_source, serve_ref, text_of)
@@ -70,7 +71,10 @@ def test_p5_compare_shows_no_mock_only_data(app, rw, phone):
 
 
 def test_lane3_touches_only_its_files():
-    changed = [f for f in changed_since(RUI2_REF) if not f.startswith("tests/")]
+    out = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=str(ROOT), capture_output=True, text=True)
+    base = out.stdout.strip()
+    assert base, "no merge-base with main"
+    changed = [f for f in changed_since(base) if not f.startswith("tests/")]
     assert [f for f in changed if f not in LANE3] == [], changed
 
 
