@@ -66,3 +66,22 @@ Lỗi dữ liệu mẫu (không phải giao diện): tên toà "Sơn Trà Ocean 
 | Sửa giá | Quản lý căn -> căn -> "Sửa thông tin" (mở form sửa); hàng "Giá thuê" ở chi tiết không có mũi tên, không sửa tại chỗ | 3 | VƯỢT (chưa xác nhận có ngoại lệ trong bản đồ trang) |
 | Đánh dấu đã thuê | Quản lý căn -> căn -> chip trạng thái (data-act=status) | 2 (màn bắt đầu) | ĐẠT |
 | Bài đăng sẵn / Mẫu tin | hub -> Quản lý căn -> tab Bài đăng | 2 | ĐẠT |
+
+## Bổ sung (AUDIT5b, 10/11/2026) - chỉ đọc + chụp, không sửa code
+
+### Độ phủ sau lượt này
+- Đã xem tận mắt bằng bảng ghép `sheets/`: welcome, shares, xbroker, send-review, tools, help, settings-post, profile-notif, profile-edit, client-new, deal-new, template-new, listing-clients, listing-detail-nophoto, admin-log, admin thật. Ngoài ra đã xem lại các màn trước. Tổng 36/37 màn đã xem bằng mắt. Chưa chụp được: `deals/:id` (mẫu thử chưa dựng được đường vào ổn định) - ghi là chưa kiểm.
+- send-review chỉ chụp được trạng thái rỗng ("Chưa chọn căn nào"), chưa có ảnh trạng thái có dữ liệu.
+- Trạng thái tải / lỗi mạng / 401 bản TỐI: đã chụp và xem đủ các màn còn thiếu (`sheets/dark-states-1..5.png`, cộng 5 màn đã có). Cả ba trạng thái đều đọc được, tương phản ổn, có nút "Thử lại" ở lỗi mạng, khoá + hướng dẫn mở lại từ bot ở 401. Không thấy lỗi riêng của giao diện tối.
+
+### /admin
+- Dựng được phiên admin hợp lệ trong máy chủ thử: BOT_TOKEN giả, ADMIN_TELEGRAM_ID=7401, bỏ WEBAPP_DEV, initData ký HMAC đúng cách máy chủ kiểm, gắn qua header `X-Telegram-Init-Data`. Script: `C:\tmp\audit5\admin.py`.
+- Đã chụp thật `/v2/admin` và `/v2/admin/log`, sáng + tối (`shots4/admin-real-*.png`, `admin-log-real-*.png`, `sheets/admin-real.png`). Hiển thị đúng danh sách gom nhóm bo góc, icon nét, chữ phụ, không tràn ngang, tối khớp token. Không thấy lỗi mới.
+
+### Phát hiện mới
+- L12 (vừa) - Màn "Căn hợp với khách" ở chi tiết căn (`listing-clients`): dòng phụ có chữ tiếng Anh lọt ra ("urgent") giữa giao diện tiếng Việt. Nên đi qua bảng chữ.
+- L13 (nhẹ) - `welcome` ở trạng thái đang tải hiện ba thẻ trắng/xám trống giống thanh chờ, không có dáng nội dung; nhìn như lỗi hơn là đang tải (ảnh `sheets/dark-states-1.png`, hàng 1 ô 4).
+- L14 (nhẹ) - `profile-notif` còn loại thông báo "Sắp hết lượt thử miễn phí" (và nhắc "trước khi hết lượt thử miễn phí") dù gói đã đổi sang Free không giới hạn gửi + thử 14 ngày (quyết 30/10, 08/11). Chữ lỗi thời (ảnh `sheets/dark-states-3.png`, hàng 2 cuối).
+- L15 (nhẹ) - `deal-new` khi lỗi mạng vẫn giữ nút đáy "Lưu hoa hồng" đang bật, còn nút ở trạng thái 401 cũng vậy (ảnh `sheets/dark-states-3.png`, hàng 1 giữa); bấm sẽ lại gọi API chắc chắn lỗi. Nên khoá nút hoặc ẩn khi chưa có dữ liệu.
+
+Nhãn: L12-L15 là lỗi giao diện thật (không phải dữ liệu mẫu), đã xác minh bằng ảnh. Không có lỗi mức cao mới.
