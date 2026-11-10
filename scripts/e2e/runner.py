@@ -48,7 +48,6 @@ def lanes():
         module = importlib.import_module(f"scripts.e2e.scenarios.{module_name}")
         handlers[family] = module.run_one
     modules = {family: importlib.import_module(f"scripts.e2e.scenarios.{family.lower()}") for family in "F"}
-    # F1-F3 chưa dựng (lượt sau): bỏ mã không có trong RUNNERS của họ F.
     return [(code, handlers[code[0]]) for code in build_catalogue()
             if code[0] not in modules or code in modules[code[0]].RUNNERS]
 class Simulation:
