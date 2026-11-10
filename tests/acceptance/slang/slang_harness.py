@@ -35,7 +35,9 @@ LATIN_WORD = re.compile(r"(?<![A-Za-z])[A-Za-z]{3,}(?![A-Za-z])")
 LATIN_OK = {"kWh", "VND"}
 
 # Proper names and brand words are not leaks (owner 08/11).
-DISTRICTS = ("Ngũ Hành Sơn", "Sơn Trà", "Hải Châu", "Mân Thái")
+DISTRICTS = ("Ngũ Hành Sơn", "Sơn Trà", "Hải Châu", "Mân Thái",
+             # SLANG2 (owner 09/11): foreign pages fold place names like the foreign post
+             "Ngu Hanh Son", "Son Tra", "Hai Chau", "Man Thai")
 CLIENT_NAME = "Lan"
 BUILDINGS = ("Azura Gold", "Monarchy Sky", "Fiji Studio Hub", "Hilltop Unsure", "Rented Place",
              "Nha Pho One", "Phong Tro Two", "Villa Xanh")
