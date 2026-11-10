@@ -146,6 +146,23 @@ def test_c4_glance_says_the_cheapest_and_the_best_fit_from_the_api(app, rw, phon
     assert texts["offer_glance_best_fit"] in tile and fit["fit_text"] in tile and fit["title"] in tile, tile
 
 
+def test_c4_on_a_price_tie_the_cheapest_tile_names_the_first_home_of_the_api_list(app, rw, phone):
+    """Spec 3.4: the 'Cheapest' tile = price_text and title of the FIRST key of best.price. Home e is set to the price
+    of b (10.5M), so the API lists two cheapest homes with different titles; the tile names the first one only."""
+    def tie(w, ids):
+        w.set_parsed(ids["e"], price_vnd=10_500_000)
+    rid, page, p = open_compare(app, rw, phone, before=tie)
+    homes = _by_key(page)
+    cheapest = page["best"]["price"]
+    assert len(cheapest) == 2, ("control: the API lists both homes at the lowest price", cheapest)
+    first, other = homes[cheapest[0]], homes[cheapest[-1]]
+    assert first["title"] != other["title"] and first["title"] not in other["title"] and \
+        other["title"] not in first["title"], ("control: the two titles tell the homes apart", first["title"], other["title"])
+    tile = text_of(p, f"{COMPARE} [data-glance-item='price']")
+    assert first["price_text"] in tile and first["title"] in tile, ("the tile names the first cheapest home", tile)
+    assert other["title"] not in tile, ("the tile does not name the second cheapest home", other["title"], tile)
+
+
 def test_c4_glance_and_the_first_price_are_in_the_first_frame_above_the_bar(app, rw, phone):
     rid, page, p = open_compare(app, rw, phone)
     first = active(page)[0]["key"]
@@ -217,6 +234,23 @@ def test_c5_tapping_a_card_head_opens_the_home_sheet(app, rw, phone):
     assert home["price_text"] in text_of(p, "[data-home-sheet]")
     assert p.page.locator(f"[data-compare-col='{home['key']}'] [data-select-home]").get_attribute("aria-pressed") == "false", \
         "opening the sheet does not tick the home"
+
+
+def test_c5_tapping_the_pick_only_ticks_the_home_and_opens_no_sheet(app, rw, phone):
+    """Spec 2: the tap target [data-home] is the photo/title area, NOT the pick. One [data-home] per card; the pick
+    ticks the home and leaves the sheet closed. Control at the end: the card head does open the sheet."""
+    rid, page, p = open_compare(app, rw, phone)
+    home = active(page)[1]
+    col = f"[data-compare-col='{home['key']}']"
+    assert p.count(f"{col} [data-home]") == 1, "one sheet tap target per card"
+    assert p.count(f"{col} [data-select-home][data-home]") == 0, "the pick is not a sheet tap target"
+    p.tap(f"{col} [data-select-home='{home['key']}']")
+    assert p.page.locator(f"{col} [data-select-home]").get_attribute("aria-pressed") == "true", "the pick ticks the home"
+    p.page.wait_for_timeout(400)
+    assert p.count("[data-home-sheet]") == 0, "tapping the pick opens no home sheet"
+    p.tap(f"{col} [data-home='{home['key']}']")
+    p.wait("[data-home-sheet]")
+    assert home["price_text"] in text_of(p, "[data-home-sheet]"), "control: the card head opens the sheet"
 
 
 # ---------------------------------------------------------------- C6 flat (P7)

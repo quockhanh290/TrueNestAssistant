@@ -30,15 +30,15 @@ go red with an AssertionError, then revert. Guards (G*) are green today; xfail t
 | A6 | always draw the negotiate row | test_c2_the_negotiate_row... |
 | A7 | mark best on the rooms row of the home with most bedrooms (JS rule) | test_c3_best_rows... |
 | A8 | [data-best] on the value span instead of the row | test_c3_best_rows... |
-| A9 | glance price = last key of best.price | test_c4_glance_says... |
+| A9 | glance price = last key of best.price (`.slice(-1)[0]` for `[0]`) | test_c4_on_a_price_tie_the_cheapest_tile_names_the_first_home... (added 09/11: sample D has one cheapest home, so test_c4_glance_says... alone let it live) |
 | A10 | glance below the cards | test_c4_glance_and_the_first_price... |
 | A11 | remove offer_glance_best_fit from OFFER_KINDS | test_c4_glance_labels_exist..., test_c4_glance_says... |
 | A12 | pick button under the photo (static, not absolute) | test_c5_the_pick_sits_on_the_photo... |
 | A13 | draw a pick on gone homes | test_c5_a_gone_home... |
-| A14 | renter.css: `.offer-compare-card{box-shadow:var(--sh-card)}` without the !important reset | test_c6_...[dark] |
+| A14 | renter.css: drop the `box-shadow:none!important` reset and add `[data-renter] .offer-compare__card{box-shadow:0 1px 3px currentColor}` (the old `var(--sh-card)` changed nothing: tokens.css sets `--sh-card:none`) | test_c6_...[dark] |
 | A15 | best row border-radius + a filled wrapper div around the rows | test_c6_... (card in card) |
 | A16 | keep drawing offer_scroll_hint | test_c7_no_scroll_hint_line... |
-| A17 | [data-home] on the pick button | test_c5_tapping_a_card_head... (the home gets ticked) |
+| A17 | [data-home] on the pick button | test_c5_tapping_the_pick_only_ticks_the_home_and_opens_no_sheet (added 09/11: test_c5_tapping_a_card_head... taps the head only, so it let this live) |
 | A18 | Q-B state never drawn (always draw the cards) | test_qb_one_home_compare..., test_qb_skipping_down... |
 | A19 | keep the Book N bar while the Q-B state is shown | test_qb_one_home_compare... |
 | A20 | [data-compare-back] reloads the page (picks lost) | test_qb_one_home_compare... |
