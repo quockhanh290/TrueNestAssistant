@@ -3,10 +3,12 @@
 A street can lie in two or more old districts (Hóa Sơn 2: Hải Châu / Hòa Cường Nam and
 Ngũ Hành Sơn / Hòa Hải). A static table built once from OSM boundaries (ODbL) gives each
 street its segments; at run time the readers only look the table up.
-- street only, >= 2 districts -> district left empty, the bot asks with its existing question;
+- street only, >= 2 districts -> district left empty, the bot asks with its existing question and
+  offers one button per district of the street (Khanh 10/11 Q3), the mini app gets the same list;
+- ... unless Nhà Tốt is overwhelming: >= 10 posts and >= 90% in one district -> keep it (Q2);
 - a written ward or building picks the segment; a written district still wins;
-- a one-district street takes the district of the boundaries (Mỹ An 7 -> Ngũ Hành Sơn, although
-  5 Nhà Tốt posts say Sơn Trà);
+- a one-district street takes the boundaries' district only with >= 2 measured points (Q1); with one
+  point today's tables stay (Mỹ An 7 has 1 point: stays empty, strict xfail documents it);
 - listings (bot), the mini app parse and client requests go through one shared function.
 
 Expected values come from the old OSM boundaries (Overpass, date 2025-05-01), measured on
@@ -222,19 +224,129 @@ def test_one_district_street_keeps_its_district():
 
 # --- 3. Mỹ An: boundaries beat the Nhà Tốt counts ---------------------------------------------
 
-def test_my_an_7_is_ngu_hanh_son_from_the_boundaries():
-    # Nhà Tốt counts: Sơn Trà 5 / Ngũ Hành Sơn 3 (5 posts labelled wrongly). Boundaries: phường Mỹ An.
+def _points(key):
+    return {s["district"]: s.get("points") for s in locations.street_segments(key) or []}
+
+
+def test_named_thresholds_are_the_owner_numbers():
+    assert locations.STREET_SEGMENT_KEEP_MIN_LISTINGS == 10
+    assert locations.STREET_SEGMENT_KEEP_MIN_SHARE == 0.9
+    assert locations.STREET_GEO_MIN_POINTS == 2
+
+
+def test_segments_record_measured_points():
+    # One OSM way = one measured point. Measured 10/11: Hóa Sơn 9 = 2 points, Mỹ An 7 = 1 point.
+    assert _points("hoa son 9") == {HC: 2}
+    assert _points("my an 7") == {NHS: 1}
+    assert _points("tran bach dang") == {NHS: 3}
+
+
+def test_my_an_7_has_one_point_so_todays_table_stays():
+    # Q1: one measured point is not enough to overrule Nhà Tốt (Sơn Trà 5 / Ngũ Hành Sơn 3): stays as today.
+    assert _points("my an 7") == {NHS: 1}
+    assert locations.street_segment_area("my an 7")["status"] == "table"
+    assert locations.street_table_area("my an 7") is None
+
+
+@pytest.mark.xfail(strict=True, reason="Mỹ An 7/5 have 1 measured point; Q1 keeps today's table (owner 10/11)")
+def test_my_an_7_and_5_read_ngu_hanh_son_from_the_boundaries():
     assert locations.street_table_area("my an 7") == {"district": NHS, "ward": None}
-    assert locations.street_segment_area("my an 7")["district"] == NHS
-
-
-def test_my_an_numbered_street_without_counts_is_not_blocked_by_my_an_7():
-    # Today "my an 7" disagrees with the root "my an", so every Mỹ An N without its own key is empty.
     assert locations.street_table_area("my an 5") == {"district": NHS, "ward": None}
 
 
+def test_two_points_in_one_district_overrule_the_counts():
+    # Trần Bạch Đằng: 3 points in Ngũ Hành Sơn; Nhà Tốt 1 post Sơn Trà (too thin today -> None).
+    assert locations.street_table_area("tran bach dang") == {"district": NHS, "ward": None}
+    assert locations.street_segment_area("tran bach dang")["status"] == "single"
+    # Âu Dương Lân: 6 points in Hòa Vang; Nhà Tốt says Cẩm Lệ 6/6 (today Cẩm Lệ).
+    assert locations.street_table_area("au duong lan") == {"district": "Hòa Vang", "ward": None}
+
+
+def test_one_point_disagreement_keeps_todays_table():
+    # Hà Huy Giáp: 1 point in Cẩm Lệ; Nhà Tốt Hải Châu 6/6 -> stays Hải Châu.
+    assert _points("ha huy giap") == {"Cẩm Lệ": 1}
+    assert locations.street_table_area("ha huy giap") == {"district": HC, "ward": None}
+
+
+# --- 3b. Q2: overwhelming Nhà Tốt data keeps the district of a multi-district street -----------
+
+TTL_ONLY = "Cho thuê căn hộ 1PN đường Trần Thị Lý, view sông, giá 8 triệu/tháng, LH 0905123456"
+OIK_ONLY = "Cho thuê nhà 3PN đường Ông Ích Khiêm, giá 12 triệu/tháng, LH 0905123456"
+
+
+@pytest.mark.parametrize("key, district", [("tran thi ly", NHS), ("ong ich khiem", HC)])
+def test_overwhelming_counts_keep_the_district(key, district):
+    # Trần Thị Lý: segments Hải Châu + Ngũ Hành Sơn, Nhà Tốt NHS 56/59. Ông Ích Khiêm: HC + TK, HC 39/41.
+    hit = locations.street_segment_area(key)
+    assert hit["status"] == "dominant" and hit["district"] == district, hit
+    assert len(hit["districts"]) >= 2
+    assert locations.street_district_options(key) == []
+
+
+@pytest.mark.parametrize("text, district", [(TTL_ONLY, NHS), (OIK_ONLY, HC)])
+def test_overwhelming_street_listing_is_not_asked(text, district):
+    result = post_reader.parse_listing(text)
+    assert _district(result["fields"]) == district
+    assert "district" not in result["missing"]
+
+
+def test_not_overwhelming_multi_district_street_is_empty():
+    # Hóa Sơn 3: Nhà Tốt 5 posts (< 10) -> not overwhelming -> empty.
+    assert locations.street_segment_area("hoa son 3")["status"] == "ambiguous"
+    assert locations.street_table_area("hoa son 3") is None
+
+
+# --- 3c. Q3: suggested district buttons, one shared list for bot and web ----------------------
+
+def test_suggestions_are_the_districts_of_the_street():
+    assert locations.street_district_options("Đường Hóa Sơn 2") == [HC, NHS]
+    assert locations.street_district_options("hoa son 2") == [HC, NHS]
+    assert locations.street_district_options("Số 3") == []          # generic: type it
+    assert locations.street_district_options("Hóa Sơn 9") == []      # one district: nothing to ask
+    from db import listing_rules
+    assert listing_rules.district_options({"street": "Hóa Sơn 2"}) == [HC, NHS]
+    assert listing_rules.district_options({"street": "Hóa Sơn 2", "district": HC}) == []
+
+
+def test_web_parse_returns_the_suggestions(monkeypatch):
+    web = _read_web(monkeypatch, HS2_ONLY, {"street": "Hóa Sơn 2", "price_vnd": 9_000_000})
+    assert "district" in web["missing"]
+    assert web.get("district_options") == [HC, NHS], web.get("district_options")
+    done = _read_web(monkeypatch, HS2_HH, {"street": "Hóa Sơn 2", "price_vnd": 9_000_000})
+    assert not done.get("district_options")
+
+
+def test_bot_asks_with_one_button_per_district_and_a_tap_saves_it(monkeypatch, tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "groupb"))
+    from gb_harness import OWNER, Harness
+    import db
+    import feat_intake
+    from db import listing_rules
+    h = Harness(monkeypatch, tmp_path)
+    try:
+        h.broker(OWNER, "anh", "pro")
+        lid = h.listing(OWNER, status="draft", street="Hóa Sơn 2", district=None, ward=None)
+        kb = feat_intake._missing_keyboard_for_fields(lid, ["district"])
+        assert kb is not None, "no suggestion buttons for a two-district street"
+        buttons = [b for row in kb.inline_keyboard for b in row]
+        labels = [b.text for b in buttons]
+        assert all(any(d in t for t in labels) for d in (HC, NHS)), labels
+        parsed = (db.get_listing(lid) or {}).get("parsed") or {}
+        assert len(buttons) == len(listing_rules.district_options(parsed)), "bot = shared list"
+        hc = next(b for b in buttons if HC in b.text)
+        assert hc.callback_data.startswith(f"editval:{lid}:district:")
+        h.tap(OWNER, hc.callback_data)
+        saved = (db.get_listing(lid) or {}).get("parsed") or {}
+        assert saved.get("district") == HC, saved
+    finally:
+        h.close()
+
+
 def test_my_an_7_listing_reads_ngu_hanh_son(monkeypatch):
-    assert _district(post_reader.parse_listing(MA7_ONLY)["fields"]) == NHS   # GUARD (old unit name)
+    # GUARD: the street name contains the old ward Mỹ An; that reading stays whatever the table says.
+    assert _district(post_reader.parse_listing(MA7_ONLY)["fields"]) == NHS
     result = _read_bot(monkeypatch, MA7_ONLY,
                        {"street": "Mỹ An 7", "district": NHS, "price_vnd": 8_000_000, "bedrooms": 2})
     assert _district(result["fields"]) == NHS
@@ -309,6 +421,8 @@ def test_bot_and_web_read_the_same_district_and_ask_the_same(monkeypatch, text, 
     web = _read_web(monkeypatch, text, ai)
     assert _district(bot["fields"]) == _district(web["fields"]), (bot["fields"], web["fields"])
     assert ("district" in bot["missing"]) == ("district" in web["missing"])
+    from db import listing_rules
+    assert listing_rules.district_options(bot["fields"]) == (web.get("district_options") or []), "same buttons"
     if text in (HS2_ONLY, VCC_ONLY):
         assert _district(bot["fields"]) is None and "district" in bot["missing"]
 

@@ -45,11 +45,15 @@ def _changeable_keys():
     counts = _load("street_district_counts")
     legacy = locations._load().get("street_districts", {})
     keys = set()
+    min_points = getattr(locations, "STREET_GEO_MIN_POINTS", 2)
     for key, entry in table.items():
-        districts = {s.get("district") for s in entry.get("segments") or []}
+        segments = entry.get("segments") or []
+        districts = {s.get("district") for s in segments}
         if len(districts) != 1 or entry.get("generic"):
-            keys.add(key)
+            keys.add(key)          # empty (ambiguous) or kept by overwhelming counts (dominant)
             continue
+        if sum(int(s.get("points") or 0) for s in segments) < min_points:
+            continue               # Q1: one measured point -> today's tables, nothing may change
         only = next(iter(districts))
         c = counts.get(key)
         if isinstance(c, dict) and c and max(c, key=c.get) != only:
