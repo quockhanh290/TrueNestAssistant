@@ -1804,3 +1804,34 @@ for _lang, _translations in _RUI5_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERUI5 gate-1 additions. Keep the original RUI5 dictionaries above unchanged.
+_RUI5_FIX_KINDS = ("hub_error_body", "hub_expired_body")
+HUB_KINDS = HUB_KINDS + _RUI5_FIX_KINDS + ("keep_until",)
+KINDS = KINDS + _RUI5_FIX_KINDS
+_RUI5_FIX_TRANSLATIONS = {
+    "en": {"hub_error_body": "Check your connection and try again.",
+           "hub_expired_body": "Close this page and reopen it from the renter bot."},
+    "vi": {"hub_error_body": "Kiểm tra kết nối mạng rồi thử lại.",
+           "hub_expired_body": "Đóng trang này rồi mở lại từ bot khách thuê."},
+    "ru": {"hub_error_body": "Проверьте подключение к сети и повторите попытку.",
+           "hub_expired_body": "Закройте страницу и снова откройте её из бота для арендаторов."},
+    "zh": {"hub_error_body": "请检查网络连接后重试。",
+           "hub_expired_body": "请关闭此页面，然后从租客机器人重新打开。"},
+    "ko": {"hub_error_body": "네트워크 연결을 확인한 후 다시 시도해 주세요.",
+           "hub_expired_body": "이 페이지를 닫고 임차인 봇에서 다시 열어 주세요."},
+}
+for _lang, _translations in _RUI5_FIX_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+def hub_texts(lang, preserve_profile_slots=False):
+    """Every hub phrase; profile callers may keep their activity slots for the page."""
+    language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
+    slots = {"n": "{n}", "time": "{time}", "date": "{date}"}
+    if preserve_profile_slots:
+        slots.update({"open": "{open}", "closed": "{closed}",
+                      "viewings": "{viewings}", "answers": "{answers}"})
+    return {kind: get(kind, language, **slots) for kind in HUB_KINDS}

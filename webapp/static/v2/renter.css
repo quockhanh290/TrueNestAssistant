@@ -290,3 +290,10 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] [data-contacts-booked]{display:block;padding:12px;color:var(--c-primary);font:var(--t-meta)}
 [data-renter] .kept-home{grid-template-columns:48px minmax(0,1fr) auto}[data-renter] .kept-home .kept-thumb{width:48px;height:48px}[data-renter] .keep-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 [data-renter] .keep-choices button{min-height:var(--tap);border:0;border-radius:var(--r-btn);background:var(--c-primary);color:var(--c-on-primary);font:var(--t-chip)}
+[data-renter] .contacts-head{display:grid;gap:10px;margin-bottom:var(--s-3)}
+[data-renter] .contacts-summary{color:var(--c-muted);font:var(--t-meta)}
+[data-renter] .contacts-summary [data-contacts-count]{color:var(--c-text);font:var(--t-h1)}
+[data-renter] .contacts-phone-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-card);background:var(--c-surface)}
+[data-renter] .contacts-phone-card>span:last-child{display:grid;gap:2px}
+[data-renter] .contacts-phone-card small{color:var(--c-muted);font:var(--t-quiet)}
+[data-renter] .contacts-phone-card strong{font:var(--t-meta)}

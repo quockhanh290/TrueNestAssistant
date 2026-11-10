@@ -24,12 +24,15 @@
       App.refreshChrome();
     }
     function row(kind, title, sub, path) {
+      var icon = { requests: 'doc', viewings: 'calendar', contacts: 'phone', retention: 'lock' }[kind] || 'home';
       return '<button type="button" class="profile-row" data-profile-row="' + kind + '"' +
-        (path ? ' data-go="' + UI.esc(path) + '"' : '') + '><span><strong>' + UI.esc(title) + '</strong><small>' +
+        (path ? ' data-go="' + UI.esc(path) + '"' : '') + '><i class="profile-row__icon" aria-hidden="true">' + UI.ICON[icon](20) +
+        '</i><span><strong>' + UI.esc(title) + '</strong><small>' +
         UI.esc(sub) + '</small></span>' + (path ? '<b aria-hidden="true">›</b>' : '') + '</button>';
     }
-    function cell(kind, label, value) {
-      return '<div data-profile-cell="' + kind + '"><small>' + UI.esc(label) + '</small><strong>' + UI.esc(value || '—') + '</strong></div>';
+    function cell(kind, label, value, path) {
+      var tag = path ? 'button type="button" data-go="' + UI.esc(path) + '"' : 'div';
+      return '<' + tag + ' data-profile-cell="' + kind + '"><small>' + UI.esc(label) + '</small><strong>' + UI.esc(value == null || value === '' ? '—' : value) + '</strong></' + (path ? 'button' : 'div') + '>';
     }
     function paint(data) {
       texts = data.texts || texts; profile = data.profile; ctx.setTitle(t('profile_title'));
@@ -37,11 +40,11 @@
       var need = profile.need, initial = String(profile.name || '?').charAt(0).toUpperCase();
       var chips = '<span data-chip>' + UI.esc(need.open ? t('profile_active') : t('profile_ended')) + '</span>' +
         (need.areas || []).map(function (area) { return '<span data-chip>' + UI.esc(area) + '</span>'; }).join('') +
-        (need.pets ? '<span data-chip>' + UI.esc(t('profile_pets')) + '</span>' : '');
+        (need.pets ? '<span data-chip data-pets>' + UI.esc(t('profile_pets')) + '</span>' : '');
       var cells = cell('bedrooms', t('profile_cell_bedrooms'), (need.bedrooms || []).join(', ')) +
         cell('budget', t('profile_cell_budget'), need.budget_text) + cell('areas', t('profile_cell_areas'), (need.areas || []).join(', ')) +
-        cell('move_in', t('profile_cell_move_in'), need.move_in) + cell('kept', t('profile_cell_kept'), String(profile.logs.length)) +
-        cell('language', t('profile_cell_language'), profile.language);
+        cell('move_in', t('profile_cell_move_in'), need.move_in_text) + cell('kept', t('profile_cell_kept'), String(profile.kept.count), profile.kept.path) +
+        cell('language', t('profile_cell_language'), profile.language_text);
       var activity = row('requests', t('profile_requests'), t('profile_requests_sub', profile.requests), profile.requests.path) +
         row('viewings', t('profile_viewings'), t('profile_viewings_sub', profile.viewings), profile.viewings.path) +
         profile.logs.map(function (log) { return row('contacts', log.summary, t('profile_contacts_sub'), log.path); }).join('') +
@@ -62,8 +65,8 @@
         }, function (error) {
           deleting = false; PF.haptic.error();
           if (!alive) return;
-          if (error.status === 401) shell('expired', block('expired', t('hub_expired'), t('hub_expired'), { attr: 'data-open-bot', text: t('hub_open_bot') }));
-          else shell('error', block('error', t('hub_error'), t('hub_error'), { attr: 'data-retry', text: t('hub_retry') }));
+          if (error.status === 401) shell('expired', block('expired', t('hub_expired'), t('hub_expired_body'), { attr: 'data-open-bot', text: t('hub_open_bot') }));
+          else shell('error', block('error', t('hub_error'), t('hub_error_body'), { attr: 'data-retry', text: t('hub_retry') }));
         });
       });
     }
@@ -71,8 +74,8 @@
       shell('loading', '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>');
       API.renterProfile().then(function (data) { if (alive) paint(data); }, function (error) {
         if (!alive) return;
-        if (error.status === 401) shell('expired', block('expired', texts.hub_expired || '', texts.hub_expired || '', { attr: 'data-open-bot', text: texts.hub_open_bot || '' }));
-        else shell('error', block('error', texts.hub_error || '', texts.hub_error || '', { attr: 'data-retry', text: texts.hub_retry || '' }));
+        if (error.status === 401) shell('expired', block('expired', texts.hub_expired || '', texts.hub_expired_body || '', { attr: 'data-open-bot', text: texts.hub_open_bot || '' }));
+        else shell('error', block('error', texts.hub_error || '', texts.hub_error_body || '', { attr: 'data-retry', text: texts.hub_retry || '' }));
       });
     }
     API.renterHubTexts().then(function (result) { texts = result.texts || {}; load(); }, load);

@@ -16,7 +16,6 @@ from rui5_harness import (LANGS, V2, accent_backgrounds, booked, contacts_ok, en
                           profile_ok, schedule_texts, token)
 from rui5_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-FIX = pytest.mark.xfail(strict=True, reason="RUI5FIX")
 PROFILE_READY = "[data-profile-page][data-profile-state='ready']"
 PRIVACY_READY = "[data-privacy-page][data-privacy-state='ready']"
 CONTACTS_READY = "[data-contacts-page][data-contacts-state='ready']"
@@ -102,7 +101,6 @@ BAD_TOKEN = "000000:not-the-renter-bot"
 
 # ---------------------------------------------------------------- F1 budget in millions (API)
 
-@FIX
 def test_f1_profile_budget_reads_in_millions_vi_and_ko(app, rw):
     s = booked(app, rw)
     _fields(rw, s.rid, min_price=12_000_000, max_price=18_000_000)
@@ -118,7 +116,6 @@ def test_f1_profile_budget_reads_in_millions_vi_and_ko(app, rw):
 
 # ---------------------------------------------------------------- F2 slots stay for the page
 
-@FIX
 @pytest.mark.parametrize("lang", LANGS)
 def test_f2_profile_texts_keep_the_activity_slots_for_the_page(app, rw, lang):
     s = booked(app, rw)
@@ -130,7 +127,6 @@ def test_f2_profile_texts_keep_the_activity_slots_for_the_page(app, rw, lang):
         texts["profile_viewings_sub"]
 
 
-@FIX
 def test_f2_profile_rows_show_real_numbers(app, rw, phone):
     booked(app, rw)
     body = profile_ok(app)["profile"]
@@ -149,7 +145,6 @@ def _kept_count(app, rid):
     return len((body or {}).get("homes") or []) if status == 200 else 0
 
 
-@FIX
 def test_f3_kept_tile_counts_homes_on_the_kept_page_and_opens_it(app, rw, phone):
     s = booked(app, rw)
     end_closed(rw, s.rid)
@@ -165,7 +160,6 @@ def test_f3_kept_tile_counts_homes_on_the_kept_page_and_opens_it(app, rw, phone)
     assert "/kept/" + s.rid in p.page.url.replace("%3A", ":"), "F3: tap opens the kept page of that request"
 
 
-@FIX
 def test_f3_kept_tile_is_zero_while_nothing_is_kept(app, rw, phone):
     s = booked(app, rw)
     assert _kept_count(app, s.rid) == 0, "harness: open request keeps nothing"
@@ -177,7 +171,6 @@ def test_f3_kept_tile_is_zero_while_nothing_is_kept(app, rw, phone):
 
 # ---------------------------------------------------------------- F4 date and language
 
-@FIX
 def test_f4_move_in_month_year_and_language_label(app, rw, phone):
     s = booked(app, rw)
     _fields(rw, s.rid, move_in="2026-12-13")
@@ -202,7 +195,6 @@ def _inset_ok(p, selector, min_left=8, min_top=4):
     return bad
 
 
-@FIX
 @pytest.mark.parametrize("lang", ["vi", "ko"])
 def test_f5_profile_rows_and_group_header_have_inner_padding(app, rw, phone, lang):
     s = booked(app, rw)
@@ -221,7 +213,6 @@ def test_f5_profile_rows_and_group_header_have_inner_padding(app, rw, phone, lan
         ("F5: group header clipped", lang)
 
 
-@FIX
 def test_f5_privacy_rows_have_inner_padding(app, rw, phone):
     booked(app, rw)
     p = _phone(phone)
@@ -231,7 +222,6 @@ def test_f5_privacy_rows_have_inner_padding(app, rw, phone):
 
 # ---------------------------------------------------------------- F6 page header
 
-@FIX
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_f6_privacy_header_uses_the_page_title_style(app, rw, phone, scheme):
     booked(app, rw)
@@ -252,7 +242,6 @@ def test_f6_privacy_header_uses_the_page_title_style(app, rw, phone, scheme):
 
 # ---------------------------------------------------------------- F7 kept rows on privacy
 
-@FIX
 def test_f7_privacy_kept_rows_blocks_header_until_and_spacing(app, rw, phone):
     s = booked(app, rw)
     end_closed(rw, s.rid)
@@ -283,7 +272,6 @@ def test_f7_privacy_kept_rows_blocks_header_until_and_spacing(app, rw, phone):
 
 # ---------------------------------------------------------------- F8 privacy four states
 
-@FIX
 @pytest.mark.parametrize("state", ["loading", "empty", "error", "expired"])
 def test_f8_privacy_four_states(app, rw, phone, state):
     kw = {}
@@ -327,8 +315,8 @@ def _bad_state(phone, screen, state):
     return p, _state(p, page)
 
 
-F9_CASES = [pytest.param("kept", "error", marks=FIX), pytest.param("kept", "expired", marks=FIX),
-            pytest.param("profile", "error", marks=FIX), pytest.param("profile", "expired", marks=FIX),
+F9_CASES = [("kept", "error"), ("kept", "expired"),
+            ("profile", "error"), ("profile", "expired"),
             pytest.param("contacts", "error"), pytest.param("contacts", "expired")]
 
 
@@ -340,8 +328,7 @@ def test_f9_state_title_is_not_the_body(app, rw, phone, screen, state):
     assert st["h2"].strip() != st["p"].strip(), ("F9: title printed again as body", st["h2"])
 
 
-@pytest.mark.parametrize("screen", [pytest.param("contacts", marks=FIX), pytest.param("kept", marks=FIX),
-                                    pytest.param("privacy", marks=FIX), "profile"])
+@pytest.mark.parametrize("screen", ["contacts", "kept", "privacy", "profile"])
 def test_f10_error_lock_and_home_icons_differ(app, rw, phone, screen):
     rw.scene()
     p, err = _bad_state(phone, screen, "error")
@@ -359,7 +346,6 @@ def _count_label(p):
     return p.page.locator("[data-contacts-count]").first.evaluate("e => e.parentElement.innerText")
 
 
-@FIX
 def test_f11_contacts_count_carries_its_label_and_the_number_card_is_apart(app, rw, phone):
     s = booked(app, rw)
     label = schedule_texts(app, "vi")["contacts_count"]
@@ -377,7 +363,6 @@ def test_f11_contacts_count_carries_its_label_and_the_number_card_is_apart(app, 
         parseFloat(getComputedStyle(e).borderTopLeftRadius) >= r.width / 2 - 1; })"""), "F11: avatar in the number card"
 
 
-@FIX
 def test_f11_closed_request_shows_the_label_not_a_lone_number(app, rw, phone):
     s = booked(app, rw)
     end_closed(rw, s.rid)
@@ -400,7 +385,6 @@ def _closed_privacy(app, rw, phone, **kw):
     return s, p
 
 
-@FIX
 def test_small_privacy_keep_choice_haptics_and_one_post_while_saving(app, rw, phone):
     s, p = _closed_privacy(app, rw, phone)
     p.page.evaluate("() => { const b = document.querySelector(\"[data-keep-choice='keep']\"); b.click(); b.click(); }")
@@ -411,7 +395,6 @@ def test_small_privacy_keep_choice_haptics_and_one_post_while_saving(app, rw, ph
     assert "impact" in hap and "n:success" in hap, ("small: tap + success haptics", hap)
 
 
-@FIX
 def test_small_privacy_keep_choice_401_shows_the_session_state(app, rw, phone):
     hook = (lambda r: r.request.method == "POST" and "/api/renter/kept/" in r.request.url and
             (r.fulfill(status=401, body='{"error":"auth"}', content_type="application/json") or True))
@@ -421,13 +404,11 @@ def test_small_privacy_keep_choice_401_shows_the_session_state(app, rw, phone):
     assert "n:error" in p.page.evaluate("() => window.__hap"), "small: error haptic"
 
 
-@FIX
 def test_small_dead_route_privacy_old_is_gone():
     text = (V2 / "pages-me.js").read_text(encoding="utf-8")
     assert "/me/privacy-old" not in text, "small: dead route still registered"
 
 
-@FIX
 @pytest.mark.parametrize("lang", ["vi", "ru"])
 def test_small_never_row_wraps_without_ellipsis(app, rw, phone, lang):
     s = booked(app, rw)
@@ -450,7 +431,6 @@ def _accent_tile(p, row_sel):
     return missing
 
 
-@FIX
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_small_profile_icon_tiles_red_delete_note_green_pets(app, rw, phone, scheme):
     s = booked(app, rw)
@@ -467,7 +447,6 @@ def test_small_profile_icon_tiles_red_delete_note_green_pets(app, rw, phone, sch
     assert chip.evaluate("e => getComputedStyle(e).backgroundColor") in greens, ("small: pets chip green", pets)
 
 
-@FIX
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_small_privacy_row_icons_and_private_group_header(app, rw, phone, scheme):
     booked(app, rw)

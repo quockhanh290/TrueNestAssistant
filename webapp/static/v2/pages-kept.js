@@ -9,9 +9,9 @@
       var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load);
       App.refreshChrome();
     }
-    function block(title, retry) {
-      return '<section class="renter-state" data-state-block><span class="renter-state__icon">' + UI.ICON.home(28) +
-        '</span><h2>' + UI.esc(title) + '</h2><p>' + UI.esc(title) + '</p>' + (retry ? '<button data-retry>' +
+    function block(kind, title, copy, retry) {
+      return '<section class="renter-state" data-state-block><span class="renter-state__icon">' + UI.ICON[kind === 'error' ? 'alert' : kind === 'expired' ? 'lock' : 'home'](28) +
+        '</span><h2>' + UI.esc(title) + '</h2><p>' + UI.esc(copy) + '</p>' + (retry ? '<button data-retry>' +
         UI.esc(t('schedule_retry')) + '</button>' : '') + '</section>';
     }
     function home(item) {
@@ -23,7 +23,7 @@
     }
     function paint(body) {
       texts = body.texts || texts;
-      if (!body.homes || !body.homes.length) { shell('empty', block(t('keep_empty'), false)); return; }
+      if (!body.homes || !body.homes.length) { shell('empty', block('empty', t('keep_empty'), t('keep_title'), false)); return; }
       var date = body.until ? new Intl.DateTimeFormat(body.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(body.until * 1000)) : '';
       shell('ready', '<header><h1>' + UI.esc(t('keep_title')) + '</h1>' + (body.choice == null ? '<p>' + UI.esc(t('keep_ask')) + '</p>' : '') +
         '</header><section class="contacts-list">' + body.homes.map(home).join('') + '</section>' + (date ? '<p>' +
@@ -34,12 +34,14 @@
     function choose(choice) {
       if (saving) return; saving = true; PF.haptic.tap();
       API.saveRenterKept(ctx.params.id, choice).then(function () { saving = false; PF.haptic.success(); if (alive) load(); },
-        function (error) { saving = false; PF.haptic.error(); if (alive && error.status === 401) shell('session', block(t('schedule_session'), false)); });
+        function (error) { saving = false; PF.haptic.error(); if (alive && error.status === 401) shell('session', block('expired', t('contacts_session_title'), t('contacts_session_body'), false)); });
     }
     function load() {
       shell('loading', '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>');
       API.renterKept(ctx.params.id).then(function (body) { if (alive) paint(body); }, function (error) {
-        if (!alive) return; shell(error.status === 401 ? 'session' : 'error', block(t(error.status === 401 ? 'schedule_session' : 'schedule_error'), error.status !== 401));
+        if (!alive) return;
+        if (error.status === 401) shell('session', block('expired', t('contacts_session_title'), t('contacts_session_body'), false));
+        else shell('error', block('error', t('contacts_error_title'), t('contacts_error_body'), true));
       });
     }
     API.renterScheduleTexts().then(function (result) { texts = result.texts || {}; load(); }, load);

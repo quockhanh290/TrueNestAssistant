@@ -4,6 +4,7 @@ from contextlib import closing
 from db import renter, renter_ended
 from db.core import connect, _now
 import renter_hub
+import renter_kept
 import renter_rules
 import renter_stock
 import renter_text
@@ -18,8 +19,25 @@ def _money_range(view, lang):
     for key in ("min_price", "max_price"):
         value = view.get(key)
         if value is not None:
-            values.append(renter_text.money(value, lang, short=True))
+            values.append(renter_text.money(value / 1_000_000, lang, short=True))
     return " - ".join(values) if values else "—"
+
+
+def _move_in_month(value, lang):
+    import datetime as dt
+    try:
+        day = dt.date.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return "—"
+    if lang == "en":
+        return f"{renter_text._MONTHS_EN[day.month - 1]} {day.year}"
+    if lang == "ru":
+        return f"{day.month:02d}.{day.year}"
+    if lang == "zh":
+        return f"{day.year}年{day.month}月"
+    if lang == "ko":
+        return f"{day.year}년 {day.month}월"
+    return f"{day.month:02d}/{day.year}"
 
 
 def page(tg_id, first_name=None, now=None, path=None):
@@ -33,7 +51,7 @@ def page(tg_id, first_name=None, now=None, path=None):
             " created_at DESC,rowid DESC", (tg_id,)).fetchall()
         if not rows:
             lang = renter_rules.preferred_language(tg_id, fallback="en")
-            return {"lang": lang, "texts": renter_text.hub_texts(lang), "profile": None}
+            return {"lang": lang, "texts": renter_text.hub_texts(lang, preserve_profile_slots=True), "profile": None}
         newest = dict(rows[0])
         lang = renter_rules.preferred_language(request=newest, fallback="en")
         live = {"open", "proposed", "chosen"}
@@ -45,20 +63,24 @@ def page(tg_id, first_name=None, now=None, path=None):
     homes = history["homes"]
     name = renter_rules.redact_phones(str(first_name or "").strip())[:40].strip() or None
     rid = newest["id"]
+    kept = renter_kept.page(tg_id, rid, stamp) or {"homes": []}
     profile = {
         "name": name,
         "language": newest.get("language") or lang,
+        "language_text": (newest.get("language") or lang).upper(),
         "need": {"request_id": rid, "status": newest["status"], "open": newest["status"] in live,
                  "summary": renter_stock._summary(request, lang), "areas": view["areas"],
                  "bedrooms": view["accepted_bedrooms"], "budget_text": _money_range(view, lang),
-                 "move_in": view["move_in"], "pets": view["pets"] == "allowed"},
+                 "move_in": view["move_in"], "move_in_text": _move_in_month(view["move_in"], lang),
+                 "pets": view["pets"] == "allowed"},
+        "kept": {"path": "/kept/" + rid, "count": len(kept["homes"])},
         "requests": {"path": "/request/" + rid, "open": open_count, "closed": closed_count},
         "viewings": {"path": "/history/" + rid, "viewings": len(homes),
                      "answers": sum(1 for home in homes if home.get("verdict"))},
         "logs": renter_hub.contact_logs(tg_id, stamp),
         "retention": "until_deleted",
     }
-    return {"lang": lang, "texts": renter_text.hub_texts(lang), "profile": profile}
+    return {"lang": lang, "texts": renter_text.hub_texts(lang, preserve_profile_slots=True), "profile": profile}
 
 
 def delete(tg_id, now=None, path=None):

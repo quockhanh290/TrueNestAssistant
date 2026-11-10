@@ -30,8 +30,8 @@
       ctx.el.querySelectorAll('[data-go]').forEach(function (node) { node.addEventListener('click', function () { App.go(node.getAttribute('data-go')); }); });
       App.refreshChrome();
     }
-    function block(title, copy, retry) {
-      return '<section class="renter-state" data-state-block><span class="renter-state__icon">' + UI.ICON.home(28) + '</span><h2>' +
+    function block(kind, title, copy, retry) {
+      return '<section class="renter-state" data-state-block><span class="renter-state__icon">' + UI.ICON[kind === 'error' ? 'alert' : kind === 'expired' ? 'lock' : 'home'](28) + '</span><h2>' +
         UI.esc(title) + '</h2><p>' + UI.esc(copy) + '</p>' + (retry ? '<button data-retry>' + UI.esc(t('contacts_retry')) + '</button>' : '') + '</section>';
     }
     function row(item, index) {
@@ -55,17 +55,18 @@
     function paint(data) {
       texts = data.texts || texts;
       language = data.lang || language;
-      if (!data.items || !data.items.length) { shell('empty', block(t('contacts_empty_title'), t('contacts_empty_body'), false)); return; }
+      if (!data.items || !data.items.length) { shell('empty', block('empty', t('contacts_empty_title'), t('contacts_empty_body'), false)); return; }
       shell('ready', '<section data-q="main"><header class="contacts-head"><h1>' + UI.esc(t('contacts_title')) + '</h1><p>' + UI.esc(t('contacts_head_sub')) +
-        '</p><div class="contacts-summary"><b data-contacts-count>' + UI.esc(data.count) + '</b>' + (data.contact ? '<span data-contacts-phone>' +
-        UI.esc(t('contacts_own_number')) + ': ' + UI.esc(data.contact) + '</span>' : '') + '</div></header>' + (data.ended ? '<p data-contacts-ended>' +
+        '</p><div class="contacts-summary"><span><b data-contacts-count>' + UI.esc(data.count) + '</b> ' + UI.esc(t('contacts_count')) + '</span></div>' +
+        (data.contact ? '<section class="contacts-phone-card" data-contacts-phone><span class="contact-avatar" aria-hidden="true">' + UI.ICON.phone(20) + '</span><span><small>' +
+        UI.esc(t('contacts_own_number')) + '</small><strong>' + UI.esc(data.contact) + '</strong></span></section>' : '') + '</header>' + (data.ended ? '<p data-contacts-ended>' +
         UI.esc(t('contacts_ended')) + '</p>' : '') + '<section class="contacts-list">' + data.items.map(row).join('') + '</section></section><p data-contacts-hint>' +
         UI.esc(t('contacts_hint')) + '</p>' + (!data.ended ? '<a data-contacts-booked data-go="/booked/' + UI.esc(data.request) + '">' + UI.esc(t('contacts_booked_link')) + '</a>' : ''));
     }
     function load() {
       shell('loading', '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>');
       API.renterContacts(ctx.params.id).then(function (data) { if (alive) paint(data); }, function (error) {
-        if (!alive) return; shell(error.status === 401 ? 'session' : 'error', block(t(error.status === 401 ? 'contacts_session_title' : 'contacts_error_title'),
+        if (!alive) return; shell(error.status === 401 ? 'session' : 'error', block(error.status === 401 ? 'expired' : 'error', t(error.status === 401 ? 'contacts_session_title' : 'contacts_error_title'),
           t(error.status === 401 ? 'contacts_session_body' : 'contacts_error_body'), error.status !== 401));
       });
     }

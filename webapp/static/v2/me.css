@@ -38,3 +38,29 @@
 .profile-list{margin-top:12px}.profile-list h2{padding:10px 14px;margin:0;color:var(--c-muted);font:var(--t-section)}
 .profile-row{width:100%;min-height:54px;display:flex;align-items:center;gap:10px;padding:9px 14px;border:0;border-top:1px solid var(--c-border);background:transparent;color:var(--c-text);text-align:left}.profile-row span{min-width:0;flex:1;display:grid}.profile-row small{color:var(--c-muted);font:var(--t-badge)}.profile-row b{color:var(--c-chevron);font:var(--t-h2)}
 .profile-delete-note{padding:10px 4px}.actionbar__btn.is-destructive{background:var(--c-bad);color:var(--c-on-primary)}
+
+/* RENTERUI5 gate-1: route-scoped overrides outrank the shared renter button reset. */
+[data-renter][data-profile-page] .profile-row{padding:9px 14px}
+[data-renter][data-profile-page] .profile-list h2{padding:10px 14px;line-height:20px;white-space:normal}
+[data-renter][data-profile-page] .profile-row__icon{width:32px;height:32px;display:grid;place-items:center;flex:0 0 32px;border-radius:9px;background:var(--acc-blue-soft);color:var(--acc-blue);font-style:normal}
+[data-renter][data-profile-page] [data-profile-row="viewings"] .profile-row__icon{background:var(--acc-green-soft);color:var(--acc-green)}
+[data-renter][data-profile-page] [data-profile-row="contacts"] .profile-row__icon{background:var(--acc-orange-soft);color:var(--acc-orange)}
+[data-renter][data-profile-page] [data-profile-row="retention"] .profile-row__icon{background:var(--acc-purple-soft);color:var(--acc-purple)}
+[data-renter][data-profile-page] .profile-cells>[data-profile-cell]{min-width:0;display:grid;gap:2px;padding:9px;border:0;border-right:1px solid var(--c-border);border-bottom:1px solid var(--c-border);background:transparent;color:var(--c-text);text-align:left}
+[data-renter][data-profile-page] .profile-chips [data-pets]{background:var(--acc-green-soft);color:var(--acc-green)}
+[data-renter][data-profile-page] .profile-delete-note{padding:10px 12px;border-radius:var(--r-card);background:var(--c-bad-soft);color:var(--c-bad)}
+
+[data-renter][data-privacy-page]>header{display:grid;gap:4px;padding:0 0 var(--s-3)}
+[data-renter][data-privacy-page]>header h1{margin:0;font:var(--t-h1);color:var(--c-text)}
+[data-renter][data-privacy-page]>header p{margin:0;color:var(--c-muted);font:var(--t-body)}
+[data-renter][data-privacy-page] [data-privacy-row]{padding:9px 12px;min-height:62px}
+[data-renter][data-privacy-page] [data-row-icon]{width:32px;height:32px;flex-basis:32px;border-radius:9px;background:var(--acc-blue-soft);color:var(--acc-blue)}
+[data-renter][data-privacy-page] .me-icon--history{background:var(--acc-green-soft);color:var(--acc-green)}
+[data-renter][data-privacy-page] .me-icon--profile{background:var(--acc-orange-soft);color:var(--acc-orange)}
+[data-renter][data-privacy-page] .me-icon--never{background:var(--acc-purple-soft);color:var(--acc-purple)}
+[data-renter][data-privacy-page] [data-privacy-row="never"] .me-row__text small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+[data-renter][data-privacy-page] [data-privacy-kept]>h2,[data-renter][data-privacy-page] .privacy-group-title{padding:4px 12px;margin:0 0 var(--s-2);line-height:20px}
+[data-renter][data-privacy-page] [data-privacy-kept] .contact-row__body{display:grid;gap:3px}
+[data-renter][data-privacy-page] [data-keep-until]{margin:0 0 var(--s-2);color:var(--c-muted);font:var(--t-quiet)}
+[data-renter][data-privacy-page] [data-privacy-kept]{margin-bottom:var(--s-3)}
+[data-renter][data-privacy-page] .keep-choices{margin-bottom:var(--s-3)}
