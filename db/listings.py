@@ -22,6 +22,22 @@ LISTING_STATUSES = ("draft", "pending_info", "submitted", "negotiating",
                     "deposited", "rented", "expired", "uncertain", "deleted",
                     "active")
 
+# tg_events.changed_by is a source label (which path made the change), not a
+# person: the broker id is not stored in tg_events. Every value the code passes
+# must be listed here; _check_changed_by refuses anything else (AUD1 finding).
+CHANGE_SOURCES = frozenset({
+    "broker", "bot", "web", "webapp", "text", "photo", "forward", "deal",
+    "duplicate_hold", "system", "admin", "e2e",
+})
+
+
+def _check_changed_by(changed_by):
+    if changed_by not in CHANGE_SOURCES:
+        raise ValueError("changed_by %r is not a known change source; add it to "
+                         "db.listings.CHANGE_SOURCES" % (changed_by,))
+    return changed_by
+
+
 ADDRESS_FIELDS = ("ward", "district", "building_name", "street")
 
 
@@ -97,6 +113,7 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
     with the new id.  The default stays strict for the webapp and all other
     callers.
     """
+    _check_changed_by(changed_by)
     choice(status, "status", LISTING_STATUSES)
     if lenient:
         parsed, dropped = _check_parsed_fields(parsed or {}, lenient=True)
@@ -328,6 +345,7 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
     stored "bogus" before, and the listing vanished from every filter).
     Publishing from draft, pending_info or rented confirms availability;
     other status changes leave confirmed_at alone."""
+    _check_changed_by(changed_by)
     choice(new_status, "status", LISTING_STATUSES)
     with closing(connect(path)) as conn:
         row = conn.execute(
@@ -413,6 +431,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
     filled. If the listing was pending_info and nothing is missing any
     more, it is promoted to 'submitted'. Returns False if not found.
     """
+    _check_changed_by(changed_by)
     if field == "description" and value is None:
         value = ""
     if field == "private_note":
@@ -599,6 +618,7 @@ def _merge_missing_fields(missing_fields, dropped):
 
 def _log_field_edit(conn, listing_id, field, old, new, changed_by, now):
     """Audit-trail entry for a field edit, reusing tg_events."""
+    _check_changed_by(changed_by)
     conn.execute(
         "INSERT INTO tg_events (listing_id, old_status, new_status,"
         " changed_by, created_at) VALUES (?, ?, ?, ?, ?)",
