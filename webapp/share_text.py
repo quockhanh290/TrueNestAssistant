@@ -1,4 +1,8 @@
-"""Tenant-facing copy for the public share page (data only)."""
+"""Tenant-facing copy and pure formatting rules for the public share page."""
+
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+from post_template import _ru_count_form
 
 LANGS = ("vi", "en", "ko", "zh", "ru")
 NATIVE = {
@@ -126,7 +130,7 @@ for _lang, _labels in {
 _EXTRA = {
     "listing_prefix": ("Căn", "Home"), "listing_for": ("Căn cho", "Homes for"),
     "bedroom_unit": ("phòng ngủ", "bedrooms"), "bedroom_short": ("PN", "BR"),
-    "month_word": ("tháng", "month"), "million": ("triệu", "million"),
+    "month_word": ("tháng", "month"), "million": ("triệu", "M"),
     "photo_word": ("ảnh", "photos"), "compare_data": ("Chưa đủ dữ liệu thị trường để so sánh", "Not enough market data to compare"),
     "from_word": ("Từ", "From"), "furnished_full": ("Đầy đủ", "Fully furnished"),
     "pets_allowed": ("Cho nuôi", "Pets allowed"), "city": ("Đà Nẵng", "Da Nang"),
@@ -145,7 +149,7 @@ for _key, (_vi, _en) in _EXTRA.items():
 _EXTRA_FOREIGN = {
     "ko": {
         "listing_prefix": "집", "listing_for": "고객을 위한 집", "bedroom_unit": "침실",
-        "bedroom_short": "침실", "month_word": "개월", "million": "백만",
+        "bedroom_short": "침실", "month_word": "개월", "million": "만",
         "photo_word": "사진", "compare_data": "시장 비교 데이터가 충분하지 않습니다",
         "from_word": "시작일", "furnished_full": "가구 완비", "pets_allowed": "반려동물 허용",
         "city": "다낭", "rent": "임대료", "home_rental": "임대 아파트",
@@ -154,7 +158,7 @@ _EXTRA_FOREIGN = {
     },
     "zh": {
         "listing_prefix": "房源", "listing_for": "为客户推荐的房源", "bedroom_unit": "间卧室",
-        "bedroom_short": "卧室", "month_word": "个月", "million": "百万",
+        "bedroom_short": "卧室", "month_word": "个月", "million": "万",
         "photo_word": "张照片", "compare_data": "市场比较数据不足",
         "from_word": "起始", "furnished_full": "家具齐全", "pets_allowed": "允许宠物",
         "city": "岘港", "rent": "租金", "home_rental": "公寓出租",
@@ -189,7 +193,7 @@ _SLANG_TEXT = {
         "homes_for": "Căn cho {name}", "broker_default": "Môi giới TrueNest",
     },
     "en": {
-        "state_electricity": "Government rate", "currency_sign": "VND",
+        "state_electricity": "Government rate", "currency_sign": "₫",
         "market_very_good": "Excellent", "market_good": "Good", "market_fair": "Fair",
         "market_high": "High", "market_very_high": "Very high",
         "market_lower": "{pct}% below the local average",
@@ -371,3 +375,57 @@ def weekday_short(lang, index):
 def text(lang, key, **values):
     value = TEXT.get(lang, TEXT["vi"]).get(key, TEXT["vi"].get(key, key))
     return value.format(**values)
+
+
+def money(vnd, lang="vi", kind="fee"):
+    """Return the localized number and unit for rent or a smaller VND fee."""
+    try:
+        value = Decimal(str(vnd))
+    except (InvalidOperation, TypeError, ValueError):
+        return "", ""
+    if not value.is_finite() or value <= 0:
+        return "", ""
+
+    if kind == "rent":
+        if lang == "vi":
+            millions = float(vnd) / 1_000_000
+            number = f"{millions:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+            return number, "triệu"
+        if lang in ("ko", "zh"):
+            ten_thousands = (value / Decimal(10_000)).quantize(
+                Decimal("1"), rounding=ROUND_HALF_UP)
+            number = f"{ten_thousands:,.0f}" if lang == "ko" else f"{ten_thousands:.0f}"
+            return number, text(lang, "million") + " " + text(lang, "currency_sign")
+        millions = (value / Decimal(1_000_000)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP)
+        number = format(millions, "f").rstrip("0").rstrip(".")
+        if lang == "ru":
+            number = number.replace(".", ",")
+        return number, text(lang, "million") + " " + text(lang, "currency_sign")
+
+    rounded = value.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    separator = "." if lang == "vi" else (" " if lang == "ru" else ",")
+    number = f"{rounded:,.0f}".replace(",", separator)
+    return number, text(lang, "currency_sign")
+
+
+def month_word(lang, value):
+    """Return the month noun that agrees with a displayed numeric count."""
+    try:
+        count = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return text(lang, "month_word")
+    if lang == "en":
+        return "month" if count == 1 else "months"
+    if lang == "ru":
+        selector = int(count) if count == count.to_integral_value() else 2
+        return _ru_count_form(selector, ("месяц", "месяца", "месяцев"))
+    return text(lang, "month_word")
+
+
+def compare_n(lang, n):
+    """Return the localized comparison-button label with an agreeing count."""
+    if lang == "ru":
+        noun = _ru_count_form(n, ("объект", "объекта", "объектов"))
+        return f"Сравнить {n} {noun}"
+    return text(lang, "compare_n", n=n)

@@ -30,6 +30,7 @@ from db import viewings as viewings_db  # noqa: E402
 from db import listing_rules  # noqa: E402
 from db import deals as deals_db  # noqa: E402
 from db import viewing_bands  # noqa: E402
+from db.post_lang import fold_place_name  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
 from listing_photos import list_entries, web_url  # noqa: E402
 import photos  # noqa: E402
@@ -135,14 +136,7 @@ def _num_text(v):
 
 def _price_parts(vnd, lang="vi"):
     """('15,5', 'triệu') for 15_500_000; ('', '') when there is no price."""
-    try:
-        tr = float(vnd) / 1_000_000
-    except (TypeError, ValueError):
-        return "", ""
-    if tr <= 0:
-        return "", ""
-    s = f"{tr:.2f}".rstrip("0").rstrip(".")
-    return s.replace(".", ","), share_text.text(lang, "million")
+    return share_text.money(vnd, lang, "rent")
 
 
 def _price_text(vnd, lang="vi"):
@@ -152,14 +146,8 @@ def _price_text(vnd, lang="vi"):
 
 
 def _money_text(v, suffix="", lang="vi"):
-    try:
-        n = float(v)
-    except (TypeError, ValueError):
-        return ""
-    if n <= 0:
-        return ""
-    return (f"{int(round(n)):,}".replace(",", ".") + " "
-            + share_text.text(lang, "currency_sign") + suffix)
+    number, unit = share_text.money(v, lang, "fee")
+    return f"{number} {unit}{suffix}" if number else ""
 
 
 def _utility_text(v, suffix, lang="vi"):
@@ -171,7 +159,7 @@ def _utility_text(v, suffix, lang="vi"):
 
 def _months_text(v, lang="vi"):
     n = _num_text(v)
-    return f"{n} {share_text.text(lang, 'month_word')}" if n else ""
+    return f"{n} {share_text.month_word(lang, v)}" if n else ""
 
 
 def _date_text(v):
@@ -249,6 +237,11 @@ def _facts(lst, number, lang="vi"):
     area_label = format_listing_address(
         levels, ("ward", "district"), include_ward_written=False,
         first_only=True) or district
+    if lang != "vi":
+        district = fold_place_name(district)
+        area_label = fold_place_name(area_label)
+        building = fold_place_name(building)
+        title = fold_place_name(title)
     price_num, price_unit = _price_parts(p.get("price_vnd"), lang)
     return {
         "n": number, "id": lst["id"], "p": p, "title": title,
@@ -1089,7 +1082,7 @@ def render_share_page(token, requested_lang=None):
             f'{_broker_card(contact, lang, "r_broker_picked")}'
             f'<div class="card-b list">{"".join(_compact_card(f, lang) for f in facts)}</div>'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
-            f' {_esc(share_text.text(lang, "compare_n", n=n))}</button></div>')
+            f' {_esc(share_text.compare_n(lang, n))}</button></div>')
         back = _esc(share_text.text(lang, "back"))
         for f in facts:
             has_bar = has_bar or not f["rented"]
