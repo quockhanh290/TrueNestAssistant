@@ -1,5 +1,5 @@
 {
-"_note": "parse_price and parse_listing price on main cc51e76, keyed by the first 12 hex of sha256(text). Measured 1/11 (Calgary) with LISTING_AI=0.",
+"_note": "parse_price and parse_listing price on main cc51e76, keyed by the first 12 hex of sha256(text). Measured 1/11 (Calgary) with LISTING_AI=0. REDFIX2 10/11: 4th element (price_answer_is_new_post) of 4 gold_posts keys 8a777e9d384d, 61c454e60764, ce67164be2ab, f54351aba820 changed True->False after PARSER5 fa20b5e removed their junk building_name (khu dan cu / Kien / Khach san) from the post-field count; price values unchanged.",
 "fwdfix_corpus": {
 "3f89f5458791": [
 6000000.0,
@@ -1123,7 +1123,7 @@ true
 12000000.0,
 "high",
 12000000.0,
-true
+false
 ],
 "1387c2475852": [
 7500000.0,
@@ -1303,7 +1303,7 @@ true
 11000000.0,
 "high",
 11000000.0,
-true
+false
 ],
 "bd201b461292": [
 19900000.0,
@@ -1429,7 +1429,7 @@ true
 null,
 null,
 null,
-true
+false
 ],
 "403ce03870ce": [
 8500000.0,
@@ -1801,7 +1801,7 @@ true
 160000000.0,
 "high",
 160000000.0,
-true
+false
 ],
 "1ea49e81264e": [
 2500000.0,
