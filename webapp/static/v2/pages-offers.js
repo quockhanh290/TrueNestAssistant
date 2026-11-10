@@ -118,46 +118,68 @@
         return '<div' + marker + '>' + html + '</div>';
       }).join('') + hidden + '</section>';
     }
-    function cell(value, home, kind) {
-      var best = data.best[kind] && data.best[kind].indexOf(home.key) >= 0;
-      return '<div class="offer-compare__cell"' + (best ? ' data-best' : '') + '>' + UI.esc(value) + '</div>';
+    function comparePicture(home) {
+      return home.thumb ? '<img class="offer-compare__photo" src="' + UI.esc(home.thumb) + '" alt="' + UI.esc(home.title) + '">' :
+        '<span class="offer-compare__photo offer-photo--empty" data-photo-empty role="img" aria-label="' +
+        UI.esc(text('offer_no_photo')) + '">' + UI.ICON.image(30) + '<span>' + UI.esc(text('offer_no_photo')) + '</span></span>';
     }
-    function row(label, render, marker) {
-      return '<div class="offer-compare__row"' + (marker ? ' data-row-negotiate' : '') + '><div class="offer-compare__label" data-row-label>' + UI.esc(label) + '</div>' +
-        activeHomes().map(render).join('') + '</div>';
+    function compareRow(home, kind, label, value, bestKind, negotiate) {
+      var best = bestKind && data.best[bestKind] && data.best[bestKind].indexOf(home.key) >= 0;
+      var icons = { price: 'tag', fit: 'check', size: 'area', rooms: 'bed', deposit: 'lock', furnishing: 'sofa',
+        pets: 'paw', available: 'calendar', negotiate: 'tag' };
+      return '<div class="offer-compare__row" data-row="' + kind + '"' + (best ? ' data-best' : '') +
+        (negotiate ? ' data-row-negotiate' : '') + '>' + UI.ICON[icons[kind]](18) +
+        '<span class="offer-compare__value"><small data-row-label>' + UI.esc(label) + '</small><strong data-row-value' +
+        (kind === 'negotiate' && home.cheaper_short ? ' data-cheaper' : '') + '>' + UI.esc(value) + '</strong></span>' +
+        (best ? UI.ICON.check(15) : '') + '</div>';
+    }
+    function compareCard(home) {
+      var rows = compareRow(home, 'price', text('offer_row_price'), home.price_text, 'price') +
+        compareRow(home, 'fit', text('offer_row_fit'), fitLabel(home), 'fit') +
+        compareRow(home, 'size', text('offer_row_size'), home.area_text, 'area') +
+        compareRow(home, 'rooms', text('offer_row_rooms'), home.rooms_text) +
+        compareRow(home, 'deposit', text('offer_row_deposit'), home.deposit_text) +
+        compareRow(home, 'furnishing', text('offer_row_furnishing'), home.furnishing_text) +
+        compareRow(home, 'pets', text('offer_row_pets'), home.pet_text) +
+        compareRow(home, 'available', text('offer_row_available'), home.available_text);
+      if (text('offer_row_negotiate')) rows += compareRow(home, 'negotiate', text('offer_row_negotiate'),
+        home.cheaper_short || '\u2014', null, true);
+      return '<article class="offer-compare__card' + (home.gone ? ' is-gone' : '') + '" data-compare-col="' +
+        UI.esc(home.key) + '"' + (home.gone ? ' data-gone' : '') + '><div class="offer-compare__head"><button type="button" ' +
+        'class="offer-compare__open" data-home="' + UI.esc(home.key) + '"' + (home.gone ? ' data-gone' : '') + '>' +
+        comparePicture(home) + '<span class="offer-compare__price" data-price><strong>' + UI.esc(home.price_text) +
+        '</strong></span><span class="offer-compare__title"><strong>' + UI.esc(home.title) + '</strong><small>' +
+        UI.ICON.user(14) + UI.esc(home.broker_name) + '</small><small>' + UI.esc(home.area_label) + '</small></span>' +
+        (home.gone && home.status_text ? '<small data-home-status>' + UI.esc(home.status_text) + '</small>' : '') +
+        (home.viewing_state ? '<small data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</small>' : '') +
+        '</button>' + (home.selectable ? '<button type="button" class="offer-compare__pick" data-select-home="' +
+        UI.esc(home.key) + '" aria-pressed="' + (selected[home.key] ? 'true' : 'false') + '"><span aria-hidden="true">' +
+        (selected[home.key] ? UI.ICON.check(16) : '+') + '</span></button>' : '') + '</div><div class="offer-compare__rows">' +
+        rows + '</div></article>';
+    }
+    function glanceItem(kind, label, home, value, icon) {
+      if (!home) return '';
+      return '<div class="offer-glance__item" data-glance-item="' + kind + '"><span class="offer-glance__icon">' +
+        UI.ICON[icon](18) + '</span><span><small>' + UI.esc(label) + '</small><strong>' + UI.esc(value) +
+        '</strong><em>' + UI.esc(home.title) + '</em></span></div>';
+    }
+    function compareEmpty() {
+      return '<section data-view="compare"><div class="renter-state offer-compare-empty" data-compare-empty data-q="main" role="status">' +
+        '<span class="renter-state__icon" aria-hidden="true">' + UI.ICON.grid(28) + '</span><h2>' +
+        UI.esc(text('offer_compare_empty_title')) + '</h2><p>' + UI.esc(text('offer_compare_empty_body')) +
+        '</p><button type="button" class="btn" data-compare-back>' + UI.esc(text('offer_compare_back')) + '</button></div></section>';
     }
     function compareView() {
-      var byKey = {};
-      data.brokers.forEach(function (item) { byKey[item.key] = item; });
-      var out = '<section data-view="compare"><p class="offer-scroll-hint">' + UI.esc(text('offer_scroll_hint')) + '</p>' +
-        '<p class="offer-best-legend">' + UI.esc(text('offer_legend_best')) + '</p>' +
-        '<div class="offer-compare" data-compare-scroll><div class="offer-compare__table" data-compare-table style="--offer-count:' + activeHomes().length + '">';
-      out += '<div class="offer-compare__row offer-compare__row--head"><div class="offer-compare__label" data-row-label>' +
-        UI.esc(text('offer_row_home')) + '</div>' + activeHomes().map(function (home) {
-          var item = byKey[home.broker_key];
-          return '<div class="offer-compare__head" data-compare-col><button type="button" data-home="' + UI.esc(home.key) + '"' +
-            (home.gone ? ' data-gone' : '') + '>' + picture(home, 'offer-compare__photo') +
-            '<strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(item.name) + '</small></button>' +
-            (home.selectable ? '<button type="button" class="offers-pick" data-select-home="' + UI.esc(home.key) +
-              '" aria-pressed="' + (selected[home.key] ? 'true' : 'false') + '"><span aria-hidden="true">' +
-              (selected[home.key] ? '\u2713' : '+') + '</span></button>' : '') +
-            (home.gone && home.status_text ? '<small data-home-status>' + UI.esc(home.status_text) + '</small>' : '') +
-            (home.viewing_state ? '<small data-home-status data-viewing-status>' + UI.esc(viewingText(home)) + '</small>' : '') + '</div>';
-        }).join('') + '</div>';
-      out += row(text('offer_row_broker'), function (home) { return cell(byKey[home.broker_key].name, home, 'broker'); });
-      out += row(text('offer_row_price'), function (home) { return cell(home.price_text, home, 'price'); });
-      out += row(text('offer_row_fit'), function (home) { return cell(fitLabel(home), home, 'fit'); });
-      out += row(text('offer_row_area'), function (home) { return cell(home.area_label, home, 'district'); });
-      out += row(text('offer_row_size'), function (home) { return cell(home.area_text, home, 'area'); });
-      out += row(text('offer_row_rooms'), function (home) { return cell(home.rooms_text, home, 'rooms'); });
-      out += row(text('offer_row_deposit'), function (home) { return cell(home.deposit_text, home, 'deposit'); });
-      out += row(text('offer_row_furnishing'), function (home) { return cell(home.furnishing_text, home, 'furnishing'); });
-      out += row(text('offer_row_pets'), function (home) { return cell(home.pet_text, home, 'pets'); });
-      out += row(text('offer_row_available'), function (home) { return cell(home.available_text, home, 'available'); });
-      if (text('offer_row_negotiate')) out += row(text('offer_row_negotiate'), function (home) {
-        return '<div class="offer-compare__cell"' + (home.cheaper_short ? ' data-cheaper' : '') + '>' + UI.esc(home.cheaper_short || '\u2014') + '</div>';
-      }, true);
-      return out + '</div></div><div data-compare-end></div></section>';
+      if (data.summary.shown < 2) return compareEmpty();
+      var homes = {};
+      (data.homes || []).forEach(function (home) { homes[home.key] = home; });
+      var cheap = homes[(data.best.price || [])[0]], fit = homes[(data.best.fit || [])[0]];
+      return '<section data-view="compare"><div class="offer-glance" data-glance data-q="main">' +
+        glanceItem('price', text('offer_glance_cheapest'), cheap, cheap && cheap.price_text, 'tag') +
+        glanceItem('fit', text('offer_glance_best_fit'), fit, fit && fit.fit_text, 'check') + '</div>' +
+        '<div class="offer-compare" data-compare-scroll><div class="offer-compare__table" data-compare-table>' +
+        activeHomes().map(compareCard).join('') + '</div></div><div data-compare-end></div>' +
+        '<p class="offer-best-legend">' + UI.ICON.check(14) + '<span>' + UI.esc(text('offer_legend_best')) + '</span></p></section>';
     }
     function filterSheet() {
       var areas = data.filters && data.filters.areas || [];
@@ -298,6 +320,8 @@
       if (skippedRow) skippedRow.addEventListener('click', function () { showSkipped = !showSkipped; paint(); });
       var undo = ctx.el.querySelector('[data-undo]');
       if (undo) undo.addEventListener('click', function () { unskipHome(lastSkipped); });
+      var compareBack = ctx.el.querySelector('[data-compare-back]');
+      if (compareBack) compareBack.addEventListener('click', function () { view = 'list'; paint(); });
       ctx.el.querySelectorAll('[data-home]').forEach(function (button) {
         button.addEventListener('click', function () { homeSheet(button.getAttribute('data-home')); });
       });
@@ -361,7 +385,8 @@
     return {
       buttons: function () {
         var count = schedulableKeys().length;
-        return screenState === 'ready' && count && data && !data.request.read_only ?
+        var compareNeedsHomes = view === 'compare' && data && data.summary.shown < 2;
+        return screenState === 'ready' && count && data && !data.request.read_only && !compareNeedsHomes ?
           { main: { text: fill(text('btn_schedule_n'), { n: count }), loading: sending, onClick: confirmContact } } : {};
       },
       destroy: function () { alive = false; if (offerLists[ctx.params.id] === listHandle) delete offerLists[ctx.params.id]; }

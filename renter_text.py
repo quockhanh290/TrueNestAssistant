@@ -1643,3 +1643,31 @@ for _lang, _translations in _RENTERUI4_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERUI3 Compare B (owner 09/11/2026): append-only glance and needs-two state copy.
+_RENTERUI3_KINDS = ("offer_glance_cheapest", "offer_glance_best_fit", "offer_compare_empty_title",
+                    "offer_compare_empty_body", "offer_compare_back")
+OFFER_KINDS = OFFER_KINDS + _RENTERUI3_KINDS
+KINDS = KINDS + _RENTERUI3_KINDS
+_RENTERUI3_TRANSLATIONS = {
+    "en": {"offer_glance_cheapest": "Cheapest", "offer_glance_best_fit": "Best fit",
+           "offer_compare_empty_title": "Nothing to compare yet",
+           "offer_compare_empty_body": "Comparing needs at least 2 homes.", "offer_compare_back": "Back to homes"},
+    "vi": {"offer_glance_cheapest": "Rẻ nhất", "offer_glance_best_fit": "Hợp nhất",
+           "offer_compare_empty_title": "Chưa có gì để so sánh",
+           "offer_compare_empty_body": "So sánh cần ít nhất 2 căn.", "offer_compare_back": "Về danh sách căn"},
+    "ru": {"offer_glance_cheapest": "Самая низкая цена", "offer_glance_best_fit": "Лучшее совпадение",
+           "offer_compare_empty_title": "Пока нечего сравнивать",
+           "offer_compare_empty_body": "Для сравнения нужно как минимум 2 варианта.",
+           "offer_compare_back": "Назад к вариантам"},
+    "zh": {"offer_glance_cheapest": "最便宜", "offer_glance_best_fit": "最匹配",
+           "offer_compare_empty_title": "暂无可比较房源", "offer_compare_empty_body": "至少需要 2 套房源才能比较。",
+           "offer_compare_back": "返回房源列表"},
+    "ko": {"offer_glance_cheapest": "최저가", "offer_glance_best_fit": "가장 적합",
+           "offer_compare_empty_title": "아직 비교할 매물이 없습니다",
+           "offer_compare_empty_body": "비교하려면 매물이 2개 이상 필요합니다.", "offer_compare_back": "매물 목록으로"},
+}
+for _lang, _translations in _RENTERUI3_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
