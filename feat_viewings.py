@@ -563,7 +563,24 @@ def _viewing_listing_lines(uid, v):
 # by another round right now): "vw:del:<vid>" cancels, "vw:del:cf:<vid>"
 # confirms, "vw:del:rs:<vid>" reschedules, "vw:del:dc:<vid>" declines.
 # Viewing ids start with "vw:", so the two forms never collide.
-_CARD_ACTIONS = ("cf", "rs", "dc")
+_CARD_ACTIONS = ("cf", "cfh", "rs", "dc")
+
+
+def band_hour_rows(vid, hours):
+    """Keyboard rows for a pending booking with a part of the day: one button per hour the broker
+    may confirm (callback vw:cfh:<HH>:<vid>), then Giờ khác (reschedule) and Từ chối."""
+    rows = []
+    row = []
+    for text in hours:
+        row.append(InlineKeyboardButton(f"✅ {text}", callback_data=f"vw:cfh:{text[:2]}:{vid}"))
+        if len(row) == 3:
+            rows.append(row)
+            row = []
+    if row:
+        rows.append(row)
+    rows.append([InlineKeyboardButton("🕙 Giờ khác", callback_data=f"vw:rs:{vid}"),
+                 InlineKeyboardButton("🚫 Từ chối", callback_data=f"vw:dc:{vid}")])
+    return rows
 
 
 async def vw_delete(update, ctx):
@@ -584,8 +601,19 @@ async def vw_delete(update, ctx):
 
 
 async def _vw_card_action(q, ctx, uid, op, vid):
-    if op == "cf":
-        result = write_core.confirm_viewing(uid, vid, source="bot")
+    if op in ("cf", "cfh"):
+        hour = None
+        if op == "cfh":
+            hh, _, vid = vid.partition(":")
+            hour = f"{hh}:00"
+        result = write_core.confirm_viewing(uid, vid, source="bot", hour=hour)
+        if not result.get("ok") and result.get("kind") in (
+                "hour_required", "hour_outside_band", "hour_too_soon"):
+            # Lịch vẫn chờ: gợi ý các giờ còn chọn được trong buổi.
+            await q.edit_message_text(
+                _viewing_result_text(result, "confirmed"),
+                reply_markup=InlineKeyboardMarkup(band_hour_rows(vid, result.get("band_hours") or [])))
+            return
         await q.edit_message_text(_viewing_result_text(result, "confirmed"),
                                   reply_markup=menu_button_keyboard())
     elif op == "dc":

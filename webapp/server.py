@@ -513,7 +513,7 @@ ROUTES = [
     Route("POST", "/api/listing/{listing}/rented-by",
           lambda r: api2.rented_by_api(r.broker, r.p["listing"], r.body), idempotent=True),
     Route("POST", "/api/viewing/{viewing}/confirm",
-          lambda r: api2.confirm_viewing_api(r.broker, r.p["viewing"]), idempotent=True),
+          lambda r: api2.confirm_viewing_api(r.broker, r.p["viewing"], r.body), idempotent=True),
     Route("POST", "/api/viewing/{viewing}/reschedule",
           lambda r: api2.reschedule_viewing_api(r.broker, r.p["viewing"], r.body), idempotent=True),
     Route("POST", "/api/viewing/{viewing}/decline",

@@ -52,6 +52,18 @@ def first_valid_hour(day, band, now=None):
     return None
 
 
+def confirmable_hours(day, band, now=None):
+    """Hours ("HH:00") of the band the BROKER may still confirm: not yet passed.
+
+    The 4-hour notice (MIN_NOTICE_S) is a rule for the renter who books; the broker may
+    confirm a not-yet-passed hour even when it is less than 4 hours away (10/11 owner decision).
+    """
+    if band not in BANDS:
+        return []
+    limit = _stamp(now)
+    return [f"{h:02d}:00" for h in BANDS[band] if hour_ts(day, h) >= limit]
+
+
 def _first_text(day, band, now):
     hour = first_valid_hour(day, band, now)
     return None if hour is None else f"{hour:02d}:00"

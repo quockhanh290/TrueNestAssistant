@@ -118,11 +118,11 @@ def api_item(h, vid):
 # ---------------------------------------------------------------- 1. pending time = first valid hour of the band
 @pytest.mark.parametrize("clock, date, band, expect", [
     pytest.param((2026, 11, 10, 8, 0), "2026-11-12", "evening", "18:00",
-                 marks=pytest.mark.xfail(strict=True, reason=XF), id="evening-later-day"),
+                 id="evening-later-day"),
     pytest.param((2026, 11, 10, 10, 30), "2026-11-10", "afternoon", "15:00",
-                 marks=pytest.mark.xfail(strict=True, reason=XF), id="afternoon-today-4h-notice"),
+                 id="afternoon-today-4h-notice"),
     pytest.param((2026, 11, 10, 8, 0), "2026-11-12", "afternoon", "13:00",
-                 marks=pytest.mark.xfail(strict=True, reason=XF), id="afternoon-later-day"),
+                 id="afternoon-later-day"),
     # control: morning from 05:30 -> 09:00 too soon, 10:00 first valid; equals today's fixed 10:00
     pytest.param((2026, 11, 10, 5, 30), "2026-11-10", "morning", "10:00", id="morning-from-ten"),
 ])
@@ -139,19 +139,18 @@ def test_date_only_booking_keeps_old_pending_time(h):
     assert wall(vid) == ("pending", "2026-11-12", "10:00")
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_api_viewing_item_carries_band_and_valid_hours(h):
     set_clock(h, 2026, 11, 10, 10, 30)
     vid = book(h, "2026-11-10", "afternoon")
     item = api_item(h, vid)
     assert item.get("preferred_band") == "afternoon"
-    assert item.get("band_hours") == ["15:00", "16:00"], item     # 13:00, 14:00 < 4 h away
-    set_clock(h, 2026, 11, 10, 11, 30)                           # later: only 16:00 is 4 h away
-    assert api_item(h, vid).get("band_hours") == ["16:00"]
+    # 10/11 owner decision: the 4 h notice is for the renter only; the broker may confirm any hour not yet passed
+    assert item.get("band_hours") == ["13:00", "14:00", "15:00", "16:00"], item
+    set_clock(h, 2026, 11, 10, 13, 30)                           # later: 13:00 has passed
+    assert api_item(h, vid).get("band_hours") == ["14:00", "15:00", "16:00"]
 
 
 # ---------------------------------------------------------------- 2. broker notice: one button per valid hour
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_notice_has_one_button_per_hour_of_band_and_other_time(h):
     set_clock(h, 2026, 11, 10, 8, 0)
     book(h, "2026-11-12", "evening")
@@ -162,14 +161,26 @@ def test_notice_has_one_button_per_hour_of_band_and_other_time(h):
     other_time_button(entry)
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
-def test_notice_hides_hours_less_than_four_hours_away(h):
+def test_notice_keeps_hours_less_than_four_hours_away(h):
+    """Owner decision 10/11: hours under 4 h away (not passed) stay confirmable for the broker."""
     set_clock(h, 2026, 11, 10, 10, 30)
     book(h, "2026-11-10", "afternoon")
-    assert sorted(hour_buttons(notice(h))) == ["15:00", "16:00"]
+    assert sorted(hour_buttons(notice(h))) == ["13:00", "14:00", "15:00", "16:00"]
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
+def test_hour_under_four_hours_away_confirms_in_bot_and_api(h):
+    set_clock(h, 2026, 11, 10, 10, 30)
+    vid_bot = book(h, "2026-11-10", "afternoon", phone="0911222333", name="Khách Bot")
+    entry = notice(h)
+    vid_web = book(h, "2026-11-10", "afternoon", phone="0922333444", name="Khách Web")
+    h.flush_outbox()
+    h.tap(OWNER, hour_buttons(entry)["13:00"].callback_data)      # 2.5 h away
+    assert wall(vid_bot) == ("scheduled", "2026-11-10", "13:00")
+    status, body = h.web("POST", f"/api/viewing/{vid_web}/confirm", {"time": "14:00"})   # 3.5 h away
+    assert status == 200 and body.get("status") == "scheduled", body
+    assert wall(vid_web) == ("scheduled", "2026-11-10", "14:00")
+
+
 def test_tap_hour_schedules_exactly_that_hour(h):
     set_clock(h, 2026, 11, 10, 8, 0)
     vid = book(h, "2026-11-12", "evening")
@@ -186,7 +197,6 @@ def test_other_time_button_opens_reschedule_and_keeps_pending(h):
     assert db.get_viewing(vid)["status"] == "pending"
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_old_one_tap_confirm_does_not_lock_placeholder_hour(h):
     """A notice sent before the change still carries vw:cf:<vid>; it must not schedule the placeholder."""
     import write_core
@@ -200,7 +210,6 @@ def test_old_one_tap_confirm_does_not_lock_placeholder_hour(h):
     assert db.get_viewing(vid)["status"] == "pending"
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_tap_hour_that_has_passed_is_refused(h):
     set_clock(h, 2026, 11, 10, 8, 0)
     vid = book(h, "2026-11-10", "afternoon")
@@ -215,7 +224,6 @@ def test_tap_hour_that_has_passed_is_refused(h):
 
 
 # ---------------------------------------------------------------- 3. API = bot
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_api_confirm_needs_an_hour_inside_the_band(h):
     set_clock(h, 2026, 11, 10, 8, 0)
     vid = book(h, "2026-11-12", "evening")
@@ -231,7 +239,6 @@ def test_api_confirm_needs_an_hour_inside_the_band(h):
     assert wall(vid) == ("scheduled", "2026-11-12", "18:00")
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_bot_and_api_schedule_same_hour_and_share_overlap_rule(h):
     set_clock(h, 2026, 11, 10, 8, 0)
     vid_bot = book(h, "2026-11-12", "evening", phone="0911222333", name="Khách Bot")
@@ -260,7 +267,6 @@ def _vn_day(days):
     return (dt.datetime.now(VN).date() + dt.timedelta(days=days)).isoformat()
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_mini_app_confirm_asks_hour_of_band(hreal):
     day = _vn_day(2)
     vid = book(hreal, day, "evening")

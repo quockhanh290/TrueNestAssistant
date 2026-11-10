@@ -305,7 +305,8 @@ def list_viewings(broker_id, upcoming_only=True, limit=20, path=None):
 
 def update_viewing(viewing_id, path=None, **fields):
     allowed = {"client_id", "client_name", "listing_id", "listing_ids",
-               "scheduled_at", "status", "notes", "feedback"}
+               "scheduled_at", "status", "notes", "feedback",
+               "preferred_band"}
     if "listing_ids" in fields:
         fields["listing_ids"] = json.dumps(
             to_id_list(fields["listing_ids"], "listing_ids"),

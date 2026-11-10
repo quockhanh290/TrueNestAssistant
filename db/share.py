@@ -249,14 +249,23 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
         conn.close()
 
 
-def pending_viewing_time(preferred_date="", *, now=None):
-    """Choose an end-client booking time using Vietnam wall-clock time."""
-    from . import vntime
+def pending_viewing_time(preferred_date="", *, now=None, band=None):
+    """Choose an end-client booking time using Vietnam wall-clock time.
+
+    With a real band (morning/afternoon/evening) and a date, the time is the first valid hour
+    of that band on that day (viewing_bands.first_valid_hour); the broker picks the real hour.
+    """
+    from . import viewing_bands, vntime
     now = now or vntime.now()
     try:
         day = _dt.date.fromisoformat(preferred_date) if preferred_date else None
     except (TypeError, ValueError):
         day = None
+    if day is not None and band in viewing_bands.BANDS:
+        hour = viewing_bands.first_valid_hour(day, band, now)
+        if hour is not None:
+            return vntime.to_ts(_dt.datetime.combine(
+                day, _dt.time(hour), tzinfo=vntime.VN_TZ))
     if day is None:
         day = now.date() + _dt.timedelta(days=1)
     at = _dt.datetime.combine(day, _dt.time(10), tzinfo=vntime.VN_TZ)
@@ -266,13 +275,16 @@ def pending_viewing_time(preferred_date="", *, now=None):
 
 
 def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
-                            preferred_date="", client_note="", path=None, now=None):
+                            preferred_date="", client_note="", path=None, now=None,
+                            preferred_band=None):
     """Create the pending viewing for one accepted public booking."""
     from . import client_rules, clients, vntime
     import write_core
     broker_id = page["broker_id"]
     clock_now = now or vntime.now()
-    scheduled_at = pending_viewing_time(preferred_date, now=clock_now)
+    from . import viewing_bands
+    band = preferred_band if preferred_band in viewing_bands.BANDS else None
+    scheduled_at = pending_viewing_time(preferred_date, now=clock_now, band=band)
     if refusal := write_core.viewing_time_refusal(
             scheduled_at, now=vntime.to_ts(clock_now)):
         return {**refusal, "viewing_id": None}
@@ -293,6 +305,9 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
         broker_id, client_id=client_id, listing_ids=[listing_id] if listing_id else [],
         scheduled_at=scheduled_at, notes=notes,
         status="pending", allow_cancelled=True)
+    if band and result.get("ok") and result.get("viewing_id"):
+        from . import viewings
+        viewings.update_viewing(result["viewing_id"], path=path, preferred_band=band)
     return {**result, "client_cancelled": client_cancelled}
 
 
@@ -303,7 +318,8 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
     booking_id = "sb:" + uuid.uuid4().hex[:12]
     pending = booking_pending_viewing(
         page, booking_id, name, phone, listing_id=listing_id,
-        preferred_date=preferred_date, client_note=note, path=path)
+        preferred_date=preferred_date, client_note=note, path=path,
+        preferred_band=preferred_band)
     if not pending.get("ok"):
         return {"ok": False, "pending": pending, "booking_id": None}
     try:

@@ -294,8 +294,8 @@
     doneViewing: function (id, feedback, key, liked) { return request('POST', '/api/viewing/' + seg(id) + '/done', null, liked ? { liked: true } : (feedback ? { feedback: feedback } : {}), { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewing/<id>/cancel { no_show? } -> { id, status, changed, viewing }. no_show=true: lưu Đã huỷ với lý do Khách không đến. */
     cancelViewing: function (id, noShow, key) { return request('POST', '/api/viewing/' + seg(id) + '/cancel', null, noShow ? { no_show: true } : {}, { 'Idempotency-Key': key || newKey() }); },
-    /** POST /api/viewing/<id>/confirm {} -> { id, status, changed, viewing, warnings?, warning_vi? }. Lỗi 400 bad_time (giờ đã qua), 409 not_pending | viewing_closed. */
-    confirmViewing: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/confirm', null, {}, { 'Idempotency-Key': key || newKey() }); },
+    /** POST /api/viewing/<id>/confirm {} hoặc { time:'HH:MM' } (giờ VN trong buổi khách chọn; lịch có preferred_band bắt buộc, danh sách giờ ở band_hours của GET /api/viewings) -> { id, status, changed, viewing, warnings?, warning_vi? }. Lỗi 400 hour_required | hour_outside_band | hour_too_soon (kèm band_hours) | bad_field (giờ đã qua), 409 not_pending | viewing_closed. */
+    confirmViewing: function (id, key, time) { return request('POST', '/api/viewing/' + seg(id) + '/confirm', null, time ? { time: time } : {}, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewing/<id>/reschedule { date:'YYYY-MM-DD', time:'HH:MM' (giờ VN) } -> { id, status:'scheduled', viewing, warnings?, warning_vi? }. */
     rescheduleViewing: function (id, date, time, key) { return request('POST', '/api/viewing/' + seg(id) + '/reschedule', null, { date: date, time: time }, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewing/<id>/decline {} -> { id, status:'cancelled', viewing }. */

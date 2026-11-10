@@ -267,7 +267,8 @@
     function card(v, kind) {
       var acts = [], id = esc(v.id);
       function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
-      if (kind === 'pending') acts = [b('confirm', '', 'check', 'Xác nhận'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
+      if (kind === 'pending') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
+      if (kind === 'pending' && (!v.preferred_band || (v.band_hours || []).length)) acts.unshift(b('confirm', '', 'check', 'Xác nhận'));
       else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
       else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
       else if (kind === 'answered') acts = [b('done', 'tn-btn--soft', 'check', 'Ghi phản hồi')];
@@ -338,6 +339,21 @@
         document.addEventListener('keydown', function onEsc(e) { if (e.key === 'Escape') { document.removeEventListener('keydown', onEsc); teardown(); } });
       });
     }
+    /* Lịch khách đặt theo buổi: môi giới chọn giờ trong buổi (band_hours do máy chủ tính), "Giờ khác" mở Đổi giờ. */
+    function hourSheet(v) {
+      UI.sheet('Chọn giờ xem', function (body, sh) {
+        var hrs = v.band_hours || [];
+        body.innerHTML = '<p class="tn-hint" style="margin:0 0 8px">' + esc((v.client_name || 'Khách') + ' · khách chọn buổi ' + ({ morning: 'sáng', afternoon: 'chiều', evening: 'tối' }[v.preferred_band] || '') + ' ngày ' + UI.fmtDay(UI.dayKey(Number(v.scheduled_at))) + ' (giờ Việt Nam)') + '</p>' +
+          '<div class="sheet__actions" style="flex-wrap:wrap">' + hrs.map(function (t) { return '<button type="button" class="btn btn--primary" data-hour="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') +
+          '<button type="button" class="btn" data-other>Giờ khác</button></div>';
+        body.addEventListener('click', function (e) {
+          if (e.target.closest('[data-other]')) { sh.close(); rescheduleSheet(v); return; }
+          var btn = e.target.closest('[data-hour]'); if (!btn) return;
+          var t = btn.getAttribute('data-hour'); sh.close();
+          run(v, 'confirm', function (k) { return API.confirmViewing(v.id, k, t); }, 'Đã xác nhận lịch xem');
+        });
+      });
+    }
     function rescheduleSheet(v) {
       UI.sheet('Đổi giờ xem', function (body, sh) {
         var today = UI.dayKey(Date.now() / 1000), dk = UI.dayKey(Number(v.scheduled_at)); if (dk < today) dk = today;
@@ -368,7 +384,7 @@
       var v = byId[bt.getAttribute('data-id')]; if (!v) return;
       var act = bt.getAttribute('data-vw');
       PF.haptic.tap();
-      if (act === 'confirm') run(v, act, function (k) { return API.confirmViewing(v.id, k); }, 'Đã xác nhận lịch xem');
+      if (act === 'confirm') { if (v.preferred_band && (v.band_hours || []).length) hourSheet(v); else run(v, act, function (k) { return API.confirmViewing(v.id, k); }, 'Đã xác nhận lịch xem'); }
       else if (act === 'resched') rescheduleSheet(v);
       else if (act === 'done') feedbackSheet(v);
       else if (act === 'decline') PF.confirm(`Từ chối lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.declineViewing(v.id, k); }, 'Đã từ chối lịch xem'); });

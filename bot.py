@@ -1524,7 +1524,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_rented_by.rented_by_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
-        if act in ("cf", "rs", "dc"):
+        if act in ("cf", "cfh", "rs", "dc"):
             await feat_viewings._vw_card_action(update.callback_query, ctx,
                                                 update.callback_query.from_user.id, act, payload)
         elif act == "ok":

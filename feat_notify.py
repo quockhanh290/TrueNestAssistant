@@ -227,16 +227,29 @@ async def notify_new_booking(ctx, broker_id, booking):
     if not payload.get("listing_label"):
         payload["listing_label"] = listing_rules.listing_display_name(p)
     text = "\n".join(format_share_booking_lines(payload))
+    vid = booking.get("viewing_id", "")
+    detail_row = [InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=webapp_url("/shares")))]
+    rows = [[
+        InlineKeyboardButton("✅ Xác nhận", callback_data=f"vw:cf:{vid}"),
+        InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:rs:{vid}"),
+        InlineKeyboardButton("🚫 Từ chối", callback_data=f"vw:dc:{vid}")], detail_row]
+    try:
+        import datetime as _dt
+        from db import viewing_bands, vntime
+        from feat_viewings import band_hour_rows
+        pending = db.get_viewing(vid) if vid else None
+        band = (pending or {}).get("preferred_band")
+        if band in viewing_bands.BANDS:
+            day = _dt.datetime.fromtimestamp(pending["scheduled_at"], vntime.VN_TZ).date()
+            rows = band_hour_rows(vid, viewing_bands.confirmable_hours(day, band)) + [detail_row]
+    except Exception as e:
+        log.warning("booking notify band hours failed: %s", e)
     try:
         await ctx.bot.send_message(
             chat_id=broker_id,
             text=text,
             parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("✅ Xác nhận", callback_data=f"vw:cf:{booking.get('viewing_id', '')}"),
-                InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:rs:{booking.get('viewing_id', '')}"),
-                InlineKeyboardButton("🚫 Từ chối", callback_data=f"vw:dc:{booking.get('viewing_id', '')}")], [
-                InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=webapp_url("/shares")))]]),
+            reply_markup=InlineKeyboardMarkup(rows),
         )
     except Exception as e:
         log.warning("booking notify failed: %s", e)

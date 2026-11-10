@@ -763,6 +763,8 @@ def _migrate_viewings(conn):
         conn.execute(
             "ALTER TABLE viewings ADD COLUMN feedback TEXT NOT NULL DEFAULT ''"
         )
+    if "preferred_band" not in cols:
+        conn.execute("ALTER TABLE viewings ADD COLUMN preferred_band TEXT")
 
 
 def _migrate_brokers(conn):

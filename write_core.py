@@ -7,6 +7,7 @@ import datetime
 import html
 import json
 import logging
+import re
 
 import config
 import db
@@ -464,9 +465,46 @@ def close_viewing_with_feedback(broker_id, viewing_id, feedback_map):
                          feedback=json.dumps(clean, ensure_ascii=False) if clean else None)
 
 
-def confirm_viewing(broker_id, viewing_id, *, source):
+HOUR_REFUSAL_VI = {
+    "hour_required": "Lịch này khách đặt theo buổi, mình chọn giờ cụ thể trong buổi để xác nhận nhé.",
+    "hour_outside_band": "Giờ này nằm ngoài buổi khách đã chọn, mình chọn một giờ trong buổi hoặc bấm Đổi giờ nhé.",
+    "hour_too_soon": "Giờ này đã qua rồi, mình chọn giờ khác trong buổi hoặc bấm Đổi giờ nhé.",
+}
+
+
+def _band_hour_refusal(viewing, hour, now=None):
+    """(refusal dict, None) or (None, epoch of the chosen hour) for a pending viewing with a band."""
+    import datetime as _dt
+    import time as _time
+    from db import viewing_bands, vntime
+    band = viewing.get("preferred_band")
+    day = _dt.datetime.fromtimestamp(viewing["scheduled_at"], vntime.VN_TZ).date()
+    kind = None
+    if hour in (None, ""):
+        kind = "hour_required"
+    else:
+        text = str(hour).strip()
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", text)
+        if not m or m.group(2) != "00" or int(m.group(1)) not in viewing_bands.BANDS[band]:
+            kind = "hour_outside_band"
+        else:
+            text = f"{int(m.group(1)):02d}:00"
+            if text not in viewing_bands.confirmable_hours(
+                    day, band, _time.time() if now is None else now):
+                kind = "hour_too_soon"
+    if kind:
+        return {"ok": False, "kind": kind, "field": "time", "text_vi": HOUR_REFUSAL_VI[kind],
+                "viewing_id": viewing["id"],
+                "band_hours": viewing_bands.confirmable_hours(day, band, _time.time())}, None
+    return None, viewing_bands.hour_ts(day, int(text[:2]))
+
+
+def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
     """Broker accepts a pending (end-client) booking: it becomes scheduled,
-    counts for overlap and gets reminders from now on."""
+    counts for overlap and gets reminders from now on.
+
+    A booking that names a part of the day (preferred_band) needs the broker's hour inside
+    that band ("HH:00"); without a band the stored time is kept (hour ignored)."""
     v = _owned_viewing(broker_id, viewing_id)
     if not v:
         return _viewing_refusal("not_found")
@@ -476,14 +514,22 @@ def confirm_viewing(broker_id, viewing_id, *, source):
                 "scheduled_at": v.get("scheduled_at"), "overlap_warning": []}
     if v.get("status") != "pending":
         return _viewing_refusal("viewing_closed", status=v.get("status"))
-    if refusal := viewing_time_refusal(v.get("scheduled_at"), broker_id=broker_id):
+    from db import viewing_bands
+    new_time = v.get("scheduled_at")
+    if v.get("preferred_band") in viewing_bands.BANDS:
+        refusal, new_time = _band_hour_refusal(v, hour)
+        if refusal:
+            return refusal
+    if refusal := viewing_time_refusal(new_time, broker_id=broker_id):
         return {**refusal, "viewing_id": viewing_id}
-    db.update_viewing(viewing_id, status="scheduled")
+    db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time)
+    if new_time != v.get("scheduled_at"):
+        _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
     return {"ok": True, "kind": "confirmed", "changed": True, "viewing_id": viewing_id,
-            "status": "scheduled", "scheduled_at": v.get("scheduled_at"),
-            "overlap_warning": _viewing_overlap(broker_id, viewing_id, v.get("scheduled_at"))}
+            "status": "scheduled", "scheduled_at": new_time,
+            "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
 
 
 def reschedule_viewing(broker_id, viewing_id, new_time, *, source):

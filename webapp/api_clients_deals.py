@@ -497,6 +497,9 @@ def _viewing_refusal_response(result):
         return {"error": "bad_field", "field": result["field"], "reason": result["reason"],
                 "fields": [{"field": result["field"], "reason": result["reason"]}],
                 "error_vi": result["text_vi"]}, 400
+    if kind in ("hour_required", "hour_outside_band", "hour_too_soon"):
+        return {"error": kind, "field": "time", "error_vi": result["text_vi"],
+                "band_hours": result.get("band_hours") or []}, 400
     if kind == "client_cancelled":
         return {"error": kind, "error_vi": result["text_vi"]}, 400
     if kind in ("client_match", "client_profile_required"):
@@ -560,11 +563,25 @@ def _listing_title(row):
     return listing_rules.listing_display_name(row.get("parsed") or {})
 
 
+def _band_hours(v):
+    """Hours the broker may still confirm for a pending booking with a part of the day."""
+    import datetime as _dt
+    from db import viewing_bands, vntime
+    try:
+        day = _dt.datetime.fromtimestamp(float(v["scheduled_at"]), vntime.VN_TZ).date()
+    except (TypeError, ValueError, KeyError):
+        return []
+    return viewing_bands.confirmable_hours(day, v.get("preferred_band"))
+
+
 def _viewing_item(v, listings):
     from feat_viewings import parse_feedback_map
     from db.viewings import is_no_show, status_label, viewing_state
     state = viewing_state(v)
+    band = v.get("preferred_band") or None
     return {
+        "preferred_band": band,
+        "band_hours": _band_hours(v) if band and v.get("status") == "pending" else [],
         "id": v["id"],
         "client_id": v.get("client_id"),
         "client_name": v.get("client_name") or "",
@@ -641,10 +658,19 @@ def close_viewing_api(broker_id, viewing_id, outcome, data=None):
     return _viewing_write_response(broker_id, result)
 
 
-def confirm_viewing_api(broker_id, viewing_id):
-    """POST /api/viewing/<id>/confirm — accept a pending booking."""
+def confirm_viewing_api(broker_id, viewing_id, data=None):
+    """POST /api/viewing/<id>/confirm — accept a pending booking.
+
+    Body {} (booking without a part of the day) or {"time": "HH:MM"} (the hour the broker picks
+    inside the booked part of the day)."""
+    data = data or {}
+    unknown = set(data) - {"time"}
+    if unknown:
+        from db.validate import combined_field_error
+        raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
     return _viewing_write_response(
-        broker_id, write_core.confirm_viewing(broker_id, viewing_id, source="web"))
+        broker_id, write_core.confirm_viewing(
+            broker_id, viewing_id, source="web", hour=data.get("time")))
 
 
 def reschedule_viewing_api(broker_id, viewing_id, data):
