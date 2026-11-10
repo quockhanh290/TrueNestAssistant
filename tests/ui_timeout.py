@@ -6,6 +6,7 @@ import functools
 import inspect
 import os
 import sys
+import time
 
 
 DEFAULT_UI_TIMEOUT_MS = 15_000
@@ -22,6 +23,32 @@ def ui_timeout_ms() -> int:
     if value <= 0:
         raise ValueError(f"{UI_TIMEOUT_ENV} must be a positive integer, got {raw!r}")
     return value
+
+
+TRANSIENT_NAV_ERROR = "ERR_NO_BUFFER_SPACE"
+TRANSIENT_NAV_TRIES = 4
+
+
+def retry_transient_navigation(method, pause=0.5):
+    """Retry a navigation that Windows refused with WSAENOBUFS (net::ERR_NO_BUFFER_SPACE).
+
+    The error is the OS running out of socket buffers while many xdist workers sweep their
+    pages at once; it says nothing about the page. Only that exact error is retried, a few
+    times with a growing pause; any other error, and the last failure, are raised unchanged.
+    """
+    from playwright.sync_api import Error
+
+    @functools.wraps(method)
+    def wrapped(self, *args, **kwargs):
+        for attempt in range(1, TRANSIENT_NAV_TRIES + 1):
+            try:
+                return method(self, *args, **kwargs)
+            except Error as exc:
+                if TRANSIENT_NAV_ERROR not in str(exc) or attempt == TRANSIENT_NAV_TRIES:
+                    raise
+                time.sleep(pause * attempt)
+
+    return wrapped
 
 
 def install_playwright_timeout(monkeypatch) -> None:
@@ -100,6 +127,8 @@ def install_playwright_timeout(monkeypatch) -> None:
         replace_positional_timeout(original_page_navigation_default),
     )
 
+    monkeypatch.setattr(Page, "goto", retry_transient_navigation(Page.goto))
+    monkeypatch.setattr(Page, "reload", retry_transient_navigation(Page.reload))
     for owner, method_names in (
         (Page, (
             "goto", "wait_for_function", "wait_for_load_state", "wait_for_selector",
