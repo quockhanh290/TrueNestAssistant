@@ -9,9 +9,9 @@ RUN_ROOT = Path(os.environ.get("E2E_RUN_DIR", str(DEFAULT_RUN_ROOT))).expanduser
 DB_PATH = RUN_ROOT / f"run_{os.getpid()}.sqlite"
 _SCENARIO_NO = 0
 LEGACY_FAMILIES = "OLCSERVXZTP"
-CODE_FAMILIES = LEGACY_FAMILIES + "Q"   # Q = broker-style intake family; handler takes (sim, code)
+CODE_FAMILIES = LEGACY_FAMILIES + "QF"   # Q = broker-style intake family; handler takes (sim, code)
 SCENARIO_COUNTS = {"O":9,"L":15,"E":10,"C":10,"S":12,"R":10,
-                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":40}
+                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":40,"F":6}
 
 
 def load_corpus(path=CORPUS_PATH):
@@ -47,7 +47,10 @@ def lanes():
             module_name = "p"
         module = importlib.import_module(f"scripts.e2e.scenarios.{module_name}")
         handlers[family] = module.run_one
-    return [(code, handlers[code[0]]) for code in build_catalogue()]
+    modules = {family: importlib.import_module(f"scripts.e2e.scenarios.{family.lower()}") for family in "F"}
+    # F1-F3 chưa dựng (lượt sau): bỏ mã không có trong RUNNERS của họ F.
+    return [(code, handlers[code[0]]) for code in build_catalogue()
+            if code[0] not in modules or code in modules[code[0]].RUNNERS]
 class Simulation:
     def __init__(self):
         from scripts.e2e.fake_clock import FakeClock
