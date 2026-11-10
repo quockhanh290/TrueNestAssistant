@@ -1835,3 +1835,25 @@ def hub_texts(lang, preserve_profile_slots=False):
         slots.update({"open": "{open}", "closed": "{closed}",
                       "viewings": "{viewings}", "answers": "{answers}"})
     return {kind: get(kind, language, **slots) for kind in HUB_KINDS}
+
+
+# RENTERUI5 gate-2 additions. Keep every earlier text line unchanged.
+_RUI5_FIX2_SCHEDULE_KINDS = ("keep_empty_body", "keep_error_body")
+SCHEDULE_KINDS = SCHEDULE_KINDS + _RUI5_FIX2_SCHEDULE_KINDS
+KINDS = KINDS + _RUI5_FIX2_SCHEDULE_KINDS
+_RUI5_FIX2_TRANSLATIONS = {
+    "en": {"keep_empty_body": "Homes you like will be kept here after your request ends.",
+           "keep_error_body": "Check your connection and try loading your saved homes again."},
+    "vi": {"keep_empty_body": "Khi nhu cầu kết thúc, căn [[you]] ưng sẽ được giữ ở đây.",
+           "keep_error_body": "Kiểm tra kết nối mạng rồi tải lại danh sách căn đã giữ."},
+    "ru": {"keep_empty_body": "После завершения запроса понравившиеся варианты будут храниться здесь.",
+           "keep_error_body": "Проверьте подключение и снова загрузите сохранённые варианты."},
+    "zh": {"keep_empty_body": "需求结束后，您喜欢的房源会保留在这里。",
+           "keep_error_body": "请检查网络连接，然后重新加载已保留的房源。"},
+    "ko": {"keep_empty_body": "요청이 끝나면 마음에 든 집이 여기에 보관됩니다.",
+           "keep_error_body": "네트워크 연결을 확인한 후 보관된 집을 다시 불러와 주세요."},
+}
+for _lang, _translations in _RUI5_FIX2_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

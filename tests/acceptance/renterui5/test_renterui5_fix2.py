@@ -1,15 +1,12 @@
 """RENTERUI5 fix round 2 after gate 2 (Opus, 10/11/2026). Rule R21: Codex must not edit, skip or un-xfail anything here.
 
 Spec: _spec_renterui5.md section 9b (G1-G5). Meaning only (G10): which block shows, where it sits, which token colour,
-whether a control is usable; never whole sentences. Every test red on 960446f carries xfail(strict=True,
-reason="RUI5FIX2"); the coordinator removes the marker when the code makes it green.
+whether a control is usable; never whole sentences.
 """
-import pytest
 
 from rui5_harness import LANGS, booked, end_closed, go, schedule_texts, token
 from rui5_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-FIX2 = pytest.mark.xfail(strict=True, reason="RUI5FIX2")
 PRIVACY_READY = "[data-privacy-page][data-privacy-state='ready']"
 CONTACTS_READY = "[data-contacts-page][data-contacts-state='ready']"
 KEPT_READY = "[data-kept-page][data-kept-state='ready']"
@@ -36,7 +33,6 @@ def _closed_privacy(app, rw, phone, **kw):
 
 # ---------------------------------------------------------------- G1 no empty pill on a closed request's contacts
 
-@FIX2
 def test_g1_closed_contacts_rows_have_no_empty_badge(app, rw, phone):
     s = booked(app, rw)
     end_closed(rw, s.rid)
@@ -53,7 +49,6 @@ def test_g1_closed_contacts_rows_have_no_empty_badge(app, rw, phone):
 
 # ---------------------------------------------------------------- G2 privacy "don't keep" removes the kept block
 
-@FIX2
 def test_g2_privacy_drop_removes_the_kept_list_and_until_line(app, rw, phone):
     s, p = _closed_privacy(app, rw, phone)
     assert p.count("[data-privacy-kept] [data-kept-home]") >= 1, "harness: kept homes shown before the choice"
@@ -66,7 +61,6 @@ def test_g2_privacy_drop_removes_the_kept_list_and_until_line(app, rw, phone):
 
 # ---------------------------------------------------------------- G3 kept empty state has its own body
 
-@FIX2
 def test_g3_kept_empty_body_is_its_own_sentence(app, rw, phone):
     s = booked(app, rw)            # open request: nothing kept, the Kept tile reads 0 and opens this page
     for lang in LANGS:
@@ -87,7 +81,6 @@ def test_g3_kept_empty_body_is_its_own_sentence(app, rw, phone):
 
 # ---------------------------------------------------------------- G4 kept page header spacing + muted until line
 
-@FIX2
 def test_g4_kept_page_header_apart_from_list_and_until_line_muted(app, rw, phone):
     s = booked(app, rw)
     end_closed(rw, s.rid)
@@ -107,7 +100,6 @@ def test_g4_kept_page_header_apart_from_list_and_until_line_muted(app, rw, phone
 
 # ---------------------------------------------------------------- G5 privacy keep choice: network error recovers
 
-@FIX2
 def test_g5_privacy_keep_choice_network_error_unlocks_and_tells(app, rw, phone):
     hook = (lambda r: r.request.method == "POST" and "/api/renter/kept/" in r.request.url and (r.abort() or True))
     s, p = _closed_privacy(app, rw, phone, hook=hook)

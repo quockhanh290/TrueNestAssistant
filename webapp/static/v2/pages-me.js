@@ -176,9 +176,13 @@
         ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (button) { button.addEventListener('click', function () {
           if (saving) return; saving = true; button.disabled = true; PF.haptic.tap();
           API.saveRenterKept(data.request.id, button.getAttribute('data-keep-choice')).then(function () {
-            saving = false; PF.haptic.success();
-            ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (choice) { choice.remove(); });
-          }, function (error) { saving = false; PF.haptic.error(); if (alive && error.status === 401) privacyState('expired'); });
+            saving = false; PF.haptic.success(); if (alive) loadData();
+          }, function (error) {
+            saving = false; PF.haptic.error();
+            if (alive && error.status === 401) { privacyState('expired'); return; }
+            ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (choice) { choice.disabled = false; });
+            UI.toast(t.hub_error_body || UI.errorText(error));
+          });
         }); });
         App.refreshChrome();
       }, function (error) {

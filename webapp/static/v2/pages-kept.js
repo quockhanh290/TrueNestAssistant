@@ -23,10 +23,10 @@
     }
     function paint(body) {
       texts = body.texts || texts;
-      if (!body.homes || !body.homes.length) { shell('empty', block('empty', t('keep_empty'), t('keep_title'), false)); return; }
+      if (!body.homes || !body.homes.length) { shell('empty', block('empty', t('keep_empty'), t('keep_empty_body'), false)); return; }
       var date = body.until ? new Intl.DateTimeFormat(body.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(body.until * 1000)) : '';
       shell('ready', '<header><h1>' + UI.esc(t('keep_title')) + '</h1>' + (body.choice == null ? '<p>' + UI.esc(t('keep_ask')) + '</p>' : '') +
-        '</header><section class="contacts-list">' + body.homes.map(home).join('') + '</section>' + (date ? '<p>' +
+        '</header><section class="contacts-list">' + body.homes.map(home).join('') + '</section>' + (date ? '<p data-keep-until>' +
         UI.esc(t('keep_until').replace('{date}', date)) + '</p>' : '') + (body.choice == null ? '<div class="keep-choices"><button type="button" data-keep-choice="keep">' +
         UI.esc(t('keep_yes')) + '</button><button type="button" data-keep-choice="drop">' + UI.esc(t('keep_no')) + '</button></div>' : ''));
       ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (button) { button.addEventListener('click', function () { choose(button.getAttribute('data-keep-choice')); }); });
@@ -41,7 +41,7 @@
       API.renterKept(ctx.params.id).then(function (body) { if (alive) paint(body); }, function (error) {
         if (!alive) return;
         if (error.status === 401) shell('session', block('expired', t('contacts_session_title'), t('contacts_session_body'), false));
-        else shell('error', block('error', t('contacts_error_title'), t('contacts_error_body'), true));
+        else shell('error', block('error', t('contacts_error_title'), t('keep_error_body'), true));
       });
     }
     API.renterScheduleTexts().then(function (result) { texts = result.texts || {}; load(); }, load);

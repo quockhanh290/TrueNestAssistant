@@ -49,7 +49,7 @@
         '<span data-contact-slot>' + UI.esc(slot) + '</span>' +
         (Number(item.liked) > 0 ? '<span data-contact-liked>' + UI.esc(t('contacts_liked', { n: item.liked })) + '</span>' : '') +
         '<span data-contact-received>' + UI.esc(item.released_at == null ? '—' : t('contacts_received', { at: receivedTime(item.released_at, language) })) + '</span></div>' +
-        '<div class="contact-row__status"><span data-contact-channel class="contact-channel">' + UI.esc(t('channel_' + item.channel)) + '</span><span data-contact-chip class="contact-status">' +
+        '<div class="contact-row__status">' + (item.channel && t('channel_' + item.channel) ? '<span data-contact-channel class="contact-channel">' + UI.esc(t('channel_' + item.channel)) + '</span>' : '') + '<span data-contact-chip class="contact-status">' +
         UI.esc(held ? t('contacts_held') : t('contacts_' + item.state)) + '</span>' + (Number(item.reopen_count) > 0 ? '<span data-contact-reopen>' + UI.esc(t('contacts_reopened', { n: item.reopen_count })) + '</span>' : '') + '</div></article>';
     }
     function paint(data) {
