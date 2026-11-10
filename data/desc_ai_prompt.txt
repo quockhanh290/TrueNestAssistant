@@ -39,6 +39,8 @@ Zalo, WhatsApp, Telegram, @name, email or link; any invitation to contact, messa
 If a post offers several units with their own prices, list only what belongs to all of them, not a feature
 of one single unit (for example a view of one suite).
 A place or view that the post names as belonging to somewhere nearby (a beach, a mall) is not a view of this unit.
+Use an adjective (quiet, spacious, airy, luxury, modern, new, clean, private, cozy, fully equipped, dry) in "vi" only when
+the quote itself contains that word. Never write "phù hợp ở lâu dài" / "sống lâu dài" / "ở dài hạn" (that is the lease line).
 Never invent. If a feature has no exact quote in "source", leave it out. At most 24 features.
 Example of the shape (made-up post "Quiet studio with a washing machine and a lift"):
 {"features": [{"vi": "máy giặt trong căn", "quote": "a washing machine"}, {"vi": "thang máy", "quote": "a lift"}]}

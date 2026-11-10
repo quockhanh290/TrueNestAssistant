@@ -36,7 +36,6 @@ ADJ = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("name,n,bad,good", ADJ, ids=[a[0] for a in ADJ])
 def test_adjective_not_in_the_quote_is_dropped(name, n, bad, good):
     _pair(n, bad, good, "overclaim_")
@@ -70,7 +69,6 @@ def test_control_adjective_with_its_word_is_kept(vi, good_quote, _bad):
     assert got == [vi], drops
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("vi,_good,bad_quote", SYN, ids=[s[0] for s in SYN])
 def test_adjective_without_its_word_is_dropped(vi, _good, bad_quote):
     keep = F("ban công riêng", "Private balcony") if vi != "ban công riêng" else F("bếp hiện đại", "Modern kitchen")
@@ -107,7 +105,6 @@ LONG = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason=TODO)
 @pytest.mark.parametrize("name,n,bad,good", LONG, ids=[x[0] for x in LONG])
 def test_long_term_living_is_the_lease_line(name, n, bad, good):
     _pair(n, bad, good, "own_line_")

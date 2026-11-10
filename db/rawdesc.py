@@ -259,7 +259,7 @@ def _overclaim(vi, source):
 _OWN_VI = (
     ("deposit", re.compile(r"đặt cọc|(?<!\w)cọc(?!\w)|deposit", re.I)),
     ("lease", re.compile(r"thuê\s+(?:tối thiểu|dài hạn|ngắn hạn|theo tháng|từ|\d)|tối thiểu\s+\d|hợp đồng|dài hạn|ngắn hạn"
-                         r"|theo tháng|\d+(?:\s*[-–]\s*\d+)?\s*tháng|nhận khách", re.I)),
+                         r"|theo tháng|\d+(?:\s*[-–]\s*\d+)?\s*tháng|nhận khách|lâu dài|ở lâu", re.I)),
     ("pets", re.compile(r"thú cưng|(?<!\w)(?:chó|mèo)(?!\w)|\bpets?\b", re.I)),
     ("utilities", re.compile(r"(?:điện|nước)[^,.]{0,25}(?:theo|giá|phí|tính|đồng hồ|miễn phí|bao gồm)"
                              r"|(?:giá|phí|tiền)[^,.]{0,15}(?:điện|nước)", re.I)),
@@ -267,7 +267,7 @@ _OWN_VI = (
 _OWN_QUOTE = {
     "deposit": re.compile(r"deposit|đặt cọc|(?<!\w)cọc", re.I),
     "lease": re.compile(r"minimum|min\.?\s+(?:stay|lease)|long[\s-]*term|short[\s-]*term|month[\s-]*to[\s-]*month"
-                        r"|lease|contract|hợp đồng|nhận khách|\d\s*[-–]?\s*months?|tháng|dài hạn|ngắn hạn", re.I),
+                        r"|long\s+stay|lease|contract|hợp đồng|nhận khách|lâu dài|\d\s*[-–]?\s*months?|tháng|dài hạn|ngắn hạn", re.I),
     "pets": re.compile(r"\bpets?\b|\bdogs?\b|\bcats?\b|thú cưng|chó|mèo", re.I),
     "utilities": re.compile(r"electric|water|utilit|điện|nước", re.I),
 }
@@ -290,6 +290,34 @@ def _rent_value(text):
     m = re.match(r"\d{1,2}(?:[.,]\d)?", text)
     value = float(m.group(0).replace(",", ".")) if m else 0
     return value * 1_000_000 if value >= 3 else None
+
+
+# DESCFIX3: an evaluative adjective in "vi" needs its word in the quote itself (not elsewhere in the post).
+_ADJECTIVES = (
+    (r"yên tĩnh|yên bình|thanh bình|tĩnh lặng", r"quiet|peaceful|calm|tranquil|serene|silent|yên|tĩnh|thanh bình"),
+    (r"rộng", r"spacious|large|big|wide|generous|roomy|expansive|huge|ample|rộng"),
+    (r"thoáng", r"airy|breezy|bright|open|ventilat|light|thoáng|sáng"),
+    (r"sang trọng|cao cấp", r"luxur|premium|high[\s-]*end|elegant|upscale|deluxe|sang trọng|cao cấp"),
+    (r"hiện đại", r"modern|contemporary|hiện đại"),
+    (r"mới", r"new|renovat|refurb|remodel|fresh|recent|mới"),
+    (r"sạch", r"clean|tidy|hygien|sạch"),
+    (r"riêng", r"private|own|separate|dedicated|personal|ensuite|en-suite|individual|exclusive|independent|riêng"),
+    (r"ấm cúng", r"co[sz]y|warm|snug|ấm cúng|ấm áp"),
+    (r"đầy đủ", r"fully|full|equipped|complete|furnished|furnishings|stocked|everything|đầy đủ|đủ"),
+    (r"khô", r"dry|khô"),
+)
+_ADJECTIVES = tuple((re.compile(r"(?<!\w)(?:" + v + r")(?!\w)", re.I), re.compile(q, re.I),
+                     re.compile(_fold_pattern(q), re.I)) for v, q in _ADJECTIVES)
+
+
+def _adjective_overclaim(vi, quote):
+    text = unicodedata.normalize("NFC", vi)
+    q = unicodedata.normalize("NFC", quote)
+    fq = _fold(q)
+    for vi_rx, q_rx, q_fold in _ADJECTIVES:
+        if vi_rx.search(text) and not q_rx.search(q) and not q_fold.search(fq):
+            return "overclaim_adjective"
+    return None
 
 
 def _own_line(vi, quote):
@@ -369,7 +397,7 @@ def check_features(features, *, source, raw_text, known):
         if own:
             drop("own_line_" + own)
             continue
-        reason = _overclaim(vi, source) or _overclaim_ctx(vi, quote, source)
+        reason = _overclaim(vi, source) or _overclaim_ctx(vi, quote, source) or _adjective_overclaim(vi, quote)
         if reason:
             drop(reason)
             continue
