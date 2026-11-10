@@ -196,9 +196,22 @@
     }
     function setCount() {
       var sum = $('l-sum'), filtered = !!state.ids || activeChips().length > 0 || state.q.trim();
+      var addBtn = el.querySelector('.tn-cnt [data-go="/listings/new"]');
+      if (selectMode) {
+        /* Chế độ chọn: chỉ khi danh sách gửi được đã sẵn sàng mới đếm theo nó; còn lại ẩn cả hai chỗ đếm (đếm sai số còn tệ hơn không đếm). */
+        var n = 0;
+        if (sendLoad === 'ready' && sendableIds) items.forEach(function (l) {
+          var id = String(l.id);
+          if (sendableIds[id] && (includeStale || !staleIds[id])) n++;
+        });
+        sum.innerHTML = n ? '<b>' + n + ' căn gửi được</b>' : '';
+        addBtn.hidden = true;
+        footEl.innerHTML = n ? 'Hiển thị ' + n + ' / ' + n + ' căn gửi được' : '';
+        return;
+      }
       sum.innerHTML = total ? '<b>' + total + ' căn</b>' + (filtered ? ' khớp bộ lọc' : '') : '';
-      el.querySelector('.tn-cnt [data-go="/listings/new"]').hidden = total === 0;
-      footEl.textContent = items.length ? 'Hiển thị ' + items.length + ' / ' + total + ' căn' : '';
+      addBtn.hidden = total === 0;
+      footEl.innerHTML = items.length ? 'Hiển thị ' + items.length + ' / ' + total + ' căn' : '';
     }
     function clearKey(k) {
       if (k === 'price') { state.minPrice = ''; state.maxPrice = ''; } else if (k === 'pet') state.pet = false; else state[k] = '';
