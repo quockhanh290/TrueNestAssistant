@@ -162,7 +162,9 @@ def test_missing_field_question_speaks_with_the_broker_pronoun(h):
     import re
     db.update_broker(OWNER, pronoun="chị")
     before = h.listing_ids()
-    out = _paste(h, FULL_POST.replace("cọc 1 tháng, ", ""), photos=1, album=False)
+    # PARSER5: the old sample read building "Tower" (a generic word); use a real catalogue building.
+    out = _paste(h, FULL_POST.replace("cọc 1 tháng, ", "").replace("SIM-TOWER-C", "Monarchy"),
+                 photos=1, album=False)
     allout = _finish_by_saving(h, out)
     qs = [t for t in texts(allout) if "cọc" in t.lower() and "?" in t]
     assert qs, texts(allout)
