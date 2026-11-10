@@ -30,7 +30,7 @@ from utils import (
     maybe_send_hint, maybe_send_hint_to_chat,
     fmt_price, listing_line, _confirm_summary,
 )
-from utils import webapp_url
+from utils import webapp_url, send_soft_signal
 
 log = logging.getLogger("linh")
 
@@ -856,10 +856,7 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # feel like Linh is actually sitting down and writing it
     await q.message.reply_text("Để em viết nhé... ✍️")
     for _ in range(2):
-        try:
-            await q.message.chat.send_action("typing")
-        except Exception:
-            pass
+        await send_soft_signal("typing", q.message.chat)
         await asyncio.sleep(random.uniform(1.5, 2.5))
     # send the post itself as a plain message (easy to copy)
     await q.message.reply_text(post)

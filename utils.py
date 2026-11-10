@@ -671,12 +671,35 @@ def clear_pending_steps(ctx, uid=None, keep_guided=False):
     return cleared
 
 
-async def natural_delay(update: Update):
-    """Typing indicator + human-like delay before replying."""
+class ChatRef:
+    """Chat handle for send_soft_signal when only bot + chat_id are at hand."""
+    def __init__(self, bot, chat_id):
+        self._bot, self._chat_id = bot, chat_id
+
+    async def send_action(self, action):
+        await self._bot.send_chat_action(self._chat_id, action)
+
+
+async def send_soft_signal(kind, target):
+    """The ONLY way to send a heart or "typing" (CONCFIX e). target: a Message for
+    "heart", a Chat/Bot-bound object for "typing".  The rate limiter (tg_rate_limit)
+    drops it unless >= SOFT_MIN_FREE slots are free; never raises, never retried."""
     try:
-        await update.effective_chat.send_action("typing")
+        if kind == "heart":
+            await target.set_reaction("❤️")
+        elif kind == "typing":
+            await target.send_action("typing")
+        else:
+            raise ValueError(kind)
+    except ValueError:
+        raise
     except Exception:
         pass
+
+
+async def natural_delay(update: Update):
+    """Typing indicator + human-like delay before replying."""
+    await send_soft_signal("typing", getattr(update, "effective_chat", None))
     await asyncio.sleep(random.uniform(config.REPLY_DELAY_MIN,
                                        config.REPLY_DELAY_MAX))
 
@@ -691,10 +714,7 @@ PROCESSING_HINTS = [
 
 async def react_heart(message):
     """React ❤️ to a user message. Never breaks the flow."""
-    try:
-        await message.set_reaction("❤️")
-    except Exception:
-        pass
+    await send_soft_signal("heart", message)
 
 
 async def maybe_send_hint(message, chance=0.3):

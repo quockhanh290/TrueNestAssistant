@@ -99,3 +99,76 @@ class Wiring(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SoftSignalReserve(unittest.IsolatedAsyncioTestCase):
+    """CONCFIX (e): hearts/typing need >= SOFT_MIN_FREE free slots; real calls never dropped."""
+
+    async def _call(self, rl, endpoint, fn):
+        return await rl.process_request(fn, (), {}, endpoint, {"chat_id": 1}, None)
+
+    async def _fill(self, rl, n):
+        async def ok():
+            return 1
+        for _ in range(n):
+            await self._call(rl, "sendMessage", ok)
+
+    async def test_soft_dropped_when_fewer_than_10_free(self):
+        rl = tg_rate_limit.IntakeRateLimiter(overall_time_period=60)
+        await self._fill(rl, 21)  # 9 free
+        calls = []
+
+        async def heart():
+            calls.append(1)
+        await self._call(rl, "setMessageReaction", heart)
+        await self._call(rl, "sendChatAction", heart)
+        self.assertEqual(calls, [])
+        self.assertEqual(rl.dropped, 2)
+
+    async def test_soft_sent_when_10_or_more_free(self):
+        rl = tg_rate_limit.IntakeRateLimiter(overall_time_period=60)
+        await self._fill(rl, 15)
+        calls = []
+
+        async def heart():
+            calls.append(1)
+        await self._call(rl, "setMessageReaction", heart)
+        self.assertEqual(calls, [1])
+
+    async def test_real_message_still_sent_when_full(self):
+        rl = tg_rate_limit.IntakeRateLimiter(overall_time_period=60)
+        await self._fill(rl, 29)
+        got = []
+
+        async def real():
+            got.append(1)
+            return "x"
+        self.assertEqual(await self._call(rl, "sendMessage", real), "x")
+
+    async def test_mutation_without_threshold_goes_red(self):
+        old = tg_rate_limit.SOFT_MIN_FREE
+        tg_rate_limit.SOFT_MIN_FREE = 1
+        try:
+            rl = tg_rate_limit.IntakeRateLimiter(overall_time_period=60)
+            await self._fill(rl, 21)
+            calls = []
+
+            async def heart():
+                calls.append(1)
+            await self._call(rl, "setMessageReaction", heart)
+            self.assertEqual(calls, [1])  # threshold removed -> sent: the test above would fail
+        finally:
+            tg_rate_limit.SOFT_MIN_FREE = old
+
+    def test_no_soft_call_bypasses_common_function(self):
+        import re
+        pat = re.compile(r"\.set_reaction\(|\.send_action\(|send_chat_action\(|set_message_reaction\(")
+        allowed = {"utils.py"}
+        bad = []
+        for fn in os.listdir(ROOT):
+            if fn.endswith(".py") and fn not in allowed:
+                for i, line in enumerate(open(os.path.join(ROOT, fn), encoding="utf-8"), 1):
+                    if pat.search(line) and not line.lstrip().startswith("#"):
+                        bad.append(f"{fn}:{i}")
+        # ChatRef.send_action wrapper lives in utils.py; webapp/ has none
+        self.assertEqual(bad, [])

@@ -26,6 +26,9 @@ COSMETIC_ENDPOINTS = frozenset({"setMessageReaction", "sendChatAction"})
 OVERALL_PER_SECOND = 30
 GROUP_PER_MINUTE = 20
 MAX_RETRIES = 2
+# CONCFIX (e): hearts/typing go only while >= SOFT_MIN_FREE of the 30 slots are free
+# in the current window; otherwise dropped (no queue, no late send).
+SOFT_MIN_FREE = 10
 
 
 class IntakeRateLimiter(AIORateLimiter):
@@ -39,10 +42,18 @@ class IntakeRateLimiter(AIORateLimiter):
                          max_retries=max_retries)
         self.dropped = 0
 
+    def free_slots(self):
+        """Free slots in the current overall window (real calls counted)."""
+        base = self._base_limiter
+        if base is None:
+            return OVERALL_PER_SECOND
+        base.has_capacity(0)  # leaks the bucket up to now
+        return int(base.max_rate - base._level)
+
     def _room_now(self):
         base = self._base_limiter
         return (self._retry_after_event.is_set()
-                and (base is None or base.has_capacity()))
+                and (base is None or base.has_capacity(SOFT_MIN_FREE)))
 
     async def process_request(self, callback, args, kwargs, endpoint, data,
                               rate_limit_args):

@@ -37,6 +37,8 @@ from normalize import normalize_phone
 from msg_shape import describe
 
 from utils import (
+    ChatRef,
+    send_soft_signal,
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -2100,7 +2102,8 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         await _best_effort(
             "listing hint", maybe_send_hint_to_chat, ctx, chat_id)
     await _best_effort(
-        "typing indicator", ctx.bot.send_chat_action, chat_id, "typing")
+        "typing indicator", send_soft_signal, "typing",
+        ChatRef(ctx.bot, chat_id))
 
     # CANXEM 08/11: phone autofill, strict list fields, area notice, the draft row and the end
     # of the kept post are one shared core (review_queue), also used by the mini app.
