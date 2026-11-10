@@ -664,6 +664,26 @@ def area_levels(district=None, ward=None, *, city=cities.DEFAULT_CITY):
 STREET_SHADOW_MAX_M = 6000
 
 
+def _shadowed_key(key, t, d, shadowed, city):
+    if _street_shadows_unit(key, t, d, city):
+        shadowed.append(key)
+        return True
+    return False
+
+
+def street_table_district(t, shadowed=(), city=cities.DEFAULT_CITY):
+    """District the street tables give for a street whose name is also an old unit's name
+    (shadowed keys, found in folded text t).  The same lookup the client branch uses
+    (street_catalog_area); a street the tables do not settle gives None."""
+    found = set()
+    for key in shadowed:
+        for m in re.finditer(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", t):
+            hit = street_catalog_area(t[m.start():], city=city)
+            if hit and hit.get("district"):
+                found.add(hit["district"])
+    return next(iter(found)) if len(found) == 1 else None
+
+
 def _unit_ward_names(key, d):
     names = set()
     unit = d["ward_by_norm"].get(key)
@@ -675,14 +695,21 @@ def _unit_ward_names(key, d):
     return names
 
 
-def _street_shadows_unit(key, t, d):
+def _street_shadows_unit(key, t, d, city=cities.DEFAULT_CITY):
     """True when every written "key" in folded text t is the start of a catalogued numbered street
     ("key N") and all known points of those streets are far from the unit(s) named key."""
     numbers = set()
     for match in re.finditer(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", t):
+        if re.search(r"(?<![a-z0-9])(?:phuong|p\.?|xa|quan|q\.?)\s*$", t[:match.start()]):
+            return False      # written as a stated ward / commune / district
         follow = re.match(r"\s+(\d{1,2})(?![a-z0-9])", t[match.end():])
-        if not follow or key + " " + follow.group(1) not in d["street_by_norm"]:
+        if not follow or (key + " " + follow.group(1) not in d["street_by_norm"]
+                          and not street_catalog_area(key + " " + follow.group(1), city=city)):
             return False
+        before = t[:match.start()].split()
+        for size in (1, 2, 3):
+            if len(before) >= size and " ".join(before[-size:] + [key, follow.group(1)]) in d["street_by_norm"]:
+                return False  # the written street is a longer catalogue name ("nhon hoa phuoc 1")
         numbers.add(follow.group(1))
     if not numbers:
         return False
@@ -706,8 +733,16 @@ def _street_shadows_unit(key, t, d):
                     return False
             if not any(points):
                 return False
-        return any(map_geo._street_key(e.get("name")) in {key + " " + n for n in numbers}
-                   for e in catalog.get("streets", []))
+        if any(map_geo._street_key(e.get("name")) in {key + " " + n for n in numbers}
+               for e in catalog.get("streets", [])):
+            return True
+        # No catalogue point (e.g. Hóa Sơn 8): the street tables decide.  The street shadows the
+        # unit when they give a district that is none of the unit's former districts.
+        unit_districts = {_norm(x) for n in _unit_ward_names(key, d)
+                          for x in catalog.get("ward_districts", {}).get(n, [])}
+        found = [street_catalog_area(key + " " + n, city=city) for n in numbers]
+        return bool(unit_districts) and all(
+            f and _norm(f["district"]) not in unit_districts for f in found)
     except Exception:
         return False
 
@@ -772,10 +807,11 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
         if _shape_ok(key) and _whole_phrase(key, t) and _district_name(name, city)
     }
     hits = []
+    shadowed = []
     for key, unit in d["ward_by_norm"].items():
         entry = d["unit_map"].get(key, {})
         if (_shape_ok(key) and _whole_phrase(key, t) and not is_landmark_only(key)
-                and not _street_shadows_unit(key, t, d)
+                and not _shadowed_key(key, t, d, shadowed, city)
                 and not _accents_contradict(
                     key, unit["name"], text if accent_text is None else accent_text)):
             # A former district name is not the current ward of that name
@@ -801,7 +837,7 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
         # current-unit phrase in the same address (several are street names).
         for key, aliases in d["old_unit_by_norm"].items():
             if _shape_ok(key) and _whole_phrase(key, t):
-                if is_landmark_only(key) or _street_shadows_unit(key, t, d):
+                if is_landmark_only(key) or _shadowed_key(key, t, d, shadowed, city):
                     continue
                 for entry in aliases:
                     if entry.get("origin") != "danang_old":
@@ -826,6 +862,10 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
         for key, district in d["building_districts"].items():
             if _whole_phrase(key, folded):
                 candidates.add(district)
+        if not candidates:
+            table = street_table_district(t, shadowed, city)
+            if table:
+                return {"district": table, "ward": None}
         if len(candidates) == 1:
             return {"district": next(iter(candidates)), "ward": None}
         return {"district": None, "ward": None}

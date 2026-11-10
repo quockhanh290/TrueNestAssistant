@@ -9,12 +9,28 @@ def area(text):
     return parser_mod._stable_area(text)
 
 
-def test_street_far_from_the_unit_it_is_named_after_gives_no_area_either_segment_or_none():
-    # Both OSM segments of Hóa Sơn 2 (Hải Châu side and Ngũ Hành Sơn side) are 8+ km from Hòa Khánh.
-    for text in ("Cho thuê nhà đường Hóa Sơn 2, 3PN giá 8tr",
-                 "Hoa Son 2 gan Lotte 8tr",
-                 "đường Hóa Sơn 9 8tr", "đường Hóa Sơn 1 8tr"):
-        assert area(text) == {"district": None, "ward": None}, text
+def test_street_only_post_takes_the_district_of_the_street_table():
+    # HOASON2b: no ward/district written -> the street tables (same lookup as the client branch).
+    for text in ("Cho thuê nhà đường Hóa Sơn 2, 3PN giá 8tr", "đường Hóa Sơn 8 8tr",
+                 "đường Hóa Sơn 7 8tr", "đường Hóa Sơn 1 8tr", "Hoa Son 9 gan Lotte 8tr",
+                 "đường Hóa Sơn 10 8tr"):
+        assert area(text)["district"] == "Hải Châu", text
+        assert area(text)["ward"] is None, text
+
+
+def test_street_table_is_the_lookup_the_client_branch_uses():
+    assert locations.client_street_district("đường Hóa Sơn 7") == "Hải Châu"
+    assert locations.street_table_district("duong hoa son 7", ["hoa son"]) == "Hải Châu"
+    assert locations.street_table_district("duong khong co that", ["khong co"]) is None
+
+
+def test_both_doors_read_the_same_district_for_a_street_only_post():
+    import db
+    for text in ("đường Hóa Sơn 2 cho thuê 8tr", "đường Hóa Sơn 8 cho thuê 8tr"):
+        fields = parser_mod.parse_listing(text)["fields"]
+        assert fields["district"]["value"] if isinstance(fields["district"], dict) else fields["district"]
+        got = fields["district"]["value"] if isinstance(fields["district"], dict) else fields["district"]
+        assert got == parser_mod.parse_district(text)[0] == "Hải Châu"
 
 
 def test_street_still_takes_the_area_the_post_states_for_each_segment():
@@ -44,3 +60,21 @@ def test_shadow_decision_uses_every_known_point_of_the_street():
 
 def test_map_constant_is_the_one_shared_distance():
     assert locations.STREET_SHADOW_MAX_M == map_geo.CLUSTER_PICK_MAX_M
+
+
+def test_near_unit_street_not_shadowed_even_when_tables_disagree(monkeypatch):
+    # A street near its own unit keeps the unit: the distance rule runs before the tables.
+    d = locations._load()
+    assert locations._street_shadows_unit("an hai", "duong an hai 10", d) is False
+
+
+def test_a_longer_catalogue_street_is_not_cut_down_to_its_tail_unit():
+    # "Nhơn Hòa Phước 1" ends in the old unit "Hòa Phước": the street is the longer name.
+    d = locations._load()
+    assert locations._street_shadows_unit("hoa phuoc", "duong nhon hoa phuoc 1", d) is False
+    assert area("Đường Nhơn Hòa Phước 1")["ward"] == "Hòa Xuân"
+
+
+def test_written_ward_or_district_is_never_a_street():
+    d = locations._load()
+    assert locations._street_shadows_unit("hoa son", "phuong hoa son 2", d) is False
