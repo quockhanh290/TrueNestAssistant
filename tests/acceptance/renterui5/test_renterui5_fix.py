@@ -13,7 +13,7 @@ from contextlib import closing
 import pytest
 
 from rui5_harness import (LANGS, V2, accent_backgrounds, booked, contacts_ok, end_closed, get_kept, go, me_ok,
-                          profile_ok, schedule_texts, token)
+                          profile_ok, prod, schedule_texts, token)
 from rui5_harness import app, phone, rw  # noqa: F401  (fixtures)
 
 PROFILE_READY = "[data-profile-page][data-profile-state='ready']"
@@ -295,7 +295,7 @@ def test_f8_privacy_four_states(app, rw, phone, state):
     if want:
         assert p.visible(page + " [data-state-block] " + want), ("F8", want)
     if state == "empty":
-        t = me_ok(app)["texts"]
+        t = prod("renter_text").hub_texts("vi")   # POL1: the empty page speaks the renter's language (phone = vi), not the server fallback en
         assert st["h2"].strip() == t["hub_empty_title"].strip() and st["p"].strip() == t["hub_empty_body"].strip()
 
 

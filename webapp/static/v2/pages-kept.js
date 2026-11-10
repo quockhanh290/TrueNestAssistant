@@ -33,8 +33,15 @@
     }
     function choose(choice) {
       if (saving) return; saving = true; PF.haptic.tap();
+      ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (choice) { choice.disabled = true; });
       API.saveRenterKept(ctx.params.id, choice).then(function () { saving = false; PF.haptic.success(); if (alive) load(); },
-        function (error) { saving = false; PF.haptic.error(); if (alive && error.status === 401) shell('session', block('expired', t('contacts_session_title'), t('contacts_session_body'), false)); });
+        function (error) {
+          saving = false; PF.haptic.error();
+          if (!alive) return;
+          if (error.status === 401) { shell('session', block('expired', t('contacts_session_title'), t('contacts_session_body'), false)); return; }
+          ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (choice) { choice.disabled = false; });
+          UI.toast(t('schedule_error_send') || UI.errorText(error));
+        });
     }
     function load() {
       shell('loading', '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>');

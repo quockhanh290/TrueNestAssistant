@@ -119,3 +119,5 @@
 .offers-filter-sheet label { display:grid; gap:var(--s-2); }
 .offers-filter-sheet input { min-height:var(--tap); box-sizing:border-box; border:1px solid var(--c-border); border-radius:var(--r-field); padding:0 var(--s-3); background:var(--c-field); color:var(--c-text); font:var(--t-body); }
 .offers-filter-actions { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); margin-top:var(--s-4); }
+/* POL1 */
+.offers-save-error [data-save-error-text] { flex:1; min-width:0; text-wrap:balance; }

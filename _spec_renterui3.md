@@ -65,6 +65,8 @@ No server or API change: every value the view shows already comes from GET /api/
    [data-glance-item="price"] (label offer_glance_cheapest, price_text and title of the FIRST key of best.price) and
    [data-glance-item="fit"] (label offer_glance_best_fit, fit_text and title of the FIRST key of best.fit). A tile is
    left out when its API list is empty. Choosing the first key of an API list is display, not a rule (R24).
+   POL1 (owner approved the clean-up direction 10/11/2026): the price tile also shows the broker name of that home on a second small line
+   ([data-glance-broker]); the fit tile is unchanged.
    New text keys, ADDED lines only (same way as offer_pick_home: OFFER_KINDS = OFFER_KINDS + (...)):
    offer_glance_cheapest en "Cheapest", vi "Rẻ nhất"; offer_glance_best_fit en "Best fit", vi "Hợp nhất" (words of the
    approved mock); ru/zh/ko translated, each different. No [data-best] inside the glance.

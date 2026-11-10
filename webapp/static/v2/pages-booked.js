@@ -97,7 +97,7 @@
           (item.thumb ? '<img src="' + UI.esc(item.thumb) + '" alt="">' : '<span class="booked-waiting-photo" data-photo-empty aria-hidden="true">⌂</span>') +
           '<div><strong>' + UI.esc(item.broker_name) + '</strong><span>' + UI.esc(t('booked_waiting_line', { homes: item.homes_count, n: item.sent_count })) + '</span></div></div>';
       }).join('');
-      shell('ready', '<header class="booked-head"><h1>' + UI.esc(t('booked_title')) + '</h1><p>' + UI.esc(t('booked_subtitle')) + '</p></header>' +
+      shell('ready', '<header class="booked-head"><h1>' + UI.esc(t('booked_title')) + '</h1><p>' + UI.esc(t(bookings.length ? 'booked_subtitle' : 'booked_subtitle_waiting')) + '</p></header>' +
         '<section class="booked-list">' + cards + '</section>' +
         (waitingRows ? '<section class="booked-waiting"><h2>' + UI.esc(t('booked_waiting_title')) + '</h2>' + waitingRows + '</section>' : ''));
       ctx.el.querySelectorAll('[data-cancel-booking]').forEach(function (button) {

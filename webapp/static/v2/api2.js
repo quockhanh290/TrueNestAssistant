@@ -335,7 +335,9 @@
     deleteRenterProfile: function () { return request('POST', '/api/renter/profile/delete', null, {}); },
     renterHubTexts: function () {
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      return request('GET', '/api/renter/texts/' + seg('hub-' + (lang || 'en')));
+      /* POL1: Telegram language_code (region stripped); a renter with no code reads Vietnamese, the market language. */
+      lang = String(lang || '').toLowerCase().split('-')[0].split('_')[0];
+      return request('GET', '/api/renter/texts/' + seg('hub-' + (lang || 'vi')));
     },
     renterHistory: function (id) { return request('GET', '/api/renter/history/' + seg(id)); },
     renterOffers: function (id, filters) { return request('GET', '/api/renter/offers/' + seg(id), filters || null); },

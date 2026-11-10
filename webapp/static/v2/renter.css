@@ -299,3 +299,5 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .contacts-phone-card>span:last-child{display:grid;gap:2px}
 [data-renter] .contacts-phone-card small{color:var(--c-muted);font:var(--t-quiet)}
 [data-renter] .contacts-phone-card strong{font:var(--t-meta)}
+/* POL1: Offers loading skeleton (pill row, photo card, two rows) */
+[data-renter] .renter-skeleton--pills{height:28px;width:64%;margin-bottom:var(--s-3)}

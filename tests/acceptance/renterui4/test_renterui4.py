@@ -165,9 +165,12 @@ def test_b2_cards_nearest_first_with_time_broker_full_number_and_homes(app, rw, 
     assert p.count("img[src*='maps.googleapis'], [data-map], .mapcard") == 0
 
 
-def test_b2_the_nearest_card_answers_when_who_and_call_in_the_first_frame(app, rw, phone):
+@pytest.mark.parametrize("height", [844, 700])   # POL1: A20 survived at 844; a 700 px phone shows the block above the card
+def test_b2_the_nearest_card_answers_when_who_and_call_in_the_first_frame(app, rw, phone, height):
     s = two_bookings(app, rw)
     p = phone()
+    p.page.set_viewport_size({"width": 390, "height": height})
+    FIRST_FRAME = height
     wait_ready(p, s.rid)
     first = f'[data-booking="{s.key[T]}"]'
     assert p.count(first + " [data-booking-time]") == 1

@@ -1857,3 +1857,20 @@ for _lang, _translations in _RUI5_FIX2_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# POL1 (owner approved the clean-up direction 10/11/2026): the booked screen when only the waiting list exists.
+_POL1_SCHEDULE_KINDS = ("booked_subtitle_waiting",)
+SCHEDULE_KINDS = SCHEDULE_KINDS + _POL1_SCHEDULE_KINDS
+KINDS = KINDS + _POL1_SCHEDULE_KINDS
+_POL1_TRANSLATIONS = {
+    "en": {"booked_subtitle_waiting": "No time is fixed yet. Brokers pick one of your free hours."},
+    "vi": {"booked_subtitle_waiting": "Chưa chốt giờ nào. Môi giới sẽ chọn một trong các giờ rảnh của [[you]]."},
+    "ru": {"booked_subtitle_waiting": "Время пока не назначено. Брокеры выберут один из ваших свободных часов."},
+    "zh": {"booked_subtitle_waiting": "尚未确定时间。经纪人会从您的空闲时段中选一个。"},
+    "ko": {"booked_subtitle_waiting": "아직 확정된 시간이 없습니다. 중개인이 가능한 시간 중 하나를 고릅니다."},
+}
+for _lang, _translations in _POL1_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

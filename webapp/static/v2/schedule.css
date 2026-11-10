@@ -56,3 +56,5 @@
 .booked-pack{display:grid;gap:var(--s-1);padding-top:var(--s-2);border-top:1px solid var(--c-border)}.booked-pack p{margin:0;font:var(--t-badge)}.booked-pack p[hidden]{display:none}
 .booked-state{min-height:58vh;display:grid;place-content:center;justify-items:center;gap:var(--s-3);padding:var(--s-5);text-align:center;color:var(--c-text-3)}.booked-state-icon{width:48px;height:48px;color:var(--c-accent-text)}
 .booked-error{margin:0 0 var(--s-3);padding:var(--s-3);border:1px solid var(--c-bad);border-radius:var(--r-card);background:var(--c-bad-soft);color:var(--c-text);font:var(--t-meta)}
+/* POL1: the in-flow end of the schedule page only has to clear the fixed share note (the router adds the bar height) */
+[data-schedule-page].schedule-page{padding-bottom:calc(var(--share-note-h,48px) + var(--s-1) + var(--s-3));scroll-padding-bottom:calc(var(--share-note-h,48px) + var(--s-1) + var(--s-3))}

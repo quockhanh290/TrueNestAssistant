@@ -55,7 +55,7 @@
         session: 'offer_session_expired', missing: 'offer_empty' };
       var message = text(labels[kind]);
       var help = kind === 'session' || kind === 'network' ? text('renter_reopen_bot') : '';
-      var body = kind === 'loading' ? '<p class="renter-loading-copy" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
+      var body = kind === 'loading' ? '<p class="sr-only" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--pills" data-skeleton></div><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
         '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
         UI.ICON[{ session: 'lock', network: 'alert', empty: 'home', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' +
         UI.esc(message) + '</h2>' + (help ? '<p>' + UI.esc(help) + '</p>' : '') +
@@ -161,7 +161,7 @@
       if (!home) return '';
       return '<div class="offer-glance__item" data-glance-item="' + kind + '"><span class="offer-glance__icon">' +
         UI.ICON[icon](18) + '</span><span><small>' + UI.esc(label) + '</small><strong>' + UI.esc(value) +
-        '</strong><em>' + UI.esc(home.title) + '</em></span></div>';
+        '</strong><em>' + UI.esc(home.title) + '</em>' + (kind === 'price' && home.broker_name ? '<em data-glance-broker>' + UI.esc(home.broker_name) + '</em>' : '') + '</span></div>';
     }
     function compareEmpty() {
       return '<section data-view="compare"><div class="renter-state offer-compare-empty" data-compare-empty data-q="main" role="status">' +
@@ -181,13 +181,18 @@
         activeHomes().map(compareCard).join('') + '</div></div><div data-compare-end></div>' +
         '<p class="offer-best-legend">' + UI.ICON.check(14) + '<span>' + UI.esc(text('offer_legend_best')) + '</span></p></section>';
     }
+    function toolbar() {
+      var chips = (data.filters && data.filters.areas && data.filters.areas.length ? '<button type="button" data-filter-open="area">' + UI.esc(text('offer_filter_area')) + '</button>' : '') +
+        '<button type="button" data-filter-open="price">' + UI.esc(text('offer_filter_price')) + '</button>';
+      return '<div class="offers-toolbar">' + chips + '</div>';
+    }
     function filterSheet() {
       var areas = data.filters && data.filters.areas || [];
       return '<div class="offers-filter-sheet" data-filter-sheet hidden role="dialog"><h2>' + UI.esc(text('offer_filter_title')) + '</h2>' +
-        '<h3>' + UI.esc(text('offer_filter_area')) + '</h3><div class="offers-filter-areas">' + areas.map(function (area) {
+        (areas.length ? '<h3>' + UI.esc(text('offer_filter_area')) + '</h3><div class="offers-filter-areas">' : '') + areas.map(function (area) {
           return '<button type="button" data-filter-area="' + UI.esc(area.key) + '" aria-pressed="' + (draftFilters.area === area.key) + '">' +
             UI.esc(area.label) + ' · ' + area.count + '</button>';
-        }).join('') + '</div><label>' + UI.esc(text('offer_filter_price')) +
+        }).join('') + (areas.length ? '</div>' : '') + '<label>' + UI.esc(text('offer_filter_price')) +
         '<input type="number" min="1" inputmode="numeric" data-filter-price value="' + UI.esc(draftFilters.price_max || '') + '"></label>' +
         '<div class="offers-filter-actions"><button type="button" data-filter-clear>' + UI.esc(text('offer_filter_clear')) + '</button>' +
         '<button type="button" data-filter-apply>' + UI.esc(applyLabel(data.summary.shown)) + '</button></div></div>';
@@ -204,13 +209,12 @@
         '<div class="offers-summary"><span>' + UI.esc(text('offer_pill_brokers')) + ' ' + summary.brokers + '</span>' +
         '<span>' + UI.esc(text('offer_pill_homes')) + ' ' + summary.homes + '</span><span>' +
         UI.esc(text('offer_pill_contacted')) + ' ' + chosenKeys().length + '</span></div>' +
-        '<div class="offers-toolbar"><button type="button" data-filter-open="area">' + UI.esc(text('offer_filter_area')) + '</button>' +
-        '<button type="button" data-filter-open="price">' + UI.esc(text('offer_filter_price')) + '</button></div>' +
+        toolbar() +
         '<div class="offers-switch" role="group"><button type="button" data-view-switch="brokers" aria-selected="' +
         (view === 'list') + '">' + UI.esc(text('offer_view_brokers')) + '</button><button type="button" data-view-switch="compare" aria-selected="' +
         (view === 'compare') + '">' + UI.esc(text('offer_view_compare')) + '</button></div>' +
         '<div class="offers-saved" data-intent-saved hidden></div>' +
-        (saveError ? '<div class="offers-save-error" role="alert">' + UI.esc(saveError.text) +
+        (saveError ? '<div class="offers-save-error" role="alert"><span data-save-error-text>' + UI.esc(saveError.text) + '</span>' +
           (saveError.retry ? '<button type="button" class="btn" data-retry>' + UI.esc(text('offer_retry')) + '</button>' : '') + '</div>' : '') +
         (view === 'list' ? '<p class="offers-best-first">' + UI.esc(text('offer_best_first')) + '</p>' +
           '<p class="offers-hint">' + UI.esc(text('offer_section_hint')) + '</p>' + listView() : compareView()) + filterSheet() +
@@ -402,7 +406,7 @@
       var labels = { loading: 'offer_loading', network: 'offer_error_network', session: 'offer_session_expired', missing: 'offer_empty' };
       var message = detailText(labels[kind]);
       var help = kind === 'session' || kind === 'network' ? detailText('renter_reopen_bot') : '';
-      var body = kind === 'loading' ? '<p class="renter-loading-copy" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
+      var body = kind === 'loading' ? '<p class="sr-only" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--pills" data-skeleton></div><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
         '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
         UI.ICON[{ session: 'lock', network: 'alert', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' + UI.esc(message) +
         '</h2>' + (help ? '<p>' + UI.esc(help) + '</p>' : '') + (retry ? '<button type="button" class="btn" data-retry>' +

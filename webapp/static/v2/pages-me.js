@@ -159,7 +159,7 @@
       privacyState('loading');
       API.renterMe(asked).then(function (data) {
         if (!alive) return;
-        var t = data.texts || texts, p = data.privacy; texts = t; ctx.setTitle(t.privacy_head || '');
+        var t = (!data.request && texts && texts.hub_empty_body) ? texts : (data.texts || texts), p = data.privacy; texts = t; ctx.setTitle(t.privacy_head || '');
         if (!p && !data.profile_path) { privacyState('empty'); return; }
         var date = p && p.kept.until ? new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(p.kept.until * 1000)) : '';
         var kept = p && p.kept.shown ? '<section data-privacy-kept><h2>' + UI.esc(t.privacy_kept) + ' · ' + UI.esc(p.kept.homes.length) + '</h2><div class="me-group">' + p.kept.homes.map(kh).join('') + '</div>' +
