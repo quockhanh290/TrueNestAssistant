@@ -29,6 +29,15 @@ def _lane_base():
     return BASE
 
 
+def _only_on_lane5():
+    """Lane isolation guards protect the renterui5 branch only (landed on main a5dfedd, coordinator 10/11); on other
+    branches the merge-base diff lists their own deliberate edits."""
+    branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=str(ROOT), capture_output=True,
+                            text=True).stdout.strip()
+    if branch != "renterui5":
+        pytest.skip("lane 5 isolation guard only applies on the renterui5 branch")
+
+
 def _show(path):
     out = subprocess.run(["git", "show", f"{BASE}:{path}"], cwd=str(ROOT), capture_output=True, check=True)
     return out.stdout.decode("utf-8")
@@ -56,6 +65,7 @@ def _functions(source):
                                            ("/v2/history/{rid}", "[data-history-page]")])
 def test_r25_hub_and_history_markup_identical_to_the_branch_start(app, rw, phone, path, selector):
     """Lane 5 edits pages-me.js for /me/privacy only: the hub and /history render exactly as at BASE."""
+    _only_on_lane5()
     s = booked(app, rw)
     url = path.format(rid=s.rid)
 
@@ -75,7 +85,8 @@ def test_r25_hub_and_history_markup_identical_to_the_branch_start(app, rw, phone
 def test_r25_schedule_functions_of_other_lanes_unchanged():
     """renter_schedule.py is shared with lane 4 (booked_page, schedule_page): lane 5 edits contacts_page and
     _contact_home_titles only (spec section 2)."""
-    old = _functions(_show("renter_schedule.py"))
+    _only_on_lane5()
+    old =_functions(_show("renter_schedule.py"))
     new = _functions((ROOT / "renter_schedule.py").read_text(encoding="utf-8"))
     changed = sorted(n for n in old if n not in LANE5_SCHEDULE and new.get(n) != old[n])
     assert changed == [], changed
@@ -83,6 +94,7 @@ def test_r25_schedule_functions_of_other_lanes_unchanged():
 
 def test_renter_text_only_gains_lines():
     """Spec section 5: new keys only; no existing line of renter_text.py changes or disappears."""
+    _only_on_lane5()
     old = _show("renter_text.py").splitlines()
     new = (ROOT / "renter_text.py").read_text(encoding="utf-8").splitlines()
     pos, missing = 0, []
@@ -95,6 +107,7 @@ def test_renter_text_only_gains_lines():
 
 
 def test_other_lanes_files_unchanged():
+    _only_on_lane5()
     out = subprocess.run(["git", "diff", "--name-only", _lane_base(), "--", *OTHER_LANES], cwd=str(ROOT), capture_output=True,
                          text=True, check=True)
     assert [x for x in out.stdout.splitlines() if x.strip()] == []
