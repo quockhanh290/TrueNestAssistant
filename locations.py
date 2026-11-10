@@ -502,26 +502,103 @@ def _client_prescrub(text):
     return original, t
 
 
+_STREET_EVIDENCE = {}
+# A street counts as having a real district when the crawled listings that name it
+# (data/street_district_counts.json) number at least STREET_MIN_LISTINGS and
+# at least STREET_MIN_SHARE of them sit in one district, and it is not in
+# street_district_conflicts.json.  Measured 09/11: of 1330 street names, 123+76+56+230
+# are pure with >=3 listings; 2-listing names (180 pure) are too thin.
+STREET_MIN_LISTINGS = 3
+STREET_MIN_SHARE = 0.9
+STREET_WARD_MIN_LISTINGS = 5
+
+
+def _street_evidence(city=cities.DEFAULT_CITY):
+    if city in _STREET_EVIDENCE:
+        return _STREET_EVIDENCE[city]
+
+    def load(name):
+        try:
+            with open(cities.catalog_path(name, city), encoding="utf-8") as fh:
+                data = json.load(fh)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    _STREET_EVIDENCE[city] = (load("street_district_counts"), load("street_conflicts"),
+                              load("street_ward_learned"))
+    return _STREET_EVIDENCE[city]
+
+
+def street_catalog_area(marked_norm, min_tokens=1, city=cities.DEFAULT_CITY):
+    """District (and a firm ward) of a street named at the start of marked_norm.
+
+    Longest token prefix present in the street tables wins, so "hoa son 7 duoi
+    10tr" finds "hoa son 7".  None when the street is unknown, thin or contested.
+    """
+    counts, conflicts, wards = _street_evidence(city)
+    tokens = marked_norm.split()
+    for n in range(min(len(tokens), 6), max(min_tokens, 1) - 1, -1):
+        key = " ".join(tokens[:n])
+        entry = counts.get(key)
+        if not isinstance(entry, dict):
+            continue
+        if key in conflicts:
+            return None
+        total = sum(v for v in entry.values() if isinstance(v, int))
+        district, top = max(entry.items(), key=lambda kv: kv[1])
+        if total < STREET_MIN_LISTINGS or top / total < STREET_MIN_SHARE:
+            return None
+        ward = None
+        wentry = wards.get(key)
+        if (isinstance(wentry, dict) and wentry.get("ratio") == 1.0
+                and wentry.get("count", 0) >= STREET_WARD_MIN_LISTINGS):
+            ward = wentry.get("ward")
+        return {"district": district, "ward": ward}
+    return None
+
+
 def _strip_street_places(original, t):
-    """Drop area names that follow a street marker (they are streets)."""
-    # A place after a street marker is a street, not an area mention.
-    street_markers = r"(?:đường|street|duong)"
+    """Drop area names that follow a street marker when the street is a known
+    street (street tables give it a real district).  Returns (text, area) where
+    area is the street's own district, or None."""
     d = _load()
+    street_area = None
+    # Names of current wards were always streets after a marker.  Other
+    # area-like names (old unit, old district, alias) are only dropped when
+    # the street tables prove a real street with a district.
+    ward_keys = set(d["ward_by_norm"])
+    other_keys = (set(d["old_unit_by_norm"]) | set(d["legacy_by_norm"])
+                  | set(d["alias_by_norm"])) - ward_keys
     for marker in re.finditer(r"(?<!\w)(đường|street|duong)(?!\w)\s+([^,;]+)", original):
         if marker.group(1) == "duong" and marker.group(1) != marker.group(1).lower():
             continue
         marked = _norm(marker.group(2)).strip()
-        for key in sorted(d["ward_by_norm"], key=len, reverse=True):
-            if re.match(r"^" + re.escape(key) + r"(?:\b|\s)", marked):
-                t = re.sub(r"\b(?:duong|street)\s+" + re.escape(key) + r"\b", " ", t)
-                break
-    return t
+        for keys, always in ((ward_keys, True), (other_keys, False)):
+            hit = next((key for key in sorted(keys, key=len, reverse=True)
+                        if re.match(r"^" + re.escape(key) + r"(?:\b|\s)", marked)), None)
+            if hit is None:
+                continue
+            found = street_catalog_area(marked, len(hit.split()))
+            if always or found:
+                t = re.sub(r"\b(?:duong|street)\s+" + re.escape(hit) + r"\b", " ", t)
+                street_area = street_area or found
+            break
+    return t, street_area
 
 
 def client_area_scrub(text):
     """Folded client text without non-area places: "P. X" is a ward and a
     Bà Nà view is a sight."""
     return _client_prescrub(text)[1]
+
+
+def client_street_district(text):
+    """District of a known street named after a street marker whose name is also
+    an area name (e.g. "đường Hóa Sơn 7" -> Hải Châu), else None."""
+    original, t = _client_prescrub(text)
+    street_area = _strip_street_places(original, t)[1]
+    return street_area["district"] if street_area else None
 
 
 def guess_client_area(text):
@@ -542,10 +619,23 @@ def guess_client_area(text):
         if named:
             return {"district": named[0], "ward": None}
         return {"district": "Sơn Trà", "ward": "Sơn Trà"}
-    t = _strip_street_places(original, t)
+    unstripped = t
+    t, street_area = _strip_street_places(original, t)
     area = guess_area(t, accent_text=original)
     if area.get("district") or area.get("ward"):
         return area
+    if street_area:
+        # The street's own district.  When the plain reading already agrees on
+        # that district, keep it (it may carry a ward the street tables lack).
+        plain = guess_area(unstripped, accent_text=original)
+        if plain.get("district") == street_area["district"]:
+            return plain
+        # A plain ward whose old districts include the street's district keeps
+        # the ward and gains the street's district (Hòa Minh -> Liên Chiểu / Hòa Khánh).
+        if (not plain.get("district") and plain.get("ward")
+                and street_area["district"] in old_districts_for_ward(plain["ward"])):
+            return {"district": street_area["district"], "ward": plain["ward"]}
+        return street_area
     # The old client catalogue contains useful named neighbourhoods that are
     # not wards in the merger reader.
     try:

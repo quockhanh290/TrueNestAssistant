@@ -34,7 +34,6 @@ def _stored(path, text, monkeypatch):
 
 
 @pytest.mark.parametrize("path", ["bot", "web"])
-@pytest.mark.xfail(strict=True, reason="AREAFIX: chờ danh mục đường có quận thật, Khanh quyết 09/11")
 def test_hoian_after_ab_hoa_son_street_is_not_hoa_khanh(path, fresh_db, monkeypatch):
     got = _stored(path, f"Chị Lan {PHONE} cần thuê 2PN đường Hóa Sơn 7 dưới 10tr", monkeypatch)
     assert got[1] != "Hòa Khánh" and got[0] != "Liên Chiểu", got

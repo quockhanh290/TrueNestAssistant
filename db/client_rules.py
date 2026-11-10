@@ -267,6 +267,12 @@ def client_area(text, parsed_area=None):
             and not locations.guess_area(area_text).get("district")
             and locations.guess_area(text).get("district") == parsed_area["district"]):
         parsed_area = {}
+    # The listing parser reads a street named like a commune ("đường Hóa Sơn 7")
+    # as that commune; a known street's own district wins over it.
+    street_district = locations.client_street_district(text)
+    if (street_district and area.get("district") == street_district
+            and parsed_area.get("district") not in (None, street_district)):
+        parsed_area = {}
     if parsed_area.get("district") and area.get("district") != parsed_area["district"]:
         ward = area.get("ward")
         if (ward and locations.is_clashing_area_name(ward, parsed_area["district"])
