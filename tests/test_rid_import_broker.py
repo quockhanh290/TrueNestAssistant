@@ -201,3 +201,59 @@ def test_import_photos_status_manifest_and_delete(env, tmp_path):
     assert all(status[i] == "deleted" for i in ids)
     assert status[other_id] != "deleted"
     assert rib.count_live(path, BROKER) == live_before - 8
+
+
+# ------------------------------------------------------------ --fill-random
+def _set_phone(path, phone):
+    conn = sqlite3.connect(str(path))
+    conn.execute("UPDATE brokers SET phone=? WHERE user_id=?", (phone, BROKER))
+    conn.commit()
+    conn.close()
+
+
+def _check_fill_random(make_db, tmp_path, name, seed="7"):
+    import db
+    import listing_codes
+    import locations
+    from db import listing_rules
+    path = make_db(name)
+    _set_phone(path, "0901234567")
+    manifest = tmp_path / (name + ".json")
+    assert rib.main(["--db", str(path), "--broker", str(BROKER), "--limit", "6", "--seed", seed,
+                     "--manifest", str(manifest), "--fill-random", "--yes"]) == 0
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert len(data["items"]) == 6
+    values = []
+    for item in data["items"]:
+        listing = db.get_listing(item["listing_id"], path=str(path))
+        assert listing_rules.missing_required_fields(listing) == []
+        assert listing["status"] == "submitted" and item["status"] == "submitted"
+        parsed = listing["parsed"]
+        assert parsed["pet_policy"] in listing_codes.codes("pet_policy")
+        assert parsed["furnishing"] in listing_codes.codes("furnishing")
+        assert parsed["deposit_months"] in (1, 2)
+        assert parsed["min_lease_months"] in (1, 3, 6, 12)
+        assert 1 <= parsed["bathrooms"] <= max(1, parsed["bedrooms"])
+        assert parsed["district"] in locations.OLD_DISTRICTS
+        assert parsed["primary_phone"] == "0901234567"
+        assert "pet_policy" in item["filled_random"]
+        values.append(item["filled_random"])
+    return values, data["items"]
+
+
+def test_fill_random_completes_listings_with_valid_values(env, tmp_path):
+    _check_fill_random(env, tmp_path, "a.db")
+
+
+def test_fill_random_same_seed_same_values(env, tmp_path):
+    first, _ = _check_fill_random(env, tmp_path, "a.db")
+    second, _ = _check_fill_random(env, tmp_path, "b.db")
+    assert first == second and first      # same seed -> same values (A.db vs B.db, creation order)
+    third, _ = _check_fill_random(env, tmp_path, "c.db", seed="8")
+    assert third != first
+
+
+def test_mutation_without_fill_step_is_caught(env, tmp_path, monkeypatch):
+    monkeypatch.setattr(rib, "fill_random", lambda *a, **k: ({}, []))
+    with pytest.raises(AssertionError):
+        _check_fill_random(env, tmp_path, "m.db")

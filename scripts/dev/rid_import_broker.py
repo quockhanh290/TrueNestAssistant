@@ -206,6 +206,72 @@ def attach_and_submit(listing_id, broker_id, urls, db, listing_photos, write_cor
     return len(ok), len(results) - len(ok), submitted
 
 
+def _random_value(field, rng, listing, broker_phone):
+    """A value inside the field's valid domain; None when no honest value exists."""
+    import datetime
+    import listing_codes
+    import locations
+    parsed = listing.get("parsed") or {}
+    if field == "pet_policy":
+        return rng.choice(listing_codes.codes("pet_policy"))
+    if field == "furnishing":
+        return rng.choice(listing_codes.codes("furnishing"))
+    if field == "property_type":
+        return rng.choice(listing_codes.codes("property_type"))
+    if field == "deposit_months":
+        return rng.choice([1, 2])
+    if field == "min_lease_months":
+        return rng.choice([1, 3, 6, 12])
+    if field == "bedrooms":
+        return rng.randint(1, 3)
+    if field == "bathrooms":
+        return rng.randint(1, max(1, int(parsed.get("bedrooms") or 1)))
+    if field == "available_from":
+        return (datetime.date.today() + datetime.timedelta(days=rng.randint(0, 30))).isoformat()
+    if field == "primary_phone":
+        return broker_phone or None            # never invent a phone number
+    if field == "district":
+        try:
+            found = locations.client_street_district(listing.get("raw_text") or "")
+        except Exception:
+            found = None
+        return found if found in locations.OLD_DISTRICTS else rng.choice(locations.OLD_DISTRICTS)
+    if field == "price_vnd":
+        return rng.randrange(5_000_000, 20_000_001, 500_000)
+    return None                                # photos: cannot be made up
+
+
+def fill_random(listing_id, broker_id, rng, db, listing_rules, write_core):
+    """Fill every missing required field through the shared edit path.
+
+    Returns (filled {field: value}, stuck [field]).  The last field filled makes
+    ``edit_listing_field`` re-run the normal submit, so the status is the real one.
+    """
+    broker_phone = (db.get_broker(broker_id) or {}).get("phone")
+    filled, stuck = {}, []
+    for _round in range(len(listing_rules.REQUIRED_LISTING_FIELDS)):
+        listing = db.get_listing(listing_id)
+        todo = [m["field"] for m in listing_rules.missing_required_fields(listing)
+                if m["field"] not in stuck]
+        if not todo:
+            break
+        field = todo[0]
+        value = _random_value(field, rng, listing, broker_phone)
+        res = (listing_rules.edit_listing_field(broker_id, listing_id, field, value,
+                                                source=CHANGED_BY)
+               if value is not None else {"ok": False})
+        if res.get("ok"):
+            filled[field] = value
+        else:
+            stuck.append(field)
+    listing = db.get_listing(listing_id)
+    if (listing and listing.get("status") == "pending_info" and not stuck
+            and not listing_rules.missing_required_fields(listing)):
+        write_core.submit_listing(broker_id, listing_id, source="bot", changed_by=CHANGED_BY,
+                                  duplicate_action="ask", check_missing=True)
+    return filled, stuck
+
+
 def load_ai_env():
     """Same files start-all.ps1 reads; never printed.  True when a key is present."""
     for var, name in (("ANTHROPIC_API_KEY", "anthropic_key.txt"),
@@ -228,6 +294,8 @@ def _args(argv=None):
     p.add_argument("--limit", type=int)
     p.add_argument("--seed", type=int)
     p.add_argument("--yes", action="store_true")
+    p.add_argument("--fill-random", action="store_true",
+                   help="fill missing required fields with seeded random valid values")
     p.add_argument("--manifest", type=Path)
     p.add_argument("--delete-manifest", type=Path)
     a = p.parse_args(argv)
@@ -335,7 +403,7 @@ def run_import(args):
         listing_ai.log.removeHandler(totals)
         listing_ai.log.setLevel(old_level)
 
-    created, by_status = [], Counter()
+    created, by_status, filled_names, stuck_all = [], Counter(), Counter(), Counter()
     skipped = Counter(refused)
     photos_ok = photos_bad = 0
     try:
@@ -359,10 +427,18 @@ def run_import(args):
             except Exception as exc:
                 skipped[f"write failure: {type(exc).__name__}"] += 1
                 continue
+            filled, stuck = {}, []
+            if args.fill_random:
+                filled, stuck = fill_random(
+                    lid, args.broker, random.Random(args.seed + len(created)),
+                    db, listing_rules, write_core)
+                filled_names.update(filled.keys())
+                stuck_all.update(stuck)
             status = (db.get_listing(lid) or {}).get("status", "?")
             by_status[status] += 1
             created.append({"listing_id": lid, "rid": rid, "status": status,
-                            "submit_kind": final.get("kind"), "photos": good})
+                            "submit_kind": final.get("kind"), "photos": good,
+                            "filled_random": filled, "stuck_fields": stuck})
             if n % 50 == 0:
                 print(f"processed {n}/{len(read_results)}; created {len(created)}")
     finally:
@@ -378,7 +454,10 @@ def run_import(args):
         Path(args.manifest).write_text(
             json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    print(f"listings created: {len(created)}; by status: {dict(by_status)}")
+    print(f"listings created: {len(created)}; by status (after fill): {dict(by_status)}")
+    if args.fill_random:
+        print(f"random fields filled by name: {dict(filled_names)}")
+        print(f"fields that could not be filled: {dict(stuck_all)}")
     print("not created:")
     seed_test_db._print_refusals(skipped)
     print(f"photos stored: {photos_ok}; photo failures: {photos_bad}")
