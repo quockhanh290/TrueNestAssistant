@@ -258,6 +258,8 @@ def test_every_notice_kind_in_the_code_has_a_scene_here():
         found |= set(re.findall(r"notice:([a-z_]+)", pathlib.Path(ROOT, name).read_text("utf-8")))
     # DEAL30: notice:deal_check has its own scenes in all five languages in deal30/test_deal30_renter_check.py.
     found -= {"deal_check"}
+    # S9B (coordinator 10/11): followup_remind / followup_movein have their own scenes in tests/acceptance/s9b.
+    found -= {"followup_remind", "followup_movein"}
     assert found and found - set(KEYS) == set()
 
 

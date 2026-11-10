@@ -42,16 +42,18 @@ def test_t4_waits_when_the_deal_check_went_the_same_day(app, rw):
     assert not t4_calls(same_day), "the deal_check already asked about this home today"
 
 
-def test_t5_waits_when_the_deal_check_went_the_same_day(app, rw):
+def test_t5_goes_on_its_day_when_the_deal_check_is_dropped_for_deposited(app, rw):
+    """Coordinator 10/11: deal_check -> T5 the same day cannot happen (T5 exists only after deposited, and spec 9.3b drops
+    a deal_check when progress is deposited). What holds: the dropped deal_check is not sent, does not count as
+    'asked today', and T5 goes out on the move-in day."""
     sess = start_one(app, rw)
-    chain(sess, W_DEPOSIT, W_THIS_WEEK, W_CLOSE_NO)        # T5 due Sun 8/11
-    sess.at(vn_ts(5, 7, 1))
+    chain(sess, W_DEPOSIT, W_THIS_WEEK, W_CLOSE_NO)        # T5 due Sun 8/11 09:00 VN
+    sess.at(vn_ts(8, 7, 1))
     broker_reports(rw, sess.s, sess.lid)
-    first = tick_at(sess, vn_ts(5, 7, 10))
-    assert len(deal_check_calls(first)) == 1
     from s9b_harness import t5_calls
-    same_day = _sweep(sess, vn_ts(5, 7, 40), vn_ts(5, 23, 30), step=HOUR)
-    assert not t5_calls(same_day), "one progress question per home per day"
+    day = _sweep(sess, vn_ts(8, 7, 10), vn_ts(8, 23, 30), step=HOUR)
+    assert deal_check_calls(day) == [], "deal_check dropped: latest progress deposited (spec 9.3b)"
+    assert len(t5_calls(day)) == 1, "T5 still asked on the move-in day"
 
 
 def test_the_deal_check_answer_is_kept_and_s9b_rows_are_untouched(app, rw):

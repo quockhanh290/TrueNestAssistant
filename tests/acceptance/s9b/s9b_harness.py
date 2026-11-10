@@ -181,9 +181,10 @@ def stale_text():
 
 
 def set_quiet(start, end):
-    settings = prod("db.settings")
-    settings.set("RENTER_QUIET_START", start, "s9b-test")
-    settings.set("RENTER_QUIET_END", end, "s9b-test")
+    settings, admin = prod("db.settings"), prod("config").ADMIN_TELEGRAM_ID
+    assert admin, "control: settings.set needs ADMIN_TELEGRAM_ID (db/settings.py _check_admin)"
+    settings.set("RENTER_QUIET_START", start, admin)
+    settings.set("RENTER_QUIET_END", end, admin)
 
 
 def broker_reports(rw, s, listing_id, outcome="closed", broker=L):
