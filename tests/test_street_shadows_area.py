@@ -78,3 +78,19 @@ def test_a_longer_catalogue_street_is_not_cut_down_to_its_tail_unit():
 def test_written_ward_or_district_is_never_a_street():
     d = locations._load()
     assert locations._street_shadows_unit("hoa son", "phuong hoa son 2", d) is False
+
+
+def test_numbered_street_never_borrows_a_first_word_district():
+    # "hoa khanh 11" has no key; the shorter prefix "hoa" (Sơn Trà) must not answer.
+    assert locations.street_table_area("hoa khanh 11") is None
+    assert area("Hòa Khánh 11")["ward"] == "Hòa Khánh"
+    assert area("Hòa Khánh 11")["district"] is None
+
+
+def test_root_district_is_used_only_when_every_numbered_key_agrees():
+    # Hóa Sơn 3,4,6,7,8,9 all Hải Châu -> root fills 2/8/10; An Mỹ 2 differs -> An Mỹ N stays empty.
+    for n in (2, 5, 8, 10):
+        assert locations.street_table_area(f"hoa son {n}") == {"district": "Hải Châu", "ward": None}
+    for n in (3, 4, 8):
+        assert locations.street_table_area(f"an my {n}") is None
+        assert area(f"Đường An Mỹ {n}")["district"] is None

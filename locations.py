@@ -530,6 +530,39 @@ def _street_evidence(city=cities.DEFAULT_CITY):
     return _STREET_EVIDENCE[city]
 
 
+def street_table_area(street_key, city=cities.DEFAULT_CITY):
+    """HOASON2c: district of a numbered street ("hoa son 8") from the street tables, for listings.
+    (a) the exact key passes the usual thresholds; or (b) fall back to the root key ("hoa son")
+    only when every numbered key "root k" in the table has the same top district as the root,
+    so a numbered street is never assumed to share the district of its root (An Mỹ 2 differs).
+    Never falls back to a shorter first word ("hoa")."""
+    counts, conflicts, _wards = _street_evidence(city)
+
+    def top(key):
+        entry = counts.get(key)
+        if key in conflicts or not isinstance(entry, dict):
+            return None
+        total = sum(v for v in entry.values() if isinstance(v, int))
+        if not total:
+            return None
+        district, best = max(entry.items(), key=lambda kv: kv[1])
+        return district, total, best / total
+
+    exact = top(street_key)
+    if exact and exact[1] >= STREET_MIN_LISTINGS and exact[2] >= STREET_MIN_SHARE:
+        return {"district": exact[0], "ward": None}
+    match = re.match(r"^(.+?)\s+\d+$", street_key)
+    root = top(match.group(1)) if match else None
+    if not root or root[1] < STREET_MIN_LISTINGS or root[2] < STREET_MIN_SHARE:
+        return None
+    for other in counts:
+        if re.fullmatch(re.escape(match.group(1)) + r"\s+\d+", other):
+            seen = top(other)
+            if seen and seen[0] != root[0]:
+                return None
+    return {"district": root[0], "ward": None}
+
+
 def street_catalog_area(marked_norm, min_tokens=1, city=cities.DEFAULT_CITY):
     """District (and a firm ward) of a street named at the start of marked_norm.
 
@@ -678,7 +711,8 @@ def street_table_district(t, shadowed=(), city=cities.DEFAULT_CITY):
     found = set()
     for key in shadowed:
         for m in re.finditer(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", t):
-            hit = street_catalog_area(t[m.start():], city=city)
+            follow = re.match(r"(?:[a-z0-9 ]*?)(" + re.escape(key) + r"\s+\d{1,2})(?![a-z0-9])", t[m.start():])
+            hit = street_table_area(follow.group(1), city=city) if follow else None
             if hit and hit.get("district"):
                 found.add(hit["district"])
     return next(iter(found)) if len(found) == 1 else None
@@ -704,7 +738,7 @@ def _street_shadows_unit(key, t, d, city=cities.DEFAULT_CITY):
             return False      # written as a stated ward / commune / district
         follow = re.match(r"\s+(\d{1,2})(?![a-z0-9])", t[match.end():])
         if not follow or (key + " " + follow.group(1) not in d["street_by_norm"]
-                          and not street_catalog_area(key + " " + follow.group(1), city=city)):
+                          and not street_table_area(key + " " + follow.group(1), city=city)):
             return False
         before = t[:match.start()].split()
         for size in (1, 2, 3):
@@ -740,7 +774,7 @@ def _street_shadows_unit(key, t, d, city=cities.DEFAULT_CITY):
         # unit when they give a district that is none of the unit's former districts.
         unit_districts = {_norm(x) for n in _unit_ward_names(key, d)
                           for x in catalog.get("ward_districts", {}).get(n, [])}
-        found = [street_catalog_area(key + " " + n, city=city) for n in numbers]
+        found = [street_table_area(key + " " + n, city=city) for n in numbers]
         return bool(unit_districts) and all(
             f and _norm(f["district"]) not in unit_districts for f in found)
     except Exception:
