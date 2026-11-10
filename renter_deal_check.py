@@ -17,6 +17,7 @@ def record_answer(renter_tg, request_id, listing_id, answer, path=None):
     if answer not in ANSWERS:
         raise ValueError("bad_answer")
     renter.migrate(path)
+    answered_at = _now()
     with closing(connect(path)) as conn:
         row = conn.execute("SELECT renter_telegram_id FROM renter_requests WHERE id = ?", (request_id,)).fetchone()
         if not row:
@@ -25,8 +26,11 @@ def record_answer(renter_tg, request_id, listing_id, answer, path=None):
             raise PermissionError("not_your_request")
         conn.execute("INSERT INTO renter_deal_checks (request_id, listing_id, answer, answered_at) VALUES (?,?,?,?)"
                      " ON CONFLICT(request_id, listing_id) DO UPDATE SET answer=excluded.answer,"
-                     " answered_at=excluded.answered_at", (request_id, listing_id, answer, _now()))
+                     " answered_at=excluded.answered_at", (request_id, listing_id, answer, answered_at))
         conn.commit()
+    import renter_followup
+    renter_followup.append_deal_check(
+        request_id, listing_id, answer, answered_at=answered_at, path=path)
     return {"request_id": request_id, "listing_id": listing_id, "answer": answer}
 
 

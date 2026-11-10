@@ -267,7 +267,7 @@ def _close(conn, request, viewing_id, broker_id, slot_at, now, how):
         return False
     if how != "none":
         _broker_summary(conn, request, viewing_id, broker_id, slot_at, now=now)
-    if finished(conn, request["id"], now):
+    if request.get("status") not in ("closed", "expired") and finished(conn, request["id"], now):
         import renter_notify
         queue_now = min(float(now), float(_now()))
         renter_notify._add(conn, request, "notice:debrief_done", request["id"],
@@ -297,10 +297,14 @@ def close_due(conn, request_id, now):
             "SELECT COUNT(*) AS n,MAX(updated_at) AS touched FROM renter_debrief WHERE viewing_id=?",
             (intent["viewing_id"],)).fetchone()
         count = int(answer["n"] or 0)
+        state_touch = conn.execute(
+            "SELECT MAX(created_at) FROM renter_home_states WHERE viewing_id=?",
+            (intent["viewing_id"],)).fetchone()[0]
+        touched = max(float(answer["touched"] or 0), float(state_touch or 0))
         how = None
-        if total and count >= total and now >= float(answer["touched"]) + 120:
+        if total and count >= total and now >= touched + 120:
             how = "auto"
-        elif count and count < total and now >= float(answer["touched"]) + 7200:
+        elif count and count < total and now >= touched + 7200:
             how = "partial"
         elif not count and _reminder_exhausted(conn, request_id, intent["viewing_id"], now):
             how = "none"

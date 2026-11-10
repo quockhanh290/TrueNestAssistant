@@ -9,13 +9,15 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
                           MessageHandler, filters)
 
-from db import renter, vntime
+from db import get_listing, renter, vntime
 import demand_ai
 import market_cells
 import renter_rules as rules
 import renter_text as text
 import renter_debrief
+import renter_followup
 import renter_kept
+import renter_offers
 import renter_prep
 import renter_hub
 from utils import webapp_url
@@ -252,6 +254,74 @@ def _debrief_optional(uid, request_id, home_key, lang):
     return body, InlineKeyboardMarkup(rows)
 
 
+_FP = {"d": "deposited", "n": "negotiating", "t": "thinking", "x": "dropped"}
+_FM = {"w": "this_week", "x": "next_week", "m": "this_month", "u": "unsure"}
+_FC = {"y": "yes", "n": "no"}
+_FV = {"y": "moved_in", "n": "not_yet", "f": "fell_through"}
+
+
+def _followup_action(uid, request_id, home_key, lang):
+    saved = renter_debrief.answer(uid, request_id, home_key)
+    if not saved:
+        return []
+    tail = _rid_tail(request_id)
+    action = (InlineKeyboardButton(text.get("debrief_finish", lang),
+                                   callback_data=f"rb:dx:{tail}:{home_key}")
+              if saved["last"] else
+              InlineKeyboardButton(text.get("debrief_next", lang),
+                                   callback_data=f"rb:dn:{tail}:{saved['viewing_id']}"))
+    return [InlineKeyboardButton(text.get("debrief_note", lang),
+                                 web_app=WebAppInfo(url=webapp_url("/debrief/" + request_id))), action]
+
+
+def _followup_title(listing_id, lang):
+    listing = get_listing(listing_id) or {}
+    return renter_offers.safe_title(listing.get("parsed") or {}, lang)
+
+
+def followup_content(uid, request_id, home_key, lang, stage, *, source="t1", debrief=True):
+    """Render one S9B step; all transition and persistence rules stay in renter_followup."""
+    context = renter_followup.home_context(uid, request_id, home_key)
+    if not context:
+        return None
+    title = _followup_title(context["listing_id"], lang)
+    tail = _rid_tail(request_id)
+    seen = renter_followup.seen_count(request_id, context["listing_id"])
+    rows = []
+    if stage == "progress":
+        body = text.get("followup_progress_ask" if source == "t1" else "followup_remind_ask",
+                        lang, home=html.escape(title))
+        choices = (("d", "deposited"), ("n", "negotiating"),
+                   (("t", "thinking") if source == "t1" else ("x", "dropped")))
+        source_code = "1" if source == "t1" else "4"
+        rows = [[InlineKeyboardButton(text.get("followup_" + value, lang),
+                                      callback_data=f"rb:fp:{tail}:{home_key}:{code}:{seen}:{source_code}")]
+                for code, value in choices]
+    elif stage == "move_in":
+        body = text.get("followup_movein_ask", lang)
+        rows = [[InlineKeyboardButton(text.get("followup_movein_" + value, lang),
+                                      callback_data=f"rb:fm:{tail}:{home_key}:{code}:{seen}")]
+                for code, value in (("w", "this_week"), ("x", "next_week"),
+                                    ("m", "this_month"), ("u", "unsure"))]
+    elif stage == "close":
+        body = text.get("followup_close_ask", lang, home=html.escape(title))
+        rows = [[InlineKeyboardButton(text.get("followup_close_" + value, lang),
+                                      callback_data=f"rb:fc:{tail}:{home_key}:{code}:{seen}")]
+                for code, value in (("y", "yes"), ("n", "no"))]
+    elif stage == "moved":
+        body = text.get("followup_moved_ask", lang, home=html.escape(title))
+        rows = [[InlineKeyboardButton(text.get("followup_moved_" + value, lang),
+                                      callback_data=f"rb:fv:{tail}:{home_key}:{code}:{seen}")]
+                for code, value in (("y", "yes"), ("n", "not_yet"), ("f", "fell_through"))]
+    else:
+        body = text.get("debrief_thanks" if debrief else "deal_check_thanks", lang)
+    if debrief:
+        action = _followup_action(uid, request_id, home_key, lang)
+        if action:
+            rows.append(action)
+    return body, InlineKeyboardMarkup(rows) if rows else None
+
+
 def _debrief_reasons(request_id, home_key, lang):
     tail = _rid_tail(request_id)
     rows = [[InlineKeyboardButton(text.get("debrief_reason_" + reason, lang),
@@ -465,6 +535,46 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         await query.answer()
         return await _edit(query, *keep_answered_content(body["choice"], lang))
+    if action in ("fp", "fm", "fc", "fv"):
+        parts = rest.split(":")
+        expected = 5 if action == "fp" else 4
+        if len(parts) != expected:
+            return await _stale(query, lang)
+        rid = "rr:" + parts[0]
+        request = renter.get_request(rid)
+        lang = _lang(update, request=request)
+        if not request or request["renter_telegram_id"] != uid:
+            return await _stale(query, lang)
+        home_key, code, seen = parts[1], parts[2], parts[3]
+        if action == "fp":
+            kind, value = "progress", _FP.get(code)
+            source = {"1": "t1", "4": "t4"}.get(parts[4])
+        elif action == "fm":
+            kind, value, source = "move_in", _FM.get(code), "t2"
+        elif action == "fc":
+            kind, value, source = "close", _FC.get(code), "t3"
+        else:
+            kind, value, source = "moved", _FV.get(code), "t5"
+        if not value or not source:
+            return await _stale(query, lang)
+        body, status = renter_followup.record(
+            uid, rid, home_key, kind, value, seen, source, now=now.timestamp())
+        if status != 200:
+            return await _stale(query, lang)
+        await query.answer()
+        state = renter_followup.current(rid, body["listing_id"])
+        progress = state.get("progress") or {}
+        request = renter.get_request(rid) or request
+        step = renter_followup.next_step(
+            kind, value, progress.get("value"), request.get("status", "open"))
+        debrief_flow = progress.get("source") != "t4" and kind != "moved"
+        if step == "move_in":
+            content = followup_content(uid, rid, home_key, lang, "move_in", debrief=debrief_flow)
+        elif step == "close":
+            content = followup_content(uid, rid, home_key, lang, "close", debrief=debrief_flow)
+        else:
+            content = followup_content(uid, rid, home_key, lang, "end", debrief=debrief_flow)
+        return await _edit(query, *(content or (text.get("deal_check_thanks", lang), None)))
     if action == "dc":
         import renter_deal_check
         parts = rest.split(":", 2)
@@ -528,6 +638,9 @@ async def on_callback(update, context):
             _body, status = renter_debrief.record(uid, rid, home_key, verdict, now=now.timestamp())
             if status != 200:
                 return await _stale(query, lang)
+            if verdict == "may_close":
+                content = followup_content(uid, rid, home_key, lang, "progress", source="t1", debrief=True)
+                return await _edit(query, *(content or (text.get("debrief_thanks", lang), None)))
             return await _edit(query, *_debrief_optional(uid, rid, home_key, lang))
         if action == "dr":
             reason = _DR.get(code)

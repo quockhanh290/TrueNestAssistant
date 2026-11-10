@@ -120,6 +120,10 @@ def plan(now, path=None):
                                  {"expired": bool(expired_now)}, now, next_try_at=quiet_until(now))
                 elif status == "expired":
                     made += _add(conn, request, "notice:expired", "1", {}, now)
+                import renter_debrief
+                import renter_followup
+                renter_debrief.close_due(conn, request["id"], now)
+                made += renter_followup.plan_followups(conn, request, now)
                 continue
             booked = conn.execute(
                 "SELECT viewing_id,broker_id,slot_at FROM renter_contact_intents"
@@ -162,7 +166,9 @@ def plan(now, path=None):
                     added = _add(conn, request, "notice:debrief_done", request["id"], {"tap": False}, now)
                     made += int(bool(added or (not had_done and conn.execute(
                         "SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:debrief_done'",
-                        (request["id"],)).fetchone())))
+                         (request["id"],)).fetchone())))
+            import renter_followup
+            made += renter_followup.plan_followups(conn, request, now)
             match_ids = json.loads(request["match_request_ids"] or "[]")
             if status in ("open", "proposed") and match_ids:
                 from db import lead_priority
@@ -235,7 +241,7 @@ def plan(now, path=None):
 
 
 NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0,
-                   "notice:deal_check": 0,
+                   "notice:deal_check": 0, "notice:followup_remind": 0, "notice:followup_movein": 0,
                    renter_prep.EVENING_KIND: 0, renter_prep.SOON_KIND: 0,
                    "notice:booked": 1,
                    "notice:slots_gone": 2}
@@ -243,7 +249,8 @@ NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice
 
 DEAL_CHECK_KIND = "notice:deal_check"      # DEAL30 D8
 DEAL_CHECK_GAP_S = 3 * 3600                # DEAL30 D9: not within 3 hours after a message sent to the same renter
-ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND, DEAL_CHECK_KIND)
+ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND, DEAL_CHECK_KIND,
+               "notice:followup_movein")
 
 
 def queue_deal_check(request_id, listing_id, path=None):
@@ -266,6 +273,10 @@ def _still_due(conn, row, request, now):
         return renter_kept.ask_due(conn, request)
     if request["status"] in ("closed", "expired") and kind not in ENDED_KINDS:
         return False
+    if kind in ("notice:followup_remind", "notice:followup_movein", DEAL_CHECK_KIND):
+        import renter_followup
+        if not renter_followup.notice_still_due(conn, row, request):
+            return False
     if kind == "notice:no_offer":
         ids = json.loads(request["match_request_ids"] or "[]")
         if ids:
@@ -409,6 +420,15 @@ def outbox_batch(now, path=None):
                 conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE id=?",
                              (now, row["id"]))
                 continue
+            if row["kind"] in ("notice:followup_remind", "notice:followup_movein", DEAL_CHECK_KIND):
+                import renter_followup
+                listing_id = json.loads(row["payload"] or "{}").get("listing_id")
+                if listing_id and renter_followup.asked_today(
+                        conn, row["request_id"], listing_id, now):
+                    tomorrow = quiet_until(renter_followup.next_vn_day(now), path)
+                    conn.execute("UPDATE renter_message_queue SET next_try_at=? WHERE id=?",
+                                 (tomorrow, row["id"]))
+                    continue
             due.append({"row": row, "request": dict(request)})
         conn.commit()
     return due

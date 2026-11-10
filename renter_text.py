@@ -1874,3 +1874,83 @@ for _lang, _translations in _POL1_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# S9B (owner-approved 08/11/2026): progress after a viewing. English is the
+# translation source; Vietnamese is the approved renter wording.
+FOLLOWUP_KINDS = (
+    "followup_progress_ask", "followup_deposited", "followup_negotiating", "followup_thinking",
+    "followup_dropped", "followup_movein_ask", "followup_movein_this_week",
+    "followup_movein_next_week", "followup_movein_this_month", "followup_movein_unsure",
+    "followup_close_ask", "followup_close_yes", "followup_close_no", "followup_remind_ask",
+    "followup_moved_ask", "followup_moved_yes", "followup_moved_not_yet",
+    "followup_moved_fell_through",
+)
+KINDS = KINDS + FOLLOWUP_KINDS
+_FOLLOWUP_TRANSLATIONS = {
+    "en": {
+        "followup_progress_ask": "{home}: where are you with it?",
+        "followup_deposited": "Paid deposit / signed", "followup_negotiating": "Still negotiating",
+        "followup_thinking": "Not yet, still thinking", "followup_dropped": "Dropped it",
+        "followup_movein_ask": "When do you plan to move in?",
+        "followup_movein_this_week": "This week", "followup_movein_next_week": "Next week",
+        "followup_movein_this_month": "This month", "followup_movein_unsure": "Not sure yet",
+        "followup_close_ask": "Congrats on {home}! Should we stop sending you new homes?",
+        "followup_close_yes": "Yes, I'm done", "followup_close_no": "No, keep looking",
+        "followup_remind_ask": "Any news on {home}?",
+        "followup_moved_ask": "Have you moved into {home}?",
+        "followup_moved_yes": "Yes, moved in", "followup_moved_not_yet": "Not yet",
+        "followup_moved_fell_through": "It fell through",
+    },
+    "vi": {
+        "followup_progress_ask": "{home}: [[you]] đang tới đâu rồi?",
+        "followup_deposited": "Đã đặt cọc/ký", "followup_negotiating": "Đang thương lượng",
+        "followup_thinking": "Chưa, còn nghĩ", "followup_dropped": "Bỏ căn này",
+        "followup_movein_ask": "[[You]] định vào ở khi nào?",
+        "followup_movein_this_week": "Tuần này", "followup_movein_next_week": "Tuần sau",
+        "followup_movein_this_month": "Trong tháng", "followup_movein_unsure": "Chưa rõ",
+        "followup_close_ask": "Chúc mừng [[you]] với {home}! Mình dừng gửi căn mới cho [[you]] nhé?",
+        "followup_close_yes": "Ừ, mình xong rồi", "followup_close_no": "Chưa, tìm tiếp",
+        "followup_remind_ask": "Căn {home} có tin gì mới chưa [[you]]?",
+        "followup_moved_ask": "[[You]] đã nhận nhà {home} chưa?",
+        "followup_moved_yes": "Rồi, đã vào ở", "followup_moved_not_yet": "Chưa",
+        "followup_moved_fell_through": "Không thành",
+    },
+    "ru": {
+        "followup_progress_ask": "Как продвигаются дела с {home}?",
+        "followup_deposited": "Внесён залог / подписан договор", "followup_negotiating": "Ещё договариваемся",
+        "followup_thinking": "Пока думаю", "followup_dropped": "Отказался от варианта",
+        "followup_movein_ask": "Когда вы планируете въехать?", "followup_movein_this_week": "На этой неделе",
+        "followup_movein_next_week": "На следующей неделе", "followup_movein_this_month": "В этом месяце",
+        "followup_movein_unsure": "Пока не уверен", "followup_close_ask": "Поздравляем с {home}! Перестать присылать новые варианты?",
+        "followup_close_yes": "Да, поиск закончен", "followup_close_no": "Нет, продолжить поиск",
+        "followup_remind_ask": "Есть новости по {home}?", "followup_moved_ask": "Вы уже въехали в {home}?",
+        "followup_moved_yes": "Да, уже въехал", "followup_moved_not_yet": "Ещё нет",
+        "followup_moved_fell_through": "Сделка сорвалась",
+    },
+    "zh": {
+        "followup_progress_ask": "{home} 目前进展到哪一步了？", "followup_deposited": "已付定金 / 已签约",
+        "followup_negotiating": "仍在协商", "followup_thinking": "还在考虑", "followup_dropped": "放弃这套房",
+        "followup_movein_ask": "您计划什么时候入住？", "followup_movein_this_week": "本周",
+        "followup_movein_next_week": "下周", "followup_movein_this_month": "本月",
+        "followup_movein_unsure": "还不确定", "followup_close_ask": "恭喜选中 {home}！要停止发送新房源吗？",
+        "followup_close_yes": "是的，找房结束", "followup_close_no": "不，继续找",
+        "followup_remind_ask": "{home} 有新进展吗？", "followup_moved_ask": "您已经搬进 {home} 了吗？",
+        "followup_moved_yes": "是的，已入住", "followup_moved_not_yet": "还没有",
+        "followup_moved_fell_through": "没谈成",
+    },
+    "ko": {
+        "followup_progress_ask": "{home} 진행 상황이 어디까지 왔나요?", "followup_deposited": "보증금 납부 / 계약 완료",
+        "followup_negotiating": "아직 협의 중", "followup_thinking": "아직 생각 중", "followup_dropped": "이 집은 포기",
+        "followup_movein_ask": "언제 입주할 계획인가요?", "followup_movein_this_week": "이번 주",
+        "followup_movein_next_week": "다음 주", "followup_movein_this_month": "이번 달",
+        "followup_movein_unsure": "아직 확실하지 않음", "followup_close_ask": "{home} 축하드려요! 새 집 추천을 그만 보낼까요?",
+        "followup_close_yes": "네, 다 찾았어요", "followup_close_no": "아니요, 계속 찾을게요",
+        "followup_remind_ask": "{home}에 새 소식이 있나요?", "followup_moved_ask": "{home}에 입주하셨나요?",
+        "followup_moved_yes": "네, 입주했어요", "followup_moved_not_yet": "아직이요",
+        "followup_moved_fell_through": "무산됐어요",
+    },
+}
+for _lang, _translations in _FOLLOWUP_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

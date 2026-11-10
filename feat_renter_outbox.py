@@ -60,6 +60,15 @@ def _content(row, request):
         from feat_renter import debrief_ask_content
         return debrief_ask_content(
             request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
+    if kind in ("notice:followup_remind", "notice:followup_movein"):
+        from db import renter
+        from feat_renter import followup_content
+        listing_id = str(payload.get("listing_id") or "")
+        home_key = renter.offer_code(request["id"], "home", listing_id)
+        stage = "progress" if kind == "notice:followup_remind" else "moved"
+        return followup_content(
+            request["renter_telegram_id"], request["id"], home_key, lang, stage,
+            source="t4" if stage == "progress" else "t5", debrief=False)
     if kind == "notice:deal_check":
         # DEAL30 D8: one neutral question; the buttons carry only the home and the renter's own answer
         import renter_deal_check

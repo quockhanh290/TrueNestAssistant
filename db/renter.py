@@ -162,6 +162,20 @@ def migrate(path=None):
             how TEXT NOT NULL CHECK(how IN ('done','reason','auto','partial','none'))
         );
 
+        CREATE TABLE IF NOT EXISTS renter_home_states (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            request_id TEXT NOT NULL,
+            listing_id TEXT NOT NULL,
+            viewing_id TEXT,
+            kind TEXT NOT NULL CHECK(kind IN ('progress','move_in','close','moved')),
+            value TEXT NOT NULL,
+            move_in_date TEXT,
+            source TEXT NOT NULL CHECK(source IN ('t1','t2','t3','t4','t5','deal_check')),
+            created_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_home_states_request
+            ON renter_home_states(request_id, listing_id, id);
+
         CREATE TABLE IF NOT EXISTS renter_offer_codes (
             request_id TEXT NOT NULL REFERENCES renter_requests(id),
             kind TEXT NOT NULL CHECK(kind IN ('broker','home')),

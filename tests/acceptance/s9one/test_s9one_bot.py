@@ -233,14 +233,14 @@ def test_liked_then_could_not_view_on_the_last_home_ends_at_the_reason(app, rw):
     sess = Session(app, rw, s)
     sess.open_ask()
     sess.press("Có thể chốt")
-    press_tag(sess, "bright")
+    sess.press("Chưa, còn nghĩ")
     sess.press(NEXT)
     sess.press("Không xem được")
     sess.press("Lý do khác")
     sess.run()
     assert len(sess.ends()) == 1
     got = sess.broker_summaries()
-    assert len(got) == 1 and "Có thể chốt" in got[0] and "Sáng" in got[0] and "Không xem được" in got[0]
+    assert len(got) == 1 and "Có thể chốt" in got[0] and "Không xem được" in got[0]
 
 
 @pytest.mark.parametrize("verdict", ["Có thể chốt", "Không ưng"])
