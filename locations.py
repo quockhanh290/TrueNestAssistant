@@ -658,6 +658,61 @@ def area_levels(district=None, ward=None, *, city=cities.DEFAULT_CITY):
     return _levels_from_names(district, ward, city=city)
 
 
+# HOASON2: a numbered street named like an old unit ("Hóa Sơn 2" / unit "Hòa Sơn") is not that unit
+# when every known point of the street lies farther than this (same figure as map_geo
+# CLUSTER_PICK_MAX_M, MAPFIX2) from the unit's ward point(s).  Unknown points -> no decision.
+STREET_SHADOW_MAX_M = 6000
+
+
+def _unit_ward_names(key, d):
+    names = set()
+    unit = d["ward_by_norm"].get(key)
+    if isinstance(unit, dict) and unit.get("name"):
+        names.add(unit["name"])
+    for entry in d["old_unit_by_norm"].get(key) or []:
+        if isinstance(entry, dict) and entry.get("new_unit"):
+            names.add(entry["new_unit"])
+    return names
+
+
+def _street_shadows_unit(key, t, d):
+    """True when every written "key" in folded text t is the start of a catalogued numbered street
+    ("key N") and all known points of those streets are far from the unit(s) named key."""
+    numbers = set()
+    for match in re.finditer(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", t):
+        follow = re.match(r"\s+(\d{1,2})(?![a-z0-9])", t[match.end():])
+        if not follow or key + " " + follow.group(1) not in d["street_by_norm"]:
+            return False
+        numbers.add(follow.group(1))
+    if not numbers:
+        return False
+    try:
+        import map_geo
+        catalog = map_geo.load_catalog()
+        wanted = {_norm(n) for n in _unit_ward_names(key, d)}
+        refs = [map_geo._point(u) for u in catalog.get("admin_units", [])
+                if u.get("type") == "ward" and _norm(u.get("name")) in wanted and map_geo._point(u)]
+        if not refs:
+            return False
+        spread = map_geo.load_street_spread()
+        for entry in catalog.get("streets", []):
+            if map_geo._street_key(entry.get("name")) not in {key + " " + n for n in numbers}:
+                continue
+            points = [map_geo._point(entry)]
+            for cl in (spread.get(entry.get("name")) or {}).get("clusters") or []:
+                points.append((cl.get("lat"), cl.get("lon")))
+            for pt in points:
+                if pt and None not in pt and min(map_geo._distance(pt, r) for r in refs) <= STREET_SHADOW_MAX_M:
+                    return False
+            if not any(points):
+                return False
+        return any(map_geo._street_key(e.get("name")) in {key + " " + n for n in numbers}
+                   for e in catalog.get("streets", []))
+    except Exception:
+        return False
+
+
+
 def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
     """Guess both area levels from free text.
 
@@ -720,6 +775,7 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
     for key, unit in d["ward_by_norm"].items():
         entry = d["unit_map"].get(key, {})
         if (_shape_ok(key) and _whole_phrase(key, t) and not is_landmark_only(key)
+                and not _street_shadows_unit(key, t, d)
                 and not _accents_contradict(
                     key, unit["name"], text if accent_text is None else accent_text)):
             # A former district name is not the current ward of that name
@@ -745,7 +801,7 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
         # current-unit phrase in the same address (several are street names).
         for key, aliases in d["old_unit_by_norm"].items():
             if _shape_ok(key) and _whole_phrase(key, t):
-                if is_landmark_only(key):
+                if is_landmark_only(key) or _street_shadows_unit(key, t, d):
                     continue
                 for entry in aliases:
                     if entry.get("origin") != "danang_old":
