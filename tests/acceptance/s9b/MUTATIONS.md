@@ -22,7 +22,7 @@ only against the files named (G7). Apply in-process (monkeypatch or code edit + 
 | M15 | renter_followup.plan_followups (T5) | use a hard-coded 07:00 end instead of db.settings quiet bounds | test_s9b_followup.py::test_t5_waits_for_a_late_quiet_end |
 | M16 | renter_notify.ENDED_KINDS | leave notice:followup_movein out | test_s9b_followup.py::test_t5_comes_after_the_request_was_closed |
 | M17 | renter_followup.plan_followups (T5) | plan T5 for unsure / dropped homes (fall back to end of month) | test_s9b_followup.py::test_unsure_and_dropped_never_get_t5 |
-| M18 | renter_followup.asked_today | always return False | test_s9b_dealcheck.py::test_deal_check_waits_when_t1_was_asked_the_same_day, ::test_t4_waits_when_the_deal_check_went_the_same_day, ::test_t5_waits_when_the_deal_check_went_the_same_day |
+| M18 | renter_followup.asked_today | always return False | test_s9b_dealcheck.py::test_deal_check_waits_when_t1_was_asked_the_same_day, ::test_t4_waits_when_the_deal_check_went_the_same_day, ::test_t5_waits_when_the_deal_check_went_the_same_day (re-added by the gate 10/11 with a negotiating home), ::test_deal_check_waits_when_t1_was_skipped_with_done_the_same_day |
 | M20 | renter_debrief._broker_summary | append the S9B progress label to the home line | test_s9b_chain.py::test_the_broker_sees_nothing_new |
 | M21 | renter_text (ru table) | copy the en followup_* strings into ru | test_s9b_texts.py::test_ru_zh_ko_are_translated_not_copied[ru] |
 | M22 | renter_text (en table) | followup_movein_next_week = "This week" | test_s9b_texts.py::test_buttons_of_one_message_are_distinct[en], ::test_en_and_vi_keep_the_owner_meaning[en-words0] |
@@ -46,3 +46,15 @@ on an old message that writes a row.
 | M29 | renter_debrief._close / renter_notify (Q5) | still send notice:debrief_done for a request closed by T3 yes | test_s9b_chain.py::test_t3_yes_closes_the_request_through_s12_once_and_the_broker_summary_still_goes |
 | M30 | renter_followup.plan_followups (T5, Q6) | no second T5 after "Chưa" | test_s9b_followup.py::test_t5_not_yet_asks_once_more_after_three_days_then_never |
 | M31 | renter_followup.plan_followups (T5, Q6) | ask again after every "Chưa" (no cap) | test_s9b_followup.py::test_t5_not_yet_asks_once_more_after_three_days_then_never |
+
+## Added by the gate (10/11/2026)
+
+| id | product function | how it is broken | must turn red |
+|----|------------------|------------------|---------------|
+| M32 | renter_followup.asked_today | drop the `renter_debrief verdict='may_close'` branch (T1 skipped with [Xong] no longer counts) | test_s9b_dealcheck.py::test_deal_check_waits_when_t1_was_skipped_with_done_the_same_day |
+| M33 | renter_followup.notice_still_due (deal_check) | drop the deal_check also when the latest progress is negotiating | test_s9b_dealcheck.py::test_t5_waits_when_the_deal_check_went_the_same_day, ::test_deal_check_waits_when_t1_was_asked_the_same_day |
+| M34 | renter_notify.outbox_batch (S9BFIX-1, after the fix lands) | forget the per-batch set of (request, home) already claimed | test_s9b_dealcheck.py::test_deal_check_and_t4_due_in_one_batch_send_only_one, ::test_t4_and_t5_held_to_a_late_quiet_end_send_only_one |
+
+S9BFIX-1 (gate 10/11): the two one-batch tests are `xfail(strict=True)` until outbox_batch keeps a per-batch set of
+(request_id, listing_id) for notice:followup_remind / notice:followup_movein / notice:deal_check and defers the second one
+to quiet_until(next_vn_day(now)). The fix must remove both xfail marks in the same commit (strict: they turn XPASS -> fail).
