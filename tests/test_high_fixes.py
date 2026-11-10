@@ -186,7 +186,7 @@ class TestShareReportPenalty(LinhFlowTest):
         return uid, ls, token
 
     def strikes(self, uid):
-        conn = sqlite3.connect(os.environ["BOT_DB_PATH"])
+        conn = sqlite3.connect(config.DB_PATH)
         try:
             row = conn.execute("SELECT false_refresh_reports FROM brokers"
                                " WHERE user_id = ?", (uid,)).fetchone()

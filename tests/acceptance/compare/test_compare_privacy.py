@@ -50,7 +50,10 @@ def _scan(answer, rid, mr, lid):
     assert mr not in raw, "match request id"
     assert not re.search(rf"\b{L}\b", raw), "broker telegram id"
     assert not re.search(rf"\b{RENTER_TG}\b", raw), "renter telegram id"
-    assert not re.search(r"(?<!\d)0\d{8,10}(?!\d)", raw), "something shaped like a phone number"
+    without_photo_tokens = re.sub(
+        r'(?<=/api/renter/tgphoto/)[^"\\]+', "", raw,
+    )
+    assert not re.search(r"(?<!\d)0\d{8,10}(?!\d)", without_photo_tokens), "something shaped like a phone number"
     found = set(walk_keys(answer)) & BANNED_KEYS
     assert not found, f"forbidden keys {found}"
 

@@ -124,6 +124,50 @@ def test_xunit1_file_rebuilds_collectable_nodes_with_dotted_paths_and_params(tmp
         assert "1 test collected" in result.stdout
 
 
+def test_serial_rerun_collects_unicode_params_and_unittest_classes(tmp_path):
+    project = tmp_path / "project"
+    test_dir = project / "tests" / "acceptance"
+    test_dir.mkdir(parents=True)
+    (test_dir / "test_real_ids.py").write_text(
+        "import pytest\n"
+        "import unittest\n"
+        "@pytest.mark.parametrize('place', ['Căn hộ ở Hà Nội, Cầu Giấy'], "
+        "ids=['Căn hộ ở Hà Nội, Cầu Giấy'])\n"
+        "def test_place(place): pass\n"
+        "class TestLegacy(unittest.TestCase):\n"
+        "    def test_method(self): pass\n",
+        encoding="utf-8",
+    )
+    initial = tmp_path / "initial.xml"
+    rerun = tmp_path / "rerun.xml"
+    _junit(initial, [
+        ({"classname": "tests.acceptance.test_real_ids",
+          "name": "test_place[Căn hộ ở Hà Nội, Cầu Giấy]",
+          "file": "tests/acceptance/test_real_ids.py"}, "failure"),
+        ({"classname": "tests.acceptance.test_real_ids.TestLegacy", "name": "test_method",
+          "file": "tests/acceptance/test_real_ids.py"}, "failure"),
+    ])
+
+    status = full_compare.rerun_failures(
+        project, initial, rerun, tmp_path / "rerun.log", 120,
+        tmp_path / "progress.txt", "lane",
+    )
+
+    assert status is None
+    counts, failures = full_compare.junit_result(rerun)
+    assert counts["passed"] == 2
+    assert failures == {}
+
+
+def test_collection_error_reruns_the_file_instead_of_a_fake_test_id(tmp_path):
+    case = ET.Element("testcase", {
+        "classname": "", "name": "tests.acceptance.bf2.test_bf2",
+        "file": "tests/acceptance/bf2/test_bf2.py",
+    })
+
+    assert full_compare._case_node(case) == "tests/acceptance/bf2/test_bf2.py"
+
+
 @pytest.mark.parametrize("rerun_kind", ["missing", "empty", "zero"])
 def test_lane_only_failure_stays_new_when_rerun_did_not_pass_it(tmp_path, rerun_kind):
     base = tmp_path / "base.xml"

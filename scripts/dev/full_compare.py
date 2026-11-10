@@ -66,9 +66,20 @@ def _case_node(case):
     filename = filename.replace("\\", "/")
     module = filename[:-3] if filename.endswith(".py") else filename
     module_name = module.replace("/", ".")
-    classes = classname.removeprefix(module_name + ".").split(".")
-    if classes == [classname] or classes == [module_name]:
+    if not classname or classname == module_name:
         classes = []
+    elif classname.startswith(module_name + "."):
+        classes = classname[len(module_name) + 1:].split(".")
+    else:
+        classes = []
+    # Collection errors have the module name in ``name`` but no classname.
+    # Rerun the file so pytest can reproduce and explain the collection error.
+    if not classname:
+        name = ""
+    else:
+        # JUnit XML decodes pytest's escaped non-ASCII parameter IDs, while
+        # collection still addresses them with literal ``\\u...`` escapes.
+        name = name.encode("ascii", "backslashreplace").decode("ascii")
     return "::".join(part for part in (filename, *classes, name) if part)
 
 
