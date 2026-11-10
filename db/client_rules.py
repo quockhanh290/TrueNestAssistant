@@ -260,6 +260,13 @@ def client_area(text, parsed_area=None):
     from .validate import catalog_location
     area = locations.guess_client_area(text)
     parsed_area = parsed_area or {}
+    # The listing parser reads any place name as an area; drop its district when
+    # only a street name / Bà Nà view (client scrub) produced it.
+    scrubbed = locations.client_area_scrub(text)
+    if (parsed_area.get("district")
+            and not locations.guess_area(scrubbed).get("district")
+            and locations.guess_area(text).get("district") == parsed_area["district"]):
+        parsed_area = {}
     if parsed_area.get("district") and area.get("district") != parsed_area["district"]:
         ward = area.get("ward")
         if (ward and locations.is_clashing_area_name(ward, parsed_area["district"])
@@ -309,7 +316,7 @@ def client_area(text, parsed_area=None):
             break
     if not outside and not area.get("district") and not area.get("ward"):
         from client_request import read_client_area
-        area.update(read_client_area(text))
+        area.update(read_client_area(scrubbed))
     return area, outside
 
 

@@ -33,14 +33,12 @@ def _stored(path, text, monkeypatch):
     return row.get("district"), row.get("ward")
 
 
-@pytest.mark.xfail(strict=True, reason="HOIAN-AFTER-AB: the street Hóa Sơn is read as the commune Hòa Sơn")
 @pytest.mark.parametrize("path", ["bot", "web"])
 def test_hoian_after_ab_hoa_son_street_is_not_hoa_khanh(path, fresh_db, monkeypatch):
     got = _stored(path, f"Chị Lan {PHONE} cần thuê 2PN đường Hóa Sơn 7 dưới 10tr", monkeypatch)
     assert got[1] != "Hòa Khánh" and got[0] != "Liên Chiểu", got
 
 
-@pytest.mark.xfail(strict=True, reason="HOIAN-AFTER-AB: a Bà Nà view is read as the area Hòa Vang")
 @pytest.mark.parametrize("path", ["bot", "web"])
 def test_hoian_after_ab_ba_na_view_is_not_an_area(path, fresh_db, monkeypatch):
     got = _stored(path, f"Chị Lan {PHONE} cần thuê 2PN có ban công view biển hoặc Bà Nà Hills dưới 10tr",
@@ -48,7 +46,6 @@ def test_hoian_after_ab_ba_na_view_is_not_an_area(path, fresh_db, monkeypatch):
     assert got == (None, None), got
 
 
-@pytest.mark.xfail(strict=True, reason="HOIAN-AFTER-AB: P. <name> is not read as phường <name>")
 @pytest.mark.parametrize("path", ["bot", "web"])
 def test_hoian_after_ab_p_dot_is_phuong(path, fresh_db, monkeypatch):
     got = _stored(path, f"Chị Lan {PHONE} cần thuê 2PN kiệt Hà Huy Tập - P. Thanh Khê dưới 10tr", monkeypatch)

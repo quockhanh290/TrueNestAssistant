@@ -481,11 +481,50 @@ def is_clashing_area_name(ward, district):
     return key in d["clashing_names"] and key == _norm(district)
 
 
+def _short_phuong(text):
+    """"P. Thanh Khê" is the usual short form of "phường Thanh Khê"."""
+    return re.sub(r"(?<!\w)p\.\s*(?=[^\W\d_])", "phường ", str(text or "").lower())
+
+
 def explicit_ward_phrase(text, ward):
     """Whether text explicitly labels the named area as a phuong."""
     key = _norm(ward).strip()
     return bool(key and re.search(r"(?<![a-z0-9])phuong\s+" + re.escape(key)
-                                  + r"(?![a-z0-9])", _norm(text)))
+                                  + r"(?![a-z0-9])", _norm(_short_phuong(text))))
+
+
+def _client_prescrub(text):
+    """Lowercase text and its folded form, with client-only rewrites."""
+    original = _short_phuong(text)
+    t = _norm(original)
+    # Bà Nà Hills is a sight / view, not the area the client wants to live in.
+    t = re.sub(r"\b(?:view\s+)?ba na hills\b|\bview\s+(?:nui\s+)?ba na\b", " ", t)
+    return original, t
+
+
+def _strip_street_places(original, t):
+    """Drop area names that follow a street marker (they are streets)."""
+    # A place after a street marker is a street, not an area mention.
+    street_markers = r"(?:đường|street|duong)"
+    d = _load()
+    for marker in re.finditer(r"(?<!\w)(đường|street|duong)(?!\w)\s+([^,;]+)", original):
+        if marker.group(1) == "duong" and marker.group(1) != marker.group(1).lower():
+            continue
+        marked = _norm(marker.group(2)).strip()
+        street_keys = set(d["ward_by_norm"]) | set(d["legacy_by_norm"]) | set(
+            d["old_unit_by_norm"]) | set(d["alias_by_norm"])
+        for key in sorted(street_keys, key=len, reverse=True):
+            if re.match(r"^" + re.escape(key) + r"(?:\b|\s)", marked):
+                t = re.sub(r"\b(?:duong|street)\s+" + re.escape(key) + r"\b", " ", t)
+                break
+    return t
+
+
+def client_area_scrub(text):
+    """Folded client text without non-area places: "P. X" is a ward, a Bà Nà
+    view is a sight, and a name after "đường" is a street."""
+    original, t = _client_prescrub(text)
+    return _strip_street_places(original, t)
 
 
 def guess_client_area(text):
@@ -495,9 +534,8 @@ def guess_client_area(text):
     legacy/non-ward names and must not treat a street named after a former
     Quang Nam unit as an administrative area.
     """
-    original = str(text or "").lower()
-    t = _norm(original)
-    if not t:
+    original, t = _client_prescrub(text)
+    if not t.strip():
         return {"district": None, "ward": None}
     if re.search(r"\bhoi an\s+(?:hoac|or)\s+da nang\b", t) or re.search(
             r"\bda nang\s+(?:hoac|or)\s+hoi an\b", t):
@@ -507,17 +545,7 @@ def guess_client_area(text):
         if named:
             return {"district": named[0], "ward": None}
         return {"district": "Sơn Trà", "ward": "Sơn Trà"}
-    # A place after a street marker is a street, not an area mention.
-    street_markers = r"(?:đường|street|duong)"
-    d = _load()
-    for marker in re.finditer(r"(?<!\w)(đường|street|duong)(?!\w)\s+([^,;]+)", original):
-        if marker.group(1) == "duong" and marker.group(1) != marker.group(1).lower():
-            continue
-        marked = _norm(marker.group(2)).strip()
-        for key in sorted(d["ward_by_norm"], key=len, reverse=True):
-            if re.match(r"^" + re.escape(key) + r"(?:\b|\s)", marked):
-                t = re.sub(r"\b(?:duong|street)\s+" + re.escape(key) + r"\b", " ", t)
-                break
+    t = _strip_street_places(original, t)
     area = guess_area(t, accent_text=original)
     if area.get("district") or area.get("ward"):
         return area
