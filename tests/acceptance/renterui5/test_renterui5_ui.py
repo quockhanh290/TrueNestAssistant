@@ -12,8 +12,6 @@ from rui5_harness import (BAR, CONTACT, GUTTER, MAIN, ROOT, V2, HEX, RENTER_TG, 
                           contacts_ok)
 from rui5_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-pytestmark = pytest.mark.xfail(strict=True, reason="RENTERUI5")
-
 PROFILE_STATE = "[data-profile-page][data-profile-state='{}']"
 PRIVACY_STATE = "[data-privacy-page][data-privacy-state='{}']"
 CONTACTS_READY = "[data-contacts-page][data-contacts-state='ready']"

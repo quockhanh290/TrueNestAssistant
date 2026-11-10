@@ -36,8 +36,8 @@ def test_r25_compare_view_is_byte_identical_to_main(app, rw, phone):
     assert new == old, "the compare view's behaviour hooks changed"
 
 
-@pytest.mark.parametrize("path,selector", [("/v2/me/privacy", "[data-privacy-page] [data-privacy-row]"),
-                                           ("/v2/history/{rid}", "[data-history-page]")])
+# RENTERUI5 round 0 (09/11): /me/privacy is redrawn by lane 5 (spec section 7); /history stays main's markup.
+@pytest.mark.parametrize("path,selector", [("/v2/history/{rid}", "[data-history-page]")])
 def test_r25_privacy_and_history_pages_are_identical_to_main(app, rw, phone, path, selector):
     """P6 + lane 5: /me/privacy and /history keep main's markup (they share helpers with the hub in pages-me.js)."""
     s = booked(app, rw)

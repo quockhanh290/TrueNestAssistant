@@ -17,9 +17,6 @@ from rui5_harness import (CONTACT, DELETED_NAME, L, LANGS, NEW_HUB_KEYS, NEW_SCH
 from rui5_harness import app, rw  # noqa: F401  (fixtures)
 from s9_harness import page_ok, post, homes as s9_homes
 
-pytestmark = pytest.mark.xfail(strict=True, reason="RENTERUI5")
-
-
 def _rr(rw, rid):
     rows = q(rw, "SELECT * FROM renter_requests WHERE id=?", rid)
     assert len(rows) == 1, rid

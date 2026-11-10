@@ -13,13 +13,20 @@ import pytest
 from rui5_harness import ROOT, V2, booked
 from rui5_harness import app, phone, rw  # noqa: F401  (fixtures)
 
-BASE = "a1c3859"
+# branch start after rebase onto main (coordinator 09/11)
+_BASE_RESULT = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=str(ROOT), capture_output=True, text=True)
+BASE = _BASE_RESULT.stdout.strip()
+assert BASE, "no merge-base with main"
 LANE5_SCHEDULE = {"contacts_page", "_contact_home_titles"}
 OTHER_LANES = ["webapp/static/v2/pages-offers.js", "webapp/static/v2/pages-schedule.js", "webapp/static/v2/schedule.css",
                "webapp/static/v2/tokens.css", "webapp/static/v2/app2.css", "webapp/static/v2/pages-kho.js",
                "webapp/static/v2/pages-request.js", "webapp/api.py", "share.py", "renter_offers.py",
                "renter_rules.py", "renter_ended.py"]
 SCREEN_FILES = ("pages-contacts.js", "pages-kept.js", "pages-me.js")
+
+
+def _lane_base():
+    return BASE
 
 
 def _show(path):
@@ -88,7 +95,7 @@ def test_renter_text_only_gains_lines():
 
 
 def test_other_lanes_files_unchanged():
-    out = subprocess.run(["git", "diff", "--name-only", BASE, "--", *OTHER_LANES], cwd=str(ROOT), capture_output=True,
+    out = subprocess.run(["git", "diff", "--name-only", _lane_base(), "--", *OTHER_LANES], cwd=str(ROOT), capture_output=True,
                          text=True, check=True)
     assert [x for x in out.stdout.splitlines() if x.strip()] == []
 
