@@ -1,0 +1,282 @@
+"""BANDHOUR acceptance (Opus round 0, 10/11/2026). Rule R21: Codex must not edit this file.
+
+Owner decision 10/11/2026: a renter books on /s/ a day + a part of the day (morning / afternoon /
+evening, db/viewing_bands.py BANDS); the BROKER picks the hour inside that part of the day.
+
+Measured on main 35c8855 (rule R8):
+  - db/share.py:252-265 pending_viewing_time puts every pending viewing at 10:00 of the chosen day,
+    the band is never passed in (db/share.py:299-306);
+  - write_core.py:467-487 confirm_viewing keeps that 10:00 -> one tap "Xác nhận" in the broker
+    notice (feat_notify.py:235-239, callback vw:cf:<vid>) or in the mini app (pages-lists.js:270,
+    POST /api/viewing/<id>/confirm with an empty body) locks 10:00 for an evening booking.
+Spec: .coord/bandhour/spec.md (not committed). Meaning, not sentences (G10): hour labels HH:MM,
+statuses, Vietnam wall-clock times, error codes.
+
+Bot = web: every rule is checked through the bot notice (real bot.on_callback) and through the
+mini app API; the mini app screen is run for real in node (groupb page harness).
+"""
+import datetime as dt
+import re
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "groupb"))
+from gb_harness import OWNER, Harness, buttons, to_user  # noqa: E402
+
+import db  # noqa: E402
+from db import vntime  # noqa: E402
+
+XF = "BANDHOUR pre-code"
+VN = vntime.VN_TZ
+_REAL_TIME = time.time
+HHMM = re.compile(r"\b(\d{2}):(\d{2})\b")
+NOTICE = "Khách vừa đặt lịch xem"
+OTHER_TIME = re.compile(r"giờ khác|đổi giờ", re.I)
+
+
+# ---------------------------------------------------------------- fixtures
+@pytest.fixture
+def h(monkeypatch, tmp_path):
+    """Fake shared clock: time.time and db.vntime.now move together (server threads included)."""
+    harness = Harness(monkeypatch, tmp_path)
+    clock = {"t": _REAL_TIME()}
+    monkeypatch.setattr(time, "time", lambda: clock["t"])
+    monkeypatch.setattr(vntime, "now", lambda: dt.datetime.fromtimestamp(clock["t"], VN))
+    harness.clock = clock
+    harness.lid = harness.listing(building_name="Toà Buổi")
+    harness.token = db.create_share_page(OWNER, [harness.lid], lang="vi")
+    yield harness
+    harness.close()
+
+
+@pytest.fixture
+def hreal(monkeypatch, tmp_path):
+    """Real clock: the node page computes 'now' with its own Date.now()."""
+    harness = Harness(monkeypatch, tmp_path)
+    harness.lid = harness.listing(building_name="Toà Buổi")
+    harness.token = db.create_share_page(OWNER, [harness.lid], lang="vi")
+    yield harness
+    harness.close()
+
+
+def set_clock(h, y, m, d, hh, mm=0):
+    h.clock["t"] = dt.datetime(y, m, d, hh, mm, tzinfo=VN).timestamp()
+
+
+def book(h, date, band=None, phone="0911222333", name="Khách Buổi"):
+    import share
+    share._rate_hits.clear()
+    body = {"listing_id": h.lid, "name": name, "phone": phone, "lang": "vi", "preferred_date": date}
+    if band:
+        body["band"] = band
+    status, res = h.web("POST", f"/s/{h.token}/book", body)
+    assert status == 200 and isinstance(res, dict) and res.get("ok"), (status, res)
+    return res["viewing_id"]
+
+
+def wall(vid):
+    v = db.get_viewing(vid)
+    t = dt.datetime.fromtimestamp(v["scheduled_at"], VN)
+    return v["status"], t.date().isoformat(), t.strftime("%H:%M")
+
+
+def notice(h):
+    entries = [e for e in to_user(h.flush_outbox()) if NOTICE in (e.get("text") or "")]
+    assert len(entries) == 1, [e.get("text") for e in to_user(h.outbox)]
+    return entries[0]
+
+
+def hour_buttons(entry):
+    out = {}
+    for b in buttons(entry):
+        if getattr(b, "web_app", None) or not getattr(b, "callback_data", None):
+            continue
+        m = HHMM.search(b.text or "")
+        if m:
+            out[m.group(0)] = b
+    return out
+
+
+def other_time_button(entry):
+    found = [b for b in buttons(entry)
+             if getattr(b, "callback_data", None) and OTHER_TIME.search(b.text or "")]
+    assert len(found) == 1, [b.text for b in buttons(entry)]
+    return found[0]
+
+
+def api_item(h, vid):
+    status, body = h.web("GET", "/api/viewings?scope=upcoming")
+    assert status == 200, body
+    items = [v for v in body["viewings"] if v["id"] == vid]
+    assert len(items) == 1, body
+    return items[0]
+
+
+# ---------------------------------------------------------------- 1. pending time = first valid hour of the band
+@pytest.mark.parametrize("clock, date, band, expect", [
+    pytest.param((2026, 11, 10, 8, 0), "2026-11-12", "evening", "18:00",
+                 marks=pytest.mark.xfail(strict=True, reason=XF), id="evening-later-day"),
+    pytest.param((2026, 11, 10, 10, 30), "2026-11-10", "afternoon", "15:00",
+                 marks=pytest.mark.xfail(strict=True, reason=XF), id="afternoon-today-4h-notice"),
+    pytest.param((2026, 11, 10, 8, 0), "2026-11-12", "afternoon", "13:00",
+                 marks=pytest.mark.xfail(strict=True, reason=XF), id="afternoon-later-day"),
+    # control: morning from 05:30 -> 09:00 too soon, 10:00 first valid; equals today's fixed 10:00
+    pytest.param((2026, 11, 10, 5, 30), "2026-11-10", "morning", "10:00", id="morning-from-ten"),
+])
+def test_pending_viewing_starts_at_first_valid_hour_of_band(h, clock, date, band, expect):
+    set_clock(h, *clock)
+    vid = book(h, date, band)
+    assert wall(vid) == ("pending", date, expect)
+
+
+def test_date_only_booking_keeps_old_pending_time(h):
+    """No band (old page, date only = whole day, Q11 08/11): behaviour unchanged, 10:00 of the day."""
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid = book(h, "2026-11-12")
+    assert wall(vid) == ("pending", "2026-11-12", "10:00")
+
+
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_api_viewing_item_carries_band_and_valid_hours(h):
+    set_clock(h, 2026, 11, 10, 10, 30)
+    vid = book(h, "2026-11-10", "afternoon")
+    item = api_item(h, vid)
+    assert item.get("preferred_band") == "afternoon"
+    assert item.get("band_hours") == ["15:00", "16:00"], item     # 13:00, 14:00 < 4 h away
+    set_clock(h, 2026, 11, 10, 11, 30)                           # later: only 16:00 is 4 h away
+    assert api_item(h, vid).get("band_hours") == ["16:00"]
+
+
+# ---------------------------------------------------------------- 2. broker notice: one button per valid hour
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_notice_has_one_button_per_hour_of_band_and_other_time(h):
+    set_clock(h, 2026, 11, 10, 8, 0)
+    book(h, "2026-11-12", "evening")
+    entry = notice(h)
+    assert sorted(hour_buttons(entry)) == ["18:00", "19:00"], [b.text for b in buttons(entry)]
+    one_tap = [b.text for b in buttons(entry) if "Xác nhận" in (b.text or "") and not HHMM.search(b.text)]
+    assert one_tap == [], one_tap       # no one-tap confirm of the placeholder hour any more
+    other_time_button(entry)
+
+
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_notice_hides_hours_less_than_four_hours_away(h):
+    set_clock(h, 2026, 11, 10, 10, 30)
+    book(h, "2026-11-10", "afternoon")
+    assert sorted(hour_buttons(notice(h))) == ["15:00", "16:00"]
+
+
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_tap_hour_schedules_exactly_that_hour(h):
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid = book(h, "2026-11-12", "evening")
+    h.tap(OWNER, hour_buttons(notice(h))["19:00"].callback_data)
+    assert wall(vid) == ("scheduled", "2026-11-12", "19:00")
+
+
+def test_other_time_button_opens_reschedule_and_keeps_pending(h):
+    """Control (green on main via '🕙 Đổi giờ'): the 'other hour' way is the existing reschedule."""
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid = book(h, "2026-11-12", "evening")
+    h.tap(OWNER, other_time_button(notice(h)).callback_data)
+    assert (h.ctx(OWNER).user_data.get("scheduling") or {}).get("reschedule_id") == vid
+    assert db.get_viewing(vid)["status"] == "pending"
+
+
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_old_one_tap_confirm_does_not_lock_placeholder_hour(h):
+    """A notice sent before the change still carries vw:cf:<vid>; it must not schedule the placeholder."""
+    import write_core
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid = book(h, "2026-11-12", "evening")
+    h.flush_outbox()
+    h.tap(OWNER, f"vw:cf:{vid}")
+    assert db.get_viewing(vid)["status"] == "pending"
+    res = write_core.confirm_viewing(OWNER, vid, source="bot")
+    assert not res.get("ok") and res.get("kind") == "hour_required", res
+    assert db.get_viewing(vid)["status"] == "pending"
+
+
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_tap_hour_that_has_passed_is_refused(h):
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid = book(h, "2026-11-10", "afternoon")
+    btns = hour_buttons(notice(h))
+    assert sorted(btns) == ["13:00", "14:00", "15:00", "16:00"]
+    set_clock(h, 2026, 11, 10, 13, 30)
+    h.tap(OWNER, btns["13:00"].callback_data)
+    assert db.get_viewing(vid)["status"] == "pending"
+    status, body = h.web("POST", f"/api/viewing/{vid}/confirm", {"time": "13:00"})
+    assert status == 400 and body.get("error") in ("hour_too_soon", "bad_field"), body
+    assert db.get_viewing(vid)["status"] == "pending"
+
+
+# ---------------------------------------------------------------- 3. API = bot
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_api_confirm_needs_an_hour_inside_the_band(h):
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid = book(h, "2026-11-12", "evening")
+    refusals = [h.web("POST", f"/api/viewing/{vid}/confirm", body)
+                for body in ({}, {"time": "13:00"}, {"time": "19:30"}, {"time": "20:00"})]
+    assert [s for s, _ in refusals] == [400] * 4, refusals
+    codes = [b.get("error") for _, b in refusals]
+    assert codes[0] == "hour_required" and set(codes[1:]) == {"hour_outside_band"}, codes
+    assert all(re.search("[à-ỹ]", b.get("error_vi") or "") for _, b in refusals), refusals
+    assert db.get_viewing(vid)["status"] == "pending"
+    status, body = h.web("POST", f"/api/viewing/{vid}/confirm", {"time": "18:00"})
+    assert status == 200 and body.get("status") == "scheduled", body
+    assert wall(vid) == ("scheduled", "2026-11-12", "18:00")
+
+
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_bot_and_api_schedule_same_hour_and_share_overlap_rule(h):
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid_bot = book(h, "2026-11-12", "evening", phone="0911222333", name="Khách Bot")
+    entry = notice(h)
+    vid_web = book(h, "2026-11-12", "evening", phone="0922333444", name="Khách Web")
+    h.flush_outbox()
+    h.tap(OWNER, hour_buttons(entry)["19:00"].callback_data)
+    status, body = h.web("POST", f"/api/viewing/{vid_web}/confirm", {"time": "19:00"})
+    assert status == 200, body
+    assert wall(vid_bot) == wall(vid_web) == ("scheduled", "2026-11-12", "19:00")
+    assert [w.get("viewing_id") for w in body.get("warnings") or []
+            if w.get("code") == "time_overlap"] == [vid_bot], body
+
+
+def test_api_confirm_without_band_keeps_one_tap(h):
+    """Control (green on main): a whole-day / old booking still confirms its pending time with {}."""
+    set_clock(h, 2026, 11, 10, 8, 0)
+    vid = book(h, "2026-11-12")
+    status, body = h.web("POST", f"/api/viewing/{vid}/confirm", {})
+    assert status == 200 and body.get("status") == "scheduled", body
+    assert wall(vid) == ("scheduled", "2026-11-12", "10:00")
+
+
+# ---------------------------------------------------------------- 4. mini app screen (node, real clock)
+def _vn_day(days):
+    return (dt.datetime.now(VN).date() + dt.timedelta(days=days)).isoformat()
+
+
+@pytest.mark.xfail(strict=True, reason=XF)
+def test_mini_app_confirm_asks_hour_of_band(hreal):
+    day = _vn_day(2)
+    vid = book(hreal, day, "evening")
+    res = hreal.run_page("/viewings", {}, [{"click": "Xác nhận"}, {"click": "19:00"}])
+    posts = [r for r in res["requests"]
+             if r["method"] == "POST" and r["url"].split("?")[0] == f"/api/viewing/{vid}/confirm"]
+    assert len(posts) == 1 and (posts[0].get("body") or {}).get("time") == "19:00", res["requests"]
+    assert wall(vid) == ("scheduled", day, "19:00")
+
+
+def test_mini_app_confirm_without_band_is_one_tap(hreal):
+    """Control (green on main)."""
+    day = _vn_day(2)
+    vid = book(hreal, day)
+    res = hreal.run_page("/viewings", {}, [{"click": "Xác nhận"}])
+    posts = [r for r in res["requests"]
+             if r["method"] == "POST" and r["url"].split("?")[0] == f"/api/viewing/{vid}/confirm"]
+    assert len(posts) == 1, res["requests"]
+    assert wall(vid) == ("scheduled", day, "10:00")
