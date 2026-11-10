@@ -32,7 +32,9 @@ D4. Contacts screen: no bottom bar; "View my viewings" is a link in the content 
 
 Coordinator 09/11 (spec decisions, owner may overrule):
 C1. A broker who lost the number (S5: broker or renter cancelled, request ended) shows contacts_removed ("no longer has
-    your number"); a holder shows contacts_held (new key). The sentence "a shared number cannot be taken back" is gone
+    your number"); a holder shows contacts_held (new key), EXCEPT when VIEWDONE (owner popup 07/11, on main) gives the
+    row a viewing label: then the VIEWDONE label (contacts_viewed / contacts_past ...) is shown exactly as on main
+    (coordinator 10/11, after the full-suite compare caught the regression). The sentence "a shared number cannot be taken back" is gone
     (contacts_hint S5 wording stays as the callout).
 C2. Each contact row: small photo per home ([data-contact-thumb]) + "you liked N" ([data-contact-liked], only N > 0).
     contacts_page adds two fields: items[].homes[].thumb, items[].liked (section 3).
