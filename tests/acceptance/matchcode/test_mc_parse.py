@@ -94,7 +94,6 @@ def test_text_edit_adds_wants_and_keeps_old_ones(fresh_db):
 
 
 # ---- storage through the mini app routes ----
-@PRE
 def test_web_create_get_and_update_new_fields(fresh_db):
     payload = {"name": "Lan", "district": "Sơn Trà", "bedrooms": 2, "budget_max": 15_000_000,
                "want_amenities": ["pool", "gym"], "want_views": ["sea"],
@@ -108,7 +107,7 @@ def test_web_create_get_and_update_new_fields(fresh_db):
                               "want_lease_type": "long_term", "needs_foreigner_ok": True,
                               "needs_ev": False}
     status, body = web_call("PUT", f"/api/client/{cid}",
-                            {"want_views": ["river", "city"], "needs_ev": True}, UID)
+                            {"fields": {"want_views": ["river", "city"], "needs_ev": True}}, UID)
     assert status == 200, body
     client = db.get_client(cid, broker_id=UID)
     assert sorted(client["want_views"]) == ["city", "river"]
@@ -116,7 +115,6 @@ def test_web_create_get_and_update_new_fields(fresh_db):
     assert client["want_amenities"] == ["pool", "gym"] or sorted(client["want_amenities"]) == ["gym", "pool"]
 
 
-@PRE
 @pytest.mark.parametrize("field, value", [
     ("want_amenities", ["pool", "spaceship"]), ("want_views", "sea"),
     ("want_lease_type", "forever"),
@@ -125,7 +123,7 @@ def test_web_rejects_unknown_codes_with_field_reason(field, value, fresh_db):
     status, created = web_call("POST", "/api/clients",
                                {"name": "Lan", "district": "Sơn Trà", "bedrooms": 2}, UID)
     assert status == 201
-    status, body = web_call("PUT", f"/api/client/{created['id']}", {field: value}, UID)
+    status, body = web_call("PUT", f"/api/client/{created['id']}", {"fields": {field: value}}, UID)
     assert status == 400
     names = {body.get("field")} | {f.get("field") for f in (body.get("fields") or [])
                                    if isinstance(f, dict)}
