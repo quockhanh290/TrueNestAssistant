@@ -30,3 +30,29 @@ Acceptance (xfail strict "RENTERUI5"; after the code these must catch):
 | A14 | keep question moved to the bottom bar | ui::test_d2_privacy_after_close..., ui::test_d2_kept_page_question_in_the_content_without_a_bar |
 | A15 | booked link shown after the request ended | ui::test_d3_contacts_of_a_closed_request_read_only |
 | A16 | mock sentence "cannot be taken back" / "notes, budget" kept | api::test_new_texts_say_only_what_is_true |
+
+## Fix round after gate 1 (Opus, 09/11/2026) - tests/acceptance/renterui5/test_renterui5_fix.py
+
+All xfail strict "RUI5FIX" on a3f3d2c (except F9 contacts and F10 profile, green today). After the fix, each mutation
+below in the fixed code must turn the named test red.
+
+| # | mutation in the fixed code | test that must go red |
+|---|---|---|
+| X1 | `_money_range` passes raw VND to `renter_text.money` again (no / 1 000 000) | fix::test_f1_profile_budget_reads_in_millions_vi_and_ko |
+| X2 | `hub_texts` fills open/closed/viewings/answers from SLOTS_EXAMPLE ('—') again | fix::test_f2_profile_texts_keep_the_activity_slots_for_the_page[*], fix::test_f2_profile_rows_show_real_numbers |
+| X3 | Kept tile back to `profile.logs.length` | fix::test_f3_kept_tile_counts_homes_on_the_kept_page_and_opens_it, fix::test_f3_kept_tile_is_zero_while_nothing_is_kept |
+| X4 | Kept tile without the tap to /kept/<id> | fix::test_f3_kept_tile_counts_homes_on_the_kept_page_and_opens_it |
+| X5 | move_in printed raw (ISO) or language raw `vi` | fix::test_f4_move_in_month_year_and_language_label |
+| X6 | drop the `[data-renter]` prefix from the lane rules (`.profile-row`, `.me-row` padding back to 0) | fix::test_f5_profile_rows_and_group_header_have_inner_padding[*], fix::test_f5_privacy_rows_have_inner_padding |
+| X7 | privacy `<h1>` without the page-title class (browser size) | fix::test_f6_privacy_header_uses_the_page_title_style[light/dark] |
+| X8 | privacy kept row body back to bare `<span>` / no group header / no "until" line / keep-choices margin 0 | fix::test_f7_privacy_kept_rows_blocks_header_until_and_spacing |
+| X9 | privacy state block without svg/h2, error without [data-retry], loading without skeleton | fix::test_f8_privacy_four_states[*] |
+| X10 | kept / profile block prints the title again as body | fix::test_f9_state_title_is_not_the_body[kept-*, profile-*] |
+| X11 | contacts or kept state icon back to ICON.home, or error and session share one icon | fix::test_f10_error_lock_and_home_icons_differ[contacts/kept/privacy/profile] |
+| X12 | contacts header drops the contacts_count label, or the count moves into the number card | fix::test_f11_* |
+| X13 | privacy keep/drop without the `saving` lock or without PF.haptic | fix::test_small_privacy_keep_choice_haptics_and_one_post_while_saving |
+| X14 | privacy keep/drop ignores 401 | fix::test_small_privacy_keep_choice_401_shows_the_session_state |
+| X15 | re-add route `/me/privacy-old` | fix::test_small_dead_route_privacy_old_is_gone |
+| X16 | `.me-row__text small` back to nowrap + ellipsis | fix::test_small_never_row_wraps_without_ellipsis[vi/ru] |
+| X17 | profile row icon tile without an accent background / delete note transparent / pets chip blue | fix::test_small_profile_icon_tiles_red_delete_note_green_pets[light/dark] |
+| X18 | privacy rows without icon tile or without the "Riêng tư" group header | fix::test_small_privacy_row_icons_and_private_group_header[light/dark] |

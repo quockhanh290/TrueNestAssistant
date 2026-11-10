@@ -169,3 +169,33 @@ showConfirm; a deleted renter receiving the keep question; the broker losing the
 
 ## 8. Open questions for the owner
 None blocking. C8-C10 are coordinator choices in this round; overrule = change the named tests.
+
+## 9. Vòng sửa cổng 1 (09/11)
+Cổng 1 (Opus, 09/11) CHƯA ĐẠT. Mỗi mục là một luật (ý); test: tests/acceptance/renterui5/test_renterui5_fix.py
+(xfail strict "RUI5FIX" tới khi code sửa; Codex không sửa/bỏ đánh dấu, coordinator gỡ khi xanh).
+- F1 Ngân sách trên Hồ sơ đọc theo triệu như trang chính và kho: 12 000 000 - 18 000 000 đ hiện "12 triệu - 18 triệu"
+  (ko "1200만…"), không bao giờ ra con số triệu lần.
+- F2 Câu phụ của dòng Yêu cầu / Lịch xem trên Hồ sơ hiện số thật (đang mở, đã đóng, buổi xem, phản hồi); bản chữ gửi
+  xuống mini app vẫn giữ chỗ trống {open} {closed} {viewings} {answers} để trang điền, không bị điền sẵn "—".
+- F3 (QUYẾT ĐỊNH CHỦ DỰ ÁN 09/11) Ô "Đã giữ" = số căn trên trang Đã giữ của nhu cầu đó (0 khi không có); chạm ô mở
+  trang Đã giữ của nhu cầu đó. Không phải số nhật ký liên hệ.
+- F4 Ngày dọn vào hiện tháng/năm theo ngôn ngữ (ví dụ "12/2026"), không hiện ISO "2026-12-13"; Ngôn ngữ hiện mã viết
+  hoa ("VI") hoặc tên ngôn ngữ, không hiện mã thô "vi".
+- F5 Dòng, tiêu đề nhóm trên Hồ sơ và Riêng tư có lề trong: chữ không dính mép thẻ (cách ≥ 8 px trái, ≥ 4 px trên);
+  tiêu đề nhóm (cả ko "활동") không bị cắt.
+- F6 Đầu trang Riêng tư dùng kiểu tiêu đề trang chung (cỡ chữ token --t-h1, câu phụ nằm dưới, không chồng nhau), giống
+  đầu trang Ai có số / Đã giữ.
+- F7 Dòng căn đã giữ trên Riêng tư: tên, giá, khu vực là các khối tách nhau, không dính chữ; nhóm có tiêu đề kèm số
+  căn ("Căn bạn đã giữ · N"); có dòng "Lưu tới {ngày}"; hai nút giữ/thả cách phần dưới ≥ 8 px.
+- F8 Riêng tư có đủ bốn trạng thái chuẩn: đang tải (khung xương), rỗng, lỗi mạng (có nút Thử lại), hết phiên (có nút
+  mở bot); mỗi trạng thái là một khối có icon, tiêu đề, câu thân.
+- F9 Trên mọi màn của lượt (Đã giữ, Hồ sơ, Ai có số, Riêng tư), tiêu đề khối trạng thái khác câu thân và cả hai có chữ
+  (khoá chữ riêng cho tiêu đề và thân; thiếu khoá thì thêm mới, chỉ thêm dòng).
+- F10 Icon trạng thái: lỗi mạng ≠ hết phiên ≠ icon ngôi nhà (lỗi = cảnh báo, hết phiên = khoá) trên Ai có số, Đã giữ,
+  Riêng tư.
+- F11 Ai có số: con số luôn đi cùng nhãn "môi giới đã nhận liên hệ" ở đầu trang (giữ [data-contacts-count] chỉ là số);
+  thẻ số của khách (avatar tròn + số + câu "Số của bạn") chỉ hiện khi có số, tách khỏi con số đếm.
+- Nhỏ (cùng vòng): giữ/thả trên Riêng tư rung khi chạm và báo kết quả, khoá khi đang lưu (chạm hai lần chỉ gửi một),
+  401 thì hiện trạng thái hết phiên; bỏ hẳn route /me/privacy-old; dòng "Môi giới không thấy" xuống dòng, không cắt "…";
+  dòng Hồ sơ và Riêng tư có ô icon màu nhấn, Riêng tư có tiêu đề nhóm "Riêng tư", ghi chú xoá là khung màu đỏ nhạt
+  (--c-bad-soft), chip thú cưng màu xanh lá (sáng và tối).
