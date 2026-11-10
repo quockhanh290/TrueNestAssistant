@@ -142,6 +142,12 @@ class MockUpdate:
 class MockBot:
     def __init__(self, outbox):
         self._outbox = outbox
+        self.edits = []   # (text, chat_id, message_id); kept out of the outbox on purpose
+
+    async def edit_message_text(self, text, chat_id=None, message_id=None, **kwargs):
+        # Same positional order as telegram.Bot.edit_message_text.
+        self.edits.append((text, chat_id, message_id))
+        return None
 
     async def send_message(self, chat_id, text, reply_markup=None,
                            parse_mode=None, reply_to_message_id=None,

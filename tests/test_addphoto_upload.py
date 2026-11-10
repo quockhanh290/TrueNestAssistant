@@ -1,4 +1,5 @@
 """ADD PHOTO uses the same persisted-image path as the mini-app handoff."""
+import asyncio
 from unittest.mock import patch
 
 import bot
@@ -54,6 +55,12 @@ class TestAddPhotoUpload(LinhFlowTest):
                 file_id, None)
         await feat_listings._commit_addphotos(uid, uid, self.ctx(uid))
         await self.drain()
+        # CXDRAFT (3cf6812) put the duplicate check behind asyncio.to_thread, which a fixed
+        # number of loop yields cannot wait for: await the background upload task itself.
+        pending = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()
+                   and "_upload_photos_and_check_dups" in repr(t.get_coro())]
+        if pending:
+            await asyncio.wait(pending, timeout=10)
 
     async def test_existing_listing_uploads_only_new_files_and_checks_duplicates(self):
         """Red before: _commit_addphotos only persisted Telegram file ids, so no upload starts."""
@@ -67,6 +74,10 @@ class TestAddPhotoUpload(LinhFlowTest):
 
         self.assertEqual(self.upload_calls, [
             (listing["id"], ["new-1", "new-2"], "fake-token")])
+        # The progress message is edited (not re-sent) with the final count.
+        edits = self.ctx(uid).bot.edits
+        self.assertEqual([e[0] for e in edits], ["✅ Đã up xong 2 ảnh."])
+        self.assertEqual(edits[0][1], uid)
         stored = db.get_listing(listing["id"])
         self.assertEqual(stored["photo_file_ids"], old_file_ids + ["new-1", "new-2"])
         self.assertEqual(stored["photo_urls"], [

@@ -91,6 +91,7 @@ def fill_template(key, lang, client, listings, pronoun, links=None):
         raw = NO_NAME_TEMPLATES.get(key, {}).get(normalized_lang, raw)
     if normalized_lang == "ru":
         raw = raw.replace("варианта", _ru_variant(len(listings)))
+        raw = raw.replace("объекта, которые", _ru_object_clause(len(listings)))
     unknown = [m.group(0) for m in _TEMPLATE_SLOT_RE.finditer(raw)
                if m.group(1) not in _TEMPLATE_SLOTS]
     if unknown:
@@ -269,6 +270,15 @@ def _ru_variant(n):
     if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
         return "варианта"
     return "вариантов"
+
+
+def _ru_object_clause(n):
+    """"объект, который" / "объекта, которые" / "объектов, которые" for a count n."""
+    if n % 10 == 1 and n % 100 != 11:
+        return "объект, который"
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return "объекта, которые"
+    return "объектов, которые"
 
 
 def build_client_message(c, listings, pn, lang="vi", *, base_url=None, token=None,
