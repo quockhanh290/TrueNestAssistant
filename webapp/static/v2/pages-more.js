@@ -113,7 +113,10 @@
     ctx.el.innerHTML = UI.tnPage('Chọn khách', '<div data-send-body></div>');
     var box = ctx.el.querySelector('[data-send-body]');
     UI.load(box, function () { return API.sendClients(); }, function (d) {
-      return '<button type="button" class="tn-row" data-client-none><b>Gửi không chọn khách</b></button>' +
+      var none = '<div class="tn-rows">' + UI.row({ icon: 'send', label: 'Gửi không chọn khách', btn: 'data-client-none' }) + '</div>';
+      if (!(d.clients || []).length) return none + UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách để gửi căn kèm lời nhắn riêng cho từng người.',
+        '<a class="tn-btn tn-btn--soft" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(16) + 'Thêm khách</a>');
+      return none +
         '<div class="tn-grp">' + (d.clients || []).map(function (c) { return '<button type="button" class="tn-cr" data-client="' + esc(c.id) + '" aria-disabled="' + (!c.selectable) + '">' + UI.avatar(c.name || 'Khách', 40) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span></span>' + (c.reason_vi ? '<span class="tn-ln tn-ln2"><span>' + esc(c.reason_vi) + '</span></span>' : '') + '</span>' + I.chevron(16) + '</button>'; }).join('') + '</div>';
     }, { what: 'khách', skeleton: UI.skWrap(UI.skRows(4)) });
     var noneKey = API.newKey();
@@ -130,8 +133,9 @@
       return { buttons: function () { return {}; } };
     }
     ctx.el.innerHTML = UI.tnPage('Xem lại', '<div data-review-body role="status" aria-label="Đang tải">Đang tải</div>'); var body = ctx.el.querySelector('[data-review-body]');
-    var edited = false, key = API.newKey();
+    var edited = false, key = API.newKey(), loaded = false;
     function paint(d) {
+      loaded = true;
       lang = d.lang || lang || 'vi';
       message = d.text || '';
       var textLimit = Number(d.text_limit) || 1000;
@@ -181,7 +185,7 @@
     }
     body.addEventListener('click', function (e) { var rem = e.target.closest('[data-remove]'); if (rem && ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); load(); } else if (e.target.closest('[data-lang]')) { var l = e.target.closest('[data-lang]').getAttribute('data-lang'); change(function () { lang = l; load(); }); } else if (e.target.closest('[data-template]')) { var t = e.target.closest('[data-template]').getAttribute('data-template'); change(function () { template = t; load(); }); } else if (e.target.closest('[data-copy]')) submit(true); });
     UI.load(body, load, function (d) { paint(d); return body.innerHTML; }, { what: 'tin nhắn', skeleton: UI.skWrap(UI.skCard(80)) });
-    return { buttons: function () { return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } }, secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } }; } };
+    return { buttons: function () { if (!loaded) return {}; return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } }, secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } }; } };
   });
 
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
