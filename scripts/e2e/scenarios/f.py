@@ -142,6 +142,7 @@ from contextlib import contextmanager
 from scripts.e2e.scenarios import r as _r
 from scripts.e2e.scenarios.e import clear_seed, mk
 from scripts.e2e.scenarios.r import Checks, Env, visible
+from scripts.e2e.scenario_support import counters
 from scripts.e2e.scenarios.s import TOKEN_RE
 
 REQ_VI = ("Khách Lan cần thuê căn hộ 2 phòng ngủ ở {d}, dưới 13 triệu, dọn vào 2026-12-01, "
@@ -916,7 +917,169 @@ def F3(sim):
     return ck.finish("F3", ["web ẩn/hiện căn cũ", "bot công tắc", "N căn hợp + Gợi ý tin", "soạn en", "/s/ en", "đặt lịch en", "all_stale"], sim, r.start)
 
 
-RUNNERS = {"F1": F1, "F2": F2, "F3": F3, "F4": F4, "F5": F5, "F6": F6}
+
+# ------------------------------------------------------------------ F7
+def F7(sim):
+    """F7  Xếp mềm MATCHCODE (mục 47): khách nuôi mèo, dọn 1/12, thuê 12 tháng, 3 căn cùng giá/phòng/ảnh chỉ khác
+    chính sách thú cưng và ngày trống (A cấm thú cưng, B hợp hết, C trống từ 15/1 lệch ngày dọn): thứ tự B, C, A
+    và câu "vì sao hợp" (dòng Khớp, cảnh báo thú cưng) giống nhau giữa bot (client:match) và GET /api/client/:id/matches."""
+    with Env(sim) as e:
+        clear_seed(sim)
+        r = Rig(sim, sim.seed["broker_id"])
+        ck, uid = r.ck, r.uid
+        district = sim.seed["district"]
+        names = {"A": "SIM-F7-A", "B": "SIM-F7-B", "C": "SIM-F7-C"}
+        with r.bot.session():
+            r.watch_loop()
+            ids = {"A": mk(sim, building_name=names["A"], pet_policy="not_allowed", available_from="2026-10-01",
+                           min_lease_months=6, photos=4),
+                   "B": mk(sim, building_name=names["B"], pet_policy="allowed", available_from="2026-10-01",
+                           min_lease_months=6, photos=4),
+                   "C": mk(sim, building_name=names["C"], pet_policy="allowed", available_from="2027-01-15",
+                           min_lease_months=6, photos=4)}
+            cid = _client_by_bot(r, REQ_VI.format(d=district))
+            cl = db.get_client(cid) if cid else {}
+            ck.hard(cid is not None and "mèo" in str(cl.get("pets")) and str(cl.get("move_in_date")) == "2026-12-01"
+                    and cl.get("lease_months") == 12,
+                    f"F7 tiền điều kiện: khách nuôi mèo, dọn 1/12, thuê 12 tháng: {cl.get('pets')} {cl.get('move_in_date')} {cl.get('lease_months')}")
+            if not cid:
+                return ck.finish("F7", ["tiền điều kiện"], sim, r.start)
+            r.bot.tap(uid, f"client:match:{cid}")
+            card = r.bot.texts()[-1]
+        st, _, body = e.api("GET", f"/api/client/{cid}/matches")
+        items = (body.get("items") if isinstance(body, dict) else None) or []
+        web = {x["id"]: x for x in items}
+        web_order = [x["id"] for x in items]
+        want = [ids["B"], ids["C"], ids["A"]]
+        ck.hard(st == 200 and web_order == want, f"F7 web phải xếp B (hợp hết), C (lệch ngày), A (cấm thú cưng): {st} {[x.get('title') for x in items]}")
+        bot_order = sorted(ids, key=lambda k: card.find(names[k]) if names[k] in card else 10**9)
+        ck.hard(all(names[k] in card for k in ids) and "".join(bot_order) == "BCA",
+                f"F7 bot phải xếp cùng thứ tự B, C, A: vị trí={ {k: card.find(names[k]) for k in ids} }")
+        # cái gì làm nên thứ tự: tiêu chí mềm khớp đúng theo từng căn, giống nhau hai cửa
+        fit = {k: sorted(web.get(ids[k], {}).get("fit_matched") or []) for k in ids}
+        ck.hard(fit == {"A": ["lease", "move_in"], "B": ["lease", "move_in"], "C": ["lease"]},
+                f"F7 web fit_matched: B hợp ngày dọn + thời hạn, C chỉ thời hạn (trống 15/1 sau 1/12): {fit}")
+        segments = {k: card.split(names[k], 1)[1].split("\n\n", 1)[0] if names[k] in card else "" for k in ids}
+        for k in ids:
+            note = str(web.get(ids[k], {}).get("fit_note") or "")
+            ck.hard("hợp thời hạn thuê" in note and "Khớp: hợp thời hạn thuê" in segments[k],
+                    f"F7 {k} lý do hợp: web fit_note={note!r}, bot={segments[k][-120:]!r}")
+        pet = {k: bool(web.get(ids[k], {}).get("pet_note")) for k in ids}
+        bot_pet = {k: "không nhận thú cưng" in segments[k] for k in ids}
+        ck.hard(pet == {"A": True, "B": False, "C": False} and bot_pet == pet,
+                f"F7 cảnh báo thú cưng chỉ ở A và giống nhau hai cửa: web={pet} bot={bot_pet}")
+    ck.hard(not r.bg_errors, f"F7 tác vụ nền văng ngoại lệ: {r.bg_errors[:2]}")
+    return ck.finish("F7", ["F7a thứ tự bot = web", "F7b lý do hợp bot = web"], sim, r.start)
+
+
+# ------------------------------------------------------------------ F8
+def F8(sim):
+    """F8  Màn Cần xem (mục 72): bot giữ 3 loại (nháp, ảnh lạc, bài giữ) -> GET /api/canxem liệt kê đúng 3 và dòng
+    Hôm nay ghi đúng số đó; xoá nháp thì cả hai cùng giảm đúng 1; quá 3 ngày (đồng hồ giả) ảnh lạc và bài giữ biến mất."""
+    with Env(sim) as e:
+        clear_seed(sim)
+        r = Rig(sim, sim.seed["broker_id"])
+        ck, uid = r.ck, r.uid
+        with r.bot.session():
+            r.watch_loop()
+            mk(sim, building_name="SIM-F8-A", price_vnd=8_000_000)
+            r.bot.photo(uid, "f8-p1")          # ảnh lẻ ngay sau căn mới: bot giữ hỏi ghép
+            r.bot.advance(6)
+            r.bot.drain()
+            r.bot.fwd_text(uid, POST_F2, r.chan())   # bài chữ chưa có ảnh: bài giữ
+            r.bot.advance(6)
+            r.bot.drain()
+            draft = mk(sim, building_name="SIM-F8-D", price_vnd=7_000_000, status="draft")
+        st, _, listed = e.api("GET", "/api/canxem")
+        items = (listed.get("items") if isinstance(listed, dict) else None) or []
+        kinds = sorted(x.get("kind") for x in items)
+        ck.hard(st == 200 and listed.get("count") == 3 and kinds == ["draft", "hold", "stray"],
+                f"F8 /api/canxem phải liệt kê đúng 3 (nháp, bài giữ, ảnh lạc); {st} count={listed.get('count') if isinstance(listed, dict) else listed} kinds={kinds}")
+        st, _, today = e.api("GET", "/api/today")
+        line = ((today.get("today_items") if isinstance(today, dict) else None) or [{}])[0]
+        ck.hard(line.get("kind") == "canxem" and line.get("count") == 3 and "3 tin" in str(line.get("label")),
+                f"F8 dòng Hôm nay phải là canxem với count 3; có {line}")
+        by_kind = {x.get("kind"): x for x in items}
+        ck.hard(by_kind.get("draft", {}).get("id") == draft and (by_kind.get("stray", {}).get("photo_count") == 1),
+                f"F8 nháp phải là căn vừa dựng và ảnh lạc đúng 1 ảnh: {[(x.get('kind'), x.get('id'), x.get('photo_count')) for x in items]}")
+        # xoá nháp: cả danh sách lẫn Hôm nay giảm đúng 1
+        st, _, gone = e.api("POST", f"/api/canxem/draft/{draft}/delete", {})
+        st2, _, listed2 = e.api("GET", "/api/canxem")
+        st3, _, today2 = e.api("GET", "/api/today")
+        line2 = ((today2.get("today_items") if isinstance(today2, dict) else None) or [{}])[0]
+        kinds2 = sorted(x.get("kind") for x in (listed2.get("items") if isinstance(listed2, dict) else None) or [])
+        ck.hard(st == 200 and listed2.get("count") == 2 and line2.get("count") == 2 and kinds2 == ["hold", "stray"]
+                and (db.get_listing(draft) or {}).get("status") == "deleted",
+                f"F8 xoá nháp phải đưa danh sách và Hôm nay từ 3 xuống đúng 2, căn đã xoá: {st} {gone} count={listed2.get('count') if isinstance(listed2, dict) else listed2} hôm nay={line2.get('count')} kinds={kinds2}")
+        # quá 3 ngày: ảnh lạc (và bài giữ) hết hạn, Hôm nay không còn dòng canxem
+        sim.clock.advance(hours=73)
+        st, _, listed3 = e.api("GET", "/api/canxem")
+        st3, _, today3 = e.api("GET", "/api/today")
+        kinds3 = [x.get("kind") for x in (listed3.get("items") if isinstance(listed3, dict) else None) or []]
+        first3 = ((today3.get("today_items") if isinstance(today3, dict) else None) or [{}])[0]
+        ck.hard(st == 200 and "stray" not in kinds3 and listed3.get("count") == 0 and first3.get("kind") != "canxem",
+                f"F8 sau 73 giờ ảnh lạc phải biến mất, count 0, Hôm nay hết dòng canxem: kinds={kinds3} đầu Hôm nay={first3.get('kind')}")
+    ck.hard(not r.bg_errors, f"F8 tác vụ nền văng ngoại lệ: {r.bg_errors[:2]}")
+    return ck.finish("F8", ["F8a đếm 3 loại", "F8b xoá một", "F8c quá 3 ngày"], sim, r.start)
+
+
+# ------------------------------------------------------------------ F9
+def F9(sim):
+    """F9  Chia sẻ thật (mục 59): máy chủ gọi savePreparedInlineMessage với đúng link /s/<token> (ranh Telegram ghi lại),
+    token mở được trang /s/, lỗi Telegram trả 502, thiếu token bot trả 503, căn người khác bị chặn và không gọi Telegram."""
+    import sys
+    calls = []
+    plan = {"reply": None}
+
+    def fake_telegram(method, payload):
+        calls.append((method, payload))
+        return plan["reply"]
+    ck = Checks()
+    with Env(sim) as e:
+        clear_seed(sim)
+        api_mod = sys.modules.get("api") or __import__("webapp.api", fromlist=["x"])
+        mine = e.listing("SIM-F9-MINE", 11_000_000, photos=2)
+        e.broker(880909, tier="free")
+        foreign = e.listing("SIM-F9-OTHER", 9_000_000, photos=1, uid=880909)
+        with patch.object(api_mod, "_telegram_api", fake_telegram):
+            plan["reply"] = ({"id": "prep-f9-1", "expiration_date": 1893456000}, None)
+            st, _, body = e.api("POST", "/api/share/prepare", {"listing_ids": [mine], "title": "Căn F9"})
+            body = body if isinstance(body, dict) else {}
+            token = body.get("token")
+            sent = calls[0] if calls else (None, {})
+            result = sent[1].get("result") or {}
+            buttons = (result.get("reply_markup") or {}).get("inline_keyboard") or [[{}]]
+            link = (buttons[0][0] or {}).get("url") or ""
+            tail = link.split("://", 1)[-1].partition("/")[2]
+            page_st, _, raw = e.pub("GET", "/" + tail) if tail else (0, None, "")
+            rows = e.rows("SELECT token, listing_ids FROM share_pages WHERE token=?", (token,)) if token else []
+            ck.hard(st == 200 and body.get("id") == "prep-f9-1" and len(calls) == 1 and sent[0] == "savePreparedInlineMessage"
+                    and sent[1].get("user_id") == e.uid and token and body.get("url") == link and link.endswith("/s/" + str(token))
+                    and result.get("id") == f"share-{token}",
+                    f"F9 phải gọi đúng 1 lần savePreparedInlineMessage cho môi giới với nút Mở căn = /s/<token>: {st} {body} gọi={[(m, str(p)[:200]) for m, p in calls]}")
+            ck.hard(len(rows) == 1 and page_st == 200 and "SIM-F9-MINE" in visible(raw),
+                    f"F9 token phải có trong share_pages và /s/ mở được căn: page={page_st} rows={rows} link={link}")
+            # lỗi Telegram -> 502, không trả id
+            calls.clear()
+            plan["reply"] = (None, "telegram_failed")
+            st_fail, _, fail = e.api("POST", "/api/share/prepare", {"listing_ids": [mine]})
+            ck.hard(st_fail == 502 and isinstance(fail, dict) and fail.get("error") == "telegram_failed" and not fail.get("id") and len(calls) == 1,
+                    f"F9 Telegram lỗi phải ra 502 telegram_failed, không có id: {st_fail} {fail}")
+            # thiếu token bot -> 503
+            plan["reply"] = (None, "missing_token")
+            st_miss, _, miss = e.api("POST", "/api/share/prepare", {"listing_ids": [mine]})
+            ck.hard(st_miss == 503 and isinstance(miss, dict) and miss.get("error") == "telegram_unavailable" and miss.get("url"),
+                    f"F9 thiếu token bot phải ra 503 telegram_unavailable kèm link: {st_miss} {miss}")
+            # căn của người khác: bị chặn trước khi gọi Telegram
+            calls.clear()
+            plan["reply"] = ({"id": "prep-must-not-happen"}, None)
+            st_x, _, other = e.api("POST", "/api/share/prepare", {"listing_ids": [foreign]})
+            ck.hard(st_x >= 400 and not (isinstance(other, dict) and other.get("id")) and calls == [],
+                    f"F9 căn của môi giới khác phải bị chặn, không gọi Telegram: {st_x} {other} gọi={len(calls)}")
+    return ck.finish("F9", ["F9a gọi đúng link", "F9b lỗi Telegram", "F9c căn người khác"], sim, counters(sim))
+
+
+RUNNERS = {"F1": F1, "F2": F2, "F3": F3, "F4": F4, "F5": F5, "F6": F6, "F7": F7, "F8": F8, "F9": F9}
 
 
 

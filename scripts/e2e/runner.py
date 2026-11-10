@@ -10,8 +10,8 @@ DB_PATH = RUN_ROOT / f"run_{os.getpid()}.sqlite"
 _SCENARIO_NO = 0
 LEGACY_FAMILIES = "OLCSERVXZTP"
 CODE_FAMILIES = LEGACY_FAMILIES + "QF"   # Q = broker-style intake family; handler takes (sim, code)
-SCENARIO_COUNTS = {"O":9,"L":15,"E":10,"C":10,"S":12,"R":10,
-                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":40,"F":6}
+SCENARIO_COUNTS = {"O":9,"L":15,"E":10,"C":10,"S":12,"R":11,
+                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":41,"F":9}
 
 
 def load_corpus(path=CORPUS_PATH):

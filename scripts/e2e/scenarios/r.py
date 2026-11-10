@@ -906,7 +906,96 @@ def R10(sim):
     return c.finish("R10", ["ảnh thật", "byte chéo", "lazy", "host ngoài"], sim, start)
 
 
-RUNNERS = {"R1": R1, "R2": R2, "R3": R3, "R4": R4, "R5": R5, "R6": R6, "R7": R7, "R8": R8, "R9": R9, "R10": R10}
+# ============================================================================ R11
+R11_POST = ("Cho thuê căn hộ 2 phòng ngủ 2 WC tại Hải Châu, giá 9.500.000đ/tháng, 65m2, full nội thất. "
+            "Căn hộ có ban công rộng nhìn ra sông Hàn, bếp riêng, gần chợ Hàn. Trống ngay. Cho nuôi thú cưng. "
+            "Cọc 1 tháng. Thuê tối thiểu 6 tháng. Liên hệ 0905111222.")
+R11_PHONE = "0905111222"
+R11_GOOD = "Ban công rộng nhìn ra sông Hàn"
+
+
+def R11(sim):
+    """R11  AI viết mô tả (mục 22), bật DESC_AI trong DB riêng, AI giả trả đặc tính có SĐT và tiện ích bịa:
+    nguồn gửi AI không có SĐT; bản xem trước và mô tả lưu (nút bot, PUT web) không có SĐT, không có tiện ích bịa;
+    chỉ đặc tính thật còn lại; /s/ không hiện mô tả khi MG chưa xác nhận, chỉ hiện sau khi MG lưu.
+    Không kiểm: chất lượng chữ AI thật (cần khoá API, đã có bộ holdout riêng)."""
+    import config
+    from db import rawdesc, settings
+    from unittest.mock import patch
+    start = counters(sim)
+    c = Checks()
+    seen = []
+
+    def fake_ai(source, known, **_kw):
+        seen.append(source)
+        return [{"vi": R11_GOOD, "quote": "ban công rộng nhìn ra sông Hàn"},
+                {"vi": f"Liên hệ {R11_PHONE}", "quote": f"Liên hệ {R11_PHONE}"},
+                {"vi": "Có hồ bơi vô cực", "quote": "hồ bơi vô cực"},
+                {"vi": "Có phòng gym và sauna", "quote": "phòng gym và sauna"}]
+    with Env(sim) as e, patch.object(config, "ADMIN_TELEGRAM_ID", e.uid), \
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-e2e-fake"}), patch("desc_ai.call_model", fake_ai):
+        settings.set("DESC_AI", True, e.uid, source="e2e")
+        lid_bot = e.listing("SIM-R11-BOT", 9_500_000, beds=2, area=65)
+        lid_web = e.listing("SIM-R11-WEB", 9_500_000, beds=2, area=65)
+        for lid in (lid_bot, lid_web):
+            with sqlite3.connect(sim.db_path) as conn:
+                conn.execute("UPDATE tg_listings SET raw_text=? WHERE id=?", (R11_POST, lid))
+        db.update_listing_field(lid_web, "description", "Mô tả cũ chưa xác nhận QQQ", changed_by="e2e")
+        c.hard(rawdesc.description_source(lid_web) != "broker", "tiền điều kiện: mô tả cũ dựng bằng db không được mang nhãn broker")
+        tok = e.share([lid_bot, lid_web])
+        # 0. chưa xác nhận: /s/ không hiện mô tả cũ
+        st, _, raw0 = e.pub("GET", f"/s/{tok}")
+        c.hard(st == 200 and "QQQ" not in visible(raw0), f"R11 /s/ hiện mô tả chưa xác nhận của MG: {st}")
+        # 1. web: xem trước qua đường thật
+        st, _, prev = e.api("GET", f"/api/post/{lid_web}/description-preview")
+        web_text = (prev.get("description") if isinstance(prev, dict) else "") or ""
+        c.hard(st == 200 and R11_GOOD.lower() in web_text.lower(), f"R11 web xem trước phải giữ đặc tính thật: {st} {prev}")
+        c.hard("0905" not in squeeze(web_text), f"R11 web xem trước lọt SĐT: {web_text!r}")
+        c.hard(not any(w in web_text.lower() for w in ("hồ bơi", "gym", "sauna")), f"R11 web xem trước có tiện ích bịa: {web_text!r}")
+        c.hard(len(seen) == 1 and "0905" not in squeeze(seen[0]) and "ban công" in seen[0],
+               f"R11 nguồn gửi AI phải bỏ SĐT nhưng giữ chữ thật: n={len(seen)} {[s[:90] for s in seen]}")
+        c.hard("QQQ" in str(db.get_listing(lid_web)["parsed"].get("description")), "R11 xem trước không được ghi đè mô tả đang có")
+        calls = e.rows("SELECT ok, n_features, n_kept, drop_reasons FROM desc_ai_calls WHERE listing_id=?", (lid_web,))
+        drops = json.loads(calls[0]["drop_reasons"] or "{}") if calls else {}
+        c.hard(len(calls) == 1 and calls[0]["ok"] == 1 and calls[0]["n_features"] == 4 and calls[0]["n_kept"] == 1
+               and sum(drops.values()) == 3, f"R11 nhật ký gọi AI phải ghi 4 đặc tính, giữ 1, chặn 3: {calls}")
+        # 2. web: lưu bản xem trước
+        st, _, saved = e.api("PUT", f"/api/listing/{lid_web}", {"fields": {"description": web_text}})
+        got = db.get_listing(lid_web)
+        c.hard(st == 200 and (got["parsed"].get("description") or "").strip() == web_text.strip()
+               and rawdesc.description_source(lid_web) == "broker" and "0905" not in squeeze(got["parsed"].get("description") or ""),
+               f"R11 web lưu: {st} {str(saved)[:200]} mô tả={got['parsed'].get('description')!r} nguồn={rawdesc.description_source(lid_web)}")
+        # 3. bot: nút Viết lại từ tin gốc rồi Dùng
+        with sim.bot.session():
+            sim.bot.tap(e.uid, f"postdesc:{lid_bot}")
+            shown = sim.bot.texts()[-1]
+            bot_text = shown.split("\n\n", 1)[-1].strip()
+            c.hard(shown.startswith("Xem trước mô tả") and R11_GOOD.lower() in shown.lower(),
+                   f"R11 bot phải hiện bản xem trước có đặc tính thật: {shown[:200]!r}")
+            c.hard("0905" not in squeeze(shown) and not any(w in shown.lower() for w in ("hồ bơi", "gym", "sauna")),
+                   f"R11 bot xem trước lọt SĐT/tiện ích bịa: {shown!r}")
+            c.hard(rawdesc.description_source(lid_bot) != "broker" and not (db.get_listing(lid_bot)["parsed"].get("description") or "").strip(),
+                   "R11 bot: xem trước chưa được ghi mô tả")
+            st, _, raw1 = e.pub("GET", f"/s/{tok}")
+            c.hard(st == 200 and visible(raw1).lower().count(R11_GOOD.lower()) == 1,
+                   "R11 /s/ đã hiện mô tả AI của căn bot khi MG mới xem trước, chưa bấm Dùng")
+            sim.bot.tap(e.uid, "postdescok:" + lid_bot)
+        got_bot = db.get_listing(lid_bot)
+        c.hard((got_bot["parsed"].get("description") or "").strip() == bot_text and rawdesc.description_source(lid_bot) == "broker"
+               and "0905" not in squeeze(got_bot["parsed"].get("description") or ""),
+               f"R11 bot Dùng: mô tả={got_bot['parsed'].get('description')!r} nguồn={rawdesc.description_source(lid_bot)}")
+        c.hard(bot_text.strip().lower() == web_text.strip().lower(), f"R11 bot và web phải ra cùng bản mô tả: bot={bot_text!r} web={web_text!r}")
+        # 4. sau khi MG lưu: /s/ hiện, không SĐT, không tiện ích bịa, không mô tả cũ
+        st, _, raw2 = e.pub("GET", f"/s/{tok}")
+        blocks = re.findall(r'<p class="desc">(.*?)</p>', raw2, flags=re.S)
+        joined = " ".join(blocks)
+        c.hard(st == 200 and len(blocks) == 2 and R11_GOOD.lower() in joined.lower() and "QQQ" not in visible(raw2)
+               and "0905" not in squeeze(joined) and not any(w in joined.lower() for w in ("hồ bơi", "gym", "sauna")),
+               f"R11 /s/ sau khi MG lưu phải hiện 2 mô tả thật, sạch: {st} {joined[:300]!r}")
+    return c.finish("R11", ["xem trước web", "lưu web", "bot xem trước + dùng", "/s/ trước và sau xác nhận"], sim, start)
+
+
+RUNNERS = {"R1": R1, "R2": R2, "R3": R3, "R4": R4, "R5": R5, "R6": R6, "R7": R7, "R8": R8, "R9": R9, "R10": R10, "R11": R11}
 
 
 def run_one(sim, code):

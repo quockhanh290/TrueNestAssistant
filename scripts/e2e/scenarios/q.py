@@ -35,7 +35,7 @@ PLAN = {
     "Q25": "F10", "Q26": "C1", "Q27": "C2", "Q28": "C3", "Q29": "C4", "Q30": "W1",
     "Q31": "W2", "Q32": "W3", "Q33": "E1", "Q34": "E2", "Q35": "E3",
     "Q36": "REAL-A", "Q37": "REAL-B", "Q38": "REAL-A1", "Q39": "REAL-C",
-    "Q40": "REAL-D",
+    "Q40": "REAL-D", "Q41": "REAL-ADDR",
 }
 
 
@@ -1071,6 +1071,90 @@ def Q40(sim):
                   f"căn phải có đủ 8 ảnh; có {r.photos(rows[0]) if rows else None}")
         r.ck.hard(r.strikes() == 0, f"strikes={r.strikes()}")
     return r.finish("Q40")
+
+
+Q41_TAIL = (", {pn} phòng ngủ 2 WC, giá {price}đ/tháng, {area}m2, full nội thất. Trống ngay. Cho nuôi thú cưng. "
+            "Cọc 1 tháng. Thuê tối thiểu 6 tháng. Liên hệ 090511{n:04d}.")
+# (tiêu đề bài, quận phải lưu, ghi chú). Hóa Sơn chỉ ghi hiện trạng (qs): nhánh HOASON2 đang sửa, đổi khi HOASON2 merge.
+Q41_POSTS = [
+    ("Cho thuê căn hộ đường Đoàn Khuê, phường Khuê Mỹ, Ngũ Hành Sơn", "Ngũ Hành Sơn", "street"),
+    ("Cho thuê căn hộ đường Doãn Uẩn, Ngũ Hành Sơn", "Ngũ Hành Sơn", "street"),
+    ("Cho thuê căn hộ khu Hòa Quý, Ngũ Hành Sơn", "Ngũ Hành Sơn", ""),
+    ("Cho thuê căn hộ An Hải Bắc, Sơn Trà", "Sơn Trà", "ward"),
+    ("Cho thuê nhà nguyên căn đường Hóa Sơn 7", None, "hoason"),
+    ("Cho thuê căn hộ kiệt Hà Huy Tập - P. Thanh Khê", "Thanh Khê", "pdot"),
+    ("Cho thuê căn hộ view Bà Nà Hills, đường Bạch Đằng, Hải Châu", "Hải Châu", "bana"),
+    ("Cho thuê căn hộ đường Thanh Khê, Thanh Khê", "Thanh Khê", ""),
+    ("Cho thuê căn hộ đường Mỹ An, phường Mỹ An, Ngũ Hành Sơn", "Ngũ Hành Sơn", ""),
+    ("Cho thuê căn hộ đường Hải Châu, Hải Châu", "Hải Châu", ""),
+]
+
+
+def Q41(sim):
+    """REAL-ADDR  Mục 13: forward 10 tin có tên khu/đường/phường khó (Đoàn Khuê, Doãn Uẩn, Hòa Quý, An Hải Bắc,
+    Hóa Sơn 7, "P. Thanh Khê", view Bà Nà, đường trùng tên phường): quận lưu trong DB đúng, rồi mỗi khách (đọc từ
+    câu dán qua bot) thấy trong Căn hợp (web và bot) đúng các căn của quận mình, không căn quận khác.
+    Hóa Sơn: chỉ ghi hiện trạng (qs) vì nhánh HOASON2 chưa merge; kỳ vọng ghép tính theo quận đã lưu nên không đổi theo."""
+    from scripts.e2e.scenarios.c import _saved_by_paste
+    from scripts.e2e.scenarios.e import clear_seed
+    from scripts.e2e.scenarios.r import Env
+    r = _rig(sim, sim.seed["broker_id"])
+    ck = r.ck
+    with Env(sim) as e:
+        clear_seed(sim)
+        stored = {}
+        with r.bot.session():
+            r.watch_loop()
+            for i, (head, _district, _tag) in enumerate(Q41_POSTS):
+                text = head + Q41_TAIL.format(pn=1 + i % 3, price=f"{8 + i}.500.000", area=40 + 3 * i, n=i)
+                before = {x["id"] for x in r.ls()}
+                r.fwd_one(text, f"q41-{i}")
+                r.bot.drain()
+                new = [x for x in r.ls() if x["id"] not in before]
+                ck.hard(len(new) == 1 and new[0]["status"] == "submitted",
+                        f"Q41 bài {i} ({head[:40]}) phải ra đúng 1 căn đang đăng; có {len(new)} {[x['status'] for x in new]}")
+                if new:
+                    stored[i] = new[0]
+            for i, (head, district, tag) in enumerate(Q41_POSTS):
+                p = (stored.get(i) or {}).get("parsed") or {}
+                if tag == "hoason":
+                    ck.qs("Hóa Sơn 7 (main, đổi khi HOASON2 merge): quận | phường | đường", (p.get("district"), p.get("ward"), p.get("street")))
+                    continue
+                ck.hard(p.get("district") == district, f"Q41 bài {i} ({head[:44]}) phải lưu quận {district}; có {p.get('district')!r} (phường {p.get('ward')!r})")
+                if tag == "street":
+                    ck.hard("Doãn" in str(p.get("street")) or "Đoàn" in str(p.get("street")),
+                            f"Q41 bài {i} phải giữ tên đường Đoàn Khuê / Doãn Uẩn; có {p.get('street')!r}")
+                if tag == "ward":
+                    ck.hard(bool(p.get("ward")), f"Q41 bài {i} An Hải Bắc phải lưu một phường; có {p.get('ward')!r}")
+                if tag == "pdot":
+                    ck.qs("'P. Thanh Khê' phường lưu (HOIAN G-P đã biết: main để trống)", p.get("ward"))
+                if tag == "bana":
+                    ck.hard(p.get("district") != "Hòa Vang" and p.get("street") == "Bạch Đằng",
+                            f"Q41 view Bà Nà không được thành khu Hòa Vang, đường Bạch Đằng phải còn: {p.get('district')!r} {p.get('street')!r}")
+            # khách theo từng quận: web và bot cùng thấy đúng các căn của quận đã lưu
+            by_district = {}
+            for i, row in stored.items():
+                by_district.setdefault((row.get("parsed") or {}).get("district"), set()).add(row["id"])
+            names = ("Ngũ Hành Sơn", "Sơn Trà", "Thanh Khê", "Hải Châu")
+            clients = {}
+            for n, d in enumerate(names):
+                clients[d] = _saved_by_paste(sim, r.uid, f"Khách {d} 0977{n:06d} cần thuê căn hộ ở {d}, ngân sách dưới 20 triệu")
+            for d, cid in clients.items():
+                cl = db.get_client(cid) if cid else {}
+                ck.hard(cid is not None and cl.get("district") == d,
+                        f"Q41 khách {d} dán qua bot phải lưu quận {d}; có {cl.get('district')!r}")
+                if not cid:
+                    continue
+                st, _, body = e.api("GET", f"/api/client/{cid}/matches")
+                got = {x["id"] for x in (body.get("items") if isinstance(body, dict) else None) or []}
+                want = by_district.get(d, set())
+                ck.hard(st == 200 and got == want and len(want) >= 1,
+                        f"Q41 khách {d} phải thấy đúng {len(want)} căn quận mình (web): {st} thiếu={len(want - got)} thừa={len(got - want)}")
+                r.bot.tap(r.uid, f"client:match:{cid}")
+                card = r.bot.texts()[-1]
+                ck.hard(f"<b>{len(want)}</b> tin" in card,
+                        f"Q41 khách {d}: bot phải báo {len(want)} tin phù hợp như web: {card[:90]!r}")
+    return r.finish("Q41")
 
 
 RUNNERS = {code: globals()[code] for code in PLAN}
