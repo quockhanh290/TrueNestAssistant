@@ -35,15 +35,14 @@ def test_prompt_takes_any_language_and_answers_in_vietnamese():
 
 @pytest.mark.xfail(strict=True, reason=TODO)
 def test_prompt_names_the_owner_idea_list():
-    """Owner 09/11: view, near/far (with the distance or minutes), new condition, house rules, lease terms,
-    furniture, building amenities."""
+    """Owner 09/11: view, near/far (with the distance or minutes), new condition, house rules, furniture, building
+    amenities. Lease terms were in the first list; the second popup (09/11) moved them to "never list"."""
     text = _prompt().lower()
     missing = [name for name, rx in [
         ("view", r"\bview"),
         ("near/far + distance", r"distance|minutes?|\bkm\b"),
         ("new condition", r"brand[- ]new|renovat|newly"),
         ("house rules", r"rules?"),
-        ("lease terms", r"minimum stay|minimum lease|lease term|lease length|short[- ]term|long[- ]term"),
         ("furniture", r"furnish|furniture"),
         ("building amenities", r"building amenities|amenities of the building|building amenit"),
     ] if not re.search(rx, text)]
@@ -56,3 +55,18 @@ def test_prompt_feature_count_matches_the_check_cap():
     counts = [int(m) for m in re.findall(r"at most (\d+) features", _prompt(), re.I)]
     assert counts and all(c == rawdesc.MAX_FEATURES_IN for c in counts), (counts, rawdesc.MAX_FEATURES_IN)
     assert rawdesc.MAX_FEATURES_IN >= 22, rawdesc.MAX_FEATURES_IN
+
+
+@pytest.mark.xfail(strict=True, reason=TODO)
+def test_prompt_never_list_names_the_own_line_fields():
+    """Owner 09/11: deposit, lease length / minimum stay and pets have their own lines; the "Never list" rule of the
+    prompt names them explicitly (today they are only implied through "known")."""
+    text = _prompt().lower()
+    start = text.find("never list")
+    assert start >= 0, "prompt lost its 'Never list' rule"
+    end = text.find("never invent", start)
+    rule = text[start:end if end > start else start + 800]
+    missing = [name for name, rx in [("price", r"price"), ("deposit", r"deposit"),
+                                     ("lease length / minimum stay", r"lease|minimum stay"), ("pets", r"pets?")]
+               if not re.search(rx, rule)]
+    assert missing == [], (missing, rule)

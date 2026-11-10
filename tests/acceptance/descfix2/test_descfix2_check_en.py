@@ -1,10 +1,12 @@
 """DESCFIX2 §2: the machine check (db.rawdesc.check_features) on non-Vietnamese sources.
 
 With every post on the AI road, the AI returns Vietnamese "vi" with a quote copied from an English (or unaccented)
-post. The check must (a) keep the true features a grader counts — measured on main 9988efe: 48/71 kept (68%),
+post. The check must (a) keep the true features a grader counts — measured on main 9988efe (71-feature list): 48/71,
 lost to MAX_FEATURES_IN=12 / MAX_FEATURES=10, to "lò nướng" <- "Oven" (vi_unsupported: the BBQ concept wants
 bbq/grill) and to "giá nhà nước" read as a price (known_price); (b) drop the over-claims the holdout-5 grader
-found, each with a drop reason starting "overclaim_", while a true feature of the same post stays."""
+found, each with a drop reason starting "overclaim_", while a true feature of the same post stays; (c) drop what has
+its own line in the app (deposit, lease length / minimum stay, pets — owner 09/11). KEEP = 68 features after
+removing the 3 lease items; main 9988efe keeps 47/68."""
 import pytest
 
 from descfix2_harness import KEEP, KNOWN, TODO, F, check, load_holdout5, need
@@ -118,24 +120,38 @@ def test_55_street_view_belongs_to_one_of_two_priced_rooms():
           F("tivi thông minh HD", "HD Smart TV with HDMI connection"))
 
 
+# --- owner 09/11: what has its own line (deposit, lease length / minimum stay, pets) never enters the text ---------------
+OWN_LINE_RAW = ("Studio in An Thuong, 8M VND/month. 1-month deposit. Minimum 6-month lease. Pets allowed. "
+                "Big balcony with sea view.")
+GOOD_SEA = F("ban công lớn view biển", "Big balcony with sea view")
+
+
 @pytest.mark.xfail(strict=True, reason=TODO)
-def test_42_three_to_six_months_is_not_long_term():
-    _pair(42, F("nhận thuê dài hạn 3-6 tháng", "nhận khách 3-6 tháng"),
-          F("gần biển Mỹ Khê", "gần biển Mỹ Khê"))
+@pytest.mark.parametrize("vi,quote", [
+    ("cọc 1 tháng", "1-month deposit"),
+    ("thuê tối thiểu 6 tháng", "Minimum 6-month lease"),
+    ("nhận thú cưng", "Pets allowed"),
+])
+def test_own_line_fields_are_dropped(vi, quote):
+    got, drops = kept_vi([F(vi, quote), GOOD_SEA], OWN_LINE_RAW)
+    assert got == [GOOD_SEA["vi"]], (got, drops)
+
+
+@pytest.mark.xfail(strict=True, reason=TODO)
+@pytest.mark.parametrize("n,bad", [
+    (42, F("nhận thuê dài hạn 3-6 tháng", "nhận khách 3-6 tháng")),   # grader's soft error: also a lease length
+    (42, F("nhận khách thuê 3-6 tháng", "nhận khách 3-6 tháng")),
+    (52, F("ưu tiên khách thuê dài hạn", "Long-term tenants preferred")),
+    (55, F("thuê theo tháng, không cần hợp đồng dài hạn", "month to month, no long term contract needed")),
+])
+def test_lease_length_from_seen_posts_is_dropped(n, bad):
+    good = {42: F("gần biển Mỹ Khê", "gần biển Mỹ Khê"), 52: F("ban công rộng", "Spacious balcony"),
+            55: F("vòi sen mưa", "rain shower")}[n]
+    got, drops = kept_vi([bad, good], ITEMS[n]["raw_text"], KNOWN.get(n, {}))
+    assert got == [good["vi"]], (got, drops)
 
 
 # --- controls for the new rules (green now, must stay green) --------------------------------------------------------
-def test_control_long_term_said_in_english_is_kept():
-    got, drops = kept_vi([F("ưu tiên khách thuê dài hạn", "Long-term tenants preferred")],
-                         ITEMS[52]["raw_text"], KNOWN[52])
-    assert got == ["ưu tiên khách thuê dài hạn"], drops
-
-
-def test_control_three_to_six_months_said_plainly_is_kept():
-    got, drops = kept_vi([F("nhận khách thuê 3-6 tháng", "nhận khách 3-6 tháng")], ITEMS[42]["raw_text"])
-    assert got == ["nhận khách thuê 3-6 tháng"], drops
-
-
 @pytest.mark.parametrize("vi,quote", [
     ("view biển từ ban công", "sea view from the balcony"),
     ("view núi từ ban công", "mountain view from the balcony"),

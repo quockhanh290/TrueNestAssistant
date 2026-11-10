@@ -4,6 +4,8 @@ street/ward/district/building the app already shows. Tests check ideas (order, l
 exact wording of the template (G10)."""
 import re
 
+import pytest
+
 from rawdesc3_harness import (BALCONY, BATHTUB, ELEVATOR, GYM, MARKET, PARKING, POOL, RAW, SAUNA,
                               has_vi_mark, sentences, world)  # noqa: F401
 
@@ -17,31 +19,34 @@ def test_standout_amenities_come_first_whatever_the_ai_order(world):
     assert pos == sorted(pos), (dict(zip(marks, pos)), text)
 
 
-def test_text_is_vietnamese_at_most_three_sentences_and_400_chars(world):
+# DESCFIX2 (owner 09/11): limit raised from 400 characters / 3 sentences to 700 characters, no sentence limit.
+def test_text_is_vietnamese_at_most_700_chars(world):
     out = world.draft([POOL, GYM, SAUNA, ELEVATOR, PARKING, BALCONY, BATHTUB, MARKET])
     text = out["text"]
     assert out["ok"] is True and text, out
-    assert len(text) <= 400, len(text)
-    assert 1 <= len(sentences(text)) <= 3, sentences(text)
+    assert len(text) <= 700, len(text)
+    assert len(sentences(text)) >= 1, sentences(text)
     assert has_vi_mark(text), text
     assert text.rstrip().endswith("."), text
 
 
+# DESCFIX2 (owner 09/11): the cut is now at 700 characters. 17 murals + the pool are > 700 characters, so the cut
+# still happens; with 400 characters and 12 input features (main 9988efe) the pool never got in -> red until coded.
+@pytest.mark.xfail(strict=True, reason="DESCFIX2 chưa code")
 def test_over_length_cut_keeps_priority_items_and_whole_sentences(world):
-    extra = "".join(f"🎨 Hallway {k}: hand painted mural of old Hoi An streets\n" for k in range(1, 10))
+    ks = range(10, 27)
+    extra = "".join(f"🎨 Hallway {k}: hand painted mural of old Hoi An streets\n" for k in ks)
     murals = [{"vi": f"tranh tường phố cổ Hội An ở hành lang {k}",
-               "quote": f"Hallway {k}: hand painted mural of old Hoi An streets"} for k in range(1, 10)]
+               "quote": f"Hallway {k}: hand painted mural of old Hoi An streets"} for k in ks]
     out = world.draft(murals + [POOL], raw=RAW + extra)       # the pool comes LAST from the AI
     text = out["text"]
     assert out["ok"] is True, out
-    assert len(text) <= 400, (len(text), text)
+    assert 400 < len(text) <= 700, (len(text), text)
     assert "hồ bơi" in text, text
-    assert 1 <= len(sentences(text)) <= 3, sentences(text)
     assert text.rstrip().endswith("."), text
-    kept = sum(1 for k in range(1, 10) if f"hành lang {k}" in text)
-    assert 1 <= kept < 9, (kept, text)   # cut by items, not "drop everything" and not "keep everything"
-    for k in range(1, 10):                # an item is never cut in the middle
-        assert not re.search(rf"hành lang {k}\d", text), text
+    shown = [int(m) for m in re.findall(r"hành lang (\d+)", text)]
+    assert 1 <= len(shown) < len(ks), (shown, text)   # cut by items, not "drop everything" nor "keep everything"
+    assert all(k in ks for k in shown), (shown, text)  # an item is never cut in the middle
 
 
 def test_free_sentences_from_the_ai_are_never_used(world):

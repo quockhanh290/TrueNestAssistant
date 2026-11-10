@@ -20,7 +20,10 @@ WHAT THE CODER MUST CHANGE (contract)
      a view/target the quote does not name (view công viên <- "Garden views"), a view taken from the list
      describing a nearby place ("...walk to the best beach in Da Nang: • Mountain views"), a feature of ONE of
      several offered units that carry their own price ("One Walking Street View Suite without Kitchen 9,500,000"),
-     "dài hạn" when the quote gives no long-term wording ("nhận khách 3-6 tháng").
+     a deposit / lease length or minimum stay / pets feature (owner 09/11: these have their own lines).
+   * MAX_CHARS = 700 and no 3-sentence limit (owner 09/11).
+4. db.rawdesc.filtered_source: words right after "Contact Us:" / "Liên hệ:" with no separator are not all cut;
+   only the phone/name/link/handle/contact words go, the description of the unit after them stays.
 3. data/desc_ai_prompt.txt: accepts a post in any language, answers "vi" in Vietnamese, names the owner's
    idea list, and its "At most N features" equals rawdesc.MAX_FEATURES_IN.
 
@@ -34,7 +37,8 @@ DATA (both SEEN sets: used to tune, so numbers here are a development check, not
 * KEEP lists below = the features a human grader would count "phải giữ" for holdout-5 posts the machine road
   lost most on (#1, #6, #13, #43, #52, #55; grade/notes.md). Written by the gate from the post text; the grader's
   own per-feature list was not stored, so these are a reconstruction (same posts, similar counts), every quote
-  copied verbatim from the post.
+  copied verbatim from the post. Owner 09/11 (second popup): the description never repeats what has its own line
+  (price, bedrooms, m², deposit, lease length / minimum stay, pets), so lease items are NOT in KEEP: 68 features.
 """
 import json
 import pathlib
@@ -136,7 +140,6 @@ KEEP = {
         F("gần trường học", "Near schools"),
         F("gần Aeon Mall, chợ và siêu thị", "Near Aeon Mall, local markets & supermarkets"),
         F("điện nước theo giá nhà nước", "Electricity & water at government rates"),
-        F("thuê tối thiểu 6 tháng", "Minimum 6-month lease"),
     ],
     52: [
         F("khu vườn riêng bao quanh", "surrounded by a private garden"),
@@ -155,7 +158,6 @@ KEEP = {
         F("cách phố cổ khoảng 2,5 km", "Approx. 2.5 km from Hoi An Ancient Town"),
         F("cách biển An Bàng khoảng 3,5 km", "Approx. 3.5 km from An Bang Beach"),
         F("cách hồ Tân An khoảng 300m", "Approx. 300m from Tan An Lake"),
-        F("ưu tiên khách thuê dài hạn", "Long-term tenants preferred"),
     ],
     55: [
         F("không gian làm việc chung trên sân thượng", "Guest rooftop workspace"),
@@ -179,7 +181,5 @@ KEEP = {
         F("wifi riêng tốc độ cao cho phòng và sân thượng", "Dedicated high-speed WiFi for rooms & rooftop workspace"),
         F("chỗ để xe trước nhà", "Bike parking in front"),
         F("không tổ chức tiệc", "No parties"),
-        # "1-month minimum stay" itself is cut by filtered_source (it sits after "Contact Us:" with no separator).
-        F("thuê theo tháng, không cần hợp đồng dài hạn", "month to month, no long term contract needed"),
     ],
 }
