@@ -157,6 +157,23 @@ def estimate_anthropic_cost(input_tokens, output_tokens):
             (int(output_tokens or 0) * ANTHROPIC_OUTPUT_USD_PER_MILLION)) / 1_000_000
 
 
+def _anthropic_error_type(body):
+    """Return the safe provider error type, without exposing its message."""
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    error = data.get("error") if isinstance(data, dict) else None
+    value = error.get("type") if isinstance(error, dict) else None
+    return value if isinstance(value, str) else None
+
+
+def _log_anthropic_http_error(status, body):
+    error_type = _anthropic_error_type(body)
+    suffix = f" {error_type}" if error_type else ""
+    log.warning("Anthropic translation request failed: HTTP %s%s", status, suffix)
+
+
 def _anthropic(text, target_lang, source_lang="vi"):
     """Translate with Claude, returning None for any unavailable AI result."""
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
@@ -193,6 +210,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
                 if status == 429 or status >= 500:
                     raise _RetryableProviderError
                 if status >= 400:
+                    _log_anthropic_http_error(status, resp.read())
                     return None
                 data = json.loads(resp.read().decode("utf-8"))
             if not isinstance(data, dict):
@@ -216,7 +234,11 @@ def _anthropic(text, target_lang, source_lang="vi"):
         except urllib.error.HTTPError as exc:
             if exc.code == 429 or exc.code >= 500:
                 raise _RetryableProviderError from exc
-            log.warning("Anthropic translation request failed")
+            try:
+                body = exc.read()
+            except (AttributeError, OSError):
+                body = b""
+            _log_anthropic_http_error(exc.code, body)
             return None
         except (TimeoutError, OSError) as exc:
             raise _RetryableProviderError from exc

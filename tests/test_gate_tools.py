@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+from types import SimpleNamespace
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -241,3 +242,78 @@ def test_summary_keeps_counts_and_marks_broken_rerun_before_truncated_lists(tmp_
     assert "- lane RERUN BROKEN: ran 0 of 26" in summary
     assert "- +20 more" in summary
     assert len(summary.splitlines()) <= 40
+
+
+def _stub_full_compare_main(monkeypatch, sha):
+    monkeypatch.setattr(full_compare, "pytest_xdist_processes", lambda: [])
+    monkeypatch.setattr(
+        full_compare, "git",
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=sha + "\n"),
+    )
+    monkeypatch.setattr(full_compare, "prepare_base_worktree", lambda *args: None)
+
+
+@pytest.mark.parametrize("label", ["base", "lane"])
+@pytest.mark.parametrize("report_kind", ["missing", "empty"])
+def test_full_compare_exits_incomplete_without_finished_junit(
+        tmp_path, monkeypatch, label, report_kind):
+    sha = "a" * 40
+    lane = tmp_path / "lane"
+    lane.mkdir()
+    out = tmp_path / "out"
+    _stub_full_compare_main(monkeypatch, sha)
+
+    def fake_pytest_run(root, xml, log, workers, timeout, progress_file, run_label):
+        Path(log).write_text(
+            "\n".join(f"{run_label}-log-{index}" for index in range(1, 26)) + "\n",
+            encoding="utf-8",
+        )
+        if run_label != label:
+            _junit(xml, [({"classname": "tests.test_ok", "name": "test_ok"}, None)])
+            return 0
+        if report_kind == "empty":
+            Path(xml).write_text("<testsuite/>", encoding="utf-8")
+        return 7
+
+    monkeypatch.setattr(full_compare, "pytest_run", fake_pytest_run)
+
+    code = full_compare.main([
+        "--base-sha", sha, "--lane", str(lane), "--out", str(out), "--workers", "1",
+    ])
+    summary_lines = (out / "SUMMARY.md").read_text(encoding="utf-8").splitlines()
+
+    assert code == 7
+    # Brief item 2: an unfinished report must use this exact first-line format.
+    assert summary_lines[0] == f"INCOMPLETE: {label} pytest exited 7 without a junit report"
+    assert f"{label}-log-5" not in summary_lines
+    assert summary_lines[-20:] == [f"{label}-log-{index}" for index in range(6, 26)]
+    assert (out / "progress.txt").read_text(encoding="utf-8") == f"{label} INCOMPLETE\n"
+
+
+@pytest.mark.parametrize("label", ["base", "lane"])
+def test_full_compare_exits_incomplete_on_timeout(tmp_path, monkeypatch, label):
+    sha = "b" * 40
+    lane = tmp_path / "lane"
+    lane.mkdir()
+    out = tmp_path / "out"
+    _stub_full_compare_main(monkeypatch, sha)
+
+    def fake_pytest_run(root, xml, log, workers, timeout, progress_file, run_label):
+        Path(log).write_text(f"{run_label} last output\n", encoding="utf-8")
+        if run_label == label:
+            raise TimeoutError(f"{run_label} TIMEOUT after 9 s at 37%")
+        _junit(xml, [({"classname": "tests.test_ok", "name": "test_ok"}, None)])
+        return 0
+
+    monkeypatch.setattr(full_compare, "pytest_run", fake_pytest_run)
+
+    code = full_compare.main([
+        "--base-sha", sha, "--lane", str(lane), "--out", str(out), "--workers", "1",
+    ])
+    summary_lines = (out / "SUMMARY.md").read_text(encoding="utf-8").splitlines()
+
+    assert code == 124
+    # Brief item 2: timeout summaries start with the raised timeout message.
+    assert summary_lines[0] == f"INCOMPLETE: {label} TIMEOUT after 9 s at 37%"
+    assert summary_lines[-1] == f"{label} last output"
+    assert (out / "progress.txt").read_text(encoding="utf-8") == f"{label} INCOMPLETE\n"

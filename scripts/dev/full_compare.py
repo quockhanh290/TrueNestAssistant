@@ -183,6 +183,33 @@ def pytest_run(root, xml, log, workers, timeout, progress_file, label, targets=(
     return process.returncode
 
 
+def _write_incomplete(out, progress_file, label, message, log):
+    try:
+        log_lines = Path(log).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        log_lines = []
+    lines = [f"INCOMPLETE: {message}"]
+    if log_lines:
+        lines.extend(["", *log_lines[-20:]])
+    (Path(out) / "SUMMARY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    Path(progress_file).write_text(f"{label} INCOMPLETE\n", encoding="utf-8")
+
+
+def _checked_pytest_run(root, xml, log, workers, timeout, progress_file, label, out):
+    try:
+        code = pytest_run(root, xml, log, workers, timeout, progress_file, label)
+    except TimeoutError as exc:
+        _write_incomplete(out, progress_file, label, str(exc), log)
+        return 124
+    if not finished_junit(xml):
+        _write_incomplete(
+            out, progress_file, label,
+            f"{label} pytest exited {code} without a junit report", log,
+        )
+        return code or 2
+    return None
+
+
 def rerun_failures(root, initial_xml, rerun_xml, rerun_log, timeout, progress_file, label):
     _counts, failures = junit_result(initial_xml)
     if not failures:
@@ -330,11 +357,21 @@ def main(argv=None):
     if git(base_tree, "rev-parse", "HEAD").stdout.strip() != sha:
         raise RuntimeError("base worktree HEAD verification failed")
     if not reusable:
-        pytest_run(base_tree, base_xml, out / "base.log", args.workers, args.timeout, progress, "base")
+        incomplete = _checked_pytest_run(
+            base_tree, base_xml, out / "base.log", args.workers,
+            args.timeout, progress, "base", out,
+        )
+        if incomplete is not None:
+            return incomplete
         base_rerun_status = rerun_failures(base_tree, base_xml, base_rerun, out / "base_rerun.log", args.timeout, progress, "base")
     else:
         base_rerun_status = None
-    pytest_run(lane, lane_xml, out / "lane.log", args.workers, args.timeout, progress, "lane")
+    incomplete = _checked_pytest_run(
+        lane, lane_xml, out / "lane.log", args.workers,
+        args.timeout, progress, "lane", out,
+    )
+    if incomplete is not None:
+        return incomplete
     lane_rerun_status = rerun_failures(lane, lane_xml, lane_rerun, out / "lane_rerun.log", args.timeout, progress, "lane")
     write_summary(out, sha, base_xml, lane_xml,
                   base_rerun if base_rerun.exists() else None,
