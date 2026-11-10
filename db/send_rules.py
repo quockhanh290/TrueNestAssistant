@@ -198,7 +198,10 @@ def _send_client_summary(client):
     return out
 
 
-def send_listing_options(broker_id, client_id=None, *, include_stale=True):
+ALL_STALE_TITLE = ("Các căn hợp đều quá 60 ngày chưa xác nhận — bật Hiện cả căn cũ để xem")
+
+
+def send_listing_options(broker_id, client_id=None, *, include_stale=False):
     """Return the complete, owned, sendable inventory in shared bot/web order."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
@@ -223,7 +226,7 @@ def send_listing_options(broker_id, client_id=None, *, include_stale=True):
     if not include_stale:
         # Old listings stay out of the picker until the broker asks for them.
         rows = [row for row in rows if not fresh_by_id[row["id"]]["stale"]]
-    match_result = matching.header_matches(broker_id, client) if client else {}
+    match_result = matching.header_matches(broker_id, client, include_stale=bool(include_stale)) if client else {}
     ranked = match_result.get("items", [])
     if not include_stale:
         shown = {row["id"] for row in rows}   # matches, count and suggestions follow the shown rows
@@ -238,7 +241,9 @@ def send_listing_options(broker_id, client_id=None, *, include_stale=True):
     }
     match_count = len(ranked)
     empty_state = None
-    if not rows:
+    if not rows and stale_count and not include_stale:
+        empty_state = "all_stale"   # OLDDEFAULT: every candidate is old, point at the switch
+    elif not rows:
         empty_state = "no_sendable"
     elif client is not None and not match_count:
         empty_state = "no_match"
@@ -257,9 +262,11 @@ def send_listing_options(broker_id, client_id=None, *, include_stale=True):
         item["age_days"] = fresh_by_id[item["id"]]["age_days"]
     return {"ok": True, "max_listings": max_listings(),
             "include_stale": bool(include_stale), "stale_count": stale_count,
+            "stale_ids": [str(k) for k, f in fresh_by_id.items() if f["stale"]],
             "total": match_count, "matched_count": match_count,
             "empty_state": empty_state,
             "empty_title": ("Chưa có căn nào còn trống để gửi" if empty_state == "no_sendable"
+                             else ALL_STALE_TITLE if empty_state == "all_stale"
                              else "Chưa có căn khớp" if empty_state == "no_match" else None),
             "items": items,
             "suggested_ids": [str(x) for x in ranked_ids[:3]] if client else [],

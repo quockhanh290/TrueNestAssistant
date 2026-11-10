@@ -1749,7 +1749,7 @@ def _match_hidden_lines_kb(uid, client_id, result, pn=None):
             f"🕰 Đang ẩn <b>{stale}</b> căn quá {matching.STALE_AFTER_DAYS}"
             " ngày chưa xác nhận còn trống.")
         rows.append([InlineKeyboardButton(
-            "🕰 Hiện cả căn cũ", callback_data=f"client:match:{client_id}:old")])
+            f"🕰 Hiện cả căn cũ ({stale})", callback_data=f"client:match:{client_id}:old")])
     return lines, rows
 
 

@@ -329,10 +329,11 @@ return h.toast();""", "zz_raw_list", exact=S["server_error"]),
          "h.mount('/listings'); await h.settle(); h.click('[data-more]'); await h.settle(); return h.toast();",
          "zz_raw_more", exact=S["server_error"]),
     # SENDSTATES2 (pages-listings.js loadSendable): the "Hiện cả căn cũ" switch reloads the sendable set;
+    # OLDDEFAULT 10/11: the switch now shows from the server's stale_count, so the first reply carries it;
     # when that reload fails after a good first load the picker keeps the old set and only toasts.
     case("plistings_156_send_switch_reload_toast", "pages-listings.js:156", "server_error",
          {"GET /api/listings": LISTINGS,
-          "GET /api/send/listings": [[200, {"items": [{"id": "L1"}], "max_listings": 5}], [500, {"error": "zz_raw_sendsw"}]]},
+          "GET /api/send/listings": [[200, {"items": [{"id": "L1"}], "max_listings": 5, "stale_count": 1}], [500, {"error": "zz_raw_sendsw"}]]},
          """
 h.mount('/listings'); await h.settle();
 h.click('[data-select-start]'); await h.settle();

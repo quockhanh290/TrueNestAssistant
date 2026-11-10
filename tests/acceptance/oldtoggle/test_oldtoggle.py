@@ -72,8 +72,10 @@ def test_api_include_stale_sets_differ_by_the_60_day_definition(world):
     assert every - fresh == {ids["old"], ids["older"]}
 
 
-def test_api_default_keeps_the_old_behaviour_all_listings(world):
-    assert {x["id"] for x in _get("")["items"]} == set(world["ids"].values())
+def test_api_default_hides_old_listings(world):
+    """OLDDEFAULT 10/11 replaces OLDTOGGLE "default unchanged": no parameter -> only fresh listings."""
+    assert {x["id"] for x in _get("")["items"]} == {world["ids"]["fresh"], world["ids"]["edge_in"]}
+    assert {x["id"] for x in _get("")["items"]} == {x["id"] for x in _get("?include_stale=0")["items"]}
 
 
 def test_api_flags_old_items_and_counts_them_whatever_the_switch(world):
@@ -158,24 +160,28 @@ def _run(tmp_path, clicks, listing_replies, path="/clients/cli:1/matches", extra
 FRESH, OLD = _item(1), _item(2, stale=True)
 FULL = _payload([FRESH, OLD], 1, True)
 ONLY_NEW = _payload([FRESH], 1, False)
+HIDDEN_OLD = dict(ONLY_NEW, stale_ids=[OLD["id"]])   # the real server names the hidden old ids so the page can hide their rows
 
 
 def test_client_picker_switch_requests_include_stale_0_then_1(tmp_path):
-    res = _run(tmp_path, [["data-stale", "0"], ["data-stale", "1"]], [FULL, ONLY_NEW, FULL])
+    """OLDDEFAULT 10/11: opens hidden (include_stale=0 or absent), then 1 (show), then 0 (hide)."""
+    res = _run(tmp_path, [["data-stale", "1"], ["data-stale", "0"]], [ONLY_NEW, FULL, ONLY_NEW])
     urls = [u for u in res["urls"] if "/api/send/listings" in u]
-    assert "include_stale=1" in urls[0], urls
-    assert "include_stale=0" in urls[1], urls
-    assert "include_stale=1" in urls[2], urls
+    assert "include_stale=1" not in urls[0], urls
+    assert "include_stale=1" in urls[1], urls
+    assert "include_stale=1" not in urls[2], urls
     first = res["first"]["html"]
-    assert 'role="switch"' in first and 'aria-checked="true"' in first and "Hiện cả căn cũ" in first
-    assert "Cũ · 75 ngày" in first and "tn-st--stale" in first
-    assert 'aria-checked="false"' in res["steps"][0]["html"]
-    assert "Cũ · 75 ngày" not in res["steps"][0]["html"]
+    assert 'role="switch"' in first and 'aria-checked="false"' in first and "Hiện cả căn cũ" in first
+    assert "Cũ · 75 ngày" not in first
+    shown = res["steps"][0]["html"]
+    assert 'aria-checked="true"' in shown and "Cũ · 75 ngày" in shown and "tn-st--stale" in shown
+    assert "Cũ · 75 ngày" not in res["steps"][1]["html"]
 
 
 def test_client_picker_keeps_ticked_listings_across_the_switch(tmp_path):
-    res = _run(tmp_path, [["data-pick", FRESH["id"]], ["data-stale", "0"], ["data-stale", "1"]],
-               [FULL, ONLY_NEW, FULL])
+    res = _run(tmp_path, [["data-stale", "1"], ["data-pick", FRESH["id"]], ["data-stale", "0"], ["data-stale", "1"]],
+               [ONLY_NEW, FULL, ONLY_NEW, FULL])
+    res["steps"] = res["steps"][1:]   # OLDDEFAULT 10/11: the first click turns the old listings on
     for i in range(3):
         assert "main" in res["steps"][i]["lastButtons"], (i, res["steps"][i]["lastButtons"])
     assert 'aria-pressed="true"' in res["steps"][2]["html"], (res["urls"], res["pushes"], [(x["current"], x["lastButtons"]) for x in res["steps"]])
@@ -202,20 +208,21 @@ def _listing_page(tmp_path, clicks, sends):
 
 
 def test_listings_select_mode_switch_requests_include_stale_and_hides_old(tmp_path):
-    res = _listing_page(tmp_path, [["data-select-start", ""], ["data-stale", "0"], ["data-stale", "1"]],
-                        [FULL, ONLY_NEW, FULL])
+    """OLDDEFAULT 10/11: Chọn để gửi opens with old listings hidden; the switch shows them, then hides again."""
+    res = _listing_page(tmp_path, [["data-select-start", ""], ["data-stale", "1"], ["data-stale", "0"]],
+                        [HIDDEN_OLD, FULL, HIDDEN_OLD])
     urls = [u for u in res["urls"] if "/api/send/listings" in u]
-    assert "include_stale=1" in urls[0] and "include_stale=0" in urls[1] and "include_stale=1" in urls[2], urls
-    on, off, back = (res["steps"][i]["html"] for i in range(3))
+    assert "include_stale=1" not in urls[0] and "include_stale=1" in urls[1] and "include_stale=1" not in urls[2], urls
+    start, on, off = (res["steps"][i]["html"] for i in range(3))
+    assert 'aria-checked="false"' in start and OLD["id"] not in start and FRESH["id"] in start
     assert 'role="switch"' in on and "Cũ · 75 ngày" in on and OLD["title"] in on
     assert 'aria-checked="false"' in off and OLD["id"] not in off and FRESH["id"] in off
-    assert OLD["id"] in back
 
 
 def test_listings_select_mode_keeps_ticked_rows_across_the_switch(tmp_path):
-    res = _listing_page(tmp_path, [["data-select-start", ""], ["data-id", FRESH["id"]], ["data-id", OLD["id"]],
-                                   ["data-stale", "0"], ["data-stale", "1"]], [FULL, ONLY_NEW, FULL])
-    off, back = (res["steps"][i]["html"] for i in (3, 4))
-    assert "main" in res["steps"][2]["lastButtons"]   # two ticked
+    res = _listing_page(tmp_path, [["data-select-start", ""], ["data-stale", "1"], ["data-id", FRESH["id"]], ["data-id", OLD["id"]],
+                                   ["data-stale", "0"], ["data-stale", "1"]], [ONLY_NEW, FULL, ONLY_NEW, FULL])
+    off, back = (res["steps"][i]["html"] for i in (4, 5))
+    assert "main" in res["steps"][3]["lastButtons"]   # two ticked
     assert "data-select-count>1</span>" in off      # old row hidden -> dropped, the new one is kept
     assert "data-select-count>1</span>" in back

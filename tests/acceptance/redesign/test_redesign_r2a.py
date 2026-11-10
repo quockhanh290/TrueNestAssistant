@@ -184,13 +184,14 @@ BADGE = re.compile(r'class="[^"]*\btn-bd\b[^"]*"[^>]*>\s*(\d+)\s*căn hợp', re
 
 # ============================================================ item 1: match_count
 def test_client_match_count_equals_matches_header(h):
-    """Domain: the hub number and the matches-screen header are one count (stale included, unsendable never)."""
+    """Domain: the hub number and the matches-screen header are one count (old listings and unsendable never)."""
     count = need("db.matching", "client_match_count")
     me = h.broker(9401)
     inventory(h, me)
     cid = client(h, me, "Lan")
     header = header_count(me, cid)
-    assert header == 4, f"setup: 3 fresh + 1 stale sendable matches expected on the matches screen, got {header}"
+    # OLDDEFAULT 10/11: the number counts the default list, which hides old listings (3 fresh, not 3 + 1 stale)
+    assert header == 3, f"setup: 3 fresh sendable matches expected on the matches screen, got {header}"
     assert count(me, get_client(me, cid)) == header
     none = client(h, me, "Minh", district="Hải Châu", bedrooms=3.0)
     assert count(me, get_client(me, none)) == 0 == header_count(me, none)
@@ -212,7 +213,7 @@ def test_api_today_match_count_on_followups_and_open_clients(h):
         for where, item in (("followups", fu[str(cid)]), ("open_clients", oc[str(cid)])):
             assert isinstance(item.get("match_count"), int) and not isinstance(item.get("match_count"), bool), (where, item)
             assert item["match_count"] == want, (where, cid, item["match_count"], want)
-    assert oc[str(lan)]["match_count"] == 4 and oc[str(hoa)]["match_count"] == 0
+    assert oc[str(lan)]["match_count"] == 3 and oc[str(hoa)]["match_count"] == 0
 
 
 def test_hub_badge_equals_header_and_zero_shows_nothing(h):
@@ -237,12 +238,12 @@ def test_free_broker_out_of_sends_still_gets_real_match_count(h):
     exhaust_free_sends(h, me)
     refused = send_rules.send_listing_options(me, lan)
     assert refused.get("ok") and not refused.get("refusal"), refused   # setup check: sending is never refused for Free
-    assert count(me, get_client(me, lan)) == 4
+    assert count(me, get_client(me, lan)) == 3   # OLDDEFAULT 10/11: old listings not counted
     body = http_json(h, "/api/today", me)
     fu = {str(c["id"]): c for c in body["followups"]}
     oc = {str(c["id"]): c for c in body.get("open_clients") or []}
     assert str(lan) in oc, list(oc)
-    assert fu[str(lan)].get("match_count") == 4 and oc[str(lan)].get("match_count") == 4, (fu[str(lan)], oc[str(lan)])
+    assert fu[str(lan)].get("match_count") == 3 and oc[str(lan)].get("match_count") == 3, (fu[str(lan)], oc[str(lan)])
 
 
 def test_api_today_reads_the_domain_functions_by_module(h, monkeypatch):

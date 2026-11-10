@@ -93,23 +93,22 @@ def _switch(buttons):
     return [b for b in buttons if b.callback_data.endswith((":s0", ":s1"))]
 
 
-def test_default_shows_all_like_the_api_and_offers_hide(world):
+def test_default_hides_old_like_the_api_and_offers_show(world):
+    """OLDDEFAULT 10/11 replaces "default shows all": old listings hidden, button offers to show them."""
     cid, ids = world["cid"], world["ids"]
     sess = Session()
     b = _picker(sess, cid)
-    api = send_rules.send_listing_options(BROKER, cid, include_stale=True)
-    assert set(_pages_through(sess, cid, b)) == {x["id"] for x in api["items"]} == set(ids.values())
-    first = _picker(Session(), cid)
-    sw = _switch(first)
-    assert len(sw) == 1 and sw[0].text == "Ẩn căn cũ (2)"
-    assert any("Cũ · 75 ngày" in x.text for x in first + _buttons(
-        sess.press(next(x.callback_data for x in first if x.text.startswith("➡️")))))
+    api = send_rules.send_listing_options(BROKER, cid)
+    assert set(_pages_through(sess, cid, b)) == {x["id"] for x in api["items"]} == {ids["fresh"]}
+    sw = _switch(_picker(Session(), cid))
+    assert len(sw) == 1 and sw[0].text == "🕰 Hiện cả căn cũ (2)"
 
 
 def test_hide_matches_api_and_show_restores_and_keeps_ticks(world):
     cid, ids = world["cid"], world["ids"]
     sess = Session()
     _picker(sess, cid)
+    sess.press(f"send2client:page:{cid}:s1")   # OLDDEFAULT 10/11: old listings start hidden, show them first
     sess.press(f"send2client:toggle:{ids['fresh']}")
     sess.press(f"send2client:toggle:{ids['old']}")
     b = _buttons(sess.press(f"send2client:page:{cid}:s0"))

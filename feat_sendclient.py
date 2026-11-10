@@ -178,13 +178,13 @@ def _parse_s2c_cb(data):
     return act, payload
 
 
-def _candidates(uid, client_id, include_stale=True):
+def _candidates(uid, client_id, include_stale=False):
     """Use the shared complete candidate list for bot and mini app."""
     rows, auto, _stale = _options(uid, client_id, include_stale)
     return rows, auto
 
 
-def _options(uid, client_id, include_stale=True):
+def _options(uid, client_id, include_stale=False):
     """(rows, auto, stale_count): same call as the mini app, old-listing switch included."""
     try:
         result = send_rules.send_listing_options(
@@ -203,7 +203,7 @@ def _options(uid, client_id, include_stale=True):
             int(result.get("stale_count") or 0))
 
 
-def _current_candidates(uid, client_id, candidate_ids, include_stale=True):
+def _current_candidates(uid, client_id, candidate_ids, include_stale=False):
     """Reload shared send items while preserving the picker's allowed IDs."""
     rows, auto = _candidates(uid, client_id, include_stale)
     by_id = {str(row["id"]): row for row in rows}
@@ -228,6 +228,15 @@ async def s2c_start(update, ctx):
             await q.edit_message_text(refusal["text_vi"], reply_markup=markup)
             return
     listings, auto, stale_n = _options(uid, client_id)
+    if not listings and stale_n > 0:
+        # OLDDEFAULT: every candidate is old - no dead end, point at the switch.
+        ctx.user_data["send2client"] = {
+            "client_id": client_id, "selected": [], "cands": [], "page": 0,
+            "auto": auto, "template": "greet", "include_stale": False,
+            "stale_count": stale_n,
+        }
+        await _render_picker(q, ctx, uid, c, listings, auto)
+        return
     if not listings:
         rows = db.list_broker_listings(uid, limit=1_000_000)
         if any(photo_rules.photo_badge(
@@ -243,7 +252,7 @@ async def s2c_start(update, ctx):
     ctx.user_data["send2client"] = {
         "client_id": client_id, "selected": [],
         "cands": [l["id"] for l in listings], "page": 0, "auto": auto,
-        "template": "greet", "include_stale": True, "stale_count": stale_n,
+        "template": "greet", "include_stale": False, "stale_count": stale_n,
     }
     await _render_picker(q, ctx, uid, c, listings, auto)
 
@@ -259,6 +268,8 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     cname = client_html(c.get("name") or "(chưa có tên)")
     lines = [f"Chọn tin gửi cho <b>{cname}</b> "
              f"(đã chọn {len(sel)}/{send_rules.max_listings()}):"]
+    if not listings and int(s2c.get("stale_count") or 0) > 0 and not s2c.get("include_stale", False):
+        lines.append(send_rules.ALL_STALE_TITLE)
     if auto:
         lines.append("<i>✨ Tự động gợi ý theo nhu cầu khách</i>")
     kb = []
@@ -280,14 +291,15 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
             f"{mark} {prefix}{brief[:52]}{(' ' + sent_label) if sent_label else ''}",
             callback_data=f"send2client:toggle:{l['id']}")])
     stale_n = int(s2c.get("stale_count") or 0)
-    show_old = s2c.get("include_stale", True)
+    show_old = s2c.get("include_stale", False)
     if stale_n > 0:
         kb.append([InlineKeyboardButton(
             f"Ẩn căn cũ ({stale_n})" if show_old
             else f"🕰 Hiện cả căn cũ ({stale_n})",
             callback_data=f"send2client:page:{c['id']}:{'s0' if show_old else 's1'}")])
-    kb.append([InlineKeyboardButton("✅ Xong, tạo tin nhắn",
-                                    callback_data="send2client:done")])
+    if listings:
+        kb.append([InlineKeyboardButton("✅ Xong, tạo tin nhắn",
+                                        callback_data="send2client:done")])
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại",
         callback_data=f"client:{c['id']}:0:a:a")])
@@ -326,7 +338,7 @@ async def s2c_page(update, ctx):
     s2c["page"] = int(page_s)
     ctx.user_data["send2client"] = s2c
     listings, auto = _current_candidates(
-        uid, client_id, s2c.get("cands", []), s2c.get("include_stale", True))
+        uid, client_id, s2c.get("cands", []), s2c.get("include_stale", False))
     await _render_picker(q, ctx, uid, c, listings, auto)
 
 
@@ -359,7 +371,7 @@ async def s2c_toggle(update, ctx):
     ctx.user_data["send2client"] = s2c
     listings, auto = _current_candidates(
         uid, s2c.get("client_id"), s2c.get("cands", []),
-        s2c.get("include_stale", True))
+        s2c.get("include_stale", False))
     await _render_picker(q, ctx, uid, c, listings, auto)
 
 

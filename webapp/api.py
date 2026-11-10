@@ -1007,7 +1007,7 @@ def require_trial(broker_id, feature):
 
 # ---------------------------------------------------------------- share pages
 
-def send_listings(broker_id, client_id=None, include_stale=True):
+def send_listings(broker_id, client_id=None, include_stale=False):
     import db.send_rules as send_rules
     result = send_rules.send_listing_options(broker_id, client_id, include_stale=include_stale)
     if not result.get("ok"):

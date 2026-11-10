@@ -102,7 +102,6 @@ def _ids(body):
     return {x["id"] for x in body["items"]}
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 @pytest.mark.parametrize("qs", ["?client_id={cid}", ""], ids=["client-picker", "select-to-send"])
 def test_api_send_listings_default_hides_old(world, qs):
     body = _send(BROKER, qs.format(cid=world["cid"]))
@@ -129,7 +128,6 @@ def test_api_client_matches_default_hides_old(world):
     assert {x["id"] for x in on["items"]} == every_set(world)
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 @pytest.mark.parametrize("qs", ["?client_id={cid2}", ""], ids=["client-picker", "select-to-send"])
 def test_api_all_old_gives_empty_state_that_points_to_switch(world, qs):
     body = _send(BROKER2, qs.format(cid2=world["cid2"]))
@@ -179,7 +177,6 @@ def _labelled(buttons, word):
     return found[0]
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_bot_send_picker_default_hides_old_and_offers_show_with_count(world):
     sess, cid = Session(BROKER), world["cid"]
     b = _buttons(sess.press(f"send2client:start:{cid}"))
@@ -187,7 +184,6 @@ def test_bot_send_picker_default_hides_old_and_offers_show_with_count(world):
     assert re.search(r"\(2\)", _labelled(b, SHOW).text)
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_bot_send_picker_switch_equals_web_both_ways_and_keeps_ticks(world):
     sess, cid = Session(BROKER), world["cid"]
     q = f"?client_id={cid}"
@@ -209,7 +205,6 @@ def test_bot_default_equals_web_default(world):
     assert _all_pages(sess, cid, b) == _ids(_send(BROKER, f"?client_id={cid}"))
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_bot_send_picker_all_old_offers_switch_instead_of_dead_end(world):
     sess, cid2 = Session(BROKER2), world["cid2"]
     out = sess.press(f"send2client:start:{cid2}")
@@ -247,7 +242,6 @@ def test_bot_suggestions_hide_old_and_equal_web_both_ways(world):
     assert _match_ids(out, cid) == {x["id"] for x in web1["items"]} == every_set(world)
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_bot_suggestions_switch_label_carries_count(world):
     out = Session(BROKER).press(f"client:match:{world['cid']}")
     show = [b for b in _match_buttons(out) if SHOW in (b.text or "")]
@@ -343,7 +337,6 @@ def _listing_page(tmp_path, clicks, sends, rows):
     return _run(tmp_path, clicks, sends, path="/listings", extra=extra)
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_client_picker_starts_hidden_then_switch_shows_old(tmp_path):
     res = _run(tmp_path, [["data-stale", "1"]], [ONLY_NEW, FULL])
     urls = _send_urls(res)
@@ -353,7 +346,6 @@ def test_client_picker_starts_hidden_then_switch_shows_old(tmp_path):
     assert OLD["id"] in res["steps"][0]["html"] and "Cũ · 75 ngày" in res["steps"][0]["html"]
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_client_picker_all_old_empty_state_points_to_switch(tmp_path):
     res = _run(tmp_path, [["data-stale", "1"]], [ALL_OLD_EMPTY, ALL_OLD_FULL])
     first = res["first"]["html"]
@@ -362,7 +354,6 @@ def test_client_picker_all_old_empty_state_points_to_switch(tmp_path):
     assert _item(3)["id"] in res["steps"][0]["html"]
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_select_to_send_starts_hidden_with_count_from_server(tmp_path):
     """Quản lý căn -> Chọn để gửi: the switch shows from stale_count even before an old item was seen."""
     res = _listing_page(tmp_path, [["data-select-start", ""], ["data-stale", "1"]],
@@ -374,8 +365,29 @@ def test_select_to_send_starts_hidden_with_count_from_server(tmp_path):
     assert OLD["id"] in shown and "Cũ · 75 ngày" in shown
 
 
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_select_to_send_all_old_shows_switch(tmp_path):
     rows = [_item(3, stale=True), _item(4, stale=True)]
     res = _listing_page(tmp_path, [["data-select-start", ""]], [ALL_OLD_EMPTY, ALL_OLD_FULL], rows)
     assert _switch_off(res["steps"][0]["html"], 2), res["steps"][0]["html"]
+
+
+# ---------------------------------------------------------------- "N căn hợp" counts the default (old-hidden) list
+def test_n_matches_counts_default_list_not_old_web(world):
+    """OLDDEFAULT 10/11: the number equals the list the screen opens with (2 fresh, not 4 with the old ones)."""
+    from db import matching
+    cid = world["cid"]
+    client = db.get_client(cid, broker_id=BROKER)
+    assert matching.client_match_count(BROKER, client) == len(fresh_set(world)) == 2
+    default = _send(BROKER, f"?client_id={cid}")
+    assert default["matched_count"] == default["total"] == 2
+    shown = _send(BROKER, f"?client_id={cid}&include_stale=1")
+    assert shown["matched_count"] == len(every_set(world)) == 4
+
+
+def test_n_matches_counts_default_list_not_old_bot(world):
+    """Bot 'Khách cần căn' row prints the same N as the web default list."""
+    out = Session(BROKER).press("openclients:0")
+    text = " ".join((m.get("text") or "") for m in out)
+    buttons = " ".join(b.text for b in _buttons(out))
+    assert "2 căn hợp" in text and "4 căn hợp" not in text, text
+    assert "2 căn hợp" in buttons and "4 căn hợp" not in buttons, buttons

@@ -110,7 +110,7 @@
     var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
     var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
-    var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {}, includeStale = true, staleIds = {};
+    var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {}, includeStale = false, staleIds = {}, staleCount = 0, sendEmptyTitle = '';
     /* Trạng thái tập gửi được: 'loading' | 'ready' | 'error' (sendErr giữ lỗi để hiện khối lỗi / hết phiên 401). */
     var sendLoad = 'loading', sendErr = null;
 
@@ -139,7 +139,7 @@
       selectMode = false; selected = []; selectStart.hidden = false; render(); App.refreshChrome(); return true;
     }
     el.addEventListener('click', function (e) { if (e.target.closest('[data-select-start]')) enterSelect([]); });
-    /* Nạp tập căn gửi được. includeStale = công tắc "Hiện cả căn cũ" (mặc định bật = hành vi cũ: máy chủ trả cả căn cũ). staleIds nhớ mọi căn cũ đã thấy để tắt công tắc thì ẩn ngay tại chỗ. */
+    /* Nạp tập căn gửi được. includeStale = công tắc "Hiện cả căn cũ" (mặc định TẮT từ 10/11: máy chủ ẩn căn cũ; stale_count/stale_ids của máy chủ cho biết có căn cũ để hiện công tắc). staleIds nhớ mọi căn cũ đã thấy để tắt công tắc thì ẩn ngay tại chỗ. */
     function loadSendable() {
       if (sendLoad === 'error') { sendLoad = 'loading'; sendErr = null; if (selectMode) render(); }
       return API.sendListings(undefined, includeStale).then(function (d) {
@@ -149,6 +149,9 @@
           sendMeta[String(x.id)] = { same_building_label: x.same_building_label || '', stale: !!x.stale, age_days: x.age_days };
           if (x.stale) staleIds[String(x.id)] = true;
         });
+        (d.stale_ids || []).forEach(function (id) { staleIds[String(id)] = true; });
+        staleCount = Number(d.stale_count) || 0;
+        sendEmptyTitle = d.empty_state === 'all_stale' ? (d.empty_title || '') : '';
         sendLoad = 'ready'; sendErr = null;
         if (selectMode) { render(); App.refreshChrome(); }
       }, function (e) {
@@ -301,8 +304,8 @@
       } else if (selectMode && !Object.keys(sendableIds || {}).length) {
         listEl.__tnHtml = null;
         listEl.innerHTML = '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>0</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' +
-          (Object.keys(staleIds).length ? UI.staleToggle(includeStale, Object.keys(staleIds).length) : '') +
-          UI.emptyState('send', 'Chưa có căn nào gửi được', 'Chỉ căn đang đăng mới gửi được cho khách.');
+          (staleCount ? UI.staleToggle(includeStale, staleCount) : '') +
+          UI.emptyState('send', sendEmptyTitle || 'Chưa có căn nào gửi được', sendEmptyTitle ? 'Bật công tắc để xem các căn cũ.' : 'Chỉ căn đang đăng mới gửi được cho khách.');
       } else {
         /* The inventory endpoint is newest-first; picker mode keeps the
          * established creation-order sequence used by multi-send. */
@@ -315,7 +318,7 @@
           var meta = sendMeta[String(l.id)] || {};
           return UI.listingRow(l, { pick: checked, disabled: bad, left3: (meta.same_building_label || meta.stale) ? [meta.same_building_label ? esc(meta.same_building_label) : '', UI.staleBadge(meta)].filter(Boolean).join(' ') : undefined });
         }).join('');
-        var changed = UI.setHtml(listEl, (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' + UI.staleToggle(includeStale, Object.keys(staleIds).length) : '') + '<div class="tn-grp">' + cards + '</div>' +
+        var changed = UI.setHtml(listEl, (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' + (staleCount ? UI.staleToggle(includeStale, staleCount) : '') : '') + '<div class="tn-grp">' + cards + '</div>' +
           (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : ''));
         if (changed) UI.scheduleListingAmenities(listEl);
       }

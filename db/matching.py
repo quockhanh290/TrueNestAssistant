@@ -714,13 +714,16 @@ def client_matches(broker_id, client, *, include_stale=False, limit=30,
     return _rank(rows, client, limit, include_stale, keywords, now)
 
 
-def header_matches(broker_id, client, *, listings=None):
-    """The ranked result behind the "N căn hợp" header (stale ones included).
+def header_matches(broker_id, client, *, listings=None, include_stale=False):
+    """The ranked result behind the "N căn hợp" header.
+
+    OLDDEFAULT 10/11: stale listings are NOT counted by default, so the number
+    equals the default (old-hidden) list; include_stale=True is the switch-on view.
 
     Shared by send_rules.send_listing_options and client_match_count so the
     hub badge and the matches header can never use two formulas.
     """
-    return client_matches(broker_id, client, include_stale=True, limit=None,
+    return client_matches(broker_id, client, include_stale=include_stale, limit=None,
                           listings=listings)
 
 

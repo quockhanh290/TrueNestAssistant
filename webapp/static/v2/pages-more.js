@@ -189,7 +189,7 @@
   });
 
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
-    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = true, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey();
+    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey();
     ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
