@@ -235,7 +235,7 @@ _SLANG_TEXT = {
         "market_higher": "на {pct}% выше среднего по району",
         "market_equal": "на уровне среднего по району",
         "market_price": "Цена: {label}",
-        "market_based_on": "На основе {n} объявлений поблизости · Анализ TrueNest",
+        "market_based_on": "На основе {n} {noun} поблизости · Анализ TrueNest",
         "market_insufficient": "Недостаточно рыночных данных", "language_aria": "Язык",
         "uncertain_warning": "⚠️ Наличие свободного жилья не подтверждено.",
         "homes_for": "Жильё для {name}", "broker_default": "Агент TrueNest",
@@ -243,6 +243,11 @@ _SLANG_TEXT = {
 }
 for _lang, _values in _SLANG_TEXT.items():
     TEXT[_lang].update(_values)
+
+for _lang, _word in {
+    "vi": "tháng", "en": "month", "ko": "월", "zh": "个月", "ru": "месяц",
+}.items():
+    TEXT[_lang]["fee_month_word"] = _word
 
 # Chinese and Russian sentences do not interpolate Vietnamese renter pronouns.
 TEXT["zh"]["selected"] = "精选的 {n} 套房源"
@@ -385,6 +390,21 @@ def rent_cluster(number, unit, lang="vi"):
     if not number:
         return ""
     return f"{number}{unit}" if lang in GLUED_RENT else f"{number} {unit}"
+
+
+def detail_rent_parts(number, unit, lang="vi"):
+    """Split a glued detail rent into its large cluster and small currency."""
+    currency = text(lang, "currency_sign")
+    rent_unit = str(unit or "").removesuffix(currency).rstrip()
+    return rent_cluster(number, rent_unit, lang), currency
+
+
+def market_based_on(lang, n):
+    """Render the market sample line with the Russian genitive count form."""
+    if lang == "ru":
+        noun = _ru_count_form(n, ("объявления", "объявлений"))
+        return text(lang, "market_based_on", n=n, noun=noun)
+    return text(lang, "market_based_on", n=n)
 
 
 def money(vnd, lang="vi", kind="fee"):

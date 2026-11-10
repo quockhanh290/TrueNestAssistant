@@ -40,16 +40,11 @@ def world(h):
     return S.build_world(h)
 
 
-def red(why):
-    return pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"SFIX {why}")
-
-
 # ---------------------------------------------------------------- Q1 detail price: big number, small dong
 GLUED = {"en": r"^12\.5M$", "ko": r"^1,250만$", "zh": r"^1250万$"}
 PRICE = ".detail .pstrip .price"
 
 
-@red("Q1: en/ko/zh detail price puts '₫' inside the big number node")
 @pytest.mark.parametrize("lang", ("en", "ko", "zh"))
 def test_q1_detail_price_big_number_small_dong(world, browser, lang):
     """Owner 09/11: "12.5M" (number + M/만/万 glued, one node) at the big price size; "₫ / month" small,
@@ -92,9 +87,7 @@ def _gen(n):
     return "объявления" if n % 10 == 1 and n % 100 != 11 else "объявлений"
 
 
-RU_COUNTS = [pytest.param(n, marks=red("Q2: ru 'На основе N объявлений' ignores N"))
-             if _gen(n) == "объявления" else n
-             for n in (1, 2, 5, 11, 12, 21, 22, 25, 101, 111)]
+RU_COUNTS = (1, 2, 5, 11, 12, 21, 22, 25, 101, 111)
 
 
 @pytest.mark.parametrize("n", RU_COUNTS)
@@ -119,7 +112,6 @@ def _visible(html):
     return S.T.text(html)
 
 
-@red("Q3: ko management fee written '₫/개월' (a count of months) instead of '₫/월' (per month)")
 def test_q3_ko_per_month_is_wol(world):
     page = _visible(S.page_html(world, "multi", "ko"))
     compact = re.sub(r"\s+", "", page)
@@ -139,7 +131,6 @@ def test_q3_ko_durations_and_rent_unchanged(world):
 
 
 # ---------------------------------------------------------------- Q4 language switch font
-@red("Q4: language switch is set in JetBrains Mono (--t-mono-sm)")
 def test_q4_language_switch_uses_text_font(world, browser):
     m = S.measure(browser, world["tokens"]["single"], "vi", S.JS_LANG_FONT)
     assert len(m["items"]) == 5, m
@@ -150,7 +141,6 @@ def test_q4_language_switch_uses_text_font(world, browser):
 
 
 # ---------------------------------------------------------------- Q5 price not a card inside the card
-@red("Q5: the price strip is a tinted rounded box inside the detail card")
 @pytest.mark.parametrize("scheme", ("light", "dark"))
 def test_q5_price_not_boxed_inside_card(world, browser, scheme):
     """Flat page: between the big price and <body> at most ONE element paints a box (the detail card,
@@ -192,7 +182,6 @@ def _icon_rows(html):
     return p
 
 
-@red("Q6: furnishing row points its icon box at #i-a-sofa, a symbol the page does not define")
 @pytest.mark.parametrize("lang", ("vi", "en"))
 def test_q6_every_detail_row_icon_resolves(world, lang):
     """Each detail row either has no icon box, or a box whose <use> points at a symbol on the page."""
@@ -224,7 +213,6 @@ def _row_problems(rows):
 UNSURE_CHIP = {"ru": "Не подтверждено", "vi": "Chưa xác nhận"}
 
 
-@red("Q7: list row cuts the building name next to the wide uncertain chip (ru 102/123px, vi 117/123px)")
 @pytest.mark.parametrize("lang", ("ru", "vi"))
 def test_q7_list_title_readable_next_to_chip(world, browser, lang):
     rows = S.measure(browser, world["tokens"]["multi"], lang, S.JS_ROWS)

@@ -256,7 +256,7 @@ def _facts(lst, number, lang="vi"):
         "electricity": _utility_text(p.get("electricity_price"), "/kWh", lang),
         "water": _utility_text(p.get("water_price"), "/m³", lang),
         "mgmt_fee": _money_text(p.get("management_fee"),
-                                 "/" + share_text.text(lang, "month_word"), lang),
+                                 "/" + share_text.text(lang, "fee_month_word"), lang),
         "price_num": price_num, "price_unit": price_unit,
         "price_text": _price_text(p.get("price_vnd"), lang),
         "bedrooms": br, "studio": ptype == "studio",
@@ -373,6 +373,7 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-a-cleaning" viewBox="0 0 24 24"><path d="m5 3 1.5 4L10 8.5 6.5 10 5 14l-1.5-4L0 8.5 3.5 7ZM15 12l1.2 3 2.8 1.2-2.8 1.2L15 20l-1.2-2.6L11 16.2l2.8-1.2Z"/></symbol>
 <symbol id="i-a-elevator" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 9 3-3 3 3M9 15l3 3 3-3M8 12h8"/></symbol>
 <symbol id="i-a-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" x2="12.01" y1="20" y2="20"/></symbol>
+<symbol id="i-a-sofa" viewBox="0 0 24 24"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M5 10a3 3 0 0 0-3 3v5h20v-5a3 3 0 0 0-3-3 2 2 0 0 0-2 2v2H7v-2a2 2 0 0 0-2-2Z"/><path d="M5 18v2m14-2v2"/></symbol>
 <symbol id="i-a-waves" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol>
 <symbol id="i-a-dumbbell" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/></symbol>
 <symbol id="i-a-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
@@ -437,7 +438,7 @@ def _insight_badge(insight, lang="vi"):
     price_label = share_text.text(lang, "market_price", label=label.lower())
     return (f'<div class="insight insight-{cls}"><b>{_esc(price_label)}</b>'
             f' — {_esc(text or "")}'
-            f'<small>{_esc(share_text.text(lang, "market_based_on", n=count))}</small></div>')
+            f'<small>{_esc(share_text.market_based_on(lang, count))}</small></div>')
 
 
 def _status_attr(f):
@@ -737,8 +738,11 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
 
     if f["price_num"]:
         if lang in share_text.GLUED_RENT:
+            rent_cluster, currency = share_text.detail_rent_parts(
+                f["price_num"], f["price_unit"], lang)
             money_html = (f'<span class="num">'
-                          f'{_esc(share_text.rent_cluster(f["price_num"], f["price_unit"], lang))}</span>')
+                          f'{_esc(rent_cluster)}</span>'
+                          f'<span class="u">{_esc(currency)}</span>')
         else:
             money_html = (f'<span class="num">{_esc(f["price_num"])}</span>'
                           f'<span class="u">{_esc(f["price_unit"])}</span>')
