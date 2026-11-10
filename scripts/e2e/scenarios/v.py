@@ -405,15 +405,61 @@ def V7(sim):
     return c.finish("V7", ["đổi giờ web", "nhắc theo giờ mới", "quá khứ", "pending -> scheduled", "đã đóng"], sim, start)
 
 
+FEE_RATE = 0.30   # DEAL30: phí 30% hoa hồng, chỉ khi khách đến từ TrueNest (db/settings.py TRUENEST_FEE_RATE)
+
+
+def fee_switch_on(fn):
+    """Bật công tắc thu phí (TRUENEST_FEE_ENABLED, mặc định tắt) chỉ trong lúc chạy một ca, rồi trả lại như cũ."""
+    import functools
+    import os
+
+    @functools.wraps(fn)
+    def wrapper(sim):
+        old = os.environ.get("TRUENEST_FEE_ENABLED")
+        os.environ["TRUENEST_FEE_ENABLED"] = "true"
+        try:
+            return fn(sim)
+        finally:
+            if old is None:
+                os.environ.pop("TRUENEST_FEE_ENABLED", None)
+            else:
+                os.environ["TRUENEST_FEE_ENABLED"] = old
+    return wrapper
+
+
+def truenest_client(e, sim, name):
+    """A client card whose renter came from TrueNest: the state renter_schedule.confirm leaves behind
+    (a released contact intent on the broker, inside the 90-day window). Built by SQL, independent of the product."""
+    import sqlite3
+    import db.renter as renter_db
+    renter_db.migrate(sim.db_path)
+    now = time.time()
+    rid = "rr:" + uuid.uuid4().hex[:12]
+    cid = db.create_client(e.uid, name=name, phone="0977000111", status="viewed", requirements_raw="Synthetic")
+    with sqlite3.connect(sim.db_path) as conn:
+        conn.execute("INSERT INTO renter_requests (id, renter_telegram_id, name, phone, language, status,"
+                     " created_at, expires_at, contact_channel) VALUES (?,?,?,?,?,?,?,?,?)",
+                     (rid, 88000000 + uuid.uuid4().int % 100000, name, "0977000111", "en", "chosen",
+                      now - 3600, now + 7 * 86400, "phone"))
+        conn.execute("INSERT INTO renter_contact_intents (request_id, broker_id, status, created_at,"
+                     " client_id, contact_released_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+                     (rid, e.uid, "booked", now - 1800, cid, now - 600, now - 600))
+        conn.commit()
+    return cid
+
+
 # ============================================================================ V8
+@fee_switch_on
 def V8(sim):
-    """Record deals from the app and the bot: fee 20%, month total, idempotency, amount bounds."""
+    """Record deals from the app and the bot: fee 30% only for TrueNest-sourced clients (own client: 0), month total, idempotency, amount bounds."""
     start = counters(sim)
     c = Checks()
     uid = sim.seed["broker_id"]
     with Env(sim) as e:
         l1, l2, l3 = e.listing("SIM-TOA-A"), e.listing("SIM-TOA-B"), e.listing("SIM-TOA-C")
-        c1, c2, c3 = e.client("SIM-KHACH-V8A", "viewed"), e.client("SIM-KHACH-V8B", "viewed"), e.client("SIM-KHACH-V8C", "viewed")
+        # DEAL30: c1, c2 là khách TrueNest (thu phí 30%); c3 là khách tự có (phí 0)
+        c1, c2 = truenest_client(e, sim, "SIM-KHACH-V8A"), truenest_client(e, sim, "SIM-KHACH-V8B")
+        c3 = e.client("SIM-KHACH-V8C", "viewed")
         before = e.snap()
         key = "e2e-" + uuid.uuid4().hex
         s, h, j = e.api("POST", "/api/deals", {"client_id": c1, "listing_id": l1, "commission_amount": 15_000_000}, key=key)
@@ -422,8 +468,8 @@ def V8(sim):
         d = e.added(before, after, "deals")
         c.hard(s == 201 and len(d) == 1 and d[0]["commission_vnd"] == 15_000_000 and j.get("commission_vnd") == 15_000_000,
                f"deal app: {s} {j} +{len(d)}")
-        c.hard((j.get("fee") or {}).get("platform_fee_vnd") == 3_000_000 and (j.get("fee") or {}).get("paid") is False,
-               f"phí sàn 20% của 15tr phải là 3.000.000: {j.get('fee')}")
+        c.hard((j.get("fee") or {}).get("platform_fee_vnd") == 4_500_000 and (j.get("fee") or {}).get("paid") is False,
+               f"phí sàn 30% của 15tr (khách TrueNest) phải là 4.500.000: {j.get('fee')}")
         c.hard(db.get_listing(l1)["status"] == "rented" and j.get("listing_rented") is True, "căn chưa sang rented")
         c.hard(e.rows("SELECT status FROM clients WHERE id=?", (c1,))[0]["status"] == "rented" and j.get("client_status") == "rented", "khách chưa sang rented")
         c.hard(any(o["ntype"] == "deal_fee_instructions" for o in e.added(before, after, "outbox_notifications")), "không xếp hướng dẫn nộp phí")
@@ -433,7 +479,7 @@ def V8(sim):
         c.hard(s_d == 409 and j_d.get("error") == "duplicate_deal" and j_d.get("existing_id") == j.get("id"), f"deal trùng khoá mới: {s_d} {j_d}")
         s2, _, j2 = e.api("POST", "/api/deals", {"client_id": c2, "listing_id": l2, "commission_amount": 10_000_000})
         month = e.api("GET", "/api/deals?month=2026-10")[2]
-        c.hard(s2 == 201 and month.get("month_total") == 25_000_000 and month.get("fee_owed_vnd") == 5_000_000,
+        c.hard(s2 == 201 and month.get("month_total") == 25_000_000 and month.get("fee_owed_vnd") == 7_500_000,
                f"cộng dồn tháng: total={month.get('month_total')} fee_owed={month.get('fee_owed_vnd')}")
         for bad, why in ((0, "0"), (-5_000_000, "âm"), (10 ** 12, "quá lớn"), ("abc", "chữ")):
             sb, _, jb = e.api("POST", "/api/deals", {"client_id": c3, "listing_id": l3, "commission_amount": bad})
@@ -450,24 +496,30 @@ def V8(sim):
         c.hard(db.get_listing(l3)["status"] == "rented", "bot: căn chưa rented")
         month2 = e.api("GET", "/api/deals?month=2026-10")[2]
         c.hard(month2.get("month_total") == 37_000_000, f"tổng tháng sau deal bot = {month2.get('month_total')}")
-    return c.finish("V8", ["deal app", "phí 20%", "idempotent", "trùng", "cộng dồn", "biên số tiền", "deal bot"], sim, start)
+        # khách tự có (c3) không phát sinh phí: nợ phí giữ nguyên 7.500.000, deal ghi own_client
+        c.hard(month2.get("fee_owed_vnd") == 7_500_000, f"deal khách tự có làm đổi nợ phí: {month2.get('fee_owed_vnd')}")
+        own = e.rows("SELECT fee_vnd, fee_reason FROM deals WHERE client_id=?", (c3,))
+        c.hard(len(own) == 1 and own[0]["fee_vnd"] == 0 and own[0]["fee_reason"] == "own_client", f"deal khách tự có: {own}")
+    return c.finish("V8", ["deal app", "phí 30% khách TrueNest / 0 khách tự có", "idempotent", "trùng", "cộng dồn", "biên số tiền", "deal bot"], sim, start)
 
 
 # ============================================================================ V9
+@fee_switch_on
 def V9(sim):
     """Edit and cancel a deal: audit rows, admin notices, and the bill-pending / paid locks."""
     start = counters(sim)
     c = Checks()
     with Env(sim) as e:
         l1, l2, l3 = e.listing("SIM-TOA-A"), e.listing("SIM-TOA-B"), e.listing("SIM-TOA-C")
-        c1, c2, c3 = e.client("SIM-KHACH-V9A", "viewed"), e.client("SIM-KHACH-V9B", "viewed"), e.client("SIM-KHACH-V9C", "viewed")
+        c1, c2, c3 = (truenest_client(e, sim, "SIM-KHACH-V9A"), truenest_client(e, sim, "SIM-KHACH-V9B"),
+                      truenest_client(e, sim, "SIM-KHACH-V9C"))
         did = e.api("POST", "/api/deals", {"client_id": c1, "listing_id": l1, "commission_amount": 15_000_000})[2]["id"]
         b0 = e.snap()
         s, _, j = e.api("PUT", f"/api/deal/{did}", {"commission_amount": 20_000_000})
         j = j if isinstance(j, dict) else {}
         b1 = e.snap()
         c.hard(s == 200 and j.get("commission_vnd") == 20_000_000 and "commission_vnd" in (j.get("changed") or [])
-               and j.get("platform_fee_vnd") == 4_000_000 and j.get("can_edit") is True, f"sửa tiền: {s} {j}")
+               and j.get("platform_fee_vnd") == 6_000_000 and j.get("can_edit") is True, f"sửa tiền: {s} {j}")
         c.hard(e.rows("SELECT commission_vnd FROM deals WHERE id=?", (did,))[0]["commission_vnd"] == 20_000_000, "DB chưa đổi")
         aud = e.added(b0, b1, "deal_audit")
         c.hard(len(aud) == 1 and aud[0]["action"] == "edit" and aud[0]["field"] == "commission_vnd" and aud[0]["source"] == "web", f"audit: {aud}")
@@ -510,6 +562,7 @@ def V9(sim):
 
 
 # ============================================================================ V10
+@fee_switch_on
 def V10(sim):
     """Pilot mode waives the platform fee on deals made during it, permanently."""
     start = counters(sim)
@@ -517,7 +570,7 @@ def V10(sim):
     import config
     with Env(sim) as e, patch.object(config, "ADMIN_TELEGRAM_ID", e_uid(sim)):
         l1, l2 = e.listing("SIM-TOA-A"), e.listing("SIM-TOA-B")
-        c1, c2 = e.client("SIM-KHACH-V10A", "viewed"), e.client("SIM-KHACH-V10B", "viewed")
+        c1, c2 = truenest_client(e, sim, "SIM-KHACH-V10A"), truenest_client(e, sim, "SIM-KHACH-V10B")
         r = db.gate.set_pilot_mode(e.uid, True)
         c.hard(not (isinstance(r, dict) and r.get("kind") == "not_admin"), f"bật pilot: {r}")
         b0 = e.snap()
@@ -538,7 +591,7 @@ def V10(sim):
         c.hard(row2 is not None and row2.get("platform_fee_vnd") is None and m2.get("fee_owed_vnd") == 0,
                f"deal pilot sau khi tắt phải vẫn miễn phí: {row2} owed={m2.get('fee_owed_vnd')}")
         s3, _, j3 = e.api("POST", "/api/deals", {"client_id": c2, "listing_id": l2, "commission_amount": 10_000_000})
-        c.hard(s3 == 201 and (j3.get("fee") or {}).get("platform_fee_vnd") == 2_000_000, f"deal sau pilot phải có phí 2.000.000: {j3.get('fee')}")
+        c.hard(s3 == 201 and (j3.get("fee") or {}).get("platform_fee_vnd") == 3_000_000, f"deal sau pilot (khách TrueNest) phải có phí 30% = 3.000.000: {j3.get('fee')}")
         c.hard(len(e.rows("SELECT deal_id FROM pilot_fee_waivers")) == 1, "deal sau pilot bị miễn phí")
     return c.finish("V10", ["bật pilot", "không phí", "waiver", "danh sách", "sau khi tắt"], sim, start)
 

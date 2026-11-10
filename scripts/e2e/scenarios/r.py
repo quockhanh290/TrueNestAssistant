@@ -317,16 +317,16 @@ def R1(sim):
         c.hard(status == 200, f"GET /s/ mã {status}")
         c.hard((hget(hdr, "Content-Type") or "").startswith("text/html; charset=utf-8"),
                f"Content-Type={hget(hdr, 'Content-Type')}")
-        c.hard('<html lang="vi">' in raw and 'id="v-can-1"' in raw and 'id="v-list"' not in raw,
+        c.hard('<html lang="vi"' in raw and 'id="v-can-1"' in raw and 'id="v-list"' not in raw,
                "thiếu html lang=vi / v-can-1 hoặc có v-list ở trang 1 căn")
         text = visible(raw)
         c.hard("SIM-TOA-A" in text, "thiếu tên toà SIM-TOA-A")
-        c.hard(re.search(r'class="price"><span class="num">12</span><span class="u">triệu</span><small>/ tháng', raw) is not None,
+        c.hard(re.search(r'class="price"><span class="num">12</span><span class="u">triệu</span><span class="price__per">/ tháng', raw) is not None,
                "giá không hiện 12 triệu / tháng")
-        loc = re.search(r'<p class="loc">(.*?)</p>', raw, flags=re.S)
-        c.hard(loc is not None and "Đà Nẵng" in visible(loc.group(1)), "khu .loc không có Đà Nẵng")
-        c.hard(re.search(r'<span class="k">Phòng ngủ</span><b class="v">2</b>', raw) is not None,
-               "tile Phòng ngủ không bằng 2")
+        loc = re.search(r'<div class="meta">(.*?)</div>', raw, flags=re.S)
+        c.hard(loc is not None and "Đà Nẵng" in visible(loc.group(1)), "dòng khu vực (.meta dưới tiêu đề) không có Đà Nẵng")
+        c.hard(re.search(r'<span class="spec__v">2</span><span class="spec__l">Phòng ngủ</span>', raw) is not None,
+               "ô thông số Phòng ngủ không bằng 2")
         for phrase in ("Đặt lịch xem", "Gửi yêu cầu →", "Báo tin sai", "Còn trống"):
             c.hard(phrase in text, f"thiếu '{phrase}'")
         c.hard(f'href="tel:{PHONE_MG}"' in raw and "Gọi ngay" in text, "thiếu nút Gọi ngay tel:")
@@ -338,15 +338,21 @@ def R1(sim):
         imgs = _gallery_imgs(raw)
         c.hard(len(imgs) == 4, f"gallery có {len(imgs)} ảnh, cần 4")
         c.hard(all(_src(i).startswith("/media/") for i in imgs), "ảnh gallery không phải /media/")
-        c.hard(re.search(r'<span class="cnt">1/4</span>', raw) is not None, "bộ đếm ảnh không đọc 1/4")
+        c.hard(re.search(r'<span class="cnt hero__count">1/4</span>', raw) is not None, "bộ đếm ảnh không đọc 1/4")
         if imgs:
             st, h2, body = e.getbin(_src(imgs[0]))
             c.hard(st == 200 and (hget(h2, "Content-Type") or "").startswith("image/") and len(body) > 0,
                    f"ảnh đầu không tải được ({st})")
         ext = [u for u in _external_hosts(raw, e.base) if not u.startswith("https://zalo.me/")]
         c.hard(ext == [], f"có tài nguyên ngoài host: {ext}")
-        fonts = sorted(set(re.findall(r"url\((/static/v2/fonts/[^)]+\.woff2)\)", raw)))
-        c.hard(bool(fonts), "trang không khai báo phông tự lưu")
+        # RENTERUI1: @font-face nằm trong stylesheet liên kết (tokens.css/renter.css), không còn inline.
+        css_text = ""
+        for href in re.findall(r'<link rel="stylesheet" href="(/static/[^"]+\.css)"', raw):
+            st_c, _, css_body = e.getbin(href)
+            c.hard(st_c == 200, f"stylesheet {href} không tải được ({st_c})")
+            css_text += css_body.decode("utf-8", "replace") if isinstance(css_body, bytes) else str(css_body)
+        fonts = sorted(set(re.findall(r"url\((/static/v2/fonts/[^)]+\.woff2)\)", css_text)))
+        c.hard(bool(fonts), "stylesheet liên kết không khai báo phông tự lưu")
         bad = [f for f in fonts if e.getbin(f)[0] != 200]
         c.hard(not bad, f"phông không tải được: {bad}")
         c.hard(e.view_count(token) == 1, f"view_count sau 1 lần GET = {e.view_count(token)}")
@@ -376,13 +382,13 @@ def R2(sim):
             c.hard(f'id="{vid}"' in raw, f"thiếu id={vid}")
         for vid in ("v-can-1", "v-can-2", "v-can-3", "v-so-sanh"):
             c.hard(re.search(rf'id="{vid}" hidden', raw) is not None, f"{vid} không hidden")
-        cards = re.findall(r'<a class="mc".*?</a>', raw, flags=re.S)
-        c.hard(len(cards) == 3, f"số thẻ a.mc = {len(cards)}")
-        titles = [re.search(r"<h2>(.*?)</h2>", x).group(1) for x in cards if "<h2>" in x]
+        cards = re.findall(r'<a class="lrow".*?</a>', raw, flags=re.S)
+        c.hard(len(cards) == 3, f"số dòng a.lrow = {len(cards)}")
+        titles = [re.search(r'<span class="lrow__l1">(.*?)</span>', x).group(1) for x in cards if "lrow__l1" in x]
         c.hard(titles == ["SIM-TOA-A", "SIM-TOA-B", "SIM-TOA-C"], f"tiêu đề 3 thẻ = {titles}")
-        prices = [re.search(r'<span class="num">(\d+) <small>triệu / tháng</small>', x) for x in cards]
+        prices = [re.search(r'data-price>(\d+) triệu<', x) for x in cards]
         c.hard([p.group(1) if p else None for p in prices] == ["12", "9", "15"], "giá 3 thẻ không là 12, 9, 15 triệu / tháng")
-        c.hard(all('<img src="/media/' in x for x in cards), "có thẻ không có ảnh /media/")
+        c.hard(all('<img src="/media/' in x for x in cards), "có dòng không có ảnh /media/")
         c.hard("<h1>3 căn chọn riêng cho bạn</h1>" in raw and "Chạm một căn để xem chi tiết" in raw, "thiếu tiêu đề trang danh sách")
         head = re.search(r"<thead>(.*?)</thead>", raw, flags=re.S)
         ths = [re.sub(r"<[^>]+>", "", t).strip() for t in re.findall(r"<th><a [^>]*>(.*?)</a>", head.group(1))] if head else []
@@ -399,7 +405,7 @@ def R2(sim):
         twins = [e.listing("SIM-TOA-D", 12_000_000, beds=2, area=60, floor_number=fl) for fl in (3, 7, 12)]
         t2 = e.share(twins, title="")
         s2, _, raw2 = e.pub("GET", f"/s/{t2}")
-        cards2 = re.findall(r'<a class="mc".*?</a>', raw2, flags=re.S)
+        cards2 = re.findall(r'<a class="lrow".*?</a>', raw2, flags=re.S)
         c.hard(s2 == 200 and len(cards2) == 3, f"R2b trang 3 căn trùng: {s2}, {len(cards2)} thẻ")
         norm = [re.sub(r"Căn \d+( · \d+ ảnh)?", "", visible(x)).strip() for x in cards2]
         c.qs("R2b thẻ đã chuẩn hoá", norm)
@@ -420,7 +426,7 @@ def R3(sim):
         l1 = e.listing("SIM-TOA-A", 12_000_000)
         t_bot, t_app = e.share([l1]), e.share([l1])
         _, _, page = e.pub("GET", f"/s/{t_bot}")
-        c.hard("✅ Đã gửi! Môi giới sẽ liên hệ lại sớm." in page, "trang thiếu câu thành công 'Đã gửi!'")
+        c.hard("Đã gửi yêu cầu" in visible(page) and "Chưa có lịch nào được giữ" in visible(page), "trang thiếu màn thành công 'Đã gửi yêu cầu' + câu chưa giữ lịch")
         e.pub("GET", f"/s/{t_bot}")
         before = e.snap()
         status, body = _book(e, t_bot, l1, "SIM-KHACH-R3", PHONE_KHACH, "2026-10-28", "chieu", e.ip())
@@ -605,9 +611,9 @@ def R5(sim):
         c.hard("Liên kết không còn hiệu lực" in visible(raw) and "Hãy liên hệ môi giới để nhận link mới." in visible(raw), "T_huy thiếu câu 410")
         s, _, raw = e.pub("GET", f"/s/{t_het}")
         dead["het"] = raw
-        c.hard(s == 404, f"T_het mã {s}, cần 404")
-        c.hard("Không tìm thấy trang này" in visible(raw)
-               and "Liên kết có thể đã hết hạn hoặc không đúng. Hãy liên hệ môi giới để nhận link mới." in visible(raw), "T_het thiếu câu 404")
+        # Q12 (webapp/share.py render_share_page): huỷ và quá 30 ngày cùng một màn, cùng 410.
+        c.hard(s == 410, f"T_het mã {s}, cần 410 (cùng màn với link huỷ)")
+        c.hard("Liên kết không còn hiệu lực" in visible(raw) and "Hãy liên hệ môi giới để nhận link mới." in visible(raw), "T_het thiếu câu 410")
         s, _, raw = e.pub("GET", "/s/" + uuid.uuid4().hex[:12])
         dead["none"] = raw
         c.hard(s == 404 and "Không tìm thấy trang này" in visible(raw), f"link không tồn tại: {s}")
@@ -654,33 +660,40 @@ def R6(sim):
         c.hard(db.get_listing(l1)["status"] == "rented", "căn L1 chưa sang rented sau deal")
         s_a, _, raw_a = e.pub("GET", f"/s/{t6a}")
         va = visible(raw_a)
-        c.missing(s_a == 200 and len(re.findall(r'<a class="mc"', raw_a)) == 1,
-                  f"T6a căn đã thuê phải trả 200 và giữ đúng 1 thẻ, thực tế {s_a}")
-        c.hard("tel:" not in raw_a and PHONE_MG not in squeeze(raw_a) and "<form" not in raw_a,
-               "T6a lộ liên hệ / form hoạt động")
+        # Khanh 09/11: trang căn ĐÃ THUÊ vẫn hiện số + Zalo môi giới kèm câu mời giới thiệu căn khác ("hiện đủ số" 08/11),
+        # nhưng không còn khối đặt lịch (không form đặt).
+        c.hard(s_a == 200 and 'class="detail"' not in raw_a and "SIM-TOA-A" in va, f"T6a căn đã thuê phải trả 200 và nêu căn A, thực tế {s_a}")
+        c.hard(f'href="tel:{PHONE_MG}"' in raw_a and f"https://zalo.me/{ZALO_MG}" in raw_a,
+               "T6a (căn đã thuê) phải vẫn hiện số điện thoại + Zalo môi giới")
+        c.hard("Môi giới có thể giới thiệu căn khác" in va and "đã cho thuê" in va.lower(), "T6a thiếu câu 'Đã cho thuê — Môi giới có thể giới thiệu căn khác'")
+        mark_a = re.sub(r"<script.*?</script>", "", raw_a, flags=re.S)   # chuỗi data-form còn nằm trong JS của trang
+        c.hard('data-form="book"' not in mark_a and "Đặt lịch xem" not in va, "T6a căn đã thuê vẫn có khối đặt lịch")
+        c.hard(OWNER_PHONE not in squeeze(raw_a), "T6a lộ số điện thoại chủ nhà")
         c.qs("T6a hiện chữ 'đã cho thuê'", "đã cho thuê" in va.lower())
         s_b, _, raw_b = e.pub("GET", f"/s/{t6b}")
         c.hard(s_b == 200, f"T6b mã {s_b}")
         # Decision 26/10 (webapp/share.py:438-481, 605-607): a rented listing KEEPS its card, faded, with the
         # "Đã cho thuê" pill + a "contact the broker" note, and its booking section is replaced by a status
         # block; the other listings stay bookable. The page therefore still counts all 3.
-        c.hard(len(re.findall(r'<a class="mc"', raw_b)) == 3, "T6b phải giữ đủ 3 thẻ (căn đã thuê giữ thẻ)")
-        rented_cards = re.findall(r'<a class="mc" data-rented="1"[^>]*>.*?</a>', raw_b, flags=re.S)
-        c.hard(len(rented_cards) == 1 and "SIM-TOA-A" in rented_cards[0] and "Đã cho thuê" in rented_cards[0],
-               f"T6b đúng 1 thẻ mờ (data-rented) là căn A có nhãn 'Đã cho thuê': {len(rented_cards)}")
-        c.hard("SIM-TOA-B" not in "".join(rented_cards) and "SIM-TOA-C" not in "".join(rented_cards),
+        c.hard(len(re.findall(r'<a class="lrow"', raw_b)) == 3, "T6b phải giữ đủ 3 dòng a.lrow (căn đã thuê giữ dòng)")
+        rented_rows = re.findall(r'<a class="lrow" data-rented="1"[^>]*>.*?</a>', raw_b, flags=re.S)
+        c.hard(len(rented_rows) == 1 and "SIM-TOA-A" in rented_rows[0] and "Đã cho thuê" in rented_rows[0],
+               f"T6b đúng 1 dòng mờ (data-rented) là căn A có chip 'Đã cho thuê': {len(rented_rows)}")
+        c.hard("SIM-TOA-B" not in "".join(rented_rows) and "SIM-TOA-C" not in "".join(rented_rows),
                "T6b nhãn đã thuê dính sang căn còn trống")
-        c.hard(raw_b.count('class="pill pill-rented"') >= 3 and len(re.findall(r'<section class="book rented-book">', raw_b)) == 1,
-               "T6b phải có đúng 1 khối đặt lịch bị thay bằng trạng thái 'đã thuê' (căn A) và các căn khác vẫn đặt được")
-        rb = re.search(r'<section class="book rented-book">(.*?)</section>', raw_b, flags=re.S)
-        c.hard(rb is not None and "<form" not in rb.group(1) and "tel:" not in rb.group(1)
-               and "Môi giới có thể giới thiệu căn khác" in rb.group(1),
-               "T6b khối căn đã thuê vẫn có form/số điện thoại hoặc thiếu dòng mời liên hệ môi giới")
+        i1, i2 = raw_b.index('id="v-can-1"'), raw_b.index('id="v-can-2"')
+        can1 = raw_b[i1:i2]
+        mark_b = re.sub(r"<script.*?</script>", "", raw_b, flags=re.S)
+        c.hard('data-form="book"' not in can1 and "Đặt lịch xem" not in visible(can1) and "Đã cho thuê" in can1,
+               "T6b màn chi tiết căn A (đã thuê) vẫn có khối đặt lịch hoặc thiếu nhãn đã thuê")
+        c.hard(mark_b.count('data-form="book"') == 2, f"T6b các căn B, C vẫn phải đặt được (2 form đặt), thực tế {mark_b.count('data-form=' + chr(34) + 'book' + chr(34))}")
+        c.hard(f'href="tel:{PHONE_MG}"' in raw_b and "Môi giới có thể giới thiệu căn khác" in raw_b,
+               "T6b thiếu liên hệ môi giới / dòng mời giới thiệu căn khác")
         c.hard("<h1>3 căn chọn riêng cho bạn</h1>" in raw_b and "Căn 1/3" in raw_b and "Căn 3/3" in raw_b
                and "Căn 1/2" not in raw_b, "T6b số căn trên trang không còn 3/3")
         head = re.search(r"<thead>(.*?)</thead>", raw_b, flags=re.S)
         c.hard(head is not None and len(re.findall(r"<th><a ", head.group(1))) == 3
-               and "pill-rented" in head.group(1), "bảng so sánh T6b phải 3 cột, cột căn A có nhãn đã thuê")
+               and 'data-status="rented"' in head.group(1), "bảng so sánh T6b phải 3 cột, cột căn A có chip đã thuê")
         c.hard("đã cho thuê" in visible(raw_b).lower(), "T6b không hiện chữ 'đã cho thuê'")
         e.drain()
         b0 = e.snap()
@@ -825,6 +838,9 @@ def R9(sim):
         import db
         # Real translations are saved against the hash of the Vietnamese description
         # (db/translations.py:33-37,88-102); a different source marks the row stale and the page falls back.
+        # DESCSRC: a description reaches the renter only once the broker owns it (description_source='broker').
+        import db.rawdesc as rawdesc
+        rawdesc.mark_broker(l1)
         source = tr.public_source_text(db.get_listing(l1))
         c.hard(source == "Mo ta tieng Viet SIM", f"nguồn dịch không phải mô tả của căn: {source!r}")
         tr.save_translation(l1, "en", source, "SIM-EN-DESCRIPTION text for the English page")
@@ -834,13 +850,13 @@ def R9(sim):
         s, _, raw = e.pub("GET", f"/s/{token}")
         text = visible(raw)
         c.hard(s == 200, f"GET mã {s}")
-        c.missing('<html lang="en">' in raw, 'link tạo bằng lang=en vẫn ra <html lang="vi"> (trang không đọc ngôn ngữ)')
+        c.hard('<html lang="en"' in raw, 'link tạo bằng lang=en vẫn ra <html lang="vi"> (trang không đọc ngôn ngữ)')
         vi_ui = [p for p in ("Đặt lịch xem", "Báo tin sai", "Gửi yêu cầu", "Gọi ngay", "Còn trống") if p in text]
-        c.missing(not vi_ui, f"trang tiếng Anh còn chuỗi UI tiếng Việt: {vi_ui}")
+        c.hard(not vi_ui, f"trang tiếng Anh còn chuỗi UI tiếng Việt: {vi_ui}")
         switch = re.findall(r"<(?:button|a)\b[^>]*>\s*(?:Tiếng Việt|VI)\s*</(?:button|a)>", raw)
-        c.missing(len(switch) == 1, f"phải có đúng một phần tử đổi sang tiếng Việt (Tiếng Việt / VI), tìm thấy {len(switch)}")
-        c.missing("SIM-EN-DESCRIPTION" in text, "mô tả trang không lấy bản dịch 'en' đã lưu")
-        c.missing(bool(switch), "không thể bấm đổi sang tiếng Việt rồi tải lại vì không có phần tử đổi")
+        c.hard(len(switch) == 1, f"phải có đúng một phần tử đổi sang tiếng Việt (Tiếng Việt / VI), tìm thấy {len(switch)}")
+        c.hard("SIM-EN-DESCRIPTION" in text, "mô tả trang không lấy bản dịch 'en' đã lưu")
+        c.hard(bool(switch), "không thể bấm đổi sang tiếng Việt rồi tải lại vì không có phần tử đổi")
     return c.finish("R9", ["lang lưu", "trang tiếng Anh", "nút đổi", "bản dịch"], sim, start)
 
 
@@ -884,8 +900,8 @@ def R10(sim):
         non_lazy = [i for i in gal if 'loading="lazy"' not in i]
         c.hard(len(gal) == 4 and len(non_lazy) == 1 and non_lazy[0] == gal[0],
                f"T10a: {len(gal)} ảnh, {len(non_lazy)} không lazy (cần 4 và 1, là ảnh đầu)")
-        card_imgs = re.findall(r'<span class="th"><img [^>]*>', out["T10b"][0])
-        c.hard(len(card_imgs) == 3 and all('loading="lazy"' in i for i in card_imgs), f"T10b: {len(card_imgs)} ảnh thẻ, không đều lazy")
+        card_imgs = re.findall(r'<span class="lrow__img"><img [^>]*>', out["T10b"][0])
+        c.hard(len(card_imgs) == 3 and all('loading="lazy"' in i for i in card_imgs), f"T10b: {len(card_imgs)} ảnh dòng a.lrow, không đều lazy")
     c.hard(out["T10b"][2] <= 1_500_000, f"R10 trang 3 căn {out['T10b'][2]} byte > 1.500.000")
     return c.finish("R10", ["ảnh thật", "byte chéo", "lazy", "host ngoài"], sim, start)
 

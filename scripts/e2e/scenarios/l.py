@@ -5,6 +5,7 @@ not meet are collected in ``gaps`` and reported as "THIẾU SẢN PHẨM: ..." a
 real checks passed.
 """
 import base64
+import json
 import os
 import sqlite3
 import tempfile
@@ -187,8 +188,14 @@ def L4(sim):
                 for b in row if getattr(b, "web_app", None)), "")
     check(url, "L4 nút mở form có web_app", "nút Mở form bổ sung không có đường dẫn mini app")
     gap(gaps, str(draft[0]["id"]) in url, "L4 form mở đúng căn nháp", f"đường dẫn không mang id nháp: {url!r}")
+    # INTAKE2: cùng căn với nháp bot vừa lưu thì web hỏi căn trùng (409); môi giới chọn "tạo mới" thì lưu.
     status, body = _api(sim, "POST", "/api/listings", {"fields": _form_fields("SIM-FORM-E2E", photo="e2e-l4")})
-    check(status == 201, "L4 form lưu", f"HTTP {status}: {body}")  # webapp/server.py:288; plan §2.2 L4
+    check(status == 409 and isinstance(body, dict) and body.get("error") == "duplicate_listing",
+          "L4 web hỏi căn trùng khi lưu cùng căn với nháp bot", f"HTTP {status}: {body}")
+    check(len(_new(db, uid, before)) == 1,
+          "L4 hỏi trùng không tạo thêm hàng", repr(_new(db, uid, before))[:200])
+    status, body = _api(sim, "POST", "/api/listings", {"fields": _form_fields("SIM-FORM-E2E", photo="e2e-l4"), "duplicate_action": "new"})
+    check(status == 201, "L4 form lưu (duplicate_action=new)", f"HTTP {status}: {body}")  # webapp/server.py:288; plan §2.2 L4
     row = db.get_listing(body["id"])
     check(str(row["id"]) == str(body["id"]) and row["parsed"].get("price_vnd") == 12000000 and row["parsed"].get("district") == "Sơn Trà",
           "L4 DB giá + khu", repr(row)[:300])  # db/listings.py:459; plan §2.2 L4
@@ -290,8 +297,10 @@ def L8(sim):
         sim.bot.ctx(uid), feat_intake.get_pronoun(uid)))
     expect_reply(sim, "giống", "L8 nhận trùng ảnh", start["messages"])  # feat_intake.py:1232; plan §2.2 L8
     labels = button_labels(sim, start["messages"])
-    check("🔗 Gộp vào tin cũ" in labels and "✅ Vẫn giữ tin mới" in labels,
-          "L8 hỏi gộp hay giữ tin mới bằng nút", f"nút={labels!r}")  # feat_intake.py:1232; plan §2.2 L8
+    # DUPUPDATE (04/11): "Gộp vào tin cũ" thay bằng "🔄 Cập nhật căn cũ" (có thể kèm " · nhãn căn" khi nhiều căn cũ).
+    check(any(x.startswith("🔄 Cập nhật căn cũ") for x in labels) and "✅ Vẫn giữ tin mới" in labels
+          and "🔗 Gộp vào tin cũ" not in labels,
+          "L8 hỏi cập nhật căn cũ hay giữ tin mới bằng nút", f"nút={labels!r}")  # feat_intake.py:1232; plan §2.2 L8
     gap(gaps, len(_new(db, uid, before)) <= 1, "L8 không tạo bản sao im lặng", repr(_new(db, uid, before))[:200])
     finish(gaps)
     return result("L8", ["trùng ảnh"], sim, start)
@@ -331,7 +340,7 @@ def L9(sim):
 
 
 def L10(sim):
-    """Studio / multi-type post: bedrooms left blank, missing list with form button."""
+    """Studio / multi-type post: bedrooms left blank (never guessed), listed as missing (required field) with the form button."""
     import db
     uid = sim.seed["broker_id"]
     start = counters(sim)
@@ -340,7 +349,9 @@ def L10(sim):
     _confirm(sim, uid)
     expect_reply(sim, "Căn còn thiếu", "L10 danh sách thiếu", start["messages"])  # feat_intake.py:1585; plan §2.2 L10
     expect_button(sim, "Mở form bổ sung", "L10 form bổ sung", start["messages"])  # feat_intake.py:1587; plan §2.2 L10
-    check(not any("phòng ngủ" in t.lower() for t in _replies(sim, start["messages"])), "L10 không hỏi lại số phòng", "bedrooms bị hỏi lại")  # feat_intake.py:1578
+    # MISSFIX (08/11): bedrooms là 1 trong 12 trường bắt buộc (db/listing_rules.py); tin "studio hoặc 1PN" không đoán PN nên bot liệt kê PN là thiếu.
+    missing_line = next((t for t in _replies(sim, start["messages"]) if "Căn còn thiếu" in t), "")
+    check("số phòng ngủ" in missing_line.lower(), "L10 liệt kê số phòng ngủ là trường còn thiếu (không đoán)", repr(missing_line)[:300])
     new = _new(db, uid, before)
     check(len(new) == 1 and not (new[0].get("parsed") or {}).get("bedrooms"), "L10 số phòng để trống, không đoán", repr(new)[:300])
     return result("L10", ["studio nhiều loại phòng"], sim, start)
@@ -421,7 +432,10 @@ def L14(sim):
     check(status == 400 and body.get("reason") == "price_maybe_millions" and body.get("suggested_value") == 145000000
           and not [x for x in _new(db, uid, before) if x.get("building_name") == "SIM-L14-145"],
           "L14 '145' bị hỏi lại theo triệu, không lưu", f"HTTP {status}: {body}")
-    check("hỏi lại theo triệu" in forms, "L14 gợi ý hỏi lại theo triệu", "forms.js không có gợi ý")
+    # MONEY2: câu hỏi lại do máy chủ trả (listing_rules.py), forms.js chỉ nhận cờ price_maybe_millions và dựng nút xác nhận.
+    msgs = json.dumps(body, ensure_ascii=False)
+    check("145 triệu/tháng phải không" in msgs, "L14 máy chủ hỏi lại 'ý ... là 145 triệu/tháng phải không?'", msgs[:300])
+    check("price_maybe_millions" in forms, "L14 forms.js nhận cờ price_maybe_millions", "forms.js không xử lý cờ")
     return result("L14", ["gõ giá"], sim, start)
 
 

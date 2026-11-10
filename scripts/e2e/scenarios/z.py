@@ -586,12 +586,23 @@ def Z13(sim):
     start = counters(sim)
     c = Checks()
     with Env(sim) as e:
-        with Browser(e, init_aged(e.uid, 5), height=400) as b:
+        # KBBAR (07/11): thanh chỉ ẩn khi ô nhập đang focus VÀ visual viewport co hơn 120 px so với mức cao nhất đã thấy.
+        # Mở trang ở 844 px (mức cao nhất), rồi thu viewport xuống 400 px = bàn phím mở (Chromium cho visualViewport co theo).
+        with Browser(e, init_aged(e.uid, 5), height=844) as b:
             b.open("/clients/new")
             bar = b.page.locator(".actionbar").first
             c.hard(bar.count() == 1 and bar.is_visible(), f"form Thêm khách không có thanh nút đáy: {b.text()[:120]!r}")
             fields = b.page.locator('input[name]:not([type=hidden]), textarea[name]')
             c.hard(fields.count() >= 2, f"form có {fields.count()} ô nhập, cần ≥2")
+            # đối chứng: chưa có bàn phím (viewport đầy đủ) thì focus ô nhập KHÔNG được ẩn thanh
+            fields.first.focus()
+            b.page.wait_for_timeout(250)
+            c.hard(bar.is_visible(), "thanh nút đáy bị ẩn khi focus ô nhập mà bàn phím chưa mở (viewport không co)")
+            b.page.evaluate("() => document.activeElement && document.activeElement.blur()")
+            b.page.set_viewport_size({"width": 390, "height": 400})
+            b.page.wait_for_timeout(300)
+            kb = b.page.evaluate("() => window.visualViewport ? window.visualViewport.height : innerHeight")
+            c.hard(kb <= 400, f"mô phỏng bàn phím không làm visual viewport co (cao {kb})")
             text_fields = b.page.locator(
                 'textarea[name], input[name]:not([type]), input[name][type=text], input[name][type=search], '
                 'input[name][type=tel], input[name][type=email], input[name][type=url], '
@@ -626,7 +637,7 @@ def Z13(sim):
                 if eb and bb and eb["y"] + eb["height"] > bb["y"] + 1 and eb["y"] < bb["y"] + bb["height"]:
                     overlaps.append((el.get_attribute("name"), round(eb["y"] + eb["height"]), round(bb["y"])))
             c.hard(not overlaps, f"thanh nút đáy che ô nhập (tên, đáy ô, đỉnh thanh): {overlaps}")
-    return c.finish("Z13", "khung nhìn thấp 390x400 với form Thêm khách", sim, start)
+    return c.finish("Z13", "bàn phím mô phỏng (viewport 844 co còn 400) với form Thêm khách", sim, start)
 
 
 RUNNERS = {f"Z{i}": globals()[f"Z{i}"] for i in range(1, 14)}

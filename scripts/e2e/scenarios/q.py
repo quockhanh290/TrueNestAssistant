@@ -288,13 +288,23 @@ def Q6(sim):
     r.broker("premium")
     with r.bot.session():
         r.watch_loop()
-        pool = [n for n in sorted(r.C) if n != NOT_RENTAL and len(r.C[n]) < 600]
+        # Kho mẫu chỉ có 24 bài <600 ký tự; lặp lại bài cũ bị lớp kiểm trùng chặn trước trần 30 tin/giờ.
+        # Bổ sung bài tổng hợp khác hẳn nhau (toà, đường, giá, diện tích, tầng, SĐT đều khác) cho đủ 31 bài riêng biệt.
+        pool_posts = [r.C[n] for n in sorted(r.C) if n != NOT_RENTAL and len(r.C[n]) < 600]
+        towers = ["Alpha", "Bravo", "Cosmo", "Delta", "Echo", "Fuji", "Gamma", "Helio", "Iris", "Jade", "Kobe", "Luna"]
+        streets = ["Võ Nguyên Giáp", "Trần Hưng Đạo", "Nguyễn Văn Thoại", "Ngô Quyền", "Lê Duẩn", "Phạm Văn Đồng",
+                   "Hoàng Sa", "Nguyễn Tri Phương", "Điện Biên Phủ", "Núi Thành", "Bạch Đằng", "Hải Phòng"]
+        synth = [f"Cho thuê căn hộ {towers[k % 12]} Tower {k}, đường {streets[(k * 5) % 12]}, Sơn Trà, {1 + k % 3} phòng ngủ, "
+                 f"{8 + k}tr/tháng, diện tích {40 + 3 * k}m2, tầng {2 + k}, nội thất đầy đủ, liên hệ 09{k:02d}7{k:02d}5{k:02d}1"
+                 for k in range(12)]
+        posts = pool_posts + synth
+        r.ck.hard(len(set(posts)) >= 31, f"kho mẫu chỉ có {len(set(posts))} bài khác nhau, cần >= 31")
         for i in range(30):
-            r.fwd_one(r.C[pool[i % len(pool)]] + f"\nMã tin {i}", f"b3-{i}", "Kênh B", 100 + i)
+            r.fwd_one(posts[i] + f"\nMã tin {i}", f"b3-{i}", "Kênh B", 100 + i)
         count30 = len(r.ls())
         r.ck.hard(count30 == 30, f"30 forward đầu phải lưu đủ 30; có {count30}")
         mark = len(r.bot.outbox)
-        r.fwd_one(r.C[pool[0]] + "\nMã tin 31", "b3-31", "Kênh B", 131)
+        r.fwd_one(posts[30] + "\nMã tin 31", "b3-31", "Kênh B", 131)
         r.ck.hard(len(r.ls()) == 30, f"căn thứ 31 vẫn được lưu: {len(r.ls())} căn")
         r.ck.hard(r.strikes() == 1, f"strikes={r.strikes()} thay vì 1")
         r.ck.hard(r.said("30 tin", mark), f"thiếu câu nêu hạn 30 tin; actual={r.texts(mark)[-2:]}")
@@ -302,7 +312,7 @@ def Q6(sim):
 
 
 def Q7(sim):
-    """B4  Forward cùng bài #25 hai lần (file_id ảnh khác nhau): lần hai bị nhận ra giống và hỏi; chọn gộp thì liên kết tin gốc (không xoá)."""
+    """B4  Forward cùng bài #25 hai lần (file_id ảnh khác nhau): lần hai bị nhận ra giống và hỏi; chọn Cập nhật căn cũ thì căn cũ nhận ảnh mới, không tạo căn thứ hai (DUPUPDATE)."""
     r = _rig(sim, 880507)
     r.broker("premium")
     with r.bot.session():
@@ -313,15 +323,18 @@ def Q7(sim):
         r.fwd_one(r.C[25] + FULL, "b4-second", "Kênh A", 2, save=False)
         r.ck.hard(after_first == 1, f"lần một phải ra 1 căn; có {after_first}")
         r.ck.hard(r.said("có vẻ giống", mark), f"không hỏi trùng khi forward lại cùng bài; actual={r.texts(mark)[-2:]}")
-        r.ck.hard(button_labels(r.sim, mark).count("🔗 Gộp vào tin cũ") == 1, f"thiếu nút gộp; nút={button_labels(r.sim, mark)}")
-        r.ck.hard(r.tap_like("Gộp vào tin cũ"), "không bấm được nút gộp")
+        # DUPUPDATE (04/11): nút gộp được thay bằng "🔄 Cập nhật căn cũ"; không bao giờ tự tạo căn mới.
+        r.ck.hard(sum(1 for x in button_labels(r.sim, mark) if x.startswith("🔄 Cập nhật căn cũ")) == 1,
+                  f"thiếu nút Cập nhật căn cũ; nút={button_labels(r.sim, mark)}")
+        r.ck.hard("🔗 Gộp vào tin cũ" not in button_labels(r.sim, mark), "nút gộp cũ còn xuất hiện")
+        r.ck.hard(r.tap_like("Cập nhật căn cũ"), "không bấm được nút Cập nhật căn cũ")
         rows = r.ls()
-        first = [x for x in rows if "b4-first" in r.photos(x)]
-        second = [x for x in rows if "b4-second" in r.photos(x)]
-        r.ck.hard(len(first) == 1 and len(second) == 1, f"mất căn sau khi chọn gộp: {len(rows)} căn")
-        r.ck.hard(bool(second) and second[0].get("duplicate_of") == (first[0]["id"] if first else None),
-                  f"căn thứ hai không được liên kết tin gốc: duplicate_of={second[0].get('duplicate_of') if second else None!r}")
-        r.ck.hard(first[0].get("duplicate_of") is None if first else False, "tin gốc bị đánh dấu trùng")
+        r.ck.hard(r.said("cập nhật căn cũ", mark), f"bot không xác nhận lựa chọn cập nhật; actual={r.texts(mark)[-2:]}")
+        r.ck.hard(len(rows) == 1, f"cập nhật căn cũ không được tạo hay mất căn: {len(rows)} căn")
+        only = rows[0] if rows else {}
+        r.ck.hard("b4-first" in r.photos(only) and "b4-second" in r.photos(only),
+                  f"căn cũ phải nhận thêm ảnh của lần forward sau; ảnh={r.photos(only) if only else None}")
+        r.ck.hard(only.get("duplicate_of") is None, f"căn cũ bị đánh dấu trùng: {only.get('duplicate_of')!r}")
         r.ck.hard(r.strikes() == 0, f"forward trùng bị phạt strikes={r.strikes()}")
     return r.finish("Q7")
 
