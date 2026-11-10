@@ -127,7 +127,12 @@
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
      *          pet_friendly ('true'), furnishing, min_area, min_score, ids (<=20), limit (<=100), offset */
     listings: function (params) { return request('GET', '/api/listings', params); },
-    sendListings: function (clientId) { return request('GET', '/api/send/listings', clientId ? { client_id: clientId } : null); },
+    /** includeStale: true -> include_stale=1, false -> include_stale=0 (the picker's "Hiện cả căn cũ" switch); omitted -> server default (all). */
+    sendListings: function (clientId, includeStale) {
+      var q = {}; if (clientId) q.client_id = clientId;
+      if (includeStale === true || includeStale === false) q.include_stale = includeStale ? '1' : '0';
+      return request('GET', '/api/send/listings', Object.keys(q).length ? q : null);
+    },
     sendClients: function () { return request('GET', '/api/send/clients'); },
     sendPreview: function (body) { return request('POST', '/api/send/preview', null, body); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */

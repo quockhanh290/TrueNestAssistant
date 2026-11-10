@@ -789,6 +789,18 @@
     return '<a class="' + base + '" data-id="' + esc(l.id) + '" data-title="' + esc(title) + '" href="/v2' + href + '" data-go="' + href + '">' + body + '</a>';
   }
 
+  /* Picker switch "Hiện cả căn cũ" (một dòng của danh sách gom nhóm). on = đang hiện cả căn cũ; data-stale mang giá trị SAU khi chạm. */
+  function staleToggle(on, staleCount) {
+    var n = Number(staleCount) || 0;
+    return '<div class="tn-grp tn-stale-tg"><button type="button" class="tn-row tn-row--plain" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" data-stale="' + (on ? '0' : '1') + '">' +
+      '<span class="tn-row__lb">Hiện cả căn cũ<span class="tn-row__sub">' + (n ? n + ' căn quá 60 ngày chưa xác nhận' : 'Căn quá 60 ngày chưa xác nhận') + '</span></span>' +
+      '<span class="tn-chk tn-chk--sq" aria-hidden="true">' + ICON.check(14) + '</span></button></div>';
+  }
+  /* Nhãn căn cũ trong dòng chọn căn: màu bộ trạng thái (attn), không màu mới. */
+  function staleBadge(l) {
+    return l && l.stale ? '<span class="tn-st tn-st--stale">Cũ · ' + esc(String(l.age_days != null ? l.age_days : '')) + ' ngày</span>' : '';
+  }
+
   function rowSkeleton(n) {
     var one = '<div class="tn-cr tn-lr tn-cr--sk"><div class="tn-th tn-skb"></div><span class="tn-cr__b">' + sb('58%', 16) + sb('82%', 12) + sb('68%', 12) + sb('74%', 12) + '</span></div>';
     var out = ''; for (var i = 0; i < (n || 3); i++) out += one;
@@ -954,7 +966,7 @@
     skeleton: skeleton, setHtml: setHtml, load: load, watch: watch, reloadStale: reloadStale, msg: msg, errorState: errorState, notFoundState: notFoundState, emptyState: emptyState,
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
-    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingRow: listingRow, fitListingAmenities: fitListingAmenities, scheduleListingAmenities: scheduleListingAmenities, cardMissing: cardMissing,
+    cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingRow: listingRow, staleToggle: staleToggle, staleBadge: staleBadge, fitListingAmenities: fitListingAmenities, scheduleListingAmenities: scheduleListingAmenities, cardMissing: cardMissing,
     sb: sb, listingSkeleton: listingSkeleton, rowSkeleton: rowSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap

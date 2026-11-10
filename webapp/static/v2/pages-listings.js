@@ -110,7 +110,7 @@
     var batchIds = String((ctx.query || {}).ids || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean).slice(0, 20);
     var state = { q: '', status: '', bedrooms: '', district: '', minPrice: '', maxPrice: '', pet: false, ids: batchIds.join(','), batchCount: batchIds.length };
     var items = [], total = 0, loading = false, seq = 0, districts = {};
-    var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {};
+    var selectMode = false, selected = [], sendMax = 5, selectToast = '', sendableIds = null, sendMeta = {}, includeStale = true, staleIds = {};
 
     el.innerHTML =
       '<div class="tn-page">' +
@@ -136,7 +136,19 @@
       selectMode = false; selected = []; selectStart.hidden = false; render(); App.refreshChrome(); return true;
     }
     el.addEventListener('click', function (e) { if (e.target.closest('[data-select-start]')) enterSelect([]); });
-    API.sendListings().then(function (d) { sendMax = d.max_listings || sendMax; sendableIds = {}; (d.items || []).forEach(function (x) { sendableIds[String(x.id)] = true; sendMeta[String(x.id)] = { same_building_label: x.same_building_label || '' }; }); if (selectMode) { render(); App.refreshChrome(); } }, function () {});
+    /* Nạp tập căn gửi được. includeStale = công tắc "Hiện cả căn cũ" (mặc định bật = hành vi cũ: máy chủ trả cả căn cũ). staleIds nhớ mọi căn cũ đã thấy để tắt công tắc thì ẩn ngay tại chỗ. */
+    function loadSendable() {
+      return API.sendListings(undefined, includeStale).then(function (d) {
+        sendMax = d.max_listings || sendMax; sendableIds = {}; sendMeta = {};
+        (d.items || []).forEach(function (x) {
+          sendableIds[String(x.id)] = true;
+          sendMeta[String(x.id)] = { same_building_label: x.same_building_label || '', stale: !!x.stale, age_days: x.age_days };
+          if (x.stale) staleIds[String(x.id)] = true;
+        });
+        if (selectMode) { render(); App.refreshChrome(); }
+      }, function () {});
+    }
+    loadSendable();
 
     function activeChips() {
       var c = [];
@@ -265,12 +277,13 @@
         var visibleItems = selectMode ? items.slice().reverse() : items;
         var cards = visibleItems.map(function (l) {
           if (!selectMode) return UI.listingRow(l);
+          if (!includeStale && staleIds[String(l.id)]) return '';
           var bad = sendableIds ? !sendableIds[String(l.id)] : false;
           var checked = selected.indexOf(String(l.id)) >= 0;
           var meta = sendMeta[String(l.id)] || {};
-          return UI.listingRow(l, { pick: checked, disabled: bad, left3: meta.same_building_label ? esc(meta.same_building_label) : undefined });
+          return UI.listingRow(l, { pick: checked, disabled: bad, left3: (meta.same_building_label || meta.stale) ? [meta.same_building_label ? esc(meta.same_building_label) : '', UI.staleBadge(meta)].filter(Boolean).join(' ') : undefined });
         }).join('');
-        var changed = UI.setHtml(listEl, (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' : '') + '<div class="tn-grp">' + cards + '</div>' +
+        var changed = UI.setHtml(listEl, (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' + UI.staleToggle(includeStale, Object.keys(staleIds).length) : '') + '<div class="tn-grp">' + cards + '</div>' +
           (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : ''));
         if (changed) UI.scheduleListingAmenities(listEl);
       }
@@ -351,6 +364,12 @@
       if (e.target.closest('[data-retry]')) { PF.haptic.tap(); return reload(); }
       if (e.target.closest('[data-more]')) return loadMore();
       if (e.target.closest('[data-select-cancel]')) { leaveSelect(); return; }
+      var st = e.target.closest('[data-stale]');
+      if (st) {
+        PF.haptic.select(); includeStale = st.getAttribute('data-stale') === '1';
+        if (!includeStale) selected = selected.filter(function (k) { return !staleIds[k]; });   /* căn cũ bị ẩn thì bỏ khỏi lựa chọn; các căn còn lại giữ nguyên */
+        render(); App.refreshChrome(); loadSendable();
+      }
     });
 
     var timer = null;

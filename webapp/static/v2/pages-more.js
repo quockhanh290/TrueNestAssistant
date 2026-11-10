@@ -185,7 +185,7 @@
   });
 
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
-    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey();
+    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = true, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey();
     ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
@@ -226,7 +226,8 @@
       clientName = c.name || '';
       closed = !!d.closed;
       items = d.items || [];
-      sel = {};
+      /* Lựa chọn đã tick giữ nguyên khi bật/tắt "Hiện cả căn cũ"; chỉ bỏ căn không còn trong danh sách. */
+      var keptSel = {}; items.forEach(function (l) { if (sel[l.id]) keptSel[l.id] = true; }); sel = keptSel;
       var limit = 100, total = typeof d.total === 'number' ? d.total : null;
       var top = 0; items.forEach(function (l) { var s = Number(l.match_score); if (isFinite(s) && s > top) top = s; });
       var sendInventory = Object.prototype.hasOwnProperty.call(d, 'empty_state');
@@ -236,6 +237,7 @@
       var hasMatch = matchedItems.length > 0;
       var tags = needTags(c), clientPath = '/clients/' + String(id);
       var h = '<div class="tn-grp"><a class="tn-cr tn-who" href="/v2' + clientPath + '" data-go="' + clientPath + '">' + UI.avatar(c.name || 'Khách', 52) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span></span><span class="tn-ln tn-ln2"><span>' + esc(tags.join(' · ')) + '</span></span></span>' + I.chevron(16) + '</a></div>';
+      if (sendInventory) h += UI.staleToggle(includeStale, d.stale_count);
       if (!items.length || (sendInventory && !hasMatch)) {
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list"><a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' : '');
@@ -248,6 +250,7 @@
           var notes = [l.pet_note, l.over_budget_note].filter(Boolean);
           var warning = [l.warning_label].concat(notes).filter(Boolean);
           var left = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
+          left += (left && l.stale ? ' ' : '') + UI.staleBadge(l);
           var score = Number(l.match_score);
           var safePhoto = typeof l.photo === 'string' && (/^https?:\/\//.test(l.photo) || l.photo.charAt(0) === '/') ? [{ web_url: l.photo }] : [];
           var copy = Object.assign({}, l, { photos: safePhoto, bedroom_label: bedLabel(l.bedrooms) });
@@ -271,8 +274,6 @@
       if (nStale > 0) notes.push(nStale + ' căn quá cũ (trên 60 ngày chưa xác nhận) đang bị ẩn.');
       if (nFloor > 0) notes.push(nFloor + ' căn có giá thấp hơn hẳn ngân sách tối thiểu của khách bị ẩn.');
       if (notes.length) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('alert', esc(notes.join(' '))) + '</div>';
-      if (nStale > 0 && !includeStale) h += '<button type="button" class="tn-more" style="margin-top:10px" data-stale="1">Hiện cả căn cũ (' + nStale + ')</button>';
-      if (includeStale) h += '<button type="button" class="tn-more" style="margin-top:10px" data-stale="0">Ẩn căn cũ</button>';
       return h;
     }
     body.addEventListener('click', function (e) {
@@ -289,11 +290,11 @@
         paintSel(); return;
       }
       var st = e.target.closest('[data-stale]');
-      if (st) { PF.haptic.tap(); includeStale = st.getAttribute('data-stale') === '1'; items = []; sel = {}; App.refreshChrome(); handle.reload(); }
+      if (st) { PF.haptic.select(); includeStale = st.getAttribute('data-stale') === '1'; handle.reload(); }
     });
     /* Khách đã huỷ: máy chủ trả closed ở chi tiết khách (không ở /matches), nên đọc thêm để ẩn nút Gửi. Lỗi đọc thêm thì coi như chưa huỷ. */
     handle = UI.load(body, function () {
-      return (API.sendListings ? API.sendListings(id) : API.clientMatches(id, includeStale)).then(function (d) {
+      return (API.sendListings ? API.sendListings(id, includeStale) : API.clientMatches(id, includeStale)).then(function (d) {
         d.client = d.client || { id: id, name: clientName };
         if (typeof d.total !== 'number') d.total = (d.items || []).filter(function (l) { return l.matched === true; }).length || (d.items || []).length;
         d.closed = !!d.closed;

@@ -214,11 +214,19 @@ def send_listing_options(broker_id, client_id=None, *, include_stale=True):
              if row.get("status") != "deleted"}
     rows = [by_id[lid] for lid in picker_listing_ids(broker_id, client_id)
             if lid in by_id and matching.is_sendable(by_id[lid])]
+    # "Old" = matching.freshness()["stale"], more than matching.STALE_AFTER_DAYS
+    # since the last confirmation.  One definition for the flag, the count and
+    # the filter below.
+    fresh_by_id = {row["id"]: matching.freshness(row) for row in rows}
+    stale_count = sum(1 for f in fresh_by_id.values() if f["stale"])
     if not include_stale:
         # Old listings stay out of the picker until the broker asks for them.
-        rows = [row for row in rows if not matching.freshness(row)["stale"]]
+        rows = [row for row in rows if not fresh_by_id[row["id"]]["stale"]]
     match_result = matching.header_matches(broker_id, client) if client else {}
     ranked = match_result.get("items", [])
+    if not include_stale:
+        shown = {row["id"] for row in rows}   # matches, count and suggestions follow the shown rows
+        ranked = [item for item in ranked if item["listing"]["id"] in shown]
     ranked_ids = [item["listing"]["id"] for item in ranked]
     ordered = rows
     candidates = {item["listing"]["id"]: item for item in ranked}
@@ -244,7 +252,10 @@ def send_listing_options(broker_id, client_id=None, *, include_stale=True):
     for item in items:
         item["title"] = labels[item["id"]]
         item.update(card_titles[item["id"]])
+        item["stale"] = bool(fresh_by_id[item["id"]]["stale"])
+        item["age_days"] = fresh_by_id[item["id"]]["age_days"]
     return {"ok": True, "max_listings": max_listings(),
+            "include_stale": bool(include_stale), "stale_count": stale_count,
             "total": match_count, "matched_count": match_count,
             "empty_state": empty_state,
             "empty_title": ("Chưa có căn nào còn trống để gửi" if empty_state == "no_sendable"
