@@ -236,6 +236,8 @@ def _known_places(known):
 
 _HIGH_SAID = re.compile(r"high[\s-]*floor|higher floor|tang cao|tang thuong cao")
 _FLOOR_NUM = re.compile(r"(\d{1,2})\s*(?:st|nd|rd|th)?\s*floor|floor\s*(\d{1,2})|\b(?:tang|lau)\s*(\d{1,2})")
+_HIGH_FLOOR_N = re.compile(r"high[\s-]*floor\s*[:\s]\s*([1-3])(?!\d)")
+_ROOM_AFTER = re.compile(r"\s*(?:bedrooms?|beds?|br|b|r|pn|phong|rooms?)(?![a-z])")
 _PARTIAL_SEA = re.compile(r"partial\w*\s+(?:sea|ocean|beach)|partial\w*\s+\w+\s+view|mot phan")
 _BIKE_OK = re.compile(r"bicycl|xe dap|cycl")
 _CORNER_OK = re.compile(r"corner|\bgoc\b")
@@ -245,6 +247,11 @@ _BED_OK = re.compile(r"\bbeds?\b|bedsheets?|bedding|bed linen|\blinen|giuong|\bk
 def _overclaim(vi, source):
     """DESCFIX D2: a reason when the feature says more than the post, else None."""
     fv, fs = _fold(vi), _fold(source)
+    if "tang cao" in fv and _HIGH_FLOOR_N.search(fs):
+        after = _HIGH_FLOOR_N.search(fs)
+        if not _ROOM_AFTER.match(fs, after.end(1)) and not any(
+                int(n) >= 4 for n in re.findall(r"\d{1,2}", fs[after.start(1):after.start(1) + 40])[:1]):
+            return "overclaim_high_floor"
     if "tang cao" in fv and not _HIGH_SAID.search(fs):
         nums = [int(g) for m in _FLOOR_NUM.finditer(fs) for g in m.groups() if g]
         if not any(n >= 10 for n in nums):

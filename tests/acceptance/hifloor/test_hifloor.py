@@ -34,7 +34,6 @@ def _assert_kept(vi, quote, line):
 
 
 # --------------------------------------------------------------------------- drop: high floor + number <= 3
-@PRE
 @pytest.mark.parametrize("line,quote", [
     ("- High floor 2", "High floor 2"),
     ("- High floor 3", "High floor 3"),
