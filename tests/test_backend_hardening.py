@@ -451,7 +451,10 @@ class TestOwnershipMatrix(HTTPCase):
     SAMPLE = {"feature": "send2client", "request": "mr:none", "offer": "offer-none",
               # world() creates its compatibility photo from one Telegram id.
               # The canonical adapter assigns this stable legacy entry id.
-              "entry": "legacy_0"}
+              "entry": "legacy_0",
+              # RUIFIX7 E1: the renter home code of /api/renter/deal-check/{request}/{home}
+              # (handler-owned through the request; an unknown code answers 404).
+              "home": "zzzzzzzzzzzz"}
     # Request access is handler-owned: creator, slot holder and a broker with
     # no slot are covered in test_propose_access's HTTP matrix; an unknown id
     # uses SAMPLE above.  Keep it declared here so new request routes cannot
@@ -482,6 +485,15 @@ class TestOwnershipMatrix(HTTPCase):
     def test_every_unowned_param_has_a_sample(self):
         self.assertTrue(set(server.UNOWNED_PARAMS) <= set(self.SAMPLE),
                         "add a sample value for the new parameter kind")
+
+    def test_every_route_parameter_is_classified(self):
+        """RUIFIX7 E1: each {param} of every route is owned or declared unowned
+        (the matrix tests only walk routes that carry an owned kind, so a new
+        kind on a renter route slipped through: {home}, RENTERUI6)."""
+        loose = sorted({(r.method + " " + r.pattern, kind) for r in server.ROUTES for kind in r.params
+                        if kind not in server.OWNED_KINDS and kind not in server.UNOWNED_PARAMS})
+        self.assertEqual(loose, [], "declare these parameters in server.UNOWNED_PARAMS or OWNED_KINDS")
+        self.assertIn("home", server.UNOWNED_PARAMS)
 
     def test_request_routes_are_explicitly_handler_owned(self):
         self.assertIn("request", server.UNOWNED_PARAMS)
