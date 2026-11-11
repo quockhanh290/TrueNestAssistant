@@ -302,7 +302,7 @@ def _budgets(t, accented=None):
             value = _quantity(m.group(1))
             if value is not None:
                 record(value * 1_000, value * 1_000, "vnd", m.start(), m.end())
-    for m in re.finditer(r"(?<![\d.,])(\d{1,3}(?:[., \t]\d{3})+|\d{7,})(?![\d.,])", t):
+    for m in re.finditer(r"(?<![\d.,])(\d{1,3}(?:[., \t]\d{3})+|\d{7,})(?!\d|[.,]\d)", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
         value = _quantity(m.group(1))
         if value is not None and (_money_context(t,m.start(),m.end()) or _full_digit_cue(t,m.start(),m.end())): record(value,value,"vnd",m.start(),m.end())
