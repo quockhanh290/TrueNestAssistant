@@ -869,6 +869,59 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source):
             "warning_vi": REFRESH_VELOCITY_WARNING if warning else None}
 
 
+def district_code(name):
+    """Callback-safe code of an old district: "Ngũ Hành Sơn" -> "ngu_hanh_son"."""
+    import locations
+    return locations._norm(name).strip().replace(" ", "_")
+
+
+def district_from_code(value):
+    """The old district a district_code (or a plain name) stands for, else None."""
+    import locations
+    wanted = locations._norm(str(value or "")).strip().replace(" ", "_")
+    return next((d for d in locations.OLD_DISTRICTS if district_code(d) == wanted), None)
+
+
+# GEOLITE (Khanh 10/11): a street with fewer listings than this in the street table gets the 7 districts.
+DISTRICT_OPTIONS_MIN_LISTINGS = 3
+
+
+def district_options(fields):
+    """Districts to offer as quick buttons when the district of a listing is empty.  One list for the bot
+    and the mini app.  Street known by data/street_district_counts.json with >= 3 listings in total: its
+    districts, most listings first (ties in OLD_DISTRICTS order); otherwise the 7 old districts."""
+    import locations
+    fields = fields or {}
+    district = fields.get("district")
+    if isinstance(district, dict):
+        district = district.get("value")
+    if district:
+        return []
+    street = fields.get("street")
+    if isinstance(street, dict):
+        street = street.get("value")
+    seven = list(locations.OLD_DISTRICTS)
+    if not street:
+        return seven
+    key = locations._strip_road_prefix(locations._norm(street))
+    keys = [key]
+    stripped = re.sub(r"^\d+[a-z]?(?:/\d+[a-z]?)*\s+", "", key)
+    if stripped and stripped != key:
+        keys.append(stripped)
+    counts = locations._street_evidence()[0]
+    row = next((counts[k] for k in keys if isinstance(counts.get(k), dict)), None)
+    if not row:
+        return seven
+    total = sum(v for v in row.values() if isinstance(v, int))
+    if total < DISTRICT_OPTIONS_MIN_LISTINGS:
+        return seven
+    known = [(d, row[d]) for d in locations.OLD_DISTRICTS if isinstance(row.get(d), int) and row[d] >= 1]
+    if not known:
+        return seven
+    known.sort(key=lambda item: -item[1])      # stable: ties keep OLD_DISTRICTS order
+    return [d for d, _n in known]
+
+
 def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=True):
     """Edit a permitted field on an owned live listing through shared rules.
 

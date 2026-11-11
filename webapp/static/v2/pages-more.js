@@ -469,10 +469,6 @@
     notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối', 'teal'],
     notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý', 'blue']
   };
-  var PREF_NAMES = {
-    notify_match: 'Khách khớp căn đang có',
-    notify_trial: 'Lượt thử và hạn gói'
-  };
   /* Cài đặt cấp một: các đường dẫn cố định luôn hiện; dòng Quản trị (chỉ admin, theo GET /api/profile) mở /admin. */
   App.route('/settings', 'Cài đặt', function (ctx) {
     ctx.el.innerHTML = UI.tnPage('Cài đặt', UI.sec('Cài đặt') + UI.rows([
@@ -528,7 +524,7 @@
       var prefs = d.prefs || [];
       if (!prefs.length) return '';
       return '<div class="tn-card tn-chart tn-chart--row" data-sum></div>' + UI.sec('Loại thông báo') + UI.rows(prefs.map(function (p) {
-        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = PREF_NAMES[p.key] || UI.stripLeadingEmoji(p.label || p.key);
+        var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.stripLeadingEmoji(p.label || p.key);
         return UI.row({
           icon: meta[0], label: name, sub: meta[1].replace(/__ADDRESS__/g, UI.address()),
           pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>'

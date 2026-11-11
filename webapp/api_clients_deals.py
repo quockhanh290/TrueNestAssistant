@@ -37,6 +37,9 @@ def parse_text_api(kind, text, broker_id=None):
         intake_kind, _ = listing_parser.intake_verdict(text)
         out = {"fields": fields, "missing": parsed["missing"],
                "quality_score": score, "intake_kind": intake_kind}
+        district_options = listing_rules.district_options(fields)
+        if district_options:
+            out["district_options"] = district_options
         notices = [notice_vi] if notice_vi else []
         price_notice = listing_rules.several_prices_notice(text)
         if price_notice:

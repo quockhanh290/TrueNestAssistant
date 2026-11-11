@@ -266,9 +266,20 @@ def _street_ward(canonical):
     return None
 
 
+def _name_is_numbered_street(name, folded):
+    """GEOLITE: a written old-unit name directly followed by a street number ("Hóa Sơn 5") is a street, not
+    the unit.  Reuses the HOASON2 test of locations (every written occurrence is a catalogued numbered street)."""
+    try:
+        return bool(re.search(re.escape(name) + r"\s+\d{1,2}(?![a-z0-9])", folded)
+                    and locations._street_shadows_unit(name, folded, locations._load()))
+    except Exception:
+        return False
+
+
 def _legacy_unit_district(value, text):
     """Resolve an unambiguous old ward name without making locations.py a UI dependency."""
     folded_value = _fold(value)
+    folded_text = _fold(text)
     names = []
     for entry in locations._load().get("unit_map", {}).values():
         for old in entry.get("old_units", []):
@@ -278,24 +289,24 @@ def _legacy_unit_district(value, text):
                 names.append((_fold(name), district))
     if folded_value:
         matches = [(name, district) for name, district in names
-                   if folded_value == name or folded_value.startswith(name + " ")
+                   if folded_value == name
+                   or (folded_value.startswith(name + " ")
+                       and not _name_is_numbered_street(name, folded_value))
                    or name.startswith(folded_value + " ")]
         if not matches:
-            folded_text = _fold(text)
             matches = [(name, district) for name, district in names
                        if name != folded_value
-                       if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)",
-                                    folded_text)]
+                       if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", folded_text)
+                       and not _name_is_numbered_street(name, folded_text)]
     else:
         matches = []
-        folded_text = _fold(text)
         for name, district in names:
             if re.search(r"(?:phuong|khu|p)\s+" + re.escape(name) + r"(?!\w)", folded_text):
                 matches.append((name, district))
         if not matches:
             matches = [(name, district) for name, district in names
-                       if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)",
-                                    folded_text)]
+                       if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", folded_text)
+                       and not _name_is_numbered_street(name, folded_text)]
     districts = {district for _, district in matches}
     if not districts:
         return None

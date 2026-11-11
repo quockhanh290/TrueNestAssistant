@@ -225,6 +225,7 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         "quality_rows": master_schema.quality_rows(quality_parsed, photo_count),
         "schema_version": "1.0",
         "photos_deep_link": _photos_deep_link(row["id"]),
+        "district_options": listing_rules.district_options(p),
     })
     d["map"] = map_service.broker_map_payload(row)
     d["map_hint"] = map_geo.map_hint(p, quality_rows=d["quality_rows"])

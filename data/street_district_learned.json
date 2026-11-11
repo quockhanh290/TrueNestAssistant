@@ -1,44 +1,4 @@
 {
-  "a man": {
-    "district": "Ngũ Hành Sơn",
-    "count": 5,
-    "ratio": 1.0
-  },
-  "a man 14": {
-    "district": "Ngũ Hành Sơn",
-    "count": 14,
-    "ratio": 1.0
-  },
-  "a man 5": {
-    "district": "Ngũ Hành Sơn",
-    "count": 5,
-    "ratio": 1.0
-  },
-  "a man ong 1": {
-    "district": "Ngũ Hành Sơn",
-    "count": 8,
-    "ratio": 1.0
-  },
-  "a man ong 4": {
-    "district": "Ngũ Hành Sơn",
-    "count": 4,
-    "ratio": 1.0
-  },
-  "a phuoc 10": {
-    "district": "Ngũ Hành Sơn",
-    "count": 5,
-    "ratio": 1.0
-  },
-  "a phuoc 2": {
-    "district": "Ngũ Hành Sơn",
-    "count": 14,
-    "ratio": 1.0
-  },
-  "ai an 5": {
-    "district": "Ngũ Hành Sơn",
-    "count": 3,
-    "ratio": 1.0
-  },
   "an cu": {
     "district": "Sơn Trà",
     "count": 4,
@@ -58,6 +18,11 @@
     "district": "Sơn Trà",
     "count": 9,
     "ratio": 1.0
+  },
+  "an don 5": {
+    "district": "Sơn Trà",
+    "count": 15,
+    "ratio": 0.9333
   },
   "an duong vuong": {
     "district": "Ngũ Hành Sơn",
@@ -89,7 +54,7 @@
     "count": 3,
     "ratio": 1.0
   },
-  "an hai ong 1": {
+  "an hai dong 1": {
     "district": "Sơn Trà",
     "count": 9,
     "ratio": 1.0
@@ -133,11 +98,6 @@
     "district": "Sơn Trà",
     "count": 4,
     "ratio": 1.0
-  },
-  "an on 5": {
-    "district": "Sơn Trà",
-    "count": 15,
-    "ratio": 0.9333
   },
   "an thuong": {
     "district": "Ngũ Hành Sơn",
@@ -289,34 +249,9 @@
     "count": 4,
     "ratio": 1.0
   },
-  "ang inh van": {
-    "district": "Thanh Khê",
-    "count": 3,
-    "ratio": 1.0
-  },
-  "ang oan bang": {
-    "district": "Ngũ Hành Sơn",
-    "count": 6,
-    "ratio": 1.0
-  },
-  "ang thai than": {
-    "district": "Ngũ Hành Sơn",
-    "count": 5,
-    "ratio": 1.0
-  },
-  "ang xuan thieu": {
-    "district": "Ngũ Hành Sơn",
-    "count": 4,
-    "ratio": 1.0
-  },
   "anh tho": {
     "district": "Ngũ Hành Sơn",
     "count": 5,
-    "ratio": 1.0
-  },
-  "ao cong soan": {
-    "district": "Liên Chiểu",
-    "count": 6,
     "ratio": 1.0
   },
   "au co": {
@@ -329,8 +264,8 @@
     "count": 6,
     "ratio": 1.0
   },
-  "au quang linh": {
-    "district": "Cẩm Lệ",
+  "ba dinh": {
+    "district": "Hải Châu",
     "count": 3,
     "ratio": 1.0
   },
@@ -339,17 +274,12 @@
     "count": 15,
     "ratio": 0.9333
   },
-  "ba inh": {
-    "district": "Hải Châu",
-    "count": 3,
-    "ratio": 1.0
-  },
   "bac son": {
     "district": "Cẩm Lệ",
     "count": 3,
     "ratio": 1.0
   },
-  "bach ang": {
+  "bach dang": {
     "district": "Hải Châu",
     "count": 14,
     "ratio": 1.0
@@ -494,9 +424,184 @@
     "count": 4,
     "ratio": 1.0
   },
+  "da man": {
+    "district": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "da man 14": {
+    "district": "Ngũ Hành Sơn",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "da man 5": {
+    "district": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "da man dong 1": {
+    "district": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "da man dong 4": {
+    "district": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "da phuoc 10": {
+    "district": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "da phuoc 2": {
+    "district": "Ngũ Hành Sơn",
+    "count": 14,
+    "ratio": 1.0
+  },
+  "dai an 5": {
+    "district": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "dam phuong": {
+    "district": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "dang dinh van": {
+    "district": "Thanh Khê",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "dang doan bang": {
+    "district": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "dang thai than": {
+    "district": "Ngũ Hành Sơn",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "dang xuan thieu": {
+    "district": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "dao cong soan": {
+    "district": "Liên Chiểu",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "dau quang linh": {
+    "district": "Cẩm Lệ",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "dien bien phu": {
+    "district": "Thanh Khê",
+    "count": 70,
+    "ratio": 0.9
+  },
   "dien hong": {
     "district": "Cẩm Lệ",
     "count": 25,
+    "ratio": 1.0
+  },
+  "dinh chau": {
+    "district": "Cẩm Lệ",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "dinh cong tru": {
+    "district": "Sơn Trà",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "dinh dat": {
+    "district": "Sơn Trà",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "dinh nghe": {
+    "district": "Sơn Trà",
+    "count": 23,
+    "ratio": 1.0
+  },
+  "dinh thi hoa": {
+    "district": "Sơn Trà",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "dinh tien hoang": {
+    "district": "Hải Châu",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "do ba": {
+    "district": "Ngũ Hành Sơn",
+    "count": 27,
+    "ratio": 0.9259
+  },
+  "do doc lan": {
+    "district": "Cẩm Lệ",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "do doc loc": {
+    "district": "Cẩm Lệ",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "do huy uyen": {
+    "district": "Sơn Trà",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "do nhuan": {
+    "district": "Liên Chiểu",
+    "count": 12,
+    "ratio": 1.0
+  },
+  "do quy": {
+    "district": "Cẩm Lệ",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "doan khue": {
+    "district": "Ngũ Hành Sơn",
+    "count": 81,
+    "ratio": 0.9877
+  },
+  "dong da": {
+    "district": "Hải Châu",
+    "count": 19,
+    "ratio": 1.0
+  },
+  "dong hai 2": {
+    "district": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "dong khoa 6": {
+    "district": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "duc hien": {
+    "district": "Liên Chiểu",
+    "count": 15,
+    "ratio": 1.0
+  },
+  "duc loi 1": {
+    "district": "Hải Châu",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "duc loi 3": {
+    "district": "Hải Châu",
+    "count": 3,
     "ratio": 1.0
   },
   "dung si thanh khe": {
@@ -544,7 +649,7 @@
     "count": 10,
     "ratio": 1.0
   },
-  "ha ac": {
+  "ha dac": {
     "district": "Sơn Trà",
     "count": 5,
     "ratio": 1.0
@@ -556,8 +661,8 @@
   },
   "ha huy tap": {
     "district": "Thanh Khê",
-    "count": 32,
-    "ratio": 0.9062
+    "count": 33,
+    "ratio": 0.9091
   },
   "ha khe": {
     "district": "Thanh Khê",
@@ -644,11 +749,6 @@
     "count": 9,
     "ratio": 1.0
   },
-  "hoa": {
-    "district": "Sơn Trà",
-    "count": 4,
-    "ratio": 1.0
-  },
   "hoa an": {
     "district": "Cẩm Lệ",
     "count": 3,
@@ -692,6 +792,11 @@
   "hoa phu 30": {
     "district": "Liên Chiểu",
     "count": 5,
+    "ratio": 1.0
+  },
+  "hoa phuong": {
+    "district": "Sơn Trà",
+    "count": 4,
     "ratio": 1.0
   },
   "hoa son": {
@@ -754,14 +859,19 @@
     "count": 34,
     "ratio": 0.9706
   },
+  "hoang dinh ai": {
+    "district": "Cẩm Lệ",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "hoang duc luong": {
+    "district": "Sơn Trà",
+    "count": 4,
+    "ratio": 1.0
+  },
   "hoang hiep": {
     "district": "Cẩm Lệ",
     "count": 8,
-    "ratio": 1.0
-  },
-  "hoang inh ai": {
-    "district": "Cẩm Lệ",
-    "count": 3,
     "ratio": 1.0
   },
   "hoang ke viem": {
@@ -797,11 +907,6 @@
   "hoang tich tri": {
     "district": "Hải Châu",
     "count": 17,
-    "ratio": 1.0
-  },
-  "hoang uc luong": {
-    "district": "Sơn Trà",
-    "count": 4,
     "ratio": 1.0
   },
   "hoang van thu": {
@@ -844,54 +949,19 @@
     "count": 3,
     "ratio": 1.0
   },
+  "huynh ngoc du": {
+    "district": "Cẩm Lệ",
+    "count": 13,
+    "ratio": 1.0
+  },
   "huynh ngoc hue": {
     "district": "Thanh Khê",
     "count": 16,
     "ratio": 0.9375
   },
-  "huynh ngoc u": {
-    "district": "Cẩm Lệ",
-    "count": 13,
-    "ratio": 1.0
-  },
   "huynh van nghe": {
     "district": "Ngũ Hành Sơn",
     "count": 3,
-    "ratio": 1.0
-  },
-  "ien bien phu": {
-    "district": "Thanh Khê",
-    "count": 70,
-    "ratio": 0.9
-  },
-  "inh at": {
-    "district": "Sơn Trà",
-    "count": 8,
-    "ratio": 1.0
-  },
-  "inh chau": {
-    "district": "Cẩm Lệ",
-    "count": 4,
-    "ratio": 1.0
-  },
-  "inh cong tru": {
-    "district": "Sơn Trà",
-    "count": 5,
-    "ratio": 1.0
-  },
-  "inh nghe": {
-    "district": "Sơn Trà",
-    "count": 23,
-    "ratio": 1.0
-  },
-  "inh thi hoa": {
-    "district": "Sơn Trà",
-    "count": 6,
-    "ratio": 1.0
-  },
-  "inh tien hoang": {
-    "district": "Hải Châu",
-    "count": 4,
     "ratio": 1.0
   },
   "k20": {
@@ -907,6 +977,16 @@
   "khu an thuong": {
     "district": "Ngũ Hành Sơn",
     "count": 8,
+    "ratio": 1.0
+  },
+  "khu do thi da phuoc": {
+    "district": "Hải Châu",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "khu do thi fpt": {
+    "district": "Ngũ Hành Sơn",
+    "count": 27,
     "ratio": 1.0
   },
   "khu ho nghinh": {
@@ -934,17 +1014,7 @@
     "count": 3,
     "ratio": 1.0
   },
-  "khu o thi a phuoc": {
-    "district": "Hải Châu",
-    "count": 4,
-    "ratio": 1.0
-  },
-  "khu o thi fpt": {
-    "district": "Ngũ Hành Sơn",
-    "count": 27,
-    "ratio": 1.0
-  },
-  "khu pham van ong": {
+  "khu pham van dong": {
     "district": "Sơn Trà",
     "count": 4,
     "ratio": 1.0
@@ -969,47 +1039,47 @@
     "count": 5,
     "ratio": 1.0
   },
-  "khue my ong": {
+  "khue my dong": {
     "district": "Ngũ Hành Sơn",
     "count": 10,
     "ratio": 1.0
   },
-  "khue my ong 1": {
+  "khue my dong 1": {
     "district": "Ngũ Hành Sơn",
     "count": 13,
     "ratio": 1.0
   },
-  "khue my ong 11": {
+  "khue my dong 11": {
     "district": "Ngũ Hành Sơn",
     "count": 3,
     "ratio": 1.0
   },
-  "khue my ong 14": {
+  "khue my dong 14": {
     "district": "Ngũ Hành Sơn",
     "count": 21,
     "ratio": 1.0
   },
-  "khue my ong 2": {
+  "khue my dong 2": {
     "district": "Ngũ Hành Sơn",
     "count": 9,
     "ratio": 1.0
   },
-  "khue my ong 3": {
+  "khue my dong 3": {
     "district": "Ngũ Hành Sơn",
     "count": 15,
     "ratio": 1.0
   },
-  "khue my ong 7": {
+  "khue my dong 7": {
     "district": "Ngũ Hành Sơn",
     "count": 33,
     "ratio": 0.9697
   },
-  "kieu son en": {
+  "kieu son den": {
     "district": "Cẩm Lệ",
     "count": 4,
     "ratio": 1.0
   },
-  "kim ong": {
+  "kim dong": {
     "district": "Ngũ Hành Sơn",
     "count": 3,
     "ratio": 1.0
@@ -1029,6 +1099,26 @@
     "count": 6,
     "ratio": 1.0
   },
+  "le dinh duong": {
+    "district": "Hải Châu",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "le dinh tham": {
+    "district": "Hải Châu",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "le do": {
+    "district": "Thanh Khê",
+    "count": 10,
+    "ratio": 1.0
+  },
+  "le duc tho": {
+    "district": "Sơn Trà",
+    "count": 5,
+    "ratio": 1.0
+  },
   "le hong phong": {
     "district": "Hải Châu",
     "count": 3,
@@ -1044,16 +1134,6 @@
     "count": 4,
     "ratio": 1.0
   },
-  "le inh duong": {
-    "district": "Hải Châu",
-    "count": 10,
-    "ratio": 1.0
-  },
-  "le inh tham": {
-    "district": "Hải Châu",
-    "count": 6,
-    "ratio": 1.0
-  },
   "le loi": {
     "district": "Hải Châu",
     "count": 4,
@@ -1064,19 +1144,9 @@
     "count": 3,
     "ratio": 1.0
   },
-  "le o": {
-    "district": "Thanh Khê",
-    "count": 10,
-    "ratio": 1.0
-  },
   "le phung hieu": {
     "district": "Sơn Trà",
     "count": 3,
-    "ratio": 1.0
-  },
-  "le quang ao": {
-    "district": "Ngũ Hành Sơn",
-    "count": 36,
     "ratio": 1.0
   },
   "le quang chi": {
@@ -1084,7 +1154,12 @@
     "count": 21,
     "ratio": 0.9524
   },
-  "le quy on": {
+  "le quang dao": {
+    "district": "Ngũ Hành Sơn",
+    "count": 36,
+    "ratio": 1.0
+  },
+  "le quy don": {
     "district": "Hải Châu",
     "count": 3,
     "ratio": 1.0
@@ -1112,11 +1187,6 @@
   "le tri vien": {
     "district": "Ngũ Hành Sơn",
     "count": 3,
-    "ratio": 1.0
-  },
-  "le uc tho": {
-    "district": "Sơn Trà",
-    "count": 5,
     "ratio": 1.0
   },
   "le van duyet": {
@@ -1199,7 +1269,7 @@
     "count": 5,
     "ratio": 1.0
   },
-  "ly ao thanh": {
+  "ly dao thanh": {
     "district": "Sơn Trà",
     "count": 4,
     "ratio": 1.0
@@ -1221,7 +1291,7 @@
   },
   "ly tu trong": {
     "district": "Hải Châu",
-    "count": 12,
+    "count": 13,
     "ratio": 1.0
   },
   "ly van phuc": {
@@ -1234,19 +1304,24 @@
     "count": 7,
     "ratio": 1.0
   },
-  "mai ang chon": {
-    "district": "Ngũ Hành Sơn",
-    "count": 3,
-    "ratio": 1.0
-  },
   "mai chi tho": {
     "district": "Cẩm Lệ",
     "count": 51,
     "ratio": 0.9804
   },
+  "mai dang chon": {
+    "district": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
   "mai thuc lan": {
     "district": "Ngũ Hành Sơn",
     "count": 12,
+    "ratio": 1.0
+  },
+  "mai xuan thuong": {
+    "district": "Thanh Khê",
+    "count": 3,
     "ratio": 1.0
   },
   "man quang 9": {
@@ -1279,46 +1354,6 @@
     "count": 7,
     "ratio": 1.0
   },
-  "my a ong": {
-    "district": "Ngũ Hành Sơn",
-    "count": 6,
-    "ratio": 1.0
-  },
-  "my a ong 10": {
-    "district": "Ngũ Hành Sơn",
-    "count": 3,
-    "ratio": 1.0
-  },
-  "my a ong 12": {
-    "district": "Ngũ Hành Sơn",
-    "count": 30,
-    "ratio": 1.0
-  },
-  "my a ong 6": {
-    "district": "Ngũ Hành Sơn",
-    "count": 4,
-    "ratio": 1.0
-  },
-  "my a ong 8": {
-    "district": "Ngũ Hành Sơn",
-    "count": 9,
-    "ratio": 1.0
-  },
-  "my a tay 10": {
-    "district": "Ngũ Hành Sơn",
-    "count": 8,
-    "ratio": 1.0
-  },
-  "my a tay 11": {
-    "district": "Ngũ Hành Sơn",
-    "count": 4,
-    "ratio": 1.0
-  },
-  "my a tay 12": {
-    "district": "Ngũ Hành Sơn",
-    "count": 9,
-    "ratio": 1.0
-  },
   "my an": {
     "district": "Ngũ Hành Sơn",
     "count": 12,
@@ -1334,6 +1369,46 @@
     "count": 3,
     "ratio": 1.0
   },
+  "my da dong": {
+    "district": "Ngũ Hành Sơn",
+    "count": 6,
+    "ratio": 1.0
+  },
+  "my da dong 10": {
+    "district": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "my da dong 12": {
+    "district": "Ngũ Hành Sơn",
+    "count": 30,
+    "ratio": 1.0
+  },
+  "my da dong 6": {
+    "district": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "my da dong 8": {
+    "district": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
+  "my da tay 10": {
+    "district": "Ngũ Hành Sơn",
+    "count": 8,
+    "ratio": 1.0
+  },
+  "my da tay 11": {
+    "district": "Ngũ Hành Sơn",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "my da tay 12": {
+    "district": "Ngũ Hành Sơn",
+    "count": 9,
+    "ratio": 1.0
+  },
   "my khe 1": {
     "district": "Sơn Trà",
     "count": 8,
@@ -1344,7 +1419,7 @@
     "count": 4,
     "ratio": 1.0
   },
-  "nai hien ong": {
+  "nai hien dong": {
     "district": "Sơn Trà",
     "count": 7,
     "ratio": 1.0
@@ -1454,6 +1529,41 @@
     "count": 6,
     "ratio": 1.0
   },
+  "nguyen dinh": {
+    "district": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nguyen dinh hoan": {
+    "district": "Sơn Trà",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "nguyen dinh thi": {
+    "district": "Cẩm Lệ",
+    "count": 4,
+    "ratio": 1.0
+  },
+  "nguyen dinh tuu": {
+    "district": "Thanh Khê",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "nguyen duc an": {
+    "district": "Sơn Trà",
+    "count": 5,
+    "ratio": 1.0
+  },
+  "nguyen duc thuan": {
+    "district": "Ngũ Hành Sơn",
+    "count": 13,
+    "ratio": 1.0
+  },
+  "nguyen duc trung": {
+    "district": "Thanh Khê",
+    "count": 6,
+    "ratio": 1.0
+  },
   "nguyen duy hieu": {
     "district": "Sơn Trà",
     "count": 7,
@@ -1487,26 +1597,6 @@
   "nguyen huy tuong": {
     "district": "Liên Chiểu",
     "count": 4,
-    "ratio": 1.0
-  },
-  "nguyen inh": {
-    "district": "Sơn Trà",
-    "count": 3,
-    "ratio": 1.0
-  },
-  "nguyen inh hoan": {
-    "district": "Sơn Trà",
-    "count": 7,
-    "ratio": 1.0
-  },
-  "nguyen inh thi": {
-    "district": "Cẩm Lệ",
-    "count": 4,
-    "ratio": 1.0
-  },
-  "nguyen inh tuu": {
-    "district": "Thanh Khê",
-    "count": 3,
     "ratio": 1.0
   },
   "nguyen khanh toan": {
@@ -1629,14 +1719,14 @@
     "count": 5,
     "ratio": 1.0
   },
+  "nguyen thi dinh": {
+    "district": "Sơn Trà",
+    "count": 6,
+    "ratio": 1.0
+  },
   "nguyen thi hong": {
     "district": "Sơn Trà",
     "count": 13,
-    "ratio": 1.0
-  },
-  "nguyen thi inh": {
-    "district": "Sơn Trà",
-    "count": 6,
     "ratio": 1.0
   },
   "nguyen thi minh khai": {
@@ -1662,21 +1752,6 @@
   "nguyen tu gian": {
     "district": "Ngũ Hành Sơn",
     "count": 4,
-    "ratio": 1.0
-  },
-  "nguyen uc an": {
-    "district": "Sơn Trà",
-    "count": 5,
-    "ratio": 1.0
-  },
-  "nguyen uc thuan": {
-    "district": "Ngũ Hành Sơn",
-    "count": 13,
-    "ratio": 1.0
-  },
-  "nguyen uc trung": {
-    "district": "Thanh Khê",
-    "count": 6,
     "ratio": 1.0
   },
   "nguyen xi": {
@@ -1719,60 +1794,10 @@
     "count": 7,
     "ratio": 1.0
   },
-  "o ba": {
-    "district": "Ngũ Hành Sơn",
-    "count": 27,
-    "ratio": 0.9259
-  },
-  "o huy uyen": {
-    "district": "Sơn Trà",
-    "count": 12,
-    "ratio": 1.0
-  },
-  "o nhuan": {
-    "district": "Liên Chiểu",
-    "count": 12,
-    "ratio": 1.0
-  },
-  "o oc lan": {
-    "district": "Cẩm Lệ",
-    "count": 13,
-    "ratio": 1.0
-  },
-  "o oc loc": {
-    "district": "Cẩm Lệ",
-    "count": 3,
-    "ratio": 1.0
-  },
-  "o quy": {
-    "district": "Cẩm Lệ",
-    "count": 4,
-    "ratio": 1.0
-  },
-  "oan khue": {
-    "district": "Ngũ Hành Sơn",
-    "count": 80,
-    "ratio": 1.0
-  },
-  "ong a": {
-    "district": "Hải Châu",
-    "count": 19,
-    "ratio": 1.0
-  },
-  "ong hai 2": {
-    "district": "Ngũ Hành Sơn",
-    "count": 3,
-    "ratio": 1.0
-  },
   "ong ich khiem": {
     "district": "Hải Châu",
     "count": 41,
     "ratio": 0.9512
-  },
-  "ong khoa 6": {
-    "district": "Ngũ Hành Sơn",
-    "count": 4,
-    "ratio": 1.0
   },
   "pasteur": {
     "district": "Hải Châu",
@@ -1814,7 +1839,7 @@
     "count": 3,
     "ratio": 1.0
   },
-  "pham van ong": {
+  "pham van dong": {
     "district": "Sơn Trà",
     "count": 23,
     "ratio": 1.0
@@ -1839,6 +1864,11 @@
     "count": 9,
     "ratio": 1.0
   },
+  "phan dinh thong": {
+    "district": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
   "phan huy on": {
     "district": "Hải Châu",
     "count": 5,
@@ -1847,11 +1877,6 @@
   "phan huy thuc": {
     "district": "Sơn Trà",
     "count": 7,
-    "ratio": 1.0
-  },
-  "phan inh thong": {
-    "district": "Ngũ Hành Sơn",
-    "count": 3,
     "ratio": 1.0
   },
   "phan khoi": {
@@ -1884,12 +1909,12 @@
     "count": 20,
     "ratio": 0.9
   },
-  "phan van at": {
+  "phan van dat": {
     "district": "Liên Chiểu",
     "count": 4,
     "ratio": 1.0
   },
-  "phan van inh": {
+  "phan van dinh": {
     "district": "Liên Chiểu",
     "count": 3,
     "ratio": 1.0
@@ -1899,7 +1924,7 @@
     "count": 3,
     "ratio": 1.0
   },
-  "pho uc chinh": {
+  "pho duc chinh": {
     "district": "Sơn Trà",
     "count": 10,
     "ratio": 1.0
@@ -1919,77 +1944,77 @@
     "count": 3,
     "ratio": 1.0
   },
-  "phuong an hai bac quan son tra a nang": {
+  "phuong an hai bac quan son tra da nang": {
     "district": "Sơn Trà",
     "count": 22,
     "ratio": 1.0
   },
-  "phuong an hai ong quan son tra a nang": {
+  "phuong an hai dong quan son tra da nang": {
     "district": "Sơn Trà",
     "count": 3,
     "ratio": 1.0
   },
-  "phuong an hai tay quan son tra a nang": {
+  "phuong an hai tay quan son tra da nang": {
     "district": "Sơn Trà",
     "count": 5,
     "ratio": 1.0
   },
-  "phuong binh hien quan hai chau a nang": {
+  "phuong binh hien quan hai chau da nang": {
     "district": "Hải Châu",
     "count": 7,
     "ratio": 1.0
   },
-  "phuong hai chau i quan hai chau a nang": {
+  "phuong hai chau i quan hai chau da nang": {
     "district": "Hải Châu",
     "count": 3,
     "ratio": 1.0
   },
-  "phuong hoa an quan cam le a nang": {
+  "phuong hoa an quan cam le da nang": {
     "district": "Cẩm Lệ",
     "count": 8,
     "ratio": 1.0
   },
-  "phuong hoa hai quan ngu hanh son a nang": {
+  "phuong hoa hai quan ngu hanh son da nang": {
     "district": "Ngũ Hành Sơn",
     "count": 45,
     "ratio": 1.0
   },
-  "phuong hoa hiep bac quan lien chieu a nang": {
+  "phuong hoa hiep bac quan lien chieu da nang": {
     "district": "Liên Chiểu",
     "count": 9,
     "ratio": 1.0
   },
-  "phuong hoa hiep nam quan lien chieu a nang": {
+  "phuong hoa hiep nam quan lien chieu da nang": {
     "district": "Liên Chiểu",
     "count": 17,
     "ratio": 1.0
   },
-  "phuong hoa khanh bac quan lien chieu a nang": {
+  "phuong hoa khanh bac quan lien chieu da nang": {
     "district": "Liên Chiểu",
     "count": 3,
     "ratio": 1.0
   },
-  "phuong hoa minh quan lien chieu a nang": {
+  "phuong hoa minh quan lien chieu da nang": {
     "district": "Liên Chiểu",
     "count": 4,
     "ratio": 1.0
   },
-  "phuong hoa quy quan ngu hanh son a nang": {
+  "phuong hoa quy quan ngu hanh son da nang": {
     "district": "Ngũ Hành Sơn",
     "count": 4,
     "ratio": 1.0
   },
-  "phuong hoa xuan quan cam le a nang": {
+  "phuong hoa xuan quan cam le da nang": {
     "district": "Cẩm Lệ",
     "count": 13,
     "ratio": 1.0
   },
-  "phuong khue my quan ngu hanh son a nang": {
+  "phuong khue my quan ngu hanh son da nang": {
     "district": "Ngũ Hành Sơn",
     "count": 15,
     "ratio": 1.0
   },
-  "phuong my an quan ngu hanh son a nang": {
+  "phuong my an quan ngu hanh son da nang": {
     "district": "Ngũ Hành Sơn",
     "count": 11,
     "ratio": 1.0
@@ -2019,7 +2044,7 @@
     "count": 5,
     "ratio": 1.0
   },
-  "son tra ien ngoc": {
+  "son tra - dien ngoc": {
     "district": "Ngũ Hành Sơn",
     "count": 3,
     "ratio": 1.0
@@ -2039,7 +2064,7 @@
     "count": 3,
     "ratio": 1.0
   },
-  "tan a": {
+  "tan da": {
     "district": "Thanh Khê",
     "count": 3,
     "ratio": 1.0
@@ -2179,7 +2204,7 @@
     "count": 5,
     "ratio": 1.0
   },
-  "thich quang uc": {
+  "thich quang duc": {
     "district": "Liên Chiểu",
     "count": 4,
     "ratio": 1.0
@@ -2209,6 +2234,11 @@
     "count": 16,
     "ratio": 1.0
   },
+  "ton duc thang": {
+    "district": "Liên Chiểu",
+    "count": 12,
+    "ratio": 1.0
+  },
   "ton quang phiet": {
     "district": "Sơn Trà",
     "count": 4,
@@ -2224,30 +2254,45 @@
     "count": 10,
     "ratio": 1.0
   },
-  "ton uc thang": {
-    "district": "Liên Chiểu",
-    "count": 12,
-    "ratio": 1.0
-  },
   "tong phuoc pho": {
     "district": "Hải Châu",
     "count": 4,
     "ratio": 1.0
   },
-  "tran ai nghia": {
+  "tran bach dang": {
+    "district": "Ngũ Hành Sơn",
+    "count": 51,
+    "ratio": 0.902
+  },
+  "tran dai nghia": {
     "district": "Ngũ Hành Sơn",
     "count": 6,
     "ratio": 1.0
   },
-  "tran ang": {
+  "tran dang": {
     "district": "Liên Chiểu",
     "count": 3,
     "ratio": 1.0
   },
-  "tran bach ang": {
-    "district": "Ngũ Hành Sơn",
-    "count": 50,
-    "ratio": 0.92
+  "tran dinh dan": {
+    "district": "Sơn Trà",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "tran dinh long": {
+    "district": "Cẩm Lệ",
+    "count": 7,
+    "ratio": 1.0
+  },
+  "tran dinh tri": {
+    "district": "Liên Chiểu",
+    "count": 31,
+    "ratio": 1.0
+  },
+  "tran duc thong": {
+    "district": "Sơn Trà",
+    "count": 9,
+    "ratio": 1.0
   },
   "tran duy chien": {
     "district": "Sơn Trà",
@@ -2262,21 +2307,6 @@
   "tran huan": {
     "district": "Cẩm Lệ",
     "count": 6,
-    "ratio": 1.0
-  },
-  "tran inh an": {
-    "district": "Sơn Trà",
-    "count": 3,
-    "ratio": 1.0
-  },
-  "tran inh long": {
-    "district": "Cẩm Lệ",
-    "count": 7,
-    "ratio": 1.0
-  },
-  "tran inh tri": {
-    "district": "Liên Chiểu",
-    "count": 31,
     "ratio": 1.0
   },
   "tran khat chan": {
@@ -2309,7 +2339,7 @@
     "count": 7,
     "ratio": 1.0
   },
-  "tran nguyen an": {
+  "tran nguyen dan": {
     "district": "Liên Chiểu",
     "count": 6,
     "ratio": 1.0
@@ -2364,11 +2394,6 @@
     "count": 59,
     "ratio": 0.9492
   },
-  "tran uc thong": {
-    "district": "Sơn Trà",
-    "count": 9,
-    "ratio": 1.0
-  },
   "tran van du": {
     "district": "Ngũ Hành Sơn",
     "count": 30,
@@ -2404,7 +2429,7 @@
     "count": 7,
     "ratio": 1.0
   },
-  "trinh hoai uc": {
+  "trinh hoai duc": {
     "district": "Cẩm Lệ",
     "count": 4,
     "ratio": 1.0
@@ -2449,17 +2474,17 @@
     "count": 76,
     "ratio": 0.9737
   },
-  "truong ang que": {
-    "district": "Ngũ Hành Sơn",
-    "count": 3,
-    "ratio": 1.0
-  },
   "truong cong hy": {
     "district": "Ngũ Hành Sơn",
     "count": 3,
     "ratio": 1.0
   },
-  "truong inh": {
+  "truong dang que": {
+    "district": "Ngũ Hành Sơn",
+    "count": 3,
+    "ratio": 1.0
+  },
+  "truong dinh": {
     "district": "Sơn Trà",
     "count": 13,
     "ratio": 1.0
@@ -2469,7 +2494,7 @@
     "count": 6,
     "ratio": 1.0
   },
-  "truong quang uoc": {
+  "truong quang duoc": {
     "district": "Ngũ Hành Sơn",
     "count": 15,
     "ratio": 0.9333
@@ -2514,37 +2539,17 @@
     "count": 9,
     "ratio": 1.0
   },
-  "uc hien": {
-    "district": "Liên Chiểu",
-    "count": 15,
-    "ratio": 1.0
-  },
-  "uc loi 1": {
-    "district": "Hải Châu",
-    "count": 3,
-    "ratio": 1.0
-  },
-  "uc loi 3": {
-    "district": "Hải Châu",
-    "count": 3,
-    "ratio": 1.0
-  },
   "ung van khiem": {
     "district": "Ngũ Hành Sơn",
     "count": 9,
     "ratio": 1.0
   },
-  "uong nguyen van thoai": {
-    "district": "Sơn Trà",
-    "count": 3,
-    "ratio": 1.0
-  },
-  "van nga": {
+  "van don": {
     "district": "Sơn Trà",
     "count": 4,
     "ratio": 1.0
   },
-  "van on": {
+  "van nga": {
     "district": "Sơn Trà",
     "count": 4,
     "ratio": 1.0
@@ -2579,7 +2584,7 @@
     "count": 3,
     "ratio": 1.0
   },
-  "vo van ang": {
+  "vo van dang": {
     "district": "Ngũ Hành Sơn",
     "count": 4,
     "ratio": 1.0
@@ -2594,19 +2599,19 @@
     "count": 4,
     "ratio": 1.0
   },
-  "vu huu": {
-    "district": "Hải Châu",
-    "count": 6,
-    "ratio": 1.0
-  },
-  "vu inh lien": {
+  "vu dinh lien": {
     "district": "Cẩm Lệ",
     "count": 14,
     "ratio": 1.0
   },
-  "vu inh long": {
+  "vu dinh long": {
     "district": "Sơn Trà",
     "count": 4,
+    "ratio": 1.0
+  },
+  "vu huu": {
+    "district": "Hải Châu",
+    "count": 6,
     "ratio": 1.0
   },
   "vu mong nguyen": {
@@ -2634,7 +2639,7 @@
     "count": 14,
     "ratio": 1.0
   },
-  "xa hoa bac huyen hoa vang a nang": {
+  "xa hoa bac huyen hoa vang da nang": {
     "district": "Hòa Vang",
     "count": 3,
     "ratio": 1.0

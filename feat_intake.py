@@ -3812,13 +3812,26 @@ def _missing_keyboard(listing_id, field):
     return InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)]) if buttons else None
 
 
-def _missing_keyboard_for_fields(listing_id, fields):
-    """Pack consecutive quick-choice questions without exceeding Telegram limits."""
+def _district_choices(listing_id):
+    """GEOLITE: [(code, name)] from the one shared listing_rules.district_options (same list as the mini app)."""
+    try:
+        parsed = (db.get_listing(listing_id) or {}).get("parsed") or {}
+    except Exception:
+        return []
+    return [(listing_rules.district_code(name), name) for name in listing_rules.district_options(parsed)]
+
+
+def _missing_keyboard_for_fields(listing_id, fields, with_districts=True):
+    """Pack consecutive quick-choice questions without exceeding Telegram limits.
+    District buttons (GEOLITE) are added to the keyboard but are not counted in the packing budget."""
     choices = _missing_choices()
     rows = []
     for field in fields:
         field_buttons = []
-        for value, label in choices.get(field, []):
+        values = list(choices.get(field, []))
+        if field == "district" and with_districts:
+            values = _district_choices(listing_id)
+        for value, label in values:
             field_buttons.append(InlineKeyboardButton(label, callback_data=(
                 f"editval:{listing_id}:{field}:{value}:0:s:a:i")))
         rows.extend(field_buttons[i:i + 3] for i in range(0, len(field_buttons), 3))
@@ -3838,8 +3851,8 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
         groups = [group for group in groups if group]
     else:
         sizes = {name: sum(len(row) for row in
-                           (_missing_keyboard_for_fields(listing_id, [name]).inline_keyboard
-                            if _missing_keyboard_for_fields(listing_id, [name]) else []))
+                           (_missing_keyboard_for_fields(listing_id, [name], with_districts=False).inline_keyboard
+                            if _missing_keyboard_for_fields(listing_id, [name], with_districts=False) else []))
                  for name in all_fields}
         groups = [all_fields] if sum(sizes.values()) <= 6 else []
         # Find a two-bin packing, rather than stopping at the first adjacent pair.
@@ -5243,7 +5256,9 @@ async def _handle_answer(update, ctx, awaiting, text):
                 f"Số này em chưa nhận ra, {get_pronoun(uid)} ghi lại 10 số giúp em nhé?")
             return
     elif field == "district":
-        district, _ = listing_parser.parse_district(text)
+        district = listing_rules.district_from_code(text)
+        if not district:
+            district, _ = listing_parser.parse_district(text)
         if not district:
             await reply(
                 f"Em chưa nhận ra quận/khu vực này, {get_pronoun(uid)} ghi lại giúp em VD: Sơn Trà ạ?")

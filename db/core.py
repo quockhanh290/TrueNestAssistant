@@ -1228,9 +1228,9 @@ NOTIFY_PREFS =("notify_match", "notify_quality", "notify_trial", "notify_booking
                 "notify_viewing", "notify_digest", "notify_followup")
 
 NOTIFY_PREF_LABELS = {
-    "notify_match": "Lead phù hợp",
+    "notify_match": "Khách khớp căn đang có",
     "notify_quality": "Chất lượng tin",
-    "notify_trial": "Lượt dùng thử",
+    "notify_trial": "Lượt thử và hạn gói",
     "notify_booking": "Khách đặt lịch",
     "notify_viewing": "Nhắc lịch xem",
     "notify_digest": "Bản tin sáng, trưa, tối",
@@ -1299,14 +1299,13 @@ def _migrate_refresh_log(conn):
         "CREATE INDEX IF NOT EXISTS idx_refresh_log_broker_time"
         " ON listing_refresh_log(broker_id, created_at)"
     )
-    # Add velocity_flag to existing tables (idempotent)
-    try:
+    # Add velocity_flag to existing tables (idempotent: check the column first)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(listing_refresh_log)")}
+    if "velocity_flag" not in cols:
         conn.execute(
             "ALTER TABLE listing_refresh_log"
             " ADD COLUMN velocity_flag INTEGER NOT NULL DEFAULT 0"
         )
-    except Exception:
-        pass  # column already exists
 
 
 def _migrate_listing_reports(conn):

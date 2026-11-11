@@ -97,7 +97,8 @@
     var body = ctx.el.querySelector('[data-welcome]');
     UI.load(body, function () { return API.today(); }, function (d) {
       if (d && d.registered === false) return '<div class="tn-card tn-empty" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để đăng ký tài khoản môi giới.</p><button type="button" class="tn-btn" data-open-bot="' + esc(d.bot_link || '') + '">Mở chat bot</button></div>';
-      return UI.errorState({ status: 404 }, 'màn chào');
+      App.replace('/');
+      return '';
     }, { what: 'màn chào', skeleton: welcomeSkeleton() });
     return { buttons: function () { return {}; } };
   });

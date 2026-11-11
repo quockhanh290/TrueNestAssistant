@@ -582,8 +582,28 @@
     });
   });
 
+  /* GEOLITE: gợi ý quận dưới ô Khu vực khi quận còn trống. Danh sách do máy chủ trả (district_options, một hàm chung với bot), JS không tự tính.
+   * state = { bound: false, picked: false } sống suốt phiên của màn; vẽ lại form không làm chip hiện lại sau khi đã chọn. */
+  function bindDistrictChips(body, formApi, options, state) {
+    if (state.picked || !Array.isArray(options) || !options.length) return;
+    var row = body.querySelector('[data-row="district"]');
+    if (!row) return;
+    row.insertAdjacentHTML('afterend', '<div class="tn-chips" data-district-chips><p class="tn-fr__hint">' + (options.length > 6 ? 'Chưa rõ quận, chọn một quận bên dưới hoặc ở ô trên.' : 'Đường này có tin ở các quận sau, chạm để chọn.') + '</p>' + options.map(function (name) { return UI.chip(name, { attrs: 'data-district-pick="' + esc(name) + '"' }); }).join('') + '</div>');
+    if (state.bound) return;
+    state.bound = true;
+    body.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest && e.target.closest('[data-district-pick]');
+      if (!btn) return;
+      PF.haptic.tap();
+      state.picked = true;
+      formApi.set('district', btn.getAttribute('data-district-pick'));
+      var host = body.querySelector('[data-district-chips]');
+      if (host && host.parentNode) host.parentNode.removeChild(host);
+    });
+  }
+
   App.route('/listings/:id/edit', 'Sửa căn', function (ctx) {
-    var id = ctx.params.id, original = null, canUsePostDescription = false;
+    var id = ctx.params.id, original = null, canUsePostDescription = false, districtChips = { bound: false, picked: false };
     var picker = photoPicker([], function () {});
     return F.create(ctx, {
       title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', notFound: 'listings', requireChange: true, showChanged: true,
@@ -593,6 +613,7 @@
       afterPaint: function (body, formApi) {
         picker.bind(body.querySelector('[data-photo-picker="photos"]'), formApi);
         bindPostDescriptionButton(body, formApi, id, { rewrite: canUsePostDescription, view: original && original.description_view });
+        if (original && !original.district) bindDistrictChips(body, formApi, original.district_options, districtChips);
       },
       load: function () {
         return Promise.all([loadListingCodes(), loadAreaOptionsForForm()]).then(function () {

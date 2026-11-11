@@ -26,6 +26,12 @@ WARD_OUTPUT = os.path.join(ROOT, "data", "street_ward_learned.json")
 COUNTS_OUTPUT = os.path.join(ROOT, "data", "street_district_counts.json")
 
 
+def _fold_d(value):
+    """GEOLITE: unicodedata NFD leaves the Vietnamese "đ" as is, and address_norm of the source already dropped
+    it ("tran hung ao"); fold it to "d" before any other step."""
+    return str(value or "").replace("đ", "d").replace("Đ", "D")
+
+
 def _norm_text(value):
     value = unicodedata.normalize("NFD", str(value or "")).lower()
     value = "".join(c for c in value if unicodedata.category(c) != "Mn")
@@ -56,6 +62,18 @@ def _nhatot_street_key(address_norm):
     text = _norm_text(address_norm)
     before = text.split(" phuong ", 1)[0].split(" xa ", 1)[0]
     return _street_key(re.sub(r"^(?:uong|duong)\s+", "", before))
+
+
+def _restore_d(street, display_name):
+    """GEOLITE: street_norm lost its "đ"; take the key from the first segment of display_name when it differs
+    from the stored key only by restored "d"s."""
+    if not street:
+        return street
+    first = _street_key(_fold_d(str(display_name or "").split(",", 1)[0]))
+    if (first and first != street and len(first) > len(street)
+            and first.replace("d", "") == street.replace("d", "")):
+        return first
+    return street
 
 
 def _ward_from_display(display_name):
@@ -126,7 +144,8 @@ def build():
             if _is_holdout(text, holdouts):
                 skipped += 1
                 continue
-            street = _nhatot_street_key(address_norm)
+            # GEOLITE: the accented address keeps the "đ" that address_norm lost.
+            street = _nhatot_street_key(_fold_d(obj.get("address") or address_norm))
             district = _district(district_norm)
             ward = _old_address_ward(address_norm)
             _add(counts, street, district)
@@ -137,6 +156,7 @@ def build():
         rows = db.execute("SELECT street_norm, display_name FROM street_geo WHERE ok=1")
         for street_norm, display_name in rows:
             street = _street_key(street_norm)
+            street = _restore_d(street, display_name)
             ward = _ward_from_display(display_name)
             _add(ward_counts, street, ward)
 

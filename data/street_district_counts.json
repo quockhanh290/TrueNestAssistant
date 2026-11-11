@@ -1,15 +1,9 @@
 {
-  "10m khu o thi fpt city": {
+  "10m khu do thi fpt city": {
     "Ngũ Hành Sơn": 1
   },
   "14x tieu la": {
     "Hải Châu": 2
-  },
-  "2 nguyen van thoai": {
-    "Sơn Trà": 1
-  },
-  "29 tran ngoc suong": {
-    "Cẩm Lệ": 1
   },
   "5m5": {
     "Hải Châu": 1,
@@ -17,85 +11,6 @@
   },
   "7m5": {
     "Hải Châu": 1,
-    "Liên Chiểu": 1
-  },
-  "a man": {
-    "Ngũ Hành Sơn": 5
-  },
-  "a man 1": {
-    "Ngũ Hành Sơn": 1
-  },
-  "a man 11": {
-    "Ngũ Hành Sơn": 1
-  },
-  "a man 14": {
-    "Ngũ Hành Sơn": 14
-  },
-  "a man 2": {
-    "Ngũ Hành Sơn": 1
-  },
-  "a man 3": {
-    "Ngũ Hành Sơn": 2
-  },
-  "a man 5": {
-    "Ngũ Hành Sơn": 5
-  },
-  "a man 7": {
-    "Cẩm Lệ": 1
-  },
-  "a man 8": {
-    "Ngũ Hành Sơn": 1
-  },
-  "a man ong": {
-    "Ngũ Hành Sơn": 1
-  },
-  "a man ong 1": {
-    "Ngũ Hành Sơn": 8
-  },
-  "a man ong 2": {
-    "Ngũ Hành Sơn": 2
-  },
-  "a man ong 3": {
-    "Ngũ Hành Sơn": 2
-  },
-  "a man ong 4": {
-    "Ngũ Hành Sơn": 4
-  },
-  "a phuoc": {
-    "Hải Châu": 1
-  },
-  "a phuoc 1": {
-    "Hải Châu": 1,
-    "Ngũ Hành Sơn": 7
-  },
-  "a phuoc 10": {
-    "Ngũ Hành Sơn": 5
-  },
-  "a phuoc 2": {
-    "Ngũ Hành Sơn": 14
-  },
-  "a phuoc 6": {
-    "Ngũ Hành Sơn": 2
-  },
-  "a son 3": {
-    "Liên Chiểu": 1
-  },
-  "ai an 4": {
-    "Ngũ Hành Sơn": 2
-  },
-  "ai an 5": {
-    "Ngũ Hành Sơn": 3
-  },
-  "ai hoc fpt": {
-    "Ngũ Hành Sơn": 1
-  },
-  "am quang trung": {
-    "Liên Chiểu": 1
-  },
-  "am sen": {
-    "Ngũ Hành Sơn": 2
-  },
-  "am thanh 10": {
     "Liên Chiểu": 1
   },
   "an bac 4": {
@@ -121,6 +36,16 @@
   },
   "an cu 7": {
     "Sơn Trà": 9
+  },
+  "an don": {
+    "Sơn Trà": 1
+  },
+  "an don 2": {
+    "Sơn Trà": 1
+  },
+  "an don 5": {
+    "Cẩm Lệ": 1,
+    "Sơn Trà": 14
   },
   "an duong vuong": {
     "Ngũ Hành Sơn": 17,
@@ -156,10 +81,10 @@
   "an hai bat": {
     "Sơn Trà": 1
   },
-  "an hai ong": {
+  "an hai dong": {
     "Sơn Trà": 1
   },
-  "an hai ong 1": {
+  "an hai dong 1": {
     "Sơn Trà": 9
   },
   "an hoa": {
@@ -198,16 +123,6 @@
   },
   "an nhon 9": {
     "Sơn Trà": 4
-  },
-  "an on": {
-    "Sơn Trà": 1
-  },
-  "an on 2": {
-    "Sơn Trà": 1
-  },
-  "an on 5": {
-    "Cẩm Lệ": 1,
-    "Sơn Trà": 14
   },
   "an thuong": {
     "Ngũ Hành Sơn": 50,
@@ -339,13 +254,13 @@
   "an trung 8": {
     "Sơn Trà": 1
   },
-  "an trung ong": {
+  "an trung dong": {
     "Sơn Trà": 2
   },
-  "an trung ong 1": {
+  "an trung dong 1": {
     "Sơn Trà": 1
   },
-  "an trung ong 4": {
+  "an trung dong 4": {
     "Sơn Trà": 2
   },
   "an tu cong chua": {
@@ -354,67 +269,8 @@
   "an xuan": {
     "Thanh Khê": 4
   },
-  "ang dung": {
-    "Liên Chiểu": 1
-  },
-  "ang hoi xuan": {
-    "Ngũ Hành Sơn": 1
-  },
-  "ang huy ta": {
-    "Liên Chiểu": 1,
-    "Thanh Khê": 1
-  },
-  "ang inh van": {
-    "Thanh Khê": 3
-  },
-  "ang nguyen can": {
-    "Hải Châu": 1
-  },
-  "ang nhu mai": {
-    "Cẩm Lệ": 3,
-    "Liên Chiểu": 1
-  },
-  "ang oan bang": {
-    "Ngũ Hành Sơn": 6
-  },
-  "ang thai mai": {
-    "Thanh Khê": 1
-  },
-  "ang thai than": {
-    "Ngũ Hành Sơn": 5
-  },
-  "ang vu hy": {
-    "Hải Châu": 9,
-    "Sơn Trà": 15
-  },
-  "ang xuan thieu": {
-    "Ngũ Hành Sơn": 4
-  },
   "anh tho": {
     "Ngũ Hành Sơn": 5
-  },
-  "ao cong soan": {
-    "Liên Chiểu": 6
-  },
-  "ao duy anh": {
-    "Thanh Khê": 1
-  },
-  "ao duy tu": {
-    "Hải Châu": 1,
-    "Thanh Khê": 1
-  },
-  "ao ngoc chua": {
-    "Liên Chiểu": 1
-  },
-  "ao tan": {
-    "Liên Chiểu": 1,
-    "Ngũ Hành Sơn": 5
-  },
-  "ao xanh 1": {
-    "Hải Châu": 1
-  },
-  "ap an trach": {
-    "Hòa Vang": 1
   },
   "ap bac": {
     "Ngũ Hành Sơn": 2
@@ -428,14 +284,14 @@
   "au duong lan": {
     "Cẩm Lệ": 6
   },
-  "au quang linh": {
-    "Cẩm Lệ": 3
-  },
-  "b1 khu o thi a phuoc": {
+  "b1 khu do thi da phuoc": {
     "Thanh Khê": 1
   },
   "ba bang nhan": {
     "Ngũ Hành Sơn": 1
+  },
+  "ba dinh": {
+    "Hải Châu": 3
   },
   "ba giang 12": {
     "Ngũ Hành Sơn": 1
@@ -444,13 +300,10 @@
     "Ngũ Hành Sơn": 14,
     "Sơn Trà": 1
   },
-  "ba inh": {
-    "Hải Châu": 3
-  },
   "ba trac": {
     "Hải Châu": 1
   },
-  "bac au": {
+  "bac dau": {
     "Hải Châu": 1
   },
   "bac my an": {
@@ -459,16 +312,16 @@
   "bac son": {
     "Cẩm Lệ": 3
   },
-  "bach ang": {
+  "bach dang": {
     "Hải Châu": 14
   },
-  "bach ang complex": {
+  "bach dang complex": {
     "Hải Châu": 1
   },
-  "bach ang ong": {
+  "bach dang dong": {
     "Sơn Trà": 1
   },
-  "bach khoa a nang": {
+  "bach khoa da nang": {
     "Liên Chiểu": 1
   },
   "bai tam tan tra": {
@@ -554,10 +407,10 @@
   "bau trang": {
     "Thanh Khê": 1
   },
-  "bau trang 5": {
+  "bau trang - gan cau vuot nga 3 hue": {
     "Thanh Khê": 1
   },
-  "bau trang gan cau vuot nga 3 hue": {
+  "bau trang 5": {
     "Thanh Khê": 1
   },
   "bau vang": {
@@ -714,10 +567,10 @@
   "can giuoc": {
     "Thanh Khê": 3
   },
-  "canh ai hoc fpt": {
+  "canh dai hoc fpt": {
     "Ngũ Hành Sơn": 1
   },
-  "canh h fpt": {
+  "canh dh fpt": {
     "Ngũ Hành Sơn": 1
   },
   "cao ba nha": {
@@ -758,11 +611,11 @@
   "cau bo quan": {
     "Ngũ Hành Sơn": 5
   },
+  "cau do": {
+    "Cẩm Lệ": 2
+  },
   "cau hoa xuan": {
     "Cẩm Lệ": 1
-  },
-  "cau o": {
-    "Cẩm Lệ": 2
   },
   "cau rong": {
     "Ngũ Hành Sơn": 1
@@ -811,7 +664,7 @@
   "cho thue can ho ha huy tap": {
     "Thanh Khê": 1
   },
-  "cho thue nha nguyen can mt ep hoa xuan": {
+  "cho thue nha nguyen can mt dep hoa xuan": {
     "Cẩm Lệ": 1
   },
   "chon tam 9": {
@@ -827,7 +680,10 @@
     "Sơn Trà": 1
   },
   "chung cu ori garden": {
-    "Liên Chiểu": 2
+    "Liên Chiểu": 1
+  },
+  "chung cu ori-garden": {
+    "Liên Chiểu": 1
   },
   "chuong duong": {
     "Ngũ Hành Sơn": 7
@@ -869,8 +725,160 @@
   "cu chinh lan": {
     "Thanh Khê": 2
   },
+  "d. doan khue ngu hanh son da nang 550000 viet nam": {
+    "Ngũ Hành Sơn": 1
+  },
+  "da man": {
+    "Ngũ Hành Sơn": 5
+  },
+  "da man 1": {
+    "Ngũ Hành Sơn": 1
+  },
+  "da man 11": {
+    "Ngũ Hành Sơn": 1
+  },
+  "da man 14": {
+    "Ngũ Hành Sơn": 14
+  },
+  "da man 2": {
+    "Ngũ Hành Sơn": 1
+  },
+  "da man 3": {
+    "Ngũ Hành Sơn": 2
+  },
+  "da man 5": {
+    "Ngũ Hành Sơn": 5
+  },
+  "da man 7": {
+    "Cẩm Lệ": 1
+  },
+  "da man 8": {
+    "Ngũ Hành Sơn": 1
+  },
+  "da man dong": {
+    "Ngũ Hành Sơn": 1
+  },
+  "da man dong 1": {
+    "Ngũ Hành Sơn": 8
+  },
+  "da man dong 2": {
+    "Ngũ Hành Sơn": 2
+  },
+  "da man dong 3": {
+    "Ngũ Hành Sơn": 2
+  },
+  "da man dong 4": {
+    "Ngũ Hành Sơn": 4
+  },
+  "da phuoc": {
+    "Hải Châu": 1
+  },
+  "da phuoc 1": {
+    "Hải Châu": 1,
+    "Ngũ Hành Sơn": 7
+  },
+  "da phuoc 10": {
+    "Ngũ Hành Sơn": 5
+  },
+  "da phuoc 2": {
+    "Ngũ Hành Sơn": 14
+  },
+  "da phuoc 6": {
+    "Ngũ Hành Sơn": 2
+  },
+  "da son 3": {
+    "Liên Chiểu": 1
+  },
+  "dai an 4": {
+    "Ngũ Hành Sơn": 2
+  },
+  "dai an 5": {
+    "Ngũ Hành Sơn": 3
+  },
+  "dai hoc fpt": {
+    "Ngũ Hành Sơn": 1
+  },
+  "dam phuong": {
+    "Ngũ Hành Sơn": 9
+  },
+  "dam quang trung": {
+    "Liên Chiểu": 1
+  },
+  "dam sen": {
+    "Ngũ Hành Sơn": 2
+  },
+  "dam thanh 10": {
+    "Liên Chiểu": 1
+  },
+  "dang dinh van": {
+    "Thanh Khê": 3
+  },
+  "dang doan bang": {
+    "Ngũ Hành Sơn": 6
+  },
+  "dang dung": {
+    "Liên Chiểu": 1
+  },
+  "dang hoi xuan": {
+    "Ngũ Hành Sơn": 1
+  },
+  "dang huy ta": {
+    "Liên Chiểu": 1,
+    "Thanh Khê": 1
+  },
+  "dang nguyen can": {
+    "Hải Châu": 1
+  },
+  "dang nhu mai": {
+    "Cẩm Lệ": 3,
+    "Liên Chiểu": 1
+  },
+  "dang thai mai": {
+    "Thanh Khê": 1
+  },
+  "dang thai than": {
+    "Ngũ Hành Sơn": 5
+  },
+  "dang vu hy": {
+    "Hải Châu": 9,
+    "Sơn Trà": 15
+  },
+  "dang xuan thieu": {
+    "Ngũ Hành Sơn": 4
+  },
+  "dao cong soan": {
+    "Liên Chiểu": 6
+  },
+  "dao duy anh": {
+    "Thanh Khê": 1
+  },
+  "dao duy tu": {
+    "Hải Châu": 1,
+    "Thanh Khê": 1
+  },
+  "dao ngoc chua": {
+    "Liên Chiểu": 1
+  },
+  "dao tan": {
+    "Liên Chiểu": 1,
+    "Ngũ Hành Sơn": 5
+  },
+  "dao xanh 1": {
+    "Hải Châu": 1
+  },
+  "dap an trach": {
+    "Hòa Vang": 1
+  },
+  "dau quang linh": {
+    "Cẩm Lệ": 3
+  },
   "dh2": {
     "Hòa Vang": 1
+  },
+  "dien bien phu": {
+    "Hải Châu": 5,
+    "Sơn Trà": 2,
+    "Thanh Khê": 63
   },
   "dien hong": {
     "Cẩm Lệ": 25
@@ -878,14 +886,146 @@
   "diep minh chau": {
     "Cẩm Lệ": 1
   },
+  "dinh chau": {
+    "Cẩm Lệ": 4
+  },
+  "dinh cong trang": {
+    "Hải Châu": 2
+  },
+  "dinh cong tru": {
+    "Sơn Trà": 5
+  },
+  "dinh dat": {
+    "Sơn Trà": 8
+  },
+  "dinh nghe": {
+    "Sơn Trà": 23
+  },
+  "dinh thi hoa": {
+    "Sơn Trà": 6
+  },
+  "dinh thi van": {
+    "Thanh Khê": 1
+  },
+  "dinh tien hoang": {
+    "Hải Châu": 4
+  },
+  "dinh van chap": {
+    "Cẩm Lệ": 23,
+    "Hòa Vang": 1,
+    "Ngũ Hành Sơn": 1,
+    "Sơn Trà": 2
+  },
+  "do ba": {
+    "Ngũ Hành Sơn": 25,
+    "Sơn Trà": 2
+  },
+  "do bi": {
+    "Ngũ Hành Sơn": 2
+  },
+  "do doc lan": {
+    "Cẩm Lệ": 13
+  },
+  "do doc loc": {
+    "Cẩm Lệ": 3
+  },
+  "do huy uyen": {
+    "Sơn Trà": 12
+  },
+  "do ngoc du": {
+    "Thanh Khê": 2
+  },
+  "do nhuan": {
+    "Liên Chiểu": 12
+  },
+  "do quang": {
+    "Hải Châu": 2,
+    "Thanh Khê": 4
+  },
+  "do quy": {
+    "Cẩm Lệ": 4
+  },
+  "do the chap": {
+    "Sơn Trà": 1
+  },
+  "do xuan hop": {
+    "Sơn Trà": 2
+  },
   "doan ke thien": {
     "Ngũ Hành Sơn": 1
   },
   "doan khue": {
-    "Hải Châu": 1
+    "Hải Châu": 1,
+    "Ngũ Hành Sơn": 80
+  },
+  "doan ngoc nhac": {
+    "Ngũ Hành Sơn": 1
+  },
+  "doan quy phi": {
+    "Cẩm Lệ": 1,
+    "Hải Châu": 11,
+    "Liên Chiểu": 1
+  },
+  "doi cung": {
+    "Cẩm Lệ": 1
+  },
+  "dong bai 1": {
+    "Liên Chiểu": 1
+  },
+  "dong bai 2": {
+    "Liên Chiểu": 1
+  },
+  "dong da": {
+    "Hải Châu": 19
+  },
+  "dong giang": {
+    "Sơn Trà": 2
+  },
+  "dong hai": {
+    "Ngũ Hành Sơn": 1
+  },
+  "dong hai 2": {
+    "Ngũ Hành Sơn": 3
+  },
+  "dong ke": {
+    "Liên Chiểu": 2
+  },
+  "dong khoa 6": {
+    "Ngũ Hành Sơn": 4
+  },
+  "dong khoa 7": {
+    "Ngũ Hành Sơn": 2
+  },
+  "dong kinh nghia thuc": {
+    "Hải Châu": 2,
+    "Sơn Trà": 6
+  },
+  "dong sy nguyen": {
+    "Ngũ Hành Sơn": 1
+  },
+  "dong tra 4": {
+    "Ngũ Hành Sơn": 1
+  },
+  "dong tri 1": {
+    "Liên Chiểu": 1
+  },
+  "dong tri 4": {
+    "Liên Chiểu": 1
+  },
+  "dong tri 6": {
+    "Liên Chiểu": 1
   },
   "dt 602": {
     "Hòa Vang": 2
+  },
+  "duc hien": {
+    "Liên Chiểu": 15
+  },
+  "duc loi 1": {
+    "Hải Châu": 3
+  },
+  "duc loi 3": {
+    "Hải Châu": 3
   },
   "dung si": {
     "Thanh Khê": 2
@@ -898,9 +1038,6 @@
   },
   "fpt": {
     "Ngũ Hành Sơn": 14
-  },
-  "gan ang huy tru": {
-    "Liên Chiểu": 1
   },
   "gan ben xe": {
     "Cẩm Lệ": 1
@@ -920,7 +1057,7 @@
   "gan cau cam le": {
     "Cẩm Lệ": 1
   },
-  "gan cau nguyen tri": {
+  "gan cau nguyen tri phuong": {
     "Cẩm Lệ": 1
   },
   "gan cau rong": {
@@ -938,11 +1075,20 @@
   "gan crow 600 giuong": {
     "Ngũ Hành Sơn": 2
   },
+  "gan dang huy tru": {
+    "Liên Chiểu": 1
+  },
+  "gan dh bach khoa": {
+    "Liên Chiểu": 1
+  },
   "gan dien hong": {
     "Cẩm Lệ": 1
   },
-  "gan h bach khoa": {
-    "Liên Chiểu": 1
+  "gan dong da": {
+    "Hải Châu": 1
+  },
+  "gan duong nguyen phuoc lan": {
+    "Cẩm Lệ": 1
   },
   "gan ho nghinh": {
     "Sơn Trà": 1
@@ -965,7 +1111,7 @@
   "gan kinh duong vuong": {
     "Liên Chiểu": 2
   },
-  "gan le ai hanh": {
+  "gan le dai hanh": {
     "Cẩm Lệ": 1
   },
   "gan le duan cau song han": {
@@ -983,29 +1129,23 @@
   "gan nguyen van thoai": {
     "Sơn Trà": 1
   },
-  "gan ong a": {
-    "Hải Châu": 1
-  },
-  "gan pham van ong": {
+  "gan pham van dong": {
     "Sơn Trà": 1
   },
-  "gan phan ang luu": {
+  "gan phan dang luu": {
     "Hải Châu": 2
   },
   "gan quoc lo 1a": {
     "Hòa Vang": 1
   },
-  "gan tran bach ang": {
+  "gan tran bach dang": {
     "Ngũ Hành Sơn": 1
   },
-  "gan tran hung ao": {
+  "gan tran hung dao": {
     "Sơn Trà": 1
   },
-  "gan tuong ai 2 9": {
+  "gan tuong dai 2/9": {
     "Hải Châu": 1
-  },
-  "gan uong nguyen phuoc lan": {
-    "Cẩm Lệ": 1
   },
   "gan vuong thua vu": {
     "Sơn Trà": 2
@@ -1028,12 +1168,12 @@
   "go du": {
     "Liên Chiểu": 1
   },
-  "ha ac": {
-    "Sơn Trà": 5
-  },
   "ha bong": {
     "Cẩm Lệ": 3,
     "Sơn Trà": 12
+  },
+  "ha dac": {
+    "Sơn Trà": 5
   },
   "ha huy giap": {
     "Hải Châu": 6
@@ -1041,7 +1181,7 @@
   "ha huy tap": {
     "Liên Chiểu": 2,
     "Sơn Trà": 1,
-    "Thanh Khê": 29
+    "Thanh Khê": 30
   },
   "ha khe": {
     "Thanh Khê": 4
@@ -1139,9 +1279,6 @@
     "Ngũ Hành Sơn": 20,
     "Sơn Trà": 9
   },
-  "hoa": {
-    "Sơn Trà": 4
-  },
   "hoa an": {
     "Cẩm Lệ": 3
   },
@@ -1211,6 +1348,9 @@
   "hoa phu 30": {
     "Liên Chiểu": 5
   },
+  "hoa phuong": {
+    "Sơn Trà": 4
+  },
   "hoa son": {
     "Hải Châu": 5
   },
@@ -1232,7 +1372,7 @@
   "hoa son 9": {
     "Hải Châu": 8
   },
-  "hoa tho ong": {
+  "hoa tho dong": {
     "Cẩm Lệ": 1
   },
   "hoa xuan": {
@@ -1258,15 +1398,18 @@
     "Hải Châu": 33,
     "Sơn Trà": 1
   },
+  "hoang dinh ai": {
+    "Cẩm Lệ": 3
+  },
+  "hoang duc luong": {
+    "Sơn Trà": 4
+  },
   "hoang hiep": {
     "Cẩm Lệ": 8
   },
   "hoang hoa tham": {
     "Hải Châu": 1,
     "Thanh Khê": 3
-  },
-  "hoang inh ai": {
-    "Cẩm Lệ": 3
   },
   "hoang ke viem": {
     "Ngũ Hành Sơn": 4
@@ -1306,9 +1449,6 @@
   },
   "hoang tich tri": {
     "Hải Châu": 17
-  },
-  "hoang uc luong": {
-    "Sơn Trà": 4
   },
   "hoang van thai": {
     "Hòa Vang": 1,
@@ -1393,12 +1533,12 @@
   "huynh lam": {
     "Ngũ Hành Sơn": 2
   },
+  "huynh ngoc du": {
+    "Cẩm Lệ": 13
+  },
   "huynh ngoc hue": {
     "Liên Chiểu": 1,
     "Thanh Khê": 15
-  },
-  "huynh ngoc u": {
-    "Cẩm Lệ": 13
   },
   "huynh tan phat": {
     "Hải Châu": 1
@@ -1409,46 +1549,8 @@
   "huynh van nghe": {
     "Ngũ Hành Sơn": 3
   },
-  "huynh van nghe uong ao tan uong van tien dung uong mai xuan thuong": {
+  "huynh van nghe duong dao tan duong van tien dung duong mai xuan thuong": {
     "Ngũ Hành Sơn": 1
-  },
-  "ien bien phu": {
-    "Hải Châu": 5,
-    "Sơn Trà": 2,
-    "Thanh Khê": 63
-  },
-  "inh at": {
-    "Sơn Trà": 8
-  },
-  "inh chau": {
-    "Cẩm Lệ": 4
-  },
-  "inh cong trang": {
-    "Hải Châu": 2
-  },
-  "inh cong tru": {
-    "Sơn Trà": 5
-  },
-  "inh nghe": {
-    "Sơn Trà": 23
-  },
-  "inh thi hoa": {
-    "Sơn Trà": 6
-  },
-  "inh thi van": {
-    "Thanh Khê": 1
-  },
-  "inh tien hoang": {
-    "Hải Châu": 4
-  },
-  "inh van chap": {
-    "Cẩm Lệ": 23,
-    "Hòa Vang": 1,
-    "Ngũ Hành Sơn": 1,
-    "Sơn Trà": 2
-  },
-  "k t a phuoc": {
-    "Hải Châu": 1
   },
   "k131 ly thai to": {
     "Hải Châu": 1
@@ -1456,7 +1558,7 @@
   "k20": {
     "Ngũ Hành Sơn": 11
   },
-  "k356 34 hoang dieu": {
+  "k356/34 hoang dieu": {
     "Hải Châu": 1
   },
   "k39 an trung dong 7": {
@@ -1468,16 +1570,19 @@
   "k664 trung nu vuong": {
     "Hải Châu": 1
   },
-  "k72 55 nguyen van thoai": {
+  "k72/55 nguyen van thoai": {
     "Ngũ Hành Sơn": 1
   },
   "k74 vo van kiet": {
     "Sơn Trà": 1
   },
-  "ke le ai hanh": {
+  "kdt da phuoc": {
+    "Hải Châu": 1
+  },
+  "ke le dai hanh": {
     "Cẩm Lệ": 1
   },
-  "ke nguyen huu tho to huu": {
+  "ke nguyen huu tho - to huu": {
     "Hải Châu": 1
   },
   "ke pham tu": {
@@ -1492,7 +1597,7 @@
   "kha van can": {
     "Cẩm Lệ": 2
   },
-  "khai ong 4": {
+  "khai dong 4": {
     "Ngũ Hành Sơn": 1
   },
   "khai tay": {
@@ -1516,11 +1621,8 @@
   "khanh an 7": {
     "Liên Chiểu": 2
   },
-  "khe my ong": {
+  "khe my dong": {
     "Ngũ Hành Sơn": 2
-  },
-  "khu a phuoc": {
-    "Hải Châu": 1
   },
   "khu an thuong": {
     "Ngũ Hành Sơn": 8
@@ -1540,7 +1642,34 @@
   "khu che lan vien": {
     "Ngũ Hành Sơn": 1
   },
-  "khu duong inh nghe": {
+  "khu da phuoc": {
+    "Hải Châu": 1
+  },
+  "khu do thi da phuoc": {
+    "Hải Châu": 4
+  },
+  "khu do thi dai hoc fpt": {
+    "Ngũ Hành Sơn": 1
+  },
+  "khu do thi ecocharm": {
+    "Hòa Vang": 1
+  },
+  "khu do thi ecocharm lien chieu da nang": {
+    "Liên Chiểu": 1
+  },
+  "khu do thi fpt": {
+    "Ngũ Hành Sơn": 27
+  },
+  "khu do thi fpt city": {
+    "Ngũ Hành Sơn": 2
+  },
+  "khu do thi fpt city da nang": {
+    "Ngũ Hành Sơn": 1
+  },
+  "khu do thi nam hoa xuan": {
+    "Ngũ Hành Sơn": 1
+  },
+  "khu duong dinh nghe": {
     "Sơn Trà": 1
   },
   "khu eurovilla 2": {
@@ -1562,7 +1691,7 @@
   "khu hoa xuan": {
     "Cẩm Lệ": 3
   },
-  "khu lk8 khu o thi hoa quy": {
+  "khu lk8 khu do thi hoa quy": {
     "Ngũ Hành Sơn": 1
   },
   "khu my an": {
@@ -1577,31 +1706,7 @@
   "khu nguyen van thoai": {
     "Sơn Trà": 3
   },
-  "khu o thi a phuoc": {
-    "Hải Châu": 4
-  },
-  "khu o thi ai hoc fpt": {
-    "Ngũ Hành Sơn": 1
-  },
-  "khu o thi ecocharm": {
-    "Hòa Vang": 1
-  },
-  "khu o thi ecocharm lien chieu a nang": {
-    "Liên Chiểu": 1
-  },
-  "khu o thi fpt": {
-    "Ngũ Hành Sơn": 27
-  },
-  "khu o thi fpt city": {
-    "Ngũ Hành Sơn": 2
-  },
-  "khu o thi fpt city a nang": {
-    "Ngũ Hành Sơn": 1
-  },
-  "khu o thi nam hoa xuan": {
-    "Ngũ Hành Sơn": 1
-  },
-  "khu pham van ong": {
+  "khu pham van dong": {
     "Sơn Trà": 4
   },
   "khu pho han": {
@@ -1616,7 +1721,7 @@
   "khu son tra": {
     "Sơn Trà": 1
   },
-  "khu tran bach ang": {
+  "khu tran bach dang": {
     "Sơn Trà": 1
   },
   "khu vo van kiet": {
@@ -1640,62 +1745,62 @@
   "khue bac 2": {
     "Ngũ Hành Sơn": 2
   },
-  "khue my ong": {
+  "khue my dong": {
     "Ngũ Hành Sơn": 10
   },
-  "khue my ong 02": {
+  "khue my dong 02": {
     "Ngũ Hành Sơn": 1
   },
-  "khue my ong 1": {
+  "khue my dong 1": {
     "Ngũ Hành Sơn": 13
   },
-  "khue my ong 10": {
+  "khue my dong 10": {
     "Ngũ Hành Sơn": 1
   },
-  "khue my ong 11": {
+  "khue my dong 11": {
     "Ngũ Hành Sơn": 3
   },
-  "khue my ong 12": {
+  "khue my dong 12": {
     "Ngũ Hành Sơn": 1
   },
-  "khue my ong 14": {
+  "khue my dong 14": {
     "Ngũ Hành Sơn": 21
   },
-  "khue my ong 15": {
+  "khue my dong 15": {
     "Ngũ Hành Sơn": 1
   },
-  "khue my ong 2": {
+  "khue my dong 2": {
     "Ngũ Hành Sơn": 9
   },
-  "khue my ong 3": {
+  "khue my dong 3": {
     "Ngũ Hành Sơn": 15
   },
-  "khue my ong 301": {
+  "khue my dong 301": {
     "Ngũ Hành Sơn": 1
   },
-  "khue my ong 4": {
+  "khue my dong 4": {
     "Ngũ Hành Sơn": 2
   },
-  "khue my ong 5": {
+  "khue my dong 5": {
     "Ngũ Hành Sơn": 1
   },
-  "khue my ong 6": {
+  "khue my dong 6": {
     "Ngũ Hành Sơn": 1
   },
-  "khue my ong 7": {
+  "khue my dong 7": {
     "Ngũ Hành Sơn": 32,
     "Sơn Trà": 1
   },
-  "khue my ong 8": {
+  "khue my dong 8": {
     "Ngũ Hành Sơn": 1
   },
   "khuong huu dung": {
     "Cẩm Lệ": 1
   },
-  "kieu son en": {
+  "kieu son den": {
     "Cẩm Lệ": 4
   },
-  "kim ong": {
+  "kim dong": {
     "Ngũ Hành Sơn": 3
   },
   "kinh duong vuong": {
@@ -1705,15 +1810,8 @@
   "lam hoanh": {
     "Sơn Trà": 13
   },
-  "lang ai hoc": {
+  "lang dai hoc": {
     "Ngũ Hành Sơn": 1
-  },
-  "le ai": {
-    "Hải Châu": 1
-  },
-  "le ai hanh": {
-    "Cẩm Lệ": 2,
-    "Hải Châu": 1
   },
   "le am": {
     "Cẩm Lệ": 8,
@@ -1722,11 +1820,37 @@
   "le chan": {
     "Sơn Trà": 6
   },
+  "le dai": {
+    "Hải Châu": 1
+  },
+  "le dai hanh": {
+    "Cẩm Lệ": 2,
+    "Hải Châu": 1
+  },
+  "le dinh duong": {
+    "Hải Châu": 10
+  },
+  "le dinh ky": {
+    "Cẩm Lệ": 2
+  },
+  "le dinh ly": {
+    "Hải Châu": 21,
+    "Thanh Khê": 17
+  },
+  "le dinh tham": {
+    "Hải Châu": 6
+  },
+  "le do": {
+    "Thanh Khê": 10
+  },
   "le duan": {
     "Hải Châu": 12,
     "Thanh Khê": 17
   },
-  "le duy inh": {
+  "le duc tho": {
+    "Sơn Trà": 5
+  },
+  "le duy dinh": {
     "Thanh Khê": 1
   },
   "le hien mai": {
@@ -1752,19 +1876,6 @@
   "le hy cat": {
     "Ngũ Hành Sơn": 4
   },
-  "le inh duong": {
-    "Hải Châu": 10
-  },
-  "le inh ky": {
-    "Cẩm Lệ": 2
-  },
-  "le inh ly": {
-    "Hải Châu": 21,
-    "Thanh Khê": 17
-  },
-  "le inh tham": {
-    "Hải Châu": 6
-  },
   "le kim lang": {
     "Cẩm Lệ": 2
   },
@@ -1781,17 +1892,11 @@
   "le no": {
     "Hải Châu": 2
   },
-  "le o": {
-    "Thanh Khê": 10
-  },
   "le phu tran": {
     "Sơn Trà": 1
   },
   "le phung hieu": {
     "Sơn Trà": 3
-  },
-  "le quang ao": {
-    "Ngũ Hành Sơn": 36
   },
   "le quang ba": {
     "Cẩm Lệ": 1
@@ -1800,10 +1905,13 @@
     "Cẩm Lệ": 20,
     "Ngũ Hành Sơn": 1
   },
+  "le quang dao": {
+    "Ngũ Hành Sơn": 36
+  },
   "le quang hoa": {
     "Cẩm Lệ": 2
   },
-  "le quy on": {
+  "le quy don": {
     "Hải Châu": 3
   },
   "le sat": {
@@ -1851,11 +1959,11 @@
   "le trong tan": {
     "Cẩm Lệ": 1
   },
-  "le trung inh": {
+  "le trung dinh": {
     "Ngũ Hành Sơn": 1
   },
-  "le uc tho": {
-    "Sơn Trà": 5
+  "le van duc": {
+    "Hải Châu": 1
   },
   "le van duyet": {
     "Sơn Trà": 94
@@ -1892,9 +2000,6 @@
     "Ngũ Hành Sơn": 5,
     "Sơn Trà": 4
   },
-  "le van uc": {
-    "Hải Châu": 1
-  },
   "liem lac 19": {
     "Cẩm Lệ": 1
   },
@@ -1904,7 +2009,7 @@
   "lo 12 b2": {
     "Ngũ Hành Sơn": 1
   },
-  "lo 2 khu b2 122 khu fpt": {
+  "lo 2 khu b2.122 khu fpt": {
     "Ngũ Hành Sơn": 1
   },
   "lo giang 1": {
@@ -1944,7 +2049,7 @@
     "Ngũ Hành Sơn": 2,
     "Sơn Trà": 21
   },
-  "luong truc am": {
+  "luong truc dam": {
     "Liên Chiểu": 1
   },
   "luu huu phuoc": {
@@ -1968,7 +2073,7 @@
   "luu trong lu": {
     "Hải Châu": 2
   },
-  "ly ao thanh": {
+  "ly dao thanh": {
     "Sơn Trà": 4
   },
   "ly nhan tong": {
@@ -1997,7 +2102,7 @@
     "Sơn Trà": 2
   },
   "ly tu trong": {
-    "Hải Châu": 12
+    "Hải Châu": 13
   },
   "ly van phuc": {
     "Ngũ Hành Sơn": 5
@@ -2005,27 +2110,27 @@
   "ly van to": {
     "Sơn Trà": 7
   },
-  "mac ang dung": {
+  "mac dang dung": {
     "Cẩm Lệ": 1
   },
   "mai am": {
     "Hải Châu": 1
   },
-  "mai ang chon": {
-    "Ngũ Hành Sơn": 3
-  },
   "mai chi tho": {
     "Cẩm Lệ": 50,
     "Ngũ Hành Sơn": 1
   },
-  "mai hac e": {
+  "mai dang chon": {
+    "Ngũ Hành Sơn": 3
+  },
+  "mai hac de": {
     "Sơn Trà": 1
   },
   "mai thuc lan": {
     "Ngũ Hành Sơn": 12
   },
   "mai xuan thuong": {
-    "Thanh Khê": 2
+    "Thanh Khê": 3
   },
   "man quang 6": {
     "Sơn Trà": 2
@@ -2091,53 +2196,8 @@
   "morrison": {
     "Sơn Trà": 7
   },
-  "mt ke le ai hanh": {
+  "mt ke le dai hanh": {
     "Cẩm Lệ": 1
-  },
-  "my a ong": {
-    "Ngũ Hành Sơn": 6
-  },
-  "my a ong 10": {
-    "Ngũ Hành Sơn": 3
-  },
-  "my a ong 12": {
-    "Ngũ Hành Sơn": 30
-  },
-  "my a ong 5": {
-    "Ngũ Hành Sơn": 1
-  },
-  "my a ong 6": {
-    "Ngũ Hành Sơn": 4
-  },
-  "my a ong 7": {
-    "Ngũ Hành Sơn": 1
-  },
-  "my a ong 8": {
-    "Ngũ Hành Sơn": 9
-  },
-  "my a tay": {
-    "Ngũ Hành Sơn": 1
-  },
-  "my a tay 10": {
-    "Ngũ Hành Sơn": 8
-  },
-  "my a tay 11": {
-    "Ngũ Hành Sơn": 4
-  },
-  "my a tay 12": {
-    "Ngũ Hành Sơn": 9
-  },
-  "my a tay 4": {
-    "Ngũ Hành Sơn": 2
-  },
-  "my a tay 5": {
-    "Ngũ Hành Sơn": 1
-  },
-  "my a tay 6": {
-    "Ngũ Hành Sơn": 2
-  },
-  "my a tay 9": {
-    "Ngũ Hành Sơn": 1
   },
   "my an": {
     "Ngũ Hành Sơn": 12
@@ -2176,6 +2236,51 @@
     "Ngũ Hành Sơn": 3,
     "Sơn Trà": 5
   },
+  "my da dong": {
+    "Ngũ Hành Sơn": 6
+  },
+  "my da dong 10": {
+    "Ngũ Hành Sơn": 3
+  },
+  "my da dong 12": {
+    "Ngũ Hành Sơn": 30
+  },
+  "my da dong 5": {
+    "Ngũ Hành Sơn": 1
+  },
+  "my da dong 6": {
+    "Ngũ Hành Sơn": 4
+  },
+  "my da dong 7": {
+    "Ngũ Hành Sơn": 1
+  },
+  "my da dong 8": {
+    "Ngũ Hành Sơn": 9
+  },
+  "my da tay": {
+    "Ngũ Hành Sơn": 1
+  },
+  "my da tay 10": {
+    "Ngũ Hành Sơn": 8
+  },
+  "my da tay 11": {
+    "Ngũ Hành Sơn": 4
+  },
+  "my da tay 12": {
+    "Ngũ Hành Sơn": 9
+  },
+  "my da tay 4": {
+    "Ngũ Hành Sơn": 2
+  },
+  "my da tay 5": {
+    "Ngũ Hành Sơn": 1
+  },
+  "my da tay 6": {
+    "Ngũ Hành Sơn": 2
+  },
+  "my da tay 9": {
+    "Ngũ Hành Sơn": 1
+  },
   "my khe": {
     "Ngũ Hành Sơn": 1,
     "Sơn Trà": 2
@@ -2201,10 +2306,10 @@
   "nai ghia": {
     "Sơn Trà": 1
   },
-  "nai hien ong": {
+  "nai hien dong": {
     "Sơn Trà": 7
   },
-  "nai hien ong 11": {
+  "nai hien dong 11": {
     "Sơn Trà": 1
   },
   "nai nam": {
@@ -2325,12 +2430,6 @@
   "nguyen an": {
     "Cẩm Lệ": 6
   },
-  "nguyen ang giai": {
-    "Sơn Trà": 2
-  },
-  "nguyen ang tuyen": {
-    "Sơn Trà": 1
-  },
   "nguyen ba hoc": {
     "Hải Châu": 1
   },
@@ -2375,6 +2474,38 @@
   "nguyen cuu van": {
     "Ngũ Hành Sơn": 6
   },
+  "nguyen dang giai": {
+    "Sơn Trà": 2
+  },
+  "nguyen dang tuyen": {
+    "Sơn Trà": 1
+  },
+  "nguyen dinh": {
+    "Sơn Trà": 3
+  },
+  "nguyen dinh chieu": {
+    "Hải Châu": 2,
+    "Ngũ Hành Sơn": 17,
+    "Sơn Trà": 3
+  },
+  "nguyen dinh hoan": {
+    "Sơn Trà": 7
+  },
+  "nguyen dinh tan": {
+    "Ngũ Hành Sơn": 1
+  },
+  "nguyen dinh thi": {
+    "Cẩm Lệ": 4
+  },
+  "nguyen dinh trong": {
+    "Liên Chiểu": 1
+  },
+  "nguyen dinh tuu": {
+    "Thanh Khê": 3
+  },
+  "nguyen do cung": {
+    "Liên Chiểu": 2
+  },
   "nguyen du": {
     "Cẩm Lệ": 2,
     "Hải Châu": 1,
@@ -2382,6 +2513,21 @@
   },
   "nguyen duc": {
     "Ngũ Hành Sơn": 1
+  },
+  "nguyen duc an": {
+    "Sơn Trà": 5
+  },
+  "nguyen duc canh": {
+    "Hải Châu": 1
+  },
+  "nguyen duc thieu": {
+    "Cẩm Lệ": 1
+  },
+  "nguyen duc thuan": {
+    "Ngũ Hành Sơn": 13
+  },
+  "nguyen duc trung": {
+    "Thanh Khê": 6
   },
   "nguyen duy cung": {
     "Ngũ Hành Sơn": 2
@@ -2439,29 +2585,6 @@
   "nguyen huy tuong": {
     "Liên Chiểu": 4
   },
-  "nguyen inh": {
-    "Sơn Trà": 3
-  },
-  "nguyen inh chieu": {
-    "Hải Châu": 2,
-    "Ngũ Hành Sơn": 17,
-    "Sơn Trà": 3
-  },
-  "nguyen inh hoan": {
-    "Sơn Trà": 7
-  },
-  "nguyen inh tan": {
-    "Ngũ Hành Sơn": 1
-  },
-  "nguyen inh thi": {
-    "Cẩm Lệ": 4
-  },
-  "nguyen inh trong": {
-    "Liên Chiểu": 1
-  },
-  "nguyen inh tuu": {
-    "Thanh Khê": 3
-  },
   "nguyen khac vien": {
     "Ngũ Hành Sơn": 1
   },
@@ -2511,7 +2634,7 @@
   "nguyen nhan": {
     "Cẩm Lệ": 9
   },
-  "nguyen nhu ai": {
+  "nguyen nhu dai": {
     "Cẩm Lệ": 1
   },
   "nguyen nhu hanh": {
@@ -2521,9 +2644,6 @@
   },
   "nguyen nhuoc phap": {
     "Ngũ Hành Sơn": 1
-  },
-  "nguyen o cung": {
-    "Liên Chiểu": 2
   },
   "nguyen pham tuan": {
     "Ngũ Hành Sơn": 8
@@ -2643,17 +2763,17 @@
   "nguyen thi can": {
     "Cẩm Lệ": 1
   },
+  "nguyen thi dinh": {
+    "Sơn Trà": 6
+  },
+  "nguyen thi dinh gan cho an hai bac": {
+    "Sơn Trà": 1
+  },
   "nguyen thi hoa": {
     "Sơn Trà": 1
   },
   "nguyen thi hong": {
     "Sơn Trà": 13
-  },
-  "nguyen thi inh": {
-    "Sơn Trà": 6
-  },
-  "nguyen thi inh gan cho an hai bac": {
-    "Sơn Trà": 1
   },
   "nguyen thi minh khai": {
     "Hải Châu": 6
@@ -2671,7 +2791,7 @@
     "Cẩm Lệ": 4,
     "Thanh Khê": 1
   },
-  "nguyen thuc uong": {
+  "nguyen thuc duong": {
     "Ngũ Hành Sơn": 2
   },
   "nguyen thuy": {
@@ -2680,7 +2800,7 @@
   "nguyen trai": {
     "Hải Châu": 1
   },
-  "nguyen tri": {
+  "nguyen tri phuong": {
     "Hải Châu": 10,
     "Thanh Khê": 9
   },
@@ -2692,21 +2812,6 @@
   },
   "nguyen tu gian": {
     "Ngũ Hành Sơn": 4
-  },
-  "nguyen uc an": {
-    "Sơn Trà": 5
-  },
-  "nguyen uc canh": {
-    "Hải Châu": 1
-  },
-  "nguyen uc thieu": {
-    "Cẩm Lệ": 1
-  },
-  "nguyen uc thuan": {
-    "Ngũ Hành Sơn": 13
-  },
-  "nguyen uc trung": {
-    "Thanh Khê": 6
   },
   "nguyen van huyen": {
     "Cẩm Lệ": 2
@@ -2722,7 +2827,7 @@
   },
   "nguyen van thoai": {
     "Ngũ Hành Sơn": 23,
-    "Sơn Trà": 25
+    "Sơn Trà": 29
   },
   "nguyen van to": {
     "Hải Châu": 1
@@ -2793,110 +2898,12 @@
   "nuoc man 7": {
     "Ngũ Hành Sơn": 1
   },
-  "o ba": {
-    "Ngũ Hành Sơn": 25,
-    "Sơn Trà": 2
-  },
-  "o bi": {
-    "Ngũ Hành Sơn": 2
-  },
-  "o huy uyen": {
-    "Sơn Trà": 12
-  },
-  "o ngoc du": {
-    "Thanh Khê": 2
-  },
-  "o nhuan": {
-    "Liên Chiểu": 12
-  },
-  "o oc lan": {
-    "Cẩm Lệ": 13
-  },
-  "o oc loc": {
-    "Cẩm Lệ": 3
-  },
-  "o quang": {
-    "Hải Châu": 2,
-    "Thanh Khê": 4
-  },
-  "o quy": {
-    "Cẩm Lệ": 4
-  },
-  "o the chap": {
-    "Sơn Trà": 1
-  },
-  "o xuan hop": {
-    "Sơn Trà": 2
-  },
-  "oan khue": {
-    "Ngũ Hành Sơn": 80
-  },
-  "oan khue ngu hanh son a nang 550000 viet nam": {
-    "Ngũ Hành Sơn": 1
-  },
-  "oan ngoc nhac": {
-    "Ngũ Hành Sơn": 1
-  },
-  "oan quy phi": {
-    "Cẩm Lệ": 1,
-    "Hải Châu": 11,
-    "Liên Chiểu": 1
-  },
-  "oi cung": {
+  "ong ich duong": {
     "Cẩm Lệ": 1
-  },
-  "ong a": {
-    "Hải Châu": 19
-  },
-  "ong bai 1": {
-    "Liên Chiểu": 1
-  },
-  "ong bai 2": {
-    "Liên Chiểu": 1
-  },
-  "ong giang": {
-    "Sơn Trà": 2
-  },
-  "ong hai": {
-    "Ngũ Hành Sơn": 1
-  },
-  "ong hai 2": {
-    "Ngũ Hành Sơn": 3
   },
   "ong ich khiem": {
     "Hải Châu": 39,
     "Thanh Khê": 2
-  },
-  "ong ich uong": {
-    "Cẩm Lệ": 1
-  },
-  "ong ke": {
-    "Liên Chiểu": 2
-  },
-  "ong khoa 6": {
-    "Ngũ Hành Sơn": 4
-  },
-  "ong khoa 7": {
-    "Ngũ Hành Sơn": 2
-  },
-  "ong kinh nghia thuc": {
-    "Hải Châu": 2,
-    "Sơn Trà": 6
-  },
-  "ong sy nguyen": {
-    "Ngũ Hành Sơn": 1
-  },
-  "ong tra 4": {
-    "Ngũ Hành Sơn": 1
-  },
-  "ong tri 1": {
-    "Liên Chiểu": 1
-  },
-  "ong tri 4": {
-    "Liên Chiểu": 1
-  },
-  "ong tri 6": {
-    "Liên Chiểu": 1
   },
   "oto luong the vjnh": {
     "Sơn Trà": 1
@@ -2920,6 +2927,12 @@
     "Ngũ Hành Sơn": 1,
     "Sơn Trà": 6
   },
+  "pham dinh ban": {
+    "Ngũ Hành Sơn": 1
+  },
+  "pham dinh ho": {
+    "Liên Chiểu": 1
+  },
   "pham hung": {
     "Cẩm Lệ": 4
   },
@@ -2928,12 +2941,6 @@
   },
   "pham huu nhat": {
     "Ngũ Hành Sơn": 1
-  },
-  "pham inh ban": {
-    "Ngũ Hành Sơn": 1
-  },
-  "pham inh ho": {
-    "Liên Chiểu": 1
   },
   "pham khiem ich": {
     "Ngũ Hành Sơn": 1,
@@ -2988,6 +2995,9 @@
   "pham van bach": {
     "Hải Châu": 3
   },
+  "pham van dong": {
+    "Sơn Trà": 23
+  },
   "pham van nghi": {
     "Hải Châu": 6,
     "Sơn Trà": 2,
@@ -2995,9 +3005,6 @@
   },
   "pham van ngon": {
     "Liên Chiểu": 2
-  },
-  "pham van ong": {
-    "Sơn Trà": 23
   },
   "pham xuan an": {
     "Cẩm Lệ": 23,
@@ -3007,12 +3014,6 @@
   "pham xuan tham": {
     "Cẩm Lệ": 1,
     "Ngũ Hành Sơn": 2
-  },
-  "phan ang luu": {
-    "Cẩm Lệ": 3,
-    "Hải Châu": 8,
-    "Sơn Trà": 1,
-    "Thanh Khê": 1
   },
   "phan ba phien": {
     "Sơn Trà": 10
@@ -3029,6 +3030,15 @@
   "phan chau trinh": {
     "Hải Châu": 21,
     "Sơn Trà": 3
+  },
+  "phan dang luu": {
+    "Cẩm Lệ": 3,
+    "Hải Châu": 8,
+    "Sơn Trà": 1,
+    "Thanh Khê": 1
+  },
+  "phan dinh thong": {
+    "Ngũ Hành Sơn": 3
   },
   "phan hoan": {
     "Cẩm Lệ": 1,
@@ -3052,14 +3062,8 @@
     "Sơn Trà": 7
   },
   "phan huynh dieu": {
-    "Ngũ Hành Sơn": 1
-  },
-  "phan huynh ieu": {
     "Cẩm Lệ": 5,
-    "Ngũ Hành Sơn": 10
-  },
-  "phan inh thong": {
-    "Ngũ Hành Sơn": 3
+    "Ngũ Hành Sơn": 11
   },
   "phan ke binh": {
     "Hải Châu": 1,
@@ -3121,10 +3125,10 @@
     "Ngũ Hành Sơn": 18,
     "Sơn Trà": 1
   },
-  "phan van at": {
+  "phan van dat": {
     "Liên Chiểu": 4
   },
-  "phan van inh": {
+  "phan van dinh": {
     "Liên Chiểu": 3
   },
   "phan van tri": {
@@ -3137,17 +3141,17 @@
     "Cẩm Lệ": 2,
     "Ngũ Hành Sơn": 2
   },
-  "phia sau uong huynh lam": {
+  "phia sau duong huynh lam": {
     "Ngũ Hành Sơn": 1
   },
-  "pho i bo": {
+  "pho di bo": {
     "Ngũ Hành Sơn": 1
+  },
+  "pho duc chinh": {
+    "Sơn Trà": 10
   },
   "pho tay an thuong": {
     "Ngũ Hành Sơn": 1
-  },
-  "pho uc chinh": {
-    "Sơn Trà": 10
   },
   "phong bac": {
     "Cẩm Lệ": 1
@@ -3241,67 +3245,67 @@
   "phuoc tuong 8": {
     "Sơn Trà": 1
   },
-  "phuong an hai bac quan son tra a nang": {
+  "phuong an hai bac quan son tra da nang": {
     "Sơn Trà": 22
   },
-  "phuong an hai ong quan son tra a nang": {
+  "phuong an hai dong quan son tra da nang": {
     "Sơn Trà": 3
   },
-  "phuong an hai tay quan son tra a nang": {
+  "phuong an hai tay quan son tra da nang": {
     "Sơn Trà": 5
   },
-  "phuong an khe quan thanh khe a nang": {
+  "phuong an khe quan thanh khe da nang": {
     "Thanh Khê": 1
   },
-  "phuong binh hien quan hai chau a nang": {
+  "phuong binh hien quan hai chau da nang": {
     "Hải Châu": 7
   },
-  "phuong hai chau i quan hai chau a nang": {
+  "phuong hai chau i quan hai chau da nang": {
     "Hải Châu": 3
   },
-  "phuong hoa an quan cam le a nang": {
+  "phuong hoa an quan cam le da nang": {
     "Cẩm Lệ": 8
   },
-  "phuong hoa cuong bac quan hai chau a nang": {
+  "phuong hoa cuong bac quan hai chau da nang": {
     "Hải Châu": 2
   },
-  "phuong hoa cuong nam quan hai chau a nang": {
+  "phuong hoa cuong nam quan hai chau da nang": {
     "Hải Châu": 2
   },
-  "phuong hoa hai quan ngu hanh son a nang": {
+  "phuong hoa hai quan ngu hanh son da nang": {
     "Ngũ Hành Sơn": 45
   },
-  "phuong hoa hiep bac quan lien chieu a nang": {
+  "phuong hoa hiep bac quan lien chieu da nang": {
     "Liên Chiểu": 9
   },
-  "phuong hoa hiep nam quan lien chieu a nang": {
+  "phuong hoa hiep nam quan lien chieu da nang": {
     "Liên Chiểu": 17
   },
-  "phuong hoa khanh bac quan lien chieu a nang": {
+  "phuong hoa khanh bac quan lien chieu da nang": {
     "Liên Chiểu": 3
   },
-  "phuong hoa minh quan lien chieu a nang": {
+  "phuong hoa minh quan lien chieu da nang": {
     "Liên Chiểu": 4
   },
-  "phuong hoa quy quan ngu hanh son a nang": {
+  "phuong hoa quy quan ngu hanh son da nang": {
     "Ngũ Hành Sơn": 4
   },
-  "phuong hoa xuan quan cam le a nang": {
+  "phuong hoa xuan quan cam le da nang": {
     "Cẩm Lệ": 13
   },
-  "phuong khue my quan ngu hanh son a nang": {
+  "phuong khue my quan ngu hanh son da nang": {
     "Ngũ Hành Sơn": 15
   },
-  "phuong my an quan ngu hanh son a nang": {
+  "phuong my an quan ngu hanh son da nang": {
     "Ngũ Hành Sơn": 11
   },
-  "phuong thach thang quan hai chau a nang": {
+  "phuong thach thang quan hai chau da nang": {
     "Hải Châu": 1
   },
-  "phuong thanh khe ong quan thanh khe a nang": {
+  "phuong thanh khe dong quan thanh khe da nang": {
     "Thanh Khê": 1
   },
-  "phuong tho quang quan son tra a nang": {
+  "phuong tho quang quan son tra da nang": {
     "Sơn Trà": 1
   },
   "quach thi trang": {
@@ -3325,10 +3329,10 @@
   "quoc lo 14b mo rong": {
     "Hòa Vang": 1
   },
-  "sat cho au moi": {
+  "sat cho dau moi": {
     "Hải Châu": 1
   },
-  "sat pham ong gan cau song han": {
+  "sat pham dong gan cau song han": {
     "Sơn Trà": 1
   },
   "sat vo chi cong": {
@@ -3340,7 +3344,7 @@
   "sau ben xe": {
     "Cẩm Lệ": 1
   },
-  "sau mat tien inh thi van": {
+  "sau mat tien dinh thi van": {
     "Thanh Khê": 1
   },
   "so 5": {
@@ -3364,19 +3368,19 @@
   "son thuy 8": {
     "Ngũ Hành Sơn": 2
   },
-  "son thuy ong 1": {
+  "son thuy dong 1": {
     "Ngũ Hành Sơn": 2
   },
-  "son thuy ong 2": {
+  "son thuy dong 2": {
     "Ngũ Hành Sơn": 2
   },
-  "son thuy ong 3": {
+  "son thuy dong 3": {
     "Ngũ Hành Sơn": 1
   },
   "son tra": {
     "Sơn Trà": 5
   },
-  "son tra ien ngoc": {
+  "son tra - dien ngoc": {
     "Ngũ Hành Sơn": 3
   },
   "song hao": {
@@ -3394,7 +3398,7 @@
   "suncosmo my an": {
     "Ngũ Hành Sơn": 1
   },
-  "suoi a 1": {
+  "suoi da 1": {
     "Sơn Trà": 1
   },
   "suong nguyet anh": {
@@ -3407,7 +3411,7 @@
     "Ngũ Hành Sơn": 1,
     "Sơn Trà": 7
   },
-  "tan a": {
+  "tan da": {
     "Thanh Khê": 3
   },
   "tan lap 1": {
@@ -3580,7 +3584,7 @@
   "thi xuan quy": {
     "Ngũ Hành Sơn": 5
   },
-  "thich quang uc": {
+  "thich quang duc": {
     "Liên Chiểu": 4
   },
   "thich thien chieu": {
@@ -3644,11 +3648,14 @@
     "Liên Chiểu": 2,
     "Thanh Khê": 4
   },
-  "ton an": {
+  "ton dan": {
     "Cẩm Lệ": 14,
     "Hải Châu": 2,
     "Sơn Trà": 2,
     "Thanh Khê": 2
+  },
+  "ton duc thang": {
+    "Liên Chiểu": 12
   },
   "ton hai": {
     "Cẩm Lệ": 1,
@@ -3661,7 +3668,7 @@
   "ton quang phiet": {
     "Sơn Trà": 4
   },
-  "ton that am": {
+  "ton that dam": {
     "Hải Châu": 1,
     "Thanh Khê": 5
   },
@@ -3674,13 +3681,10 @@
   "ton that thuyet": {
     "Cẩm Lệ": 1
   },
-  "ton uc thang": {
-    "Liên Chiểu": 12
-  },
   "tong phuoc pho": {
     "Hải Châu": 4
   },
-  "tot ong": {
+  "tot dong": {
     "Liên Chiểu": 1
   },
   "tra khe 3": {
@@ -3695,18 +3699,9 @@
   "tra khe 7": {
     "Ngũ Hành Sơn": 1
   },
-  "tran ai nghia": {
-    "Ngũ Hành Sơn": 6
-  },
-  "tran ang": {
-    "Liên Chiểu": 3
-  },
-  "tran bach ang": {
-    "Ngũ Hành Sơn": 46,
-    "Sơn Trà": 4
-  },
   "tran bach dang": {
-    "Sơn Trà": 1
+    "Ngũ Hành Sơn": 46,
+    "Sơn Trà": 5
   },
   "tran binh trong": {
     "Hải Châu": 1
@@ -3725,6 +3720,24 @@
     "Sơn Trà": 1,
     "Thanh Khê": 1
   },
+  "tran dai nghia": {
+    "Ngũ Hành Sơn": 6
+  },
+  "tran dang": {
+    "Liên Chiểu": 3
+  },
+  "tran dinh dan": {
+    "Sơn Trà": 3
+  },
+  "tran dinh long": {
+    "Cẩm Lệ": 7
+  },
+  "tran dinh tri": {
+    "Liên Chiểu": 31
+  },
+  "tran duc thong": {
+    "Sơn Trà": 9
+  },
   "tran duy chien": {
     "Sơn Trà": 8
   },
@@ -3734,7 +3747,7 @@
   "tran huan": {
     "Cẩm Lệ": 6
   },
-  "tran hung ao": {
+  "tran hung dao": {
     "Cẩm Lệ": 1,
     "Hải Châu": 4,
     "Ngũ Hành Sơn": 13,
@@ -3742,15 +3755,6 @@
   },
   "tran huy lieu": {
     "Cẩm Lệ": 1
-  },
-  "tran inh an": {
-    "Sơn Trà": 3
-  },
-  "tran inh long": {
-    "Cẩm Lệ": 7
-  },
-  "tran inh tri": {
-    "Liên Chiểu": 31
   },
   "tran khanh du": {
     "Ngũ Hành Sơn": 8,
@@ -3777,7 +3781,10 @@
   "tran nam trung": {
     "Cẩm Lệ": 7
   },
-  "tran nguyen an": {
+  "tran ngoc suong": {
+    "Cẩm Lệ": 1
+  },
+  "tran nguyen dan": {
     "Liên Chiểu": 6
   },
   "tran nhan tong": {
@@ -3834,9 +3841,6 @@
     "Ngũ Hành Sơn": 56,
     "Sơn Trà": 3
   },
-  "tran uc thong": {
-    "Sơn Trà": 9
-  },
   "tran van du": {
     "Ngũ Hành Sơn": 29,
     "Sơn Trà": 1
@@ -3869,7 +3873,7 @@
   "trieu nu vuong": {
     "Hải Châu": 7
   },
-  "trieu quoc at": {
+  "trieu quoc dat": {
     "Cẩm Lệ": 2
   },
   "trieu viet vuong": {
@@ -3878,12 +3882,12 @@
   "trinh cong son": {
     "Hải Châu": 1
   },
-  "trinh hoai uc": {
-    "Cẩm Lệ": 4
-  },
-  "trinh inh thao": {
+  "trinh dinh thao": {
     "Cẩm Lệ": 2,
     "Hải Châu": 1
+  },
+  "trinh hoai duc": {
+    "Cẩm Lệ": 4
   },
   "trinh khac lap": {
     "Liên Chiểu": 5
@@ -3942,9 +3946,6 @@
   "trungg nhi": {
     "Hải Châu": 1
   },
-  "truong ang que": {
-    "Ngũ Hành Sơn": 3
-  },
   "truong chi cuong": {
     "Hải Châu": 1
   },
@@ -3958,13 +3959,16 @@
   "truong cong hy": {
     "Ngũ Hành Sơn": 3
   },
-  "truong inh": {
+  "truong dang que": {
+    "Ngũ Hành Sơn": 3
+  },
+  "truong dinh": {
     "Sơn Trà": 13
   },
   "truong nu vuong": {
     "Hải Châu": 6
   },
-  "truong quang uoc": {
+  "truong quang duoc": {
     "Cẩm Lệ": 1,
     "Ngũ Hành Sơn": 14
   },
@@ -4023,37 +4027,16 @@
   "tuyen son 9": {
     "Hải Châu": 1
   },
-  "uc hien": {
-    "Liên Chiểu": 15
-  },
-  "uc loi 1": {
-    "Hải Châu": 3
-  },
-  "uc loi 3": {
-    "Hải Châu": 3
-  },
   "ung van khiem": {
     "Ngũ Hành Sơn": 9
-  },
-  "uong ha huy tap": {
-    "Thanh Khê": 1
-  },
-  "uong ly tu trong": {
-    "Hải Châu": 1
-  },
-  "uong mai xuan thuong": {
-    "Thanh Khê": 1
-  },
-  "uong nguyen van thoai": {
-    "Sơn Trà": 3
   },
   "van cao": {
     "Thanh Khê": 2
   },
-  "van nga": {
+  "van don": {
     "Sơn Trà": 4
   },
-  "van on": {
+  "van nga": {
     "Sơn Trà": 4
   },
   "van tien dung": {
@@ -4092,7 +4075,7 @@
   "vo tu": {
     "Liên Chiểu": 3
   },
-  "vo van ang": {
+  "vo van dang": {
     "Ngũ Hành Sơn": 4
   },
   "vo van kiet": {
@@ -4101,14 +4084,14 @@
   "vo van tan": {
     "Thanh Khê": 4
   },
-  "vu huu": {
-    "Hải Châu": 6
-  },
-  "vu inh lien": {
+  "vu dinh lien": {
     "Cẩm Lệ": 14
   },
-  "vu inh long": {
+  "vu dinh long": {
     "Sơn Trà": 4
+  },
+  "vu huu": {
+    "Hải Châu": 6
   },
   "vu lang": {
     "Thanh Khê": 2
@@ -4150,13 +4133,10 @@
   "vuong thua vu": {
     "Sơn Trà": 14
   },
-  "xa hoa bac huyen hoa vang a nang": {
+  "xa hoa bac huyen hoa vang da nang": {
     "Hòa Vang": 3
   },
-  "xa hoa son huyen hoa vang a nang": {
-    "Hòa Vang": 1
-  },
-  "xe may uong cach mang thang 8": {
+  "xe may duong cach mang thang 8": {
     "Cẩm Lệ": 1
   },
   "xo viet nghe tinh": {
