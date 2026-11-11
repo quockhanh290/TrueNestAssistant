@@ -122,12 +122,76 @@ def test_banned_broker_cannot_edit_a_listing(spies):
     assert (spies.db.get_listing(lid)["parsed"] or {}).get("price_vnd") == 14_000_000
 
 
-def test_muted_broker_cannot_create_a_client(spies):
-    ban(spies, BROKER, muted_for=3600)
+def test_banned_broker_cannot_create_a_client(spies):
+    ban(spies, BROKER, banned=True)
     before = client_count(spies, BROKER)
     status, data = spies.call("POST", "/api/clients", BROKER, {"name": "Khach", "phone": "0905111333"})
     refused(status, data, "account_blocked")
     assert client_count(spies, BROKER) == before
+
+
+def test_banned_broker_cannot_mark_rented(spies):
+    lid = spies.listing(description="")
+    ban(spies, BROKER, banned=True)
+    status, data = spies.call("PUT", f"/api/listing/{lid}/status", BROKER, {"status": "rented"})
+    refused(status, data, "account_blocked")
+    assert spies.db.get_listing(lid)["status"] != "rented"
+
+
+# Khanh quyết 10/11: muted = no new listing, no AI read of a post, no photo upload; client work goes on.
+def test_muted_broker_cannot_create_a_listing(spies):
+    ban(spies, BROKER, muted_for=3600)
+    before = listing_count(spies, BROKER)
+    status, data = spies.call("POST", "/api/listings", BROKER,
+                              {"fields": dict(PARSED_FULL, photo_add_urls=["https://example.invalid/sec1-a.jpg"])})
+    refused(status, data, "account_blocked")
+    assert listing_count(spies, BROKER) == before
+
+
+def test_muted_broker_cannot_upload_a_photo(spies):
+    ban(spies, BROKER, muted_for=3600)
+    status, data = spies.call("POST", "/api/photos", BROKER, raw=PNG, ctype="image/png")
+    refused(status, data, "account_blocked")
+    assert spies.stored == []
+
+
+def test_muted_broker_can_still_edit_an_existing_listing(spies):
+    lid = spies.listing(description="")
+    ban(spies, BROKER, muted_for=3600)
+    status, data = spies.call("PUT", f"/api/listing/{lid}", BROKER, {"fields": {"price_vnd": 13_000_000}})
+    assert status == 200, data
+    assert spies.db.get_listing(lid)["parsed"]["price_vnd"] == 13_000_000
+
+
+def test_muted_broker_can_still_mark_rented(spies):
+    lid = spies.listing(description="")
+    ban(spies, BROKER, muted_for=3600)
+    status, data = spies.call("PUT", f"/api/listing/{lid}/status", BROKER, {"status": "rented"})
+    assert status == 200, data
+    assert spies.db.get_listing(lid)["status"] == "rented"
+
+
+def test_muted_broker_can_still_work_with_clients(spies):
+    ban(spies, BROKER, muted_for=3600)
+    before = client_count(spies, BROKER)
+    status, data = spies.call("POST", "/api/clients", BROKER, {"name": "Khach", "phone": "0905111333"})
+    assert status in (200, 201), data
+    assert client_count(spies, BROKER) == before + 1
+
+
+@pytest.mark.parametrize("path", [
+    "/api/renter-viewing/rr:000000000000/confirm",
+    "/api/viewing/vw:000000000000/reschedule",
+    "/api/viewing/vw:000000000000/confirm",
+], ids=["renter_viewing_confirm", "viewing_reschedule", "viewing_confirm"])
+def test_muted_broker_viewing_actions_are_not_refused_by_the_gate(spies, path):
+    """The record does not exist, so the route answers its own 4xx; the mute gate must not answer first."""
+    ban(spies, BROKER, muted_for=3600)
+    status, data = spies.call("POST", path, BROKER, {"start_at": "2026-12-01T10:00:00"})
+    assert data.get("error") not in ("account_blocked", "not_registered"), (status, data)
+    ban(spies, BROKER, banned=True)
+    status, data = spies.call("POST", path, BROKER, {"start_at": "2026-12-01T10:00:00"})
+    refused(status, data, "account_blocked")
 
 
 def test_muted_broker_cannot_call_the_ai_parser(spies):

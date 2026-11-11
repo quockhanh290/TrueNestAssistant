@@ -207,3 +207,49 @@ def test_matching_price_has_no_flag_on_the_detail(app):
     view = data.get("description_view") or {}
     assert "price_warning" in view, "the key is always present so the UI can rely on it"
     assert not view["price_warning"]
+
+
+# ---- 2.6 highlights and the broker's own amenities (Khanh quyết 10/11) ------------------------------------
+HIGHLIGHTS = ["Ban công rộng", "DM @scam_agent", "Đặt cọc tại https://scam.example.com"]
+AMENITIES = ["wifi", "Bếp từ mới t.me/scamchannel", "Máy giặt riêng"]
+
+
+def extras_listing(w):
+    parsed = dict(PARSED_FULL, highlights=list(HIGHLIGHTS), amenities=list(AMENITIES))
+    lid = w.listing(description="Căn hộ yên tĩnh\nGần chợ, gần biển", parsed=parsed)
+    with closing(sqlite3.connect(w.path)) as conn:
+        conn.execute("UPDATE tg_listings SET description_source='broker' WHERE id=?", (lid,))
+        conn.commit()
+    return lid
+
+
+def assert_extras_clean(highlights, amenities):
+    blob = " | ".join(list(highlights) + list(amenities)).lower()
+    for token in ("@scam_agent", "scam.example.com", "t.me/"):
+        assert token not in blob, (token, blob)
+    assert "Ban công rộng" in highlights, "a clean highlight stays"
+    assert "wifi" in amenities and "Máy giặt riêng" in amenities, "coded and clean typed amenities stay"
+    assert all(str(x).strip() for x in list(highlights) + list(amenities)), "no empty item left behind"
+
+
+def test_share_page_gets_clean_highlights_and_amenities(sec, monkeypatch):
+    import translate
+    monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
+    lid = extras_listing(sec)
+    page = translate.listing_for_public_render(sec.db.get_listing(lid), "vi", path=sec.path, schedule_missing=False)
+    assert_extras_clean(page["parsed"].get("highlights") or [], page["parsed"].get("amenities") or [])
+
+
+def test_translation_source_has_clean_highlights_and_amenities(sec):
+    from db import translations
+    lid = extras_listing(sec)
+    content = translations.public_source_content(sec.db.get_listing(lid))
+    blob = " | ".join(content["highlights"] + content["custom_amenities"])
+    for token in ("@scam_agent", "scam.example.com", "t.me/"):
+        assert token not in blob, (token, blob)
+    assert "Ban công rộng" in content["highlights"] and "Máy giặt riêng" in content["custom_amenities"]
+
+
+def test_stored_highlights_are_not_rewritten(sec):
+    lid = extras_listing(sec)
+    assert sec.db.get_listing(lid)["parsed"]["highlights"] == HIGHLIGHTS, "only the public side is cleaned"

@@ -15,7 +15,7 @@ làm test xanh bằng cách sửa mã sản phẩm (R21).
 | `webapp/api.py` | `utils.py`, `tg_rate_limit.py` |
 | `webapp/api_clients_deals.py` | `webapp/share.py`, route `/s/`, `renter_*.py`, `api_renter.py` |
 | `webapp/server.py`: chỉ `validate_init_data`, `_auth`, và một hàm cổng mới gọi ngay sau `_auth` trong `_handle` + `_upload_photo` | phần còn lại của `server.py` (bảng route, tầng sở hữu, idempotency) |
-| `db/descsrc.py` (hàm làm sạch + cờ giá) | `feat_*.py`, `bot.py` (phần UI bot của cờ giá để lượt sau) |
+| `db/descsrc.py` (hàm làm sạch + cờ giá), `db/translations.py` (`public_source_content`, mục 2.6) | `feat_*.py`, `bot.py` (phần UI bot của cờ giá để lượt sau) |
 | `db/match.py` chỉ nếu cần thêm hàm đọc quyền xem (không đổi hàm cũ) | |
 
 ## 1. Dịch chống chèn lệnh (`translate.py`)
@@ -76,6 +76,12 @@ chính môi giới (`description_view`) vẫn hiện bản môi giới gõ (đ�
 - Phần UI (mini app hiện cảnh báo cạnh nút "Cho khách thấy", bot hiện câu cảnh báo trong
   `feat_listings`) để lượt sau (ngoài phạm vi tệp).
 
+2.6 (Khanh quyết 10/11) Điểm nổi bật (`parsed.highlights`) và tiện ích môi giới tự gõ (mục
+`parsed.amenities` không có trong `CODE_TABLE["amenities"]`) cũng đi qua `clean_public_text` ở nguồn:
+`translations.public_source_content` (đầu vào dịch) và `translate.listing_for_public_render` (mọi ngôn
+ngữ, cả bản dịch đã lưu). Mục rỗng sau khi làm sạch thì bỏ; tiện ích có mã giữ nguyên; dữ liệu lưu không
+bị viết lại; không sửa `share.py`.
+
 ## 3. Cổng môi giới ở mini app (`webapp/server.py`)
 
 Định nghĩa đọc từ mã (không tự đặt luật mới):
@@ -88,9 +94,15 @@ chính môi giới (`description_view`) vẫn hiện bản môi giới gõ (đ�
 
 3.1 Với route vai `broker` (không public, không `role="renter"`) có phương thức POST/PUT/DELETE,
 và `POST /api/photos`: sau khi xác thực initData, TRƯỚC tầng sở hữu và trước khi đọc thân ảnh:
-- chưa đăng ký và không miễn → `403 {"error": "not_registered", "error_vi": <câu mời mở bot bấm /start>}`;
-- bị chặn → `403 {"error": "account_blocked", "error_vi": <câu của is_muted_or_banned>}`.
-Không ghi gì, không gọi AI (`listing_ai.read_listing`), không lưu ảnh.
+- chưa đăng ký và không miễn → `403 {"error": "not_registered", "error_vi": <câu mời mở bot bấm /start>}`
+  (mọi route ghi);
+- bị CẤM (`banned`) → `403 {"error": "account_blocked", "error_vi": …}` ở MỌI route ghi;
+- đang TẮT TIẾNG (Khanh quyết 10/11) → `403 account_blocked` CHỈ ở ba route: tạo căn
+  `POST /api/listings`, đọc bài bằng AI `POST /api/listings/parse`, tải ảnh `POST /api/photos`.
+  Mọi việc với khách vẫn chạy: xác nhận/đổi/từ chối lịch xem (`/api/viewing/*`, `/api/renter-viewing/*`),
+  đánh dấu đã thuê (`PUT /api/listing/{id}/status`), sửa căn có sẵn (`PUT /api/listing/{id}`),
+  khách, gửi/chia sẻ, trả lời khách.
+Bị từ chối thì không ghi gì, không gọi AI (`listing_ai.read_listing`), không lưu ảnh.
 
 3.2 Không chặn nhầm:
 - GET của môi giới bị chặn/chưa đăng ký vẫn chạy như cũ (xem căn của mình, hồ sơ, trang chính).
@@ -112,39 +124,39 @@ Lệch ≤ 60 giây (đồng hồ máy khách nhanh) vẫn hợp lệ.
 xem tiêu chí rồi mới giữ chỗ (`POST /api/xbroker/{request}/hold`). Nên route KHÔNG 404 với môi
 giới chưa có chỗ; chỉ thu hẹp dữ liệu.
 
-5.1 Người xem là môi giới chủ yêu cầu, hoặc có dòng `match_responses` (đã giữ chỗ / đã gửi) →
-như cũ (tiêu chí đầy đủ + `requirements_raw`).
+5.1 Người xem là môi giới chủ yêu cầu (chủ khách, A) → như cũ, `requirements_raw` nguyên văn.
+5.1b (Khanh quyết 10/11) Người có dòng `match_responses` (đã giữ chỗ / đã gửi, B) → tiêu chí đầy đủ
+như cũ, `requirements_raw` vẫn là nguyên văn nhưng SĐT bị che (hàm che SĐT có sẵn, vd
+`translate.strip_phone_numbers`/`redact_phones`), `@username` và link bị bỏ (`clean_public_text`);
+không khóa nào khác của phản hồi chứa SĐT/@/link đó.
 5.2 Người xem khác (chưa có chỗ) → `requirements` = `xmatch.public_request_criteria(req)` (không có
 `id` khách, `broker_id` chủ khách), `requirements_raw = ""`; phản hồi không chứa tên, SĐT khách,
 id khách ở bất kỳ khóa nào.
 5.3 Yêu cầu không tồn tại → 404 (giữ). Bản ghi của môi giới khác ngoài luồng xbroker (khách,
 căn...) → 404 (giữ tầng sở hữu chung).
 
+## Đã quyết (Khanh quyết 10/11)
+
+- "Đã đăng ký" = có dòng bảng `brokers` (đã /start); không đòi onboarding xong.
+- Tắt tiếng: chặn tạo căn, đọc bài bằng AI, tải ảnh; vẫn cho việc với khách. Bị cấm: chặn mọi route ghi.
+- Bị cấm ở bot môi giới KHÔNG lan sang mini app khách thuê (`/api/renter/*`).
+- Giá USD trong mô tả: chưa so ở lượt này (để sau).
+- Môi giới giữ chỗ thấy `requirements_raw` đã che SĐT/@/link; chỉ chủ khách thấy đủ.
+- Điểm nổi bật + tiện ích tự gõ làm sạch bằng `clean_public_text` ngay lượt này (2.6).
+- Trang xem (GET) của người chưa đăng ký: không đổi ở lượt này.
+
 ## Cần chủ dự án quyết
 
-- Q1. "Đã đăng ký" = có dòng `brokers` (bấm /start bất kỳ lúc nào). Có cần thêm điều kiện đã xong
-  onboarding (có SĐT/tên) không? Đặc tả này KHÔNG đòi thêm.
-- Q2. Môi giới đang tắt tiếng (1 giờ / 24 giờ) có được bấm "Xác nhận lịch xem" cho khách thuê
-  (`POST /api/renter-viewing/{request}/confirm`) và đổi trạng thái căn "đã thuê" không? Đặc tả mặc
-  định CHẶN mọi route ghi (theo đề bài); nếu chặn thì khách thuê chờ đến hết giờ tắt tiếng.
-- Q3. Người bị cấm ở bot môi giới có bị chặn ở mini app khách thuê (`/api/renter/*`) không?
-  Đặc tả mặc định KHÔNG (hai vai tách nhau).
-- Q4. Mô tả ghi giá USD (`$500`) khi giá lưu là VND: có so và cảnh báo không (cần tỷ giá)?
-  Đặc tả lượt này bỏ qua USD.
-- Q5. Môi giới đã giữ chỗ vẫn thấy `requirements_raw` (chữ môi giới A gõ, có thể chứa tên/SĐT
-  khách). Có lọc SĐT/tên khỏi `requirements_raw` cả với người có chỗ không?
-- Q6. `highlights` và tiện ích tự gõ (`custom_amenities`) cũng tới khách; có áp `clean_public_text`
-  cho chúng luôn không? Lượt này chỉ mô tả.
-- Q7. GET của người chưa đăng ký (mở mini app khi chưa /start) có nên trả màn "mở bot bấm /start"
-  thay vì trang rỗng? Lượt này không đổi GET.
+- (không còn câu mở)
 
-## Tệp test (vòng 0, chạy trên main 16442a6)
+## Tệp test (vòng 0 + bổ sung sau quyết định 10/11, chạy trên main 16442a6)
 
 | Tệp | Mục | Số test | Đỏ trên mã hiện tại |
 |---|---|---|---|
-| `test_sec1_translate.py` | 1 | 20 | 12 (8 xanh = ca "không chặn nhầm" + lưu bản dịch đúng) |
-| `test_sec1_publicdesc.py` | 2 | 37 | 35 (2 xanh = mô tả chưa xác nhận vẫn ẩn; môi giới vẫn thấy chữ mình gõ) |
-| `test_sec1_auth.py` | 3, 4 | 23 | 13 (10 xanh = ca không chặn nhầm: đăng ký xong ghi được, ADMIN/Kevin, hết tắt tiếng, đọc GET, route khách thuê, lệch giờ 30 s, hạn 24 giờ) |
-| `test_sec1_propose.py` | 5 | 6 | 1 (5 xanh = giữ ý định xbroker: người có chỗ/chủ thấy đủ, vẫn thấy tiêu chí, 404 giữ nguyên) |
+| `test_sec1_translate.py` | 1 | 20 | 12 |
+| `test_sec1_publicdesc.py` | 2 | 40 | 37 (xanh: mô tả chưa xác nhận vẫn ẩn; MG vẫn thấy chữ mình gõ; dữ liệu nổi bật không bị viết lại) |
+| `test_sec1_auth.py` | 3, 4 | 32 | 19 (xanh = ca không chặn nhầm, gồm MG tắt tiếng vẫn sửa căn / đánh dấu đã thuê / thêm khách) |
+| `test_sec1_propose.py` | 5 | 6 | 2 |
+| Tổng | | 98 | 70 đỏ, 28 xanh |
 
 Lệnh: `python -m pytest tests/acceptance/sec1 -q`. Đột biến: `MUTATIONS.md`.
