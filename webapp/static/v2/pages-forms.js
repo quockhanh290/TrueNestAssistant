@@ -448,10 +448,12 @@
         confirmButton.setAttribute('aria-busy', 'true');
         if (conflict) conflict.hidden = true;
         if (confirmError) confirmError.hidden = true;
-        API.confirmListingDescription(listingId, loadedText).then(function () {
+        API.confirmListingDescription(listingId, loadedText).then(function (res) {
           confirmed = true;
           syncConfirmVisibility();
           PF.haptic.success();
+          var warn = res && res.directive_warning;
+          if (warn && warn.text && confirmError) { confirmError.textContent = warn.text; confirmError.hidden = false; }
         }, function (e) {
           if (e && e.status === 401) formApi.setSessionError(e);
           else if (e && e.status === 409) {

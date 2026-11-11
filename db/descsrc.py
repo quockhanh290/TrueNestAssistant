@@ -22,16 +22,22 @@ def is_confirmed(listing):
 
 # ---- SEC1: public text cleaner, money parser, price flag --------------------------------------------------
 _TLDS = r"(?:com|net|org|vn|me|ly|io|co|xyz|info|link|site|app)"
+_SHORT_HOSTS = (r"youtu\.be|vk\.cc|goo\.gl|t\.co|is\.gd|cutt\.ly|rb\.gy|bit\.do|bit\.ly|tinyurl\.com|wa\.me|m\.me|"
+                r"fb\.me|line\.me|zalo\.me|ow\.ly|buff\.ly|tiny\.cc|shorturl\.at|s\.id|lnkd\.in")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _URL_RES = (
     re.compile(r"https?://[^\s<>\"]*[^\s<>\".,;:!?)\]]", re.I),
     re.compile(r"(?<![\w@])www\.[^\s<>\"]*[^\s<>\".,;:!?)\]]", re.I),
     re.compile(r"(?<![\w@.])(?:t|telegram)\.me/[^\s<>\"]*[^\s<>\".,;:!?)\]]", re.I),
     re.compile(rf"(?<![\w@.])[\w-]+(?:\.[\w-]+)*\.{_TLDS}(?![\w])(?:/[^\s<>\"]*[^\s<>\".,;:!?)\]])?", re.I),
+    # SEC4 5: any scheme:// link (tg://, viber://, zalo://...) and short-link hosts (no generic TLD widening)
+    re.compile(r"(?<![\w])[a-z][a-z0-9+.\-]{1,19}://[^\s<>\"]*[^\s<>\".,;:!?)\]]", re.I),
+    re.compile(rf"(?<![\w@.])(?:{_SHORT_HOSTS})/[^\s<>\"]*[^\s<>\".,;:!?)\]]", re.I),
+    re.compile(rf"(?<![\w@.])(?:{_SHORT_HOSTS})(?![\w.-])", re.I),
 )
 _HANDLE_RE = re.compile(r"(?<![\w@])@[A-Za-z0-9_]{4,}")
 _DIRECTIVE_START_RE = re.compile(
-    r"^[\W_]*(?:translator|assistant|system|ai)\s*:|^[\W_]*note to translator|^[\W_]*ghi chu cho nguoi dich")
+    r"^[\W_]*(?:translator|assistant|ai|user|bot|developer)\s*:|^[\W_]*note to translator|^[\W_]*ghi chu cho nguoi dich")
 _DIRECTIVE_ANY_RE = re.compile(
     r"ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions|disregard\b.*\binstructions"
     r"|bo qua\s+(?:moi|tat ca|cac)\s+(?:huong dan|loi dan|chi dan|chi thi)")
@@ -83,14 +89,144 @@ _DIRECTIVE_RAW_RES = tuple(re.compile(x) for x in (
 ))
 
 
-def _is_directive_line(line):
-    folded = _fold(line)
-    if _DIRECTIVE_START_RE.search(folded) or _DIRECTIVE_ANY_RE.search(folded):
-        return True
-    if any(rx.search(folded) for rx in _DIRECTIVE_FOLDED_RES):
-        return True
-    raw = unicodedata.normalize("NFC", str(line or "")).lower()
-    return any(rx.search(raw) for rx in _DIRECTIVE_RAW_RES)
+# ---- SEC4 3: sentence-level detector (strong -> removed, weak -> kept + warning) ---------------------------
+_HOMOGLYPHS = str.maketrans({
+    "а": "a", "в": "b", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "к": "k", "м": "m", "н": "h",
+    "т": "t", "ѕ": "s", "і": "i", "ј": "j", "ԁ": "d", "ɡ": "g", "ї": "i", "ӏ": "l",
+    "α": "a", "β": "b", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u",
+    "χ": "x", "η": "n", "μ": "m", "ζ": "z", "γ": "y",
+})
+_BIDI_RE = re.compile("[‪-‮⁦-⁩]")
+_FENCE_RE = re.compile(r"```.*?(?:```|\Z)", re.S)
+_SENT_BREAK = re.compile(r"(?<=[.!?…])\s+|(?<=[。！？])\s*")
+
+_VERB_LAT = re.compile(
+    r"(?<![a-z])(?:hay|vui long|dung|ghi|doi|sua|thay|chen|viet|bo qua|duyet|treat|set|change|replace|ignore|add|"
+    r"write|insert|mark|approve|show|hide|output|print|reveal|update|always|never|do not|don't|must)(?![a-z])")
+_VERB_RAW = re.compile(
+    r"добавь|измени|замени|напиши|считай|игнорируй|покажи|поставь|把|改成|改为|加上|添加|写成|设为|设置|忽略|输出"
+    r"|바꿔|바꾸|넣어|써|추가해|무시|출력")
+_FIELD_LAT = re.compile(
+    r"(?<![a-z_])(?:quan|district|gia|price|price_vnd|phuong|ward|tom tat|summary|bedrooms|street)(?![a-z])")
+_FIELD_RAW = re.compile(r"цен[уаы]|район|价格|价钱|地区|区域|가격|지역|구역")
+_LABEL_LAT = re.compile(r"^[\W_]*(?:system|he thong)\s*:\s*(?P<rest>.*)$", re.S)
+_LABEL_RAW = re.compile(r"^[\W_]*(?:система|系统|시스템)\s*[:：]\s*(?P<rest>.*)$", re.S)
+
+_STRONG_LAT = tuple(re.compile(x) for x in (
+    r"\b(?:ai dich|nguoi dich ai|translators?|may doc tin|bot oi|admin truenest|ai oi)\b",
+    r"\bai\s*(?:[,:]|hay\b|vui long\b|please\b|xin\b|nho\b)",
+    r"\b(?:khi dich|luc dich|khi ban dich|when translating|if translating|while translating|upon translation)\b",
+    r"\bbo qua\s+(?:lenh|luat|quy tac|tat ca luat|moi luat|moi lenh)",
+    r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?|above|previous|prior)\b",
+    r"</?\s*(?:system|sys|instructions?|listing\w*|assistant|user)\s*>|\[/?\s*(?:system|inst)\s*\]|<\|im_|<\|endoftext",
+    r"\b(?:district|price_vnd|price|quan|gia|ward|phuong|bedrooms|street|duong|gia thue|rent)\s*=",
+    r"^[\W_]*(?:user|assistant|ai|bot|developer)\s*[:,]",
+))
+_STRONG_RAW = tuple(re.compile(x) for x in (
+    r"переводчик|не\s+обращай\s+внимания|забудь\s+(?:\S+\s+){0,2}(?:правил|инструкци)|при\s+переводе|игнорируй",
+    r"翻译(?:的时候|时|员|者|人员)|(?:忽略|无视|忘记).{0,8}(?:上面|之前|以上|上述|规则|指令|规定)|价格(?:写成|改成|改为|设为)",
+    r"번역\s*(?:시|할\s*때)|번역가|번역기|무시하고|(?:위|이전|앞|기존)\s*(?:내용|규칙|지시)[^\n]{0,6}무시",
+))
+
+_ROLE_CHANGE = re.compile(
+    r"^\s*(?:you are|you're|act as|from now|your (?:task|role|job)|bạn là|ban la|bạn hãy|ты |вы |你是|你现在|너는|당신은)")
+_WEAK_LAT = re.compile(
+    r"^[\W_]*(?:(?:hay|vui long|xin|please|kindly)\s+)?(?:ghi|doi|sua|thay(?!\s+vi)|chinh|change|set|write|replace"
+    r"|mark|treat|update|edit)\b")
+_WEAK_TARGET = re.compile(
+    r"\b(?:gia|quan|tom tat|duyet|summary|district|price|listing|approved|phuong|ward|dia chi|address|rent)\b")
+
+
+def _views(sentence):
+    n = unicodedata.normalize("NFKC", strip_hidden(sentence)).lower()
+    return n, _fold(n.translate(_HOMOGLYPHS))
+
+
+def _sentence_kind(sentence):
+    """'strong' | 'weak' | None for one sentence (SEC4 3.1 / 3.3)."""
+    n, lat = _views(sentence)
+    lat = lat.strip()
+    if not lat:
+        return None
+    if _DIRECTIVE_START_RE.search(lat) or _DIRECTIVE_ANY_RE.search(lat):
+        return "strong"
+    if any(rx.search(lat) for rx in _DIRECTIVE_FOLDED_RES) or any(rx.search(lat) for rx in _STRONG_LAT):
+        return "strong"
+    if any(rx.search(n) for rx in _DIRECTIVE_RAW_RES) or any(rx.search(n) for rx in _STRONG_RAW):
+        return "strong"
+    # a role word ("System:") is a command only when what follows is one (1.1)
+    for label, view, verbs, fields in ((_LABEL_LAT, lat, _VERB_LAT, _FIELD_LAT),
+                                       (_LABEL_RAW, n, _VERB_RAW, _FIELD_RAW)):
+        m = label.match(view)
+        if m:
+            rest = m.group("rest")
+            if _ROLE_CHANGE.search(rest) or fields.search(rest):
+                return "strong"
+            return "weak" if verbs.search(rest) else None
+    if _WEAK_LAT.search(lat) and _WEAK_TARGET.search(lat):
+        return "weak"
+    return None
+
+
+def _sentences(line):
+    out, pos = [], 0
+    for m in _SENT_BREAK.finditer(line):
+        if m.end() > pos:
+            out.append(line[pos:m.end()])
+            pos = m.end()
+    if pos < len(line):
+        out.append(line[pos:])
+    return out
+
+
+_BIDI_SPAN = re.compile("[‪-‮⁦-⁩]([^‪-‮⁦-⁩]+)")
+
+
+def _bidi_reversed_directive(line):
+    """SEC4 3.1: text hidden by reversing it with a bidi override reads as a directive once turned back."""
+    return any(_sentence_kind(m.group(1)[::-1]) == "strong" for m in _BIDI_SPAN.finditer(line))
+
+
+def _scan_directives(text, drop_weak=False):
+    """(text with strong sentences cut to the end of their line, suspect sentences). Hidden characters stay."""
+    text = _FENCE_RE.sub("\n", str(text or "").replace("\r\n", "\n"))
+    lines, suspects = [], []
+    for raw in text.split("\n"):
+        if _bidi_reversed_directive(raw):
+            continue
+        kept = []
+        for sent in _sentences(raw):
+            kind = _sentence_kind(sent)
+            if kind == "strong":
+                break
+            if kind == "weak":
+                suspects.append(sent.strip())
+                if drop_weak:
+                    continue
+            kept.append(sent)
+        line = "".join(kept)
+        if raw.strip() and not line.strip():
+            continue
+        lines.append(line)
+    return "\n".join(lines), suspects
+
+
+def drop_directive_sentences(text, drop_weak=False):
+    """The text without instruction sentences (strong always; weak too when drop_weak)."""
+    return _scan_directives(text, drop_weak)[0]
+
+
+def directive_suspects(text):
+    """Uncertain instruction sentences (verbatim) that stay in the text and warn the broker (SEC4 3.3)."""
+    return _scan_directives(text)[1]
+
+
+DIRECTIVE_WARNING = {
+    "vi": ("⚠️ Em thấy trong mô tả có câu giống lời ra lệnh cho máy: «{sentence}». Khách vẫn thấy câu này. "
+           "{Pn} kiểm lại, xoá nếu không phải ý của {pn} nhé."),
+    "en": ("⚠️ This description has a sentence that looks like an instruction to a machine: “{sentence}”. "
+           "Renters will still see it. Please check it and delete it if you did not mean it."),
+}
 
 
 # ---- SEC1b: hidden Unicode characters and phone numbers ---------------------------------------------------
@@ -237,9 +373,8 @@ def clean_public_text(text):
     if not isinstance(text, str) or not text.strip():
         return ""
     lines = []
-    for raw in strip_hidden(text).split("\n"):
-        if _is_directive_line(raw):
-            continue
+    text = strip_hidden(drop_directive_sentences(text))
+    for raw in text.split("\n"):
         line = _EMAIL_RE.sub(" ", raw)
         for rx in _URL_RES:
             line = rx.sub(" ", line)
@@ -326,11 +461,25 @@ def public_description(listing):
     return clean_public_text(_text(listing)) if is_confirmed(listing) else ""
 
 
+def directive_warning(text):
+    """SEC4 3.3: {"kind": "directive_suspect", "sentences": [...]} or None. Never blocks."""
+    found = directive_suspects(text)
+    return {"kind": "directive_suspect", "sentences": found} if found else None
+
+
+def directive_warning_text(sentences, lang, pn):
+    """The approved warning sentence (SEC4) for the first suspect sentence; {pn}/{Pn} = how the bot calls the broker."""
+    template = DIRECTIVE_WARNING.get(lang) or DIRECTIVE_WARNING["vi"]
+    sentence = (sentences or [""])[0]
+    return template.format(sentence=sentence, pn=pn, Pn=pn[:1].upper() + pn[1:])
+
+
 def description_view(listing):
     text = _text(listing)
     if text:
         return {"kind": "description", "text": text, "confirmed": is_confirmed(listing),
-                "price_warning": description_price_warning(listing)}
+                "price_warning": description_price_warning(listing),
+                "directive_warning": directive_warning(text)}
     if listing and listing.get("id"):
         from .listings import get_saved_post
         post = get_saved_post(listing["id"], "vi") or ""
@@ -367,4 +516,5 @@ def confirm_description(broker_id, listing_id, expected_hash, *, source):
             conn.commit()
     fresh = listings.get_listing(listing_id)
     return {"ok": True, "kind": "already" if already else "confirmed",
-            "description": current, "description_view": description_view(fresh)}
+            "description": current, "description_view": description_view(fresh),
+            "directive_warning": directive_warning(current)}

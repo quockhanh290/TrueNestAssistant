@@ -885,7 +885,13 @@ def confirm_listing_description(broker_id, listing_id, body):
     result = descsrc.confirm_description(
         broker_id, listing_id, descsrc.text_hash(text), source="webapp")
     if result.get("ok"):
-        return {"ok": True, "description_view": result["description_view"]}, 200
+        out = {"ok": True, "description_view": result["description_view"]}
+        warning = result.get("directive_warning")
+        if warning:
+            from utils import get_pronoun
+            out["directive_warning"] = dict(warning, text=descsrc.directive_warning_text(
+                warning.get("sentences"), "vi", get_pronoun(broker_id)))
+        return out, 200
     if result.get("kind") == "not_found":
         return {"error": "not_found"}, 404
     return {"error": "conflict", "description": result.get("description", "")}, 409

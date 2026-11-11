@@ -2,6 +2,8 @@
 
 Pure module: no DB, no Telegram, no AI.  Spec: tests/acceptance/sec3b/spec.md section 1.
 """
+import re
+
 import parser as listing_parser
 
 GENERIC_REASONS = ("quá ngắn", "chưa đủ dấu hiệu bất động sản")
@@ -23,8 +25,21 @@ def redirect_text(lang):
     return REDIRECT.get(lang) or REDIRECT["vi"]
 
 
+_HOW = re.compile(r"làm sao|làm thế nào|cách|như nào|thế nào|ở đâu|\bhow (?:do|can|to|should)\b|\bwhere (?:do|can)\b")
+_BOT_THING = re.compile(
+    r"căn|bài đăng|ảnh|giá|khách|gửi|đã thuê|\blisting|\bphotos?\b|\bprice|\brenter|\bpost\b|\brented\b|\bbot\b|\bapartment")
+
+
+def is_usage_question(text):
+    """SEC4 7: a how-to marker plus a word for something the bot does -> a question about using the bot."""
+    low = str(text or "").lower()
+    return bool(_HOW.search(low) and _BOT_THING.search(low))
+
+
 def is_offtopic(text, *, forwarded=False, has_photos=False):
     if forwarded or has_photos:
+        return False
+    if is_usage_question(text):
         return False
     from db import listing_rules
     kind, reason = listing_parser.intake_verdict(text)

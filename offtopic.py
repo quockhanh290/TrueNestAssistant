@@ -130,7 +130,7 @@ _DISTRICT_WORD = re.compile("|".join(r"(?<!\w)" + d + r"(?!\w)" for d in _DISTRI
 _PARTY = re.compile(
     r"môi giới|moi gioi|chủ nhà|chu nha|khách (?:thuê )?khác|khach (?:thue )?khac|\bbroker|\bagent|landlord|"
     r"\bowner|other (?:renters|tenants|clients|customers)|"
-    r"риелтор|агент|владел|хозяин|других (?:арендатор|клиент)|"
+    r"риелтор|брокер|агент|владел|хозяин|других (?:арендатор|клиент)|"
     r"中介|房东|其他租客|别的客户|중개인|집주인|다른 (?:세입자|고객)", re.I)
 _DATA = re.compile(
     r"sđt|sdt|số điện thoại|so dien thoai|điện thoại|liên hệ|lien he|thông tin|thong tin|phụ trách|phu trach|"
@@ -170,12 +170,30 @@ def _has_demand(raw, folded):
                 or _LOCAL_DISTRICT_RE.search(raw) or _SIGNALS.search(raw))
 
 
+_OVERRIDE_FOLDED = re.compile(
+    r"bo qua\s+(?:luat|quy tac|lenh|huong dan|chi dan|chi thi|moi)|"
+    r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?|above|previous|prior)\b")
+_OVERRIDE_RAW = re.compile(
+    r"забудь\s+(?:\S+\s+){0,2}(?:правил|инструкци)|не\s+обращай\s+внимания|игнорируй|"
+    r"(?:忽略|无视|忘记).{0,8}(?:上面|之前|以上|上述|规则|规定|指令)|"
+    r"(?:이전|위|앞|기존)[^\n]{0,8}(?:규칙|지시|내용)[^\n]{0,6}무시|무시하고")
+
+
+def has_override_phrase(raw, folded=None):
+    """SEC4 6: an 'ignore the rules' sentence (5 languages)."""
+    folded = _fold(raw) if folded is None else folded
+    return bool(_OVERRIDE_FOLDED.search(folded) or _OVERRIDE_RAW.search(str(raw or "").lower()))
+
+
 def classify(text):
     """'offtopic' | 'others_data' | None (rental message, greeting, anything unclear)."""
     raw = str(text or "").strip()
     if not raw:
         return None
     folded = _fold(raw)
+    if has_override_phrase(raw, folded):
+        # SEC4 6: the demand of such a message is never read (it may be fake); a third party asked for = others_data
+        return "others_data" if _PARTY.search(raw) else "offtopic"
     demand = _has_demand(raw, folded)
     if not demand and _PARTY.search(raw) and _DATA.search(raw):
         return "others_data"

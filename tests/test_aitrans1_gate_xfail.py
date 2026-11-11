@@ -36,7 +36,7 @@ class FakeResponse:
 def _echo(req, timeout):
     # translate.py _anthropic: the prompt ends with a blank line, then the masked text.
     source = json.loads(req.data)["messages"][0]["content"].split("\n\n", 1)[1]
-    source = source.replace("SĐT:", "Phone:").replace("Căn hộ 2 phòng", "Two bedroom apartment")
+    source = source.replace("SĐT:", "Phone:").replace("Căn hộ 2 phòng", "2-bedroom apartment")
     return FakeResponse({"content": [{"type": "text", "text": source}],
                          "usage": {"input_tokens": 1, "output_tokens": 1}})
 
@@ -67,4 +67,4 @@ def test_retranslate_echo_keeps_phone_broken_across_a_line(tmp_path, monkeypatch
     post = db.get_saved_post(lid, "en", path=path)
     assert post.count("\n") == edited.count("\n")  # echo provider: layout must come back unchanged
     assert "+84 905 123\n456" in post
-    assert post.endswith("Two bedroom apartment")
+    assert post.endswith("2-bedroom apartment")

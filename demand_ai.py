@@ -82,6 +82,17 @@ def _validated(raw):
 
 
 def read_demand(text, now):
+    return read_demand_ex(text, now)["parsed"]
+
+
+def read_demand_ex(text, now):
+    """SEC4 2: {"parsed": fields, "off_topic": bool}; off_topic is True only when the model said exactly true."""
+    flag = []
+    parsed = _read_demand(text, now, flag)
+    return {"parsed": parsed, "off_topic": bool(flag and flag[0] is True)}
+
+
+def _read_demand(text, now, flag):
     raw_text = str(text or "")
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
@@ -107,8 +118,10 @@ def read_demand(text, now):
                    "Sơn Trà; convert foreign money approximately to VND using USD 25,000 and KRW "
                    "18.5, and read '12 000 тыс.' as 12 million; 单间 and 원룸 mean studio. "
                    "Return compact JSON only, with no markdown or explanation, using exactly "
-                   "these keys: max_price_vnd, bedrooms, districts, move_in. Use null when a field "
-                   "is unknown."),
+                   "these keys: max_price_vnd, bedrooms, districts, move_in, off_topic. Use null when "
+                   "a field is unknown. off_topic is true when the text is not about renting a "
+                   "place to live (for example a question about food, money exchange, transport "
+                   "or anything else), otherwise false."),
         "messages": [{"role": "user", "content": clean}],
     }).encode("utf-8")
     headers = {"content-type": "application/json", "x-api-key": key,
@@ -139,10 +152,14 @@ def read_demand(text, now):
         if start < 0 or end < start:
             return _fallback(raw_text, now)
         model_result = json.loads(answer[start:end + 1])
+        if isinstance(model_result, dict):
+            flag.append(model_result.get("off_topic"))
         parsed = _validated(model_result)
+        if not parsed and flag and flag[-1] is True:
+            return {}            # SEC4 2: the model says off topic and read nothing: the rules must not invent a field
         if parsed:
             return fill_missing_from_rules(parsed, raw_text, now)
-        expected = {"max_price_vnd", "bedrooms", "districts", "move_in"}
+        expected = {"max_price_vnd", "bedrooms", "districts", "move_in"}   # off_topic is optional
         if (isinstance(model_result, dict) and expected <= set(model_result)
                 and all(model_result[name] is None or model_result[name] == []
                         for name in expected)):

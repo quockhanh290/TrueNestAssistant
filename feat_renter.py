@@ -380,6 +380,12 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         renter.delete_draft(uid)
         request = renter.get_active_request(uid)
         lang = _lang(update, request=request)
+        if os.environ.get("ANTHROPIC_API_KEY", "").strip() and raw.strip():
+            import ai_budget
+            with ai_budget.acting_as(uid, "renter", lang=lang):
+                answer = await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
+            if answer["off_topic"] and not rules.read_anything(_normalise_read(answer["parsed"])):
+                return await _reply(update, offtopic_text.get("offtopic", lang))      # SEC4 2
         if not rules.read_anything(rules.read_request(raw, now)["parsed"]):
             return await _reply(update, text.get("cannot_answer", lang))
         body = text.get("open_need_first", lang)
@@ -402,6 +408,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     short = rules.answer_typed(parsed, pending, raw) if pending else None
     notice = ""
     budget_check = False
+    ai_off_topic = False
     if short is not None:
         merged = short
         read_something = True
@@ -410,12 +417,16 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             # SEC3a: the 10-a-day cap and its one-a-day notice live in ai_budget; a blocked call falls back inside
             import ai_budget
             with ai_budget.acting_as(uid, "renter", lang=lang):
-                incoming = await asyncio.to_thread(demand_ai.read_demand, raw, now)
+                answer = await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
+            incoming, ai_off_topic = answer["parsed"], answer["off_topic"]
             clean = rules.redact_phones(raw)
         else:
             incoming = rules.read_request(raw, now)["parsed"]
         incoming = _normalise_read(incoming)
         read_something = rules.read_anything(incoming)
+        if ai_off_topic and not read_something:
+            # SEC4 2: the same AI call said it is not about renting: fixed sentence, nothing changes
+            return await _reply(update, offtopic_text.get("offtopic", lang))
         merged = dict(parsed)
         if read_something:
             merged.update(incoming)

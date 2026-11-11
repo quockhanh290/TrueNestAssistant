@@ -460,7 +460,10 @@ def _wrap_post(text):
 
 def evidence_text(text):
     """The post without injected instructions: JSON blocks, tag look-alikes, role / override lines."""
-    value = _TAG.sub("", str(text or ""))
+    from db import descsrc
+    # SEC4 3.4: hidden characters out first, then every strong and weak instruction sentence
+    value = descsrc.drop_directive_sentences(descsrc.strip_hidden(str(text or "")), drop_weak=True)
+    value = _TAG.sub("", value)
     value = _JSON_BLOCK.sub(lambda m: "" if _JSON_KEY.search(m.group(0)) else m.group(0), value)
     kept = []
     for line in value.splitlines(keepends=True):
@@ -606,6 +609,27 @@ def _area_name_majority(district, evidence):
         if total >= 2 and counts.get(district, 0) / total >= 0.50:
             return True
     return False
+
+
+def _area_name_district(evidence):
+    """SEC4 1.3: the district held by >= 50% of the Nhà Tốt listings of an area name written whole in the post
+    (>= 2 listings, >= 3 letters); None when there is none or when two area names point at different districts."""
+    _load_learned_streets()
+    haystack = _area_key_text(evidence)
+    found = set()
+    for key, counts in (_STREET_DISTRICT_COUNTS or {}).items():
+        if not isinstance(counts, dict) or len(re.findall("[a-z]", key)) < 3:
+            continue
+        if (" " + key + " ") not in haystack:
+            continue
+        total = sum(v for v in counts.values() if isinstance(v, int))
+        if total < 2:
+            continue
+        top, top_count = max(((d, c) for d, c in counts.items() if isinstance(c, int)), key=lambda x: x[1],
+                             default=(None, 0))
+        if top and top_count / total >= 0.50:
+            found.add(top)
+    return found.pop() if len(found) == 1 else None
 
 
 def _district_grounded(value, evidence, streets, wards):
@@ -762,6 +786,11 @@ def read_listing(text, photo_count=0):
             district = _district_for_ward(fields.get("ward")) if fields.get("ward") else None
         if not district:
             district = _legacy_unit_district(fields.get("street"), text)
+        if not district and not fields.get("street"):
+            district = _area_name_district(text)
+            canonical = set(locations.OLD_DISTRICTS) | {"Hội An"}
+            if district and any(_in_text(name, text) or _written_in_other_script(name, text) for name in canonical):
+                district = None          # a district written in the post is never replaced by an area guess
         if district:
             fields["district"] = district
             confidence["district"] = "low"

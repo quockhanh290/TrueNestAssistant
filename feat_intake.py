@@ -1159,6 +1159,19 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     import broker_offtopic
     from renter_rules import language_from_code
     if not broker_offtopic.is_offtopic(text):
+        if broker_offtopic.is_usage_question(text):
+            # SEC4 7: a how-to question gets the help menu: no strike, no off-topic event, no AI
+            import bot
+            from utils import get_pronoun
+            import feat_menu
+            await natural_delay(update)
+            await ctx.bot.send_message(
+                update.message.chat.id,
+                bot.HELP_TEXT.format(pn=get_pronoun(uid), cmds=feat_menu.help_command_line()),
+                parse_mode="HTML", reply_markup=bot._help_keyboard(),
+                **({"reply_to_message_id": update.message.message_id}
+                   if getattr(update.message, "message_id", None) else {}))
+            return True
         return False
     if db.refusal_opens_photo_window(text, listing_parser.intake_verdict(text)[1]):
         _intake_refused_at[uid] = time.time()

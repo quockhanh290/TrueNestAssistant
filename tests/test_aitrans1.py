@@ -191,13 +191,13 @@ def test_anthropic_receives_phone_stripped_text(monkeypatch):
     def opener(req, timeout):
         calls.append(req)
         if req.full_url == translate.ANTHROPIC_URL:
-            return FakeResponse(_ai())
+            return FakeResponse(_ai("English description 840.000.000 0123456789AB"))
         raise AssertionError("Claude is the only translation provider")
 
     source = "Gọi (0905) 123 456, giá 840.000.000 đ, mã 0123456789AB"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-test-key")
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
-    assert translate._anthropic(source, "en") == "English description"
+    assert translate._anthropic(source, "en") == "English description 840.000.000 0123456789AB"
     rendered = calls[0].data.decode("utf-8")
     assert "0905" not in rendered and "123 456" not in rendered
     assert "840.000.000" in rendered and "0123456789AB" in rendered
@@ -255,7 +255,7 @@ def test_retry_policy_records_two_then_five_second_waits(kind, monkeypatch):
     monkeypatch.setattr(translate.urllib.request, "urlopen", opener)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     translate.clear_cache()
-    assert translate.translate(f"retry-{kind}", "en") == "Recovered"
+    assert translate.translate(f"retry-{kind.replace('429', 'limit').replace('5xx', 'server')}", "en") == "Recovered"
     assert waits == [2, 5]
     assert len(calls) == 3
 
