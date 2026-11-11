@@ -32,3 +32,12 @@ Section 2 contract fixed 10/11 (Opus, against S9B on main 16442a6; spec _spec_re
 | M16 | web_state ignores the source of the latest row (a deal_check deposited/negotiating row gives t2) | web_state::test_a_deal_check_row_asks_nothing_on_the_web[deposited-deposited], [negotiating-negotiating] |
 | M17 | web door skips the step check (record any kind whose `seen` matches) | web_state::test_door_refuses_an_answer_for_a_step_that_is_not_on_screen, ::test_door_refuses_t1_when_the_verdict_is_not_may_close |
 | M18 | web door accepts every S9B code (uses the bot's full table, `x` dropped on T1) | web_state::test_door_refuses_codes_and_sources_the_screen_does_not_have[body0] |
+
+Gate round 1 (Opus, 10/11/2026, blocker B1; tests in test_renterui6_fix1.py):
+
+| # | mutation | test that must go red |
+|---|---|---|
+| M19 | pages-debrief.js draws its own T2/T3 rule (deposit -> T2 -> T3 always) instead of reading `result.home.followup` | fix1::test_closed_request_ends_after_t2_because_the_server_says_so |
+| M20 | (M13 variant) renter_hub also moves the "Book viewings" (`schedule`) row to `/booked/` | renterui4 4b::test_4b_today_viewing_row_opens_the_booked_screen (the `rows["schedule"]` check must not sit under a condition that skips it) |
+| M21 | paint() ignores `home.followup.step` on load (the B1 bug back) | fix1::test_bot_may_close_then_web_opens_on_t1_not_the_summary, ::test_bot_may_close_and_done_then_web_still_opens_on_t1, ::test_reload_on_t2_stays_on_t2 |
+| M22 | load() keeps the old `active` home (409 path) | fix1::test_stale_answer_reloads_onto_the_current_step_and_keeps_the_verdict |
