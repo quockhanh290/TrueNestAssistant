@@ -444,13 +444,13 @@ def _wanted_codes(client, key):
     return [c for c in value if isinstance(c, str)] if isinstance(value, (list, tuple)) else []
 
 
-def _fit_move_in(listing, client):
+def _fit_move_in(listing, client, today=None):
     wanted = _iso_day(client.get("move_in_date"))
     if wanted is None:
         return None
     import listing_codes
     from . import vntime
-    today = vntime.today()
+    today = (_iso_day(today) if today else None) or vntime.today()
     wanted = max(wanted, today)
     state = listing_codes.availability(
         listing.get("parsed") or {}, listing.get("status"), today=today)
@@ -497,7 +497,7 @@ def _fit_listed(listing, client, want_key, parsed_key):
     return [(code, 1.0 if code in have else 0.0) for code in wanted]
 
 
-def soft_fit(listing, client):
+def soft_fit(listing, client, today=None):
     """MATCHCODE soft criteria: ({key: (weight, fit)}, soft points).
 
     Points = SOFT_FIT_MAX x sum(w*fit) / sum(w) over the criteria the client
@@ -505,7 +505,7 @@ def soft_fit(listing, client):
     Per-code entries (``amenity:pool``) have weight 0: they only report."""
     parsed = listing.get("parsed") or {}
     parts = {}
-    fit = _fit_move_in(listing, client)
+    fit = _fit_move_in(listing, client, today)
     if fit is not None:
         parts["move_in"] = (SOFT_WEIGHTS["move_in"], fit)
     fit = _fit_lease(listing, client)

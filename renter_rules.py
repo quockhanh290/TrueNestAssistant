@@ -501,6 +501,14 @@ def _criteria_from_fields(request_id, fields):
         "excluded_areas": fields.get("excluded_areas") or [],
         "pets": "allowed" if view["pets"] == "allowed" else None,
         "status": "new",
+        # RUIFIX7 B3: the soft wants, move-in day and stay take part in re-ranking after an edit.
+        "move_in_date": view.get("move_in"),
+        "lease_months": fields.get("lease_months"),
+        "want_amenities": list(fields.get("want_amenities") or []),
+        "want_views": list(fields.get("want_views") or []),
+        "want_lease_type": fields.get("want_lease_type") or None,
+        "needs_foreigner_ok": bool(fields.get("needs_foreigner_ok")),
+        "needs_ev": bool(fields.get("needs_ev")),
     }
     return _criteria_from_client(client)
 

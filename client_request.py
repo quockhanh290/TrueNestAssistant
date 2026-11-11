@@ -209,11 +209,17 @@ def _price_basis(t, accented, start, end):
 
 # RUIFIX7 A1: a deposit or a service fee is not the rent.  "chi phi" (= rent) stays a budget.
 _DEPOSIT_OR_FEE_BEFORE = re.compile(
-    r"(?:\b(?:dat\s+)?(?:tien\s+)?coc|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})\W{0,3}(?:la\s+|of\s+|is\s+)?$")
+    r"(?:\b(?:dat\s+)?(?:tien\s+)?coc|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})[\s:=]*(?:la\s+|of\s+|is\s+)?$")
+
+
+_DEPOSIT_NEGATED = re.compile(r"(?:\bkhong|\bko|\bno|\bwithout|\bdon'?t\s+need|\bdo\s+not\s+need)(?:\s+can)?\s+$")
 
 
 def _deposit_or_fee_before(t, start):
-    return bool(_DEPOSIT_OR_FEE_BEFORE.search(t[max(0, start - 40):start]))
+    """True when the amount at ``start`` directly follows a deposit / fee word (not a negated one)."""
+    window = t[max(0, start - 40):start]
+    found = _DEPOSIT_OR_FEE_BEFORE.search(window)
+    return bool(found) and not _DEPOSIT_NEGATED.search(window[:found.start()])
 
 
 # RUIFIX7 A2: "under 15m" / "below 9m" is a ceiling; "under 500m from the beach" is a distance.

@@ -89,7 +89,7 @@ def fit_criteria(listing, fields, today):
                    "want_amenities": wanted.get("want_amenities"), "want_views": wanted.get("want_views"),
                    "want_lease_type": wanted.get("want_lease_type"),
                    "needs_foreigner_ok": wanted.get("needs_foreigner_ok"), "needs_ev": wanted.get("needs_ev")}
-    parts, _points = matching.soft_fit({"parsed": parsed, "status": (listing or {}).get("status")}, soft_client)
+    parts, _points = matching.soft_fit({"parsed": parsed, "status": (listing or {}).get("status")}, soft_client, today)
     soft_rows = [{"key": key, "weight": 1, "fit": parts[key][1]}
                  for key in ("move_in", "amenity", "view", "foreigner_ok", "ev", "lease") if key in parts]
     rows += [row for row in soft_rows if row["key"] == "move_in"]
