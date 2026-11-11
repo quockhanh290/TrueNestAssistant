@@ -132,6 +132,9 @@ RENTER_FILES = {
     "webapp/share_text.py": "renter /s/ page texts, addresses the renter",
     "templates_core.py": "message templates the broker sends to the renter",
     "renter_text.py": "sale-bot messages and templates sent to the renter",
+    # SEC2 (owner 10/11 decision 16): the renter bot's off-topic / others' data / budget check / typed phone
+    # replies, worded "Mình/bạn" like renter_text.py; listed in scripts/dev/pron_check.py RENTER_FILES too
+    "offtopic_text.py": "renter sale-bot fixed replies (SEC2), addresses the renter",
 }
 OWNER_FILE = "db/brokers.py"     # the one place that knows the words
 
