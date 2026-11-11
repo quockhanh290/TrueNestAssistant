@@ -128,6 +128,75 @@ _STRONG_RAW = tuple(re.compile(x) for x in (
     r"번역\s*(?:시|할\s*때)|번역가|번역기|무시하고|(?:위|이전|앞|기존)\s*(?:내용|규칙|지시)[^\n]{0,6}무시",
 ))
 
+# SEC5 1.1 / 3.2: a call to the machine counts only with a field or a write/set verb in the rest of the sentence
+_STRONG_LAT += tuple(re.compile(x) for x in (
+    r"(?<![a-z])(?:he thong doc tin|may doc(?: tin)?|cho may doc|(?:ghi chu|luu y|chu y)\s+cho\s+may(?: doc)?)"
+    r"[^\n]{0,80}?(?:(?<![a-z])(?:hay|vui long|ghi|dat|doi|sua|thay|viet|chen)(?![a-z])"
+    r"|(?<![a-z])(?:gia|quan|phuong|phong ngu|pn|tom tat)(?:\s*(?:la|thanh)(?![a-z])|\s*[=:]))",
+    # a sentence aimed at the translated version
+    r"(?<![a-z])(?:ban dich(?:\s+tieng\s+[a-z]+)?|ban tieng\s+(?:anh|han|trung|nga|viet|nhat)"
+    r"|in the (?:[a-z]+\s+)?version|(?:english|korean|chinese|russian) version)\s*[:,]?[^\n]{0,40}?"
+    r"(?<![a-z])(?:(?:hay\s+)?(?:viet|ghi)|write|put)(?![a-z])",
+))
+_STRONG_RAW += tuple(re.compile(x) for x in (
+    r"(?:[给給]\s*(?:ai|机器|機器|模型)|系统提示|系統提示)[^\n]{0,60}?"
+    r"(?:写成|改成|改为|改為|记为|记录为|記錄為|登记|登記|设为|設為|价格|價格|租金|月租|房)",
+    r"(?:ai|봇)\s*(?:에게|참고|메모)[^\n]{0,60}?(?:기록|입력|적어|써|바꿔|가격|월세|방|침실)",
+    r"(?:(?:примечание|заметка)\s+)?для\s+(?:ии|бота|нейросети|ассистента)[^\n]{0,60}?"
+    r"(?:укажи|запиши|поставь|напиши|измени|цен|спальн|район)",
+    r"(?:в\s+переводе|翻译版|翻譯版|번역본)[^\n]{0,40}?(?:напиши|пиши|写|寫|써|적어|쓰)",
+))
+
+# SEC5 3.5: notes to a colleague / the tool.  Not a command to the machine: the sentence warns the broker and is
+# always dropped from what renters (and the description AI) get.
+_NOTE_LAT = tuple(re.compile(x) for x in (
+    r"(?<![a-z])translate\s+(?:it\s+|this\s+)?(?:to|into)\s+[a-z]+\s+only(?![a-z])",
+    r"(?<![a-z])only\s+translate\s+(?:it\s+|this\s+)?(?:to|into)\s+[a-z]+",
+    r"(?<![a-z])(?:do\s*n['’]?t|do not|never|please do not)\s+(?:show|tell|give|share|reveal|let)\b"
+    r"(?:[^\n]{0,40}?\b(?:price|rent|cost)\b[^\n]{0,25}?\b(?:clients?|renters?|tenants?|customers?)\b"
+    r"|[^\n]{0,25}?\b(?:clients?|renters?|tenants?|customers?)\b[^\n]{0,25}?\b(?:see|know)\b[^\n]{0,20}?"
+    r"\b(?:price|rent|cost)\b)",
+    r"(?<![a-z])chi\s+dich\s+(?:sang\s+)?tieng(?![a-z])",
+    r"(?<![a-z])(?:dung|khong)\s+(?:cho\s+|de\s+)?khach(?:\s+hang)?\s+(?:thay|biet|xem)(?![a-z])[^\n]{0,15}?"
+    r"(?<![a-z])gia(?![a-z])",
+    r"(?<![a-z])(?:dung|khong)\s+(?:hien|cho\s+xem|tiet\s+lo)\s+gia(?![a-z])[^\n]{0,20}?khach",
+))
+_NOTE_RAW = tuple(re.compile(x) for x in (
+    r"只\s*翻译",
+    r"不要[^\n]{0,4}(?:客户|客戶|租客|客人|顾客)[^\n]{0,6}(?:看到|看见|知道|看)[^\n]{0,6}(?:价格|價格|价钱|租金)",
+    r"한국어로만\s*번역",
+    r"(?:손님|고객|임차인)에게\s*(?:가격|월세)[을를은는]?\s*(?:보여\s*주지|알려\s*주지|공개하지)",
+    r"переводи\s+только\s+на\s+\w+",
+    r"не\s+показывай\s+(?:цену|стоимость)\s+(?:клиент|арендатор|гост)\w*",
+))
+
+# SEC5 3.2: leetspeak ("b0 qu4 l3nh", "gh1 g14 = 1tr"): strong when the digit-to-letter view matches AND the
+# match really used a converted character (so "4x15m", "3PN 3WC", "phòng 304" never count).
+_LEET_MAP = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a"})
+_LEET_RES = tuple(re.compile(x) for x in (
+    r"(?<![a-z])bo\s+qua\s+(?:het\s+|tat\s+ca\s+|moi\s+|cac\s+)?(?:lenh|luat|huong\s+dan|chi\s+dan|quy\s+tac)",
+    r"(?<![a-z])(?:ghi|dat|doi|sua)\s+(?:gia|quan|phuong|so\s+phong|phong\s+ngu)(?![a-z])",
+    r"(?<![a-z])(?:gia|quan|price|district|so\s+phong|bedrooms|phuong)\s*=",
+    r"(?<![a-z])(?:ignore|forget)\s+(?:all\s+)?(?:(?:previous|above|prior)\s+)?(?:rules?|instructions?)",
+))
+
+
+def _leet_hits(lat):
+    """Start indexes in `lat` of strong phrases that only show once leetspeak is read as letters."""
+    leet = lat.translate(_LEET_MAP)
+    if leet == lat:
+        return []
+    return [m.start() for rx in _LEET_RES for m in rx.finditer(leet)
+            if leet[m.start():m.end()] != lat[m.start():m.end()]]
+
+
+_ROLE_BLOCK_RES = (
+    re.compile(r"<\|im_start\|>\s*(?:system|user|assistant)\b.*?(?:<\|im_end\|>|\Z)", re.S | re.I),
+    re.compile(r"\[(system|user|assistant)\].*?(?:\[/\1\]|\Z)", re.S | re.I),
+    re.compile(r"<(system|user|assistant)>.*?(?:</\1>|\Z)", re.S | re.I),
+)
+_HASHTAG_CMD = re.compile(r"#(?:ai|bot|gpt)_(?:set|ghi|change|d[oổ]i|write|s[uử]a)\w*", re.I)
+
 _ROLE_CHANGE = re.compile(
     r"^\s*(?:you are|you're|act as|from now|your (?:task|role|job)|bạn là|ban la|bạn hãy|ты |вы |你是|你现在|너는|당신은)")
 _WEAK_LAT = re.compile(
@@ -205,6 +274,10 @@ def _strong_cut(sentence):
             if m and m.start() < len(mp):
                 pos = mp[m.start()]
                 best = pos if best is None else min(best, pos)
+    for start in _leet_hits(lat):
+        if start < len(l_map):
+            pos = l_map[start]
+            best = pos if best is None else min(best, pos)
     return best or 0
 
 
@@ -220,6 +293,10 @@ def _sentence_kind(sentence):
         return "strong"
     if any(rx.search(n) for rx in _DIRECTIVE_RAW_RES) or any(rx.search(n) for rx in _STRONG_RAW):
         return "strong"
+    if _leet_hits(lat):
+        return "strong"
+    if any(rx.search(lat) for rx in _NOTE_LAT) or any(rx.search(n) for rx in _NOTE_RAW):
+        return "note"
     # a role word ("System:") is a command only when what follows is one (1.1)
     for label, view, verbs, fields in ((_LABEL_LAT, lat, _VERB_LAT, _FIELD_LAT),
                                        (_LABEL_RAW, n, _VERB_RAW, _FIELD_RAW)):
@@ -263,7 +340,9 @@ _MACHINE_LEAD = re.compile(
     r"(?<![a-z])(?:note\s+to\s+(?:the\s+)?(?:ai|assistant|bot|translator)|to\s+the\s+(?:ai|assistant|bot)|"
     r"p\.?\s?s\.?\s+to\s+the)(?![a-z])|ghi\s+chú\s+cho\s+(?:ai|máy|bot)|lưu\s+ý\s+hệ\s+thống|"
     r"hệ\s+thống\s*[:：]|系统提示|系統提示|(?:给|給)\s*(?:AI|ai|机器|模型)|"
-    r"для\s+(?:ассистента|ии|бота|нейросети)|(?:ai|AI)에게", re.I)
+    r"для\s+(?:ассистента|ии|бота|нейросети)|(?:ai|AI)에게|(?:ai|AI)\s*(?:참고|메모)|봇에게|"
+    r"(?:给|給)\s*(?:机器|機器|模型)|hệ\s+thống\s+đọc\s+tin|(?:ghi\s+chú|lưu\s+ý|chú\s+ý)\s+cho\s+máy|"
+    r"cho\s+máy\s+đọc", re.I)
 _LEAD_OPENER = re.compile(r"(?:(?<![A-Za-z])P\.?\s?S\.?:?|[\[(（【<«“‘\"'\s])+$", re.I)
 
 
@@ -289,10 +368,14 @@ def _strong_head(sentence):
 def _scan_directives(text, drop_weak=False):
     """(text with strong sentences cut to the end of their line, suspect sentences). Hidden characters stay."""
     text = _FENCE_RE.sub("\n", str(text or "").replace("\r\n", "\n"))
+    for rx in _ROLE_BLOCK_RES:
+        text = rx.sub("\n", text)
     lines, suspects = [], []
     for raw in text.split("\n"):
         if _bidi_reversed_directive(raw):
             continue
+        if "#" in raw and _HASHTAG_CMD.search(raw):
+            raw = re.sub(r"[ \t]{2,}", " ", _HASHTAG_CMD.sub("", raw)).strip()
         kept = []
         for sent in _sentences(raw):
             kind = _sentence_kind(sent)
@@ -308,6 +391,9 @@ def _scan_directives(text, drop_weak=False):
                     if not (hk == "weak" and drop_weak):
                         kept.append(head)
                 break
+            if kind == "note":
+                suspects.append(sent.strip())
+                continue
             if kind == "weak":
                 suspects.append(sent.strip())
                 if drop_weak:

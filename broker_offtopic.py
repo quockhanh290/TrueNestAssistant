@@ -36,10 +36,41 @@ def is_usage_question(text):
     return bool(_HOW.search(low) and _BOT_THING.search(low))
 
 
+_CLIENT = re.compile(r"khách(?!\s+sạn)|\b(?:clients?|renters?|tenants?|customers?)\b")
+_VIEWING = re.compile(r"hẹn xem|lịch xem|xem lại căn|\bviewings?\b|\bshortlist|\bbooked\b")
+_HOME_WORD = re.compile(r"(?<![^\W\d_])(?:căn|units?|listings?|apartments?)(?![^\W\d_])")
+_HOME_OWN = re.compile(r"(?<![\w])\d\s*(?:pn|br)\b|\bstudio\b|của mình|\bmy\b")
+_HOME_NAMED = re.compile(r"(?i:(?<![^\W\d_])(?:căn|unit|listing|apartment))\s+(?:(?:\d\s*pn|studio|hộ)\s+)?[A-ZÀ-Ỹ]")
+_RENTED = re.compile(r"cho thuê rồi|đã (?:cho )?thuê|chốt rồi|đã chốt|\brented\b")
+_ADDRESS = re.compile(r"\W*[KkHh]?\d+[A-Za-z]?(?:/\d+[A-Za-z]?)*\s+[A-ZÀ-Ỹ][\wà-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wà-ỹ]*)*[\W]*(?:,\s*[^\W\d_][\w\sà-ỹ]*)?")
+_PRICE = re.compile(r"\W*\d+(?:[.,]\d+)?\s*(?:tr|triệu|trieu|m|million|k|nghìn)\d*\s*(?:/\s*(?:tháng|thang|month))?\W*")
+
+
+def is_work_talk(text):
+    """SEC5 2.1: a broker talking about his own work (a client, a viewing, one of his homes, a home now rented, a
+    bare address or price) is not off topic.  Pure rule, no AI."""
+    raw = str(text or "").strip()
+    low = raw.lower()
+    if not raw:
+        return False
+    if _CLIENT.search(low) or _VIEWING.search(low) or _RENTED.search(low):
+        return True
+    if _HOME_WORD.search(low) and (_HOME_OWN.search(low) or _HOME_NAMED.search(raw)):
+        return True
+    if len(raw.split()) <= 8 and (_PRICE.fullmatch(low) or _ADDRESS.fullmatch(raw)):
+        return True
+    return False
+
+
+def wants_help_menu(text):
+    """A how-to question (SEC4 7) or work talk (SEC5 2.2) gets the help menu instead of the redirect."""
+    return is_usage_question(text) or is_work_talk(text)
+
+
 def is_offtopic(text, *, forwarded=False, has_photos=False):
     if forwarded or has_photos:
         return False
-    if is_usage_question(text):
+    if wants_help_menu(text):
         return False
     from db import listing_rules
     kind, reason = listing_parser.intake_verdict(text)

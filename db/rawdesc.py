@@ -14,7 +14,7 @@ import threading
 import unicodedata
 from contextlib import closing
 
-from . import core
+from . import core, descsrc
 from .reply_ai_budget import _day_bounds
 
 log = logging.getLogger(__name__)
@@ -742,9 +742,14 @@ def _clean_segment(segment, names):
     return ""
 
 
-def filtered_source(raw_text):
-    """DESCFIX D1: the post with every contact piece cut out, by sentence/segment (not by whole line)."""
+def filtered_source(raw_text, *, clean=True):
+    """DESCFIX D1: the post with every contact piece cut out, by sentence/segment (not by whole line).
+    clean=True (SEC5 3.1) also runs the description's instruction cleaner: hidden characters, strong and weak
+    instruction sentences, role blocks.  has_source passes clean=False so the 40-letter gate counts the same
+    letters as before (a short real post must still reach the AI once its injected line is gone)."""
     text = source_text(raw_text)
+    if clean:
+        text = descsrc.drop_directive_sentences(descsrc.strip_hidden(text), drop_weak=True)
     names = contact_names(raw_text)
     parts = _SEG_SEP.split(text)
     out = []
@@ -761,7 +766,7 @@ def filtered_source(raw_text):
 
 def has_source(listing):
     """True when the post has enough words once the contact pieces are cut out."""
-    return _letters(filtered_source((listing or {}).get("raw_text") or "")) >= MIN_SOURCE_LETTERS
+    return _letters(filtered_source((listing or {}).get("raw_text") or "", clean=False)) >= MIN_SOURCE_LETTERS
 
 
 _KNOWN_FIELDS = (

@@ -1160,8 +1160,8 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     import broker_offtopic
     from renter_rules import language_from_code
     if not broker_offtopic.is_offtopic(text):
-        if broker_offtopic.is_usage_question(text):
-            # SEC4 7: a how-to question gets the help menu: no strike, no off-topic event, no AI
+        if broker_offtopic.wants_help_menu(text):
+            # SEC4 7 / SEC5 2.2: a how-to question gets the help menu: no strike, no off-topic event, no AI
             import bot
             from utils import get_pronoun
             import feat_menu

@@ -529,7 +529,7 @@ _HAN_NUMBERS = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5}
 _BED_HAN = re.compile(r"([0-9一两二三四五])\s*(?:居室|室|卧)")
 _BED_KO_ROOM = re.compile(r"(?<![0-9])(\d{1,2})\s*룸")
 _BED_KO_WORD = (("투룸", 2), ("쓰리룸", 3))
-_BED_ZH_ROOM = re.compile(r"([0-9一两二三四五])房")
+_BED_ZH_ROOM = re.compile(r"([0-9一两二三四五])房(?![东東])")   # SEC5 1.3: 二房东 = sublandlord, not 2 rooms
 _RU_ROOMS = {"одн": 1, "дву": 2, "тре": 3, "трё": 3, "чет": 4}
 _BED_RU_WORD = re.compile(r"(одн\w*|двух|трех|трёх|четырех|четырёх)[-\s]*комнатн")
 
