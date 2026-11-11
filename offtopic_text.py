@@ -12,7 +12,7 @@ _TEXTS = {
         "ko": "저는 집 임대만 도와드릴 수 있습니다. 지역, 침실 수, 월 예산을 알려 주시면 맞는 집을 찾아 드리겠습니다.",
     },
     "others_data": {
-        "en": "I can't share other people's contact details. Your broker's contact will appear once your viewing is confirmed.",
+        "en": "I can't share other people's contact details. Your agent's contact will appear once your viewing is confirmed.",
         "vi": "Mình không chia sẻ được thông tin liên hệ của người khác. Liên hệ của môi giới sẽ hiện khi lịch xem nhà được xác nhận.",
         "ru": "Я не могу передавать контактные данные других людей. Контакт риелтора появится, когда ваш просмотр будет подтверждён.",
         "zh": "我无法提供他人的联系方式。看房确认后，经纪人的联系方式会显示出来。",

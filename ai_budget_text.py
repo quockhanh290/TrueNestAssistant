@@ -13,7 +13,7 @@ _TEXTS = {
               "카드의 항목을 확인해 주세요.",
     },
     "renter_cap": {
-        "en": "Today's smart reading limit is used up. Until 0:00 (Vietnam time) I use the standard reader.",
+        "en": "Today's smart reading limit is used up. Until midnight (Vietnam time) I use the standard reader.",
         "vi": "Hôm nay đã hết lượt đọc thông minh. Tới 0:00 mình dùng bộ đọc tiêu chuẩn.",
         "ru": "Дневной лимит умного чтения исчерпан. До 0:00 (по вьетнамскому времени) я использую "
               "стандартный разбор.",
