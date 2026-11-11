@@ -242,6 +242,19 @@ class BotLayer:
             return self._runner.run(self._cancel_pending())
         return None
 
+    def to(self, uid, start=0):
+        return [m for m in self.outbox[start:] if m.get("chat_id") == uid]
+
+    def buttons(self, uid, start=0):
+        """[(nhãn, callback_data, url web_app)] của mọi tin gửi tới uid từ vị trí start."""
+        found = []
+        for item in self.to(uid, start):
+            for row in getattr(item.get("markup"), "inline_keyboard", None) or []:
+                for b in row:
+                    web = getattr(b, "web_app", None)
+                    found.append((b.text, b.callback_data, getattr(web, "url", None)))
+        return found
+
     def texts(self):
         return [m.get("text", "") for m in self.outbox]
 
@@ -258,3 +271,76 @@ def cancel_background_tasks():
     """Cancel tasks owned by every live BotLayer session."""
     for bot_layer in tuple(_ACTIVE_BOT_LAYERS):
         bot_layer.cancel_pending()
+
+
+# ------------------------------------------------------------------ RENTERE2E: bot khách thuê (feat_renter)
+RENTER_TOKEN = "222222:RENTER-SIMULATION"
+
+
+class RenterUser(FakeUser):
+    """FakeUser của khung chung thiếu language_code; on_start và _lang đọc nó."""
+    def __init__(self, uid, language_code=None, first_name="Khach"):
+        super().__init__(uid)
+        self.language_code = language_code
+        self.first_name = first_name
+        self.full_name = first_name
+
+
+class RenterBotLayer(BotLayer):
+    """Cùng outbox/taps/typed như BotLayer nhưng gọi handler của bot KHÁCH THUÊ (feat_renter), hàng gửi riêng."""
+
+    def __init__(self, clock=None):
+        super().__init__(clock)
+        self.codes = {}          # uid -> language_code Telegram của người đó
+
+    def user(self, uid):
+        return RenterUser(uid, self.codes.get(uid))
+
+    def message(self, uid, text=None, forward_origin=None, **kwargs):
+        message = FakeMessage(self, FakeChat(uid), self.user(uid), text=text, **kwargs)
+        message.forward_origin = forward_origin
+        return message
+
+    def callback(self, uid, data, message=None):
+        self.taps.append((uid, data))
+        message = message or self.message(uid, text="synthetic")
+        return FakeUpdate(FakeQuery(self, data, self.user(uid), message))
+
+    def _feat(self):
+        return __import__("feat_renter")
+
+    def start(self, uid, code=None):
+        if code is not None:
+            self.codes[uid] = code
+        return self.run(self._feat().on_start(self.update(uid, "/start"), self.ctx(uid)))
+
+    def my(self, uid):
+        return self.run(self._feat().on_my(self.update(uid, "/my"), self.ctx(uid)))
+
+    def cancel(self, uid):
+        return self.run(self._feat().on_cancel(self.update(uid, "/cancel"), self.ctx(uid)))
+
+    def tap(self, uid, data, message=None):
+        return self.run(self._feat().on_callback(self.callback(uid, data, message), self.ctx(uid)))
+
+    def text(self, uid, value, forward_origin=None, **kwargs):
+        self.typed.append((uid, value))
+        return self.run(self._feat().on_text(self.update(uid, value), self.ctx(uid)))
+
+    def reply_text_msg(self, uid, value, reply_to_text="(tin của bot)", reply_to_id=None):
+        msg = self.message(uid, text=value)
+        bot_msg = FakeMessage(self, FakeChat(uid), FakeUser(0), text=reply_to_text)
+        if reply_to_id is not None:
+            bot_msg.message_id = reply_to_id
+        msg.reply_to_message = bot_msg
+        self.typed.append((uid, value))
+        return self.run(self._feat().on_text(MessageUpdate(msg), self.ctx(uid)))
+
+    def media(self, uid):
+        msg = self.message(uid, text=None, photo=[type("Photo", (), {"file_id": "x"})()])
+        return self.run(self._feat().on_media(MessageUpdate(msg), self.ctx(uid)))
+
+    def restart(self):
+        """Tiến trình mới: mất mọi user_data (ghi chú S9 đang chờ...) nhưng DB giữ nguyên."""
+        self.cancel_pending()
+        self.contexts.clear()

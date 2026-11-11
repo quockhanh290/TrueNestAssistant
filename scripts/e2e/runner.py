@@ -9,9 +9,9 @@ RUN_ROOT = Path(os.environ.get("E2E_RUN_DIR", str(DEFAULT_RUN_ROOT))).expanduser
 DB_PATH = RUN_ROOT / f"run_{os.getpid()}.sqlite"
 _SCENARIO_NO = 0
 LEGACY_FAMILIES = "OLCSERVXZTP"
-CODE_FAMILIES = LEGACY_FAMILIES + "QF"   # Q = broker-style intake family; handler takes (sim, code)
+CODE_FAMILIES = LEGACY_FAMILIES + "QFK"   # Q = broker-style intake family; K = bot khách thuê; handler takes (sim, code)
 SCENARIO_COUNTS = {"O":9,"L":15,"E":10,"C":10,"S":12,"R":11,
-                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":41,"F":9}
+                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":41,"F":9,"K":36}
 
 
 def load_corpus(path=CORPUS_PATH):
@@ -31,7 +31,9 @@ def safety_check():
     allowed = (DEFAULT_RUN_ROOT.resolve(), WORKTREE_RUN_ROOT.resolve())
     if RUN_ROOT.resolve() not in allowed or not any(root == path.parent or root in path.parents for root in allowed) or path.name.lower() == "broker_bot.db":
         raise SystemExit(f"E2E path unsafe: {path}")
-    os.environ.update({"TRANSLATION_ENABLED":"0", "TELEGRAM_BOT_TOKEN":"123456:SIMULATION-ONLY", "WEBAPP_DEV":"0", "NO_PROXY":"127.0.0.1,localhost"})
+    os.environ.update({"TRANSLATION_ENABLED":"0", "TELEGRAM_BOT_TOKEN":"123456:SIMULATION-ONLY", "WEBAPP_DEV":"0", "NO_PROXY":"127.0.0.1,localhost",
+                       "RENTER_BOT_TOKEN":"222222:RENTER-SIMULATION", "LISTING_AI":"0"})
+    os.environ.pop("ANTHROPIC_API_KEY", None)   # bot khách: bộ đọc luật, không bao giờ gọi AI
 def build_catalogue():
     return [f"{family}{number}"
             for family, count in SCENARIO_COUNTS.items()
@@ -47,13 +49,13 @@ def lanes():
             module_name = "p"
         module = importlib.import_module(f"scripts.e2e.scenarios.{module_name}")
         handlers[family] = module.run_one
-    modules = {family: importlib.import_module(f"scripts.e2e.scenarios.{family.lower()}") for family in "F"}
+    modules = {family: importlib.import_module(f"scripts.e2e.scenarios.{family.lower()}") for family in "FK"}
     return [(code, handlers[code[0]]) for code in build_catalogue()
             if code[0] not in modules or code in modules[code[0]].RUNNERS]
 class Simulation:
     def __init__(self):
         from scripts.e2e.fake_clock import FakeClock
-        from scripts.e2e.fake_telegram import BotLayer
+        from scripts.e2e.fake_telegram import BotLayer, RenterBotLayer
         from scripts.e2e.seed_data import load_seed
         global _SCENARIO_NO
         _SCENARIO_NO += 1
@@ -66,6 +68,7 @@ class Simulation:
         reset_product_state()
         self.clock = FakeClock()
         self.bot = BotLayer(self.clock)
+        self.renter_bot = RenterBotLayer(self.clock)   # bot khách thuê: hàng gửi riêng, đồng hồ chung
         self.seed = load_seed(db); self.corpus = load_corpus(); self.db_path = os.environ["BOT_DB_PATH"]
 def main(argv=None):
     safety_check(); sys.path.insert(0, str(ROOT))
