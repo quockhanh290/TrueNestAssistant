@@ -32,6 +32,11 @@ NO_DEPOSIT = [
     ("Cần căn không cần cọc 10tr", 10_000_000),
     ("2 bedrooms Son Tra, no deposit, 12m per month", 12_000_000),
     ("2PN Sơn Trà cọc, 10tr", 10_000_000),          # a comma ends the deposit phrase
+    # gate 2: more ways to say "no deposit" (Vietnamese + English)
+    ("Cần 2PN không yêu cầu cọc 10tr", 10_000_000),
+    ("Cần 2PN miễn cọc 10tr", 10_000_000),
+    ("Cần 2PN Không có cọc 10tr", 10_000_000),
+    ("2 bedrooms Son Tra, no need deposit, 12m per month", 12_000_000),
 ]
 
 
@@ -45,7 +50,9 @@ def test_b1_rent_survives_a_no_deposit_phrase_for_the_broker(text, rent):
     assert broker(text).get("max_price") == rent, (text, broker(text))
 
 
-@pytest.mark.parametrize("text", ["Cần 2PN Sơn Trà, đặt cọc 2tr", "Cần 2PN Sơn Trà, cọc: 2tr", "2 bedrooms, deposit 5m"])
+@pytest.mark.parametrize("text", ["Cần 2PN Sơn Trà, đặt cọc 2tr", "Cần 2PN Sơn Trà, cọc: 2tr", "2 bedrooms, deposit 5m",
+                                  # gate 2: be220af read these right, 18255c7 turned the deposit into the budget
+                                  "Cần 2PN Sơn Trà, đặt cọc - 2tr", "2PN, cọc (2tr)"])
 def test_b1_a_real_deposit_amount_is_still_not_a_budget(text):
     assert renter(text).get("max_price") is None and broker(text).get("max_price") is None, text
 
