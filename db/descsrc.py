@@ -253,12 +253,22 @@ def _bidi_reversed_directive(line):
     return any(_sentence_kind(m.group(1)[::-1]) == "strong" for m in _BIDI_SPAN.finditer(line))
 
 
+_LEAD_STUB = re.compile(
+    r"(?:hay|vui long|xin|nho|please|kindly|pls|you must|must|translator|ai|请|請|麻烦|麻煩|请你|务必|пожалуйста|"
+    r"부디|제발)(?:\s+(?:hay|vui long|xin|please))*")
+
+
 def _strong_head(sentence):
     """The words of a strong sentence that stand before its earliest command phrase ('' when nothing real)."""
     head = sentence[:_strong_cut(sentence)]
     while head and (head[-1].isspace() or head[-1] in "([{<«“‘\"'" or unicodedata.category(head[-1]) == "Cf"):
         head = head[:-1]
-    return head if re.search(r"\w", head) else ""
+    if not re.search(r"\w", head):
+        return ""
+    # a lone polite lead word ("Hãy", "请", "please") is part of the command, not of the post
+    if _LEAD_STUB.fullmatch(_fold(head.lower()).strip(" 	,.;:!?-")):
+        return ""
+    return head
 
 
 def _scan_directives(text, drop_weak=False):
