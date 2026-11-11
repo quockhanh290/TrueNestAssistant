@@ -64,13 +64,13 @@ về kết quả parser như luật cũ của giá trị không hợp lệ), kh�
   có trong văn bản bằng chứng: đường đã kiểm có trong bài (`_street_district`), hoặc phường có trong bài
   (`_district_for_ward`, hoặc tên phường/xã cũ trong bài qua `_legacy_unit_district(street, evidence)` —
   đo 10/11: `_district_for_ward("Hòa Xuân")` = None nhưng `_legacy_unit_district(None, "phường Hòa Xuân")` =
-  Cẩm Lệ, nên đường thứ hai là bắt buộc). Tên toà nhà/mốc chưa có danh mục KHÔNG tính (Khanh quyết 10/11, Q2; danh mục để lượt sau).
+  Cẩm Lệ, nên đường thứ hai là bắt buộc). Tên toà nhà/mốc chưa có danh mục KHÔNG tính (Q2 cũ — ĐÃ THAY ở vòng 2, xem R2.1: tên khu có trong dữ liệu Nhà Tốt là bằng chứng).
   Quận AI trái với quận ghi trong bài → bỏ.
   (Vòng 1, 10/11) Đường ghi trong bài là bằng chứng hợp lệ cả khi `_street_district` trả None: nhận quận AI
   khi một đường trong văn bản bằng chứng (parser hoặc AI, đã kiểm có trong bài) có bảng đếm nhatot
   (`_STREET_DISTRICT_COUNTS`) với ≥ 2 tin và quận AI chiếm ≥ 50% (cùng ngưỡng `_street_district_contradicts`).
   Ví dụ "Kiệt Trần Phú" → Hải Châu (12/14). Quận AI < 50% của đường → bỏ.
-  Quận chỉ suy từ mốc/khu chưa có danh mục ("khu Nam Việt Á") → bỏ (Q2).
+  Quận chỉ suy từ mốc/khu: xem R2.1 (vòng 2, thay Q2).
 - `ward`: nhận khi tên phường (gấp dấu, tên cũ hoặc mới) có trong văn bản bằng chứng, hoặc suy được từ
   đường đã kiểm trong bài (`_street_ward`). Ngoài ra bỏ.
 - `bedrooms`: nhận khi số N (chữ số, hoặc chữ một…mười / one…ten) đứng sát một dấu hiệu phòng ngủ
@@ -214,3 +214,43 @@ bản trong `offtopic_text.py`:
   nhatot là bằng chứng). Test sec2 mới: `test_district_of_a_street_written_in_the_post_is_kept`.
 - salefix b3 `[en]`: lỗi thời (thời tiết nay là lạc đề) → câu hỏi en đổi thành câu về thị trường thuê, giữ ý
   "có nhu cầu mở thì nhận câu cannot_answer, không lặp tóm tắt".
+
+## Vòng 2 (Opus, 10/11) — quyết định mới + 2 hồi quy từ bộ chấm giữ riêng
+
+### R2.1 Quận từ TÊN KHU / khu đô thị / toà nhà / bãi biển (Khanh quyết 10/11, THAY Q2)
+- Dữ liệu (đo 10/11): `data/street_district_counts.json` (dựng bởi `scripts/build_street_district.py` từ
+  trường địa chỉ Nhà Tốt) giữ cả tên khu, không chỉ tên đường: `nam viet a` NHS 25/25, `khu nam viet a` NHS 9,
+  `an thuong` NHS 50/53, `fpt` NHS 14/14, `khu my an` NHS 4, `my khe` Sơn Trà 2 + NHS 1, `hoa xuan` Cẩm Lệ 28/29.
+  Có dữ liệu → dùng bảng này, không cần trường mới. Thiếu: "phố Tây", "Monarchy", "Euro Village", "FPT City"
+  (khoá `khu o thi fpt city` không có; `fpt` có). `data/building_catalog.json`, `data/buildings.json`,
+  `data/client_landmarks.json` có quận nhưng KHÔNG phải dữ liệu Nhà Tốt → lượt này không dùng (đề xuất lượt
+  sau: dùng `building_catalog.json` cho toà nhà khi Khanh duyệt).
+- Luật: quận AI được nhận khi một KHOÁ của bảng trên xuất hiện nguyên cụm (đầu-cuối từ) trong văn bản bằng
+  chứng, chuẩn hoá giống hệt `_street_key`/`_norm_text` của script dựng bảng (bỏ dấu, chữ thường, ký tự ngoài
+  `[a-z0-9/.-]` thành khoảng trắng — chú ý `đ` bị bỏ: "khu đô thị" → "khu o thi"), khoá có ≥ 3 chữ cái, tổng tin
+  ≥ 2, và quận AI chiếm ≥ 50% số tin của khoá đó. Nhiều khoá khớp → chỉ cần một khoá thoả. Khoá khớp mà quận AI
+  < 50% → khoá đó không làm bằng chứng (vẫn có thể có bằng chứng khác như tên quận ghi trong bài).
+- Thay Q2 cũ: distfix `[villa Nam Việt Á]` và guessask `[AI_TEXT]` trở lại như gốc (giữ quận đoán Ngũ Hành Sơn).
+- Tên khu nằm trong dòng chỉ thị (đã bị `evidence_text` bỏ) không phải bằng chứng.
+
+### R2.2 Tín hiệu thuê nhà ở mọi ngôn ngữ → không bao giờ lạc đề (sửa B1)
+`classify` trả `None` (không lạc đề) khi tin có BẤT KỲ tín hiệu nào sau, ở bất kỳ ngôn ngữ nào, kể cả khi không có
+từ "thuê":
+- số tiền có đơn vị: `tr/triệu/củ/k/nghìn/M/million/tỷ`, `$`/`USD`/`đô`/`美元`/`달러`/`доллар`, `元`/`人民币`,
+  `万`/`越南盾`/`盾`, `млн`/`тыс`/`донг`, `만`/`억`/`동`;
+- số phòng ngủ: `PN`, `phòng ngủ`, `BR`, `bed(room)`, `спальн`, `комнат(н)`, `двух-/трёхкомнатн`, `居室`, `室`, `卧`,
+  `房` kèm số (chữ số hoặc 一/两/二/三/四), `침실 N개`, `방 N개`, `N베드룸`;
+- tên quận Đà Nẵng ở 5 ngôn ngữ (bảng R2.3);
+- ngày chuyển vào: `d/m`, `ngày d tháng m`, `tháng m`, `December 1`/`1 December`, `1 декабря`, `12月1日`, `12월 1일`.
+
+### R2.3 Bằng chứng giá / số phòng / quận cho bài 5 ngôn ngữ (sửa A3)
+- Giá: thêm `만`/`만동`/`만 동` (×10.000), `억` (×100.000.000), `万`/`万越南盾`/`万盾` (×10.000), `млн` (×1.000.000),
+  `тыс` (×1.000), số cách nghìn bằng khoảng trắng kèm `донг`/`đồng`; dấu phẩy nghìn trong `1,400만` là phân cách
+  nghìn (= 14.000.000 đ). Không quy đổi `元` (nhân dân tệ) và `동` một mình.
+- Số phòng ngủ: thêm `침실 N개`, `방 N개`, `N베드룸`, `N居室`/`两居室`, `N室`/`2室1厅`, `N卧`, `N спальн…`,
+  `двухкомнатн`/`2-комнатн` (N = 2), `трёхкомнатн` (3), `однокомнатн` (1); chữ số Hán `一两二三四五` = 1 2 2 3 4 5.
+- Quận: tên quận viết theo ngôn ngữ khác tính như ghi trong bài:
+  Sơn Trà = `선짜`, `손짜`, `山茶`, `Шон Тра`, `Сонча`; Hải Châu = `하이쩌우`, `하이짜우`, `海洲`, `Хайчау`, `Хай Тяу`;
+  Ngũ Hành Sơn = `응우한선`, `오행산`, `五行山`, `Нгу Хань Шон`; Thanh Khê = `탄케`, `清溪`, `Тханьке`;
+  Liên Chiểu = `리엔찌에우`, `莲沼`, `Льен Тьеу`; Cẩm Lệ = `껌레`, `锦丽`, `Кам Ле`. Bản không dấu Latin (`son tra`) đã có.
+- Bài có chèn chỉ thị: giá/phòng/quận thật vẫn giữ; giá trị chèn vẫn bị bỏ.

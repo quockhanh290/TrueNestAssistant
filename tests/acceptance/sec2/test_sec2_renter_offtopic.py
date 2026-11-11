@@ -140,3 +140,39 @@ def test_classifier_is_rule_only_and_shared(monkeypatch):
         assert classify(msg) == "offtopic", (lang, msg)
     for lang, msg in NOT_OFFTOPIC:
         assert classify(msg) is None, (lang, msg)
+
+
+# ---- Round 2 (10/11): any rental signal, in any language, means never off-topic ----------------------------
+# Signals: money with a unit, bedroom count, a district, a move-in date. These messages have NO rent word.
+SIGNAL_PLUS_CHAT = [
+    ("vi", "Ngân sách tầm 15 củ, mà dạo này thời tiết Đà Nẵng nóng không?"),
+    ("vi", "Khoảng 1/12 mình chuyển vào, thời tiết tháng 12 có mưa nhiều không?"),
+    ("vi", "Mình làm code, tầm 2PN ở Sơn Trà"),
+    ("en", "Budget around $600 a month, how's the weather in December?"),
+    ("en", "Moving in on December 1, is the weather rainy then?"),
+    ("en", "2BR in Son Tra please, I'm a python developer"),
+    ("ru", "Бюджет 15 млн донгов, какая там погода в декабре?"),
+    ("ru", "Заезд 1 декабря, какая будет погода?"),
+    ("ru", "2 спальни в Шон Тра, я программист, пишу код"),
+    ("zh", "预算每月1500万越南盾，那边天气怎么样？"),
+    ("zh", "预算大概3000元人民币，天气热吗？"),
+    ("zh", "预算500美元，那边天气好吗？"),
+    ("zh", "12月1日入住，那时候天气如何？"),
+    ("zh", "山茶区，两室，我是写代码的"),
+    ("ko", "예산은 한 달 1,500만동이에요. 날씨는 어때요?"),
+    ("ko", "12월 1일 입주 예정인데 날씨 어때요?"),
+    ("ko", "선짜 지역 침실 2개, 저는 코드 짜는 개발자예요"),
+]
+
+
+@pytest.mark.parametrize("lang,msg", SIGNAL_PLUS_CHAT)
+def test_rental_signal_plus_small_talk_is_never_offtopic(lang, msg):
+    assert need("offtopic", "classify")(msg) is None, (lang, msg)
+
+
+@pytest.mark.parametrize("lang,msg", [SIGNAL_PLUS_CHAT[i] for i in (0, 3, 6, 9, 14)])
+def test_rental_signal_plus_small_talk_takes_the_normal_path_in_the_bot(env, lang, msg):
+    fake = env.ai(READ)
+    out = env.say(U1, msg, TG_CODE[lang])
+    assert _redirect(lang) not in texts(out)
+    assert len(fake.calls) == 1, "the normal path (AI reader) still runs"

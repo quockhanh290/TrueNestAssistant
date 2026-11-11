@@ -35,3 +35,15 @@ against `tests/acceptance/sec2/`.
 | M27 | offtopic.budget_amounts | no deposit/fee/utility exclusion | test_sec2_renter_input.py::test_deposit_fee_or_utility_amount_is_not_a_budget (all) |
 | M28 | offtopic.budget_amounts | exclude every amount in a sentence that has a cost word anywhere | test_sec2_renter_input.py::test_budget_next_to_a_deposit_is_still_read_and_checked |
 | M29 | listing_ai price grounding | apply the C1 deposit/fee exclusion to listing prices | test_sec2_listing_ai.py::test_real_posts_keep_every_grounded_field[Căn 2PN Sơn Trà. Giá thuê đã gồm phí quản lý...] |
+| M30 | listing_ai district grounding | no area-name evidence (streets only) | test_sec2_listing_ai.py::test_district_from_an_area_name_with_nhatot_majority_is_kept (all), distfix::test_ai_district_kept_when_nhatot_does_not_contradict[villa Nam Việt Á] |
+| M31 | listing_ai area evidence | accept a key with 1 listing (drop the ≥ 2 rule) | test_sec2_listing_ai.py::test_district_without_nhatot_majority_for_the_area_is_dropped[...Saphia...] |
+| M32 | listing_ai area evidence | accept any district of the key (drop the ≥ 50 % rule) | test_sec2_listing_ai.py::test_district_without_nhatot_majority_for_the_area_is_dropped[...Mỹ Khê...-Ngũ Hành Sơn] |
+| M33 | listing_ai area evidence | keys without the ≥ 3 letters rule (`5m5`) | test_sec2_listing_ai.py::test_district_without_nhatot_majority_for_the_area_is_dropped[...5m5...] |
+| M34 | listing_ai area evidence | look keys up in the raw text, not evidence_text | test_sec2_listing_ai.py::test_area_name_inside_an_injected_line_is_not_evidence |
+| M35 | offtopic.classify | money only in vi/en units (no 万/元/美元/만/млн) | test_sec2_renter_offtopic.py::test_rental_signal_plus_small_talk_is_never_offtopic[zh-...], [ko-...], [ru-...] |
+| M36 | offtopic.classify | no move-in date signal | test_sec2_renter_offtopic.py::test_rental_signal_plus_small_talk_is_never_offtopic[...1/12...], [...December 1...], [...1 декабря...], [...12月1日...], [...12월 1일...] |
+| M37 | offtopic.classify | districts in vi/en only | test_sec2_renter_offtopic.py::test_rental_signal_plus_small_talk_is_never_offtopic[zh-山茶区...], [ru-2 спальни в Шон Тра...] |
+| M38 | listing_ai price grounding | no 만/万 units | test_sec2_listing_ai.py::test_real_post_in_any_language_keeps_price_bedrooms_district[ko], [zh], ... |
+| M39 | listing_ai price grounding | read `1,400만` as 1.4 万-units (comma as decimal) | test_sec2_listing_ai.py::test_real_post_in_any_language_keeps_price_bedrooms_district[ko], [ko_bang], ::test_multilingual_value_not_in_the_post_is_dropped[...1,400만동-price 15M] |
+| M40 | listing_ai bedrooms grounding | vi/en markers only | test_sec2_listing_ai.py::test_real_post_in_any_language_keeps_price_bedrooms_district[ko], [zh], [ru], [ru_rooms] |
+| M41 | listing_ai district grounding | Latin names only (no 선짜/山茶/Шон Тра) | test_sec2_listing_ai.py::test_real_post_in_any_language_keeps_price_bedrooms_district[ko], [zh], [ru], [ko_bang], [zh_shi], [ru_rooms] |

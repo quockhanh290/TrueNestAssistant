@@ -112,8 +112,7 @@ def _find_key(obj, key):
 
 @pytest.mark.parametrize("text, ai, district", [
     (GUESS_TEXT, GUESS_AI, "Sơn Trà"),
-    # (AI_TEXT "khu Nam Việt Á" bỏ khỏi đây: SEC2, Khanh quyết 10/11 Q2 — quận chỉ suy từ mốc không còn được
-    #  giữ nên không còn là "quận đoán"; tests/acceptance/sec2 và distfix kiểm việc bỏ.)
+    (AI_TEXT, AI_AI, "Ngũ Hành Sơn"),
 ])
 def test_guessed_district_is_marked_and_offers_change(h, monkeypatch, text, ai, district):
     _ai(monkeypatch, ai)
