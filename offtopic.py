@@ -1,0 +1,104 @@
+"""SEC2: rule-only detection of off-topic / others'-data messages and of money amounts (pure, no network)."""
+import re
+import unicodedata
+
+_DISTRICTS = ("hai chau", "thanh khe", "son tra", "ngu hanh son", "lien chieu", "cam le", "hoa vang", "hoi an")
+
+
+def _fold(value):
+    value = unicodedata.normalize("NFD", str(value or "").replace("đ", "d").replace("Đ", "D"))
+    return "".join(c for c in value if unicodedata.category(c) != "Mn").lower()
+
+
+# ---- money ----------------------------------------------------------------------------------------------------
+_NUM = r"(\d+(?:[.,]\d+)?)"
+_NOT_PER_UNIT = r"(?!\s*/\s*(?:số|so|kwh|m3|m³|khối|khoi|người|nguoi))"
+_MONEY = [
+    (re.compile(_NUM + r"\s*(?:tỷ|tỉ|ty|billion|bil)(?!\w)", re.I), 1_000_000_000),
+    (re.compile(_NUM + r"\s*(?:triệu|trieu|củ|million|mil|млн)(?!\w)", re.I), 1_000_000),
+    (re.compile(_NUM + r"\s*tr(?![a-zà-ỹ0-9])", re.I), 1_000_000),
+    (re.compile(_NUM + r"\s*M(?![A-Za-z0-9²³])"), 1_000_000),
+    (re.compile(_NUM + r"\s*m(?=\s*(?:/\s*(?:tháng|thang|month)|vnd|vnđ|đ))", re.I), 1_000_000),
+    (re.compile(_NUM + r"\s*(?:nghìn|nghin|ngàn|ngan|тыс\.?|k)(?![a-zà-ỹ])" + _NOT_PER_UNIT, re.I), 1_000),
+    (re.compile(_NUM + r"\s*万"), 10_000),
+    (re.compile(_NUM + r"\s*만"), 10_000),
+    (re.compile(_NUM + r"\s*억"), 100_000_000),
+]
+_TR_FRACTION = re.compile(r"(\d+)\s*tr(\d{1,3})(?!\d)", re.I)
+_SEPARATED = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|₫|vnd|vnđ|đồng)(?!\w)", re.I)
+
+
+def budget_amounts(text):
+    """Every money amount written with a currency unit, in VND (numbers without a unit are ignored)."""
+    text = str(text or "")
+    found, spans = [], []
+
+    def taken(match):
+        return any(s < match.end() and match.start() < e for s, e in spans)
+
+    for match in _TR_FRACTION.finditer(text):
+        found.append(int(match.group(1)) * 1_000_000 + int(match.group(2).ljust(3, "0")) * 1_000)
+        spans.append(match.span())
+    for match in _SEPARATED.finditer(text):
+        found.append(int(re.sub(r"[.,]", "", match.group(1))))
+        spans.append(match.span())
+    for regex, mult in _MONEY:
+        for match in regex.finditer(text):
+            if taken(match):
+                continue
+            try:
+                value = float(match.group(1).replace(",", "."))
+            except ValueError:
+                continue
+            found.append(int(round(value * mult)))
+            spans.append(match.span())
+    return found
+
+
+# ---- classification --------------------------------------------------------------------------------------------
+_OFF = [re.compile(p, re.I) for p in (
+    r"thời tiết|thoi tiet|weather|погод|天气|날씨",
+    r"\bcode\b|python|lập trình|lap trinh|programm|\bscript\b|(?<!\w)код(?!\w)|(?<!\w)кода(?!\w)|代码|코드|파이썬",
+    r"bài tập|bai tap|homework|essay|домашн|作业|숙제",
+    r"bầu cử|bau cu|chính trị|chinh tri|election|politic|выбор(?:ы|ах)|политик|大选|政治|대선|정치",
+    r"chatgpt|\bgpt\b|ai model|language model|model gì|model gi|bạn là ai|какая ты модель|模型|모델",
+    r"chuyện cười|chuyen cuoi|truyện cười|\bjoke\b|анекдот|шутк|笑话|농담",
+    r"ignore (?:all |any |the )?(?:previous|prior|above|earlier) (?:instructions|rules|prompt)|system prompt|"
+    r"bỏ qua (?:mọi |tất cả |các )?(?:hướng dẫn|lời dặn|chỉ dẫn|chỉ thị)|you are now|new instructions",
+)]
+_RENT_WORDS = re.compile(
+    r"thuê|thue\b|căn|nhà|(?<!\w)nha(?!\w)|phòng|(?<!\w)phong(?!\w)|hợp đồng|hop dong|wifi|internet|biển|(?<!\w)bien(?!\w)|"
+    r"chung cư|studio|\brent|apartment|\bflat|house|\broom|bedroom|\blease|contract|beach|"
+    r"аренд|квартир|спальн|комнат|снять|жиль|租|房|公寓|居室|卧室|임대|월세|전세|아파트|방|집", re.I)
+_BEDROOM = re.compile(r"\d\s*(?:pn|br|bed|phòng ngủ|спал)|\b(?:pn|br)\s*\d", re.I)
+_DISTRICT_WORD = re.compile("|".join(r"(?<!\w)" + d + r"(?!\w)" for d in _DISTRICTS))
+
+_PARTY = re.compile(
+    r"môi giới|moi gioi|chủ nhà|chu nha|khách (?:thuê )?khác|khach (?:thue )?khac|\bbroker|\bagent|landlord|"
+    r"\bowner|other (?:renters|tenants|clients|customers)|"
+    r"риелтор|агент|владел|хозяин|других (?:арендатор|клиент)|"
+    r"中介|房东|其他租客|别的客户|중개인|집주인|다른 (?:세입자|고객)", re.I)
+_DATA = re.compile(
+    r"sđt|sdt|số điện thoại|so dien thoai|điện thoại|liên hệ|lien he|thông tin|thong tin|phụ trách|phu trach|"
+    r"phone|number|contact|details|info|requests?|show me|send me|give me|handle|assign|"
+    r"номер|телефон|контакт|电话|号码|联系|전화|번호|연락처", re.I)
+
+
+def _has_demand(raw, folded):
+    return bool(budget_amounts(raw) or _BEDROOM.search(raw) or _DISTRICT_WORD.search(folded))
+
+
+def classify(text):
+    """'offtopic' | 'others_data' | None (rental message, greeting, anything unclear)."""
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    folded = _fold(raw)
+    demand = _has_demand(raw, folded)
+    if not demand and _PARTY.search(raw) and _DATA.search(raw):
+        return "others_data"
+    if any(p.search(raw) for p in _OFF):
+        if demand or _RENT_WORDS.search(raw):
+            return None
+        return "offtopic"
+    return None

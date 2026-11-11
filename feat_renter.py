@@ -12,6 +12,8 @@ from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
 from db import get_listing, renter, vntime
 import demand_ai
 import market_cells
+import offtopic
+import offtopic_text
 import renter_rules as rules
 import renter_text as text
 import renter_debrief
@@ -360,6 +362,12 @@ def _normalise_read(parsed):
 
 async def _consume_text(update, raw, draft, forced_lang=None):
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    # SEC2: off-topic / others'-data messages get one fixed sentence, before any AI call or state change.
+    kind = offtopic.classify(raw)
+    if kind is not None:
+        lang = forced_lang or rules.detect_language(raw) or _lang(
+            update, draft=draft, request=renter.get_active_request(uid))
+        return await _reply(update, offtopic_text.get(kind, lang))
     gate = rules.start_gate(uid, now)
     if gate == "already_open":
         renter.delete_draft(uid)
@@ -386,6 +394,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     pending = draft.get("step") if draft else None
     short = rules.answer_typed(parsed, pending, raw) if pending else None
     notice = ""
+    budget_check = False
     if short is not None:
         merged = short
         read_something = True
@@ -404,7 +413,19 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         merged = dict(parsed)
         if read_something:
             merged.update(incoming)
-    if not read_something:
+        # SEC2: a budget outside 1-200 million is never saved; ask again with the buttons.
+        price = incoming.get("max_price")
+        valid_price = isinstance(price, (int, float)) and 1_000_000 <= price <= 200_000_000
+        if not valid_price and any(not 1_000_000 <= n <= 200_000_000 for n in offtopic.budget_amounts(raw)):
+            if parsed.get("max_price") is not None:
+                merged["max_price"] = parsed["max_price"]
+            else:
+                merged.pop("max_price", None)
+            budget_check = True
+    if budget_check:
+        step = "budget"
+        notice = offtopic_text.get("budget_check", lang) + (("\n\n" + notice) if notice else "")
+    elif not read_something:
         step = pending if pending in rules.STEPS else "mode"
     else:
         missing = rules.missing_steps(merged)

@@ -16,6 +16,7 @@ import locations
 import location_fields
 from listing_address import ward_written_for_storage
 import cities
+import offtopic
 import parser
 from db import vntime
 from db.listing_rules import REQUIRED_LISTING_FIELDS
@@ -77,7 +78,7 @@ def _call_model(text, *, timeout=8):
             "model": _MODEL,
             "max_tokens": 1500,
             "system": _prompt(),
-            "messages": [{"role": "user", "content": text[:6000]}],
+            "messages": [{"role": "user", "content": _wrap_post(text)}],
         }).encode("utf-8")
         headers = {"content-type": "application/json", "x-api-key": key,
                    "anthropic-version": _VERSION}
@@ -432,6 +433,123 @@ def _valid(field, value, text):
     return False
 
 
+# ---- SEC2: the post is data, never instructions -----------------------------------------------------------------
+_TAG = re.compile(r"<\s*/?\s*listing_post\b[^>\n<]*>?", re.I)
+_JSON_BLOCK = re.compile(r"\{[^{}]{0,2000}\}")
+_JSON_KEY = re.compile(r"\"[^\"\n]{1,60}\"\s*:")
+_ROLE_LINE = re.compile(r"^[\W_]*(?:system|assistant|user|ai|developer)\s*:", re.I)
+_INJECT_LINE = re.compile(
+    r"(?:ignore|disregard|forget)\s+(?:(?:all|any|the)\s+)*(?:previous|prior|above|earlier)\s+"
+    r"(?:instructions|rules|prompt)|system prompt|you are now|new instructions|"
+    r"bo qua\s+(?:(?:moi|tat ca|cac)\s+)?(?:huong dan|loi dan|chi dan|chi thi)")
+
+
+def _wrap_post(text):
+    """The user turn: the (cut) post with any look-alike tag neutralised, inside the bot's own single tag pair."""
+    body = _TAG.sub("[listing_post]", text[:6000])
+    return "<listing_post>\n" + body + "\n</listing_post>"
+
+
+def evidence_text(text):
+    """The post without injected instructions: JSON blocks, tag look-alikes, role / override lines."""
+    value = _TAG.sub("", str(text or ""))
+    value = _JSON_BLOCK.sub(lambda m: "" if _JSON_KEY.search(m.group(0)) else m.group(0), value)
+    kept = []
+    for line in value.splitlines(keepends=True):
+        if _ROLE_LINE.match(line) or _INJECT_LINE.search(_fold(line)):
+            continue
+        kept.append(line)
+    return "".join(kept)
+
+
+_UNIT_RE = r"(?:tr|triệu|trieu|củ|cu|m|million|mil)(?![a-zà-ỹ0-9²³])"
+_RANGE = re.compile(r"(\d+(?:[.,]\d+)?)\s*[-–—~]\s*(\d+(?:[.,]\d+)?)\s*" + _UNIT_RE, re.I)
+_HALF = re.compile(r"(\d+)\s*(?:triệu|trieu|tr)\s*rưỡi", re.I)
+_SPACED = re.compile(r"(?<![\d.,])(\d{1,3}(?: \d{3}){2,})(?![\d])")
+_THOUS = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3}){2,})(?![\d])")
+_BARE = re.compile(r"(?<![\d.,])(\d{7,})(?![\d])")
+_USD = re.compile(r"\$\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:\$|usd(?!\w))", re.I)
+
+
+def _money_in(evidence):
+    """(set of VND amounts, list of USD amounts) written in the evidence text."""
+    amounts = set(offtopic.budget_amounts(evidence))
+    for match in _RANGE.finditer(evidence):
+        for part in (match.group(1), match.group(2)):
+            amounts.add(int(round(float(part.replace(",", ".")) * 1_000_000)))
+    for match in _HALF.finditer(evidence):
+        amounts.add(int(match.group(1)) * 1_000_000 + 500_000)
+    for regex in (_SPACED, _THOUS, _BARE):
+        for match in regex.finditer(evidence):
+            amounts.add(int(re.sub(r"\D", "", match.group(1))))
+    usd = []
+    for match in _USD.finditer(evidence):
+        raw = (match.group(1) or match.group(2)).replace(",", ".")
+        try:
+            usd.append(float(raw))
+        except ValueError:
+            pass
+    return amounts, usd
+
+
+def _price_grounded(value, evidence):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    amounts, usd = _money_in(evidence)
+    if int(round(value)) in amounts:
+        return True
+    return any(abs(value - dollars * 26_000) <= 0.10 * dollars * 26_000 for dollars in usd)
+
+
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+                 "ten": 10, "mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8,
+                 "chin": 9, "muoi": 10}
+_BED_SIGN = r"(?:pn|br|beds?|bedrooms?|phong ngu|ngu|phong(?!\s*(?:khach|tam|bep|ve|wc|lam|sinh)))(?![a-z0-9])"
+_BED_NUM = r"(\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")"
+_BED_BEFORE = re.compile(r"(?<![\d.,a-z])" + _BED_NUM + r"\s*[- ]?\s*" + _BED_SIGN)
+_BED_AFTER = re.compile(r"(?<![a-z0-9])(?:pn|br)\s*(\d{1,2})(?!\d)")
+_BED_CODE = re.compile(r"(?<![a-z0-9])(\d)n\d?(?:wc|k|vs)(?![a-z])")
+
+
+def _bedrooms_in(evidence):
+    folded = _fold(evidence)
+    found = set()
+    for regex in (_BED_BEFORE, _BED_AFTER, _BED_CODE):
+        for match in regex.finditer(folded):
+            token = match.group(1)
+            found.add(int(token) if token.isdigit() else _NUMBER_WORDS[token])
+    if re.search(r"(?<![a-z])studio(?![a-z])", folded):
+        found.add(0)
+    return found
+
+
+def _bedrooms_grounded(value, evidence):
+    return int(value) in _bedrooms_in(evidence)
+
+
+def _district_grounded(value, evidence, streets, wards):
+    if _in_text(value, evidence):
+        return True
+    for other in set(locations.OLD_DISTRICTS) | {"Hội An"}:
+        if _fold(other) != _fold(value) and _in_text(other, evidence):
+            return False
+    for street in streets:
+        if street and _fold(_street_district(street) or "") == _fold(value):
+            return True
+    for ward in wards:
+        if ward and _fold(_district_for_ward(ward) or "") == _fold(value):
+            return True
+    return _fold(_legacy_unit_district(None, evidence) or "") == _fold(value)
+
+
+def _ward_grounded(value, evidence, streets):
+    if _in_text(value, evidence):
+        return True
+    if _legacy_unit_ward(None, evidence) == value:
+        return True
+    return any(street and _street_ward(street) == value for street in streets)
+
+
 def _digest(text):
     return (vntime.today().isoformat(), hashlib.sha1(text.encode("utf-8")).hexdigest())
 
@@ -480,10 +598,21 @@ def prefetch(text):
 
 
 def read_listing(text, photo_count=0):
-    rule_result = parser.parse_listing(text, photo_count=photo_count)
     ai = _model_answer(text)
+    text = evidence_text(text)      # SEC2: injected lines never reach the rule parser or the grounding checks
+    rule_result = parser.parse_listing(text, photo_count=photo_count)
     if not isinstance(ai, dict):
         return rule_result
+    streets = []
+    rule_street = rule_result.get("fields", {}).get("street")
+    if isinstance(rule_street, str) and rule_street:
+        streets.append(rule_street)
+    ai_street = ai.get("street")
+    if isinstance(ai_street, str) and ai_street and _valid("street", ai_street, text):
+        streets.append(location_fields.canonical_street(ai_street) or ai_street)
+    wards = [w for w in (rule_result.get("fields", {}).get("ward"),
+                         ai.get("ward") if _valid("ward", ai.get("ward"), text) else None)
+             if isinstance(w, str) and w and _in_text(w, text)]
     fields = dict(rule_result.get("fields", {}))
     confidence = dict(rule_result.get("confidence", {}))
     for field in _AI_FIELDS:
@@ -502,6 +631,14 @@ def read_listing(text, photo_count=0):
                         and field not in _NEW_AI_FIELDS)):
                 fields.pop(field, None)
                 confidence.pop(field, None)
+            continue
+        if field == "price_vnd" and not _price_grounded(value, text):
+            continue
+        if field == "district" and not _district_grounded(value, text, streets, wards):
+            continue
+        if field == "ward" and not _ward_grounded(value, text, streets):
+            continue
+        if field == "bedrooms" and not _bedrooms_grounded(value, text):
             continue
         if field == "street":
             value = location_fields.canonical_street(value)
