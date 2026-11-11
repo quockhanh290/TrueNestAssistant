@@ -788,9 +788,11 @@ class TestClientPipelinePro(LinhFlowTest):
         await self.cb(uid, f"send2client:toggle:{l1['id']}")
         await self.cb(uid, f"send2client:toggle:{l2['id']}")
 
-        # step 2: language picker -> message
+        # step 2: Done composes at once (S2CFAST 11/11: no language screen);
+        # an old language button still composes again
         await self.cb(uid, "send2client:done")
-        self.assertIn("Chọn ngôn ngữ", self.last_text("edit"))
+        self.assertNotIn("Chọn ngôn ngữ", self.last_text("edit"))
+        self.assertIn("Anh A", self.last_text("edit"))
         await self.cb(uid, "send2client:lang:vi")
         self.assertIn("Anh A", self.last_text("edit"))
         await self.cb(uid, "send2client:copy")
@@ -981,8 +983,10 @@ class TestSendClientLanguages(LinhFlowTest):
         l1 = self.listing(uid, price_vnd=12000000.0)
         await self.cb(uid, f"send2client:start:{cid}")
         await self.cb(uid, f"send2client:toggle:{l1['id']}")
-        # done -> language picker
+        # done -> composed message at once (S2CFAST 11/11); language screen via the button
         await self.cb(uid, "send2client:done")
+        self.assertNotIn("Chọn ngôn ngữ", self.last_text("edit"))
+        await self.cb(uid, "send2client:lang:pick")
         self.assertIn("Chọn ngôn ngữ", self.last_text("edit"))
         btns = self.buttons(kind="edit")
         datas = [d for _, d in btns if d]
@@ -990,8 +994,8 @@ class TestSendClientLanguages(LinhFlowTest):
         # pick Korean -> message in Korean
         await self.cb(uid, "send2client:lang:ko")
         self.assertIn("안녕하세요", self.last_text("edit"))
-        # change language back via the button
-        await self.cb(uid, "send2client:done")
+        # change language again via the button
+        await self.cb(uid, "send2client:lang:pick")
         await self.cb(uid, "send2client:lang:en")
         self.assertIn("Hi Kim!", self.last_text("edit"))
 

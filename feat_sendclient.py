@@ -7,13 +7,16 @@ Flow:
   Step 4: broker types viewing datetime (VN natural) -> viewing created
 """
 import asyncio
+import contextvars
 import datetime
+import functools
 import logging
 import re
 import sqlite3
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.error import TelegramError
 from keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
@@ -178,6 +181,45 @@ def _parse_s2c_cb(data):
     return act, payload
 
 
+# ---------------------------------------------------------------- answer once
+# S2CFAST 11/11: every tap is answered exactly once (Telegram rejects a second
+# answerCallbackQuery for the same id), the answer flies alongside the screen
+# edit, and a failed answer never stops the screen. Telegram shell only, no rules.
+_ACK = contextvars.ContextVar("s2c_ack", default=None)
+
+
+async def _answer_once(q, text, alert):
+    try:
+        await q.answer(text, show_alert=True) if alert else await q.answer()
+    except TelegramError as exc:
+        log.info("s2c answer failed (%s): %s", getattr(q, "data", ""), exc)
+
+
+def _ack(q, text=None, alert=False):
+    """Start the one answer of this tap (no-op when already started)."""
+    st = _ACK.get()
+    if st is None or st["task"] is not None:
+        return
+    st["task"] = asyncio.ensure_future(_answer_once(q, text, alert))
+
+
+def _acked(fn):
+    """Handler wrapper: the tap is always answered once and the answer awaited."""
+    @functools.wraps(fn)
+    async def wrapper(update, ctx):
+        st = {"task": None}
+        token = _ACK.set(st)
+        try:
+            return await fn(update, ctx)
+        finally:
+            _ACK.reset(token)
+            if st["task"] is None:
+                st["task"] = asyncio.ensure_future(
+                    _answer_once(update.callback_query, None, False))
+            await st["task"]
+    return wrapper
+
+
 def _candidates(uid, client_id, include_stale=False):
     """Use the shared complete candidate list for bot and mini app."""
     rows, auto, _stale = _options(uid, client_id, include_stale)
@@ -210,10 +252,11 @@ def _current_candidates(uid, client_id, candidate_ids, include_stale=False):
     return [by_id[str(lid)] for lid in candidate_ids if str(lid) in by_id], auto
 
 
+@_acked
 async def s2c_start(update, ctx):
     """Step 1: pick listings for the client."""
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     pn = get_pronoun(uid)
     act, client_id = _parse_s2c_cb(q.data)
@@ -314,9 +357,10 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
                               reply_markup=InlineKeyboardMarkup(kb))
 
 
+@_acked
 async def s2c_page(update, ctx):
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     _act, payload = _parse_s2c_cb(q.data)
     client_id, page_s = payload.rsplit(":", 1)
@@ -342,13 +386,14 @@ async def s2c_page(update, ctx):
     await _render_picker(q, ctx, uid, c, listings, auto)
 
 
+@_acked
 async def s2c_toggle(update, ctx):
     q = update.callback_query
-    await q.answer()
     uid = q.from_user.id
     act, listing_id = _parse_s2c_cb(q.data)
     s2c = ctx.user_data.get("send2client")
     if not s2c:
+        _ack(q)
         await q.edit_message_text(f"Phiên chọn tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                   reply_markup=menu_button_keyboard())
         return
@@ -357,7 +402,7 @@ async def s2c_toggle(update, ctx):
     if not c:
         return
     if listing_id not in s2c.get("cands", []):
-        await q.answer("Tin này không nằm trong danh sách chọn.", show_alert=True)
+        _ack(q, "Tin này không nằm trong danh sách chọn.", alert=True)
         return
     sel = s2c.get("selected", [])
     if listing_id in sel:
@@ -365,8 +410,9 @@ async def s2c_toggle(update, ctx):
     elif len(sel) < send_rules.max_listings():
         sel.append(listing_id)
     else:
-        await q.answer(f"Tối đa {send_rules.max_listings()} căn thôi ạ!", show_alert=True)
+        _ack(q, f"Tối đa {send_rules.max_listings()} căn thôi ạ!", alert=True)
         return
+    _ack(q)
     s2c["selected"] = sel
     ctx.user_data["send2client"] = s2c
     listings, auto = _current_candidates(
@@ -384,77 +430,34 @@ _build_client_message = _send_build_client_message
 _ru_variant = _send_ru_variant
 
 
+@_acked
 async def s2c_done(update, ctx):
-    """Step 2a: pick message language before generating."""
+    """Step 2: compose the message at once (no language screen).
+
+    S2CFAST 11/11: language = the client's stored one, else Vietnamese, from
+    the one shared function the mini app review also uses. Changing it is the
+    "Đổi ngôn ngữ" button on the composed message.
+    """
     q = update.callback_query
-    await q.answer()
     uid = q.from_user.id
     s2c = ctx.user_data.get("send2client")
     if not s2c or not s2c.get("selected"):
-        await q.answer(f"{get_pronoun(uid).capitalize()} tích ít nhất 1 căn nhé!", show_alert=True)
+        _ack(q, f"{get_pronoun(uid).capitalize()} tích ít nhất 1 căn nhé!", alert=True)
         return
+    _ack(q)
     c = await require_owned_client(q, ctx, uid, s2c["client_id"],
                                    "send2client")
     if not c:
         return
-    stored_lang = send_rules.send_language(c)
-    if stored_lang:
-        q.data = f"send2client:lang:{stored_lang}"
-        await s2c_lang(update, ctx)
-        return
-    kb = []
-    row = []
-    for code, label in S2C_LANGS:
-        row.append(InlineKeyboardButton(
-            label, callback_data=f"send2client:lang:{code}"))
-        if len(row) == 2:
-            kb.append(row)
-            row = []
-    if row:
-        kb.append(row)
-    kb.append([InlineKeyboardButton(
-        "⬅️ Chọn lại tin",
-        callback_data=f"send2client:start:{c['id']}")])
-    await q.edit_message_text(
-        f"Chọn ngôn ngữ tin nhắn gửi cho "
-        f"<b>{client_html(c.get('name') or 'khách')}</b> "
-        f"({len(s2c['selected'])} căn):",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(kb))
+    await _compose(q, ctx, uid, s2c, c, send_rules.default_send_language(c))
 
 
-async def s2c_lang(update, ctx):
-    """Step 2b: language chosen -> generate the copy-ready message."""
-    q = update.callback_query
-    await q.answer()
-    uid = q.from_user.id
-    pn = get_pronoun(uid)
-    act, lang = _parse_s2c_cb(q.data)
-    if lang == "pick":
-        s2c = ctx.user_data.get("send2client") or {}
-        c = await require_owned_client(q, ctx, uid, s2c.get("client_id"), "send2client")
-        if not c:
-            return
-        rows = [[InlineKeyboardButton(label, callback_data=f"send2client:lang:{code}")]
-                for code, label in S2C_LANGS]
-        fallback_name = "khách"
-        await q.edit_message_text(
-            f"Chọn ngôn ngữ tin nhắn gửi cho <b>{client_html(c.get('name') or fallback_name)}</b> ({len(s2c.get('selected', []))} căn):",
-            parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
-        return
-    lang = _send_normalize_lang(lang)
-    s2c = ctx.user_data.get("send2client")
-    if not s2c or not s2c.get("selected"):
-        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
-                                  reply_markup=menu_button_keyboard())
-        return
-    c = await require_owned_client(q, ctx, uid, s2c["client_id"],
-                                   "send2client")
-    if not c:
-        return
+async def _compose(q, ctx, uid, s2c, c, lang):
+    """Build the copy-ready message in ``lang`` and show it (no answering here)."""
     result = send_rules.prepare_send(uid, s2c["selected"], s2c["client_id"],
                                      lang=lang, existing_token=s2c.get("token"),
-                                     pronoun=pn, template=s2c.get("template", "greet"))
+                                     pronoun=get_pronoun(uid),
+                                     template=s2c.get("template", "greet"))
     if not result.get("ok"):
         dropped = result.get("dropped_listing_ids", [])
         if not dropped:
@@ -467,15 +470,18 @@ async def s2c_lang(update, ctx):
         cands = [db.get_listing(lid) for lid in s2c["cands"] if db.get_listing(lid)]
         await _render_picker(q, ctx, uid, c, cands, False)
         return
-    msg = result["message"]
-    s2c["message"] = msg
+    s2c["message"] = result["message"]
     s2c["lang"] = lang
     s2c["token"] = result.get("token")
     s2c["reminder"] = result.get("reminder")
     ctx.user_data["send2client"] = s2c
-    lang_label = dict(S2C_LANGS).get(lang, lang)
+    await _show_composed(q, s2c, c)
+
+
+async def _show_composed(q, s2c, c):
+    lang_label = dict(S2C_LANGS).get(s2c.get("lang"), s2c.get("lang"))
     await q.edit_message_text(
-        client_html(msg)
+        client_html(s2c["message"])
         + f"\n\n<i>👆 Tin nhắn đã soạn xong ({lang_label})</i>",
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([
@@ -491,10 +497,62 @@ async def s2c_lang(update, ctx):
         ]))
 
 
+@_acked
+async def s2c_lang(update, ctx):
+    """Language screen ("lang:pick") or a language chosen -> compose again."""
+    q = update.callback_query
+    _ack(q)
+    uid = q.from_user.id
+    act, lang = _parse_s2c_cb(q.data)
+    if lang == "pick":
+        s2c = ctx.user_data.get("send2client") or {}
+        c = await require_owned_client(q, ctx, uid, s2c.get("client_id"), "send2client")
+        if not c:
+            return
+        rows = [[InlineKeyboardButton(label, callback_data=f"send2client:lang:{code}")]
+                for code, label in S2C_LANGS]
+        rows.append([InlineKeyboardButton("⬅️ Quay lại tin đã soạn",
+                                          callback_data="send2client:back")])
+        fallback_name = "khách"
+        await q.edit_message_text(
+            f"Chọn ngôn ngữ tin nhắn gửi cho <b>{client_html(c.get('name') or fallback_name)}</b> ({len(s2c.get('selected', []))} căn):",
+            parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+        return
+    lang = _send_normalize_lang(lang)
+    s2c = ctx.user_data.get("send2client")
+    if not s2c or not s2c.get("selected"):
+        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    c = await require_owned_client(q, ctx, uid, s2c["client_id"],
+                                   "send2client")
+    if not c:
+        return
+    await _compose(q, ctx, uid, s2c, c, lang)
+
+
+@_acked
+async def s2c_back(update, ctx):
+    """Language screen -> the latest composed message again (no new page, no save)."""
+    q = update.callback_query
+    _ack(q)
+    uid = q.from_user.id
+    s2c = ctx.user_data.get("send2client") or {}
+    if not s2c.get("message"):
+        await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    c = await require_owned_client(q, ctx, uid, s2c.get("client_id"), "send2client")
+    if not c:
+        return
+    await _show_composed(q, s2c, c)
+
+
+@_acked
 async def s2c_copy(update, ctx):
     """Send the message as plain text so the broker can copy/forward."""
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     s2c = ctx.user_data.get("send2client")
     msg = (s2c or {}).get("message")
@@ -527,9 +585,10 @@ async def s2c_copy(update, ctx):
     await ctx.bot.send_message(q.message.chat_id, msg)
 
 
+@_acked
 async def s2c_tplmenu(update, ctx):
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     if not (ctx.user_data.get("send2client") or {}).get("selected"):
         await q.edit_message_text(f"Phiên gửi tin hết hạn, {get_pronoun(uid)} làm lại nhé.", reply_markup=menu_button_keyboard())
@@ -542,10 +601,11 @@ async def s2c_tplmenu(update, ctx):
     ]))
 
 
+@_acked
 async def s2c_backtpl(update, ctx):
     """Return from the template menu to the composed message."""
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     s2c = ctx.user_data.get("send2client") or {}
     msg = s2c.get("message")
@@ -560,9 +620,10 @@ async def s2c_backtpl(update, ctx):
     ]))
 
 
+@_acked
 async def s2c_tpl(update, ctx):
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     key = q.data.rsplit(":", 1)[-1]
     s2c = ctx.user_data.get("send2client") or {}
     uid = q.from_user.id
@@ -597,10 +658,11 @@ async def s2c_tpl(update, ctx):
     ]))
 
 
+@_acked
 async def s2c_sent(update, ctx):
     """Step 2 done: record sent listings + arm the 2-day follow-up."""
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     s2c = ctx.user_data.pop("send2client", None)
     if not s2c or not s2c.get("selected"):
@@ -621,7 +683,8 @@ async def s2c_sent(update, ctx):
         await _render_picker(q, ctx, uid, c,
                              [db.get_listing(lid) for lid in s2c["cands"] if db.get_listing(lid)], False)
         return
-    send_rules.record_sent_to_client(uid, s2c["client_id"], s2c["selected"], source="bot")
+    send_rules.record_sent_to_client(uid, s2c["client_id"], s2c["selected"], source="bot",
+                                     lang=s2c.get("lang"))
     if not send_rules.public_base_url():
         send_rules.queue_missing_address_notice(uid)
     n = len(s2c["selected"])
@@ -644,9 +707,10 @@ async def s2c_sent(update, ctx):
 
 
 
+@_acked
 async def s2c_followup(update, ctx):
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     _act, payload = _parse_s2c_cb(q.data)
     parts = payload.rsplit(":", 1)
@@ -677,9 +741,10 @@ async def s2c_followup(update, ctx):
     await q.edit_message_text(f"<b>{cname}</b> đã chọn căn nào chưa ạ?", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
 
+@_acked
 async def s2c_nochoice(update, ctx):
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     pn = get_pronoun(uid)
     s2c = ctx.user_data.pop("send2client", None)
@@ -706,10 +771,11 @@ async def s2c_nochoice(update, ctx):
 
 # ---------------------------------------------------------------- Step 4
 
+@_acked
 async def s2c_chose(update, ctx):
     """Client picked a listing -> ask for the viewing datetime."""
     q = update.callback_query
-    await q.answer()
+    _ack(q)
     uid = q.from_user.id
     act, listing_id = _parse_s2c_cb(q.data)
     s2c = ctx.user_data.get("send2client") or {}

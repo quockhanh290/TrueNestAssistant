@@ -55,6 +55,15 @@ if args.all:
                    "--busy", busy, "--cpu-load", str(load), "--prof"]
             print("RUN", cmd[2:], "cpu10s=", load, busy, flush=True)
             subprocess.run(cmd, check=False)
+            try:
+                rows.append(json.loads(out.read_text(encoding="utf-8")))
+            except Exception as exc:
+                print("khong doc duoc", out, exc)
+    print("\n n  rep  may       done_p95  tap_p95  PASS  PASS_TAP  S4 done p95 (tho / tru nghi)")
+    for r in rows:
+        s4_ = r.get("steps", {}).get("S4_sendclient", {})
+        print(f"{r['n']:>3} {r['rep']:>3}  {r['busy']:<9} {r['all']['done_p95']!s:>8}  {r['s4_taps']['p95']!s:>7}  "
+              f"{r['PASS']!s:<5} {r['PASS_TAP']!s:<8}  {s4_.get('done_p95')} / {s4_.get('done_net_p95')}")
     sys.exit(0)
 
 random.seed(args.seed * 1000 + args.n * 10 + args.rep)
@@ -123,6 +132,8 @@ assert os.path.abspath(config.DB_PATH) == os.path.abspath(DBP), (config.DB_PATH,
 START = time.monotonic()
 def now(): return time.monotonic() - START
 SENT = []              # (t, method, chat_id, text, [callback_data], message_id)
+ANS = {}               # callback_query_id (= update id) -> time of answerCallbackQuery (S2CFAST, information)
+LANG_PICKER_SEEN = [0]
 BY_UID = collections.defaultdict(list)
 LAST_MSG = {}
 _mid = [1000]
@@ -172,6 +183,8 @@ class FakeReq(BaseRequest):
         elif m == "getChat":
             res = {"id": int(p.get("chat_id", 0)), "type": "private"}
         else:
+            if m == "answerCallbackQuery":
+                ANS[str(p.get("callback_query_id"))] = now()
             res = True
         return 200, json.dumps({"ok": True, "result": res}).encode()
 
@@ -322,22 +335,32 @@ async def person(uid, seed):
         mark = await wait_marker(uid, t2, lambda s: s[3] and s[3] != m1[3] or s[0] > t2 + 0.0)
     finish(uid, "S3_list", t, mark)
     await asyncio.sleep(gap())
-    # S4 gui khach: start -> chon 2 can -> done -> (ngon ngu) -> sent
-    cid = seed["client"]; lids = seed["listings"][:2]
-    t = now(); REC[(uid, "S4_sendclient")] = {"t_in": t}
-    await put_cb(uid, f"send2client:start:{cid}")
+    # S4 gui khach (S2CFAST luong 5 cham): start -> chon 2 can -> done -> sent. Khong con buoc chon ngon ngu.
+    cid = seed["client"]
+    t = now(); REC[(uid, "S4_sendclient")] = rec = {"t_in": t, "pauses": [], "taps": [], "uid": uid}
+
+    async def nap(secs):
+        t0_ = time.monotonic(); await asyncio.sleep(secs); rec["pauses"].append(time.monotonic() - t0_)
+
+    async def tap(action, data):
+        t_tap = now(); i = await put_cb(uid, data)
+        rec["taps"].append((t_tap, action, i))
+
+    await tap("start", f"send2client:start:{cid}")
     m1 = await wait_marker(uid, t, lambda s: any(b.startswith("send2client:toggle:") for b in s[4]))
     mark = None
     if m1:
+        await nap(0.4)
         for tb in [b for b in m1[4] if b.startswith("send2client:toggle:")][:2]:
-            await asyncio.sleep(0.4); await put_cb(uid, tb)
-        await asyncio.sleep(0.4); t3 = now(); await put_cb(uid, "send2client:done")
-        m2 = await wait_marker(uid, t3, lambda s: any(b.startswith(("send2client:lang:", "send2client:sent")) for b in s[4]))
-        if m2 and any(b.startswith("send2client:lang:vi") for b in m2[4]):
-            await asyncio.sleep(0.4); t3 = now(); await put_cb(uid, "send2client:lang:vi")
-            m2 = await wait_marker(uid, t3, lambda s: any(b.startswith("send2client:sent") for b in s[4]))
-        if m2 and any(b.startswith("send2client:sent") for b in m2[4]):
-            await asyncio.sleep(0.4); t4 = now(); await put_cb(uid, "send2client:sent")
+            await tap("toggle", tb); await nap(0.4)
+        t3 = now(); await tap("done", "send2client:done")
+        m2 = await wait_marker(uid, t3, lambda s: any(b.startswith("send2client:sent") or
+                                                      (b.startswith("send2client:lang:") and b != "send2client:lang:pick")
+                                                      for b in s[4]))
+        if m2 and not any(b.startswith("send2client:sent") for b in m2[4]):
+            LANG_PICKER_SEEN[0] += 1; m2 = None
+        if m2:
+            await nap(0.4); t4 = now(); await tap("sent", "send2client:sent")
             mark = await wait_marker(uid, t4, lambda s: True)
     finish(uid, "S4_sendclient", t, mark)
 
@@ -350,9 +373,8 @@ async def start_app():
     app.process_update = pu
     await app.start()
 
-def pct(xs, p):
-    if not xs: return None
-    xs = sorted(xs); i = min(len(xs) - 1, int(round(p / 100 * (len(xs) - 1)))); return round(xs[i], 3)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from concur_taps import pct, pair_taps, tap_summary, net_chain   # S2CFAST: pure per-tap statistics
 
 WD = {"samples": collections.Counter(), "stall_s": 0.0, "stop": False}
 def wd_start(loop):
@@ -434,6 +456,23 @@ def summarise(uids, t0, t1, lag):
                     "ack_p50": pct(ack, 50), "ack_p95": pct(ack, 95), "ack_max": pct(ack, 100),
                     "done_p50": pct(done, 50), "done_p95": pct(done, 95), "done_max": pct(done, 100)}
     out["steps"] = steps
+    s4 = [REC[(u, "S4_sendclient")] for u in uids if (u, "S4_sendclient") in REC]
+    lat_all, lat_by, ack_lat = [], collections.defaultdict(list), []
+    for r in s4:
+        taps = r.get("taps") or []
+        if not taps: continue
+        screens = [m[0] for m in mine_since(r["uid"], taps[0][0]) if m[1] in ("editMessageText", "sendMessage")]
+        for (t_tap, action, i), lat in zip(taps, pair_taps([x[0] for x in taps], screens)):
+            lat_all.append(lat); lat_by[action].append(lat)
+            if str(i) in ANS: ack_lat.append(ANS[str(i)] - t_tap)
+    out["s4_taps"] = tap_summary(lat_all, 2.0)
+    out["s4_taps"]["by_action"] = {a_: tap_summary(lat_by[a_], 2.0) for a_ in ("start", "toggle", "done", "sent")}
+    out["s4_taps"]["answer_p95_info"] = pct(ack_lat, 95)
+    net = [net_chain(r.get("t_done"), r.get("pauses") or []) for r in s4]
+    net = [x for x in net if x is not None]
+    steps["S4_sendclient"].update(done_net_p50=pct(net, 50), done_net_p95=pct(net, 95), done_net_max=pct(net, 100),
+                                  pause_sum_p50=pct([sum(r.get("pauses") or []) for r in s4], 50))
+    out["lang_picker_seen"] = LANG_PICKER_SEEN[0]
     allack = [r["t_ack"] for r in REC.values() if r.get("t_ack") is not None]
     alldone = [r["t_done"] for r in REC.values() if r.get("t_done") is not None]
     out["all"] = {"steps_recorded": len(REC), "steps_expected": args.n * len(STEPS),
@@ -471,6 +510,7 @@ def summarise(uids, t0, t1, lag):
                and out["all"]["done_p95"] <= 10 and out["all"]["lost"] == 0 and out["sqlite"]["locked"] == 0
                and out["ordering_violations"] == 0)
     out["PASS"] = bool(verdict)
+    out["PASS_TAP"] = bool(out["s4_taps"]["PASS"] and out["lang_picker_seen"] == 0)
     return out
 
 if __name__ == "__main__":

@@ -114,8 +114,16 @@ def send_language(client):
     return value if value in ("vi", "en", "ko", "zh", "ru") else None
 
 
+def default_send_language(client):
+    """Language of a send when none is chosen: the stored one, else Vietnamese.
+
+    One function for the bot (Done button) and the mini app (review screen).
+    """
+    return send_language(client) or "vi"
+
+
 def _effective_send_language(client, requested):
-    return requested if requested is not None else (send_language(client) or "vi")
+    return requested if requested is not None else default_send_language(client)
 
 
 def edited_share_link_refusal(text, broker_id, client_id, listing_ids,
@@ -332,8 +340,8 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
     if client_id and not client:
         return {"ok": False, "refusal": {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}}
     lang = normalize_lang(_effective_send_language(client, lang))
-    if client_id:
-        clients.update_client(client_id, broker_id=broker_id, language=lang)
+    # S2CFAST 11/11: the client's language is saved when the send is recorded
+    # (record_sent_to_client), not when a message is only composed or previewed.
     base = public_base_url()
     token = None
     notice = None
@@ -461,7 +469,9 @@ def dropped_listing_ids(broker_id, listing_ids, client_id=None):
             dropped.append(lid)
     return dropped
 
-def record_sent_to_client(broker_id, client_id, listing_ids, *, source):
+def record_sent_to_client(broker_id, client_id, listing_ids, *, source, lang=None):
+    if lang:
+        clients.update_client(client_id, broker_id=broker_id, language=normalize_lang(lang))
     clients.record_sent_listings(client_id, listing_ids, broker_id=broker_id)
     for listing_id in listing_ids:
         clients.link_listing(client_id, listing_id, broker_id=broker_id)

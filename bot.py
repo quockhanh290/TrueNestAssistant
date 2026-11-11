@@ -1739,6 +1739,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_sendclient.s2c_done(update, ctx)
         elif act == "lang":
             await feat_sendclient.s2c_lang(update, ctx)
+        elif act == "back":
+            await feat_sendclient.s2c_back(update, ctx)
         elif act == "tplmenu":
             await feat_sendclient.s2c_tplmenu(update, ctx)
         elif act == "backtpl":

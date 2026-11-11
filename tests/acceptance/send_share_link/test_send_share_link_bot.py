@@ -329,8 +329,8 @@ def test_bot_listing_deleted_before_compose_reopens_the_picker(h):
     for lid in lids:
         h.tap(A, f"send2client:toggle:{lid}")
     db.set_listing_status(lids[1], "deleted")
-    h.tap(A, "send2client:done")
-    since = h.tap(A, "send2client:lang:vi")
+    # S2CFAST 11/11: the check moved from the language tap to the Done tap.
+    since = h.tap(A, "send2client:done")
     shown = "\n".join(h.texts(A, since))
     assert "SLTOA1" not in shown, "the deleted listing is in what the broker sees"
     assert _picker_reopened(h, A, since, lids[0], lids[1]), \
@@ -339,10 +339,9 @@ def test_bot_listing_deleted_before_compose_reopens_the_picker(h):
         "a /s/ page contains the deleted listing"
     # From the reopened picker the broker sends the remaining listing.
     since = h.tap(A, "send2client:done")
-    if "send2client:lang:vi" not in h.last_buttons(A, since):
+    if "send2client:sent" not in h.last_buttons(A, since):
         h.tap(A, f"send2client:toggle:{lids[0]}")
         h.tap(A, "send2client:done")
-    h.tap(A, "send2client:lang:vi")
     token = _assert_one_link_layout(h, h.copy(A), 1)
     assert h.page_any(token)["listing_ids"] == [lids[0]]
 

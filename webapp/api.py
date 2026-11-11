@@ -1080,7 +1080,8 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
             out.update(feature=refusal["feature"], required_tier=refusal["required_tier"])
         return out, 402 if refusal["kind"] == "tier_required" else 400
     if client_id:
-        send_rules.record_sent_to_client(broker_id, client_id, valid, source="web")
+        send_rules.record_sent_to_client(broker_id, client_id, valid, source="web",
+                                         lang=result.get("lang"))
     if not result.get("base_url"):
         send_rules.queue_missing_address_notice(broker_id)
     links = send_rules.share_links(result.get("base_url"), result.get("token"), len(valid))

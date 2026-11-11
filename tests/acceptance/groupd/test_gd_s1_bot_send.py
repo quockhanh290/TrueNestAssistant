@@ -79,14 +79,22 @@ def test_change_language_still_opens_the_picker_and_remembers(h):
     assert len(codes) == 5, codes
     msg = composed_text(h.tap(OWNER, "send2client:lang:ko"))
     assert msg is not None and "Hi " not in msg, msg
+    # S2CFAST 11/11 (spec 8.5): the language is saved when the send is recorded.
+    h.tap(OWNER, "send2client:sent")
     assert language_of(cid) == "ko"
 
 
 def test_unknown_client_is_asked_once_then_remembered(h):
+    """GROUPD Q1-A replaced by S2CFAST 11/11: no question; Vietnamese, then the
+    language chosen with the change button is remembered once the send is recorded."""
     cid = make_client(language=None)
     first = send_taps(h, cid, h.lid)
-    assert any(PICKER in t for t in texts(first)), texts(first)
+    assert not any(PICKER in t for t in texts(first)), texts(first)
+    msg = composed_text(first)
+    assert msg is not None and not msg.startswith("Hi "), texts(first)
+    h.tap(OWNER, "send2client:lang:pick")
     assert composed_text(h.tap(OWNER, "send2client:lang:en")) is not None
+    h.tap(OWNER, "send2client:sent")
     assert language_of(cid) == "en"
     second = send_taps(h, cid, h.lid)
     msg = composed_text(second)
@@ -94,11 +102,15 @@ def test_unknown_client_is_asked_once_then_remembered(h):
 
 
 def test_control_unknown_client_is_asked_with_five_languages(h):
-    """Control (green on main): a client with no language still gets the picker."""
+    """S2CFAST 11/11: the change-language button on the composed message opens
+    the screen with all five languages."""
     cid = make_client(language=None)
     out = send_taps(h, cid, h.lid)
-    assert any(PICKER in t for t in texts(out)), texts(out)
-    codes = [l for l in _labels(out)]
+    change = [b for e in to_user(out) for b in buttons(e) if "Đổi ngôn ngữ" in b.text]
+    assert len(change) == 1, _labels(out)
+    picker = h.tap(OWNER, change[0].callback_data)
+    assert any(PICKER in t for t in texts(picker)), texts(picker)
+    codes = [l for l in _labels(picker)]
     assert len([c for c in codes if c.split(" ", 1)[-1] in
                 ("Tiếng Việt", "English", "한국어", "中文", "Русский")]) == 5, codes
 

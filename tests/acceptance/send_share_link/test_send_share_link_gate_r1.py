@@ -161,9 +161,9 @@ def test_bot_compose_for_cancelled_client_shows_the_refusal_text(h):
     h.tap(A, f"send2client:start:{cid}")
     for lid in lids:
         h.tap(A, f"send2client:toggle:{lid}")
-    h.tap(A, "send2client:done")
+    # S2CFAST 11/11: the compose (and its refusal) moved to the Done tap.
     db.update_client(cid, broker_id=A, status="cancelled")
-    since = h.tap(A, "send2client:lang:vi")
+    since = h.tap(A, "send2client:done")
     assert not h.pages(A), "a page was made for a refused send"
     shown = "\n".join(h.texts(A, since))
     assert client_rules.CLIENT_CANCELLED_REFUSAL_TEXT in shown, shown

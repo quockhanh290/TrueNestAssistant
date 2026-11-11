@@ -47,13 +47,26 @@ class PerUserUpdateProcessor(BaseUpdateProcessor):
     async def shutdown(self):
         return None
 
+    async def process_update(self, update, coroutine):
+        """Hand over to do_process_update WITHOUT taking a slot first.
+
+        S2CFAST 11/11: the base class (PTB 21.6, _baseupdateprocessor.py:152,
+        marked @final only as a typing hint) takes a slot before
+        do_process_update waits for the person's lock, so one person's queued
+        taps held slots other people needed. Overridden on purpose: the slot
+        is taken inside do_process_update, after the person's lock, so the cap
+        limits updates that RUN, not updates waiting for their own turn.
+        """
+        await self.do_process_update(update, coroutine)
+
     async def do_process_update(self, update, coroutine):
         key = update_key(update)
         lock = self._locks.setdefault(key, asyncio.Lock())
         self._waiting[key] = self._waiting.get(key, 0) + 1
         try:
             async with lock:
-                await coroutine
+                async with self._semaphore:
+                    await coroutine
         finally:
             left = self._waiting[key] - 1
             if left:
