@@ -104,7 +104,7 @@ where do I) + danh từ chức năng bot (căn, bài đăng, ảnh, giá, khách
 post, rented, bot). Đúng → `is_offtopic` False; bot trả `HELP_TEXT` + bàn phím trợ giúp (`help:topic:`), không
 strike, không sự kiện offtopic, không AI. "Làm sao nấu phở", "căn nào còn trống", "ok" vẫn lạc đề.
 
-## Câu chữ CHỜ DUYỆT
+## Câu chữ — ĐÃ DUYỆT nguyên văn (Khanh, popup 15, 11/11)
 
 Cảnh báo MG khi bấm "Dùng" (`descsrc.DIRECTIVE_WARNING`, xưng em, `{pn}`/`{Pn}` theo `get_pronoun`):
 - vi: "⚠️ Em thấy trong mô tả có câu giống lời ra lệnh cho máy: «{sentence}». Khách vẫn thấy câu này. {Pn} kiểm lại,
@@ -112,7 +112,7 @@ Cảnh báo MG khi bấm "Dùng" (`descsrc.DIRECTIVE_WARNING`, xưng em, `{pn}`/
 - en: "⚠️ This description has a sentence that looks like an instruction to a machine: “{sentence}”. Renters will
   still see it. Please check it and delete it if you did not mean it."
 
-## Câu hỏi (kèm mặc định đề xuất)
+## Câu hỏi — Khanh đồng ý cả 5 mặc định (popup 15, 11/11); được sửa demand_ai.py + feat_renter.py (điều phối báo phiên khách thuê)
 
 1. Bản dịch mất số sau lần hỏi lại: **mặc định không lưu** (khách xem bản gốc tiếng Việt); phương án khác: lưu kèm cờ.
 2. Trả lời câu hỏi cách dùng: **mặc định dùng `HELP_TEXT` tiếng Việt hiện có** + nút trợ giúp; bản 5 ngôn ngữ để lượt sau.
