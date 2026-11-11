@@ -93,7 +93,7 @@ def test_numbers_stay_in_the_user_turn_next_to_the_text(world, monkeypatch):
     user = "\n".join(m["content"] if isinstance(m["content"], str) else str(m["content"])
                      for m in body["messages"] if m.get("role") == "user")
     head = user.split(SRC)[0].lower()          # the instruction part of the user turn, before the text itself
-    assert re.search(r"numbers", head) and re.search(r"(?:times?|hours?)", head),         "câu giữ nguyên số và giờ phải nằm trong lượt user, sát văn bản cần dịch ('number of lines' không tính)"
+    assert re.search(r"\bnumbers\b", head) and re.search(r"\b(?:times?|hours?)\b", head),         "câu giữ nguyên số và giờ phải nằm trong lượt user, sát văn bản cần dịch ('number of lines' không tính)"
 
 
 # ---- 1.3 district from an area name with a Nhà Tốt majority, when the AI leaves it empty (E09 type) -------------
