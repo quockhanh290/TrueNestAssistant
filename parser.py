@@ -2166,6 +2166,8 @@ _FOREIGN_PRICE = re.compile(
     r"\d+(?:[.,]\d+)?\s*(?:млн|миллион|тыс)"
     r"|\d{1,3}(?:\s\d{3})+\s*(?:vnd|vnđ|донг|₫)"
     r"|\d+(?:[.,]\d+)?\s*万\s*(?:越南盾|越盾|盾|vnd|dong|đ)"
+    r"|[零〇一二两三四五六七八九十百千]+\s*万\s*(?:越南盾|越盾|盾|vnd|dong|đ)"
+    r"|(?:每月|月)\s*[零〇一二两三四五六七八九十百千]+\s*万"
     r"|(?:每月|月)\s*\d+(?:[.,]\d+)?\s*万"
     r"|\d[\d,.]*\s*만\s*(?:동|vnd|dong|원|đ)"
     r"|월\s*\d[\d,.]*\s*만", re.I)
@@ -2174,10 +2176,16 @@ _FOREIGN_SEEK = re.compile(r"원해요|원합니다|구해요|구합니다|찾�
 _FOREIGN_SUPPLY = re.compile(r"임대|월세|세놓|내놓|出租|招租|сдается|сдаётся|сдаю|сдам|аренда")
 
 
+# The one place that names the million-unit words the intake price evidence reads (parse_price's unit_re adds
+# its own guards on top). "củ" is only a price with the accent, or unaccented as "N cu/thang".
+_MILLION_WORDS = r"million|mil|trieu|triệu|tr|m|củ"
+_MILLION_CU = re.compile(r"\d+(?:[.,]\d+)?\s*củ(?![\w])|\d+(?:[.,]\d+)?\s*cu\s*/\s*th[aá]ng(?![\w])")
+
+
 def _rental_price_evidence(text):
     """Return whether text contains a rental-shaped price expression."""
     text = _uc.normalize("NFC", text)    # accent-folded Hangul arrives as jamo
-    if _FOREIGN_PRICE.search(text):
+    if _FOREIGN_PRICE.search(text) or _MILLION_CU.search(text):
         return True
     return bool(re.search(
         r"(?:\d{1,3}(?:[.,]\d{3})+\s*(?:vnd|vnđ|đ|dong|₫)|"
@@ -2403,6 +2411,7 @@ def is_rental_relevant(text, *, photo_context=False):
     # Strong combo: price + bedrooms/property → accept regardless of length
     # (covers broker shorthand like "2PN 12tr")
     has_price = bool(re.search(r"\d+\s*(?:tr|triệu|k|vnd|m)\d*\b", t)) or _rental_price_evidence(folded)
+    has_price = has_price or bool(_MILLION_CU.search(t))
     has_bedrooms = bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phòng ngủ|phong ngu|br|bed(?:room)?)\b", t))
     has_property = _has_any_keyword(t, ("căn hộ", "can ho", "chung cư", "chung cu",
                                         "nhà", "phòng", "phong", "villa",

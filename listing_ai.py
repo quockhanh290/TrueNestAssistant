@@ -524,6 +524,9 @@ _BED_RAW_DIGIT = tuple(re.compile(p) for p in (
     r"(\d{1,2})[-\s]*комнатн"))
 _HAN_NUMBERS = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5}
 _BED_HAN = re.compile(r"([0-9一两二三四五])\s*(?:居室|室|卧)")
+_BED_KO_ROOM = re.compile(r"(?<![0-9])(\d{1,2})\s*룸")
+_BED_KO_WORD = (("투룸", 2), ("쓰리룸", 3))
+_BED_ZH_ROOM = re.compile(r"([0-9一两二三四五])房")
 _RU_ROOMS = {"одн": 1, "дву": 2, "тре": 3, "трё": 3, "чет": 4}
 _BED_RU_WORD = re.compile(r"(одн\w*|двух|трех|трёх|четырех|четырёх)[-\s]*комнатн")
 
@@ -545,6 +548,15 @@ def _bedrooms_in(evidence):
         found.add(_HAN_NUMBERS[match.group(1)] if match.group(1) in _HAN_NUMBERS else int(match.group(1)))
     for match in _BED_RU_WORD.finditer(raw):
         found.add(_RU_ROOMS[match.group(1)[:3]])
+    for match in _BED_KO_ROOM.finditer(raw):
+        found.add(int(match.group(1)))
+    for word, count in _BED_KO_WORD:
+        if word in raw:
+            found.add(count)
+    for match in _BED_ZH_ROOM.finditer(raw):
+        found.add(_HAN_NUMBERS[match.group(1)] if match.group(1) in _HAN_NUMBERS else int(match.group(1)))
+    if "원룸" in raw or "开间" in raw:     # studio, never 1 bedroom
+        found.add(0)
     return found
 
 

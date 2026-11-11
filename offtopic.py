@@ -45,6 +45,25 @@ def _is_cost_amount(text, match):
     return bool(_COST_AFTER.match(text, match.end()))
 
 
+_CN_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+_CN_UNITS = {"十": 10, "百": 100, "千": 1000}
+_CN_WAN = re.compile(r"([零〇一二两三四五六七八九十百千]+)\s*万")
+
+
+def _cn_numeral(word):
+    """六百 -> 600, 一千二百 -> 1200, 两千 -> 2000; None when the word is not a plain numeral."""
+    total, digit = 0, None
+    for ch in word:
+        if ch in _CN_DIGITS:
+            digit = _CN_DIGITS[ch]
+        else:
+            total += (1 if digit is None else digit) * _CN_UNITS[ch]
+            digit = None
+    if digit is not None:
+        total += digit
+    return total or None
+
+
 def budget_amounts(text, exclude_costs=True):
     """Every money amount written with a currency unit, in VND (numbers without a unit are ignored)."""
     text = str(text or "")
@@ -79,6 +98,13 @@ def budget_amounts(text, exclude_costs=True):
             except ValueError:
                 continue
             found.append(int(round(value * mult)))
+            spans.append(match.span())
+    for match in _CN_WAN.finditer(text):
+        if taken(match) or cost(match):
+            continue
+        number = _cn_numeral(match.group(1))
+        if number:
+            found.append(number * 10_000)
             spans.append(match.span())
     return found
 
