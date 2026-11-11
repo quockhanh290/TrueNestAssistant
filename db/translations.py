@@ -102,6 +102,11 @@ def get_content_translation(listing_id, lang, path=None):
     row = get_translation(listing_id, lang, path=path)
     if not row:
         return None
+    return _with_content_state(row, listing_id, path)
+
+
+def _with_content_state(row, listing_id, path=None):
+    """Add content_stale and the parsed highlights/custom_amenities lists to a stored row."""
     from db.listings import get_listing
     listing = get_listing(listing_id, path=path)
     content = public_source_content(listing)
@@ -140,6 +145,28 @@ def get_translation_readonly(listing_id, lang, path=None):
     result["stale"] = result["source_hash"] != source_hash
     result["hand_edited"] = bool(result["hand_edited"])
     return result
+
+
+def stored_highlight_map(listing_id, lang, path=None):
+    """Read-only {source highlight: stored AI translation} for one message language, or {}.
+
+    Same usability rule as /s/ (translate.listing_for_public_render): the row is current and not from a
+    free provider. No table is created and nothing is translated; any read problem gives {}.
+    """
+    try:
+        row = get_translation_readonly(listing_id, lang, path=path)
+        if not row:
+            return {}
+        row = _with_content_state(row, listing_id, path)
+        if row["content_stale"] or row.get("provider") in ("mymemory", "lingva"):
+            return {}
+        from db.listings import get_listing
+        source = public_source_content(get_listing(listing_id, path=path))["highlights"]
+        if len(source) != len(row["highlights"]):
+            return {}
+        return dict(zip(source, row["highlights"]))
+    except Exception:
+        return {}
 
 
 def save_translation(listing_id, lang, source, text, path=None, hand_edited=False,

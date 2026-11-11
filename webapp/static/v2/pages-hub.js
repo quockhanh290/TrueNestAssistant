@@ -67,13 +67,17 @@
     var ms = d.month_summary || {};
     return '<div class="tn-tiles">' + UI.statTile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: Number(c.viewings_upcoming) || 0, hint: 'sắp tới' }) + UI.statTile({ to: '/listings', icon: 'refresh', acc: 'teal', label: 'Tin cũ', value: Number(stale.count) || 0, hint: 'cần làm mới' }) + UI.statTile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Theo dõi', value: fu.length, hint: 'khách' }) + '</div>' + UI.sec('Hoa hồng tháng này') + UI.rows([UI.row({ to: '/deals', icon: 'card', label: 'Hoa hồng', val: UI.fmtMoney(ms.total_commission_vnd || 0), sub: 'mọi giao dịch ghi nhận' })]);
   }
+  /* Khung xương lúc đang tải của trang chính; màn /welcome dùng lại đúng hình này. */
+  function hubSkeleton() {
+    return { today: UI.sec('Hôm nay') + UI.skWrap(UI.skRows(3, 'tile')), nav: UI.sec('Điều hướng') + UI.skWrap(UI.skRows(5, 'tile')) };
+  }
   App.route('/', 'TrueNest', function (ctx) {
     var el = ctx.el;
     el.innerHTML = '<div class="tn-page tn-page--hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-nav></div></div>';
     var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), nav = el.querySelector('[data-nav]');
     greet.innerHTML = '';
-    today.innerHTML = UI.sec('Hôm nay') + UI.skWrap(UI.skRows(3, 'tile'));
-    nav.innerHTML = UI.sec('Điều hướng') + UI.skWrap(UI.skRows(5, 'tile'));
+    today.innerHTML = hubSkeleton().today;
+    nav.innerHTML = hubSkeleton().nav;
     Promise.all([API.profile(), API.today()]).then(function (r) {
       if (r[1] && r[1].registered === false) {
         /* router.js delegates this data-* action: PF.openTelegramLink(b.getAttribute('data-open-bot')). */
@@ -87,13 +91,14 @@
     }, function (e) { today.innerHTML = UI.sec('Hôm nay') + UI.blockError(e); clients.innerHTML = ''; nav.innerHTML = navRows({ counts: {} }, {}); });
     return { buttons: function () { return {}; } };
   });
+  function welcomeSkeleton() { var sk = hubSkeleton(); return sk.today + sk.nav; }
   App.route('/welcome', 'Chào mừng', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Chào mừng', '<div data-welcome style="padding-top:12px">' + UI.skWrap(UI.skRows(3, 'av')) + '</div>');
+    ctx.el.innerHTML = UI.tnPage('Chào mừng', '<div data-welcome style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-welcome]');
     UI.load(body, function () { return API.today(); }, function (d) {
       if (d && d.registered === false) return '<div class="tn-card tn-empty" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để đăng ký tài khoản môi giới.</p><button type="button" class="tn-btn" data-open-bot="' + esc(d.bot_link || '') + '">Mở chat bot</button></div>';
       return UI.errorState({ status: 404 }, 'màn chào');
-    }, { what: 'màn chào', skeleton: UI.skWrap(UI.skRows(3, 'av')) });
+    }, { what: 'màn chào', skeleton: welcomeSkeleton() });
     return { buttons: function () { return {}; } };
   });
   App.route('/dashboard', 'Dashboard', function (ctx) {

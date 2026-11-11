@@ -12,6 +12,23 @@ from utils import webapp_url
 log = logging.getLogger("linh")
 
 
+# The one list behind the Telegram command menu and the "Lệnh:" line of /help. /start is not listed
+# (it still works); admin, test and flow commands stay out.
+MENU_COMMANDS = [
+    ("menu", "Mở menu chính"),
+    ("clients", "Khách của tôi"),
+    ("viewings", "Lịch xem nhà"),
+    ("premium", "Gói và nâng cấp"),
+    ("thongbao", "Cài đặt thông báo"),
+    ("help", "Hướng dẫn"),
+]
+
+
+def help_command_line():
+    """The "Lệnh: /menu · /clients ..." line of /help, built from MENU_COMMANDS."""
+    return "Lệnh: " + " · ".join("/" + command for command, _ in MENU_COMMANDS)
+
+
 def _app_button(label, path):
     return InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))
 
@@ -85,12 +102,7 @@ async def show_clients_menu(update, ctx):
 
 async def post_init(application):
     """Register the compact command list and the persistent Mini App entry."""
-    commands = [
-        BotCommand("start", "Mở trang đầu"),
-        BotCommand("menu", "Mở menu"),
-        BotCommand("thongbao", "Cài đặt thông báo"),
-        BotCommand("help", "Hướng dẫn"),
-    ]
+    commands = [BotCommand(command, description) for command, description in MENU_COMMANDS]
     try:
         await application.bot.set_my_commands(commands)
     except Exception:

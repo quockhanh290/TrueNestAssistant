@@ -175,7 +175,7 @@ HELP_TEXT = (
     "6. Xem gói Premium và nâng cấp\n\n"
     "- Free: Việt, Anh\n"
     "- kho tin của {pn}\n\n"
-    "Lệnh: /menu · /clients · /viewings · /premium\n\n"
+    "{cmds}\n\n"
     "Chọn chủ đề bên dưới để xem hướng dẫn chi tiết."
 )
 
@@ -354,7 +354,7 @@ async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await natural_delay(update)
     await update.message.reply_text(
-        HELP_TEXT.format(pn=get_pronoun(update.effective_user.id)),
+        HELP_TEXT.format(pn=get_pronoun(update.effective_user.id), cmds=feat_menu.help_command_line()),
         parse_mode="HTML",
         reply_markup=_help_keyboard(),
     )
@@ -377,7 +377,7 @@ async def show_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     await natural_delay(update)
     await q.edit_message_text(
-        HELP_TEXT.format(pn=get_pronoun(q.from_user.id)),
+        HELP_TEXT.format(pn=get_pronoun(q.from_user.id), cmds=feat_menu.help_command_line()),
         parse_mode="HTML",
         reply_markup=_help_keyboard(),
     )
@@ -388,7 +388,7 @@ async def show_help_topic(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     topic = (q.data or "").rsplit(":", 1)[-1]
     await q.edit_message_text(
-        HELP_TOPICS.get(topic, HELP_TEXT), parse_mode="HTML",
+        HELP_TOPICS.get(topic, HELP_TEXT.format(pn=get_pronoun(q.from_user.id), cmds=feat_menu.help_command_line())), parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("⬅️ Quay lại hướng dẫn", callback_data="menu:help")],
             [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],

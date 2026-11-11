@@ -92,5 +92,7 @@ def test_missing_pet_is_not_inferred_as_ask_after_another_answer():
 def test_help_is_one_screen_and_lists_only_registered_commands():
     commands = {"/menu", "/clients", "/viewings", "/premium"}
     # bot.py:123-135 is the public help contract.
-    assert all(command in bot.HELP_TEXT for command in commands)
-    assert "/edit" not in bot.HELP_TEXT
+    import feat_menu
+    rendered = bot.HELP_TEXT.format(pn="", cmds=feat_menu.help_command_line())
+    assert all(command in rendered for command in commands)
+    assert "/edit" not in rendered

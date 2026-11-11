@@ -510,7 +510,8 @@
     }
     function bodyForChanges() {
       var v = values(), body = {};
-      if (String(v.commission_amount).trim() !== String(deal.commission_vnd)) body.commission_amount = v.commission_amount;
+      var amount = window.TrueNestForms.moneyParse(v.commission_amount).value;
+      if (amount !== String(deal.commission_vnd)) body.commission_amount = amount;
       var oldDay = dealDay(deal.closed_at);
       if (v.closed_date !== oldDay) body.closed_date = v.closed_date;
       if (v.notes !== (deal.notes || '')) body.notes = v.notes;
@@ -527,8 +528,9 @@
       }
       var day = dealDay(d.closed_at);
       box.innerHTML = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(d.client_name || 'Khách', 48) + '<div class="tn-id__t"><h1>' + esc(d.client_name || 'Giao dịch') + '</h1><div class="tn-hint">' + esc([titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · ')) + '</div></div></div></div>' +
-        '<div class="tn-sec"><span>Thông tin deal</span></div><div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(String(d.commission_vnd)) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
+        '<div class="tn-sec"><span>Thông tin deal</span></div><div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(window.TrueNestForms.moneyFormat(d.commission_vnd)) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
         '<button type="button" class="tn-btn tn-btn--danger" data-delete>Xoá deal</button>';
+      box.querySelector('[name=commission_amount]').addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); });
       box.querySelector('[data-delete]').addEventListener('click', function () {
         PF.haptic.tap(); PF.confirm('Xoá deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
           if (!ok) return;

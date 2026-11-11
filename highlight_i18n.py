@@ -44,15 +44,25 @@ HIGHLIGHT_I18N = {
     "Thoáng đãng": {"en": "Open and airy", "ko": "탁 트인 공간", "zh": "开阔通透", "ru": "просторно и воздушно"},
 }
 
-_MINUTES = re.compile(r"^Cách biển (\d+) phút đi bộ$")
+_CATALOG_FOLDED = {key.casefold(): entry for key, entry in HIGHLIGHT_I18N.items()}
+_MINUTES = re.compile(r"^Cách biển (\d+) phút đi bộ$", re.IGNORECASE)
 
 
-def translate_highlight(text, lang):
-    """One highlight line for a non-vi message language; table first, else fold."""
+def translate_highlight(text, lang, stored=None):
+    """One highlight line for a non-vi message language.
+
+    Order: catalog table (case-insensitive), else the stored AI translation in `stored`
+    ({source text: translation}, see db.translations.stored_highlight_map), else fold.
+    """
     from db.post_lang import fold_place_name
     raw = str(text or "").strip()
     m = _MINUTES.match(raw)
-    entry = HIGHLIGHT_I18N["Cách biển {0} phút đi bộ"] if m else HIGHLIGHT_I18N.get(raw)
+    entry = HIGHLIGHT_I18N["Cách biển {0} phút đi bộ"] if m else _CATALOG_FOLDED.get(raw.casefold())
     if entry and lang in entry:
         return entry[lang].format(m.group(1)) if m else entry[lang]
+    if stored:
+        from db.descsrc import clean_public_text
+        found = stored.get(clean_public_text(raw))
+        if found:
+            return found
     return fold_place_name(raw)

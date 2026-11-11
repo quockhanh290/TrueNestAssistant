@@ -260,7 +260,11 @@ def _listing_brief(l, lang="vi"):
     hls = p.get("highlights") or []
     if hls:
         from highlight_i18n import translate_highlight
-        lines.append("   ✨ " + ", ".join(translate_highlight(h, lang) for h in hls[:3]))
+        stored = {}
+        if l.get("id"):
+            from .translations import stored_highlight_map
+            stored = stored_highlight_map(l["id"], lang)
+        lines.append("   ✨ " + ", ".join(translate_highlight(h, lang, stored) for h in hls[:3]))
     return "\n".join(lines)
 
 

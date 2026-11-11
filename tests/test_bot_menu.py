@@ -155,7 +155,7 @@ def test_post_init_sets_short_commands_and_menu_button_despite_an_error(caplog):
     asyncio.run(feat_menu.post_init(FakeApp()))
 
     assert [command.command for command in FakeApp.bot.commands] == [
-        "start", "menu", "thongbao", "help"]
+        command for command, _ in feat_menu.MENU_COMMANDS]
     assert FakeApp.bot.chat_id is None
     assert isinstance(FakeApp.bot.menu_button, MenuButtonWebApp)
     assert FakeApp.bot.menu_button.web_app.url.endswith("/v2/")
