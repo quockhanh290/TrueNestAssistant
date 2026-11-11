@@ -121,6 +121,18 @@ def test_mf3_stale_row_is_not_used(h):
     assert items == ["Sea view", "Ham xe rong", "Gan Vincom"], items
 
 
+def test_mf3_stale_row_with_same_item_count_is_not_used(h):
+    # edge (coordinator 10/11, after MENUFIX mutations: M3.4 survived because the stale test above also
+    # trips the count rule): the stored row has the SAME number of items but was made for different
+    # highlights (broker edited one) -> content_stale -> fold. blocks: M3.4 ignore content_stale.
+    lid = _listing(h)
+    stale_src = {"description": "", "highlights": ["View biển", "Hầm xe cũ", "Gần Vincom"],
+                 "custom_amenities": []}
+    _store(lid, "en", AI["en"], source=stale_src)
+    items = sparkle_items(_message(lid, "en"))
+    assert items == ["Sea view", "Ham xe rong", "Gan Vincom"], items
+
+
 def test_mf3_free_provider_row_is_not_used(h):
     # edge: /s/ ignores rows from the free providers mymemory/lingva (translate.py:537-539); the message
     # follows the same rule. blocks: M3.5 drop the provider check.
