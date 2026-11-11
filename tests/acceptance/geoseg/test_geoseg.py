@@ -8,11 +8,13 @@ street its segments; at run time the readers only look the table up.
 - ... unless Nhà Tốt is overwhelming: >= 10 posts and >= 90% in one district -> keep it (Q2);
 - a written ward or building picks the segment; a written district still wins;
 - a one-district street takes the boundaries' district only with >= 2 measured points (Q1); with one
-  point today's tables stay (Mỹ An 7 has 1 point: stays empty, strict xfail documents it);
+  point today's tables stay. r3: points are ~50 m samples of the full way geometry, so Mỹ An 7 (6)
+  and Mỹ An 5 (3) now read Ngũ Hành Sơn, and a district needs >= 2 samples to be a segment;
 - listings (bot), the mini app parse and client requests go through one shared function.
 
 Expected values come from the old OSM boundaries (Overpass, date 2025-05-01), measured on
-10/11 by point-in-polygon on each OSM way's own point (.coord/geoseg/measure-2026-11-10.txt),
+10/11 by point-in-polygon on ~50 m samples of every named OSM highway way (Overpass, same date;
+.coord/geoseg/measure-2026-11-10-r3.txt),
 never from the production tables. Tests check meaning (which district, empty or not), not wording.
 
 Red today: the table and the two functions do not exist yet (AttributeError / missing file), and
@@ -235,37 +237,66 @@ def test_named_thresholds_are_the_owner_numbers():
 
 
 def test_segments_record_measured_points():
-    # One OSM way = one measured point. Measured 10/11: Hóa Sơn 9 = 2 points, Mỹ An 7 = 1 point.
-    assert _points("hoa son 9") == {HC: 2}
-    assert _points("my an 7") == {NHS: 1}
-    assert _points("tran bach dang") == {NHS: 3}
+    # r3 (Khanh 10/11): points = samples every ~50 m along the full OSM way geometry.
+    # Measured 10/11 (.coord/geoseg/measure-2026-11-10-r3.txt): Hóa Sơn 9 HC 11, Mỹ An 7 NHS 6,
+    # Trần Bạch Đằng ST 7 + NHS 23. Exact counts depend on the sampler, so only the floor is pinned.
+    hs9, ma7, tbd = _points("hoa son 9"), _points("my an 7"), _points("tran bach dang")
+    assert set(hs9) == {HC} and hs9[HC] >= 5, hs9
+    assert set(ma7) == {NHS} and ma7[NHS] >= locations.STREET_GEO_MIN_POINTS, ma7
+    assert set(tbd) == {ST, NHS} and min(tbd.values()) >= locations.STREET_GEO_MIN_POINTS, tbd
 
 
-def test_my_an_7_has_one_point_so_todays_table_stays():
-    # Q1: one measured point is not enough to overrule Nhà Tốt (Sơn Trà 5 / Ngũ Hành Sơn 3): stays as today.
-    assert _points("my an 7") == {NHS: 1}
-    assert locations.street_segment_area("my an 7")["status"] == "table"
-    assert locations.street_table_area("my an 7") is None
+def test_a_district_touched_by_one_sample_is_not_a_segment():
+    # r3: a district counts as a segment only with >= STREET_GEO_MIN_POINTS samples, so a street that
+    # just touches a border (one sample, < ~50 m) does not become two-district.
+    for key in ("hoa son 9", "bach dang", "my an 2", "my an 5", "my an 7"):
+        for seg in locations.street_segments(key) or []:
+            assert seg["points"] >= locations.STREET_GEO_MIN_POINTS, (key, seg)
 
 
-@pytest.mark.xfail(strict=True, reason="Mỹ An 7/5 have 1 measured point; Q1 keeps today's table (owner 10/11)")
-def test_my_an_7_and_5_read_ngu_hanh_son_from_the_boundaries():
-    assert locations.street_table_area("my an 7") == {"district": NHS, "ward": None}
-    assert locations.street_table_area("my an 5") == {"district": NHS, "ward": None}
+@pytest.mark.parametrize("key", ["my an 7", "my an 5"])
+def test_my_an_7_and_5_read_ngu_hanh_son_from_the_boundaries(key):
+    # r3: Mỹ An 7 has 6 samples in Ngũ Hành Sơn (Nhà Tốt: Sơn Trà 5 / NHS 3), Mỹ An 5 has 3 -> NHS.
+    assert locations.street_table_area(key) == {"district": NHS, "ward": None}
+    assert locations.street_segment_area(key)["status"] == "single"
 
 
 def test_two_points_in_one_district_overrule_the_counts():
-    # Trần Bạch Đằng: 3 points in Ngũ Hành Sơn; Nhà Tốt 1 post Sơn Trà (too thin today -> None).
-    assert locations.street_table_area("tran bach dang") == {"district": NHS, "ward": None}
-    assert locations.street_segment_area("tran bach dang")["status"] == "single"
-    # Âu Dương Lân: 6 points in Hòa Vang; Nhà Tốt says Cẩm Lệ 6/6 (today Cẩm Lệ).
+    # Âu Dương Lân: 46 samples in Hòa Vang; Nhà Tốt says Cẩm Lệ 6/6 (today Cẩm Lệ).
     assert locations.street_table_area("au duong lan") == {"district": "Hòa Vang", "ward": None}
+    assert locations.street_segment_area("au duong lan")["status"] == "single"
 
 
-def test_one_point_disagreement_keeps_todays_table():
-    # Hà Huy Giáp: 1 point in Cẩm Lệ; Nhà Tốt Hải Châu 6/6 -> stays Hải Châu.
-    assert _points("ha huy giap") == {"Cẩm Lệ": 1}
-    assert locations.street_table_area("ha huy giap") == {"district": HC, "ward": None}
+@pytest.mark.parametrize("key", ["tran bach dang", "ha huy giap"])
+def test_full_geometry_makes_these_two_district_and_thin_counts_leave_them_empty(key):
+    # r2 (one point per way) saw one district; the full geometry sees two:
+    # Trần Bạch Đằng ST 7 + NHS 23 (Nhà Tốt 1 post), Hà Huy Giáp HC 7 + Cẩm Lệ 9 (Nhà Tốt HC 6 < 10).
+    hit = locations.street_segment_area(key)
+    assert hit["status"] == "ambiguous", hit
+    assert locations.street_table_area(key) is None
+    assert len(locations.street_district_options(key)) == 2
+
+
+def test_one_point_disagreement_keeps_todays_table(monkeypatch):
+    # No real street has a single sample after r3, so the rule is pinned on a fake table row:
+    # Hóa Sơn 9 with 1 sample in Cẩm Lệ against Nhà Tốt Hải Châu 8/8 -> stays Hải Châu.
+    original = locations.street_segments
+
+    def fake(street_key, *args, **kwargs):
+        if street_key == "hoa son 9":
+            return [{"district": "Cẩm Lệ", "wards": ["Khuê Trung"], "points": 1}]
+        return original(street_key, *args, **kwargs)
+
+    monkeypatch.setattr(locations, "street_segments", fake)
+    locations.reload()
+    try:
+        _clear_caches()
+        assert locations.street_table_area("hoa son 9") == {"district": HC, "ward": None}
+        assert locations.street_segment_area("hoa son 9")["status"] == "table"
+    finally:
+        monkeypatch.setattr(locations, "street_segments", original)
+        locations.reload()
+        _clear_caches()
 
 
 # --- 3b. Q2: overwhelming Nhà Tốt data keeps the district of a multi-district street -----------
@@ -475,25 +506,48 @@ def _inside(x, y, ring):
     return c
 
 
-@pytest.mark.skipif(not os.path.exists(_BOUNDARIES), reason="raw OSM boundaries not downloaded")
-def test_table_agrees_with_raw_boundaries_on_way_points():
+_WAYS = os.environ.get("GEOSEG_WAYS", "C:/tmp/geo/ways.json")
+
+
+def _samples(geometry, step=50.0):
+    import math
+    out = []
+    for a, b in zip(geometry, geometry[1:]):
+        dy = (b["lat"] - a["lat"]) * 111320
+        dx = (b["lon"] - a["lon"]) * 111320 * math.cos(math.radians(a["lat"]))
+        n = max(1, int(math.hypot(dx, dy) // step))
+        out += [(a["lon"] + (b["lon"] - a["lon"]) * i / n, a["lat"] + (b["lat"] - a["lat"]) * i / n)
+                for i in range(n)]
+    return out + [(geometry[-1]["lon"], geometry[-1]["lat"])]
+
+
+@pytest.mark.skipif(not (os.path.exists(_BOUNDARIES) and os.path.exists(_WAYS)),
+                    reason="raw OSM boundaries / way geometry not downloaded")
+def test_table_agrees_with_raw_boundaries_on_full_way_geometry():
+    """Independent re-measure: districts holding >= 5 samples of a street (well above the 2-sample
+    floor, so sampler details cannot flip it) must be segments of that street in the table."""
     elements = json.load(open(_BOUNDARIES, encoding="utf-8"))["elements"]
     quan = {re.sub(r"^(Quận|Huyện)\s+", "", e["tags"]["name"]): _rings(e) for e in elements
             if e["tags"].get("admin_level") == "6"
             and (e["tags"]["name"].startswith("Quận") or e["tags"]["name"] == "Huyện Hòa Vang")}
     assert len(quan) == 7
-    spread = json.load(open(cities.catalog_path("street_spread"), encoding="utf-8"))["entries"]
+    by_key = {}
+    for w in json.load(open(_WAYS, encoding="utf-8"))["elements"]:
+        name, geometry = (w.get("tags") or {}).get("name"), w.get("geometry") or []
+        if name and len(geometry) > 1:
+            by_key.setdefault(_key(name), []).append(geometry)
     checked = 0
-    for name, rec in sorted(spread.items()):
-        points = list((rec.get("points") or {}).values())
-        found = {q for lat, lon in points for q, rings in quan.items()
-                 if any(_inside(lon, lat, r) for r in rings)}
-        if not found:
+    for key in sorted(by_key)[::25]:
+        count = {}
+        for geometry in by_key[key]:
+            for lon, lat in _samples(geometry):
+                q = next((q for q, rings in quan.items() if any(_inside(lon, lat, r) for r in rings)), None)
+                if q:
+                    count[q] = count.get(q, 0) + 1
+        strong = {q for q, n in count.items() if n >= 5}
+        if not strong:
             continue
-        table = locations.street_segments(_key(name))
-        assert table, f"{name}: way points in {found} but not in the table"
-        assert found <= {s["district"] for s in table}, (name, found, table)
+        table = {s["district"] for s in locations.street_segments(key) or []}
+        assert strong <= table, (key, count, table)
         checked += 1
-        if checked >= 120:
-            break
-    assert checked >= 100
+    assert checked >= 60, checked

@@ -60,6 +60,8 @@ def _changeable_keys():
             keys.add(key)
         elif key in legacy and legacy[key] != only:
             keys.add(key)
+        elif not (isinstance(c, dict) and c) and legacy.get(key) != only:
+            keys.add(key)          # r3: no counts, today empty -> boundaries fill it (An Xuân 1, An Mỹ 3)
     # A changed numbered key can unblock or block the root fallback of its siblings (HOASON2c:
     # "my an 7" decides every "Mỹ An N" without its own key), so the root explains them too.
     for key in list(keys):
