@@ -156,3 +156,4 @@ Q5. Chip "Môi giới nhiệt tình" đang nằm trong chip của từng căn (v
 - Q3: xoá hồ sơ khách → giữ sao + môi giới + ngày, bỏ chip.
 - Q4: lượt đầu KHÔNG có ô gõ nhận xét tự do.
 - Q5: chip căn "Môi giới nhiệt tình" giữ nguyên; B8 có chip riêng.
+- Q6 (popup 11/11): thứ tự sau khi khách bấm Xong — GIỮ "Cảm ơn" + tóm tắt gửi ngay như S9ONE; câu hỏi sao là MỘT tin riêng ngay SAU tóm tắt. Test S9ONE (tests/acceptance/s9one/test_s9one_bot.py:57-63) giữ nguyên, không sửa.
