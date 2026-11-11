@@ -179,6 +179,7 @@ class TestHttpErrorsAreJson(HTTPCase):
         self.assertNotIn("broker_id=", joined, "query string is not logged")
 
     def test_exception_in_a_write_route_also_answers_500(self):
+        db.get_or_create_broker(A, "a", "A")  # SEC1 (Khanh 10/11): mini-app writes need a /start broker row
         with patch.object(server.api2, "create_client_api",
                           side_effect=KeyError("x")):
             with self.assertLogs("webapp", level="ERROR"):
@@ -213,6 +214,7 @@ class TestHttpErrorsAreJson(HTTPCase):
         self.assertEqual(status, 400, data)
 
     def test_empty_body_is_still_an_empty_object(self):
+        db.get_or_create_broker(A, "a", "A")  # SEC1 (Khanh 10/11): mini-app writes need a /start broker row
         status, data = self.req("POST", "/api/trial/send2client/use")
         self.assertEqual((status, data.get("error")), (404, "unknown_feature"), data)
 
@@ -622,6 +624,7 @@ class TestTypesThroughHttp(HTTPCase):
         self.assertEqual(snapshot(self.path), before)
 
     def test_viewing_without_time_is_400(self):
+        db.get_or_create_broker(A, "a", "A")  # SEC1 (Khanh 10/11): mini-app writes need a /start broker row
         before = snapshot(self.path)
         s, d = self.req("POST", "/api/viewings", {})
         self.assertEqual(s, 400, d)

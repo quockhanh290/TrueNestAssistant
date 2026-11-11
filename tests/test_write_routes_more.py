@@ -100,6 +100,7 @@ class TestMoreWriteRoutes(HTTPCase):
 
     def test_catalog_aliases_and_original_location_names(self):
         """Mutation red: returning input from catalog_location leaves ascii Sơn Trà unnormalised."""
+        db.get_or_create_broker(A, "a", "A")  # SEC1 (Khanh 10/11): mini-app writes need a /start broker row
         required = {"price_vnd": 12_000_000, "district": "Sơn Trà", "primary_phone": "0905123456",
                     "bedrooms": 2, "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
                     "available_from": "2026-10-20", "min_lease_months": 1, "deposit_months": 1,
@@ -131,6 +132,7 @@ class TestMoreWriteRoutes(HTTPCase):
 
     def test_w1_w2_w4_and_w5_w6_multi_field_contracts(self):
         """Mutation red: alias/no-change handling removed adds an event on identical PUT."""
+        db.get_or_create_broker(A, "a", "A")  # SEC1 (Khanh 10/11): mini-app writes need a /start broker row
         status, body = self.req("POST", "/api/listings", {"fields": {"price_vnd": 8, "district": "zzz", "bedrooms": "x", "photo_urls": ["/media/" + "8" * 32 + ".jpg"]}})
         self.assertEqual({x["field"] for x in body["fields"]}, {"price_vnd", "primary_phone", "district", "bedrooms",
                                                                    "bathrooms", "property_type", "furnishing",

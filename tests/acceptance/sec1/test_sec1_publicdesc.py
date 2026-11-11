@@ -210,8 +210,8 @@ def test_matching_price_has_no_flag_on_the_detail(app):
 
 
 # ---- 2.6 highlights and the broker's own amenities (Khanh quyết 10/11) ------------------------------------
-HIGHLIGHTS = ["Ban công rộng", "DM @scam_agent", "Đặt cọc tại https://scam.example.com"]
-AMENITIES = ["wifi", "Bếp từ mới t.me/scamchannel", "Máy giặt riêng"]
+HIGHLIGHTS = ["Ban công rộng", "DM @scam_agent", "Đặt cọc tại https://scam.example.com", "@scam_agent"]
+AMENITIES = ["wifi", "Bếp từ mới t.me/scamchannel", "Máy giặt riêng", "https://t.me/scamchannel"]
 
 
 def extras_listing(w):
@@ -230,6 +230,9 @@ def assert_extras_clean(highlights, amenities):
     assert "Ban công rộng" in highlights, "a clean highlight stays"
     assert "wifi" in amenities and "Máy giặt riêng" in amenities, "coded and clean typed amenities stay"
     assert all(str(x).strip() for x in list(highlights) + list(amenities)), "no empty item left behind"
+    # an item that was only junk ("@scam_agent", a bare link) disappears: nothing empty, nothing extra
+    assert len(highlights) == 3, highlights
+    assert len(amenities) == 3, amenities
 
 
 def test_share_page_gets_clean_highlights_and_amenities(sec, monkeypatch):

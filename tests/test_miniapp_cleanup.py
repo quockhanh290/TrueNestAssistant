@@ -72,6 +72,7 @@ class TestMiniAppCleanup(HTTPCase):
                 self.assertTrue(utils.webapp_url().endswith("/v2/"))
 
     def test_note_post_replays_one_result_and_stores_one_note(self):
+        db.get_or_create_broker(A, "a", "A")  # SEC1 (Khanh 10/11): mini-app writes need a /start broker row
         cid = db.create_client(A, name="Khách ghi chú")
         key, body = "one-note-key", {"note": "đã gọi"}
         first = self.req("POST", "/api/client/" + cid + "/notes", body, key=key)
@@ -251,6 +252,7 @@ class TestClientScreens(unittest.TestCase):
 class TestClientDuplicateKeyRule(HTTPCase):
     def test_create_anyway_reuses_the_same_idempotency_key(self):
         """The mini app resends the same body plus duplicate_action new with the SAME key."""
+        db.get_or_create_broker(A, "a", "A")  # SEC1 (Khanh 10/11): mini-app writes need a /start broker row
         first = self.req("POST", "/api/clients", {"name": "Chị Lan", "phone": "0905123456"}, key="dup-first")
         self.assertEqual(first[0], 201)
         key = "dup-second"

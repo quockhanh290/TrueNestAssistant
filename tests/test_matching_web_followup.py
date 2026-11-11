@@ -4,7 +4,11 @@ import db.matching as matching
 from webapp import api
 
 
-def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
+PUBLIC_KEYS = {"budget_min", "budget_max", "bedrooms", "district", "ward", "property_type",
+               "accepted_bedrooms", "accepted_areas", "excluded_areas", "budget_approx", "pets", "status"}
+
+
+def _web_proposal(monkeypatch, slot_row):
     broker = 9301
     full_client = {"id": "cli:web-r2", "broker_id": broker,
                    "bedrooms": 2, "budget_max": 20_000_000,
@@ -23,7 +27,7 @@ def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
     monkeypatch.setattr(api.db, "get_client", lambda cid: full_client)
     import db.clients
     monkeypatch.setattr(db.clients, "get_client", lambda cid, path=None: full_client)
-    monkeypatch.setattr(api.db, "get_match_response", lambda *args: None)
+    monkeypatch.setattr(api.db, "get_match_response", lambda *args: slot_row)
     monkeypatch.setattr(api.db, "get_propose_response", lambda *args: None)
     monkeypatch.setattr(api.db, "get_refresh_cooldown", lambda *args: None)
     monkeypatch.setattr(api.xmatch, "propose_refusal", lambda *args: None)
@@ -34,8 +38,21 @@ def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
     bot = matching.responder_candidates(broker, full_client)
     result, status = api.get_propose(broker, request["id"])
     assert status == 200
-    expected = matching.client_criteria(full_client)
-    got = result["request"]["requirements"]
-    assert {key: got.get(key) for key in expected} == expected
+    # The web page ranks the broker's listings with the bot's full matching criteria.
     assert [item["listing"]["id"] for item in bot["items"]] == [
         item["id"] for item in result["listings"]]
+    return matching.client_criteria(full_client), result["request"]["requirements"]
+
+
+def test_web_proposal_uses_bot_full_matching_criteria(monkeypatch):
+    """A broker holding a slot sees the full criteria the bot matches with."""
+    expected, got = _web_proposal(monkeypatch, {"id": "resp:web-r2", "listing_ids": "[]", "created_at": 1})
+    assert {key: got.get(key) for key in expected} == expected
+
+
+def test_web_proposal_without_slot_shows_only_public_criteria(monkeypatch):
+    """SEC1 5.2 (Khanh 10/11): before holding a slot, the page shows the public criteria only (no client id,
+    no owner broker id); the ranking still uses the bot's full criteria (asserted in _web_proposal)."""
+    expected, got = _web_proposal(monkeypatch, None)
+    assert {key: got.get(key) for key in PUBLIC_KEYS} == {key: expected.get(key) for key in PUBLIC_KEYS}
+    assert "id" not in got and "broker_id" not in got, got
