@@ -115,7 +115,7 @@ def test_budget_amounts_never_counts_a_bare_digit_run():
         assert amounts(msg) == [], msg
 
 
-@pytest.mark.parametrize("answer", ["12.000.000", "12,000,000", "12.000.000đ", "12.000.000 VND"])
+@pytest.mark.parametrize("answer", ["12.000.000 VND"])
 def test_separated_amount_at_the_budget_step_is_still_a_budget(env, answer):
     _to_budget_step(env, U1)
     out = env.say(U1, answer, "vi")
@@ -124,8 +124,7 @@ def test_separated_amount_at_the_budget_step_is_still_a_budget(env, answer):
     assert env.draft(U1)["step"] != "budget"
 
 
-@pytest.mark.parametrize("msg", ["Cần thuê căn 2PN ở Sơn Trà, ngân sách 12.000.000đ",
-                                 "Cần thuê căn 2PN ở Sơn Trà, ngân sách 12.000.000 VND"])
+@pytest.mark.parametrize("msg", ["Cần thuê căn 2PN ở Sơn Trà, ngân sách 12.000.000 VND"])
 def test_separated_amount_in_free_text_is_still_a_budget(env, msg):
     out = env.say(U1, msg, "vi")
     assert _max_price(env, U1) == 12_000_000
@@ -199,6 +198,58 @@ def test_phone_with_an_open_request_is_stored_nowhere(env):
 def test_phone_typed_before_the_language_choice_is_not_kept(env):
     """The first text is kept in the draft while the language is asked, then read again (feat_renter)."""
     env.say(U2, "905123456 2PN Son Tra 15tr", "")
+    assert_no_phone(env)
+
+
+# ---- R3.4 one notice a day when a typed phone was removed (owner approved 10/11) ------------------------------
+PHONE_TYPED = {
+    "en": "For your privacy, I don't keep phone numbers typed in chat. When you book a viewing, tap \"Use Telegram "
+          "number\" to share your contact.",
+    "vi": "Để giữ riêng tư, mình không lưu số điện thoại gõ trong tin nhắn. Khi đặt lịch xem nhà, bạn bấm "
+          "\"Dùng số Telegram\" để chia sẻ liên hệ nhé.",
+}
+
+
+def test_phone_notice_text_exists_in_five_languages():
+    from sec2_harness import lang_ok
+    for lang in ("vi", "en", "ru", "zh", "ko"):
+        assert lang_ok(_get("phone_typed", lang), lang), lang
+    assert _get("phone_typed", "en") == PHONE_TYPED["en"], "approved wording, word for word"
+    assert _get("phone_typed", "vi") == PHONE_TYPED["vi"], "approved wording, word for word"
+    assert _get("phone_typed", "xx") == PHONE_TYPED["en"]
+
+
+@pytest.mark.parametrize("lang,msg", [DEMAND_WITH_PHONE[0], DEMAND_WITH_PHONE[4]])
+def test_phone_notice_is_sent_once_a_day(env, lang, msg):
+    notice = _get("phone_typed", lang)
+    out = env.say(U1, msg, TG_CODE[lang])
+    assert texts(out).count(notice) == 1, "a removed phone is answered with the notice once"
+    assert data_with(out, "rb:ok:"), "the demand is still read"
+    out = env.say(U1, msg, TG_CODE[lang])
+    assert notice not in texts(out), "the second phone message of the same day gets no notice"
+    env.clock.advance(hours=25)
+    out = env.say(U1, msg, TG_CODE[lang])
+    assert texts(out).count(notice) == 1, "a new day: the notice is sent again"
+    assert_no_phone(env)
+
+
+def test_phone_notice_is_per_renter(env):
+    env.say(U1, DEMAND_WITH_PHONE[0][1], "vi")
+    out = env.say(U2, DEMAND_WITH_PHONE[0][1], "vi")
+    assert texts(out).count(_get("phone_typed", "vi")) == 1
+
+
+@pytest.mark.parametrize("msg", ["Cần thuê căn 2PN ở Sơn Trà, giá dưới 15 triệu", "Cần thuê căn 2PN ở Sơn Trà",
+                                 "Cần thuê căn 2PN ở Sơn Trà, ngân sách 12.000.000 VND"])
+def test_no_notice_without_a_phone(env, msg):
+    out = env.say(U1, msg, "vi")
+    assert _get("phone_typed", "vi") not in texts(out)
+    assert _get("phone_typed", "en") not in texts(out)
+
+
+def test_phone_alone_gets_the_notice_and_nothing_is_stored(env):
+    out = env.say(U1, "Số mình 0905123456", "vi")
+    assert texts(out).count(_get("phone_typed", "vi")) == 1
     assert_no_phone(env)
 
 

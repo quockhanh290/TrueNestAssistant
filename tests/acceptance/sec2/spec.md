@@ -272,10 +272,7 @@ luật/AI/lưu nháp, (2) thêm điều kiện "có dãy số trần" vào chố
 - Biên: 8 chữ số trần (ví dụ `15000000`) — quyết định không nói, giữ luật hiện có, test không ép.
   10–11 chữ số có dạng SĐT (`0xxxxxxxxx`, `84xxxxxxxxx`, `+84…`) → là SĐT (R3.2): không là ngân sách, không lưu;
   không bắt buộc câu `budget_check`. Dãy 10–11 số khác (không bắt đầu 0/84) ≥ 1 tỷ đã ngoài khoảng, không thêm luật.
-- Số có dấu phân cách nghìn `12.000.000`, `12,000,000`, `12.000.000đ`, `12.000.000 VND` là ngân sách hợp lệ khi
-  trong 1–200 triệu, cả ở bước `budget` lẫn tin tự do. ĐO 10/11 (mã dcb6b57): hiện CHỈ `12.000.000 VND` được nhận;
-  `12.000.000`, `12,000,000`, `12.000.000đ` ở bước `budget` và "ngân sách 12.000.000đ" trong tin tự do cho
-  `max_price = None` → quyết định ghi "như luật hiện có" nhưng luật hiện có chưa làm vậy; test đòi theo ý quyết định.
+- `12.000.000 VND` (có đơn vị) là ngân sách hợp lệ khi trong 1–200 triệu, ở bước `budget` và trong tin tự do (đã xanh, giữ).
 - Tin có cả ngân sách hợp lệ kèm đơn vị và dãy 9 số trần (ví dụ "Gọi mình 905123456, … dưới 15 triệu") → ngân sách
   15 triệu thắng, không `budget_check`; dãy 9 số chỉ bị bỏ.
 - `offtopic.budget_amounts` không bao giờ đếm dãy số trần (không đơn vị).
@@ -287,11 +284,29 @@ luật/AI/lưu nháp, (2) thêm điều kiện "có dãy số trần" vào chố
   (`demand_ai.read_demand`). SĐT chỉ đi qua nút chia sẻ liên hệ của Telegram (màn đặt lịch, "Use Telegram number").
 - Phần còn lại của tin vẫn đọc như cũ (quận, phòng, ngân sách → tới bước xác nhận). Tin chỉ có SĐT: không lưu gì
   chứa số; có gọi AI hay không tuỳ người code, nhưng văn bản gửi AI không có số.
-- Câu nhắc dùng nút: ĐÃ KIỂM `renter_text.py` và `offtopic_text.py` — không có câu sẵn cho bot (chỉ có nhãn mini app
-  `schedule_share_phone` "Use Telegram number"). KHÔNG thêm câu chữ ở lượt này; test chỉ kiểm hành vi.
-  **Câu chữ chờ duyệt** (nháp, chưa dùng):
+- Câu báo SĐT: xem R3.4.
+
+### R3.4 Câu báo khi SĐT bị bỏ (chủ dự án duyệt 10/11, qua điều phối)
+- `offtopic_text.get("phone_typed", lang)`, 5 ngôn ngữ, ngôn ngữ lạ → en. en + vi NGUYÊN VĂN (test kiểm nguyên câu):
   - en: For your privacy, I don't keep phone numbers typed in chat. When you book a viewing, tap "Use Telegram number" to share your contact.
   - vi: Để giữ riêng tư, mình không lưu số điện thoại gõ trong tin nhắn. Khi đặt lịch xem nhà, bạn bấm "Dùng số Telegram" để chia sẻ liên hệ nhé.
+  - ru (dịch từ en): Ради вашей конфиденциальности я не сохраняю номера телефонов, написанные в чате. Когда будете записываться на просмотр, нажмите «Использовать номер Telegram», чтобы поделиться контактом.
+    (ngược: For your privacy I do not save phone numbers written in chat. When booking a viewing, tap "Use Telegram number" to share your contact.)
+  - zh (dịch từ en): 为保护您的隐私，我不会保存聊天中输入的电话号码。预约看房时，请点击“使用 Telegram 号码”分享您的联系方式。
+    (ngược: To protect your privacy, I will not save phone numbers typed in chat. When booking a viewing, please tap "Use Telegram number" to share your contact details.)
+  - ko (dịch từ en): 개인정보 보호를 위해 채팅에 입력한 전화번호는 저장하지 않습니다. 방문 예약 시 "Telegram 번호 사용"을 눌러 연락처를 공유해 주세요.
+    (ngược: To protect personal information, phone numbers entered in chat are not saved. When booking a visit, press "Use Telegram number" to share your contact.)
+  Tên nút trong câu khớp nhãn `schedule_share_phone` của `renter_text.py` từng ngôn ngữ.
+- Gửi khi tin khách có SĐT bị bỏ (mọi dạng R3.2, kể cả dãy 9 số trần), tối đa 1 lần/ngày/khách; gửi kèm (trước hoặc
+  sau) câu trả lời bình thường, không thay nó — phần nhu cầu vẫn được đọc. Tin thứ hai cùng ngày không gửi lại; sau
+  ngày mới gửi lại (test: +25 giờ). Tin không SĐT không gửi. Mốc "đã báo" lưu bền theo khách (bảng/cột mới, không lưu số);
+  luật trong `offtopic.py`, `_consume_text` chỉ móc một chỗ.
+
+## Ngoài phạm vi — chuyển phiên khách thuê
+- Đọc ngân sách không đơn vị có dấu phân cách (`12.000.000`, `12,000,000`, `12.000.000đ` ở bước `budget`;
+  "ngân sách 12.000.000đ" trong tin tự do): đo 10/11 trên dcb6b57 đều cho `max_price = None`. Đây là độ chính xác
+  đọc ngân sách, không phải bảo mật (điều phối chốt 10/11: câu "như luật hiện có" là lỗi đề bài) → 4 ca đã bỏ khỏi
+  `test_sec2_r3.py`, chuyển phiên khách thuê.
 
 ### R3.3 Tên quận chữ ngoài Latin, không tín hiệu khác (đột biến M37)
 Tin chỉ có tên quận viết chữ Hán/Hàn/Kirin (bảng R2.3) kèm từ lạc đề (code/lập trình), không số phòng, không tiền,
@@ -299,11 +314,12 @@ không từ thuê → `classify` = `None` (tin bỏ tên quận thì là `"offto
 tiếp như tin thuê (gọi AI một lần, không câu `offtopic`). Đã thử: bỏ `_LOCAL_DISTRICT_RE` khỏi `_has_demand` → cả
 6 ca đỏ (M37 bị giết).
 
-### Đếm test vòng 3 (trên dcb6b57)
+### Đếm test vòng 3 (trên dcb6b57, sau chốt điều phối)
 | Nhóm | Tổng | Đỏ | Xanh |
 |---|---|---|---|
-| R3.1 dãy 9 số / số có phân cách / SĐT 10–11 số ở bước ngân sách | 19 | 13 | 6 (`budget_amounts` không đếm số trần; `12.000.000 VND` ở bước budget và trong tin; SĐT 10–11 số ở bước budget ×3) |
-| R3.2 SĐT trong tin | 18 | 6 | 12 (SĐT có 0/84 đã được `mask_contacts` bỏ; đỏ = dãy 9 số trần lọt vào nháp/AI) |
-| R3.3 quận ngoài Latin | 9 | 0 | 9 (khoá đột biến M37) |
-| Tổng | 46 | 19 | 27 |
-Test cũ `tests/acceptance/sec2` (3 tệp, 198 ca): xanh, không mâu thuẫn quyết định 19 → không sửa.
+| R3.1 dãy 9 số / `12.000.000 VND` / SĐT 10–11 số ở bước ngân sách | 15 | 9 | 6 |
+| R3.2 SĐT trong tin | 18 | 6 | 12 (dạng 0/84 đã được `mask_contacts` bỏ) |
+| R3.3 quận ngoài Latin (M37) | 9 | 0 | 9 |
+| R3.4 câu báo SĐT | 8 | 8 | 0 (3 ca "không SĐT thì không báo" đỏ chỉ vì chưa có câu; sau khi có câu là ca chống báo nhầm) |
+| Tổng | 50 | 23 | 27 |
+Test cũ `tests/acceptance/sec2` (198 ca): xanh, không mâu thuẫn quyết định 19 → không sửa.
