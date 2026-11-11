@@ -473,7 +473,7 @@ _USD = re.compile(r"\$\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:\$|usd(?!\w))"
 
 def _money_in(evidence):
     """(set of VND amounts, list of USD amounts) written in the evidence text."""
-    amounts = set(offtopic.budget_amounts(evidence))
+    amounts = set(offtopic.budget_amounts(evidence, exclude_costs=False))
     for match in _RANGE.finditer(evidence):
         for part in (match.group(1), match.group(2)):
             amounts.add(int(round(float(part.replace(",", ".")) * 1_000_000)))
@@ -527,6 +527,22 @@ def _bedrooms_grounded(value, evidence):
     return int(value) in _bedrooms_in(evidence)
 
 
+def _street_majority_district(canonical, district):
+    """Round 1: nhatot counts for the street give >= 2 listings and the district holds >= 50% of them."""
+    if not canonical or not district:
+        return False
+    _load_learned_streets()
+    for candidate in _street_candidates(canonical):
+        counts = _STREET_DISTRICT_COUNTS.get(locations._strip_road_prefix(candidate))
+        if not isinstance(counts, dict):
+            continue
+        total = sum(v for v in counts.values() if isinstance(v, int))
+        if total < 2:
+            continue
+        return counts.get(district, 0) / total >= 0.50
+    return False
+
+
 def _district_grounded(value, evidence, streets, wards):
     if _in_text(value, evidence):
         return True
@@ -535,6 +551,8 @@ def _district_grounded(value, evidence, streets, wards):
             return False
     for street in streets:
         if street and _fold(_street_district(street) or "") == _fold(value):
+            return True
+        if street and _street_majority_district(street, value):
             return True
     for ward in wards:
         if ward and _fold(_district_for_ward(ward) or "") == _fold(value):

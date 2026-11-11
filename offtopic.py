@@ -28,7 +28,24 @@ _TR_FRACTION = re.compile(r"(\d+)\s*tr(\d{1,3})(?!\d)", re.I)
 _SEPARATED = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|₫|vnd|vnđ|đồng)(?!\w)", re.I)
 
 
-def budget_amounts(text):
+_COST = (r"(?:(?<!\w)(?:cọc|đặt cọc|phí|điện(?!\s+biên)|nước|internet|wifi|rác|gửi xe|deposit|fee|utilities|utility|"
+         r"electricity|water|депозит|залог|комисс\w*|коммунал\w*)|押金|定金|费|水电|보증금|관리비|수수료|공과금)")
+_COST_BEFORE = re.compile(_COST, re.I)
+_COST_AFTER = re.compile(r"\s*(?:tiền\s+)?" + _COST, re.I)
+_DELIM = re.compile(r"[,;\n，；。、]|\.(?=\s|$)")
+
+
+def _is_cost_amount(text, match):
+    """True when the amount belongs to a deposit / fee / utility (word before it in the clause, or right after)."""
+    start = 0
+    for d in _DELIM.finditer(text, 0, match.start()):
+        start = d.end()
+    if _COST_BEFORE.search(text[start:match.start()]):
+        return True
+    return bool(_COST_AFTER.match(text, match.end()))
+
+
+def budget_amounts(text, exclude_costs=True):
     """Every money amount written with a currency unit, in VND (numbers without a unit are ignored)."""
     text = str(text or "")
     found, spans = [], []
@@ -36,15 +53,22 @@ def budget_amounts(text):
     def taken(match):
         return any(s < match.end() and match.start() < e for s, e in spans)
 
+    def cost(match):
+        return exclude_costs and _is_cost_amount(text, match)
+
     for match in _TR_FRACTION.finditer(text):
+        if cost(match):
+            continue
         found.append(int(match.group(1)) * 1_000_000 + int(match.group(2).ljust(3, "0")) * 1_000)
         spans.append(match.span())
     for match in _SEPARATED.finditer(text):
+        if cost(match):
+            continue
         found.append(int(re.sub(r"[.,]", "", match.group(1))))
         spans.append(match.span())
     for regex, mult in _MONEY:
         for match in regex.finditer(text):
-            if taken(match):
+            if taken(match) or cost(match):
                 continue
             try:
                 value = float(match.group(1).replace(",", "."))
