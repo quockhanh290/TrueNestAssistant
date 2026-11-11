@@ -15,9 +15,14 @@
       if (retry) retry.addEventListener('click', load);
       App.refreshChrome();
     }
-    function center(title, copy, retry) {
-      return '<section class="debrief-center"><div><h1>' + UI.esc(title) + '</h1><p>' + UI.esc(copy) + '</p>' +
+    function center(title, copy, retry, icon) {
+      return '<section class="debrief-center"><div><span class="debrief-state__ic" aria-hidden="true">' + UI.ICON[icon || 'alert'](28) + '</span><h1>' + UI.esc(title) + '</h1><p>' + UI.esc(copy) + '</p>' +
         (retry ? '<button type="button" class="btn btn--primary debrief-retry" data-retry>' + UI.esc(t('debrief_reply')) + '</button>' : '') + '</div></section>';
+    }
+    function skeleton() {
+      return '<div class="debrief-skeleton debrief-skeleton--head" data-skeleton></div><div class="debrief-skeleton debrief-skeleton--card" data-skeleton></div>' +
+        '<div class="debrief-skeleton debrief-skeleton--title" data-skeleton></div><div class="debrief-skeleton debrief-skeleton--row" data-skeleton></div>' +
+        '<div class="debrief-skeleton debrief-skeleton--row" data-skeleton></div><div class="debrief-skeleton debrief-skeleton--row" data-skeleton></div>';
     }
     function allHomes() {
       var out = [];
@@ -31,18 +36,31 @@
     function activeIsLast() {
       return !!(active && active.home.last);
     }
-    function homeCard(home, choices) {
-      var thumb = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="debrief-thumb"></span>';
-      return '<article class="debrief-home"><div class="debrief-home__main">' + thumb + '<div class="debrief-home__copy"><strong>' +
-        UI.esc(home.title) + '</strong><div class="debrief-meta">' + UI.esc(home.meta_text || '') + '</div><div class="debrief-price">' +
-        UI.esc(home.price_text) + '</div></div></div>' + (choices || '') + '</article>';
+    function badge(icon, color, round, size) {
+      return '<span class="debrief-ic debrief-ic--' + color + (round ? ' debrief-ic--round' : '') + '" aria-hidden="true">' + UI.ICON[icon](size || 20) + '</span>';
     }
     var VERDICT_LOOK = { liked: ['heart', 'green'], disliked: ['close', 'red'], may_close: ['check', 'teal'], not_viewed: ['clock', 'orange'] };
+    function verdictChip(code) {
+      var look = VERDICT_LOOK[code]; if (!look || !data.texts.verdicts[code]) return '';
+      return '<span class="debrief-pill debrief-pill--' + look[1] + '">' + UI.ICON[look[0]](15) + UI.esc(data.texts.verdicts[code]) + '</span>';
+    }
+    function ctxRow(first) { return first ? '<div class="debrief-ctx" data-debrief-ctx>' + first + '</div>' : ''; }
+    function topHtml(item) {
+      var list = allHomes(), number = list.map(function (x) { return x.home.key; }).indexOf(item.home.key) + 1;
+      return '<div class="debrief-head"><span class="debrief-count" data-debrief-count>' + UI.ICON.home(15) +
+        UI.esc(t('debrief_count', { n: number, total: list.length })) + '</span><span class="debrief-meta">' +
+        UI.esc(viewedAt(item.view)) + '</span></div>' + heroCard(item.home, item.view);
+    }
+    function answerChip(code, color, icon, label) {
+      return label ? '<span class="debrief-pill debrief-pill--' + color + '">' + UI.ICON[icon](15) + UI.esc(label) + '</span>' : '';
+    }
     function heroCard(home, view) {
       var thumb = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="debrief-thumb"></span>';
+      var chips = (home.meta_text ? '<span class="debrief-pill">' + UI.esc(home.meta_text) + '</span>' : '') +
+        (view && view.broker_name ? '<span class="debrief-pill">' + UI.ICON.user(15) + UI.esc(view.broker_name) + '</span>' : '');
       return '<article class="debrief-hero" data-debrief-hero><div class="debrief-hero__img">' + thumb + '</div>' +
         '<div class="debrief-hero__price">' + UI.esc(home.price_text) + '</div><div class="debrief-hero__body"><strong>' +
-        UI.esc(home.title) + '</strong><div class="debrief-meta">' + UI.esc(home.meta_text || '') + '</div></div></article>';
+        UI.esc(home.title) + '</strong>' + (chips ? '<div class="debrief-chips debrief-chips--hero">' + chips + '</div>' : '') + '</div></article>';
     }
     function viewedAt(view) {
       var at = new Date(Number(view.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
@@ -60,14 +78,12 @@
       }).join('') + '</div>' : '';
       var buttons = ['liked', 'disliked', 'may_close', 'not_viewed'].map(function (code) {
         var look = VERDICT_LOOK[code];
-        return '<button type="button" class="debrief-choice" data-verdict="' + code + '">' + UI.tile(look[0], look[1], 36, 20) +
-          '<span>' + UI.esc(labels[code]) + '</span></button>';
+        return '<button type="button" class="debrief-choice" data-verdict="' + code + '">' + badge(look[0], look[1], true, 20) +
+          '<span class="debrief-choice__t">' + UI.esc(labels[code]) + '</span></button>';
       }).join('');
       var at = new Date(Number(active.view.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
-      shell('ready', '<div class="debrief-head"><span class="debrief-count" data-debrief-count>' +
-        UI.esc(t('debrief_count', { n: number, total: list.length })) + '</span><span class="debrief-meta">' +
-        UI.esc(viewedAt(active.view)) + '</span></div>' + heroCard(active.home, active.view) +
-        '<section data-q="main"><h1 class="debrief-q">' + UI.esc(t('debrief_ask', { at: at, broker: active.view.broker_name })) + '</h1>' +
+      shell('ready', topHtml(active) +
+        '<section data-q="main"><h1 class="debrief-q debrief-q--long">' + UI.esc(t('debrief_ask', { at: at, broker: active.view.broker_name })) + '</h1>' +
         '<div class="debrief-grid">' + buttons + '</div><p class="debrief-hint">' + UI.esc(t('debrief_hint_one_tap')) + '</p></section>' + upcoming);
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-verdict]'), function (button) {
         button.addEventListener('click', function () { choose(button.getAttribute('data-verdict')); });
@@ -92,8 +108,8 @@
     function paintDetail() {
       var labels = data.texts.tags, groups = data.texts.tag_groups || { good: Object.keys(labels), bad: [] };
       var look = VERDICT_LOOK[draft.verdict] || VERDICT_LOOK.liked;
-      shell('ready', '<div class="debrief-recorded" data-debrief-recorded>' + UI.tile(look[0], look[1], 32, 18) + '<span>' +
-        UI.esc(t('debrief_optional', { verdict: data.texts.verdicts[draft.verdict] })) + '</span></div>' + homeCard(active.home, '') +
+      shell('ready', topHtml(active) + '<div class="debrief-recorded" data-debrief-recorded>' + badge(look[0], look[1], true, 20) + '<span>' +
+        UI.esc(t('debrief_optional', { verdict: data.texts.verdicts[draft.verdict] })) + '</span></div>' +
         tagGroup('good', groups.good, labels) + tagGroup('bad', groups.bad, labels) + '<textarea class="debrief-note" data-note maxlength="500" placeholder="' +
         UI.esc(t('debrief_note')) + '">' + UI.esc(draft.note || '') + '</textarea><p class="debrief-hint">' + UI.esc(t('debrief_hint_autoclose')) + '</p>');
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-tag]'), function (button) {
@@ -107,8 +123,7 @@
     function paintMissed() {
       var reasons = data.texts.reasons;
       var buttons = Object.keys(reasons).map(function (code) { return '<button type="button" class="debrief-reason" data-reason="' + code + '"><span>' + UI.esc(reasons[code]) + '</span>' + UI.ICON.chevron(16) + '</button>'; }).join('');
-      shell('ready', '<h1>' + UI.esc(t('debrief_why')) + '</h1>' +
-        homeCard(active.home, '') + '<div class="debrief-reasons">' + buttons + '</div>');
+      shell('ready', topHtml(active) + '<h1 class="debrief-q">' + UI.esc(t('debrief_why')) + '</h1>' + '<div class="debrief-reasons">' + buttons + '</div>');
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-reason]'), function (button) {
         button.addEventListener('click', function () { draft.reason = button.getAttribute('data-reason'); saveAndAdvance(); });
       });
@@ -131,23 +146,30 @@
       t2: { ask: 'followup_movein_ask', kind: 'move_in', source: 't2', grid: true, rows: [['this_week', 'w', 'calendar', 'blue', 'followup_movein_this_week'], ['next_week', 'x', 'calendar', 'blue', 'followup_movein_next_week'], ['this_month', 'm', 'calendar', 'blue', 'followup_movein_this_month'], ['unsure', 'u', 'clock', 'orange', 'followup_movein_unsure']] },
       t3: { ask: 'followup_close_ask', kind: 'close', source: 't3', rows: [['yes', 'y', 'check', 'green', 'followup_close_yes'], ['no', 'n', 'clock', 'orange', 'followup_close_no']] }
     };
+    var answered = {};
     function followupOf(item) { return item && item.home && item.home.followup || null; }
     function stepOf() { var f = followupOf(current()); return f && STEPS[f.step] ? f.step : null; }
     function paintFollowup() {
       var step = stepOf(); if (!step) { mode = 'end'; paintEnd(); return; }
       var def = STEPS[step], rows = def.rows.map(function (row) {
         var label = UI.esc(data.texts[row[4]] || '');
-        if (def.grid) return '<button type="button" class="debrief-choice" data-answer="' + row[0] + '">' + UI.tile(row[2], row[3], 36, 20) + '<span>' + label + '</span></button>';
-        return '<button type="button" class="debrief-reason debrief-reason--tile" data-answer="' + row[0] + '">' + UI.tile(row[2], row[3], 32, 18) + '<span>' + label + '</span>' + UI.ICON.chevron(16) + '</button>';
+        if (def.grid) return '<button type="button" class="debrief-choice" data-answer="' + row[0] + '">' + badge(row[2], row[3], true, 20) + '<span class="debrief-choice__t">' + label + '</span></button>';
+        return '<button type="button" class="debrief-reason debrief-reason--tile" data-answer="' + row[0] + '">' + badge(row[2], row[3], false, 18) + '<span>' + label + '</span>' + UI.ICON.chevron(16) + '</button>';
       }).join('');
-      shell('ready', '<div data-followup="' + step + '"><h1 class="debrief-q">' + UI.esc(fill(data.texts[def.ask] || '', { home: active.home.title })) + '</h1>' +
-        homeCard(active.home, '') + '<div class="' + (def.grid ? 'debrief-grid' : 'debrief-reasons') + '">' + rows + '</div></div>');
+      var key = active.home.key, trail = answered[key] || {};
+      var before = step === 't3' ? (trail.t2 || trail.t1) : step === 't2' ? trail.t1 : null;
+      var first = before ? answerChip('', before[0], before[1], before[2]) : verdictChip(active.home.verdict || draft && draft.verdict);
+      var mark = '', head = UI.esc(fill(data.texts[def.ask] || '', { home: mark })).replace(mark, '<span class="debrief-q__home">' + UI.esc(active.home.title) + '</span>');
+      shell('ready', topHtml(active) + '<div data-followup="' + step + '"><h1 class="debrief-q">' + head + '</h1>' +
+        ctxRow(first) + '<div class="' + (def.grid ? 'debrief-grid' : 'debrief-reasons') + '">' + rows + '</div></div>');
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-answer]'), function (button) {
         button.addEventListener('click', function () { answerStep(step, button.getAttribute('data-answer')); });
       });
     }
     function answerStep(step, value) {
       var def = STEPS[step], f = followupOf(current()), code = def.rows.filter(function (row) { return row[0] === value; })[0][1];
+      var picked = def.rows.filter(function (row) { return row[0] === value; })[0];
+      (answered[active.home.key] = answered[active.home.key] || {})[step] = [picked[3], picked[2], data.texts[picked[4]] || ''];
       PF.haptic.tap(); saving = true; App.refreshChrome();
       API.saveRenterFollowup(ctx.params.id, { home: active.home.key, kind: def.kind, code: code, seen: f.n, source: def.source }).then(function (result) {
         if (!alive) return; saving = false;
@@ -161,25 +183,33 @@
       });
     }
     function paintEnd() {
-      shell('ready', '<div data-followup="end"><h1 class="debrief-q">' + UI.esc(t('debrief_thanks')) + '</h1>' + homeCard(active.home, '') + '</div>');
+      shell('ready', topHtml(active) + '<div data-followup="end"><h1 class="debrief-q">' + UI.esc(t('debrief_thanks')) + '</h1>' + ctxRow(verdictChip(active.home.verdict || draft && draft.verdict)) + '</div>');
     }
-    function failSave(error) { saving = false; if (!alive) return; if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false)); else shell('error', center(t('debrief_save_error_title'), t('debrief_save_error_body'), true)); }
+    function failSave(error) { saving = false; if (!alive) return; if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false, 'clock')); else shell('error', center(t('debrief_save_error_title'), t('debrief_save_error_body'), true)); }
     function paintSummary() {
-      shell('ready', '<h1>' + UI.esc(t('debrief_done')) + '</h1><p>' + UI.esc(t('debrief_done_count', { n: allHomes().length })) + '</p><div class="debrief-summary">' + (data.summary || []).map(function (line) {
-        return '<div class="debrief-summary__line" data-summary-line>' + UI.esc(line.text) + '</div>';
-      }).join('') + '</div>');
+      var byKey = {}; allHomes().forEach(function (item) { byKey[item.home.key] = item.home; });
+      var rowsHtml = (data.summary || []).map(function (line) {
+        var home = byKey[line.key] || {}, bad = (data.texts.tag_groups || {}).bad || [], labels = data.texts.tags || {};
+        var code = line.verdict === 'not_viewed' ? null : (home.tags || []).filter(function (c) { return bad.indexOf(c) >= 0; })[0] || (home.tags || [])[0];
+        var detail = line.verdict === 'not_viewed' ? (data.texts.reasons || {})[home.reason] : code && labels[code];
+        var thumb = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="debrief-thumb"></span>';
+        return '<div class="debrief-srow" data-summary-line><span class="debrief-srow__img">' + thumb + '</span><span class="debrief-srow__body"><strong>' +
+          UI.esc(home.title || line.text) + '</strong><span class="debrief-meta">' + UI.esc(detail || '') + '</span></span><span class="debrief-srow__side"><span class="debrief-srow__price">' +
+          UI.esc(home.price_text || '') + '</span>' + verdictChip(line.verdict) + '</span></div>';
+      }).join('');
+      shell('ready', '<div class="debrief-pagehead"><h1>' + UI.esc(t('debrief_done')) + '</h1><p>' + UI.esc(t('debrief_done_count', { n: allHomes().length })) + '</p></div><div class="debrief-summary">' + rowsHtml + '</div>');
     }
     function paint() {
-      if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty'), t('debrief_empty_body'), false)); return; }
+      if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty'), t('debrief_empty_body'), false, 'eye')); return; }
       var pending = mode === 'detail' || mode === 'missed' ? null : allHomes().filter(function (item) { var f = followupOf(item); return f && STEPS[f.step] && !skipped[item.home.key]; })[0];
       if (pending) { active = pending; mode = 'followup'; paintFollowup(); return; }
       if (data.done) { mode = 'summary'; paintSummary(); } else if (mode === 'detail') paintDetail(); else if (mode === 'followup') paintFollowup(); else if (mode === 'end') paintEnd(); else if (mode === 'missed') paintMissed(); else { mode = 'ask'; paintAsk(); }
     }
     function load() {
-      mode = 'loading'; active = null; shell('loading', UI.debriefSkeleton());
+      mode = 'loading'; active = null; shell('loading', skeleton());
       API.renterDebrief(ctx.params.id).then(function (result) { if (alive) { data = result; ctx.setTitle(t('debrief_door')); paint(); } }, function (error) {
         if (!alive) return;
-        if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false));
+        if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false, 'clock'));
         else shell('error', center(t('debrief_load_error_title'), t('debrief_load_error_body'), true));
       });
     }
