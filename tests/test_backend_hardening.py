@@ -495,6 +495,8 @@ class TestOwnershipMatrix(HTTPCase):
             "/api/renter/stock/{request}", "/api/renter/stock/{request}/ask",
             "/api/renter/schedule/{request}", "/api/renter/booked/{request}", "/api/renter/contacts/{request}",
             "/api/renter/debrief/{request}", "/api/renter/kept/{request}",
+            # RENTERUI6: owner checked in the handler (renter_debrief._owned / renter_followup.web_answer), stranger -> 404
+            "/api/renter/deal-check/{request}/{home}", "/api/renter/followup/{request}",
             "/api/renter/history/{request}", "/api/renter/offers/{request}/skip",
             "/api/renter/offers/{request}/unskip",
             "/api/renter/schedule/{request}/cancel", "/api/renter-viewing/{request}",
