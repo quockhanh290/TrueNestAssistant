@@ -31,7 +31,11 @@ def test_g1_the_broker_pick_screen_is_untouched():
     old = subprocess.run(["git", "show", base_ref() + ":webapp/static/v2/pages-schedule.js"], cwd=str(ROOT),
                          capture_output=True, check=True).stdout.decode("utf-8")
     now = (V2 / "pages-schedule.js").read_text("utf-8")
-    assert pick_block(now) == pick_block(old)
+    # RUIFIX8 3 (gate 11/11/2026): the pick title is drawn from the server (data.title, Russian plural); only that
+    # piece of the block may differ, everything else in /pick/:id stays locked.
+    title_old = "UI.esc(t('pick_title', { n: (data.homes || []).length }))"
+    title_new = "UI.esc(data.title || '')"
+    assert pick_block(now).replace(title_new, title_old, 1) == pick_block(old)
 
 
 def test_g2_the_schedule_answer_still_lists_the_booking(app, rw):

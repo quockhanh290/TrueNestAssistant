@@ -25,6 +25,8 @@ def builders(monkeypatch):
     monkeypatch.setattr(renter_followup, "seen_count", lambda rid, lid: 0)
     monkeypatch.setattr(feat_renter, "_followup_title", lambda lid, lang: "Home A")
     monkeypatch.setattr(renter_deal_check, "home_label", lambda lid, path=None: "Home A")
+    from db import renter                      # RUIFIX8 gate: the deal_check message now carries the home's web key
+    monkeypatch.setattr(renter, "offer_code", lambda rid, kind, target, path=None: KEY)
     return feat_renter, feat_renter_outbox
 
 

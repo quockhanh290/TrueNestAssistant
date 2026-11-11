@@ -43,6 +43,16 @@ class Renter:
         return self.out[start:]
 
 
+    def cancel(self):
+        import feat_renter
+        self.sess.rw.bind()
+        user, chat = FakeUser(self.uid, "vi"), FakeChat(self.uid)
+        start = len(self.out)
+        asyncio.run(feat_renter.on_cancel(FakeUpdate(user, chat, message=FakeMessage(self.sess.tapper, chat, user,
+                                                                                      text="/cancel")), self.ctx))
+        return self.out[start:]
+
+
 def _notes(rw, rid):
     return [r["note"] for r in rw.q("SELECT note FROM renter_debrief WHERE request_id=? AND note IS NOT NULL", rid)]
 
@@ -75,3 +85,13 @@ def test_6_guard_text_without_the_button_is_not_a_note(app, rw):
     s, sess, _button = _after_verdict(app, rw)
     Renter(sess).say(NOTE)
     assert _notes(rw, s.rid) == [], "a plain message became a debrief note"
+
+
+def test_6_cancel_clears_the_waiting_note(app, rw):
+    """gate 1 (11/11): after /cancel the next text is not a note."""
+    s, sess, button = _after_verdict(app, rw)
+    r = Renter(sess)
+    r.tap(button.callback_data)
+    r.cancel()
+    r.say(NOTE)
+    assert _notes(rw, s.rid) == [], "/cancel did not end the note wait"
