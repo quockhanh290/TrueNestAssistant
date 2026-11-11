@@ -113,7 +113,8 @@ def test_mf4b_welcome_skeleton_has_no_avatar_rows(h):
     # The welcome screen has no list and no avatar; a list skeleton promises content that never comes
     # (shots6 welcome-loading: 3 avatar rows). blocks: M4.5 and M4.6 (add the card but keep the rows).
     loading, _ = _loading(h, STRANGER)
-    assert "tn-row--av" not in loading and 'class="tn-rows"' not in loading, loading[:1500]
+    # (Q1 = B: the hub skeleton itself is a tn-rows list of tile rows, so only avatar rows are forbidden.)
+    assert "tn-row--av" not in loading, loading[:1500]
 
 
 def test_mf4b_unregistered_broker_still_gets_the_welcome_card(h):
