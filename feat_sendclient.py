@@ -220,6 +220,12 @@ def _acked(fn):
     return wrapper
 
 
+@_acked
+async def s2c_unknown(update, ctx):
+    """S2CFAST fix2: a send2client tap with an act nobody knows is only answered."""
+    return None
+
+
 def _candidates(uid, client_id, include_stale=False):
     """Use the shared complete candidate list for bot and mini app."""
     rows, auto, _stale = _options(uid, client_id, include_stale)

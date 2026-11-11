@@ -1720,7 +1720,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.client_send_listing(update, ctx)
     elif data.startswith("openclients:"):
         await feat_clients.show_open_clients(update, ctx)
-    elif data.startswith("send2client:"):
+    elif data == "send2client" or data.startswith("send2client:"):
         if not feat_premium.requires_tier(update.callback_query.from_user.id,
                                           "send2client"):
             await update.callback_query.answer()
@@ -1757,6 +1757,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_sendclient.s2c_chose(update, ctx)
         elif act == "nochoice":
             await feat_sendclient.s2c_nochoice(update, ctx)
+        else:
+            await feat_sendclient.s2c_unknown(update, ctx)
     elif data.startswith("client:broadcast:"):
         if not feat_premium.requires_tier(update.callback_query.from_user.id,
                                           "broadcast"):
