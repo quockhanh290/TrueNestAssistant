@@ -212,7 +212,7 @@ _DEPOSIT_OR_FEE_BEFORE = re.compile(
     r"(?:\b(?:dat\s+)?(?:tien\s+)?coc|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})[\s:=\-–(\[{【]*(?:la\s+|of\s+|is\s+)?$")
 
 
-_DEPOSIT_NEGATED = re.compile(r"(?:\bkhong|\bko|\bmien|\bkhoi|\bno|\bwithout|\bdon'?t|\bdo\s+not|\bwith\s+no)(?:\s+[a-z]+){0,2}\s+$")
+_DEPOSIT_NEGATED = re.compile(r"(?:\bkhong|\bko|\bmien|\bkhoi|\bno|\bwithout|\bdon'?t|\bdo\s+not|\bwith\s+no)(?:\s+(?:can|phai|yeu|cau|co|dat|tien|need|needed|required)){0,2}\s+$")
 
 
 def _deposit_or_fee_before(t, start):
