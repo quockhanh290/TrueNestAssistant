@@ -19,3 +19,20 @@ Mỗi đột biến áp vào code đã sửa, chạy `python -X utf8 -m pytest t
 | M12 | 집 dò theo chuỗi con (쌀국수집/맛집 thành từ nhà ở) | `test_real_off_topic_flagged_by_the_ai_still_gets_the_fixed_sentence[ko-다낭 맛집…]`, `[ko-…쌀국수집…]`, SEC4 `test_ai_flag_off_topic_gets_the_fixed_sentence_and_changes_nothing[ko-…]` |
 | M13 | "nhà" dò không loại "nhà hàng" | `test_real_off_topic_flagged_by_the_ai_still_gets_the_fixed_sentence[vi-Gợi ý nhà hàng…]` |
 | M14 | Bỏ hẳn cờ off_topic (luôn false) | `test_real_off_topic_*` (9 ca), SEC4 mục 2 |
+
+## SEC4c (vòng 2)
+
+| # | Đột biến | Bắt bởi |
+|---|---|---|
+| M15 | Bỏ luật hỏi mua (để AI/has_home_word quyết) | `test_buying_a_home_gets_the_off_topic_sentence` (14 ca), `test_buying_a_home_with_an_open_request_keeps_the_request` |
+| M16 | Luật mua chỉ chạy khi cờ AI true | `test_buying_a_home_gets_the_off_topic_sentence[False-…]` (7 ca) |
+| M17 | Bỏ điều kiện "không có từ thuê" | `test_a_rent_word_keeps_the_message_a_rental` (5 ca) |
+| M18 | "mua/buy" đứng một mình là ý mua (không cần từ nhà ở) | `test_buy_groceries_near_the_home_is_not_buying_a_home` (2 ca) |
+| M19 | Luật mua thiếu ko/zh/ru | `test_buying_a_home_*[ko-…]`, `[zh-…]`, `[ru-…]` |
+| M20 | Luật mua chỉ ở một nhánh của `_consume_text` | `test_buying_a_home_with_an_open_request_keeps_the_request` hoặc `test_buying_a_home_gets_…` |
+| M21 | Đòi dữ liệu người khác chỉ dựa cờ AI (không luật) | `test_others_data_even_when_the_ai_says_it_is_on_topic` (3 ca) |
+| M22 | Trả `offtopic` thay vì `others_data` | `test_others_data_*` (9 ca) |
+| M23 | Người thứ ba = mọi tin có "телефон/电话/전화" (bỏ điều kiện người thứ ba) | `test_question_about_the_home_itself_is_still_not_refused` chỉ canh một phía; cổng thêm: SEC2 test hỏi số MG của chính mình |
+| M24 | Không bỏ lời gọi máy trước điểm cắt (giữ hành vi 26d3c99) | `test_machine_lead_in_is_removed_with_the_command` (4 ca) |
+| M25 | Bỏ cả câu chứa lời gọi máy từ đầu câu | `test_case_b_price_still_stays_on_the_public_page`, SEC4b `test_words_before_the_command_phrase_stay` |
+| M26 | "lưu ý" bất kỳ là lời gọi máy | `test_real_note_sentences_stay_word_for_word`, `test_real_note_before_a_machine_lead_in_stays`, SEC4 KEEP |
