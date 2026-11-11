@@ -850,11 +850,6 @@ def _enabled(path=None):
     return bool(settings.get("DESC_AI", path))
 
 
-def _cap(path=None):
-    from . import settings
-    return int(settings.get("DESC_AI_DAILY_CAP", path))
-
-
 def draft_from_source(listing, *, door, path=None):
     """The one function that makes description text. Never raises. kind: ok|off|no_key|no_source|cap|ai_failed|empty."""
     try:
@@ -865,12 +860,14 @@ def draft_from_source(listing, *, door, path=None):
         raw = listing.get("raw_text") or ""
         if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
             return {"ok": False, "kind": "no_key", "text": ""}
-        if _today_calls(path) >= _cap(path):
-            return {"ok": False, "kind": "cap", "text": ""}
+        import ai_budget
         import desc_ai
-        known = _known(listing)
-        source = filtered_source(raw)
-        features = desc_ai.call_model(source, known)
+        with ai_budget.owner_context(listing.get("broker_id")):
+            if ai_budget.blocked_reason(notify=True):
+                return {"ok": False, "kind": "cap", "text": ""}
+            known = _known(listing)
+            source = filtered_source(raw)
+            features = desc_ai.call_model(source, known)
         if features is None:
             _record_call(listing.get("id"), False, desc_ai.last_cost_usd(), _source_hash(raw), door, path)
             return {"ok": False, "kind": "ai_failed", "text": ""}

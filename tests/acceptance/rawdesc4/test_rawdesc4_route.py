@@ -56,7 +56,7 @@ def test_english_road_needs_no_key(world, monkeypatch):
 
 @pytest.mark.skip(reason="DESCFIX2 Khanh 09/11: mọi tin qua AI, bỏ đường máy (draft_from_source không còn route machine); đường mới kiểm ở descfix2/test_descfix2_route.py")
 def test_english_road_is_not_blocked_by_the_ai_cap(world, monkeypatch):
-    monkeypatch.setenv("DESC_AI_DAILY_CAP", "0")
+    monkeypatch.setenv("AI_DAILY_BUDGET_USD", "0")   # SEC3a: budget used up -> kind "cap"
     world.settings_reset()
     out = world.draft(raw=RAW_EN)
     assert out["ok"] is True and out["text"] == EXPECTED_EN, out

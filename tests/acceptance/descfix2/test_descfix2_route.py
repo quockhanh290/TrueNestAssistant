@@ -56,7 +56,7 @@ def test_english_post_without_key_is_no_key(world, monkeypatch):
 
 
 def test_english_post_over_the_daily_cap_is_cap(world, monkeypatch):
-    monkeypatch.setenv("DESC_AI_DAILY_CAP", "0")
+    monkeypatch.setenv("AI_DAILY_BUDGET_USD", "0")   # SEC3a: budget used up -> kind "cap"
     settings_reset(world.path)
     out = world.draft(RAW_EN, reply=EN_REPLY)
     assert out["ok"] is False and out["kind"] == "cap" and out["text"] == "", out

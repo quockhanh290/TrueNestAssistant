@@ -76,11 +76,19 @@ def call_model(context, text, *, timeout=TIMEOUT):
     workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
     if workspace:
         headers["anthropic-workspace-id"] = workspace
+    import ai_budget
+    ticket = ai_budget.reserve("reply_ai")
+    if ticket is None:
+        return None
     started = time.monotonic()
+    input_tokens = output_tokens = 0
     try:
         request = urllib.request.Request(URL, data=body, method="POST", headers=headers)
         with urllib.request.urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
+        usage = data.get("usage") if isinstance(data, dict) else {}
+        input_tokens = int((usage or {}).get("input_tokens") or 0)
+        output_tokens = int((usage or {}).get("output_tokens") or 0)
         content = data.get("content") if isinstance(data, dict) else None
         raw = next((part.get("text") for part in (content or [])
                     if isinstance(part, dict) and part.get("type") == "text"), None)
@@ -90,9 +98,6 @@ def call_model(context, text, *, timeout=TIMEOUT):
         if start < 0 or end < start:
             return None
         result = _clean_result(json.loads(raw[start:end + 1]))
-        usage = data.get("usage") if isinstance(data, dict) else {}
-        input_tokens = int((usage or {}).get("input_tokens") or 0)
-        output_tokens = int((usage or {}).get("output_tokens") or 0)
         # Haiku 5.5 list price, $0.10 in / $0.50 out per million (was logged
         # at 2/10, 20x high).  The daily caps count calls, not this figure.
         _LAST_COST_USD = (input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000
@@ -107,3 +112,5 @@ def call_model(context, text, *, timeout=TIMEOUT):
             "reply_ai failed latency=%.3f error=%s",
             time.monotonic() - started, type(exc).__name__)
         return None
+    finally:
+        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)

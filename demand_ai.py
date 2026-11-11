@@ -119,9 +119,17 @@ def read_demand(text, now):
     req = urllib.request.Request(
         _URL, data=payload, method="POST",
         headers=headers)
+    import ai_budget
+    ticket = ai_budget.reserve("demand_ai")
+    if ticket is None:
+        return _fallback(raw_text, now)
+    input_tokens = output_tokens = 0
     try:
         with urllib.request.urlopen(req, timeout=8) as response:
             data = json.loads(response.read().decode("utf-8"))
+        usage = data.get("usage") if isinstance(data, dict) else None
+        if isinstance(usage, dict):
+            input_tokens, output_tokens = usage.get("input_tokens"), usage.get("output_tokens")
         parts = data.get("content", []) if isinstance(data, dict) else []
         answer = next((part.get("text") for part in parts
                        if isinstance(part, dict) and part.get("type") == "text"), None)
@@ -142,3 +150,5 @@ def read_demand(text, now):
         return _fallback(raw_text, now)
     except Exception:
         return _fallback(raw_text, now)
+    finally:
+        ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens)

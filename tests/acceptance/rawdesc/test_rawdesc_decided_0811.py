@@ -147,7 +147,7 @@ def test_q3_autofill_rebuilds_post_not_hand_edited(world):
 @pytest.mark.skip(reason="DESCSRC Khanh 08/11: auto-fill removed; only the button spends the cap")
 def test_q5_cap_shared_autofill_then_rewrite_button(world, monkeypatch):
     world.inline_spawn()
-    monkeypatch.setenv("DESC_AI_DAILY_CAP", "1")
+    monkeypatch.setenv("AI_BROKER_DAILY_CAP", "1")
     rawdesc = need("db.rawdesc")
     a = world.draft()
     submit(a)
@@ -162,7 +162,7 @@ def test_q5_cap_shared_autofill_then_rewrite_button(world, monkeypatch):
 @pytest.mark.skip(reason="DESCSRC Khanh 08/11: auto-fill removed; rewrite_from_source saved without preview")
 def test_q5_cap_shared_rewrite_then_autofill(world, monkeypatch):
     world.inline_spawn()
-    monkeypatch.setenv("DESC_AI_DAILY_CAP", "1")
+    monkeypatch.setenv("AI_BROKER_DAILY_CAP", "1")
     rawdesc = need("db.rawdesc")
     b = world.listing(description="Mô tả cũ.")
     assert rawdesc.rewrite_from_source(BROKER, b, source="bot", confirm=True)["ok"]
@@ -174,7 +174,7 @@ def test_q5_cap_shared_rewrite_then_autofill(world, monkeypatch):
 @pytest.mark.skip(reason="DESCSRC Khanh 08/11: uses auto-fill and rewrite_from_source (saved without preview)")
 def test_q5_cap_zero_means_no_ai_anywhere(world, monkeypatch):
     world.inline_spawn()
-    monkeypatch.setenv("DESC_AI_DAILY_CAP", "0")
+    monkeypatch.setenv("AI_BROKER_DAILY_CAP", "0")
     rawdesc = need("db.rawdesc")
     a = world.draft()
     submit(a)
@@ -184,9 +184,11 @@ def test_q5_cap_zero_means_no_ai_anywhere(world, monkeypatch):
     assert world.ai.calls == [] and world.desc(a) == "" and world.desc(b) == ""
 
 
-def test_q5_default_cap_is_300(world, monkeypatch):
-    monkeypatch.delenv("DESC_AI_DAILY_CAP", raising=False)
-    assert need("db.settings").get("DESC_AI_DAILY_CAP") == 300
+def test_q5_old_cap_is_replaced_by_the_shared_ai_caps(world, monkeypatch):
+    """SEC3a (10/11): the 300-a-day description cap is gone; the shared per-account caps replace it."""
+    settings = need("db.settings")
+    assert "DESC_AI_DAILY_CAP" not in settings.REGISTRY
+    assert settings.get("AI_BROKER_DAILY_CAP") == 100 and settings.get("AI_RENTER_DAILY_CAP") == 10
 
 
 # ---------------------------------------------------------------- switch off

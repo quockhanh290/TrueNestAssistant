@@ -218,9 +218,9 @@ def test_broker_edit_during_ai_call_wins(world):
 
 def test_daily_cap_stops_calls(world, monkeypatch):
     world.inline_spawn()
-    monkeypatch.setenv("DESC_AI_DAILY_CAP", "1")
+    monkeypatch.setenv("AI_BROKER_DAILY_CAP", "1")
     settings = need("db.settings")
-    assert "DESC_AI_DAILY_CAP" in settings.REGISTRY
+    assert "AI_BROKER_DAILY_CAP" in settings.REGISTRY
     a, b = world.draft(), world.draft()
     submit(world, a)
     submit(world, b)

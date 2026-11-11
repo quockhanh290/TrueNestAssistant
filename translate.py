@@ -248,10 +248,15 @@ def _anthropic(text, target_lang, source_lang="vi"):
     if workspace_id:
         headers["anthropic-workspace-id"] = workspace_id
     from db.post_lang import shape_ok
+    import ai_budget
 
     for attempt in range(2):
         req = urllib.request.Request(
             ANTHROPIC_URL, data=payload, method="POST", headers=headers)
+        ticket = ai_budget.reserve("translate")   # every request is one counted call (SEC3a)
+        if ticket is None:
+            return None
+        spent_tokens = [0, 0]
         try:
             with urllib.request.urlopen(req, timeout=ANTHROPIC_TIMEOUT) as resp:
                 status = getattr(resp, "status", 200)
@@ -264,6 +269,8 @@ def _anthropic(text, target_lang, source_lang="vi"):
             if not isinstance(data, dict):
                 return None
             usage = data.get("usage")
+            if isinstance(usage, dict):
+                spent_tokens = [usage.get("input_tokens"), usage.get("output_tokens")]
             content = data.get("content")
             if not isinstance(usage, dict) or not isinstance(content, list):
                 return None
@@ -296,6 +303,8 @@ def _anthropic(text, target_lang, source_lang="vi"):
             # Never include the key or provider response in logs/exceptions.
             log.warning("Anthropic translation request failed")
             return None
+        finally:
+            ai_budget.settle(ticket, ANTHROPIC_MODEL, spent_tokens[0], spent_tokens[1])
         log.info("Anthropic translation tokens input=%s output=%s",
                  input_tokens, output_tokens)
         result = re.sub(r"^<source>\s*|\s*</source>$", "", result).strip()
@@ -413,7 +422,9 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
         return saved["text"]
     if saved and not saved[stale_key] and saved.get("provider") == "ai" and not force:
         return saved["text"]
-    result = _call_provider(_anthropic, "\n".join(pieces), target_lang)
+    import ai_budget
+    with ai_budget.owner_context(listing.get("broker_id")):
+        result = _call_provider(_anthropic, "\n".join(pieces), target_lang)
     if result:
         translated_lines = result.splitlines()
         if len(translated_lines) == len(pieces):
@@ -481,7 +492,9 @@ def schedule_listing_translation(listing_id, target_lang, path=None):
             with _background_lock:
                 _background_inflight.discard(key)
 
-    Thread(target=run, name="listing-translation", daemon=True).start()
+    import contextvars
+    context = contextvars.copy_context()   # the caller's AI-budget identity follows the background thread
+    Thread(target=context.run, args=(run,), name="listing-translation", daemon=True).start()
     return True
 
 

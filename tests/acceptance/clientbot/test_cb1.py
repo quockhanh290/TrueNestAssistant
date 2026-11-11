@@ -938,33 +938,47 @@ def test_ai_that_reads_nothing_gives_the_two_choices(env):
     assert env.draft(U1)["step"] == "mode" and code_set(out, "rb:mode:") == {"text", "ask"}
 
 
-def test_ai_allowance_is_5_calls_per_request_and_the_customer_is_told(env):
+def _budget_world(env, monkeypatch):
+    """SEC3a: the allowance now lives in ai_budget (10 a day, notice through _deliver); same clock as the env."""
+    import ai_budget
+    sent = []
+    monkeypatch.setattr(ai_budget, "_now", env.clock.ts)
+    monkeypatch.setattr(ai_budget, "_spawn", lambda fn, *a, **k: fn(*a, **k))
+    monkeypatch.setattr(ai_budget, "_deliver", lambda role, chat_id, text: sent.append((role, int(chat_id), text)) or True)
+    return sent
+
+
+def test_ai_allowance_is_10_calls_a_day_and_the_customer_is_told(env, monkeypatch):
     rt = prod("renter_text")
     prod("feat_renter")
+    sent = _budget_world(env, monkeypatch)
+    import ai_budget_text
     ai = env.ai({"max_price_vnd": 12_000_000})
-    for i in range(5):
+    for i in range(10):
         env.say(U1, "Ищу квартиру номер %d" % i, "ru")
-    assert len(ai.calls) == 5
-    out = env.say(U1, "Ищу квартиру шестой раз", "ru")
-    assert len(ai.calls) == 5                                   # the 6th text is read by the rules only
-    assert any(rt.get("ai_limit", "ru") in o["text"] for o in out)
+    assert len(ai.calls) == 10
+    out = env.say(U1, "Ищу квартиру одиннадцатый раз", "ru")
+    assert len(ai.calls) == 10                                  # the 11th text is read by the rules only
+    assert not any(rt.get("ai_limit", "ru") in o["text"] for o in out)   # no notice in the chat flow any more
+    assert sent == [("renter", U1, ai_budget_text.text("renter_cap", "ru"))]
     env.say(U2, "Ищу квартиру", "ru")
-    assert len(ai.calls) == 6                                   # another account has its own allowance
+    assert len(ai.calls) == 11                                  # another account has its own allowance
 
 
-def test_cancelling_the_draft_does_not_reset_the_ai_count_and_it_survives_a_reload(env):
+def test_cancelling_the_draft_does_not_reset_the_ai_count_and_it_survives_a_reload(env, monkeypatch):
     prod("feat_renter")
+    _budget_world(env, monkeypatch)
     ai = env.ai({"max_price_vnd": 12_000_000})
-    for i in range(5):
+    for i in range(10):
         env.say(U1, "Ищу квартиру номер %d" % i, "ru")
-        env.cmd(U1, "cancel", "ru")                             # cancel + a new draft within 24 h
+        env.cmd(U1, "cancel", "ru")                             # cancel + a new draft within the day
     for name in ("renter_rules", "feat_renter"):
         importlib.reload(sys.modules[name])                     # the count lives in the DB, not in memory
     env.say(U1, "Ищу квартиру снова", "ru")
-    assert len(ai.calls) == 5
+    assert len(ai.calls) == 10
     env.clock.advance(hours=24, seconds=1)
     env.say(U1, "Ищу квартиру позже", "ru")
-    assert len(ai.calls) == 6                                   # the window reopens
+    assert len(ai.calls) == 11                                  # the Vietnam day rolls over
 
 
 def test_a_saved_and_closed_request_gives_the_next_request_a_fresh_allowance(env):

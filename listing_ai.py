@@ -42,6 +42,7 @@ _CACHE_LIMIT = 256
 _INFLIGHT = {}
 _INFLIGHT_LOCK = threading.Lock()
 _INFLIGHT_WAIT = 12
+_STATE = threading.local()      # blocked: the last _call_model in this thread was stopped by the AI budget
 # Haiku 5.5 list price per million tokens (was logged at Sonnet's 2/10).
 _USD_IN_PER_M = 0.10
 _USD_OUT_PER_M = 0.50
@@ -70,6 +71,12 @@ def _call_model(text, *, timeout=8):
         return None
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
+        return None
+    import ai_budget
+    _STATE.blocked = False
+    ticket = ai_budget.reserve("listing_ai")
+    if ticket is None:
+        _STATE.blocked = True        # the parser answers; the empty answer must not be cached (SEC3a 3.4)
         return None
     started = time.monotonic()
     input_tokens = output_tokens = 0
@@ -110,6 +117,7 @@ def _call_model(text, *, timeout=8):
     except Exception:
         return None
     finally:
+        ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens)
         elapsed = time.monotonic() - started
         cost = (float(input_tokens or 0) * _USD_IN_PER_M
                 + float(output_tokens or 0) * _USD_OUT_PER_M) / 1_000_000
@@ -640,6 +648,9 @@ def _model_answer(text):
         return _call_model(text)
     try:
         ai = _call_model(text)
+        if getattr(_STATE, "blocked", False):
+            _STATE.blocked = False
+            return ai
         with _INFLIGHT_LOCK:
             _CACHE[digest] = ai
             _CACHE.move_to_end(digest)

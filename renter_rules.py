@@ -202,10 +202,6 @@ def start_gate(tg_id, now):
     return "ok"
 
 
-def ai_allowed(tg_id, now):
-    return gate.is_unlimited(tg_id) or renter.count_ai_calls(tg_id, _ts(now)) < 5
-
-
 def submit_draft(tg_id, token, name, now):
     stamp = _ts(now)
     draft = renter.get_draft(tg_id, stamp)

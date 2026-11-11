@@ -45,7 +45,12 @@ def call_model(source, known, *, timeout=TIMEOUT):
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return None
+    import ai_budget
+    ticket = ai_budget.reserve("desc_ai")
+    if ticket is None:
+        return None
     started = time.monotonic()
+    input_tokens = output_tokens = 0
     try:
         system = (Path(__file__).with_name("data") / "desc_ai_prompt.txt").read_text(encoding="utf-8")
         body = json.dumps({
@@ -83,3 +88,5 @@ def call_model(source, known, *, timeout=TIMEOUT):
         logging.getLogger(__name__).warning(
             "desc_ai failed latency=%.3f error=%s", time.monotonic() - started, type(exc).__name__)
         return None
+    finally:
+        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)

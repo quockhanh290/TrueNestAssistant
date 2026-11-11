@@ -55,6 +55,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E40
 from urllib.parse import parse_qsl, urlparse  # noqa: E402
 from urllib.parse import urlencode, quote  # noqa: E402
 
+import ai_budget  # noqa: E402
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
@@ -413,7 +414,7 @@ ROUTES = [
     # Bytes are deliberately handled by Handler._upload_photo rather than the
     # JSON route dispatcher: _body() has a 64 KiB JSON safety limit.
     Route("POST", "/api/listings/parse",
-          lambda r: api2.parse_text_api("listing", r.body.get("text"))),
+          lambda r: api2.parse_text_api("listing", r.body.get("text"), r.broker)),
     Route("GET", "/api/listing/{listing}",
           lambda r: api.get_listing(r.broker, r.p["listing"],
                                     photo_token=BOT_TOKEN)),
@@ -876,6 +877,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(503, {"error": "renter_auth_not_configured"})
                 if not broker_id:
                     return self._unauthorized()
+                ai_budget.set_actor(broker_id, route.role)   # SEC3a: AI calls in this request count for this user
                 if route.role == "broker":
                     refusal = broker_write_refusal(broker_id, method, route.pattern)
                     if refusal:

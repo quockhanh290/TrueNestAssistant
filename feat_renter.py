@@ -405,15 +405,14 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         merged = short
         read_something = True
     else:
-        can_ai = bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()) and bool(raw.strip()) and rules.ai_allowed(uid, now)
-        if can_ai:
-            renter.record_ai_call(uid, now.timestamp())
-            incoming = await asyncio.to_thread(demand_ai.read_demand, raw, now)
+        if os.environ.get("ANTHROPIC_API_KEY", "").strip() and raw.strip():
+            # SEC3a: the 10-a-day cap and its one-a-day notice live in ai_budget; a blocked call falls back inside
+            import ai_budget
+            with ai_budget.acting_as(uid, "renter", lang=lang):
+                incoming = await asyncio.to_thread(demand_ai.read_demand, raw, now)
             clean = rules.redact_phones(raw)
         else:
             incoming = rules.read_request(raw, now)["parsed"]
-            if os.environ.get("ANTHROPIC_API_KEY", "").strip():
-                notice = text.get("ai_limit", lang)
         incoming = _normalise_read(incoming)
         read_something = rules.read_anything(incoming)
         merged = dict(parsed)

@@ -29,6 +29,7 @@ from telegram.ext import (
     filters,
 )
 
+import ai_budget
 import config
 import db
 import db.paste_drafts as paste_drafts
@@ -91,6 +92,8 @@ async def record_last_seen(update, context):
         user = update.effective_user
         if not user:
             return
+        if not user.is_bot:
+            ai_budget.set_actor(user.id, "broker")   # SEC3a: same identity as ai_budget.acting_as, kept for the whole update task
         if (not user.is_bot
                 and getattr(update.effective_chat, "type", None) == "private"):
             db.gate.note_bot_use(user.id)
