@@ -113,3 +113,9 @@ Q1 /welcome: the real screen is ONE card (heading, text, button). Spec reads "ph
    GEOLITE sends registered brokers to the hub - needs a test change.
 Q2 Rows from free providers (mymemory/lingva) are ignored, same as /s/. OK?
 Q3 AI list length differs from source -> fold all custom items (no partial use). OK?
+
+## Khanh 10/11 — answers
+- Q1 = B: the /welcome loading skeleton takes the hub's loading shape (same ordered row classes as the hub skeleton, 'Hôm nay' section); test_mf4b_welcome_skeleton_is_shaped_like_the_hub replaces the card-shaped test (coordinator edit, red on main for the right reason).
+- Q2: free-service translations (mymemory/lingva) are not used, same as /s/.
+- Q3: AI translation with a different item count is not used; typed amenities fall back to accent folding.
+

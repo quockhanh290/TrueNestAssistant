@@ -2,8 +2,8 @@
 (a) the commission field of /v2/deals/<id> shows the amount with thousands separators in the same style as
     the other money fields (forms.js moneyFormat: 2000000 -> "2.000.000", used for every type:'money'
     field at forms.js:252); saving still stores the right whole number;
-(b) /welcome while loading shows a skeleton shaped like the real welcome card (heading, text, button in a
-    tn-empty card, pages-hub.js:94), not a list of avatar rows (today: UI.skRows(3,'av'), pages-hub.js:91/96).
+(b) /welcome while loading shows a skeleton shaped like the hub's loading skeleton (Khanh 10/11, Q1 = B:
+    registered brokers land on the hub), not a list of avatar rows (today: UI.skRows(3,'av'), pages-hub.js:91/96).
 Spec section 4. The /welcome tests check only the loading state and the unregistered card: GEOLITE changes
 what a registered broker sees after loading (redirect to the hub), so nothing here depends on it.
 
@@ -90,16 +90,23 @@ def _loading(h, uid):
     return res["snapshots"][0]["html"], res["snapshots"][-1]["html"]
 
 
-def test_mf4b_welcome_skeleton_is_shaped_like_the_welcome_card(h):
-    # Real card: <div class="tn-card tn-empty"> h2 + p + button (pages-hub.js:94).
-    # Skeleton parts: inside the "Đang tải" status region (UI.skWrap), a tn-empty card with at least four
-    # skeleton bars (heading, two text lines, button). blocks: M4.5 keep UI.skRows(3,'av').
+def _row_sig(html):
+    """Skeleton shape: the ordered row classes inside the 'Đang tải' status regions."""
+    assert 'aria-label="Đang tải"' in html, html[:1500]
+    return re.findall(r'class="(tn-row[^"]*)"', html)
+
+
+def test_mf4b_welcome_skeleton_is_shaped_like_the_hub(h):
+    # Khanh 10/11 (MENUFIX Q1 = B): after GEOLITE a registered broker opening /welcome lands on the hub, so
+    # the loading skeleton takes the hub's shape (Hôm nay + navigation rows, pages-hub.js:75-76), read live
+    # from the hub's own loading snapshot, not pinned. blocks: M4.5 keep UI.skRows(3,'av'); a card-shaped
+    # skeleton (option A).
+    hub = h.run_page("/", {}, [], uid=7801)["snapshots"][0]["html"]
+    hub_sig = _row_sig(hub)
+    assert len(hub_sig) >= 3, hub[:1500]          # guard: the hub skeleton really has rows
     loading, _ = _loading(h, STRANGER)
-    m = re.search(r'role="status"[^>]*aria-label="Đang tải"', loading)
-    assert m, loading[:1500]
-    region = loading[m.start():]
-    assert re.search(r'class="[^"]*\btn-card\b[^"]*\btn-empty\b', region), region[:1500]
-    assert region.count("tn-skb") >= 4, region[:1500]
+    assert _row_sig(loading) == hub_sig, loading[:1500]
+    assert "Hôm nay" in loading, loading[:1500]
 
 
 def test_mf4b_welcome_skeleton_has_no_avatar_rows(h):
