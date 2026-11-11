@@ -489,8 +489,13 @@ class TestOwnershipMatrix(HTTPCase):
     def test_every_route_parameter_is_classified(self):
         """RUIFIX7 E1: each {param} of every route is owned or declared unowned
         (the matrix tests only walk routes that carry an owned kind, so a new
-        kind on a renter route slipped through: {home}, RENTERUI6)."""
-        loose = sorted({(r.method + " " + r.pattern, kind) for r in server.ROUTES for kind in r.params
+        kind on a renter route slipped through: {home}, RENTERUI6).
+
+        Public routes (public=True: no Telegram auth, no ownership layer, e.g.
+        /s/{token} where the secret token IS the access) are outside this
+        classification; an authenticated route with {token} is not."""
+        loose = sorted({(r.method + " " + r.pattern, kind) for r in server.ROUTES if not r.public
+                        for kind in r.params
                         if kind not in server.OWNED_KINDS and kind not in server.UNOWNED_PARAMS})
         self.assertEqual(loose, [], "declare these parameters in server.UNOWNED_PARAMS or OWNED_KINDS")
         self.assertIn("home", server.UNOWNED_PARAMS)
