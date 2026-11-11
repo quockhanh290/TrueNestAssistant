@@ -59,12 +59,14 @@ def public_source_content(listing):
     from listing_codes import CODE_TABLE
     parsed = (listing or {}).get("parsed") or {}
     known_amenities = CODE_TABLE.get("amenities", {})
+    from .descsrc import clean_public_text
     amenities = _clean_strings(parsed.get("amenities"))
-    custom = [value for value in amenities
-              if value.lower() not in known_amenities]
+    custom = _clean_strings([clean_public_text(value) for value in amenities
+                             if value.lower() not in known_amenities])
     return {
         "description": public_source_text(listing),
-        "highlights": _clean_strings(parsed.get("highlights")),
+        "highlights": _clean_strings([clean_public_text(value) for value
+                                      in _clean_strings(parsed.get("highlights"))]),
         "custom_amenities": custom,
     }
 

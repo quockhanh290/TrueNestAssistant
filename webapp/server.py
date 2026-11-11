@@ -121,12 +121,40 @@ def validate_init_data(init_data, bot_token):
             return None
         # Reject replayed initData: a leaked string must not work forever.
         auth_date = int(data.get("auth_date", "0"))
-        if not auth_date or time.time() - auth_date > INIT_DATA_MAX_AGE:
+        age = time.time() - auth_date
+        if not auth_date or age > INIT_DATA_MAX_AGE or age < -INIT_DATA_FUTURE_SKEW:
             return None
         user = json.loads(data.get("user", "{}"))
         return user if user.get("id") else None
     except Exception:
         return None
+
+
+INIT_DATA_FUTURE_SKEW = 60  # SEC1 4.1: a client clock may run this many seconds fast
+
+# SEC1 3.1: routes a MUTED (not banned) broker may not use; everything else stays open.
+_MUTED_BLOCKED = {("POST", "/api/listings"), ("POST", "/api/listings/parse"), ("POST", "/api/photos")}
+
+
+def broker_write_refusal(broker_id, method, pattern):
+    """SEC1 3: None, or (403, payload) for a write by an unregistered, banned or (some routes) muted broker.
+
+    Registered = a brokers row (bot /start); owner accounts are exempt. Banned/muted use the bot's own
+    db.is_muted_or_banned, so bot and mini app agree.
+    """
+    if method not in ("POST", "PUT", "DELETE"):
+        return None
+    if not db.is_unlimited(broker_id) and not db.get_broker(broker_id):
+        return 403, {"error": "not_registered",
+                     "error_vi": "Anh/chị chưa đăng ký. Mở bot TrueNest và bấm /start trước nhé."}
+    blocked, _msg = db.is_muted_or_banned(broker_id)
+    if not blocked:
+        return None
+    if db.get_spam_status(broker_id).get("banned") or (method, pattern) in _MUTED_BLOCKED:
+        return 403, {"error": "account_blocked",
+                     "error_vi": "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được. "
+                                 "Liên hệ admin để được hỗ trợ."}
+    return None
 
 
 # ---------------------------------------------------------------- errors
@@ -655,6 +683,9 @@ class Handler(BaseHTTPRequestHandler):
         # and, importantly, rejects an 11 MB request without consuming it.
         if length > photos.MAX_PHOTO_BYTES:
             raise BadRequest({"error": "too_large"}, status=413)
+        refusal = broker_write_refusal(broker_id, "POST", "/api/photos")
+        if refusal:
+            return self._json(*refusal)
         raw = self.rfile.read(length)
         if len(raw) != length:
             raise BadRequest({"error": "incomplete_body"})
@@ -839,6 +870,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(503, {"error": "renter_auth_not_configured"})
                 if not broker_id:
                     return self._unauthorized()
+                if route.role == "broker":
+                    refusal = broker_write_refusal(broker_id, method, route.pattern)
+                    if refusal:
+                        return self._json(*refusal)
                 # A successful idempotent delete has removed its owned row,
                 # so replay lookup must precede the normal ownership gate.
                 # The key is broker-scoped and the stored route/body digest

@@ -1269,8 +1269,21 @@ def get_propose(broker_id, request_id):
     existing = db.get_propose_response(request_id, broker_id)
     already_submitted = existing["listing_ids"] if existing else []
 
-    criteria = (xmatch.public_request_criteria(req) if hold_on_submit
-                else xmatch.request_criteria(req))
+    # SEC1 5: the request owner sees everything; a broker holding a slot sees the
+    # criteria and the text with phones, @usernames and links masked; anyone else
+    # (xbroker broadcast, no slot yet) sees only the public criteria and no free text.
+    is_owner = req.get("broker_id") == broker_id
+    if hold_on_submit or not (is_owner or has_slot):
+        criteria = xmatch.public_request_criteria(req)
+    else:
+        criteria = xmatch.request_criteria(req)
+    raw_text = req.get("requirements_raw") or ""
+    if hold_on_submit or not (is_owner or has_slot):
+        raw_text = ""
+    elif not is_owner:
+        import translate
+        from db.descsrc import clean_public_text
+        raw_text = clean_public_text(translate.strip_phone_numbers(raw_text))
     result = xmatch.request_matching_listings(
         req, responder_broker_id=broker_id, limit=30)
     priority = None
@@ -1323,7 +1336,7 @@ def get_propose(broker_id, request_id):
             "id": request_id,
             "summary": req.get("requirements_summary") or "",
             "requirements": criteria,
-            "requirements_raw": "" if hold_on_submit else (req.get("requirements_raw") or ""),
+            "requirements_raw": raw_text,
             "urgency": req.get("urgency") or "normal",
             "expires_at": expires_at,
             "expired": expired,
