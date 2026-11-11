@@ -1,4 +1,5 @@
 """Telegram presentation layer for the renter sale bot."""
+import random
 import asyncio
 import datetime as dt
 import html
@@ -448,6 +449,7 @@ async def on_start(update, context):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX9
+    (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11
     active = renter.get_active_request(uid)
     if active:
         renter.delete_draft(uid)
@@ -468,6 +470,7 @@ async def on_my(update, context):
     if not _private(update):
         return
     (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX9
+    (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11
     requests = renter.list_active_requests(update.effective_user.id)
     kept = renter_kept.my_blocks(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     logs = renter_hub.contact_logs(update.effective_user.id, vntime.now().timestamp())  # ui-timer
@@ -504,6 +507,7 @@ async def on_cancel(update, context):
     lang = _lang(update, draft=draft)
     deleted = renter.delete_draft(uid)
     (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX8 6: /cancel ends the note wait
+    (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11
     return await _reply(update, text.get("cancelled_draft" if deleted else "nothing_to_cancel", lang))
 
 
@@ -535,11 +539,12 @@ async def on_text(update, context):
     if renter_debrief.note_is_meant(waiting, getattr(reply_to, "message_id", None) if reply_to else None,
                                     vntime.now().timestamp()):  # ui-timer
         if renter_debrief.looks_like_new_request(raw, vntime.now()):  # ui-timer  RUIFIX10 4: ask, do not guess
-            context.user_data["debrief_note_or_request"] = {"text": raw, "waiting": waiting}
+            code = "".join(random.choices("abcdefghjkmnpqrstuvwxyz23456789", k=6))  # RUIFIX11
+            context.user_data["debrief_note_or_request"] = {"text": raw, "waiting": waiting, "code": code}
             lang = _lang(update)
             return await _reply(update, text.get("debrief_note_or_request_ask", lang), InlineKeyboardMarkup([[
-                _button("debrief_note_or_request_save", lang, "rb:nq:s"),
-                _button("debrief_note_or_request_new", lang, "rb:nq:n")]]))
+                _button("debrief_note_or_request_save", lang, "rb:nq:s:" + code),
+                _button("debrief_note_or_request_new", lang, "rb:nq:n:" + code)]]))
         saved = await _save_debrief_note(update, waiting, raw)
         if saved:
             return
@@ -587,13 +592,18 @@ async def on_callback(update, context):
     if waiting and not (action == "dm" or (action == "dt" and rest.startswith(
             waiting["rid"][3:] + ":" + waiting["home"] + ":"))):
         context.user_data.pop("debrief_note", None)  # RUIFIX9: any other button ends the note wait
+    if action != "nq":
+        (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11: leaving the question
     if action == "nq":
         # RUIFIX10 4: the renter chose what a request-like message typed during the note wait should become.
-        held = (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)
-        if not held or rest not in ("s", "n"):
+        ud = getattr(context, "user_data", None) or {}
+        choice, _sep, code = rest.partition(":")
+        held = ud.get("debrief_note_or_request")
+        if not held or choice not in ("s", "n") or not code or code != held.get("code"):
             return await _stale(query, lang)
+        ud.pop("debrief_note_or_request", None)  # RUIFIX11: one tap only
         await query.answer()
-        if rest == "s":
+        if choice == "s":
             if not await _save_debrief_note(update, held["waiting"], held["text"]):
                 return await _stale(query, lang)
             return
