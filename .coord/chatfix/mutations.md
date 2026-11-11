@@ -18,3 +18,6 @@ C3m1 một nút về trang chính mang nhãn "☰ Menu" | chết: c3_one_label_f
 D1m1 tin tuyển dụng về lý do chuyện phiếm | chết: d1_job_post_verdict_has_own_reason, d1_job_forward_reply_differs_from_chitchat
 D1m2 mở rộng bắt "người đi làm", bỏ loại trừ cho thuê | chết: d1_guard_rental_posts_still_accepted
 D1m3 vẫn tính strike cho tin tuyển dụng (bot.py gõ tay) | SỐNG (không test nào đếm strike)
+
+## Đính chính 11/11 (DUTDIEM)
+C1m2/D1m3 "SỐNG" ở trên là sai phép đo: bộ đột biến so đường dẫn chưa chuẩn hoá, tiến trình con nạp bot.py qua "tests\..\bot.py" nên đột biến không được áp. Ngoài ra tin gõ tay của môi giới mới không đi qua khối bot.py:1200 mà qua route_action "refuse" -> feat_intake.send_intake_refusal. Đột biến trên đường thật: E1a bỏ nút menu -> chết test_e1_typed_refusal_has_back_to_main_button; E1b tính lỗi rác cho tin tuyển dụng -> chết test_e1_typed_job_posts_are_not_counted_as_spam. Khối bot.py:1200 (đường dự phòng) chưa có kịch bản nào đi tới.
