@@ -206,10 +206,10 @@ def post_followup(tg_id, request_id, body):
         import renter_followup
     except ImportError:
         return {"error": "not_implemented"}, 501
-    if not isinstance(body, dict):
-        return {"error": "bad_field", "reason": "body"}, 400
-    return renter_followup.record(tg_id, request_id, body.get("home"), body.get("kind"), body.get("code"),
-                                  body.get("seen"), body.get("source"))
+    web_answer = getattr(renter_followup, "web_answer", None)
+    if web_answer is None:
+        return {"error": "not_implemented"}, 501
+    return web_answer(tg_id, request_id, body)
 
 
 def post_schedule(tg_id, request_id, body, now=None, username=None):

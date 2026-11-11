@@ -254,10 +254,10 @@ def _debrief_optional(uid, request_id, home_key, lang):
     return body, InlineKeyboardMarkup(rows)
 
 
-_FP = {"d": "deposited", "n": "negotiating", "t": "thinking", "x": "dropped"}
-_FM = {"w": "this_week", "x": "next_week", "m": "this_month", "u": "unsure"}
-_FC = {"y": "yes", "n": "no"}
-_FV = {"y": "moved_in", "n": "not_yet", "f": "fell_through"}
+_FP = renter_followup.CODES["progress"]
+_FM = renter_followup.CODES["move_in"]
+_FC = renter_followup.CODES["close"]
+_FV = renter_followup.CODES["moved"]
 
 
 def _followup_action(uid, request_id, home_key, lang):

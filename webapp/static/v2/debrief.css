@@ -36,4 +36,4 @@
 .debrief-group h2{font:var(--t-meta);color:var(--c-section-title);margin:var(--s-4) 0 var(--s-2)}.debrief-group .debrief-chips{margin-top:0}
 .debrief-reason{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:52px}
 .debrief-reason--tile{justify-content:flex-start}.debrief-reason--tile span:not(.tn-tile){flex:1}
-.debrief-reason svg{color:var(--c-chevron)}
+.debrief-reason > svg{color:var(--c-chevron)}

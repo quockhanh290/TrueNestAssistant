@@ -21,6 +21,14 @@ MOVED = ("moved_in", "not_yet", "fell_through")
 VALUES = {"progress": PROGRESS, "move_in": MOVE_IN, "close": ("yes", "no"), "moved": MOVED}
 SOURCES = {"progress": ("t1", "t4", "deal_check"), "move_in": ("t2",),
            "close": ("t3",), "moved": ("t5",)}
+# Callback/body codes shared by the bot buttons and the web door (S9B 13).
+CODES = {
+    "progress": {"d": "deposited", "n": "negotiating", "t": "thinking", "x": "dropped"},
+    "move_in": {"w": "this_week", "x": "next_week", "m": "this_month", "u": "unsure"},
+    "close": {"y": "yes", "n": "no"},
+    "moved": {"y": "moved_in", "n": "not_yet", "f": "fell_through"},
+}
+WEB_SOURCES = {"progress": "t1", "move_in": "t2", "close": "t3"}
 PROGRESS_NOTICE_KINDS = ("notice:followup_remind", "notice:followup_movein", "notice:deal_check")
 
 
@@ -305,3 +313,61 @@ def plan_followups(conn, request, now):
                 conn, request, "notice:followup_movein", ref, {"listing_id": listing_id}, now,
                 next_try_at=renter_notify.quiet_until(due)))
     return made
+
+
+
+def web_state(conn, request_id, listing_id, now=None):
+    """Read-only web step of one home: the step comes from ``next_step``, the same rule the bot uses."""
+    listing_id = str(listing_id)
+    rows = _rows(conn, request_id, listing_id)
+    state = _current(conn, request_id, listing_id)
+    progress = (state.get("progress") or {}).get("value")
+    step = None
+    if not rows:
+        verdict = conn.execute(
+            "SELECT verdict FROM renter_debrief WHERE request_id=? AND listing_id=?"
+            " ORDER BY updated_at DESC, rowid DESC LIMIT 1", (request_id, listing_id)).fetchone()
+        if verdict and verdict["verdict"] == "may_close":
+            step = "t1"
+    else:
+        last = rows[-1]
+        if last["source"] != "deal_check":
+            request = conn.execute("SELECT status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+            status = request["status"] if request else "open"
+            step = {"move_in": "t2", "close": "t3"}.get(next_step(last["kind"], last["value"], progress, status))
+    return {"step": step, "n": len(rows), "progress": progress}
+
+
+def web_answer(tg_id, request_id, body, now=None, path=None):
+    """Web door of T1/T2/T3: validate, check ownership and current step, then ``record``."""
+    if not isinstance(body, dict):
+        return {"error": "bad_answer"}, 400
+    kind, code, source = body.get("kind"), body.get("code"), body.get("source")
+    table = CODES.get(kind) if kind in WEB_SOURCES else None
+    if (table is None or source != WEB_SOURCES[kind] or not isinstance(code, str)
+            or code not in table or (kind == "progress" and code == "x")):
+        return {"error": "bad_answer"}, 400
+    value = table[code]
+    home_key = body.get("home")
+    stamp = float(_now() if now is None else now)
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        request = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not request or request["renter_telegram_id"] != tg_id:
+            return {"error": "not_found"}, 404
+        home = _home(conn, request_id, home_key) if isinstance(home_key, str) else None
+        if not home:
+            return {"error": "stale"}, 409
+        try:
+            seen_ok = len(_rows(conn, request_id, home["listing_id"])) == int(body.get("seen"))
+        except (TypeError, ValueError):
+            seen_ok = False
+        if not seen_ok or web_state(conn, request_id, home["listing_id"], stamp)["step"] != source:
+            return {"error": "stale"}, 409
+    result, status = record(tg_id, request_id, home_key, kind, value, body.get("seen"), source,
+                            now=stamp, path=path)
+    if status != 200:
+        return result, status
+    with closing(connect(path)) as conn:
+        follow = web_state(conn, request_id, result["listing_id"], stamp)
+    return {**result, "home": {"key": home_key, "followup": follow}}, 200

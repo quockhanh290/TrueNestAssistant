@@ -93,7 +93,7 @@
       var labels = data.texts.tags, groups = data.texts.tag_groups || { good: Object.keys(labels), bad: [] };
       var look = VERDICT_LOOK[draft.verdict] || VERDICT_LOOK.liked;
       shell('ready', '<div class="debrief-recorded" data-debrief-recorded>' + UI.tile(look[0], look[1], 32, 18) + '<span>' +
-        UI.esc(t('debrief_optional').replace('{verdict}', data.texts.verdicts[draft.verdict])) + '</span></div>' + homeCard(active.home, '') +
+        UI.esc(t('debrief_optional', { verdict: data.texts.verdicts[draft.verdict] })) + '</span></div>' + homeCard(active.home, '') +
         tagGroup('good', groups.good, labels) + tagGroup('bad', groups.bad, labels) + '<textarea class="debrief-note" data-note maxlength="500" placeholder="' +
         UI.esc(t('debrief_note')) + '">' + UI.esc(draft.note || '') + '</textarea><p class="debrief-hint">' + UI.esc(t('debrief_hint_autoclose')) + '</p>');
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-tag]'), function (button) {

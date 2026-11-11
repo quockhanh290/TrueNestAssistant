@@ -1958,7 +1958,8 @@ for _lang, _translations in _FOLLOWUP_TRANSLATIONS.items():
 # RENTERUI6 (owner 08/11/2026 mock B): copy for the restyled debrief screen. Append-only.
 _RENTERUI6_KINDS = ("debrief_count", "debrief_viewed_at", "debrief_hint_one_tap", "debrief_group_good",
                     "debrief_group_bad", "debrief_hint_autoclose")
-DEBRIEF_KINDS = DEBRIEF_KINDS + _RENTERUI6_KINDS
+DEBRIEF_KINDS = DEBRIEF_KINDS + _RENTERUI6_KINDS + FOLLOWUP_KINDS
+SLOTS_EXAMPLE.update({"total": "2"})
 KINDS = KINDS + _RENTERUI6_KINDS
 _RENTERUI6_TRANSLATIONS = {
     "en": {"debrief_count": "Home {n} of {total}", "debrief_viewed_at": "Viewed {at} · {broker}",
