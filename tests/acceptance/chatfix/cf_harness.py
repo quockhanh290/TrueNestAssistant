@@ -257,6 +257,32 @@ def d1_job():
 def d1_job_typed():
     r = Rec(); r.say(JOB2)
     return r, {}
+# ---- DUTDIEM (Khanh 11/11 "làm cho dứt điểm") ---------------------------------
+def _spam_events(uid):
+    import db
+    with db.connect() as c:
+        return [dict(x) for x in c.execute(
+            "SELECT event_type FROM spam_events WHERE broker_id = ?", (uid,)).fetchall()]
+@sc
+def e1_job_typed_x3():
+    r = Rec(uid=880771); m = r.mark()
+    for _ in range(3): r.say(JOB2)
+    return r, {"mark": m, "spam": _spam_events(r.uid)}
+@sc
+def e1_sale_typed_x3():
+    r = Rec(uid=880772); m = r.mark()
+    for _ in range(3): r.say(SALE)
+    return r, {"mark": m, "spam": _spam_events(r.uid)}
+@sc
+def e2_rental_promo():
+    r = Rec(); r.fwdphoto("Cho thuê căn studio full nội thất đường Võ Nguyên Giáp, Sơn Trà, 35m2. "
+                          "Giá 7tr/tháng, khuyến mãi còn 5tr tháng đầu. LH 0901234567")
+    return r, {}
+@sc
+def e2_rental_job_word():
+    r = Rec(); r.fwdphoto("Cho thuê căn hộ 2PN Hải Châu 10tr/tháng, 70m2, full nội thất, gần trung tâm "
+                          "giới thiệu việc làm, tiện đi lại. LH 0901234567")
+    return r, {}
 @sc
 def d1_rental_guard():
     r = Rec(); r.fwdphoto("Cho thuê căn hộ 2PN Hải Châu 10tr/tháng, 70m2, full nội thất, gần khu công nghiệp, "
@@ -307,6 +333,7 @@ ALL = ["a1_negative", "a1_negative_word", "a1_positive", "a1_shared_rule",
        "b1_district", "b2_dupupdate", "b2_newpost_guard",
        "c_paste_then_photo", "c_fwd_text_then_photo", "c_menus",
        "d1_chat", "d1_chat_fwd", "d1_sale", "d1_job", "d1_job_typed", "d1_rental_guard",
+       "e1_job_typed_x3", "e1_sale_typed_x3", "e2_rental_promo", "e2_rental_job_word",
        "d2_pick"]
 
 _cache = {}
