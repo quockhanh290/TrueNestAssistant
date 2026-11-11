@@ -511,6 +511,15 @@ _BED_AFTER = re.compile(r"(?<![a-z0-9])(?:pn|br)\s*(\d{1,2})(?!\d)")
 _BED_CODE = re.compile(r"(?<![a-z0-9])(\d)n\d?(?:wc|k|vs)(?![a-z])")
 
 
+_BED_RAW_DIGIT = tuple(re.compile(p) for p in (
+    r"침실\s*(\d{1,2})\s*개", r"방\s*(\d{1,2})\s*개", r"(\d{1,2})\s*베드룸", r"(\d{1,2})\s*спальн",
+    r"(\d{1,2})[-\s]*комнатн"))
+_HAN_NUMBERS = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5}
+_BED_HAN = re.compile(r"([0-9一两二三四五])\s*(?:居室|室|卧)")
+_RU_ROOMS = {"одн": 1, "дву": 2, "тре": 3, "трё": 3, "чет": 4}
+_BED_RU_WORD = re.compile(r"(одн\w*|двух|трех|трёх|четырех|четырёх)[-\s]*комнатн")
+
+
 def _bedrooms_in(evidence):
     folded = _fold(evidence)
     found = set()
@@ -520,6 +529,14 @@ def _bedrooms_in(evidence):
             found.add(int(token) if token.isdigit() else _NUMBER_WORDS[token])
     if re.search(r"(?<![a-z])studio(?![a-z])", folded):
         found.add(0)
+    raw = str(evidence or "").lower()
+    for regex in _BED_RAW_DIGIT:
+        for match in regex.finditer(raw):
+            found.add(int(match.group(1)))
+    for match in _BED_HAN.finditer(raw):
+        found.add(_HAN_NUMBERS[match.group(1)] if match.group(1) in _HAN_NUMBERS else int(match.group(1)))
+    for match in _BED_RU_WORD.finditer(raw):
+        found.add(_RU_ROOMS[match.group(1)[:3]])
     return found
 
 
@@ -543,12 +560,43 @@ def _street_majority_district(canonical, district):
     return False
 
 
+def _written_in_other_script(district, evidence):
+    low = str(evidence or "").lower()
+    return any(name in low for name in offtopic.LOCAL_DISTRICTS.get(district, ()))
+
+
+def _area_key_text(evidence):
+    """The evidence normalised like scripts/build_street_district.py (accents dropped, đ lost, [a-z0-9/.-] only)."""
+    value = unicodedata.normalize("NFD", str(evidence or "")).lower()
+    value = "".join(c for c in value if unicodedata.category(c) != "Mn")
+    value = re.sub(r"\s+", " ", value).strip()
+    return " " + re.sub(r"[^a-z0-9/.-]+", " ", value).strip() + " "
+
+
+def _area_name_majority(district, evidence):
+    """R2.1: a Nhà Tốt area key (>= 3 letters) written whole in the post with >= 2 listings, district >= 50%."""
+    _load_learned_streets()
+    haystack = _area_key_text(evidence)
+    for key, counts in (_STREET_DISTRICT_COUNTS or {}).items():
+        if not isinstance(counts, dict) or len(re.findall("[a-z]", key)) < 3:
+            continue
+        if (" " + key + " ") not in haystack:
+            continue
+        total = sum(v for v in counts.values() if isinstance(v, int))
+        if total >= 2 and counts.get(district, 0) / total >= 0.50:
+            return True
+    return False
+
+
 def _district_grounded(value, evidence, streets, wards):
-    if _in_text(value, evidence):
+    canonical_districts = set(locations.OLD_DISTRICTS) | {"Hội An"}
+    if _in_text(value, evidence) or _written_in_other_script(value, evidence):
         return True
-    for other in set(locations.OLD_DISTRICTS) | {"Hội An"}:
-        if _fold(other) != _fold(value) and _in_text(other, evidence):
+    for other in canonical_districts:
+        if _fold(other) != _fold(value) and (_in_text(other, evidence) or _written_in_other_script(other, evidence)):
             return False
+    if _area_name_majority(value, evidence):
+        return True
     for street in streets:
         if street and _fold(_street_district(street) or "") == _fold(value):
             return True

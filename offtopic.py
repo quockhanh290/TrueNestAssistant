@@ -11,7 +11,7 @@ def _fold(value):
 
 
 # ---- money ----------------------------------------------------------------------------------------------------
-_NUM = r"(\d+(?:[.,]\d+)?)"
+_NUM = r"(\d{1,3}(?:,\d{3})+(?=\s*[万만억])|\d+(?:[.,]\d+)?)"
 _NOT_PER_UNIT = r"(?!\s*/\s*(?:số|so|kwh|m3|m³|khối|khoi|người|nguoi))"
 _MONEY = [
     (re.compile(_NUM + r"\s*(?:tỷ|tỉ|ty|billion|bil)(?!\w)", re.I), 1_000_000_000),
@@ -71,7 +71,11 @@ def budget_amounts(text, exclude_costs=True):
             if taken(match) or cost(match):
                 continue
             try:
-                value = float(match.group(1).replace(",", "."))
+                raw_number = match.group(1)
+                if re.search("[万만억]", match.group(0)) and re.fullmatch(r"\d{1,3}(?:,\d{3})+", raw_number):
+                    value = float(raw_number.replace(",", ""))      # 1,400만 = 1400 x 10.000
+                else:
+                    value = float(raw_number.replace(",", "."))
             except ValueError:
                 continue
             found.append(int(round(value * mult)))
@@ -108,8 +112,36 @@ _DATA = re.compile(
     r"номер|телефон|контакт|电话|号码|联系|전화|번호|연락처", re.I)
 
 
+# District names written in other languages (spec R2.3): shared with listing_ai.
+LOCAL_DISTRICTS = {
+    "Sơn Trà": ("선짜", "손짜", "山茶", "шон тра", "сонча"),
+    "Hải Châu": ("하이쩌우", "하이짜우", "海洲", "хайчау", "хай тяу"),
+    "Ngũ Hành Sơn": ("응우한선", "오행산", "五行山", "нгу хань шон"),
+    "Thanh Khê": ("탄케", "清溪", "тханьке"),
+    "Liên Chiểu": ("리엔찌에우", "莲沼", "льен тьеу"),
+    "Cẩm Lệ": ("껌레", "锦丽", "кам ле"),
+}
+_LOCAL_DISTRICT_RE = re.compile("|".join(re.escape(n) for names in LOCAL_DISTRICTS.values() for n in names), re.I)
+_MONTHS = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+           r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
+_RU_MONTHS = r"января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря"
+_SIGNALS = re.compile("|".join((
+    # money with a unit in other scripts / currencies
+    r"\$\s*\d", r"\d\s*(?:\$|usd(?!\w)|đô|美元|달러|доллар)", r"\d\s*(?:元|人民币)", r"\d\s*(?:万|越南盾|盾)",
+    r"\d\s*(?:млн|тыс|донг)", r"\d\s*(?:만|억|동)",
+    # bedroom counts
+    r"спальн", r"(?:\d|одно|одн|двух|трех|трёх|четырех|четырёх)[-\s]*комнатн", r"[0-9一两二三四五]\s*(?:居室|室|卧|房)",
+    r"침실\s*\d", r"방\s*\d\s*개", r"\d\s*베드룸",
+    # move-in dates
+    r"(?<![\d/])\d{1,2}\s*/\s*\d{1,2}(?![\d/])", r"ngày\s+\d{1,2}\s+tháng\s+\d{1,2}", r"tháng\s+\d{1,2}",
+    r"(?:" + _MONTHS + r")\.?\s+\d{1,2}(?!\d)", r"\d{1,2}(?:st|nd|rd|th)?\s+(?:" + _MONTHS + r")(?![a-z])",
+    r"\d{1,2}\s+(?:" + _RU_MONTHS + r")", r"\d{1,2}\s*月\s*\d{1,2}\s*日", r"\d{1,2}\s*월\s*\d{1,2}\s*일",
+)), re.I)
+
+
 def _has_demand(raw, folded):
-    return bool(budget_amounts(raw) or _BEDROOM.search(raw) or _DISTRICT_WORD.search(folded))
+    return bool(budget_amounts(raw) or _BEDROOM.search(raw) or _DISTRICT_WORD.search(folded)
+                or _LOCAL_DISTRICT_RE.search(raw) or _SIGNALS.search(raw))
 
 
 def classify(text):
