@@ -199,6 +199,10 @@ def test_band_confirm_refusal_shows_vietnamese_error_and_refreshes_hours(site, p
     site.set_now(15, 30)                                        # 15:00 passes while the sheet is open
     mp = pytest.MonkeyPatch()
     mp.setattr(time, "time", lambda: FakeTime.now)              # the confirm endpoint reads time.time()
+    # the patched clock is tomorrow 15:30 VN; server.verify_init_data also reads time.time() and rejects an initData older than
+    # INIT_DATA_MAX_AGE (24 h), so before 15:30 VN real time the click got 401 (test bug, depended on the real hour). Widen the age only here.
+    import server
+    mp.setattr(server, "INIT_DATA_MAX_AGE", 10 ** 7)
     try:
         pg.locator('[data-hour="15:00"]').click()
         pg.wait_for_function("() => { const t = document.getElementById('toast'); return t && t.textContent.trim(); }")

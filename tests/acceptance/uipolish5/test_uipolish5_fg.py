@@ -487,7 +487,7 @@ def test_tap_on_free_space_of_the_info_area_opens_detail(h, mini):
     """Stretched link: the empty right end of a row still opens the detail, not a chip."""
     m, ids = _board(h, mini, 8710, {"multi": SPECS["multi"]})
     pos = m.page.evaluate(r"""(id) => { const c = Array.from(document.querySelectorAll('.view:not([hidden]) .tn-cr')).find((x) => x.getAttribute('data-id') === id);
-      const r = c.querySelector('.tn-ln4').getBoundingClientRect(); return [r.right - 6, r.top + r.height / 2]; }""", ids["multi"])  # MISSFIX 08/11: line 2 right end is now the widened Thieu badge; use the empty end of line 4
+      const r = c.querySelector('.tn-ln3').getBoundingClientRect(); return [r.left + 24, r.top + r.height / 2]; }""", ids["multi"])  # UIFIX5 10/11 (CLAUDE.md ba hang chu): a row has 3 text lines, the 4th (amenities) only when the listing has amenities; tap the address text of line 3, not a chip
     m.page.mouse.click(pos[0], pos[1])
     m.settle(600)
     assert "/listings/" in m.path() and "edit" not in m.path(), m.path()

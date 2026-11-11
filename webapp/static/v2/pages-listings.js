@@ -334,7 +334,7 @@
     function reload(quiet) {
       var my = ++seq;
       var oldCount = items.length, scrollY = window.pageYOffset || 0;
-      if (!quiet) { el.classList.remove('tn-lst-err'); renderChips(); items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.rowSkeleton(6); }
+      if (!quiet) { if (el.classList) el.classList.remove('tn-lst-err'); renderChips(); items = []; total = 0; setCount(); listEl.__tnHtml = null; listEl.innerHTML = UI.rowSkeleton(6); }
       loading = true;
       function fetchPage(offset, all, first) {
         return API.listings(params(offset)).then(function (data) {
@@ -353,7 +353,7 @@
         if (my !== seq) return;
         loading = false;
         if (quiet) { UI.toast(UI.errorText(e)); throw e; }
-        items = []; total = 0; setCount(); el.classList.add('tn-lst-err'); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
+        items = []; total = 0; setCount(); if (el.classList) el.classList.add('tn-lst-err'); listEl.__tnHtml = null; listEl.innerHTML = UI.errorState(e, 'danh sách căn'); throw e;
       });
     }
     function loadMore() {
@@ -448,8 +448,7 @@
           busy = false; PF.haptic.success(); sh.close(); UI.toast('Đã cập nhật giá thuê'); if (onDone) onDone();
         }, function (e) {
           busy = false; btn.disabled = false; btn.textContent = 'Lưu'; PF.haptic.error();
-          if (e && e.status === 401) { fail(UI.sessionExpiredText ? UI.sessionExpiredText(e) : 'Phiên đã hết hạn, bạn đóng ứng dụng rồi mở lại.'); return; }
-          fail(UI.errorText(e));
+          fail(e && e.status === 401 ? UI.sessionExpiredText(e) : UI.errorText(e));
         });
       }
       btn.addEventListener('click', function () { PF.haptic.tap(); save(); });

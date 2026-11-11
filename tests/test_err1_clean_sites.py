@@ -315,6 +315,16 @@ h.mount('/listings/L1'); await h.settle();
 h.click('[data-act="status"]'); await h.settle();
 h.click('[data-do="status"][data-s="rented"]'); await h.settle();
 return h.text('.sheet [data-err]');""", "bad_transition", exact=S["bad_transition"]),
+    # UIFIX5 (10/11): "Sửa giá" sheet on the listing detail; a failed save shows the sentence under the field.
+    case("plistings_price_sheet_error", "pages-listings.js:452", "server_error",
+         {"GET /api/listing/L1": [200, LISTING_DETAIL], "GET /api/profile": [200, PROFILE],
+          "GET /api/listing/L1/clients": [200, {"items": [], "count": 0}],
+          "PUT /api/listing/L1": [500, {"error": "zz_raw_price"}]},
+         """
+h.mount('/listings/L1'); await h.settle();
+h.click('[data-price-edit]'); await h.settle();
+h.type('#price-in', '14tr'); h.click('[data-price-save]'); await h.settle();
+return h.text('.sheet [data-err]');""", "zz_raw_price", exact=S["server_error"]),
     case("plistings_277_quiet_reload_toast", "pages-listings.js:277", "server_error",
          {"GET /api/listings": [LISTINGS, [500, {"error": "zz_raw_list"}]],
           "GET /api/profile": [200, PROFILE], "PUT /api/profile": [200, {"ok": True}]},

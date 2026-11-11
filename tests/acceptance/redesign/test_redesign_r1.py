@@ -127,6 +127,7 @@ def test_list_row_shell_thumb_three_lines_and_missing_count(h, mini):
     body = api.get_listings(me)
     body = body[0] if isinstance(body, tuple) else body
     missing = {it["id"]: len(it.get("missing_required") or []) for it in body["items"]}   # MISSFIX 08/11: required fields
+    amenity_count = {it["id"]: len(it.get("amenities") or it.get("amenity_codes") or []) for it in body["items"]}
     m = mini(me)
     m.open("/listings")
     rows_on(m, 2, "list")
@@ -134,7 +135,8 @@ def test_list_row_shell_thumb_three_lines_and_missing_count(h, mini):
         r = f'{ROW}[data-id="{lid}"]'
         assert m.count(r + " .tn-th") == 1, f"list {lid}: one thumb (img or empty box)"
         assert m.count(r + " .tn-ln3") == 1, f"list {lid}: third line"
-        assert m.count(r + " .tn-ln4") == 1, f"list {lid}: fourth line (amenities, B4)"
+        # UIFIX5 10/11 (CLAUDE.md "ba hàng chữ"): the 4th line (amenities) exists only for a listing that has amenities
+        assert m.count(r + " .tn-ln4") == (1 if amenity_count.get(lid) else 0), f"list {lid}: fourth line only with amenities"
         if missing[lid]:
             el = m.page.locator(f"{VIEW} {r} .tn-lack").first
             lack = (el.get_attribute("aria-label") or "") + " " + (el.get_attribute("title") or "")

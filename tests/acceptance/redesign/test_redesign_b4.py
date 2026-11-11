@@ -104,11 +104,13 @@ def assert_b4_row(got, where, *, n_amen, want_lack=None, select=False, right_col
     """right_column=False for Căn hợp rows: their right column is the match score, not status/Thiếu; B4 only
     changes the photo, the height and adds line 4 there."""
     lines = got["lines"]
-    assert len(lines) == 4, f"{where}: want 4 text lines, got {[x['text'] for x in lines]}"
+    # UIFIX5 10/11 (CLAUDE.md "ba hàng chữ", Khanh): a listing with no amenities has 3 text lines; the amenities line is the 4th only when there are amenities.
+    assert len(lines) == (4 if n_amen else 3), f"{where}: want {4 if n_amen else 3} text lines, got {[x['text'] for x in lines]}"
     th = got["thumb"]
     assert th and abs(th["w"] - 92) <= 2 and abs(th["h"] - 92) <= 2, f"{where}: photo must be 92x92, got {th}"
     assert abs(got["row"]["h"] - 120) <= 4, f"{where}: row height {got['row']['h']:.0f} (want 120 ±4)"
-    l1, l2, l3, l4 = lines
+    l1, l2, l3 = lines[:3]
+    l4 = lines[3] if len(lines) > 3 else None
     assert "14,5tr" in l1["text"], f"{where}: line 1 holds the price: {l1['text']!r}"
     # line 2: three spec slots, none clipped, then the short warning
     assert len(l2["sp"]) == 3, f"{where}: line 2 needs the 3 spec slots: {l2['text']!r}"
@@ -129,7 +131,7 @@ def assert_b4_row(got, where, *, n_amen, want_lack=None, select=False, right_col
     assert not right_column or l3["status"] == 1, f"{where}: line 3 holds the status: {l3['text']!r}"
     # line 4: amenities
     if n_amen == 0:
-        assert l4["text"] == "Chưa có tiện ích" and not l4["am"], f"{where}: empty amenities line: {l4['text']!r}"
+        assert l4 is None, f"{where}: no amenities -> no 4th line, got {l4}"
     else:
         shown = l4["am"]
         assert shown, f"{where}: line 4 shows amenity items: {l4['text']!r}"
