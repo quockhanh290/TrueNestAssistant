@@ -108,9 +108,9 @@ def test_b13_hub_four_states_in_b_frame(app, rw, phone, state):
     assert p.count(block + " [data-q='main']") + p.count(block + "[data-q='main']") == 1
     want = {"empty": "[data-open-bot]", "error": "[data-retry]", "expired": "[data-open-bot]"}[state]
     assert p.visible(block + " " + want), want
-    if state == "empty":                       # main's empty hub keeps two rows: My request (opens the bot), Privacy
+    if state == "empty":                       # RUIFIX12 M3 (Khanh popup 11/11): no My request row, Privacy stays
         kinds = p.page.eval_on_selector_all("[data-me-row]", "els => els.map(e => e.getAttribute('data-me-row'))")
-        assert kinds == ["request", "privacy"], ("B13 empty: the two rows of main stay", kinds)
+        assert kinds == ["privacy"], ("B13 empty: only Privacy; the block's own button opens the bot", kinds)
     assert p.count(BAR) == 0
 
 

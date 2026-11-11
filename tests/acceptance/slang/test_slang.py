@@ -296,7 +296,9 @@ def test_d2_failed_translation_is_not_stored(h, monkeypatch):
     _, html = _render_quiet(monkeypatch, token)
     text = " | ".join(s for _, s in S.tenant_strings(html))
     assert S.DESC_A in text and translations.FALLBACK_LABELS["ko"] in text  # original + note (30/10)
-    assert S.HL_A[0] in text and S.CUSTOM_AMENITY in text
+    # RUIFIX12 S1 (Khanh popup 11/11): untranslated highlights are hidden on a foreign page, never shown in Vietnamese.
+    assert not [x for x in S.HL_A if x in text], "Vietnamese highlights leaked onto the ko page"
+    assert S.CUSTOM_AMENITY in text
     fake.fail = False
     before = len(fake.calls)
     translate.clear_cache()                        # the 30/10 one-hour retry pause lives in memory

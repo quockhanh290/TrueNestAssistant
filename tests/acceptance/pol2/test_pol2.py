@@ -11,6 +11,7 @@ if str(_SFIX) not in sys.path:
 
 import sfix_harness as S  # noqa: E402
 import rui_harness as R  # noqa: E402
+import slang_harness as SL  # noqa: E402  (on sys.path through the SLANG2 harness)
 from sfix_harness import Harness, set_vn_clock, setup_broker, listing, FULL  # noqa: E402
 
 pw = pytest.importorskip("playwright.sync_api")
@@ -68,5 +69,24 @@ def test_p2_price_aligned_with_title(world, browser, lang, scheme):
 
 
 def test_p3_highlights_fixed_label_is_translated(world):
+    """RUIFIX12 S1 (Khanh popup 11/11): no stored ko translation of the highlights -> the whole block is hidden,
+    its fixed title "주요 특징" included, and no Vietnamese chip shows."""
     status, html = S.get(world["single"], "ko")
+    assert status == 200 and "주요 특징" not in html
+    assert not [x for x in SL.HL_A if x in html], "Vietnamese highlights on the ko page"
+
+
+def test_p3_translated_highlights_keep_the_translated_label(monkeypatch, tmp_path):
+    """Control: once the highlights are translated, the fixed label is the Korean one and the chips are translated."""
+    import translate
+    h = Harness(monkeypatch, tmp_path)
+    fake = SL.FakeAI()
+    SL.no_network(monkeypatch, fake)
+    set_vn_clock(h, 2026, 11, 10, 8, 0)
+    setup_broker(h)
+    lid = listing("Monarchy Sky", price=14_000_000, **FULL)
+    translate.translate_listing(lid, "ko", include_extras=True)
+    status, html = S.get(R.share_page([lid]), "ko")
     assert status == 200 and "주요 특징" in html
+    assert fake.expect(SL.HL_A[0], "ko") in html, "the stored ko highlights are shown"
+    assert not [x for x in SL.HL_A if x in html]
