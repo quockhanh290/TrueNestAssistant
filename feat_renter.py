@@ -501,6 +501,7 @@ async def on_cancel(update, context):
     draft = renter.get_draft(uid, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, draft=draft)
     deleted = renter.delete_draft(uid)
+    (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX8 6: /cancel ends the note wait
     return await _reply(update, text.get("cancelled_draft" if deleted else "nothing_to_cancel", lang))
 
 

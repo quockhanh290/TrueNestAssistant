@@ -79,14 +79,10 @@ def _content(row, request):
                                       callback_data=f"rb:dc:{tail}:{code}:{listing_id}")]
                 for code, name in (("d", "deposited"), ("n", "negotiating"), ("x", "not_renting"))]
         # RUIFIX8 1: one more button opens the web screen of this very home (the same one startapp dc_ opens).
-        try:
-            home_key = renter.offer_code(request["id"], "home", str(listing_id))
-        except Exception:  # no offer-code table (world-free builders): the three answers stay
-            home_key = None
-        if home_key:
-            rows.append([InlineKeyboardButton(
-                renter_text.get("deal_check_open", lang),
-                web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key)))])
+        home_key = renter.offer_code(request["id"], "home", str(listing_id))
+        rows.append([InlineKeyboardButton(
+            renter_text.get("deal_check_open", lang),
+            web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key)))])
         return (renter_text.get("deal_check_ask", lang, home=renter_deal_check.home_label(listing_id)),
                 InlineKeyboardMarkup(rows))
     if kind == "notice:debrief_remind":

@@ -306,13 +306,23 @@ _EMPTY_WANTS = ("(want_amenities IS NULL OR want_amenities IN ('', '[]')) AND (w
 
 
 def _backfill_soft_wants(conn):
-    try:
-        rows = conn.execute(
-            "SELECT r.id, r.parsed_fields, r.original_text FROM renter_requests r JOIN clients c ON c.id = ? || r.id"
-            " WHERE r.status IN ('open','proposed') AND " + _EMPTY_WANTS, (VIRTUAL_CLIENT_PREFIX,)).fetchall()
-    except Exception:
+    """Once per request (marker table): later migrate() calls read nothing and parse nothing."""
+    conn.execute("CREATE TABLE IF NOT EXISTS renter_wants_backfilled (request_id TEXT PRIMARY KEY)")
+    # An old database whose clients table has not got the soft-want columns yet is migrated first; try again later.
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(clients)")}
+    if not {"want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev", "lease_months",
+            "move_in_date"} <= columns:
         return
+    rows = conn.execute(
+        "SELECT r.id, r.parsed_fields, r.original_text, CASE WHEN " + _EMPTY_WANTS + " THEN 1 ELSE 0 END"
+        " FROM renter_requests r JOIN clients c ON c.id = ? || r.id"
+        " WHERE r.status IN ('open','proposed','chosen')"
+        " AND NOT EXISTS (SELECT 1 FROM renter_wants_backfilled m WHERE m.request_id = r.id)",
+        (VIRTUAL_CLIENT_PREFIX,)).fetchall()
     for row in rows:
+        conn.execute("INSERT OR IGNORE INTO renter_wants_backfilled(request_id) VALUES (?)", (row[0],))
+        if not row[3]:
+            continue
         try:
             fields = json.loads(row[1] or "{}")
         except ValueError:
@@ -321,11 +331,8 @@ def _backfill_soft_wants(conn):
             continue
         keys = ("want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev", "lease_months")
         if not any(fields.get(k) for k in keys) and not (fields.get("move_in") or fields.get("move_in_date")):
-            try:
-                import client_request
-                fields = {**fields, **client_request.parse_client_request(row[2] or "")}
-            except Exception:
-                continue
+            import client_request
+            fields = {**fields, **client_request.parse_client_request(row[2] or "")}
         move_in = fields.get("move_in") or fields.get("move_in_date")
         amenities = list(fields.get("want_amenities") or [])
         views = list(fields.get("want_views") or [])
