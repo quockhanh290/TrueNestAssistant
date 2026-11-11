@@ -840,6 +840,9 @@ class Matrix(R3):
     async def st_strike(self, w):
         db.log_spam_event(w["uid"], "spam_content")
         db.log_spam_event(w["uid"], "spam_content")
+        # SEC3b: off-topic texts are counted apart (OFFTOPIC_STRIKE_REPEAT = 5): the 5th one strikes
+        for _ in range(4):
+            db.log_spam_event(w["uid"], "offtopic")
         w["threshold"] = True
 
     async def st_debt(self, w):
@@ -869,7 +872,9 @@ class Matrix(R3):
                 list(r.get("photo_file_ids") or []))
 
     def strikes(self, uid):
-        return db.count_recent_spam_events(uid, "spam_content", hours=1)
+        # SEC3b: a refused generic text is counted as an "offtopic" event, the other refusals as "spam_content"
+        return (db.count_recent_spam_events(uid, "spam_content", hours=1)
+                + db.count_recent_spam_events(uid, "offtopic", hours=1))
 
     def strike_level(self, uid):
         return db.get_spam_status(uid)["strikes"]

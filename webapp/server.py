@@ -67,6 +67,7 @@ import share  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 import photos  # noqa: E402
+import photo_budget  # noqa: E402
 import photo_store  # noqa: E402
 import renter_offers  # noqa: E402
 import renter_text  # noqa: E402
@@ -693,6 +694,9 @@ class Handler(BaseHTTPRequestHandler):
         refusal = broker_write_refusal(broker_id, "POST", "/api/photos")
         if refusal:
             return self._json(*refusal)
+        if not photo_budget.take(broker_id, "web"):
+            return self._json(429, {"error": "photo_daily_cap",
+                                    "error_vi": photo_budget.notice_text("vi")})
         raw = self.rfile.read(length)
         if len(raw) != length:
             raise BadRequest({"error": "incomplete_body"})

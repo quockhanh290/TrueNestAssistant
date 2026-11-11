@@ -982,6 +982,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             if guided:
                 await feat_intake.stop_guided_for_new_intake(
                     uid, ctx, update.effective_chat.id)
+            if await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text):
+                return
             await feat_intake.send_intake_refusal(
                 update, ctx, uid, text, route_reason, strike=True)
             return
@@ -1196,6 +1198,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     # 5. otherwise treat as a fresh listing
     # spam/relevance check first
     if intake_kind == "not_rental":
+        if await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text):
+            return
         if db.refusal_opens_photo_window(text, reason):
             _intake_refused_at[uid] = time.time()
         else:

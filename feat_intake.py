@@ -27,6 +27,8 @@ from db.paste_drafts import buffer_ready
 import feat_premium
 import write_core
 import parser as listing_parser
+import photo_budget
+import ai_budget
 import listing_ai
 import photo_rules
 import listing_photos
@@ -1149,6 +1151,30 @@ async def send_intake_refusal(update, ctx, uid, text, reason, *, strike):
         reply_markup=menu_button_keyboard(),
         **({"reply_to_message_id": update.message.message_id}
            if getattr(update.message, "message_id", None) else {}))
+
+
+async def maybe_offtopic_redirect(update, ctx, uid, text):
+    """SEC3b: an off-topic text gets one fixed redirect (no AI), a strike only when it repeats.
+    Returns True when the text was handled here."""
+    import broker_offtopic
+    from renter_rules import language_from_code
+    if not broker_offtopic.is_offtopic(text):
+        return False
+    if db.refusal_opens_photo_window(text, listing_parser.intake_verdict(text)[1]):
+        _intake_refused_at[uid] = time.time()
+    else:
+        _intake_refused_at.pop(uid, None)
+    action = db.offtopic_strike(uid)
+    lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
+    message = (db.spam_violation_message(action, "offtopic", text, uid) if action
+               else broker_offtopic.redirect_text(lang))
+    await natural_delay(update)
+    await ctx.bot.send_message(
+        update.message.chat.id, message,
+        reply_markup=menu_button_keyboard(),
+        **({"reply_to_message_id": update.message.message_id}
+           if getattr(update.message, "message_id", None) else {}))
+    return True
 
 
 async def _allow_new_listing(ctx, uid, chat_id, *, album_key=None,
@@ -4595,6 +4621,13 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"{get_pronoun(uid).capitalize()} trả lời tin nhắn trên giúp em trước nhé? 😊")
         return
+    # SEC3b: one photo cap per broker per Vietnam day; a photo over it is dropped before anything else.
+    if not photo_budget.take(uid, "bot"):
+        if photo_budget.notice_due(uid):
+            from renter_rules import language_from_code
+            lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
+            await update.message.reply_text(photo_budget.notice_text(lang))
+        return
     file_id = msg.photo[-1].file_id  # largest size
     file_unique_id = getattr(msg.photo[-1], "file_unique_id", None)
     caption = (msg.caption or "").strip()
@@ -6516,13 +6549,15 @@ async def restore_pending_albums(bot, ctx_factory):
         uid = group["broker_id"]
         try:
             ctx = ctx_factory(uid)
-            for row in group["photos"]:
-                msg = _RestoredMessage(bot, uid, row)
-                update = SimpleNamespace(
-                    message=msg, callback_query=None, effective_message=msg,
-                    effective_chat=msg.chat, effective_user=msg.from_user)
-                await _handle_album_photo(
-                    update, ctx, uid, msg, row["file_id"], row.get("caption") or "",
-                    row["media_group_id"], row.get("forward_source"), restoring=True)
+            # SEC3b: the AI read of a restored album counts against its own broker's cap.
+            with ai_budget.acting_as(uid, "broker"):
+                for row in group["photos"]:
+                    msg = _RestoredMessage(bot, uid, row)
+                    update = SimpleNamespace(
+                        message=msg, callback_query=None, effective_message=msg,
+                        effective_chat=msg.chat, effective_user=msg.from_user)
+                    await _handle_album_photo(
+                        update, ctx, uid, msg, row["file_id"], row.get("caption") or "",
+                        row["media_group_id"], row.get("forward_source"), restoring=True)
         except Exception:
             log.exception("could not restore a pending album")

@@ -166,6 +166,31 @@ def maybe_strike_for_repeated_event(broker_id, event_type, threshold=3,
     return None
 
 
+def offtopic_strike(broker_id, path=None):
+    """SEC3b: log one off-topic text; the Nth one inside the sliding window, counted from the last off-topic
+    strike, is one violation.  Returns the strike action or None.
+
+    The violation is recorded under the event type "offtopic_strike" so the event record_spam_violation writes
+    does not count as an off-topic text; its time is also the point the count restarts from."""
+    from . import settings
+    need = int(settings.get("OFFTOPIC_STRIKE_REPEAT"))
+    with closing(connect(path)) as conn:
+        last = conn.execute(
+            "SELECT MAX(created_at) m FROM spam_events WHERE broker_id = ? AND event_type = 'offtopic_strike'",
+            (broker_id,)).fetchone()["m"] or 0
+        conn.close()
+    log_spam_event(broker_id, "offtopic", path=path)
+    with closing(connect(path)) as conn:
+        n = conn.execute(
+            "SELECT COUNT(*) c FROM spam_events WHERE broker_id = ? AND event_type = 'offtopic'"
+            " AND created_at > ? AND created_at > ?",
+            (broker_id, _now() - SPAM_EVENT_WINDOW, last)).fetchone()["c"]
+        conn.close()
+    if n < need:
+        return None
+    return record_spam_violation(broker_id, "offtopic_strike", path=path)
+
+
 def prune_old_spam_events(days=7, path=None):
     """Delete spam_events older than `days` — housekeeping."""
     with closing(connect(path)) as conn:
@@ -232,6 +257,12 @@ def _spam_violation_message_base(action, violation_type, detail="", broker_id=No
                 f"{Pn} chỉ gửi tin cho thuê nhà giúp em nhé.\n"
                 "Tái phạm em sẽ tạm khóa 1 giờ ạ."
             )
+        if violation_type == "offtopic":
+            return (
+                "⚠️ Cảnh báo 1/3: Em chỉ nhận tin cho thuê nhà ạ!\n"
+                f"{Pn} đang gửi liên tục tin không liên quan tới cho thuê nhà.\n"
+                "Tái phạm em sẽ tạm khóa 1 giờ ạ."
+            )
         # duplicate
         return (
             f"⚠️ Cảnh báo 1/3: {Pn} gửi tin này 3 lần rồi!\n"
@@ -271,4 +302,5 @@ _VIOLATION_REASONS = {
     "rate_limit": "gửi tin quá nhanh",
     "spam_content": "gửi tin không phải cho thuê",
     "duplicate": "gửi tin trùng lặp",
+    "offtopic": "gửi liên tục tin không liên quan tới cho thuê nhà",
 }
