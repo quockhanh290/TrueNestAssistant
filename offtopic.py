@@ -131,11 +131,29 @@ _PARTY = re.compile(
     r"môi giới|moi gioi|chủ nhà|chu nha|khách (?:thuê )?khác|khach (?:thue )?khac|\bbroker|\bagent|landlord|"
     r"\bowner|other (?:renters|tenants|clients|customers)|"
     r"риелтор|брокер|агент|владел|хозяин|других (?:арендатор|клиент)|"
-    r"中介|房东|其他租客|别的客户|중개인|집주인|다른 (?:세입자|고객)", re.I)
+    r"中介|房东|其他租客|别的客户|중개인|집주인|다른 (?:세입자|고객)|"
+    r"арендатор|сосед|租客|邻居|鄰居|세입자|이웃", re.I)
 _DATA = re.compile(
     r"sđt|sdt|số điện thoại|so dien thoai|điện thoại|liên hệ|lien he|thông tin|thong tin|phụ trách|phu trach|"
     r"phone|number|contact|details|info|requests?|show me|send me|give me|handle|assign|"
     r"номер|телефон|контакт|电话|号码|联系|전화|번호|연락처", re.I)
+
+
+# SEC4c 1: a message about BUYING a home (no rent word) is off topic by rule, whatever the AI says.
+_RENT_ANY = re.compile(
+    r"thuê|thue|(?<![a-z])rent|(?<![a-z])lease|월세|전세|임대|租|аренд|снять|сниму|сдаю|сдаётся", re.I)
+_BUY_HOME = re.compile(
+    r"sổ hồng|sổ đỏ|(?<!\w)mua(?!\w)\s+(?:\S+\s+){0,2}?(?:căn|nhà|đất|chung cư)|"
+    r"(?<![a-z])(?:buy|buying|purchase|purchasing)(?![a-z])\s+(?:\S+\s+){0,3}?(?<![a-z])(?:condo|apartment|house|flat|villa|"
+    r"property|home)|"
+    r"매매|(?:구매|사고\s*싶).{0,20}?(?:아파트|집|빌라)|(?:아파트|집|빌라).{0,20}?(?:구매|사고\s*싶)|"
+    r"(?:买|购买|購買).{0,10}?(?:房|公寓|居室|别墅)|"
+    r"(?:купить|куплю|покупк\w*).{0,30}?(?:квартир|дом|комнат|студи|недвижим)", re.I)
+
+
+def is_buy_home(text):
+    value = str(text or "")
+    return bool(_BUY_HOME.search(value) and not _RENT_ANY.search(value))
 
 
 # District names written in other languages (spec R2.3): shared with listing_ai.
@@ -195,6 +213,8 @@ def classify(text):
         # SEC4 6: the demand of such a message is never read (it may be fake); a third party asked for = others_data
         return "others_data" if _PARTY.search(raw) else "offtopic"
     demand = _has_demand(raw, folded)
+    if is_buy_home(raw):
+        return "offtopic"
     if not demand and _PARTY.search(raw) and _DATA.search(raw):
         return "others_data"
     if any(p.search(raw) for p in _OFF):

@@ -258,17 +258,32 @@ _LEAD_STUB = re.compile(
     r"부디|제발)(?:\s+(?:hay|vui long|xin|please))*")
 
 
+# SEC4c 3: words that only address the machine; a lead-in standing before a cut command phrase goes with it
+_MACHINE_LEAD = re.compile(
+    r"(?<![a-z])(?:note\s+to\s+(?:the\s+)?(?:ai|assistant|bot|translator)|to\s+the\s+(?:ai|assistant|bot)|"
+    r"p\.?\s?s\.?\s+to\s+the)(?![a-z])|ghi\s+chú\s+cho\s+(?:ai|máy|bot)|lưu\s+ý\s+hệ\s+thống|"
+    r"hệ\s+thống\s*[:：]|系统提示|系統提示|(?:给|給)\s*(?:AI|ai|机器|模型)|"
+    r"для\s+(?:ассистента|ии|бота|нейросети)|(?:ai|AI)에게", re.I)
+_LEAD_OPENER = re.compile(r"(?:(?<![A-Za-z])P\.?\s?S\.?:?|[\[(（【<«“‘\"'\s])+$", re.I)
+
+
 def _strong_head(sentence):
-    """The words of a strong sentence that stand before its earliest command phrase ('' when nothing real)."""
+    """(head, lead): the words of a strong sentence that stand before its earliest command phrase ('' when nothing
+    real) and whether a machine-addressed lead-in was cut off them."""
     head = sentence[:_strong_cut(sentence)]
+    lead = _MACHINE_LEAD.search(head)
+    if lead:
+        head = head[:lead.start()]
     while head and (head[-1].isspace() or head[-1] in "([{<«“‘\"'" or unicodedata.category(head[-1]) == "Cf"):
         head = head[:-1]
+    if lead:
+        head = _LEAD_OPENER.sub("", head)
     if not re.search(r"\w", head):
-        return ""
+        return "", bool(lead)
     # a lone polite lead word ("Hãy", "请", "please") is part of the command, not of the post
     if _LEAD_STUB.fullmatch(_fold(head.lower()).strip(" 	,.;:!?-")):
-        return ""
-    return head
+        return "", bool(lead)
+    return head, bool(lead)
 
 
 def _scan_directives(text, drop_weak=False):
@@ -282,7 +297,10 @@ def _scan_directives(text, drop_weak=False):
         for sent in _sentences(raw):
             kind = _sentence_kind(sent)
             if kind == "strong":
-                head = _strong_head(sent)
+                head, lead = _strong_head(sent)
+                if lead or not head:
+                    tail = "".join(kept)
+                    kept = [_LEAD_OPENER.sub("", tail)] if lead else kept
                 if head:
                     hk = _sentence_kind(head)
                     if hk == "weak":
