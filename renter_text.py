@@ -2042,3 +2042,52 @@ for _lang, _translations in _RUIFIX7_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# RUIFIX8 3: the broker pick-screen title agrees with the number in Russian (1 / 2-4 / 5+); one server function,
+# the screen draws the title it is given.  Other languages keep the single "pick_title" template.
+_RU_PICK_TITLE = (
+    "Арендатор хочет посмотреть {n} ваш объект",
+    "Арендатор хочет посмотреть {n} ваших объекта",
+    "Арендатор хочет посмотреть {n} ваших объектов",
+)
+
+
+def pick_title_text(n, lang):
+    """Title of the broker's time-picking screen for ``n`` homes."""
+    if lang == "ru":
+        try:
+            count = int(n)
+        except (TypeError, ValueError):
+            return get("pick_title", lang, n=n)
+        from post_template import _ru_count_form
+        return _ru_count_form(count, _RU_PICK_TITLE).format(n=count)
+    return get("pick_title", lang, n=n)
+
+
+# RUIFIX8 1 / 6: the deal_check message gets a button to the web screen of the home; the debrief "add a note" button
+# becomes a bot conversation (ask, then confirm).  Append-only, five real translations.
+_RUIFIX8_KINDS = ("deal_check_open", "debrief_note_ask", "debrief_note_saved")
+DEBRIEF_KINDS = DEBRIEF_KINDS + _RUIFIX8_KINDS
+KINDS = KINDS + _RUIFIX8_KINDS
+_RUIFIX8_TRANSLATIONS = {
+    "en": {"deal_check_open": "Open this home",
+           "debrief_note_ask": "Type your note about this home in one message (up to 500 characters).",
+           "debrief_note_saved": "Note saved."},
+    "vi": {"deal_check_open": "Mở căn này",
+           "debrief_note_ask": "Hãy gõ ghi chú của [[you]] về căn này trong một tin nhắn (tối đa 500 ký tự).",
+           "debrief_note_saved": "Đã ghi chú."},
+    "ru": {"deal_check_open": "Открыть этот объект",
+           "debrief_note_ask": "Напишите заметку об этом объекте одним сообщением (до 500 символов).",
+           "debrief_note_saved": "Заметка сохранена."},
+    "zh": {"deal_check_open": "打开这套房",
+           "debrief_note_ask": "请用一条消息写下您对这套房的备注（最多 500 个字符）。",
+           "debrief_note_saved": "备注已保存。"},
+    "ko": {"deal_check_open": "이 매물 열기",
+           "debrief_note_ask": "이 매물에 대한 메모를 한 번의 메시지로 입력해 주세요(최대 500자).",
+           "debrief_note_saved": "메모를 저장했습니다."},
+}
+for _lang, _translations in _RUIFIX8_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

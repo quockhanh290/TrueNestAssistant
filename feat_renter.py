@@ -251,7 +251,7 @@ def _debrief_optional(uid, request_id, home_key, lang):
               InlineKeyboardButton(text.get("debrief_next", lang),
                                    callback_data=f"rb:dn:{tail}:{saved['viewing_id']}"))
     rows.append([InlineKeyboardButton(text.get("debrief_note", lang),
-                                      web_app=WebAppInfo(url=webapp_url("/debrief/" + request_id))),
+                                      callback_data=f"rb:dm:{tail}:{home_key}"),
                  action])
     return body, InlineKeyboardMarkup(rows)
 
@@ -273,7 +273,7 @@ def _followup_action(uid, request_id, home_key, lang):
               InlineKeyboardButton(text.get("debrief_next", lang),
                                    callback_data=f"rb:dn:{tail}:{saved['viewing_id']}"))
     return [InlineKeyboardButton(text.get("debrief_note", lang),
-                                 web_app=WebAppInfo(url=webapp_url("/debrief/" + request_id))), action]
+                                 callback_data=f"rb:dm:{tail}:{home_key}"), action]
 
 
 def _followup_title(listing_id, lang):
@@ -504,12 +504,32 @@ async def on_cancel(update, context):
     return await _reply(update, text.get("cancelled_draft" if deleted else "nothing_to_cancel", lang))
 
 
+async def _save_debrief_note(update, waiting, raw):
+    """Save ``raw`` as the note of the home just answered (same function the web uses), 500 characters at most."""
+    uid, lang = update.effective_user.id, _lang(update)
+    saved = renter_debrief.answer(uid, waiting["rid"], waiting["home"])
+    if not saved:
+        return False
+    _body, status = renter_debrief.record(
+        uid, waiting["rid"], waiting["home"], saved["verdict"], tags=saved["tags"], reason=saved["reason"],
+        note=raw.strip()[:500], now=vntime.now().timestamp())  # ui-timer
+    if status != 200:
+        return False
+    await _reply(update, text.get("debrief_note_saved", lang))
+    return True
+
+
 async def on_text(update, context):
     if not _private(update):
         return
     raw = getattr(update.effective_message, "text", None)
     if not raw or not raw.strip():
         return await _reply(update, text.get("not_text", _lang(update)))
+    waiting = (getattr(context, "user_data", None) or {}).pop("debrief_note", None)
+    if waiting and waiting["until"] >= vntime.now().timestamp():  # ui-timer
+        saved = await _save_debrief_note(update, waiting, raw)
+        if saved:
+            return
     draft = renter.get_draft(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     return await _consume_text(update, raw, draft)
 
@@ -627,7 +647,7 @@ async def on_callback(update, context):
         await query.answer()
         content = renter_prep.build_texts(lang, "callback:prep_questions")
         return await _reply(update, content["body"])
-    if action in ("dv", "dr", "dt", "dn", "ds", "dx"):
+    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm"):
         parts = rest.split(":")
         if not parts:
             return await _stale(query, lang)
@@ -639,6 +659,13 @@ async def on_callback(update, context):
         if action == "ds":
             await query.answer()
             return await _edit(query, getattr(query.message, "text", "") or text.get("debrief_done", lang))
+        if action == "dm":
+            # RUIFIX8 6: ask for the note of this home; the next text message (10 minutes) is saved by renter_debrief.
+            if len(parts) != 2 or not renter_debrief.answer(uid, rid, parts[1]):
+                return await _stale(query, lang)
+            context.user_data["debrief_note"] = {"rid": rid, "home": parts[1], "until": now.timestamp() + 600}
+            await query.answer()
+            return await _reply(update, text.get("debrief_note_ask", lang))
         if action == "dx":
             if len(parts) != 2:
                 return await _stale(query, lang)

@@ -224,7 +224,7 @@ def _deposit_or_fee_before(t, start):
 
 # RUIFIX7 A2: "under 15m" / "below 9m" is a ceiling; "under 500m from the beach" is a distance.
 _UNDER_CEILING = re.compile(r"\b(?:under|below|less than|up to|at most)\s+(\d+(?:[.,]\d+)?)\s*"
-                            r"(?:tr|million|mil|m)\b(?!\s*(?:from|away|to\b))")
+                            r"(?:tr|million|mil|m)\b(?!\s*(?:from|away|to\b|walk))")
 
 
 def under_ceiling(t):

@@ -473,6 +473,7 @@ def broker_page(broker_id, request_id, now=None, path=None):
                 "taken" if any(abs(value - other) < 3600 for other in booked) else "free")
             slots.append({"slot_at": value, "state": state})
         return {"request": request_id, "homes": homes, "slots": slots,
+                "title": renter_text.pick_title_text(len(homes), "vi"),
                 "status": "closed" if closed else intent["status"]}
 
 

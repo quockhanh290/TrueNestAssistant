@@ -294,7 +294,51 @@ def migrate(path=None):
         ):
             if name not in intent_cols:
                 conn.execute(f"ALTER TABLE renter_contact_intents ADD COLUMN {name} {definition}")
+        _backfill_soft_wants(conn)
         conn.commit()
+
+
+# RUIFIX8 5: a request made before the soft wants existed has a virtual client without them.  Fill, once and only
+# the empty columns, from the request's own fields (re-reading its text when the fields never had them).
+_EMPTY_WANTS = ("(want_amenities IS NULL OR want_amenities IN ('', '[]')) AND (want_views IS NULL OR want_views IN ('', '[]'))"
+                " AND want_lease_type IS NULL AND COALESCE(needs_foreigner_ok, 0)=0 AND COALESCE(needs_ev, 0)=0"
+                " AND lease_months IS NULL AND move_in_date IS NULL")
+
+
+def _backfill_soft_wants(conn):
+    try:
+        rows = conn.execute(
+            "SELECT r.id, r.parsed_fields, r.original_text FROM renter_requests r JOIN clients c ON c.id = ? || r.id"
+            " WHERE r.status IN ('open','proposed') AND " + _EMPTY_WANTS, (VIRTUAL_CLIENT_PREFIX,)).fetchall()
+    except Exception:
+        return
+    for row in rows:
+        try:
+            fields = json.loads(row[1] or "{}")
+        except ValueError:
+            continue
+        if not isinstance(fields, dict):
+            continue
+        keys = ("want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev", "lease_months")
+        if not any(fields.get(k) for k in keys) and not (fields.get("move_in") or fields.get("move_in_date")):
+            try:
+                import client_request
+                fields = {**fields, **client_request.parse_client_request(row[2] or "")}
+            except Exception:
+                continue
+        move_in = fields.get("move_in") or fields.get("move_in_date")
+        amenities = list(fields.get("want_amenities") or [])
+        views = list(fields.get("want_views") or [])
+        if not (amenities or views or move_in or fields.get("want_lease_type") or fields.get("needs_foreigner_ok")
+                or fields.get("needs_ev") or fields.get("lease_months")):
+            continue
+        conn.execute(
+            "UPDATE clients SET want_amenities=?, want_views=?, want_lease_type=?, needs_foreigner_ok=?, needs_ev=?,"
+            " lease_months=?, move_in_date=? WHERE id=?",
+            (json.dumps(amenities, ensure_ascii=False), json.dumps(views, ensure_ascii=False),
+             fields.get("want_lease_type") or None, 1 if fields.get("needs_foreigner_ok") else 0,
+             1 if fields.get("needs_ev") else 0, fields.get("lease_months"), move_in,
+             VIRTUAL_CLIENT_PREFIX + row[0]))
 
 
 def _ensure(path):

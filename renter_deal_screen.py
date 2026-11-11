@@ -23,9 +23,15 @@ def _find(conn, request_id, home_key, now):
                         (request_id, str(home_key))).fetchone()
     if not code:
         return None
-    for row in renter_debrief._home_rows(conn, request_id, now):
-        if str(row["listing_id"]) == str(code["target"]):
-            return str(row["listing_id"]), {"key": home_key, **renter_debrief._listing(row, _lang_of(conn, request_id))}
+    # RUIFIX8 1: every home on the renter's shortlist whose broker has had the contact released can be asked about
+    # (a broker may mark it rented before any viewing); viewing state and slot time do not matter.
+    row = conn.execute(
+        "SELECT s.listing_id, l.* FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
+        " WHERE s.request_id=? AND s.listing_id=? AND EXISTS (SELECT 1 FROM renter_contact_intents i"
+        " WHERE i.request_id=s.request_id AND i.broker_id=s.broker_id AND i.contact_released_at IS NOT NULL"
+        " AND i.contact_released_at != 0) LIMIT 1", (request_id, str(code["target"]))).fetchone()
+    if row:
+        return str(row["listing_id"]), {"key": home_key, **renter_debrief._listing(row, _lang_of(conn, request_id))}
     return None
 
 
