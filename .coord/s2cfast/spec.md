@@ -131,7 +131,7 @@ từ chối; không tạo trang) chạy ở bước bấm ngôn ngữ. Nay chún
 ### 3.5 Không đổi
 Gửi nhiều căn (đủ tên các căn trong tin, `sent_listings` ghi đủ); khách tiếng Anh nhận tin "Hi ..." và trang
 `/s/` en; chọn 0 căn bấm Xong → cảnh báo, không soạn, không tạo trang; đổi ngôn ngữ ghi ngôn ngữ mới vào
-khách (main hiện làm vậy ở `db/send_rules.py:335-336`); môi giới khác bấm Xong không dùng được phiên người
+khách (thời điểm ghi: lúc "Đã gửi", mục 8.5); môi giới khác bấm Xong không dùng được phiên người
 khác. (các test `test_guard_*`)
 
 ---
@@ -183,7 +183,7 @@ p95 ≤ 2 s** ở n=100 máy rảnh, 2 lần chạy; cổng cũ vẫn phải Đ�
 ## 5. Ngoài phạm vi
 - Mini app (`pages-more.js`) không đổi: đã đúng luật mặc định.
 - Không đổi câu chữ hiện có (nút, chân tin "Tin nhắn đã soạn xong (...)"), trừ khi Khanh quyết ở mục 8.
-- Không đổi `send_refusal`, `prepare_send` ngoài việc tách `default_send_language`.
+- Không đổi `send_refusal`; `prepare_send` chỉ đổi hai chỗ: tách `default_send_language` (3.3) và thôi ghi `clients.language` (8.5).
 
 ---
 
@@ -226,23 +226,53 @@ FIFO → `test_first_in_first_out_*` đỏ.
 
 ---
 
-## 8. Cần quyết (Khanh) — đề xuất kèm theo, chưa chốt
+## 8. Quyết định của Khanh (popup 11/11, vòng 0b)
 
-1. **Khách chưa có ngôn ngữ, lần gửi đầu ra tiếng Việt: có ghi "vi" vào hồ sơ khách không?** Hiện tại hàm
-   chung `prepare_send` ghi ngôn ngữ đã dùng vào khách mỗi lần soạn (`db/send_rules.py:335-336`); mini app
-   cũng ghi khi gửi. Nếu giữ, khách đó từ nay hiện "Tiếng Việt" trong hồ sơ (`pages-lists.js:100`) dù chưa
-   ai chọn. **Đề xuất: giữ như hiện tại** (một luật cho bot và web, không đổi hàm chung). Test chấp nhận không
-   phụ thuộc lựa chọn này.
-2. **Đổi ngôn ngữ trên tin đã soạn có lưu vào khách không?** Main đang lưu (test `test_guard_change_language_saves_it_on_the_client`
-   giữ hành vi này). **Đề xuất: giữ** — lần sau gửi cho khách đó ra thẳng ngôn ngữ đã đổi, không phải đổi lại.
-3. **Chữ nút và chân tin.** **Đề xuất giữ nguyên** "🌐 Đổi ngôn ngữ" và chân "👆 Tin nhắn đã soạn xong (🇻🇳 Tiếng
-   Việt)" — chân đã cho thấy ngôn ngữ đang dùng. Phương án khác: thêm "(mặc định)" khi khách chưa có ngôn ngữ.
-   Test chỉ kiểm có đúng một nút chứa chữ "ngôn ngữ".
-4. **Màn chọn ngôn ngữ mở từ tin đã soạn không có nút quay lại** (`feat_sendclient.py:438-443`), môi giới bấm
-   nhầm phải chọn lại một ngôn ngữ. **Đề xuất:** thêm nút "⬅️ Giữ <ngôn ngữ hiện tại>" soạn lại như cũ — lượt
-   nhỏ riêng nếu Khanh đồng ý, không làm trong S2CFAST.
-5. **Lệch cũ bot ≠ web (ghi nhận, không sửa ở đây):** bot ghi ngôn ngữ vào khách lúc soạn (trước khi bấm Đã
-   gửi), mini app ghi lúc gửi thật. Đề xuất: để lượt riêng, chuyển bot ghi ở "Đã gửi".
+1. **Khách chưa có ngôn ngữ: có ghi "vi".** Giữ luật hiện có (ghi ngôn ngữ đã dùng). Thời điểm ghi theo
+   8.5 (lúc gửi, không phải lúc soạn). Test: `test_guard_bot_first_send_saves_vietnamese_when_sent`.
+2. **Đổi ngôn ngữ thì lưu vào khách** — lưu ở thời điểm chung 8.5. Test:
+   `test_guard_change_language_saves_it_on_the_client` (đã sửa: kiểm sau "Đã gửi"),
+   `test_bot_language_change_is_saved_only_when_sent`.
+3. **Giữ chữ** "🌐 Đổi ngôn ngữ" và chân "👆 Tin nhắn đã soạn xong (<ngôn ngữ>)". Không thêm "(mặc định)".
+4. **THÊM nút quay lại ngay lượt này** trên màn chọn ngôn ngữ mở từ tin đã soạn (`send2client:lang:pick`):
+   - đúng một nút không phải `send2client:lang:<mã>` trên màn đó; chữ đề xuất "⬅️ Quay lại tin đã soạn"
+     (test không kiểm chữ); callback mới tuỳ người code (ví dụ `send2client:back`), thêm nhánh ở `bot.py`
+     chia việc;
+   - bấm → hiện lại **đúng** tin đã soạn gần nhất (cùng chữ, cùng bàn phím tin đã soạn), lấy từ
+     `ctx.user_data["send2client"]["message"]`/`["lang"]`; **không** gọi `prepare_send`, không tạo trang,
+     không đổi ngôn ngữ trang hay khách;
+   - phiên hết (đã bấm Đã gửi / hết hạn) → câu "Phiên gửi tin hết hạn..." như các nút khác, trả lời đúng
+     một lần, không hiện tin cũ;
+   - màn chọn ngôn ngữ cũ ở nhánh Xong không còn (mục 3), nên chỉ màn `lang:pick` cần nút này.
+   Test: `test_back_from_the_picker_shows_the_same_composed_message`,
+   `test_back_after_a_language_change_returns_to_the_latest_message`,
+   `test_back_on_an_old_picker_after_sending_is_answered_once`.
+5. **SỬA lệch bot/web lúc ghi ngôn ngữ ngay lượt này — thời điểm chung: lúc ghi nhận đã gửi.**
+   - Hiện tại: bot ghi lúc soạn (`prepare_send`, `db/send_rules.py:335-336`, gọi ở nút ngôn ngữ/Xong), web
+     ghi lúc gửi (cũng `prepare_send`, nhưng web chỉ gọi nó trong `create_share` ngay trước
+     `record_sent_to_client`, `webapp/api.py:1065-1077`; màn Xem lại dùng `preview_send`, không ghi).
+   - Chọn **lúc gửi** vì: (a) đó là lúc khách thật sự nhận tin ở ngôn ngữ đó — ghi theo việc đã xảy ra, không
+     theo việc môi giới xem thử; (b) web đã đúng như vậy, chỉ bot phải đổi → không đổi hành vi mini app;
+     (c) môi giới mở thử tiếng Hàn rồi bỏ không làm hỏng ngôn ngữ của khách; (d) ghi ở cùng hàm đã ghi các
+     thứ khác của một lần gửi (danh sách căn đã gửi, trạng thái, lần liên hệ).
+   - Cách làm: `prepare_send` **thôi ghi** `clients.language`; hàm chung
+     `send_rules.record_sent_to_client(broker_id, client_id, listing_ids, *, source, lang=None)` ghi
+     `language=normalize_lang(lang)` khi `lang` có giá trị. Bot `s2c_sent` truyền `s2c["lang"]`; web
+     `create_share` (cả đường `/api/share/prepare`, vì nó gọi `create_share`) truyền `result["lang"]`.
+     Tệp phải sửa: `db/send_rules.py`, `feat_sendclient.py`, `webapp/api.py`, `bot.py` (nút quay lại).
+     Không tệp nào thuộc danh sách cấm.
+   - Hệ quả cần biết: môi giới soạn rồi bỏ (không bấm "Đã gửi") thì khách chưa có ngôn ngữ vẫn là chưa có;
+     lần sau mặc định vẫn tiếng Việt. Nút "📋 Copy" không tính là gửi.
+   - Test: `test_bot_compose_alone_does_not_write_the_language`,
+     `test_parity_preview_without_send_writes_nothing_on_either_side`,
+     `test_guard_parity_send_in_korean_saves_korean_on_both_sides`,
+     `test_both_sides_save_through_the_shared_record_function` (gián điệp gọi xuyên qua hàm thật, kiểm cả bot
+     và web truyền `lang="ko"`).
+
+Test cũ dự kiến đỏ thêm vì 8.5 (chưa chạy bản thử cho 0b — người code chạy và báo):
+`tests/acceptance/groupd/test_gd_s1_bot_send.py::test_change_language_still_opens_the_picker_and_remembers`
+(kiểm `language_of(cid) == "ko"` ngay sau bấm ko, chưa gửi) → sửa: bấm "Đã gửi cho khách" trước khi kiểm.
+Mọi test cũ khác đỏ vì 8.5 phải báo cổng trước khi sửa.
 
 ---
 
@@ -253,5 +283,7 @@ PYTHONUTF8=1 python -m pytest tests/test_concurrency.py tests/acceptance/concfix
   tests/acceptance/send_share_link tests/acceptance/multi tests/acceptance/clientgender tests/test_flows.py \
   tests/test_freesend.py tests/test_client_flow_fixes.py tests/acceptance/groupe -q -n 6
 ```
-Trên main deb167a: `tests/acceptance/s2cfast` 45 test — 36 đỏ, 9 xanh (9 = 6 `test_guard_*` bot + 3 guard
-concurrency). Bản thử (cây tạm, đã xoá) cho 45/45 xanh → các test làm được.
+Vòng 0: 45 test, trên main deb167a 36 đỏ / 9 xanh; bản thử (cây tạm, đã xoá) 45/45 xanh.
+Vòng 0b: thêm `test_s2cfast_lang_r0b.py` 9 test (7 đỏ / 2 xanh trên main); sửa
+`test_guard_change_language_saves_it_on_the_client` theo 8.5 (vẫn xanh trên main).
+Tổng thư mục: 54 test — **43 đỏ / 11 xanh** trên main deb167a.

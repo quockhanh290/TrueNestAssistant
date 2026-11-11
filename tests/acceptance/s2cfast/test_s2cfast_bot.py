@@ -280,7 +280,8 @@ def test_guard_zero_ticked_warns_and_composes_nothing(g):
 
 
 def test_guard_change_language_saves_it_on_the_client(g):
-    """Main today (db/send_rules.py:335-336 prepare_send writes clients.language)."""
+    """Khanh 11/11 (spec 8.2 + 8.5): the changed language is saved on the
+    client; the common moment is the send (Đã gửi), so check after it."""
     lids = g.listings(A, 1)
     cid = g.client(A, language="en")
     g.compose_any(A, cid, lids, picker_lang="en")
@@ -288,6 +289,7 @@ def test_guard_change_language_saves_it_on_the_client(g):
     cur, _ = g.tap(A, "send2client:lang:ko")
     text = g.composed(A, cur)
     assert text is not None and g.page_lang(g.token(text)) == "ko"
+    g.tap(A, "send2client:sent")
     assert g.client_row(cid).get("language") == "ko"
 
 
