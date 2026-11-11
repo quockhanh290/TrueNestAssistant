@@ -7,7 +7,7 @@ import pytest
 
 import photos
 import utils
-from sec3b_harness import (PHOTO_CAP_EN, PHOTO_CAP_VI, PHOTO_DAILY_CAP, VN, bot_world, need, setting, strikes)
+from sec3b_harness import (PHOTO_CAP_EN, PHOTO_CAP_VI, PHOTO_DAILY_CAP, VN, bot_world, events, need, setting, strikes)
 from pron_harness import FakeUpdate, run
 from sec1_harness import app, sec, world  # noqa: F401  (web fixtures)
 
@@ -106,9 +106,13 @@ def test_bot_photo_over_the_cap_is_dropped_with_one_notice_a_day(monkeypatch, tm
         since = len(h.outbox)
         await h.photo(uid, "SEC3B_OVER_2")
         assert h.to(uid, since) == [], "ảnh bị bỏ sau tin báo: im lặng tới hết ngày"
+        # held() must be read before h.close(): close() clears utils._buffers / _media_groups
+        assert held("SEC3B_LAST_OK") and not held("SEC3B_OVER_1") and not held("SEC3B_OVER_2"),             "ảnh ngoài trần không vào bộ đệm/album"
+        # spec 2.2: over the cap is not a spam violation (mutation M14)
+        assert strikes(uid) == 0, "ảnh vượt trần không tính vi phạm spam"
+        assert events(uid, "spam_content") == 0, "ảnh vượt trần không ghi sự kiện spam"
     run(go())
     h.close()
-    assert not held("SEC3B_OVER_1") and not held("SEC3B_OVER_2"), "ảnh ngoài trần không vào bộ đệm/album"
     assert "SEC3B_OVER_1" not in seen and "SEC3B_OVER_2" not in seen, "ảnh ngoài trần không được tải"
     assert mod.used_today(uid) == PHOTO_DAILY_CAP
 
@@ -154,9 +158,11 @@ def test_album_crossing_the_cap_keeps_the_photos_inside_it(monkeypatch, tmp_path
             await h.drain()
         notices = [m["text"] for m in h.to(uid, since) if m["text"] == PHOTO_CAP_VI.format(cap=PHOTO_DAILY_CAP)]
         assert len(notices) == 1, notices
+        # held() must be read before h.close(): close() clears utils._buffers / _media_groups
+        assert [held(f) for f in ids] == [True, True, True, False, False]
+        assert strikes(uid) == 0, "album vượt trần không tính vi phạm spam"
     run(go())
     h.close()
-    assert [held(f) for f in ids] == [True, True, True, False, False]
     assert mod.used_today(uid) == PHOTO_DAILY_CAP
 
 

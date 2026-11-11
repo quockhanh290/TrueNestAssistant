@@ -18,11 +18,11 @@ test_album_crossing_the_cap_keeps_the_photos_inside_it đỏ sẵn (kiểm sau h
 | M11 vượt trần web vẫn lưu ảnh | BẮT | 1 ['test_web_upload_counts_and_is_refused_at_the_cap'] |
 | M12 vượt trần bot vẫn nhận ảnh | BẮT | 2 ['test_bot_photo_over_the_cap_is_dropped_with_one_notice_a_day', 'test_notice_follows_telegram_language_and_comes_again_next_day'] |
 | M13 báo 2 lần/ngày (luôn báo) | BẮT | 1 ['test_bot_photo_over_the_cap_is_dropped_with_one_notice_a_day'] |
-| M14 vượt trần tính vi phạm spam | SÓT | 0 [] |
+| M14 vượt trần tính vi phạm spam | BẮT (sau khi Opus thêm kiểm 11/11) | 2 [over_the_cap, album_crossing] |
 | M15 mốc ngày UTC | BẮT | 1 ['test_counter_stops_at_the_cap_and_resets_at_vietnam_midnight'] |
 | M16 album khôi phục không acting_as | BẮT | 3 ['test_a_failing_album_does_not_leak_its_broker', 'test_an_outer_caller_is_restored_after'] |
 
-16 đột biến: 15 bị bắt, 1 sót (M14).
+16 đột biến: 16 bị bắt (M14 sót ở lượt Sonnet, Opus thêm kiểm strikes/spam_content trong test bot 11/11).
 
 M14 sót vì không test nào gửi ảnh vượt trần qua bot rồi kiểm số vi phạm spam (test đếm chỉ kiểm `take()` thuần).
 Cần thêm một test: sau ảnh vượt trần qua `feat_intake.on_photo`, `strikes(uid) == 0` và `events(uid, 'spam_content') == 0`.
