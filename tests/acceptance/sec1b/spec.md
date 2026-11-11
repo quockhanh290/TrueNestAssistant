@@ -38,7 +38,8 @@ rỗng sau khi bỏ thì bỏ mục (như SEC1 2.6).
   `tel`, `phone`, `call` (không phân biệt hoa thường; dính liền hoặc cách bằng khoảng trắng/`:`) đứng ngay
   trước hoặc ngay sau một dãy 8–15 chữ số (có phân cách) → là SĐT dù không có tiền tố (`Zalo 905123456`).
 - **P4 dãy số trần dài**: dãy 9–11 chữ số LIỀN (không phân cách) không đi kèm đơn vị tiền/đo
-  (`đ`, `₫`, `vnd`, `tr`, `triệu`, `k`, `m`, `m2`, `m²`, `km`, `$`, `usd`) → coi là SĐT (`905123456`).
+  (`đ`, `₫`, `vnd`, `tr`, `triệu`, `k`, `m`, `m2`, `m²`, `km`, `$`, `usd`) VÀ bắt đầu bằng `0` hoặc `84` → coi là
+  SĐT (`0905123456`, `84905123456`). Dãy trần khác giữ nguyên (quyết định 19a, mục D19).
 
 1.3 Nhãn liên hệ của P3 (`Zalo:`, `WhatsApp`, `SĐT`, `Hotline:`, `LH`...) đứng ngay cạnh số bị bỏ thì bỏ
 cùng số: không để lại `Zalo:` treo. Chữ thường như `Liên hệ`, `Gọi` vẫn giữ.
@@ -133,9 +134,53 @@ Anh/ký hiệu), `system kitchen`, `hướng dẫn đường đi`, `bảng hư�
 инструкция/시스템/설명서. Áp ở cùng chỗ (nguồn, đầu vào dịch, /s/). Ca test do người gác cổng tự viết, không lấy
 từ bộ giữ riêng.
 
+## D19. Quyết định 19 (Khanh quyết 10/11): dãy số trần và ID ứng dụng nhắn tin
+
+D19.1 (19a) Dãy 9–11 chữ số TRẦN (không nhãn liên hệ, không `+`/`00`, không phân cách) chỉ là SĐT khi bắt đầu
+bằng `0` hoặc `84` (`0123456789`, `0905123456`, `84905123456`, `849051234`, `02363123456`). Dãy khác GIỮ NGUYÊN:
+`Mã căn 123456789`, `Hợp đồng số 2024101501`, `Mã sản phẩm 5551234567`, `Căn 905123456`, `order 98765432101`,
+`房源编号 123456789`, `매물번호 2024101501`.
+
+D19.2 Không đổi: P1 (tiền tố VN), P2 (`+`/`00` quốc tế, ví dụ `+1 5551234567`), P3 (nhãn liên hệ + 8–15 số, ví dụ
+`Zalo 123456789`, `SĐT: 912345678`, `tel 5551234567`, `WhatsApp 98765432101`), 1.6 (số tài khoản có nhãn, ví dụ
+`STK 123456789`) vẫn bỏ dù số không bắt đầu bằng 0. `phone_digits` (kiểm bản dịch) dùng cùng luật mới: bản dịch
+giữ mã `123456789` có trong nguồn thì được lưu.
+
+D19.3 (19b) ID nhắn tin sau nhãn ứng dụng bị bỏ khỏi chữ gửi khách, CÙNG nhãn (như 1.3: không để `WeChat:` treo).
+- Nhãn (không phân biệt hoa thường, không dính sau/trước một chữ cái): `WeChat`, `微信`, `微信号`, `KakaoTalk`, `Kakao`,
+  `카톡`, `카카오톡`, `Zalo`, `Viber`, `WhatsApp`, `Telegram`; `LINE` chỉ khi viết HOA (`LINE`) hoặc có chữ `id` theo sau
+  (`Line ID`, `line id`) — vì `line` là từ tiếng Anh thường (`bus line`, `sea line`, `online`, `Hotline`); `tele`, `tg`
+  chỉ khi có `:` ngay sau (`tele:`, `tg:`) — vì là đầu của từ khác (`television`).
+- Giữa nhãn và ID: khoảng trắng, dấu `:`/`：`, và tuỳ chọn chữ đánh dấu ID: `id`/`ID`, `号`, `아이디`.
+- ID = dãy ASCII ≥ 3 ký tự gồm chữ, số, `_`, `.`, `-`, bắt đầu bằng chữ/số (dấu `.` cuối câu không thuộc ID);
+  hoặc `@handle` (đã bị bỏ từ SEC1; nay nhãn đứng trước cũng đi theo).
+- **Dạng mạnh** — nhãn + `:`/`：` hoặc nhãn + chữ đánh dấu ID → token ASCII theo sau là ID dù chỉ có chữ
+  (`WeChat: lisahome`, `tele: namhouse`, `KakaoTalk ID: kimdanang`, `wechat id lisa.danang`, `카톡 아이디 kim1234`).
+- **Dạng yếu** — nhãn + chỉ khoảng trắng → token theo sau chỉ là ID khi có ít nhất một chữ số, `_`, hoặc `.`/`-`
+  nằm giữa hai ký tự chữ/số (`zalo nhaxinh_dn`, `微信号 zhangwei2024`). `Zalo for`, `WeChat Pay`, `Kakao Map` giữ.
+- Dòng chỉ còn rỗng sau khi bỏ → bỏ dòng; mục nổi bật/tiện ích rỗng → bỏ mục (như 1.1).
+
+D19.4 Luật biên (gác cổng quyết, ghi lại để chủ dự án xem): **tên ứng dụng đứng một mình, không có ID theo sau,
+GIỮ NGUYÊN** — `liên hệ qua Zalo`, `Zalo/Viber`, `Contact us on WhatsApp for a viewing`, `có nhóm Telegram`,
+`可以微信联系`, `카톡으로 연락 주세요`, `Liên hệ Zalo: chị Lan` (chữ sau `:` không phải ASCII). Lý do: tên ứng dụng không
+cho khách cách nào liên hệ ngoài nền tảng; bỏ nó làm câu cụt mà không thêm an toàn. ID không phải ASCII, ID chỉ có
+chữ viết sau nhãn không có `:` (`zalo nhaxinhdn`), ID tách khỏi nhãn qua nhiều chữ — ngoài phạm vi, không test.
+Hệ quả chấp nhận: dạng mạnh có thể bỏ nhầm một từ tiếng Anh ngắn ngay sau `Zalo:` (`WhatsApp: available`).
+
+D19.5 Đường đi: như mục 3.1 — `clean_public_text` mạnh hơn nên `/s/` vi (mô tả, nổi bật, tiện ích tự gõ), bản dịch
+đã lưu (kể cả bản sửa tay), đầu vào dịch (AI không thấy ID) đều sạch. Môi giới vẫn thấy nguyên văn (3.3).
+
+D19.6 Kiểm bản dịch (`translate._output_adds_nothing`): bản dịch có ID nhắn tin (theo D19.3, cả dạng zh/ko) mà nguồn
+đã làm sạch không có → loại, không lưu (như luật link/SĐT). Bản dịch giữ tên ứng dụng không ID, mã căn/mã hợp đồng
+có trong nguồn → vẫn lưu. Bản dịch thêm dãy trần bắt đầu `0`/`84` → loại (như cũ).
+
+D19.7 Test: `test_sec1b_d19.py` (71 ca). Test cũ đổi theo quyết định: `test_sec1b_phone.py` ca `905123456` trần
+(trước là SĐT) đổi thành `84905123456` trần; `905123456` trần chuyển sang ca giữ ở `test_sec1b_d19.py`.
+
 ## Mặc định đặc tả giữ (không phải luật sản phẩm mới)
 
-- P4 có thể bỏ nhầm mã 9–11 chữ số liền không đơn vị (ví dụ mã hợp đồng); chấp nhận vì mất mã ít hại hơn lộ SĐT.
+- (Thay bởi quyết định 19a) P4 chỉ bỏ dãy trần bắt đầu bằng `0`/`84`; mã căn, mã hợp đồng khác được giữ.
+  Mã bắt đầu bằng `0`/`84` vẫn có thể bị bỏ nhầm — chấp nhận.
 - `requirements_raw` cho môi giới giữ chỗ (SEC1 5.1b) đi qua `clean_public_text` nên cũng mạnh hơn; không test mới.
 
 ## Đã quyết (Khanh quyết 10/11, duyệt theo đề xuất)
@@ -163,6 +208,7 @@ từ bộ giữ riêng.
 | `test_sec1b_round1.py` | 1.6, 1.7, 2.4, 3.3 | 33 | 9 trên 9cecca2 (filler kề filler 3, dấu câu 6) |
 | `test_sec1b_directives.py` | 4 | 54 | 34 trên 9cecca2 (32 dòng chỉ thị + 2 đường /s/ và đầu vào dịch) |
 | Tổng | | 215 | 43 đỏ trên 9cecca2; sec1 98 vẫn xanh |
+| `test_sec1b_d19.py` | D19 | 71 | 44 đỏ, 27 xanh trên c731567 |
 
 Xanh trên mã hiện tại = ca không chặn nhầm (giá/ngày/số nhà giữ nguyên, emoji ZWJ, chữ Việt NFD, chữ
 Hàn/Trung/Nga, bản dịch trung thực vẫn lưu, môi giới thấy nguyên văn, dòng SĐT bài đăng, idempotent, link đã

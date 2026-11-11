@@ -39,7 +39,9 @@ PHONES = [
     ("0905\u200b123\u200b456", "905123456"),
     ("0905\u00ad123456", "905123456"),
     ("09\u202e05123456", "905123456"),
-    ("905123456", "905123456"),
+    # Decision 19a (Khanh 10/11): a bare run is a phone only when it starts with 0 or 84; the old case
+    # ("905123456" bare) is now kept, see test_sec1b_d19.py BARE_KEEP.
+    ("84905123456", "905123456"),
 ]
 
 
