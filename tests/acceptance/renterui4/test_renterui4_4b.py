@@ -32,8 +32,8 @@ def test_4b_today_viewing_row_opens_the_booked_screen(app, rw):
     today = [row for row in body.get("today") or [] if row.get("kind") == "viewing"]
     assert today and today[0]["path"] == "/booked/" + s.rid, "1 tap from the hub"
     rows = {row.get("kind"): row for row in body.get("rows") or []}
-    if "schedule" in rows:
-        assert rows["schedule"]["path"] == "/schedule/" + s.rid, "the Book viewings row stays on picking hours"
+    assert "schedule" in rows, "the Book viewings row is on the hub"
+    assert rows["schedule"]["path"] == "/schedule/" + s.rid, "the Book viewings row stays on picking hours"
 
 
 def test_4b_s8_evening_button_opens_the_booked_screen(app, rw):

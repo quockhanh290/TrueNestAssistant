@@ -36,7 +36,9 @@ def test_confirmation_button_is_not_the_ask_for_times(app, rw, lang):
     assert buttons, "the confirmation message has no button"
     assert all(b.text != ask for b in buttons), f"button still says {ask!r}: {[b.text for b in buttons]}"
     urls = [b.web_app.url for b in buttons if getattr(b, "web_app", None)]
-    assert any("/schedule/" in u for u in urls), f"no button opens the schedule page: {urls}"
+    # RENTERUI6 1c: the booked notice opens the booked-viewings page (/v2/booked/), never the page that asks for times
+    assert any("/booked/" in u for u in urls), f"no button opens the booked-viewings page: {urls}"
+    assert not any("/schedule/" in u for u in urls), f"a button still opens the ask for times: {urls}"
 
 
 def test_offers_has_no_book_button_when_all_picked_homes_are_confirmed(app, rw, phone):
