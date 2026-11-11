@@ -40,6 +40,14 @@ DEPOSITS = [
     "Cần 2PN Sơn Trà, cọc【2tr】",
     "Cần 2PN Sơn Trà, cọc (2tr)",                                       # guard
     "Cần 2PN Sơn Trà, không ở tầng trệt, cọc 2tr",                      # guard: the negation is another clause
+    # gate RUIFIX7B: a negated OTHER want just before "cọc" is not "no deposit" (only fixed filler words may sit between)
+    "Cần 2PN Sơn Trà không ồn ào cọc 2tr",
+    "Cần 2PN không thú cưng cọc 2tr",
+    "Cần 2PN không nuôi chó đặt cọc 2tr",
+    "Cần 2PN ko hút thuốc cọc 2tr",
+    "Cần 2PN không gác lửng đặt cọc 2tr",
+    "Cần 2PN không cần nội thất cọc 2tr",                               # "cần" is filler, "nội thất" is not
+    "Cần 2PN no pets deposit 5m",
 ]
 
 
