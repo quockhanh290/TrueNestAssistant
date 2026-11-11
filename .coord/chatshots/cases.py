@@ -142,3 +142,38 @@ def c13():
     r.say("-5 triệu")
     r.album(22, "Cho thuê căn hộ 2PN Sơn Trà, giá 12tr, full nội thất, LH 0901234567")
     return r
+
+
+# ---- 11/11 sau CHATFIX / PRICEMSG / DUTDIEM / FOREIGNTXT --------------------------------------
+@case("c14", "Bấm lưu khi thiếu giá, bot hỏi giá, gõ 13tr (PRICEMSG)", "Bài thiếu giá và vài trường khác; môi giới bấm lưu, bot hỏi giá, môi giới gõ 13tr: câu nhận giá và phần còn thiếu chung một tin.")
+def c14():
+    r = Rec()
+    r.fwdphoto("Cho thuê căn hộ 2PN Sơn Trà, 65m2, full nội thất, 2 WC, trống ngay. LH 0901234567", "p1")
+    r.tap(SAVE)
+    r.say("13tr")
+    return r
+
+@case("c15", "Chỉ thiếu giá: gõ giá là lưu xong (PRICEMSG)", "Bài đủ mọi thứ trừ giá; bấm lưu, bot hỏi giá, gõ 13tr: một tin 'đã nhận giá, căn đã lưu'.")
+def c15():
+    r = Rec()
+    r.fwdphoto(FULLPOST.replace(" Giá 12tr/tháng.", ""), "p1")
+    r.tap(SAVE)
+    r.say("13tr")
+    return r
+
+@case("c16", "Tin cho thuê có chữ 'khuyến mãi' / 'việc làm' (DUTDIEM)", "Hai bài cho thuê thật có chữ quảng cáo; trước đây bị chặn là tin rác, nay được nhận. Kèm một tin tuyển dụng gõ tay: câu riêng, có nút Trang chính.")
+def c16():
+    r = Rec()
+    r.fwdphoto("Cho thuê căn studio full nội thất đường Võ Nguyên Giáp, Sơn Trà, 35m2. Giá 7tr/tháng, khuyến mãi còn 5tr tháng đầu. LH 0901234567", "p1")
+    r.fwdphoto("Cho thuê căn hộ 2PN Hải Châu 10tr/tháng, 70m2, full nội thất, gần trung tâm giới thiệu việc làm, tiện đi lại. LH 0901234567", "p2", mid=8)
+    r.say("Công ty BĐS cần tuyển gấp 5 chuyên viên tư vấn, thu nhập 20-30 triệu/tháng, nộp hồ sơ qua email hr@abc.vn")
+    return r
+
+@case("c17", "Tin chữ tiếng Nga / Trung / Hàn (FOREIGNTXT) + câu lạc đề", "Ba bài cho thuê chỉ có chữ bằng ngoại ngữ, trước đây bị từ chối 'chưa đủ dấu hiệu bất động sản'; cuối cùng một câu chuyện phiếm để xem câu nhắc trỏ đúng nút ☰ Trang chính.")
+def c17():
+    r = Rec()
+    r.fwd("Студия на улице Phan Tu, 8 млн/мес, депозит 1 месяц, есть стиральная машина.")
+    r.fwd("五行山郡 An Thuong 区 一室一厅公寓 每月800万越南盾 包水电网", mid=9)
+    r.fwd("다낭 미케비치 근처 Ho Nghinh 거리 2베드룸 월 1,400만동, 보증금 1개월", mid=10)
+    r.say("Hôm nay trời đẹp quá, đi cà phê không?")
+    return r
