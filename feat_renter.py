@@ -601,6 +601,11 @@ async def _stale(query, lang):
     await query.answer(text.get("stale", lang))
 
 
+def _owned(request, uid):
+    """RUIFIX13: another renter's request is treated like a missing one (no owner language, no code)."""
+    return request if request and request["renter_telegram_id"] == uid else None
+
+
 async def on_callback(update, context):
     query = update.callback_query
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
@@ -639,8 +644,9 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         rid = "rr:" + parts[0]
         request = renter.get_request(rid)
+        request = _owned(request, uid)
         lang = _lang(update, request=request)
-        if not request or request["renter_telegram_id"] != uid:
+        if not request:
             return await _stale(query, lang)
         body, status = renter_kept.answer(uid, rid, _KEEP[parts[1]], first_only=True)
         if status != 200:
@@ -654,8 +660,9 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         rid = "rr:" + parts[0]
         request = renter.get_request(rid)
+        request = _owned(request, uid)
         lang = _lang(update, request=request)
-        if not request or request["renter_telegram_id"] != uid:
+        if not request:
             return await _stale(query, lang)
         home_key, code, seen = parts[1], parts[2], parts[3]
         if action == "fp":
@@ -692,8 +699,9 @@ async def on_callback(update, context):
         parts = rest.split(":", 2)
         answer = renter_deal_check.CODES.get(parts[1]) if len(parts) == 3 else None
         request = renter.get_request("rr:" + parts[0])
+        request = _owned(request, uid)
         lang = _lang(update, request=request)
-        if not answer or not request or request["renter_telegram_id"] != uid:
+        if not answer or not request:
             return await _stale(query, lang)
         try:
             renter_deal_check.record_answer(uid, request["id"], parts[2], answer)
@@ -704,8 +712,9 @@ async def on_callback(update, context):
     if action == "pq":
         rid = "rr:" + rest
         request = renter.get_request(rid)
+        request = _owned(request, uid)
         lang = _lang(update, request=request)
-        if not request or request["renter_telegram_id"] != uid:
+        if not request:
             return await _stale(query, lang)
         await query.answer()
         content = renter_prep.build_texts(lang, "callback:prep_questions")
@@ -716,8 +725,9 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         rid = "rr:" + parts[0]
         request = renter.get_request(rid)
+        request = _owned(request, uid)
         lang = _lang(update, request=request)
-        if not request or request["renter_telegram_id"] != uid:
+        if not request:
             return await _stale(query, lang)
         if action == "ds":
             await query.answer()
@@ -791,7 +801,7 @@ async def on_callback(update, context):
         await query.answer()
         return await _edit(query, *_debrief_optional(uid, rid, home_key, lang))
     if action == "more":
-        row = renter.get_request(rest)
+        row = _owned(renter.get_request(rest), uid)
         lang = _lang(update, request=row)
         result = rules.request_more(uid, rest, now)
         await query.answer(text.get("request_more_done" if result.get("ok")
@@ -799,10 +809,10 @@ async def on_callback(update, context):
         return
     if action in ("close", "closeyes", "closeno"):
         rid = rest
-        row = renter.get_request(rid)
+        row = _owned(renter.get_request(rid), uid)
         lang = _lang(update, request=row)
         if action == "close":
-            if not row or row["renter_telegram_id"] != uid:
+            if not row:
                 return await _stale(query, lang)
             await query.answer()
             markup = InlineKeyboardMarkup([[_button("btn_close_yes", lang, "rb:closeyes:" + rid),
@@ -818,7 +828,7 @@ async def on_callback(update, context):
                 "request_code", lang, code=rid.split(":", 1)[-1])
             return await _edit(query, body, markup)
         if action == "closeno":
-            if not row or row["renter_telegram_id"] != uid:
+            if not row:
                 return await _stale(query, lang)
             await query.answer()
             body, markup = _open_view(row, lang, mine=True)
