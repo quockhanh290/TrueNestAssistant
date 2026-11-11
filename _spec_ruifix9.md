@@ -71,7 +71,24 @@ khác không là ghi chú + có trả lời đường cũ, 2b reply tin khác xo
 xoá, 2e `/start` xoá, 2g SĐT bị bỏ khỏi ghi chú, 2h ghi chú chỉ có SĐT không lưu, 2i `renter_debrief.record` bỏ SĐT
 (đường web).
 
+## 3. Chấm lại một căn không được xoá ghi chú đã có (Khanh duyệt bằng popup 11/11)
+
+**Hiện trạng (đã đọc, đo bằng test):**
+- `renter_debrief.py:351-356` (main d14baa5): upsert ghi `note=excluded.note`, nên mọi lần ghi không kèm ghi chú
+  đều xoá ghi chú cũ.
+- Bot: bấm lại nút chấm `rb:dv` gọi `record(uid, rid, home, verdict, now=...)` không có note (`feat_renter.py:693`),
+  nên ghi chú về NULL (test 3a).
+- Web: `pages-debrief.js:78` tạo bản nháp mới với `note: ''` mỗi lần chấm; `webapp/api_renter.py:191` chuyển nguyên
+  `body.get("note")`. Ô ghi chú để trống thì ghi chú về `''`, thiếu trường thì về NULL (test 3b, 3c).
+
+**Mặc định (Opus, theo hướng Khanh duyệt):** sửa trong hàm chung `renter_debrief.record` để bot và web cùng theo:
+- `note` là `None`, rỗng hoặc chỉ có khoảng trắng → **giữ ghi chú đã lưu**; chấm, nhãn, lý do vẫn ghi mới.
+- `note` có chữ → thay ghi chú cũ (như nay). Luật bỏ SĐT ở mục 2 vẫn áp cho ghi chú mới.
+- Hệ quả: chưa có cách xoá hẳn ghi chú. Hiện không màn nào cần việc này; nếu cần sau thì thêm hành động riêng.
+
+**Test:** `test_rf9_3_rerate_keeps_note.py`
+- Đỏ: 3a chấm lại trong bot, 3b web gửi ô ghi chú rỗng, 3c web thiếu trường note, 3d hàm chung với None/""/"   ".
+- Canh: ghi chú mới từ web vẫn thay, ghi chú mới từ bot vẫn thay.
+
 ## Ngoài phạm vi (ghi lại, chưa sửa)
-- Bấm lại nút chấm (`dv`) sau khi đã có ghi chú: `record(..., note=None)` ghi đè ghi chú thành rỗng
-  (`feat_renter.py:693`, `renter_debrief.py:354` `note=excluded.note`). Chưa ai kiểm có xảy ra trên máy thật.
 - Khách gõ một yêu cầu thuê mới trong lúc chờ ghi chú vẫn thành ghi chú (không phân biệt được bằng cơ chế; cần AI).
