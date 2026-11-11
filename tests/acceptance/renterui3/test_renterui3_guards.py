@@ -85,11 +85,7 @@ def test_lane3_touches_only_its_files():
 
 
 def test_renter_text_only_gains_lines_since_renterui2():
-    import subprocess
-    out = subprocess.run(["git", "diff", "-U0", RUI2_REF, "--", "renter_text.py"], cwd=str(ROOT), capture_output=True,
-                         text=True, encoding="utf-8")
-    assert out.returncode == 0, out.stderr
-    removed = [line for line in out.stdout.splitlines() if line.startswith("-") and not line.startswith("---")]
+    removed = _tx4_bad_removed_lines(ROOT, RUI2_REF)
     assert removed == [], ("renter_text.py: lines removed or changed", removed[:5])
 
 
@@ -106,3 +102,15 @@ def test_compare_files_have_no_hex_or_rgba_colours():
 def test_control_ref_is_the_renterui2_code():
     """The base RUI2_REF must exist and carry the RENTERUI2 B list (else the identity guard compares nothing)."""
     assert "data-offer-card" in ref_source(RUI2_REF, "webapp/static/v2/pages-offers.js")
+
+
+def _tx4_bad_removed_lines(root, ref):
+    """TEXTFIX4 gate 1 (11/11): Khanh allowed TEXTFIX4 to overwrite the English value of its TABLE keys; every other
+    removed or changed line of renter_text.py stays red (tests/acceptance/textfix4/tx4_guard.py)."""
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "textfix4" / "tx4_guard.py"
+    spec = importlib.util.spec_from_file_location("tx4_guard_for_" + Path(__file__).stem, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.bad_removed_lines(root, ref)

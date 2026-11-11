@@ -1,0 +1,84 @@
+"""TEXTFIX4 gate 1 (Opus, 11/11/2026): the one exception to the "renter_text.py only gains lines" guards
+(renterui2 / renterui3 / renterui4). Owner (Khanh popup 11/11): TEXTFIX4 may OVERWRITE the English value of the keys
+in test_textfix4.TABLE["renter_text.py"]. Nothing else.
+
+A removed line is allowed only when an added line in the same hunk has the same text with every "key": "value"
+pair blanked (same keys, same order, same punctuation), and every pair whose value differs is a TABLE key inside an
+English block (an "en": { ... } dict, or a top-level _..._EN = { ... } dict). Every other removed line stays red.
+TABLE keys are read from test_textfix4.py by ast (one source of truth; that module is not imported).
+"""
+import ast
+import re
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PAIR = re.compile(r'"(\w+)"\s*:\s*"((?:[^"\\\n]|\\.)*)"')
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
+LANG_OPEN = re.compile(r'^\s*"(vi|en|ru|zh|ko)"\s*:\s*\{')
+TOP_DICT = re.compile(r"^([A-Z_][A-Z0-9_]*)\s*(?::[^=]*)?=\s*\{")
+
+
+def table_keys():
+    tree = ast.parse((HERE / "test_textfix4.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "TABLE" for t in node.targets):
+            table = node.value
+            for k, v in zip(table.keys, table.values):
+                if isinstance(k, ast.Constant) and k.value == "renter_text.py":
+                    return {e.value for e in v.keys if isinstance(e, ast.Constant)}
+    raise AssertionError("TABLE['renter_text.py'] not found in test_textfix4.py")
+
+
+def _skeleton(line):
+    return PAIR.sub(lambda m: '"%s": §' % m.group(1), line), dict(PAIR.findall(line))
+
+
+def _lang_at(old_lines, lineno):
+    """Language of the dict holding 1-based line `lineno` of the old file: walk back to the nearest opener."""
+    for i in range(lineno - 1, -1, -1):
+        text = old_lines[i]
+        m = LANG_OPEN.match(text)
+        if m:
+            return m.group(1)
+        m = TOP_DICT.match(text)
+        if m:
+            return "en" if m.group(1).endswith("_EN") else None
+    return None
+
+
+def bad_removed_lines(root, ref, rel="renter_text.py"):
+    """Removed lines of `git diff -U0 ref -- rel` (ref vs working tree) that the TEXTFIX4 exception does not cover."""
+    diff = subprocess.run(["git", "diff", "-U0", ref, "--", rel], cwd=str(root), capture_output=True, check=True
+                          ).stdout.decode("utf-8")
+    old_lines = subprocess.run(["git", "show", "%s:%s" % (ref, rel)], cwd=str(root), capture_output=True, check=True
+                               ).stdout.decode("utf-8").splitlines()
+    keys = table_keys()
+    bad, hunks = [], []
+    for line in diff.splitlines():
+        m = HUNK.match(line)
+        if m:
+            hunks.append([int(m.group(1)), [], []])
+        elif hunks and line.startswith("-") and not line.startswith("---"):
+            hunks[-1][1].append(line[1:])
+        elif hunks and line.startswith("+") and not line.startswith("+++"):
+            hunks[-1][2].append(line[1:])
+    for start, removed, added in hunks:
+        free = list(added)
+        for offset, old in enumerate(removed):
+            skel, old_pairs = _skeleton(old)
+            lang = _lang_at(old_lines, start + offset)
+            match = None
+            for cand in free:
+                cskel, new_pairs = _skeleton(cand)
+                if cskel != skel:
+                    continue
+                changed = [k for k in old_pairs if old_pairs[k] != new_pairs.get(k)]
+                if changed and lang == "en" and all(k in keys for k in changed):
+                    match = cand
+                    break
+            if match is None:
+                bad.append(old)
+            else:
+                free.remove(match)
+    return bad

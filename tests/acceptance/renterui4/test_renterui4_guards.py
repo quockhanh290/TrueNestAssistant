@@ -53,7 +53,17 @@ def test_g2_the_schedule_answer_still_lists_the_booking(app, rw):
 
 
 def test_g3_renter_text_only_gains_lines():
-    out = subprocess.run(["git", "diff", "-U0", base_ref(), "--", "renter_text.py"], cwd=str(ROOT),
-                         capture_output=True, check=True).stdout.decode("utf-8")
-    removed = [line for line in out.splitlines() if line.startswith("-") and not line.startswith("---")]
+    removed = _tx4_bad_removed_lines(ROOT, base_ref())
     assert removed == [], removed[:5]
+
+
+def _tx4_bad_removed_lines(root, ref):
+    """TEXTFIX4 gate 1 (11/11): Khanh allowed TEXTFIX4 to overwrite the English value of its TABLE keys; every other
+    removed or changed line of renter_text.py stays red (tests/acceptance/textfix4/tx4_guard.py)."""
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "textfix4" / "tx4_guard.py"
+    spec = importlib.util.spec_from_file_location("tx4_guard_for_" + Path(__file__).stem, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.bad_removed_lines(root, ref)

@@ -107,8 +107,17 @@ def test_renter_text_only_gains_lines_on_this_branch():
     from rui2_harness import MAIN_REF, ROOT
     base = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=str(ROOT), capture_output=True, text=True)
     ref = base.stdout.strip() or MAIN_REF
-    out = subprocess.run(["git", "diff", "-U0", ref, "--", "renter_text.py"], cwd=str(ROOT), capture_output=True,
-                         text=True, encoding="utf-8")
-    assert out.returncode == 0, out.stderr
-    removed = [line for line in out.stdout.splitlines() if line.startswith("-") and not line.startswith("---")]
+    removed = _tx4_bad_removed_lines(ROOT, ref)
     assert removed == [], ("renter_text.py: lines removed or changed", removed[:5])
+
+
+def _tx4_bad_removed_lines(root, ref):
+    """TEXTFIX4 gate 1 (11/11): Khanh allowed TEXTFIX4 to overwrite the English value of its TABLE keys; every other
+    removed or changed line of renter_text.py stays red (tests/acceptance/textfix4/tx4_guard.py)."""
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "textfix4" / "tx4_guard.py"
+    spec = importlib.util.spec_from_file_location("tx4_guard_for_" + Path(__file__).stem, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.bad_removed_lines(root, ref)
