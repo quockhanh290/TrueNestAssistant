@@ -1954,3 +1954,35 @@ for _lang, _translations in _FOLLOWUP_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERUI6 (owner 08/11/2026 mock B): copy for the restyled debrief screen. Append-only.
+_RENTERUI6_KINDS = ("debrief_count", "debrief_viewed_at", "debrief_hint_one_tap", "debrief_group_good",
+                    "debrief_group_bad", "debrief_hint_autoclose")
+DEBRIEF_KINDS = DEBRIEF_KINDS + _RENTERUI6_KINDS
+KINDS = KINDS + _RENTERUI6_KINDS
+_RENTERUI6_TRANSLATIONS = {
+    "en": {"debrief_count": "Home {n} of {total}", "debrief_viewed_at": "Viewed {at} · {broker}",
+           "debrief_hint_one_tap": "One tap is enough. You can add details next.",
+           "debrief_group_good": "Good points", "debrief_group_bad": "Not so good",
+           "debrief_hint_autoclose": "Closes by itself in 2 minutes. Your note is not sent to the broker."},
+    "vi": {"debrief_count": "Căn {n} trên {total}", "debrief_viewed_at": "Đã xem {at} · {broker}",
+           "debrief_hint_one_tap": "Một chạm là đủ. Bước sau có thể thêm chi tiết.",
+           "debrief_group_good": "Điểm cộng", "debrief_group_bad": "Điểm trừ",
+           "debrief_hint_autoclose": "Tự đóng sau 2 phút nếu bạn không chạm. Ghi chú của bạn không gửi cho môi giới."},
+    "ru": {"debrief_count": "Объект {n} из {total}", "debrief_viewed_at": "Просмотр {at} · {broker}",
+           "debrief_hint_one_tap": "Достаточно одного нажатия. Подробности можно добавить на следующем шаге.",
+           "debrief_group_good": "Плюсы", "debrief_group_bad": "Минусы",
+           "debrief_hint_autoclose": "Закроется само через 2 минуты. Ваша заметка не передаётся агенту."},
+    "zh": {"debrief_count": "第 {n} 套，共 {total} 套", "debrief_viewed_at": "看房时间 {at} · {broker}",
+           "debrief_hint_one_tap": "点一下就够了，下一步可以补充细节。",
+           "debrief_group_good": "优点", "debrief_group_bad": "不足之处",
+           "debrief_hint_autoclose": "2 分钟内没有操作将自动关闭。您的备注不会发给经纪人。"},
+    "ko": {"debrief_count": "{total}개 중 {n}번째 집", "debrief_viewed_at": "방문 {at} · {broker}",
+           "debrief_hint_one_tap": "한 번만 누르면 됩니다. 다음 단계에서 내용을 추가할 수 있어요.",
+           "debrief_group_good": "좋은 점", "debrief_group_bad": "아쉬운 점",
+           "debrief_hint_autoclose": "2분 동안 누르지 않으면 자동으로 닫힙니다. 메모는 중개인에게 전달되지 않습니다."},
+}
+for _lang, _translations in _RENTERUI6_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

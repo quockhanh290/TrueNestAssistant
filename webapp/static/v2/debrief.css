@@ -21,3 +21,19 @@
 @media(max-width:360px){.debrief-home__main{grid-template-columns:76px minmax(0,1fr)}.debrief-home img,.debrief-thumb{width:76px;height:92px}}
 .debrief-next{font:var(--t-meta);color:var(--c-text-3);margin:var(--s-4) 0 var(--s-2)}.debrief-queue{display:grid;gap:var(--s-2)}
 .debrief-queue__row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s-2);background:var(--c-surface);border-radius:var(--r-card);padding:10px 12px}.debrief-queue__row strong{font:var(--t-meta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.debrief-queue__row span{grid-row:2;color:var(--c-text-3);font:var(--t-quiet)}.debrief-queue__row em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:var(--c-text-3);font:var(--t-quiet)}
+/* RENTERUI6: mock B (cards inset on the page colour, icon tiles, grouped tags). Colour only through tokens. */
+.debrief-head{display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap;margin-bottom:var(--s-2)}
+.debrief-head .debrief-count{float:none;padding:3px 10px;border-radius:var(--r-pill);background:var(--c-chip-bg);color:var(--c-accent-text);font:var(--t-chip)}
+.debrief-hero{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-photo);overflow:hidden}
+.debrief-hero__img{height:150px;background:var(--c-surface-thumb)}.debrief-hero__img img,.debrief-hero__img .debrief-thumb{width:100%;height:150px;object-fit:cover;display:block}
+.debrief-hero__price{padding:var(--s-2) var(--s-3);background:var(--c-accent-soft);color:var(--c-accent-text);font:700 19px/24px var(--f-num);font-variant-numeric:tabular-nums}
+.debrief-hero__body{padding:var(--s-2) var(--s-3) var(--s-3);min-width:0}.debrief-hero__body strong{font:var(--t-card)}
+.debrief-q{font:var(--t-title);margin:var(--s-4) 0 var(--s-2)}
+.debrief-grid{border-top:0;padding:0;margin-top:var(--s-2)}
+.debrief-choice{display:flex;align-items:center;gap:var(--s-2);text-align:left;background:var(--c-surface);min-height:56px;padding:var(--s-2)}
+.debrief-hint{color:var(--c-text-3);font:var(--t-quiet);margin-top:var(--s-2)}
+.debrief-recorded{display:flex;align-items:center;gap:var(--s-2)}
+.debrief-group h2{font:var(--t-meta);color:var(--c-section-title);margin:var(--s-4) 0 var(--s-2)}.debrief-group .debrief-chips{margin-top:0}
+.debrief-reason{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:52px}
+.debrief-reason--tile{justify-content:flex-start}.debrief-reason--tile span:not(.tn-tile){flex:1}
+.debrief-reason svg{color:var(--c-chevron)}

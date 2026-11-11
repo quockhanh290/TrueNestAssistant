@@ -4,6 +4,7 @@ import renter_rules
 import renter_offers
 import renter_schedule
 import renter_debrief
+import renter_deal_screen
 import renter_kept
 import renter_profile
 import renter_stock
@@ -189,6 +190,26 @@ def post_debrief(tg_id, request_id, body, now=None):
         tg_id, request_id, body.get("home"), body.get("verdict"),
         tags=body.get("tags", ()), reason=body.get("reason"), note=body.get("note"),
         now=_now() if now is None else now, finish=finish)
+
+
+def get_deal_check(tg_id, request_id, home_key, now=None):
+    return renter_deal_screen.page(tg_id, request_id, home_key, _now() if now is None else now)
+
+
+def post_deal_check(tg_id, request_id, home_key, body, now=None):
+    return renter_deal_screen.answer(tg_id, request_id, home_key, body, _now() if now is None else now)
+
+
+def post_followup(tg_id, request_id, body):
+    """RENTERUI6: the web door of S9b T1/T2/T3; the rule is renter_followup.record (shared with the bot)."""
+    try:
+        import renter_followup
+    except ImportError:
+        return {"error": "not_implemented"}, 501
+    if not isinstance(body, dict):
+        return {"error": "bad_field", "reason": "body"}, 400
+    return renter_followup.record(tg_id, request_id, body.get("home"), body.get("kind"), body.get("code"),
+                                  body.get("seen"), body.get("source"))
 
 
 def post_schedule(tg_id, request_id, body, now=None, username=None):

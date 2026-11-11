@@ -33,7 +33,7 @@ def _round_full_buttons(request_id, lang):
 def _prep_buttons(request_id, lang, *, questions=False):
     rows = [[InlineKeyboardButton(
         renter_text.get("prep_view_schedule", lang),
-        web_app=WebAppInfo(url=webapp_url("/schedule/" + request_id)))]]
+        web_app=WebAppInfo(url=webapp_url("/booked/" + request_id)))]]
     if questions:
         tail = request_id[3:] if request_id.startswith("rr:") else request_id
         rows.append([InlineKeyboardButton(
@@ -129,7 +129,7 @@ def _content(row, request):
                 details.append(broker["phone"])
         details.extend(x for x in titles if x)
         return renter_text.get("notice_booked", lang, details=" · ".join(details)), _button(
-            renter_text.get("prep_view_schedule", lang), "/schedule/" + request["id"])
+            renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
     if kind == "notice:viewing_changed":
         key = "notice_viewing_cancelled" if payload.get("cancelled") else "notice_viewing_changed"
         return renter_text.get(key, lang, at=_at(payload.get("slot_at"))), _button(

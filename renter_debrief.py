@@ -80,6 +80,7 @@ def _labels(lang):
         "verdicts": {code: renter_text.get("debrief_verdict_" + code, lang) for code in VERDICTS},
         "tags": {code: renter_text.get("debrief_tag_" + code, lang) for code in TAGS},
         "reasons": {code: renter_text.get("debrief_reason_" + code, lang) for code in REASONS},
+        "tag_groups": {"good": [tag for tag in TAGS if tag not in MINUS_TAGS], "bad": list(MINUS_TAGS)},
     }
 
 
@@ -165,6 +166,16 @@ def finished(conn, request_id, now):
     return True
 
 
+def _followup_state(conn, request_id, listing_id, now):
+    """RENTERUI6 hook: the S9b step of one home (t1/t2/t3/None), asked from the shared domain module once it exists."""
+    try:
+        import renter_followup
+    except ImportError:
+        return None
+    hook = getattr(renter_followup, "web_state", None)
+    return hook(conn, request_id, listing_id, now) if hook else None
+
+
 def page(tg_id, request_id, now=None, path=None):
     """Build the entire renter debrief page, or ``None`` for a non-owner."""
     renter.migrate(path)
@@ -191,6 +202,9 @@ def page(tg_id, request_id, now=None, path=None):
                     "tags": _json_list(answer.get("tags")), "reason": answer.get("reason"),
                     "slot_at": raw["slot_at"], "order": index,
                     "last": is_last(conn, raw["viewing_id"], raw["listing_id"])}
+            state = _followup_state(conn, request_id, raw["listing_id"], now)
+            if state is not None:
+                home["followup"] = state
             current["homes"].append(home)
             flat.append(home)
         done = done_state(conn, request_id, now, homes=flat)

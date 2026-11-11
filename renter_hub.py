@@ -148,7 +148,7 @@ def _viewing_items(conn, request, now, texts):
     same = [row for row in rows if vntime.from_ts(row["slot_at"]).date() == first_day]
     times = first_day.strftime("%d/%m") + " · " + ", ".join(
         vntime.from_ts(row["slot_at"]).strftime("%H:%M") for row in same)
-    return {"kind": "viewing", "path": "/schedule/" + request["id"],
+    return {"kind": "viewing", "path": "/booked/" + request["id"],
             "title": texts["hub_today_viewing"],
             "sub": texts["hub_today_viewing_sub"].format(n=len(same), time=times)}, len(rows)
 

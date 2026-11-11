@@ -509,6 +509,22 @@ The renter reaches it in one tap from `/my`, the ask, or the reminder. The ask h
 no bottom action; optional details have one; the completed summary has exactly
 the primary “more homes” action followed by the secondary close action.
 
+RENTERUI6 (10/11/2026, mock B): the ask step is a card inset 16 px (count chip, photo, price strip, the four
+verdicts as icon tiles, answerable on the first screen); optional details group the tags into good and bad points.
+After the S9b branch is on main, "could close" leads to up to three one-tap steps on the same route (T1 progress,
+T2 move-in, T3 stop looking), drawn from `home.followup.step`; the bottom button stays "next home" / "done".
+
+### Renter deal check (DEAL30, RENTERUI6)
+
+`/v2/deal/<request>/<home>` is the one-tap neutral question after the broker reports a closing. The direct `startapp`
+code is `dc_<12hex>_<12hex>` (request tail, home code). Back button, no bottom action; states loading, ready, done,
+error, session (401), empty (404). No hub row; the bot deal_check message gets a web button in a later step (that file is being edited on branch s9b).
+
+### Step 4b (RENTERUI6)
+
+The hub "Today" viewing row and the S8 "View schedule" buttons (evening, 30 minutes before, booked notice) open
+`/v2/booked/<request>` (1 tap from the hub). `/schedule/<request>` stays reachable from the "Book viewings" row.
+
 ## Renter kept list (S12, 05/11/2026)
 
 `/v2/kept/<id>` shows, after a request has closed or expired, the homes the renter

@@ -440,6 +440,8 @@
     if (contacts) return '/contacts/rr:' + contacts[1];
     var kept = /^kp_([0-9a-f]{12})$/.exec(p);
     if (kept) return '/kept/rr:' + kept[1];
+    var deal = /^dc_([0-9a-f]{12})_([0-9a-f]{12})$/.exec(p);
+    if (deal) return '/deal/rr:' + deal[1] + '/' + deal[2];
     var debrief = /^db_([0-9a-f]{12})$/.exec(p);
     if (debrief) return '/debrief/rr:' + debrief[1];
     var kho = /^k_([0-9a-f]{12})$/.exec(p);

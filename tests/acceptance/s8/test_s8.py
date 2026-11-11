@@ -47,7 +47,7 @@ def test_one_evening_message_at_eight_pm(app, rw):
     assert NAMES[L] in text and "09:00" in text and DAY1 in text
     assert numbered(text) == [1, 2, 3, 4, 5, 6, 7], "the 7 questions, numbered"
     assert "trung vị" not in text.lower() and "median" not in text.lower(), "no price section"
-    assert any("/v2/schedule/" + s.rid in u for u in web_urls(calls[0])), "a button opens the schedule"
+    assert any("/v2/booked/" + s.rid in u for u in web_urls(calls[0])), "a button opens the schedule"
     assert len(callbacks(calls[0])) == 1, "one button shows the questions again"
     rw.at(0, 21)
     assert evening(rw, rw.tick()) == [], "never twice"
@@ -134,7 +134,7 @@ def test_one_message_thirty_minutes_before(app, rw):
     assert len(calls) == 1
     text = calls[0]["text"]
     assert text.count("✅") == 4 and NAMES[L] in text and "09:00" in text
-    assert any("/v2/schedule/" + s.rid in u for u in web_urls(calls[0]))
+    assert any("/v2/booked/" + s.rid in u for u in web_urls(calls[0]))
     rw.at(1, 8, 45)
     assert soon(rw, rw.tick()) == [], "never twice"
     assert [r["ref"] for r in rw.log(s.rid, "notice:prep_soon")] == [rw.intent(s.rid, L)["viewing_id"]]

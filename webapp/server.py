@@ -382,6 +382,12 @@ ROUTES = [
           lambda r: api_renter.get_debrief(r.broker, r.p["request"]), role="renter"),
     Route("POST", "/api/renter/debrief/{request}",
           lambda r: api_renter.post_debrief(r.broker, r.p["request"], r.body), role="renter"),
+    Route("GET", "/api/renter/deal-check/{request}/{home}",
+          lambda r: api_renter.get_deal_check(r.broker, r.p["request"], r.p["home"]), role="renter"),
+    Route("POST", "/api/renter/deal-check/{request}/{home}",
+          lambda r: api_renter.post_deal_check(r.broker, r.p["request"], r.p["home"], r.body), role="renter"),
+    Route("POST", "/api/renter/followup/{request}",
+          lambda r: api_renter.post_followup(r.broker, r.p["request"], r.body), role="renter"),
     Route("POST", "/api/renter/schedule/{request}",
           lambda r: api_renter.post_schedule(
               r.broker, r.p["request"], r.body, username=r.auth_user.get("username")), role="renter"),

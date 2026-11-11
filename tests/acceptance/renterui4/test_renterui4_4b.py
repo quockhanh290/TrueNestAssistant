@@ -23,13 +23,8 @@ from rui4_harness import L, RENTER_TG, booked  # noqa: E402
 from rui4_harness import app, rw  # noqa: E402,F401  (fixtures)
 from s9_harness import web_urls  # noqa: E402
 
-SKIP_HUB = pytest.mark.skip(reason="RENTERUI4 4b: renter_hub.py is being edited by RENTERUI2 (lane 2); "
-                                   "enable after lane 2 is on main")
-SKIP_OUTBOX = pytest.mark.skip(reason="RENTERUI4 4b: feat_renter_outbox.py is being edited on branch s9b; "
-                                      "enable after s9b is on main")
 
 
-@SKIP_HUB
 def test_4b_today_viewing_row_opens_the_booked_screen(app, rw):
     s = booked(app, rw)
     status, body = app.call("GET", "/api/renter/me", uid=RENTER_TG)
@@ -41,7 +36,6 @@ def test_4b_today_viewing_row_opens_the_booked_screen(app, rw):
         assert rows["schedule"]["path"] == "/schedule/" + s.rid, "the Book viewings row stays on picking hours"
 
 
-@SKIP_OUTBOX
 def test_4b_s8_evening_button_opens_the_booked_screen(app, rw):
     s = booked(app, rw, uids=(L,))
     rw.at(0, 20)
@@ -51,7 +45,6 @@ def test_4b_s8_evening_button_opens_the_booked_screen(app, rw):
     assert any("/v2/booked/" + s.rid in u for u in urls) and not any("/v2/schedule/" in u for u in urls)
 
 
-@SKIP_OUTBOX
 def test_4b_s8_thirty_minute_button_opens_the_booked_screen(app, rw):
     s = booked(app, rw, uids=(L,))
     rw.at(1, 8, 30)
@@ -60,7 +53,6 @@ def test_4b_s8_thirty_minute_button_opens_the_booked_screen(app, rw):
     assert any("/v2/booked/" + s.rid in u for u in web_urls(calls[0]))
 
 
-@SKIP_OUTBOX
 def test_4b_the_booked_notice_button_opens_the_booked_screen(app, rw):
     s = booked(app, rw, uids=(L,))
     bot = rw.tick()

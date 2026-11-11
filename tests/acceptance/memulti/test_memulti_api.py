@@ -91,7 +91,7 @@ def test_today_follows_the_chosen_request(app, rw):
 
     body = me_pick(app, s.rid)
     assert body["today"] and body["today"][0]["kind"] == "viewing"
-    assert body["today"][0]["path"] == "/schedule/" + s.rid
+    assert body["today"][0]["path"] == "/booked/" + s.rid
     assert row(body, "schedule")["count"] == 1
     assert body["privacy"]["contacts"] == {"open": True, "path": "/contacts/" + s.rid, "count": 1}
     assert body["privacy"]["kept"]["path"] == "/kept/" + s.rid

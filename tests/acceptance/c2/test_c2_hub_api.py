@@ -125,7 +125,7 @@ def test_a_confirmed_viewing_comes_first_in_today(app, rw):
     body = me_ok(app)
     assert body["today"], "a booked viewing is something to do"
     assert body["today"][0]["kind"] == "viewing"
-    assert body["today"][0]["path"] == "/schedule/" + s.rid
+    assert body["today"][0]["path"] == "/booked/" + s.rid
     assert row(body, "schedule")["count"] == 1
 
 
