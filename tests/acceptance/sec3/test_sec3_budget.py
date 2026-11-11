@@ -209,3 +209,26 @@ def test_notice_delivery_failure_is_ignored(bud, monkeypatch):
     monkeypatch.setattr(bud.mod, "_deliver", boom)
     bud.fill(BROKER, "broker", 100)
     assert bud.mod.reserve("listing_ai", actor=(BROKER, "broker")) is None
+
+
+# --- owner decisions 10/11 ---------------------------------------------------------------------------------
+def test_exempt_accounts_pass_the_system_cap(sbud):
+    """Q1: Kevin and ADMIN still call the AI after the system budget is used up; their cost still counts."""
+    sbud.spend(5.0)
+    assert sbud.mod.reserve("listing_ai", actor=(BROKER, "broker")) is None     # an ordinary broker is blocked
+    before = sbud.mod.spent_today_usd()
+    for uid in (KEVIN, ADMIN):
+        ticket = sbud.mod.reserve("listing_ai", actor=(uid, "broker"))
+        assert ticket is not None, uid
+        sbud.mod.settle(ticket, HAIKU, 1500, 90)
+    assert sbud.mod.spent_today_usd() == pytest.approx(before + 2 * sbud.mod.cost_usd(HAIKU, 1500, 90))
+    assert sbud.mod.calls_today(KEVIN) == 1 and sbud.mod.calls_today(ADMIN) == 1
+    assert not sbud.to(KEVIN)
+    assert not [s for s in sbud.to(ADMIN) if s[2] == text("broker_cap", "vi")]
+
+
+def test_reply_ai_own_caps_stay(bud):
+    """Q3: the reply_ai caps (30 per broker, 1500 system) are kept on top of the shared cap."""
+    settings = need("db.settings")
+    assert settings.get("REPLY_AI_DAILY_CAP") == 30
+    assert settings.get("REPLY_AI_GLOBAL_DAILY_CAP") == 1500

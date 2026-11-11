@@ -166,3 +166,22 @@ def test_bot_and_renter_flow_wiring():
     for name in ("listing_ai.py", "desc_ai.py", "reply_ai.py", "demand_ai.py", "translate.py"):
         src = (root / name).read_text(encoding="utf-8")
         assert "ai_budget" in src, name
+
+
+def test_public_page_translation_counts_for_the_owner(bud, monkeypatch):
+    """Q4: an anonymous /s/ visit that starts a background translation is counted for the listing owner."""
+    import time
+    translate = need("translate")
+    monkeypatch.setenv("TRANSLATION_ENABLED", "1")
+    reply(bud.w.ai, "Nice apartment near the beach, quiet street")
+    from rawdesc_harness import PARSED_FULL
+    lid = bud.w.listing(parsed={**PARSED_FULL, "highlights": ["Gần biển, yên tĩnh, có ban công"]})
+    assert bud.mod.current_actor() is None
+    translate.listing_for_public_render(bud.w.db.get_listing(lid, path=bud.w.path), "en",
+                                        path=bud.w.path, schedule_missing=True)
+    deadline = time.time() + 15
+    while not bud.w.ai.calls and time.time() < deadline:
+        time.sleep(0.05)
+    time.sleep(0.3)
+    assert len(bud.w.ai.calls) >= 1, "the public page did not start a translation"
+    assert bud.mod.calls_today(BROKER, role="broker", module="translate") == len(bud.w.ai.calls)

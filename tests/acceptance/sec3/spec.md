@@ -69,8 +69,8 @@ Tên `module` ghi sổ: `"listing_ai"`, `"desc_ai"`, `"reply_ai"`, `"demand_ai"`
 
 ### 3.2 Trần toàn hệ thống (quyết định 3)
 - Khoá cài đặt `AI_DAILY_BUDGET_USD` (float, mặc định **5.0**, nhóm system, admin đổi qua trang cài đặt như các
-  khoá khác). Khi `spent_today_usd() >= ngân sách` → mọi `reserve` trả None (kể cả người miễn trần — xem câu hỏi
-  mở Q1). Request đang bay lúc chạm trần được phép làm vượt nhẹ.
+  khoá khác). Khi `spent_today_usd() >= ngân sách` → mọi `reserve` trả None, TRỪ người miễn trần (Kevin + ADMIN vẫn gọi được AI sau khi chạm trần
+  tổng; chi phí của họ vẫn ghi sổ và vẫn cộng vào tổng — chủ dự án quyết 10/11, Q1). Request đang bay lúc chạm trần được phép làm vượt nhẹ.
 - Cảnh báo admin khi tổng **vượt qua 80%** ngân sách lần đầu trong ngày (kiểm sau mỗi `settle`): đúng 1 tin/ngày.
 - Chạm trần tổng: nhắn admin **ngay** ở lần chặn đầu tiên, đúng 1 tin/ngày (câu `admin_cap`).
 - Đổi ngân sách lên cao hơn mức đã tiêu → `reserve` mở lại ngay trong ngày.
@@ -88,8 +88,7 @@ Tên `module` ghi sổ: `"listing_ai"`, `"desc_ai"`, `"reply_ai"`, `"demand_ai"`
 - Mở lại lúc 00:00 giờ Việt Nam (không phải 24 giờ trượt, không phải 00:00 UTC).
 - Báo người dùng **một câu, một lần mỗi ngày VN** cho mỗi người bị chặn (vì trần riêng hay trần tổng):
   `_deliver(role, telegram_id, ai_budget_text.text(<key>, lang))`, key `broker_cap` / `renter_cap`. Lang: từ
-  `acting_as(lang=…)`; thiếu thì broker "vi", renter "en". Người miễn trần bị chặn do trần tổng cũng không nhận
-  câu này (admin đã nhận tin riêng). Người gọi NULL không nhận gì.
+  `acting_as(lang=…)`; thiếu thì broker "vi", renter "en". Người miễn trần không bao giờ bị chặn nên không nhận câu này. Người gọi NULL không nhận gì.
 - Dấu "đã báo hôm nay" ghi vào DB (bảng `ai_budget_notices`, khoá (kind, target_id, vn_day)) trước khi gửi, để
   nhiều luồng cùng lúc chỉ gửi 1 tin. Gửi qua `_spawn` (không chặn luồng chính).
 
@@ -115,7 +114,7 @@ Tên `module` ghi sổ: `"listing_ai"`, `"desc_ai"`, `"reply_ai"`, `"demand_ai"`
 - Song song: `reserve` đếm và chèn trong một giao dịch `BEGIN IMMEDIATE`; 30 luồng cùng lúc không làm tổng lượt
   của một người vượt trần quá 1.
 
-## 4. Câu chữ chờ duyệt (`ai_budget_text.py`, `text(key, lang, **slots)`; 5 ngôn ngữ vi/en/ru/zh/ko cho
+## 4. Câu chữ (chủ dự án DUYỆT NGUYÊN 10/11) (`ai_budget_text.py`, `text(key, lang, **slots)`; 5 ngôn ngữ vi/en/ru/zh/ko cho
 `broker_cap`, `renter_cap`; `admin_warn`, `admin_cap` chỉ vi; ngôn ngữ lạ → en)
 
 Bot môi giới không dùng anh/chị/bạn (luật xưng hô `tests/acceptance/pronoun`, `scripts/dev/pron_check.py`); bot khách
@@ -129,7 +128,7 @@ không dùng "bạn".
 | admin_warn | — | Chi phí AI hôm nay đã tới {spent} US$ / {budget} US$ (80%). |
 | admin_cap | — | Chi phí AI hôm nay đã chạm trần {budget} US$: AI tắt cho mọi người tới 0:00, bot dùng bộ đọc luật. Đổi trần ở Cài đặt › Hệ thống. |
 
-ru/zh/ko: người code dịch từ bản en; soát dịch ngược trước khi duyệt (luật tiếng Anh làm chuẩn 4/11).
+ru/zh/ko: người code dịch từ bản en; soát dịch ngược trước khi nộp (luật tiếng Anh làm chuẩn 4/11).
 
 ## 5. Test cũ mâu thuẫn với đặc tả (lượt code cập nhật theo đặc tả, như SEC1)
 - `tests/acceptance/rawdesc/test_rawdesc_autofill.py::test_daily_cap_stops_calls` (khoá `DESC_AI_DAILY_CAP`).
@@ -139,9 +138,11 @@ ru/zh/ko: người code dịch từ bản en; soát dịch ngược trước khi
 - `tests/acceptance/clientbot/test_cb1.py::test_ai_allowance_is_5_calls_per_request_and_the_customer_is_told`
   (5 lượt + `ai_limit`) → 10 lượt + `renter_cap` qua `_deliver`.
 
-## 6. Câu hỏi mở (không tự quyết)
-- Q1: Kevin/admin có bị trần tổng 5 US$ chặn không? Đặc tả mặc định CÓ (bảo vệ tiền); test không ghim điểm này.
-- Q2: Sổ lỗi lúc đặt chỗ → đặc tả chọn đóng (không gọi AI). Test ghim; chủ dự án xác nhận.
-- Q3: Giữ trần riêng reply_ai 30/MG + 1500 hay bỏ, chỉ còn trần chung 100? Đặc tả giữ.
-- Q4: Lượt AI do khách ẩn danh mở trang `/s/` kích dịch được tính cho chủ căn (môi giới). Có đồng ý?
-- Q5: Đơn giá Haiku 0,10/0,50 lấy từ mã hiện có, chưa ai đối chiếu bảng giá Anthropic.
+## 6. Quyết định chủ dự án 10/11 (đã chốt)
+- Q1: Kevin + ADMIN KHÔNG bị trần tổng chặn; chi phí vẫn ghi sổ và cộng vào tổng (test `test_exempt_accounts_pass_the_system_cap`).
+- Q2: sổ lỗi lúc đặt chỗ → đóng, không gọi AI, đi parser (test `test_ledger_failure_at_reserve_blocks_quietly`).
+- Q3: giữ trần riêng reply_ai 30/MG + 1500 toàn hệ thống, cộng thêm trần chung (test `test_reply_ai_own_caps_stay`).
+- Q4: lượt dịch do khách ẩn danh mở `/s/` kích ra tính cho chủ căn (test
+  `test_translate_listing_without_a_caller_counts_for_the_owner`, `test_public_page_translation_counts_for_the_owner`).
+- Q5: đơn giá Haiku 5.5 0,10 / 0,50 US$ mỗi triệu token (prompt ≤100K) — đã đối chiếu bảng giá Anthropic, đúng.
+- Được móc `bot.py` + `webapp/server.py` tối thiểu (mục 3.6).
