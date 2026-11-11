@@ -23,10 +23,10 @@ for p in (str(HERE.parent / "pronoun"), str(HERE.parent / "rawdesc"), str(HERE.p
     if p not in sys.path:
         sys.path.insert(0, p)
 
-# ---- PENDING APPROVAL (spec section 5) — the only place these numbers / sentences live in the tests -------------
+# ---- APPROVED 11/11/2026 (spec section 5) — the only place these numbers / sentences live in the tests -------------
 OFFTOPIC_REPEAT = 5            # Q1: off-topic texts within the window that make one strike
 OFFTOPIC_WINDOW_MIN = 60       # Q1: sliding window, minutes
-PHOTO_DAILY_CAP = 300          # Q4: photos per broker per Vietnam day, bot + mini app together
+PHOTO_DAILY_CAP = 500          # Q4 (owner 11/11: 500, not the proposed 300): photos per broker per Vietnam day, bot + mini app together
 REDIRECT_EN = ("I only handle rental listings 🏠 Send me a listing (text or photos), "
                "or tap ☰ Menu below to see what I can do.")                                   # Q2
 REDIRECT_VI = ("Em chỉ nhận tin cho thuê nhà 🏠 Gửi bài cho thuê (chữ hoặc ảnh) cho em, "

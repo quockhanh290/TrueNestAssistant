@@ -5,7 +5,7 @@ Nhánh `sec3b` cắt từ main `2021524`. **Phụ thuộc:** SEC3a (nhánh `sec3
 SEC3b **rebase lên sec3 trước khi code**; test mục 3 import `ai_budget` bình thường và đỏ "ai_budget chưa có" cho tới
 khi rebase. Không phụ thuộc SEC2 (`offtopic.classify` của SEC2 là bộ lọc cho bot khách, không dùng ở đây — xem 1.2).
 
-Mọi số và câu chữ đánh dấu **CHỜ DUYỆT** nằm ở mục 5. Test giữ các số đó ở MỘT chỗ: `sec3b_harness.py`
+Mọi số và câu chữ (đã duyệt 11/11, xem mục 5) nằm ở mục 5. Test giữ các số đó ở MỘT chỗ: `sec3b_harness.py`
 (`OFFTOPIC_REPEAT`, `OFFTOPIC_WINDOW_MIN`, `PHOTO_DAILY_CAP`, các câu `REDIRECT_*`, `PHOTO_CAP_*`). Duyệt xong khác
 đề xuất thì đổi ở đó và ở sản phẩm (bảng cài đặt / từ điển câu), không đổi chỗ nào khác.
 
@@ -75,7 +75,7 @@ Khi `is_offtopic` True:
   (`spam_violation_message(action, "offtopic", text, uid)`), không phải câu chuyển hướng; không có ⇒ câu chuyển hướng.
 - Cửa sổ ảnh sau từ chối (`refusal_opens_photo_window`) giữ như cũ.
 
-### 1.4 Câu chuyển hướng, 5 ngôn ngữ (CHỜ DUYỆT Q2) — `broker_offtopic.REDIRECT[lang]`, `redirect_text(lang)`
+### 1.4 Câu chuyển hướng, 5 ngôn ngữ (ĐÃ DUYỆT 11/11, Q2) — `broker_offtopic.REDIRECT[lang]`, `redirect_text(lang)`
 - Ngôn ngữ: `renter_rules.language_from_code(user.language_code)`; None/không hỗ trợ ⇒ `"vi"` (bot MG mặc định tiếng
   Việt). `redirect_text` với mã lạ ⇒ bản vi.
 - en, vi: nguyên văn ở mục 5 (Q2). ru, zh, ko: dịch từ bản en, viết vào cùng từ điển; test chỉ kiểm có chữ đúng hệ
@@ -83,7 +83,7 @@ Khi `is_offtopic` True:
 - Bản vi không chứa từ anh / chị / bạn (luật xưng hô `tests/acceptance/pronoun`, bot MG chỉ dùng từ MG chọn; câu này
   không xưng hô nên không cần `broker_pronoun`).
 
-### 1.5 Ngưỡng "lặp" (CHỜ DUYỆT Q1) — `db.spam.offtopic_strike`
+### 1.5 Ngưỡng "lặp" (ĐÃ DUYỆT 11/11, Q1) — `db.spam.offtopic_strike`
 - Cài đặt mới `OFFTOPIC_STRIKE_REPEAT` trong `db/settings.py` nhóm "broker" (int, mặc định = Q1, khoảng 2–50), cửa sổ
   60 phút (`SPAM_EVENT_WINDOW`).
 - Đếm sự kiện `"offtopic"` trong 60 phút trượt **kể từ lần phạt lạc đề gần nhất** (lần phạt "đặt lại" bộ đếm).
@@ -144,17 +144,17 @@ Trạng thái vòng 0 (11/11, nhánh sec3b chưa rebase): 47 test, 45 đỏ đú
 `ai_budget`, cài đặt mới, `db.spam.offtopic_strike`; bot còn trả câu "Tin này em thấy…"), 2 xanh là hai test giữ đường
 cũ (từ spam 3/giờ, bài bán có lý do).
 
-## 5. Chờ duyệt (chủ dự án chốt; đề xuất của Opus)
-- **Q1 Ngưỡng lặp:** đề xuất **5 tin lạc đề trong 60 phút ⇒ 1 vi phạm**, phạt xong đếm lại từ 0. Lý do: MG thật hay
+## 5. Đã duyệt 11/11 (chủ dự án chốt qua popup; Q2, Q3, Q5 duyệt nguyên văn)
+- **Q1 Ngưỡng lặp:** DUYỆT **5 tin lạc đề trong 60 phút ⇒ 1 vi phạm**, phạt xong đếm lại từ 0. Lý do: MG thật hay
   gõ 1–3 câu xã giao/hỏi trong giờ (hôm nay 3 câu đã bị cảnh cáo); 5 là cố ý. (Phương án khác: 10/60 phút.)
 - **Q2 Câu chuyển hướng:**
   - en: "I only handle rental listings 🏠 Send me a listing (text or photos), or tap ☰ Menu below to see what I can do."
   - vi: "Em chỉ nhận tin cho thuê nhà 🏠 Gửi bài cho thuê (chữ hoặc ảnh) cho em, hoặc bấm ☰ Menu bên dưới để xem các việc em làm được nhé."
   - ngôn ngữ theo cài đặt Telegram của MG, không có thì tiếng Việt.
 - **Q3 Lý do ghi trong tin phạt lạc đề:** "gửi liên tục tin không liên quan tới cho thuê nhà".
-- **Q4 Trần ảnh:** đề xuất **300 ảnh/môi giới/ngày VN**, bot + mini app chung (= 15 tin đủ 20 ảnh; ≈ 41 MB/ngày qua bot,
-  ≤ 3 GB/ngày qua mini app ở 10 MB/ảnh). Hai tài khoản thử + admin miễn.
+- **Q4 Trần ảnh:** DUYỆT **500 ảnh/môi giới/ngày VN** (đề xuất cũ 300 bị thay), bot + mini app chung (= 25 tin đủ 20 ảnh; ≈ 69 MB/ngày qua bot,
+  ≤ 5 GB/ngày qua mini app ở 10 MB/ảnh). Hai tài khoản thử + admin miễn.
 - **Q5 Tin báo hết trần ảnh** (một lần/ngày; `{cap}` = số trần):
   - en: "Today's photo limit ({cap} photos) is reached. Photos sent from now on are not saved; please send them again tomorrow."
   - vi: "Hôm nay đã đủ {cap} ảnh, ảnh gửi thêm em chưa lưu được. Mai gửi lại giúp em nhé."
-- **Q6** (không chặn việc): có cần trần dung lượng/ngày cho mini app không — đề xuất **chưa**, trần số ảnh đủ chặn đầy đĩa.
+- **Q6** DUYỆT: **chưa** có trần dung lượng/ngày cho mini app, trần số ảnh đủ chặn đầy đĩa.
