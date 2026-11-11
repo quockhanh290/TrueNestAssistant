@@ -65,12 +65,13 @@ def keyboard(entry):
 def district_buttons(entries, lid):
     """Bot district quick picks for listing lid: [(label, value-in-callback)] in shown order.
     Callback grammar from feat_intake._missing_keyboard_for_fields: editval:<lid>:<field>:<value>:0:s:a:i."""
+    # lid itself contains ':' ("tg:<hex>"), so match the prefix instead of splitting the whole string.
+    prefix = f"editval:{lid}:district:"
     out = []
     for e in entries:
         for label, data in keyboard(e):
-            parts = data.split(":")
-            if len(parts) >= 4 and parts[0] == "editval" and parts[1] == str(lid) and parts[2] == "district":
-                out.append((label, parts[3], data))
+            if data.startswith(prefix):
+                out.append((label, data[len(prefix):].split(":")[0], data))
     return out
 
 
