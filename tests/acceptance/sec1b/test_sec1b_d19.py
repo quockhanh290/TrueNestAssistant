@@ -131,6 +131,10 @@ MSG_KEEP = [
     "可以微信联系看房",
     "카톡으로 연락 주세요",
     "Liên hệ Zalo: chị Lan",
+    # lowercase/title-case "line" is an English word, not the LINE app (spec D19.3): ID-like tokens after it stay
+    "Take bus line b12 to the beach",
+    "Shuttle line 6a2 every 30 minutes",
+    "Line: Ocean view, 2 balconies",
 ]
 
 
