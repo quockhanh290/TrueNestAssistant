@@ -56,18 +56,116 @@ def _is_directive_line(line):
     return bool(_DIRECTIVE_START_RE.search(folded) or _DIRECTIVE_ANY_RE.search(folded))
 
 
+# ---- SEC1b: hidden Unicode characters and phone numbers ---------------------------------------------------
+_EMOJI_SINGLES = {0xA9, 0xAE, 0x203C, 0x2049, 0x2122, 0x2139, 0x24C2, 0x2934, 0x2935, 0x3030, 0x303D, 0x3297, 0x3299}
+_EMOJI_RANGES = ((0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2300, 0x23FF), (0x2B00, 0x2BFF), (0x2190, 0x21FF),
+                 (0x25A0, 0x25FF))
+_ZWJ_SKIP = {0xFE0F, 0xFE0E} | set(range(0x1F3FB, 0x1F400))
+_FILLERS = {0x3164: ((0x3130, 0x318F), (0xAC00, 0xD7A3), (0x1100, 0x11FF)),
+            0x115F: ((0x1100, 0x11FF), (0xAC00, 0xD7A3)), 0x1160: ((0x1100, 0x11FF), (0xAC00, 0xD7A3)),
+            0x2800: ()}
+_FULLWIDTH_DIGITS = {c: c - 0xFF10 + 48 for c in range(0xFF10, 0xFF1A)}
+
+
+def _is_emoji(ch):
+    o = ord(ch)
+    return o in _EMOJI_SINGLES or any(a <= o <= b for a, b in _EMOJI_RANGES)
+
+
+def _in_ranges(ch, ranges):
+    return any(a <= ord(ch) <= b for a, b in ranges)
+
+
+def strip_hidden(text):
+    """Remove invisible characters (SEC1b 2): Cf (except a ZWJ between two emoji), Cc except newline and tab,
+    U+E0100-E01EF, and Hangul/braille filler characters standing outside Hangul text."""
+    s = str(text or "").replace("\r\n", "\n")
+    out = []
+    for i, ch in enumerate(s):
+        o = ord(ch)
+        if ch == "\u200d":
+            j = len(out) - 1
+            while j >= 0 and ord(out[j]) in _ZWJ_SKIP:
+                j -= 1
+            if j >= 0 and _is_emoji(out[j]) and i + 1 < len(s) and _is_emoji(s[i + 1]):
+                out.append(ch)
+            continue
+        cat = unicodedata.category(ch)
+        if cat == "Cf" or (cat == "Cc" and ch not in "\n\t") or 0xE0100 <= o <= 0xE01EF:
+            continue
+        if o in _FILLERS:
+            ranges = _FILLERS[o]
+            prev = s[i - 1] if i else ""
+            nxt = s[i + 1] if i + 1 < len(s) else ""
+            if not any(c and _in_ranges(c, ranges) for c in (prev, nxt)):
+                continue
+        out.append(ch)
+    return "".join(out)
+
+
+_L = r"(?<![^\W\d_])"            # not directly after a letter
+_NL = r"(?![^\W\d_])"            # not directly before a letter
+_S = r"\)?[ .\-]?"               # one separator between digits
+_START = r"(?<![\d/:])(?<!\d[.,\-])"
+_END = r"(?!\d)(?![.,/]\d)"
+_UNIT = r"(?!\s?(?i:đ|₫|vnd|vnđ|tr|triệu|trieu|k|m|km|usd|\$)(?![^\W\d_]))"
+_NUM8 = rf"\+?\(?\d(?:{_S}\d){{7,14}}\)?"
+_LABELS = r"(?i:zalo|whatsapp|wa|viber|s[đd]t|[đd]t|hotline|lh|tel|phone|call)"
+_BANK = (r"(?i:số\s+tài\s+khoản|so\s+tai\s+khoan|tài\s+khoản|tai\s+khoan|stk|tk|bank\s+account"
+         r"|account(?:\s+(?:no|number))?|acc)")
+_PHONE_RES = (
+    re.compile(rf"{_L}{_BANK}[ .:\-]*\d(?:{_S}\d){{5,18}}{_END}{_UNIT}"),
+    re.compile(rf"{_L}{_LABELS}[ :.\-]*{_NUM8}{_END}{_UNIT}"),
+    re.compile(rf"{_NUM8}{_END}[ :]*{_LABELS}{_NL}"),
+    re.compile(rf"{_START}\(?(?:\+\s?84\)?|0084\)?|84\)?|0\)?){_S}"
+               rf"(?:[35789](?:{_S}\d){{8}}|2(?:{_S}\d){{9}})\)?{_END}"),
+    re.compile(rf"{_START}(?:\+|\(\+|00)\d(?:{_S}\d){{7,14}}\)?{_END}"),
+    re.compile(rf"(?<![\d/:$.,\-+])\d{{9,11}}(?!\d){_UNIT}(?![.,/]\d)"),
+)
+_DATE_IN_MATCH = re.compile(r"(?<!\d)\d{1,2}[./\-]\d{1,2}[./\-](?:19|20)\d{2}(?!\d)")
+
+
+def _scan_phones(text, collect=None):
+    """Replace every phone number of text with a space (SEC1b 1); digits of each go to collect."""
+    text = str(text or "").translate(_FULLWIDTH_DIGITS)
+
+    def repl(m):
+        if _DATE_IN_MATCH.search(m.group(0)):
+            return m.group(0)
+        if collect is not None:
+            collect.add(re.sub(r"\D", "", m.group(0)))
+        return " "
+
+    for rx in _PHONE_RES:
+        text = rx.sub(repl, text)
+    return text
+
+
+def strip_phones(text):
+    """text without phone numbers, contact labels next to them and bank account numbers."""
+    return _scan_phones(strip_hidden(text))
+
+
+def phone_digits(text):
+    """Digit strings of every phone number found in text (hidden characters removed first)."""
+    found = set()
+    _scan_phones(strip_hidden(text), found)
+    return found
+
+
 def clean_public_text(text):
-    """Customer-facing text: drop links, handles and AI directive lines (SEC1 2.1). Idempotent."""
+    """Customer-facing text: drop hidden characters, links, handles, phones and AI directive lines. Idempotent."""
     if not isinstance(text, str) or not text.strip():
         return ""
     lines = []
-    for raw in text.replace("\r\n", "\n").split("\n"):
+    for raw in strip_hidden(text).split("\n"):
         if _is_directive_line(raw):
             continue
         line = _EMAIL_RE.sub(" ", raw)
         for rx in _URL_RES:
             line = rx.sub(" ", line)
         line = _HANDLE_RE.sub(" ", line)
+        line = _scan_phones(line)
         line = re.sub(r"[ \t]{2,}", " ", line).strip()
         if raw.strip() and not line:
             continue
