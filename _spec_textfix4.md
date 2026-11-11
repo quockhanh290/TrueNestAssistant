@@ -150,3 +150,6 @@ renter_text + 5 share_text + 1 offtopic, bỏ phần trong `{…}`).
 3. `test_renter_side_english_has_no_broker_proposal_stock`: quét toàn bộ en phía khách (>700 chuỗi) ngoài chỗ trống.
 Tự kiểm: bảng khớp chính các luật ý của nó; máy quét bắt "broker"/"proposals"/"stock" và bỏ qua `{broker}`.
 Lệnh: `python -m pytest -q -p no:cacheprovider tests/acceptance/textfix4` (TEMP/TMP/BOT_DB_PATH dưới thư mục tạm).
+
+## Bổ sung (Khanh popup 11/11)
+- `hub_row_kho_sub` (renter_text, en): "More homes matching your request" → "Matching your request" — bỏ lặp "More homes" dưới tiêu đề "More homes on TrueNest". Các ngôn ngữ khác giữ nguyên.

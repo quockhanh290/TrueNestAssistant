@@ -127,6 +127,8 @@ TABLE = {
         "deal_check_empty_body": "This home is no longer in your request. Open your offers to see the current homes.",
         # Word rule: TrueNest stock -> More homes on TrueNest
         "hub_row_kho": "More homes on TrueNest",
+        # Khanh popup 11/11: drop the repeated "More homes" under the title
+        "hub_row_kho_sub": "Matching your request",
         "hub_today_kho_sub": "Browse more homes on TrueNest",
         "kho_page_title": "More homes on TrueNest",
         "kho_loading": "Looking through more homes on TrueNest…",
@@ -230,6 +232,7 @@ REQUIRED = {
     "notice_no_offer": ["offer"],
     "deal_check_empty_body": ["offers"],
     "hub_row_kho": ["more homes on truenest"],
+    "hub_row_kho_sub": ["matching your request"],
     "hub_today_kho_sub": ["more homes on truenest"],
     "kho_page_title": ["more homes on truenest"],
     "kho_loading": ["more homes on truenest"],
@@ -248,6 +251,7 @@ REQUIRED = {
 
 # Phrases that must be gone from the new English of that key (case-insensitive).
 GONE = {
+    "hub_row_kho_sub": ["more homes"],
     "contacts_empty_body": [" sees it "],
     "hub_today_keep_sub": ["what to keep after your request"],
     "debrief_hint_autoclose": ["by itself"],
