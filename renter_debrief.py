@@ -336,6 +336,30 @@ def note_is_meant(waiting, reply_to_id, now_ts):
     return reply_to_id is None or reply_to_id == waiting.get("ask_id")
 
 
+def _clean_note(note):
+    """RUIFIX10 2: phones out, each line trimmed with inner whitespace collapsed, no blank lines at the ends and
+    at most one blank line in a row; None when nothing is left."""
+    cleaned = offtopic.strip_phones(note)[0].replace("\r\n", "\n").replace("\r", "\n")
+    kept = []
+    for line in (" ".join(line.split()) for line in cleaned.split("\n")):
+        if line or (kept and kept[-1]):
+            kept.append(line)
+    while kept and not kept[-1]:
+        kept.pop()
+    return "\n".join(kept) or None
+
+
+def looks_like_new_request(text, now):
+    """RUIFIX10 4: a price AND (an area or a room count), read by the request flow's own rule reader.  No AI."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    parsed = (renter_rules.read_request(text, now) or {}).get("parsed") or {}
+    price = parsed.get("max_price") is not None or parsed.get("min_price") is not None
+    area = bool(parsed.get("district") or parsed.get("areas"))
+    rooms = parsed.get("bedrooms") is not None or bool(parsed.get("accepted_bedrooms"))
+    return price and (area or rooms)
+
+
 def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None, now=None, path=None,
            finish=False):
     """Validate and upsert one home response, returning an HTTP-style pair."""
@@ -348,7 +372,7 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
     if note is not None and (not isinstance(note, str) or len(note) > 500):
         return {"error": "bad_field", "reason": "Ghi chú tối đa 500 ký tự"}, 400
     if isinstance(note, str):
-        note = " ".join(offtopic.strip_phones(note)[0].split()) or None  # RUIFIX9: typed phones never stored (bot = web)
+        note = _clean_note(note)  # RUIFIX9: typed phones never stored; RUIFIX10 2: line breaks kept (bot = web)
     with closing(connect(path)) as conn:
         request = _owned(conn, tg_id, request_id)
         if not request:

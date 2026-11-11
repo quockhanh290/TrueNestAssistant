@@ -2091,3 +2091,31 @@ for _lang, _translations in _RUIFIX8_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# RUIFIX10 4: while the bot waits for a note, a message that reads like a new rental request is asked about first.
+# Append-only, five real translations.
+_RUIFIX10_KINDS = ("debrief_note_or_request_ask", "debrief_note_or_request_save", "debrief_note_or_request_new")
+DEBRIEF_KINDS = DEBRIEF_KINDS + _RUIFIX10_KINDS
+KINDS = KINDS + _RUIFIX10_KINDS
+_RUIFIX10_TRANSLATIONS = {
+    "en": {"debrief_note_or_request_ask": "This looks like a new rental request. Do you want to save it as a note or create a new request?",
+           "debrief_note_or_request_save": "Save as note",
+           "debrief_note_or_request_new": "Create new request"},
+    "vi": {"debrief_note_or_request_ask": "Tin này giống một yêu cầu thuê mới. [[you]] muốn lưu làm ghi chú hay tạo yêu cầu mới?",
+           "debrief_note_or_request_save": "Lưu làm ghi chú",
+           "debrief_note_or_request_new": "Tạo yêu cầu mới"},
+    "ru": {"debrief_note_or_request_ask": "Это похоже на новый запрос на аренду. Сохранить как заметку или создать новый запрос?",
+           "debrief_note_or_request_save": "Сохранить как заметку",
+           "debrief_note_or_request_new": "Создать новый запрос"},
+    "zh": {"debrief_note_or_request_ask": "这条消息像是一个新的租房需求。您想保存为备注，还是创建新的需求？",
+           "debrief_note_or_request_save": "保存为备注",
+           "debrief_note_or_request_new": "创建新需求"},
+    "ko": {"debrief_note_or_request_ask": "이 메시지는 새 임대 요청처럼 보입니다. 메모로 저장할까요, 새 요청을 만들까요?",
+           "debrief_note_or_request_save": "메모로 저장",
+           "debrief_note_or_request_new": "새 요청 만들기"},
+}
+for _lang, _translations in _RUIFIX10_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

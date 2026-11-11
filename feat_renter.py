@@ -534,6 +534,12 @@ async def on_text(update, context):
     reply_to = getattr(update.effective_message, "reply_to_message", None)
     if renter_debrief.note_is_meant(waiting, getattr(reply_to, "message_id", None) if reply_to else None,
                                     vntime.now().timestamp()):  # ui-timer
+        if renter_debrief.looks_like_new_request(raw, vntime.now()):  # ui-timer  RUIFIX10 4: ask, do not guess
+            context.user_data["debrief_note_or_request"] = {"text": raw, "waiting": waiting}
+            lang = _lang(update)
+            return await _reply(update, text.get("debrief_note_or_request_ask", lang), InlineKeyboardMarkup([[
+                _button("debrief_note_or_request_save", lang, "rb:nq:s"),
+                _button("debrief_note_or_request_new", lang, "rb:nq:n")]]))
         saved = await _save_debrief_note(update, waiting, raw)
         if saved:
             return
@@ -581,6 +587,18 @@ async def on_callback(update, context):
     if waiting and not (action == "dm" or (action == "dt" and rest.startswith(
             waiting["rid"][3:] + ":" + waiting["home"] + ":"))):
         context.user_data.pop("debrief_note", None)  # RUIFIX9: any other button ends the note wait
+    if action == "nq":
+        # RUIFIX10 4: the renter chose what a request-like message typed during the note wait should become.
+        held = (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)
+        if not held or rest not in ("s", "n"):
+            return await _stale(query, lang)
+        await query.answer()
+        if rest == "s":
+            if not await _save_debrief_note(update, held["waiting"], held["text"]):
+                return await _stale(query, lang)
+            return
+        draft = renter.get_draft(uid, now.timestamp())
+        return await _consume_text(update, held["text"], draft)
     if action == "kp":
         parts = rest.split(":")
         if len(parts) != 2 or parts[1] not in _KEEP:

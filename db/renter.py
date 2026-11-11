@@ -893,14 +893,23 @@ def _fill_soft_wants(conn, row):
     try:
         fields = json.loads(row[1] or "{}")
     except ValueError:
+        logger.warning("soft-wants backfill skipped for request %s: parsed_fields is not valid JSON", row[0])
         return
     if not isinstance(fields, dict):
+        logger.warning("soft-wants backfill skipped for request %s: parsed_fields is not an object", row[0])
         return
     keys = ("want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev", "lease_months")
     if not any(fields.get(k) for k in keys) and not (fields.get("move_in") or fields.get("move_in_date")):
         import client_request
         fields = {**fields, **client_request.parse_client_request(row[2] or "")}
     move_in = fields.get("move_in") or fields.get("move_in_date")
+    # RUIFIX10 1: the values written straight into the row must be storable; check them, do not catch sqlite errors.
+    lease = fields.get("lease_months")
+    if (lease is not None and (isinstance(lease, bool) or not isinstance(lease, (int, float, str)))) or any(
+            value is not None and not isinstance(value, str)
+            for value in (fields.get("want_lease_type"), fields.get("move_in"), fields.get("move_in_date"))):
+        logger.warning("soft-wants backfill skipped for request %s: a field has the wrong type", row[0])
+        return
     amenities = list(fields.get("want_amenities") or [])
     views = list(fields.get("want_views") or [])
     if not (amenities or views or move_in or fields.get("want_lease_type") or fields.get("needs_foreigner_ok")
