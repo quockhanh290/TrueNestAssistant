@@ -47,3 +47,12 @@ against `tests/acceptance/sec2/`.
 | M39 | listing_ai price grounding | read `1,400만` as 1.4 万-units (comma as decimal) | test_sec2_listing_ai.py::test_real_post_in_any_language_keeps_price_bedrooms_district[ko], [ko_bang], ::test_multilingual_value_not_in_the_post_is_dropped[...1,400만동-price 15M] |
 | M40 | listing_ai bedrooms grounding | vi/en markers only | test_sec2_listing_ai.py::test_real_post_in_any_language_keeps_price_bedrooms_district[ko], [zh], [ru], [ru_rooms] |
 | M41 | listing_ai district grounding | Latin names only (no 선짜/山茶/Шон Тра) | test_sec2_listing_ai.py::test_real_post_in_any_language_keeps_price_bedrooms_district[ko], [zh], [ru], [ko_bang], [zh_shi], [ru_rooms] |
+| M42 | feat_renter/offtopic.strip_phones | bare 9-digit run never flagged (no budget_check) | test_sec2_r3.py::test_bare_nine_digits_* (free text, budget step) |
+| M43 | feat_renter._consume_text | phone not removed from the text read/saved | test_sec2_r3.py::test_bare_nine_digits_at_the_budget_step_is_asked_again[905123456] (+ no-phone dump checks) |
+| M44 | feat_renter._consume_text | raw (unstripped) text sent to the AI | test_sec2_r3.py::test_phone_never_reaches_the_ai |
+| M45 | offtopic.phone_notice_due | notice on every phone message | test_sec2_r3.py::test_phone_notice_is_sent_once_a_day |
+| M46 | feat_renter._consume_text | notice never sent | test_sec2_r3.py::test_phone_notice_is_sent_once_a_day, test_phone_alone_gets_the_notice_* |
+| M47 | offtopic.phone_notice_due | no re-notice after 25 h (30-day window) | test_sec2_r3.py::test_phone_notice_is_sent_once_a_day |
+| M48 | feat_renter._consume_text | bare 9 digits beats a valid budget with unit | test_sec2_r3.py::test_phone_is_removed_and_the_demand_is_still_read |
+| M49 | offtopic._has_demand | non-Latin district not a rental signal (= M37) | test_sec2_r3.py::test_non_latin_district_alone_* |
+| M50 | offtopic._PHONE | 84/+84 forms not stripped | test_sec2_r3.py::test_phone_notice_is_sent_once_a_day[en-+84 ...] |

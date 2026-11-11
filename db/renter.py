@@ -122,6 +122,10 @@ def migrate(path=None):
             phone TEXT NOT NULL,
             created_at REAL NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS renter_phone_notice (
+            renter_telegram_id INTEGER PRIMARY KEY,
+            noticed_at REAL NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS renter_notice_log (
             request_id TEXT NOT NULL REFERENCES renter_requests(id),
             kind TEXT NOT NULL,
@@ -798,6 +802,22 @@ def record_ai_call(renter_telegram_id, now=None, path=None):
     with closing(connect(path)) as conn:
         conn.execute("INSERT INTO renter_ai_calls(renter_telegram_id,called_at) VALUES (?,?)",
                      (renter_telegram_id, stamp))
+        conn.commit()
+
+
+def get_phone_notice(renter_telegram_id, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT noticed_at FROM renter_phone_notice WHERE renter_telegram_id=?",
+                           (renter_telegram_id,)).fetchone()
+        return row[0] if row else None
+
+
+def set_phone_notice(renter_telegram_id, now, path=None):
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        conn.execute("INSERT OR REPLACE INTO renter_phone_notice(renter_telegram_id,noticed_at) VALUES (?,?)",
+                     (renter_telegram_id, now))
         conn.commit()
 
 

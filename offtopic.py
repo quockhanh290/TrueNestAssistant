@@ -158,3 +158,33 @@ def classify(text):
             return None
         return "offtopic"
     return None
+
+
+# ---- typed phone numbers (SEC2 round 3, owner decision 19) ------------------------------------------------------
+_PHONE_SEP = r"[ .\-]?"
+_PHONE = re.compile(r"(?<![\w+.,])(?:\+84|84|0)" + _PHONE_SEP + r"\d{3}" + _PHONE_SEP + r"\d{3}" + _PHONE_SEP
+                    + r"\d{3,4}(?!\d)")
+_BARE9 = re.compile(r"(?<![\w.,+\-])\d{9}(?!\w)(?![.,]\d)(?!\s*(?:vnd|vnđ|đ|₫|đồng)(?!\w))", re.I)
+
+
+def bare_digit_runs(text):
+    """Bare 9-digit runs (no separators, no currency unit): never a budget, treated as a phone without its 0."""
+    return _BARE9.findall(str(text or ""))
+
+
+def strip_phones(text):
+    """Remove every typed phone number (0/84/+84 forms, grouped or not, and bare 9-digit runs) from the text.
+
+    Returns (clean_text, removed_any, had_bare_run)."""
+    text = str(text or "")
+    clean, count = _PHONE.subn(" ", text)
+    bare = bool(_BARE9.search(clean))
+    clean, count2 = _BARE9.subn(" ", clean)
+    if count or count2:
+        clean = re.sub(r"[ 	]{2,}", " ", clean).strip()
+    return clean, bool(count or count2), bare
+
+
+def phone_notice_due(last_notice_at, now_ts):
+    """The phone-removed notice goes out at most once a day per renter."""
+    return last_notice_at is None or now_ts - float(last_notice_at) >= 86400

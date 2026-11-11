@@ -362,6 +362,12 @@ def _normalise_read(parsed):
 
 async def _consume_text(update, raw, draft, forced_lang=None):
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    # SEC2 R3: typed phone numbers never reach the reader, the AI or storage; one notice a day.
+    raw, phone_removed, bare_run = offtopic.strip_phones(raw)
+    if phone_removed and offtopic.phone_notice_due(renter.get_phone_notice(uid), now.timestamp()):
+        renter.set_phone_notice(uid, now.timestamp())
+        await _reply(update, offtopic_text.get("phone_typed", forced_lang or rules.detect_language(raw) or _lang(
+            update, draft=draft, request=renter.get_active_request(uid))))
     # SEC2: off-topic / others'-data messages get one fixed sentence, before any AI call or state change.
     kind = offtopic.classify(raw)
     if kind is not None:
@@ -399,7 +405,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         merged = short
         read_something = True
     else:
-        can_ai = bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()) and rules.ai_allowed(uid, now)
+        can_ai = bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()) and bool(raw.strip()) and rules.ai_allowed(uid, now)
         if can_ai:
             renter.record_ai_call(uid, now.timestamp())
             incoming = await asyncio.to_thread(demand_ai.read_demand, raw, now)
@@ -414,9 +420,12 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         if read_something:
             merged.update(incoming)
         # SEC2: a budget outside 1-200 million is never saved; ask again with the buttons.
+        if bare_run and not any(1_000_000 <= n <= 200_000_000 for n in offtopic.budget_amounts(raw)):
+            incoming.pop("max_price", None)     # a bare 9-digit run is never a budget, even if the AI read one
         price = incoming.get("max_price")
         valid_price = isinstance(price, (int, float)) and 1_000_000 <= price <= 200_000_000
-        if not valid_price and any(not 1_000_000 <= n <= 200_000_000 for n in offtopic.budget_amounts(raw)):
+        if not valid_price and (bare_run or any(not 1_000_000 <= n <= 200_000_000
+                                                  for n in offtopic.budget_amounts(raw))):
             if parsed.get("max_price") is not None:
                 merged["max_price"] = parsed["max_price"]
             else:

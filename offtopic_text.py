@@ -25,6 +25,13 @@ _TEXTS = {
         "zh": "这个预算看起来不太对。请在下方选择您的每月预算。",
         "ko": "예산이 올바르지 않은 것 같습니다. 아래에서 월 예산을 선택해 주세요.",
     },
+    "phone_typed": {
+        "en": "For your privacy, I don't keep phone numbers typed in chat. When you book a viewing, tap \"Use Telegram number\" to share your contact.",
+        "vi": "Để giữ riêng tư, mình không lưu số điện thoại gõ trong tin nhắn. Khi đặt lịch xem nhà, bạn bấm \"Dùng số Telegram\" để chia sẻ liên hệ nhé.",
+        "ru": "Ради вашей конфиденциальности я не сохраняю номера телефонов, написанные в чате. Когда будете записываться на просмотр, нажмите «Использовать номер Telegram», чтобы поделиться контактом.",
+        "zh": "为保护您的隐私，我不会保存聊天中输入的电话号码。预约看房时，请点击“使用 Telegram 号码”分享您的联系方式。",
+        "ko": "개인정보 보호를 위해 채팅에 입력한 전화번호는 저장하지 않습니다. 방문 예약 시 \"Telegram 번호 사용\"을 눌러 연락처를 공유해 주세요.",
+    },
 }
 
 
