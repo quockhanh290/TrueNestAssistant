@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
 from db import renter
+import offtopic
 import renter_offers
 import renter_rules
 import renter_text
@@ -328,6 +329,13 @@ def close_due(conn, request_id, now):
     return made
 
 
+def note_is_meant(waiting, reply_to_id, now_ts):
+    """RUIFIX9: is this text the note the renter was asked for?  Pure; ``waiting`` is the bot's wait or None."""
+    if not waiting or waiting.get("until", 0) < now_ts:
+        return False
+    return reply_to_id is None or reply_to_id == waiting.get("ask_id")
+
+
 def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None, now=None, path=None,
            finish=False):
     """Validate and upsert one home response, returning an HTTP-style pair."""
@@ -339,6 +347,8 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
         return {"error": "bad_field", "reason": "Lý do không hợp lệ"}, 400
     if note is not None and (not isinstance(note, str) or len(note) > 500):
         return {"error": "bad_field", "reason": "Ghi chú tối đa 500 ký tự"}, 400
+    if isinstance(note, str):
+        note = " ".join(offtopic.strip_phones(note)[0].split()) or None  # RUIFIX9: typed phones never stored (bot = web)
     with closing(connect(path)) as conn:
         request = _owned(conn, tg_id, request_id)
         if not request:
@@ -351,7 +361,7 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
         conn.execute(
             "INSERT INTO renter_debrief(request_id,viewing_id,broker_id,listing_id,verdict,tags,reason,note,created_at,updated_at) "
             "VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(viewing_id,listing_id) DO UPDATE SET "
-            "verdict=excluded.verdict,tags=excluded.tags,reason=excluded.reason,note=excluded.note,updated_at=excluded.updated_at",
+            "verdict=excluded.verdict,tags=excluded.tags,reason=excluded.reason,note=COALESCE(excluded.note, renter_debrief.note),updated_at=excluded.updated_at",
             (request_id, home["viewing_id"], home["broker_id"], home["listing_id"], verdict,
              json.dumps(list(dict.fromkeys(tags)), ensure_ascii=False), reason, note, now, now))
         last = is_last(conn, home["viewing_id"], home["listing_id"])

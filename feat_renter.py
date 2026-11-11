@@ -447,6 +447,7 @@ async def on_start(update, context):
     if not _private(update):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX9
     active = renter.get_active_request(uid)
     if active:
         renter.delete_draft(uid)
@@ -466,6 +467,7 @@ async def on_start(update, context):
 async def on_my(update, context):
     if not _private(update):
         return
+    (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX9
     requests = renter.list_active_requests(update.effective_user.id)
     kept = renter_kept.my_blocks(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     logs = renter_hub.contact_logs(update.effective_user.id, vntime.now().timestamp())  # ui-timer
@@ -508,6 +510,8 @@ async def on_cancel(update, context):
 async def _save_debrief_note(update, waiting, raw):
     """Save ``raw`` as the note of the home just answered (same function the web uses), 500 characters at most."""
     uid, lang = update.effective_user.id, _lang(update)
+    if not offtopic.strip_phones(raw)[0].strip():
+        return False  # RUIFIX9: a phone number alone is not a note
     saved = renter_debrief.answer(uid, waiting["rid"], waiting["home"])
     if not saved:
         return False
@@ -527,7 +531,9 @@ async def on_text(update, context):
     if not raw or not raw.strip():
         return await _reply(update, text.get("not_text", _lang(update)))
     waiting = (getattr(context, "user_data", None) or {}).pop("debrief_note", None)
-    if waiting and waiting["until"] >= vntime.now().timestamp():  # ui-timer
+    reply_to = getattr(update.effective_message, "reply_to_message", None)
+    if renter_debrief.note_is_meant(waiting, getattr(reply_to, "message_id", None) if reply_to else None,
+                                    vntime.now().timestamp()):  # ui-timer
         saved = await _save_debrief_note(update, waiting, raw)
         if saved:
             return
@@ -571,6 +577,10 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     if action == "nb":
         return await _stale(query, lang)
+    waiting = (getattr(context, "user_data", None) or {}).get("debrief_note")
+    if waiting and not (action == "dm" or (action == "dt" and rest.startswith(
+            waiting["rid"][3:] + ":" + waiting["home"] + ":"))):
+        context.user_data.pop("debrief_note", None)  # RUIFIX9: any other button ends the note wait
     if action == "kp":
         parts = rest.split(":")
         if len(parts) != 2 or parts[1] not in _KEEP:
@@ -666,7 +676,9 @@ async def on_callback(update, context):
                 return await _stale(query, lang)
             context.user_data["debrief_note"] = {"rid": rid, "home": parts[1], "until": now.timestamp() + 600}
             await query.answer()
-            return await _reply(update, text.get("debrief_note_ask", lang))
+            asked = await _reply(update, text.get("debrief_note_ask", lang))
+            context.user_data["debrief_note"]["ask_id"] = getattr(asked, "message_id", None)
+            return asked
         if action == "dx":
             if len(parts) != 2:
                 return await _stale(query, lang)

@@ -6,6 +6,7 @@ Việc lọc chủ ảo khỏi các API cũ cần được thực hiện ở cá
 được ghi trong ``_r3/hide_owner.md``; lane R3 không sửa các module đó.
 """
 import json
+import logging
 import secrets
 import sqlite3
 import uuid
@@ -305,6 +306,9 @@ _EMPTY_WANTS = ("(want_amenities IS NULL OR want_amenities IN ('', '[]')) AND (w
                 " AND lease_months IS NULL AND move_in_date IS NULL")
 
 
+logger = logging.getLogger(__name__)
+
+
 def _backfill_soft_wants(conn):
     """Once per request (marker table): later migrate() calls read nothing and parse nothing."""
     conn.execute("CREATE TABLE IF NOT EXISTS renter_wants_backfilled (request_id TEXT PRIMARY KEY)")
@@ -324,28 +328,10 @@ def _backfill_soft_wants(conn):
         if not row[3]:
             continue
         try:
-            fields = json.loads(row[1] or "{}")
-        except ValueError:
-            continue
-        if not isinstance(fields, dict):
-            continue
-        keys = ("want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev", "lease_months")
-        if not any(fields.get(k) for k in keys) and not (fields.get("move_in") or fields.get("move_in_date")):
-            import client_request
-            fields = {**fields, **client_request.parse_client_request(row[2] or "")}
-        move_in = fields.get("move_in") or fields.get("move_in_date")
-        amenities = list(fields.get("want_amenities") or [])
-        views = list(fields.get("want_views") or [])
-        if not (amenities or views or move_in or fields.get("want_lease_type") or fields.get("needs_foreigner_ok")
-                or fields.get("needs_ev") or fields.get("lease_months")):
-            continue
-        conn.execute(
-            "UPDATE clients SET want_amenities=?, want_views=?, want_lease_type=?, needs_foreigner_ok=?, needs_ev=?,"
-            " lease_months=?, move_in_date=? WHERE id=?",
-            (json.dumps(amenities, ensure_ascii=False), json.dumps(views, ensure_ascii=False),
-             fields.get("want_lease_type") or None, 1 if fields.get("needs_foreigner_ok") else 0,
-             1 if fields.get("needs_ev") else 0, fields.get("lease_months"), move_in,
-             VIRTUAL_CLIENT_PREFIX + row[0]))
+            _fill_soft_wants(conn, row)
+        except (ValueError, TypeError):
+            logger.warning("soft-wants backfill skipped for request %s", row[0], exc_info=True)
+
 
 
 def _ensure(path):
@@ -901,3 +887,29 @@ def update_request_fields(request_id, fields, path=None):
         sync_virtual_client(conn, request_id, current)
         conn.commit()
         return True
+
+
+def _fill_soft_wants(conn, row):
+    try:
+        fields = json.loads(row[1] or "{}")
+    except ValueError:
+        return
+    if not isinstance(fields, dict):
+        return
+    keys = ("want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev", "lease_months")
+    if not any(fields.get(k) for k in keys) and not (fields.get("move_in") or fields.get("move_in_date")):
+        import client_request
+        fields = {**fields, **client_request.parse_client_request(row[2] or "")}
+    move_in = fields.get("move_in") or fields.get("move_in_date")
+    amenities = list(fields.get("want_amenities") or [])
+    views = list(fields.get("want_views") or [])
+    if not (amenities or views or move_in or fields.get("want_lease_type") or fields.get("needs_foreigner_ok")
+            or fields.get("needs_ev") or fields.get("lease_months")):
+        return
+    conn.execute(
+        "UPDATE clients SET want_amenities=?, want_views=?, want_lease_type=?, needs_foreigner_ok=?, needs_ev=?,"
+        " lease_months=?, move_in_date=? WHERE id=?",
+        (json.dumps(amenities, ensure_ascii=False), json.dumps(views, ensure_ascii=False),
+         fields.get("want_lease_type") or None, 1 if fields.get("needs_foreigner_ok") else 0,
+         1 if fields.get("needs_ev") else 0, fields.get("lease_months"), move_in,
+         VIRTUAL_CLIENT_PREFIX + row[0]))
