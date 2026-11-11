@@ -35,7 +35,11 @@ def test_g1_the_broker_pick_screen_is_untouched():
     # piece of the block may differ, everything else in /pick/:id stays locked.
     title_old = "UI.esc(t('pick_title', { n: (data.homes || []).length }))"
     title_new = "UI.esc(data.title || '')"
-    assert pick_block(now).replace(title_new, title_old, 1) == pick_block(old)
+    # RUIFIX11: theo RUIFIX8 muc 3 - once RUIFIX8 is in main the base already draws data.title; swap the title back
+    # only when the base block still has the old one, so the rest of /pick/:id stays locked either way.
+    base = pick_block(old)
+    mine = pick_block(now).replace(title_new, title_old, 1) if title_old in base else pick_block(now)
+    assert mine == base
 
 
 def test_g2_the_schedule_answer_still_lists_the_booking(app, rw):

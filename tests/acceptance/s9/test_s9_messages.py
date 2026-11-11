@@ -89,7 +89,9 @@ def test_a_tap_in_the_bot_is_stored_like_a_tap_in_the_page(app, rw):
     assert edits and "Đã ghi" in edits[-1]["text"], "the same message turns into the optional step"
     step = {b.text: b for b in markup_buttons(edits[-1])}
     assert {"Đúng như ảnh", "Ồn", "Căn tiếp ›"} <= set(step)
-    assert getattr(step["Gõ thêm ghi chú"], "web_app", None) is not None, "notes are typed in the mini app"
+    # RUIFIX11: theo RUIFIX8 muc 6 - the note button is now a bot callback (rb:dm) that waits for the typed note.
+    note = step["Gõ thêm ghi chú"]
+    assert getattr(note, "web_app", None) is None and str(note.callback_data or "").startswith("rb:dm:"),         "notes are typed in the bot after the note button"
     assert homes(page_ok(app, s.rid))[0]["verdict"] == "liked"
 
 
