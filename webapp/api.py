@@ -218,6 +218,8 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         # MISSFIX: never the stored column; the edit form reads the live required list.
         "missing_fields": [it["field"] for it in missing_required],
         "missing_required": missing_required,
+        # GEOSEG: districts of a multi-district street, offered as quick picks while the district is empty.
+        "district_options": listing_rules.district_options(p),
         "recommended": listing_rules.listing_recommended(row),
         "quality_score": score,
         "quality_missing": missing,
