@@ -304,7 +304,7 @@ def parse_price(text):
             add(m, value, "high", 115, "unit")
 
     unit_re = (r"(\d+(?:[.,]\d+)?)[ \t]*"
-               r"(tỷ|ty|triệu|trieu|trieuj|million|mil|củ|cu|tr(?![^\W\d_])|m\b)"
+               r"(tỷ|ty|" + _MILLION_UNIT_WORDS + r"|cu|tr(?![^\W\d_])|m\b)"
                r"(?:(\d{1,3})(?!\d|[^\W\d_])|\s+(\d{1,3})(?=$|[^\w\s]|\r?\n))?")
     for m in re.finditer(unit_re, t, re.I):
         # a number glued to a digit group (+84 982 448 527 M, 744 407 Trieu)
@@ -2176,9 +2176,9 @@ _FOREIGN_SEEK = re.compile(r"원해요|원합니다|구해요|구합니다|찾�
 _FOREIGN_SUPPLY = re.compile(r"임대|월세|세놓|내놓|出租|招租|сдается|сдаётся|сдаю|сдам|аренда")
 
 
-# The one place that names the million-unit words the intake price evidence reads (parse_price's unit_re adds
-# its own guards on top). "củ" is only a price with the accent, or unaccented as "N cu/thang".
-_MILLION_WORDS = r"million|mil|trieu|triệu|tr|m|củ"
+# The one declaration of the million-unit words: parse_price's unit_re and the intake price evidence both
+# build on it ("củ" is only a unit with the accent; unaccented it counts only as "N cu/thang", see _MILLION_CU).
+_MILLION_UNIT_WORDS = r"triệu|trieu|trieuj|million|mil|củ"
 _MILLION_CU = re.compile(r"\d+(?:[.,]\d+)?\s*củ(?![\w])|\d+(?:[.,]\d+)?\s*cu\s*/\s*th[aá]ng(?![\w])")
 
 
@@ -2190,7 +2190,7 @@ def _rental_price_evidence(text):
     return bool(re.search(
         r"(?:\d{1,3}(?:[.,]\d{3})+\s*(?:vnd|vnđ|đ|dong|₫)|"
         r"\$\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*\$|"
-        r"\d+(?:[.,]\d+)?\s*(?:million|mil|trieu|triệu|tr|m)\d*\b)",
+        r"\d+(?:[.,]\d+)?\s*(?:tr|m|" + _MILLION_UNIT_WORDS + r")\d*\b)",
         text))
 
 
