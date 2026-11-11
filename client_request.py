@@ -209,10 +209,10 @@ def _price_basis(t, accented, start, end):
 
 # RUIFIX7 A1: a deposit or a service fee is not the rent.  "chi phi" (= rent) stays a budget.
 _DEPOSIT_OR_FEE_BEFORE = re.compile(
-    r"(?:\b(?:dat\s+)?(?:tien\s+)?coc|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})[\s:=]*(?:la\s+|of\s+|is\s+)?$")
+    r"(?:\b(?:dat\s+)?(?:tien\s+)?coc|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})[\s:=\-–(]*(?:la\s+|of\s+|is\s+)?$")
 
 
-_DEPOSIT_NEGATED = re.compile(r"(?:\bkhong|\bko|\bno|\bwithout|\bdon'?t\s+need|\bdo\s+not\s+need)(?:\s+can)?\s+$")
+_DEPOSIT_NEGATED = re.compile(r"(?:\bkhong(?:\s+(?:can|yeu\s+cau|co))?|\bko(?:\s+can)?|\bmien|\bno(?:\s+need)?|\bwithout|\bdon'?t\s+need|\bdo\s+not\s+need)\s+$")
 
 
 def _deposit_or_fee_before(t, start):
