@@ -149,3 +149,10 @@ Q3. Khi khách xoá hồ sơ: (a) giữ sao + môi giới + ngày, bỏ chip (gi
 Q4. Ô gõ nhận xét tự do: (a) không có ở lượt đầu, chỉ sao + 8 chip — ĐỀ XUẤT (giữ 1–2 chạm, không lọt SĐT); (b) có ô gõ tuỳ chọn, lọc SĐT như ghi chú căn.
 Q5. Chip "Môi giới nhiệt tình" đang nằm trong chip của từng căn (và đi vào tóm tắt gửi môi giới): (a) giữ nguyên, B8 thêm chip riêng — ĐỀ XUẤT (không đụng S9 đã duyệt);
     (b) bỏ chip đó khỏi phần căn, chuyển hẳn sang B8.
+
+## Khanh quyết (popup 11/11/2026)
+- Q1: thang 1–5 sao + chip tuỳ chọn.
+- Q2: buổi tự đóng (khách không bấm Xong) → gửi MỘT tin hỏi riêng, không nhắc lại.
+- Q3: xoá hồ sơ khách → giữ sao + môi giới + ngày, bỏ chip.
+- Q4: lượt đầu KHÔNG có ô gõ nhận xét tự do.
+- Q5: chip căn "Môi giới nhiệt tình" giữ nguyên; B8 có chip riêng.
