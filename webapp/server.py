@@ -813,6 +813,7 @@ class Handler(BaseHTTPRequestHandler):
         """Every request goes through here: one place turns an exception
         into JSON 500 (traceback to the log, never to the client)."""
         self._headers_sent = False
+        ai_budget.set_actor(None)   # SEC3a: never inherit the previous request's caller (keep-alive / reused thread)
         try:
             self._handle(method)
         except BadRequest as e:

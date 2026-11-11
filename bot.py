@@ -90,10 +90,14 @@ async def record_last_seen(update, context):
     """Persist a message activity marker at most once per ten minutes."""
     try:
         user = update.effective_user
+        # SEC3a: ALWAYS set the caller for this update (None when there is no real user) so a
+        # reused context can never carry the previous update's caller (same identity as ai_budget.acting_as).
+        if user and not user.is_bot:
+            ai_budget.set_actor(user.id, "broker")
+        else:
+            ai_budget.set_actor(None)
         if not user:
             return
-        if not user.is_bot:
-            ai_budget.set_actor(user.id, "broker")   # SEC3a: same identity as ai_budget.acting_as, kept for the whole update task
         if (not user.is_bot
                 and getattr(update.effective_chat, "type", None) == "private"):
             db.gate.note_bot_use(user.id)

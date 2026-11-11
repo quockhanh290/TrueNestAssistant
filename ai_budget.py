@@ -91,9 +91,10 @@ def acting_as(telegram_id, role, lang=None):
         _ACTOR.reset(token)
 
 
-def set_actor(telegram_id, role, lang=None):
-    """Set the caller for the rest of this task/thread (one update handler task, one HTTP request thread)."""
-    _ACTOR.set((telegram_id, role, lang))
+def set_actor(telegram_id, role=None, lang=None):
+    """Set the caller for the rest of this task/thread (one update handler task, one HTTP request thread).
+    set_actor(None) clears it (no caller)."""
+    _ACTOR.set(None if telegram_id is None else (telegram_id, role, lang))
 
 
 def current_actor():
