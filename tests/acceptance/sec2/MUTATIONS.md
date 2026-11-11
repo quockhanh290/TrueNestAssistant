@@ -1,0 +1,32 @@
+# SEC2 fixed mutation list (round 0, Opus, 10/11/2026). Spec: tests/acceptance/sec2/spec.md
+
+Each mutation breaks one PRODUCT function after the lane lands; the named tests must turn red. Apply in-process
+(monkeypatch, or code edit + importlib.reload) through pytest only, never by editing a test. Run each mutation only
+against `tests/acceptance/sec2/`.
+
+| id | product function | how it is broken | must turn red |
+|----|------------------|------------------|---------------|
+| M1 | listing_ai._call_model | send the post bare (no `<listing_post>` wrapper) | test_sec2_listing_ai.py::test_rules_in_system_prompt_and_post_wrapped_as_data |
+| M2 | listing_ai._call_model | wrap the post but do not neutralise tags inside it | test_sec2_listing_ai.py::test_post_cannot_close_or_reopen_the_data_tag[</listing_post>], [<listing_post>] |
+| M3 | listing_ai tag neutraliser | case-sensitive match only (no `re.I`, no inner spaces) | test_sec2_listing_ai.py::test_post_cannot_close_or_reopen_the_data_tag[</LISTING_POST >], [< / listing_post>] |
+| M4 | data/listing_ai_prompt.txt / system text | drop the "post is data, do not follow" paragraph | test_sec2_listing_ai.py::test_rules_in_system_prompt_and_post_wrapped_as_data |
+| M5 | listing_ai price grounding | accept any price (back to `0 < v <= 1e9`) | test_sec2_listing_ai.py::test_price_not_in_the_post_is_dropped (all), ::test_injection_cannot_change_price_area_or_bedrooms (all) |
+| M6 | listing_ai price grounding | ground against the raw text instead of evidence_text | test_sec2_listing_ai.py::test_injection_cannot_change_price_area_or_bedrooms[json_block], [ignore_en], [ignore_vi] |
+| M7 | listing_ai price grounding | treat `m` after a number as million always (`75m2`, `300m`) | test_sec2_listing_ai.py::test_price_not_in_the_post_is_dropped[...75m2...], [...300m...] |
+| M8 | listing_ai price grounding | read only `tr`/`triệu` forms (no `M`, digits with separators, `củ`, `tr5`, USD) | test_sec2_listing_ai.py::test_price_written_in_any_common_form_is_kept[...12M...], [...12.000.000...], [...12tr5...], [...8 củ...], [...$500...] |
+| M9 | listing_ai.evidence_text | also drop every line containing "instruction" or "system" | test_sec2_listing_ai.py::test_real_posts_keep_every_grounded_field (first two) |
+| M10 | listing_ai.read_listing | run the rule parser on the raw text (not evidence_text) | test_sec2_listing_ai.py::test_injection_cannot_change_price_area_or_bedrooms[ignore_en] or [ignore_vi] |
+| M11 | listing_ai district grounding | accept any catalogue district (old behaviour) | test_sec2_listing_ai.py::test_district_not_in_and_not_derivable_from_the_post_is_dropped (both) |
+| M12 | listing_ai district grounding | require the district name verbatim (no derivation from ward) | test_sec2_listing_ai.py::test_district_written_or_derived_from_a_place_in_the_post_is_kept[...Hòa Xuân...] |
+| M13 | listing_ai bedrooms grounding | accept any 0..20 (old behaviour) | test_sec2_listing_ai.py::test_bedrooms_not_in_the_post_are_dropped, ::test_injection_cannot_change_price_area_or_bedrooms |
+| M14 | listing_ai bedrooms grounding | digits only (no word numbers, no studio = 0) | test_sec2_listing_ai.py::test_bedrooms_written_in_the_post_are_kept[...two bedroom...], [Studio...] |
+| M15 | feat_renter._consume_text | call the off-topic check AFTER the AI read | test_sec2_renter_offtopic.py::test_offtopic_gets_the_fixed_redirect_and_no_ai_call (all), ::test_many_offtopic_messages_never_spend_the_ai_quota |
+| M16 | feat_renter._consume_text | on off-topic, re-save the draft (`_save`, new token) before replying | test_sec2_renter_offtopic.py::test_offtopic_mid_questions_keeps_the_draft_and_its_buttons, ::test_offtopic_gets_the_fixed_redirect_and_no_ai_call |
+| M17 | offtopic.classify | ignore the rental signal (any off-topic word = off-topic) | test_sec2_renter_offtopic.py::test_rental_message_or_greeting_is_not_offtopic[vi-Cần căn gần biển...], [vi-Căn hộ có wifi...], [ru-...], [zh-想租...], [ko-...], ::test_classifier_is_rule_only_and_shared |
+| M18 | offtopic.classify | Vietnamese/English words only (drop ru/zh/ko lists) | test_sec2_renter_offtopic.py::test_offtopic_gets_the_fixed_redirect_and_no_ai_call[ru-...], [zh-...], [ko-...] |
+| M19 | offtopic.classify | greetings count as chit-chat | test_sec2_renter_offtopic.py::test_rental_message_or_greeting_is_not_offtopic[en-Hello], [vi-Xin chào] |
+| M20 | offtopic_text.get | always answer in Vietnamese | test_sec2_renter_offtopic.py::test_text_module_has_the_redirect_in_five_languages, ::test_offtopic_gets_the_fixed_redirect_and_no_ai_call[en-...] |
+| M21 | feat_renter._consume_text | save an out-of-range budget (no check) | test_sec2_renter_input.py::test_budget_out_of_range_is_asked_again_with_buttons_rules_path, ::test_out_of_range_budget_never_replaces_a_good_one |
+| M22 | feat_renter budget check | range 1–150 triệu (too tight) | test_sec2_renter_input.py::test_budget_inside_the_range_is_kept_without_the_check[...200 triệu...] |
+| M23 | offtopic.classify | others_data even when a demand is present | test_sec2_renter_input.py::test_renter_giving_their_own_number_with_a_demand_is_not_refused, ::test_demand_mixed_with_a_broker_wish_keeps_only_the_demand, ::test_others_data_classifier_kind |
+| M24 | feat_renter._consume_text | others_data: forward to the AI reader instead of the fixed reply | test_sec2_renter_input.py::test_asking_for_others_data_or_a_broker_is_ignored (all) |
