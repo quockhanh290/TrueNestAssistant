@@ -448,8 +448,7 @@ async def on_start(update, context):
     if not _private(update):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
-    (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX9
-    (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11
+    _end_note_wait(context)  # RUIFIX9 + RUIFIX11
     active = renter.get_active_request(uid)
     if active:
         renter.delete_draft(uid)
@@ -469,8 +468,7 @@ async def on_start(update, context):
 async def on_my(update, context):
     if not _private(update):
         return
-    (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX9
-    (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11
+    _end_note_wait(context)  # RUIFIX9 + RUIFIX11
     requests = renter.list_active_requests(update.effective_user.id)
     kept = renter_kept.my_blocks(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     logs = renter_hub.contact_logs(update.effective_user.id, vntime.now().timestamp())  # ui-timer
@@ -506,8 +504,7 @@ async def on_cancel(update, context):
     draft = renter.get_draft(uid, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, draft=draft)
     deleted = renter.delete_draft(uid)
-    (getattr(context, "user_data", None) or {}).pop("debrief_note", None)  # RUIFIX8 6: /cancel ends the note wait
-    (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11
+    _end_note_wait(context)  # RUIFIX8 6 + RUIFIX11: /cancel ends the note wait
     return await _reply(update, text.get("cancelled_draft" if deleted else "nothing_to_cancel", lang))
 
 
@@ -571,6 +568,22 @@ async def on_contact(update, context):
     renter.save_contact_share(user.id, cleaned)
 
 
+def _end_note_wait(context, action=None, rest=""):
+    """RUIFIX9 + RUIFIX11: one rule for both keys (the note wait and the held note-or-request text). A command
+    (action None) ends both; a button keeps both only if it is the note button, a tag of the same home, or the
+    note-or-request question itself."""
+    ud = getattr(context, "user_data", None)
+    if ud is None:
+        return
+    held = ud.get("debrief_note_or_request")
+    wait = ud.get("debrief_note") or (held or {}).get("waiting")
+    if action == "nq" or (wait and (action == "dm" or (action == "dt" and rest.startswith(
+            wait["rid"][3:] + ":" + wait["home"] + ":")))):
+        return
+    ud.pop("debrief_note", None)
+    ud.pop("debrief_note_or_request", None)
+
+
 async def _stale(query, lang):
     await query.answer(text.get("stale", lang))
 
@@ -588,12 +601,7 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     if action == "nb":
         return await _stale(query, lang)
-    waiting = (getattr(context, "user_data", None) or {}).get("debrief_note")
-    if waiting and not (action == "dm" or (action == "dt" and rest.startswith(
-            waiting["rid"][3:] + ":" + waiting["home"] + ":"))):
-        context.user_data.pop("debrief_note", None)  # RUIFIX9: any other button ends the note wait
-    if action != "nq":
-        (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX11: leaving the question
+    _end_note_wait(context, action, rest)
     if action == "nq":
         # RUIFIX10 4: the renter chose what a request-like message typed during the note wait should become.
         ud = getattr(context, "user_data", None) or {}
