@@ -335,32 +335,42 @@ def sync_virtual_client(conn, request_id, parsed_fields, now=None):
     excluded = fields.get("excluded_areas") or []
     pets = "allowed" if fields.get("pets") == "allowed" else None
     move_in = fields.get("move_in") or fields.get("move_in_date")
+    # RUIFIX7 C1: the coded soft wants and the stay length (MATCHCODE) reach the row the shared matcher reads.
+    wants = (json.dumps(list(fields.get("want_amenities") or []), ensure_ascii=False),
+             json.dumps(list(fields.get("want_views") or []), ensure_ascii=False),
+             fields.get("want_lease_type") or None,
+             1 if fields.get("needs_foreigner_ok") else 0, 1 if fields.get("needs_ev") else 0,
+             fields.get("lease_months"))
     values = (budget_min, budget_max, bedroom_value, area_value, ward_value,
               fields.get("property_type"),
               json.dumps(accepted_bedrooms, ensure_ascii=False),
               json.dumps(accepted_areas, ensure_ascii=False),
               json.dumps(excluded, ensure_ascii=False), pets, move_in,
-              json.dumps(fields, ensure_ascii=False, sort_keys=True), stamp,
-              client_id)
+              json.dumps(fields, ensure_ascii=False, sort_keys=True), stamp) + wants + (
+              client_id,)
     updated = conn.execute("""UPDATE clients SET
         budget_min=?, budget_max=?, bedrooms=?, district=?, ward=?,
         property_type=?, accepted_bedrooms=?, accepted_areas=?, excluded_areas=?,
-        pets=?, move_in_date=?, requirements_raw=?, updated_at=? WHERE id=?""", values)
+        pets=?, move_in_date=?, requirements_raw=?, updated_at=?,
+        want_amenities=?, want_views=?, want_lease_type=?, needs_foreigner_ok=?, needs_ev=?,
+        lease_months=? WHERE id=?""", values)
     if updated.rowcount:
         return client_id
     conn.execute("""INSERT OR IGNORE INTO clients
         (id, broker_id, name, budget_min, budget_max, bedrooms, district, ward,
          property_type, accepted_bedrooms, accepted_areas, excluded_areas, pets,
          move_in_date, requirements_raw,
+         want_amenities, want_views, want_lease_type, needs_foreigner_ok, needs_ev, lease_months,
          status, created_at, updated_at)
         VALUES (?, ?, 'R3 virtual renter', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
                 'new', ?, ?)""",
         (client_id, PLATFORM_BROKER_ID, budget_min, budget_max, bedroom_value,
          area_value, ward_value, fields.get("property_type"),
          json.dumps(accepted_bedrooms, ensure_ascii=False),
          json.dumps(accepted_areas, ensure_ascii=False),
          json.dumps(excluded, ensure_ascii=False), pets, move_in,
-         json.dumps(fields, ensure_ascii=False, sort_keys=True),
+         json.dumps(fields, ensure_ascii=False, sort_keys=True)) + wants + (
          stamp, stamp))
     return client_id
 
@@ -817,5 +827,6 @@ def update_request_fields(request_id, fields, path=None):
         current.update(fields or {})
         conn.execute("UPDATE renter_requests SET parsed_fields=? WHERE id=?",
                      (json.dumps(current, ensure_ascii=False, sort_keys=True), request_id))
+        sync_virtual_client(conn, request_id, current)
         conn.commit()
         return True

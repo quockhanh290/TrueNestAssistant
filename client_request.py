@@ -207,6 +207,27 @@ def _price_basis(t, accented, start, end):
     return None
 
 
+# RUIFIX7 A1: a deposit or a service fee is not the rent.  "chi phi" (= rent) stays a budget.
+_DEPOSIT_OR_FEE_BEFORE = re.compile(
+    r"(?:\b(?:dat\s+)?(?:tien\s+)?coc|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})\W{0,3}(?:la\s+|of\s+|is\s+)?$")
+
+
+def _deposit_or_fee_before(t, start):
+    return bool(_DEPOSIT_OR_FEE_BEFORE.search(t[max(0, start - 40):start]))
+
+
+# RUIFIX7 A2: "under 15m" / "below 9m" is a ceiling; "under 500m from the beach" is a distance.
+_UNDER_CEILING = re.compile(r"\b(?:under|below|less than|up to|at most)\s+(\d+(?:[.,]\d+)?)\s*"
+                            r"(?:tr|million|mil|m)\b(?!\s*(?:from|away|to\b))")
+
+
+def under_ceiling(t):
+    """Ceiling in VND from the folded text ``t`` ("under 15m"), or None.  Shared with parser.parse_query."""
+    m = _UNDER_CEILING.search(t)
+    if not m: return None
+    return float(m.group(1).replace(",", ".")) * 1_000_000
+
+
 def _budgets(t, accented=None):
     t = _strip_phone_numbers(t); accented = _strip_phone_numbers(accented or t); entries = []
     unit = r"(?:trieu\b|tr\b|mil(?:lion)?s?\b|mln\b|m\b|cu\b)"
@@ -219,6 +240,7 @@ def _budgets(t, accented=None):
         return f"{n}_{label}" if n else label.rstrip("s")
     def record(lo, hi, currency, start, end):
         if lo is None or hi is None: return
+        if _deposit_or_fee_before(t, start): return
         basis = _price_basis(t, accented, start, end)
         if not basis and not period_at(start, end):
             before = t[max(0, start - 24):start]
@@ -252,6 +274,9 @@ def _budgets(t, accented=None):
     for m in re.finditer(r"(?<![\d.,])(?:(?:between\s+)?(\d+(?:[.,]\d+)?)\s*" + RANGE_SEP + r"\s*(\d+(?:[.,]\d+)?)|between\s+(\d+(?:[.,]\d+)?)\s+and\s+(\d+(?:[.,]\d+)?))\s*" + unit, t):
         lo_raw, hi_raw = (m.group(1), m.group(2)) if m.group(1) is not None else (m.group(3), m.group(4))
         record(scaled(lo_raw,"million"),scaled(hi_raw,"million"),"vnd",m.start(),m.end()); range_spans.append((m.start(),m.end()))
+    for m in _UNDER_CEILING.finditer(t):
+        if any(start <= m.start(1) < end for start,end in range_spans): continue
+        v = under_ceiling(m.group(0)); record(v, v, "vnd", m.start(), m.end())
     for m in re.finditer(r"(?<![\d.,])(" + amount + r")\s*(" + unit + r")(?![a-z0-9])", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
         if m.group(2) == "m" and (not _money_context(t,m.start(),m.end()) or re.match(r"\s*(?:from|away|to\s+the\s+beach|sqm|m2|square)\b",t[m.end():])): continue
@@ -542,6 +567,21 @@ def read_client_area(text):
         item = next(x for x in areas if x.get("district") == ordered[0])
         return {"district": ordered[0], "ward": item.get("ward"), "accepted_areas": []}
     return {"district": None, "ward": None, "accepted_areas": []}
+
+
+_MOVE_IN_ISO = re.compile(
+    r"(?:\bdon\s+vao|\bvao\s+o|\bchuyen\s+vao|\bmove\s*-?\s*in|nhan\s+phong)\s*"
+    r"(?:ngay\s+|date\s*[:=]?\s*|from\s+|on\s+)?(20\d{2})-(\d{2})-(\d{2})\b")
+
+
+def read_iso_move_in(text):
+    """"don vao 2026-12-01" is an explicit date; an impossible date is ignored.  One rule for broker and renter."""
+    found = _MOVE_IN_ISO.search(_norm(text))
+    if not found: return None
+    try:
+        return dt.date(int(found.group(1)), int(found.group(2)), int(found.group(3))).isoformat()
+    except ValueError:
+        return None
 
 
 def read_move_in(text, reference_time=None):
@@ -1004,6 +1044,18 @@ def parse_client_request(text, reference_time=None):
         out["lease_months"]=6
     elif re.search(r"\b(?:monthly\s+(?:lease|rental|contract)|month[- ]to[- ]month\s+(?:lease|rental|contract))\b", t): out["lease_note"]="long_term"
     elif re.search(r"\b(?:long[- ]term|dai han)\b",t): out["lease_note"]="long_term"
-    move = _move_in_iso(t, reference_time=reference_time)
+    move = read_iso_move_in(text) or _move_in_iso(t, reference_time=reference_time)
     if move: out["move_in"] = move
+    # RUIFIX7 C1: the coded soft wants (MATCHCODE) are read by the broker-side reader, one rule for both flows.
+    # Present (empty when absent) whenever something was read, so an edited request overwrites the old wants;
+    # a text that says nothing stays {}.
+    if not out:
+        return out
+    from db.client_rules import read_client_wants
+    wants = read_client_wants(text)
+    out["want_amenities"] = wants.get("want_amenities", [])
+    out["want_views"] = wants.get("want_views", [])
+    out["want_lease_type"] = wants.get("want_lease_type")
+    out["needs_foreigner_ok"] = bool(wants.get("needs_foreigner_ok"))
+    out["needs_ev"] = bool(wants.get("needs_ev"))
     return out

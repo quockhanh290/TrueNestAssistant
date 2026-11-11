@@ -127,7 +127,7 @@
     }
     /* S9b T1/T2/T3 (spec section 2): the step and the rule come from the server (home.followup); this only draws it. */
     var STEPS = {
-      t1: { ask: 'followup_progress_ask', kind: 'progress', source: 't1', rows: [['deposited', 'd', 'check', 'green', 'followup_deposited'], ['negotiating', 'n', 'messageCircle', 'orange', 'followup_negotiating'], ['thinking', 't', 'clock', 'blue', 'followup_thinking']] },
+      t1: { ask: 'followup_progress_ask', kind: 'progress', source: 't1', rows: [['deposited', 'd', 'check', 'green', 'answer_deposited_signed'], ['negotiating', 'n', 'messageCircle', 'orange', 'followup_negotiating'], ['thinking', 't', 'clock', 'blue', 'followup_thinking']] },
       t2: { ask: 'followup_movein_ask', kind: 'move_in', source: 't2', grid: true, rows: [['this_week', 'w', 'calendar', 'blue', 'followup_movein_this_week'], ['next_week', 'x', 'calendar', 'blue', 'followup_movein_next_week'], ['this_month', 'm', 'calendar', 'blue', 'followup_movein_this_month'], ['unsure', 'u', 'clock', 'orange', 'followup_movein_unsure']] },
       t3: { ask: 'followup_close_ask', kind: 'close', source: 't3', rows: [['yes', 'y', 'check', 'green', 'followup_close_yes'], ['no', 'n', 'clock', 'orange', 'followup_close_no']] }
     };
@@ -176,7 +176,7 @@
       if (data.done) { mode = 'summary'; paintSummary(); } else if (mode === 'detail') paintDetail(); else if (mode === 'followup') paintFollowup(); else if (mode === 'end') paintEnd(); else if (mode === 'missed') paintMissed(); else { mode = 'ask'; paintAsk(); }
     }
     function load() {
-      mode = 'loading'; active = null; shell('loading', '<div class="debrief-skeleton"></div>');
+      mode = 'loading'; active = null; shell('loading', UI.debriefSkeleton());
       API.renterDebrief(ctx.params.id).then(function (result) { if (alive) { data = result; ctx.setTitle(t('debrief_door')); paint(); } }, function (error) {
         if (!alive) return;
         if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false));

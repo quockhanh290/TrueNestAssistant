@@ -1,13 +1,13 @@
 (function (root) {
   'use strict';
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
-  var CHOICES = [['deposited', 'check', 'green', 'deal_check_deposited'], ['negotiating', 'messageCircle', 'orange', 'deal_check_negotiating'],
+  var CHOICES = [['deposited', 'check', 'green', 'answer_deposited_signed'], ['negotiating', 'messageCircle', 'orange', 'deal_check_negotiating'],
     ['not_renting', 'close', 'red', 'deal_check_not_renting']];
   function fill(value, slots) { return String(value || '').replace(/\{([^}]+)\}/g, function (_, key) { return slots && slots[key] != null ? String(slots[key]) : ''; }); }
 
   /* DEAL30: the neutral "how is it going with {home}?" question, one tap. The answer goes through the bot's own function. */
   App.route('/deal/:id/:home', '', function (ctx) {
-    var alive = true, data = null, saving = false, fallback = {};
+    var alive = true, data = null, saving = false, fallback = {}, thanked = false;
     function t(key, slots) { return fill(data && data.texts && data.texts[key] || fallback[key] || '', slots); }
     function shell(state, body) {
       ctx.el.innerHTML = '<main class="debrief-page" data-deal-page data-deal-state="' + state + '">' + body + '</main>';
@@ -26,12 +26,12 @@
         UI.esc(home.meta_text || '') + '</div></div></article>';
     }
     function paint() {
-      if (data.answer && !saving) { paintDone(); return; }
+      if (thanked) { paintDone(); return; }
       var rows = CHOICES.map(function (row) {
-        return '<button type="button" class="debrief-reason debrief-reason--tile" data-deal-answer="' + row[0] + '">' + UI.tile(row[1], row[2], 32, 18) +
+        return '<button type="button" class="debrief-reason debrief-reason--tile' + (data.answer === row[0] ? ' debrief-reason--on' : '') + '" data-deal-answer="' + row[0] + '" aria-pressed="' + (data.answer === row[0] ? 'true' : 'false') + '">' + UI.tile(row[1], row[2], 32, 18) +
           '<span>' + UI.esc(t(row[3])) + '</span>' + UI.ICON.chevron(16) + '</button>';
       }).join('');
-      shell('ready', card() + '<h1 class="debrief-q">' + UI.esc(t('deal_check_ask', { home: data.home.title })) + '</h1><div class="debrief-reasons">' + rows + '</div>');
+      shell(data.answer ? 'answered' : 'ready', card() + '<h1 class="debrief-q">' + UI.esc(t('deal_check_ask', { home: data.home.title })) + '</h1><div class="debrief-reasons">' + rows + '</div>');
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-deal-answer]'), function (button) {
         button.addEventListener('click', function () { choose(button.getAttribute('data-deal-answer')); });
       });
@@ -42,7 +42,7 @@
     function fail(error, saveFailed) {
       if (!alive) return;
       if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false));
-      else if (error && error.status === 404) shell('empty', center(t('debrief_empty'), t('debrief_empty_body'), false));
+      else if (error && error.status === 404) shell('empty', center(t('deal_check_empty_title'), t('deal_check_empty_body'), false));
       else if (saveFailed) shell('error', center(t('debrief_save_error_title'), t('debrief_save_error_body'), true));
       else shell('error', center(t('debrief_load_error_title'), t('debrief_load_error_body'), true));
     }
@@ -50,11 +50,11 @@
       if (saving) return;
       saving = true; PF.haptic.select();
       API.saveRenterDealCheck(ctx.params.id, ctx.params.home, answer).then(function () {
-        if (!alive) return; saving = false; data.answer = answer; paintDone();
+        if (!alive) return; saving = false; data.answer = answer; thanked = true; paintDone();
       }, function (error) { saving = false; fail(error, true); });
     }
     function load() {
-      shell('loading', '<div class="debrief-skeleton"></div>');
+      shell('loading', UI.debriefSkeleton());
       API.renterDealCheck(ctx.params.id, ctx.params.home).then(function (result) { if (alive) { data = result; paint(); } }, function (error) { fail(error, false); });
     }
     API.renterRequest(ctx.params.id).then(function (request) {

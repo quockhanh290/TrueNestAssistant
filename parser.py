@@ -2517,13 +2517,12 @@ def parse_query(text, *, read_budget=False):
         if budget.get("budget_approx"):
             f["budget_approx"] = True
 
-    # MATCHCODE 09/11: "under 15m" / "below 15 million" is a ceiling (the
-    # free-text reader skips a bare "m" without a budget word nearby).
+    # RUIFIX7 A2: the "under 15m" ceiling lives in client_request (one rule for the renter and the broker).
     if f.get("max_price") is None:
-        m = re.search(r"\b(?:under|below|less than|up to|at most)\s+(\d+(?:[.,]\d+)?)\s*"
-                      r"(?:tr|million|mil|m)\b(?!\s*(?:from|away|to\b))", t)
-        if m:
-            f["max_price"] = _parse_number(m.group(1)) * 1_000_000
+        from client_request import under_ceiling
+        ceiling = under_ceiling(t)
+        if ceiling is not None:
+            f["max_price"] = ceiling
 
     numeric = [int(x) for x in re.findall(r"(\d+)\s*(?:pn|phòng ngủ|phong ngu)", t)]
     if not studio_negated and re.search(r"\bstudio\b", t) and numeric:

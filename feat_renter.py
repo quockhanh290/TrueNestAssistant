@@ -294,7 +294,7 @@ def followup_content(uid, request_id, home_key, lang, stage, *, source="t1", deb
         choices = (("d", "deposited"), ("n", "negotiating"),
                    (("t", "thinking") if source == "t1" else ("x", "dropped")))
         source_code = "1" if source == "t1" else "4"
-        rows = [[InlineKeyboardButton(text.get("followup_" + value, lang),
+        rows = [[InlineKeyboardButton(text.get("answer_deposited_signed" if value == "deposited" else "followup_" + value, lang),
                                       callback_data=f"rb:fp:{tail}:{home_key}:{code}:{seen}:{source_code}")]
                 for code, value in choices]
     elif stage == "move_in":

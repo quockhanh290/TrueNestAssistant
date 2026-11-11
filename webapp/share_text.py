@@ -363,6 +363,30 @@ for _key, _values in _R_TEXT.items():
     for _lang, _value in zip(LANGS, _values):
         TEXT[_lang][_key] = _value
 
+# RUIFIX7 C2: the pet-owner note and the fixed words of the "Matches: ..." line on the public page.  vi and en
+# come from db.matching (PET_SMALL_ONLY_NOTE, PET_SMALL_ONLY_NOTE_EN, _FIT_NOTE_LABELS); these are the other three.
+_FIT_TEXT = {
+    "ko": {"pet_small_only": "소형 반려동물만 가능", "fit_prefix": "일치: ", "fit_foreigner_ok": "외국인 가능",
+           "fit_ev": "전기차 충전 가능", "fit_lease": "임대 기간 적합", "fit_view": "{} 전망"},
+    "zh": {"pet_small_only": "房东只接受小型宠物", "fit_prefix": "匹配：", "fit_foreigner_ok": "接待外国人",
+           "fit_ev": "允许电动车", "fit_lease": "符合租期", "fit_view": "{}景观"},
+    "ru": {"pet_small_only": "Владелец принимает только мелких животных", "fit_prefix": "Подходит: ",
+           "fit_foreigner_ok": "подходит для иностранцев", "fit_ev": "можно электротранспорт",
+           "fit_lease": "подходит по сроку аренды", "fit_view": "вид: {}"},
+}
+for _lang, _words in _FIT_TEXT.items():
+    TEXT[_lang].update(_words)
+
+
+def fit_words(lang):
+    """Fixed words for db.matching.fit_note_text in a language it has no table for (None for vi / en)."""
+    if lang not in _FIT_TEXT:
+        return None
+    t = TEXT[lang]
+    return {"prefix": t["fit_prefix"], "foreigner_ok": t["fit_foreigner_ok"], "ev": t["fit_ev"],
+            "lease": t["fit_lease"], "view": t["fit_view"]}
+
+
 WEEKDAY_SHORT = {
     "vi": ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"),
     "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),

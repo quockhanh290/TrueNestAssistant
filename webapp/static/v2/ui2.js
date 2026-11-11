@@ -832,15 +832,22 @@
   }
 
   /* ---------- trạng thái gọn trong một khối (trang chính): đang tải / rỗng / lỗi mạng / hết phiên ---------- */
-  function note(iconName, text, retry) {
-    return '<div class="tn-note">' + ICON[iconName](18) + '<span>' + text + '</span>' + (retry ? '<button type="button" data-retry>Thử lại</button>' : '') + '</div>';
+  function note(iconName, text, retry) { return noteHtml(iconName, esc(text), retry); }
+  /** Như note nhưng nhận HTML tin cậy (đã tự thoát phần chữ động): chỉ dùng cho khối có liên kết, ví dụ lỗi gói. */
+  function noteHtml(iconName, html, retry) {
+    return '<div class="tn-note">' + ICON[iconName](18) + '<span>' + html + '</span>' + (retry ? '<button type="button" data-retry>Thử lại</button>' : '') + '</div>';
+  }
+  /** Khung chờ của màn debrief và deal: một khối thẻ ảnh và hai hàng (RUIFIX7 E5). */
+  function debriefSkeleton() {
+    return '<div class="debrief-skeleton debrief-skeleton--card" data-skeleton></div>' +
+      '<div class="debrief-skeleton debrief-skeleton--row" data-skeleton></div><div class="debrief-skeleton debrief-skeleton--row" data-skeleton></div>';
   }
   /** Khối lỗi gọn trong thẻ: 401 -> hướng dẫn mở lại từ bot (không có Thử lại); 404 -> chưa có dữ liệu; còn lại -> Thử lại. */
   function blockError(e) {
-    if (e && e.status === 401) return '<div class="tn-card" role="alert">' + note('lock', esc(sessionExpiredText(e))) + '</div>';
-    if (isTier(e)) return '<div class="tn-card" role="alert">' + note('lock', esc(errorText(e)) + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
+    if (e && e.status === 401) return '<div class="tn-card" role="alert">' + note('lock', sessionExpiredText(e)) + '</div>';
+    if (isTier(e)) return '<div class="tn-card" role="alert">' + noteHtml('lock', esc(errorText(e)) + ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
     if (e && e.status === 404) return '<div class="tn-card">' + note('alert', 'Chưa có dữ liệu') + '</div>';
-    return '<div class="tn-card" role="alert">' + note('alert', esc(errorText(e)), true) + '</div>';
+    return '<div class="tn-card" role="alert">' + note('alert', errorText(e), true) + '</div>';
   }
 
 
@@ -968,7 +975,7 @@
     accOf: accOf, avatar: avatar, tile: tile, pill: pill, sec: sec, secLink: secLink, row: row, navRow: navRow, rows: rows, statTile: statTile, shortcut: shortcut,
     specGrid: specGrid, chip: chip, donut: donut, legend: legend, bars: bars, illus: illus, accPair: accPair, listingPhoto: listingPhoto, listingGallery: listingGallery,
     cleanLabel: cleanLabel, stripLeadingEmoji: stripLeadingEmoji, listingTitle: listingTitle, listingStatus: listingStatus, amenityIcon: amenityIcon, areaLabel: areaLabel, listingRow: listingRow, staleToggle: staleToggle, staleBadge: staleBadge, fitListingAmenities: fitListingAmenities, scheduleListingAmenities: scheduleListingAmenities, cardMissing: cardMissing,
-    sb: sb, listingSkeleton: listingSkeleton, rowSkeleton: rowSkeleton, note: note, blockError: blockError, failKind: failKind, failLink: failLink,
+    sb: sb, listingSkeleton: listingSkeleton, rowSkeleton: rowSkeleton, note: note, noteHtml: noteHtml, debriefSkeleton: debriefSkeleton, blockError: blockError, failKind: failKind, failLink: failLink,
     tnPage: tnPage, countLine: countLine, softLink: softLink, rowAct: rowAct, callBtn: callBtn, numTile: numTile, meter: meter, splitDT: splitDT,
     bookingRows: bookingRows, weekBars: weekBars, skTiles: skTiles, skRows: skRows, skCard: skCard, skWrap: skWrap
   };

@@ -74,7 +74,7 @@ def _content(row, request):
         import renter_deal_check
         listing_id = payload.get("listing_id") or ""
         tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
-        rows = [[InlineKeyboardButton(renter_text.get("deal_check_" + name, lang),
+        rows = [[InlineKeyboardButton(renter_text.get("answer_deposited_signed" if name == "deposited" else "deal_check_" + name, lang),
                                       callback_data=f"rb:dc:{tail}:{code}:{listing_id}")]
                 for code, name in (("d", "deposited"), ("n", "negotiating"), ("x", "not_renting"))]
         return (renter_text.get("deal_check_ask", lang, home=renter_deal_check.home_label(listing_id)),
@@ -97,7 +97,7 @@ def _content(row, request):
             [InlineKeyboardButton(renter_text.get("debrief_stop", lang), callback_data="rb:ds:" + tail)]])
         return body, markup
     if kind == "notice:proposals":
-        return renter_text.get("notice_proposals", lang, n=payload.get("count", 0)), _button(
+        return renter_text.notice_proposals_text(payload.get("count", 0), lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:round_full":
         return (renter_text.get("notice_round_full", lang),

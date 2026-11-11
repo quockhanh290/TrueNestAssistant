@@ -146,7 +146,7 @@
         '<div class="tn-review-chips">' + (d.templates || []).map(function (x) { return '<button type="button" class="tn-chip" data-template="' + esc(x.key) + '" aria-pressed="' + (x.key === template ? 'true' : 'false') + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' +
         '<div class="tn-review-chips">' + ['vi','en','ko','zh','ru'].map(function (x) { return '<button type="button" class="tn-chip" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + esc(nativeNames[x]) + '</button>'; }).join('') + '</div>' +
         '<div><div class="tn-fr"><label class="tn-fr__lb" for="tn-review-message">Nội dung</label><textarea id="tn-review-message" data-message maxlength="' + textLimit + '">' + esc(message) + '</textarea></div><div class="tn-hint tn-review-counter" data-counter>' + message.length + '/' + textLimit + '</div></div>' +
-        (d.reminder ? UI.note('alert', esc(d.reminder)) : '<div class="tn-hint">Link xem ảnh và chi tiết sẽ tự gắn vào tin khi gửi.</div>') + '<div class="tn-hint" data-result role="status"></div>';
+        (d.reminder ? UI.note('alert', d.reminder) : '<div class="tn-hint">Link xem ảnh và chi tiết sẽ tự gắn vào tin khi gửi.</div>') + '<div class="tn-hint" data-result role="status"></div>';
       var ta = body.querySelector('[data-message]');
       function grow() { ta.style.height = 'auto'; ta.style.height = Math.max(160, ta.scrollHeight) + 'px'; }
       grow();
@@ -277,7 +277,7 @@
       if (nDraft > 0) notes.push(nDraft + ' căn chưa hoàn tất (nháp hoặc chờ bổ sung) bị ẩn.');
       if (nStale > 0) notes.push(nStale + ' căn quá cũ (trên 60 ngày chưa xác nhận) đang bị ẩn.');
       if (nFloor > 0) notes.push(nFloor + ' căn có giá thấp hơn hẳn ngân sách tối thiểu của khách bị ẩn.');
-      if (notes.length) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('alert', esc(notes.join(' '))) + '</div>';
+      if (notes.length) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('alert', notes.join(' ')) + '</div>';
       return h;
     }
     body.addEventListener('click', function (e) {
@@ -598,7 +598,7 @@
         (exp && cur !== 'free' ? '<div class="tn-hint">đến ' + esc(UI.fmtDate(exp)) + '</div>' : '') + '</div>' +
         (exp && cur !== 'free' && days > 0 ? UI.pill('Còn ' + days + ' ngày', days <= 7 ? 'soon' : 'open', 'clock') : '') + '</div>';
       var pend = st.pending ? st.pending.tier_requested : '';
-      if (st.pending) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + esc(TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + esc(UI.fmtDate(st.pending.created_at)) + ')' : '') + '.') + '</div>';
+      if (st.pending) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + (TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + UI.fmtDate(st.pending.created_at) + ')' : '') + '.') + '</div>';
       if (st.trial_available) h += '<button type="button" class="tn-btn" data-trial style="margin-top:10px">Dùng thử Premium 14 ngày</button>';
       if (askErr) h += '<p class="form-error" role="alert" style="margin-top:10px">' + esc(askErr) + '</p>';
       h += UI.sec('Các gói') + '<div class="tn-list">' + (st.plans || []).map(function (pl) {

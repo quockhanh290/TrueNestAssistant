@@ -39,6 +39,7 @@ OFFER_KINDS = tuple((
     "offer_broker_fallback offer_broker_unavailable offer_home_unavailable offer_cheaper offer_cheaper_short offer_no_photo offer_title_bedrooms "
     "offer_row_amenities offer_row_floor offer_row_direction offer_row_fee offer_row_electric offer_row_water "
     "offer_crit_price offer_crit_bedrooms offer_crit_area offer_crit_property_type offer_crit_move_in offer_crit_pets "
+    "offer_crit_amenity offer_crit_view offer_crit_foreigner_ok offer_crit_ev offer_crit_lease "
     "offer_state_ask offer_state_miss"
 ).split())
 SCHEDULE_KINDS = tuple((
@@ -433,6 +434,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_fee": "Management fee", "offer_row_electric": "Electricity", "offer_row_water": "Water",
         "offer_crit_price": "Price", "offer_crit_bedrooms": "Bedrooms", "offer_crit_area": "Area",
         "offer_crit_property_type": "Property type", "offer_crit_move_in": "Move-in", "offer_crit_pets": "Pets",
+        "offer_crit_amenity": "Amenities", "offer_crit_view": "View", "offer_crit_foreigner_ok": "Foreign tenants", "offer_crit_ev": "EV", "offer_crit_lease": "Lease term",
         "offer_state_ask": "needs confirmation", "offer_state_miss": "does not match",
     },
     "vi": {
@@ -468,6 +470,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_fee": "Phí quản lý", "offer_row_electric": "Điện", "offer_row_water": "Nước",
         "offer_crit_price": "Giá", "offer_crit_bedrooms": "Phòng ngủ", "offer_crit_area": "Khu vực",
         "offer_crit_property_type": "Loại nhà", "offer_crit_move_in": "Ngày vào ở", "offer_crit_pets": "Thú cưng",
+        "offer_crit_amenity": "Tiện ích", "offer_crit_view": "Tầm nhìn", "offer_crit_foreigner_ok": "Khách nước ngoài", "offer_crit_ev": "Xe điện", "offer_crit_lease": "Thời hạn thuê",
         "offer_state_ask": "phải hỏi", "offer_state_miss": "chưa khớp",
     },
     "ru": {
@@ -500,6 +503,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_fee": "Плата за управление", "offer_row_electric": "Электричество", "offer_row_water": "Вода",
         "offer_crit_price": "Цена", "offer_crit_bedrooms": "Спальни", "offer_crit_area": "Район",
         "offer_crit_property_type": "Тип жилья", "offer_crit_move_in": "Дата заселения", "offer_crit_pets": "Питомцы",
+        "offer_crit_amenity": "Удобства", "offer_crit_view": "Вид", "offer_crit_foreigner_ok": "Иностранцы", "offer_crit_ev": "Электромобиль", "offer_crit_lease": "Срок аренды",
         "offer_state_ask": "нужно уточнить", "offer_state_miss": "не подходит",
     },
     "zh": {
@@ -529,6 +533,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_fee": "管理费", "offer_row_electric": "电费", "offer_row_water": "水费",
         "offer_crit_price": "价格", "offer_crit_bedrooms": "卧室", "offer_crit_area": "区域",
         "offer_crit_property_type": "房屋类型", "offer_crit_move_in": "入住日期", "offer_crit_pets": "宠物",
+        "offer_crit_amenity": "设施", "offer_crit_view": "景观", "offer_crit_foreigner_ok": "外国租客", "offer_crit_ev": "电动车", "offer_crit_lease": "租期",
         "offer_state_ask": "需要确认", "offer_state_miss": "不匹配",
     },
     "ko": {
@@ -558,6 +563,7 @@ _OFFER_TRANSLATIONS = {
         "offer_row_fee": "관리비", "offer_row_electric": "전기", "offer_row_water": "수도",
         "offer_crit_price": "가격", "offer_crit_bedrooms": "침실", "offer_crit_area": "지역",
         "offer_crit_property_type": "주택 유형", "offer_crit_move_in": "입주일", "offer_crit_pets": "반려동물",
+        "offer_crit_amenity": "편의시설", "offer_crit_view": "전망", "offer_crit_foreigner_ok": "외국인 입주", "offer_crit_ev": "전기차", "offer_crit_lease": "임대 기간",
         "offer_state_ask": "확인 필요", "offer_state_miss": "조건 불일치",
     },
 }
@@ -1984,6 +1990,55 @@ _RENTERUI6_TRANSLATIONS = {
            "debrief_hint_autoclose": "2분 동안 누르지 않으면 자동으로 닫힙니다. 메모는 중개인에게 전달되지 않습니다."},
 }
 for _lang, _translations in _RENTERUI6_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# RUIFIX7 B: "You have {n} new proposals" in Russian agrees with the number (1 / 2-4 / 5+).  The count rule is
+# post_template._ru_count_form (shared with the /s/ page); the other languages keep their single template.
+_RU_NOTICE_PROPOSALS = (
+    "У вас {n} новое предложение жилья.",
+    "У вас {n} новых предложения жилья.",
+    "У вас {n} новых предложений жилья.",
+)
+
+
+def notice_proposals_text(n, lang):
+    """Text of the "new home proposals" bot notice for ``n`` homes."""
+    if lang == "ru":
+        try:
+            count = int(n)
+        except (TypeError, ValueError):
+            return get("notice_proposals", lang, n=n)
+        from post_template import _ru_count_form
+        return _ru_count_form(count, _RU_NOTICE_PROPOSALS).format(n=count)
+    return get("notice_proposals", lang, n=n)
+
+
+# RUIFIX7 E2 / E4 (owner defaults 10/11/2026): own words for a deal screen that finds no home, and one
+# "deposit paid / signed" wording shared by the T1 step and the deal question (bot = web).  Append-only.
+_RUIFIX7_KINDS = ("deal_check_empty_title", "deal_check_empty_body", "answer_deposited_signed")
+DEBRIEF_KINDS = DEBRIEF_KINDS + _RUIFIX7_KINDS
+KINDS = KINDS + _RUIFIX7_KINDS
+_RUIFIX7_TRANSLATIONS = {
+    "en": {"deal_check_empty_title": "This home was not found",
+           "deal_check_empty_body": "This home is no longer in your request. Open your proposals to see the current homes.",
+           "answer_deposited_signed": "Deposit paid / signed"},
+    "vi": {"deal_check_empty_title": "Không tìm thấy căn này",
+           "deal_check_empty_body": "Căn này không còn trong yêu cầu. Hãy mở danh sách đề xuất để xem các căn hiện có.",
+           "answer_deposited_signed": "Đã đặt cọc / ký"},
+    "ru": {"deal_check_empty_title": "Объект не найден",
+           "deal_check_empty_body": "Этого объекта больше нет в вашем запросе. Откройте предложения, чтобы увидеть актуальные варианты.",
+           "answer_deposited_signed": "Залог внесён / договор подписан"},
+    "zh": {"deal_check_empty_title": "找不到这套房源",
+           "deal_check_empty_body": "这套房源已不在您的需求中。请打开推荐列表查看当前房源。",
+           "answer_deposited_signed": "已付定金 / 已签约"},
+    "ko": {"deal_check_empty_title": "이 집을 찾을 수 없습니다",
+           "deal_check_empty_body": "이 집은 더 이상 요청에 없습니다. 제안 목록에서 현재 매물을 확인해 주세요.",
+           "answer_deposited_signed": "보증금 납부 / 계약 완료"},
+}
+for _lang, _translations in _RUIFIX7_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

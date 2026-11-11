@@ -163,7 +163,7 @@
       /* Lỗi mạng: vẫn hiện hai dòng, chỉ bỏ con số. 401: trạng thái hết phiên như các màn khác. */
       errorHtml: function (e) {
         if (e && e.status === 401) return UI.errorState(e, 'công cụ');
-        return toolRows('') + '<div class="tn-card" style="margin-top:12px" role="alert">' + UI.note('alert', esc(UI.errorText(e)), true) + '</div>';
+        return toolRows('') + '<div class="tn-card" style="margin-top:12px" role="alert">' + UI.note('alert', UI.errorText(e), true) + '</div>';
       }
     });
     return {

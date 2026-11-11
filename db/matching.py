@@ -547,11 +547,15 @@ _FIT_NOTE_LABELS = {
 }
 
 
-def fit_note_text(matched, lang="vi"):
-    """One shared "Khớp: ..." line for bot and mini app (None when empty)."""
+def fit_note_text(matched, lang="vi", words=None):
+    """One shared "Khớp: ..." line for bot and mini app (None when empty).
+
+    ``words`` lets a surface that has more languages (the public /s/ page) supply its own translated
+    fixed words; the assembly stays here, so there is one rule."""
     import listing_codes
-    lang = lang if lang in _FIT_NOTE_LABELS else "en"
-    words = _FIT_NOTE_LABELS[lang]
+    if words is None:
+        lang = lang if lang in _FIT_NOTE_LABELS else "en"
+        words = _FIT_NOTE_LABELS[lang]
 
     def lower(text):
         text = str(text)

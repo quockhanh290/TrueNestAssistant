@@ -496,7 +496,7 @@
       el.querySelectorAll('[data-picker]').forEach(function (box) {
         var name = box.getAttribute('data-picker'), f = fields[name];
         if (clients.status === 'loading' || clients.status === 'idle') box.innerHTML = '<div role="status" aria-label="Đang tải danh sách khách">' + UI.sb('70%', 18, 'margin:6px 0') + '</div>';
-        else if (clients.status === 'error') box.innerHTML = UI.note('alert', esc(UI.errorText(clients.err)), true).replace('data-retry', 'data-retry-pick');
+        else if (clients.status === 'error') box.innerHTML = UI.note('alert', UI.errorText(clients.err), true).replace('data-retry', 'data-retry-pick');
         else if (clients.status === 'empty') box.innerHTML = UI.note('users', 'Chưa có khách nào để chọn. Thêm khách trước, rồi quay lại đây.') + '<a class="tn-btn tn-btn--soft tn-btn--sm" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(16) + 'Thêm khách</a>';
         else {
           var cur = values[name];

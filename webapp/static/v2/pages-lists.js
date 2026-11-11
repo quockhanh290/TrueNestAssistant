@@ -649,7 +649,7 @@
         UI.statTile({ icon: 'users', acc: 'green', label: 'Còn chỗ', value: open, hint: 'chưa đủ người trả lời' }) + '</div>';
       /* trial = { allowed, remaining (-1 = không giới hạn), required_tier } của máy chủ */
       var tr = data.trial || {}, needName = tr.required_tier === 'premium' ? 'Premium' : 'cao hơn';
-      if (tr.allowed === false) h += '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.note('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + needName + ' để trả lời tiếp. <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
+      if (tr.allowed === false) h += '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.noteHtml('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + esc(needName) + ' để trả lời tiếp. <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
       else if (tr.allowed === true && Number(tr.remaining) >= 0) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('clock', 'Còn ' + Number(tr.remaining) + ' lượt thử trả lời yêu cầu.') + '</div>';
       h += UI.countLine('<b>' + rs.length + ' yêu cầu</b>');
       if (holdError) h += '<div class="tn-banner tn-banner--warn" role="alert" style="margin:10px 0">' + UI.ICON.alert(20) + '<div class="tn-banner__t"><b>Chưa giữ được chỗ</b>' + esc(holdError) + '</div></div>';

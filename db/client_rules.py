@@ -405,20 +405,10 @@ def _fold_text(text):
     return text.replace("đ", "d")
 
 
-_MOVE_IN_ISO = re.compile(
-    r"(?:don\s+vao|vao\s+o|chuyen\s+vao|move\s*-?\s*in|nhan\s+phong)\s*"
-    r"(?:ngay\s+|date\s*[:=]?\s*|from\s+|on\s+)?(20\d{2})-(\d{2})-(\d{2})\b")
-
-
 def _read_iso_move_in(text):
-    """"dọn vào 2026-12-01" is an explicit date (the free-text reader has none)."""
-    found = _MOVE_IN_ISO.search(_fold_text(text))
-    if not found:
-        return None
-    try:
-        return date(int(found.group(1)), int(found.group(2)), int(found.group(3))).isoformat()
-    except ValueError:
-        return None
+    """"dọn vào 2026-12-01" is an explicit date; the rule lives in client_request (shared with the renter path)."""
+    from client_request import read_iso_move_in
+    return read_iso_move_in(text)
 
 
 _NEGATION_BEFORE = re.compile(

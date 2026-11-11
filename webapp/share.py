@@ -181,6 +181,24 @@ def _share_booking_error(pending, pronoun="anh/chị"):
     return f"Chưa đặt được lịch, {pronoun} liên hệ trực tiếp môi giới giúp em nhé."
 
 
+def _client_notes(row, client, lang):
+    """RUIFIX7 C2: what the page says about this home for the client it was sent to (MATCHCODE rules).
+
+    A pet owner gets "Small pets only"; the matched wants become one "Matches: ..." line.  No client, no notes."""
+    if not client:
+        return {}
+    from db import matching
+    notes = {}
+    if matching._pet_note(row, client) == matching.PET_SMALL_ONLY_REASON:
+        notes["pet_note"] = (matching.PET_SMALL_ONLY_NOTE_EN if lang == "en" else
+                             matching.PET_SMALL_ONLY_NOTE if lang == "vi" else
+                             share_text.text(lang, "pet_small_only"))
+    fit = matching.fit_note_text(matching.fit_matched(row, client), lang, words=share_text.fit_words(lang))
+    if fit:
+        notes["fit_note"] = fit
+    return notes
+
+
 def _pet_text(v):
     if v is True:
         return "Được nuôi"
@@ -769,9 +787,14 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
             f'<a href="{_esc(public_map["maps_url"])}" target="_blank" rel="noopener noreferrer">'
             f'{_esc(share_text.text(lang, "open_maps"))}</a></section>')
 
+    notes = ""
+    if f.get("pet_note"):
+        notes += f'<p class="meta" data-pet-note>{_esc(f["pet_note"])}</p>'
+    if f.get("fit_note"):
+        notes += f'<p class="meta" data-fit-note>{_esc(f["fit_note"])}</p>'
     head = (f'<article class="card-b" data-card>{gallery}'
             f'<div class="pstrip" data-q="main">{price}{_status_chip(f, lang)}</div>'
-            f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}</div>'
+            f'<div class="feat-b__body"><h1 class="title">{_esc(f["title"])}</h1>{loc}{warning}{notes}</div>'
             f'{_spec_tiles(f, nested=True, lang=lang)}</article>')
     if f["rented"]:
         tail = (f'<section class="card-b detail-actions"><section class="detail-segment card-pad">'
@@ -1032,6 +1055,7 @@ def render_share_page(token, requested_lang=None):
     bzalo = broker.get("zalo") or ""
     contact = (bname, bphone, bzalo)
 
+    client = (db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}) if page.get("client_id") else {}
     facts = []
     for lid in page["listing_ids"] or []:
         row = db.get_listing(lid)
@@ -1044,13 +1068,13 @@ def render_share_page(token, requested_lang=None):
         import translate
         localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1, lang))
+        facts[-1].update(_client_notes(row, client, lang))
     if not facts:
         return _error_page("empty", lang), 410
 
     default_title = not page["title"] or page["title"] == _DEFAULT_TITLE
     title = (share_text.text(lang, "default_title") if default_title else page["title"])
     if page.get("client_id"):
-        client = db.get_client(page["client_id"], broker_id=page["broker_id"]) or {}
         client_name = str(client.get("name") or "").strip()
         if client_name and page["title"] == f"Căn cho {client_name}":
             title = share_text.text(lang, "homes_for", name=client_name)

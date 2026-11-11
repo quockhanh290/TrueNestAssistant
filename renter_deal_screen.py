@@ -49,7 +49,8 @@ def page(tg_id, request_id, home_key, now=None, path=None):
                                                                    "debrief_reply", "debrief_session_expired_title",
                                                                    "debrief_session_expired_body", "debrief_empty",
                                                                    "debrief_empty_body", "debrief_save_error_title",
-                                                                   "debrief_save_error_body")})
+                                                                   "debrief_save_error_body", "deal_check_empty_title",
+                                                                   "deal_check_empty_body", "answer_deposited_signed")})
     return {"lang": lang, "home": home, "texts": texts,
             "answer": renter_deal_check.answers(request_id, path).get(listing_id)}, 200
 

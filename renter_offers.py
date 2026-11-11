@@ -22,7 +22,8 @@ from db.listings import get_listing
 
 LIVE_STATUSES = frozenset(("submitted", "uncertain", "active"))
 COLORS = ("blue", "orange", "purple", "red", "green", "teal")
-FIT_ORDER = ("price", "bedrooms", "area", "property_type", "move_in", "pets")
+FIT_ORDER = ("price", "bedrooms", "area", "property_type", "move_in", "pets",
+             "amenity", "view", "foreigner_ok", "ev", "lease")
 RENTER_PHOTO_TTL = 3600
 
 
@@ -82,22 +83,22 @@ def fit_criteria(listing, fields, today):
         value = 0.5 if not actual else (1 if actual == wanted_type else 0)
         rows.append({"key": "property_type", "weight": 1, "fit": value})
 
-    move_in = view.get("move_in")
-    if move_in:
-        state = listing_codes.availability(parsed, (listing or {}).get("status"), today)
-        value = 1 if state.get("state") in ("now", "dated") and state.get("ok") else 0.5
-        if state.get("state") == "dated":
-            try:
-                value = 1 if dt.date.fromisoformat(str(parsed.get("available_from"))[:10]) <= dt.date.fromisoformat(move_in) else 0
-            except (TypeError, ValueError):
-                value = 0.5
-        rows.append({"key": "move_in", "weight": 1, "fit": value})
+    # RUIFIX7 C3: the soft wants (move-in day, stay, amenities, views, foreigners, EV) are scored by the one
+    # rule the broker side uses (matching.soft_fit); each criterion weighs 1 in the renter's x/5.
+    soft_client = {"move_in_date": view.get("move_in"), "lease_months": wanted.get("lease_months"),
+                   "want_amenities": wanted.get("want_amenities"), "want_views": wanted.get("want_views"),
+                   "want_lease_type": wanted.get("want_lease_type"),
+                   "needs_foreigner_ok": wanted.get("needs_foreigner_ok"), "needs_ev": wanted.get("needs_ev")}
+    parts, _points = matching.soft_fit({"parsed": parsed, "status": (listing or {}).get("status")}, soft_client)
+    soft_rows = [{"key": key, "weight": 1, "fit": parts[key][1]}
+                 for key in ("move_in", "amenity", "view", "foreigner_ok", "ev", "lease") if key in parts]
+    rows += [row for row in soft_rows if row["key"] == "move_in"]
 
     if wanted.get("pets") == "allowed":
         policy = parsed.get("pet_policy")
         value = 1 if policy == "allowed" else 0 if policy == "not_allowed" else 0.5
         rows.append({"key": "pets", "weight": 1, "fit": value})
-    return rows
+    return rows + [row for row in soft_rows if row["key"] != "move_in"]
 
 
 def _fit_result(listing, fields, today, lang=None):
