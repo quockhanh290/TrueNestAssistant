@@ -1134,6 +1134,10 @@ def Q41(sim):
             # khách theo từng quận: web và bot cùng thấy đúng các căn của quận đã lưu
             by_district = {}
             for i, row in stored.items():
+                # Khách dán "cần thuê căn hộ": ghép loại cứng theo loại nhà (db/matching._passes_hard),
+                # nên chỉ căn hộ mới thuộc kỳ vọng (bài Hóa Sơn 7 là nhà nguyên căn).
+                if (row.get("parsed") or {}).get("property_type") != "apartment":
+                    continue
                 by_district.setdefault((row.get("parsed") or {}).get("district"), set()).add(row["id"])
             names = ("Ngũ Hành Sơn", "Sơn Trà", "Thanh Khê", "Hải Châu")
             clients = {}
