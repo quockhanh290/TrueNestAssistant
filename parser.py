@@ -2127,6 +2127,9 @@ RENTAL_PROPERTY_KEYWORDS = (
     "chung cư", "chung cu", "căn", "can", "nhà", "phòng", "phong",
     "mặt bằng", "mat bang", "nguyên căn", "nguyen can", "出租",
     "公寓", "房", "아파트", "원룸", "квартира", "комната",
+    "студи", "спальн", "квартир",
+    "室一厅", "一室", "两室", "三室", "别墅", "整栋",
+    "스튜디오", "투룸", "쓰리룸", "베드룸", "주택", "빌라",
 )
 
 SPAM_KEYWORDS = [
@@ -2157,8 +2160,25 @@ def _has_any_keyword(text, keywords):
     return any(_has_keyword(text, keyword) for keyword in keywords)
 
 
+# Native price shapes: ru "8 млн/мес", "10 000 000 VND"; zh "800万越南盾", "每月800万";
+# ko "월 1,400만동", "1800만 VND".
+_FOREIGN_PRICE = re.compile(
+    r"\d+(?:[.,]\d+)?\s*(?:млн|миллион|тыс)"
+    r"|\d{1,3}(?:\s\d{3})+\s*(?:vnd|vnđ|донг|₫)"
+    r"|\d+(?:[.,]\d+)?\s*万\s*(?:越南盾|越盾|盾|vnd|dong|đ)"
+    r"|(?:每月|月)\s*\d+(?:[.,]\d+)?\s*万"
+    r"|\d[\d,.]*\s*만\s*(?:동|vnd|dong|원|đ)"
+    r"|월\s*\d[\d,.]*\s*만", re.I)
+# Foreign-language "I am looking for" / budget wording; never an offer.
+_FOREIGN_SEEK = re.compile(r"원해요|원합니다|구해요|구합니다|찾아요|찾습니다|찾고\s*있|예산|ищу|ищем|нужн[аоы]?\s|нужен|бюджет|想找|想租|求租|找房|预算")
+_FOREIGN_SUPPLY = re.compile(r"임대|월세|세놓|내놓|出租|招租|сдается|сдаётся|сдаю|сдам|аренда")
+
+
 def _rental_price_evidence(text):
     """Return whether text contains a rental-shaped price expression."""
+    text = _uc.normalize("NFC", text)    # accent-folded Hangul arrives as jamo
+    if _FOREIGN_PRICE.search(text):
+        return True
     return bool(re.search(
         r"(?:\d{1,3}(?:[.,]\d{3})+\s*(?:vnd|vnđ|đ|dong|₫)|"
         r"\$\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*\$|"
@@ -2293,6 +2313,9 @@ def looks_like_renter_request(text):
     """The opening sentence of the post asks for a home. Offers never reach True."""
     if _is_sale_post(text):
         return False                      # the verdict tries sale first; "dang thue" in a sale means rented out
+    foreign = _uc.normalize("NFC", str(text or "")).lower()
+    if _FOREIGN_SEEK.search(foreign) and not _FOREIGN_SUPPLY.search(foreign):
+        return True                       # ru/zh/ko seeker wording with no offer word
     head = _RENTER_GREETING.sub("", _renter_fold_keep_breve(text).lstrip())[:_RENTER_HEAD]
     head = re.split(r"\n|[.!?](?:\s|$)", head, maxsplit=1)[0]
     if _RENTER_OCCUPIED_UNTIL.search(head):
