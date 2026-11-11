@@ -140,6 +140,27 @@ def _note(m):
     return " ".join(loc.first.inner_text().split())
 
 
+def _wait_rendered(m, lang, reset_gone=False):
+    """Wait until switchLang has re-rendered: [data-lang=lang] pressed and [data-body] not busy."""
+    js = ("([view, lang, resetGone]) => { const b = document.querySelector(view + ' [data-lang=\"' + lang + '\"]');"
+          " const body = document.querySelector(view + ' [data-body]');"
+          " if (!b || b.getAttribute('aria-pressed') !== 'true' || b.disabled) return false;"
+          " if (!body || body.hasAttribute('aria-busy')) return false;"
+          " if (resetGone && document.querySelector(view + ' [data-lang-reset]')) return false;"
+          " return true; }")
+    m.page.wait_for_function(js, arg=[VIEW, lang, reset_gone], timeout=10000)
+
+
+def _tap_lang(m, lang, desc=None):
+    m.tap(f'[data-lang="{lang}"]', desc or f"detail: tap {lang.upper()}")
+    _wait_rendered(m, lang)
+
+
+def _tap_reset(m, lang, desc):
+    m.tap("[data-lang-reset]", desc)
+    _wait_rendered(m, lang, reset_gone=True)
+
+
 def _selects(m):
     return m.tg()["haptics"].count("select")
 
@@ -168,7 +189,7 @@ def test_one_tap_switches_language_with_one_selection_haptic(h, mini, net):
     _open_detail(m, cid)
     m.wait('[data-lang="vi"]', "detail: VI button")
     before_sel, before_calls = _selects(m), len(net.calls)
-    m.tap('[data-lang="vi"]', "detail: tap VI")
+    _tap_lang(m, "vi", "detail: tap VI")
     assert _selects(m) - before_sel == 1, m.tg()["haptics"]
     new = net.calls[before_calls:]
     assert len(new) == 1 and new[0].get("lang") == "vi" and new[0].get("client_id") == cid, new
@@ -197,9 +218,9 @@ def test_reset_goes_back_to_the_client_language(h, mini, net):
     cid, _lid = _seed(h, "en")
     m = mini()
     _open_detail(m, cid)
-    m.tap('[data-lang="vi"]', "detail: tap VI")
+    _tap_lang(m, "vi", "detail: tap VI")
     sel, n = _selects(m), len(net.calls)
-    m.tap("[data-lang-reset]", "detail: tap 'Đặt lại theo khách'")
+    _tap_reset(m, "en", "detail: tap 'Đặt lại theo khách'")
     assert _selects(m) - sel == 1
     new = net.calls[n:]
     assert len(new) == 1 and "lang" not in new[0], new
@@ -215,7 +236,7 @@ def test_copy_and_share_hand_out_the_language_on_screen(h, mini):
     cid, _lid = _seed(h, "en")
     m = mini()
     _open_detail(m, cid)
-    m.tap('[data-lang="vi"]', "detail: tap VI")
+    _tap_lang(m, "vi", "detail: tap VI")
     vi = _want(cid, "vi")
     m.press_main("detail: copy", expect="Sao chép tin")
     assert m.tg()["copied"][-1] == vi
@@ -255,7 +276,7 @@ def test_client_without_language_defaults_to_vietnamese(h, mini):
     assert _pressed(m) == ["vi"]
     assert _box(m) == _want(cid, "vi")
     assert _note(m) == NOTE_NO_LANG
-    m.tap('[data-lang="en"]', "detail: tap EN")
+    _tap_lang(m, "en", "detail: tap EN")
     assert _box(m) == _want(cid, "en")
     note = _note(m)
     assert note.startswith(NOTE_MANUAL) and RESET in note and "khách dùng" not in note, note
@@ -280,7 +301,7 @@ def test_changing_client_drops_the_manual_choice(h, mini, net):
     other = db.create_client(UID, name="Ben", phone="0902222222", language="en")
     m = mini()
     _open_detail(m, cid)
-    m.tap('[data-lang="vi"]', "detail: tap VI")
+    _tap_lang(m, "vi", "detail: tap VI")
     assert _pressed(m) == ["vi"]
     n = len(net.calls)
     m.tap("[data-ctx]", "detail: open 'Điền cho'")
@@ -303,7 +324,7 @@ def test_hand_edited_text_is_confirmed_before_switching(h, mini):
     _open_detail(m, cid)
     m.page.locator(VIEW + " [data-text]").first.fill("Sửa tay một chút")
     asked = len(m.tg()["confirms"])
-    m.tap('[data-lang="vi"]', "detail: tap VI after editing")
+    _tap_lang(m, "vi", "detail: tap VI after editing")
     assert len(m.tg()["confirms"]) == asked + 1, m.tg()["confirms"]
     assert _box(m) == _want(cid, "vi")
 
@@ -368,7 +389,7 @@ def test_no_message_text_is_kept_in_browser_storage(h, mini):
     cid, _lid = _seed(h, "en")
     m = mini()
     _open_detail(m, cid)
-    m.tap('[data-lang="vi"]', "detail: tap VI")
+    _tap_lang(m, "vi", "detail: tap VI")
     stored = m.page.evaluate(
         "() => { const out = []; for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++)"
         " out.push(s.getItem(s.key(i))); return out.join('\\n'); }")
