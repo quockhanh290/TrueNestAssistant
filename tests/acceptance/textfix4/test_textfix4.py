@@ -1,0 +1,427 @@
+"""ACCEPTANCE FILE (rule R21): do not edit, rename, skip or xfail anything here. If a test looks wrong, stop and
+report file:line and the reason.
+
+TEXTFIX4 (Khanh popup 11/11). Spec: _spec_textfix4.md (tree root). Source: _backtranslate.md (soát 11/11).
+Renter-facing English copy only (renter_text.py, webapp/share_text.py, offtopic_text.py, ai_budget_text.py renter_cap).
+Owner rules:
+  - English may be OVERWRITTEN only for the keys listed in TABLE below; every other key, and every non-English
+    language, stays byte-identical to main 12ecd0a (read through `git show 12ecd0a:<file>`).
+  - Words: "agent" (never "broker"), "offers" (never "proposals"), "homes"; "TrueNest stock" -> "More homes on TrueNest".
+  - Counted nouns: "{n} homes"-style copy becomes a label ("Homes: {n}", "Edits left: {left}"); no new _one keys.
+Tests assert meaning (G10): required keywords, forbidden words, slots kept, n=1 never reads "1 homes".
+TABLE values are the recommended wording; the tests do not demand them word for word.
+Run from the tree root:
+    python -m pytest -q -p no:cacheprovider tests/acceptance/textfix4
+"""
+import os
+import re
+import string
+import subprocess
+import sys
+import tempfile
+import types
+
+ROOT = os.path.abspath(os.environ.get("TX4_ROOT") or os.getcwd())
+os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.mkdtemp(prefix="textfix4_"), "scratch.db"))
+sys.path.insert(0, ROOT)
+
+import pytest  # noqa: E402
+
+import ai_budget_text  # noqa: E402
+import offtopic_text  # noqa: E402
+import renter_text  # noqa: E402
+from webapp import share_text  # noqa: E402
+
+BASE = "12ecd0a"
+LANGS = ("vi", "en", "ru", "zh", "ko")
+
+# file -> key -> recommended new English (spec table "en mới").
+TABLE = {
+    "renter_text.py": {
+        # Heavy (meaning missing)
+        "contacts_empty_body": "An agent sees your contact only after confirming a viewing time with you. "
+                               "Once that happens, their name and the time will show here.",
+        "hub_today_keep_sub": "Choose which homes to keep after your request closes",
+        "debrief_hint_autoclose": "Closes automatically after 2 minutes if you don't tap anything. "
+                                  "Your note is not sent to the agent.",
+        # Counted nouns -> label form
+        "contacts_homes_n": "Homes: {n}",
+        "hub_today_viewing_sub": "Homes: {n} · {time}",
+        "booked_waiting_line": "Homes: {homes} · Time slots sent: {n}",
+        "schedule_send_count": "Send time slots ({n})",
+        "offer_filter_apply": "Show results ({n})",
+        "offer_skipped_count": "Skipped: {n}",
+        "btn_schedule_n": "Book viewings ({n})",
+        "offer_block_meta": "Homes: {n} · from {price}",
+        "schedule_summary": "Homes: {n} · Agents: {x}",
+        "pick_available_count": "Open time slots: {n}",
+        "debrief_done_count": "All homes answered: {n}.",
+        "notice_proposals": "New home offers for you: {n}.",
+        "edit_edits_left": "Edits left: {left} ({used} used)",
+        "edit_days_left": "Days left: {days}",
+        "my_request": "Your open request: budget {budget}, bedrooms {bedrooms}, area {area}. Days left: {days}.",
+        "profile_viewings_sub": "Viewings: {viewings} · Answers: {answers}",
+        "kho_sort": "Homes: {n} · lowest price first, best price per home",
+        "offer_deposit_months": "{n} mo",
+        # Booking words: "free hours" -> "time slots", "fix a time" -> "confirm"
+        "booked_empty_body": "Pick the times you're free so an agent can confirm one.",
+        "booked_go_schedule": "Choose time slots",
+        "booked_subtitle_waiting": "No time is confirmed yet. Agents pick one of your time slots.",
+        # Medium / light
+        "contacts_phone_note": "Phone {phone} · shared when an agent confirms a time",
+        "debrief_verdict_may_close": "Might take it",
+        "offer_cheaper": "Another agent lists it {gap} cheaper; you can negotiate.",
+        "offer_cheaper_short": "Negotiate {gap} off",
+        "offer_row_negotiate": "Room to negotiate",
+        "edit_property_commercial": "Commercial space",
+        "debrief_tag_damp": "Damp or musty smell",
+        "offer_intent_saved": "Your choice was recorded. The next step is to confirm your phone number to share "
+                              "your contact; no agent has been notified yet.",
+        "schedule_telegram_account": "We'll use {name} from your Telegram account.",
+        "notice_slots_gone": "Your selected times are now too soon to book; please pick new ones.",
+        "profile_pets": "Has pets",
+        "contacts_session_body": "Close this page and reopen it from the bot to see the list.",
+        # Word rule: broker -> agent
+        "greeting": "Hello! TrueNest's renter service is free. Contact details go only to the agent you choose.",
+        "edit_locked_chosen": "This request is locked after choosing an agent.",
+        "offer_view_brokers": "By agent",
+        "offer_pill_brokers": "Agents",
+        "offer_section_hint": "Select any agents you would like to contact.",
+        "offer_row_broker": "Agent",
+        "offer_confirm_body": "You selected these agents:",
+        "offer_broker_fallback": "TrueNest agent",
+        "offer_broker_unavailable": "This agent no longer has an available home. Your selection was kept.",
+        "schedule_broker_one": "{n} agent",
+        "schedule_broker_many": "{n} agents",
+        "schedule_subtitle": "Choose every time that works. Agents will confirm one.",
+        "schedule_contact_note": "Agents only receive this contact after a viewing is confirmed.",
+        "contacts_count": "agents received your contact",
+        "contacts_hint": "An agent keeps your number only while a confirmed viewing stands. Cancelling takes it "
+                         "back. This list is read-only.",
+        "schedule_share_note": "When an agent confirms a time, your contact {contact} is shared only with that "
+                               "person: {names}. Until then they cannot see it.",
+        "contacts_removed": "This agent no longer has your number",
+        "contacts_ended": "This request has ended: no agent keeps your number. The list stays as a record.",
+        "notice_declined": "An agent declined the viewing request.",
+        "notice_broker_silent": "An agent has not answered your viewing request.",
+        "schedule_error_no_broker": "No selected agent is available.",
+        "schedule_rebook_limit": "This agent cannot be asked again.",
+        "offer_viewing_pending": "Awaiting agent",
+        "offer_viewing_declined": "Declined by agent",
+        "request_more_done": "Five more agents can now send you offers.",
+        "notice_round_full": "This round has received enough agent replies. You can request more.",
+        "debrief_tag_broker_helpful": "Helpful agent",
+        "debrief_reason_broker_moved": "Agent cancelled/rescheduled",
+        "privacy_never": "Agents never see",
+        "profile_delete_note": "Deleting closes open requests and removes your renter-side data. "
+                               "Agent records are anonymised.",
+        "contacts_head_sub": "A record of agents who received your number",
+        # Word rule: proposals -> offers
+        "cannot_answer": "I cannot answer this question yet. I can take your rental request, show offers and book "
+                         "viewings with agents. Send /my to see your open request.",
+        "offer_title": "Compare offers",
+        "btn_offers": "Compare offers",
+        "offer_loading": "Loading offers…",
+        "offer_empty": "No offers yet. Open this screen again later.",
+        "notice_no_offer": "No new home offer is available yet.",
+        "deal_check_empty_body": "This home is no longer in your request. Open your offers to see the current homes.",
+        # Word rule: TrueNest stock -> More homes on TrueNest
+        "hub_row_kho": "More homes on TrueNest",
+        "hub_today_kho_sub": "Browse more homes on TrueNest",
+        "kho_page_title": "More homes on TrueNest",
+        "kho_loading": "Looking through more homes on TrueNest…",
+        "kho_empty_body": "No home on TrueNest fits your budget, area and bedrooms yet. Raising the budget or "
+                          "adding an area usually helps.",
+        "kho_error_title": "Couldn’t load more homes",
+        "notice_no_offer_stock": "No agent has sent you an offer yet. More homes on TrueNest already match your "
+                                 "request.",
+    },
+    "webapp/share_text.py": {
+        "move_in": "Move-in",
+        "r_band_hint": "The agent will confirm the exact time within the part of day you choose.",
+        "r_sent_body": "The agent will contact you to confirm the exact time. Nothing is booked until then.",
+        "r_state_exp_body": "Ask the agent who sent it for a new link.",
+        "r_state_nf_body": "The link may have expired or be mistyped. Ask the agent who sent it for a new link.",
+        "r_state_empty_body": "The agent updated the list. Contact the agent directly for new suggestions.",
+    },
+    "offtopic_text.py": {
+        "others_data": "I can't share other people's contact details. Your agent's contact will appear once your "
+                       "viewing is confirmed.",
+    },
+    "ai_budget_text.py": {
+        "renter_cap": "Today's smart reading limit is used up. Until midnight (Vietnam time) I use the standard reader.",
+    },
+}
+
+# Meaning (G10): every fragment must appear in the new English (case-insensitive).
+REQUIRED = {
+    "contacts_empty_body": ["agent", "contact", "confirm", "name", "time"],
+    "hub_today_keep_sub": ["keep", "close"],
+    "debrief_hint_autoclose": ["2 minutes", "tap", "not sent", "agent"],
+    "contacts_homes_n": ["homes"],
+    "hub_today_viewing_sub": ["homes"],
+    "booked_waiting_line": ["homes", "time slot", "sent"],
+    "schedule_send_count": ["send", "time slot"],
+    "offer_filter_apply": [],
+    "offer_skipped_count": ["skipped"],
+    "btn_schedule_n": ["book", "viewing"],
+    "offer_block_meta": ["homes", "from"],
+    "schedule_summary": ["homes", "agent"],
+    "pick_available_count": ["time"],
+    "debrief_done_count": ["answered"],
+    "notice_proposals": ["new", "offer"],
+    "edit_edits_left": ["edits left", "used"],
+    "edit_days_left": ["days left"],
+    "my_request": ["budget", "bedrooms", "area", "days left"],
+    "profile_viewings_sub": ["viewings", "answers"],
+    "kho_sort": ["homes", "lowest price first"],
+    "offer_deposit_months": [],
+    "booked_empty_body": ["agent", "confirm"],
+    "booked_go_schedule": ["time slot"],
+    "booked_subtitle_waiting": ["confirmed", "agents", "time slot"],
+    "contacts_phone_note": ["phone", "agent", "confirm"],
+    "debrief_verdict_may_close": ["take"],
+    "offer_cheaper": ["agent", "cheaper", "negotiate"],
+    "offer_cheaper_short": ["negotiate", "off"],
+    "offer_row_negotiate": ["negotiat"],
+    "edit_property_commercial": ["commercial", "space"],
+    "debrief_tag_damp": ["damp", "smell"],
+    "offer_intent_saved": ["recorded", "phone number", "agent", "notified"],
+    "schedule_telegram_account": ["telegram account"],
+    "notice_slots_gone": ["soon", "pick"],
+    "profile_pets": ["has pets"],
+    "contacts_session_body": ["close", "reopen", "bot", "list"],
+    "greeting": ["free", "agent"],
+    "edit_locked_chosen": ["locked", "agent"],
+    "offer_view_brokers": ["agent"],
+    "offer_pill_brokers": ["agents"],
+    "offer_section_hint": ["agents", "contact"],
+    "offer_row_broker": ["agent"],
+    "offer_confirm_body": ["agents"],
+    "offer_broker_fallback": ["truenest", "agent"],
+    "offer_broker_unavailable": ["agent", "selection was kept"],
+    "schedule_broker_one": ["agent"],
+    "schedule_broker_many": ["agents"],
+    "schedule_subtitle": ["agents", "confirm"],
+    "schedule_contact_note": ["agents", "confirmed"],
+    "contacts_count": ["agents", "contact"],
+    "contacts_hint": ["agent", "number", "read-only"],
+    "schedule_share_note": ["agent", "confirm"],
+    "contacts_removed": ["agent", "number"],
+    "contacts_ended": ["ended", "agent", "record"],
+    "notice_declined": ["agent", "declined"],
+    "notice_broker_silent": ["agent", "not answered"],
+    "schedule_error_no_broker": ["agent"],
+    "schedule_rebook_limit": ["agent"],
+    "offer_viewing_pending": ["agent"],
+    "offer_viewing_declined": ["declined", "agent"],
+    "request_more_done": ["five", "agents"],
+    "notice_round_full": ["agent", "request more"],
+    "debrief_tag_broker_helpful": ["helpful", "agent"],
+    "debrief_reason_broker_moved": ["agent", "cancel"],
+    "privacy_never": ["agents", "never"],
+    "profile_delete_note": ["agent", "anonymi"],
+    "contacts_head_sub": ["agents", "number"],
+    "cannot_answer": ["offers", "agents", "/my"],
+    "offer_title": ["compare", "offers"],
+    "btn_offers": ["compare", "offers"],
+    "offer_loading": ["offers"],
+    "offer_empty": ["offers"],
+    "notice_no_offer": ["offer"],
+    "deal_check_empty_body": ["offers"],
+    "hub_row_kho": ["more homes on truenest"],
+    "hub_today_kho_sub": ["more homes on truenest"],
+    "kho_page_title": ["more homes on truenest"],
+    "kho_loading": ["more homes on truenest"],
+    "kho_empty_body": ["truenest", "budget", "area", "bedrooms"],
+    "kho_error_title": ["load", "homes"],
+    "notice_no_offer_stock": ["agent", "offer", "more homes on truenest"],
+    "move_in": ["move-in"],
+    "r_band_hint": ["agent", "confirm"],
+    "r_sent_body": ["agent", "confirm"],
+    "r_state_exp_body": ["agent", "new link"],
+    "r_state_nf_body": ["agent", "new link"],
+    "r_state_empty_body": ["agent"],
+    "others_data": ["agent", "contact", "confirmed"],
+    "renter_cap": ["midnight", "vietnam time"],
+}
+
+# Phrases that must be gone from the new English of that key (case-insensitive).
+GONE = {
+    "contacts_empty_body": [" sees it "],
+    "hub_today_keep_sub": ["what to keep after your request"],
+    "debrief_hint_autoclose": ["by itself"],
+    "booked_waiting_line": ["free hour"],
+    "schedule_send_count": ["free hour"],
+    "booked_empty_body": ["free hour", "fix a time"],
+    "booked_go_schedule": ["free hour"],
+    "booked_subtitle_waiting": ["free hour", "fixed"],
+    "contacts_phone_note": ["revealed", "contact {phone}"],
+    "debrief_verdict_may_close": ["could close"],
+    "offer_cheaper_short": ["negotiate by"],
+    "offer_intent_saved": ["open contact"],
+    "notice_slots_gone": ["too close"],
+    "schedule_share_note": ["revealed"],
+    "move_in": ["available from"],
+    "renter_cap": ["0:00"],
+}
+
+FORBIDDEN = re.compile(r"\b(brokers?|proposals?|stock)\b", re.I)
+SLOT = re.compile(r"\{[^{}]*\}")
+COUNT_PLURAL = re.compile(r"(?<![\d.,])1 (?!is\b|was\b|has\b)[A-Za-z]+s\b")
+
+
+def _load_base(rel, name):
+    src = subprocess.run(["git", "-C", ROOT, "show", f"{BASE}:{rel}"], capture_output=True, check=True).stdout
+    mod = types.ModuleType(name)
+    mod.__file__ = os.path.join(ROOT, rel)
+    exec(compile(src.decode("utf-8"), f"{BASE}:{rel}", "exec"), mod.__dict__)
+    return mod
+
+
+def _flat(rel, mod):
+    """(lang, key) -> text for every customer-visible table the file holds."""
+    out = {}
+    if rel == "renter_text.py":
+        for lang, table in mod._TEXT.items():
+            for key, value in table.items():
+                out[(lang, key)] = value
+        for key, value in mod.BROKER_VIEWING_TEXT.items():
+            out[("broker_vi", key)] = value
+    elif rel == "webapp/share_text.py":
+        for lang, table in mod.TEXT.items():
+            for key, value in table.items():
+                out[(lang, key)] = value
+    else:  # offtopic_text.py, ai_budget_text.py
+        for key, table in mod._TEXTS.items():
+            for lang, value in table.items():
+                out[(lang, key)] = value
+    return out
+
+
+CURRENT = {
+    "renter_text.py": renter_text,
+    "webapp/share_text.py": share_text,
+    "offtopic_text.py": offtopic_text,
+    "ai_budget_text.py": ai_budget_text,
+}
+BASE_MODS = {rel: _load_base(rel, "tx4_base_" + re.sub(r"\W", "_", rel)) for rel in CURRENT}
+NOW = {rel: _flat(rel, mod) for rel, mod in CURRENT.items()}
+OLD = {rel: _flat(rel, mod) for rel, mod in BASE_MODS.items()}
+ROWS = [(rel, key) for rel, keys in TABLE.items() for key in keys]
+
+
+def _slots(text):
+    return sorted(SLOT.findall(text))
+
+
+def _render_with_one(text):
+    names = {f for _, f, _, _ in string.Formatter().parse(text) if f}
+    return text.format(**{n: "1" for n in names})
+
+
+# ---------- table self-checks (guard the spec itself) ----------
+
+def test_table_rows_exist_on_main_and_keep_slots():
+    for rel, key in ROWS:
+        assert ("en", key) in OLD[rel], f"{rel}:{key} is not an English key on {BASE}"
+        assert _slots(TABLE[rel][key]) == _slots(OLD[rel][("en", key)]), (rel, key)
+        assert not FORBIDDEN.search(SLOT.sub("", TABLE[rel][key])), (rel, key)
+    assert set(REQUIRED) == {key for _, key in ROWS}, "REQUIRED and TABLE must list the same keys"
+    assert set(GONE) <= set(REQUIRED)
+
+
+def test_recommended_wording_meets_its_own_meaning_checks():
+    for rel, key in ROWS:
+        low = TABLE[rel][key].lower()
+        for frag in REQUIRED[key]:
+            assert frag in low, (key, frag)
+        for frag in GONE.get(key, []):
+            assert frag not in low, (key, frag)
+
+
+# ---------- (1) every table key carries the new meaning ----------
+
+@pytest.mark.parametrize("rel,key", ROWS, ids=[f"{r}:{k}" for r, k in ROWS])
+def test_en_rewritten(rel, key):
+    new = NOW[rel].get(("en", key))
+    old = OLD[rel][("en", key)]
+    assert new is not None, f"{rel}:{key} English missing"
+    assert new != old, f"{rel}:{key} English unchanged: {old!r}"
+    assert _slots(new) == _slots(old), f"{rel}:{key} slots changed: {_slots(old)} -> {_slots(new)}"
+    assert not FORBIDDEN.search(SLOT.sub("", new)), f"{rel}:{key} still says broker/proposal/stock: {new!r}"
+    low = new.lower()
+    missing = [frag for frag in REQUIRED[key] if frag not in low]
+    assert not missing, f"{rel}:{key} lacks {missing}: {new!r}"
+    stale = [frag for frag in GONE.get(key, []) if frag in low]
+    assert not stale, f"{rel}:{key} still has {stale}: {new!r}"
+
+
+@pytest.mark.parametrize("rel,key", [r for r in ROWS if r[1] != "schedule_broker_many"],
+                         ids=[f"{r}:{k}" for r, k in ROWS if k != "schedule_broker_many"])
+def test_count_of_one_reads_singular(rel, key):
+    """With every slot = 1 the English never reads "1 homes", "1 edits", "1 days", "1 agents"."""
+    rendered = _render_with_one(NOW[rel][("en", key)])
+    assert not COUNT_PLURAL.search(rendered), f"{rel}:{key} renders {rendered!r}"
+
+
+def test_renter_get_renders_singular_for_counted_family():
+    """Through the real renderer (html-escaped slots), n=1 for the counted family."""
+    family = ("contacts_homes_n hub_today_viewing_sub booked_waiting_line schedule_send_count offer_filter_apply "
+              "offer_skipped_count btn_schedule_n offer_block_meta schedule_summary pick_available_count "
+              "debrief_done_count notice_proposals edit_edits_left edit_days_left my_request profile_viewings_sub "
+              "kho_sort offer_deposit_months").split()
+    one = {s: "1" for s in ("n", "x", "homes", "left", "used", "days", "viewings", "answers", "time", "price")}
+    for key in family:
+        out = renter_text.get(key, "en", **one)
+        assert not COUNT_PLURAL.search(out), (key, out)
+    assert not COUNT_PLURAL.search(renter_text.notice_proposals_text(1, "en"))
+    assert not COUNT_PLURAL.search(renter_text.offer_block_meta(1, "en", "10 million"))
+
+
+# ---------- (2) canary: nothing else moves ----------
+
+@pytest.mark.parametrize("rel", list(CURRENT))
+def test_no_other_key_or_language_changed(rel):
+    allowed = {("en", key) for key in TABLE.get(rel, {})}
+    changed, missing = [], []
+    for ident, old in OLD[rel].items():
+        if ident not in NOW[rel]:
+            missing.append(ident)
+        elif ident not in allowed and NOW[rel][ident] != old:
+            changed.append(ident)
+    assert not missing, f"{rel}: keys removed vs {BASE}: {missing[:10]}"
+    assert not changed, f"{rel}: changed outside the TEXTFIX4 table: {changed[:15]}"
+
+
+def test_non_english_languages_untouched_for_table_keys():
+    for rel, key in ROWS:
+        for ident, old in OLD[rel].items():
+            if ident[1] == key and ident[0] != "en":
+                assert NOW[rel][ident] == old, (rel, ident)
+
+
+# ---------- (3) whole renter-side English: no broker / proposal / stock ----------
+
+def _renter_side_en():
+    yield from (("renter_text.py", k, v) for k, v in renter_text._TEXT["en"].items())
+    yield from (("webapp/share_text.py", k, v) for k, v in share_text.TEXT["en"].items())
+    yield from (("offtopic_text.py", k, t["en"]) for k, t in offtopic_text._TEXTS.items() if "en" in t)
+    yield ("ai_budget_text.py", "renter_cap", ai_budget_text._TEXTS["renter_cap"]["en"])
+
+
+def test_renter_side_english_has_no_broker_proposal_stock():
+    hits = [(rel, key, value) for rel, key, value in _renter_side_en() if FORBIDDEN.search(SLOT.sub("", value))]
+    assert not hits, f"{len(hits)} renter-side English strings still use broker/proposal/stock: {hits[:10]}"
+
+
+def test_scan_tool_is_live():
+    """The scan must see words outside slots and ignore slot names like {broker}."""
+    assert FORBIDDEN.search(SLOT.sub("", "Your broker will call"))
+    assert FORBIDDEN.search(SLOT.sub("", "Compare proposals"))
+    assert FORBIDDEN.search(SLOT.sub("", "TrueNest stock"))
+    assert not FORBIDDEN.search(SLOT.sub("", "Viewed {at} · {broker}"))
+    assert not FORBIDDEN.search(SLOT.sub("", "{homes} from {brokers}"))
+    assert COUNT_PLURAL.search("Skipped 1 homes") and not COUNT_PLURAL.search("Homes: 1")
+    assert not COUNT_PLURAL.search("your contact 1 is shared")
+    assert sum(1 for _ in _renter_side_en()) > 700
