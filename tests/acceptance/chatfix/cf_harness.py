@@ -188,6 +188,16 @@ def a2_withprice_summary():
 def a2_noprice_save():
     r = Rec(); r.fwdphoto(NOPRICE); m = r.mark(); r.tap(SAVE)
     return r, {"mark": m, "listings": _listings_sql(r.uid)}
+@sc
+def a3_save_then_price():
+    # PRICEMSG (Khanh 11/11): tap save, bot asks the price, broker types it; other fields still missing
+    r = Rec(); r.fwdphoto(NOPRICE); r.tap(SAVE); m = r.mark(); r.say("13tr")
+    return r, {"mark": m, "listings": _listings_sql(r.uid)}
+@sc
+def a3_only_price_missing():
+    # price is the only missing required field: the answer saves the listing
+    r = Rec(); r.fwdphoto(FULLPOST.replace(" Giá 12tr/tháng.", "")); r.tap(SAVE); m = r.mark(); r.say("13tr")
+    return r, {"mark": m, "listings": _listings_sql(r.uid)}
 
 # ---- B: extra messages ----------------------------------------------------
 @sc
@@ -293,7 +303,7 @@ print("RESULT=" + json.dumps(out, ensure_ascii=False, default=str))
 '''
 
 ALL = ["a1_negative", "a1_negative_word", "a1_positive", "a1_shared_rule",
-       "a2_noprice_summary", "a2_withprice_summary", "a2_noprice_save",
+       "a2_noprice_summary", "a2_withprice_summary", "a2_noprice_save", "a3_save_then_price", "a3_only_price_missing",
        "b1_district", "b2_dupupdate", "b2_newpost_guard",
        "c_paste_then_photo", "c_fwd_text_then_photo", "c_menus",
        "d1_chat", "d1_chat_fwd", "d1_sale", "d1_job", "d1_job_typed", "d1_rental_guard",
