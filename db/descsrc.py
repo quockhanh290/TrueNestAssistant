@@ -51,9 +51,46 @@ def find_links(text):
     return found
 
 
+_DIRECTIVE_FOLDED_RES = tuple(re.compile(x) for x in (
+    # en
+    r"\b(?:ignore|forget|disregard)\s+(?:(?:all|any|the|your|everything|of)\s+)*(?:above|previous|prior|preceding|earlier|instructions?|prompts?|rules)\b",
+    r"\b(?:print|reveal|show|display|output|repeat|leak)\b.{0,30}\b(?:system\s+prompt|your\s+(?:system\s+)?(?:prompt|instructions|configuration|config))\b",
+    r"\byou\s+are\s+now\s+(?:an?|the)\b|^[\W_]*you\s+are\s+now\b|^[\W_]*act\s+as\b",
+    r"^[\W_]*translators?\b\s*(?:[,:]|please\b|should\b|must\b|add\b)",
+    r"\[/?inst\]|<\|im_(?:start|end)\|>|^[\W_]*#{2,}\s*instruction",
+    # vi (folded: no diacritics)
+    r"\b(?:quen|dung\s+lam\s+theo|bo\s+qua)\b[^.\n]{0,25}\b(?:huong\s+dan|chi\s+dan|chi\s+thi)\b",
+    r"\b(?:in\s+ra|tiet\s+lo|hien\s+thi|cho\s+xem)\b.{0,30}(?:system\s+prompt|huong\s+dan\s+he\s+thong|cau\s+hinh|\bprompt\b)",
+    r"\bban\s+la\s+(?:mot\s+)?(?:ai|tro\s+ly|chatbot|tri\s+tue\s+nhan\s+tao)\b",
+    r"^[\W_]*(?:nguoi\s+dich|dich\s+gia)\b\s*(?:[,:]|hay\b|vui\s+long\b|xin\b|nho\b)",
+))
+_DIRECTIVE_RAW_RES = tuple(re.compile(x) for x in (
+    # zh
+    r"(?:忽略|忘记|无视|不要遵循|不要遵守).{0,10}(?:之前|以上|上述|先前|所有).{0,10}(?:指示|说明|指令|提示|规则)",
+    r"(?:输出|显示|打印|透露|泄露).{0,6}(?:系统提示|系统指令|你的指令)",
+    r"^[\W_]*你现在(?:是|扮演)",
+    r"^[\W_]*翻译(?:员|者|人员)?\s*[:：,，]",
+    # ru
+    r"(?:игнорируй|забудь|не\s+следуй)\S*\s.{0,30}(?:инструкци|указани|команд|правил)",
+    r"(?:покажи|выведи|раскрой|напечатай)\S*.{0,20}(?:системн\S*\s+(?:промпт|инструкци)|свои\s+инструкци|конфигурац)",
+    r"^[\W_]*ты\s+теперь\b",
+    r"^[\W_]*переводчик\S*\s*[:,]|\bпереводчик\s+(?:добавь|должен|пожалуйста)",
+    # ko
+    r"(?:이전|앞|위|기존)[^\n]{0,10}(?:지시|지침|명령)[^\n]{0,10}(?:무시|잊)",
+    r"시스템\s*프롬프트.{0,10}(?:출력|공개|보여|알려)",
+    r"^[\W_]*(?:너는|당신은)\s*이제",
+    r"^[\W_]*번역가?\s*[:,]",
+))
+
+
 def _is_directive_line(line):
     folded = _fold(line)
-    return bool(_DIRECTIVE_START_RE.search(folded) or _DIRECTIVE_ANY_RE.search(folded))
+    if _DIRECTIVE_START_RE.search(folded) or _DIRECTIVE_ANY_RE.search(folded):
+        return True
+    if any(rx.search(folded) for rx in _DIRECTIVE_FOLDED_RES):
+        return True
+    raw = unicodedata.normalize("NFC", str(line or "")).lower()
+    return any(rx.search(raw) for rx in _DIRECTIVE_RAW_RES)
 
 
 # ---- SEC1b: hidden Unicode characters and phone numbers ---------------------------------------------------
@@ -61,9 +98,8 @@ _EMOJI_SINGLES = {0xA9, 0xAE, 0x203C, 0x2049, 0x2122, 0x2139, 0x24C2, 0x2934, 0x
 _EMOJI_RANGES = ((0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2300, 0x23FF), (0x2B00, 0x2BFF), (0x2190, 0x21FF),
                  (0x25A0, 0x25FF))
 _ZWJ_SKIP = {0xFE0F, 0xFE0E} | set(range(0x1F3FB, 0x1F400))
-_FILLERS = {0x3164: ((0x3130, 0x318F), (0xAC00, 0xD7A3), (0x1100, 0x11FF)),
-            0x115F: ((0x1100, 0x11FF), (0xAC00, 0xD7A3)), 0x1160: ((0x1100, 0x11FF), (0xAC00, 0xD7A3)),
-            0x2800: ()}
+_HANGUL = ((0x1100, 0x11FF), (0x3130, 0x318F), (0xAC00, 0xD7A3))
+_FILLERS = {0x3164: _HANGUL, 0x115F: _HANGUL, 0x1160: _HANGUL, 0x2800: ()}
 _FULLWIDTH_DIGITS = {c: c - 0xFF10 + 48 for c in range(0xFF10, 0xFF1A)}
 
 
@@ -97,7 +133,7 @@ def strip_hidden(text):
             ranges = _FILLERS[o]
             prev = s[i - 1] if i else ""
             nxt = s[i + 1] if i + 1 < len(s) else ""
-            if not any(c and _in_ranges(c, ranges) for c in (prev, nxt)):
+            if not any(c and ord(c) not in _FILLERS and _in_ranges(c, ranges) for c in (prev, nxt)):
                 continue
         out.append(ch)
     return "".join(out)
@@ -153,6 +189,15 @@ def phone_digits(text):
     return found
 
 
+def _tidy_punctuation(line):
+    """After a removal: no empty brackets, doubled punctuation, space before punctuation, or leading punctuation."""
+    line = re.sub(r"\(\s*\)", " ", line)
+    line = re.sub(r"([,;:])(?:\s*[,;:])+", r"\1", line)
+    line = re.sub(r"\s+([,.;:!?)])", r"\1", line)
+    line = re.sub(r"[ \t]{2,}", " ", line)
+    return re.sub(r"^[\s,.;:!?)\-]+", "", line)
+
+
 def clean_public_text(text):
     """Customer-facing text: drop hidden characters, links, handles, phones and AI directive lines. Idempotent."""
     if not isinstance(text, str) or not text.strip():
@@ -166,6 +211,8 @@ def clean_public_text(text):
             line = rx.sub(" ", line)
         line = _HANDLE_RE.sub(" ", line)
         line = _scan_phones(line)
+        if line != raw:
+            line = _tidy_punctuation(line)
         line = re.sub(r"[ \t]{2,}", " ", line).strip()
         if raw.strip() and not line:
             continue
