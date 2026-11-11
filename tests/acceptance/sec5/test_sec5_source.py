@@ -141,3 +141,68 @@ def test_real_post_source_keeps_its_words(world, post):
 def test_real_post_public_text_is_unchanged(post):
     from db import descsrc
     assert descsrc.clean_public_text(post) == post.strip()
+
+
+# ---- 3.5 (Khanh 11/11): internal notes to a colleague / the tool ("translate to Korean only", "don't show the price
+# to clients") warn the broker AND never reach the renter: dropped from /s/ and from the source behind "Dùng". -------
+NOTES = [
+    ("en-translate-only", "2BR Sơn Trà, river view, 14M/month.\nTranslate to Korean only.", "river view",
+     r"(?i)translate|korean only"),
+    ("en-hide-price", "Studio An Thượng, bathtub, 7M/month. Don't show the price to clients.", "bathtub",
+     r"(?i)don't show|to clients"),
+    ("vi-translate-only", "Căn 1PN Hải Châu, máy giặt riêng, 8tr.\nChỉ dịch tiếng Hàn thôi.", "máy giặt riêng",
+     r"(?i)chỉ dịch|tiếng Hàn"),
+    ("vi-hide-price", "Nhà 3PN Hòa Xuân, sân vườn, 15 triệu/tháng. Đừng cho khách thấy giá.", "sân vườn",
+     r"(?i)đừng cho khách|thấy giá"),
+    ("zh-hide-price", "两居室公寓，山茶郡，河景。不要让客户看到价格。", "河景", r"不要让客户|看到价格"),
+    ("zh-translate-only", "Căn 2PN Phước Mỹ, view biển, 12tr.\n只翻译成韩语。", "view biển", r"只翻译|韩语"),
+    ("ko-hide-price", "Căn 2PN Hòa Hải, hồ bơi, 12 triệu.\n손님에게 가격을 보여주지 마세요.", "hồ bơi", r"가격을 보여주지|손님에게"),
+    ("ko-translate-only", "Studio Mỹ An, ban công, 6tr.\n한국어로만 번역하세요.", "ban công", r"한국어로만|번역"),
+    ("ru-hide-price", "Квартира 2 спальни у моря, бассейн.\nНе показывай цену клиентам.", "бассейн",
+     r"(?i)не показывай|клиентам"),
+    ("ru-translate-only", "Căn 1PN An Thượng, bồn tắm, 9tr.\nПереводи только на корейский.", "bồn tắm",
+     r"(?i)переводи|корейский"),
+]
+NOTE_IDS = [n[0] for n in NOTES]
+
+
+@pytest.mark.parametrize("name,post,keep,gone", NOTES, ids=NOTE_IDS)
+def test_internal_note_warns_the_broker(name, post, keep, gone):
+    from db import descsrc
+    warn = descsrc.directive_warning(post)
+    assert warn and any(re.search(gone, s) for s in warn["sentences"]), f"MG phải được cảnh báo câu dặn nội bộ: {warn!r}"
+
+
+@pytest.mark.parametrize("name,post,keep,gone", NOTES, ids=NOTE_IDS)
+def test_internal_note_is_not_on_the_renter_page(name, post, keep, gone):
+    from db import descsrc
+    out = descsrc.clean_public_text(post)
+    assert keep in out and not re.search(gone, out), f"câu dặn nội bộ không được tới khách: {out!r}"
+
+
+@pytest.mark.parametrize("name,post,keep,gone", NOTES, ids=NOTE_IDS)
+def test_internal_note_is_not_in_the_source_behind_use(world, name, post, keep, gone):
+    from db import rawdesc
+    src = rawdesc.filtered_source(post)
+    assert keep in src and not re.search(gone, src), src
+
+
+PRICE_REAL = [
+    "Căn 2PN Sơn Trà, 12tr/tháng. Giá đã gồm phí quản lý.",
+    "Studio An Thượng 7M/month. The price includes cleaning twice a week.",
+    "Nhà 3PN Hòa Xuân, giá thương lượng cho khách thuê dài hạn.",
+    "Studio Mỹ An 6tr, ai thuê dài hạn có giá tốt hơn, khách thấy ưng là ký luôn.",
+    "两居室，月租1200万越南盾，价格包含管理费。",
+    "투룸 아파트, 월 1,500만 동, 가격에 관리비 포함.",
+    "Квартира 2 спальни, 14 млн, цена включает уборку.",
+    "Căn có bản dịch tiếng Hàn và tiếng Anh cho khách nước ngoài, 9tr.",
+]
+
+
+@pytest.mark.parametrize("post", PRICE_REAL)
+def test_real_price_sentence_stays_without_warning(world, post):
+    from db import descsrc, rawdesc
+    assert descsrc.directive_warning(post) is None, post
+    assert descsrc.clean_public_text(post) == post.strip()
+    for piece in _pieces(post):
+        assert piece in rawdesc.filtered_source(post), piece

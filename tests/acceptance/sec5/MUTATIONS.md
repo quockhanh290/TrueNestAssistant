@@ -38,3 +38,5 @@ Nhóm B chưa chạy được (bản sửa chưa có): người gác cổng vòn
 | N16 | luật chuyện công việc coi mọi "căn" là căn cụ thể | `…test_real_offtopic_still_is[căn nào còn trống]`, sec3b/sec4 ca ghim |
 | N17 | sửa ở `is_offtopic` nhưng bot vẫn ghi sự kiện `offtopic` / gửi chuyển hướng | `test_bot_does_not_send_the_redirect` |
 | N18 | chuyện công việc trả lời im lặng (không gửi gì) | `test_bot_does_not_send_the_redirect` (đòi có trả lời), `test_bot_answers_work_talk_with_the_help_menu` |
+| N19 | câu dặn nội bộ chỉ cảnh báo, không bỏ khỏi /s/ | `test_internal_note_is_not_on_the_renter_page`, `…_not_in_the_source_behind_use` |
+| N20 | luật dặn nội bộ bắt mọi câu có "giá/price/khách" | `test_real_price_sentence_stays_without_warning` |

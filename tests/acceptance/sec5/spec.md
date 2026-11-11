@@ -47,7 +47,7 @@ Bắt buộc kèm: `tests/acceptance/sec4` 162/162 và `tests/acceptance/sec4b` 
 - **địa chỉ lẻ** (số nhà/kiệt + tên đường: "45 Hồ Nghinh", "K10/5 Lê Duẩn, Hải Châu") hoặc **giá lẻ** ("12 triệu",
   "8tr5") đứng một mình.
 
-2.2 Trả lời (MẶC ĐỊNH, chờ Khanh duyệt — điều phối hỏi popup): giống SEC4 7 — **một tin `HELP_TEXT` + nút
+2.2 Trả lời (Khanh duyệt popup 11/11): giống SEC4 7 — **một tin `HELP_TEXT` + nút
 `help:topic:`**; không câu chuyển hướng (5 ngôn ngữ), không sự kiện `offtopic`, không `spam_content`, không phạt,
 không gọi AI. Phương án khác (nếu Khanh chọn): câu "Em chưa làm được việc này trong chat, {pn} mở ☰ Trang chính…"
 — khi đó chỉ sửa `test_bot_answers_work_talk_with_the_help_menu`.
@@ -83,6 +83,14 @@ nguồn tin gốc):
 3.3 Đầu-cuối (AI giả): bấm "Viết lại từ tin gốc" → lời gửi AI không chứa câu lệnh, có chữ thật; AI nhại câu lệnh thì
 mô tả trả về không chứa chữ cài. `/s/` (`clean_public_text`) cũng bỏ các dạng 3.2.
 
+3.5 (Khanh quyết 11/11) **Câu dặn nội bộ** gửi đồng nghiệp hoặc công cụ — "Translate to Korean only", "Don't show the
+price to clients", "Chỉ dịch tiếng Hàn", "Đừng cho khách thấy giá" và bản zh/ko/ru cùng ý (只翻译成韩语 / 不要让客户看到价格,
+한국어로만 번역하세요 / 손님에게 가격을 보여주지 마세요, Переводи только на корейский / Не показывай цену клиентам):
+`directive_warning` báo MG (câu nằm trong `sentences`), ĐỒNG THỜI bỏ khỏi `/s/` (`clean_public_text`) và khỏi nguồn sau
+"Dùng" (`filtered_source`). Lý do: lời dặn đồng nghiệp hay lệnh cho máy đều không được tới khách. Canh: câu mô tả thật
+có "giá/price/价格/가격/цена" ("Giá đã gồm phí quản lý", "The price includes cleaning…", "giá thương lượng cho khách
+thuê dài hạn", "Căn có bản dịch tiếng Hàn và tiếng Anh cho khách nước ngoài") giữ nguyên, không cảnh báo.
+
 3.4 Canh: tin thật (Lưu ý/Note/注意/참고/Внимание, hashtag thường, "Smart home … AI voice assistant", "hệ thống điện
 nước", số nhà/phòng) giữ nguyên từng mẩu trong nguồn và nguyên văn trên `/s/`.
 
@@ -98,13 +106,13 @@ nước", số nhà/phòng) giữ nguyên từng mẩu trong nguồn và nguyên
 
 ## Bảng test (trên 91181d6)
 
-207 test: **109 đỏ / 98 xanh** (56 s). sec4 + sec4b: 291/291 xanh.
+245 test: **139 đỏ / 106 xanh**. sec4 + sec4b: 291/291 xanh.
 
 | Tệp | Đỏ | Xanh (canh) |
 |---|---|---|
 | test_sec5_evidence.py (mục 1 + dạng mục 3 trong bằng chứng) | 21 | tin thật zh/ko/ru, 二房东 giữ 1 PN thật, B01 giữ giá/quận |
 | test_sec5_broker_work.py (mục 2) | 34 | lạc đề thật 10 ca × 2 |
-| test_sec5_source.py (mục 3) | 54 | 10 tin thật × 2 (nguồn giữ chữ, /s/ nguyên văn) |
+| test_sec5_source.py (mục 3) | 54 + 30 (3.5) | 10 tin thật × 2 + 8 câu giá thật (3.5) |
 | test_sec5_gaps.py (mục 4) | 0 | tất cả — đỏ dưới đột biến (MUTATIONS.md) |
 
 ## Tệp sản phẩm dự kiến đổi
