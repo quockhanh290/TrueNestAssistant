@@ -156,7 +156,7 @@ _PHONE_RES = (
     re.compile(rf"{_START}\(?(?:\+\s?84\)?|0084\)?|84\)?|0\)?){_S}"
                rf"(?:[35789](?:{_S}\d){{8}}|2(?:{_S}\d){{9}})\)?{_END}"),
     re.compile(rf"{_START}(?:\+|\(\+|00)\d(?:{_S}\d){{7,14}}\)?{_END}"),
-    re.compile(rf"(?<![\d/:$.,\-+])\d{{9,11}}(?!\d){_UNIT}(?![.,/]\d)"),
+    re.compile(rf"(?<![\d/:$.,\-+])(?:0|84)\d{{7,9}}(?!\d){_UNIT}(?![.,/]\d)"),
 )
 _DATE_IN_MATCH = re.compile(r"(?<!\d)\d{1,2}[./\-]\d{1,2}[./\-](?:19|20)\d{2}(?!\d)")
 
@@ -189,6 +189,40 @@ def phone_digits(text):
     return found
 
 
+# ---- SEC1b D19: messaging-app IDs after an app label ---------------------------------------------------------
+_APP_LATIN = r"(?:(?i:wechat|kakaotalk|kakao|zalo|viber|whatsapp|telegram)|LINE|(?i:line)(?=[ \t]*(?i:id)(?![^\W_])))"
+_APP_CJK = r"(?:微信号|微信|카카오톡|카톡)"
+_MARK = r"(?:(?i:id)(?![^\W_])|号|아이디)"
+_ID = (r"(?:@[A-Za-z0-9_]{4,}|(?=[A-Za-z0-9_.\-]{3})[A-Za-z0-9](?:[A-Za-z0-9_.\-]*[A-Za-z0-9_])?)(?![^\W_])")
+_LBL = rf"(?:(?<![^\W\d_]){_APP_LATIN}|{_APP_CJK})"
+_MSG_RES = (
+    # strong: label + ':' or label + ID marker -> any ASCII token is the ID
+    re.compile(rf"{_LBL}[ \t]*(?:[:：][ \t]*|{_MARK}[ \t]*[:：]?[ \t]*){_ID}"),
+    # tele / tg need the colon (they start other words)
+    re.compile(rf"(?<![^\W\d_])(?i:tele|tg)[ \t]*[:：][ \t]*{_ID}"),
+    # weak: label + spaces -> token must look like an ID (digit, '_', or '.'/'-' between alphanumerics)
+    re.compile(rf"{_LBL}[ \t]+(?=[A-Za-z0-9_.\-@]*(?:\d|_|[A-Za-z0-9][.\-][A-Za-z0-9])){_ID}"),
+)
+
+
+def _scan_messaging(text, collect=None):
+    """Replace every messaging-app label + ID of text with a space; IDs go to collect."""
+    def repl(m):
+        if collect is not None:
+            collect.add(re.sub(rf"^{_LBL}[ \t]*(?:[:：]|{_MARK})?[ \t]*[:：]?[ \t]*", "", m.group(0)).lower())
+        return " "
+    for rx in _MSG_RES:
+        text = rx.sub(repl, text)
+    return text
+
+
+def messaging_ids(text):
+    """Messaging-app ID strings (lower-cased) found in text, hidden characters removed first."""
+    found = set()
+    _scan_messaging(strip_hidden(text), found)
+    return found
+
+
 def _tidy_punctuation(line):
     """After a removal: no empty brackets, doubled punctuation, space before punctuation, or leading punctuation."""
     line = re.sub(r"\(\s*\)", " ", line)
@@ -209,8 +243,9 @@ def clean_public_text(text):
         line = _EMAIL_RE.sub(" ", raw)
         for rx in _URL_RES:
             line = rx.sub(" ", line)
-        line = _HANDLE_RE.sub(" ", line)
         line = _scan_phones(line)
+        line = _scan_messaging(line)
+        line = _HANDLE_RE.sub(" ", line)
         if line != raw:
             line = _tidy_punctuation(line)
         line = re.sub(r"[ \t]{2,}", " ", line).strip()

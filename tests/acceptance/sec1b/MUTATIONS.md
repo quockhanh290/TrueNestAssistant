@@ -37,3 +37,15 @@ phone14 `+82 10-1234-5678`, phone15 `+86 138 0013 8000`, phone16 `+7 912 345-67-
 phone28 soft hyphen inside, phone29 RLO inside (order of `PHONES` in test_sec1b_phone.py).
 Keep ids follow the order of `KEEP` (keep00 `12.000.000đ/tháng`, keep03 `120.000.000 VND`, keep05
 `1.200.000.000đ`, keep13 `03.12.2026 - 05.01.2027`, keep14 `03/12/2026 - 05/12/2026`).
+
+## D19 (quyết định 19) — đột biến trên test_sec1b_d19.py (71 ca)
+
+| # | Đột biến (tạm, đã hoàn nguyên) | Kết quả |
+|---|---|---|
+| D1 | dãy trần P4 về `\d{9,11}` (bỏ điều kiện bắt đầu 0/84) | bắt (14 đỏ) |
+| D2 | bỏ dạng mạnh (nhãn + `:`/chữ ID) | bắt (30 đỏ) |
+| D3 | bỏ dạng yếu (nhãn + khoảng trắng + token giống ID) | bắt (1 đỏ: `zalo nhaxinh_dn`) |
+| D4 | `LINE` không phân biệt hoa thường (bỏ ràng buộc HOA/`id`) | SÓT (71 xanh): không ca nào có `line` thường + token giống ID (vd `line 6a`); `Bus line 6` bị token < 3 ký tự chặn sẵn |
+| D5 | `tele`/`tg` không cần `:` | bắt (2 đỏ: `television`, ca giữ) |
+| D6 | bỏ kiểm hình dạng ID ở dạng yếu (tên ứng dụng + từ thường bị xoá) | bắt (2 đỏ: `WeChat Pay`, `Zalo for`...) |
+| D7 | `_output_adds_nothing` không kiểm ID nhắn tin | bắt (6 đỏ) |

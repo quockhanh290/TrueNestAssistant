@@ -192,13 +192,15 @@ def _close(value, known):
 
 def _output_adds_nothing(source, result):
     """SEC1 1.3: the translation must not add a link, @username, phone or amount the source lacks."""
-    from db.descsrc import extract_money, find_links, phone_digits, strip_hidden
+    from db.descsrc import extract_money, find_links, messaging_ids, phone_digits, strip_hidden
     source, result = strip_hidden(source), strip_hidden(result)
     source_low = (source or "").lower()
     for item in find_links(result):
         if item not in source_low:
             return False
     if phone_digits(result) - phone_digits(source):
+        return False
+    if messaging_ids(result) - messaging_ids(source):
         return False
     source_vnd, source_usd = extract_money(source)
     result_vnd, result_usd = extract_money(result)
