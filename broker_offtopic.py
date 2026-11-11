@@ -8,14 +8,14 @@ GENERIC_REASONS = ("quá ngắn", "chưa đủ dấu hiệu bất động sản"
 
 REDIRECT = {
     "en": ("I only handle rental listings 🏠 Send me a listing (text or photos), "
-           "or tap ☰ Menu below to see what I can do."),
+           "or tap “☰ Trang chính” below to see what I can do."),
     "vi": ("Em chỉ nhận tin cho thuê nhà 🏠 Gửi bài cho thuê (chữ hoặc ảnh) cho em, "
-           "hoặc bấm ☰ Menu bên dưới để xem các việc em làm được nhé."),
+           "hoặc bấm ☰ Trang chính bên dưới để xem các việc em làm được nhé."),
     "ru": ("Я работаю только с объявлениями об аренде жилья 🏠 Отправьте мне объявление (текстом или фото) "
-           "или нажмите ☰ Меню ниже, чтобы увидеть, что я умею."),
-    "zh": "我只处理租房信息 🏠 请发给我租房帖子（文字或照片），或点击下方的 ☰ 菜单，看看我能做什么。",
+           "или нажмите «☰ Trang chính» ниже, чтобы увидеть, что я умею."),
+    "zh": "我只处理租房信息 🏠 请发给我租房帖子（文字或照片），或点击下方的「☰ Trang chính」，看看我能做什么。",
     "ko": ("저는 임대 매물만 처리해요 🏠 매물 글(텍스트 또는 사진)을 보내 주시거나, "
-           "아래 ☰ 메뉴를 눌러 제가 할 수 있는 일을 확인해 보세요."),
+           "아래 ‘☰ Trang chính’ 버튼을 눌러 제가 할 수 있는 일을 확인해 보세요."),
 }
 
 

@@ -28,9 +28,9 @@ OFFTOPIC_REPEAT = 5            # Q1: off-topic texts within the window that make
 OFFTOPIC_WINDOW_MIN = 60       # Q1: sliding window, minutes
 PHOTO_DAILY_CAP = 500          # Q4 (owner 11/11: 500, not the proposed 300): photos per broker per Vietnam day, bot + mini app together
 REDIRECT_EN = ("I only handle rental listings 🏠 Send me a listing (text or photos), "
-               "or tap ☰ Menu below to see what I can do.")                                   # Q2
+               "or tap “☰ Trang chính” below to see what I can do.")                                   # Q2
 REDIRECT_VI = ("Em chỉ nhận tin cho thuê nhà 🏠 Gửi bài cho thuê (chữ hoặc ảnh) cho em, "
-               "hoặc bấm ☰ Menu bên dưới để xem các việc em làm được nhé.")                  # Q2
+               "hoặc bấm ☰ Trang chính bên dưới để xem các việc em làm được nhé.")                  # Q2
 PHOTO_CAP_EN = ("Today's photo limit ({cap} photos) is reached. Photos sent from now on are not saved; "
                 "please send them again tomorrow.")                                          # Q5
 PHOTO_CAP_VI = "Hôm nay đã đủ {cap} ảnh, ảnh gửi thêm em chưa lưu được. Mai gửi lại giúp em nhé."  # Q5
