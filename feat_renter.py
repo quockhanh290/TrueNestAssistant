@@ -384,7 +384,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             import ai_budget
             with ai_budget.acting_as(uid, "renter", lang=lang):
                 answer = await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
-            if answer["off_topic"] and not rules.read_anything(_normalise_read(answer["parsed"])):
+            if answer["off_topic"] and not demand_ai.has_home_word(raw) and not rules.read_anything(_normalise_read(answer["parsed"])):
                 return await _reply(update, offtopic_text.get("offtopic", lang))      # SEC4 2
         if not rules.read_anything(rules.read_request(raw, now)["parsed"]):
             return await _reply(update, text.get("cannot_answer", lang))
@@ -424,7 +424,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             incoming = rules.read_request(raw, now)["parsed"]
         incoming = _normalise_read(incoming)
         read_something = rules.read_anything(incoming)
-        if ai_off_topic and not read_something:
+        if ai_off_topic and not read_something and not demand_ai.has_home_word(raw):
             # SEC4 2: the same AI call said it is not about renting: fixed sentence, nothing changes
             return await _reply(update, offtopic_text.get("offtopic", lang))
         merged = dict(parsed)

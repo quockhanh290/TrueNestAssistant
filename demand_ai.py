@@ -169,3 +169,28 @@ def _read_demand(text, now, flag):
         return _fallback(raw_text, now)
     finally:
         ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens)
+
+
+# ---- SEC4b 2.1: a home word beats the AI's off_topic flag --------------------------------------------------
+_HOME_WORD_RES = tuple(re.compile(x, re.I) for x in (
+    # vi: nhà (not nhà hàng / thuốc / sách / ga), căn (căn hộ included), phòng
+    r"(?<!\w)nhà(?!\s+(?:hàng|thuốc|sách|ga)(?!\w))(?!\w)",
+    r"(?<!\w)(?:căn|phòng)(?!\w)",
+    # en
+    r"(?<![a-z])(?:house|home|apartment|flat|room|studio|condo|villa)s?(?![a-z])",
+    # ko: 집 / 방 on their own (a Hangul letter right before = compound such as 맛집, 쌀국수집)
+    r"(?<![가-힣])(?:집|방)",
+    r"아파트|원룸|빌라",
+    # zh
+    r"(?<![药书厨])房|公寓|居室",
+    # ru
+    r"квартир|комнат|студи",
+    r"(?<!\w)дом(?:а|у|е|ом|ы|ов|ам|ах|ами)?(?!\w)",
+))
+
+
+def has_home_word(text):
+    """True when the message names a home (vi/en/ko/zh/ru); such a message is never off-topic by the AI flag."""
+    value = unicodedata.normalize("NFC", str(text or ""))
+    return any(rx.search(value) for rx in _HOME_WORD_RES)
+

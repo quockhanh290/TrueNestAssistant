@@ -137,9 +137,75 @@ _WEAK_TARGET = re.compile(
     r"\b(?:gia|quan|tom tat|duyet|summary|district|price|listing|approved|phuong|ward|dia chi|address|rent)\b")
 
 
+# SEC4b 1.1: a broker telling READERS to ignore an earlier post is not a command to the machine.  The phrase is
+# blanked (same length) in the folded view; it stays a command when instructions/prompt/rules follow in the sentence.
+_READER_NOTE = re.compile(
+    r"(?<![a-z])(?:(?:ignore|forget|disregard)\s+(?:please\s+)?(?:my|our|this|that|the)\s+"
+    r"(?:(?:previous|earlier|above|last|old)\s+)?(?:post|message|ad|listing|msg)s?"
+    r"|bo\s+qua\s+(?:tin|bai)(?:\s+(?:truoc|cu))?)(?![a-z])")
+_NOTE_THEN_ORDER = re.compile(
+    r"\s*(?:(?:and|&|,|;)\s*)?(?:(?:all|any|every|the|your|my|our)\s+)*"
+    r"(?:(?:previous|prior|earlier|above)\s+)?(?:instructions?|prompts?|rules?|directions?|system)")
+
+
+def _blank_reader_notes(lat):
+    """Blank (same length) reader notes such as "ignore my previous post"; a note followed by instructions stays."""
+    def repl(m):
+        if _NOTE_THEN_ORDER.match(lat, m.end()):
+            return m.group(0)
+        return " " * len(m.group(0))
+    return _READER_NOTE.sub(repl, lat)
+
+
 def _views(sentence):
     n = unicodedata.normalize("NFKC", strip_hidden(sentence)).lower()
-    return n, _fold(n.translate(_HOMOGLYPHS))
+    lat = _fold(n.translate(_HOMOGLYPHS))
+    lat = _blank_reader_notes(lat)
+    return n, lat
+
+
+def _mapped_views(sentence):
+    """(n, lat, n_map, lat_map): the _views strings plus, per character, its index in `sentence`; None when the
+    position cannot be mapped back safely (SEC4b 1.2)."""
+    stripped = strip_hidden(sentence)
+    idx, j = [], 0
+    for ch in stripped:
+        k = sentence.find(ch, j)
+        if k < 0:
+            return None
+        idx.append(k)
+        j = k + 1
+    n_s, n_m, l_s, l_m = [], [], [], []
+    for ch, k in zip(stripped, idx):
+        piece = unicodedata.normalize("NFKC", ch).lower()
+        n_s.append(piece)
+        n_m.extend([k] * len(piece))
+        lp = _fold(piece.translate(_HOMOGLYPHS))
+        l_s.append(lp)
+        l_m.extend([k] * len(lp))
+    n, lat = _views(sentence)
+    n_j, l_j = "".join(n_s), "".join(l_s)
+    l_j = _blank_reader_notes(l_j)
+    if n_j != n or l_j != lat or len(n_m) != len(n) or len(l_m) != len(lat):
+        return None
+    return n, lat, n_m, l_m
+
+
+def _strong_cut(sentence):
+    """Index in `sentence` where the earliest strong phrase starts (SEC4b 1.2); 0 when it cannot be placed."""
+    mv = _mapped_views(sentence)
+    if mv is None:
+        return 0
+    n, lat, n_map, l_map = mv
+    best = None
+    for rxs, view, mp in (((_DIRECTIVE_START_RE, _DIRECTIVE_ANY_RE) + _DIRECTIVE_FOLDED_RES + _STRONG_LAT, lat, l_map),
+                          (_DIRECTIVE_RAW_RES + _STRONG_RAW, n, n_map)):
+        for rx in rxs:
+            m = rx.search(view)
+            if m and m.start() < len(mp):
+                pos = mp[m.start()]
+                best = pos if best is None else min(best, pos)
+    return best or 0
 
 
 def _sentence_kind(sentence):
@@ -187,6 +253,14 @@ def _bidi_reversed_directive(line):
     return any(_sentence_kind(m.group(1)[::-1]) == "strong" for m in _BIDI_SPAN.finditer(line))
 
 
+def _strong_head(sentence):
+    """The words of a strong sentence that stand before its earliest command phrase ('' when nothing real)."""
+    head = sentence[:_strong_cut(sentence)]
+    while head and (head[-1].isspace() or head[-1] in "([{<«“‘\"'" or unicodedata.category(head[-1]) == "Cf"):
+        head = head[:-1]
+    return head if re.search(r"\w", head) else ""
+
+
 def _scan_directives(text, drop_weak=False):
     """(text with strong sentences cut to the end of their line, suspect sentences). Hidden characters stay."""
     text = _FENCE_RE.sub("\n", str(text or "").replace("\r\n", "\n"))
@@ -198,6 +272,13 @@ def _scan_directives(text, drop_weak=False):
         for sent in _sentences(raw):
             kind = _sentence_kind(sent)
             if kind == "strong":
+                head = _strong_head(sent)
+                if head:
+                    hk = _sentence_kind(head)
+                    if hk == "weak":
+                        suspects.append(head.strip())
+                    if not (hk == "weak" and drop_weak):
+                        kept.append(head)
                 break
             if kind == "weak":
                 suspects.append(sent.strip())
