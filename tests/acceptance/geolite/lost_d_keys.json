@@ -1,0 +1,1668 @@
+{
+ "_note": "GEOLITE round 0b (10/11/2026, main ca4141a): keys of data/street_district_counts.json that lost every 'đ' (source address_norm of nhatot-evidence.db drops it). old key -> key rebuilt from normalized_json.address with đ->d, and the old per-district counts. Measured by rebuilding with scripts/build_street_district.py logic; ACCEPTANCE data, do not edit.",
+ "total_rows_before": 8045,
+ "keys_before": 1330,
+ "keys": {
+  "10m khu o thi fpt city": {
+   "fixed": "10m khu do thi fpt city",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "a man": {
+   "fixed": "da man",
+   "counts": {
+    "Ngũ Hành Sơn": 5
+   }
+  },
+  "a man 1": {
+   "fixed": "da man 1",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "a man 11": {
+   "fixed": "da man 11",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "a man 14": {
+   "fixed": "da man 14",
+   "counts": {
+    "Ngũ Hành Sơn": 14
+   }
+  },
+  "a man 2": {
+   "fixed": "da man 2",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "a man 3": {
+   "fixed": "da man 3",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "a man 5": {
+   "fixed": "da man 5",
+   "counts": {
+    "Ngũ Hành Sơn": 5
+   }
+  },
+  "a man 7": {
+   "fixed": "da man 7",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "a man 8": {
+   "fixed": "da man 8",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "a man ong": {
+   "fixed": "da man dong",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "a man ong 1": {
+   "fixed": "da man dong 1",
+   "counts": {
+    "Ngũ Hành Sơn": 8
+   }
+  },
+  "a man ong 2": {
+   "fixed": "da man dong 2",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "a man ong 3": {
+   "fixed": "da man dong 3",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "a man ong 4": {
+   "fixed": "da man dong 4",
+   "counts": {
+    "Ngũ Hành Sơn": 4
+   }
+  },
+  "a phuoc": {
+   "fixed": "da phuoc",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "a phuoc 1": {
+   "fixed": "da phuoc 1",
+   "counts": {
+    "Hải Châu": 1,
+    "Ngũ Hành Sơn": 7
+   }
+  },
+  "a phuoc 10": {
+   "fixed": "da phuoc 10",
+   "counts": {
+    "Ngũ Hành Sơn": 5
+   }
+  },
+  "a phuoc 2": {
+   "fixed": "da phuoc 2",
+   "counts": {
+    "Ngũ Hành Sơn": 14
+   }
+  },
+  "a phuoc 6": {
+   "fixed": "da phuoc 6",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "a son 3": {
+   "fixed": "da son 3",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "ai an 4": {
+   "fixed": "dai an 4",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "ai an 5": {
+   "fixed": "dai an 5",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "ai hoc fpt": {
+   "fixed": "dai hoc fpt",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "am quang trung": {
+   "fixed": "dam quang trung",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "am sen": {
+   "fixed": "dam sen",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "am thanh 10": {
+   "fixed": "dam thanh 10",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "an hai ong": {
+   "fixed": "an hai dong",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "an hai ong 1": {
+   "fixed": "an hai dong 1",
+   "counts": {
+    "Sơn Trà": 9
+   }
+  },
+  "an on": {
+   "fixed": "an don",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "an on 2": {
+   "fixed": "an don 2",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "an on 5": {
+   "fixed": "an don 5",
+   "counts": {
+    "Cẩm Lệ": 1,
+    "Sơn Trà": 14
+   }
+  },
+  "an trung ong": {
+   "fixed": "an trung dong",
+   "counts": {
+    "Sơn Trà": 2
+   }
+  },
+  "an trung ong 1": {
+   "fixed": "an trung dong 1",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "an trung ong 4": {
+   "fixed": "an trung dong 4",
+   "counts": {
+    "Sơn Trà": 2
+   }
+  },
+  "ang hoi xuan": {
+   "fixed": "dang hoi xuan",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "ang huy ta": {
+   "fixed": "dang huy ta",
+   "counts": {
+    "Liên Chiểu": 1,
+    "Thanh Khê": 1
+   }
+  },
+  "ang inh van": {
+   "fixed": "dang dinh van",
+   "counts": {
+    "Thanh Khê": 3
+   }
+  },
+  "ang nguyen can": {
+   "fixed": "dang nguyen can",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "ang nhu mai": {
+   "fixed": "dang nhu mai",
+   "counts": {
+    "Cẩm Lệ": 3,
+    "Liên Chiểu": 1
+   }
+  },
+  "ang oan bang": {
+   "fixed": "dang doan bang",
+   "counts": {
+    "Ngũ Hành Sơn": 6
+   }
+  },
+  "ang thai mai": {
+   "fixed": "dang thai mai",
+   "counts": {
+    "Thanh Khê": 1
+   }
+  },
+  "ang thai than": {
+   "fixed": "dang thai than",
+   "counts": {
+    "Ngũ Hành Sơn": 5
+   }
+  },
+  "ang vu hy": {
+   "fixed": "dang vu hy",
+   "counts": {
+    "Hải Châu": 9,
+    "Sơn Trà": 15
+   }
+  },
+  "ang xuan thieu": {
+   "fixed": "dang xuan thieu",
+   "counts": {
+    "Ngũ Hành Sơn": 4
+   }
+  },
+  "ao cong soan": {
+   "fixed": "dao cong soan",
+   "counts": {
+    "Liên Chiểu": 6
+   }
+  },
+  "ao ngoc chua": {
+   "fixed": "dao ngoc chua",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "ao tan": {
+   "fixed": "dao tan",
+   "counts": {
+    "Liên Chiểu": 1,
+    "Ngũ Hành Sơn": 5
+   }
+  },
+  "ao xanh 1": {
+   "fixed": "dao xanh 1",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "ap an trach": {
+   "fixed": "dap an trach",
+   "counts": {
+    "Hòa Vang": 1
+   }
+  },
+  "au quang linh": {
+   "fixed": "dau quang linh",
+   "counts": {
+    "Cẩm Lệ": 3
+   }
+  },
+  "b1 khu o thi a phuoc": {
+   "fixed": "b1 khu do thi da phuoc",
+   "counts": {
+    "Thanh Khê": 1
+   }
+  },
+  "ba inh": {
+   "fixed": "ba dinh",
+   "counts": {
+    "Hải Châu": 3
+   }
+  },
+  "bac au": {
+   "fixed": "bac dau",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "bach ang": {
+   "fixed": "bach dang",
+   "counts": {
+    "Hải Châu": 14
+   }
+  },
+  "bach ang complex": {
+   "fixed": "bach dang complex",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "bach ang ong": {
+   "fixed": "bach dang dong",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "bach khoa a nang": {
+   "fixed": "bach khoa da nang",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "canh ai hoc fpt": {
+   "fixed": "canh dai hoc fpt",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "canh h fpt": {
+   "fixed": "canh dh fpt",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "cau o": {
+   "fixed": "cau do",
+   "counts": {
+    "Cẩm Lệ": 2
+   }
+  },
+  "cho thue nha nguyen can mt ep hoa xuan": {
+   "fixed": "cho thue nha nguyen can mt dep hoa xuan",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "gan ang huy tru": {
+   "fixed": "gan dang huy tru",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "gan h bach khoa": {
+   "fixed": "gan dh bach khoa",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "gan le ai hanh": {
+   "fixed": "gan le dai hanh",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "gan ong a": {
+   "fixed": "gan dong da",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "gan pham van ong": {
+   "fixed": "gan pham van dong",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "gan phan ang luu": {
+   "fixed": "gan phan dang luu",
+   "counts": {
+    "Hải Châu": 2
+   }
+  },
+  "gan tran bach ang": {
+   "fixed": "gan tran bach dang",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "gan tran hung ao": {
+   "fixed": "gan tran hung dao",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "gan uong nguyen phuoc lan": {
+   "fixed": "gan duong nguyen phuoc lan",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "ha ac": {
+   "fixed": "ha dac",
+   "counts": {
+    "Sơn Trà": 5
+   }
+  },
+  "hoa tho ong": {
+   "fixed": "hoa tho dong",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "hoang inh ai": {
+   "fixed": "hoang dinh ai",
+   "counts": {
+    "Cẩm Lệ": 3
+   }
+  },
+  "hoang uc luong": {
+   "fixed": "hoang duc luong",
+   "counts": {
+    "Sơn Trà": 4
+   }
+  },
+  "huynh ngoc u": {
+   "fixed": "huynh ngoc du",
+   "counts": {
+    "Cẩm Lệ": 13
+   }
+  },
+  "ien bien phu": {
+   "fixed": "dien bien phu",
+   "counts": {
+    "Hải Châu": 5,
+    "Sơn Trà": 2,
+    "Thanh Khê": 63
+   }
+  },
+  "inh at": {
+   "fixed": "dinh dat",
+   "counts": {
+    "Sơn Trà": 8
+   }
+  },
+  "inh chau": {
+   "fixed": "dinh chau",
+   "counts": {
+    "Cẩm Lệ": 4
+   }
+  },
+  "inh cong trang": {
+   "fixed": "dinh cong trang",
+   "counts": {
+    "Hải Châu": 2
+   }
+  },
+  "inh cong tru": {
+   "fixed": "dinh cong tru",
+   "counts": {
+    "Sơn Trà": 5
+   }
+  },
+  "inh nghe": {
+   "fixed": "dinh nghe",
+   "counts": {
+    "Sơn Trà": 23
+   }
+  },
+  "inh thi hoa": {
+   "fixed": "dinh thi hoa",
+   "counts": {
+    "Sơn Trà": 6
+   }
+  },
+  "inh thi van": {
+   "fixed": "dinh thi van",
+   "counts": {
+    "Thanh Khê": 1
+   }
+  },
+  "inh tien hoang": {
+   "fixed": "dinh tien hoang",
+   "counts": {
+    "Hải Châu": 4
+   }
+  },
+  "inh van chap": {
+   "fixed": "dinh van chap",
+   "counts": {
+    "Cẩm Lệ": 23,
+    "Hòa Vang": 1,
+    "Ngũ Hành Sơn": 1,
+    "Sơn Trà": 2
+   }
+  },
+  "ke le ai hanh": {
+   "fixed": "ke le dai hanh",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "khai ong 4": {
+   "fixed": "khai dong 4",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khe my ong": {
+   "fixed": "khe my dong",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "khu a phuoc": {
+   "fixed": "khu da phuoc",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "khu lk8 khu o thi hoa quy": {
+   "fixed": "khu lk8 khu do thi hoa quy",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khu o thi a phuoc": {
+   "fixed": "khu do thi da phuoc",
+   "counts": {
+    "Hải Châu": 4
+   }
+  },
+  "khu o thi ai hoc fpt": {
+   "fixed": "khu do thi dai hoc fpt",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khu o thi ecocharm": {
+   "fixed": "khu do thi ecocharm",
+   "counts": {
+    "Hòa Vang": 1
+   }
+  },
+  "khu o thi ecocharm lien chieu a nang": {
+   "fixed": "khu do thi ecocharm lien chieu da nang",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "khu o thi fpt": {
+   "fixed": "khu do thi fpt",
+   "counts": {
+    "Ngũ Hành Sơn": 27
+   }
+  },
+  "khu o thi fpt city": {
+   "fixed": "khu do thi fpt city",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "khu o thi fpt city a nang": {
+   "fixed": "khu do thi fpt city da nang",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khu o thi nam hoa xuan": {
+   "fixed": "khu do thi nam hoa xuan",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khu pham van ong": {
+   "fixed": "khu pham van dong",
+   "counts": {
+    "Sơn Trà": 4
+   }
+  },
+  "khu tran bach ang": {
+   "fixed": "khu tran bach dang",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "khue my ong": {
+   "fixed": "khue my dong",
+   "counts": {
+    "Ngũ Hành Sơn": 10
+   }
+  },
+  "khue my ong 02": {
+   "fixed": "khue my dong 02",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khue my ong 1": {
+   "fixed": "khue my dong 1",
+   "counts": {
+    "Ngũ Hành Sơn": 13
+   }
+  },
+  "khue my ong 10": {
+   "fixed": "khue my dong 10",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khue my ong 11": {
+   "fixed": "khue my dong 11",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "khue my ong 12": {
+   "fixed": "khue my dong 12",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khue my ong 14": {
+   "fixed": "khue my dong 14",
+   "counts": {
+    "Ngũ Hành Sơn": 21
+   }
+  },
+  "khue my ong 15": {
+   "fixed": "khue my dong 15",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khue my ong 2": {
+   "fixed": "khue my dong 2",
+   "counts": {
+    "Ngũ Hành Sơn": 9
+   }
+  },
+  "khue my ong 3": {
+   "fixed": "khue my dong 3",
+   "counts": {
+    "Ngũ Hành Sơn": 15
+   }
+  },
+  "khue my ong 301": {
+   "fixed": "khue my dong 301",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khue my ong 4": {
+   "fixed": "khue my dong 4",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "khue my ong 5": {
+   "fixed": "khue my dong 5",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khue my ong 6": {
+   "fixed": "khue my dong 6",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "khue my ong 7": {
+   "fixed": "khue my dong 7",
+   "counts": {
+    "Ngũ Hành Sơn": 32,
+    "Sơn Trà": 1
+   }
+  },
+  "khue my ong 8": {
+   "fixed": "khue my dong 8",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "kieu son en": {
+   "fixed": "kieu son den",
+   "counts": {
+    "Cẩm Lệ": 4
+   }
+  },
+  "kim ong": {
+   "fixed": "kim dong",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "lang ai hoc": {
+   "fixed": "lang dai hoc",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "le ai": {
+   "fixed": "le dai",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "le ai hanh": {
+   "fixed": "le dai hanh",
+   "counts": {
+    "Cẩm Lệ": 2,
+    "Hải Châu": 1
+   }
+  },
+  "le inh ky": {
+   "fixed": "le dinh ky",
+   "counts": {
+    "Cẩm Lệ": 2
+   }
+  },
+  "le inh ly": {
+   "fixed": "le dinh ly",
+   "counts": {
+    "Hải Châu": 21,
+    "Thanh Khê": 17
+   }
+  },
+  "le inh tham": {
+   "fixed": "le dinh tham",
+   "counts": {
+    "Hải Châu": 6
+   }
+  },
+  "le o": {
+   "fixed": "le do",
+   "counts": {
+    "Thanh Khê": 10
+   }
+  },
+  "le quang ao": {
+   "fixed": "le quang dao",
+   "counts": {
+    "Ngũ Hành Sơn": 36
+   }
+  },
+  "le quy on": {
+   "fixed": "le quy don",
+   "counts": {
+    "Hải Châu": 3
+   }
+  },
+  "le trung inh": {
+   "fixed": "le trung dinh",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "le uc tho": {
+   "fixed": "le duc tho",
+   "counts": {
+    "Sơn Trà": 5
+   }
+  },
+  "le van uc": {
+   "fixed": "le van duc",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "luong truc am": {
+   "fixed": "luong truc dam",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "ly ao thanh": {
+   "fixed": "ly dao thanh",
+   "counts": {
+    "Sơn Trà": 4
+   }
+  },
+  "mai ang chon": {
+   "fixed": "mai dang chon",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "mai hac e": {
+   "fixed": "mai hac de",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "mt ke le ai hanh": {
+   "fixed": "mt ke le dai hanh",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "my a ong": {
+   "fixed": "my da dong",
+   "counts": {
+    "Ngũ Hành Sơn": 6
+   }
+  },
+  "my a ong 10": {
+   "fixed": "my da dong 10",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "my a ong 12": {
+   "fixed": "my da dong 12",
+   "counts": {
+    "Ngũ Hành Sơn": 30
+   }
+  },
+  "my a ong 5": {
+   "fixed": "my da dong 5",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "my a ong 6": {
+   "fixed": "my da dong 6",
+   "counts": {
+    "Ngũ Hành Sơn": 4
+   }
+  },
+  "my a ong 7": {
+   "fixed": "my da dong 7",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "my a ong 8": {
+   "fixed": "my da dong 8",
+   "counts": {
+    "Ngũ Hành Sơn": 9
+   }
+  },
+  "my a tay": {
+   "fixed": "my da tay",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "my a tay 10": {
+   "fixed": "my da tay 10",
+   "counts": {
+    "Ngũ Hành Sơn": 8
+   }
+  },
+  "my a tay 11": {
+   "fixed": "my da tay 11",
+   "counts": {
+    "Ngũ Hành Sơn": 4
+   }
+  },
+  "my a tay 12": {
+   "fixed": "my da tay 12",
+   "counts": {
+    "Ngũ Hành Sơn": 9
+   }
+  },
+  "my a tay 4": {
+   "fixed": "my da tay 4",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "my a tay 5": {
+   "fixed": "my da tay 5",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "my a tay 6": {
+   "fixed": "my da tay 6",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "my a tay 9": {
+   "fixed": "my da tay 9",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "nai hien ong": {
+   "fixed": "nai hien dong",
+   "counts": {
+    "Sơn Trà": 7
+   }
+  },
+  "nai hien ong 11": {
+   "fixed": "nai hien dong 11",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "nguyen ang giai": {
+   "fixed": "nguyen dang giai",
+   "counts": {
+    "Sơn Trà": 2
+   }
+  },
+  "nguyen ang tuyen": {
+   "fixed": "nguyen dang tuyen",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "nguyen inh": {
+   "fixed": "nguyen dinh",
+   "counts": {
+    "Sơn Trà": 3
+   }
+  },
+  "nguyen inh chieu": {
+   "fixed": "nguyen dinh chieu",
+   "counts": {
+    "Hải Châu": 2,
+    "Ngũ Hành Sơn": 17,
+    "Sơn Trà": 3
+   }
+  },
+  "nguyen inh hoan": {
+   "fixed": "nguyen dinh hoan",
+   "counts": {
+    "Sơn Trà": 7
+   }
+  },
+  "nguyen inh tan": {
+   "fixed": "nguyen dinh tan",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "nguyen inh thi": {
+   "fixed": "nguyen dinh thi",
+   "counts": {
+    "Cẩm Lệ": 4
+   }
+  },
+  "nguyen inh trong": {
+   "fixed": "nguyen dinh trong",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "nguyen inh tuu": {
+   "fixed": "nguyen dinh tuu",
+   "counts": {
+    "Thanh Khê": 3
+   }
+  },
+  "nguyen nhu ai": {
+   "fixed": "nguyen nhu dai",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "nguyen o cung": {
+   "fixed": "nguyen do cung",
+   "counts": {
+    "Liên Chiểu": 2
+   }
+  },
+  "nguyen thi inh": {
+   "fixed": "nguyen thi dinh",
+   "counts": {
+    "Sơn Trà": 6
+   }
+  },
+  "nguyen thi inh gan cho an hai bac": {
+   "fixed": "nguyen thi dinh gan cho an hai bac",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "nguyen thuc uong": {
+   "fixed": "nguyen thuc duong",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "nguyen uc an": {
+   "fixed": "nguyen duc an",
+   "counts": {
+    "Sơn Trà": 5
+   }
+  },
+  "nguyen uc canh": {
+   "fixed": "nguyen duc canh",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "nguyen uc thieu": {
+   "fixed": "nguyen duc thieu",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "nguyen uc thuan": {
+   "fixed": "nguyen duc thuan",
+   "counts": {
+    "Ngũ Hành Sơn": 13
+   }
+  },
+  "nguyen uc trung": {
+   "fixed": "nguyen duc trung",
+   "counts": {
+    "Thanh Khê": 6
+   }
+  },
+  "o ba": {
+   "fixed": "do ba",
+   "counts": {
+    "Ngũ Hành Sơn": 25,
+    "Sơn Trà": 2
+   }
+  },
+  "o bi": {
+   "fixed": "do bi",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "o huy uyen": {
+   "fixed": "do huy uyen",
+   "counts": {
+    "Sơn Trà": 12
+   }
+  },
+  "o nhuan": {
+   "fixed": "do nhuan",
+   "counts": {
+    "Liên Chiểu": 12
+   }
+  },
+  "o oc lan": {
+   "fixed": "do doc lan",
+   "counts": {
+    "Cẩm Lệ": 13
+   }
+  },
+  "o oc loc": {
+   "fixed": "do doc loc",
+   "counts": {
+    "Cẩm Lệ": 3
+   }
+  },
+  "o quang": {
+   "fixed": "do quang",
+   "counts": {
+    "Hải Châu": 2,
+    "Thanh Khê": 4
+   }
+  },
+  "o quy": {
+   "fixed": "do quy",
+   "counts": {
+    "Cẩm Lệ": 4
+   }
+  },
+  "o the chap": {
+   "fixed": "do the chap",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "o xuan hop": {
+   "fixed": "do xuan hop",
+   "counts": {
+    "Sơn Trà": 2
+   }
+  },
+  "oan khue": {
+   "fixed": "doan khue",
+   "counts": {
+    "Ngũ Hành Sơn": 80
+   }
+  },
+  "oan ngoc nhac": {
+   "fixed": "doan ngoc nhac",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "oan quy phi": {
+   "fixed": "doan quy phi",
+   "counts": {
+    "Cẩm Lệ": 1,
+    "Hải Châu": 11,
+    "Liên Chiểu": 1
+   }
+  },
+  "oi cung": {
+   "fixed": "doi cung",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "ong a": {
+   "fixed": "dong da",
+   "counts": {
+    "Hải Châu": 19
+   }
+  },
+  "ong bai 1": {
+   "fixed": "dong bai 1",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "ong bai 2": {
+   "fixed": "dong bai 2",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "ong giang": {
+   "fixed": "dong giang",
+   "counts": {
+    "Sơn Trà": 2
+   }
+  },
+  "ong hai": {
+   "fixed": "dong hai",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "ong hai 2": {
+   "fixed": "dong hai 2",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "ong ich uong": {
+   "fixed": "ong ich duong",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  },
+  "ong ke": {
+   "fixed": "dong ke",
+   "counts": {
+    "Liên Chiểu": 2
+   }
+  },
+  "ong khoa 6": {
+   "fixed": "dong khoa 6",
+   "counts": {
+    "Ngũ Hành Sơn": 4
+   }
+  },
+  "ong khoa 7": {
+   "fixed": "dong khoa 7",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "ong kinh nghia thuc": {
+   "fixed": "dong kinh nghia thuc",
+   "counts": {
+    "Hải Châu": 2,
+    "Sơn Trà": 6
+   }
+  },
+  "ong sy nguyen": {
+   "fixed": "dong sy nguyen",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "ong tra 4": {
+   "fixed": "dong tra 4",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "ong tri 1": {
+   "fixed": "dong tri 1",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "ong tri 4": {
+   "fixed": "dong tri 4",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "ong tri 6": {
+   "fixed": "dong tri 6",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "pham inh ban": {
+   "fixed": "pham dinh ban",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "pham inh ho": {
+   "fixed": "pham dinh ho",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "pham van ong": {
+   "fixed": "pham van dong",
+   "counts": {
+    "Sơn Trà": 23
+   }
+  },
+  "phan ang luu": {
+   "fixed": "phan dang luu",
+   "counts": {
+    "Cẩm Lệ": 3,
+    "Hải Châu": 8,
+    "Sơn Trà": 1,
+    "Thanh Khê": 1
+   }
+  },
+  "phan huynh ieu": {
+   "fixed": "phan huynh dieu",
+   "counts": {
+    "Cẩm Lệ": 5,
+    "Ngũ Hành Sơn": 10
+   }
+  },
+  "phan inh thong": {
+   "fixed": "phan dinh thong",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "phan van at": {
+   "fixed": "phan van dat",
+   "counts": {
+    "Liên Chiểu": 4
+   }
+  },
+  "phan van inh": {
+   "fixed": "phan van dinh",
+   "counts": {
+    "Liên Chiểu": 3
+   }
+  },
+  "phia sau uong huynh lam": {
+   "fixed": "phia sau duong huynh lam",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "pho i bo": {
+   "fixed": "pho di bo",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "pho uc chinh": {
+   "fixed": "pho duc chinh",
+   "counts": {
+    "Sơn Trà": 10
+   }
+  },
+  "phuong an hai bac quan son tra a nang": {
+   "fixed": "phuong an hai bac quan son tra da nang",
+   "counts": {
+    "Sơn Trà": 22
+   }
+  },
+  "phuong an hai ong quan son tra a nang": {
+   "fixed": "phuong an hai dong quan son tra da nang",
+   "counts": {
+    "Sơn Trà": 3
+   }
+  },
+  "phuong an hai tay quan son tra a nang": {
+   "fixed": "phuong an hai tay quan son tra da nang",
+   "counts": {
+    "Sơn Trà": 5
+   }
+  },
+  "phuong an khe quan thanh khe a nang": {
+   "fixed": "phuong an khe quan thanh khe da nang",
+   "counts": {
+    "Thanh Khê": 1
+   }
+  },
+  "phuong binh hien quan hai chau a nang": {
+   "fixed": "phuong binh hien quan hai chau da nang",
+   "counts": {
+    "Hải Châu": 7
+   }
+  },
+  "phuong hai chau i quan hai chau a nang": {
+   "fixed": "phuong hai chau i quan hai chau da nang",
+   "counts": {
+    "Hải Châu": 3
+   }
+  },
+  "phuong hoa an quan cam le a nang": {
+   "fixed": "phuong hoa an quan cam le da nang",
+   "counts": {
+    "Cẩm Lệ": 8
+   }
+  },
+  "phuong hoa cuong bac quan hai chau a nang": {
+   "fixed": "phuong hoa cuong bac quan hai chau da nang",
+   "counts": {
+    "Hải Châu": 2
+   }
+  },
+  "phuong hoa cuong nam quan hai chau a nang": {
+   "fixed": "phuong hoa cuong nam quan hai chau da nang",
+   "counts": {
+    "Hải Châu": 2
+   }
+  },
+  "phuong hoa hai quan ngu hanh son a nang": {
+   "fixed": "phuong hoa hai quan ngu hanh son da nang",
+   "counts": {
+    "Ngũ Hành Sơn": 45
+   }
+  },
+  "phuong hoa hiep bac quan lien chieu a nang": {
+   "fixed": "phuong hoa hiep bac quan lien chieu da nang",
+   "counts": {
+    "Liên Chiểu": 9
+   }
+  },
+  "phuong hoa hiep nam quan lien chieu a nang": {
+   "fixed": "phuong hoa hiep nam quan lien chieu da nang",
+   "counts": {
+    "Liên Chiểu": 17
+   }
+  },
+  "phuong hoa khanh bac quan lien chieu a nang": {
+   "fixed": "phuong hoa khanh bac quan lien chieu da nang",
+   "counts": {
+    "Liên Chiểu": 3
+   }
+  },
+  "phuong hoa minh quan lien chieu a nang": {
+   "fixed": "phuong hoa minh quan lien chieu da nang",
+   "counts": {
+    "Liên Chiểu": 4
+   }
+  },
+  "phuong hoa quy quan ngu hanh son a nang": {
+   "fixed": "phuong hoa quy quan ngu hanh son da nang",
+   "counts": {
+    "Ngũ Hành Sơn": 4
+   }
+  },
+  "phuong hoa xuan quan cam le a nang": {
+   "fixed": "phuong hoa xuan quan cam le da nang",
+   "counts": {
+    "Cẩm Lệ": 13
+   }
+  },
+  "phuong khue my quan ngu hanh son a nang": {
+   "fixed": "phuong khue my quan ngu hanh son da nang",
+   "counts": {
+    "Ngũ Hành Sơn": 15
+   }
+  },
+  "phuong my an quan ngu hanh son a nang": {
+   "fixed": "phuong my an quan ngu hanh son da nang",
+   "counts": {
+    "Ngũ Hành Sơn": 11
+   }
+  },
+  "phuong thach thang quan hai chau a nang": {
+   "fixed": "phuong thach thang quan hai chau da nang",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "phuong thanh khe ong quan thanh khe a nang": {
+   "fixed": "phuong thanh khe dong quan thanh khe da nang",
+   "counts": {
+    "Thanh Khê": 1
+   }
+  },
+  "phuong tho quang quan son tra a nang": {
+   "fixed": "phuong tho quang quan son tra da nang",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "sat cho au moi": {
+   "fixed": "sat cho dau moi",
+   "counts": {
+    "Hải Châu": 1
+   }
+  },
+  "sat pham ong gan cau song han": {
+   "fixed": "sat pham dong gan cau song han",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "sau mat tien inh thi van": {
+   "fixed": "sau mat tien dinh thi van",
+   "counts": {
+    "Thanh Khê": 1
+   }
+  },
+  "son thuy ong 1": {
+   "fixed": "son thuy dong 1",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "son thuy ong 2": {
+   "fixed": "son thuy dong 2",
+   "counts": {
+    "Ngũ Hành Sơn": 2
+   }
+  },
+  "son thuy ong 3": {
+   "fixed": "son thuy dong 3",
+   "counts": {
+    "Ngũ Hành Sơn": 1
+   }
+  },
+  "suoi a 1": {
+   "fixed": "suoi da 1",
+   "counts": {
+    "Sơn Trà": 1
+   }
+  },
+  "tan a": {
+   "fixed": "tan da",
+   "counts": {
+    "Thanh Khê": 3
+   }
+  },
+  "thich quang uc": {
+   "fixed": "thich quang duc",
+   "counts": {
+    "Liên Chiểu": 4
+   }
+  },
+  "ton an": {
+   "fixed": "ton dan",
+   "counts": {
+    "Cẩm Lệ": 14,
+    "Hải Châu": 2,
+    "Sơn Trà": 2,
+    "Thanh Khê": 2
+   }
+  },
+  "ton that am": {
+   "fixed": "ton that dam",
+   "counts": {
+    "Hải Châu": 1,
+    "Thanh Khê": 5
+   }
+  },
+  "ton uc thang": {
+   "fixed": "ton duc thang",
+   "counts": {
+    "Liên Chiểu": 12
+   }
+  },
+  "tot ong": {
+   "fixed": "tot dong",
+   "counts": {
+    "Liên Chiểu": 1
+   }
+  },
+  "tran ai nghia": {
+   "fixed": "tran dai nghia",
+   "counts": {
+    "Ngũ Hành Sơn": 6
+   }
+  },
+  "tran ang": {
+   "fixed": "tran dang",
+   "counts": {
+    "Liên Chiểu": 3
+   }
+  },
+  "tran bach ang": {
+   "fixed": "tran bach dang",
+   "counts": {
+    "Ngũ Hành Sơn": 46,
+    "Sơn Trà": 4
+   }
+  },
+  "tran hung ao": {
+   "fixed": "tran hung dao",
+   "counts": {
+    "Cẩm Lệ": 1,
+    "Hải Châu": 4,
+    "Ngũ Hành Sơn": 13,
+    "Sơn Trà": 149
+   }
+  },
+  "tran inh an": {
+   "fixed": "tran dinh dan",
+   "counts": {
+    "Sơn Trà": 3
+   }
+  },
+  "tran inh long": {
+   "fixed": "tran dinh long",
+   "counts": {
+    "Cẩm Lệ": 7
+   }
+  },
+  "tran inh tri": {
+   "fixed": "tran dinh tri",
+   "counts": {
+    "Liên Chiểu": 31
+   }
+  },
+  "tran nguyen an": {
+   "fixed": "tran nguyen dan",
+   "counts": {
+    "Liên Chiểu": 6
+   }
+  },
+  "tran uc thong": {
+   "fixed": "tran duc thong",
+   "counts": {
+    "Sơn Trà": 9
+   }
+  },
+  "trieu quoc at": {
+   "fixed": "trieu quoc dat",
+   "counts": {
+    "Cẩm Lệ": 2
+   }
+  },
+  "trinh hoai uc": {
+   "fixed": "trinh hoai duc",
+   "counts": {
+    "Cẩm Lệ": 4
+   }
+  },
+  "trinh inh thao": {
+   "fixed": "trinh dinh thao",
+   "counts": {
+    "Cẩm Lệ": 2,
+    "Hải Châu": 1
+   }
+  },
+  "truong ang que": {
+   "fixed": "truong dang que",
+   "counts": {
+    "Ngũ Hành Sơn": 3
+   }
+  },
+  "truong inh": {
+   "fixed": "truong dinh",
+   "counts": {
+    "Sơn Trà": 13
+   }
+  },
+  "truong quang uoc": {
+   "fixed": "truong quang duoc",
+   "counts": {
+    "Cẩm Lệ": 1,
+    "Ngũ Hành Sơn": 14
+   }
+  },
+  "uc hien": {
+   "fixed": "duc hien",
+   "counts": {
+    "Liên Chiểu": 15
+   }
+  },
+  "uc loi 1": {
+   "fixed": "duc loi 1",
+   "counts": {
+    "Hải Châu": 3
+   }
+  },
+  "uc loi 3": {
+   "fixed": "duc loi 3",
+   "counts": {
+    "Hải Châu": 3
+   }
+  },
+  "van on": {
+   "fixed": "van don",
+   "counts": {
+    "Sơn Trà": 4
+   }
+  },
+  "vo van ang": {
+   "fixed": "vo van dang",
+   "counts": {
+    "Ngũ Hành Sơn": 4
+   }
+  },
+  "vu inh lien": {
+   "fixed": "vu dinh lien",
+   "counts": {
+    "Cẩm Lệ": 14
+   }
+  },
+  "vu inh long": {
+   "fixed": "vu dinh long",
+   "counts": {
+    "Sơn Trà": 4
+   }
+  },
+  "xa hoa bac huyen hoa vang a nang": {
+   "fixed": "xa hoa bac huyen hoa vang da nang",
+   "counts": {
+    "Hòa Vang": 3
+   }
+  },
+  "xe may uong cach mang thang 8": {
+   "fixed": "xe may duong cach mang thang 8",
+   "counts": {
+    "Cẩm Lệ": 1
+   }
+  }
+ }
+}

@@ -63,5 +63,46 @@ def test_gl3_other_switch_names_unchanged(h):
     # db/core.py:1231-1237
     sent = h.tap(OWNER, "notify:page:0")
     text = "\n".join(e.get("text") or "" for e in sent)
-    for name in ("Lead phù hợp", "Chất lượng tin", "Khách đặt lịch", "Nhắc lịch xem"):
+    for name in ("Chất lượng tin", "Khách đặt lịch", "Nhắc lịch xem", "Bản tin sáng, trưa, tối"):
         assert name in text, (name, text)
+
+
+# Round 0b (Khanh 10/11): notify_match follows the mini app too, and every switch has one name bot = web.
+MATCH_WANT = "Khách khớp căn đang có"     # webapp/static/v2/pages-more.js:473
+MATCH_OLD = "Lead phù hợp"                # db/core.py:1231
+
+
+def _bot_names(h):
+    """key -> name on the bot's /thongbao buttons, all pages (feat_notify.py:47-63, 3 per page)."""
+    import re
+    names = {}
+    for page in range(4):
+        for label, data in _labels(h.tap(OWNER, f"notify:page:{page}")):
+            if data.startswith("notify:pref:"):
+                names[data.split(":", 2)[2]] = re.sub(r"^\S+\s+", "", label).strip()   # drop the on/off mark
+    return names
+
+
+def _web_names(h):
+    """key -> name the /profile/notifications page shows (switch aria-label next to data-key)."""
+    import html as _html
+    import re
+    page = h.run_page("/profile/notifications", {}, [])["snapshots"][-1]["html"]
+    return {key: _html.unescape(name) for name, key in
+            re.findall(r'role="switch" aria-label="([^"]*)"[^>]*data-key="([^"]+)"', page)}
+
+
+def test_gl3_bot_names_notify_match_like_the_web(h):
+    # blocks: NOTIFY_PREF_LABELS["notify_match"] left as "Lead phù hợp" (db/core.py:1231).
+    sent = h.tap(OWNER, "notify:page:0")
+    text = "\n".join(e.get("text") or "" for e in sent)
+    assert MATCH_WANT in text and MATCH_OLD not in text, text
+
+
+def test_gl3_every_switch_has_one_name_bot_and_web(h):
+    # blocks: any key whose bot name differs from the page name (a JS override or a second table).
+    import db
+    bot_names, web_names = _bot_names(h), _web_names(h)
+    assert set(bot_names) == set(db.NOTIFY_PREFS) == set(web_names), (bot_names, web_names)
+    diff = {k: (bot_names[k], web_names[k]) for k in db.NOTIFY_PREFS if bot_names[k] != web_names[k]}
+    assert diff == {}, diff

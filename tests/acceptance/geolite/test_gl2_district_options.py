@@ -1,9 +1,9 @@
 """GEOLITE item 2 (Khanh 10/11): when the bot or the mini app asks again for the district, offer district
 buttons for EVERY listing whose district is empty: a street the existing street tables know -> the
-districts those tables give for it; any other street (or none) -> the 7 districts (locations.OLD_DISTRICTS).
+districts that table gives for it when the street has at least 3 listings in total (round 0b); any other
+street (or none, or fewer than 3 listings) -> the 7 districts (locations.OLD_DISTRICTS).
 One shared function for bot and web (R24). Source of "the street knows its districts": data already on main
-(data/street_district_counts.json, data/street_district_conflicts.json, street_districts of the location
-catalogue), never data/street_segments.json (Khanh 10/11: no street-segment rules merged). Spec section 2.
+(data/street_district_counts.json through locations._street_evidence), never data/street_segments.json (Khanh 10/11: no street-segment rules merged). Spec section 2.
 
 ACCEPTANCE FILE (rule R21): the coder must not edit, rename, skip or xfail anything here.
 Real paths (R7): feat_intake._ask_missing (the one entry that asks missing fields, feat_intake.py:3825),
@@ -59,6 +59,44 @@ def test_gl2_known_street_gets_only_its_districts_most_seen_first(h):
     # blocks: ignoring the street tables (always 7) and an order that is not by listing count.
     lid = h.draft(street=NTT)
     assert _labels(district_buttons(h.ask(lid, ["district"]), lid)) == NTT_DISTRICTS
+
+
+# Khanh 10/11 (round 0b): a street with a TOTAL under 3 listings in data/street_district_counts.json gets the
+# 7 districts; from 3 listings on, the districts that have listings, most listings first.  Rows are injected
+# through the loader cache locations._STREET_EVIDENCE (locations.py:505-530), the only reader the spec allows.
+THRESHOLD_ROWS = {
+    "glite hai": {"Sơn Trà": 2},                          # exactly 2 -> 7 districts
+    "glite ba": {"Cẩm Lệ": 3},                            # exactly 3, one district -> [Cẩm Lệ]
+    "glite chia": {"Hải Châu": 1, "Ngũ Hành Sơn": 2},     # 3 over 2 districts -> [Ngũ Hành Sơn, Hải Châu]
+    "glite mot hai": {"Thanh Khê": 1, "Sơn Trà": 1},      # 2 over 2 districts -> 7 districts
+}
+
+
+@pytest.fixture
+def rows(h, monkeypatch):
+    import cities
+    counts, conflicts, wards = locations._street_evidence()
+    merged = dict(counts)
+    merged.update(THRESHOLD_ROWS)
+    monkeypatch.setitem(locations._STREET_EVIDENCE, cities.DEFAULT_CITY, (merged, conflicts, wards))
+    return h
+
+
+@pytest.mark.parametrize("street,want", [
+    ("Glite Hai", SEVEN),
+    ("Glite Ba", ["Cẩm Lệ"]),
+    ("Glite Chia", ["Ngũ Hành Sơn", "Hải Châu"]),
+    ("Glite Mot Hai", SEVEN),
+])
+def test_gl2_threshold_three_listings(rows, street, want):
+    # blocks: no threshold (2 listings -> 1-2 buttons), threshold > 3 (3 listings -> 7), threshold per district
+    # instead of the street total ("Glite Chia"), and an order not by listing count.
+    h = rows
+    lid = h.draft(street=street)
+    bot_list = _labels(district_buttons(h.ask(lid, ["district"]), lid))
+    assert bot_list == want, (street, bot_list)
+    status, body = h.web("GET", f"/api/listing/{lid}")
+    assert status == 200 and body.get("district_options") == bot_list, (street, body.get("district_options"))
 
 
 def test_gl2_bot_and_web_offer_the_same_list(h):
