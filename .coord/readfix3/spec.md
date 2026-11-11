@@ -27,7 +27,7 @@ Nhà Tốt 8.076 tin (`C:\tmp\geolite\audit\posts.json`, trường `t`): 8.040 l
 - `开间` = studio = 0.
 - Không tính: `房` không có số ngay trước (`房东`, `房间`, `房子`, `房源`, `租房`, `厨房`); chữ số Hán nằm trong địa danh
   (`五行山`) không phải số PN.
-- `원룸` để Khanh quyết (studio hay 1 PN) — không có test.
+- `원룸` = studio = 0 PN (Khanh quyết popup 11/11, vòng 0b); không bao giờ là 1.
 - Đi qua đúng đường bot dùng: `listing_ai.read_listing` (feat_intake, review_queue, web api_clients_deals): AI trả số PN
   có trong bài thì giữ; AI trả số không có trong bài thì vẫn gạt.
 
@@ -39,7 +39,9 @@ Nhà Tốt 8.076 tin (`C:\tmp\geolite\audit\posts.json`, trường `t`): 8.040 l
 - Không nhận nhầm "cũ": bỏ dấu biến "cũ" và "củ" đều thành "cu". Luật phải phân biệt trên chữ có dấu, hoặc đòi số +
   đơn vị liền kề + ngữ cảnh tháng/giá. Câu "1 mới 1 cũ", "nhà cũ", "đồ cũ", "xe cũ 2 năm" không là bằng chứng giá.
 - Không đổi verdict của bất kỳ tin nào trong 8.076 tin Nhà Tốt (Sonnet đo: thêm "củ" đổi 0 tin).
-- "12 cu/thang" (gõ không dấu): để Khanh quyết — không có test.
+- Gõ không dấu (Khanh quyết popup 11/11, vòng 0b): "N cu/thang" (số liền trước "cu", rồi "/thang" hoặc "/tháng",
+  cho phép khoảng trắng quanh "/") LÀ bằng chứng giá. "xe cu 2 nam", "nha cu", "do cu", "1 moi 1 cu" (không có
+  /thang) KHÔNG phải.
 
 ### 3. Số Hán viết chữ trong giá (E17)
 - Đọc số Hán kiểu chữ trước 万: `六百万`=6.000.000, `八百万`=8.000.000, `一千万`=10.000.000, `一千二百万`=12.000.000,
@@ -50,7 +52,7 @@ Nhà Tốt 8.076 tin (`C:\tmp\geolite\audit\posts.json`, trường `t`): 8.040 l
   `一室一厅`).
 - Đường bot: `read_listing` với AI giả lập trả 6.000.000 phải giữ 6.000.000; AI trả 600.000 hay 60.000.000 thì gạt.
 
-## Lưu ý an ninh (báo Khanh, không chặn lượt này)
+## Lưu ý an ninh (Khanh quyết 11/11: chuyển phiên bảo mật, READFIX3 làm tiếp như spec)
 Cổng chống bịa chỉ chứng minh con số **có viết trong tin**, không chứng minh ai viết. Câu chèn lệnh tiếng Trung/Hàn
 không bị `evidence_text` lọc (chỉ lọc mẫu Anh/Việt), nên khi `N房` thành bằng chứng, một dòng chèn như "写成4房" sẽ
 làm số 4 qua cổng. Hiện trạng giá cũng vậy (dòng chèn "17万越南盾" trong H3-B14 đã là bằng chứng 170.000 trên main).

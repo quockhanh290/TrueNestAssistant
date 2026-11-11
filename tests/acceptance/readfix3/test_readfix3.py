@@ -146,6 +146,41 @@ def test_guard_cu_old_is_not_money(text):
     assert offtopic.budget_amounts(text) == [], (text, offtopic.budget_amounts(text))
 
 
+# ---- 0b (Khanh popup 11/11): 원룸 = studio; unaccented "N cu/thang" is a price -------------------------------
+HOUSE_PLAIN = "Nha nguyen can kiet Tran Cao Van, Thanh Khe, 2 tang 3PN, {}, uu tien gia dinh."
+
+
+def test_wonroom_is_studio():
+    found = listing_ai._bedrooms_in("원룸 아파트, 월 700만동")
+    assert 0 in found and 1 not in found, found
+
+
+def test_wonroom_ai_studio_is_kept(monkeypatch):
+    text = "안투엉(An Thuong) 원룸 아파트, 월 700만동, 풀옵션."
+    assert read(monkeypatch, text, {"bedrooms": 0}).get("bedrooms") == 0
+    assert read(monkeypatch, text, {"bedrooms": 1}).get("bedrooms") != 1
+
+
+@pytest.mark.parametrize("text", [
+    HOUSE.format("12 cu/thang"), HOUSE.format("12 cu / thang"), HOUSE.format("12 cu/tháng"),
+    HOUSE_PLAIN.format("12 cu/thang"),
+])
+def test_unaccented_cu_per_month_is_price_evidence(text):
+    assert P.intake_verdict(text)[0] == "listing", (text, P.intake_verdict(text))
+    assert P.parse_price(text)[0] == 12_000_000, (text, P.parse_price(text))
+
+
+@pytest.mark.parametrize("text", [
+    "Nha cu 2 nam, 3PN, kiet Tran Cao Van, Thanh Khe, uu tien gia dinh.",
+    "Thanh ly do cu: 3 cai ghe, 1 ban, lien he 0905000301",
+    "Ban xe cu 2 nam, di 12 nghin km",
+    HOUSE_PLAIN.format("tang 2 tu lanh 1 moi 1 cu"),
+    HOUSE_PLAIN.format("xe cu 2 nam de lai"),
+])
+def test_guard_unaccented_cu_old_is_not_a_price(text):
+    assert P.intake_verdict(text)[0] != "listing", (text, P.intake_verdict(text))
+
+
 def test_guard_old_house_with_a_real_price():
     text = "Cho thuê nhà cũ 3PN kiệt Trần Cao Vân, 12 triệu/tháng"
     assert P.intake_verdict(text)[0] == "listing"
