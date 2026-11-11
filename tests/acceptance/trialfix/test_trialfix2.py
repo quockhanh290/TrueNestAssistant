@@ -191,6 +191,8 @@ with r.bot.session():
         r.hand(POSTS[1], ("b1",), save=False)
         mark = len(r.bot.outbox)
         out["saved"] = r.save()
+        # CHATFIX Q-A2: the missing price is asked alone first; answer it so the rest moves to the web form.
+        r.bot.text(r.uid, "7tr")
         out["msgs"] = msgs(mark); out["cards_a"] = card_ids(lid)
     elif kind == "n1b":
         r.hand(FULLNP, ("a1",), save=False)

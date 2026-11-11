@@ -13,7 +13,7 @@ import datetime
 from types import SimpleNamespace
 import unicodedata
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message, Update, WebAppInfo
 from telegram.error import NetworkError, TimedOut
 from telegram.ext import ContextTypes
 
@@ -366,6 +366,11 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
     return sent
 
 
+def negative_price_text(uid):
+    return (f"Em không nhận giá âm ạ. {get_pronoun(uid).capitalize()} gõ lại giá thuê "
+            "mỗi tháng giúp em nhé (VD: 13tr).")
+
+
 async def handle_summary_card_supplement(update, ctx, listing_id, text):
     """Apply a swipe-replied supplement and render that listing's card."""
     uid = update.effective_user.id
@@ -373,6 +378,9 @@ async def handle_summary_card_supplement(update, ctx, listing_id, text):
         uid, listing_id, text, source="bot", reply_to="card")
     if not result.get("ok"):
         return False
+    if result.get("kind") == "negative_price":
+        await update.message.reply_text(negative_price_text(uid))
+        return True
     if result.get("intent") in ("renter_request", "new_listing"):
         return True
     db.reply_log.record_reply(
@@ -867,6 +875,14 @@ def _forward_person_origin_key(msg):
     return f"hidden:{hidden_name}" if hidden_name else None
 
 
+def refusal_text(uid, reason):
+    """The standard non-rental refusal sentence; recruitment posts get their own."""
+    if reason == listing_parser.JOB_REASON:
+        return "Tin này em thấy là tin tuyển dụng, em chỉ nhận tin cho thuê nhé 😅"
+    return (f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
+            f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!")
+
+
 async def _forward_relevance_refusal(update, ctx, uid, text):
     kind, reason = listing_parser.intake_verdict(text)
     if kind == "listing":
@@ -877,8 +893,7 @@ async def _forward_relevance_refusal(update, ctx, uid, text):
         return True
     await ctx.bot.send_message(
         update.message.chat.id,
-        f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
-        f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!",
+        refusal_text(uid, reason),
         reply_markup=menu_button_keyboard(),
         reply_to_message_id=update.message.message_id)
     if db.refusal_opens_photo_window(text, reason):
@@ -1122,14 +1137,13 @@ async def send_intake_refusal(update, ctx, uid, text, reason, *, strike):
     else:
         _intake_refused_at.pop(uid, None)
     action = (db.maybe_strike_for_repeated_event(uid, "spam_content")
-              if strike else None)
+              if strike and reason != listing_parser.JOB_REASON else None)
     await natural_delay(update)
     if action:
         message = db.spam_violation_message(
             action, "spam_content", text, uid)
     else:
-        message = (f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
-                   f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!")
+        message = refusal_text(uid, reason)
     await ctx.bot.send_message(
         update.message.chat.id, message,
         reply_markup=menu_button_keyboard(),
@@ -2045,16 +2059,15 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                 reply_to_message_id=reply_to_message_id)
             return
         if intake_kind == "not_rental":
-            action = (None if buf.get("forward_source") else
+            action = (None if (buf.get("forward_source")
+                               or relevance_reason == listing_parser.JOB_REASON) else
                       db.maybe_strike_for_repeated_event(
                           uid, "spam_content"))
             if action:
                 message = db.spam_violation_message(
                     action, "spam_content", raw, uid)
             else:
-                message = (
-                    f"Tin này em thấy {relevance_reason}, nên chưa thể nhận 😅\n"
-                    f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!")
+                message = refusal_text(uid, relevance_reason)
             await ctx.bot.send_message(
                 chat_id, message,
                 reply_markup=menu_button_keyboard(),
@@ -2511,7 +2524,10 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
             await send_duplicate_notice(ctx.bot, uid, result["duplicate_notice"])
         except Exception:
             log.warning("duplicate notice send failed for %s", listing_id, exc_info=True)
+    fastpath_lead = ctx.user_data.pop("fastpath_lead", None)
     if not result.get("submitted"):
+        if fastpath_lead:
+            await _say(fastpath_lead + " ✓")
         if (result.get("kind") == "pending_info"
                 and "photos" in result.get("missing_fields", [])):
             await _say(listing_rules.WAITING_FOR_PHOTOS_TEXT.format(pn=pn), menu_button_keyboard())
@@ -2545,7 +2561,8 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     if fast_single_required:
         # L2: one missing required answer ends intake immediately.  Do not
         # open the optional-cost follow-up or the batch-import prompt.
-        await _say("Đã lưu ✅")
+        # B1 (Khanh 11/11): the answer's own "đã nhận ..." line and the save line are ONE message.
+        await _say(f"{fastpath_lead}, căn đã lưu ✅" if fastpath_lead else "Đã lưu ✅")
         await _promote_next_confirming(ctx, chat_id, uid)
         return True
     optional = db.get_listing(listing_id).get("parsed") or {}
@@ -2677,7 +2694,7 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "📱 Xem trong web app",
             web_app=WebAppInfo(url=webapp_url(
                 "/listings", ids=",".join(batch))))],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ])
     await q.edit_message_text(text, reply_markup=kb)
 
@@ -2927,7 +2944,19 @@ async def _duplicate_photo_hashes(file_ids):
     return {file_id: values[file_id] for file_id in file_ids if file_id in values}
 
 
-async def _send_duplicate_update_result(ctx, uid, chat_id, result):
+async def _send_duplicate_update_result(ctx, uid, chat_id, result, *, edit=None):
+    """One result message for "Cập nhật căn cũ" (B2, Khanh 11/11): what changed + a view button,
+    never the old listing's save card. `edit` is the callback query whose question message
+    becomes that single result message."""
+    from utils import webapp_url  # lazy: avoid cycle
+    added = int(result.get("photos_added") or 0)
+    done_text = ("Đã cập nhật căn cũ"
+                 + (f" (thêm {added} ảnh)" if added else "") + " ✓")
+    view = InlineKeyboardMarkup([[InlineKeyboardButton(
+        "Xem căn", web_app=WebAppInfo(
+            url=webapp_url(f"/listings/{result['listing_id']}")))]])
+    if edit is not None:
+        await edit.edit_message_text(done_text, reply_markup=view)
     for conflict in result.get("conflicts") or []:
         label = listing_rules.listing_field_label(conflict["field"])
         markup = InlineKeyboardMarkup([[
@@ -2940,13 +2969,8 @@ async def _send_duplicate_update_result(ctx, uid, chat_id, result):
             chat_id,
             f"{label} đang khác thông tin trên thẻ. {get_pronoun(uid).capitalize()} muốn Đổi hay Giữ ạ?",
             reply_markup=markup)
-    if not result.get("conflicts"):
-        listing = db.get_listing(result["listing_id"])
-        text, markup = _confirm_summary(
-            listing, get_pronoun(uid), "", "", hl_stage=False)
-        await ctx.bot.send_message(
-            chat_id, "Em đã cập nhật căn cũ rồi nhé ✓\n\n" + text,
-            reply_markup=markup)
+    if not result.get("conflicts") and edit is None:
+        await ctx.bot.send_message(chat_id, done_text, reply_markup=view)
 
 
 def _finish_duplicate_decision(ctx, dc):
@@ -3135,9 +3159,9 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if done.get("paste_draft_id"):
             _retarget_materialized_album(uid, done["paste_draft_id"], old_id)
         _finish_duplicate_decision(ctx, dc)
-        await q.edit_message_text("Em đã nhận lựa chọn cập nhật căn cũ ✓")
         await _send_duplicate_update_result(
-            ctx, uid, q.message.chat_id, {**done["result"], "listing_id": old_id})
+            ctx, uid, q.message.chat_id, {**done["result"], "listing_id": old_id},
+            edit=q)
         return
 
     if act != "save":
@@ -3526,6 +3550,10 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
 
     # 2. structured fields → correction (merge, stay in hl stage)
     old_phone = (l.get("parsed") or {}).get("primary_phone")
+    from db.money import has_negative_amount
+    if has_negative_amount(txt):
+        await reply_summary(negative_price_text(update.effective_user.id))
+        return
     result = listing_parser.parse_listing(txt)
     fields = {k: v for k, v in result["fields"].items()
               if k not in ("photo_count", "description", "highlights")
@@ -3681,6 +3709,9 @@ async def _continue_confirm_correction(
     result = db.understand_reply(
         uid, listing_id, text, source="bot", reply_to="card",
         confirmed_correction=force_correction)
+    if result.get("kind") == "negative_price":
+        await reply(negative_price_text(uid))
+        return
     fields = result.get("fields") or {}
     if not fields:
         await reply(
@@ -3842,14 +3873,17 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
     all_fields = list(dict.fromkeys([field] + list(remaining or [])))
     previous = ctx.user_data.get("awaiting") or {}
     planned = previous.get("plan_groups")
-    if planned:
+    price_first = None if planned else listing_rules.price_asked_first(all_fields)
+    if price_first:
+        groups = [price_first]
+    elif planned and any(name in all_fields for group in planned for name in group):
         # Keep the original partition.  A button answer removes only that
         # field; it must not cause a new bin-packing plan or duplicate a
         # question that was already shown.
         groups = [[name for name in group if name in all_fields]
                   for group in planned]
         groups = [group for group in groups if group]
-    else:
+    else:  # no plan yet, or every planned question is answered: plan what is left
         sizes = {name: sum(len(row) for row in
                            (_missing_keyboard_for_fields(listing_id, [name], with_districts=False).inline_keyboard
                             if _missing_keyboard_for_fields(listing_id, [name], with_districts=False) else []))
@@ -3900,7 +3934,9 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
     groups.sort(key=lambda group: min(all_fields.index(name) for name in group))
     fields = groups[0]
     ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": fields[0],
-                                 "remaining": [name for group in groups[1:] for name in group],
+                                 "remaining": ([name for name in all_fields if name not in fields]
+                                               if price_first else
+                                               [name for group in groups[1:] for name in group]),
                                  "prompt_fields": fields,
                                  "plan_groups": groups}
     await asyncio.sleep(1)
@@ -4360,7 +4396,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         }
         _buffers[uid] = buf
         fwd = entry.get("forward_source")
-        fwd_note = f" (forward từ {fwd})" if fwd else ""
+        fwd_note = f" (chuyển tiếp từ {fwd})" if fwd else ""
         has_caption = entry.get("caption") and entry["caption"].strip()
         if has_caption:
             try:
@@ -5388,7 +5424,11 @@ async def _handle_answer(update, ctx, awaiting, text):
         return  # keep awaiting this answer
     answered = ctx.user_data.setdefault("intake_answered_fields", {})
     answered.setdefault(listing_id, set()).add(field)
-    if success_message:
+    merge_into_save = bool(success_message and success_message.startswith("Đã lưu") and not still
+                           and ctx.user_data.get("single_required_fastpath"))
+    if merge_into_save:
+        ctx.user_data["fastpath_lead"] = success_message.removesuffix(" ✓")
+    elif success_message:
         await natural_delay(update)
         await reply(success_message)
     if still:

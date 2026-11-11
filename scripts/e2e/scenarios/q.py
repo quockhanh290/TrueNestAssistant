@@ -558,7 +558,7 @@ def Q19(sim):
         rows = r.ls()
         r.ck.hard(len(rows) == 1, f"phải có 1 căn ngay sau forward; có {len(rows)}")
         r.ck.hard(took < 4.0, f"đợi {took:.1f}s (phải tạo ngay, không chờ cửa sổ 5 giây)")
-        r.ck.hard(any("forward từ Kênh Cho Thuê Đà Nẵng" in t for t in r.texts()), f"tóm tắt không nêu nguồn; actual={r.texts()[-1:]}")
+        r.ck.hard(any("chuyển tiếp từ Kênh Cho Thuê Đà Nẵng" in t for t in r.texts()), f"tóm tắt không nêu nguồn; actual={r.texts()[-1:]}")
         r.ck.hard(r.strikes() == 0, f"strikes={r.strikes()}")
     return r.finish("Q19")
 
@@ -643,7 +643,7 @@ def Q23(sim):
         r.bot.advance(0.3)
         rows = r.ls()
         r.ck.hard(len(rows) == 1, f"forward ẩn danh phải ra 1 căn; có {len(rows)}")
-        r.ck.hard(any("forward từ Môi giới Bí Ẩn" in t for t in r.texts()), f"tóm tắt không nêu tên ẩn danh; actual={r.texts()[-1:]}")
+        r.ck.hard(any("chuyển tiếp từ Môi giới Bí Ẩn" in t for t in r.texts()), f"tóm tắt không nêu tên ẩn danh; actual={r.texts()[-1:]}")
         r.ck.hard(r.strikes() == 0, f"forward ẩn danh bị phạt strikes={r.strikes()}")
     return r.finish("Q23")
 

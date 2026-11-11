@@ -417,7 +417,7 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                     item["text"] = item["text"].replace(old_text, new_text)
             # Quyết định menu: thay lưới 11 nút cũ bằng một nút ☰ Menu.
             if "menu:new" in callbacks or "menu:home" in callbacks:
-                item["buttons"] = [[{"text": "☰ Menu", "callback_data": "menu:home", "url": None}]]
+                item["buttons"] = [[{"text": "☰ Trang chính", "callback_data": "menu:home", "url": None}]]
             # E2EFIX1 merge adds this bot-only confirmation line; the frozen
             # HEAD overlay intentionally does not contain it.
             if item.get("text") == "Đã chuyển căn sang Đã cho thuê.":

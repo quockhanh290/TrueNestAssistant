@@ -385,7 +385,7 @@ async def on_write_post_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         kb.append([InlineKeyboardButton(
             f"{i}. {listing_line(l)}{lang_tag}",
             callback_data=f"writeview:{l['id']}:vi")])
-    kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     await natural_delay(update)
     if items:
         text = (f"{get_pronoun(uid).capitalize()} muốn lấy bài đăng của căn nào? "

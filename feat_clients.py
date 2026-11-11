@@ -736,7 +736,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
                               callback_data=f"client:{cid}:0:a:a")],
         [InlineKeyboardButton("➕ Thêm khách khác",
                               callback_data="clients:new")],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ])
     send = (update_or_msg.edit_message_text
             if hasattr(update_or_msg, "edit_message_text")
@@ -1777,7 +1777,7 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
         "👀 Xem khách",
         callback_data=f"client:{client_id}:0:a:a")])
     kb.append([InlineKeyboardButton(
-        "⬅️ Menu", callback_data="menu:back")])
+        "☰ Trang chính", callback_data="menu:back")])
     lines = [f"Em tìm được <b>{len(matches)}</b> tin phù hợp "
              f"với <b>{client_html(c.get('name'))}</b>:"]
     if extra_keywords:
@@ -2102,7 +2102,7 @@ async def enrich_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 def _listing_clients_content(uid, listing_id, page=0):
     """(text, kb) for "khách hợp với căn này" (C9), from the shared rule."""
     pn = get_pronoun(uid)
-    back = [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]
+    back = [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]
     if not db.gate.usable_listing(uid, listing_id):
         return "Tin này không còn nữa.", InlineKeyboardMarkup([back])
     result = matching.listing_clients(uid, {"id": listing_id},
@@ -2338,5 +2338,5 @@ async def client_list_more(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("Lọc", callback_data=f"clients:filter:menu:{s}:{u_}")],
         [InlineKeyboardButton("Thêm khách", callback_data="clients:new")],
         [InlineKeyboardButton("Hoa hồng", callback_data="cms:cur")],
-        [InlineKeyboardButton("Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ]))

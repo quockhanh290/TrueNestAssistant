@@ -35,7 +35,7 @@ def webapp_url(path="/", **params):
 def menu_button_keyboard():
     """Return the one-button shortcut to the current main menu."""
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("☰ Menu", callback_data="menu:home"),
+        InlineKeyboardButton("☰ Trang chính", callback_data="menu:home"),
     ]])
 
 
@@ -806,7 +806,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
     photos = photo_count(l)
     lines = ["Em tóm tắt lại tin này nhé:", ""]
     if forward_source:
-        lines.append(f"↗️ (forward từ {forward_source})")
+        lines.append(f"↗️ (chuyển tiếp từ {forward_source})")
         lines.append("")
     has = False
 
@@ -924,7 +924,12 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
                                                  callback_data=f"cfm:area:{l['id']}")])
         kb = InlineKeyboardMarkup(rows[:6])
     else:
-        lines += ["", f"Đúng hết chưa {pn}?"]
+        if p.get("price_vnd"):
+            lines += ["", f"Đúng hết chưa {pn}?"]
+        else:
+            # Q-A2: the missing price is asked as its own question on the card.
+            lines += ["", f"Giá thuê bao nhiêu một tháng ạ? {pn.capitalize()} gõ giá giúp em (VD: 13tr), "
+                          "hoặc bấm lưu rồi bổ sung sau."]
         rows = [
             [InlineKeyboardButton("✅ Đúng rồi, lưu tin",
                                   callback_data=f"cfm:save:{l['id']}")],

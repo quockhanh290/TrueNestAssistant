@@ -2191,6 +2191,17 @@ _SALE_BUILDING = re.compile(r"toan\s+bo\s+toa|nguyen\s+toa|ca\s+toa|toa\s+(?:can
 _SALE_EARNING = re.compile(r"kin\s+(?:khach|phong)|full\s+(?:khach|phong)|fully\s+(?:occupied|leased|rented)|doanh\s+thu|revenue|cash\s*flow")
 _SALE_NOT_ASSET = re.compile(r"cho\s+thue|for\s+rent|lease|rental|doi\s+tac|hop\s+tac|thue\s+thau|can\s+thue|tim\s+thue|con\s+(?:\d+\s+|vai\s+|it\s+|mot\s+)?(?:phong|can)(?![a-z])|phong\s+trong|available|vacan")
 SALE_REASON = "là bài đăng bán"
+JOB_REASON = "là tin tuyển dụng"
+_JOB_WORDS = re.compile(
+    r"(?<![a-z0-9])(?:tuyen\s+nhan\s+vien|can\s+tuyen|gui\s+cv|tuyen\s+dung|viec\s+lam)(?![a-z0-9])")
+_JOB_RENT_OFFER = re.compile(r"cho\s+thue|for\s+rent|cho\s+muon")
+
+
+def looks_like_job_post(text):
+    """A recruitment post (tuyển nhân viên / cần tuyển / gửi CV / tuyển dụng / việc làm)
+    that offers nothing for rent."""
+    fold = _strip_accents(_norm(_ascii_digits(str(text or ""))))
+    return bool(_JOB_WORDS.search(fold)) and not _JOB_RENT_OFFER.search(fold)
 
 
 def _looks_like_sale(text):
@@ -2306,6 +2317,8 @@ def intake_verdict(text, *, photo_context=False):
     """Classify intake text without changing the legacy relevance verdict."""
     if _is_sale_post(text):
         return "not_rental", SALE_REASON
+    if looks_like_job_post(text):
+        return "not_rental", JOB_REASON
     if looks_like_renter_request(text):
         return "renter_request", "là nhu cầu tìm thuê nhà"
     relevant, reason = is_rental_relevant(text, photo_context=photo_context)

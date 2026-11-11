@@ -153,7 +153,7 @@ def _plans_kb(uid):
     if tier == "free":
         kb.append([InlineKeyboardButton(f"💎 Đăng ký Premium ({tier_price_k()['premium']})",
                                         callback_data="premium:want:premium")])
-    kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     return InlineKeyboardMarkup(kb)
 
 

@@ -162,7 +162,7 @@ async def _handle_query(update, ctx, uid, text):
                 f"{i}. Chi tiết",
                 callback_data=f"qdetail:{l['id']}:0"),
         ])
-    kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     await update.message.reply_text("\n".join(lines), parse_mode="HTML",
                                     reply_markup=InlineKeyboardMarkup(kb))
 
@@ -192,7 +192,7 @@ async def show_query_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if l["status"] not in ("rented", "negotiating", "deposited", "deleted"):
         kb.append([InlineKeyboardButton("🔑 Đánh dấu đã cho thuê",
                                        callback_data=f"qrented:{listing_id}")])
-    kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     await q.edit_message_text("\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
 
@@ -292,7 +292,7 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "➡️", callback_data=f"menu:list:{page+1}:{fstr}"))
     if nav:
         kb.append(nav)
-    kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     await natural_delay(update)
     await q.edit_message_text("\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))

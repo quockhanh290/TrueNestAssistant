@@ -262,3 +262,30 @@ def looks_like_amount(text, max_len=30):
         return False
     words = re.findall(r"[^\W\d_]+", t)
     return all(w in AMOUNT_WORDS for w in words)
+
+
+_NEG_AMOUNT = re.compile(
+    r"(?<![\w.,/:+-])-\d[\d.,]*\s*"
+    r"(?:(?:trieu|tr|cu|ty|ti|nghin|ngan|k|m|d|dong|vnd)(?![a-z0-9])|(?=\s|$|[,;.!?]))")
+
+
+def has_negative_amount(text):
+    """True when a typed reply carries a money amount with a leading minus
+    ("-5 triệu", "giá -5tr", "-5000000"). The shared rule for the Telegram card
+    reply path; the mini app form path rejects the same strings in
+    parse_price_answer. A range ("10-12tr"), a phone ("0901-234-567") or a
+    dash between words ("12tr - full") has a digit/word right before the dash
+    or none right after it, so it is not an amount with a minus."""
+    import unicodedata
+    folded = "".join(c for c in unicodedata.normalize("NFD", str(text or "").lower())
+                     if unicodedata.category(c) != "Mn").replace("đ", "d")
+    for m in _NEG_AMOUNT.finditer(folded):
+        before = folded[:m.start()]
+        if re.search(r"\d\s*(?:trieu|tr|cu|ty|ti|nghin|ngan|k|m|d)?\s*$", before):
+            continue  # "10 -12tr": a range, not a negative amount
+        tail = m.group(0)
+        has_unit = bool(re.search(r"[a-z]\s*$", tail))
+        digits = re.sub(r"\D", "", tail)
+        if has_unit or len(digits) >= 4:
+            return True
+    return False

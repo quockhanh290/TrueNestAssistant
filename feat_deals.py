@@ -106,7 +106,7 @@ async def cms_more(update, ctx):
         [InlineKeyboardButton("Ghi deal mới", callback_data="deal:new")],
         [InlineKeyboardButton("◀ Tháng trước", callback_data=f"cms:m:{pm.strftime('%Y%m')}")],
         [InlineKeyboardButton("Tháng này", callback_data="cms:cur")],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ]))
 
 

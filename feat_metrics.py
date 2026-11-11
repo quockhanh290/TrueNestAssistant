@@ -211,7 +211,7 @@ def _baocao_message(page=0):
         nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"rpt:page:{page + 1}"))
     if nav:
         rows.append(nav)
-    rows.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    rows.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     return text, InlineKeyboardMarkup(rows)
 
 

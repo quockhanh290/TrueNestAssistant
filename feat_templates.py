@@ -73,7 +73,7 @@ async def _tpl_list_send(msg_or_q, uid, client_id, edit, page=0):
         kb.append([InlineKeyboardButton(
             "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     else:
-        kb.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+        kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     markup = InlineKeyboardMarkup(kb)
     text = "💬 <b>Mẫu tin nhắn:</b>\nChọn mẫu để điền thông tin và copy nhé."
     if edit:

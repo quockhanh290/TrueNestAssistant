@@ -105,6 +105,10 @@ class TestBotRequiredAnswers(LinhFlowTest):
         """More than two question messages hands the draft to the mini app."""
         uid = self.broker()  # no saved profile phone: all three are missing
         lid = await self._paste_and_confirm(uid)
+        # CHATFIX Q-A2: the missing price is asked alone first; answering it leaves the rest
+        # (phone, ...) that still does not fit and goes to the mini app.
+        assert self.ctx(uid).user_data["awaiting"]["field"] == "price_vnd"
+        await self.text(uid, "12tr")
         assert self.ctx(uid).user_data["awaiting"]["field"] == "web_required_fields"
         assert db.get_listing(lid)["status"] in ("draft", "pending_info")
 

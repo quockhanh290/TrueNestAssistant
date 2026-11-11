@@ -95,7 +95,7 @@ def O2(sim):
     check(broker.get("pronoun") == PRON_ANH, "O2 xưng hô", repr(broker.get("pronoun")))
     final = sim.bot.outbox[-1]
     check("Xong!" in final["text"], "O2 tin cuối", repr(final["text"])[:200])
-    expect_button(sim, "⬅️ Menu", "O2 nút về menu", start["messages"])
+    expect_button(sim, "☰ Trang chính", "O2 nút về menu", start["messages"])
     mark = len(sim.bot.outbox)
     sim.bot.tap(uid, "menu:back")
     menu_labels = button_labels(sim, mark)
@@ -225,7 +225,7 @@ def O7(sim):
     registered = set(re.findall(r'CommandHandler\("(\w+)"', source))
     named = set(re.findall(r"(?<![\w/])/([a-z]+)\b", text))
     check(named and named <= registered, "O7 chỉ nói lệnh có thật", f"không đăng ký: {sorted(named - registered)}")
-    check("⬅️ Menu" in button_labels(sim, start["messages"]), "O7 nút Menu", repr(button_labels(sim, start["messages"])))
+    check("☰ Trang chính" in button_labels(sim, start["messages"]), "O7 nút Menu", repr(button_labels(sim, start["messages"])))
     n = len(_lines(text))
     check(n <= 20, "O7 /help không quá 20 dòng", f"{n} dòng")
     return _done("O7", ["help"], sim, start)

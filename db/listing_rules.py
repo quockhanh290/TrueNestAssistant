@@ -436,6 +436,16 @@ def has_exactly_one_required_missing(fields):
     return len(list(fields or [])) == 1
 
 
+def price_asked_first(fields):
+    """Q-A2 (Khanh 11/11): when the price is missing together with other required
+    fields, the price is asked alone first and the other fields follow afterwards.
+    Returns the list of fields to ask now (just the price) or None when no split applies."""
+    fields = list(fields or [])
+    if "price_vnd" in fields and len(fields) > 1:
+        return ["price_vnd"]
+    return None
+
+
 def missing_required_fields(listing, *, allow_legacy_pet_friendly=False):
     """Return required listing fields missing from a legacy row, in order."""
     return [{"field": field,

@@ -67,6 +67,8 @@ with r.bot.session():
     if kind == "missing_list":
         from db.listing_rules import REQUIRED_LISTING_FIELDS as F
         ctx = r.bot.ctx(r.uid); mark = len(r.bot.outbox)
+        # CHATFIX Q-A2: a missing price is asked alone first; the "Căn còn thiếu" list is the rest.
+        F = [f for f in F if f != "price_vnd"]
         r.bot.run(feat_intake._ask_missing(r.uid, r.uid, "tg:none", F[0], ctx, list(F[1:])))
         out["fields"] = list(F); out["said"] = say(mark)
     elif kind in ("swipe_noop", "swipe_fill", "plain_repeat"):

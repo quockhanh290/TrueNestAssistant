@@ -636,7 +636,7 @@ async def s2c_sent(update, ctx):
             InlineKeyboardButton(
                 "📝 Cập nhật ngay",
                 callback_data=f"send2client:followup:{c['id']}")],
-            [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+            [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
         ]))
 
 
@@ -700,7 +700,7 @@ async def s2c_nochoice(update, ctx):
             InlineKeyboardButton(
                 "📤 Gửi tin khác",
                 callback_data=f"send2client:start:{s2c['client_id']}")],
-            [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+            [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
         ]))
 
 

@@ -256,6 +256,13 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
                 "intent": "unclear", "via": "fallback",
                 "fallback_reason": "off"}
     parsed = listing.get("parsed") or {}
+    from .money import has_negative_amount
+    if has_negative_amount(text):
+        # One shared rule with the mini app (money.parse_price_answer): a negative
+        # amount is rejected, never read as its absolute value.
+        return {"ok": True, "kind": "negative_price", "updated": [],
+                "conflicts": [], "errors": [], "fields": {},
+                "intent": "supplement", "via": "rules", "fallback_reason": None}
     candidates = _rule_candidates(text)
     if confirmed_correction:
         result = apply_listing_supplement(

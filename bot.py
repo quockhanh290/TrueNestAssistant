@@ -193,7 +193,7 @@ def _help_keyboard():
          InlineKeyboardButton("👥 Khách", callback_data="help:topic:clients")],
         [InlineKeyboardButton("✍️ Gửi khách", callback_data="help:topic:send"),
          InlineKeyboardButton("💎 Gói", callback_data="help:topic:premium")],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ])
 
 
@@ -307,7 +307,7 @@ async def _onboard2_finish(update_or_q, ctx, uid, via_callback=False):
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("📝 Gửi tin đầu tiên",
                               callback_data="menu:new")],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ])
     if via_callback:
         await update_or_q.edit_message_text(text, reply_markup=kb,
@@ -391,7 +391,7 @@ async def show_help_topic(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         HELP_TOPICS.get(topic, HELP_TEXT.format(pn=get_pronoun(q.from_user.id), cmds=feat_menu.help_command_line())), parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("⬅️ Quay lại hướng dẫn", callback_data="menu:help")],
-            [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+            [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
         ] if topic in HELP_TOPICS else _help_keyboard().inline_keyboard))
 
 
@@ -436,7 +436,7 @@ async def show_profile(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         profile_score_text(uid, pn),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]]),
+            InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]]),
     )
 
 
@@ -611,7 +611,7 @@ def _contacts_kb() -> InlineKeyboardMarkup:
         [InlineKeyboardButton("📱 Sửa SĐT", callback_data="contact:edit:phone")],
         [InlineKeyboardButton("💬 Sửa Zalo", callback_data="contact:edit:zalo")],
         [InlineKeyboardButton("📘 Sửa Facebook", callback_data="contact:edit:facebook")],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ])
 
 
@@ -1194,7 +1194,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         else:
             _intake_refused_at.pop(uid, None)
         # 3rd spam submission in 1h → automatic strike
-        action = db.maybe_strike_for_repeated_event(uid, "spam_content")
+        action = (None if reason == listing_parser.JOB_REASON else
+                  db.maybe_strike_for_repeated_event(uid, "spam_content"))
         await natural_delay(update)
         if action:
             await update.message.reply_text(
@@ -1203,8 +1204,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             )
         else:
             await update.message.reply_text(
-                f"Tin này em thấy {reason}, nên chưa thể nhận 😅\n"
-                f"{get_pronoun(uid).capitalize()} gửi bài cho thuê giúp em nhé!",
+                feat_intake.refusal_text(uid, reason),
                 reply_markup=menu_button_keyboard(),
             )
         return
@@ -1227,7 +1227,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     if fwd:
         # clean channel promo footers from forwarded text
         _buffers[uid]["texts"] = [strip_forward_noise(text)]
-    fwd_note = f" (forward từ {fwd})" if fwd else ""
+    fwd_note = f" (chuyển tiếp từ {fwd})" if fwd else ""
     _buffers[uid]["text_at"] = time.time()
     if album_collecting(uid):
         # Album first, text while it is still collecting (RID50 run 2, owner
@@ -1238,7 +1238,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             uid, _buffers[uid], ctx, update.effective_chat.id)
     else:
         await update.message.reply_text(
-            f"Em nhận text{fwd_note} rồi! Đang đợi ảnh... 📥\n"
+            f"Em nhận bài{fwd_note} rồi! Đang đợi ảnh... 📥\n"
             f"({get_pronoun(uid)} gửi ít nhất 1 ảnh nhé, em cần ảnh để lưu tin)")
     asyncio.create_task(feat_intake._flush_after(uid, ctx))
 

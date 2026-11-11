@@ -522,7 +522,7 @@ async def _all_requests_overview(q, uid, pn):
     """Main-menu view: every open/matched broadcast request of the broker."""
     reqs = [r for r in db.list_broker_requests(uid)
             if r["status"] in ("open", "matched")]
-    back = [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]
+    back = [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]
     if not reqs:
         await q.edit_message_text(
             f"🤝 <b>Liên kết broker</b>\n\n"

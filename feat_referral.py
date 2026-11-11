@@ -61,7 +61,7 @@ def _moi_kb(uid):
     if link:
         rows.append([InlineKeyboardButton("📋 Lấy link mời",
                                           callback_data="referral:copylink")])
-    rows.append([InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")])
+    rows.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     return InlineKeyboardMarkup(rows)
 
 

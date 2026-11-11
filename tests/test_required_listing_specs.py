@@ -204,8 +204,10 @@ def test_real_callback_path_saves_after_button_taps_and_opens_next_draft():
 
 def test_five_missing_fields_are_grouped_into_at_most_three_keyboard_messages():
     ctx = SimpleNamespace(user_data={}, bot=_Bot())
-    asyncio.run(feat_intake._ask_missing(1, 1, "tg:one", "price_vnd", ctx,
-                                         ["primary_phone", "bedrooms", "bathrooms", "deposit_months"]))
+    # CHATFIX Q-A2 (Khanh 11/11): a missing price is asked alone first, so the grouping rule
+    # is exercised on the remaining four required fields.
+    asyncio.run(feat_intake._ask_missing(1, 1, "tg:one", "primary_phone", ctx,
+                                         ["bedrooms", "bathrooms", "deposit_months"]))
     assert len(ctx.bot.sent) <= 3
     assert all(sum(len(row) for row in markup.inline_keyboard) <= 6 and
                all(len(row) <= 3 for row in markup.inline_keyboard)

@@ -30,7 +30,7 @@ class _Update:
 def test_menu_button_keyboard_has_one_button():
     keyboard = utils.menu_button_keyboard().inline_keyboard
     assert len(keyboard) == len(keyboard[0]) == 1
-    assert keyboard[0][0].text == "☰ Menu"
+    assert keyboard[0][0].text == "☰ Trang chính"
 
 
 def test_menu_button_opens_the_same_menu_as_menu_renderer(monkeypatch):

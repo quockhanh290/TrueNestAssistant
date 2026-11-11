@@ -110,7 +110,7 @@ async def vw_new_from_more(update, ctx):
     cs = db.list_clients(q.from_user.id, limit=4)[:4]
     rows = [[InlineKeyboardButton(c.get("name") or "(chưa có tên)", callback_data=f"vw:c:{c['id']}")] for c in cs]
     rows.append([InlineKeyboardButton("Mở form trong app", web_app=WebAppInfo(url=webapp_url("/viewings/new")))])
-    rows.append([InlineKeyboardButton("Menu", callback_data="menu:back")])
+    rows.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
     await q.edit_message_text("Chọn khách để đặt lịch xem:", reply_markup=InlineKeyboardMarkup(rows))
 
 
@@ -454,7 +454,7 @@ async def _save_scheduling(q, ctx, saved_keyboard=False):
         kb = InlineKeyboardMarkup([
             [InlineKeyboardButton("❌ Huỷ lịch", callback_data=f"vw:del:{vid}"),
              InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:del:rs:{vid}")],
-            [InlineKeyboardButton("Menu", callback_data="menu:back")]])
+            [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]])
         await q.edit_message_text(text, reply_markup=kb)
     else:
         await q.edit_message_text(text, reply_markup=menu_button_keyboard())
@@ -972,7 +972,7 @@ def _viewings_list(uid, page=0):
     if not records:
         return "Chưa có lịch xem nào sắp tới.", InlineKeyboardMarkup([
             [InlineKeyboardButton("📅 Đặt lịch mới", callback_data="vw:c:new")],
-            [InlineKeyboardButton("☰ Menu", callback_data="menu:back")],
+            [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
         ])
     shown = records[page * 4:(page + 1) * 4]
     direct_button_count = sum(
@@ -1038,7 +1038,7 @@ async def vw_more(update, ctx):
     await q.answer()
     await q.edit_message_text("Thêm thao tác lịch xem:", reply_markup=InlineKeyboardMarkup([
         [InlineKeyboardButton("Đặt lịch mới", callback_data="vw:c:new")],
-        [InlineKeyboardButton("Menu", callback_data="menu:back")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ]))
 
 

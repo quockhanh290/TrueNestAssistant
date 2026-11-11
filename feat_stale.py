@@ -267,7 +267,7 @@ def _build_stale_item(uid, listing, position, total, *, now=None):
                              callback_data=f"stale:unsure:{listing['id']}"),
     ], [InlineKeyboardButton("➡️ Bỏ qua",
                              callback_data=f"stale:skip:{listing['id']}")],
-        [InlineKeyboardButton("⬅️ Menu", callback_data="menu:back")]]
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]]
     return "\n".join(lines), InlineKeyboardMarkup(kb), total
 
 
