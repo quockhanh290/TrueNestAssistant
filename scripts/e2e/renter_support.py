@@ -1,5 +1,6 @@
 """Hạ tầng e2e cho họ K (bot khách thuê): thế giới môi giới, tick giờ giả, cửa web khách. Chỉ DỰNG và GỌI, không kiểm."""
 import json
+import os
 import sqlite3
 import threading
 from contextlib import closing, contextmanager
@@ -19,8 +20,27 @@ PHONES = {77000101: "0911000111", 77000102: "0911000222", 77000103: "0911000333"
 LANDLORD = {77000101: "0905111001", 77000102: "0905111002", 77000103: "0905111003"}   # số chủ nhà trong tin (không được lộ cho khách)
 
 
+_SAVED_ENV = {}
+
+
+def restore_env():
+    """Trả LISTING_AI / ANTHROPIC_API_KEY về như trước setup (runner gọi sau mỗi kịch bản K)."""
+    for name, old in _SAVED_ENV.items():
+        if old is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = old
+    _SAVED_ENV.clear()
+
+
 def setup(sim):
-    """Gọi đầu mỗi kịch bản K: URL mini app giả, bảng khách thuê, MG khớp khu Sơn Trà (mỗi MG 1-2 căn)."""
+    """Gọi đầu mỗi kịch bản K: URL mini app giả, bảng khách thuê, MG khớp khu Sơn Trà (mỗi MG 1-2 căn).
+    Bot khách = bộ đọc luật, không gọi AI: tắt LISTING_AI và bỏ khoá AI chỉ cho họ K (trả lại ở restore_env)."""
+    restore_env()
+    for name in ("LISTING_AI", "ANTHROPIC_API_KEY"):
+        _SAVED_ENV[name] = os.environ.get(name)
+    os.environ["LISTING_AI"] = "0"
+    os.environ.pop("ANTHROPIC_API_KEY", None)
     import db.renter as renter_db
     import webapp.server as server
     config.WEBAPP_URL = "https://app.e2e"

@@ -32,8 +32,7 @@ def safety_check():
     if RUN_ROOT.resolve() not in allowed or not any(root == path.parent or root in path.parents for root in allowed) or path.name.lower() == "broker_bot.db":
         raise SystemExit(f"E2E path unsafe: {path}")
     os.environ.update({"TRANSLATION_ENABLED":"0", "TELEGRAM_BOT_TOKEN":"123456:SIMULATION-ONLY", "WEBAPP_DEV":"0", "NO_PROXY":"127.0.0.1,localhost",
-                       "RENTER_BOT_TOKEN":"222222:RENTER-SIMULATION", "LISTING_AI":"0"})
-    os.environ.pop("ANTHROPIC_API_KEY", None)   # bot khách: bộ đọc luật, không bao giờ gọi AI
+                       "RENTER_BOT_TOKEN":"222222:RENTER-SIMULATION"})
 def build_catalogue():
     return [f"{family}{number}"
             for family, count in SCENARIO_COUNTS.items()
@@ -73,11 +72,13 @@ class Simulation:
 def main(argv=None):
     safety_check(); sys.path.insert(0, str(ROOT))
     from scripts.e2e.report import line, write_report
-    p=argparse.ArgumentParser(); p.add_argument("--all",action="store_true"); p.add_argument("--smoke",action="store_true"); p.add_argument("--scenario"); args=p.parse_args(argv)
+    p=argparse.ArgumentParser(); p.add_argument("--all",action="store_true"); p.add_argument("--smoke",action="store_true"); p.add_argument("--scenario"); p.add_argument("--family", help="chạy cả một họ, ví dụ K"); args=p.parse_args(argv)
     results=[]
     selected_lanes = lanes()
     if args.scenario:
         selected_lanes = [(code, fn) for code, fn in selected_lanes if code == args.scenario]
+    if args.family:
+        selected_lanes = [(code, fn) for code, fn in selected_lanes if code[0] == args.family]
     for code, fn in selected_lanes:
         os.environ["E2E_FAMILY"] = code[0]
         sim=Simulation()
@@ -85,6 +86,10 @@ def main(argv=None):
             raw = fn(sim, code) if code[0] in CODE_FAMILIES else fn(sim)
             value=dict(raw, status=raw.get("status", "ĐẠT"), family=code[0])
         except Exception as exc: value={"code":code,"status":"CHƯA ĐẠT","error":repr(exc),"actual":sim.bot.texts()[-2:],"messages":len(sim.bot.outbox),"taps":len(sim.bot.taps),"errors":1,"family":code[0]}
+        finally:
+            if code[0] == "K":
+                from scripts.e2e import renter_support
+                renter_support.restore_env()   # trả lại LISTING_AI / ANTHROPIC_API_KEY sau kịch bản K
         results.append(value); print(line(value))
     if args.all: print(f"catalogue={len(build_catalogue())} (các họ khác CHƯA DỰNG)")
     report_name = "latest-report.json" if args.all else "single-report.json"

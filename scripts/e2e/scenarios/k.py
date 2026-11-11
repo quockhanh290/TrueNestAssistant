@@ -5,10 +5,12 @@ K21 bấm nút cũ / của người khác. Đặc tả: _plan_renter_e2e.md (Ph�
 
 Hạ tầng (bot khách giả, thế giới môi giới, giờ giả, cửa web) nằm ở scripts/e2e/renter_support.py và renter_world.py;
 hàm phụ ở đây chỉ DỰNG hoặc GỌI. Mọi phép kiểm nằm trong thân K<n> và đo Ý NGHĨA (trạng thái DB, người nhận tin,
-nút có/không), không đo nguyên câu. Kịch bản đỏ vì sản phẩm sai thì để đỏ và ghi lại; không vá sản phẩm ở đây.
+nút có/không), không đo nguyên câu. Cột "chạm/tin" của họ K KHÔNG dùng để đối chiếu (counters chỉ đọc bot môi giới); phép kiểm tin khách đọc rb.outbox trong thân kịch bản.
+Kịch bản đỏ vì sản phẩm sai thì để đỏ và ghi lại; không vá sản phẩm ở đây.
 """
 import datetime as dt
 import json
+import os
 
 from scripts.e2e import renter_support as rs
 from scripts.e2e import renter_world as rw
@@ -421,30 +423,92 @@ def K16(sim):
 
 # ------------------------------------------------------------------ K20
 def K20(sim):
-    """K20  Ngân sách vô lý (500 triệu, 1 tỷ, dãy 9 chữ số, 5 USD): không lưu ngân sách, hỏi lại bằng nút, không tạo yêu cầu; ngân sách hợp lệ sau đó dùng được."""
+    """K20  Ngân sách vô lý (500 triệu, 1 tỷ, dãy 9 chữ số, 5 USD): không lưu ngân sách, hỏi lại bằng nút, không tạo yêu cầu; ngân sách hợp lệ dùng được.
+    Chạm lớp chặn SEC2 thật: AI giả (đã đổi demand_ai.read_demand) trả số vô lý; gõ '500' ở bước hỏi; nút rb:bud:<mã>:500; PUT sửa yêu cầu."""
+    import demand_ai
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot
     outcome = {}
+
+    def probe(label, sentence, code="vi"):
+        rb.start(RENTER_A, code)
+        mark = len(rb.outbox)
+        rb.text(RENTER_A, sentence)
+        draft = rw.draft_row(sim, RENTER_A)
+        outcome[label] = {"step": (draft or {}).get("step"), "price": ((draft or {}).get("parsed") or {}).get("max_price"),
+                          "buttons": len(rw.data_of(rb, RENTER_A, "rb:bud:", mark)), "requests": len(rs.rows(sim, "SELECT id FROM renter_requests"))}
+
+    def bad(o):
+        return not (o["step"] == "budget" and o["price"] is None and o["buttons"] >= 3 and o["requests"] == 0)
+
+    insane = [("500m", "Tìm căn 2 phòng ngủ ở Sơn Trà ngân sách 500 triệu", 500_000_000),
+              ("1ty", "Tìm căn 2 phòng ngủ ở Sơn Trà ngân sách 1 tỷ", 1_000_000_000),
+              ("9so", "Tìm căn 2 phòng ngủ ở Sơn Trà ngân sách 123456789", 123_456_789)]
     with rb.session():
-        for label, sentence in [("500m", "Tìm căn 2 phòng ngủ ở Sơn Trà ngân sách 500 triệu"),
-                                ("1ty", "Tìm căn 2 phòng ngủ ở Sơn Trà ngân sách 1 tỷ"),
-                                ("9so", "Tìm căn 2 phòng ngủ ở Sơn Trà ngân sách 123456789"),
-                                ("usd", "Looking for a 2 bedroom apartment in Son Tra, budget 5 USD")]:
-            rb.start(RENTER_A, "vi" if label != "usd" else "en")
+        for label, sentence, _price in insane:
+            probe(label, sentence)
+        probe("usd", "Looking for a 2 bedroom apartment in Son Tra, budget 5 USD", "en")
+        ck.hard(not any(bad(o) for o in outcome.values()),
+                f"K20 (bộ đọc luật) mọi ngân sách vô lý phải: hỏi lại ngân sách bằng nút, không lưu ngân sách, không tạo yêu cầu: {outcome}")
+        # AI giả: khoá giả + đọc yêu cầu trả số vô lý, để chạm đúng lớp chặn SEC2 của bot
+        fake = {sentence: price for _l, sentence, price in insane}
+        original = demand_ai.read_demand
+
+        def fake_read(text, now):
+            price = fake.get(text)
+            if price is None:
+                return {}
+            return {"max_price": price, "bedrooms": 2, "bedroom_options": [2], "district": "Sơn Trà",
+                    "areas": [{"name": "Sơn Trà", "district": "Sơn Trà", "ward": None}]}
+        ai_outcome = {}
+        os.environ["ANTHROPIC_API_KEY"] = "fake-key-e2e"
+        demand_ai.read_demand = fake_read
+        try:
+            for label, sentence, _price in insane:
+                probe("ai_" + label, sentence)
+                ai_outcome[label] = outcome["ai_" + label]
+            ck.hard(not any(bad(o) for o in ai_outcome.values()),
+                    f"K20 (AI giả trả số vô lý) bot phải hỏi lại ngân sách, nháp không lưu số, không tạo yêu cầu: {ai_outcome}")
+            rb.text(RENTER_A, "500")
+            typed = rw.draft_row(sim, RENTER_A)
+            ck.hard(typed is not None and typed["step"] == "budget" and typed["parsed"].get("max_price") is None
+                    and not rs.rows(sim, "SELECT id FROM renter_requests"),
+                    f"K20 gõ '500' ở bước hỏi ngân sách: vẫn ở bước ngân sách, không lưu số, không tạo yêu cầu: {typed and (typed['step'], typed['parsed'].get('max_price'))}")
+            token = (typed or rw.draft_row(sim, RENTER_A))["token"]
             mark = len(rb.outbox)
-            rb.text(RENTER_A, sentence)
-            draft = rw.draft_row(sim, RENTER_A)
-            outcome[label] = {"step": (draft or {}).get("step"), "price": ((draft or {}).get("parsed") or {}).get("max_price"),
-                              "buttons": len(rw.data_of(rb, RENTER_A, "rb:bud:", mark)), "requests": len(rs.rows(sim, "SELECT id FROM renter_requests"))}
-        ck.hard(all(o["step"] == "budget" and o["price"] is None and o["buttons"] >= 3 and o["requests"] == 0 for o in outcome.values()),
-                f"K20 mọi ngân sách vô lý phải: hỏi lại ngân sách bằng nút, không lưu ngân sách, không tạo yêu cầu: {outcome}")
+            rb.tap(RENTER_A, f"rb:bud:{token}:500")
+            alerts = [m for m in rb.outbox[mark:] if m.get("kind") == "alert"]
+            after = rw.draft_row(sim, RENTER_A)
+            ck.hard(len(alerts) == 1 and after is not None and after["parsed"].get("max_price") is None and after["step"] == "budget"
+                    and not rs.rows(sim, "SELECT id FROM renter_requests"),
+                    f"K20 nút giả rb:bud:<mã>:500: báo không hợp lệ, nháp không lưu số, không tạo yêu cầu: {len(alerts)} {after and after['parsed'].get('max_price')}")
+        finally:
+            demand_ai.read_demand = original
+            os.environ.pop("ANTHROPIC_API_KEY", None)
         rb.start(RENTER_A, "vi")
         rb.text(RENTER_A, "Tìm căn 2 phòng ngủ ở Sơn Trà ngân sách 12 triệu")
         good = rw.draft_row(sim, RENTER_A)
         ck.hard(good is not None and good["step"] == "confirm" and good["parsed"].get("max_price") == 12_000_000,
                 f"K20 ngân sách 12 triệu hợp lệ phải tới bước xác nhận: {good}")
-    return ck.finish("K20", ["K20a 500 triệu", "K20b 1 tỷ", "K20c 9 chữ số", "K20d USD", "K20e hợp lệ"], sim, start)
+        # PUT sửa yêu cầu đã có với ngân sách vô lý
+        rid = rs.create_request_via_bot(sim)
+        with rs.web(sim) as w:
+            before = rs.rows(sim, "SELECT * FROM renter_requests")
+            sts = [w.renter("PUT", f"/api/renter/request/{rid}", {"changes": {"max_price": value}})[0]
+                   for value in (500_000_000, 1_000_000_000)]
+            kept = rs.rows(sim, "SELECT * FROM renter_requests")
+            st_ok, _b = w.renter("PUT", f"/api/renter/request/{rid}", {"changes": {"max_price": 14_000_000}})
+            changed = rs.rows(sim, "SELECT * FROM renter_requests")
+        ck.hard(rid and before and all(st == 400 for st in sts) and kept == before and st_ok == 200
+                and parsed_budget(before[0]) == 15_000_000 and parsed_budget(changed[0]) == 14_000_000,
+                f"K20 PUT sửa ngân sách 500 triệu / 1 tỷ bị từ chối (400), DB không đổi (15 triệu); 14 triệu hợp lệ được nhận: {sts} {st_ok}")
+    return ck.finish("K20", ["K20a luật", "K20b AI giả", "K20c gõ 500", "K20d nút giả", "K20e hợp lệ", "K20f PUT"], sim, start)
+
+
+def parsed_budget(row):
+    fields = json.loads(row["parsed_fields"] or "{}")
+    return fields.get("max_price", fields.get("budget_max"))
 
 
 # ------------------------------------------------------------------ K21
@@ -463,6 +527,13 @@ def K21(sim):
         alerts = [m for m in rb.outbox[mark:] if m.get("kind") == "alert"]
         ck.hard(len(alerts) == 1 and rs.rows(sim, "SELECT * FROM renter_requests") == snapshot,
                 f"K21 nút xác nhận cũ khi không còn nháp: đúng 1 báo hết hiệu lực, DB không đổi: {len(alerts)}")
+        real_ok = rw.data_of(rb, RENTER_A, "rb:ok:")[-1]
+        mark = len(rb.outbox)
+        rb.tap(RENTER_A, real_ok)
+        again = [m for m in rb.outbox[mark:] if m.get("kind") == "alert"]
+        ck.hard(real_ok != old_ok and len(rs.rows(sim, "SELECT id FROM renter_requests WHERE renter_telegram_id=?", RENTER_A)) == 1
+                and rs.rows(sim, "SELECT * FROM renter_requests") == snapshot and len(again) == 1,
+                f"K21 bấm lại ĐÚNG nút xác nhận thật lần hai: vẫn đúng 1 yêu cầu, DB không đổi, báo hết hiệu lực: {real_ok} {len(again)}")
         rb.start(RENTER_B, "vi")
         rb.text(RENTER_B, "Tìm căn 1 phòng ngủ ở Hải Châu 8 triệu")
         draft = rw.draft_row(sim, RENTER_B)
@@ -484,7 +555,7 @@ def K21(sim):
         rb.tap(RENTER_A, f"rb:dv:{tail}:abcdef123456:l")
         ck.hard(len(alerts_b) == 1 and not rs.rows(sim, "SELECT * FROM renter_debrief"),
                 f"K21 nút đánh giá của yêu cầu người khác / căn không có thật: báo hết hiệu lực, không ghi đánh giá nào: {len(alerts_b)}")
-    return ck.finish("K21", ["K21a nút cũ", "K21b mã nháp sai", "K21c đóng hộ", "K21d đánh giá lạ"], sim, start)
+    return ck.finish("K21", ["K21a nút cũ", "K21a2 bấm lại nút thật", "K21b mã nháp sai", "K21c đóng hộ", "K21d đánh giá lạ"], sim, start)
 
 
 # ------------------------------------------------------------------ K10
@@ -516,6 +587,31 @@ def K10(sim):
                 and soon is not None and dt.timedelta(minutes=0) <= slot_vn - soon <= dt.timedelta(minutes=35)
                 and ask is not None and dt.timedelta(minutes=60) <= ask - slot_vn <= dt.timedelta(minutes=75),
                 f"K10 khung giờ: tối trước 20:00 hôm trước, 30 phút trước giờ xem, hỏi sau 1 giờ: {evening} {soon} {ask} giờ xem={slot_vn}")
+        inbox = rb.to(RENTER_A)
+        texts = [m.get("text", "") for m in inbox]
+        pick = {"booked": [i for i, t in enumerate(texts) if "đã được chốt" in t],
+                "evening": [i for i, t in enumerate(texts) if t.startswith("Ngày mai")],
+                "soon": [i for i, t in enumerate(texts) if "Còn 30 phút" in t]}
+        ck.hard(all(len(v) == 1 for v in pick.values()) and pick["booked"][0] < pick["evening"][0] < pick["soon"][0],
+                f"K10 hộp tin của khách: tin đã chốt, tối trước 20:00, 30 phút trước mỗi loại ĐÚNG 1 tin thật sự tới khách, theo thứ tự: { {k: v for k, v in pick.items()} } tổng {len(texts)}")
+        booked_text = texts[pick["booked"][0]] if pick["booked"] else ""
+        every = " ".join(texts)
+        leaked = [p for p in (rs.PHONES[TUAN], rs.PHONES[MAI], *rs.LANDLORD.values()) if p in every]
+        ck.hard(rs.PHONES[LINH] in booked_text and not leaked,
+                f"K10 tin đã chốt có SĐT môi giới Linh; không tin nào gửi khách chứa SĐT Tuấn, Mai hay chủ nhà: {booked_text[:160]} lộ={leaked}")
+        shortlisted = rs.rows(sim, "SELECT s.listing_id, l.parsed FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
+                                   " WHERE s.request_id=? AND s.broker_id=?", rid, LINH)
+        s8 = [texts[i] for i in (pick["evening"] + pick["soon"])]
+        evening_items = texts[pick["evening"][0]].count("• ") if pick["evening"] else -1
+        ask_text = next((t for t in texts if "xong chưa" in t), "")
+        price_ok = True
+        price = json.loads(shortlisted[0]["parsed"]).get("price_vnd", 0) if shortlisted else 0
+        price = int(price)
+        if len(shortlisted) == 1 and price and price % 1_000_000 == 0:
+            price_ok = f"{price // 1_000_000} triệu" in ask_text
+        ck.hard(len(shortlisted) == 1 and len(s8) == 2 and all("Linh Trần" in t and "Tuấn" not in t for t in s8)
+                and evening_items == len(shortlisted) and price_ok,
+                f"K10 tin S8 (tối trước, 30 phút trước) chỉ nêu tên Linh, không nêu Tuấn, đúng 1 căn đã shortlist, và câu hỏi sau xem nêu đúng căn đó: {len(shortlisted)} {evening_items} {price_ok} giá={price} hỏi={ask_text[-60:]!r}")
         quiet = [s for k, v in by_kind.items() if k != "notice:prep_soon" for s in v if not 7 <= _vn(s).hour < 22]
         ck.hard(not quiet, f"K10 không tin nào (trừ nhắc 30 phút trước) gửi trong giờ yên lặng 22:00-07:00: {[_vn(s) for s in quiet]}")
         asks = rw.data_of(rb, RENTER_A, "rb:dv:")
@@ -533,7 +629,11 @@ def K10(sim):
         ck.hard([(f["verdict"], f["note"]) for f in final] == [("liked", "Giá hợp lý, sẽ gọi lại")] and len(summary) == 1
                 and [(i["broker_id"], i["status"]) for i in intents] == [(LINH, "booked"), (TUAN, "pending")],
                 f"K10 cuối chuỗi: đánh giá 'Ưng' + ghi chú lưu đúng, Linh nhận 1 tóm tắt, Linh booked còn Tuấn pending: {final} {intents} {len(summary)}")
-    return ck.finish("K10", ["K10a mỗi tin 1 lần", "K10b thứ tự", "K10c khung giờ", "K10d giờ yên lặng", "K10e đánh giá cuối"], sim, start)
+        note = "Giá hợp lý, sẽ gọi lại"
+        told_brokers = [m for m in sim.bot.outbox if note in m.get("text", "")]
+        ck.hard(not told_brokers and all(note not in m.get("text", "") for m in summary) and len(summary) == 1,
+                f"K10 tóm tắt gửi Linh không chứa câu ghi chú của khách (và không môi giới nào nhận câu đó): {[m.get('text', '')[:150] for m in told_brokers or summary]}")
+    return ck.finish("K10", ["K10a mỗi tin 1 lần", "K10 hộp tin khách", "K10 SĐT tin chốt", "K10 tin S8", "K10b thứ tự", "K10c khung giờ", "K10d giờ yên lặng", "K10e đánh giá cuối", "K10f tóm tắt không ghi chú"], sim, start)
 
 
 RUNNERS = {"K1": K1, "K2": K2, "K3": K3, "K6": K6, "K7": K7, "K8": K8, "K9": K9, "K10": K10, "K11": K11,
