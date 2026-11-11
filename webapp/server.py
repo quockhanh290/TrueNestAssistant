@@ -146,7 +146,7 @@ def broker_write_refusal(broker_id, method, pattern):
         return None
     if not db.is_unlimited(broker_id) and not db.get_broker(broker_id):
         return 403, {"error": "not_registered",
-                     "error_vi": "Anh/chị chưa đăng ký. Mở bot TrueNest và bấm /start trước nhé."}
+                     "error_vi": "Tài khoản chưa đăng ký. Mở bot TrueNest và bấm /start trước nhé."}
     blocked, _msg = db.is_muted_or_banned(broker_id)
     if not blocked:
         return None

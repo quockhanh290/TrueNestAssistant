@@ -26,6 +26,7 @@ def node(script, *paths):
 class TestMiniappFreshAfterWrite(HTTPCase):
     def test_successful_listing_and_client_writes_are_visible_to_real_server(self):
         """The in-process mutation is the same write that makes lower pages stale."""
+        db.get_or_create_broker(A, "a", "A")  # SEC1 decision 12: only a registered broker may write
         lid = db.create_listing(A, status="submitted", parsed={"price_vnd": 9_000_000})
         cid = db.create_client(A, name="Khách cũ")
         self.assertEqual(self.req("PUT", "/api/listing/" + lid,
@@ -42,6 +43,7 @@ class TestMiniappFreshAfterWrite(HTTPCase):
                                           {"fields": {"price_vnd": 15_000_000}})[1]["listing"]["price_vnd"], 15_000_000)
 
     def test_failed_save_does_not_change_stored_rows_or_write_version_contract(self):
+        db.get_or_create_broker(A, "a", "A")  # SEC1 decision 12: only a registered broker may write
         lid = db.create_listing(A, status="submitted", parsed={"price_vnd": 9_000_000})
         before = self.req("GET", "/api/listing/" + lid)[1]
         status, _ = self.req("PUT", "/api/listing/" + lid, {"fields": {"price_vnd": "bad"}})

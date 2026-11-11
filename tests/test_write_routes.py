@@ -81,6 +81,7 @@ class TestWriteRoutes(HTTPCase):
                          ("2PN", "Mô tả mới"))
 
     def test_w3_w4_validate_and_notes_are_append_only(self):
+        db.get_or_create_broker(A, "a", "A")  # SEC1 decision 12: only a registered broker may write
         status, body = self.req("POST", "/api/clients",
                                 {"name": "A", "budget_max": 15})
         self.assertEqual((status, body["reason"]), (400, "price_maybe_millions"))
@@ -145,6 +146,7 @@ class TestWriteRoutes(HTTPCase):
         self.assertEqual((status, body.get("reason")), (400, "unknown_field"), body)
 
     def test_post_idempotency_replays_without_another_row(self):
+        db.get_or_create_broker(A, "a", "A")  # SEC1 decision 12: only a registered broker may write
         key = "same-key"
         body = {"name": "Một khách"}
         first = self.req("POST", "/api/clients", body, key=key)

@@ -47,6 +47,7 @@ def test_hoian_q1_web_direct_ward_is_saved_without_area_and_told(fresh_db):
 
 def test_hoian_guard_web_junk_area_still_refused(fresh_db):
     # R17 guard, green on f01dfb2: free words are not an area (tests/test_write_routes_more.py:115).
+    set_pronoun(WEB)  # SEC1 decision 12: creates the brokers row a web write now needs
     status, body = web_call("POST", "/api/clients", {"name": "Minh", "ward": "zzz"}, WEB)
     assert status == 400 and body.get("field") == "ward", body
 
