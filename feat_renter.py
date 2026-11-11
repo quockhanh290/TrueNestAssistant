@@ -542,13 +542,15 @@ async def on_text(update, context):
     raw = getattr(update.effective_message, "text", None)
     if not raw or not raw.strip():
         return await _reply(update, text.get("not_text", _lang(update)))
+    (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX12 B2: any text drops the held question
     waiting = (getattr(context, "user_data", None) or {}).pop("debrief_note", None)
     reply_to = getattr(update.effective_message, "reply_to_message", None)
     if renter_debrief.note_is_meant(waiting, getattr(reply_to, "message_id", None) if reply_to else None,
                                     vntime.now().timestamp()):  # ui-timer
         if renter_debrief.looks_like_new_request(raw, vntime.now()):  # ui-timer  RUIFIX10 4: ask, do not guess
             code = "".join(random.choices("abcdefghjkmnpqrstuvwxyz23456789", k=6))  # RUIFIX11
-            context.user_data["debrief_note_or_request"] = {"text": raw, "waiting": waiting, "code": code}
+            context.user_data["debrief_note_or_request"] = {"text": raw, "waiting": waiting, "code": code,
+                                                              "expires": vntime.now().timestamp() + 600}  # RUIFIX12 B1
             lang = _lang(update)
             return await _reply(update, text.get("debrief_note_or_request_ask", lang), InlineKeyboardMarkup([[
                 _button("debrief_note_or_request_save", lang, "rb:nq:s:" + code),
@@ -619,6 +621,9 @@ async def on_callback(update, context):
         choice, _sep, code = rest.partition(":")
         held = ud.get("debrief_note_or_request")
         if not held or choice not in ("s", "n") or not code or code != held.get("code"):
+            return await _stale(query, lang)
+        if now.timestamp() > held.get("expires", 0):  # RUIFIX12 B1: the question lives 10 minutes from asking
+            ud.pop("debrief_note_or_request", None)
             return await _stale(query, lang)
         ud.pop("debrief_note_or_request", None)  # RUIFIX11: one tap only
         await query.answer()

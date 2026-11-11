@@ -201,6 +201,7 @@ def page(tg_id, request_id, now=None, path=None):
             answer = answers.get((raw["viewing_id"], str(raw["listing_id"])), {})
             home = {"key": key, **_listing(raw, lang), "verdict": answer.get("verdict"),
                     "tags": _json_list(answer.get("tags")), "reason": answer.get("reason"),
+                    "note": answer.get("note") or None,  # RUIFIX12 M2
                     "slot_at": raw["slot_at"], "order": index,
                     "last": is_last(conn, raw["viewing_id"], raw["listing_id"])}
             state = _followup_state(conn, request_id, raw["listing_id"], now)

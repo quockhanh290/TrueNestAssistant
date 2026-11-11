@@ -50,8 +50,6 @@
         hubStateBlock(kind, stateBody, kind === 'error' ? t.hub_retry : kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '',
           kind === 'error' ? 'retry' : 'open', kind === 'empty' ? t.hub_empty_title : message);
       if (kind === 'empty') body += '<div class="me-group" data-me-nav>' +
-        '<button type="button" class="me-row" data-me-row="request" data-open-bot><span class="me-row__text"><strong>' +
-        UI.esc(t.hub_row_request || '') + '</strong></span></button>' +
         '<button type="button" class="me-row" data-me-row="privacy" data-go="/me/privacy"><span class="me-row__text"><strong>' +
         UI.esc(t.hub_row_privacy || '') + '</strong></span><span class="me-chevron" aria-hidden="true">›</span></button></div>';
       ctx.el.innerHTML = '<main class="me-page" data-renter data-me-page data-me-state="' + kind + '">' + body + '</main>';
@@ -110,24 +108,28 @@
       var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load);
       ctx.el.querySelectorAll('[data-open-bot]').forEach(function (open) { open.addEventListener('click', function () { PF.close(); }); });
     }
-    function load() {
-      paintState('loading');
+    var loaded = false;
+    function load(silent) {
+      if (silent !== true) paintState('loading');
       var asked = wanted;
       API.renterMe(asked).then(function (result) {
         if (!alive) return;
+        loaded = true;
         result.texts = result.texts || data.texts;
         if (asked && (!result.request || result.request.id !== asked)) { forget(); wanted = ''; }
         else if (asked && (result.requests || []).length >= 2) PF.prefSet(PICK_KEY, asked);
         data = result; paint();
       }, function (error) {
-        if (!alive) return;
+        if (!alive || silent === true) return;
         if (error.status === 404 && asked) { forget(); wanted = ''; load(); return; }
         paintState(error.status === 401 ? 'expired' : 'error');
       });
     }
     paintState('loading');
     API.renterHubTexts().then(function (result) { if (alive) { data.texts = result.texts || {}; load(); } }, load);
-    return { noBack: true, buttons: function () { return {}; }, destroy: function () { alive = false; } };
+    /* RUIFIX12 M5: the router keeps this page's DOM under a sub page, so Back only unhides it; repaint from the server then. */
+    return { noBack: true, buttons: function () { return {}; }, onShow: function () { if (loaded) load(true); },
+      destroy: function () { alive = false; } };
   });
 
   App.route('/me/privacy', '', function (ctx) {
@@ -211,7 +213,7 @@
           data.homes.map(function (home) {
             var date = new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(home.viewed_at * 1000));
             return '<article class="history-row" data-history-home="' + UI.esc(home.key) + '"><span class="history-thumb" aria-hidden="true">' + UI.ICON.home(22) + '</span>' +
-              '<span><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(date) + '</small><small>' +
+              '<span><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(date) + '</small><small data-history-note>' +
               UI.esc(home.note || texts.history_note_empty) + '</small></span><b>' +
               UI.esc(home.verdict ? texts['debrief_verdict_' + home.verdict] : '—') + '</b></article>';
           }).join('') + '</div></main>'; App.refreshChrome();

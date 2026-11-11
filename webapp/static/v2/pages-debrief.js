@@ -75,7 +75,7 @@
     }
     function choose(verdict) {
       PF.haptic.select();
-      draft = { home: active.home.key, verdict: verdict, tags: [], reason: null, note: '' };
+      draft = { home: active.home.key, verdict: verdict, tags: [], reason: null, note: active.home.note || '' };
       if (verdict === 'not_viewed') { mode = 'missed'; paintMissed(); return; }
       saving = true; App.refreshChrome();
       API.saveRenterDebrief(ctx.params.id, draft).then(function (result) {

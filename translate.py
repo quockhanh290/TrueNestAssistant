@@ -585,6 +585,7 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
     free_saved = (row and not row["content_stale"] and not row["hand_edited"] and
                   row.get("provider") in ("mymemory", "lingva"))
     stored = row["text"] if row and not row["content_stale"] and not free_saved else None
+    localized["parsed"]["highlights"] = []  # RUIFIX12 S1: untranslated Vietnamese highlights never show on a foreign page
     if not stored and public:
         stored = (public + "\n" +
                   translations.FALLBACK_LABELS.get(lang, translations.FALLBACK_LABEL)).strip()

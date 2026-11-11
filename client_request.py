@@ -164,6 +164,15 @@ def _money_context(t, start, end):
                           t[max(0, start - 35):min(len(t), end + 25)]))
 
 
+def _full_digit_cue(t, start, end):
+    """RUIFIX12 B6: a full-digit amount is rent when a currency mark follows, a budget word precedes, or it is a bare x.xxx.xxx."""
+    if re.match(r"\s*(?:d|dong|vnd|₫)(?![a-z0-9])", t[end:end + 8]):
+        return True
+    if re.search(r"(?:ngan\s*sach|duoi|tam|khong\s+qua)\s*:?\s*$", t[max(0, start - 20):start]):
+        return True
+    return bool(re.fullmatch(r"\d{1,3}(?:[.,]\d{3}){2,}", t[start:end]))
+
+
 def _following_amount_label(t, start, end, pattern):
     """Find a nearby label only when this is its closest preceding amount."""
     after = t[end:min(len(t), end + 45)]
@@ -296,7 +305,7 @@ def _budgets(t, accented=None):
     for m in re.finditer(r"(?<![\d.,])(\d{1,3}(?:[., \t]\d{3})+|\d{7,})(?![\d.,])", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
         value = _quantity(m.group(1))
-        if value is not None and _money_context(t,m.start(),m.end()): record(value,value,"vnd",m.start(),m.end())
+        if value is not None and (_money_context(t,m.start(),m.end()) or _full_digit_cue(t,m.start(),m.end())): record(value,value,"vnd",m.start(),m.end())
     for m in re.finditer(r"\$\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:\$|usd\b|dollars?\b)", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
         value = _quantity(m.group(1) or m.group(2))

@@ -20,6 +20,7 @@
 .history-row { min-width:0; display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:var(--s-2); padding:var(--s-3); border-bottom:1px solid var(--c-border); }
 .history-row:last-child { border-bottom:0; }.history-row>span:nth-child(2) { min-width:0; display:grid; gap:2px; }
 .history-row strong,.history-row small { overflow:hidden; text-overflow:ellipsis; text-wrap:nowrap; }.history-row small { color:var(--c-text-3); font:var(--t-badge); }.history-row b { color:var(--c-primary); font:var(--t-badge); }
+.history-row small[data-history-note] { white-space:pre-line; overflow-wrap:anywhere; text-wrap:wrap; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-overflow:clip; }
 .history-thumb { width:48px; height:48px; display:grid; place-content:center; border-radius:var(--r-thumb); background:var(--c-surface-thumb); color:var(--c-thumb-fg); }
 .me-pick__list { border-top:1px solid var(--c-border); }
 .me-pick__list[hidden] { display:none; }
