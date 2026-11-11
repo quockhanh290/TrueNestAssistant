@@ -7,7 +7,7 @@
   function fill(value, slots) { return String(value || '').replace(/\{([^}]+)\}/g, function (_, key) { return slots && slots[key] != null ? String(slots[key]) : ''; }); }
 
   App.route('/debrief/:id', '', function (ctx) {
-    var alive = true, data = null, texts = savedTexts(ctx.params.id), mode = 'loading', active = null, draft = null, saving = false;
+    var alive = true, data = null, texts = savedTexts(ctx.params.id), mode = 'loading', active = null, draft = null, saving = false, skipped = {};
     function t(key, slots) { return fill(data && data.texts && data.texts[key] || texts[key] || '', slots); }
     function shell(state, body) {
       ctx.el.innerHTML = '<main class="debrief-page" data-debrief-page data-debrief-state="' + state + '">' + body + '</main>';
@@ -114,11 +114,15 @@
       });
     }
     function saveAndAdvance() {
+      if (!draft) {   /* opened straight on a T1/T2/T3 step (reload, bot link): nothing to save, move on */
+        if (active) skipped[active.home.key] = true;
+        active = null; mode = data.done ? 'summary' : 'ask'; paint(); return;
+      }
       var note = ctx.el.querySelector('[data-note]'); if (note) draft.note = note.value;
-      draft.finish = draft.verdict !== 'not_viewed' && activeIsLast();
+      var doneKey = draft.home; draft.finish = draft.verdict !== 'not_viewed' && activeIsLast();
       saving = true; App.refreshChrome();
       API.saveRenterDebrief(ctx.params.id, draft).then(function (result) {
-        if (!alive) return; data = result; saving = false; draft = null; active = null; mode = data.done ? 'summary' : 'ask'; paint();
+        if (!alive) return; skipped[doneKey] = true; data = result; saving = false; draft = null; active = null; mode = data.done ? 'summary' : 'ask'; paint();
       }, failSave);
     }
     /* S9b T1/T2/T3 (spec section 2): the step and the rule come from the server (home.followup); this only draws it. */
@@ -144,7 +148,7 @@
     }
     function answerStep(step, value) {
       var def = STEPS[step], f = followupOf(current()), code = def.rows.filter(function (row) { return row[0] === value; })[0][1];
-      PF.haptic.select(); saving = true; App.refreshChrome();
+      PF.haptic.tap(); saving = true; App.refreshChrome();
       API.saveRenterFollowup(ctx.params.id, { home: active.home.key, kind: def.kind, code: code, seen: f.n, source: def.source }).then(function (result) {
         if (!alive) return; saving = false;
         var home = current().home;
@@ -167,10 +171,12 @@
     }
     function paint() {
       if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty'), t('debrief_empty_body'), false)); return; }
+      var pending = mode === 'detail' || mode === 'missed' ? null : allHomes().filter(function (item) { var f = followupOf(item); return f && STEPS[f.step] && !skipped[item.home.key]; })[0];
+      if (pending) { active = pending; mode = 'followup'; paintFollowup(); return; }
       if (data.done) { mode = 'summary'; paintSummary(); } else if (mode === 'detail') paintDetail(); else if (mode === 'followup') paintFollowup(); else if (mode === 'end') paintEnd(); else if (mode === 'missed') paintMissed(); else { mode = 'ask'; paintAsk(); }
     }
     function load() {
-      mode = 'loading'; shell('loading', '<div class="debrief-skeleton"></div>');
+      mode = 'loading'; active = null; shell('loading', '<div class="debrief-skeleton"></div>');
       API.renterDebrief(ctx.params.id).then(function (result) { if (alive) { data = result; ctx.setTitle(t('debrief_door')); paint(); } }, function (error) {
         if (!alive) return;
         if (error && error.status === 401) shell('session', center(t('debrief_session_expired_title'), t('debrief_session_expired_body'), false));
