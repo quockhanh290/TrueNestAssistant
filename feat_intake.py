@@ -3904,6 +3904,7 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
             groups = list(candidates[0])
         if len(groups) > config.MAX_MISSING_QUESTIONS:
             groups = []
+    ask_lead = ctx.user_data.pop("ask_lead", None)
     if not groups:
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
         from utils import webapp_url
@@ -3922,7 +3923,7 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
             uid, chat_id, listing_id, ctx.bot.send_message)
         await ctx.bot.send_message(
             chat_id,
-            "Căn còn thiếu: " + ", ".join(
+            (f"{ask_lead}\n" if ask_lead else "") + "Căn còn thiếu: " + ", ".join(
                 listing_rules.listing_field_label(name).lower()
                 for name in all_fields) + ".",
             reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
@@ -3931,6 +3932,8 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
             **quote)
         await _promote_next_confirming(ctx, chat_id, uid)
         return
+    if ask_lead:
+        await ctx.bot.send_message(chat_id, ask_lead)
     groups.sort(key=lambda group: min(all_fields.index(name) for name in group))
     fields = groups[0]
     ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": fields[0],
@@ -5424,10 +5427,15 @@ async def _handle_answer(update, ctx, awaiting, text):
         return  # keep awaiting this answer
     answered = ctx.user_data.setdefault("intake_answered_fields", {})
     answered.setdefault(listing_id, set()).add(field)
-    merge_into_save = bool(success_message and success_message.startswith("Đã lưu") and not still
+    merge_into_save = bool(success_message
+                           and (success_message.startswith("Đã lưu") or field == "price_vnd")
+                           and not still
                            and ctx.user_data.get("single_required_fastpath"))
     if merge_into_save:
         ctx.user_data["fastpath_lead"] = success_message.removesuffix(" ✓")
+    elif success_message and field == "price_vnd" and still:
+        # PRICEMSG: the price acknowledgement rides in the next "Căn còn thiếu" message.
+        ctx.user_data["ask_lead"] = success_message
     elif success_message:
         await natural_delay(update)
         await reply(success_message)
