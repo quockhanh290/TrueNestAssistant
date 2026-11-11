@@ -16,7 +16,9 @@ from salefix_harness import env, lang_ok, prod
 from cb_harness import FULL_EN, FULL_VI
 
 QUESTIONS = {"vi": "Thị trường thuê nhà Đà Nẵng dạo này thế nào?",
-             "en": "What is the weather today?"}
+             "en": "How is the rental market in Da Nang these days?"}
+# SEC2 (Khanh quyết 10/11): "What is the weather today?" is off-topic now and gets the fixed redirect of
+# offtopic_text (tests/acceptance/sec2). The question here stays a renting question the bot cannot answer.
 FIRST = {"vi": FULL_VI, "en": FULL_EN}
 
 

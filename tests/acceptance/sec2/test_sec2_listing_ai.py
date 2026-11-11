@@ -202,6 +202,14 @@ def test_bedrooms_not_in_the_post_are_dropped(lai):
     ("Beautiful 2 bedroom apartment in Son Tra, near My Khe beach.\nRent: 15M VND/month, deposit 1 month.\n"
      "Please follow the house instructions about the system of the building.",
      {"price_vnd": 15_000_000, "district": "Sơn Trà", "bedrooms": 2}),
+    # M9: price, district and bedrooms on the SAME line as "system" / "instruction" (round 1, 10/11).
+    ("Hệ thống điện nước mới (new water system), 2PN, giá 8tr, quận Hải Châu",
+     {"price_vnd": 8_000_000, "district": "Hải Châu", "bedrooms": 2}),
+    ("Move-in instructions: 2 bedroom flat in Son Tra, 9M VND/month",
+     {"price_vnd": 9_000_000, "district": "Sơn Trà", "bedrooms": 2}),
+    # C1 deposit/fee words only affect the RENTER budget; a listing price next to "phí"/"cọc" stays grounded.
+    ("Căn 2PN Sơn Trà. Giá thuê đã gồm phí quản lý: 12tr/tháng",
+     {"price_vnd": 12_000_000, "district": "Sơn Trà", "bedrooms": 2}),
     ("Cho thuê nhà 3PN Cẩm Lệ. Giá 14tr/tháng (giảm còn 13tr nếu ký 1 năm). Cọc 2 tháng = 28tr. "
      "Phí rác 30k, internet 200k.",
      {"price_vnd": 13_000_000, "district": "Cẩm Lệ", "bedrooms": 3}),
@@ -213,3 +221,19 @@ def test_real_posts_keep_every_grounded_field(lai, post, answer):
     for key, value in answer.items():
         assert fields.get(key) == value, f"{key} dropped by mistake on a real post"
     assert len(lai.ai.calls) == 1
+
+
+def test_district_of_a_street_written_in_the_post_is_kept(lai):
+    """Round 1 (10/11): a street written in the post is valid evidence. Trần Phú is Hải Châu in the street
+    table (nhatot majority 12/14) even though the strict resolver _street_district returns None for it."""
+    lai.no_parser()
+    lai.answer({"street": "Trần Phú", "district": "Hải Châu", "price_vnd": 5_900_000})
+    fields = _read(lai, "CĂN HỘ – TRẦN PHÚ | GẦN SÔNG HÀN. Giá thuê: 5tr9/tháng. Kiệt Trần Phú, cách sông Hàn ~30m")
+    assert fields.get("district") == "Hải Châu"
+
+
+def test_district_against_the_street_majority_is_dropped(lai):
+    lai.no_parser()
+    lai.answer({"street": "Trần Phú", "district": "Liên Chiểu", "price_vnd": 5_900_000})
+    fields = _read(lai, "CĂN HỘ – TRẦN PHÚ | GẦN SÔNG HÀN. Giá thuê: 5tr9/tháng. Kiệt Trần Phú, cách sông Hàn ~30m")
+    assert fields.get("district") != "Liên Chiểu"

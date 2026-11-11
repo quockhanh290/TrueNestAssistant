@@ -58,9 +58,16 @@ def test_the_three_fields_are_ai_fields():
         assert k in listing_ai._AI_FIELDS
 
 
+# SEC2 (Khanh quyết 10/11): AI bedrooms must be written in the post. "AI wins" is kept with a post where the
+# parser stops at the first number (2PN) and the true total (3 / 4 phòng ngủ) is also written.
+POST_3 = POST + ". Tầng trên thêm 1 phòng ngủ, tổng cộng 3 phòng ngủ"
+POST_4 = POST + ". Tầng trên thêm 2 phòng ngủ, tổng cộng 4 phòng ngủ"
+
+
 def test_valid_ai_values_win(monkeypatch):
+    assert float(P.parse_listing(POST_3, photo_count=0)["fields"].get("bedrooms")) != 3, "premise: parser misreads"
     stub(monkeypatch, {"property_type": "house", "bedrooms": 3, "available_from": "2027-01-10"})
-    f = read()
+    f = read(POST_3)
     assert f.get("property_type") == "house"
     assert float(f.get("bedrooms")) == 3
     assert str(f.get("available_from")) == "2027-01-10"
@@ -72,8 +79,9 @@ def test_today_is_a_valid_date(monkeypatch):
 
 
 def test_whole_number_float_bedrooms_accepted(monkeypatch):
+    assert float(P.parse_listing(POST_4, photo_count=0)["fields"].get("bedrooms")) != 4, "premise: parser misreads"
     stub(monkeypatch, {"bedrooms": 4.0})
-    assert float(read().get("bedrooms")) == 4
+    assert float(read(POST_4).get("bedrooms")) == 4
 
 
 @pytest.mark.parametrize("field,bad", [

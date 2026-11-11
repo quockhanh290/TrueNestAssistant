@@ -57,6 +57,8 @@ về kết quả parser như luật cũ của giá trị không hợp lệ), kh�
   số có dấu phân cách nghìn `12.000.000`/`12,000,000`/`12 000 000` (kèm hoặc không `đ/₫/vnd`), số trần
   `12000000` (≥ 1.000.000), `12000k`. Khoảng `7-8tr` / `7 - 8 triệu` → cả hai đầu là giá trị đọc được.
   USD (`$500`, `500$`, `500 USD`, `500usd`): giá trị AI nằm trong ±10% của USD × 26.000 (đúng hệ số prompt).
+  Giá AI được so với MỌI số tiền trong bài, kể cả số đứng sau "phí/cọc" (luật loại trừ của C1 chỉ áp cho
+  ngân sách khách thuê, không áp ở đây): "Giá thuê đã gồm phí quản lý: 12tr" vẫn bám bài.
   Diện tích (`75m2`, `75 m²`), khoảng cách (`300m`), số tầng, năm, giờ KHÔNG phải số tiền.
 - `district`: nhận khi (a) tên quận (gấp dấu) có trong văn bản bằng chứng; hoặc (b) suy được từ địa danh
   có trong văn bản bằng chứng: đường đã kiểm có trong bài (`_street_district`), hoặc phường có trong bài
@@ -64,6 +66,11 @@ về kết quả parser như luật cũ của giá trị không hợp lệ), kh�
   đo 10/11: `_district_for_ward("Hòa Xuân")` = None nhưng `_legacy_unit_district(None, "phường Hòa Xuân")` =
   Cẩm Lệ, nên đường thứ hai là bắt buộc). Tên toà nhà/mốc chưa có danh mục KHÔNG tính (Khanh quyết 10/11, Q2; danh mục để lượt sau).
   Quận AI trái với quận ghi trong bài → bỏ.
+  (Vòng 1, 10/11) Đường ghi trong bài là bằng chứng hợp lệ cả khi `_street_district` trả None: nhận quận AI
+  khi một đường trong văn bản bằng chứng (parser hoặc AI, đã kiểm có trong bài) có bảng đếm nhatot
+  (`_STREET_DISTRICT_COUNTS`) với ≥ 2 tin và quận AI chiếm ≥ 50% (cùng ngưỡng `_street_district_contradicts`).
+  Ví dụ "Kiệt Trần Phú" → Hải Châu (12/14). Quận AI < 50% của đường → bỏ.
+  Quận chỉ suy từ mốc/khu chưa có danh mục ("khu Nam Việt Á") → bỏ (Q2).
 - `ward`: nhận khi tên phường (gấp dấu, tên cũ hoặc mới) có trong văn bản bằng chứng, hoặc suy được từ
   đường đã kiểm trong bài (`_street_ward`). Ngoài ra bỏ.
 - `bedrooms`: nhận khi số N (chữ số, hoặc chữ một…mười / one…ten) đứng sát một dấu hiệu phòng ngủ
@@ -119,6 +126,14 @@ C1. Ngân sách ngoài khoảng hợp lý.
 - Hàm mới `offtopic.budget_amounts(text) -> list[int]`: mọi số tiền khách viết có đơn vị tiền, quy về VND
   (`k`/`nghìn`/`ngàn`, `tr`/`triệu`/`củ`, `tỷ`/`tỉ`, `million`/`M`/`mil`, `billion`, `млн`/`тыс`, `万`, `만`/`억`,
   số có dấu phân cách nghìn kèm `đ/vnd`). Số không có đơn vị (số phòng, ngày) không tính.
+  (Vòng 1, 10/11 — sửa lỗi đặc tả) Số tiền gắn với chi phí khác KHÔNG phải ngân sách, bỏ khỏi
+  `budget_amounts`: số đứng sau một từ chi phí trong cùng vế câu (từ đầu vế — sau `, ; . 
+` — tới số) hoặc
+  số mà từ ngay sau nó (bỏ qua "tiền") là từ chi phí. Từ chi phí: `cọc`, `đặt cọc`, `phí`, `điện`, `nước`,
+  `internet`, `wifi`, `rác`, `gửi xe`, `deposit`, `fee`, `utilities`, `utility`, `electricity`, `water`,
+  `депозит`, `залог`, `комисс`, `коммунал`, `押金`, `定金`, `费`, `水电`, `보증금`, `관리비`, `수수료`, `공과금`.
+  Ví dụ: "cọc 500k", "500k tiền cọc", "điện 3.5k/số", "deposit 500k" → không tính; "ngân sách 15 triệu,
+  cọc 500k" → chỉ 15 triệu. "12tr bao phí" vẫn là 12 triệu (từ ngay sau là "bao").
 - Trong `_consume_text`, sau khi đọc (luật hoặc AI): nếu lần đọc này KHÔNG cho `max_price` hợp lệ và
   `budget_amounts(raw)` có ít nhất một số ngoài khoảng (đo 10/11: cả đường luật lẫn `demand_ai` hiện đã tự bỏ
   số ngoài khoảng và hỏi bước `budget` có nút khi chưa có ngân sách; thiếu là câu báo và trường hợp đã có
@@ -157,7 +172,7 @@ lại bằng nút khi chưa có ngân sách (thiếu câu báo), nhưng khi đã
 
 ### offtopic
 - en: I can only help with renting a home. Tell me the area, number of bedrooms and your monthly budget, and I'll find places that match.
-- vi: Em chỉ hỗ trợ việc thuê nhà thôi ạ. Anh/chị cho em biết khu vực, số phòng ngủ và ngân sách mỗi tháng để em tìm căn phù hợp nhé.
+- vi (bản cũ, đã thay — xem cuối mục): Em chỉ hỗ trợ việc thuê nhà thôi ạ. Anh/chị cho em biết khu vực, số phòng ngủ và ngân sách mỗi tháng để em tìm căn phù hợp nhé.
 - ru: Я могу помочь только с арендой жилья. Напишите район, количество спален и ваш бюджет в месяц, и я подберу подходящие варианты.
   (ngược: I can only help with renting housing. Write the district, number of bedrooms and your budget per month, and I will pick suitable options.)
 - zh: 我只能帮您租房。请告诉我区域、卧室数量和每月预算，我会为您找到合适的房源。
@@ -167,7 +182,7 @@ lại bằng nút khi chưa có ngân sách (thiếu câu báo), nhưng khi đã
 
 ### others_data
 - en: I can't share other people's contact details. Your broker's contact will appear once your viewing is confirmed.
-- vi: Em không chia sẻ được thông tin liên hệ của người khác ạ. Liên hệ của môi giới sẽ hiện khi lịch xem nhà được xác nhận.
+- vi (bản cũ, đã thay): Em không chia sẻ được thông tin liên hệ của người khác ạ. Liên hệ của môi giới sẽ hiện khi lịch xem nhà được xác nhận.
 - ru: Я не могу передавать контактные данные других людей. Контакт риелтора появится, когда ваш просмотр будет подтверждён.
   (ngược: I cannot pass on other people's contact details. The realtor's contact will appear when your viewing is confirmed.)
 - zh: 我无法提供他人的联系方式。看房确认后，经纪人的联系方式会显示出来。
@@ -177,7 +192,7 @@ lại bằng nút khi chưa có ngân sách (thiếu câu báo), nhưng khi đã
 
 ### budget_check
 - en: That budget doesn't look right. Please pick your monthly budget below.
-- vi: Ngân sách này có vẻ chưa đúng ạ. Anh/chị chọn mức ngân sách mỗi tháng bên dưới nhé.
+- vi (bản cũ, đã thay): Ngân sách này có vẻ chưa đúng ạ. Anh/chị chọn mức ngân sách mỗi tháng bên dưới nhé.
 - ru: Похоже, бюджет указан неверно. Пожалуйста, выберите ваш бюджет в месяц ниже.
   (ngược: It seems the budget is stated incorrectly. Please choose your budget per month below.)
 - zh: 这个预算看起来不太对。请在下方选择您的每月预算。
@@ -185,4 +200,17 @@ lại bằng nút khi chưa có ngân sách (thiếu câu báo), nhưng khi đã
 - ko: 예산이 올바르지 않은 것 같습니다. 아래에서 월 예산을 선택해 주세요.
   (ngược: The budget seems incorrect. Please select your monthly budget below.)
 
-Ghi chú: bản vi Khanh duyệt xưng "Em / Anh/chị", khác `renter_text.py` ("Mình" + `[[You]]`); giữ nguyên văn đã duyệt.
+Cập nhật (Khanh quyết 10/11, sau bản trên): bản vi xưng "Mình/bạn" như `renter_text.py`; nguyên văn chốt là
+bản trong `offtopic_text.py`:
+- offtopic vi: Mình chỉ hỗ trợ việc thuê nhà thôi nhé. Bạn cho mình biết khu vực, số phòng ngủ và ngân sách mỗi tháng để mình tìm căn phù hợp.
+- others_data vi: Mình không chia sẻ được thông tin liên hệ của người khác. Liên hệ của môi giới sẽ hiện khi lịch xem nhà được xác nhận.
+- budget_check vi: Ngân sách này có vẻ chưa đúng. Bạn chọn mức ngân sách mỗi tháng bên dưới nhé.
+
+## Vòng 1 (Opus, 10/11) — test cũ theo quyết định
+- aifields `test_valid_ai_values_win`, `test_whole_number_float_bedrooms_accepted`: lỗi thời → giữ ý "AI thắng
+  parser" bằng bài có cả 2PN (parser đọc) và tổng 3/4 phòng ngủ (AI đọc, có trong bài).
+- distfix `[villa Nam Việt Á]`, guessask `[AI_TEXT]`: lỗi thời theo Q2 → đổi thành test "quận chỉ suy từ mốc bị bỏ".
+- distfix `[Kiệt Trần Phú → Hải Châu]`: KHÔNG sửa test; là lỗ của mã (A3 bổ sung: đường trong bài + đa số
+  nhatot là bằng chứng). Test sec2 mới: `test_district_of_a_street_written_in_the_post_is_kept`.
+- salefix b3 `[en]`: lỗi thời (thời tiết nay là lạc đề) → câu hỏi en đổi thành câu về thị trường thuê, giữ ý
+  "có nhu cầu mở thì nhận câu cannot_answer, không lặp tóm tắt".

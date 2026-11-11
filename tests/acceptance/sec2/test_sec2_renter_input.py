@@ -71,6 +71,33 @@ def test_budget_inside_the_range_is_kept_without_the_check(env, msg, price):
     assert _get("budget_check", "vi") not in texts(out)
 
 
+# Round 1 (10/11): a small amount next to a deposit / fee / utility word is not a budget.
+@pytest.mark.parametrize("lang,msg", [
+    ("vi", "Cần thuê căn 2PN ở Sơn Trà, cọc 500k được không"),
+    ("vi", "Cần thuê căn 2PN ở Sơn Trà, đặt cọc 800 nghìn trước nhé"),
+    ("vi", "Cần thuê căn 2PN ở Sơn Trà, phí quản lý 200k là ổn"),
+    ("vi", "Cần thuê căn 2PN ở Sơn Trà, điện 3.5k/số, nước 100k/người"),
+    ("vi", "Cần thuê căn 2PN ở Sơn Trà, 500k tiền cọc giữ chỗ"),
+    ("en", "Looking for a 2 bedroom apartment in Son Tra, deposit 500k is fine"),
+    ("en", "Looking for a 2 bedroom apartment in Son Tra, utilities 300k a month max, service fee 200k"),
+    ("ru", "Ищу квартиру с 2 спальнями в Шон Тра, депозит 500 тыс"),
+    ("zh", "想租山茶区两居室，押金50万越南盾"),
+    ("ko", "선짜 지역 침실 2개 아파트, 보증금 50만 동"),
+])
+def test_deposit_fee_or_utility_amount_is_not_a_budget(env, lang, msg):
+    out = env.say(U1, msg, TG_CODE[lang])
+    assert _get("budget_check", lang) not in texts(out), "a deposit/fee amount must not trigger the budget check"
+    price = _max_price(env, U1)
+    assert price is None or LOW <= price <= HIGH
+
+
+def test_budget_next_to_a_deposit_is_still_read_and_checked(env):
+    out = env.say(U1, "Cần thuê căn 2PN ở Sơn Trà, ngân sách 15 triệu, cọc 500k", "vi")
+    assert _max_price(env, U1) == 15_000_000 and _get("budget_check", "vi") not in texts(out)
+    out = env.say(U2, "Cần thuê căn 2PN ở Sơn Trà, ngân sách 500k, cọc 2 tháng", "vi")
+    assert _get("budget_check", "vi") in texts(out), "the budget itself is still out of range"
+
+
 def test_out_of_range_budget_never_replaces_a_good_one(env):
     env.say(U1, "Cần thuê căn 2PN ở Sơn Trà, giá dưới 15 triệu", "vi")
     assert _max_price(env, U1) == 15_000_000

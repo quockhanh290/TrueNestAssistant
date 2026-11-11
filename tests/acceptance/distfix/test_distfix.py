@@ -101,15 +101,21 @@ def test_explicit_new_ward_is_kept():
 # --- Vòng 3 (chủ dự án quyết 28/10): chỉ bỏ quận AI khi nhatot nói ngược ------
 
 @pytest.mark.parametrize("text, ai, want", [
-    # Khu Nam Việt Á nằm trọn ở Ngũ Hành Sơn; không có đường để đối chiếu → giữ quận AI.
-    ("CHO THUÊ VILLA 3 TẦNG KHU NAM VIỆT Á (HỒ BƠI). Giá thuê : 37 triệu / tháng",
-     {"district": "Ngũ Hành Sơn", "price_vnd": 37_000_000}, "Ngũ Hành Sơn"),
+    # (SEC2, Khanh quyết 10/11 Q2: quận chỉ suy từ mốc "Nam Việt Á" không còn được giữ — xem test ngay dưới.)
     # nhatot: Trần Phú là Hải Châu 12/14 → quận AI không bị nói ngược, giữ.
     ("CĂN HỘ – TRẦN PHÚ | GẦN SÔNG HÀN. Giá thuê: 5tr9/tháng. Kiệt Trần Phú, cách sông Hàn ~30m",
      {"street": "Trần Phú", "district": "Hải Châu", "price_vnd": 5_900_000}, "Hải Châu"),
 ])
 def test_ai_district_kept_when_nhatot_does_not_contradict(monkeypatch, text, ai, want):
     assert _read(monkeypatch, text, ai).get("district") == want
+
+
+def test_ai_district_from_a_landmark_only_is_dropped(monkeypatch):
+    # SEC2 (Khanh quyết 10/11 Q2): bài không ghi quận, phường hay đường nào; "khu Nam Việt Á" là mốc chưa có
+    # danh mục → quận AI không có bằng chứng, bỏ (lùi về parser). Danh mục toà nhà/mốc để lượt sau.
+    fields = _read(monkeypatch, "CHO THUÊ VILLA 3 TẦNG KHU NAM VIỆT Á (HỒ BƠI). Giá thuê : 37 triệu / tháng",
+                   {"district": "Ngũ Hành Sơn", "price_vnd": 37_000_000})
+    assert fields.get("district") != "Ngũ Hành Sơn"
 
 
 def test_old_ward_wholly_in_one_district_fills_district(monkeypatch):
