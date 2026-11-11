@@ -2136,11 +2136,13 @@ SPAM_KEYWORDS = [
     # unrelated ads
     "khuyến mãi", "khuyen mai", "giảm giá sốc", "sale off",
     "mỹ phẩm", "my pham", "thực phẩm chức năng",
-    # irrelevant
-    "tuyển dụng", "tuyen dung", "việc làm", "viec lam",
 ]
 
 _SPAM_WORDS = tuple(SPAM_KEYWORDS)
+# Ad-style tokens that legitimate rental posts may contain; exempt only with
+# strong rental evidence (price + property). Scam/cosmetic tokens never exempt.
+_SPAM_AD_EXEMPT = ("đầu tư", "dau tu", "khuyến mãi", "khuyen mai",
+                   "giảm giá sốc", "sale off")
 
 
 def _has_keyword(text, keyword):
@@ -2358,7 +2360,7 @@ def is_rental_relevant(text, *, photo_context=False):
     # Explicit spam → always reject.  Use word boundaries so ``coing`` and
     # ``coincide`` are not rejected for containing the token ``coin``.
     for kw in _SPAM_WORDS:
-        if kw in ("đầu tư", "dau tu") and strong_rental_hint:
+        if kw in _SPAM_AD_EXEMPT and strong_rental_hint:
             continue
         if _has_keyword(t, kw) or _has_keyword(folded, _strip_accents(kw)):
             return False, f"chứa từ spam: {kw}"
