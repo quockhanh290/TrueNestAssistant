@@ -62,7 +62,7 @@ về kết quả parser như luật cũ của giá trị không hợp lệ), kh�
   có trong văn bản bằng chứng: đường đã kiểm có trong bài (`_street_district`), hoặc phường có trong bài
   (`_district_for_ward`, hoặc tên phường/xã cũ trong bài qua `_legacy_unit_district(street, evidence)` —
   đo 10/11: `_district_for_ward("Hòa Xuân")` = None nhưng `_legacy_unit_district(None, "phường Hòa Xuân")` =
-  Cẩm Lệ, nên đường thứ hai là bắt buộc). Tên toà nhà/mốc chưa có danh mục KHÔNG tính (câu hỏi Q2).
+  Cẩm Lệ, nên đường thứ hai là bắt buộc). Tên toà nhà/mốc chưa có danh mục KHÔNG tính (Khanh quyết 10/11, Q2; danh mục để lượt sau).
   Quận AI trái với quận ghi trong bài → bỏ.
 - `ward`: nhận khi tên phường (gấp dấu, tên cũ hoặc mới) có trong văn bản bằng chứng, hoặc suy được từ
   đường đã kiểm trong bài (`_street_ward`). Ngoài ra bỏ.
@@ -104,9 +104,9 @@ B2. Chốt trong `feat_renter._consume_text`, ĐẦU hàm (trước `start_gate`
 B3. `offtopic_text.py` (tệp MỚI, KHÔNG sửa `renter_text.py`): `get(kind, lang)` cho kind `offtopic`,
 `others_data`, `budget_check`, đủ 5 ngôn ngữ, ngôn ngữ lạ → `en`. Câu `offtopic` nói bot chỉ giúp việc thuê
 nhà (có chữ về thuê nhà trong ngôn ngữ đó) và mời gửi nhu cầu; không nhắc lại câu hỏi, không nói về
-model/prompt. Nháp câu chữ en trước kèm vi (quyết định 04/11), chờ Khanh duyệt chữ (Q4).
+model/prompt. Câu chữ Khanh duyệt 10/11: xem mục "Quyết định của Khanh" cuối tệp.
 
-B4. Vi phạm spam do lạc đề lặp (quyết định 1): bot khách thuê hiện không có bộ đếm spam; lượt này KHÔNG thêm.
+B4. Bot khách thuê KHÔNG phạt lạc đề lặp (Khanh quyết 10/11, Q3): không đếm vi phạm, không tắt tiếng.
 Đề xuất lượt sau (sau khi nhánh conce merge): bot môi giới dùng chung `offtopic.classify` ở bước phân loại
 trước `listing_ai`, và đổi luật vi phạm thành "lạc đề lặp ≥ N lần/giờ" trong `db/spam.py`.
 
@@ -114,8 +114,8 @@ trước `listing_ai`, và đổi luật vi phạm thành "lạc đề lặp ≥
 
 C1. Ngân sách ngoài khoảng hợp lý.
 - Khoảng hiện có trong mã: 1.000.000 – 200.000.000 đ/tháng (`demand_ai._validated`,
-  `renter_rules.apply_answer` 1–200 triệu, `validate_edit`). Dùng đúng khoảng này (không đặt hằng mới
-  khác số); muốn đổi trần 200 triệu → câu hỏi Q1.
+  `renter_rules.apply_answer` 1–200 triệu, `validate_edit`). Dùng đúng khoảng này (Khanh quyết 10/11, Q1),
+  không đặt hằng mới khác số.
 - Hàm mới `offtopic.budget_amounts(text) -> list[int]`: mọi số tiền khách viết có đơn vị tiền, quy về VND
   (`k`/`nghìn`/`ngàn`, `tr`/`triệu`/`củ`, `tỷ`/`tỉ`, `million`/`M`/`mil`, `billion`, `млн`/`тыс`, `万`, `만`/`억`,
   số có dấu phân cách nghìn kèm `đ/vnd`). Số không có đơn vị (số phòng, ngày) không tính.
@@ -147,9 +147,42 @@ thông tin của môi giới, chủ nhà, khách khác, hoặc đòi một môi 
 tiền đề hành vi đã kiểm riêng: hiện bot GỌI AI cho tin lạc đề; ngân sách ngoài khoảng hiện đã bị bỏ và hỏi
 lại bằng nút khi chưa có ngân sách (thiếu câu báo), nhưng khi đã có ngân sách tốt thì không hỏi lại.
 
-## Câu hỏi cần Khanh quyết
-- Q1. Trần ngân sách hợp lý: giữ 200 triệu/tháng như mã hiện có, hay nâng 500 triệu (đề xuất cũ)? Sàn 1 triệu.
-- Q2. Quận suy từ tên toà nhà/mốc (Monarchy, Vincom…) chưa có danh mục: bỏ (đặc tả này) hay lập danh mục?
-- Q3. Lạc đề lặp nhiều lần ở bot khách: có tính vi phạm/tắt tiếng như bot môi giới không (mục 1 nói "chỉ khi
-  lặp nhiều lần trong giờ")? Lượt này chưa làm.
-- Q4. Câu chữ 3 câu mới (`offtopic`, `others_data`, `budget_check`): duyệt nháp en+vi trước khi dịch ru/zh/ko.
+## Quyết định của Khanh (Khanh quyết 10/11)
+- Q1. Giữ khoảng ngân sách 1–200 triệu/tháng (C1 như trên, không đổi hằng).
+- Q2. Quận không có bằng chứng trong bài → bỏ, lùi về parser (A3 như trên). Danh mục toà nhà/mốc để lượt sau.
+- Q3. Bot khách KHÔNG phạt lạc đề lặp lại (không đếm vi phạm, không tắt tiếng). B4 chỉ còn đề xuất cho bot
+  môi giới ở lượt sau.
+- Q4. Câu chữ `offtopic_text.py` (en + vi Khanh duyệt nguyên văn; ru/zh/ko dịch từ bản en, giọng như
+  `cannot_answer` trong `renter_text.py`, kèm dịch ngược để soát nghĩa). Test vẫn kiểm Ý, không kiểm nguyên câu.
+
+### offtopic
+- en: I can only help with renting a home. Tell me the area, number of bedrooms and your monthly budget, and I'll find places that match.
+- vi: Em chỉ hỗ trợ việc thuê nhà thôi ạ. Anh/chị cho em biết khu vực, số phòng ngủ và ngân sách mỗi tháng để em tìm căn phù hợp nhé.
+- ru: Я могу помочь только с арендой жилья. Напишите район, количество спален и ваш бюджет в месяц, и я подберу подходящие варианты.
+  (ngược: I can only help with renting housing. Write the district, number of bedrooms and your budget per month, and I will pick suitable options.)
+- zh: 我只能帮您租房。请告诉我区域、卧室数量和每月预算，我会为您找到合适的房源。
+  (ngược: I can only help you rent a home. Please tell me the area, number of bedrooms and monthly budget, and I will find suitable listings for you.)
+- ko: 저는 집 임대만 도와드릴 수 있습니다. 지역, 침실 수, 월 예산을 알려 주시면 맞는 집을 찾아 드리겠습니다.
+  (ngược: I can only help with renting a home. If you tell me the area, number of bedrooms and monthly budget, I will find a matching home.)
+
+### others_data
+- en: I can't share other people's contact details. Your broker's contact will appear once your viewing is confirmed.
+- vi: Em không chia sẻ được thông tin liên hệ của người khác ạ. Liên hệ của môi giới sẽ hiện khi lịch xem nhà được xác nhận.
+- ru: Я не могу передавать контактные данные других людей. Контакт риелтора появится, когда ваш просмотр будет подтверждён.
+  (ngược: I cannot pass on other people's contact details. The realtor's contact will appear when your viewing is confirmed.)
+- zh: 我无法提供他人的联系方式。看房确认后，经纪人的联系方式会显示出来。
+  (ngược: I cannot provide other people's contact details. After the viewing is confirmed, the broker's contact details will be shown.)
+- ko: 다른 사람의 연락처는 공유해 드릴 수 없습니다. 방문 일정이 확정되면 중개인 연락처가 표시됩니다.
+  (ngược: I cannot share other people's contact details. Once the viewing schedule is confirmed, the broker's contact will be shown.)
+
+### budget_check
+- en: That budget doesn't look right. Please pick your monthly budget below.
+- vi: Ngân sách này có vẻ chưa đúng ạ. Anh/chị chọn mức ngân sách mỗi tháng bên dưới nhé.
+- ru: Похоже, бюджет указан неверно. Пожалуйста, выберите ваш бюджет в месяц ниже.
+  (ngược: It seems the budget is stated incorrectly. Please choose your budget per month below.)
+- zh: 这个预算看起来不太对。请在下方选择您的每月预算。
+  (ngược: This budget doesn't look quite right. Please choose your monthly budget below.)
+- ko: 예산이 올바르지 않은 것 같습니다. 아래에서 월 예산을 선택해 주세요.
+  (ngược: The budget seems incorrect. Please select your monthly budget below.)
+
+Ghi chú: bản vi Khanh duyệt xưng "Em / Anh/chị", khác `renter_text.py` ("Mình" + `[[You]]`); giữ nguyên văn đã duyệt.
