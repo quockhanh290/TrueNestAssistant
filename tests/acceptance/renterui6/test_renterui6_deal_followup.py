@@ -122,7 +122,6 @@ def test_startapp_dc_opens_the_deal_screen(app, rw, phone):
 
 # ---- waits for s9b -------------------------------------------------------------------------------------------------
 
-@WAIT
 def test_deal_check_answer_also_adds_the_s9b_progress_row(app, rw):
     s, key = _deal(app, rw)
     assert app.call("POST", DEAL_API + s.rid + "/" + key, uid=RENTER_TG, body={"answer": "not_renting"})[0] == 200
@@ -130,7 +129,6 @@ def test_deal_check_answer_also_adds_the_s9b_progress_row(app, rw):
     assert [(r["kind"], r["value"], r["source"]) for r in got] == [("progress", "dropped", "deal_check")]
 
 
-@WAIT
 def test_page_tells_the_step_after_may_close(app, rw):
     s = booked_one(app, rw)
     at_ask(s, L)
@@ -141,7 +139,6 @@ def test_page_tells_the_step_after_may_close(app, rw):
     assert home["followup"]["step"] == "t1" and isinstance(home["followup"]["n"], int)
 
 
-@WAIT
 def test_followup_post_records_and_moves_t1_to_t2_to_t3(app, rw):
     s = booked_one(app, rw)
     at_ask(s, L)
@@ -152,6 +149,8 @@ def test_followup_post_records_and_moves_t1_to_t2_to_t3(app, rw):
     body = {"home": key, "kind": "progress", "code": "d", "seen": f["n"], "source": "t1"}
     status, got = app.call("POST", FOLLOWUP_API + s.rid, uid=RENTER_TG, body=body)
     assert status == 200 and got["home"]["followup"]["step"] == "t2", (status, got)
+    assert got["home"]["key"] == key and got["home"]["followup"]["progress"] == "deposited"
+    assert got["home"]["followup"]["n"] == f["n"] + 1 and got["value"] == "deposited", "code d -> value deposited"
     body = {"home": key, "kind": "move_in", "code": "w", "seen": got["home"]["followup"]["n"], "source": "t2"}
     status, got = app.call("POST", FOLLOWUP_API + s.rid, uid=RENTER_TG, body=body)
     assert status == 200 and got["home"]["followup"]["step"] == "t3"
@@ -159,7 +158,6 @@ def test_followup_post_records_and_moves_t1_to_t2_to_t3(app, rw):
     assert stale[0] == 409, "an old tap is refused like the bot's _stale"
 
 
-@WAIT
 def test_followup_belongs_to_the_owner_only(app, rw):
     s = booked_one(app, rw)
     at_ask(s, L)
@@ -169,24 +167,34 @@ def test_followup_belongs_to_the_owner_only(app, rw):
     assert rw.q("SELECT * FROM renter_home_states") == []
 
 
-@WAIT
 def test_t1_screen_has_three_rows_no_tags_and_one_tap_to_t2(app, rw, phone):
+    """T1 -> T2 -> end on the screen, one POST per tap.
+
+    Changed 10/11 (contract section 2a/2e): the round-0 draft said "unsure: no T3". S9B on main asks T3 after ANY T2
+    answer when the latest progress is deposited (spec s9b 5, next_step, test_s9b_chain uses deposit+unsure -> T3).
+    So the no-T3 path is now negotiating -> T2 -> end, which is the S9B rule; deposit -> T3 is the next test and
+    test_renterui6_web_state.py (deposit + unsure -> t3).
+    """
     s, p = open_debrief(app, rw, phone, booked_one)
     p.tap('[data-verdict="may_close"]')
     p.wait('[data-followup="t1"]')
     assert p.count('[data-followup="t1"] [data-answer]') == 3 and p.count("[data-tag]") == 0
     assert p.count("[data-note]") <= 1
     sent = watch_posts(p)
-    p.tap('[data-followup="t1"] [data-answer="deposited"]')
+    p.tap('[data-followup="t1"] [data-answer="negotiating"]')
     p.wait('[data-followup="t2"]')
     assert len([u for u in sent if FOLLOWUP_API in u]) == 1
     assert p.count('[data-followup="t2"] [data-answer]') == 4
     p.tap('[data-followup="t2"] [data-answer="unsure"]')
-    p.wait('[data-followup="end"]')         # unsure: no T3 (only a move-in date after a deposit leads to it)
+    p.wait('[data-followup="end"]')         # negotiating: no T3 whatever the T2 answer (S9B spec 5)
+    assert p.count('[data-followup="t3"]') == 0
+    assert len([u for u in sent if FOLLOWUP_API in u]) == 2
+    got = rw.q("SELECT kind, value, source FROM renter_home_states WHERE request_id=? ORDER BY id", s.rid)
+    assert [(r["kind"], r["value"], r["source"]) for r in got] == [
+        ("progress", "negotiating", "t1"), ("move_in", "unsure", "t2")]
     assert p.main_button().strip() == "Xong", "the S9ONE bottom button stays"
 
 
-@WAIT
 def test_t3_asks_to_stop_only_after_deposit_and_move_in(app, rw, phone):
     s, p = open_debrief(app, rw, phone, booked_one)
     p.tap('[data-verdict="may_close"]')

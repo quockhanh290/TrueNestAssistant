@@ -23,3 +23,12 @@ Waiting for s9b (xfail strict "RUI6-WAIT-S9B", flip when branch s9b is on main):
 page home carries `followup`; POST followup records and moves t1 -> t2 -> t3, 409 on a stale `seen`, owner only;
 T1 screen (3 rows, no tags) and T2/T3 screens by one tap. After the flip, mutations: client draws its own T2/T3 rule
 instead of reading `home.followup.step` -> the two UI tests; POST followup skips `seen` -> the stale-409 test.
+
+Section 2 contract fixed 10/11 (Opus, against S9B on main 16442a6; spec _spec_renterui6.md 2a-2e):
+
+| # | mutation | test that must go red |
+|---|---|---|
+| M15 | web_state writes its own T2/T3 rule (T3 only when move_in_date is set, i.e. skip T3 after `unsure`) instead of calling `renter_followup.next_step` | web_state::test_t3_after_deposit_and_any_move_in_answer[unsure], ::test_web_state_asks_the_shared_next_step[*], ::test_bot_and_web_choose_the_same_step_after_every_answer[chain0] |
+| M16 | web_state ignores the source of the latest row (a deal_check deposited/negotiating row gives t2) | web_state::test_a_deal_check_row_asks_nothing_on_the_web[deposited-deposited], [negotiating-negotiating] |
+| M17 | web door skips the step check (record any kind whose `seen` matches) | web_state::test_door_refuses_an_answer_for_a_step_that_is_not_on_screen, ::test_door_refuses_t1_when_the_verdict_is_not_may_close |
+| M18 | web door accepts every S9B code (uses the bot's full table, `x` dropped on T1) | web_state::test_door_refuses_codes_and_sources_the_screen_does_not_have[body0] |
