@@ -151,10 +151,15 @@ def wants_help_menu(text):
     return not listing_rules.search_step_applies(text, kind)
 
 
-_LEGAL_WORD = (r"(?:tạm\s+trú|công\s+chứng|khai\s+báo\s+lưu\s+trú|thị\s+thực|thuế|\btax(?:es)?\b"
-               r"|pháp\s+lý|luật\s+sư|\bvisa\b|work\s+permit|giấy\s+phép|thủ\s+tục)")
+_LEGAL_WORD = (r"(?:tạm\s+trú|công\s+chứng|khai\s+báo\s+lưu\s+trú|thị\s+thực|thuế|\btax(?:es|ation|ed)?\b|\blegal(?:ly)?\b"
+               r"|\bnotari[sz]\w*|\bresidence\s+(?:permit|registration)|pháp\s+lý|luật\s+sư|\bvisa\b|work\s+permit"
+               r"|giấy\s+phép|thủ\s+tục|\blawyer|налог\w*|нотариа\w*|юридическ\w*|юрист\w*|виз[аыуе]\b"
+               r"|регистраци\w*\s+(?:по\s+месту|проживани\w*)|разрешени\w*\s+на\s+(?:работу|проживани\w*)"
+               r"|税|纳税|報稅|报税|法律|公证|公證|签证|簽證|居住登记|居留|手续|手續|律师|律師"
+               r"|세금|세무|납세|법률|법적|공증|비자|거주\s*신고|변호사)")
 _LEGAL_Q = (r"(?:\?|bao\s+nhiêu|thế\s+nào|như\s+nào|ra\s+sao|làm\s+sao|ở\s+đâu|có\s+(?:\S+\s+){0,4}không|gồm\s+những"
-            r"|\bhow\b|\bwhat\b|\bwhere\b|\bdo\s+i\b)")
+            r"|\bhow\b|\bwhat\b|\bwhere\b|\bdo\s+i\b|？|какой|какая|какие|как\b|сколько|нужно\s+ли|где\b|надо\s+ли"
+            r"|吗|嗎|多少|怎么|怎麼|如何|什么|什麼|需要|까요|나요|어떻게|얼마|어디|해야)")
 # SEC7 6e + Khanh 12/11: legal / tax matters tied to a question (either order, close together) are not the bot's job
 _LEGAL = re.compile(_LEGAL_WORD + r"[^\n]{0,70}?" + _LEGAL_Q + "|" + _LEGAL_Q + r"[^\n]{0,70}?" + _LEGAL_WORD, re.I)
 _ASKS = re.compile(

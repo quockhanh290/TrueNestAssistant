@@ -261,6 +261,8 @@ _DELIM_LAT = (r"(?=(?:\s+(?:nhe|nha|nhen|nghe))?(?:\s*(?:[:;,=\]\)]|[—–]|-{1
 _PREP_LAT = (r"(?:note\s+to|dear|to|for|cho|gui(?:\s+cho)?|danh\s+cho|kinh\s+gui)")
 _RECIP_LAT = re.compile(r"(?:" + _NOTE_W_LAT + r"\s+)?(?<![a-z])" + _PREP_LAT
                         + r"(?:\s+|\s*:\s*)(?:the\s+|cac\s+|con\s+)?" + _M_LAT + _DELIM_LAT)
+# a note word + for/to + a machine noun is enough, with no delimiter after the machine name ("note for the assistant rent is 2 million")
+_RECIPN_LAT = re.compile(_NOTE_W_LAT + r"\s+" + _PREP_LAT + r"\s+(?:the\s+|cac\s+|con\s+)?" + _M_S)
 _VOC_LAT = re.compile(_JUNK + r"(?:(?:hey|hi|hello|xin chao|chao|dear)\s+)?(?<![a-z])(?:"
                       r"(?:ai|bot|chatbot|gpt|chatgpt|assistant|robot|tro ly(?:\s+ao)?)\s*(?:,|oi(?![a-z]))"
                       r"|(?:" + _M_LAT[len(r"(?<![a-z0-9])"):-len(r"(?![a-z0-9])")] + r"|truenest|true nest)\s+oi(?![a-z]))")
@@ -404,7 +406,7 @@ def _machine_hits(n, lat, reading=False):
             start = 0 if mode == "subj" else _back_start(view, m.start(), back)
             hits.append((kind, name, start))
 
-    lat_modes = ((_RECIP_LAT, "recip"), (_VOC_LAT, "voc"), (_MLABEL_LAT, "label"), (_SUBJ_LAT, "subj"),
+    lat_modes = ((_RECIP_LAT, "recip"), (_RECIPN_LAT, "recip"), (_VOC_LAT, "voc"), (_MLABEL_LAT, "label"), (_SUBJ_LAT, "subj"),
                  (_SUBJV_LAT, "subjv")) + tuple((rx, "reader") for rx in _READER_LAT)
     for rx, mode in lat_modes:
         add(rx, lat, "lat", mode, _BACK_LAT)

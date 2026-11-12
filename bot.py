@@ -1001,6 +1001,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 update, ctx, confirming, text)
             return
         if route_action == "renter_request":
+            # SEC7 fix1: a hand-typed question that reads as a renter request but is off topic (tax, law) is redirected
+            if (not get_forward_source(update.message)
+                    and __import__("broker_offtopic").is_offtopic(text)):
+                if await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text):
+                    return
             if guided:
                 await feat_intake.stop_guided_for_new_intake(
                     uid, ctx, update.effective_chat.id)
@@ -1220,16 +1225,16 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         await feat_listings._handle_query(update, ctx, uid, text)
         return
 
-    if intake_kind == "renter_request":
-        await feat_intake.send_renter_suggestion(update, ctx, uid, text)
-        return
-
-    # SEC7 2.1: a hand-typed text the intake calls "listing" on weak words (a question about buying, building
+    # SEC7 2.1: a hand-typed text the intake calls "listing" or "renter request" on weak words (a question about buying, building
     # costs, legal procedure...) still goes through the off-topic check before it opens a post
-    if (intake_kind == "listing" and not get_forward_source(update.message)
+    if (intake_kind in ("listing", "renter_request") and not get_forward_source(update.message)
             and __import__("broker_offtopic").is_offtopic(text)):
         if await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text):
             return
+
+    if intake_kind == "renter_request":
+        await feat_intake.send_renter_suggestion(update, ctx, uid, text)
+        return
 
     # 5. otherwise treat as a fresh listing
     # spam/relevance check first
