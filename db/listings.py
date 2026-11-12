@@ -337,6 +337,8 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
             _follow_address_edit(conn, listing_id, old_parsed, new_parsed)
         conn.commit()
         conn.close()
+    if {"parsed", "photo_hashes", "photo_phashes"} & set(fields):
+        recheck_open_duplicate_holds(listing_id, path=path)   # DUPFIX2: the one hook
     return dropped if lenient else None
 
 
@@ -558,6 +560,8 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
 
         conn.commit()
         conn.close()
+        if field != "description":
+            recheck_open_duplicate_holds(listing_id, path=path)   # DUPFIX2: same hook as update_listing
         return True
 
 
@@ -1266,6 +1270,134 @@ def find_exact_duplicate_by_hash(broker_id, content_hash, exclude_id=None,
         return None
 
 
+class _DupContext:
+    """DUPFIX2: everything one incoming listing needs to be judged against old
+    homes of the same broker (photo groups, the common-photo test, candidates).
+    ``judge_pair`` is the ONE per-pair rule; ``find_duplicate_listing`` and the
+    re-check of open questions both call it."""
+
+    def __init__(self, broker_id, *, photo_hashes=(), exclude_id=None, path=None,
+                 skip_statuses=()):
+        self.exclude_id = exclude_id
+
+        def incoming_hashes(value):
+            if isinstance(value, dict):
+                value = value.values()
+            out = []
+            for item in value or ():
+                if isinstance(item, dict):
+                    out.extend(v for v in (item.get("dhash"), item.get("phash")) if v)
+                elif isinstance(item, (tuple, list)):
+                    out.extend(v for v in item if isinstance(v, str) and v)
+                elif item:
+                    out.append(item)
+            return out
+
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'"
+                " AND (duplicate_of IS NULL OR duplicate_of = '')"
+                " ORDER BY created_at DESC", (broker_id,)).fetchall()
+            all_rows = conn.execute(
+                "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'",
+                (broker_id,)).fetchall()
+        self.candidates = []
+        for row in rows:
+            if exclude_id and row["id"] == exclude_id:
+                continue
+            if skip_statuses and row["status"] in skip_statuses:
+                continue
+            self.candidates.append(_listing_dict(row))
+
+        # One group of hashes per incoming photo, so we count photos, not hashes.
+        if isinstance(photo_hashes, dict):
+            groups = [incoming_hashes([v]) for v in photo_hashes.values()]
+        else:
+            groups = [incoming_hashes([v]) for v in (photo_hashes or ())]
+        self.photo_groups = [g for g in groups if g]
+
+        # DUPFIX L1/L3: the stored hashes of the new listing count as "has photo
+        # codes" too, and a photo shared by >= 3 other homes is not evidence.
+        stored_by_owner = {r["id"]: self.stored_codes(_listing_dict(r)) for r in all_rows}
+        self.new_has_codes = bool(
+            self.photo_groups or (exclude_id and stored_by_owner.get(exclude_id)))
+        self._flat_codes = [(oid, int(c, 16)) for oid, codes in stored_by_owner.items()
+                            for c in codes if _is_hex(c)]
+        self._common_cache = {}
+        self.usable_groups = []
+        for group in self.photo_groups:
+            kept = tuple(c for c in group if not self.is_common(c, exclude_id))
+            if kept:
+                self.usable_groups.append(kept)
+
+    @staticmethod
+    def stored_codes(d):
+        return [v for v in list((d.get("photo_hashes") or {}).values())
+                + list((d.get("photo_phashes") or {}).values()) if v]
+
+    def is_common(self, code, owner_id):
+        key = (code, owner_id)
+        if key in self._common_cache:
+            return self._common_cache[key]
+        result = _flat_hash(code)
+        if not result and _is_hex(code):
+            x = int(code, 16)
+            owners = {oid for oid, y in self._flat_codes
+                      if oid != owner_id and (x ^ y).bit_count() <= 5}
+            result = len(owners) >= 3
+        self._common_cache[key] = result
+        return result
+
+    def photo_score(self, parsed, old):
+        """Photos of the new home that match a photo of ``old``; 0 = no photo match,
+        or the match is refused by the bedrooms / clashing-fields rules."""
+        stored = self.stored_codes(old)
+        count = sum(1 for group in self.usable_groups
+                    if any(_hamming_hex(new, previous) <= 5
+                           and not self.is_common(previous, old["id"])
+                           for new in group for previous in stored))
+        if not count:
+            return 0
+        # DUPFIX2 L5: shared photos but both sides know the bedroom count and
+        # the counts differ = same building, another flat.
+        if _bedrooms_differ(parsed or {}, _old_parsed(old)):
+            return 0
+        # Real channel run 06/11: an agency reused one photo in two homes
+        # (An Cu 5 and An Thuong 38), so one shared photo named the wrong
+        # home. One shared photo with clashing fields is not proof.
+        if count == 1 and len(self.photo_groups) > 1 and _fields_contradict(
+                parsed or {}, _old_parsed(old)):
+            return 0
+        return count
+
+    def judge_pair(self, parsed, raw_text, old):
+        """The one per-pair rule (photo, then text, then strict fields).
+        Returns "photo", "text", "fields" or None."""
+        from .paste_drafts import _normal_intake_text
+        if self.photo_score(parsed, old):
+            return "photo"
+        wanted_text = _normal_intake_text(raw_text)
+        if wanted_text and _normal_intake_text(old.get("raw_text")) == wanted_text:
+            return "text"
+        # L1: both sides have photo codes and no photo is near -> the fields
+        # rule is not used. L2: it only runs when a side has no codes.
+        if self.new_has_codes and self.stored_codes(old):
+            return None
+        if _strict_fields_match(parsed or {}, old):
+            return "fields"
+        return None
+
+
+def _bedrooms_differ(a, b):
+    x, y = a.get("bedrooms"), b.get("bedrooms")
+    if x is None or y is None:
+        return False
+    try:
+        return float(x) != float(y)
+    except (TypeError, ValueError):
+        return False
+
+
 def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
                            exclude_id=None, path=None, skip_statuses=()):
     """Find an old home by photo, normalized text, then listing fields.
@@ -1274,7 +1406,9 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     web 409, bot, drafts, pasted posts). Photos that are all different mean
     "not a duplicate"; the fields rule needs bedrooms, price and building or
     street on both sides and only runs when a side has no photo codes; photos
-    on >= 3 other homes or one-colour photos are not evidence.
+    on >= 3 other homes or one-colour photos are not evidence.  DUPFIX2 L5:
+    shared photos with different known bedroom counts = same building, not a
+    duplicate.  The per-pair judgement is ``_DupContext.judge_pair``.
 
     Photo/text matches select one home.  A fields-only result carries up to
     three candidates so the Telegram layer can let the broker choose.
@@ -1283,90 +1417,14 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     """
     from .paste_drafts import _normal_intake_text
 
-    def incoming_hashes(value):
-        if isinstance(value, dict):
-            value = value.values()
-        out = []
-        for item in value or ():
-            if isinstance(item, dict):
-                out.extend(v for v in (item.get("dhash"), item.get("phash")) if v)
-            elif isinstance(item, (tuple, list)):
-                out.extend(v for v in item if isinstance(v, str) and v)
-            elif item:
-                out.append(item)
-        return out
+    ctx = _DupContext(broker_id, photo_hashes=photo_hashes, exclude_id=exclude_id,
+                      path=path, skip_statuses=skip_statuses)
+    candidates = ctx.candidates
 
-    with closing(connect(path)) as conn:
-        rows = conn.execute(
-            "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'"
-            " AND (duplicate_of IS NULL OR duplicate_of = '')"
-            " ORDER BY created_at DESC", (broker_id,)).fetchall()
-        all_rows = conn.execute(
-            "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'",
-            (broker_id,)).fetchall()
-    candidates = []
-    for row in rows:
-        if exclude_id and row["id"] == exclude_id:
-            continue
-        if skip_statuses and row["status"] in skip_statuses:
-            continue
-        candidates.append(_listing_dict(row))
-
-    # One group of hashes per incoming photo, so we count photos, not hashes.
-    if isinstance(photo_hashes, dict):
-        photo_groups = [incoming_hashes([v]) for v in photo_hashes.values()]
-    else:
-        photo_groups = [incoming_hashes([v]) for v in (photo_hashes or ())]
-    photo_groups = [g for g in photo_groups if g]
-
-    def stored_codes(d):
-        return [v for v in list((d.get("photo_hashes") or {}).values())
-                + list((d.get("photo_phashes") or {}).values()) if v]
-
-    # DUPFIX L1/L3: the stored hashes of the new listing count as "has photo
-    # codes" too, and a photo shared by >= 3 other homes is not evidence.
-    stored_by_owner = {r["id"]: stored_codes(_listing_dict(r)) for r in all_rows}
-    new_has_codes = bool(photo_groups or (exclude_id and stored_by_owner.get(exclude_id)))
-
-    flat_codes = [(oid, int(c, 16)) for oid, codes in stored_by_owner.items()
-                  for c in codes if _is_hex(c)]
-    common_cache = {}
-
-    def is_common(code, owner_id):
-        key = (code, owner_id)
-        if key in common_cache:
-            return common_cache[key]
-        result = _flat_hash(code)
-        if not result and _is_hex(code):
-            x = int(code, 16)
-            owners = {oid for oid, y in flat_codes
-                      if oid != owner_id and (x ^ y).bit_count() <= 5}
-            result = len(owners) >= 3
-        common_cache[key] = result
-        return result
-
-    usable_groups = []
-    for group in photo_groups:
-        kept = tuple(c for c in group if not is_common(c, exclude_id))
-        if kept:
-            usable_groups.append(kept)
-
-    if usable_groups:
+    if ctx.usable_groups:
         best, best_count = None, 0
         for old in candidates:
-            stored = stored_codes(old)
-            count = sum(1 for group in usable_groups
-                        if any(_hamming_hex(new, previous) <= 5
-                               and not is_common(previous, old["id"])
-                               for new in group for previous in stored))
-            if not count:
-                continue
-            # Real channel run 06/11: an agency reused one photo in two
-            # homes (An Cư 5 and An Thượng 38), so one shared photo named the
-            # wrong home. One shared photo with clashing fields is not proof.
-            if count == 1 and len(photo_groups) > 1 and _fields_contradict(
-                    parsed or {}, _old_parsed(old)):
-                continue
+            count = ctx.photo_score(parsed, old)
             if count > best_count:
                 best, best_count = old, count
         if best is not None:
@@ -1382,11 +1440,7 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
 
     matches = []
     for old in candidates:  # newest first
-        # L1: both sides have photo codes and no photo is near -> the fields
-        # rule is not used. L2: it only runs when a side has no codes.
-        if new_has_codes and stored_codes(old):
-            continue
-        if _strict_fields_match(parsed or {}, old):
+        if ctx.judge_pair(parsed, "", old) == "fields":
             matches.append(old)
         if len(matches) >= 3:
             break
@@ -1398,6 +1452,58 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     result["match_by"] = "fields"
     result["candidates"] = matches
     return result
+
+
+def recheck_open_duplicate_holds(listing_id, path=None):
+    """DUPFIX2: a listing changed (price, bedrooms, place or photo codes), so every
+    OPEN listing duplicate question that involves it is judged again, pair by pair,
+    with the same rule as ``find_duplicate_listing``.  Old homes that no longer match
+    leave ``old_ids``; with none left the question closes as ``stale`` (closed by the
+    machine, not answered by the broker).  Writes no listing."""
+    if not listing_id:
+        return
+    try:
+        with closing(connect(path)) as conn:
+            holds = conn.execute(
+                "SELECT token, broker_id, draft_id, old_ids FROM listing_duplicate_holds"
+                " WHERE status = 'open' AND held_kind = 'listing'"
+                " AND (draft_id = ? OR old_ids LIKE ?)",
+                (listing_id, f'%"{listing_id}"%')).fetchall()
+    except Exception:       # table not created yet in this database
+        return
+    for hold in holds:
+        try:
+            old_ids = json.loads(hold["old_ids"] or "[]")
+        except (TypeError, ValueError):
+            continue
+        if hold["draft_id"] != listing_id and listing_id not in old_ids:
+            continue
+        new = get_listing(hold["draft_id"], path=path)
+        if not new or new.get("status") == "deleted":
+            continue
+        ctx = _DupContext(hold["broker_id"], photo_hashes=listing_hash_groups(new),
+                          exclude_id=new["id"], path=path)
+        parsed = new.get("parsed") or {}
+        kept = []
+        for oid in old_ids:
+            old = get_listing(oid, path=path)
+            if not old or old.get("status") == "deleted":
+                kept.append(oid)       # not this rule's business
+            elif ctx.judge_pair(parsed, new.get("raw_text") or "", old):
+                kept.append(oid)
+        if kept == old_ids:
+            continue
+        with closing(connect(path)) as conn:
+            if kept:
+                conn.execute(
+                    "UPDATE listing_duplicate_holds SET old_ids = ?, updated_at = ?"
+                    " WHERE token = ? AND status = 'open'",
+                    (json.dumps(kept, ensure_ascii=False), _now(), hold["token"]))
+            else:
+                conn.execute(
+                    "UPDATE listing_duplicate_holds SET status = 'stale', updated_at = ?"
+                    " WHERE token = ? AND status = 'open'", (_now(), hold["token"]))
+            conn.commit()
 
 
 def listing_hash_groups(listing):

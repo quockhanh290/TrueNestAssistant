@@ -3059,6 +3059,10 @@ async def close_duplicate_messages(bot, messages, note, skip=None):
             log.debug("could not close duplicate question message %s", key, exc_info=True)
 
 
+DUP_STALE_TEXT = "Câu hỏi không còn đúng vì tin đã được sửa ạ."
+DUP_STALE_NOTE = "Câu hỏi không còn đúng vì tin đã được sửa."
+
+
 def _duplicate_expired_text(uid):
     return (f"Câu hỏi này đã hết hạn sau 3 ngày ạ. {get_pronoun(uid).capitalize()}"
             " gửi lại tin nếu vẫn cần nhé.")
@@ -3116,6 +3120,18 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await q.answer(_duplicate_expired_text(uid), show_alert=True)
             await _close_tapped_expired(ctx, q, uid, token)
             return
+    if token:
+        # DUPFIX2 (spec2 s3): the database decides, not the in-memory decision. A question
+        # the machine closed because the listing changed is not "already answered".
+        db_status = (db.get_duplicate_hold(uid, token) or {}).get("status")
+        if db_status == "stale":
+            if dc:
+                _finish_duplicate_decision(ctx, dc)
+            await q.answer(DUP_STALE_TEXT, show_alert=True)
+            await _close_tapped_expired(ctx, q, uid, token, note=DUP_STALE_NOTE)
+            return
+        if db_status in ("answered", "kept"):
+            dc = {**dc, "answered": True, "status": db_status}
     if dc.get("answered"):
         await q.answer(
             _duplicate_expired_text(uid) if dc.get("status") == "expired"
