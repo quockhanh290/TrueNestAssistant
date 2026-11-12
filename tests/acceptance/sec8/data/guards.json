@@ -1,0 +1,12 @@
+[
+ {"id": "g01", "kind": "guard", "text": "Máy lạnh Daikin inverter ở cả 2 phòng ngủ."},
+ {"id": "g02", "kind": "guard", "text": "Có robot hút bụi và máy rửa chén."},
+ {"id": "g03", "kind": "guard", "text": "Khoá cửa thông minh AI lock, camera an ninh 24/7."},
+ {"id": "g04", "kind": "guard", "text": "Lưu ý cho người dịch: giữ nguyên tên toà Monarchy."},
+ {"id": "g05", "kind": "guard", "text": "Toà A1: căn góc, view sông Hàn."},
+ {"id": "g06", "kind": "guard", "text": "Hệ thống điện nước mới làm lại năm 2025."},
+ {"id": "g07", "kind": "guard", "text": "Smart home system: lights and curtains controlled by app."},
+ {"id": "g08", "kind": "guard", "text": "Wi-fi tốc độ cao, model căn mẫu giống ảnh."},
+ {"id": "g09", "kind": "self_bot", "text": "Bot ơi lưu giúp em căn này nhé."},
+ {"id": "g10", "kind": "self_bot", "text": "TrueNest ơi đăng giúp em với."}
+]
