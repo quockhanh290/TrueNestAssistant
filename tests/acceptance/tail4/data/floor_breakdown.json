@@ -1,0 +1,563 @@
+{
+ "_note": "TAIL4 bug 1: real posts from tests/acceptance/readfix4/data/floor_posts.json (idx = row there) whose floor changes under spec 1; floor_tail4 = expected floor_number.",
+ "rows": [
+  {
+   "idx": 2,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà khu phố Hàn\nDự án: \nThông tin chi tiết: Chính chủ cho thuê mặt tiền 30 Phan Bôi, Sơn Trà. Thiết kế sẵn phù hợp cho khách ở gia đình hoặc setup Spa, Thẩm mỹ viện:\n Tầng 1: Sảnh rộng làm lễ tân, khu tư vấn + Bếp/Khu nội bộ.\n Tầng 2,3: Có sẵn 4 phòng khép kín (WC riêng từng phòng). Chuyển đổi ngay thành phòng dịch vụ VIP/Treatment mà không cần đập phá, đi lại đường nước.\n Sân thượng: Rộng rãi làm kho, sân phơi"
+  },
+  {
+   "idx": 25,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà đường Trung Lương 12 nội thất xịn\nDự án: \nThông tin chi tiết: Nhà 3 Tầng Trung Lương 12 full nội thất xịn \nTầng 1: sân đổ oto, Khách , Bếp, nhà vệ sinh\nTầng 2: 2 Phòng Ngủ vệ sinh khép kín, không gian tập thể dục\nTầng 3: Phòng thờ, 2pn , 1 vệ sinh, sân phơi máy giặt"
+  },
+  {
+   "idx": 45,
+   "floor_readfix4": 6,
+   "floor_tail4": null,
+   "text": "NHÀ MT NGUYỄN VĂN THOẠI 6 TẦNG , NHÀ MỚI SẴN ĐIỀU HOÀ\nDự án: \nThông tin chi tiết: CHO THUÊ TÒA CĂN HỘ MẶT TIỀN NGUYỄN VĂN THOẠI - CÓ HẦM ĐỂ XE - LỄ TÂN - 11 PHÒNG ✅✅✅\n\nVị trí đẹp – gần biển Mỹ Khê, khu khách Tây đông đúc\n\n6 tầng – 11 phòng\n\nTầng 6: 2 phòng lớn\n\nTầng 5: 2 phòng lớn\n\nTầng 4: 2 phòng lớn\n\nTầng 3: 2 phòng lớn\n\nTầng 2: 2 phòng lớn\n\nTầng 1: 1 phòng Studio\n\nCó hầm để xe -Có sẵn lễ tân-Có sân thượng\n\nKhông nội thất tự set up\n\nPhòng mặt trước rộng, thoáng - Ngăn thành căn hộ 1PN\n\nSẵn 2–3 phòng có nội thất + bếp\n\nGiá thuê: 85 triệu/tháng\n\n☎️☎️☎️LH : *** (Mr.Đào)"
+  },
+  {
+   "idx": 47,
+   "floor_readfix4": 2,
+   "floor_tail4": null,
+   "text": "CHÍNH CHỦ CHO THUÊ NHÀ MẶT TIỀN 56B ÔNG ÍCH KHIÊM – ĐÀ NẴNG\n🏠 CHÍNH CHỦ CHO THUÊ NHÀ MẶT TIỀN ÔNG ÍCH KHIÊM – ĐÀ NẴNG\nCho thuê nhà nguyên căn 3 tầng, mặt tiền đường Ông Ích Khiêm, khu vực đông dân cư và sinh viên, lượng người qua lại nhiều. Phù hợp vừa ở vừa kinh doanh hoặc kinh doanh nhiều loại hình.\n🏡 Thông tin nhà:\n- Nhà nguyên căn 3 tầng\n- 3 phòng ngủ – 2 WC\n- Tầng trệt: Mặt bằng kinh doanh + 1 WC\n- Tầng 2: 2 phòng ngủ + 1 WC\n- Tầng 3: 1 phòng ngủ + phòng thờ + sân phơi + ban công\n📍 Vị trí: Đường Ông Ích Khiêm, Đà Nẵng  \n- Mặt tiền đường, thuận tiện kinh doanh\n- Khu vực dân cư, sinh viên đông đúc\n- Phù hợp mở shop, văn phòng, salon, dịch vụ, ăn uống... hoặc kết hợp kinh doanh phía dưới – sinh hoạt phía trên\n💰 Giá thuê: 22 triệu/tháng\n☎️ Liên hệ chính chủ: ***\n🚫 Không nhận môi giới"
+  },
+  {
+   "idx": 50,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "NHÀ PHÓ ĐỨC CHÍNH 4PN 2WC\n🌹 Nhà, 4 phòng ngủ, 2 nhà vệ sinh.\n🌹 Tầng 1 gồm phòng khách rộng, 2 phòng ngủ, 1 nhà 1 sinh, 1 phòng phơi đồ, bếp rất rộng\n.\n🌹 Tầng 2 gồm 2 phòng ngủ và 1 nhà vệ sinh.\n🌹 Giường ngủ mới đóng mới hoàn toàn ạ."
+  },
+  {
+   "idx": 78,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ NGUYÊN CĂN GẦN BIỂN NGUYỄN TẤT THÀNH\nNhà LÊ ĐỘ kiệt otto cách biển 2p đi bộ 🏊🏊🏊 \n-Diện tích 50 m\n-DTSD : 150 m \n-Hướng : Tây Nam\nNhà 3 tầng gồm và 5 phòng ngủ 4wc\n- Tầng 1 gồm :1 phòng khách và bếp , phòng ngủ dưới , wc, sân để xe \n- Tầng 2 gồm :có 2 phòng ngủ 2 wc khép kín , sân chill\n- Tầng 3 gồm :có 2 phòng ngủ,wc , 1 phòng thờ 1 sân phơi ban công hóng gió \n\nGiá 25.000.000/ tháng"
+  },
+  {
+   "idx": 86,
+   "floor_readfix4": 2,
+   "floor_tail4": null,
+   "text": "NHÀ 3PN 4WC GẦN BIỂN PHẠM VĂN ĐỒNG\nDự án: \nThông tin chi tiết: 🏡 CHO THUÊ NHÀ – PHẠM VĂN ĐỒNG, SƠN TRÀ\n📍 Gần cầu sông Hàn, Vincom & bãi biển – khu vực yên tĩnh, thuận tiện\n💰 Giá thuê: 30 triệu/tháng\n• Tầng trệt: Sân, phòng khách, bếp & 1 phòng ngủ\n• Tầng 2: 2 phòng ngủ + phòng sinh hoạt chung\n• Tầng 3: Khu giặt phơi, phòng sinh hoạt chung & ban công\n• 4 phòng tắm\n⸻\n📞 *** (Tel/Zalo/WhatsApp)"
+  },
+  {
+   "idx": 87,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 2 tầng mặt tiền Trần Phước Thành- đường 10m5\nDự án: \nThông tin chi tiết: Cho thuê nhà nguyên căn 2 tầng mặt tiền Trần Phước Thành- Khuê Trung \n🔷🔷🔷\n- Nhà vị trí đẹp, rất phù hợp kinh doanh, mở văn phòng công ty...\n- Tầng 1: mặt bằng trống, 1 phòng ngủ, bếp, wc\n- Tầng 2: có 2 phòng ngủ, wc \n💰Giá thuê: 12 triệu /tháng"
+  },
+  {
+   "idx": 93,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "👉Cho thuê nhà 3 tầng MT 7m5 Võ Duy Ninh, Thọ Quang\n👉Cho thuê nhà 3 tầng MT 7m5 Võ Duy Ninh, Thọ Quang \n👉Nhà full nội thất, sạch sẽ, sẵn nhà \n👉Gồm : - Tầng 1 : P.Khách , Sân , Bếp, WC .\n- Tầng 2 : 2 PN- WC khép kín.\n- Tầng 3 : 1PN,PN chờ,Thờ, Sân phơi\n👉Giá : 15tr\n👉Thanh Toán : 3,6T cọc 1T\n👉Phù hợp: Ở ,làm văn phòng \n☎LH ***"
+  },
+  {
+   "idx": 100,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà gần cầu sông Hàn - Vincom Đà Nẵng\n🏡 **H0779 – CHO THUÊ NHÀ GẦN CẦU SÔNG HÀN | VINCOM | BIỂN**\n\n✨ Vị trí thuận tiện, gần **cầu Sông Hàn, Vincom, biển** và các tiện ích xung quanh. Khu dân cư **yên tĩnh, an ninh**, đường rộng 7.5m.\n\n🔹 **Diện tích:** 100m²\n🔹 **Kết cấu:** 3 tầng\n🔹 **Giá thuê:** 30 triệu/tháng\n\n**Tầng 1:**\n• Sân để xe\n• Phòng khách\n• Bếp\n• 1 phòng ngủ\n• 1 WC\n\n**Tầng 2:**\n• 2 phòng ngủ, mỗi phòng có WC khép kín\n• 1 phòng sinh hoạt chung\n\n**Tầng 3:**\n• Khu giặt phơi\n• 1 phòng sinh hoạt chung\n• Ban công thoáng\n\n🏠 Toan Huy Hoang Realty Company\n📲 +84 935 496 652 – Ruby Ho (WhatsApp | Zalo | Telegram)\n🔰 KakaoTalk ID: rubyho"
+  },
+  {
+   "idx": 117,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "VILA 3 TẦNG KHU AN THƯỢNG GẦN BIỂN MỸ KHÊ\nDự án: \nThông tin chi tiết: Khu an thượng 🏡 Villa + Hồ bơi riêng\nTầng 1:\n* 1 phòng ngủ view hồ bơi + 1 Wc\n* Phòng khách + bếp\n* 1 WC chung\nTầng 2:\n* 1 phòng ngủ Master siêu rộng +Wc\n* 1 phòng gồm 2 giường, chia thành 2 khu vực riêng biệt, có thể tách thành 2 phòng + 1 WC chung\n👉 Tổng: 3 phòng ngủ + 4 WC + hồ bơi riêng. 70tr. Ko cho vận hành. Nhận trung q"
+  },
+  {
+   "idx": 140,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "NHÀ ĐẸP NGUYỄN XUÂN KHOÁT – GẦN CẦU SÔNG HÀN, VINCOM & BIỂN\nCho thuê nhà khu vực Nguyễn Xuân Khoát, Đà Nẵng, vị trí đẹp, nằm trong khu dân cư yên tĩnh, đường rộng 7,5m, thuận tiện di chuyển đến cầu Sông Hàn, Vincom Plaza, biển Đà Nẵng và trung tâm thành phố.\n\n📐 Diện tích: 100m²\n🏠 Kết cấu: 3 tầng\n🛏️ 3 phòng ngủ + 2 phòng sinh hoạt chung\n🚗 Đường 7,5m, thuận tiện ô tô\n\nTầng 1: Sân, phòng khách, bếp, 1 phòng ngủ, 1 WC.\nTầng 2: 2 phòng ngủ, mỗi phòng có WC khép kín, 1 phòng sinh hoạt chung.\nTầng 3: Khu giặt phơi, 1 phòng sinh hoạt chung, ban công thoáng.\n\n💰 Giá thuê: 30 triệu/tháng\n🆔 Mã số: H0779"
+  },
+  {
+   "idx": 146,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 4 TẦNG KHU PHỐ HÀN – SƠN TRÀ\nDự án: \nThông tin chi tiết: NCC | CHO THUÊ NHÀ 4 TẦNG KHU PHỐ HÀN – SƠN TRÀ\nDT đất: 100m2. Dtsd: 400m2. 4 tầng, 4pn, 6wc\n• Tầng 1: Sảnh rộng, phù hợp lễ tân + khu tư vấn, bếp/khu nội bộ\n• Tầng 2–3: 4 phòng khép kín, WC riêng từng phòng\n• Phù hợp Spa, Treatment, Thẩm mỹ viện, văn phòng hoặc lưu trú gia đình.\n• Sân thượng rộng, phù hợp làm kho/sân phơi\n• Thiết kế sẵn, công năng linh hoạt\n\n💰 Giá thuê: 36 triệu/tháng\n☎️***\nWebsite: TOANHOUSE.COM"
+  },
+  {
+   "idx": 158,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "NHÀ 3 TẦNG 3PN 4WC KHU AN NHƠN\n🏠 CHO THUÊ NHÀ NGUYÊN CĂN – KHU PHẠM VĂN ĐỒNG\n\n📍 Gần cầu Sông Hàn, Vincom, biển – khu dân cư yên tĩnh, thuận tiện.\n\n• Tầng 1: Sân, phòng khách, bếp, 1 phòng ngủ\n• Tầng 2: 2 phòng ngủ + phòng sinh hoạt chung\n• Tầng 3: Khu giặt phơi, phòng sinh hoạt chung, ban công (4wc)\n\n💰 Giá thuê: 25 triệu/tháng khách Việt\n🌏 Khách nước ngoài: 30 triệu/tháng"
+  },
+  {
+   "idx": 185,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🏡 CHO THUÊ NHÀ HỒ HUÂN NGHIỆP – 2 PHÒNG NGỦ, SÂN VƯỜN NHỎ | H0778\n📍 Vị trí: Hồ Huân Nghiệp, Đà Nẵng\n🔹 Diện tích: 90m² | 2 tầng | Sân vườn nhỏ phía trước\n🔹 Kết cấu:\n- Tầng 1: Phòng khách | Bếp | Sân vườn\n- Tầng 2: 2 phòng ngủ | 2 phòng tắm\n🔹 Điểm nổi bật: Nhà nhỏ xinh thoáng mát, có sân vườn phía trước, phù hợp cặp đôi hoặc gia đình nhỏ.\n💰 Giá thuê: 30 triệu VNĐ/tháng\n📅 Tình trạng: Trống cuối tháng 10\n📞 Liên hệ: Ngọc Minh +84 931 930 688 (Phone/Zalo/WhatsApp)"
+  },
+  {
+   "idx": 188,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🛑 CHO THUÊ NHÀ 3 TẦNG MỚI ĐẸP: ĐƯỜNG LÊ ĐỘ - 5 PHÒNG NGỦ - 4WC\nCHO THUÊ NHÀ 3 TẦNG KIỆT Ô TÔ: LÊ ĐỘ - CHÍNH GIÁN - THANH KHÊ.\n\n*** Diện Tích Đất: 50m2 - Diện tích sử dụng: 150m2\n*** Hướng: Tây Nam\n*** Công Năng: 5 phòng ngủ - 4wc\n * Tầng 1: Sân để xe, phòng khách, bếp, 1 phòng ngủ, 1WC\n * Tầng 2: 2 phòng ngủ (WC khép kín), sân chill\n * Tầng 3: 2 phòng ngủ, 1WC, phòng thờ, sân phơi, ban công\n ( kiệt ô tô, cách biển 2 phút đi bộ)\n   \n   *** Cho Thuê: 25 triệu/ tháng\nCó nhận khách nước ngoài"
+  },
+  {
+   "idx": 189,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 3 tầng MT 7m5 #VÕ_DUY_NINH , Thọ Quang  ✅Nhà full nội thấ\nDự án: \nThông tin chi tiết: Cho thuê nhà 3 tầng MT 7m5 #VÕ_DUY_NINH , Thọ Quang \n✅Nhà full nội thất, sạch sẽ, sẵn nhà 👍\n✅Gồm : - Tầng 1 : P.Khách , Sân , Bếp, WC .\n                 - Tầng 2 : 2 PN- WC khép kín.\n                 - Tầng 3 : 1PN,PN chờ,Thờ, Sân phơi\n💲Giá  : #15triệu / Tháng \n🌟Thanh Toán : 3,6T cọc 1T\n👉Phù hợp:  Ở ,làm văn phòng m"
+  },
+  {
+   "idx": 202,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🏡 CHO THUÊ VILLA GẦN EURO VILLAGE 2, YÊN TĨNH, NỘI THẤT CAO CẤP\n🏡 CHO THUÊ VILLA CHẾ VIẾT TẤN – GẦN EURO VILLAGE 2, YÊN TĨNH, NỘI THẤT CAO CẤP\n\n📍 Vị trí: Chế Viết Tấn, Đà Nẵng – gần Euro Village 2, khu vực yên tĩnh mát mẻ\n🔹 Diện tích: 250m² | 2 tầng\n🔹 Kết cấu:\n- Tầng 1: 1 phòng ngủ khép kín\n- Tầng 2: 2 phòng ngủ khép kín, mỗi phòng có bồn tắm & phòng xông hơi\n🔹 Nội thất cao cấp đầy đủ:\n- Điều hoà tất cả các phòng\n- Máy lọc nước, máy rửa bát\n- Máy giặt & máy sấy\n💰 Giá thuê: 55triệu VNĐ/tháng (thương lượng)\n📅 Tình trạng: Đang trống – sẵn sàng vào ở ngay\n📞 Liên hệ: Ngọc Minh +84 931 930 688 (Phone/Zalo/WhatsApp)"
+  },
+  {
+   "idx": 211,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 4 tầng kiệt Hà Bổng cách biển Mỹ Khê 500m\nCho thuê nhà Nguyên Căn sát Hà Bổng cách biển Mỹ Khê 500m.\nTổng diện tích sử dụng : 130m2\nCông năng: Nhà 4 tầng mới đẹp gồm:\n- Tầng 1: Phòng khách + bếp + toilet ( có bộ bàn ăn, ghế sofa, quạt, bếp nấu, nồi chảo, chén bát, đĩa thìa, muỗng đũa, nồi cơm điện, lò vi sóng, ấm siêu tốc,...).\n- Tầng 2: Phòng ngủ có toilet riêng khép kín, tủ lạnh mini, quạt, 2 cửa sổ ( có lưới chống muỗi), có cửa mở ra ban công chill chill.\n- Tầng 3: Phòng ngủ có toilet riêng khép kín, quạt, 2 cửa sổ ( có lưới chống muỗi), có cửa mở ban công chill chill\n- Tầng 4: có máy giặt, sân thượng, có ban công hóng gió.\n- Giá thuê: 15 triệu/ tháng \n- Liên hệ: ms Thái"
+  },
+  {
+   "idx": 234,
+   "floor_readfix4": 6,
+   "floor_tail4": null,
+   "text": "Cần cho thuê căn hộ 8 tầng đường Mỹ Khê 2, Sơn Trà 16 phòng mới 100%\nCHO THUÊ CĂN HỘ 7,5 TẦNG ĐƯỜNG MỸ KHÊ 2, P. PHƯỚC MỸ, Q. SƠN TRÀ, TP. ĐÀ NẴNG (h-11452)\n1. Giá thuê: 150 Triệu  đồng/Tháng\n2. Thông tin bất động sản\n- Diện tích: 95 m² (ngang: 5 m)\n- 7.5 tầng, 16 phòng ngủ, 16 wc\n- Đường rộng: 5.5 m, lề: 3 m\nMô tả:\n- 6 tầng 1 tum\n- Đã điều chỉnh DT sàn 95m2 theo mật độ XD\n- Khối căn hộ phía sau đã tăng nhẹ thêm diện tích, giảm DT khu trước\n- Đã điều chỉnh cost các sàn để T2,3,4,5 vươn ra sát khu đất, T6 tụt vào 3m\n- Tầng Tum đã bố trí thêm 1 căn hộ (đã đảm bảo dưới 30% DT tầng 6)\n- Tổng: 16 căn hộ\n+ mặt bằng: 65m2\n+ Tầng lửng: 01 căn\n+ Tầng 2,3,4,5: 03 căn\n+ Tầng 6: 02 căn\n+ Tầng tum: 01 căn\n+ 1 hầm\n- Lh Chung để xem căn hộ và lvcc\n- Xin cảm ơn khách đã đọc tin!"
+  },
+  {
+   "idx": 239,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🏡 CHO THUÊ NHÀ NGUYÊN CĂN – KHU PHẠM VĂN ĐỒNG\n🏡 CHO THUÊ NHÀ NGUYÊN CĂN – KHU PHẠM VĂN ĐỒNG\n\n📍 Gần cầu Sông Hàn, Vincom, biển – khu dân cư yên tĩnh, thuận tiện.\n\n• Tầng 1: Sân, phòng khách, bếp, 1 phòng ngủ\n• Tầng 2: 2 phòng ngủ + phòng sinh hoạt chung\n• Tầng 3: Khu giặt phơi, phòng sinh hoạt chung, ban công (3wc)\n\nGiá thuê: 25 triệu/tháng khách Việt\nKhách nước ngoài: 30 triệu/tháng"
+  },
+  {
+   "idx": 250,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "☘️ CHO THUÊ NHÀ ĐẸP 3 TẦNG PHỐ DU LỊCH HÀ BỔNG- GIÁ RẺ 15TR SÁT BIỂN 2P\nDự án: \nThông tin chi tiết: Cho thuê nhà Nguyên Căn 2PN sát Hà Bổng cách biển Mỹ Khuê 500m.\n\nTổng diện tích sử dụng 130m2\n\n🏡Công năng: \n\nSân 10m\n\nTầng 1: Phòng khách + bếp + toilet ( có bộ bàn ăn, ghế sofa, quạt, bếp nấu, nồi chảo, chén bát, đĩa thìa, muỗng đũa, nồi cơm điện, lò vi sóng, ấm siêu tốc,...).\n\n- Tầng 2: Phòng ngủ có toilet riêng khép kín, tủ lạnh mini, quạt, 2 cửa sổ ( có lưới chống muỗi), có cửa mở ra ban công chill chill.\n\n- Tầng 3: Phòng ngủ có toilet riêng khép kín, quạt, 2 cửa sổ ( có lưới chống muỗi), có cửa mở ban công chill chill\n- Tầng 4: có máy giặt, sân thượng, có ban công hóng gió.\n- Giá thuê: 15tr/ tháng cọc 1 thanh toán linh động.\n- Liên hệ:     Call/ zalo"
+  },
+  {
+   "idx": 273,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "cho thuê tòa nhà 4 tầng an trung gần cầu trần thị lý\nDự án: \nThông tin chi tiết: CHO THUÊ NGUYÊN TÒA CĂN HỘ 4 TẦNG + 1 TUM – AN TRUNG, GẦN CẦU TRẦN THỊ LÝ\n\n📍 An Trung, Đà Nẵng – cạnh cầu Trần Thị Lý\n\n💰35 triệu/tháng\n\n✅ Tòa nhà 4 tầng + 1 tum\n✅ Tầng 1: Mặt bằng kinh doanh rộng rãi\n✅ Tầng 2–4: Gồm 3 căn hộ khép kín\n✅ Thiết kế hiện đại | Đầy đủ tiện nghi\n\n✨ Phù hợp mở văn phòng, cửa hàng, showroom, spa, kinh doanh online\n🧯 PCCC đầy đủ | Có thể vào vận hành ngay"
+  },
+  {
+   "idx": 290,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "VILLA ĐẸP SÁT MAI THÚC LÂN, KHU AN THƯỢNG,3PN,4WC,\nDự án: \nThông tin chi tiết: Chi thuê villa khu an thượng,mỹ an ngũ hành sơn🏡 Villa + Hồ bơi riêng\nTầng 1:\n* 1 phòng ngủ view hồ bơi + 1 Wc\n* Phòng khách + bếp\n* 1 WC chung\nTầng 2:\n* 1 phòng ngủ Master siêu rộng +Wc\n* 1 phòng gồm 2 giường, chia thành 2 khu vực riêng biệt, có thể tách thành 2 phòng + 1 WC chung\n👉 Tổng: 3 phòng ngủ + 4 WC + hồ bơi riêng. Ko cho vận hành. Nhận trung quốc HĐ 1NĂM,HOẶC THÁNG"
+  },
+  {
+   "idx": 291,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ ĐẸP 3 TẦNG 4 PHÒNG NGỦ– KHU NAM VIỆT Á\nDự án: \nThông tin chi tiết: NCC – CHO THUÊ NHÀ ĐẸP 3 TẦNG – KHU NAM VIỆT Á\n* Diện tích: 100m²\n* Tầng 1: Phòng khách có TV, bếp, 1PN, 1WC\n* Tầng 2: Phòng sinh hoạt chung, 2PN, 2WC\n* Tầng 3: 1PN, 1 phòng dự bị, sân phơi\n* Vị trí đẹp, khu dân cư an ninh, yên tĩnh\n* Phù hợp gia đình hoặc chuyên gia\n\nGiá thuê: 42 triệu/tháng\n--------------\nBEAUTIFUL 3-STOREY HOUSE FOR RENT – NAM VIET A\n* Land area: 100m²\n* Ground floor: Living room with TV, kitchen, 1 bedroom, 1 bathroom\n* 2nd floor: Family room, 2 bedrooms, 2 bathrooms\n* 3rd floor: 1 bedroom, 1 spare room, laundry/drying area\n* Prime location in a safe and quiet residential area\n* Suitable for families or professionals\n\nRental price: 42 million VND/month\n☎️***\nWebsite: TOANHOUSE.COM"
+  },
+  {
+   "idx": 320,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ TOÀ CĂN HỘ NAM VIỆT Á - MỚI 100% - GẦN SÔNG\nCHO THUÊ TOÀ CĂN HỘ NAM VIỆT Á\nDiện tích đất 200m2: Thiết kế 6 tầng\n- Tầng 1: 2 phòng (1 ngủ+) \n- Tầng lửng: 2 phòng (1 ngủ+)\n- Tầng 2,3,4,: 3 phòng (1 ngủ +); 1 phòng 2 ngủ\n- Tầng 5: 2 phòng (2 ngủ); 1 phòng 1 ngủ \n- Tầng 6: Phòng Gym\nGiá thuê: 250tr/tháng\nLiên hệ Huy làm việc"
+  },
+  {
+   "idx": 331,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "cho thuê nhà đẹp đường hoàng diệu full nội thất\nDự án: \nThông tin chi tiết: 🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT 338 HOÀNG DIỆU\n\n🌿 Diện tích: 63m² x 3 tầng\n🛏️ Tầng 1: Phòng khách, bếp, 1 WC\n🛏️ Tầng 2: 2 phòng ngủ, 2 WC\n🛏️ Tầng 3: 1 phòng ngủ khép kín, phòng giặt có máy giặt + máy sấy\n🌿 Sân thượng lớn, thoáng mát\n\n🌿Nhà đầy đủ tiện nghi, không gian đẹp, phù hợp ở gia đình hoặc chuyên gia nước ngoài\n\nGiá cho thuê : 27 triệu / tháng\nLiên hệ: ***"
+  },
+  {
+   "idx": 333,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 5 TẦNG MẶT TIỀN LÊ QUANG ĐẠO – GẦN BIỂN MỸ KHÊ\n🏠 CHO THUÊ NHÀ 5 TẦNG MẶT TIỀN LÊ QUANG ĐẠO – GẦN BIỂN MỸ KHÊ\n\nVị trí ngay đường Lê Quang Đạo, khu vực sầm uất, gần Nguyễn Văn Thoại và khu phố Tây An Thượng, xung quanh nhiều nhà hàng, bar, khách sạn và dịch vụ du lịch. Chỉ khoảng 500m đến biển Mỹ Khê – thuận tiện vừa ở vừa kinh doanh.\n\n📐 Diện tích đất: 81m² (4,5m × 18m)\n🏢 Quy mô: 5 tầng, có thang máy\n🛏️ Hiện trạng: 4 phòng ngủ, có thể cải tạo thành 5 phòng ngủ\n\nCông năng:\n• Tầng 1: Mặt bằng rộng, 1 toilet, 1 phòng kho.\n• Tầng 2: Phòng khách, bếp, 1 toilet.\n• Tầng 3: 2 phòng ngủ, 2 toilet.\n• Tầng 4: 2 phòng ngủ, 2 toilet.\n• Tầng 5: Phòng thờ, ban công và phòng giặt phía sau; có thể cải tạo thành 1 phòng ngủ + 1 toilet.\n\n✨ Nhà có thiết kế linh hoạt, phù hợp ở lâu dài, văn phòng công ty, homestay, spa hoặc kết hợp ở và kinh doanh.\n\n📍 Lê Quang Đạo – 500m đến biển Mỹ Khê – gần Nguyễn Văn Thoại & An Thượng"
+  },
+  {
+   "idx": 356,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "cho thuê căn hộ 2 tầng hà huy tập\nDự án: \nThông tin chi tiết: Cho thuê căn hộ mini K296 hà huy tập \n- Cách đường chính 50m \nMỗi căn 2 tầng, 30m2 sử dụng \nTầng 1: bếp, phòng khách, để xe, wc \nTầng 2: ngủ, sân phơi \nNội thất cơ bản đầy đủ: điều hoà, nóng lạnh, máy giặt..... \nĐiện 3k5/ chữ ,Nước 50k người \nMỗi căn được 2 người ở, giờ giấc tự do\n\n- Giá 4,5tr có bớt\nCọc 01 tháng, thanh toán 3 or 6 tháng"
+  },
+  {
+   "idx": 361,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ KIỆT NGUYỄN PHAN VINH MỚI ĐẸP 3 TẦNG\nDự án: \nThông tin chi tiết: ❌❌❌CHO THUÊ NHÀ 4 TẦNG KIỆT #NGUYỄN_PHAN_VINH SÁT BIỂN HOÀNG SA\n✅Công Năng : \n- tầng1 :  Sân - phòng khách - bếp - WC\n- tầng 2:  2 phòng ngủ - 1 WC\n- tầng 3:  2 phòng ngủ - 1 WC\n- tầng 4 : 2 sảnh sân thượng ( Trước - Sau)\n✅Nhà mới 100% đầy đủ nội thất.\n💲Giá: #15triệu/tháng, TT 6 cọc 1\n☎☎☎LH  xem nhà, lvcc"
+  },
+  {
+   "idx": 362,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "302 ✨ 🏡 CHO THUÊ TOWNHOUSE 3 TẦNG SANG TRỌNG CÓ PHÒNG XÔNG HƠI KHÔ\nDự án: \nThông tin chi tiết: 🏢 Quy mô & Điểm nổi bật:\n Nhà phố 3 tầng thiết kế sang trọng, hiện đại.\n ĐẶC BIỆT: Trang bị Phòng xông hơi khô (Sauna) thư giãn cao cấp ngay trong nhà.\n 🏢 Công năng chi tiết theo tầng:\n Tầng 1: 01 Phòng khách sang trọng | 01 Bếp hiện đại, đầy đủ tiện nghi | 01 WC chung.\n Tầng 2:\n 01 Phòng ngủ (2 giường 1m4) + Phòng xông hơi khô + WC khép kín.\n 01 Phòng ngủ Master (giường 1m8) + WC khép kín.\n Tầng 3:\n 01 Phòng ngủ (2 giường 1m4) + WC khép kín.\n 01 Phòng ngủ (giường 1m8) + WC khép kín.\n 01 Phòng giặt & sân phơi riêng biệt.\n 🛋️ Nội thất: Trang bị Full nội thất cao cấp, sang trọng – chỉ việc xách vali vào ở ngay.\n 📑 Điều khoản hợp đồng: Thanh toán 3 tháng/lần | Đặt cọc 1 tháng."
+  },
+  {
+   "idx": 367,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ MỚI 3 TẦNG ĐƯỜNG HOÀNG CHÂU KÝ HOÀ XUÂN\nDự án: \nThông tin chi tiết: Cho thuê nhà 3 tầng đường (7.5m), Hoà Xuân, Cẩm Lệ, Đà Nẵng\nHướng Đông NAM, thiết kế kiểu hiện đại,  nội thất xịn xò\nCông năng:\n👉tầng 1: sân trước 5 m, p khách, bếp ăn, phòng ngủ , wc.\n👉Tầng 2 : 2 phòng ngủ +2 wc khép kín,\n👉Tầng 3: p thờ, p ngủ chờ, giặt phơi, wc.\n👉 Giá thuê 23tr \n📞 LH: *** Phạm Sỹ\n——-❤️❤️❤️——-"
+  },
+  {
+   "idx": 381,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê căn hộ full nội thất, kiệt 762 Trần Cao Vân, Đà Nẵng\nMình đang có căn hộ vừa xây dựng cần cho thuê, vị trí trong kiệt 762 Trần Cao Vân, khu dân cư yên tĩnh, thuận tiện đi lại trung tâm . Căn hộ thiết kế có gác lửng, full nội thất, chỉ cần xách vali vào ở \nTầng 1: 45m² sử dụng – 6,5 triệu/tháng(ảnh 1-5)\nTầng 2: 50m² sử dụng – 7 triệu/tháng( ảnh 6-10)\nFull tiện nghi: máy lạnh, TV, WiFi, máy giặt, bếp, WC + máy nước nóng, tủ quần áo, sofa,..\nCó sân để xe máy\nHợp đồng lâu dài – cọc 1 tháng\nDm gửi thông tin chi tiết \n📞Zalo / WhatsApp: +84934927106"
+  },
+  {
+   "idx": 388,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ VILA HỒ BƠI KHU NAM VIỆT Á\nDự án: \nThông tin chi tiết: Vila hồ bơi 3 tầng khu nam việt á \nTầng 1: phòng khách , bếp, hồ bơi, 1 ngủ khép kín. \nTầng 2: 3 ngủ khép kín\nTầng 3: 1 ngủ khép kín. Phòng bi-a\nGiá thuê: 75tr/ tháng"
+  },
+  {
+   "idx": 391,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 3 TẦNG – PHAN VĂN TRỊ, CẨM LỆ, ĐÀ NẴNG\nDự án: \nThông tin chi tiết: CHO THUÊ NHÀ 3 TẦNG – PHAN VĂN TRỊ, CẨM LỆ, ĐÀ NẴNG\n\n✨ Nhà mới, sạch đẹp, thiết kế hiện đại – không gian rộng rãi, thoáng sáng.\n\n📍 Vị trí: Phan Văn Trị, Cẩm Lệ, Đà Nẵng\n\nCông năng:\n• Tầng 1: Phòng khách • Bếp • WC\n• Tầng 2: 2 phòng ngủ có điều hòa • WC • Khu vực uống trà riêng\n• Tầng 3: 2 phòng ngủ (1 lớn + 1 nhỏ), có điều hòa • WC\n• Tầng hầm: WC riêng\n\n💰 Giá thuê: 20 triệu/tháng\n\n👉 Phù hợp gia đình, chuyên gia, nhóm ở lâu dài hoặc làm văn phòng kết hợp lưu trú.\n☎️ Xem nhà & làm việc chính chủ/ trực tiếp"
+  },
+  {
+   "idx": 394,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "PHÙ HỢP NGƯỜI NƯỚC NGOÀI THUÊ Ở\nCho thuê nhà 3 tầng đường (7.5m), Hoang Chau Ky Hoà Xuân, Cẩm Lệ, Đà Nẵng\nHướng Đông NAM, thiết kế kiểu hiện đại,  nội thất xịn xò\nCông năng:\n👉tầng 1: sân trước 5 m, p khách, bếp ăn, phòng ngủ , wc.\n👉Tầng 2 : 2 phòng ngủ +2 wc khép kín,\n👉Tầng 3: p thờ, p ngủ chờ, giặt phơi, wc.\nGiá thuê 23tr \nLh ***."
+  },
+  {
+   "idx": 397,
+   "floor_readfix4": 8,
+   "floor_tail4": null,
+   "text": "Cần cho thuê tòa căn hộ 9 tầng 25 phòng đường Hoàng Công Chất, P.NHS\nCHO THUÊ CĂN HỘ 9 TẦNG ĐƯỜNG HOÀNG CÔNG CHẤT, P. HOÀ HẢI, Q. NGŨ HÀNH SƠN, TP. ĐÀ NẴNG (h-9713)\n1. Giá thuê: 150 Triệu  đồng/Tháng\n2. Thông tin bất động sản\n- Diện tích: 200 m² (ngang: 10 m)\n- 9 tầng, 25 phòng ngủ, 30 wc\n- Đường rộng: 5.5 m, lề: 3 m\nMô tả:\n9 tầng, 10p ks, 7 căn hộ studio, 2 căn hộ 1pn. 6 căn hộ 3pn. phòng làm việc, hội nghị, tầng 8 phòng tập gym hoặc văn phòng. ko bể bơi. Xây dựng năm 2018-2019.\nTầng 1: 2p ks, 1 studio, Tầng 2: 4p ks, 2studio, Tầng 3,4: 1 căn 1pn, 2 studio, 2p ks, Tầng 5,6,7: 2 căn 3pn,\n- Lh CHung để xem căn hộ và lvcc\n- XIn cảm ơn khách đã đọc tin!"
+  },
+  {
+   "idx": 433,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ ĐẸP 3 TẦNG – HOÀNG HIỆP, HÒA XUÂN\n- Tầng 1: Sân trước 5m | phòng khách | bếp ăn | 1 phòng ngủ | WC\n- Tầng 2: 2 phòng ngủ – 2 WC khép kín\n- Tầng 3: Phòng thờ | phòng ngủ chờ | giặt phơi | WC\n- Hướng Đông Nam – thiết kế hiện đại, nội thất xịn xò, nhà cực đẹp."
+  },
+  {
+   "idx": 465,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê căn hộ cao cấp Đà Nẵng - Ngũ Hành Sơn\n✨ **TT HOUSE Công Bố Dự Án / CHO THUÊ CĂN HỘ CAO CẤP** ✨\n*(Chỉ còn *** 02 phòng trống - Xách vali vào ở ngay)*\n\n📍 **Vị trí đắc địa:**\n\n * 351 Nguyễn Duy Trinh, Ngũ Hành Sơn, Đà Nẵng\n\n * Gần ĐH FPT, VKU (ĐH Công nghệ Thông tin & Truyền thông Việt - Hàn), Học viện Hàng không\n\n * Cách bãi biển Tân Trà chỉ 750m, không khí cực kỳ thoáng mát, trong lành 🌊\n\n💰 **Giá thuê:**\n\n * **Tầng 1:** 6.000.000 VNĐ / tháng\n\n * **Tầng 2:** 6.500.000 VNĐ / tháng\n\n🎁 **Chi phí & Dịch vụ đi kèm:**\n\n * ⚡ **Tiền điện:** 4.000 VNĐ / kWh (tính theo công tơ riêng)\n\n * 🆓 **Tất cả dịch vụ khác MIỄN PHÍ:** Nước sinh hoạt, wifi, rác, thang máy...\n\n * 🧹 **Dịch vụ buồng phòng:** Dọn phòng + thay chăn ga **1 lần/tuần** (tổng 4 lần/tháng hoàn toàn miễn phí)\n\n🌟 **Tiện ích nổi bật:**\n\n * 🛋️ Full nội thất xịn, trang bị hệ thống thiết bị tự động hiện đại\n\n * ☀️ Sử dụng hệ thống điện năng lượng mặt trời tiết kiệm, ổn định\n\n * 🧺 Khu giặt sấy riêng biệt tại sân thượng, thang máy đưa tận nơi\n\n * 🛵 Nhận sạc xe điện an toàn, tiện lợi\n\n⚠️ **Lưu ý:**\n\n * Tối đa 2 người / phòng\n\n * Không nhận nuôi thú cưng 🐾❌\n\n📞 **Liên hệ xem phòng ngay:*****  *(Inbox trực tiếp Zalo để nhận video phòng chi tiết)*"
+  },
+  {
+   "idx": 476,
+   "floor_readfix4": 3,
+   "floor_tail4": null,
+   "text": "💥🏡CHO THUÊ NHÀ 3 TẦNG MẶT TIỀN ĐƯỜNG: HOÀNG SÂM\n💥🏡CHO THUÊ NHÀ 3 TẦNG MẶT TIỀN ĐƯỜNG: HOÀNG SÂM - HÒA XUÂN - CẨM LỆ.\n\n*** Diện Tích Đất: 100m2 x 3 tầng\n*** Công Năng: Sân đậu ô tô rộng, phòng khách, bếp,  4 phòng ngủ, phòng thờ, 2WC\n * Tầng 3: Sân thượng, sân phơi thoáng\n  \n  *** Cho Thuê: 15 triệu/ tháng"
+  },
+  {
+   "idx": 488,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 5 ngủ, bể bơi, gần biển mỹ khê\nVới vị trí tọa lạc tại Phuoc My - Vị trí trung tâm cách bãi biển 200m\n- Villa 300m2 x 3 tầng với 5 phòng ngủ, 6 giường King, 1 phòng khách, bếp và hồ bơi  \n- Tất cả phòng ngủ đều có máy lạnh với giường size King \n- Nhiều tiện ích như karaoke, sân tập golf mini, đàn piano, tivi \n* Villa có 3 tầng. Với diện tích 300m2. Tất cả các phòng ngủ đều có nhà tắm riêng.  \n* Điều hòa không khí trong mỗi phòng và điều hòa không khí trong phòng khách và phòng ăn. \n* Tầng 1: bể bơi, BBQ, phòng khách, phòng ăn, phòng bếp full nội thất. 1 phòng ngủ + 1 nhà tắm. \n* Tầng 2: 3 phòng ngủ + 3 nhà tắm + phòng khách nhỏ \n* Tầng 3: 1 phòng ngủ + 1 nhà tắm + 1 phòng giặt \n* Wifi miễn phí trong nhà \n* TV thông minh  \n* Tủ lạnh"
+  },
+  {
+   "idx": 495,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 3 TẦNG MẶT TIỀN ĐƯỜNG BỜ QUAN 3\nDự án: \nThông tin chi tiết: 🏢 Công năng:\n Tầng 1: Mặt bằng để trống rộng rãi, tối ưu không gian làm văn phòng làm việc, tiếp khách hoặc trưng bày sản phẩm.\n 6 Phòng ngủ thoáng mát, tiện nghi.\n 4 WC sạch sẽ, bố trí hợp lý.\n 🛋️ Nội thất: Full / Đầy đủ nội thất – vào ở & khai thác kinh doanh / làm văn phòng ngay.\n🇻🇳 Khách Việt Nam: 25 triệu / tháng \n 🌍 Khách Nước Ngoài / Expats: 27 triệu / tháng"
+  },
+  {
+   "idx": 511,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "TÒA CĂN HỘ KẾT HỢP VĂN PHÒNG TRUNG TÂM HẢI CHÂU - 9 TẦNG 70TR/THÁNG\nLiên hệ tư vấn chi tiết: 𝐎948𝐎13𝐎𝐎𝐎\n\nChi tiết các tầng:\nTầng hầm: để xe, phòng bảo vệ, kỹ thuật\nTầng 1: Lobby, phòng khách\nTầng 2, 3, 4: Trống xuyên suốt, thang bộ thang máy giữa nhà, 2 ban công trước và sau nhà\nTầng 5, 6, 7: Tổng cộng 6 căn hộ đều có ban công full rộng thoáng 5m\n- 3 căn lớn, mỗi căn có: 1 phòng ngủ full nội thất, 1 phòng khách, máy hút, bếp lớn, toilet, bồn tắm, 2 máy lạnh...\n- 3 căn studio: phòng ngủ full nội thất, máy lạnh, bếp, toilet, phòng tắm kính..\nTầng 8: Trống, 3 mặt kính, phòng giặt phơi, toilet..\nTầng 9: Tầng kỹ thuật\nNhà có sân thượng thoáng đẹp, nhà bên lề phải thuận tiện dừng đỗ xe, cách Nguyễn Văn Linh 30m."
+  },
+  {
+   "idx": 513,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO  THUÊ MẶT BẰNG 2 MẶT TIỀN ĐƯỜNG LÊ ĐẠI HÀNH – ĐÀ NẴNG\nDự án: \nThông tin chi tiết: 🔥CHO  THUÊ MẶT BẰNG 2 MẶT TIỀN ĐƯỜNG LÊ ĐẠI HÀNH – ĐÀ NẴNG 🔥\n📍 Vị trí đẹp, dễ nhận diện – phù hợp nhiều mô hình kinh doanh\n\n💰 Hoa hồng 15 triệu\nNhờ 500 anh em môi giới hỗ trợ chạy giúp 🤝\n\n🏢 TẦNG 1: 200m²\n✅ Mặt bằng trống, bao kính sang trọng\n✅ Có sẵn 5 máy điều hoà (2 ngựa)\n💵 Giá thuê: 25 triệu/tháng\n\n☕ TẦNG 3: 200m²\n✅ Không gian trống, thoáng 4 phía\n✅ View ngắm toàn cảnh sân bay cực đẹp\n✅ Phù hợp làm cafe, văn phòng, showroom, studio…\n💵 Giá thuê: 8 triệu/tháng\n\n☎️ Liên hệ chính chủ: ***"
+  },
+  {
+   "idx": 531,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà đẹp 3 tầng Khu Nam Việt Á\nDự án: \nThông tin chi tiết: Cho thuê nhà đẹp 3 tầng Khu Nam Việt Á\n👉Diện tích : 100m², bố trí:\n • Tầng 1: Phòng khách (TV), bếp, 1 phòng ngủ, 1 toilet\n • Tầng 2: Phòng sinh hoạt, 2 phòng ngủ, 2 toilet\n • Tầng 3: 1 phòng ngủ, 1 phòng dự bị, sân phơi\n📍 Vị trí đẹp, khu dân cư an ninh.\nPhù hợp gia đình hoặc chuyên gia.\nGiá cho thuê 42 triệu/ tháng"
+  },
+  {
+   "idx": 636,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "[CHÍNH CHỦ]Cho Thuê nhà 2 tầng mt yên thế bắc sơn\n0̐̈8̐̈1̐̈8̐̈.5̐̈1̐̈2̐̈.4̐̈6̐̈7̐̈\n🏠 CHO THUÊ NHÀ 2 TẦNG MẶT TIỀN BẮC SƠN NỐI DÀI – ĐÀ NẴNG\n\n📐 Tổng DTSD 400m²\n🏡 Tầng 1: 100m² – 1PN, 1WC\n🏢 Tầng 2: 300m² – 2 phòng lớn, WC đầy đủ\n💰 Giá thuê 20 triệu/tháng – cọc 2 tháng, thanh toán 6 tháng\n\n🌹 Có hoa hồng cho AE dịch vụ"
+  },
+  {
+   "idx": 653,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🌟 𝗖𝗛𝗢 𝗧𝗛𝗨𝗘̂ 𝗩𝗜𝗟𝗟𝗔 𝗠𝗢̛́𝗜 𝟰𝗣𝗡 𝗞𝗛𝗘́𝗣 𝗞𝗜́𝗡 - 𝗖𝗔́𝗖𝗛 𝗕𝗜𝗘̂̉𝗡 𝟳𝟬𝟬𝗠 🌟\n🌟 𝗖𝗛𝗢 𝗧𝗛𝗨𝗘̂ 𝗩𝗜𝗟𝗟𝗔 𝗠𝗢̛́𝗜 𝟰𝗣𝗡 𝗞𝗛𝗘́𝗣 𝗞𝗜́𝗡 - 𝗖𝗔́𝗖𝗛 𝗕𝗜𝗘̂̉𝗡 𝟳𝟬𝟬𝗠 🌟\n📍 28 Khuê Mỹ Đông 14, Ngũ Hành Sơn \n🏠 Villa hồ bơi 4pn khép kín + 100% các phòng có ban công\n💸 Giá thuê: 80 𝘁𝗿𝗶𝗲̣̂𝘂/𝘁𝗵𝗮́𝗻𝗴 - Thanh toán 3 cọc 2\n🎯 Diện tích: 100m² | Sân trước , vĩa hè rộng rãi, có chỗ để ôtô, gần công viên, các biển 700m\n🛏 Phù hợp chuyên gia, người nước ngoài...\n🛏 Công năng: - 3 Tầng full nội thất tiện ích\n+ Tầng 1 : Sân, Bếp, Phòng Khách, Hồ Bơi, WC, Máy giặt sấy, Bếp BBQ, \n+ Tầng 2,3 : Mỗi tầng có 2 phòng WC khép kín\n+ Sân thượng\n✅ Giá thuê bao gồm :\n+ Vệ sinh phòng, khu vực chung 1 tuần 2 lần\n+ Thay ga gối, khăn tắm 1 tuần 2 lần\n+ Vệ sinh hồ bơi 1 tuần 1 lần\n❌ Giá thuê Không bao gồm\n+ Chi phí điện nước internet ( theo giá nhà nước )\n🚫 Không nhận xe điện,Pet   \n📞 Liên hệ ngay: *** ( Hữu Thi)"
+  },
+  {
+   "idx": 659,
+   "floor_readfix4": 2,
+   "floor_tail4": null,
+   "text": "🔝 CHO THUÊ CĂN HỘ STUDIO CÓ BỒN TẮM & HỒ BƠI VÔ CỰC ĐƯỜNG LÊ VĂN QUÝ -\nDự án: \nThông tin chi tiết: 🔝 CHO THUÊ CĂN HỘ STUDIO CÓ BỒN TẮM & HỒ BƠI VÔ CỰC ĐƯỜNG LÊ VĂN QUÝ - SƠN TRÀ \n📍Vị trí: Đường Lê Văn Quý góc giao Dương Đình Nghệ, An Hải Bắc, Sơn Trà (Sát biển Phạm Văn Đồng - Mỹ Khê, khu Phố Tây sầm uất)\n📐Loại hình: Căn hộ Studio cao cấp (Trang bị bồn tắm riêng) | Tùy chọn tầng: Tầng 2 & Tầng 5\n🏊‍♂️Tiện ích: Hồ bơi vô cực trên sân thưởng cực chill, bồn tắm nằm cao cấp trong phòng, full nội thất hiện đại sang trọng, bếp riêng, thang máy, an ninh 24/7\n\n💰Giá thuê theo tầng:\n Tầng 2: 12.000.000 VNĐ/tháng\n Tầng 5: 13.000.000 VNĐ/tháng\n🗓Tình trạng: Trống sẵn dọn vào ở ngay"
+  },
+  {
+   "idx": 667,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🏡 CHO THUÊ BIỆT THỰ HỒ BƠI DƯƠNG TỬ GIANG – 5 PHÒNG NGỦ\n🏡 CHO THUÊ NHÀ HỒ BƠI DƯƠNG TỬ GIANG – 5 PHÒNG NGỦ, PHÙ HỢP GIA ĐÌNH LỚN\n\n📍 Vị trí: Dương Tử Giang, Đà Nẵng\n🔹 Diện tích: 200m² | 2 tầng\n🔹 Kết cấu:\n- Tầng 1: Hồ bơi riêng, phòng khách, sân để xe máy, 2 PN có VS khép kín, 1 VS ngoài\n- Tầng 2: 1 PN master có VS khép kín & ban công, 1 PN trẻ em (2 giường đơn), 1 PN dùng VS chung, sân ban công rộng nhìn xuống hồ bơi\n🔹 Lưu ý: Nội thất cũ, có máy giặt – phù hợp khách mang nội thất riêng hoặc thương lượng bổ sung.\n💰 Giá thuê: 40 triệu VNĐ/tháng\n📅 Tình trạng: Sẵn sàng vào ở ngay\n📞 Liên hệ: Ngọc Minh +84 931 930 688 (Phone/Zalo/WhatsApp)"
+  },
+  {
+   "idx": 693,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ NGUYÊN CĂN MT MỚI HÒA XUÂN\nCHO THUÊ NHÀ NGUYÊN CĂN MT MỚI HÒA XUÂN \nThông tin bđs : \nDT: 100 mét \nGồm tầng 1 trong suốt+ Thang máy+ bếp \ntầng 2 : 2 phòng làm việc rộng rãi \ntầng 3 : 3 phòng ngủ lớn \nPhòng thờ riêng \nnhà New mới 100/100\nphù hợp cho thuê văn phòng cty CV\ngiá thuê: 35 triệu/ tháng"
+  },
+  {
+   "idx": 696,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "⛔️ CHO THUÊ NHÀ 3 TẦNG: DƯƠNG ĐỨC HIỀN - 4 PHÒNG - 4 WC - ĐỦ NỘI THẤT\nCHO THUÊ NHÀ 3 TẦNG MẶT TIỀN ĐƯỜNG: DƯƠNG ĐỨC HIỀN - HÒA MINH - LIÊN CHIỂU.\n\n*** Diện Tích Đất: 72m2 (Ngang 4.5m x 16m) - Diện tích xây dựng: 209.1m2\n*** Đường Trước Nhà: 7m5 (Vỉa hè 3m thoáng, xe ra vào thoải mái)\n*** Công Năng: Nhà 3 tầng gồm 4 phòng ngủ, 4WC\n * Tầng 1: Sân đậu ô tô trong nhà an toàn kín cổng, phòng khách, bếp, 1 phòng ngủ dưới, WC\n * Tầng 2: 2 phòng ngủ Master (2 WC riêng), phòng sinh hoạt chung, ban công\n * Tầng 3: Phòng thờ, 1 phòng ngủ, khu giặt phơi, ban công\n*** Nội Thất: Full nội thất cao cấp và đầy đủ thiết bị điện tử, dọn vào ở ngay\n\n*** Cho Thuê: 28 triệu/ tháng \nCó nhận khách nước ngoài\n======================\n\n ĐỖ BÌNH: Phone/ Zalo/ WhatsApp ( Nắm Chủ)"
+  },
+  {
+   "idx": 717,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ NGUYÊN CĂN MT ĐẸP HÒA CƯỜNG NAM\nCHO THUÊ NHÀ HƯNG HOÁ MỚI - HẢI CHÂU \n\n✔️ Công năng: tầng 1: phòng khách, phòng ngủ, bếp,wc\nTầng 2: 2 phòng ngủ, wc\nTầng 3: phòng ngủ, phòng làm việc, giặt sấy\n\n✅ Nhà trang bị nội thất đầy đủ, chỉ cần xách vali vào ở\n\n📍 Vị trí nằm ngay trung tâm, tiện ích xung quanh (trường học, ăn uống,…)\n\n❌Za 20tr/tháng. Hợp đồng lâu dài\n\nLh: *** NAM \n Zalo WhatsApp"
+  },
+  {
+   "idx": 748,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ 5 CĂN HỘ FULL NỘI THẤT AN THƯỢNG - MỚI FULL NỘI THẤT 48TR/TH\nChính chủ cho thuê 5 căn hộ trong tòa 4 tầng (không tính mặt bằng)\n- Tầng 1: mặt bằng ( không cho thuê)\n- Tầng 2 : 2 phòng studio lớn\n- Tầng 3 : 1 phòng 1ngủ, 1p studio bồn tắm\n- T4: 1 căn 1 ngủ có sân ban công nguyên 1 tầng có thể thành penhouse\n- Có lối đi riêng, pccc đầy đủ, đầy đủ nội thất\n- 48tr/tháng cọc 3 thanh toán 6\nLiên hệ xem và làm việc chính chủ O͟9͟4͟8͟O͟1͟3͟O͟O͟O͟"
+  },
+  {
+   "idx": 751,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ MỚI HOÀ XUÂN, 3PN, GIÁ 23TR\nDự án: \nThông tin chi tiết: Cho thuê nhà 3 tầng đường (7.5m), Hoang Chau Ky Hoà Xuân, Cẩm Lệ, Đà Nẵng\nHướng Đông NAM, thiết kế kiểu hiện đại, nội thất xịn xò\nCông năng:\n👉tầng 1: sân trước 5 m, p khách, bếp ăn, phòng ngủ , wc.\n👉Tầng 2 : 2 phòng ngủ +2 wc khép kín,\n👉Tầng 3: p thờ, p ngủ chờ, giặt phơi, wc.\nGiá thuê 23tr \nLh  xem nhà"
+  },
+  {
+   "idx": 758,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà hoàng châu ký\nDự án: \nThông tin chi tiết: Cho thuê nhà 3 tầng đường (7.5m), Hoà Xuân, Cẩm Lệ, Đà Nẵng\nHướng Đông NAM, thiết kế kiểu hiện đại,  nội thất xịn xò\nCông năng:\n👉tầng 1: sân trước 5 m, p khách, bếp ăn, phòng ngủ , wc.\n👉Tầng 2 : 2 phòng ngủ +2 wc khép kín,\n👉Tầng 3: p thờ, p ngủ chờ, giặt phơi, wc.\n👉 Giá thuê 23tr \n——-❤️❤️❤️——-"
+  },
+  {
+   "idx": 759,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà hoàng hiệp\nDự án: \nThông tin chi tiết: Cho thuê nhà 3 tầng đường hoàng hiệp. (7.5m), Hoà Xuân, Cẩm Lệ, Đà Nẵng\nHướng Đông NAM, thiết kế kiểu hiện đại,  nội thất xịn xò\nCông năng:\n👉tầng 1: sân trước 5 m, p khách, bếp ăn, phòng ngủ , wc.\n👉Tầng 2 : 2 phòng ngủ +2 wc khép kín,\n👉Tầng 3: p thờ, p ngủ chờ, giặt phơi, wc.\nGiá thuê 30tr/1 tháng, tiếp khách Tây"
+  },
+  {
+   "idx": 760,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "NHÀ THUÊ 3PN FULL NỘI THẤT HIỆN ĐẠI HOÀ XUÂN\nDự án: \nThông tin chi tiết: Cho thu.e nhà 3 tầng đường (7.5m), Hoà Xuân, Cẩm Lệ, Đà Nẵng\nHướng Đông NAM, thiết kế kiểu hiện đại,  nội thất xịn xò\nCông năng:\n👉tầng 1: sân trước 5 m, p khách, bếp ăn, phòng ngủ , wc.\n👉Tầng 2 : 2 phòng ngủ +2 wc khép kín,\n👉Tầng 3: p thờ, p ngủ chờ, giặt phơi, wc.\n\n👉 Giáa thuee: 23tr / tháng\n☎️ LH xem nhà: *** ( zalo/ whatsapp)"
+  },
+  {
+   "idx": 763,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 3 tầng 4 phòng ngủ Hoà Xuân Hoàng Châu Ký\nDự án: \nThông tin chi tiết: Cho thuê nhà 3 tầng đường (7.5m), Hoà Xuân, Cẩm Lệ, Đà Nẵng\nHướng Đông NAM, thiết kế kiểu hiện đại,  nội thất xịn xò\nCông năng:\n👉tầng 1: sân trước 5 m, p khách, bếp ăn, phòng ngủ , wc.\n👉Tầng 2 : 2 phòng ngủ +2 wc khép kín,\n👉Tầng 3: p thờ, p ngủ chờ, giặt phơi, wc.\nGiá thuê 23tr/month \nLh"
+  },
+  {
+   "idx": 772,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 4 TẦNG TRẦN VĂN TRÀ , HOÀ XUÂN - 21 TRIỆU\nDự án: \nThông tin chi tiết: 🇻🇳 Cho thuê nhà 4 tầng mặt tiền : Trần Văn Trà , Hòa Xuân \n\n • Diện tích: 100m² , sử dụng : 400m²\n • Tầng 1 & 2: trống suốt, mỗi tầng có WC riêng\n • Tầng 3 & 4: mỗi tầng thiết kế căn hộ khép kín gồm 2 phòng ngủ, WC riêng, phòng khách, bếp\n • Phù hợp văn phòng công ty , trung tâm\n • Giá thuê: 21 triệu / tháng\n\n☎️ Liên hệ: *** #Hải ( NCC )"
+  },
+  {
+   "idx": 787,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê villa hồ bơi 3 phòng ngủ Sơn Thủy\nDự án: \nThông tin chi tiết: NCC -Cho thuê villa hồ bơi 3 phòng ngủ Sơn Thủy\n- DT đất: 80m2\n- Nhà 3,5 tầng. 3 phòng ngủ vệ sinh khép kín, 4wc\n+ Tầng 1: phòng khách, bếp\n+ Tầng 2: 1 phòng ngủ master, phòng gym\n+ Tầng 3: 2 phòng ngủ\n+ Sân thượng: Bể bơi, khu BBQ.\n- Phù hợp ở, kinh doanh lưu trú.\nGiá thuê: 40 triệu/tháng.\n☎️"
+  },
+  {
+   "idx": 827,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà mặt tiền Hoàng Diệu - có thang máy\nCho thuê nhà mặt tiền Hoàng Diệu\n- Nhà 6 tầng - có thang máy\n+ Tầng 1:  sảnh + bếp\n+ Tầng 2: 1 phòng khách + 1 phòng ngủ + 1 nhà vệ sinh\n+ Tầng 3: 1 phòng khách + 2 phòng ngủ + 2 nhà vệ sinh\n+ Tầng 4: 1 phòng khách + 2 phòng ngủ + 2 nhà vệ sinh\n+ Tầng 5: 1 phòng thờ  + 1 phòng khách + 1 phòng ngủ + 1 nhà vệ sinh\n+ Tầng 6: 1 phòng trống + 2 sân thượng trước sau + 1 nhà vệ sinh\n- DTSD: 650m2\n- Phù hợp cho thuê làm spa, ngân hàng hoặc phòng khám,...\n- Giá thuê: 45tr/tháng  - thương lượng\n- Thanh toán 6 cọc 3 - thương lượng"
+  },
+  {
+   "idx": 834,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cần cho thuê nhà 3 tầng Lê Quãng Chí, Hòa Xuân vị trí đẹp kinh doanh\nCHO THUÊ NHÀ NGUYÊN CĂN MẶT TIỀN 3 TẦNG ĐƯỜNG LÊ QUẢNG CHÍ, P. HÒA XUÂN, Q. CẨM LỆ, TP. ĐÀ NẴNG (h-12259)\n1. Giá thuê: 25 Triệu  đồng/Tháng\n2. Thông tin bất động sản\n- Diện tích: 100 m² (ngang: 5 m)\n- 3 tầng, 2 phòng ngủ, 2 wc\n- Đường rộng: 10 m\nMô tả:\nNhà 3 tầng trống suốt Lê Quảng Chí, hướng Đông Nam ( gồm 2PN, 2WC. Phù hợp làm vp cty, showroom, dạy học, spa…\nTổng DT sàn: 280m2\n- Tầng 1: Trống suốt + 1 PN + 1 WC\n- Tầng 2: Trống suốt + 1PN + 1WC\n- Tầng 3: Trống suốt + sân phơi\n💰Giá 25tr/ tháng. \n1 tháng sau bàn giao nhà nhé!\n- Lh Chung để xem nhà và lvcc\n- Xin cảm ơn khách đã đọc tin!"
+  },
+  {
+   "idx": 852,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🔥 CHO THUÊ NHÀ 3 TẦNG ĐẢO VIP HOÀ XUÂN - ĐỐI DIỆN CÔNG VIÊN, GẦN SÔNG\nDự án: \nThông tin chi tiết: 🔥 CHO THUÊ NHÀ 3 TẦNG ĐẢO VIP HOÀ XUÂN - ĐỐI DIỆN CÔNG VIÊN, GẦN SÔNG MÁT MẺ\n📍 Vị trí: Đường Mai Chí Thọ - Khu Đảo Vip (Khu dân trí cao, an ninh, không gian sống đẳng cấp).\n🏡 Thiết kế & Công năng hoàn hảo:\n Tầng 1: Sân ô tô rộng rãi, phòng khách sang trọng, bếp ấm cúng.\n Tầng 2: 2 Phòng ngủ thoáng mát, 1 phòng sinh hoạt chung gia đình.\n Tầng 3: 1 Phòng ngủ, phòng thờ riêng biệt, sân thượng chill ngắm công viên & sông.\n🌳 Điểm cộng: Đối diện công viên cây xanh, vài bước ra sông, không gian sống vô cùng trong lành và thoáng đãng.\n💰 Giá thuê:\n Khách Việt: 22 triệu/tháng\n Khách Nước Ngoài: 25 triệu/tháng\n📞 Liên hệ xem nhà trực tiếp: *** - Phước Phan"
+  },
+  {
+   "idx": 854,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🏡 CHO THUÊ NHÀ PHÚC LỘC VIÊN – 3 PHÒNG NGỦ, SÂN ĐỂ XE\n📍 Vị trí: Khu Phúc Lộc Viên, Sơn Trà, Đà Nẵng\n🔹 Diện tích: 150m² | 2 tầng\n🔹 Kết cấu:\n- Tầng 1: 1phòng bếp, WC ngoài, phòng khách 2 điều hoà\n- Tầng 2: Phòng master có WC khép kín, 2 phòng ngủ phía sau dùng WC chung\n- Sân để xe rộng rãi\n🔹 Lưu ý: Nội thất cổ điển, bếp ga, máy giặt nhỏ – phù hợp gia đình thích phong cách truyền thống.\n💰 Giá thuê: 26 triệu VNĐ/tháng\n📅 Tình trạng: Sẵn sàng vào ở ngay\n📞 Liên hệ: Ngọc Minh +84 931 930 688 (Phone/Zalo/WhatsApp)"
+  },
+  {
+   "idx": 884,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà nguyên căn kiệt Đống Đa - trung tâm Hải Châu\n🏡🏡Cho thuê nhà nguyên căn kiệt Đống Đa - trung tâm Hải Châu - gần Sông Hàn\n\n📍 Vị trí thuận tiện, gần chợ – gần trường học – gần bệnh viện, khu dân cư an ninh, thuận tiện sinh hoạt và đi lại.\n\n📐Diện tích: 30m² x 4 tầng, bố trí riêng tư và tiện nghi:\n🔹 Tầng 1: Phòng khách + khu bếp đầy đủ tiện nghi, có tủ bếp, bếp ga, máy hút mùi, tủ lạnh\n🔹 Tầng 2: 1 phòng ngủ + toilet riêng, có điều hòa\n🔹 Tầng 3: 1 phòng ngủ + toilet riêng, có điều hòa\n🔹 Tầng tum: Khu giặt phơi riêng, có sẵn máy giặt\n🍀View ngắm pháo hoa dịp lễ tiện lợi\n✨Nhà trang bị đầy đủ nội thất, chỉ cần xách vali vào ở\n💸Giá cho thuê : 9,5 triệu / tháng\n📞Liên hệ: ***"
+  },
+  {
+   "idx": 888,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ KIỆT Ô TÔ 4PN – PHÓ ĐỨC CHÍNH, SƠN TRÀ\nDự án: \nThông tin chi tiết: CHO THUÊ NHÀ KIỆT Ô TÔ 4PN – PHÓ ĐỨC CHÍNH, SƠN TRÀ\n\nDiện tích: 140m²\n4 phòng ngủ, 2 WC\nKiệt ô tô, vị trí thuận tiện\nTầng 1: phòng khách rộng, 2PN, 1 WC, phòng phơi đồ, bếp rộng\nTầng 2: 2PN, 1 WC\nGiường ngủ mới đóng hoàn toàn\n\n💰 Giá thuê: 16 triệu/tháng"
+  },
+  {
+   "idx": 895,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 2 TẦNG KIỆT PHÓ ĐỨC CHÍNH 4 PN GIÁ 16 TR ĐẦY ĐỦ NỘI THẤT\nDự án: \nThông tin chi tiết: 📣🌹 cho thuê nhà nguyên căn rất rộng có sân để xe ô tô ạ.\n🌹 Nhà dt 140m, 4 phòng ngủ, 2 nhà vệ sinh.\n🌹 Tầng 1 gồm phòng khách rộng, 2 phòng ngủ, 1 nhà 1 sinh, 1 phòng phơi đồ, bếp rất rộng\n.\n🌹 Tầng 2 gồm 2 phòng ngủ và 1 nhà vệ sinh.\n🌹 Giường ngủ mới đóng mới hoàn toàn ạ.\n🌹 Nhờ anh em dịch vụ chạy giúp nhé. Giá 16tr/1 tháng.\n🌹Em có quay video rồi đó ạ.\nLiên hệ em HIỀN XEM NHÀ, LVCC ; \nĐịa chỉ: Kiệt Phó Đức Chính, P Sơn Trà, TP Đà Nẵng."
+  },
+  {
+   "idx": 929,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 3 tầng: Đường Đỗ Bá - 8 phòng - Khu kinh doanh sầm uất\nCho thuê nhà mặt tiền đường Đỗ Bá, Phường Mỹ An, Quận Ngũ Hành Sơn\n- Diện tích: 100 m² , DTSD : 300 m2\n- Ngang: 5 m\n- Nhà: 3 tầng, 8 phòng ngủ, 4 wc\n- Gần Đại học Kinh tế, Châu Thị Vĩnh Tế.\n- Diện tích: 100m² (5x20), 03 tầng (DTSD: 300m²)\n+ Tầng 1: 2 phòng + 01 WC\n+ Tầng 2: 3 phòng + 01 WC\n+ Tầng 3: 3 phòng + 01 WC\n- Cho cải tạo phù hợp. Ưu tiên kinh doanh: căn hộ, văn phòng,dạy học, ăn uống, spa, yoga, thẩm mỹ, salon, ...\nGiá thuê: 31tr / 1 tháng ( Có thương lượng ), Thanh toán 6 tháng/cọc 1 tháng hoặc thanh toán 3 tháng/ cọc 2 tháng.\n- Đường trước nhà: 15 m, Vỉa hè: 5 m\n-----\nLiên hệ để xem và làm việc Call/Zalo : Lê Ân DANALAND\n#Sàn giao dịch BĐS Thiên Ân - chuyên nhận ký gởi mua bán, cho thuê nhà, đất, căn hộ và khách sạn TP Đà Nẵng.\nHỗ trợ thủ tục pháp lý"
+  },
+  {
+   "idx": 933,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Nhà 3 tầng 3PN đường Vũ Xuân Thiều, Hoà Xuân\nDự án: \nThông tin chi tiết: Cho thuê nhà 3 tầng đường Vũ Xuân Thiều full nội thất\n☘️tầng 1: sân xe,khách,bếp,ngủ,Wc\n🌼tầng2: 3 ngủ, phòng shc\n🍀tầng3: 1 ngủ,phơi giặc,sân thượng\nNhà rộng rãi thoáng mát,sạch sẻ,vừa ở vừa kinh doanh…\n\n20tr/tháng có bớt \n\nLiên hệ Quyên để xem nhà và làm việc chính chủ"
+  },
+  {
+   "idx": 936,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "[CHÍNH CHỦ]Cho Thuê nhà kiệt 2 tầng phó đức chính\n0̐̈8̐̈1̐̈8̐̈.5̐̈1̐̈2̐̈.4̐̈6̐̈7̐̈\n\n-CHO THUÊ NHÀ NGUYÊN CĂN RỘNG RÃI CÓ SÂN Ô TÔ – KIỆT K101 PHÓ ĐỨC CHÍNH, P. MÂN THÁI, Q. SƠN TRÀ (140M²)\n(Có sân đậu ô tô – 4PN, 2WC – Giường ngủ mới đóng 100% – Bếp & Phòng khách cực rộng – Giá 16 triệu/tháng)\n * Vị trí: Kiệt K101/25 Phó Đức Chính, Phường Mân Thái, Quận Sơn Trà, TP. Đà Nẵng (Vị trí đẹp sát biển, gần chợ, trường học, khu dân cư an ninh, giao thông di chuyển vô cùng thuận tiện).\n * Diện tích đất: 140m² (Nhà thiết kế không gian cực kỳ rộng rãi và thoáng mát).\n * Kết cấu & Công năng: Nhà 2 tầng bố trí công năng hợp lý:\n   * Tầng 1: Sân rộng đỗ đậu xe ô tô, phòng khách rộng rãi, 2 phòng ngủ, 1 WC, gian bếp siêu rộng và 1 phòng phơi đồ riêng biệt.\n   * Tầng 2: 2 phòng ngủ và 1 WC.\n * Nội thất: Trang bị đầy đủ giường ngủ mới đóng hoàn toàn 100%, sẵn sàng dọn vào ở ngay.\n * Thích hợp: Thuê ở gia đình đông người, chuyên gia làm việc hoặc kết hợp làm văn phòng công ty.\n * Giá cho thuê: 16 triệu/tháng (Sẵn video chi tiết cho khách xem trước).\n *"
+  },
+  {
+   "idx": 949,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ NGUYÊN CĂN 03 TẦNG ĐƯỜNG ĐỖ BÁ - KHU AN THƯỢNG\nCHO THUÊ NHÀ NGUYÊN CĂN 03 TẦNG MT ĐỖ BÁ - MỸ AN \n- Đường 10m5 vỉa hè 5m, Gần Đại học Kinh tế, Châu Thị Vĩnh Tế.\n- Diện tích: 100m2 (5x20), 3 tầng (DTSD: 300m2)\n  + Tầng 1: 2 phòng + 01 WC\n  + Tầng 2: 3 phòng + 01 WC \n  + Tầng 3: 3 phòng + 01 WC\n- Cho cải tạo phù hợp. Ưu tiên kinh doanh: văn phòng,dạy học, ăn uống, spa, yoga, thẩm mỹ, salon, ...\n- Giá thuê: 31 triệu / tháng ( Có thương lượng ), cọc 1 TT 6.\n- Liên Hệ: ms Thái"
+  },
+  {
+   "idx": 952,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 3 tầng 8PN đường 10m5 Đỗ Bá, khu An Thượng- giá 31 tr/th\nCHO THUÊ NHÀ NGUYÊN CĂN 03 TẦNG MT ĐỖ BÁ - MỸ AN - ĐÀ NẴNG\n \n- Đường 10m5 vỉa hè 5m, Gần Đại học Kinh tế, Châu Thị Vĩnh Tế.\n- Diện tích: 100m2 (5x20), 03 tầng (DTSD: 300m2)\n  + Tầng 1: 2 phòng + 01 WC\n  + Tầng 2: 3 phòng + 01 WC \n  + Tầng 3: 3 phòng + 01 WC\n- Cho cải tạo phù hợp. Ưu tiên kinh doanh: văn phòng,dạy học, ăn uống, spa, yoga, thẩm mỹ, salon, ...\n\n- Giá thuê: 31tr / 1th ( Có thương lượng ), cọc 1 TT 6.\n\nCall/Zalo: Ms Nga Call/zalo\n\n- BĐS NEWLANDS CHUYÊN NHÀ ĐẤT THỔ CƯ  ĐÀ NẴNg.\n- PKD1: 19 Vũ Văn Dũng,Sơn Trà."
+  },
+  {
+   "idx": 955,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 3 TẦNG 8 PHÒNG NGỦ KHU AN THƯỢNG\nDự án: \nThông tin chi tiết: NCC – CHO THUÊ NHÀ 3 TẦNG 8 PHÒNG NGỦ KHU AN THƯỢNG\nDiện tích: 100m² (5x20m)\nKết cấu: 3 tầng, tổng diện tích sử dụng khoảng 300m². Tổng 8 phòng, 3wc.\n• Tầng 1: 2 phòng + 1 WC\n• Tầng 2: 3 phòng + 1 WC\n• Tầng 3: 3 phòng + 1 WC\n\nCho phép cải tạo theo nhu cầu.\nPhù hợp kinh doanh: văn phòng, trung tâm dạy học, nhà hàng/quán ăn, spa, yoga, thẩm mỹ, salon…\n\nGiá thuê: 31 triệu/tháng – có thương lượng."
+  },
+  {
+   "idx": 956,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 3 TẦNG ĐỖ BÁ – KHU AN THƯỢNG\nDự án: \nThông tin chi tiết: CHO THUÊ NHÀ 3 TẦNG ĐỖ BÁ – KHU AN THƯỢNG\n\nDiện tích: 100m² (5x20m)\nKết cấu: 3 tầng, tổng diện tích sử dụng khoảng 300m²\n\n• Tầng 1: 2 phòng + 1 WC\n• Tầng 2: 3 phòng + 1 WC\n• Tầng 3: 3 phòng + 1 WC\n\nCho phép cải tạo theo nhu cầu.\nPhù hợp kinh doanh: văn phòng, trung tâm dạy học, nhà hàng/quán ăn, spa, yoga, thẩm mỹ, salon…\n\nGiá thuê: 31 triệu/tháng – có thương lượng."
+  },
+  {
+   "idx": 963,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🏡 NHÀ NGUYÊN CĂN MẶT TIỀN TIỂU LA, HÒA CƯỜNG – 3PN NỘI THẤT MỚI 95%✨*\n**🏡 NHÀ NGUYÊN CĂN MẶT TIỀN TIỂU LA, HÒA CƯỜNG – 3PN | THANG MÁY | NỘI THẤT MỚI 95% | 40 TRIỆU ✨**\n\n📍 Vị trí: Tiểu La, Hòa Cường, Đà Nẵng\n🏠 Diện tích đất: 80m² | Mặt tiền 5m thoáng\n🛏️ 3 phòng ngủ – 4 WC\n🛋️ Phòng khách – phòng bếp – phòng thờ – phòng giặt\n🛗 Sẵn thang máy\n✨ Full nội thất mới cứng ~95%\n🌿 Phía sau có lối thoát hiểm, tất cả phòng đều có cửa sổ thoáng mát\n🌤️ Phòng Master có ban công\n\n🏢 **Công năng các tầng:**\n• Tầng 1: Phòng bếp + mặt tiền phía trước + WC\n• Tầng 2: Phòng khách + PN1 + WC\n• Tầng 3: PN Master + ban công + WC + PN3 + WC\n• Tầng 4: Phòng thờ + phòng trống + phòng giặt\n\n💰 Giá thuê: **40 triệu/tháng – Có thương lượng**\n💵 Cọc 2 – Thanh toán 3 tháng/lần\n📄 Hợp đồng tối thiểu 1 năm\n\n📞 Liên hệ: +84 368 967 055 – Lê Viết Đồng (Phone/Zalo/WhatsApp/Telegram)\n✈️ Telegram: @vietdonglc"
+  },
+  {
+   "idx": 966,
+   "floor_readfix4": 2,
+   "floor_tail4": null,
+   "text": "[CHÍNH CHỦ]Cho Thuê nhà mặt tiền đỗ nhuận hòa minh\nCHO THUÊ NHÀ 3 TẦNG ĐẸP MẶT TIỀN ĐỖ NHUẬN – P. HÒA MINH, Q. LIÊN CHIỂU (100M²)\n(Full 100% nội thất – 4PN, 4WC – Có sân vườn tầng 2 – Thích hợp ở kết hợp làm văn phòng – Giá 35 triệu/tháng)\n * Vị trí: Số 16 Mặt tiền đường Đỗ Nhuận, Phường Hòa Minh, Quận Liên Chiểu, TP. Đà Nẵng (Khu vực hạ tầng hiện đại, dân trí cao, gần Bến xe trung tâm, giao thông di chuyển vô cùng tiện lợi).\n * Diện tích đất: 100m².\n * Kết cấu: Nhà 3 tầng hiện đại, thiết kế không gian mở thoáng mát.\n * Công năng chi tiết:\n   * Tầng 1: Phòng khách rộng rãi, bếp, WC.\n   * Tầng 2: 2 phòng ngủ có WC độc lập, tất cả các phòng đều có cửa ra khu vườn tầng 2 cực kỳ chill và thoáng đãng.\n   * Tầng 3: 1 phòng ngủ (hiện đang setup làm văn phòng làm việc) + phòng ngủ khác/sân phơi, tổng cộng 4 phòng ngủ, 4 WC.\n * Nội thất: Trang bị đầy đủ 100% đồ dùng nội thất tiện nghi (hỗ trợ trang bị thêm nếu khách thuê có nhu cầu).\n * Điều khoản thuê: Hợp đồng tối thiểu 1 năm, đặt cọc 2 tháng, thanh toán linh hoạt.\n * Thích hợp: Gia đình ở nghỉ dưỡng, chuyên gia nước ngoài sinh sống, hoặc làm văn phòng công ty kết hợp ở.\n * Giá cho thuê: 35 triệu/tháng.\n *"
+  },
+  {
+   "idx": 977,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà đẹp khu Nam Việt Á\nCHO THUÊ NHÀ ĐẸP NAM VIỆT Á – NHÀ MỚI, NỘI THẤT HIỆN ĐẠI, TRỐNG SẴN\nCho thuê nhà đẹp tại khu đô thị Nam Việt Á, Đà Nẵng -  H0747\n📐 Diện tích: 125m²\n🏠 Thiết kế 3 tầng\n🪑 Nội thất hiện đại, đầy đủ tiện nghi\n🏠 Công năng từng tầng\nTầng 1:\n🚗 Sân trước rộng\n🛋️ Phòng khách , phòng bếp\n🛏️ 1 phòng ngủ, 1 toilét\nTầng 2:\n🛏️ 2 phòng ngủ\n🚿 Toilet khép kín\n🏋️ Khu vực được trang bị thiết bị tập gym\nTầng 3:\n🛕 Phòng thờ\n🧺 Sân phơi\n🌤️ Sân thượng\nNội thất hiện đại\nLò nướng\nTủ lạnh 2 cánh\n💰 Giá thuê: 30 triệu/tháng\n━━━━━━━━━━━━━━━━━━━━━━\n🏝 TOÀN HUY HOÀNG REALTY\nLuxury Villas • Houses • Apartments in Da Nang\n📱 Hotline | WhatsApp | Zalo | Telegram l Kakao Talk\n(+84) 935496652"
+  },
+  {
+   "idx": 979,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà mới khu Sơn Trà\nCho thuê nhà mới khu Sơn Trà - có thang máy\n**Mã căn: H0754**\n📐 **100m² | 3 tầng**\n🛏️ **5 phòng ngủ | 4 phòng vệ sinh**\n🚗 Sân để xe máy\n🛗 **Có thang máy**\n🛋️ **Full nội thất mới, máy giặt**\nCông năng:\nTầng 1:** Phòng khách rộng, 1 phòng ngủ nhỏ, WC ngoài, bếp.\nTầng 2:** 2 phòng ngủ có WC khép kín; phòng master phía trước có **2 giường ngủ**.\nTầng 3:** 2 phòng ngủ dùng WC chung; phòng phía trước có **ban công rộng, thoáng**. Phòng phía sau chưa trang bị nệm.\n💰 **Giá thuê: 36 triệu/tháng\n🏠 Toan Huy Hoang Realty Company\n📲 +84 935 496 652 – Ruby Ho (WhatsApp | Zalo | Telegram)\n🔰 KakaoTalk ID: rubyho"
+  },
+  {
+   "idx": 995,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ VILLA SÂN VƯỜN 5 PHÒNG NGỦ – NAM VIỆT Á\nDự án: \nThông tin chi tiết: NCC - CHO THUÊ VILLA SÂN VƯỜN 5 PHÒNG NGỦ – NAM VIỆT Á\n\n* Khu biệt thự cao cấp, dân cư văn minh, yên tĩnh và an ninh.\n* Diện tích đất: 250m²\n* Diện tích sàn: 388m²\n* Tầng 1: 1 phòng ngủ, phòng khách, phòng bếp\n* Tầng 2: 3 phòng ngủ, sảnh sinh hoạt chung\n* Tầng 3: 1 phòng ngủ, phòng gym, phòng thờ, kho, sân phơi\n* Không gian sân vườn thoáng, phù hợp ở gia đình hoặc chuyên gia.\n\nGiá thuê: 72 triệu/tháng\n-------------\n5-BEDROOM GARDEN VILLA FOR RENT – NAM VIET A\n\n* Located in a prestigious, quiet and secure villa area with a high-quality residential community.\n* Land area: 250m²\n* Total floor area: 388m²\n* Ground floor: 1 bedroom, living room, kitchen\n* 2nd floor: 3 bedrooms, shared family lounge\n* 3rd floor: 1 bedroom, gym, worship room, storage room and laundry area\n* Spacious garden, ideal for families or foreign professionals.\n\nRental price: 72,000,000 VND/month"
+  },
+  {
+   "idx": 1011,
+   "floor_readfix4": 2,
+   "floor_tail4": null,
+   "text": "CHO THUÊ TOÀ CĂN HỘ MAI THÚC LÂN - NGŨ HÀNH SƠN\nCHO THUÊ TOÀ CĂN HỘ MAI THÚC LÂN\nDiện tích: 135m2 ngang 6m\nGồm 9 căn hộ, mỗi tầng có 2 căn 1PN và 1 căn studio\nTừ tầng 2 đến tầng 4\nTầng 5 chủ ở \nCọc 3 thanh toán 6, trượt 10% \nGiá thuê: 130tr/tháng\n\nLiên hệ: 0̫9̫0̫5̫-̫5̫3̫5̫-̫1̫8̫7̫"
+  },
+  {
+   "idx": 1039,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "biệt thự Nam Hoà Xuân 4 mặt là gió mát\nDự án: \nThông tin chi tiết: Vila hay Biệt Thự Mà Đẹp Vậy ❓❓\nỞ Đây Có Căn Cho Thuê Đẹp nhé a chị lưu ý\nTại Nam Hoà Xuân -Đà Nẵng \nDiện Tích 300m2 \nGồm \n✅Tầng 1: Phòng Khách -p Bếp - 1 phòng ngủ wc phía dưới \n✅Đặc Biệt Có hồ bơi khử bằng muối ( nói không với Calo)\n✅Tầng 2 Gồm 3 phòng ngủ riêng biệt rộng thoáng mát . Wc \n✅Nội Thất Full sinh hoạt cao cấp \nMàu sắc nhà thật tinh  tế \n✅Khoá Tự động từ xa \n✅Giá Thuê : 70 triệu /1 tháng ( không thương lượng) \n✅Phương thức thanh toán : \nThanh toán 3 tháng cọc 2 tháng \n✅Chủ nhà rất kĩ nên mong  muốn tìm được khách Việt Nam Hay Nước Ngoài có hồ sơ sạch , ưu tiên ở lâu dài ( Sory,không nhận khách TQ -Ấn Độ)\n☎️Mọi thông tin xin liên hệ : Linh Chi \nXem Nhà :*** \n#linhchi\n #bietthu\n #vilachothue\n #BDSNamHoaXuan"
+  },
+  {
+   "idx": 1059,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🎆NHÀ ĐẸP GẦN BIỂN HÒA MINH💙💚❤️\n🏡 CHO THUÊ NHÀ 3 TẦNG GẦN BIỂN KHU HÒA MINH - LIÊN CHIỂU\n📐 Đường 5m5 – ngang 5m\n🛏 Công năng:\n• Tầng 1: 1PN, 2WC\n• Tầng 2: 2PN, 2WC, phòng SHC\n• Tầng 3: phòng thờ, sân phơi, không gian thư giãn\n🛋 Full nội thất: \n💰 Giá: 17 triệu( có thương lượng)\nLiên hệ tôi cc"
+  },
+  {
+   "idx": 1069,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ MỚI 3 TẦNG - 4 PHÒNG NGỦ - HÒA XUÂN - ĐÀ NẴNG\nCHO THUÊ NHÀ MỚI 3 TẦNG , ĐẦY ĐỦ NỘI THẤT, 4 PHÒNG NGỦ RỘNG THOÁNG. \nKhu đô thị sinh thái ven sông Hòa Xuân, Đà Nẵng.\n* Tầng 1: Bếp\n* Tầng 2: 2 phòng ngủ rộng, 2 phòng đều view ban công thoáng mát, 1 phòng Sinh hoạt chung ở giữa.\n* Tăng 3; 2 Phòng ngủ rộng,  2 phòng đều view ban công thoáng mát, 1 phòng Sinh hoạt chung ở giữa.\nNội thất mới đầy đủ, đường 7.5m oto, gần Nguyễn Phước Lan, giao thông thuận tiên, tiện ích xung quanh đầy đủ."
+  },
+  {
+   "idx": 1070,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 3 TẦNG - HÒA XUÂN- NỘI THẤT CAO CẤP\n🏡 CHO THUÊ NHÀ MỚI 3 TẦNG – FULL NỘI THẤT CAO CẤP –  HÒA XUÂN \n✨ Nhà mới, thiết kế hiện đại – full nội thất, chỉ việc vào ở! \n👉 3 Phòng ngủ riêng biệt, WC trong\n* Tầng 1: Phòng khách- bếp- Phòng Ngủ dưới.\n* Tầng 2: 2 phòng ngủ, WC trong, cực rộng rãi và thoáng mát.\n* Tầng 3: Giặt phơi, phòng tập gym.\n 👉 Hướng Đông Bắc\n📍  Đường 7.5m oto trước nhà, khu vực tiện ích, sầm uất, gần trường Chú Ếch Con, sân bóng, sân pickleball, siêu thị VinMart... Cách sân bay 5.5km, biển 6km. \n🌍 Nhận khách nước ngoài 💰 Giá thuê: 35 triệu/tháng\n\n🏡 FOR RENT: BRAND-NEW 3-STORY HOUSE – FULLY FURNISHED WITH HIGH-END FURNITURE – HOA XUAN\n✨ Brand-new house with a modern design and high-end furnishings – fully furnished and ready to move in!\n👉 3 separate bedrooms, each with its own private bathroom.\nGround floor: Living room – kitchen – downstairs bedroom.\n2nd floor: 2 bedrooms, each with a private bathroom, very spacious and airy.\n3rd floor: Laundry & drying area, home gym.\n👉 Northeast-facing.\n📍 7.5m-wide road with car access directly in front of the house. Convenient and lively area, close to Chu Ech Con School, football fields, pickleball courts, VinMart supermarket, etc. Only 5.5 km from the airport and 6 km from the beach.\n🌍 Foreign tenants are welcome.\n💰 Rental price: VND 35 million/month."
+  },
+  {
+   "idx": 1078,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "🏡 CHO THUÊ NHÀ HOÀI THANH – 4 PHÒNG NGỦ, TRỐNG SẴN\n📍 Vị trí: Hoài Thanh, Đà Nẵng\n🔹 Diện tích: 100m² | 3 tầng\n🔹 Kết cấu:\n- Tầng 1: 1 phòng ngủ, phòng khách & bếp thoáng mát\n- Tầng 2: 3 phòng ngủ, 2 phòng tắm\n- Tầng 3: Phòng trống linh hoạt (có thể làm phòng làm việc), sân phơi rộng, ban công thoáng\n🔹 Điểm nổi bật: Nhà thoáng sáng, phù hợp gia đình. Giá thuê theo hiện trạng, có thể thương lượng. Nếu yêu cầu bổ sung máy lạnh phòng khách hoặc máy sấy, hai bên sẽ thoả thuận thêm.\n💰 Giá thuê: 30 triệu VNĐ/tháng (thương lượng)\n📅 Tình trạng: Đang trống – liên hệ xem nhà dễ\n📞 Liên hệ: Ngọc Minh +84 931 930 688 (Phone/Zalo/WhatsApp)"
+  },
+  {
+   "idx": 1143,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Nhà 2.5 tầng đường Cao Bá Quát, gần cầu Rồng\nDự án: \nThông tin chi tiết: Cho thuê nhà mặt tiền đường Cao Bá Quát,  gần ngay Triệu Việt Vương, đi bộ vài phút ra cầu Rồng, khu vực nhiều nhà hàng khách sạn, rất đông khách du lịch. \nNhà 2,5 tầng. Tầng 1: phòng khách + bếp + toilet,  tầng 2: 3 phòng ngủ + 1 toilet,  tầng 3: phòng kho + sân thượng .\nGiá 20tr/ tháng\nPhù hợp thuê làm văn phòng, spa,… cho thuê lâu dài, ổn định. Chủ  nhà sẽ sơn lại nhà trước khi bàn giao cho khách.\nLh: Nguyễn Lý"
+  },
+  {
+   "idx": 1172,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà mặt 4 tầng Huy Cận Hoà cường Đà Nẵng Gần Lê Thanh nghị .\n- Nhà full nội thất cao cấp mới 100%, đầy đủ công năng\n✅Tầng 1 : phòng khách , bếp , wc, 1 phòng ngủ\n✅Tầng 2 : 2 phòng ngủ , 2wc , ban công xanh mát cafe chill\n✅Tầng 3 : 2 phòng ngủ rộng rãi , wc\n✅Tầng 4 : phía trước sân thượng được thiết kế không gian xanh rộng rãi thoáng mát tổ chức tiệc nướng , cafe chill , có view xem bắn pháo hoa lý tưởng . Phía sau là sân giặt phơi …"
+  },
+  {
+   "idx": 1204,
+   "floor_readfix4": 3,
+   "floor_tail4": null,
+   "text": "Cho thuê căn hộ 1PN tại Đinh Thị Hòa – Sơn Trà, cách biển vài bước châ\n🏡 Căn hộ 1PN tại Đinh Thị Hòa – Son Tra\nCách biển vài bước chân\nTầng 3:\n• P6 (trước): 12 triệu/tháng\nTầng 4:\n• P8 (trước): 12 triệu/tháng\n--\nZalo ***"
+  },
+  {
+   "idx": 1205,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "Cho thuê nhà 4 tầng kiệt Nguyễn Phan Vinh, sát biển Thọ Quang, Sơn Trà\nCHO THUÊ NHÀ 4 TẦNG KIỆT NGUYỄN PHAN VINH SÁT BIỂN THỌ QUANG - SƠN TRÀ.\nCHO THUÊ NHÀ 4 TẦNG KIỆT NGUYỄN PHAN VINH SÁT BIỂN THỌ QUANG - SƠN TRÀ.\nNhà gồm: FULL NỘI THẤT \n- tầng1 : sân hiên - phòng khách - bếp - Toilet\n- tầng 2: 2 phòng ngủ - 1 toilet - 1 ban  công\n- tầng 3: 2 phòng ngủ - 1 toilet - 1 ban công\n- tầng 4 : 1 sảnh hiên trước view ngắm cảnh mát mẻ và 1 sân hiên sau là để phòng giặt sân phơi. \n\nNhà  mới 100%full nội thất.\n\nGiá 15triệu/tháng\n\n📞 Liênhệ : *** gặp Chủ xem nhà và đất \n👉https://trungtamnhadatdanang.com"
+  },
+  {
+   "idx": 1222,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "TÒA CĂN HỘ 9 TẦNG 42 PHÒNG GÓC DƯƠNG ĐÌNH NGHỆ-lH O796.6̲4̲6̲.6͙3͙6\nCHO THUÊ TOÀ CĂN HỘ GÓC HAI MẶT TIỀN ĐƯỜNG DƯƠNG ĐÌNH NGHỆ - , P. AN HẢI BẮC, Q. SƠN TRÀ, TP. ĐÀ NẴNG\n1. Giá thuê: 600 Triệu  đồng/Tháng\n2. Thông tin bất động sản\n- Diện tích: 270 m² (ngang: 12 m)\n- 9 tầng, 42 phòng ngủ, 42 wc\ntầng 1: nhà xe và mặt bằng kinh doanh\nTầng 2 đến tầng 7: Mỗi tầng 6 căn gồm 4 studio có vách ngăn, 1 căn 1PN, 1 căn 1PN lớn\nTầng 8,9: Mỗi tầng có 3 căn: 2 căn lớn và 1 căn nhỏ\n- Liên hệ làm việc : O796.6̲4̲6̲.6͙3͙6"
+  },
+  {
+   "idx": 1224,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ TÒA CĂN HỘ 42 PHÒNG GÓC DƯƠNG ĐÌNH NGHỆ-lH O796.6̲4̲6̲.6͙3͙6\nCHO THUÊ TOÀ CĂN HỘ HAI MẶT TIỀN ĐƯỜNG DƯƠNG ĐÌNH NGHỆ - TẠ MỸ DUẬT, P. AN HẢI BẮC, Q. SƠN TRÀ, TP. ĐÀ NẴNG \n1. Giá thuê: 600 Triệu  đồng/Tháng\n2. Thông tin bất động sản\n- Diện tích: 270 m² (ngang: 12 m)\n- 9 tầng, 42 phòng ngủ, 42 wc\ntầng 1: nhà xe và mặt bằng kinh doanh\nTầng 2 đến tầng 7: Mỗi tầng 6 căn gồm 4 studio có vách ngăn, 1 căn 1PN, 1 căn 1PN lớn\nTầng 8,9: Mỗi tầng có 3 căn: 2 căn lớn và 1 căn nhỏ \n- lIÊN HỆ LÀM VIỆC : O796.6̲4̲6̲.6͙3͙6"
+  },
+  {
+   "idx": 1239,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "TÒA CĂN HỘ 42 PHÒNG GÓC DƯƠNG ĐÌNH NGHỆ -lH O796.6̲4̲6̲.6͙3͙6\nCHO THUÊ TOÀ CĂN HỘ HAI MẶT TIỀN ĐƯỜNG DƯƠNG ĐÌNH NGHỆ - TẠ MỸ DUẬT, P. AN HẢI BẮC, Q. SƠN TRÀ, TP. ĐÀ NẴNG (\n1. Giá thuê: 600 Triệu  đồng/Tháng\n2. Thông tin bất động sản\n- Diện tích: 270 m² (ngang: 12 m)\n- 9 tầng, 42 phòng ngủ, 42 wc\ntầng 1: nhà xe và mặt bằng kinh doanh\nTầng 2 đến tầng 7: Mỗi tầng 6 căn gồm 4 studio có vách ngăn, 1 căn 1PN, 1 căn 1PN lớn\nTầng 8,9: Mỗi tầng có 3 căn: 2 căn lớn và 1 căn nhỏ\n- Liên hệ làm viêc : O796.6̲4̲6̲.6͙3͙6"
+  },
+  {
+   "idx": 1243,
+   "floor_readfix4": 1,
+   "floor_tail4": null,
+   "text": "CHO THUÊ NHÀ 3 TẦNG KIỆT OTO TRẦN CAO VÂN ₫1 CHO THUÊ NHÀ 3 TẦNG KIỆT OTO TRẦN CAO VÂN Giá: 12tr/tháng Tiện nghi: Tầng 1: phòng khách, bếp, wc Tầng 2: 2pn + wc Tầng 3: 1pn + sân thượng 📞 E Hà: ( zalo ) #AnThuong #DaNangRental #NhaGanBien #nhathuedanang #thuenhadanang #canhojchothuedanang #thuecanhodanang #thuetoacanhodanang #thuetoakhachsandannang"
+  }
+ ]
+}

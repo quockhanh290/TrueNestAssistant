@@ -1,0 +1,771 @@
+{
+ "_note": "TAIL4 bug 2: renter demand sentences with owner-checked bedroom answers, copied from .coord/clientbot/demand_gold.json and demand_holdout.json (main tree, 30/10). demand_holdout2.json is NOT copied: it stays the unseen set for the gate (spec 2.5).",
+ "rows": [
+  {
+   "id": "vi01",
+   "lang": "vi",
+   "text": "Cần thuê căn 2PN ở Hải Châu, tầm 12 triệu/tháng, vào ở đầu tháng sau",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "vi02",
+   "lang": "vi",
+   "text": "e tìm studio gần biển mỹ khê, ngân sách max 8tr ạ",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "vi03",
+   "lang": "vi",
+   "text": "Tìm nhà nguyên căn 3 phòng ngủ Thanh Khê hoặc Cẩm Lệ, 10-15tr",
+   "bedroom_options": [
+    3
+   ]
+  },
+  {
+   "id": "vi04",
+   "lang": "vi",
+   "text": "cần phòng trọ giá rẻ khoảng 2 triệu rưỡi khu Liên Chiểu gần ĐH Bách Khoa",
+   "bedroom_options": null
+  },
+  {
+   "id": "vi05",
+   "lang": "vi",
+   "text": "Thuê căn hộ 1 hoặc 2 phòng ngủ ở Sơn Trà hoặc Ngũ Hành Sơn, dưới 14 triệu, SĐT 0912 345 678",
+   "bedroom_options": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "vi06",
+   "lang": "vi",
+   "text": "Chào anh, em đang tìm chỗ ở cho 2 người, zalo em 0935.222.111, ngân sách 9tr",
+   "bedroom_options": null
+  },
+  {
+   "id": "vi07",
+   "lang": "vi",
+   "text": "Mình muốn thuê nhà 4 phòng ngủ trở lên cho gia đình, không giới hạn giá",
+   "bedroom_options": [
+    4
+   ]
+  },
+  {
+   "id": "vi08",
+   "lang": "vi",
+   "text": "Hôm nay trời đẹp quá, có ai đi cà phê ở Hải Châu không?",
+   "bedroom_options": null
+  },
+  {
+   "id": "vi09",
+   "lang": "vi",
+   "text": "can thue can ho 2pn o son tra, gia 15tr, zalo 0777888999",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "vi10",
+   "lang": "vi",
+   "text": "Em cần tìm studio hoặc 1PN, khu Hòa Vang, ngân sách 5-6 triệu",
+   "bedroom_options": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "en01",
+   "lang": "en",
+   "text": "Looking for a 2 bedroom apartment in Hai Chau, budget around 600 USD a month",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "en02",
+   "lang": "en",
+   "text": "Need a studio near My Khe beach, max 9 million VND",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "en03",
+   "lang": "en",
+   "text": "Hi, we are a family of four looking for a 3 bedroom house in Ngu Hanh Son or Son Tra, up to 20tr per month",
+   "bedroom_options": [
+    3
+   ]
+  },
+  {
+   "id": "en04",
+   "lang": "en",
+   "text": "Room for rent wanted in Thanh Khe, 3-4 million, my whatsapp +84 905 111 222",
+   "bedroom_options": null
+  },
+  {
+   "id": "en05",
+   "lang": "en",
+   "text": "Looking for 1 or 2 bedroom in Da Nang, around 12 million, moving in next month",
+   "bedroom_options": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "en06",
+   "lang": "en",
+   "text": "I want to rent something near the sea",
+   "bedroom_options": null
+  },
+  {
+   "id": "en07",
+   "lang": "en",
+   "text": "What is the weather like in Da Nang in December?",
+   "bedroom_options": null
+  },
+  {
+   "id": "en08",
+   "lang": "en",
+   "text": "2BR apartment Cam Le under 10m VND",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "en09",
+   "lang": "en",
+   "text": "Studio or 1BR in Lien Chieu, $300 max",
+   "bedroom_options": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "en10",
+   "lang": "en",
+   "text": "Looking for a 4+ bedroom villa in Hai Chau or Son Tra, budget 40 million",
+   "bedroom_options": [
+    4
+   ]
+  },
+  {
+   "id": "ru01",
+   "lang": "ru",
+   "text": "Ищу квартиру с 2 спальнями в районе Хайчау, до 15 млн донгов в месяц",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "ru02",
+   "lang": "ru",
+   "text": "Нужна студия около пляжа Миткхе, бюджет 8 000 000",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "ru03",
+   "lang": "ru",
+   "text": "Сниму 1-2 спальни в Шон Тра или Нгу Хань Шон, до 12 000 тыс. донгов",
+   "bedroom_options": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "ru04",
+   "lang": "ru",
+   "text": "Ищу комнату в Тханьке, 3-4 млн, WhatsApp +7 916 123 45 67",
+   "bedroom_options": null
+  },
+  {
+   "id": "ru05",
+   "lang": "ru",
+   "text": "Здравствуйте, ищу жильё на месяц, бюджет 500 долларов",
+   "bedroom_options": null
+  },
+  {
+   "id": "ru06",
+   "lang": "ru",
+   "text": "Нужен дом на 3 спальни в Камле, 18 млн максимум, мой телеграм @ivan_dn",
+   "bedroom_options": [
+    3
+   ]
+  },
+  {
+   "id": "ru07",
+   "lang": "ru",
+   "text": "Привет! Как добраться из аэропорта до центра?",
+   "bedroom_options": null
+  },
+  {
+   "id": "ru08",
+   "lang": "ru",
+   "text": "Ищу студию или 1 спальню, район Льенчиеу, от 6 до 9 млн",
+   "bedroom_options": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "ru09",
+   "lang": "ru",
+   "text": "Хочу снять квартиру подешевле",
+   "bedroom_options": null
+  },
+  {
+   "id": "ru10",
+   "lang": "ru",
+   "text": "Нужна квартира 4 спальни и больше в Хайчау или Шон Тра, до 35 млн",
+   "bedroom_options": [
+    4
+   ]
+  },
+  {
+   "id": "zh01",
+   "lang": "zh",
+   "text": "我想在海洲区租一套两居室，预算每月1200万越南盾以内",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "zh02",
+   "lang": "zh",
+   "text": "找一间单间公寓，靠近美溪海滩，最多800万",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "zh03",
+   "lang": "zh",
+   "text": "想租三居室，山茶区或五行山区，预算2000万左右",
+   "bedroom_options": [
+    3
+   ]
+  },
+  {
+   "id": "zh04",
+   "lang": "zh",
+   "text": "找清溪区的房间，300到400万，电话 0905 123 456",
+   "bedroom_options": null
+  },
+  {
+   "id": "zh05",
+   "lang": "zh",
+   "text": "请问岘港12月天气怎么样",
+   "bedroom_options": null
+  },
+  {
+   "id": "zh06",
+   "lang": "zh",
+   "text": "需要一居室或两居室，预算约500美元",
+   "bedroom_options": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "zh07",
+   "lang": "zh",
+   "text": "我们一家四口，想租四居室以上的房子，锦黎区，最多3000万",
+   "bedroom_options": [
+    4
+   ]
+  },
+  {
+   "id": "zh08",
+   "lang": "zh",
+   "text": "找个便宜点的住处，越近海边越好",
+   "bedroom_options": null
+  },
+  {
+   "id": "zh09",
+   "lang": "zh",
+   "text": "莲沼区单间，每月不超过600万，Zalo 0935 222 111",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "zh10",
+   "lang": "zh",
+   "text": "两居室，海洲区或山茶区，1500万以内，下月入住",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "ko01",
+   "lang": "ko",
+   "text": "하이쩌우 구에서 침실 2개 아파트 구해요, 월 1200만 동 이하",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "ko02",
+   "lang": "ko",
+   "text": "미케 해변 근처 스튜디오, 최대 800만 동",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "ko03",
+   "lang": "ko",
+   "text": "침실 3개 집, 선짜 또는 응우한선, 예산 2000만 동 정도",
+   "bedroom_options": [
+    3
+   ]
+  },
+  {
+   "id": "ko04",
+   "lang": "ko",
+   "text": "탄케 지역 방 구해요, 300~400만 동, 카톡 dn_kim, 전화 010-1234-5678",
+   "bedroom_options": null
+  },
+  {
+   "id": "ko05",
+   "lang": "ko",
+   "text": "다낭 12월 날씨 어때요?",
+   "bedroom_options": null
+  },
+  {
+   "id": "ko06",
+   "lang": "ko",
+   "text": "원룸이나 침실 1개, 한화 50만원 정도",
+   "bedroom_options": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "ko07",
+   "lang": "ko",
+   "text": "리엔찌에우 구, 침실 4개 이상, 최대 3000만 동",
+   "bedroom_options": [
+    4
+   ]
+  },
+  {
+   "id": "ko08",
+   "lang": "ko",
+   "text": "싼 집 좀 알려주세요",
+   "bedroom_options": null
+  },
+  {
+   "id": "ko09",
+   "lang": "ko",
+   "text": "껌레 구 침실 1개, 월 700만 동, 11월 입주",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "ko10",
+   "lang": "ko",
+   "text": "침실 2개 이상 원해요, 하이쩌우나 선짜, 1500만 동까지",
+   "bedroom_options": [
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "H-vi-01",
+   "lang": "vi",
+   "text": "tim phong gan cho han, tam 8 trieu thoi",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-vi-02",
+   "lang": "vi",
+   "text": "Cần thuê căn 2pn ở Hòa Khánh, tối đa 6tr5",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-vi-03",
+   "lang": "vi",
+   "text": "e muon thue studio gan san bay, 7 trieu",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-vi-04",
+   "lang": "vi",
+   "text": "1 phòng ngủ từ 5 đến 7 triệu khu Non Nước nhé",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-vi-05",
+   "lang": "vi",
+   "text": "Thuê nhà nguyên căn 3pn trở lên ở An Thượng, khoảng 15tr",
+   "bedroom_options": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "H-vi-06",
+   "lang": "vi",
+   "text": "Hi, cần thuê trọ",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-vi-07",
+   "lang": "vi",
+   "text": "thuê căn hộ ở Hội An 2 phòng 8 triệu",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-vi-08",
+   "lang": "vi",
+   "text": "Cần căn 1-2pn dưới 9tr cho 2 người, có máy giặt",
+   "bedroom_options": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "H-vi-09",
+   "lang": "vi",
+   "text": "Chào bạn, hôm nay trời đẹp quá, shop có bán áo mưa không?",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-vi-10",
+   "lang": "vi",
+   "text": "Phòng studio hoặc 1pn ở Cẩm Lệ gần bến xe, tầm 6 triệu",
+   "bedroom_options": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "H-en-01",
+   "lang": "en",
+   "text": "2 bedroom apt near My Khe beach, around $400",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-en-02",
+   "lang": "en",
+   "text": "studio near han market budget 8 mil",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-en-03",
+   "lang": "en",
+   "text": "Need 3br+ in An Thuong, up to 20 million VND per month",
+   "bedroom_options": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "H-en-04",
+   "lang": "en",
+   "text": "hi any room avail?",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-en-05",
+   "lang": "en",
+   "text": "Looking for apartment in Hoi An, 2br",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-en-06",
+   "lang": "en",
+   "text": "relocating to Danang for work, near Hoa Khanh industrial park, single room, 4.5m",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-en-07",
+   "lang": "en",
+   "text": "one bedroom close to the airport, 300-400 usd",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-en-08",
+   "lang": "en",
+   "text": "2 or 3 bedrooms, Non Nuoc, ~12tr",
+   "bedroom_options": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "H-en-09",
+   "lang": "en",
+   "text": "What's the weather like in Da Nang in March?",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-en-10",
+   "lang": "en",
+   "text": "Anything with 2 bedrooms in Hai Chau? pets ok? budget 11 million",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-ru-01",
+   "lang": "ru",
+   "text": "Ищу квартиру с двумя спальнями около пляжа Ми Кхе, примерно 400 долларов",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-ru-02",
+   "lang": "ru",
+   "text": "Нужна студия рядом с рынком Хан, до 9 млн донгов",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-ru-03",
+   "lang": "ru",
+   "text": "Здравствуйте, сдаёте квартиры?",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-ru-04",
+   "lang": "ru",
+   "text": "3 спальни и больше, район Ан Тхыонг, бюджет 18 млн донг",
+   "bedroom_options": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "H-ru-05",
+   "lang": "ru",
+   "text": "Сколько стоит билет на самолёт до Ханоя?",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-ru-06",
+   "lang": "ru",
+   "text": "Ищу жильё в Хойане, 1 спальня",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-ru-07",
+   "lang": "ru",
+   "text": "однушка около аэропорта, от 300 до 500 долларов",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-ru-08",
+   "lang": "ru",
+   "text": "2 спальни, нон нуок, 13 млн донг примерно",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-ru-09",
+   "lang": "ru",
+   "text": "Студия или 1 спальня в Хоа Кхань, 5 млн донг",
+   "bedroom_options": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "H-ru-10",
+   "lang": "ru",
+   "text": "Район Тханькхэ, 1 спальня, около 8 млн донг",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-zh-01",
+   "lang": "zh",
+   "text": "想租个两室，美溪海滩附近，预算大约400美元",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-zh-02",
+   "lang": "zh",
+   "text": "找个开间，韩市场附近，最多900万越南盾",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-zh-03",
+   "lang": "zh",
+   "text": "安上附近三居室以上，预算1800万越盾",
+   "bedroom_options": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "H-zh-04",
+   "lang": "zh",
+   "text": "你好，请问有房子出租吗",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-zh-05",
+   "lang": "zh",
+   "text": "请问岘港到河内的火车票多少钱",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-zh-06",
+   "lang": "zh",
+   "text": "会安 一居室 600万",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-zh-07",
+   "lang": "zh",
+   "text": "机场附近一室，300到500美元",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-zh-08",
+   "lang": "zh",
+   "text": "非农水那边两室，1300万左右",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-zh-09",
+   "lang": "zh",
+   "text": "和庆 单间或一室，500万",
+   "bedroom_options": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "H-zh-10",
+   "lang": "zh",
+   "text": "清溪区 一室 800万",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-ko-01",
+   "lang": "ko",
+   "text": "미케 해변 근처 방 2개짜리 구해요, 400달러 정도",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-ko-02",
+   "lang": "ko",
+   "text": "스튜디오 한시장 근처 900만동 이하",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-ko-03",
+   "lang": "ko",
+   "text": "방3개 이상 안트엉 쪽, 1800만동",
+   "bedroom_options": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "H-ko-04",
+   "lang": "ko",
+   "text": "안녕하세요 방 있나요?",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-ko-05",
+   "lang": "ko",
+   "text": "다낭 날씨 어때요?",
+   "bedroom_options": null
+  },
+  {
+   "id": "H-ko-06",
+   "lang": "ko",
+   "text": "호이안 원룸 600만동",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-ko-07",
+   "lang": "ko",
+   "text": "공항 근처 방1개, 300~500달러",
+   "bedroom_options": [
+    1
+   ]
+  },
+  {
+   "id": "H-ko-08",
+   "lang": "ko",
+   "text": "논느억 방2개 1300만동쯤",
+   "bedroom_options": [
+    2
+   ]
+  },
+  {
+   "id": "H-ko-09",
+   "lang": "ko",
+   "text": "호아칸 원룸 500만동",
+   "bedroom_options": [
+    0
+   ]
+  },
+  {
+   "id": "H-ko-10",
+   "lang": "ko",
+   "text": "선짜 쪽 방1개, 월 80만원 정도",
+   "bedroom_options": [
+    1
+   ]
+  }
+ ]
+}

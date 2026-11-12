@@ -1,0 +1,103 @@
+{
+ "pause": "0.2,0.45",
+ "periodic": 0,
+ "passes": 1,
+ "wal_resets": 0,
+ "calls_per_s": 61.4,
+ "dir": "C:/tmp/tail4_m4/tmp.XrhqVICjeA",
+ "seconds": 40.0,
+ "writers": 20,
+ "stress": 2,
+ "autockpt": -1,
+ "sqlite": "3.42.0",
+ "calls": 2454,
+ "err_count": 0,
+ "errors": [],
+ "loop_lag_ms": {
+  "n": 2482,
+  "p50": 10.6,
+  "p95": 13.01,
+  "p99": 23.37,
+  "max": 560.22,
+  "over100": 4,
+  "over100_during_ckpt": 0
+ },
+ "call_ms_non_ckpt": {
+  "n": 2454,
+  "p50": 0.62,
+  "p95": 1.69,
+  "max": 562.74,
+  "over100": 4
+ },
+ "ckpt_calls": {
+  "n": 0,
+  "p50": null,
+  "max": null,
+  "over100": 0,
+  "all_ms": []
+ },
+ "wal_bytes_max": 65153712,
+ "wal_bytes_end": 65153712,
+ "cpu_pct_mean": 66.8,
+ "cpu_pct_max": 99.2,
+ "periodic_ckpt_ms": {
+  "n": 0,
+  "p50": null,
+  "max": null,
+  "results": []
+ },
+ "product_job_runs": 8,
+ "slow_calls": [
+  {
+   "op": "listing",
+   "ms": 296.7,
+   "in_job": false,
+   "wal_grew": true,
+   "wal_bytes": 119512
+  },
+  {
+   "op": "note",
+   "ms": 344.7,
+   "in_job": false,
+   "wal_grew": true,
+   "wal_bytes": 28069592
+  },
+  {
+   "op": "event",
+   "ms": 210.9,
+   "in_job": false,
+   "wal_grew": true,
+   "wal_bytes": 28131392
+  },
+  {
+   "op": "event",
+   "ms": 562.7,
+   "in_job": false,
+   "wal_grew": true,
+   "wal_bytes": 46086352
+  }
+ ],
+ "slow_by_op": {
+  "client": 0,
+  "event": 2,
+  "field": 0,
+  "listing": 1,
+  "note": 1
+ },
+ "calls_by_op": {
+  "client": 419,
+  "event": 400,
+  "field": 409,
+  "listing": 824,
+  "note": 402
+ },
+ "job_windows_s": 1.38,
+ "product_job_ms_max": 367.47,
+ "probe_ckpt_ms": {
+  "n": 0,
+  "p50": null,
+  "max": null,
+  "over100": 0,
+  "results": []
+ }
+}
