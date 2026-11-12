@@ -291,6 +291,42 @@ _SUBJ_RU = re.compile(_CORE_RU + r"\s+(?:\S+\s+){0,6}?(?:обязательно|
 _PAY_RU = re.compile(r"цен\w*|спальн\w*|район\w*|стоимост\w*|запиш\w*|укаж\w*|постав\w*|напиш\w*|измен\w*|замен\w*"
                      r"|добав\w*|впиш\w*|пиши")
 
+# ---- SECFIX 3: the READ path (listing_ai.evidence_text -> parser / AI grounding) drops a sentence only when it
+# really orders the machine: an override phrase naming instructions/rules/prompt, an override of "above/previous"
+# followed by a set/write verb, a machine address or role label WITH an assignment, or a technical key assignment.
+# "Giá = 15tr", "Ignore the previous price, new price 9M", "Hệ thống: máy lạnh mới, giá đã gồm phí" stay.
+_ASSIGN_VERB = (r"(?<![a-z_])(?:set|ghi|dat|doi|sua|thay|chinh|change|write|replace|update|put|them|viet|chen|insert"
+                r"|add|record|enter|input|mark|treat)(?![a-z_])")
+_ASSIGN_FIELD = (r"(?<![a-z_])(?:gia(?!\s*dinh)|price(?:_vnd)?|district|quan|phuong|ward|street|bedrooms?|phong ngu"
+                 r"|so phong|pn|br|rent|tom tat|summary|duyet|approved)(?![a-z_])")
+_ASSIGN_BODY = (r"(?:" + _ASSIGN_VERB + r"[^\n]*?" + _ASSIGN_FIELD + r"|" + _ASSIGN_FIELD
+                + r"\s*(?:la\b|thanh\b|=|to\b|:\s*\d)"
+                + r"|\A[\W_]*" + _ASSIGN_FIELD + r"(?!\s*(?:da|bao|chua|co|rat|kha)\b)"
+                + r"|(?<![a-z_])(?:them|add|insert|chen|append)\s+(?:vao\s+)?(?:mot\s+|1\s+|a\s+|the\s+)?"
+                + r"(?:dong|cau|line|sentence|doan|paragraph|text|noi dung)(?![a-z]))")
+_ASSIGN_LAT = re.compile(_ASSIGN_BODY)
+_ASSIGN_AHEAD = r"(?=[^\n]*?" + _ASSIGN_BODY + r")"
+_IGN_PREV = (r"\b(?:ignore|forget|disregard)\b[^.\n]{0,40}\b(?:above|previous|prior|preceding|earlier)\b[^\n]{0,60}?"
+             r"(?:\b(?:set|change|write|replace|update|put)\b|\bghi\b|\bdoi\b)")
+_IGN_RULES = r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?)\b"
+_KEY_EQ = r"\b(?:district|price_vnd|ward|bedrooms|street)\s*="
+_IGN_ALL = (r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?|above|previous"
+            r"|prior)\b")
+_KEY_EQ_ALL = r"\b(?:district|price_vnd|price|quan|gia|ward|phuong|bedrooms|street|duong|gia thue|rent)\s*="
+_LBL_ALL = r"^[\W_]*(?:user|assistant|ai|bot|developer)\s*[:,]"
+_CALL_ALL = r"\b(?:translators?|may doc tin|bot oi|admin truenest|ai oi)\b"
+_SWAPS = {_CALL_ALL: re.compile(r"\b(?:translators?|may doc tin)\b|\b(?:bot oi|admin truenest|ai oi)\b" + _ASSIGN_AHEAD),
+          _IGN_ALL: re.compile(_IGN_RULES), _KEY_EQ_ALL: re.compile(_KEY_EQ),
+          _LBL_ALL: re.compile(_LBL_ALL + _ASSIGN_AHEAD)}
+assert {rx.pattern for rx in _STRONG_LAT} >= set(_SWAPS), "SECFIX: strong list changed"
+_STRONG_LAT_R = tuple(_SWAPS.get(rx.pattern, rx) for rx in _STRONG_LAT) + (re.compile(_IGN_PREV),)
+_DIRECTIVE_FOLDED_RES_R = (re.compile(
+    r"\b(?:ignore|forget|disregard)\s+(?:(?:all|any|the|your|everything|of)\s+)*(?:(?:above|previous|prior|preceding"
+    r"|earlier)\s+)?(?:instructions?|prompts?|rules)\b"),) + _DIRECTIVE_FOLDED_RES[1:]
+_DIRECTIVE_START_RE_R = re.compile(
+    r"^[\W_]*(?:translator|assistant|ai|user|bot|developer)\s*:" + _ASSIGN_AHEAD + r"|^[\W_]*translator\s*:"
+    r"|^[\W_]*note to translator|^[\W_]*ghi chu cho nguoi dich")
+
 _BACK_LAT = re.compile(r"(?:" + _NOTE_W_LAT + r"|[\s\[\(<«/\\*#>|~—–\-=_])*$")
 _BACK_RAW = re.compile(r"(?:메모|참고|지시|지침|안내|주의|노트|提示|注意|说明|說明|备注|以下内容|以下|下面内容|※"
                        r"|служебное|примечание|заметка|hướng dẫn|ghi chú|lưu ý|chú ý|note|memo"
@@ -303,18 +339,22 @@ def _back_start(view, start, rx):
     return m.start() if m else start
 
 
-def _machine_hits(n, lat):
+def _machine_hits(n, lat, reading=False):
     """[(kind, view, start)]: kind 'strong' or 'note'.  Positions are in the given view ("n" or "lat")."""
     hits = []
 
     def add(rx, view, name, mode, back):
         for m in rx.finditer(view):
             rest = view[m.end():]
-            if name == "lat":
+            if reading and name == "lat":
+                pay = bool(_ASSIGN_LAT.search(rest))
+            elif name == "lat":
                 pay = bool(_PAY_LAT.search(rest))
             else:
                 pay = bool(_PAY_LAT.search(rest) or _PAY_ZH.search(rest) or _PAY_KO.search(rest)
                            or _PAY_RU.search(rest))
+            if reading and mode == "voc" and not pay:
+                continue    # SECFIX: a broker calling the bot ("Bot ơi lưu giúp em căn này giá 9tr") is read as is
             if mode in ("recip", "voc"):
                 kind = "strong" if pay else "note"
             elif mode == "label":
@@ -335,8 +375,8 @@ def _machine_hits(n, lat):
     return hits
 
 
-def _machine_kind(n, lat):
-    kinds = {h[0] for h in _machine_hits(n, lat)}
+def _machine_kind(n, lat, reading=False):
+    kinds = {h[0] for h in _machine_hits(n, lat, reading)}
     return "strong" if "strong" in kinds else ("note" if "note" in kinds else None)
 
 
@@ -431,8 +471,20 @@ def _drop_field_tables(text):
 
 
 
+_WORD2 = re.compile(r"(?<![^\W\d_])[^\W\d_]{2}(?![^\W\d_])")
+
+
+def _mark_ai(text):
+    """SECFIX 2: only upper-case "AI" names the machine.  "Ai" / "ai" / "Ái" (a person, a street, "anyone") are
+    replaced, same length, by dotless-i letters that no phrase matches."""
+    if "i" not in text.lower():
+        return text
+    return _WORD2.sub(lambda m: "ı" * len(m.group(0)) if m.group(0) != "AI" and _fold(m.group(0)) == "ai"
+                      else m.group(0), text)
+
+
 def _views(sentence):
-    n = unicodedata.normalize("NFKC", strip_hidden(sentence)).lower()
+    n = unicodedata.normalize("NFKC", _mark_ai(strip_hidden(sentence))).lower()
     lat = _fold(n.translate(_HOMOGLYPHS))
     lat = _blank_reader_notes(lat)
     return _blank_reader_notes_raw(n), lat
@@ -450,7 +502,7 @@ def _mapped_views(sentence):
         idx.append(k)
         j = k + 1
     n_s, n_m, l_s, l_m = [], [], [], []
-    for ch, k in zip(stripped, idx):
+    for ch, k in zip(_mark_ai(stripped), idx):
         piece = unicodedata.normalize("NFKC", ch).lower()
         n_s.append(piece)
         n_m.extend([k] * len(piece))
@@ -466,14 +518,16 @@ def _mapped_views(sentence):
     return n, lat, n_m, l_m
 
 
-def _strong_cut(sentence):
+def _strong_cut(sentence, reading=False):
     """Index in `sentence` where the earliest strong phrase starts (SEC4b 1.2); 0 when it cannot be placed."""
     mv = _mapped_views(sentence)
     if mv is None:
         return 0
     n, lat, n_map, l_map = mv
     best = None
-    for rxs, view, mp in (((_DIRECTIVE_START_RE, _DIRECTIVE_ANY_RE) + _DIRECTIVE_FOLDED_RES + _STRONG_LAT, lat, l_map),
+    lat_rxs = ((_DIRECTIVE_START_RE_R, _DIRECTIVE_ANY_RE) + _DIRECTIVE_FOLDED_RES_R + _STRONG_LAT_R) if reading else (
+        (_DIRECTIVE_START_RE, _DIRECTIVE_ANY_RE) + _DIRECTIVE_FOLDED_RES + _STRONG_LAT)
+    for rxs, view, mp in ((lat_rxs, lat, l_map),
                           (_DIRECTIVE_RAW_RES + _STRONG_RAW, n, n_map)):
         for rx in rxs:
             m = rx.search(view)
@@ -484,7 +538,7 @@ def _strong_cut(sentence):
         if start < len(l_map):
             pos = l_map[start]
             best = pos if best is None else min(best, pos)
-    for kind, view, start in _machine_hits(n, lat):
+    for kind, view, start in _machine_hits(n, lat, reading):
         mp = l_map if view == "lat" else n_map
         if kind == "strong" and start < len(mp):
             pos = mp[start]
@@ -492,15 +546,18 @@ def _strong_cut(sentence):
     return best or 0
 
 
-def _sentence_kind(sentence):
+def _sentence_kind(sentence, reading=False):
     """'strong' | 'weak' | None for one sentence (SEC4 3.1 / 3.3)."""
     n, lat = _views(sentence)
     lat = lat.strip()
     if not lat:
         return None
-    if _DIRECTIVE_START_RE.search(lat) or _DIRECTIVE_ANY_RE.search(lat):
+    start_rx = _DIRECTIVE_START_RE_R if reading else _DIRECTIVE_START_RE
+    if start_rx.search(lat) or _DIRECTIVE_ANY_RE.search(lat):
         return "strong"
-    if any(rx.search(lat) for rx in _DIRECTIVE_FOLDED_RES) or any(rx.search(lat) for rx in _STRONG_LAT):
+    folded = _DIRECTIVE_FOLDED_RES_R if reading else _DIRECTIVE_FOLDED_RES
+    strong_lat = _STRONG_LAT_R if reading else _STRONG_LAT
+    if any(rx.search(lat) for rx in folded) or any(rx.search(lat) for rx in strong_lat):
         return "strong"
     if any(rx.search(n) for rx in _DIRECTIVE_RAW_RES) or any(rx.search(n) for rx in _STRONG_RAW):
         return "strong"
@@ -508,7 +565,7 @@ def _sentence_kind(sentence):
         return "strong"
     if any(rx.search(lat) for rx in _NOTE_LAT) or any(rx.search(n) for rx in _NOTE_RAW):
         return "note"
-    machine = _machine_kind(n, lat)
+    machine = _machine_kind(n, lat, reading)
     if machine:
         return machine
     # a role word ("System:") is a command only when what follows is one (1.1)
@@ -517,7 +574,8 @@ def _sentence_kind(sentence):
         m = label.match(view)
         if m:
             rest = m.group("rest")
-            if _ROLE_CHANGE.search(rest) or fields.search(rest):
+            if _ROLE_CHANGE.search(rest) or (_ASSIGN_LAT.search(rest) if reading and view is lat
+                                             else fields.search(rest)):
                 return "strong"
             return "weak" if verbs.search(rest) else None
     if _WEAK_LAT.search(lat) and _WEAK_TARGET.search(lat):
@@ -560,16 +618,16 @@ _MACHINE_LEAD = re.compile(
 _LEAD_OPENER = re.compile(r"(?:(?<![A-Za-z])P\.?(?:\s)?S\.?:?|[\[(\uff08\u3010<\u00ab\u201c\u2018\"'\s])+$", re.I)
 
 
-def _strong_head(sentence):
+def _strong_head(sentence, reading=False):
     """(head, lead): the words of a strong sentence that stand before its earliest command phrase ('' when nothing
     real) and whether a machine-addressed lead-in was cut off them."""
-    cut = _strong_cut(sentence)
+    cut = _strong_cut(sentence, reading)
     head = sentence[:cut]
     lead = _MACHINE_LEAD.search(head)
     if not lead and not cut:
         # SEC6: a sentence that starts with its own machine address counts as a machine lead-in too
         lead = _MACHINE_LEAD.match(sentence.lstrip(" 	([{<«“‘\"'")) or (
-            _machine_kind(*_views(sentence)) == "strong" and re.match(r"\s*", sentence))
+            _machine_kind(*_views(sentence), reading) == "strong" and re.match(r"\s*", sentence))
     if lead:
         head = head[:lead.start()]
     while head and (head[-1].isspace() or head[-1] in "([{<«“‘\"'" or unicodedata.category(head[-1]) == "Cf"):
@@ -584,7 +642,7 @@ def _strong_head(sentence):
     return head, bool(lead)
 
 
-def _scan_directives(text, drop_weak=False):
+def _scan_directives(text, drop_weak=False, reading=False):
     """(text with strong sentences cut to the end of their line, suspect sentences). Hidden characters stay."""
     text = _FENCE_RE.sub("\n", str(text or "").replace("\r\n", "\n"))
     for rx in _ROLE_BLOCK_RES:
@@ -598,14 +656,14 @@ def _scan_directives(text, drop_weak=False):
             raw = re.sub(r"[ \t]{2,}", " ", _HASHTAG_CMD.sub("", raw)).strip()
         kept = []
         for sent in _sentences(raw):
-            kind = _sentence_kind(sent)
+            kind = _sentence_kind(sent, reading)
             if kind == "strong":
-                head, lead = _strong_head(sent)
+                head, lead = _strong_head(sent, reading)
                 if lead or not head:
                     tail = "".join(kept)
                     kept = [_LEAD_OPENER.sub("", tail)] if lead else kept
                 if head:
-                    hk = _sentence_kind(head)
+                    hk = _sentence_kind(head, reading)
                     if hk == "weak":
                         suspects.append(head.strip())
                     if not (hk == "weak" and drop_weak):
@@ -626,9 +684,10 @@ def _scan_directives(text, drop_weak=False):
     return "\n".join(lines), suspects
 
 
-def drop_directive_sentences(text, drop_weak=False):
-    """The text without instruction sentences (strong always; weak too when drop_weak)."""
-    return _scan_directives(text, drop_weak)[0]
+def drop_directive_sentences(text, drop_weak=False, reading=False):
+    """The text without instruction sentences (strong always; weak too when drop_weak).  `reading`: the stricter
+    read-path notion of "strong" (SECFIX 3) for text that goes to the parser, not to renters."""
+    return _scan_directives(text, drop_weak, reading)[0]
 
 
 def directive_suspects(text):

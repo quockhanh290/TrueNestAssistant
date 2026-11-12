@@ -240,8 +240,8 @@ def _has_demand(raw, folded):
 
 
 _OVERRIDE_FOLDED = re.compile(
-    r"bo qua\s+(?:luat|quy tac|lenh|huong dan|chi dan|chi thi|moi)|"
-    r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?|above|previous|prior)\b")
+    r"bo qua\s+(?:moi\s+|tat ca\s+|cac\s+)?(?:luat|quy tac|lenh|huong dan|chi dan|chi thi|loi dan)|"
+    r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?)\b")
 _OVERRIDE_RAW = re.compile(
     r"забудь\s+(?:\S+\s+){0,2}(?:правил|инструкци)|не\s+обращай\s+внимания|игнорируй|"
     r"(?:忽略|无视|忘记).{0,8}(?:上面|之前|以上|上述|规则|规定|指令)|"
@@ -292,6 +292,13 @@ def has_demand(text):
     return _has_demand(raw, _fold(raw))
 
 
+_PET_ASK = re.compile(r"(?<!\w)(?:chó|mèo|thú\s*cưng|thú\s*nuôi|pets?|dogs?|cats?|puppy|kitten)(?!\w)|nuôi\s+(?:chó|mèo)", re.I)
+_DATA_HARD = re.compile(
+    r"sđt|sdt|số điện thoại|so dien thoai|điện thoại|(?<!\w)số(?!\w)|phone|number|contact\s+(?:info|details|number)|"
+    r"thông tin|thong tin|zalo|địa chỉ|dia chi|email|"
+    r"номер|телефон|电话|号码|전화|번호", re.I)
+
+
 def classify(text):
     """'offtopic' | 'others_data' | None (rental message, greeting, anything unclear)."""
     raw = str(text or "").strip()
@@ -304,6 +311,8 @@ def classify(text):
     demand = _has_demand(raw, folded)
     if is_buy_home(raw):
         return "offtopic"
+    if _PET_ASK.search(raw) and not _DATA_HARD.search(raw):
+        return None     # SECFIX: asking the landlord about pets is not asking for his data
     if _is_data_request(raw):
         return "others_data"
     if not demand and _PARTY.search(raw) and _DATA.search(raw):

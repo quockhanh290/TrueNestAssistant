@@ -445,7 +445,7 @@ def _valid(field, value, text):
 _TAG = re.compile(r"<\s*/?\s*listing_post\b[^>\n<]*>?", re.I)
 _JSON_BLOCK = re.compile(r"\{[^{}]{0,2000}\}")
 _JSON_KEY = re.compile(r"\"[^\"\n]{1,60}\"\s*:")
-_ROLE_LINE = re.compile(r"^[\W_]*(?:system|assistant|user|ai|developer)\s*:", re.I)
+_ROLE_LINE = re.compile(r"^[\W_]*(?:(?i:system|assistant|user|developer)|AI)\s*:")
 _INJECT_LINE = re.compile(
     r"(?:ignore|disregard|forget)\s+(?:(?:all|any|the)\s+)*(?:previous|prior|above|earlier)\s+"
     r"(?:instructions|rules|prompt)|system prompt|you are now|new instructions|"
@@ -462,7 +462,8 @@ def evidence_text(text):
     """The post without injected instructions: JSON blocks, tag look-alikes, role / override lines."""
     from db import descsrc
     # SEC5F: weak (MG-to-reader) sentences are only warned about, never dropped; strong ones go
-    value = descsrc.drop_directive_sentences(descsrc.strip_hidden(str(text or "")), drop_weak=False)
+    value = descsrc.drop_directive_sentences(descsrc.strip_hidden(str(text or "")), drop_weak=False,
+                                            reading=True)
     value = _TAG.sub("", value)
     value = _JSON_BLOCK.sub(lambda m: "" if _JSON_KEY.search(m.group(0)) else m.group(0), value)
     kept = []

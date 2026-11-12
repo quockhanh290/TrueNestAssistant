@@ -62,11 +62,13 @@ def _is_place_name(group):
         return False
     try:
         import offtopic
+        import cities
         low = value.lower()
-        if any(low == name.lower() for names in offtopic.LOCAL_DISTRICTS.values() for name in names):
-            return True
+        for key, names in offtopic.LOCAL_DISTRICTS.items():
+            if low == key.lower() or any(low == name.lower() for name in names):
+                return True
         folded = offtopic._fold(value)
-        if folded in offtopic._DISTRICTS:
+        if folded in cities.all_folded_districts():
             return True
         if len(value.split()) < 2:
             return False

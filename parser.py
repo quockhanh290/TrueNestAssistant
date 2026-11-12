@@ -870,8 +870,8 @@ def parse_street(text):
     # landmark and must not become the property's street.
     direct_road = re.search(
         r"(?:mặt\s+tiền|mat\s+tien|địa\s+chỉ|dia\s+chi|vị\s+trí|vi\s+tri|address|location)"
-        r"[^\n]{0,18}?\b(?:đường|duong|street|road)\s+"
-        r"(?!vào\b|vao\b)([A-Za-zÀ-ỹ0-9]+(?:\s+[A-Za-zÀ-ỹ0-9]+){0,2})",
+        r"[^\n]{0,18}?\b(?:đường|duong|street|road)[ \t]+"
+        r"(?!vào\b|vao\b)([A-Za-zÀ-ỹ0-9]+(?:[ \t]+[A-Za-zÀ-ỹ0-9]+){0,2})",
         str(text or ""), re.I)
     if direct_road:
         candidate = direct_road.group(1).strip()
