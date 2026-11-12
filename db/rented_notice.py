@@ -1,0 +1,155 @@
+"""RENTEDMSG: read a broker's typed "my home is rented" notice and find his own homes it means.
+
+Pure functions shared by the bot (and any later web door). No AI, no writes: the status change
+itself goes through db.listing_rules.change_listing_status, which checks ownership at the server.
+"""
+import re
+
+LIVE_STATUSES = ["submitted", "uncertain", "negotiating", "deposited", "expired"]
+RENTED_STATUSES = ["rented"]
+MAX_OFFERED = 5
+MAX_LEN = 160
+
+_DEPOSIT = re.compile(r"\b(?:da\s+coc|coc\s+roi|khach\s+coc|da\s+dat\s+coc)\b")
+_RENTED = re.compile(
+    r"\b(?:cho\s+thue\s+roi|da\s+cho\s+thue|da\s+thue|duoc\s+thue|thue\s+roi"
+    r"|co\s+khach(?:\s+thue)?\s+roi|co\s+nguoi\s+thue|da\s+co\s+(?:khach|nguoi)\s+thue"
+    r"|da\s+chot|chot(?:\s+khach)?\s+roi|khach\s+chot\s+roi|khach\s+lay\s+roi"
+    r"|rented|leased|is\s+taken|no\s+longer\s+available)\b")
+_QUERY_WORD = re.compile(r"\b(?:tin|xem|tim|loc|liet\s+ke|danh\s+sach|cac|nhung|bao\s+nhieu|show|list|find|search)\b")
+_NEGATION = re.compile(r"\b(?:chua|not|khong|con\s+trong|available\s+now)\b")
+_PRICE = re.compile(
+    r"\d\s*(?:tr|trieu|k|usd|vnd|d|dong|million|mil|m)(?![a-z0-9])|\$|/\s*(?:thang|month|mo)\b"
+    r"|\b\d{1,3}(?:[.,]\d{3}){2,}\b|\b\d{7,}\b")
+_AREA = re.compile(r"\d\s*(?:m2|sqm|m\^2)(?![a-z0-9])")
+_ROOMS = re.compile(r"\d\s*(?:pn|phong\s*ngu|br|bed(?:room)?s?)(?![a-z])")
+_PHONE = re.compile(r"(?<!\d)(?:\+?84|0)\d{8,10}(?!\d)")
+_FLOOR = re.compile(r"(?:\b(?:tang|lau|floor|fl)\.?\s*(\d{1,2})(?![\d]))|(?:\b(\d{1,2})\s*(?:st|nd|rd|th)?\s*floor\b)")
+_UNIT_CODE = re.compile(r"\b([a-z]{1,2}\s?-?\d{3,4})\b")
+_UNIT_NUM = re.compile(r"\b(?:can|phong|room|unit|apt)\s*(?:so\s*)?(\d{3,4})\b")
+
+
+def _fold(text):
+    import parser as listing_parser
+    return listing_parser._strip_accents(listing_parser._norm(text or "")).lower()
+
+
+def _compact(code):
+    return re.sub(r"[\s\-]", "", code or "").lower()
+
+
+def read_notice(text):
+    """None when the text is not a typed rented notice, else {"status","building","floor","unit","street"}."""
+    raw = str(text or "").strip()
+    if not raw or len(raw) > MAX_LEN:
+        return None
+    t = _fold(raw)
+    if _NEGATION.search(t) or _QUERY_WORD.search(t):
+        return None
+    deposit = bool(_DEPOSIT.search(t))
+    if not (deposit or _RENTED.search(t)):
+        return None
+    digits = re.sub(r"[\s.\-]", "", t)
+    if _PRICE.search(t) or _AREA.search(t) or _ROOMS.search(t) or _PHONE.search(digits):
+        return None
+    import parser as listing_parser
+    from db import listing_rules
+    if listing_parser._is_sale_post(raw) or listing_parser.looks_like_renter_request(raw):
+        return None
+    if listing_rules.search_step_applies(raw, ""):
+        return None
+    floor = None
+    m = _FLOOR.search(t)
+    if m:
+        floor = int(m.group(1) or m.group(2))
+    unit = None
+    m = _UNIT_CODE.search(t)
+    if m:
+        unit = _compact(m.group(1))
+    else:
+        m = _UNIT_NUM.search(t)
+        if m:
+            unit = m.group(1)
+    building = None
+    try:
+        import buildings
+        entry = buildings.find_home_building(raw)
+        building = (entry or {}).get("name")
+    except Exception:
+        building = None
+    return {"status": "deposited" if deposit else "rented", "building": building,
+            "floor": floor, "unit": unit, "street": None, "folded": t}
+
+
+def _num(value):
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _building_ok(parsed, notice):
+    wanted = notice.get("building")
+    have = str(parsed.get("building_name") or "").strip()
+    if wanted:
+        if not have:
+            return False
+        try:
+            from location_fields import canonical_building
+            if canonical_building(have) == wanted:
+                return True
+        except Exception:
+            pass
+        return _fold(have) == _fold(wanted)
+    return True
+
+
+def _text_names_building(parsed, folded):
+    have = _fold(parsed.get("building_name"))
+    return len(have) >= 4 and re.search(r"(?<![a-z0-9])" + re.escape(have) + r"(?![a-z0-9])", folded) is not None
+
+
+def _unit_ok(listing, notice):
+    unit = _compact(notice.get("unit"))
+    if not unit:
+        return True
+    p = listing.get("parsed") or {}
+    have = _compact(str(p.get("unit_number") or ""))
+    if have:
+        return have == unit or have.endswith(unit) or unit.endswith(have)
+    return unit in _compact(_fold(listing.get("raw_text") or ""))
+
+
+def find_targets(broker_id, notice):
+    """{"live": [...], "already": [...]} of this broker's own homes the notice can mean (newest first)."""
+    import db
+    folded = notice.get("folded") or ""
+    rows = db.list_broker_listings(broker_id, limit=200,
+                                   statuses=LIVE_STATUSES + RENTED_STATUSES)
+    rows = [r for r in rows if r.get("broker_id", broker_id) == broker_id]
+    has_hint = bool(notice.get("building") or notice.get("floor") is not None or notice.get("unit"))
+    if not has_hint:
+        # a building the catalog does not know but the broker's own homes do
+        named = [r for r in rows if _text_names_building(r.get("parsed") or {}, folded)]
+        if named:
+            rows = named
+            has_hint = True
+    live, already = [], []
+    for r in rows:
+        p = r.get("parsed") or {}
+        if has_hint:
+            if not _building_ok(p, notice):
+                continue
+            fl = p.get("floor_number")
+            if notice.get("floor") is not None and fl not in (None, "") and _num(fl) != notice["floor"]:
+                continue
+            if not _unit_ok(r, notice):
+                continue
+        status = r.get("status")
+        if status == "rented" or (status == "deposited" and notice.get("status") == "deposited"):
+            already.append(r)
+        else:
+            live.append(r)
+    if not has_hint:
+        already = []
+    return {"live": live[:MAX_OFFERED], "already": already[:MAX_OFFERED]}

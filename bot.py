@@ -934,6 +934,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             "album_receipt_reply": bool(
                 reply_is_bot and buf and buf.get("album")),
         }
+        # RENTEDMSG: a typed "my home is rented" notice is not a post; keep the old path
+        # while a field question, guided step, basket or photo is open.
+        if (text_override is None and not (awaiting or guided or buf or field_answer)
+                and photo_first.get("kind") == "none"):
+            import feat_rented_msg
+            if await feat_rented_msg.handle_notice(update, uid, text):
+                return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
         if route_action in ("join", "new_post"):
