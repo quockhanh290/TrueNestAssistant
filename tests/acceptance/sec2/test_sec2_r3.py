@@ -52,7 +52,7 @@ def assert_no_phone(env, core="905123456"):
 
 
 # ---- R3.1 bare 9 digits --------------------------------------------------------------------------------------
-BARE9 = ["905123456", "120000000"]
+BARE9 = ["905123456", "250000000"]  # RUIFIX14 0c (Khanh 11/11): 120000000 at the budget step is a 120M budget
 
 
 @pytest.mark.parametrize("digits", BARE9)
