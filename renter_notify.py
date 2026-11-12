@@ -241,7 +241,7 @@ def plan(now, path=None):
     return made
 
 
-NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0, broker_review.ASK_KIND: 1,
+NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0, broker_review.ASK_KIND: 0,
                    "notice:deal_check": 0, "notice:followup_remind": 0, "notice:followup_movein": 0,
                    renter_prep.EVENING_KIND: 0, renter_prep.SOON_KIND: 0,
                    "notice:booked": 1,

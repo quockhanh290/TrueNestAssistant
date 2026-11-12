@@ -835,8 +835,9 @@ async def on_callback(update, context):
                 return await _stale(query, lang)
             await query.answer()
             saved = renter_debrief.answer(uid, rid, parts[1])
-            ask = review_ask_content(uid, rid, saved["viewing_id"], lang, now) if saved else None
-            return await _edit(query, text.get("debrief_thanks", lang), ask[1] if ask else None)
+            if saved:   # B8 Q6: the star question is ONE new message after the thanks + summary, queued here
+                broker_review.queue_ask(uid, rid, saved["viewing_id"], now.timestamp())
+            return await _edit(query, text.get("debrief_thanks", lang))
         if action == "dn":
             viewing_id = ":".join(parts[1:])
             content = debrief_ask_content(uid, rid, viewing_id, lang, now)

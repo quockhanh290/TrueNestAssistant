@@ -294,7 +294,7 @@ def _close(conn, request, viewing_id, broker_id, slot_at, now, how):
     if how in ("auto", "partial") and broker_review.due(conn, viewing_id, now):
         import renter_notify  # B8 Q2: ONE separate question when nobody tapped Xong, never repeated
         renter_notify._add(conn, request, broker_review.ASK_KIND, viewing_id, {"viewing_id": viewing_id},
-                           min(float(now), float(_now())))
+                           min(float(now), float(_now())) + 0.001, next_try_at=min(float(now), float(_now())))
     return True
 
 

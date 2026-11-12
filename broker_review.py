@@ -151,6 +151,23 @@ def record_stars(tg_id, request_id, viewing_id, stars, source, now=None, tags=()
     return {"ok": True, "stars": stars, "tags": chips}, 200
 
 
+def queue_ask(tg_id, request_id, viewing_id, now=None, path=None):
+    """Queue the ONE separate star question (notice:review_ask) of a viewing, right after the thanks + summary notice.
+    Does nothing when it is not due; the notice log keeps it to one per viewing."""
+    import renter_notify
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        request = conn.execute("SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?",
+                               (request_id, tg_id)).fetchone()
+        if not request or not due(conn, viewing_id, now):
+            return False
+        made = renter_notify._add(conn, dict(request), ASK_KIND, viewing_id, {"viewing_id": viewing_id},
+                                  now + 0.001, next_try_at=now)   # created just after notice:debrief_done
+        conn.commit()
+    return made
+
+
 def toggle_tag(tg_id, request_id, viewing_id, tag, now=None, path=None):
     """Switch one chip on or off, only on a review with stars and only within 10 minutes of them."""
     renter.migrate(path)
