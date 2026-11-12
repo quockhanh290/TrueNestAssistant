@@ -173,7 +173,7 @@ async def show_query_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id = q.data.split(":", 1)[1].rsplit(":", 1)[0]  # qdetail:tg:<hex>:0
-    l = db.get_listing(listing_id)
+    l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
@@ -202,10 +202,32 @@ async def mark_query_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id = q.data.split(":", 1)[1]  # qrented:tg:<hex>
-    listing_rules.change_listing_status(q.from_user.id, listing_id, "rented", source="bot")
+    await _apply_rented(update, ctx, listing_id,
+                        InlineKeyboardButton("☰ Trang chính", callback_data="menu:back"))
+
+
+async def _apply_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE, listing_id, back_button):
+    """Shared by the list button (rented) and the search-detail button (qrented):
+    change status, then the follow-ups. Only the back button differs."""
+    q = update.callback_query
+    result = (listing_rules.change_listing_status(q.from_user.id, listing_id,
+                                                  "rented", source="bot")
+              if listing_id else {"ok": False, "kind": "not_found"})
+    if not result["ok"]:
+        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    offer = deals.offer_deal_after_status(q.from_user.id, "rented", result.get("kind"))
+    buttons = []
+    if offer:
+        buttons.append([InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")])
+    buttons.append([back_button])
     await natural_delay(update)
-    await q.edit_message_text(f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!",
-                              reply_markup=menu_button_keyboard())
+    text = f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!"
+    if offer:
+        text += "\n\n📝 Ghi deal để tính hoa hồng nhé?"
+    await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(buttons))
+    import feat_rented_by      # DEAL30 D7
+    await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), q.from_user.id, listing_id, result.get("kind"))
 
 
 # ---------------------------------------------------------------- my listings
@@ -531,24 +553,8 @@ async def mark_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     listing_id, page, filt = parse_listing_cb(q.data, "rented")
-    result = (listing_rules.change_listing_status(q.from_user.id, listing_id,
-                                                  "rented", source="bot")
-              if listing_id else {"ok": False, "kind": "not_found"})
-    if not result["ok"]:
-        await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
-        return
-    offer = deals.offer_deal_after_status(q.from_user.id, "rented", result.get("kind"))
-    buttons = []
-    if offer:
-        buttons.append([InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")])
-    buttons.append([InlineKeyboardButton("⬅️ Danh sách", callback_data=f"menu:list:{page}:{filt}")])
-    await natural_delay(update)
-    text = f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!"
-    if offer:
-        text += "\n\n📝 Ghi deal để tính hoa hồng nhé?"
-    await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(buttons))
-    import feat_rented_by      # DEAL30 D7
-    await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), q.from_user.id, listing_id, result.get("kind"))
+    await _apply_rented(update, ctx, listing_id,
+                        InlineKeyboardButton("⬅️ Danh sách", callback_data=f"menu:list:{page}:{filt}"))
 
 
 async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

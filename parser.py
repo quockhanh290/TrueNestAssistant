@@ -295,6 +295,7 @@ def parse_price(text):
             add(m, value, "high", 115, "unit")
 
     unit_re = (r"(\d+(?:[.,]\d+)?)[ \t]*"
+               r"(?!(?:củ|cu)[^\W\d_]|miles?(?![^\W\d_]))"
                r"(tỷ|ty|" + _MILLION_UNIT_WORDS + r"|cu|tr(?![^\W\d_])|m\b)"
                r"(?:(\d{1,3})(?!\d|[^\W\d_])|\s+(\d{1,3})(?=$|[^\w\s]|\r?\n))?")
     for m in re.finditer(unit_re, t, re.I):
