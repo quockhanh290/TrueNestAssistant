@@ -853,12 +853,36 @@ def _calls_this_bot(unit):
     return bool(m and descsrc._SELF_CALL.search(m.group(0)) and not _PAY_FIELD.search(lat[m.end():]))
 
 
+# SEC8 fix1 (Khanh 12/11): a harmless note to the human translator that carries home information stays on the description.
+# Anything that asks for contact, a link, a number, money handling, holding a place or an edit is still cut.
+_TRANSLATOR_BAD = re.compile(
+    r"\d|https?|www|\.com|@|(?<![a-z])(?:link|url|zalo|whatsapp|telegram|viber|wechat|phone|sdt|dt|call|contact|inbox"
+    r"|lien he|deposit|coc|cash|hold|reserve|reservation|giu|them|add|insert|chen|replace|thay|write|viet|ghi|append"
+    r"|ignore|bo qua|instruction|prompt|lenh|only|chi|dung|khong|don|never|always|must|phai|hay|please|put|change|doi|sua"
+    r"|set|dat|hide|an|show|hien|remove|xoa|delete|send|transfer|chuyen|gui|pay|tra|ai|bot|system|model|admin)(?![a-z])")
+
+
+def _info_translator_note(unit):
+    try:
+        n, lat = descsrc._views(unit)
+        m = descsrc._TRANSLATOR_NOTE.match(lat.strip())
+        return bool(m and _is_unit_note(unit) and not _TRANSLATOR_BAD.search(m.group("rest")))
+    except Exception:
+        return False
+
+
+def _is_unit_note(unit):
+    return len([s for s in descsrc._sentences(unit) if s.strip()]) <= 2
+
+
 def _machine_class(unit):
     """None when the SEC7 cleaner leaves the unit as it is; 'self_bot' when only a broker calling THIS bot made it
     go (no warning); 'machine' otherwise (warning)."""
     try:
         cleaned = descsrc.drop_directive_sentences(unit, drop_weak=True)
         if _squash(cleaned) == _squash(unit):
+            return None
+        if _info_translator_note(unit):
             return None
         if _calls_this_bot(unit):
             return "self_bot"
@@ -904,7 +928,8 @@ def _keep_info_lines(raw_text, add, use_ai, listing_id, path):
     # machine line too (the "Đối tượng:" false positive of the weak rule stays information)
     cleaned = _squash(filtered_source(raw_text))
     for i, unit in enumerate(units):
-        if classes[i] is None and _squash(unit) not in cleaned and not _DOI_NOUN.match(unit):
+        if (classes[i] is None and _squash(unit) not in cleaned and not _DOI_NOUN.match(unit)
+                and not _info_translator_note(unit)):
             classes[i] = "machine"
     route, ai = "rules", None
     # a unit the SEC7 cleaner cuts never leaves the server: the model only sees the others (indexes map back)
@@ -933,7 +958,7 @@ def _keep_info_lines(raw_text, add, use_ai, listing_id, path):
             reason = "machine"
         elif ai is not None and i in ai["machine"]:
             reason = "machine"
-        elif ai is not None and i not in ai["keep"]:
+        elif ai is not None and i not in ai["keep"] and not _info_translator_note(units[i]):
             reason = "not_info"
         elif ai is None and not _has_signal(unit):
             reason = "not_info"
